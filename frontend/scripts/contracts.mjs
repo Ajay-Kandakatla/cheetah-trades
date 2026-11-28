@@ -17750,7 +17750,8 @@ const CONTRACTS = [
       const lib = read('src/lib/gajjalaCardView.ts');
       if (!lib.includes("export const GGC_WATCH_LS = 'gg-card-watch';")) errs.push("lib/gajjalaCardView must export GGC_WATCH_LS = 'gg-card-watch'");
       // REVERTED 2026-11-23 — Ajay: "I cannot see the height of the chart its compressed look throws away the move perspective" + "Work on reverting and lmk": the 📺 video-view cards are the default again; the 👀 Watch layout is one tap away.
-      if (!lib.includes('export const GGC_WATCH_DEFAULT_ON = false;')) errs.push('GGC_WATCH_DEFAULT_ON must stay false (his 2026-11-23 revert: the 📺 video view is the card default)');
+      // RESTORED 2026-11-28 — Ajay: “I want 5 mins only charts here too like Watch..” · “Make the same checkboxs in expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas”: the 👀 Watch layout is the card default again (one 5-min chart per tile, his 11-23 height complaint was three stacked frames); a stored '0' still wins, the 📺 button stays.
+      if (!lib.includes('export const GGC_WATCH_DEFAULT_ON = true;')) errs.push('GGC_WATCH_DEFAULT_ON must be true (his 2026-11-28 words: the default view is the Watch layout in all Gajjalas)');
       if (!lib.includes("export const GGC_WATCH_VKEYS: ReadonlyArray<string> = ['gajjala', 'gajjala_audited'];")) errs.push('GGC_WATCH_VKEYS must be exactly the 🚩 5-min and 🧪 tabs (never the retired 1-min, never Luk)');
       for (const f of ['src/components/GgCardGrid.tsx', 'src/hooks/useGgCardWatch.ts', 'src/components/GajjalaWatchLayout.tsx', 'src/lib/gajjalaCardView.ts']) {
         const t = read(f);
@@ -20245,10 +20246,13 @@ const CONTRACTS = [
       const hook = tsCode(quiet('src/hooks/useGgwFrames.tsx'));
       if (/\bggwPerParam\b|window\.location/.test(hook)) errs.push('hooks/useGgwFrames.tsx must never read the link (no ggwPerParam, no window.location) (C2)');
 
-      // 3. the 🚩 / 🧪 card click — today's three frames + the average line (C4)
+      // 3. the 🚩 / 🧪 card click — SUPERSEDED 2026-11-28 (was C4 "passes no frames="). Ajay: “I want 5 mins only charts
+      // here too like Watch..” · “Make the same checkboxs in expand for other times …”: the card ⤢ passes frames= from its
+      // OWN remembered choice (ggc.*) and never names the Watch's readers or keys.
       const card = tsCode(quiet('src/components/GgCardView.tsx'));
-      if (/\bframes=/.test(card)) errs.push('GgCardView.tsx must pass no frames= (the card click keeps three frames, C4)');
-      if (/from '\.\.\/lib\/ggwFrames'/.test(card) || /\bggwFrames\b/.test(card)) errs.push('GgCardView.tsx must not import ggwFrames (C4)');
+      if (!/<GgwStretch\b[\s\S]*?\bframes=\{/.test(card)) errs.push('GgCardView.tsx must pass frames= to <GgwStretch> (the cards\' own choice, 2026-11-28)');
+      if (!/from '\.\.\/lib\/ggwFrames'/.test(card)) errs.push('GgCardView.tsx must import the frames engine from ../lib/ggwFrames (one engine, 2026-11-28)');
+      if (/\buseGgwFrames\(|\breadGgw(Frames|StretchFrames|VolAvg)\b|\bGGW_(FRAMES|STRETCH_FRAMES|VOL_AVG)_KEY\b|'ggw\./.test(card)) errs.push('GgCardView.tsx must never name the Watch\'s frame readers / keys (the cards keep their own ggc.* choice)');
 
       // 4. the legacy seam — test files only, no frame literal (C5)
       const SEAM = 'src/test/ggwFramesLegacy.ts';
@@ -20309,6 +20313,87 @@ const CONTRACTS = [
       // 7. the doc and the new files
       for (const f of ['../docs/gajjala/watch_5m_grid_2026_11_27.md', 'src/hooks/useGgwFrames.tsx', 'src/components/GgwFramesMenu.tsx',
         'src/styles/ggwFrames.css', SEAM, 'src/lib/newFeatures.watch_5m_grid.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '🚩 cards 5-min only (2026-11-28)',
+    file: 'src/lib/ggwFrames.ts',
+    // Ajay 2026-11-28, verbatim: “I want 5 mins only charts here too like Watch..” · “Make the same checkboxs in expand for
+    // other times but default view should be exact same as Watch list pretty much in all Gajjalas”. Spec gg5m rev 2 + the
+    // main-session decisions D1 / D2 / D3. The 🚩 / 🧪 cards draw the 5-min chart alone (the Watch layout is the default
+    // again), the ⤢ and the card-board head carry the Watch's own frames menu on the cards' OWN keys; a card read on another
+    // frame (➖ Fade, 15-minute) keeps that frame (HIS CALL 1), a 5-min-read card draws exactly the ticked frames (D1: no
+    // stuck box). Display only: no alert, rule, gate, sort, count or push changed.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const code = tsCode(lib);
+      // 1. the cards' own three keys; the Watch's keys untouched
+      for (const [k, v] of [['GGC_FRAMES_KEY', 'ggc.frames'], ['GGC_STRETCH_FRAMES_KEY', 'ggc.stretchFrames'], ['GGC_VOL_AVG_KEY', 'ggc.volAvg']]) {
+        if (!code.includes(`export const ${k} = '${v}';`)) errs.push(`lib/ggwFrames.ts must export ${k} = '${v}'`);
+      }
+      for (const [k, v] of [['GGW_FRAMES_KEY', 'ggw.frames'], ['GGW_STRETCH_FRAMES_KEY', 'ggw.stretchFrames'], ['GGW_VOL_AVG_KEY', 'ggw.volAvg'], ['GGW_DENSE_KEY', 'ggw.dense']]) {
+        if (!code.includes(`export const ${k} = '${v}';`)) errs.push(`lib/ggwFrames.ts: the Watch's ${k} must stay '${v}' (the cards never move it)`);
+      }
+      // 2. the draw rule — concrete tfs only; the own-frame rule never fires for a 5-min-read card (D1)
+      const fn = /export function ggcFramesFor\([\s\S]*?\n\}/.exec(code);
+      if (!fn) errs.push('lib/ggwFrames.ts must export ggcFramesFor');
+      else {
+        if (/\[GGW_FRAMES_EVERY\]/.test(fn[0])) errs.push('ggcFramesFor must never return GGW_FRAMES_EVERY (concrete served tfs only)');
+        if (!/ownTf !== GGW_FRAME_DEFAULT/.test(fn[0])) errs.push('ggcFramesFor: the own-frame rule must skip a card read on GGW_FRAME_DEFAULT (D1 — a 5-min card behaves exactly like a Watch tile, no stuck box)');
+      }
+      // 3. the hook: no parameter; the Watch board never names the cards' choice
+      const hook = tsCode(quiet('src/hooks/useGgwFrames.tsx'));
+      if (!/export function useGgcFrames\(\)/.test(hook)) errs.push('hooks/useGgwFrames.tsx: useGgcFrames() takes no parameter');
+      const wb = quiet('src/components/GajjalaWatchBoard.tsx');
+      if (/useGgcFrames|'ggc\./.test(wb)) errs.push('GajjalaWatchBoard.tsx must never name useGgcFrames / a ggc.* key (the Watch keeps its own choice)');
+      if (!quiet('src/hooks/useGgCardWatch.ts').includes('ggwFrameMetas(')) errs.push('hooks/useGgCardWatch.ts must keep ggwFrameMetas( — every served frame folds live whatever is ticked');
+      // 4. the menu: an own box ticks INTO the choice (D1)
+      const menu = tsCode(quiet('src/components/GgwFramesMenu.tsx'));
+      if (!/tick\?: boolean/.test(menu)) errs.push('GgwFramesMenu.tsx: extra must carry the opt-in tick flag (an own box ticks into the choice, D1)');
+      // 5. the defaults — the Watch layout again (D2); the own-frame switch (HIS CALL 1)
+      const cv = quiet('src/lib/gajjalaCardView.ts');
+      if (!cv.includes('export const GGC_WATCH_DEFAULT_ON = true;')) errs.push('lib/gajjalaCardView.ts: GGC_WATCH_DEFAULT_ON must be true (his 2026-11-28 words)');
+      if (!/HIS CALL 1[\s\S]{0,400}export const GGC_OWN_FRAME_ON = true;/.test(cv)) errs.push('lib/gajjalaCardView.ts: export const GGC_OWN_FRAME_ON = true; with HIS CALL 1 in the comment above it');
+      // 6. the cards' seam — *.test files only (its own file exempt)
+      const SEAM = 'src/test/ggcFramesLegacy.ts';
+      if (/'\d+m'/.test(quiet(SEAM))) errs.push(`${SEAM} must hold no frame literal`);
+      const walk = (dir, out) => {
+        for (const d of readdirSync(join(FRONTEND_ROOT, dir), { withFileTypes: true })) {
+          const p = `${dir}/${d.name}`;
+          if (d.isDirectory()) walk(p, out);
+          else if (/\.(ts|tsx)$/.test(d.name)) out.push(p);
+        }
+        return out;
+      };
+      for (const f of walk('src', [])) {
+        if (f === SEAM || !quiet(f).includes('ggcFramesLegacy')) continue;
+        if (!/\.test\.tsx?$/.test(f)) errs.push(`${f} names ggcFramesLegacy — the cards' seam is for *.test files only`);
+      }
+      // 7. the ✨ — his two messages verbatim, right above the 🎯 POC tracker entry
+      const ID = 'gajjala-cards-5m-only-2026-11-28';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route, no straight double quote inside the label) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-28') errs.push(`the 🚩 5-min ✨ addedAt must be 2026-11-28 (found ${lab[2]})`);
+        if (lab[3] !== '/chart-maps?tab=gajjala') errs.push(`the 🚩 5-min ✨ route must be /chart-maps?tab=gajjala (found ${lab[3]})`);
+        for (const q of ['I want 5 mins only charts here too like Watch..',
+          'Make the same checkboxs in expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas']) {
+          if (!L.includes(`“${q}”`)) errs.push(`the 🚩 5-min ✨ must quote him verbatim inside curly quotes: ${q}`);
+        }
+        if (!L.includes('Display only')) errs.push('the 🚩 5-min ✨ must say Display only');
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 🚩 5-min ✨ must never say edge / bounce / signal');
+      }
+      const at = ids.indexOf(ID);
+      if (at < 0 || ids[at + 1] !== 'gajjala-poc-tracker-2026-11-28') errs.push(`the ✨ '${ID}' must sit directly above 'gajjala-poc-tracker-2026-11-28' (found ${at < 0 ? 'missing' : ids[at + 1]})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 8. the doc and the files
+      for (const f of ['../docs/gajjala/cards_5m_only_2026_11_28.md', SEAM, 'src/lib/newFeatures.cards_5m_only.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

@@ -1111,6 +1111,21 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-28, verbatim (two messages, both in the label; a screenshot of the 🚩 cards stacking 15 / 5 / 1-min). Spec
+  // gg5m rev 2 (scratchpad gg5m/spec.md §3, §4 main-session) + main-session decisions D1 (a 5-min-read card draws exactly
+  // the ticked frames — no stuck box; an own-frame box ticks into the choice) and D2 (GGC_WATCH_DEFAULT_ON true again).
+  // FE only: lib/ggwFrames.ts (ggc.* keys, ggcFrameOptions, ggcFramesFor, GGC_FRAMES_WORDS), hooks/useGgwFrames.tsx
+  // (useGgcFrames, useGgcHeldOptions), GgwFramesMenu.tsx (opt-in extra), GgCardGrid.tsx / GgCardView.tsx / GajjalaBoard.tsx
+  // mounts, lib/gajjalaCardView.ts (GGC_OWN_FRAME_ON — HIS CALL 1, GGC_WATCH_DEFAULT_ON). Display only — no alert, rule,
+  // gate, sort, count or push. Pinned by scripts/contracts.mjs ("🚩 cards 5-min only (2026-11-28)") +
+  // src/lib/newFeatures.cards_5m_only.test.ts. PLACED directly above the 🎯 POC entry (spec C7): POC's at > 102 and at + 1
+  // pins still hold; no NEW_FEATURES[n] pin moves. Docs docs/gajjala/cards_5m_only_2026_11_28.md.
+  {
+    id: 'gajjala-cards-5m-only-2026-11-28',
+    label: "🚩 Gajjala cards now open like 👀 Watch tiles — you said: “I want 5 mins only charts here too like Watch..” · “Make the same checkboxs in expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas”. On 🚩 Gajjala's and 🧪 Audited every card shows one 5-minute chart instead of three stacked ones. The 5-min ▾ button in the card head and inside ⤢ ticks 1-min and 15-min back on — one frame always stays on, and the choice is remembered in this browser, separate from the Watch's. The average-volume line is off on these cards; tick Average volume line in the same menu to bring it back. Cards read on 15-minute bars (➖ Fade) keep their 15-min chart above the 5-min, because their A+ mark lives there. The Watch layout is the default again; tap 👀 Watch layout to go back to the small cards. Display only: no alert, rule or push changed.",
+    addedAt: '2026-11-28',
+    route: '/chart-maps?tab=gajjala',
+  },
   {
     id: 'gajjala-poc-tracker-2026-11-28',
     label: "🎯 POC — a new sub right after 🩳 High SI on 🚩 Gajjala's 5-min page — you said: “Create a new tab for POC and track it please.. Just to check if POC is actually working out... Track them on the SI tab stocks only..”. you said too: “actually run them on todays added stocks and keep them adding to this..” · “That you dynamically add everyday”. Starting with Fri 11-27's 🩳 names, and each session's new ones every night, every name gets its point of control (the price that traded the most volume that day, from the same volume profile as the Tape tab) and its value area. The next five sessions are then checked against it: was it touched the next day, did it close at or above it, and what a hold from the next open earned after costs while the closes stayed above it. Each is compared on the same name-days with two other levels — the middle of the prior day's range and another 🩳 name's POC spot — so a POC that matters has to beat them. The read needs at least 20 names and 20 days a side, so for about a month every row will say too few names or days; that is expected. Cards show one day at a time with the POC and value-area lines dashed on the chart; pick an older day above them. Recorded nightly at 20:15 ET. POC is not part of Gajjala's playbook. Display and record only — no alert, push, gate or sort changed. UNMEASURED. Not advice.",

@@ -1,5 +1,7 @@
 # 👀 The 🚩 / 🧪 card grid in the Watch layout — 2026-11-18
 
+> **2026-11-28:** the 🚩 / 🧪 Watch-layout card tiles and the card ⤢ now open on the 5-min chart alone with the Watch's frames checkboxes, on their own remembered choice — see `cards_5m_only_2026_11_28.md`.
+
 ## The ask, verbatim
 
 Ajay 2026-11-18 ~03:00 ET, with a screenshot of the ⤢ three-chart view of AZI opened from a 🚩 card:

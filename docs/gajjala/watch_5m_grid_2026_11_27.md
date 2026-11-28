@@ -103,6 +103,9 @@ the rest, the average sits just above the floor and runs through every small col
 - **Where the line still draws (unchanged):** the 📅 runner chart, also when opened from the Watch roster; Chart Maps
   cards; the 🚩 / 🧪 card grid ("Watch layout") tiles and the 🚩 / 🧪 card click ⤢; the zone chart, the live candles
   chart and the intraday chart.
+  - **Superseded 2026-11-28** by his words “I want 5 mins only charts here too like Watch..” — the 🚩 / 🧪 card ⤢ and
+    Watch-layout tiles now use the same menu on their own remembered choice; the C4 note ('the 🚩 / 🧪 card click passes
+    no frames') no longer holds for the cards. See `cards_5m_only_2026_11_28.md`.
 
 ## Storage (per browser)
 
@@ -151,6 +154,9 @@ the rest, the average sits just above the floor and runs through every small col
 - **The 🚩 / 🧪 card click ⤢ and the card "Watch layout" grid:** byte-identical — three charts with the average line,
   no menu. Every new prop is opt-in; those callers pass none. His screenshot is the Watch's ⤢ (▶ Rules, ⋯, "added
   11:23"), not the card's (HIS CALL 1).
+  - **Superseded 2026-11-28** by his words “I want 5 mins only charts here too like Watch..” — the 🚩 / 🧪 card ⤢ and
+    Watch-layout tiles now use the same menu on their own remembered choice; the C4 note ('the 🚩 / 🧪 card click passes
+    no frames') no longer holds for the cards. See `cards_5m_only_2026_11_28.md`.
 - `PatternChart` with no `volAvg` prop draws exactly as today on every other surface.
 - The live data path (above) and the link's `per=` (above).
 
@@ -280,6 +286,9 @@ volume pane with and without the line, the dropdown-vs-buttons pair for HIS CALL
 
 1. **🚩 / 🧪 card click ⤢ — NOT built.** It keeps 15 / 5 / 1 and its average line (his 11-16 ask there was three
    charts). On his yes: the same menu and the same 5-min default there, on its OWN remembered choice.
+   **Superseded 2026-11-28** by his words “I want 5 mins only charts here too like Watch..” — the 🚩 / 🧪 card ⤢ and
+   Watch-layout tiles now use the same menu on their own remembered choice; the C4 note ('the 🚩 / 🧪 card click passes
+   no frames') no longer holds for the cards. See `cards_5m_only_2026_11_28.md`.
 2. **Default density 6** (his "6 in one go"). A denser default (9 / 12 / 16 / 20)? Which picks exist (25 = 5 × 5 would
    also fit at 2560×1440; a narrow window gets only 6 — add 8 / 10 for two columns?).
 3. **The two floors** used for "readable": 200 px tall (`GGW_FIT_ROW_MIN_PX`) and 420 px wide. The 420 is pinned EQUAL to

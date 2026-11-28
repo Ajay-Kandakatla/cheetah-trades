@@ -9,7 +9,13 @@
  * folding its live candle from page open whatever is ticked (lib/ggwLive is not gated by this module, spec C1); the
  * dense pick never reaches the page link (`per` keeps meaning the 3-frame layout, spec C2). Storage is a per-browser
  * convenience read and written inside try/catch (the readGgwLayout pattern): a missing / blocked / junk value → the
- * default, never a throw. docs/gajjala/watch_5m_grid_2026_11_27.md. */
+ * default, never a throw. docs/gajjala/watch_5m_grid_2026_11_27.md.
+ *
+ * 🚩 / 🧪 cards (2026-11-28, spec gg5m rev 2 §3.2, WP engine). Ajay 2026-11-28: "I want 5 mins only charts here too like
+ * Watch.." · "Make the same checkboxs in expand for other times but default view should be exact same as Watch list pretty
+ * much in all Gajjalas". The cards keep their OWN three remembered keys (ggc.*) on the SAME parser / toggle / default; no
+ * Watch export changes. ggcFramesFor decides what ONE card draws (a card read on another frame keeps that frame — draw
+ * time only, never stored). docs/gajjala/cards_5m_only_2026_11_28.md. */
 import { GGW_FIT_ROW_MIN_PX } from './gajjalaWatch';
 import { VOLUME_SMA_LEN, volumeSmaTitle } from './volumePane';
 
@@ -51,16 +57,38 @@ export function readGgwStretchFrames(): string[] { return readList(GGW_STRETCH_F
 export function saveGgwStretchFrames(on: ReadonlyArray<string>): void { saveList(GGW_STRETCH_FRAMES_KEY, on); }
 
 /** Only '1' → true. */
-export function readGgwVolAvg(): boolean {
-  try { return window.localStorage.getItem(GGW_VOL_AVG_KEY) === '1'; } catch { return false; }
+function readFlag(key: string): boolean {
+  try { return window.localStorage.getItem(key) === '1'; } catch { return false; }
 }
 /** false → removeItem. */
-export function saveGgwVolAvg(on: boolean): void {
+function saveFlag(key: string, on: boolean): void {
   try {
-    if (on) window.localStorage.setItem(GGW_VOL_AVG_KEY, '1');
-    else window.localStorage.removeItem(GGW_VOL_AVG_KEY);
+    if (on) window.localStorage.setItem(key, '1');
+    else window.localStorage.removeItem(key);
   } catch { /* private window: the choice lasts this visit */ }
 }
+
+/** Only '1' → true. */
+export function readGgwVolAvg(): boolean { return readFlag(GGW_VOL_AVG_KEY); }
+/** false → removeItem. */
+export function saveGgwVolAvg(on: boolean): void { saveFlag(GGW_VOL_AVG_KEY, on); }
+
+/* 🚩 / 🧪 cards (2026-11-28) — their OWN remembered choice on the SAME parser / toggle / default. */
+/** Mode B tiles, 🚩 + 🧪 together. */
+export const GGC_FRAMES_KEY = 'ggc.frames';
+/** The card ⤢. */
+export const GGC_STRETCH_FRAMES_KEY = 'ggc.stretchFrames';
+/** '1' = the average-volume line on (Mode B tiles + the card ⤢). */
+export const GGC_VOL_AVG_KEY = 'ggc.volAvg';
+
+export function readGgcFrames(): string[] { return readList(GGC_FRAMES_KEY); }
+export function saveGgcFrames(on: ReadonlyArray<string>): void { saveList(GGC_FRAMES_KEY, on); }
+export function readGgcStretchFrames(): string[] { return readList(GGC_STRETCH_FRAMES_KEY); }
+export function saveGgcStretchFrames(on: ReadonlyArray<string>): void { saveList(GGC_STRETCH_FRAMES_KEY, on); }
+/** Only '1' → true. */
+export function readGgcVolAvg(): boolean { return readFlag(GGC_VOL_AVG_KEY); }
+/** false → removeItem. */
+export function saveGgcVolAvg(on: boolean): void { saveFlag(GGC_VOL_AVG_KEY, on); }
 
 /** `on` holds GGW_FRAMES_EVERY → every served tf. Else served ∩ on, in SERVED order; empty → [GGW_FRAME_DEFAULT] if served
  *  has it; else every served tf (never blank). */
@@ -101,6 +129,57 @@ export function ggwFrameOptions(
 ): { tf: string; label: string }[] {
   const row = rows.find((r) => Array.isArray(r?.frames) && r.frames.length > 0);
   return row ? row.frames.map((f) => ({ tf: f.tf, label: f.label })) : [];
+}
+
+/** 🚩 cards: the menu's options in the Watch's menu order (shortest bar first) — ggwFrameOptions(rows) sorted by the
+ *  minutes read off the tf token itself (TF_RE), stable; a token that does not match keeps its served place at the end.
+ *  No frame list typed. */
+export function ggcFrameOptions(
+  rows: ReadonlyArray<{ frames: ReadonlyArray<{ tf: string; label: string }> }>,
+): { tf: string; label: string }[] {
+  const opts = ggwFrameOptions(rows);
+  const mins = (tf: string): number | null => (TF_RE.test(tf) ? Number(tf.slice(0, -1)) : null);
+  const timed = opts
+    .map((o, i) => ({ o, i, m: mins(o.tf) }))
+    .filter((x): x is { o: { tf: string; label: string }; i: number; m: number } => x.m != null)
+    .sort((a, b) => a.m - b.m || a.i - b.i)
+    .map((x) => x.o);
+  return [...timed, ...opts.filter((o) => mins(o.tf) == null)];
+}
+
+/** What ONE card draws. `tfs` = concrete SERVED tfs in served order — never GGW_FRAMES_EVERY, never a tf that is not
+ *  served; [] only when no frame is served. `extra` = the tfs of `tfs` the choice did not tick. `why` names the one
+ *  reason `extra` is not empty. Pure; never stored; never a tick. */
+export type GgcDraw = { tfs: string[]; extra: string[]; why: 'own' | 'every' | null };
+
+/** The draw rule, in order (spec gg5m §3.2). served = the frames' tfs, first occurrence, served order; ticked =
+ *  ggwFramesOn(served, on) — THE call GgwFramesMenu makes, so the menu and the card agree.
+ *  A own   — ownTf served, has bars, not ticked, and NOT GGW_FRAME_DEFAULT → the ticked frames + ownTf. 11-28 D1: a card
+ *            read on the 5-min frame behaves exactly like a Watch tile (draws the ticked frames only), so no box can
+ *            trap it; the own-frame rule is for the cards read on another frame (➖ Fade, 15-minute).
+ *  B every — no ticked frame has bars but some served frame does → every served frame (never blank).
+ *  C       — the ticked frames. */
+export function ggcFramesFor(
+  frames: ReadonlyArray<{ tf: string; tile: { bars: ReadonlyArray<unknown> } }>,
+  on: ReadonlyArray<string>,
+  ownTf?: string | null,
+): GgcDraw {
+  const served: string[] = [];
+  for (const f of frames) if (!served.includes(f.tf)) served.push(f.tf);
+  if (!served.length) return { tfs: [], extra: [], why: null };
+  const ticked = ggwFramesOn(served, on);
+  const bars = (tf: string): boolean => {
+    const f = frames.find((x) => x.tf === tf);
+    return !!f && Array.isArray(f.tile?.bars) && f.tile.bars.length > 0;
+  };
+  if (typeof ownTf === 'string' && ownTf !== '' && ownTf !== GGW_FRAME_DEFAULT && served.includes(ownTf) && bars(ownTf)
+      && !ticked.includes(ownTf)) {
+    return { tfs: served.filter((tf) => ticked.includes(tf) || tf === ownTf), extra: [ownTf], why: 'own' };
+  }
+  if (!ticked.some(bars) && served.some(bars)) {
+    return { tfs: [...served], extra: served.filter((tf) => !ticked.includes(tf)), why: 'every' };
+  }
+  return { tfs: ticked, extra: [], why: null };
 }
 
 /* ---- dense picks (exactly one frame on) ----------------------------------------------------------------------- */
@@ -204,6 +283,13 @@ export const GGW_FRAMES_WORDS = {
   boardTitle: 'Frames on every tile', stretchTitle: 'Frames in this view',
   volAvg: 'Average volume line', lastOn: 'At least one frame stays on',
   tooSmall: 'Not enough room in this window',
+} as const;
+
+/** 🚩 cards: the board-head menu's hover, and the hover of a ⤢ box drawn beyond the choice (own frame / every frame). */
+export const GGC_FRAMES_WORDS = {
+  boardTitle: 'Frames on every card — a card read on another frame keeps that frame too',
+  ownOn: 'This card was read on this frame — it stays on',
+  everyOn: 'No bars on the ticked frames yet — every frame shows',
 } as const;
 
 /** The average-volume item's hover — volumePane's own words, never a typed length. */

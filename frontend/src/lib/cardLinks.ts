@@ -14,7 +14,8 @@ export const sepaLinkTitle = (sym: string): string => `Open ${sym} on the SEPA p
 
 export const sepaLinkTestId = (sym: string): string => `cm-sepa-link-${sym}`;
 
-/** The card body's title / aria-label when it opens the ⤢ view (frames 15 / 5 / 1-minute). */
-export const openViewTitle = (sym: string): string => `Open ${sym} — 15, 5 and 1-minute charts (⤢)`;
+/** The card body's title / aria-label when it opens the ⤢ view. Since 2026-11-28 ⤢ opens on the 5-minute chart and the
+ *  frames ▾ box ticks 1-min / 15-min back (Ajay: "I want 5 mins only charts here too like Watch.."). */
+export const openViewTitle = (sym: string): string => `Open ${sym} — 5-minute chart, other frames via the ▾ box (⤢)`;
 
 export const openViewTestId = (sym: string): string => `cm-openview-${sym}`;

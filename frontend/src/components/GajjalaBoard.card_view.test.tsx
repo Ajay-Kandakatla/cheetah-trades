@@ -37,6 +37,7 @@ const emit = (payload: unknown) => act(async () => {
 
 const chartProps: any[] = [];
 vi.mock('../lib/usageTracker', () => ({ trackFeature: () => undefined }));
+vi.mock('../lib/ggwFrames', async (orig) => (await import('../test/ggcFramesLegacy')).ggcFramesLegacy(orig));
 vi.mock('./PatternChart', async (importOriginal) => {
   const m: any = await importOriginal();
   return {

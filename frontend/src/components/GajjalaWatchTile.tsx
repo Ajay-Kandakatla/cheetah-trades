@@ -243,7 +243,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   run?: GgwRunSlot;
   /** 👀 2026-11-27 (spec watch5m §3.5, Ajay: "Only 5 mins may be give me option in our existing Watch charts to disable all
    *  15 and all 1 min"): the frames ticked on (lib/ggwFrames — read ONLY through ggwFramesShown). ABSENT → every served
-   *  frame (the 🚩 / 🧪 card grid and the card click never pass it → their DOM is byte-identical). */
+   *  frame (the retired 1-min page). Since 2026-11-28 the 🚩 / 🧪 card grid and card click pass their own remembered choice. */
   frames?: ReadonlyArray<string>;
   /** 👀 2026-11-27: the BOARD's dense flag (ggwDenseMode — one rule, never re-derived here). With exactly one frame shown on
    *  a board tile (not ⤢, not `stack`) → the one-chart tile (`ggw-tile--one`, `ggw-one-charts`). Absent → today's tile. */
@@ -435,8 +435,8 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
   /** ▶ 2026-11-24: forwarded to the Tile (the Watch passes it; a 🚩 card does not). */
   run?: GgwRunSlot;
   /** 👀 2026-11-27 (spec watch5m §3.5, Ajay: "on the expanded view I need 5 mins by default"): forwarded to the Tile (never
-   *  `one`) — the frames on, the average line, the frames menu. The Watch's ⤢ passes them; the 🚩 / 🧪 card click passes
-   *  none → today's three frames, today's line, no menu. */
+   *  `one`) — the frames on, the average line, the frames menu. The Watch's ⤢ passes them; since 2026-11-28 the 🚩 / 🧪
+   *  card click passes its own remembered choice (docs/gajjala/cards_5m_only_2026_11_28.md); absent → every served frame. */
   frames?: ReadonlyArray<string>;
   volAvg?: boolean;
   framesMenu?: ReactNode;

@@ -12,6 +12,10 @@
  *  - GgCardTile — the Watch's `Tile`, frames stacked 15 / 5 / 1 (GGC_STRETCH_ORDER), the card's overlay via cw.rowOf,
  *    the card's SEPA page link + ➕ Watch in the head, ⤢ → the board's existing GgCardView.
  * Every sentence about a stock is served; the FE types only the control words of lib/gajjalaCardView.
+ * 🚩 2026-11-28 (spec gg5m rev 2 §3.6, WP cards) — Ajay: "I want 5 mins only charts here too like Watch..". Opt-in:
+ * GgCardTile `frames` / `volAvg` (the board's own remembered choice, lib/ggwFrames.ggcFramesFor decides what ONE card draws
+ * — a card read on another frame keeps it) and GgCardGridFrame `framesMenu` (first in the card-board head). Absent → the
+ * 11-18 tile exactly (every served frame, the average line on, no menu).
  * DISPLAY ONLY, UNMEASURED — nothing here rings, gates, sizes, orders or trades. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -24,6 +28,8 @@ import type { GgwSection } from '../lib/gajjalaWatch';
 import { Tile } from './GajjalaWatchTile';
 import { GgwLayoutPick, GgwPager } from './GajjalaWatchLayout';
 import { GgWatchButton } from './GgWatchButton';
+import { ggcOwnTf } from '../lib/gajjalaCardView';
+import { ggcFramesFor } from '../lib/ggwFrames';
 
 /** The toggle beside 📺 in the board's (5) row — the board mounts it only when cw.allowed. */
 export function GgCardWatchToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -36,10 +42,13 @@ export function GgCardWatchToggle({ on, onToggle }: { on: boolean; onToggle: () 
 }
 
 /** The grid wrapper. `!cw.active` → exactly today's div and nothing else; `cw.active` → the Watch's board shell. */
-export function GgCardGridFrame({ cw, loading, symbols, children, groups }: {
+export function GgCardGridFrame({ cw, loading, symbols, children, groups, framesMenu }: {
   cw: GgCardWatch; loading: boolean; symbols: string[]; children: ReactNode;
   /** 🚫 2026-11-25 (spec fidsec): a served section label for the pager ONLY (GgwPager `groups`); absent → today's pager. */
   groups?: ReadonlyArray<{ at: number; section: GgwSection }>;
+  /** 🚩 2026-11-28: the cards' frames menu (GgwFramesMenu), the FIRST child of the head while `cw.active` (phone too);
+   *  ignored when `!cw.active`; absent → today's head. */
+  framesMenu?: ReactNode;
 }) {
   if (!cw.active) {
     return <div className={`cm-grid${loading ? ' cm-grid-stale' : ''}`} aria-busy={loading || undefined}>{children}</div>;
@@ -51,6 +60,7 @@ export function GgCardGridFrame({ cw, loading, symbols, children, groups }: {
   return (
     <div className="ggw-board gg-cardwatch" data-testid="gg-cardwatch" ref={cw.boardRef}>
       <div className="ggw-head gg-cardwatch-head" ref={cw.headRef}>
+        {framesMenu ?? null}
         {symbols.length > 0 && !cw.phone
           ? <GgwLayoutPick layout={cw.layout} onPick={cw.setLayout} testidPrefix="ggc-layout" /> : null}
       </div>
@@ -70,8 +80,15 @@ export function GgCardGridFrame({ cw, loading, symbols, children, groups }: {
 }
 
 /** One card's Watch tile: the Watch's own Tile, stacked 15m / 5m / 1m, the card's overlays via rowOf, ⤢ → GgCardView. */
-export function GgCardTile({ card, cw, onStretch }: { card: GgTile; cw: GgCardWatch; onStretch: (sym: string) => void }) {
+export function GgCardTile({ card, cw, onStretch, frames, volAvg }: {
+  card: GgTile; cw: GgCardWatch; onStretch: (sym: string) => void;
+  /** 🚩 2026-11-28: the cards' remembered RAW choice; the tile draws ggcFramesFor(…).tfs. Absent → every served frame. */
+  frames?: ReadonlyArray<string>;
+  /** 🚩 2026-11-28: the average-volume line (the cards' own choice). Absent → PatternChart's default (on). */
+  volAvg?: boolean;
+}) {
   const row = cw.rowOf(card);
+  const draw = frames ? ggcFramesFor(row.frames, frames, ggcOwnTf(card)) : null;
   const location = useLocation();
   /* the board's back-to-tab glue (GajjalaBoard / PatternChart: sanitizeSourceQuery → /chart-maps?…) */
   const carryQ = sanitizeSourceQuery(location.search);
@@ -91,6 +108,7 @@ export function GgCardTile({ card, cw, onStretch }: { card: GgTile; cw: GgCardWa
   );
   return (
     <Tile row={row} phone={cw.phone} fit={cw.fit} removeLabel={null} focused={false} busy={false} stack
-          order={GGC_STRETCH_ORDER} extra={extra} onStretch={onStretch} live={cw.liveOf(card.symbol)} />
+          order={GGC_STRETCH_ORDER} extra={extra} onStretch={onStretch} live={cw.liveOf(card.symbol)}
+          frames={draw ? draw.tfs : undefined} volAvg={volAvg} />
   );
 }

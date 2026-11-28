@@ -7,7 +7,11 @@
  * never shows ticked. The only frame still on is disabled (one frame always stays on). Not a <details> (the board already
  * has two). Stays open across ticks; closes on the button, a pointerdown outside, or Escape — Escape is caught on
  * `document` in the CAPTURE phase and stopped, so it closes this menu, not ⤢ (GgwStretch listens in the bubble phase).
- * Every word is a served label or a GGW_FRAMES_WORDS control word. */
+ * Every word is a served label or a GGW_FRAMES_WORDS control word.
+ *
+ * 🚩 2026-11-28 (spec gg5m rev 2 §3.4, WP engine — Ajay: "Make the same checkboxs in expand for other times"): one opt-in
+ * `extra` for the card ⤢ — frames that view draws BEYOND the choice show ticked + disabled with their own hover. Absent
+ * (the Watch) → today's DOM exactly. */
 import { useEffect, useRef, useState } from 'react';
 import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames';
 import '../styles/ggwFrames.css';
@@ -23,6 +27,12 @@ export function GgwFramesMenu(p: {
   title: string;
   /** 'ggw-frames' (board) | 'ggw-sframes' (⤢) */
   testid: string;
+  /** 🚩 2026-11-28 (the card ⤢ only): frames this view draws BEYOND the choice. Each shows ticked AND disabled, its
+   *  hover is `title`, its label joins the button text. Absent, or none of its tfs among the unticked options →
+   *  today's DOM exactly. The Watch never passes it.
+   *  `tick` (11-28 D1, the card's OWN frame): the box stays clickable and a click ticks that frame INTO the stored
+   *  choice (it is never in the choice, so a click can never untick) — no box can trap. Without it the box is disabled. */
+  extra?: { tfs: ReadonlyArray<string>; title: string; tick?: boolean };
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -50,7 +60,11 @@ export function GgwFramesMenu(p: {
   if (!p.options.length) return null;
   const tfs = p.options.map((o) => o.tf);
   const ticked = ggwFramesOn(tfs, p.on);
-  const text = p.options.filter((o) => ticked.includes(o.tf)).map((o) => o.label).join(' · ');
+  const extra = p.extra;
+  const ex = extra ? tfs.filter((tf) => extra.tfs.includes(tf) && !ticked.includes(tf)) : [];
+  const shown = ex.length ? tfs.filter((tf) => ticked.includes(tf) || ex.includes(tf)) : ticked;
+  const text = p.options.filter((o) => shown.includes(o.tf)).map((o) => o.label).join(' · ');
+  /* on the CHOICE: the engine never unticks the last chosen frame, whatever else this view draws */
   const lone = ticked.length === 1 ? ticked[0] : null;
 
   return (
@@ -63,11 +77,15 @@ export function GgwFramesMenu(p: {
         <span className="ggw-frames-menu" role="group" aria-label={p.title} data-testid={`${p.testid}-menu`}>
           {p.options.map((o) => {
             const isLone = o.tf === lone;
+            const isExtra = ex.includes(o.tf);
+            const extraTick = isExtra && !!extra?.tick;
             return (
               <label key={o.tf} className="ggw-frames-item">
-                <input type="checkbox" checked={ticked.includes(o.tf)} disabled={isLone}
-                       title={isLone ? GGW_FRAMES_WORDS.lastOn : undefined}
-                       data-testid={`${p.testid}-${o.tf}`} onChange={() => { if (!isLone) p.onToggle(o.tf); }} />
+                <input type="checkbox" checked={shown.includes(o.tf)} disabled={isLone || (isExtra && !extraTick)}
+                       title={isExtra && extra ? extra.title : isLone ? GGW_FRAMES_WORDS.lastOn : undefined}
+                       data-extra={isExtra ? '1' : undefined}
+                       data-testid={`${p.testid}-${o.tf}`}
+                       onChange={() => { if (!isLone && (!isExtra || extraTick)) p.onToggle(o.tf); }} />
                 {o.label}
               </label>
             );

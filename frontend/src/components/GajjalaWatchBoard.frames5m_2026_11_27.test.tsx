@@ -402,9 +402,13 @@ describe('S — ⤢ on 5-min, the volume line, the menu (ask 5)', { timeout: 300
     expect(board).not.toMatch(/ggwMetasOn|ggwLiveTfs/);
     expect(board).toContain('frames={fx.board}');
     expect(board).toContain('frames={fx.stretch}');
+    /* 2026-11-28 the card click is no longer frame-free (was C4 "passes no frames="): Ajay “I want 5 mins only charts here
+     * too like Watch..” · “Make the same checkboxs in expand for other times …”. The card ⤢ passes its OWN remembered
+     * choice (ggc.*) — never the Watch's readers or keys. docs/gajjala/cards_5m_only_2026_11_28.md. */
     const card = await readSource('src/components/GgCardView.tsx');
-    expect(card).not.toContain('frames=');
-    expect(card).not.toMatch(/ggwFrames/);
+    expect(card).toContain('frames={draw ? draw.tfs : undefined}');
+    expect(card).toMatch(/from '\.\.\/lib\/ggwFrames'/);
+    expect(card).not.toMatch(/useGgwFrames\(|readGgwFrames|readGgwStretchFrames|readGgwVolAvg|GGW_FRAMES_KEY|GGW_STRETCH_FRAMES_KEY|GGW_VOL_AVG_KEY|'ggw\./);
   });
 });
 

@@ -193,6 +193,9 @@ import { PatternChart } from './PatternChart';
 import { GgCardView } from './GgCardView';
 import { GgCardGridFrame, GgCardTile, GgCardWatchToggle } from './GgCardGrid';
 import { useGgCardWatch } from '../hooks/useGgCardWatch';
+import { useGgcFrames, useGgcHeldOptions } from '../hooks/useGgwFrames';   // 🚩 2026-11-28 (spec gg5m §3.6)
+import { GgwFramesMenu } from './GgwFramesMenu';
+import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
 import {
   ggBrokerSectionStart, ggSectionFolded, ggSectionSplice, ggSectionToggle, parseGgBrokerSection, readGgSectionFold,
@@ -669,6 +672,19 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
    * too from the tabs pages". The drawn cards in the 👀 Watch layout (default ON per device, 🚩 5-min + 🧪 only); `cw.active`
    * is the ONLY switch — OFF, an empty sub, 🏁 / 📋 and the 1-min page draw the grid below exactly as before. Display only. */
   const cw = useGgCardWatch({ tiles: liveTiles, vkey, boardSeq, look: lookOn ? 'video' : undefined, focus, stretched: cardView != null, enabled: !onTable });
+  /* 🚩 2026-11-28 (spec gg5m §3.6) — Ajay: "I want 5 mins only charts here too like Watch.." · "Make the same checkboxs in
+   * expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas". The cards'
+   * OWN remembered frames (5-min by default, never the Watch's keys) on the 👀 Watch-layout tiles and the card ⤢, 🚩 5-min
+   * + 🧪 only (cw.allowed); the menu sits in the card-board head. Display only — no fetch, fold, push or rule changes. */
+  const fc = useGgcFrames();
+  const fcOn = cw.allowed;
+  const cardOpts = useGgcHeldOptions(cw.active
+    ? ggcFrameOptions(liveTiles.filter((t) => t.bars?.length && cw.shown(t.symbol)).map((t) => cw.rowOf(t))) : []);
+  const cardServed = cardOpts.map((o) => o.tf);
+  const cardMenu = fcOn && cw.active && cardOpts.length ? (
+    <GgwFramesMenu options={cardOpts} on={fc.board} onToggle={(tf) => fc.toggleBoard(cardServed, tf)}
+                   volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle} />
+  ) : null;
   /* 🚫 2026-11-25 (spec fidsec; his words are in lib/ggBrokerSection.ts): the SERVED section block names the 🚫 cards already
    * at the tail of the drawn cards; a header is spliced in before the first one. No card moves, none is hidden by it (the
    * phone fold is his tap). The server holds the ONE sub gate — nothing here reads the sub. Display only. */
@@ -1119,7 +1135,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           <GgHardToBorrowFault testid="gg-htb-fault" />
           <GgSsrFault testid="gg-ssr-fault" />
           <GgCardGridFrame cw={cw} loading={loading} symbols={shownSymbolsDrawn}
-                           groups={secOn ? [{ at: secAt, section: brokerSec! }] : undefined}>
+                           groups={secOn ? [{ at: secAt, section: brokerSec! }] : undefined} framesMenu={cardMenu}>
             {ggSectionSplice(liveTiles.map((t) => {
               const row = room.map.get(t.symbol);
               const isFocus = focus === t.symbol;
@@ -1155,7 +1171,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
                     ) : null}
                     <GgNewMark mark={t.new_mark} sym={t.symbol} />
                   </div>
-                  {t.bars?.length ? (cw.active ? <GgCardTile card={t} cw={cw} onStretch={openView} /> : (
+                  {t.bars?.length ? (cw.active ? <GgCardTile card={t} cw={cw} onStretch={openView} frames={fcOn ? fc.board : undefined} volAvg={fcOn ? fc.volAvg : undefined} /> : (
                     /* 📺 his call #2: the served clock axis on every card, 📺 on or off; the 🎾 card (the 🎾 sub and a 🧠 card
                        of a 🎾 read, both .gg-wide) keeps the 190 default height under 📺. */
                     <PatternChart tile={t} onOpenView={openView} axis={t.axis ?? null}
@@ -1201,7 +1217,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           {/* ⤢ the open card's three charts (a portal on <body>) — mounted with the board's landed-GET counter. */}
           {cardView && viewTile ? (
             <GgCardView card={viewTile} at={cardView} variant={vkey} boardSeq={boardSeq} look={lookOn ? 'video' : undefined} onClose={closeView}
-                        onStep={liveTiles.length > 1 ? stepView : null} />
+                        onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined} />
           ) : null}
           {/* (6a) 🧠 2026-11-24 (potall §3.3 a, C6): every Gajjala sub's forming names the 🧠 cards do not show + ✅ broke
               today — the served rows, UNDER the 🧠 cards and ABOVE 📈 Track; absent / null block → nothing (today's DOM). */}

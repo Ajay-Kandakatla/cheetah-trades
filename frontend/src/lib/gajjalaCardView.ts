@@ -116,7 +116,11 @@ export function ggcRow(card: GgTile, p: GgcPayload, look?: 'video', opts?: { pla
  *  of charts" + "Work on reverting and lmk". OFF = the 📺 video-view cards (one tall 5-min chart) as before 11-18; the
  *  👀 Watch layout stays one tap away. */
 export const GGC_WATCH_LS = 'gg-card-watch';
-export const GGC_WATCH_DEFAULT_ON = false;
+/* RESTORED 2026-11-28 to default ON — Ajay, verbatim: "I want 5 mins only charts here too like Watch.." · "Make the same
+ * checkboxs in expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas".
+ * His 11-23 height complaint was the THREE stacked short frames; each tile now draws one 5-min chart (the frames button
+ * adds 1-min / 15-min). A stored '0' on a device still wins; the 📺 button stays. Display only. */
+export const GGC_WATCH_DEFAULT_ON = true;
 export function loadGgcWatch(): boolean {
   try {
     const v = window.localStorage.getItem(GGC_WATCH_LS);
@@ -140,7 +144,19 @@ export function saveGgcLayout(l: GgwLayout): void {
 }
 /** The control's label + hover (FE control words, the 📺 precedent — never a sentence about a stock). */
 export const GGC_WATCH_LABEL = '👀 Watch layout';
-export const GGC_WATCH_TITLE = 'Draw the cards as the 👀 Watch does: big tiles, 2 per screen side by side (1 · 2 · 4 · 9 to pick), each with the live 15-min, 5-min and 1-min charts and the card\'s own trigger, stop, plan, tags and chips. ◀ ▶ and the tickers move the view; ⤢ opens one stock full screen. Order, filters, counts and the 🏁 Track record are unchanged. Display only — no rule, alert or ring changes. Tap to go back to the small cards.';
+export const GGC_WATCH_TITLE = 'Draw the cards as the 👀 Watch does: big tiles, 2 per screen side by side (1 · 2 · 4 · 9 to pick), each on its live 5-min chart (the frames button adds 1-min and 15-min) and the card\'s own trigger, stop, plan, tags and chips. ◀ ▶ and the tickers move the view; ⤢ opens one stock full screen. Order, filters, counts and the 🏁 Track record are unchanged. Display only — no rule, alert or ring changes. Tap to go back to the small cards.';
+/* 🚩 2026-11-28 (spec gg5m rev 2 §3.6, WP cards [C1]). Ajay 2026-11-28: "I want 5 mins only charts here too like
+ * Watch.." · "Make the same checkboxs in expand for other times but default view should be exact same as Watch list pretty
+ * much in all Gajjalas". docs/gajjala/cards_5m_only_2026_11_28.md. */
+/** HIS CALL 1. true: a card read on another frame (a ➖ Fade read is 15-minute) keeps that frame beside the ticked ones,
+ *  so its served marks (the A+ tag) never leave the card. false: strictly the ticked frames. Display only. */
+export const GGC_OWN_FRAME_ON = true;
+/** The card's own frame for ggcFramesFor (lib/ggwFrames), or null (switch off / no served tf). Never stored. */
+export function ggcOwnTf(card: { tf?: unknown }, on: boolean = GGC_OWN_FRAME_ON): string | null {
+  if (!on) return null;
+  const tf = card?.tf;
+  return typeof tf === 'string' && tf.trim() !== '' ? tf : null;
+}
 /** The floor of one stacked chart in a fitted card tile (CSS px) — MINE (layout), HIS CALL to move. Below it the row
  *  grows and the page scrolls instead of the chart shrinking further. */
 export const GGC_FRAME_MIN_PX = 160;

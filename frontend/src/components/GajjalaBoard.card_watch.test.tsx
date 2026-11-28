@@ -1,4 +1,5 @@
 // REVERTED 2026-11-23 (👀 Watch layout default OFF — his "I cannot see the height of the chart"): the ON-mode cases here now seed 'gg-card-watch' = '1' explicitly.
+// 2026-11-28: default ON again (his “default view should be exact same as Watch list pretty much in all Gajjalas”); the explicit '1' seed stays.
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -37,6 +38,7 @@ const emit = (payload: unknown) => act(async () => {
 });
 
 vi.mock('../lib/usageTracker', () => ({ trackFeature: () => undefined }));
+vi.mock('../lib/ggwFrames', async (orig) => (await import('../test/ggcFramesLegacy')).ggcFramesLegacy(orig));
 vi.mock('./PatternChart', async (importOriginal) => {
   const m: any = await importOriginal();
   return {
@@ -208,7 +210,7 @@ afterEach(() => {
   document.body.style.overflow = '';
 });
 
-describe('👀 (1) the Watch layout when ON, and the DEFAULT (OFF since 2026-11-23)', () => {
+describe('👀 (1) the Watch layout when ON, and the DEFAULT (ON again since 2026-11-28)', () => {
   it('stored ON → the shell, the toggle pressed, the first 2 cards shown, the rest hidden; tiles = served order = pager order', async () => {
     const { container } = await mount();
     await waitFor(() => expect(screen.getByTestId('gg-cardwatch')).toBeTruthy());
@@ -226,21 +228,31 @@ describe('👀 (1) the Watch layout when ON, and the DEFAULT (OFF since 2026-11-
     expect(card('PFAI').querySelector('.ggw-tile')?.previousElementSibling?.getAttribute('data-testid')).toBe('gg-chips-PFAI');
   });
 
-  it('REVERTED 2026-11-23: no storage → the 📺 small-card grid (OFF), the toggle not pressed, zero frames GETs', async () => {
+  /* 2026-11-28 the default is ON again — Ajay: “default view should be exact same as Watch list pretty much in all
+   * Gajjalas” (each tile now one 5-min chart; his 11-23 complaint was three stacked short frames). Was: OFF since 11-23. */
+  it('2026-11-28: no storage → the Watch layout (ON), the toggle pressed, the frames GETs for the shown 2', async () => {
     vi.stubGlobal('localStorage', mem());
+    const { container } = await mount();
+    await waitFor(() => expect(screen.getByTestId('gg-cardwatch')).toBeTruthy());
+    expect(screen.getByTestId('gg-card-watch').getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('.cm-grid')).toBeNull();
+    await waitFor(() => expect(framesSyms()).toEqual(['PFAI', 'BKYI']));
+  });
+
+  it('a throwing storage → the same default (ON), the Watch layout', async () => {
+    vi.stubGlobal('localStorage', blocked());
+    const { container } = await mount();
+    await waitFor(() => expect(screen.getByTestId('gg-cardwatch')).toBeTruthy());
+    expect(container.querySelector('.cm-grid')).toBeNull();
+  });
+
+  it('NEGATIVE: a stored "0" still wins → the 📺 small-card grid, the toggle not pressed, zero frames GETs', async () => {
+    vi.stubGlobal('localStorage', mem({ 'gg-card-watch': '0' }));
     const { container } = await mount();
     await waitFor(() => expect(container.querySelector('.cm-grid')).not.toBeNull());
     expect(screen.queryByTestId('gg-cardwatch')).toBeNull();
     expect(screen.getByTestId('gg-card-watch').getAttribute('aria-pressed')).toBe('false');
     expect(container.querySelector('.cm-grid [class*="ggw-"]')).toBeNull();
-    expect(framesSyms()).toEqual([]);
-  });
-
-  it('NEGATIVE: a throwing storage → the same default (OFF), never the Watch layout', async () => {
-    vi.stubGlobal('localStorage', blocked());
-    const { container } = await mount();
-    await waitFor(() => expect(container.querySelector('.cm-grid')).not.toBeNull());
-    expect(screen.queryByTestId('gg-cardwatch')).toBeNull();
     expect(framesSyms()).toEqual([]);
   });
 });

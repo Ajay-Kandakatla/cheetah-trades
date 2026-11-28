@@ -17,6 +17,13 @@
  *    ggwFrameMetas([row]) — a stale frame (its own served `stale`) or a stale / prior-session row carries no forming bar.
  *  - Words: every sentence about the stock is served; the FE types only GGC_FETCH_FAILED (no payload to serve one).
  *
+ *  - 🚩 2026-11-28 (spec gg5m rev 2 §3.6, WP cards) — Ajay: "Make the same checkboxs in expand for other times but default
+ *    view should be exact same as Watch list pretty much in all Gajjalas". Opt-in `fx` (the board's useGgcFrames): ⤢ draws
+ *    ggcFramesFor(…).tfs on the cards' OWN ⤢ choice (5-min by default; a card read on another frame keeps it), the
+ *    Watch's frames menu in the ⤢ head (a frame drawn beyond the choice shows ticked + disabled), the average line off
+ *    unless ticked. The GET, its deps and the live fold are untouched: every served frame is still fetched and folded.
+ *    Absent → every served frame, no menu (the retired 1-min page).
+ *
  * DISPLAY ONLY, UNMEASURED — a chart view is information, not an entry. Nothing here rings, gates, sizes or trades. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -27,13 +34,17 @@ import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap } from
 import { GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_STRETCH_ORDER, ggcPath, ggcRow, parseGgc, type GgcPayload } from '../lib/gajjalaCardView';
 import type { GgTile } from '../lib/gajjala';
 import { GgwStretch, usePhone } from './GajjalaWatchTile';
+import { GgwFramesMenu } from './GgwFramesMenu';
+import { ggcOwnTf } from '../lib/gajjalaCardView';
+import { GGC_FRAMES_WORDS, GGW_FRAMES_WORDS, ggcFrameOptions, ggcFramesFor } from '../lib/ggwFrames';
+import { useGgcHeldOptions, type GgcFramesCtl } from '../hooks/useGgwFrames';
 
 type Load =
   | { at: string; kind: 'ok'; p: GgcPayload }
   | { at: string; kind: 'error'; reason: string | null }
   | { at: string; kind: 'failed' };
 
-export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look }: {
+export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx }: {
   /** The OPEN card (the board's drawn tile) — its lines / bands / markers / plan line overlay the frames. */
   card: GgTile;
   /** The open symbol. */
@@ -48,6 +59,9 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look 
   /** 📺 the board's toggle (2026-11-17); the frames are already bold + dark + on the served axis, so the look only strips
    *  the overlay: no 🧪 band, no ➖ diamonds, BUY/STOP/now + the A+ tag kept. Never a GET input. */
   look?: 'video';
+  /** 🚩 2026-11-28: the cards' ⤢ frames choice + the average line (the board's useGgcFrames — it outlives this view).
+   *  Absent → every served frame, the average line on, no menu. */
+  fx?: Pick<GgcFramesCtl, 'stretch' | 'volAvg' | 'toggleStretch' | 'toggleVolAvg'>;
 }) {
   const phone = usePhone();
   const [load, setLoad] = useState<Load | null>(null);
@@ -100,9 +114,24 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look 
     return () => { alive = false; off(); };
   }, [variant]);
 
+  /* 🚩 2026-11-28: what ⤢ draws (draw time only, never stored) and the menu over the row's own served frames; the held
+   * options keep the menu mounted while ◀ ▶ waits on the next GET. */
+  const draw = fx ? ggcFramesFor(row.frames, fx.stretch, ggcOwnTf(card)) : null;
+  const opts = useGgcHeldOptions(ggcFrameOptions([row]));
+  const served = opts.map((o) => o.tf);
+  const menu = fx && opts.length ? (
+    <GgwFramesMenu options={opts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(served, tf)}
+                   volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggc-sframes" title={GGW_FRAMES_WORDS.stretchTitle}
+                   extra={draw && draw.why
+                     ? { tfs: draw.extra, title: draw.why === 'own' ? GGC_FRAMES_WORDS.ownOn : GGC_FRAMES_WORDS.everyOn,
+                         tick: draw.why === 'own' }
+                     : undefined} />
+  ) : null;
+
   return (
     <GgwStretch kind="card" row={row} order={GGC_STRETCH_ORDER} phone={phone} removeLabel={null}
-                onClose={onClose} onStep={onStep} live={ggwRowLive(row) ? live[row.symbol] : undefined} />
+                onClose={onClose} onStep={onStep} live={ggwRowLive(row) ? live[row.symbol] : undefined}
+                frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined} />
   );
 }
 

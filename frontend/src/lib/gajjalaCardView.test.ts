@@ -263,14 +263,17 @@ const blockedStore = () => ({
   removeItem: () => undefined, clear: () => undefined,
 });
 
-describe('👀 loadGgcWatch / saveGgcWatch — default OFF since 2026-11-23 (REVERTED), strict "1"', () => {
+/* 2026-11-28 the default is ON again — Ajay: “default view should be exact same as Watch list pretty much in all
+ * Gajjalas”. Each Watch-layout tile now draws one 5-min chart (his 11-23 complaint was three stacked short frames).
+ * A stored '0' still wins (pinned below). */
+describe('👀 loadGgcWatch / saveGgcWatch — default ON again since 2026-11-28, strict "1"', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
-  it('absent → OFF (the default since 2026-11-23); "1" → ON; "0" → OFF', () => {
+  it('absent → ON (the default since 2026-11-28); "1" → ON; "0" → OFF', () => {
     const st = memStore();
     vi.stubGlobal('localStorage', st);
     expect(GGC_WATCH_LS).toBe('gg-card-watch');
-    expect(GGC_WATCH_DEFAULT_ON).toBe(false);
-    expect(loadGgcWatch()).toBe(false);
+    expect(GGC_WATCH_DEFAULT_ON).toBe(true);
+    expect(loadGgcWatch()).toBe(true);
     st.setItem(GGC_WATCH_LS, '1');
     expect(loadGgcWatch()).toBe(true);
     st.setItem(GGC_WATCH_LS, '0');
@@ -294,12 +297,12 @@ describe('👀 loadGgcWatch / saveGgcWatch — default OFF since 2026-11-23 (REV
     loadGgcWatch();
     expect([...st.touched]).toEqual(['gg-card-watch']);
   });
-  it('NEGATIVE: a throwing store → OFF (the default) and a save never throws; no storage at all → OFF', () => {
+  it('NEGATIVE: a throwing store → ON (the default) and a save never throws; no storage at all → ON', () => {
     vi.stubGlobal('localStorage', blockedStore());
-    expect(loadGgcWatch()).toBe(false);
+    expect(loadGgcWatch()).toBe(true);
     expect(() => saveGgcWatch(false)).not.toThrow();
     vi.stubGlobal('localStorage', undefined);
-    expect(loadGgcWatch()).toBe(false);
+    expect(loadGgcWatch()).toBe(true);
     expect(() => saveGgcWatch(true)).not.toThrow();
   });
 });

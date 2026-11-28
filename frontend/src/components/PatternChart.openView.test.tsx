@@ -84,7 +84,8 @@ describe('PatternChart onOpenView — the card body opens the ⤢ view', () => {
     expect(root.getAttribute('role')).toBe('button');
     expect(root.getAttribute('tabindex')).toBe('0');
     expect(root.getAttribute('aria-label')).toBe(openViewTitle('IONQ'));
-    expect(root.getAttribute('aria-label')).toBe('Open IONQ — 15, 5 and 1-minute charts (⤢)');
+    /* 2026-11-28: ⤢ opens on the 5-minute chart (Ajay: “I want 5 mins only charts here too like Watch..”) */
+    expect(root.getAttribute('aria-label')).toBe('Open IONQ — 5-minute chart, other frames via the ▾ box (⤢)');
     /* §3.5: aria-label only — no hover tooltip over the whole card (chips, stats) */
     expect(root.hasAttribute('title')).toBe(false);
     expect(container.querySelector(`[title="${openViewTitle('IONQ')}"]`)).toBeNull();
