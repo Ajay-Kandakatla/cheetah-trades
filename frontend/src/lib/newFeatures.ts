@@ -1100,6 +1100,23 @@ export const NEW_FEATURES: NewFeature[] = [
   // src/lib/newFeatures.si_entry_check.test.ts. PLACED past index 100 right above the 👀 5-min grid entry (the tape → 👀
   // pair is not pinned adjacent): no NEW_FEATURES[n] pin moves. Docs docs/short_interest/entry_check_flags_2026_11_27.md,
   // entry_check_flow_2026_11_27.md, docs/gajjala/chart_display_fixes_2026_11_27.md, chart_display_fixes_frontend_2026_11_27.md.
+  // Ajay 2026-11-28, verbatim (two messages, the second in the label): "I am learning about POC.. Point of control will we
+  // be able to predict POC from Volume on our app, from previous day trading.? I think this will help with multiday trading
+  // holds" · "Create a new tab for POC and track it please.. Just to check if POC is actually working out... Track them on
+  // the SI tab stocks only..". Spec sipoc rev 2 (scratchpad sipoc/spec.md §3, §4.6 main-session). 🔴 outside Gajjala's
+  // playbook. BE chart_maps/gajjala/si_poc_math.py (pure) + si_poc.py (the ONE orderflow.tape.volume_profile call, fed
+  // cents) + si_poc_tab.py (the served block), constants.POC_SUB in GG5_ONLY_SUBS, the 🎯 fence in nightly.py, the
+  // scripts/gajjala_si_poc_backfill.py four forms; FE lib/ggPoc.ts + components/GgPoc.tsx + styles/ggPoc.css, the poc
+  // branch in GajjalaBoard.tsx. Display + record only — no push, alert, gate, sort or lane. UNMEASURED. Pinned by
+  // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
+  // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
+  // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  {
+    id: 'gajjala-poc-tracker-2026-11-28',
+    label: "🎯 POC — a new sub right after 🩳 High SI on 🚩 Gajjala's 5-min page — you said: “Create a new tab for POC and track it please.. Just to check if POC is actually working out... Track them on the SI tab stocks only..”. you said too: “actually run them on todays added stocks and keep them adding to this..” · “That you dynamically add everyday”. Starting with Fri 11-27's 🩳 names, and each session's new ones every night, every name gets its point of control (the price that traded the most volume that day, from the same volume profile as the Tape tab) and its value area. The next five sessions are then checked against it: was it touched the next day, did it close at or above it, and what a hold from the next open earned after costs while the closes stayed above it. Each is compared on the same name-days with two other levels — the middle of the prior day's range and another 🩳 name's POC spot — so a POC that matters has to beat them. The read needs at least 20 names and 20 days a side, so for about a month every row will say too few names or days; that is expected. Cards show one day at a time with the POC and value-area lines dashed on the chart; pick an older day above them. Recorded nightly at 20:15 ET. POC is not part of Gajjala's playbook. Display and record only — no alert, push, gate or sort changed. UNMEASURED. Not advice.",
+    addedAt: '2026-11-28',
+    route: '/chart-maps?tab=gajjala&sub=poc',
+  },
   // Ajay 2026-11-28, verbatim (NXAT tile screenshot): "On the cards for show details can you make them available they are
   // getting squished.. Ad the tags to be scrollable". CSS only: styles/gajjalaWatch.css (the compact tile's ⋯ drawer fills
   // the tile below the head and scrolls; the in-drawer .ggw-tags row is one line that scrolls sideways, every chip whole).

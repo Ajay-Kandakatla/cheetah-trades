@@ -324,6 +324,13 @@
      "title": null
     },
     {
+     "count": null,
+     "emoji": "🎯",
+     "key": "poc",
+     "label": "POC",
+     "title": null
+    },
+    {
      "count": 0,
      "emoji": "☀️",
      "key": "premarket",
@@ -2504,6 +2511,13 @@
      "title": null
     },
     {
+     "count": null,
+     "emoji": "🎯",
+     "key": "poc",
+     "label": "POC",
+     "title": null
+    },
+    {
      "count": 0,
      "emoji": "☀️",
      "key": "premarket",
@@ -2869,6 +2883,13 @@
      "emoji": "🩳",
      "key": "high_si",
      "label": "High SI",
+     "title": null
+    },
+    {
+     "count": null,
+     "emoji": "🎯",
+     "key": "poc",
+     "label": "POC",
      "title": null
     },
     {

@@ -144,6 +144,13 @@ wording only; every other entry is the BOARD golden alone):
   (6) and the 🏁 `gg_like_split` (5) per mode. Same check on the FE fixtures by their own `-k golden` recipes, `gg_like` /
   `gg_like_split` ADDED only: 1m board 2206 -> 2207 (+1, `gg_like_split` null — GG1 serves no split), on_open 2326 -> 2425
   (+99), potential 3967 -> 4351 (+384), track_record 2928 -> 2943 (+15) (docs/gajjala/gg_like_2026_11_27.md).
+  2026-11-28 — Ajay "Create a new tab for POC and track it please.. Track them on the SI tab stocks only.." (🎯 POC tracker,
+  SPEC sipoc §5.4): BOARD only, by `-k test_gg5_board_is_byte_identical` (WRITES byte-identical, sha1 a3fd897e…). BOARD
+  16393 -> 17123 leaves: 730 ADDED, 588 CHANGED, 0 removed — 728 under `subs` (("poc", "🎯", "POC") at subs/9, count None;
+  the old subs/9.. shift) and 590 = each mode's new `poc` board (the empty block: no record on the fixture store, no
+  clock string). Dropping `subs` and `poc`, the old and new files are IDENTICAL (checked by script). FE fixtures by their
+  own `-k golden` recipes, `subs` ONLY: on_open 2425 -> 2440, potential 4362 -> 4372, track_record 2943 -> 2958
+  (docs/gajjala/poc_tracker_2026_11_28.md).
 """
 from __future__ import annotations
 
@@ -351,7 +358,7 @@ def test_gg5_board_is_byte_identical(monkeypatch):
     _check(BOARD, text)
     doc = json.loads(text)
     for mode in MODES:
-        assert set(doc[mode]) == set(SUB_KEYS) and len(SUB_KEYS) == 14           # WIDENED 2026-11-13 — 📋 first; 2026-11-18 — 🧨 after 🎾; WIDENED 2026-11-18 — 🌱 Diverging after 🧨; WIDENED 2026-11-23 — 🩳 High SI after 🌱
+        assert set(doc[mode]) == set(SUB_KEYS) and len(SUB_KEYS) == 15           # WIDENED 2026-11-13 — 📋 first; 2026-11-18 — 🧨 after 🎾; WIDENED 2026-11-18 — 🌱 Diverging after 🧨; WIDENED 2026-11-23 — 🩳 High SI after 🌱; WIDENED 2026-11-28 — 🎯 POC after 🩳
         for k, b in doc[mode].items():
             assert b["tab"] == "gajjala", k
             assert "variant" not in b, k                                          # NEGATIVE: GG5 serves no variant block

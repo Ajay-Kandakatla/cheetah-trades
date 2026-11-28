@@ -484,14 +484,15 @@ def test_subs_end_with_potential_and_the_other_eight_keep_their_order(store):
     # WIDENED 2026-11-18 (🧨 Divergence sub after 🎾, GG5 only — docs/gajjala/divergence_sub_2026_11_18.md): eleven now
     # WIDENED 2026-11-18 — 🌱 Diverging after 🧨 (GG5 only — docs/gajjala/diverging_sub_2026_11_18.md): twelve now
     # WIDENED 2026-11-23 — 🩳 High SI after 🌱 (GG5 only — docs/gajjala/high_si_sub_2026_11_23.md): thirteen now
-    assert len(others) == 13 and all(s["title"] is None for s in others)         # NEGATIVE: the other thirteen
+    # WIDENED 2026-11-28 — 🎯 POC after 🩳 (GG5 only — docs/gajjala/poc_tracker_2026_11_28.md): fourteen now
+    assert len(others) == 14 and all(s["title"] is None for s in others)         # NEGATIVE: the other fourteen
     assert {k: out["subs"][-1][k] for k in ("key", "emoji", "label")} == {"key": "track_record", "emoji": "🏁",
                                                                           "label": "Track record"}
     assert out["subs"][0]["key"] == GC.TABLE_SUB == "all_strategies"
     assert [s["key"] for s in out["subs"][:-2]] == [GC.TABLE_SUB, "bull_flag", "kiss_fly", "horizontal_fade",
                                                      "intraday_vcp", "reversal_squeeze", GC.DIVERGENCE_SUB,
-                                                     GC.DIVERGING_SUB, GC.HIGH_SI_SUB, "premarket", "postmarket",
-                                                     "playbook"]                  # WIDENED 2026-11-23 — 🩳 High SI after 🌱
+                                                     GC.DIVERGING_SUB, GC.HIGH_SI_SUB, GC.POC_SUB, "premarket",
+                                                     "postmarket", "playbook"]    # WIDENED 2026-11-23 — 🩳 High SI after 🌱; WIDENED 2026-11-28 — 🎯 POC after 🩳
 
 
 def test_every_sub_serves_the_live_potential_push_line_under_the_narrowed_a_plus_line(store):
@@ -761,8 +762,10 @@ def test_one_alert_rows_read_per_potential_build_and_none_on_another_sub(monkeyp
         # reads the ONE memoized alert_rows once too — still ONE read
         # WIDENED 2026-11-23 — 🩳 High SI after 🌱: the 🩳 sub's board takes entry_marks like 🌱 (its cards when the short-interest read is made), so
         # it reads the ONE memoized alert_rows once too — still ONE read
+        # WIDENED 2026-11-28 — 🎯 POC after 🩳: the 🎯 sub serves no tiles, but the board's ONE entry_marks pass still reads the ONE memoized
+        # alert_rows once on it, as on 🩳 — still ONE read, never one per card
         assert calls == ([win] if k in GC.SETUPS or k == GC.TABLE_SUB
-                         or k in ("postmarket", "premarket", "playbook", "divergence", "diverging", "high_si")
+                         or k in ("postmarket", "premarket", "playbook", "divergence", "diverging", "high_si", "poc")
                          else []), k
 
 

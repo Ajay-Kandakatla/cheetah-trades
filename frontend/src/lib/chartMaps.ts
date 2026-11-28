@@ -796,7 +796,11 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   | 'key' | 'key_broken'
   // 📈📐 👀 Watch (2026-11-23, Ajay: "Add vwap and supply demand too"): the served VWAP curve, and the quiet gutter
   // words of the daily zones (ctx board bands). Display only.
-  | 'vwap' | 'zone_demand' | 'zone_supply';
+  | 'vwap' | 'zone_demand' | 'zone_supply'
+  // 🎯 POC tracker (2026-11-28, Ajay: "Create a new tab for POC and track it please.."): the prior session's point of
+  // control and its value-area edges on the 🎯 sub's cards (chart_maps/gajjala/si_poc_tab). Own tones — `neutral` is the
+  // grid grey and `vwap` belongs to another family's checkbox. Display only.
+  | 'poc' | 'va';
 /** `quiet` (2026-09-14): the backend flags BOS / swept / ORB lines it wants
  *  drawn but not fought over — the label yields to the plan labels under
  *  pressure (priority 0) while the line itself still draws. The flag was sent
@@ -2887,6 +2891,8 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   key: 1, key_broken: 1,
   // 📈📐 👀 Watch VWAP + daily zone words (2026-11-23) yield like the MAs.
   vwap: 1, zone_demand: 1, zone_supply: 1,
+  // 🎯 POC tracker (2026-11-28): the POC label holds its spot like a target; the two value-area edges yield like the MAs.
+  poc: 2, va: 1,
 };
 
 /** The bands `clipBands` DROPPED — the ones entirely outside the drawn
@@ -3321,6 +3327,9 @@ export function toneColor(tone: CmLineTone): string {
   if (tone === 'vwap') return 'var(--info, #38bdf8)';
   if (tone === 'zone_demand') return 'var(--positive, #22c55e)';
   if (tone === 'zone_supply') return 'var(--negative, #ef4444)';
+  // 🎯 POC tracker (2026-11-28): POC in the Tape tab's POC blue (TapePanel's POC tile), the value-area edges in slate.
+  if (tone === 'poc') return 'var(--info, #38bdf8)';
+  if (tone === 'va') return 'var(--cm-slate, #64748b)';
   return 'var(--text-muted, #94a3b8)';
 }
 

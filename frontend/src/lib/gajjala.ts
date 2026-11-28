@@ -97,9 +97,10 @@ import type { ServedVolAvg } from './volumePane';
 import type { GgEntryMarks, GgNewMark } from './ggEntryMarks';
 import type { GgTapePayload } from '../components/GgEntryTape';
 import type { DayRead } from './dayRead';
+import type { GgPocBlock } from './ggPoc';
 
 export type GgSetup = 'bull_flag' | 'kiss_fly' | 'horizontal_fade' | 'intraday_vcp' | 'reversal_squeeze';
-export type GgSub = 'all_strategies' | GgSetup | 'divergence' | 'diverging' | 'high_si' | 'premarket' | 'postmarket' | 'playbook' | 'potential' | 'track_record';
+export type GgSub = 'all_strategies' | GgSetup | 'divergence' | 'diverging' | 'high_si' | 'poc' | 'premarket' | 'postmarket' | 'playbook' | 'potential' | 'track_record';
 export type GgTf = '1m' | '5m' | '15m';
 export type GgState = 'aplus' | 'triggered' | 'stopped' | 'forming' | 'partial' | 'invalid' | 'none';
 
@@ -150,6 +151,10 @@ export const GG_SUBS: ReadonlyArray<{ key: GgSub; emoji: string; label: string }
    * "Gazilla" = Gajjala] — the High SI sub, right after 🌱 (== constants.SUBS, GG5 only; the 1-min / 🧪 / 🥇 fallback strips
    * filter it off — GajjalaBoard). */
   { key: 'high_si', emoji: '\u{1FA73}', label: 'High SI' },
+  /* 🎯 2026-11-28 Ajay "Create a new tab for POC and track it please.. Just to check if POC is actually working out... Track
+   * them on the SI tab stocks only.." — the POC tracker sub, right after 🩳 (== constants.SUBS, GG5 only; the 1-min / 🧪 /
+   * 🥇 fallback strips filter it off — GajjalaBoard). */
+  { key: 'poc', emoji: '\u{1F3AF}', label: 'POC' },
   { key: 'premarket', emoji: '☀️', label: 'Premarket' },
   { key: 'postmarket', emoji: '\u{1F319}', label: 'Post-market' },
   { key: 'playbook', emoji: '\u{1F4D3}', label: 'Playbook' },
@@ -165,6 +170,8 @@ export const GG_DIVERGENCE_SUB: GgSub = 'divergence';
 export const GG_DIVERGING_SUB: GgSub = 'diverging';
 /** 🩳 the High SI sub (== backend constants.HIGH_SI_SUB, 2026-11-23) — the ONE FE spelling. GG5 only. */
 export const GG_HIGH_SI_SUB: GgSub = 'high_si';
+/** 🎯 the POC tracker sub (== backend constants.POC_SUB, 2026-11-28) — the ONE FE spelling. GG5 only. */
+export const GG_POC_SUB: GgSub = 'poc';
 
 /** The five setup subs (== backend constants.SETUPS, test-pinned) — the only
  *  subs that carry a 🧠 strip (☀️ / 🌙 / 📓 / 🧠 never do, BUILD_SPEC4 §3.9 (c)). */
@@ -1047,6 +1054,9 @@ export type GgBoard = {
   /** 🩳 2026-11-23: the High SI block (high_si.block) — the GG5 high_si sub only; null when the short-interest read could
    *  not be made (the served `empty_note` says so), absent elsewhere and on an older API. */
   high_si?: GgHighSiBlock | null;
+  /** 🎯 2026-11-28: the POC tracker block (si_poc_tab.block) — the GG5 poc sub only; null when the record could not be
+   *  read (the served `empty_note` says so), absent elsewhere and on an older API. */
+  poc?: GgPocBlock | null;
   /** 🚫 the owner's list block (tab.broker_block) — the primary owner only; null for anyone else, absent on an older API. */
   broker_flags?: GgBrokerFlags | null;
   /** 🚫 the served graveyard tag line (present iff graveyard_text) — owner only; null when no graveyard name is listed. */

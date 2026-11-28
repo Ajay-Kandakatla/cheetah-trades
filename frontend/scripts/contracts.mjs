@@ -20398,6 +20398,82 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🎯 POC tracker (2026-11-28)',
+    file: '../backend/chart_maps/gajjala/constants.py',
+    // Ajay 2026-11-28, verbatim: "Create a new tab for POC and track it please.. Just to check if POC is actually working
+    // out... Track them on the SI tab stocks only..". Spec sipoc rev 2 §4.6. 🔴 outside Gajjala's playbook; display +
+    // record only. ONE engine (orderflow.tape.volume_profile, called once, in si_poc.py), ONE fault-aware writer
+    // (SIT._write_session, never a bare set_state), the read rows and the profile window by name, the fenced nightly
+    // step, the GG5-only strip filter and the board's panel branch, the ✨, the doc and the new test files. UNMEASURED.
+    checks: (gc) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+      const count = (s, needle) => s.split(needle).length - 1;
+      const HIS = 'Create a new tab for POC and track it please.. Just to check if POC is actually working out... Track them on the SI tab stocks only..';
+      const ID = 'gajjala-poc-tracker-2026-11-28';
+
+      // 1. the sub — right after 🩳 on both sides, GG5 only
+      if (!/\("high_si", "🩳", "High SI"\),\s*\("poc", "🎯", "POC"\),/.test(gc)) errs.push('constants.SUBS must carry ("poc", "🎯", "POC") right after ("high_si", "🩳", "High SI")');
+      if (!/^POC_SUB = "poc"/m.test(gc)) errs.push('constants.POC_SUB must be "poc"');
+      if (!/^GG5_ONLY_SUBS = \([^)\n]*\bPOC_SUB\b[^)\n]*\)/m.test(gc)) errs.push('constants.GG5_ONLY_SUBS must name POC_SUB (the 1-min / 🧪 pages fail open off it)');
+      const lib = quiet('src/lib/gajjala.ts');
+      if (!/\{ key: 'high_si', emoji: '\\u\{1FA73\}', label: 'High SI' \},\s*(?:\/\*[\s\S]*?\*\/\s*)?\{ key: 'poc', emoji: '\\u\{1F3AF\}', label: 'POC' \},/.test(lib)) errs.push("lib/gajjala.ts GG_SUBS must carry { key: 'poc', emoji: '\\u{1F3AF}', label: 'POC' } right after the 🩳 entry");
+      if (!/^export const GG_POC_SUB: GgSub = 'poc';/m.test(lib)) errs.push("lib/gajjala.ts must export GG_POC_SUB: GgSub = 'poc' (the ONE FE spelling)");
+
+      // 2. ONE engine call, in si_poc.py only; ONE writer, never set_state
+      const P = '../backend/chart_maps/gajjala/';
+      const poc = quiet(`${P}si_poc.py`);
+      const pocCode = pyCode(poc);
+      if (count(pocCode, 'volume_profile(') !== 1) errs.push(`si_poc.py must hold exactly ONE volume_profile( call (found ${count(pocCode, 'volume_profile(')})`);
+      for (const f of [`${P}si_poc_math.py`, `${P}si_poc_tab.py`, '../backend/scripts/gajjala_si_poc_backfill.py']) {
+        if (quiet(f).includes('volume_profile(')) errs.push(`${f} calls volume_profile( — the ONE call lives in si_poc.py`);
+      }
+      if (!pocCode.includes('SIT._write_session(')) errs.push('si_poc.py must write through SIT._write_session( (the ledger\'s fault-aware writer)');
+      if (pocCode.includes('set_state(')) errs.push('si_poc.py calls set_state( — every write goes through SIT._write_session (a failed write must surface as write:<doc id>)');
+      if (!/^PRIMARY_WINDOW = WINDOWS\[0\][^\n]*HIS CALL 1/m.test(poc)) errs.push('si_poc.PRIMARY_WINDOW must be WINDOWS[0] with "HIS CALL 1" on its line');
+      const math = quiet(`${P}si_poc_math.py`);
+      if (!/^READ_METRICS = \("touch", "arm"\)/m.test(math)) errs.push('si_poc_math.READ_METRICS must be ("touch", "arm") — the held row never carries a word [C1]');
+      if (/^\s*(?:from|import)\s+(?:chart_maps|orderflow|trading|scripts|push|alerts)\b/m.test(pyCode(math))) errs.push('si_poc_math.py imports a project module at module top — it stays PURE');
+
+      // 3. the fence in nightly.py — the import inside it, its own key, never errors / the exit code
+      const nightly = quiet(`${P}nightly.py`);
+      if (!/try:[^\n]*\n\s+from \. import si_poc as PCK[^\n]*\n\s+out\["gajjala_si_poc"\] = PCK\.record_night\(/.test(nightly)) errs.push('nightly.py must run si_poc.record_night in its OWN fence with the import inside it, under out["gajjala_si_poc"]');
+      if (!/out\["gajjala_si_poc"\] = \{"error": f"record: \{type\(exc\)\.__name__\}"\}/.test(nightly)) errs.push('nightly.py: a 🎯 failure must land under gajjala_si_poc.error (never errors / the exit code)');
+      if (/errors\.append\([^)\n]*si_poc/.test(nightly)) errs.push('nightly.py appends a 🎯 failure to errors — it must never move the exit code');
+
+      // 4. the board — the GG5-only filter line and the panel branch; its cards never ride the tile grid
+      const board = quiet('src/components/GajjalaBoard.tsx');
+      if (!board.includes(".filter((s) => vkey === 'gajjala' || s.key !== GG_POC_SUB)")) errs.push('GajjalaBoard must filter 🎯 off every strip but the 5-min page (GG5 only)');
+      if (!/\) : activeSub === GG_POC_SUB \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<GgPocPanel block=\{board\?\.poc \?\? null\}/.test(board)) errs.push('GajjalaBoard must draw <GgPocPanel block={board?.poc ?? null} …> on the 🎯 sub');
+      if (!/activeSub === GG_POC_SUB \? \[\] : \(board\?\.tiles \|\| \[\]\)/.test(board)) errs.push('GajjalaBoard must serve no tiles on the 🎯 sub (its cards are the panel\'s own — never Watch buttons / live polls)');
+
+      // 5. the ✨ — his words, the route, placed right above the 👀 drawer entry
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf(`id: '${ID}'`);
+      if (at < 0) errs.push(`newFeatures.ts lacks the ✨ '${ID}'`);
+      else {
+        const entry = nf.slice(at, nf.indexOf('\n  },', at));
+        if (!entry.includes(`“${HIS}”`)) errs.push('the 🎯 ✨ must quote him verbatim');
+        if (!entry.includes("route: '/chart-maps?tab=gajjala&sub=poc'")) errs.push("the 🎯 ✨ must route to '/chart-maps?tab=gajjala&sub=poc'");
+        if (!entry.includes('UNMEASURED')) errs.push('the 🎯 ✨ must say UNMEASURED');
+        if (/bounc|\bsignal\b|\bedge\b/i.test(entry)) errs.push('the 🎯 ✨ says bounce / signal / edge');
+      }
+      const ids = [...nf.matchAll(/^\s+id: '([^']+)'/gm)].map((m) => m[1]);
+      const i = ids.indexOf(ID);
+      if (i >= 0 && ids[i + 1] !== 'gajjala-watch-drawer-unsquish-2026-11-28') errs.push(`the ✨ '${ID}' must sit right above the 👀 drawer entry (found ${ids[i + 1]})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+
+      // 6. ship together — the doc and the new test files
+      for (const f of ['../docs/gajjala/poc_tracker_2026_11_28.md', '../backend/tests/test_gajjala_si_poc_math_2026_11_28.py',
+        '../backend/tests/test_gajjala_si_poc_2026_11_28.py', '../backend/tests/test_gajjala_si_poc_tab_2026_11_28.py',
+        '../backend/tests/test_gajjala_si_poc_wire_2026_11_28.py', '../backend/tests/test_gajjala_si_poc_backfill_2026_11_28.py', '../backend/tests/test_gajjala_si_poc_cohort_2026_11_28.py',
+        'src/components/GgPoc.test.tsx', 'src/components/GajjalaBoard.poc.test.tsx', 'src/lib/chartMaps.poc.test.ts',
+        'src/lib/newFeatures.poc.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

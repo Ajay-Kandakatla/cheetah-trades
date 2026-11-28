@@ -1,0 +1,37 @@
+/* 🎯 the POC tracker sub on 🚩 Gajjala's 5-min page (2026-11-28, spec sipoc §3.6, WP fe). Ajay: "Create a new tab for POC
+ * and track it please.. Just to check if POC is actually working out... Track them on the SI tab stocks only..".
+ * NEUTRAL look: every word is SERVED; the classes are CSS hooks only. Colours only through the theme's variables (with a
+ * fallback), so light and dark both hold.
+ * Phone (430 px): the panel and every child wrap (min-width: 0 + overflow-wrap: anywhere); the cards sit in an auto-fill
+ * grid that drops to one column; the scoreboard and the unit table scroll sideways inside the house .gg-tr-scroll box, so
+ * the page never scrolls sideways. */
+.gg-poc { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.8rem; }
+.gg-poc * { min-width: 0; overflow-wrap: anywhere; }
+.gg-poc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.gg-poc-head > .gg-fold-toggle { margin-left: auto; }
+.gg-poc-summary { font-weight: 600; }
+.gg-poc-fold { display: flex; flex-direction: column; gap: 0.3rem; max-width: 100%; }
+.gg-poc-rule-label { font-weight: 600; }
+.gg-poc-scroll { max-width: 100%; }
+.gg-poc-word[data-verdict="separates"] { color: var(--positive, #22c55e); font-weight: 600; }
+.gg-poc-word[data-verdict="inverted"] { color: var(--negative, #ef4444); font-weight: 600; }
+.gg-poc-word[data-verdict="too_small"], .gg-poc-word[data-verdict="null"] { color: var(--ink-subtle, #94a3b8); }
+.gg-poc-units > summary { cursor: pointer; font-weight: 600; }
+.gg-poc-day + .gg-poc-day { margin-top: 0.4rem; }
+.gg-poc-sym { font-weight: 600; }
+.gg-poc-daypick { margin: 0; }
+.gg-poc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0.6rem; max-width: 100%; }
+.gg-poc-card { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem; max-width: 100%;
+  border: 1px solid var(--rule, rgba(128, 128, 128, 0.25)); border-radius: 8px; background: var(--bg-raised, transparent); }
+.gg-poc-live { border-style: dashed; }
+.gg-poc-card-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
+.gg-poc-head-text { color: var(--ink, inherit); }
+.gg-poc-live-text { color: var(--ink-subtle, #94a3b8); font-style: italic; }
+.gg-poc-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gg-poc-chip { padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.72rem;
+  border: 1px solid var(--rule, rgba(128, 128, 128, 0.25)); color: var(--ink, inherit); }
+.gg-poc-chip-good { border-color: var(--positive, #22c55e); color: var(--positive, #22c55e); }
+.gg-poc-chip-warn { border-color: var(--negative, #ef4444); color: var(--negative, #ef4444); }
+.gg-poc-chip-muted { color: var(--ink-subtle, #94a3b8); }
+.gg-poc-daylines { margin: 0; padding-left: 1rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.gg-poc-daylabel { font-weight: 600; margin-right: 0.4rem; }

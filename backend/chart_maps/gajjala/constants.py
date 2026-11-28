@@ -290,11 +290,14 @@ KF_EMA_SORTS = ("rvol_first", "ema_first")   # MINE — the two 💋 orders KF_E
 # 🧨 2026-11-18: ("divergence", "🧨", "Divergence") right after 🎾 (HIS CALL #4 of docs/gajjala/divergence_sub_2026_11_18.md), GG5 only.
 # 🌱 2026-11-18: ("diverging", "🌱", "Diverging") right after 🧨 (HIS CALL #1/#2 of docs/gajjala/diverging_sub_2026_11_18.md), GG5 only.
 # 🩳 2026-11-23: ("high_si", "🩳", "High SI") right after 🌱 (HIS CALL #1/#2 of docs/gajjala/high_si_sub_2026_11_23.md), GG5 only.
+# 🎯 2026-11-28: ("poc", "🎯", "POC") right after 🩳 — Ajay "Create a new tab for POC and track it please.. Just to check if
+# POC is actually working out... Track them on the SI tab stocks only..", GG5 only; display + record only (docs/gajjala/poc_tracker_2026_11_28.md).
 SUBS = (("all_strategies", "📋", "All strategies"), ("bull_flag", "🚩", "Bull Flag"), ("kiss_fly", "💋", "EMA Kiss & Fly"),
         ("horizontal_fade", "➖", "Horizontal Fade"), ("intraday_vcp", "🌀", "Intraday VCP"),
         ("reversal_squeeze", "🎾", "Reversal Squeeze"), ("divergence", "🧨", "Divergence"),
         ("diverging", "🌱", "Diverging"),
         ("high_si", "🩳", "High SI"),
+        ("poc", "🎯", "POC"),
         ("premarket", "☀️", "Premarket"), ("postmarket", "🌙", "Post-market"), ("playbook", "📓", "Playbook"),
         ("potential", "🧠", "Potential"), ("track_record", "🏁", "Track record"))
 TABLE_SUB = SUBS[0][0]                   # "all_strategies" — read off the literal, never a second spelling (2026-11-13)
@@ -319,7 +322,8 @@ BROKER_SYMBOL_MAX_LEN = 10               # TRANSPORT — MINE (DECISIONS12 D5: t
 DIVERGENCE_SUB = "divergence"
 DIVERGING_SUB = "diverging"              # 🌱 2026-11-18 — the forming read (its block sits right after the 🧨 block below)
 HIGH_SI_SUB = "high_si"                  # 🩳 2026-11-23 — the High SI sub (its block sits after the 🌱 block below)
-GG5_ONLY_SUBS = (TABLE_SUB, DIVERGENCE_SUB, DIVERGING_SUB, HIGH_SI_SUB)   # derived — the subs only the 5-min page shows (tab.resolve_sub fails open off them on 🧪 / 1-min)
+POC_SUB = "poc"                          # 🎯 2026-11-28 — Ajay "Create a new tab for POC and track it please.. Track them on the SI tab stocks only.." (chart_maps/gajjala/si_poc_tab.py)
+GG5_ONLY_SUBS = (TABLE_SUB, DIVERGENCE_SUB, DIVERGING_SUB, HIGH_SI_SUB, POC_SUB)   # derived — the subs only the 5-min page shows (tab.resolve_sub fails open off them on 🧪 / 1-min)
 DIVERGENCE_OOS_SPEC_SHA256 = "9da1ab8e1b79aac2c1a69ab21088c988baf7aade38987b33a1a759a1bbe8ed90"   # S/OOS_SPEC.md
 DIVERGENCE_DESIGN_SHA256 = "c5a1f2eb7091bb586febf8767f5e553805f27036d3431aeddc8d3c8495224d3f"     # S/design.md
 DIVERGENCE_R1_LEVEL = 0.5552257708108612          # spec default — OOS_SPEC "level q60 … the IS number, never re-estimated"

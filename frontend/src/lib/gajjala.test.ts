@@ -6,6 +6,7 @@ import {
   playbookItem, riskText, variantText, watchParts,
   GG_SCAN_PATH, ggScanAdvanced, ggScanPlan, type GgBoard,
   GG_PX_GRID, ggPx,
+  GG_POC_SUB,
 } from './gajjala';
 
 /* tsc-safe source read (the HottestSectors.width.test precedent): the app's
@@ -115,10 +116,17 @@ describe('GG_SUBS / GG_OUTER_CHIPS', () => {
   // create a separate tab that are potentially diverging with uptrend and volume breakout."; spec dvpot §3.8).
   // WIDENED 2026-11-23 — 🩳 High SI is the FOURTEENTH sub, right after 🌱 Diverging (Ajay "Can you create a tab similarly
   // like Divergent with high charging tested, SHO tag, and low floats …"; spec highsi §3.8); the others keep their order.
-  it('fourteen subs: 📋 All strategies FIRST, then DECISIONS order, 🧨 Divergence after 🎾, 🌱 Diverging after 🧨, 🩳 High SI after 🌱, 🏁 Track record last, labels his', () => {
+  // WIDENED 2026-11-28 — 🎯 POC after 🩳 — 🎯 POC is the FIFTEENTH sub, right after 🩳 High SI (Ajay "Create a new tab for POC and track it please.. Track
+  // them on the SI tab stocks only.."; spec sipoc §3.6); the others keep their order.
+  it('fifteen subs: 📋 All strategies FIRST, then DECISIONS order, 🧨 Divergence after 🎾, 🌱 Diverging after 🧨, 🩳 High SI after 🌱, 🎯 POC after 🩳, 🏁 Track record last, labels his', () => {
     expect(GG_SUBS.map((s) => s.key)).toEqual(['all_strategies', 'bull_flag', 'kiss_fly', 'horizontal_fade', 'intraday_vcp',
-      'reversal_squeeze', 'divergence', 'diverging', 'high_si', 'premarket', 'postmarket', 'playbook', 'potential', 'track_record']);
-    expect(GG_SUBS).toHaveLength(14);
+      'reversal_squeeze', 'divergence', 'diverging', 'high_si', 'poc', 'premarket', 'postmarket', 'playbook', 'potential', 'track_record']);
+    expect(GG_SUBS).toHaveLength(15);
+    expect(GG_POC_SUB).toBe('poc');
+    expect(GG_SUBS.findIndex((s) => s.key === GG_POC_SUB)).toBe(GG_SUBS.findIndex((s) => s.key === GG_HIGH_SI_SUB) + 1);
+    expect(GG_SUBS.find((s) => s.key === GG_POC_SUB)).toEqual({ key: 'poc', emoji: '\u{1F3AF}', label: 'POC' });
+    // NEGATIVE: near misses are not the 🎯 sub — the default (never 🩳)
+    for (const raw of ['pocs', 'point_of_control', 'po_c', 'vpoc']) expect(parseGgSub(raw), raw).toBe(GG_DEFAULT_SUB);
     expect(GG_HIGH_SI_SUB).toBe('high_si');
     expect(GG_SUBS.findIndex((s) => s.key === GG_HIGH_SI_SUB))
       .toBe(GG_SUBS.findIndex((s) => s.key === GG_DIVERGING_SUB) + 1);
@@ -149,7 +157,7 @@ describe('GG_SUBS / GG_OUTER_CHIPS', () => {
     expect(parseGgSub('all_strategy')).toBe(GG_DEFAULT_SUB);
     expect(GG_SUBS.map((s) => `${s.emoji} ${s.label}`).join(' · ')).toBe(
       '\u{1F4CB} All strategies · \u{1F6A9} Bull Flag · \u{1F48B} EMA Kiss & Fly · ➖ Horizontal Fade · \u{1F300} Intraday VCP · '
-      + '\u{1F3BE} Reversal Squeeze · \u{1F9E8} Divergence · \u{1F331} Diverging · \u{1FA73} High SI · ☀️ Premarket · \u{1F319} Post-market · \u{1F4D3} Playbook · \u{1F9E0} Potential'
+      + '\u{1F3BE} Reversal Squeeze · \u{1F9E8} Divergence · \u{1F331} Diverging · \u{1FA73} High SI · \u{1F3AF} POC · ☀️ Premarket · \u{1F319} Post-market · \u{1F4D3} Playbook · \u{1F9E0} Potential'
       + ' · \u{1F3C1} Track record');
     expect(parseGgSub('potential')).toBe('potential');
     expect(parseGgSub(' Potential ')).toBe('potential');

@@ -25,7 +25,10 @@ IMPORTERS = {"chart_maps/gajjala/nightly.py", "chart_maps/gajjala/high_si.py", "
              "chart_maps/gajjala/si_follow.py", "scripts/gajjala_si_follow_backfill.py",
              # PIN MOVED 2026-11-27 (spec floatguard §4.7, predicted): the nightly cross-source float audit reads the 🏁
              # session doc — display only, no push / alert / gate import.
-             "short_interest/source_audit.py"}
+             "short_interest/source_audit.py",
+             # WIDENED 2026-11-28 — 🎯 POC after 🩳 (spec sipoc §5.3, predicted): the 🎯 POC tracker writes its facts through
+             # SIT._write_session and its block reads the 🏁 session docs — display + record only, no push / alert / gate.
+             "chart_maps/gajjala/si_poc.py", "chart_maps/gajjala/si_poc_tab.py"}
 SF_REL = "chart_maps/gajjala/si_follow.py"
 SF_SRC = (BACKEND / SF_REL).read_text(encoding="utf-8")
 

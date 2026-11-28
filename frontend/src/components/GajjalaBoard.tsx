@@ -253,6 +253,8 @@ import { MyDayLine, myDayDate } from './MyDayLine';
 import { GgDivergencePanel, GgDivergenceState, GgDivergenceTrack } from './GgDivergence';
 import { GgDivergingPanel, GgDivergingState } from './GgDiverging';
 import { GgHighSiPanel, GgHighSiState } from './GgHighSi';
+import { GgPocPanel } from './GgPoc';   // 🎯 2026-11-28 (spec sipoc §3.6)
+import { GG_POC_SUB } from '../lib/gajjala';
 import { GgFoldBody, GgFoldToggle, GgHeadPageContext, GgSubFoldContext } from './GgFold';
 import { GG_FOLD_HEADER, ggFoldScanAnswer, ggFoldSubKey, useGgFold } from '../lib/ggFold';
 import { GgTimeWindow } from './GgTimeWindow';
@@ -570,7 +572,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   // cards either (its rows are GgAllTable's; the price cell prints the served pass text, so the 30-s live poll is OFF there).
   const onTable = activeSub === GG_TABLE_SUB;
   const tiles = useMemo<GgTile[]>(
-    () => (activeSub === 'playbook' || activeSub === 'track_record' || activeSub === GG_TABLE_SUB ? [] : (board?.tiles || [])),
+    () => (activeSub === 'playbook' || activeSub === 'track_record' || activeSub === GG_TABLE_SUB ? [] : activeSub === GG_POC_SUB ? [] : (board?.tiles || [])),   // 🎯 2026-11-28 its cards are the panel's own
     [board, activeSub]);
   const shownSymbols = useMemo(() => tiles.map((t) => t.symbol), [tiles]);
   /* ONE room POST (useBounceRoom) for every name on screen — the 🧨 / 🎯 chips read that
@@ -743,6 +745,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
       && (vkey === 'gajjala' || s.key !== GG_DIVERGENCE_SUB))   // 🧨 2026-11-18 GG5 only
       .filter((s) => vkey === 'gajjala' || s.key !== GG_DIVERGING_SUB)   /* 🌱 2026-11-18 GG5 only */
       .filter((s) => vkey === 'gajjala' || s.key !== GG_HIGH_SI_SUB)   /* 🩳 2026-11-23 GG5 only */
+      .filter((s) => vkey === 'gajjala' || s.key !== GG_POC_SUB)   /* 🎯 2026-11-28 GG5 only */
       .map((s) => ({ ...s, count: null, title: null }));
   const entryMarks = board?.entry_marks?.subs ?? null;
   const session = board?.session;
@@ -823,7 +826,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           <CountsLine board={board} />
     </>
   ) : null;
-  const cardSub = !!board && activeSub !== 'playbook' && !onTable && activeSub !== 'track_record';
+  const cardSub = !!board && activeSub !== 'playbook' && !onTable && activeSub !== 'track_record' && activeSub !== GG_POC_SUB;   // 🎯 no house cards
 
   return (
     <GgVariantContext.Provider value={vkey}>
@@ -978,6 +981,11 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
                       search={location.search} back={backTarget} />
           </>
         ) : null
+      ) : activeSub === GG_POC_SUB ? (
+        /* 🎯 2026-11-28 (spec sipoc §3.6): the served POC tracker — ONE chart day of its own cards, never the live tile grid;
+         * a day click rides the existing `span` query (the 🏁 picker's own call); pickSub drops it on a sub change. */
+        <GgPocPanel block={board?.poc ?? null} emptyNote={board?.empty_note ?? null}
+                    onDay={(k) => setParam(GG_SPAN_PARAM, k)} />
       ) : activeSub === 'track_record' ? (
         <>
         {/* 🧪 2026-11-05 (gg-track-parity, HIS CALL #30 default): the 🏁 rows FIRST — on 🧪 they are 🚩's A+ with the

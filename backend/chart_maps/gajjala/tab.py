@@ -2949,6 +2949,12 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
         out["high_si"] = blk
         out["tiles"] = broker_bottom((blk or {}).pop("_tiles", [])[:lim], order_flags)
         out["empty_note"] = None if blk else HS.FAULT_TEXT
+    elif sub_k == GC.POC_SUB:                       # 🎯 2026-11-28 — GG5 only; display + record only
+        from chart_maps.gajjala import si_poc_tab as PCT
+        blk = _soft("poc", PCT.block, st, session, now, lim=lim, span=span if isinstance(span, str) else "",
+                    is_today=is_today, in_window=in_window, reads_by=reads_by, v=v, default=None)
+        out["poc"] = blk
+        out["empty_note"] = None if blk else PCT.FAULT_TEXT
     elif sub_k == GC.LEDGER_SUB:
         LG = _ledger()
         span_s = span if isinstance(span, str) else ""

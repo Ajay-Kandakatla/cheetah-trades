@@ -84,6 +84,12 @@ inside it), under `gajjala_si_audit` — the second dated float for every checke
 widened where that float is older, one gajjala_state doc a night (display only; its own LEDGER_BACKFILL_MAX_SYMBOL_DAYS
 budget). A failure lands under `gajjala_si_audit.error` — never in GG5's `errors`, never in the exit code. STEPS
 unchanged; the crontab line unchanged. The short-interest module it calls lives outside this package.
+
+🎯 POC record (2026-11-28 — Ajay "Create a new tab for POC and track it please.. Just to check if POC is actually working
+out... Track them on the SI tab stocks only.."): `main` then runs `si_poc.record_night` AFTER 🧮, BEFORE 🧘, in its OWN
+fence (the import inside it), under `gajjala_si_poc` — the facts of the 🩳 names' next sessions against their prior-day
+POC, the cards and the stats into gajjala_state. Display + record only: no push, no gate, no sort. A failure lands under
+`gajjala_si_poc.error` — never in GG5's `errors`, never in the exit code. STEPS unchanged; the crontab line unchanged.
 """
 from __future__ import annotations
 
@@ -404,6 +410,12 @@ def main(argv=None) -> int:
         except Exception as exc:                                 # noqa: BLE001
             log.exception("gajjala nightly: the float source audit failed")
             out["gajjala_si_audit"] = {"error": f"audit: {type(exc).__name__}"}
+        try:                                                     # 🎯 2026-11-28: after 🧮, before 🧘, fenced — never in errors / the exit code
+            from . import si_poc as PCK                          # the import inside the fence too: a broken module never moves the exit code
+            out["gajjala_si_poc"] = PCK.record_night(datetime.now(timezone.utc))
+        except Exception as exc:                                 # noqa: BLE001
+            log.exception("gajjala nightly: the 🎯 POC record failed")
+            out["gajjala_si_poc"] = {"error": f"record: {type(exc).__name__}"}
         try:                                                     # 🧘 2026-11-27: after 🩳, before 📅, fenced — never in errors / the exit code
             from . import gg_like_track as GLT                   # the import inside the fence too
             out["gajjala_gg_like"] = GLT.record_night(datetime.now(timezone.utc), later=False)   # never the "computed later" pass: that is the one-time run, his go (HIS CALL #11)

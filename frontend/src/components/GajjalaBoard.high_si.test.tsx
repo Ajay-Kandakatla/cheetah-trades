@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import hand from './__fixtures__/gajjala_board_2026_10_13.json';
-import { GG_DIVERGENCE_SUB, GG_DIVERGING_SUB, GG_HIGH_SI_SUB, GG_SUBS, GG_TABLE_SUB } from '../lib/gajjala';
+import { GG_DIVERGENCE_SUB, GG_DIVERGING_SUB, GG_HIGH_SI_SUB, GG_POC_SUB, GG_SUBS, GG_TABLE_SUB } from '../lib/gajjala';
 import { _resetShortInterestCache } from '../hooks/useShortInterest';
 import { _resetRegShoCache } from '../hooks/useRegSho';
 import { _resetBorrowCache } from '../hooks/useBorrow';
@@ -66,7 +66,7 @@ const DV_CHIP = { key: GG_DIVERGENCE_SUB, emoji: '\u{1F9E8}', label: 'Divergence
 function strip(b: any): any[] {
   const subs = b.subs.map((s: any) => ({ ...s, title: null }));
   const at = subs.findIndex((s: any) => s.key === 'reversal_squeeze') + 1;
-  subs.splice(at, 0, DV_CHIP, DG_CHIP, HS_CHIP);
+  subs.splice(at, 0, DV_CHIP, DG_CHIP, HS_CHIP, { key: GG_POC_SUB, emoji: '\u{1F3AF}', label: 'POC', count: null, title: null });   // WIDENED 2026-11-28 — 🎯 POC after 🩳
   return [{ key: GG_TABLE_SUB, emoji: '\u{1F4CB}', label: 'All strategies', count: 0, title: null }, ...subs,
     { key: 'potential', emoji: '\u{1F9E0}', label: 'Potential', count: 0, title: null },
     { key: 'track_record', emoji: '\u{1F3C1}', label: 'Track record', count: 0, title: null }];
@@ -328,8 +328,9 @@ describe('🩳 the pre-board fallback strip (GG5 only)', () => {
     const ids = subBtns().map((b) => b.getAttribute('data-testid'));
     expect(ids[0]).toBe(`gg-sub-${GG_TABLE_SUB}`);
     expect(ids).not.toContain(`gg-sub-${GG_HIGH_SI_SUB}`);
-    expect(ids).toEqual(GG_SUBS.filter((s) => s.key !== GG_DIVERGENCE_SUB && s.key !== GG_DIVERGING_SUB && s.key !== GG_HIGH_SI_SUB)
-      .map((s) => `gg-sub-${s.key}`));
+    // WIDENED 2026-11-28 — 🎯 POC after 🩳: 🎯 is GG5 only too
+    expect(ids).toEqual(GG_SUBS.filter((s) => s.key !== GG_DIVERGENCE_SUB && s.key !== GG_DIVERGING_SUB && s.key !== GG_HIGH_SI_SUB
+      && s.key !== GG_POC_SUB).map((s) => `gg-sub-${s.key}`));
   });
 
   for (const v of ['gajjala_audited', 'luk'] as const) {
@@ -339,7 +340,7 @@ describe('🩳 the pre-board fallback strip (GG5 only)', () => {
       const ids = subBtns().map((b) => b.getAttribute('data-testid'));
       expect(ids).not.toContain(`gg-sub-${GG_HIGH_SI_SUB}`);
       expect(ids).toEqual(GG_SUBS.filter((s) => s.key !== GG_TABLE_SUB && s.key !== GG_DIVERGENCE_SUB && s.key !== GG_DIVERGING_SUB
-        && s.key !== GG_HIGH_SI_SUB).map((s) => `gg-sub-${s.key}`));
+        && s.key !== GG_HIGH_SI_SUB && s.key !== GG_POC_SUB).map((s) => `gg-sub-${s.key}`));   // WIDENED 2026-11-28 — 🎯 POC after 🩳
     });
   }
 });
