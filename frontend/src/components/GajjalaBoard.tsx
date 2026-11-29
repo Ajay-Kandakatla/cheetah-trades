@@ -1217,7 +1217,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           {/* ⤢ the open card's three charts (a portal on <body>) — mounted with the board's landed-GET counter. */}
           {cardView && viewTile ? (
             <GgCardView card={viewTile} at={cardView} variant={vkey} boardSeq={boardSeq} look={lookOn ? 'video' : undefined} onClose={closeView}
-                        onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined} />
+                        onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined}
+                        book={user?.is_primary_admin === true} />
           ) : null}
           {/* (6a) 🧠 2026-11-24 (potall §3.3 a, C6): every Gajjala sub's forming names the 🧠 cards do not show + ✅ broke
               today — the served rows, UNDER the 🧠 cards and ABOVE 📈 Track; absent / null block → nothing (today's DOM). */}

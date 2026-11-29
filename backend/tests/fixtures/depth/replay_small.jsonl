@@ -1,0 +1,37 @@
+{"dt": 0, "conn": "up"}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 1, 190.00, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 1, 189.99, 200, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 1, 189.97, 300, "ARCA"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 1, 189.98, 150, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 0, 190.02, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 0, 190.03, 400, "ARCA"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 0, 190.01, 250, "NSDQ"]}
+{"dt": 0.1, "sym": "TSLA", "op": [0, 0, 1, 250.00, 500, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [1, 0, 1, 249.95, 100, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [0, 0, 0, 250.05, 300, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [1, 0, 0, 250.10, 200, "NSDQ"]}
+{"dt": 0.1, "sym": "MSFT", "op": [0, 0, 1, 400.00, 100, "NSDQ"]}
+this line is not json
+{"dt": 0.1, "sym": "AAPL", "op": [1, 1, 1, 189.99, 700, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 2, 1, 0, 0, ""]}
+{"dt": 0.1, "sym": "AAPL", "err": [354, "Not subscribed to requested market data."]}
+{"dt": 0.1, "conn": "down"}
+{"dt": 0.5, "conn": "up"}
+{"dt": 0.1, "sym": "TSLA", "reset": true}
+{"dt": 0, "sym": "TSLA", "op": [0, 0, 1, 251.00, 100, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [0, 0, 0, 251.02, 200, "ARCA"]}
+{"dt": 0, "sym": "TSLA", "op": [1, 0, 0, 251.03, 300, "NSDQ"]}
+{"dt": 0.1, "sym": "AAPL", "op": [3, 0, 1, 189.96, 50, "ARCA"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 1, 0, 190.02, 600, "ARCA"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 2, 0, 0, 0, ""]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 1, 189.99, 300, "ARCA"]}
+{"dt": 0.1, "sym": "TSLA", "op": [1, 0, 1, 250.99, 0, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [2, 0, 1, 250.98, 400, "ARCA"]}
+{"dt": 0, "sym": "TSLA", "op": [2, 0, 0, 251.05, 100, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [1, 0, 0, 251.03, 250, "ARCA"]}
+{"dt": 0.1, "sym": "AAPL", "op": [2, 1, 1, 189.98, 450, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [4, 2, 1, 0, 0, ""]}
+{"dt": 0.1, "sym": "TSLA", "op": [0, 1, 1, 251.00, 900, "NSDQ"]}
+{"dt": 0, "sym": "TSLA", "op": [3, 2, 0, 0, 0, ""]}
+{"dt": 0.1, "sym": null, "err": [2104, "Market data farm connection is OK:usfarm"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 0, 190.00, 50, "ARCA"]}

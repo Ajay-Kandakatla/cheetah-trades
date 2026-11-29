@@ -80,6 +80,40 @@ services:
       - api
     command: ["supercronic", "/app/crontab"]
 
+  # 📖 IBKR live order book — the depth service (2026-11-29). Ajay, verbatim:
+  # "Let's do IBKR with API please". 🔴 OUTSIDE Gajjala's playbook (he reads
+  # volume bars, not the book). DISPLAY ONLY, UNMEASURED, READ-ONLY: the
+  # client never places or cancels an order.
+  # Its OWN image (cheetah-depth:latest, backend/Dockerfile.depth): ib_async
+  # pins tzdata<2026.0, so it never goes into cheetah-api:latest.
+  # NO env_file on purpose: no broker key, no Massive key, no Mongo URL in
+  # this container. No ports (the api reaches it at http://depth:8010 on the
+  # compose network), no volumes (nothing is stored), no depends_on (the api
+  # boots without it, and it boots without the api).
+  # DEPTH_PROVIDER: fake = a FAKE FEED banner on every payload; ibkr needs
+  # his IB Gateway running on this Mac (port 4001 live / 4002 paper). The
+  # Gateway sees this container as 127.0.0.1, so "Trusted IPs" = 127.0.0.1.
+  # DEPTH_ROW_RULE: shift = IB's own row words; overwrite = the library's
+  # reading. The day-one lever is that one word plus a depth deploy.
+  depth:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.depth
+    image: cheetah-depth:latest
+    restart: unless-stopped
+    environment:
+      TZ: America/New_York
+      DEPTH_PROVIDER: fake
+      DEPTH_MAX_SYMBOLS: "3"
+      DEPTH_NUM_ROWS: "20"
+      DEPTH_ROW_RULE: shift
+      DEPTH_IB_HOST: host.docker.internal
+      DEPTH_IB_PORT: "4001"
+      DEPTH_IB_CLIENT_ID: "71"
+    cpus: 0.5
+    mem_limit: 384m
+    command: ["python", "-m", "orderflow.depth_service"]
+
   frontend:
     build:
       context: ./frontend

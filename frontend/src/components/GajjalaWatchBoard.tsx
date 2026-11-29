@@ -181,6 +181,8 @@ import { ggwFold, loadGgwList } from '../lib/ggWatchList';
 import { GgwBrokerButton, GgwBrokerHead, useGgwBrokerMark } from './GgwBrokerMark';   // 🚫 2026-11-19 (spec watchfid)
 import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2026-11-24 (spec ggrun)
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
+import { useDepthBookSlot } from './DepthBookSlot';   // 📖 2026-11-29 (spec l2book §3.13)
+import { depthLastPrice } from '../lib/depthBook';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -633,6 +635,9 @@ export default function GajjalaWatchBoard() {
   const mark = useGgwBrokerMark((text) => { setMsg(text); loadAllRef.current(); });
   /* ▶ 2026-11-24 (spec ggrun): run Gajjala's rules on one name — ONE POST per tap, never the board's load chain. */
   const runRules = useGgwRun();
+  /* 📖 2026-11-29 (spec l2book §3.13): the ⤢ order book — rows exist only for the owner (a non-owner gets the served
+   * `owner_only` line) and the server's 404 stays the real gate. */
+  const bookSlot = useDepthBookSlot(true);
   /* 📅 2026-11-26 (spec watchrun [C4]): the roster's × answered → its served text, then ONE full re-GET. */
   const onRunnersChanged = useCallback((text: string | null) => {
     if (!alive.current) return;
@@ -735,6 +740,7 @@ export default function GajjalaWatchBoard() {
       open: s != null,
     };
   };
+  const bookOf = (r: GgwRow) => bookSlot.slotOf(r.symbol, depthLastPrice(r, liveOf(r, true)));
   const tileOf = (r: GgwRow, i: number) => (
     <Tile key={r.symbol} row={lateRow(r)} phone={phone} fit={fit} removeLabel={p.remove_label} busy={false}
           focused={outlined === r.symbol} onRemove={(s) => write('DELETE', s)} onStretch={openStretch}
@@ -869,7 +875,7 @@ export default function GajjalaWatchBoard() {
         <GgwStretch row={lateRow(stretchRow)} phone={phone} removeLabel={p.remove_label} onClose={closeStretch}
                  onStep={p.rows.length > 1 ? stepStretch : null} live={liveOf(stretchRow, true)} siNote tags={tagsOf(stretchRow)}
                  compact={org} run={runOf(stretchRow)}
-                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} />
+                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} book={bookOf(stretchRow)} />
       ) : null}
     </div>
   );

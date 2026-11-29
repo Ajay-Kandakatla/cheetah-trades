@@ -1089,6 +1089,23 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-29, verbatim (three messages, all in the label; the first under a footprint / order-flow screenshot,
+  // the second his pick on the question card). Spec l2book rev 2 (scratchpad l2book/spec.md). 🔴 outside Gajjala's
+  // playbook. BE: the separate depth service (orderflow/depth.py, depth_ibkr.py, depth_service.py; Dockerfile.depth) and
+  // orderflow/depth_api.py (owner-only routes + one SSE stream with SSE_HEADERS). FE: lib/depthBook.ts, lib/depthHeat.ts,
+  // hooks/useDepthBook.ts, DepthBookSlot / DepthLadder / DepthHeatLayer, the opt-in `book` slot on the ⤢ view
+  // (GajjalaWatchTile, GgCardView, GajjalaWatchBoard) and ONE prop on GajjalaBoard's <GgCardView> (is_primary_admin).
+  // READ-ONLY (readonly=True, the order-word / attribute guards G1-G3), display only — no alert, rule, gate, sort, size
+  // or push reads depth (guards G5 / G6 / G8). UNMEASURED. Pinned by scripts/contracts.mjs ("📖 IBKR order book
+  // (2026-11-29)") + src/lib/newFeatures.orderflow_book.test.ts. PLACED directly above the 🧹 no-house-controls entry:
+  // that entry's at + 1 pin and every NEW_FEATURES[n] pin still hold. Docs docs/orderflow/depth_book.md,
+  // docs/orderflow/ibkr_depth_setup.md.
+  {
+    id: 'orderflow-ibkr-order-book-2026-11-29',
+    label: "📖 A live order book on the ⤢ chart, for you only — you said: “Do we have any live order book to render something like this” · “2” · “Let's do IBKR with API please”. Open the ⤢ chart of a 🚩 Gajjala's, 👀 Watch or 🧪 Audited card and tap 📖 Book: a price ladder of the resting buy and sell orders, and a depth heatmap behind the candles, from Interactive Brokers' order book through IB Gateway on this Mac. It only reads — it never places an order. Up to 3 stocks at once; the book closes when you step ◀ ▶. Until your IBKR account and its depth subscription are live it shows FAKE FEED: made-up numbers to check the screen, not the market. It shows one exchange's book (NASDAQ TotalView) unless you buy more; never dark pools. Display only: no alert, rule or push uses it. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-11-27, verbatim (all five messages in the label). Spec sicheck rev 2 (scratchpad sicheck/spec.md §3, §4.6
   // main-session). BE short_interest/entry_check.py (the on-entry check: enqueue from chart_maps/gajjala/run.py and
   // gajjala_watch/loop.py, one detached child, EC_WHEN), sec_fts.read_split (FTS_SPLIT_WHEN / FTS_SPLIT_PHRASES),

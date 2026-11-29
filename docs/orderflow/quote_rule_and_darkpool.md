@@ -21,6 +21,9 @@ Probed both keys on 2026-08-13:
 So **no L2/depth → no bookmap.** That is a hard limit of the data, not a
 config problem.
 
+_2026-11-29:_ depth now comes from IBKR (TWS API market depth through IB Gateway on this Mac), for the owner only —
+see `depth_book.md`. Massive still has none.
+
 It is also less of a loss than it looks:
 
 - **Resting orders are not commitments.** Displayed size is overwhelmingly

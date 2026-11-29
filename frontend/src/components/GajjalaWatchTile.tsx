@@ -72,7 +72,17 @@
  *
  * 🧘 2026-11-27 (spec gglike §3.9, WP fe-watch) — Ajay: "find calmer and better setups..". A compact tile prints the
  * SERVED GG-like chip (GajjalaWatchCompact.GgwGgLikeChip) right after the setup chip; the ✓ / ✗ rows sit in the ⋯ drawer.
- * Nothing is hidden, toggled or stored; a row without a served block draws nothing new. UNMEASURED. */
+ * Nothing is hidden, toggled or stored; a row without a served block draws nothing new. UNMEASURED.
+ *
+ * 📖 2026-11-29 (spec l2book §3.13, WP fe-wire) — Ajay: "Do we have any live order book to render something like this",
+ * then "Let's do IBKR with API please". ONE opt-in prop `book` on Tile and GgwStretch (GgCardView and the Watch's ⤢ pass
+ * it for the owner; the board tiles and the 🚩 / 🧪 card grid never do), honoured ONLY in the ⤢ view (`onUnstretch` set):
+ * `book.button` rides the action group right after the frames menu; while `book.open` the chart window gains
+ * `ggw-charts--book`, every Frame gets `heat` (→ PatternChart's `depthHeat`, built from the frame's OWN served
+ * `start_epoch` and `frame_min * 60`; a frame lacking either passes nothing) and `book.panel` is the window's LAST child,
+ * after the ▶ Rules panel (a tile with no frames hosts it in `ggw-dark ggw-book-host`). On a board tile `book` is ignored.
+ * GgwBookSlot is a structural twin of DepthBookSlot: this file imports nothing from the depth files. 🔴 outside
+ * Gajjala's playbook; display only, UNMEASURED — no alert, gate, push or sort reads it. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -97,6 +107,13 @@ import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
 export type GgwRunSlot = { button: ReactNode; panel: ReactNode; open: boolean };
+
+/** 📖 2026-11-29 (spec l2book §3.13): the order-book slot a ⤢ Tile / GgwStretch draws — the caller builds it
+ *  (DepthBookSlot.useDepthBookSlot). A structural twin of DepthBookSlot; `heat.cols` = the depth store's columns. */
+export type GgwBookSlot = {
+  button: ReactNode; panel: ReactNode; open: boolean;
+  heat?: { cols: ReadonlyArray<{ t: number; dt: number; bp: number[]; bs: number[]; ap: number[]; as: number[] }> };
+};
 
 function phoneNow(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -136,7 +153,7 @@ function useFitBox(box: RefObject<HTMLDivElement>, fit: boolean): { w: number; h
   return h;
 }
 
-export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
+export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
   f: GgwFrame; phone: boolean; fit: boolean; style?: CSSProperties;
   /** This frame's forming bars (lib/ggwLive), or undefined → the stored frame exactly as served. */
   live?: GgwLiveBar[];
@@ -145,6 +162,9 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
   /** 👀 2026-11-27 (spec watch5m §3.5): the 50-bar average-volume line on this chart — forwarded to PatternChart's `volAvg`.
    *  ABSENT → not passed at all (today's pane, the line drawn). */
   volAvg?: boolean;
+  /** 📖 2026-11-29 (spec l2book §3.13): the open book's depth columns → PatternChart's `depthHeat` on this frame's OWN served
+   *  grid. ABSENT, or an axis without `start_epoch` / `frame_min` → `depthHeat` is not passed at all (today's chart). */
+  heat?: GgwBookSlot['heat'];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const fitH = useFitBox(box, fit);
@@ -159,6 +179,12 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
   const shown = useMemo(() => ggwLiveFrame(f, bars, { emaTip: GGW_LIVE_EMA_TIP }), [f, bars]);
   /* 2026-11-16 (ggcard3): no stored bars and SERVED words → the words in place of an empty chart. */
   const empty = f.tile.bars.length === 0 && f.empty_text ? f.empty_text : null;
+  const heatCols = heat?.cols;
+  const heatStart = shown.axis?.start_epoch ?? null;
+  const heatMin = shown.axis?.frame_min ?? null;
+  const depthHeat = useMemo(
+    () => (heatCols && heatStart != null && heatMin != null ? { cols: heatCols, startEpoch: heatStart, slotSec: heatMin * 60 } : null),
+    [heatCols, heatStart, heatMin]);
   return (
     <figure className="ggw-frame" data-tf={f.tf} data-testid={`ggw-frame-${f.tile.symbol}-${f.tf}`} style={style}
             data-empty={empty ? '1' : undefined}>
@@ -171,7 +197,8 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
                         barMin={tfBarMin(f.tf) ?? undefined}
                         viewW={fit && fitH ? fitH.w : undefined}
                         height={fit && fitH ? fitH.h : ggwChartHeight(f.tf, phone)}
-                        {...(volAvg === undefined ? {} : { volAvg })} />
+                        {...(volAvg === undefined ? {} : { volAvg })}
+                        {...(depthHeat ? { depthHeat } : {})} />
         )}
       </div>
       <figcaption className="ggw-cap">
@@ -205,7 +232,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
 }
 
 export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, onStretch, onUnstretch, offPage, onPrev, onNext, live, order, siNote,
-  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu }: {
+  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, book }: {
   row: GgwRow; phone: boolean; fit: boolean; removeLabel: string | null; focused: boolean; busy: boolean;
   /** This row's forming bars per frame — the caller passes them only when the tile is shown and ggwRowLive(row). */
   live?: GgwLiveSym;
@@ -253,6 +280,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   /** 👀 2026-11-27: the frames menu (GgwFramesMenu), drawn in the action group right after the ▶ Rules button. Absent →
    *  nothing. */
   framesMenu?: ReactNode;
+  /** 📖 2026-11-29 (spec l2book §3.13): the owner's order-book button + panel + heat — honoured ONLY in the ⤢ view
+   *  (`onUnstretch` set); a board tile ignores it entirely. Absent → today's DOM. */
+  book?: GgwBookSlot;
 }) {
   const [open, setOpen] = useState<boolean>(!!drawerOpen);
   /* 👀 2026-11-27: the frames this tile draws; `f1` / `seedOf` keep reading the SERVED row.frames (the 5-min seed is
@@ -266,6 +296,8 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   const stacked = !onUnstretch && !!stack;
   const isOne = !!one && !onUnstretch && !stack && shownFrames.length === 1;
   const runOpen = !!run?.open;
+  const bk = onUnstretch ? book : undefined;
+  const bookOpen = !!bk?.open;
   /* 🤖 2026-11-17: an auto-added row's × carries its served title (removed until tomorrow); his rows keep `rm`. */
   const rm = row.auto?.remove_title ?? (removeLabel ? `${removeLabel} ${row.symbol}` : row.symbol);
   const autoTitle = row.auto
@@ -323,6 +355,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           {actions && !onUnstretch ? actions : null}
           {run?.button ?? null}
           {framesMenu ?? null}
+          {bk ? bk.button : null}
           {compact ? (
             <button type="button" className="ggw-btn ggw-drawer-btn" aria-expanded={open}
                     aria-controls={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`}
@@ -380,14 +413,16 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
       {compact ? null : <GgwLevelsLine row={row} />}
       {compact ? <GgwDrawer row={row} open={open} tags={tags} domId={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`} /> : null}
       {(onUnstretch || stacked || isOne) && shownFrames.length ? (
-        <div className={`ggw-dark ggw-charts ${isOne ? 'ggw-charts--one' : 'ggw-charts--stretch'}${stacked ? ' ggw-charts--stack' : ''}${runOpen ? ' ggw-charts--run' : ''}`}
+        <div className={`ggw-dark ggw-charts ${isOne ? 'ggw-charts--one' : 'ggw-charts--stretch'}${stacked ? ' ggw-charts--stack' : ''}${runOpen ? ' ggw-charts--run' : ''}${bookOpen ? ' ggw-charts--book' : ''}`}
              data-testid={stacked ? 'ggw-stack-charts' : isOne ? 'ggw-one-charts' : 'ggw-stretch-charts'}>
           {ggwStretchFrames(shownFrames, order).map((f) => (
             <Frame key={f.tf} f={f} phone={phone} fit={fit}
                    style={fit ? { flexGrow: stacked && f.tile.bars.length === 0 && f.empty_text ? 0 : 1 } : undefined}
-                   live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} />
+                   live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg}
+                   {...(bookOpen && bk!.heat ? { heat: bk!.heat } : {})} />
           ))}
           {runOpen ? run!.panel : null}
+          {bookOpen ? bk!.panel : null}
         </div>
       ) : top || pair.length ? (
         <div className={runOpen ? 'ggw-dark ggw-charts ggw-charts--run' : 'ggw-dark ggw-charts'}>
@@ -409,6 +444,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
         <>
           <GgwPendingPanel row={row} />
           {runOpen ? <div className="ggw-dark ggw-run-host">{run!.panel}</div> : null}
+          {bookOpen ? <div className="ggw-dark ggw-book-host">{bk!.panel}</div> : null}
         </>
       )}
     </section>
@@ -419,7 +455,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
  *  click on the dark margin closes it; the page under it does not scroll while it is open. The tile re-renders from
  *  the board's own rows, so the minute GET keeps moving its bars. */
 export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, order, kind, siNote, tags, compact, run,
-  frames, volAvg, framesMenu }: {
+  frames, volAvg, framesMenu, book }: {
   row: GgwRow; phone: boolean; removeLabel: string | null; onClose: () => void; onStep: ((d: -1 | 1) => void) | null;
   live?: GgwLiveSym;
   /** The frame order, top to bottom (absent → GGW_STRETCH_ORDER). */
@@ -440,6 +476,9 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
   frames?: ReadonlyArray<string>;
   volAvg?: boolean;
   framesMenu?: ReactNode;
+  /** 📖 2026-11-29 (spec l2book §3.13): forwarded to the Tile (GgCardView / the Watch's ⤢ pass it for the owner). Absent →
+   *  today's view exactly. */
+  book?: GgwBookSlot;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -462,7 +501,7 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
       <div className={`ggw-grid ggw-grid--stretch${phone ? '' : ' ggw-grid--fit'}`}>
         <Tile row={row} phone={phone} fit={!phone} removeLabel={removeLabel} focused={false} busy={false}
               onRemove={() => {}} onUnstretch={onClose} live={live} order={order} siNote={siNote} tags={tags} run={run}
-              frames={frames} volAvg={volAvg} framesMenu={framesMenu}
+              frames={frames} volAvg={volAvg} framesMenu={framesMenu} book={book}
               {...(compact ? { compact: true, drawerOpen: true } : {})}
               onPrev={onStep ? () => onStep(-1) : undefined} onNext={onStep ? () => onStep(1) : undefined} />
       </div>

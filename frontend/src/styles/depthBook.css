@@ -1,0 +1,62 @@
+/* 📖 2026-11-29 (spec l2book rev 2 §3.11, WP fe-book) — the IBKR order book panel on the ⤢ chart. Ajay: "Let's do IBKR
+ * with API please". 🔴 OUTSIDE Gajjala's playbook — Ajay chose it anyway. DISPLAY ONLY, UNMEASURED, READ-ONLY.
+ * These class names are the contract with fe-wire: .ggw-charts--book (the chart window makes room on the RIGHT; the
+ * frames stay its direct children — gajjalaWatch.css fit rules), .depth-panel (docked right, the fixed dark look of
+ * the chart window, ggwRun.css, so it reads the same under both themes; ▶ Rules keeps the left side), .ggw-book-host
+ * (a tile with no chart yet — the ggw-run-host twin). 430 px: every text child wraps and carries min-width 0. */
+.ggw-charts--book { position: relative; padding-right: var(--depth-w, 17rem); }
+.depth-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: var(--depth-w, 17rem); overflow-y: auto; z-index: 1;
+  min-width: 0; max-width: 100%; box-sizing: border-box; background: rgb(13, 17, 23);
+  border-left: 1px solid var(--rule, #262b34); padding: 0 8px 8px; font-size: 0.74rem;
+  color: var(--ink, rgb(225, 228, 232)); font-variant-numeric: tabular-nums;
+}
+.ggw-book-host { position: relative; min-height: 12rem; }
+.ggw-book-host .depth-panel { position: static; width: 100%; }
+.depth-panel p, .depth-panel span, .depth-panel b, .depth-panel label { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.depth-panel-head {
+  position: sticky; top: 0; z-index: 1; background: rgb(13, 17, 23); padding: 6px 0 4px; display: flex;
+  flex-wrap: wrap; gap: 0.3rem 0.45rem; align-items: center; min-width: 0;
+}
+.depth-title { font-weight: 700; flex: 0 1 auto; }
+.depth-venues { color: var(--text-muted, #8795a0); flex: 1 1 auto; }
+.depth-heat { display: inline-flex; align-items: center; gap: 0.2rem; cursor: pointer; }
+.depth-close { margin-left: auto; flex: none; }
+.depth-btn[aria-expanded="true"] { color: var(--accent, #c2ef50); border-color: var(--accent, #c2ef50); }
+.depth-line { margin: 2px 0; }
+.depth-banner {
+  margin: 2px 0; padding: 1px 6px; display: inline-block; border: 1px solid var(--warn, #D9B871); border-radius: 4px;
+  color: var(--warn, #D9B871); font-weight: 700; letter-spacing: 0.04em;
+}
+.depth-warn { margin: 2px 0; color: var(--warn, #D9B871); }
+.depth-text, .depth-link, .depth-notice { color: var(--text-muted, #8795a0); }
+.depth-asof { margin: 4px 0 0; color: var(--text-muted, #8795a0); }
+.depth-empty { margin: 6px 0; color: var(--text-muted, #8795a0); }
+.depth-ladder { margin: 4px 0 0; min-width: 0; }
+.depth-head, .depth-row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 0 0.3rem; align-items: center; min-width: 0; padding: 1px 2px; line-height: 1.35;
+}
+.depth-head { color: var(--text-muted, #8795a0); border-bottom: 1px solid var(--rule, #262b34); }
+.depth-row > span { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.depth-sz, .depth-cum { text-align: right; }
+.depth-mm { color: var(--text-muted, #8795a0); text-align: right; font-size: 0.68rem; }
+.depth-bar { position: absolute; top: 1px; bottom: 1px; right: 0; z-index: 0; opacity: 0.22; pointer-events: none; }
+.depth-row--ask .depth-px { color: var(--negative, #ef4444); }
+.depth-row--bid .depth-px { color: var(--positive, #22c55e); }
+.depth-row--ask .depth-bar { background: var(--negative, #ef4444); }
+.depth-row--bid .depth-bar { background: var(--positive, #22c55e); }
+.depth-row[data-last="1"] { outline: 1px solid var(--accent, #c2ef50); outline-offset: -1px; }
+.depth-last { color: var(--accent, #c2ef50); }
+.depth-mid {
+  display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; padding: 3px 2px; margin: 1px 0;
+  border-top: 1px solid var(--rule, #262b34); border-bottom: 1px solid var(--rule, #262b34); min-width: 0;
+}
+.depth-mid[data-last="1"] { outline: 1px solid var(--accent, #c2ef50); outline-offset: -1px; }
+.depth-agg { margin: 4px 0 0; color: var(--text-muted, #8795a0); }
+.depth-agg-bid { color: var(--positive, #22c55e); }
+.depth-agg-ask { color: var(--negative, #ef4444); }
+@media (max-width: 640px) {
+  .ggw-charts--book { padding-right: 0; }
+  .depth-panel { position: static; width: 100%; max-height: none; border-left: 0; border-top: 1px solid var(--rule, #262b34); }
+}
