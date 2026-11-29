@@ -8248,7 +8248,12 @@ const CONTRACTS = [
       const ownerM = /const (\w+) = user\?\.is_admin === true;/.exec(code);
       if (!ownerM) errs.push('GajjalaBoard must derive the owner flag from user?.is_admin === true in code (owner-only, DECISIONS5 C4)');
       else if (!new RegExp(`if \\(!${ownerM[1]}\\b[^)]*\\) return;[\\s\\S]{0,120}startScan\\(\\)`).test(code)) errs.push(`GajjalaBoard's mount POST must return early unless ${ownerM[1]} (owner-only, DECISIONS5 C4)`);
-      if (/is_primary_admin/.test(src)) errs.push('GajjalaBoard names is_primary_admin — the owner check is is_admin (Q1 default; his call to narrow)');
+      // 2026-11-29 (spec l2book §3.13): the ONE allowed is_primary_admin is the 📖 Book prop on <GgCardView> —
+      // the order book is owner-only (IBKR depth licensing: one non-professional subscriber). The scan's owner check
+      // stays is_admin; any OTHER is_primary_admin in this file still fails.
+      const BOOK_PROP = 'book={user?.is_primary_admin === true}';
+      if (/is_primary_admin/.test(src.split(BOOK_PROP).join(''))) errs.push('GajjalaBoard names is_primary_admin outside the one 📖 Book prop — the owner check is is_admin (Q1 default; his call to narrow)');
+      if (src.split(BOOK_PROP).length > 2) errs.push(`GajjalaBoard passes ${BOOK_PROP} more than once — exactly ONE <GgCardView> carries the 📖 Book (spec l2book §3.13)`);
       // 3. no SSE (the GZip trap)
       if (/EventSource/.test(src)) errs.push('GajjalaBoard opens an EventSource — the board polls the existing GET (C4; GZip buffers streams)');
       // 4. the mounts, and the 🎯 line leads the 🧠 Track
@@ -21951,6 +21956,95 @@ const CONTRACTS = [
       if (!entry2.includes('Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it')) errs.push('the 12-07 ✨ must quote him verbatim ("Also make it available on all Gajjals tabs …")');
       if (/\bedge\b|bounc/i.test(entry2)) errs.push('the 12-07 ✨ must never say "edge" or the b-word');
       if (!/addedAt: '2026-12-07'/.test(entry2)) errs.push("the 12-07 ✨ must be dated addedAt: '2026-12-07'");
+      return errs;
+    },
+  },
+  {
+    name: '📖 IBKR order book (2026-11-29)',
+    file: 'src/components/DepthBookSlot.tsx',
+    // Ajay 2026-11-29, verbatim: "Do we have any live order book to render something like this" · "2" · "Let's do IBKR
+    // with API please". Spec l2book rev 2 §3.13 + main-session decisions. Owner-only (IBKR depth licensing: one
+    // non-professional subscriber): the routes take require_primary_admin, the 🚩 / 🧪 board passes ONE
+    // book={user?.is_primary_admin === true}. READ-ONLY: readonly=True on the one connect, CLIENT_SENDS_ORDERS = False, and
+    // the guard file (G1-G11) on disk. FAKE FEED until his account is live. Display only: no depth import in any alert /
+    // trading / push module, backend or frontend. 🔴 outside Gajjala's playbook. UNMEASURED.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const ID = 'orderflow-ibkr-order-book-2026-11-29';
+      // 1. owner-only
+      const board = quiet('src/components/GajjalaBoard.tsx');
+      if (board.split('book={user?.is_primary_admin === true}').length !== 2) errs.push('GajjalaBoard.tsx must pass book={user?.is_primary_admin === true} to <GgCardView> exactly once (owner-only)');
+      const api = quiet('../backend/orderflow/depth_api.py');
+      const routes = (api.match(/^@router\.(get|post|put|delete|patch)\(/gm) || []).length;
+      const gated = (api.match(/Depends\(require_primary_admin\)/g) || []).length;
+      if (routes !== 5) errs.push(`orderflow/depth_api.py must serve exactly the five depth routes (found ${routes})`);
+      if (gated !== routes) errs.push(`every depth route must take Depends(require_primary_admin) (${gated} of ${routes})`);
+      if (!/^from ollama_chat\.api import require_primary_admin$/m.test(api)) errs.push('depth_api.py must import the ONE owner gate require_primary_admin');
+      if (!src.includes('useDepthBook(enabled && !off ? openSym : null, openLast)')) errs.push('DepthBookSlot: no depth request unless enabled (the owner flag passed down)');
+      // 2. read-only, and the guard file that keeps it true
+      const core = quiet('../backend/orderflow/depth.py');
+      if (!/^CLIENT_SENDS_ORDERS = False\b/m.test(core)) errs.push('depth.py must keep CLIENT_SENDS_ORDERS = False');
+      const ib = quiet('../backend/orderflow/depth_ibkr.py');
+      if ((ib.match(/\bconnectAsync\(/g) || []).length !== 1 || !/readonly=True/.test(ib)) errs.push('depth_ibkr.py: exactly one connectAsync( call, with readonly=True');
+      const guards = quiet('../backend/tests/test_depth_guards_2026_11_29.py');
+      for (const t of ['def test_g1_no_order_word_anywhere_in_the_depth_backend_files(', 'def test_g3_connect_carries_readonly_true_as_a_literal(',
+        'def test_g5_alerts_trading_push_and_the_live_paths_never_import_depth(', 'def test_g8_frontend_depth_files_are_imported_only_by_the_fence(']) {
+        if (!guards.includes(t)) errs.push(`the read-only / import guard file lost ${t}`);
+      }
+      // 3. FAKE FEED words, shown outside the fold
+      if (!/^FAKE_BANNER = "FAKE FEED"$/m.test(core)) errs.push('depth.py must serve FAKE_BANNER = "FAKE FEED"');
+      if (!src.includes('{book?.banner ? <p className="depth-banner" data-testid="depth-banner">{book.banner}</p> : null}')) errs.push('DepthBookSlot must print the served banner (FAKE FEED) in the panel');
+      // 4. no depth import in alerts / trading / push (backend + frontend); the patterns are proved to bite first
+      const BE_RE = /orderflow\.depth|from\s+\.*orderflow\s+import\s+[^\n]*\bdepth|from\s+\.\s+import\s+[^\n]*\bdepth/;
+      const FE_RE = /['"][^'"]*\/(depthBook|depthHeat|useDepthBook|DepthBookSlot|DepthLadder|DepthHeatLayer)(\.tsx?)?['"]/;
+      for (const [re, s] of [[BE_RE, 'from orderflow import depth_api\n'], [BE_RE, 'import orderflow.depth_service as S\n'],
+        [BE_RE, 'from ..orderflow import depth\n'], [FE_RE, "import { x } from '../lib/depthBook';\n"], [FE_RE, "await import('./DepthLadder')\n"]]) {
+        if (!re.test(s)) errs.push(`the no-depth-import pattern no longer bites on: ${s.trim()}`);
+      }
+      const walk = (dir, out = []) => {
+        let ents = [];
+        try { ents = readdirSync(join(FRONTEND_ROOT, dir), { withFileTypes: true }); } catch { return out; }
+        for (const e of ents) {
+          if (e.name === '.venv' || e.name === 'node_modules' || e.name === '__pycache__' || e.name === 'tests') continue;
+          const rel = `${dir}/${e.name}`;
+          if (e.isDirectory()) walk(rel, out); else out.push(rel);
+        }
+        return out;
+      };
+      const beFiles = walk('../backend').filter((r) => r.endsWith('.py'));
+      const beGuarded = beFiles.filter((r) => /^\.\.\/backend\/(trading|push)\//.test(r) || /alert/.test(r.split('/').pop()));
+      if (beGuarded.length < 10) errs.push(`no vacuous pass: only ${beGuarded.length} backend alert / trading / push files seen`);
+      for (const r of beGuarded) if (BE_RE.test(read(r))) errs.push(`${r} imports depth — no alert / trading / push module may read the book`);
+      const feGuarded = walk('src').filter((r) => /\.(ts|tsx)$/.test(r) && !/\.test\./.test(r) && /alert|push|notif/i.test(r.split('/').pop()));
+      if (!feGuarded.length) errs.push('no vacuous pass: no frontend alert / push / notif file seen');
+      for (const r of feGuarded) if (FE_RE.test(read(r))) errs.push(`${r} imports a depth file — no alert / push / notif file may read the book`);
+      // 5. the ✨ — his words verbatim, directly above the 🧹 no-house-controls entry
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route, no straight double quote inside the label) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-29') errs.push(`the 📖 ✨ addedAt must be 2026-11-29 (found ${lab[2]})`);
+        for (const h of ['“Do we have any live order book to render something like this”', '“2”', "“Let's do IBKR with API please”"]) {
+          if (!L.includes(h)) errs.push(`the 📖 ✨ must quote him verbatim: ${h}`);
+        }
+        for (const w of ['for you only', 'never places an order', 'FAKE FEED', 'Display only', 'UNMEASURED']) if (!L.includes(w)) errs.push(`the 📖 ✨ must say ${w}`);
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 📖 ✨ must never say edge / bounce / signal');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (at < 0 || ids[at + 1] !== 'gajjala-tabs-no-house-controls-2026-11-28') errs.push(`the ✨ '${ID}' must sit directly above 'gajjala-tabs-no-house-controls-2026-11-28' (found ${at < 0 ? 'missing' : ids[at + 1]})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 5b. the setup doc keeps the three sentences that protect him (read-only, one venue, we cannot see the tick)
+      const setup = quiet('../docs/orderflow/ibkr_depth_setup.md');
+      for (const w of ['Read-Only API', "NASDAQ's OWN order book", 'cannot see whether Read-Only API is ticked']) {
+        if (!setup.includes(w)) errs.push(`docs/orderflow/ibkr_depth_setup.md must keep: ${w}`);
+      }
+      // 6. ship together
+      for (const f of ['../docs/orderflow/depth_book.md', '../docs/orderflow/ibkr_depth_setup.md',
+        '../backend/tests/test_depth_guards_2026_11_29.py', 'src/components/GajjalaBoard.book_2026_11_29.test.tsx',
+        'src/lib/newFeatures.orderflow_book.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

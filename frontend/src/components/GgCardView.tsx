@@ -24,6 +24,12 @@
  *    unless ticked. The GET, its deps and the live fold are untouched: every served frame is still fetched and folded.
  *    Absent → every served frame, no menu (the retired 1-min page).
  *
+ *  - 📖 2026-11-29 (spec l2book §3.13, WP fe-wire) — Ajay: "Do we have any live order book to render something like
+ *    this", then "Let's do IBKR with API please". Opt-in `book` (the board's owner flag, passed DOWN — this view never
+ *    reads /auth/me): useDepthBookSlot(book === true) builds the ⤢ view's 📖 Book button, panel and heat for the open
+ *    symbol, its last price = the newest live close when the row is live (lib/depthBook.depthLastPrice). Absent / false →
+ *    no button and no request to any depth route (today's view exactly). 🔴 outside Gajjala's playbook; UNMEASURED.
+ *
  * DISPLAY ONLY, UNMEASURED — a chart view is information, not an entry. Nothing here rings, gates, sizes or trades. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -38,13 +44,15 @@ import { GgwFramesMenu } from './GgwFramesMenu';
 import { ggcOwnTf } from '../lib/gajjalaCardView';
 import { GGC_FRAMES_WORDS, GGW_FRAMES_WORDS, ggcFrameOptions, ggcFramesFor } from '../lib/ggwFrames';
 import { useGgcHeldOptions, type GgcFramesCtl } from '../hooks/useGgwFrames';
+import { depthLastPrice } from '../lib/depthBook';
+import { useDepthBookSlot } from './DepthBookSlot';
 
 type Load =
   | { at: string; kind: 'ok'; p: GgcPayload }
   | { at: string; kind: 'error'; reason: string | null }
   | { at: string; kind: 'failed' };
 
-export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx }: {
+export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book }: {
   /** The OPEN card (the board's drawn tile) — its lines / bands / markers / plan line overlay the frames. */
   card: GgTile;
   /** The open symbol. */
@@ -62,8 +70,12 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   /** 🚩 2026-11-28: the cards' ⤢ frames choice + the average line (the board's useGgcFrames — it outlives this view).
    *  Absent → every served frame, the average line on, no menu. */
   fx?: Pick<GgcFramesCtl, 'stretch' | 'volAvg' | 'toggleStretch' | 'toggleVolAvg'>;
+  /** 📖 2026-11-29: the board's owner flag → the ⤢ 📖 Book (the server's 404 stays the real gate). Absent → no button,
+   *  no request to any depth route. */
+  book?: boolean;
 }) {
   const phone = usePhone();
+  const bk = useDepthBookSlot(book === true);
   const [load, setLoad] = useState<Load | null>(null);
   const seq = useRef(0);
 
@@ -128,10 +140,12 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
                      : undefined} />
   ) : null;
 
+  const liveSym = ggwRowLive(row) ? live[row.symbol] : undefined;
   return (
     <GgwStretch kind="card" row={row} order={GGC_STRETCH_ORDER} phone={phone} removeLabel={null}
-                onClose={onClose} onStep={onStep} live={ggwRowLive(row) ? live[row.symbol] : undefined}
-                frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined} />
+                onClose={onClose} onStep={onStep} live={liveSym}
+                frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined}
+                book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} />
   );
 }
 

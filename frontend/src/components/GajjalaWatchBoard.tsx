@@ -243,6 +243,8 @@ import {
 /* 🌙 2026-12-02 (SPEC eodpot REV 2 §3.5): the EOD-potentials row right of the 🆕 strip (a MARK; no ✓, no POST). */
 import GgwEodPotStrip from './GgwEodPotStrip';
 import { ggwEodPotVisible, ggwEodPotWarn } from '../lib/ggwEodPot';
+import { useDepthBookSlot } from './DepthBookSlot';   // 📖 2026-11-29 (spec l2book §3.13)
+import { depthLastPrice } from '../lib/depthBook';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -829,6 +831,9 @@ export default function GajjalaWatchBoard() {
   const runRules = useGgwRun();
   /* 📊 2026-12-01 (spec vpbtn): recompute one name's volume profile — ONE POST per tap, never the board's load chain. */
   const vpr = useGgwVpRefresh();
+  /* 📖 2026-11-29 (spec l2book §3.13): the ⤢ order book — rows exist only for the owner (a non-owner gets the served
+   * `owner_only` line) and the server's 404 stays the real gate. */
+  const bookSlot = useDepthBookSlot(true);
   /* 📅 2026-11-26 (spec watchrun [C4]): the roster's × answered → its served text, then ONE full re-GET. */
   const onRunnersChanged = useCallback((text: string | null) => {
     if (!alive.current) return;
@@ -974,6 +979,7 @@ export default function GajjalaWatchBoard() {
   };
   /* ⬆ [C6] the tiles on screen now (pick + phone folds) — the first of his among them has no ⬆. */
   const shownRows = p.rows.filter((r, i) => shown(r, i));
+  const bookOf = (r: GgwRow) => bookSlot.slotOf(r.symbol, depthLastPrice(r, liveOf(r, true)));
   const tileOf = (r: GgwRow, i: number) => (
     <Tile key={r.symbol} row={lateRow(r)} phone={phone} fit={fit} removeLabel={p.remove_label} busy={false}
           focused={outlined === r.symbol} onRemove={(s) => write('DELETE', s)} onStretch={openStretch}
@@ -1148,7 +1154,7 @@ export default function GajjalaWatchBoard() {
         <GgwStretch row={lateRow(stretchRow)} phone={phone} removeLabel={p.remove_label} onClose={closeStretch}
                  onStep={p.rows.length > 1 ? stepStretch : null} live={liveOf(stretchRow, true)} siNote tags={tagsOf(stretchRow)}
                  compact={org} run={runOf(stretchRow)}
-                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} />
+                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} book={bookOf(stretchRow)} />
       ) : null}
     </GgwPbCtx.Provider>
     </GgwVpCtx.Provider>

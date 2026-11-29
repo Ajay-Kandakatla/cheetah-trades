@@ -2045,6 +2045,7 @@ services. Repo: `https://github.com/Ajay-Kandakatla/cheetah-trades`.
 | `api` | `cheetah-api:latest` (from `backend/Dockerfile`) | `0.0.0.0:8000` | uvicorn |
 | `cron` | `cheetah-api:latest` (same image, different command) | — | `init: true`, runs `supercronic /app/crontab` |
 | `frontend` | `cheetah-frontend:latest` (from `frontend/Dockerfile`) | `0.0.0.0:5173 → 80` | nginx serves Vite build, reverse-proxies `/api/*` and `/ws` |
+| `depth` | `cheetah-depth:latest` (from `backend/Dockerfile.depth`) | — (api reaches `http://depth:8010` on the compose network) | 📖 IBKR order book (2026-11-29): read-only IB Gateway client, owner-only, FAKE FEED until `DEPTH_PROVIDER: ibkr`; see `docs/orderflow/depth_book.md` |
 
 ### Volumes
 - `mongo-data` — Mongo data dir.

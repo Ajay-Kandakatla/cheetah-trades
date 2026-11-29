@@ -1,0 +1,29 @@
+{"dt": 0, "sym": "AAPL", "reset": true}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 0, 190.01, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 0, 190.02, 200, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 0, 190.03, 300, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [3, 0, 0, 190.04, 400, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [4, 0, 0, 190.05, 500, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 1, 190.00, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 1, 189.99, 200, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 1, 189.98, 300, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [3, 0, 1, 189.97, 400, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [4, 0, 1, 189.96, 500, "NSDQ"]}
+{"dt": 0, "sym": "NOSUB", "reset": true}
+{"dt": 1, "sym": "NOSUB", "err": [354, "Not subscribed to requested market data."]}
+{"dt": 7, "sym": null, "err": [1100, "Connectivity between IB and the TWS has been lost."]}
+{"dt": 3, "sym": null, "err": [1102, "Connectivity between IB and the TWS has been restored- data maintained."]}
+{"dt": 1, "sym": "AAPL", "reset": true}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 0, 190.01, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 0, 190.02, 200, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 0, 190.03, 300, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [3, 0, 0, 190.04, 400, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [4, 0, 0, 190.05, 500, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [0, 0, 1, 190.00, 100, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [1, 0, 1, 189.99, 200, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [2, 0, 1, 189.98, 300, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [3, 0, 1, 189.97, 400, "NSDQ"]}
+{"dt": 0, "sym": "AAPL", "op": [4, 0, 1, 189.96, 500, "NSDQ"]}
+{"dt": 1, "sym": "AAPL", "err": [2152, "Need additional market data permissions for some exchanges (made-up example text)"]}
+{"dt": 1, "sym": "AAPL", "op": [2, 1, 1, 189.98, 900, "NSDQ"]}
+{"dt": 1, "end": true}

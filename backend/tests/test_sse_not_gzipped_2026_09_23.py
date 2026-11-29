@@ -27,7 +27,7 @@ WHAT THESE TESTS PIN
    exactly this purpose and gzip ate it. Pinned so nobody "fixes" a future
    stall by adding pings and calls it done.
 4. THE SOURCE GUARD. Every `media_type="text/event-stream"` in the backend uses
-   `SSE_HEADERS`. A seventh SSE endpoint cannot be added without it.
+   `SSE_HEADERS`. An eighth SSE endpoint cannot be added without it.
 """
 from __future__ import annotations
 
@@ -153,8 +153,10 @@ def test_NEGATIVE_a_ping_comment_does_not_survive_gzip():
 
 
 # ── 4. the source guard ─────────────────────────────────────────────────────
+# 2026-11-29 (spec l2book): orderflow/depth_api.py — the owner-only 📖 order-book stream — is the seventh site (6 -> 7);
+# it imports SSE_HEADERS from events.sse_headers like every other site.
 SSE_FILES = ("main.py", "events/sse.py", "ollama_chat/api.py",
-             "ollama_chat/hermes.py")
+             "ollama_chat/hermes.py", "orderflow/depth_api.py")
 
 
 def _sse_sites():
@@ -173,7 +175,7 @@ def _sse_sites():
 
 def test_SOURCE_GUARD_every_sse_response_uses_the_shared_headers():
     sites = _sse_sites()
-    assert len(sites) == 6, f"SSE endpoint count changed: {[str(p) for p, _ in sites]}"
+    assert len(sites) == 7, f"SSE endpoint count changed: {[str(p) for p, _ in sites]}"
     for path, line in sites:
         lines = path.read_text(errors="replace").splitlines()
         window = "\n".join(lines[line - 6:line + 4])

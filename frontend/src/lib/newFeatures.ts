@@ -1388,6 +1388,23 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-29',
     route: '/chart-maps?tab=gajjala',
   },
+  // Ajay 2026-11-29, verbatim (three messages, all in the label; the first under a footprint / order-flow screenshot,
+  // the second his pick on the question card). Spec l2book rev 2 (scratchpad l2book/spec.md). 🔴 outside Gajjala's
+  // playbook. BE: the separate depth service (orderflow/depth.py, depth_ibkr.py, depth_service.py; Dockerfile.depth) and
+  // orderflow/depth_api.py (owner-only routes + one SSE stream with SSE_HEADERS). FE: lib/depthBook.ts, lib/depthHeat.ts,
+  // hooks/useDepthBook.ts, DepthBookSlot / DepthLadder / DepthHeatLayer, the opt-in `book` slot on the ⤢ view
+  // (GajjalaWatchTile, GgCardView, GajjalaWatchBoard) and ONE prop on GajjalaBoard's <GgCardView> (is_primary_admin).
+  // READ-ONLY (readonly=True, the order-word / attribute guards G1-G3), display only — no alert, rule, gate, sort, size
+  // or push reads depth (guards G5 / G6 / G8). UNMEASURED. Pinned by scripts/contracts.mjs ("📖 IBKR order book
+  // (2026-11-29)") + src/lib/newFeatures.orderflow_book.test.ts. PLACED directly above the 🧹 no-house-controls entry:
+  // that entry's at + 1 pin and every NEW_FEATURES[n] pin still hold. Docs docs/orderflow/depth_book.md,
+  // docs/orderflow/ibkr_depth_setup.md.
+  {
+    id: 'orderflow-ibkr-order-book-2026-11-29',
+    label: "📖 A live order book on the ⤢ chart, for you only — you said: “Do we have any live order book to render something like this” · “2” · “Let's do IBKR with API please”. Open the ⤢ chart of a 🚩 Gajjala's, 👀 Watch or 🧪 Audited card and tap 📖 Book: a price ladder of the resting buy and sell orders, and a depth heatmap behind the candles, from Interactive Brokers' order book through IB Gateway on this Mac. It only reads — it never places an order. Up to 3 stocks at once; the book closes when you step ◀ ▶. Until your IBKR account and its depth subscription are live it shows FAKE FEED: made-up numbers to check the screen, not the market. It shows one exchange's book (NASDAQ TotalView) unless you buy more; never dark pools. Display only: no alert, rule or push uses it. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-11-28, verbatim (a screenshot of the 🎬 Replays head: two ⓘ Rules buttons, the 🎯 Enterable only box and a
   // third ⓘ Rules): "remove these enterable and rules things from Gajjalas". FE only: lib/chartMaps.ts GG_FAMILY_TABS /
   // isGgFamilyTab (🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays — 🥇 Luk is not in it); pages/ChartMaps.tsx draws

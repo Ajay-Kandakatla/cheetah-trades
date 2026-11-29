@@ -57,6 +57,8 @@ import {
 } from '../lib/ggEllipses';
 import { VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
 import { GGW_NIGHT_FLAG } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
+import type { DepthHeatInput } from '../lib/depthHeat';
+import { DepthHeatLayer } from './DepthHeatLayer';
 
 const VIEW_W = 620;
 /** The viewBox width every PatternChart draws at by default (👀 Gajjala's Watch sizes a fitted chart's viewBox to its box,
@@ -158,7 +160,7 @@ const ctxGutterTone = (kind: string): 'zone_demand' | 'zone_supply' | null =>
     : kind === 'board_supply' || kind === 'supply' ? 'zone_supply' : null;
 
 export const PatternChart = memo(function PatternChart(
-  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin }: {
+  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat }: {
     tile: CmTile; height?: number;
     /** 👀 The viewBox width (default PATTERN_CHART_VIEW_W). Gajjala's Watch passes its box's width / GGW_TEXT_SCALE so a
      *  full-width chart keeps its text and markers at their size (2026-11-16: "All the charts are shrinked too much"). */
@@ -218,6 +220,11 @@ export const PatternChart = memo(function PatternChart(
      *  🚩 board and 👀 Watch tiles. The hover's first line prints the bar's clock range (`08:05–08:10`, the stamp is the
      *  bar's END) and the box widens only when that line is longer. Absent → byte-identical. */
     barMin?: number;
+    /** 📖 2026-11-29 (Ajay: "Let's do IBKR with API please"; spec l2book §3.12, 🔴 outside Gajjala's playbook): the
+     *  resting-size heat of the IBKR book (the depth service's 15-second store), bucketed to the plot grid and drawn
+     *  right BEFORE the candles, pointer-events none. Needs the served `axis` (no axis -> nothing drawn). DISPLAY ONLY,
+     *  UNMEASURED, READ-ONLY. Absent / null → byte-identical. */
+    depthHeat?: DepthHeatInput | null;
   },
 ) {
   const location = useLocation();
@@ -972,6 +979,7 @@ export const PatternChart = memo(function PatternChart(
             );
           })}
 
+          {depthHeat && ta ? <DepthHeatLayer input={depthHeat} domain={domain} H={H} padY={PAD_Y} plotW={plotW} slots={ta.slots} /> : null}
           {/* candles */}
           {bars.map((b, i) => {
             const x = sx(i);

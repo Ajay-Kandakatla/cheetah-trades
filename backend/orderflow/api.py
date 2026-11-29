@@ -49,4 +49,7 @@ async def get_accuracy():
     return history.accuracy()
 
 
+from .depth_api import router as depth_router  # noqa: E402  📖 order book (2026-11-29), owner-only
+router.include_router(depth_router)
+
 __all__ = ["router"]
