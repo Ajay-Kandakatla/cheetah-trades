@@ -2030,6 +2030,15 @@ export const GAJJALA_OWN_PARAMS: ReadonlyArray<string> = [GG_SUB_PARAM, GG_TF_PA
  *  1-min — one component, one border rule (tabSearch). 2026-11-01: 🧪 Gajjala ·
  *  Audited joins, in CM_TABS order. */
 export const GAJJALA_TABS: ReadonlyArray<CmTab> = ['gajjala', 'gajjala_audited', 'gajjala_1m'];
+/** 🚩 The whole Gajjala family on the page (Ajay 2026-11-28, on the 🎬 Replays head: "remove these enterable and
+ *  rules things from Gajjalas"): the three GajjalaBoard pages above + 👀 Watch + 🎬 Replays (his replays and the 📚
+ *  Playbook learning). DISPLAY ONLY: on these tabs the page draws neither the house ℹ️ Rules pair (🧨 explosive +
+ *  🩳 short interest) nor the 🎯 Enterable bar, and the 🎯 filter is inert there (never hides a row) whatever
+ *  `?show=` says — the stored choice is left alone for every other tab. GAJJALA_TABS stays the three border-rule
+ *  pages; 🥇 Luk is NOT in the family. */
+export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = [...GAJJALA_TABS, 'gajjala_watch', 'replays'];
+export const isGgFamilyTab = (t: string | null | undefined): boolean =>
+  !!t && (GG_FAMILY_TABS as ReadonlyArray<string>).includes(t);
 /** 🥇 The params Luk's reads with its own meanings (2026-11-01) — imported from lib/luk (types only flow back).
  *  2026-11-02: + the 🏁 ✅ / ❌ category chip and the ✅ wins-first chip (`cat`, `sort`) — Luk's 🏁 now draws 🚩's
  *  chips; carried across they would filter / reorder another board. */

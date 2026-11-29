@@ -43,7 +43,7 @@ import {
   DEFAULT_ICT_BIAS, DEFAULT_ICT_MICRO, ICT_BIASES, ICT_LEGEND, ICT_MICROS,
   ICT_SOURCE, ictParamRows, ictSource, parseBias, parseMicro,
   type CmBoard, type CmTab, type CmTile,
-  splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab,
+  splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab,
 } from '../lib/chartMaps';
 // The room floor's TWO states come from the one shared list (2026-09-17) — the
 // same array the Back in Demand panel renders. See lib/bounceRoom.ts.
@@ -980,9 +980,14 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
 
   /* The SERVED kind wins; the local map is only the fallback before the first
    * payload lands (and for the half second a previous tab's payload is still on
-   * screen, which is why `data.tab` is checked). */
-  const enterableKind = ((data?.tab ?? tab) === tab ? data?.enterable_kind : null)
-    ?? ENTERABLE_KIND[tab] ?? 'demand';
+   * screen, which is why `data.tab` is checked).
+   * 🚩 2026-11-28 (Ajay: "remove these enterable and rules things from Gajjalas"): on the Gajjala family
+   * (GG_FAMILY_TABS) the 🎯 box is gone, so the filter is INERT there — kind 'n/a' and OFF into the provider —
+   * whatever `?show=` holds. The URL is never written here: every other tab keeps his remembered choice. */
+  const ggFamilyTab = isGgFamilyTab(tab);
+  const enterableKind = ggFamilyTab ? 'n/a' : (((data?.tab ?? tab) === tab ? data?.enterable_kind : null)
+    ?? ENTERABLE_KIND[tab] ?? 'demand');
+  const enterableOnlyHere = enterableOnly && !ggFamilyTab;
 
   const rawTiles = liveTiles;
 
@@ -1116,9 +1121,9 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   }, [tiles]);
   const tilePart = useMemo(
     () => partitionEnterable(tiles, (t) => t.symbol, tileReads,
-                             enterableOnly && enterableKind !== 'n/a' && tab !== 'holdings',
+                             enterableOnlyHere && enterableKind !== 'n/a' && tab !== 'holdings',
                              unhide),
-    [tiles, tileReads, enterableOnly, enterableKind, tab, unhide]);
+    [tiles, tileReads, enterableOnlyHere, enterableKind, tab, unhide]);
   /* ⚡ The pin runs on what the 🎯 cut already SHOWS — a stable partition, so
    * the ON grid is a permutation of the OFF grid and nothing is hidden. The
    * checkbox count is `pinned`, i.e. exactly the names the pin moves. A ⚡ name
@@ -1154,7 +1159,10 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    * rows below (the WHY blurb, the house ℹ️ Rules pair, the 🎯 Enterable bar) are built ONCE here, text unchanged. On
    * tab === 'gajjala' only they ride GgHeadPageContext into the board, which prints them first inside its closed ⓘ
    * header fold (so the fold opens DOWNWARD under the two buttons he taps); every other tab renders them where and as
-   * it always did. Spec ggclean §3.4. */
+   * it always did. Spec ggclean §3.4.
+   * 2026-11-28 (Ajay: "remove these enterable and rules things from Gajjalas"): on the whole Gajjala family
+   * (ggFamilyTab — 🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays) the ℹ️ Rules pair and the 🎯 bar are not
+   * drawn at all, so 🚩's ⓘ fold now carries the blurb alone. 🥇 Luk and every other tab are unchanged. */
   const ggHeadTab = tab === 'gajjala';
 
   /* The blurb FOLDS to its first sentence (Ajay 2026-09-20, on the Bonde
@@ -1377,11 +1385,11 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         </div>
       )}
 
-      {/* 🧨 / 🩳 house Rules and the 🎯 Enterable bar (built above) — on 🚩 they ride the board's ⓘ header fold
-        * instead (2026-11-24); every other tab keeps them here. */}
-      {ggHeadTab ? null : houseRulesEl}
+      {/* 🧨 / 🩳 house Rules and the 🎯 Enterable bar (built above) — gone from the whole Gajjala family
+        * (2026-11-28, ggFamilyTab); every other tab keeps them here. */}
+      {ggFamilyTab ? null : houseRulesEl}
 
-      {ggHeadTab ? null : enterableBarEl}
+      {ggFamilyTab ? null : enterableBarEl}
 
       {/* Quick Bounce (Ajay 2026-09-06): the study's own numbers under the
         * blurb — the list is read against its base rate and its persistence,
@@ -1623,9 +1631,10 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         * checkbox and its own default. Standalone (/catalysts, /patterns,
         * /signal-lab) nothing wraps them, the default context is OFF and those
         * pages are unchanged — spec §7.8, his call. */}
-      {/* 🧹 On 🚩 only, the three page rows travel to the board's ⓘ header fold (2026-11-24); null on every other tab. */}
-      <GgHeadPageContext.Provider value={ggHeadTab ? <>{blurbEl}{houseRulesEl}{enterableBarEl}</> : null}>
-      <EnterableFilterProvider enterableOnly={enterableOnly} kind={enterableKind}
+      {/* 🧹 On 🚩 only, the WHY blurb travels to the board's ⓘ header fold (2026-11-24); null on every other tab.
+        * 2026-11-28: the ℹ️ Rules pair and the 🎯 bar no longer ride along — the Gajjala family draws neither. */}
+      <GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>
+      <EnterableFilterProvider enterableOnly={enterableOnlyHere} kind={enterableKind}
                                setEnterableOnly={setEnterableOnly}
                                ignoreReasons={unhide} toggleReason={toggleReason}>
       {/* The one tab that is not a board. Everything below — the sort/tier
@@ -2271,7 +2280,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         * failure mode a default-ON filter has. */}
       <HiddenCount hidden={tilePart.hidden} unread={tilePart.unread}
                    hiddenByReason={tilePart.hiddenByReason}
-                   enabled={enterableOnly && enterableKind !== 'n/a'}
+                   enabled={enterableOnlyHere && enterableKind !== 'n/a'}
                    kind={enterableKind}
                    note={`Counted over the ${tiles.length} tile${tiles.length === 1 ? '' : 's'} on this page — raise the limit to read further down the scan.`}
                    reasons={tilePart.reasons} unhidden={tilePart.unhidden}

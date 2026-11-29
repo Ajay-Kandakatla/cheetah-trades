@@ -20559,6 +20559,55 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🚩 Gajjala tabs: no house Rules / 🎯 (2026-11-28)',
+    file: 'src/pages/ChartMaps.tsx',
+    // Ajay 2026-11-28, verbatim (a screenshot of the 🎬 Replays head): "remove these enterable and rules things from
+    // Gajjalas". ONE family list (lib/chartMaps GG_FAMILY_TABS / isGgFamilyTab); on it the page draws neither the house
+    // ℹ️ Rules pair nor the 🎯 bar, 🚩's ⓘ fold carries the blurb alone, and the 🎯 filter is inert (kind 'n/a', OFF
+    // into the provider) without writing ?show=. GAJJALA_TABS (the border rule) and 🥇 Luk are unchanged. Display only.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const ID = 'gajjala-tabs-no-house-controls-2026-11-28';
+      // 1. the family, defined once
+      const cm = quiet('src/lib/chartMaps.ts');
+      if (!/export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = \[\.\.\.GAJJALA_TABS, 'gajjala_watch', 'replays'\];/.test(cm)) errs.push("lib/chartMaps.ts must export GG_FAMILY_TABS = [...GAJJALA_TABS, 'gajjala_watch', 'replays']");
+      if (!/export const GAJJALA_TABS: ReadonlyArray<CmTab> = \['gajjala', 'gajjala_audited', 'gajjala_1m'\];/.test(cm)) errs.push('lib/chartMaps.ts GAJJALA_TABS (the border rule) must stay the three 🚩 pages');
+      if (/GG_FAMILY_TABS[^\n]*'luk'/.test(cm)) errs.push('GG_FAMILY_TABS must not carry luk');
+      if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
+      // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
+      if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
+      if (!src.includes('{ggFamilyTab ? null : houseRulesEl}')) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
+      if (!src.includes('{ggFamilyTab ? null : enterableBarEl}')) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
+      if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
+      if (/GgHeadPageContext\.Provider value=\{[^}]*(houseRulesEl|enterableBarEl)/.test(src)) errs.push('ChartMaps.tsx: the ℹ️ Rules pair / 🎯 bar must never ride the 🚩 fold again');
+      if (!/const enterableKind = ggFamilyTab \? 'n\/a' :/.test(src)) errs.push("ChartMaps.tsx: the 🎯 kind must be 'n/a' on the Gajjala family");
+      if (!src.includes('const enterableOnlyHere = enterableOnly && !ggFamilyTab;')) errs.push('ChartMaps.tsx must define enterableOnlyHere = enterableOnly && !ggFamilyTab');
+      if (!src.includes('<EnterableFilterProvider enterableOnly={enterableOnlyHere}')) errs.push('ChartMaps.tsx: the provider must take enterableOnlyHere (OFF on the Gajjala family)');
+      if (/ggFamilyTab[^\n]*set(Params|EnterableOnly)\(/.test(src)) errs.push('ChartMaps.tsx must never write ?show= because of the Gajjala family (the stored choice is left alone)');
+      // 3. the ✨ — his words verbatim, directly above the 🚩 cards 5-min entry
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route, no straight double quote inside the label) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-28') errs.push(`the 🧹 ✨ addedAt must be 2026-11-28 (found ${lab[2]})`);
+        if (lab[3] !== '/chart-maps?tab=gajjala') errs.push(`the 🧹 ✨ route must be /chart-maps?tab=gajjala (found ${lab[3]})`);
+        if (!L.includes('“remove these enterable and rules things from Gajjalas”')) errs.push('the 🧹 ✨ must quote him verbatim inside curly quotes');
+        if (!L.includes('Display only')) errs.push('the 🧹 ✨ must say Display only');
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 🧹 ✨ must never say edge / bounce / signal');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (at < 0 || ids[at + 1] !== 'gajjala-cards-5m-only-2026-11-28') errs.push(`the ✨ '${ID}' must sit directly above 'gajjala-cards-5m-only-2026-11-28' (found ${at < 0 ? 'missing' : ids[at + 1]})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 4. ship together
+      for (const f of ['../docs/gajjala/tabs_no_house_controls_2026_11_28.md', 'src/pages/ChartMaps.ggNoHouse.test.tsx',
+        'src/lib/newFeatures.gg_no_house_controls.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

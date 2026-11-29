@@ -1111,6 +1111,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-28, verbatim (a screenshot of the 🎬 Replays head: two ⓘ Rules buttons, the 🎯 Enterable only box and a
+  // third ⓘ Rules): "remove these enterable and rules things from Gajjalas". FE only: lib/chartMaps.ts GG_FAMILY_TABS /
+  // isGgFamilyTab (🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays — 🥇 Luk is not in it); pages/ChartMaps.tsx draws
+  // neither the house ℹ️ Rules pair nor the 🎯 bar there (🚩's ⓘ fold keeps the blurb alone) and makes the 🎯 filter inert
+  // there (kind 'n/a', OFF into the provider) without writing `?show=`. Display only — no served number, gate, alert, sort
+  // or push. Pinned by scripts/contracts.mjs ("🚩 Gajjala tabs: no house Rules / 🎯 (2026-11-28)") +
+  // src/lib/newFeatures.gg_no_house_controls.test.ts + src/pages/ChartMaps.ggNoHouse.test.tsx. PLACED directly above the 🚩
+  // cards 5-min entry: that entry's at + 1 pin and every NEW_FEATURES[n] pin still hold.
+  {
+    id: 'gajjala-tabs-no-house-controls-2026-11-28',
+    label: "🧹 Fewer buttons on the Gajjala pages — you said: “remove these enterable and rules things from Gajjalas”. The 🧨 and 🩳 ℹ️ Rules buttons and the 🎯 Enterable only box (with its ℹ️) are gone from 🚩 Gajjala's, 👀 Watch, 🧪 Audited and 🎬 Replays (and from the ⓘ fold on 🚩, which keeps its short description); the 🚩 board's own ℹ️ Rules for his five setups stays at the bottom. On these pages the Enterable filter hides nothing; your Enterable only choice is kept for the other tabs. They still sit on the zone boards and every other tab, 🥇 Luk's included. Display only: no alert, rule, sort or push changed.",
+    addedAt: '2026-11-28',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-11-28, verbatim (two messages, both in the label; a screenshot of the 🚩 cards stacking 15 / 5 / 1-min). Spec
   // gg5m rev 2 (scratchpad gg5m/spec.md §3, §4 main-session) + main-session decisions D1 (a 5-min-read card draws exactly
   // the ticked frames — no stuck box; an own-frame box ticks into the choice) and D2 (GGC_WATCH_DEFAULT_ON true again).
