@@ -90,8 +90,35 @@ def test_only_gajjala_run_py_names_the_watch():
     # A+ rows, display only) reads gajjala_watch.constants (RUNNERS_SEAT_APLUS_PCT) and runseat (the split guard, the play
     # day and from_trigger — the ONE A+ winner engine; 15 since 2026-11-29, was 30). Pinned by
     # test_NEGATIVE_gg_like_track_names_the_watch_only_for_the_seat_pct_and_runseat. Widened; nothing else may join.
+    # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change).
+    # 🔊 loud.py (the loud Mac alert feed, delivery only) reads the 🧠 tracker docs through the ONE projected reader
+    # (gajjala_watch.auto._tracker_docs) and the Watch tab key (constants WC.TAB, the A+ url) — pinned by
+    # test_NEGATIVE_loud_names_the_watch_only_for_the_tracker_reader_and_the_tab_key. Widened; nothing else may join.
     assert hits == ["accountability_api.py", "alerts.py", "card_frames.py", "gg_like_track.py", "high_si.py",
-                    "high_si_cross.py", "live_events.py", "nightly.py", "run.py", "si_track.py", "tab.py"]
+                    "high_si_cross.py", "live_events.py", "loud.py", "nightly.py", "run.py", "si_track.py", "tab.py"]
+
+
+# PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change)
+def test_NEGATIVE_loud_names_the_watch_only_for_the_tracker_reader_and_the_tab_key():
+    # 🔊 2026-11-30 (spec loudmac §3.1): never the Watch's switch, store, loop, colls, build, payload or cross engine.
+    mods, reads = _watch_imports_and_wc_reads("loud.py")
+    assert mods == ["chart_maps.gajjala_watch.auto", "chart_maps.gajjala_watch.constants"]
+    assert reads == ["TAB"]
+    tree = ast.parse((GG_DIR / "loud.py").read_text(encoding="utf-8"))
+    auto_reads = sorted({n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+                         and isinstance(n.value, ast.Name) and n.value.id == "auto"})
+    assert auto_reads == ["_tracker_docs"]
+    src = (GG_DIR / "loud.py").read_text(encoding="utf-8")
+    for banned in ("gajjala_watch import colls", "gajjala_watch import loop", "gajjala_watch import build",
+                   "gajjala_watch import payload", "gajjala_watch import store", "gajjala_watch import newpot",
+                   "gajjala_watch.cross_alerts", "ENV_ENABLED", "_popen", "spawn_child", "spawn_loop", "WCO."):
+        assert banned not in src, banned
+
+
+def test_NEGATIVE_constants_never_names_the_watch_module():
+    # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change):
+    # the ATTENTION_SETUPS comment says "the 🆕 strip on 👀 Watch" — the allowlist is never widened for a comment.
+    assert "gajjala_watch" not in (GG_DIR / "constants.py").read_text(encoding="utf-8")
 
 
 def test_NEGATIVE_accountability_api_names_the_watch_only_for_owner_only_payload_and_normalize():

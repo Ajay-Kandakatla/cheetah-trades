@@ -52,13 +52,16 @@ PASS_OK = {"status": "ok", "stale": False, "warming": False, "as_of_et": "10:31 
 # `gg_like` kwarg — the 🧘 block frozen on the claim (`_gl_claim` / `_gl_fields`), never a gate, a hold or a count.
 # ADDED-only: undoing exactly those lines reproduces the old values (629c24a6… / d2ded91a…), pinned by
 # tests/test_gajjala_gg_like_suite_2026_11_27.py. potential_kind, eligible, track, compose, stages.steps UNCHANGED.
+# PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change).
+# potential.run_pass 28d202c2… → 368ae010…, alerts.run_pass e3bd70e8… → 91d2dcad…. ADDED-only: undoing the two 🔊 lines
+# (then the 🧘 lines) reproduces the old values — tests/test_gajjala_gg_like_suite_2026_11_27.py (undo_loud / undo_gg_like).
 PUSH_PATH_SHA = {
-    "potential.run_pass": "28d202c297eb453817cc61ffc81f2d76d5faf80b664b2ecf7a04aacf728628c6",
+    "potential.run_pass": "368ae010d76697ca1cf4707fd3765754057d5ccf440044f69862dd44811a4e4c",
     "potential.potential_kind": "ac772217dc447021e13cec40c418c5d8f06cdc0790efac2ea98ae396348ac3d9",
     "potential.eligible": "819f8d4f8eed7cd2f03a22a5f582e0b97cfa707a9bee2e6de69a48b53193e107",
     "potential.track": "6fb63d1f722d8ad7aba6753c746edbc1128708fc2b275e4179eab5f0c20c5fe5",
     "potential.compose": "21197e6b7e47e0d039869fdac0ae3e6cc2bfc8588292974779ae3a8755503d3c",
-    "alerts.run_pass": "e3bd70e8dc89477f2f3b8868baa135280e40a3ad7715a70c6a5812d8abb3a6fc",
+    "alerts.run_pass": "91d2dcaddbcf49173bdc69ce17bab001ba6ced14cc50ae035d485fee737274ee",
     "stages.steps": "73110327d1518ea04868e97cdcd58f7b86f5e960c416a3d047b0781058c3f291",
 }
 

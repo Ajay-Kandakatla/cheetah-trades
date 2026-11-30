@@ -1334,6 +1334,9 @@ const CONTRACTS = [
       else for (const k of ['gajjala_setup', 'gajjala_1m_setup']) if (!sk[1].includes(`'${k}'`)) errs.push(`sw.js STICKY_KINDS must carry '${k}' (ggwaplus2)`);
       // WIDENED 2026-11-23 — 🩳 gajjala_si_cross joins the never-sticky list (spec highsi §7 HIS CALL #18: sticky = A+ only).
       // WIDENED 2026-11-24 — 💧 gajjala_vol_dried joins the never-sticky list (voldry spec §3.9: not sticky; sticky = A+ only).
+      // REWORDED 2026-11-30 (spec loudmac): STICKY_KINDS (always sticky) stays the A+ list. A 🧠 gajjala_potential is sticky
+      // ONLY through the payload flag the server sets for GC.ATTENTION_SETUPS (sw.js STICKY_FLAG_KINDS) — pinned by
+      // '🔊 Loud Mac alerts (2026-11-30)'. Every other 🧠 / Luk / long_term / 🩳 / 💧 push is never sticky.
       if (sk && /'(gajjala_potential|gajjala_1m_potential|luk_setup|long_term|gajjala_si_cross|gajjala_vol_dried)'/.test(sk[1])) errs.push('sw.js STICKY_KINDS: only the two 🚩 A+ kinds join — never a 🧠 / Luk / long_term / 🩳 / 💧 kind');
       if (!/requireInteraction:\s*STICKY_KINDS\.indexOf\(payload\.kind\) >= 0/.test(sw)) errs.push('sw.js: requireInteraction must read STICKY_KINDS');
       const lp = read('../backend/chart_maps/gajjala_watch/loop.py');
@@ -20957,6 +20960,85 @@ const CONTRACTS = [
         'src/components/PlaybookVideos.sheet.phone.test.tsx', 'src/components/__fixtures__/playbook_cheatsheet_2026_11_29.json',
         'src/lib/newFeatures.vpa_cheatsheet.test.ts', '../docs/gajjala/vpa_cheatsheet_2026_11_29.md',
         'src/components/PlaybookSheet.story.test.tsx']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '🔊 Loud Mac alerts (2026-11-30)',
+    file: 'public/sw.js',
+    // Ajay 2026-11-30 ~00:30 ET, verbatim: “Add mac notifications for me on the Bull and Kiss and fly for new intraday
+    // entries.. Like Vesi for example.. I need special attention on such stocks... But the timing is very short for such
+    // stocks”. Spec loudmac REV 2 §4 main step 3. The payload flag is honoured ONLY for the two kinds (STICKY_FLAG_KINDS ==
+    // backend loud.LOUD_KINDS), STICKY_KINDS stays the A+ list, the server sets the flag only for GC.ATTENTION_SETUPS on
+    // the SENT payload (the send argument of alerts.run_pass / potential.run_pass, never compose), the host feed path
+    // never reaches the bundle. Display/delivery only — no gate, push mode or trigger change.
+    checks: (sw) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');   // NB: strips '#' to end of line, strings too
+      const count = (s, n) => s.split(n).length - 1;
+      // 1. sw.js — exactly the two flag kinds, the one expression, STICKY_KINDS still the A+ list
+      const fk = /const STICKY_FLAG_KINDS = \[([^\]]*)\];/.exec(sw);
+      const flagKinds = fk ? [...fk[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : null;
+      if (!flagKinds || flagKinds.join(',') !== 'gajjala_setup,gajjala_potential') errs.push(`sw.js STICKY_FLAG_KINDS must be exactly ['gajjala_setup', 'gajjala_potential'] (found ${flagKinds ? flagKinds.join(', ') : 'none'})`);
+      if (count(sw, 'requireInteraction:') !== 1 || !sw.includes('requireInteraction: STICKY_KINDS.indexOf(payload.kind) >= 0 || (payload.requireInteraction === true && STICKY_FLAG_KINDS.indexOf(payload.kind) >= 0),')) errs.push('sw.js: requireInteraction must be ONE expression reading both STICKY_KINDS and (payload.requireInteraction === true && STICKY_FLAG_KINDS)');
+      const sk = /const STICKY_KINDS = \[([^\]]*)\];/.exec(sw);
+      if (!sk || /gajjala_potential|gajjala_1m_potential/.test(sk[1])) errs.push('sw.js STICKY_KINDS must never carry a 🧠 kind — a 🧠 is sticky only through the flag');
+      // 2. backend — the flag's kinds and setups, one rule each, never retyped
+      const GCs = quiet('../backend/chart_maps/gajjala/constants.py');
+      const kv = (name) => (new RegExp(`^${name} = "([^"]+)"`, 'm').exec(GCs) || [])[1];
+      if (flagKinds && [kv('PUSH_KIND'), kv('POTENTIAL_PUSH_KIND')].sort().join(',') !== [...flagKinds].sort().join(',')) errs.push('sw.js STICKY_FLAG_KINDS must equal {GC.PUSH_KIND, GC.POTENTIAL_PUSH_KIND}');
+      if (!/^ATTENTION_SETUPS = \("bull_flag", "kiss_fly", "intraday_vcp"\)/m.test(GCs)) errs.push('gajjala constants: ATTENTION_SETUPS must be ("bull_flag", "kiss_fly", "intraday_vcp") — his three picks');
+      const loud = pyCode(quiet('../backend/chart_maps/gajjala/loud.py'));
+      if (!/^LOUD_KINDS = \(GC\.POTENTIAL_PUSH_KIND, GC\.PUSH_KIND\)/m.test(loud)) errs.push('loud.py: LOUD_KINDS must be (GC.POTENTIAL_PUSH_KIND, GC.PUSH_KIND)');
+      if (!/kind in LOUD_KINDS and setup in GC\.ATTENTION_SETUPS/.test(loud)) errs.push('loud.is_loud must read LOUD_KINDS and GC.ATTENTION_SETUPS (never a typed setup list)');
+      if (count(loud, 'requireInteraction=True') !== 1) errs.push('loud.py: requireInteraction=True exactly once (sticky only)');
+      // 3. the send argument only — compose and every stored would_push untouched
+      for (const [f, call] of [['alerts.py', 'send(owner or _owner(), LOUD.sticky(payload, kind=v.push_kind_setup, setup=setup, variant=v))'],
+        ['potential.py', 'send(owner or AL._owner(), LOUD.sticky(payload, kind=var.push_kind_potential, setup=setup, variant=var))']]) {
+        const src = pyCode(quiet(`../backend/chart_maps/gajjala/${f}`));
+        if (count(src, 'LOUD.') !== 1 || !src.includes(call)) errs.push(`${f}: LOUD is used exactly once, as the send argument: ${call}`);
+        const compose = (/\ndef compose\([\s\S]*?(?=\ndef |$)/.exec(src) || [''])[0];
+        if (/LOUD|requireInteraction/.test(compose)) errs.push(`${f}: compose must never carry the flag (the claim / would_push stay byte-identical)`);
+      }
+      // 4. the host feed path never reaches the bundle; host == backend
+      const fp = (/^FEED_PATH = "([^"]+)"/m.exec(loud) || [])[1];
+      const hp = (/^FEED_PATH = "([^"]+)"/m.exec(quiet('../ops/loud_alerts.py')) || [])[1];
+      if (!fp || fp !== hp) errs.push(`ops/loud_alerts.FEED_PATH (${hp}) must equal loud.FEED_PATH (${fp})`);
+      const walk = (rel) => {
+        let out = [];
+        for (const e of readdirSync(join(FRONTEND_ROOT, rel), { withFileTypes: true })) {
+          const p = `${rel}/${e.name}`;
+          if (e.isDirectory()) out = out.concat(walk(p));
+          else if (/\.(ts|tsx|js|jsx|css|json|html)$/.test(e.name)) out.push(p);
+        }
+        return out;
+      };
+      if (fp) for (const f of walk('src')) if (read(f).includes(fp)) errs.push(`${f} must not carry the host feed path ${fp} (the host polls it; the bundle never does)`);
+      const api = pyCode(quiet('../backend/chart_maps/gajjala/loud_api.py'));
+      if (count(api, '@router.') !== 1 || !/@router\.get\(LOUD\.FEED_PATH\)/.test(api)) errs.push('loud_api.py: exactly ONE route, GET LOUD.FEED_PATH');
+      // 5. the ✨
+      const ID = 'gajjala-loud-mac-alerts-2026-11-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-30' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 🔊 ✨ addedAt / route');
+        if (!L.includes('“Add mac notifications for me on the Bull and Kiss and fly for new intraday entries..”')) errs.push('the 🔊 ✨ must quote him verbatim in curly quotes');
+        // REWORDED 2026-11-30 (review): the dialog + voice live on the Mac that runs the app; the sticky card on any Mac's Chrome.
+        if (!L.includes('on the Mac that runs the app the alert stays until you click it') || !L.includes('in Chrome on any Mac the card stays until you click it')
+          || /on your Mac the alert/.test(L) || /stays on (the )?screen|until you act/i.test(L)) errs.push('the 🔊 ✨ promises the dialog + voice only “on the Mac that runs the app” and the card “in Chrome on any Mac” — never “stays on screen” bare (iOS ignores requireInteraction)');
+        if (!L.includes('Your phone alerts are unchanged.')) errs.push('the 🔊 ✨ must say the phone alerts are unchanged');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🔊 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids.indexOf(ID) <= 102) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${ids.indexOf(ID)})`);
+      // 6. ship together
+      for (const f of ['../backend/chart_maps/gajjala/loud.py', '../backend/chart_maps/gajjala/loud_api.py', '../ops/loud_alerts.py',
+        '../launchd/com.cheetah.loud-alerts.plist', '../backend/tests/test_gajjala_loud_2026_11_30.py',
+        '../backend/tests/test_loud_alerts_host_2026_11_30.py', 'src/lib/swLoud_2026_11_30.test.ts',
+        'src/lib/newFeatures.loud_mac_alerts.test.ts', '../docs/gajjala/loud_mac_alerts_2026_11_30.md']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

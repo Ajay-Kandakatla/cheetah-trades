@@ -406,7 +406,10 @@ def test_a_first_sighting_in_the_window_rings_exactly_once_with_the_copy(no_ab_s
     assert len(send.calls) == 1 and out["pushed"] == 1 and out["new"] == 1 and out["armed"] == 1
     (owner, p), _ = send.calls[0]
     assert owner == "owner@example.com"
-    assert set(p) == {"title", "body", "tag", "url", "kind", "ticker", "items"}
+    # PIN MOVED 2026-11-30 (🔊 loud Mac alerts, Ajay "Add mac notifications for me on the Bull and Kiss and fly…"): a GG5
+    # Bull Flag send carries the delivery hint `requireInteraction` (loud.sticky, the send argument only — compose unchanged)
+    assert set(p) == {"title", "body", "tag", "url", "kind", "ticker", "items", "requireInteraction"}
+    assert p["requireInteraction"] is True
     assert p["title"] == "🧠 AAA · 🚩 Bull Flag — trigger armed · UNMEASURED"
     assert p["url"] == "/chart-maps?tab=gajjala&sub=bull_flag&focus=AAA" and p["tag"] == "gg-pot-bull_flag-AAA"
     assert p["kind"] == "gajjala_potential" == GC.POTENTIAL_PUSH_KIND and p["ticker"] == "AAA"

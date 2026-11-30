@@ -151,6 +151,13 @@ wording only; every other entry is the BOARD golden alone):
   clock string). Dropping `subs` and `poc`, the old and new files are IDENTICAL (checked by script). FE fixtures by their
   own `-k golden` recipes, `subs` ONLY: on_open 2425 -> 2440, potential 4362 -> 4372, track_record 2943 -> 2958
   (docs/gajjala/poc_tracker_2026_11_28.md).
+  2026-11-30 — Ajay "Add mac notifications for me on the Bull and Kiss and fly for new intraday entries.. Like Vesi for
+  example.. I need special attention on such stocks..." (🔊 loud Mac alerts, SPEC loudmac REV 2 §4 WP-1): WRITES alone
+  regenerated, for the sixth time (`-k test_gg5_writes_are_byte_identical`), DELIVERY ONLY. PIN MOVED 2026-11-30: 3
+  ADDED, 0 changed, 0 removed — `requireInteraction: true` at live/sent/1/0/1, live/sent_potential/0/0/1 and
+  shadow/sent_potential/0/0/1 (the payloads the injected senders were handed; GGA is a Bull Flag). Every `writes` leaf
+  byte-identical — the flag is added at the send call, never in compose, so the shadow claim's `would_push` keeps its
+  bytes. sha1 a3fd897e… → c9822f65…. BOARD byte-identical. RECIPE unchanged (docs/gajjala/loud_mac_alerts_2026_11_30.md).
 """
 from __future__ import annotations
 

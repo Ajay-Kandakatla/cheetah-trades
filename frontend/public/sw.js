@@ -13,6 +13,9 @@ self.addEventListener('activate', (event) => {
 /* Stays on screen until he acts on Mac Chrome; iOS Safari IGNORES requireInteraction (his iPhone sees only the title lead):
    the two 🚩 A+ entry kinds joined 2026-11-17 — Ajay: "an alert for me please Missed AKAN and GP". */
 const STICKY_KINDS = ['volume_breakout', 'rising_momentum', 'gajjala_setup', 'gajjala_1m_setup'];
+/* 🔊 2026-11-30 — Ajay: "I need special attention on such stocks" (Bull flag / Kiss & fly / Intraday VCP). A payload
+   flag, honoured ONLY for these two kinds; the server sets it only for his three setups (chart_maps/gajjala/loud.py). */
+const STICKY_FLAG_KINDS = ['gajjala_setup', 'gajjala_potential'];
 
 self.addEventListener('push', (event) => {
   let payload = {};
@@ -29,7 +32,7 @@ self.addEventListener('push', (event) => {
     badge: '/icon-192.png',
     tag: payload.tag || 'cheetah',
     data: { url: payload.url || (payload.data && payload.data.url) || '/', ...payload },
-    requireInteraction: STICKY_KINDS.indexOf(payload.kind) >= 0,
+    requireInteraction: STICKY_KINDS.indexOf(payload.kind) >= 0 || (payload.requireInteraction === true && STICKY_FLAG_KINDS.indexOf(payload.kind) >= 0),
     vibrate: [200, 100, 200],
   };
 

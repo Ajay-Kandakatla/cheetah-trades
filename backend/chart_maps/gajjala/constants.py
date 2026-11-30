@@ -169,6 +169,11 @@ GAJJALA_BREAK_PUSH_KIND = POTENTIAL_PUSH_KIND   # HIS CALL #2 — rides the 🧠
 # the card marks every cross of the session (tab.ema_cross_block), the push rings the first 9-over-21 cross on a closed bar
 # once per name per session (alerts.run_fade_cross). Information only — no gate, threshold, detector rule or A+ moves.
 FADE_CROSS_SETUPS = ("horizontal_fade",)     # Ajay 2026-11-15 "can you add an alert in horizonal fade" — the ➖ sub only; other subs = HIS CALL
+# 🔊🆕 2026-11-30 — Ajay: "Add mac notifications for me on the Bull and Kiss and fly for new intraday entries.. Like Vesi
+# for example.. I need special attention on such stocks... But the timing is very short for such stocks" (his pick adds
+# 🌀 Intraday VCP — VESI 11-27). The loud Mac alert (chart_maps.gajjala.loud) and the 🆕 strip on 👀 Watch read
+# it. Delivery / display only — no gate, trigger, threshold or push mode reads it.
+ATTENTION_SETUPS = ("bull_flag", "kiss_fly", "intraday_vcp")
 CLEAN_ALERTS_CALL = "24 Nov"                 # Ajay 2026-11-24 ~22:15 ET — the day of his words below, served as "your call of 24 Nov"; no gate reads it (the switch date lives only in frontend alertKinds.GAJJALA_CROSS_PUSH_OFF_SINCE)
 CLEAN_ALERTS_WORDS = ("ok remove EMA entry alerts and divergence alerts. Keep Gajjals clean entries when we find new "
                       "potentials with all the rules getting satisfied..")   # Ajay 2026-11-24, verbatim — served ONCE (the 👀 Watch line)

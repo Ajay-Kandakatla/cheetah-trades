@@ -427,9 +427,26 @@ def _sha(src: str) -> str:
     return hashlib.sha256(src.encode()).hexdigest()
 
 
+# PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change).
+# The dated 🔊 comment line goes, and the wrapped send goes back to the plain send(owner…, payload) form.
+_LOUD_COMMENT = re.compile(r"\n[ ]+# 🔊 2026-11-30 — delivery hint only; compose / claim / (?:shadow )?would_push untouched")
+_LOUD_SEND = re.compile(r"LOUD\.sticky\(payload, kind=(?:v\.push_kind_setup|var\.push_kind_potential), setup=setup, "
+                        r"variant=(?:v|var)\)\)")
+
+
+def _strip_loud(src: str) -> str:
+    src, n_comment = _LOUD_COMMENT.subn("", src)
+    src, n_send = _LOUD_SEND.subn("payload)", src)
+    assert n_comment == 1 and n_send == 1, ("the 🔊 send lines", n_comment, n_send)
+    return src
+
+
 def _strip_gg_like(src: str) -> str:
     """Undo exactly the four fenced 🧘 edits: the kwarg, the dated docstring tail, the `_gl_fields` line, the
-    `**_gl_claim(...)` splat. Nothing else is touched."""
+    `**_gl_claim(...)` splat. Nothing else is touched.
+    PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change):
+    the two 🔊 lines are undone too (_strip_loud), so the pin keeps proving the edits only ADD lines."""
+    src = _strip_loud(src)
     src = src.replace(", gg_like: Optional[dict] = None) -> dict:", ") -> dict:")
     src = re.sub(r"\n    🧘 2026-11-27:.*?(\"\"\")", r"\1", src, flags=re.S)
     src = re.sub(r"\n[^\n]*_gl_fields\(gg_like[^\n]*", "", src)
@@ -465,10 +482,29 @@ def test_NEGATIVE_any_unfenced_change_breaks_the_strip_pin(name, mutate):
     assert _sha(_strip_gg_like(moved)) != PRE_GG_LIKE_SHA[name]
 
 
+# PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change)
+def test_NEGATIVE_the_loud_strip_takes_exactly_its_two_lines_and_refuses_a_source_without_them():
+    for name, src in _push_path_sources().items():
+        un = _strip_loud(src)
+        gone = [ln for ln in src.splitlines() if ln not in un.splitlines()]
+        assert len(gone) == 2, (name, gone)
+        assert "🔊 2026-11-30" in gone[0] and "LOUD.sticky(payload" in gone[1], (name, gone)
+        assert "LOUD" not in un
+        with pytest.raises(AssertionError):
+            _strip_loud(un)
+        with pytest.raises(AssertionError):
+            _strip_loud(src.replace("setup=setup, variant=", "setup=None, variant=", 1))
+
+
 def test_NEGATIVE_the_strip_removes_only_gg_like_lines():
     for name, src in _push_path_sources().items():
         kept = _strip_gg_like(src).splitlines()
         gone = [ln for ln in src.splitlines() if ln not in kept]
+        # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change):
+        # the two 🔊 lines are pinned by their own NEGATIVE above; this one keeps judging the 🧘 lines alone.
+        loud = [ln for ln in gone if "🔊 2026-11-30" in ln or "LOUD.sticky(payload" in ln]
+        assert len(loud) == 2, (name, loud)
+        gone = [ln for ln in gone if ln not in loud]
         assert gone, name
         moved = [ln for ln in gone if ln + '"""' not in kept]                 # the old docstring end gains its quotes back
         assert all(any(w in ln for w in ("gg_like", "_gl_", "1-minute page")) for ln in moved), (name, moved)

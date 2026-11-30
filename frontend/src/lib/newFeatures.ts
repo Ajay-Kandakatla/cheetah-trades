@@ -1089,6 +1089,26 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 ~00:30 ET, verbatim: "Add mac notifications for me on the Bull and Kiss and fly for new intraday
+  // entries.. Like Vesi for example.. I need special attention on such stocks... But the timing is very short for such
+  // stocks" (two pieces in the label). His picks: Bull flag, Kiss & fly, Intraday VCP (GC.ATTENTION_SETUPS); the 🧠
+  // heads-up and the 🎯 A+; a sticky Chrome card AND a dialog + voice on the host Mac. Spec loudmac REV 2 (scratchpad
+  // loudmac/spec.md §3.1-§3.3, §4 main-session). BE chart_maps/gajjala/loud.py (sticky(): requireInteraction on the SENT
+  // payload only; feed(): the settled "pushed" events) + loud_api.py (owner GET loud.FEED_PATH), the send argument of
+  // alerts.run_pass / potential.run_pass; FE public/sw.js STICKY_FLAG_KINDS; host ops/loud_alerts.py (display dialog, cap
+  // MAX_OPEN_DIALOGS = 5, Glass + say inside DTD.ET_RTH_OPEN–DTD.ET_AFTERHOURS_CLOSE) + launchd/com.cheetah.loud-alerts.plist.
+  // Display/delivery only — no gate, push mode or trigger change. Phone unchanged (iOS ignores requireInteraction), so
+  // the dialog + voice say "on the Mac that runs the app", the sticky card "in Chrome on any Mac" (REWORDED 2026-11-30
+  // review; contracts.mjs: never "stays on screen" bare). UNMEASURED. Pinned by
+  // scripts/contracts.mjs ("🔊 Loud Mac alerts (2026-11-30)") + src/lib/newFeatures.loud_mac_alerts.test.ts. PLACED past
+  // index 102, right above the 📑 VPA cheat-sheet entry: no NEW_FEATURES[n] pin moves. Docs
+  // docs/gajjala/loud_mac_alerts_2026_11_30.md.
+  {
+    id: 'gajjala-loud-mac-alerts-2026-11-30',
+    label: "🔊 Loud Mac alerts for 🚩 Bull flag, 💋 Kiss & fly and 🌀 Intraday VCP — you said: “Add mac notifications for me on the Bull and Kiss and fly for new intraday entries..” · “I need special attention on such stocks...”. When the 🧠 heads-up or the 🎯 A+ for one of those three goes out, on the Mac that runs the app the alert stays until you click it (five at a time — a sixth closes the oldest) and that Mac says the ticker and trigger (09:30–20:00 ET); in Chrome on any Mac the card stays until you click it. Your phone alerts are unchanged.",
+    addedAt: '2026-11-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-27, verbatim (all five messages in the label). Spec sicheck rev 2 (scratchpad sicheck/spec.md §3, §4.6
   // main-session). BE short_interest/entry_check.py (the on-entry check: enqueue from chart_maps/gajjala/run.py and
   // gajjala_watch/loop.py, one detached child, EC_WHEN), sec_fts.read_split (FTS_SPLIT_WHEN / FTS_SPLIT_PHRASES),

@@ -60,6 +60,7 @@ from daytrading.data import ET_AFTERHOURS_CLOSE, ET_PREMARKET_OPEN, ET_RTH_OPEN 
 
 from . import constants as GC
 from . import variant as V
+from . import loud as LOUD                                        # 🔊 2026-11-30 — the send-time delivery hint (loud Mac alerts)
 from . import trader_names as TN                                 # 📌 A2 — the hold reason + its words (one source)
 from . import promo_names as PN                                  # 🎪 2026-10-29 — its own reason + words, the SAME hold
 
@@ -999,7 +1000,8 @@ def run_pass(reads, frames, now, session, *, store, ctx, rows, send: Optional[Ca
                                               "result": {"would_push": payload}})
             continue
         try:
-            res = send(owner or AL._owner(), payload) or {}
+            # 🔊 2026-11-30 — delivery hint only; compose / claim / shadow would_push untouched
+            res = send(owner or AL._owner(), LOUD.sticky(payload, kind=var.push_kind_potential, setup=setup, variant=var)) or {}
         except Exception as exc:                                # noqa: BLE001
             log.warning("gajjala potential: send failed for %s %s: %s", sym, setup, type(exc).__name__)
             counts["failed"] += 1

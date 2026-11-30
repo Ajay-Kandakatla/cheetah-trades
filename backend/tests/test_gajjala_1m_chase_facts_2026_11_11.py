@@ -101,7 +101,12 @@ def test_C3_NEGATIVE_gg5_run_pass_payload_ignores_the_ctx_price(monkeypatch):
     AL.run_pass({"GGA": {"bull_flag": r}}, {"GGA": frames_at(r["entry_bar_t"])}, at5(10, 6), S, store=fake_store(),
                 send=send, owner="o", ctx={"GGA": {"price": 11.4}})
     assert len(send.calls) == 1
-    assert send.calls[0][1] == AL.compose(r, "GGA", {"price": 11.4}, session=S)
+    # PIN MOVED 2026-11-30 (🔊 loud Mac alerts, Ajay "Add mac notifications for me on the Bull and Kiss and fly…"): the
+    # GG5 Bull Flag send = compose + the send-time delivery hint (loud.sticky); compose itself carries no key
+    from chart_maps.gajjala import loud as LOUD
+    assert send.calls[0][1] == LOUD.sticky(AL.compose(r, "GGA", {"price": 11.4}, session=S), kind=GC.PUSH_KIND,
+                                           setup="bull_flag", variant=V.GG5)
+    assert "requireInteraction" not in AL.compose(r, "GGA", {"price": 11.4}, session=S)
     assert "vs the trigger" not in send.calls[0][1]["body"]
 
 

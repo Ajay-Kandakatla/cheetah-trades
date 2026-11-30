@@ -61,6 +61,7 @@ from supply_demand.timeframes import HALF_DAYS
 
 from . import constants as GC
 from . import variant as V
+from . import loud as LOUD                                 # 🔊 2026-11-30 — the send-time delivery hint (loud Mac alerts)
 from chart_maps.gajjala_watch import constants as WC     # 2026-11-17: the 👀 Watch tab the A+ push opens (WC imports only sys + GC — no cycle)
 
 log = logging.getLogger("chart_maps.gajjala.alerts")
@@ -612,7 +613,8 @@ def run_pass(reads: dict, frames: dict, now: datetime, session, *, store, send: 
             counts["claimed_before"] += 1
             continue
         try:
-            res = send(owner or _owner(), payload) or {}
+            # 🔊 2026-11-30 — delivery hint only; compose / claim / would_push untouched
+            res = send(owner or _owner(), LOUD.sticky(payload, kind=v.push_kind_setup, setup=setup, variant=v)) or {}
         except Exception as exc:                                # noqa: BLE001
             log.warning("gajjala alerts: send failed for %s %s: %s", sym, setup, type(exc).__name__)
             counts["failed"] += 1

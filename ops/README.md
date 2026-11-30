@@ -293,3 +293,81 @@ rm ~/Library/LaunchAgents/com.cheetah.docker-watchdog.plist
 
 Tests: `backend/tests/test_docker_watchdog.py` (watchdog), `backend/tests/test_ops_alert.py`
 (the push kind and `/admin/ops/alert`).
+
+---
+
+# 🔊 loud_alerts (2026-11-30)
+
+Ajay 2026-11-30: "Add mac notifications for me on the Bull and Kiss and fly for new intraday entries.. Like Vesi for
+example.. I need special attention on such stocks... But the timing is very short for such stocks". His pick:
+"Stays on screen + says the ticker".
+
+`ops/loud_alerts.py` is a long-running LaunchAgent (`launchd/com.cheetah.loud-alerts.plist`, host `/usr/bin/python3`,
+standard library only). It polls the api's owner-only `GET /chart-maps/gajjala/loud` on loopback at the served
+`poll_sec` (1 s in the pass window, 30 s out). Each new 🧠 / 🎯 A+ push of Bull flag, Kiss & fly or Intraday VCP gets:
+
+- a dialog that stays until you CLICK it (Dismiss / Open). Return and Escape do nothing. It does not steal the cursor.
+  When 5 are open, the oldest one closes and the new one shows;
+- inside 09:30–20:00 ET only (`daytrading/data.py` ET_RTH_OPEN / ET_AFTERHOURS_CLOSE): the Glass sound, then the
+  ticker spoken ("V E S I, A plus, intraday V C P, broke 1.40"). One voice at a time.
+
+It never trades, never writes to the api, never sends a push. The phone and Chrome pushes are unchanged.
+
+## Files in `~/.cheetah/loud/` (mode 700)
+
+| file | what |
+|---|---|
+| `config.json` | optional: `admin_email`, `api_base` (loopback only), `mute` (true/false). No `admin_email` here → read from `~/.cheetah/watchdog/config.json` |
+| `seen.json` | keys already announced (kept 3 days) — a restart never repeats one |
+| `loud.log` | one line per announce (`lag_s`, `voice=`, `dialog=`, `closed_oldest=`), outages, state changes; rotates once to `loud.log.1` at 1 MB |
+| `lock` | one copy at a time — a second copy exits 0 |
+
+## Try it first (his surface)
+
+```bash
+/usr/bin/python3 /Users/ajay/clinet-test/cheetah-deploy/ops/loud_alerts.py --sample 6
+```
+
+Six sample VESI dialogs + six voices, one after another. When the 6th opens, the 1st closes. Press Return and Escape
+on a dialog: it stays. `--dry` logs only (no dialog, no sound, no `seen.json` write); `--once` polls once; `--max-seconds N`.
+
+## Mute
+
+```bash
+echo '{"mute": true}' > ~/.cheetah/loud/config.json
+```
+
+Dialogs keep coming; sound and voice stop. Back on: set `"mute": false`.
+
+## Install
+
+```bash
+mkdir -p ~/.cheetah/loud && chmod 700 ~/.cheetah/loud && cp /Users/ajay/clinet-test/cheetah-deploy/launchd/com.cheetah.loud-alerts.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cheetah.loud-alerts.plist
+```
+
+```bash
+tail -5 ~/.cheetah/loud/loud.log
+```
+
+The log shows `feed ok`.
+
+## Self-restart after a deploy
+
+A deploy rewrites `cheetah-deploy/ops/loud_alerts.py`; the agent sees its own file change, logs
+`source changed — restarting` and exits 75, and launchd (KeepAlive SuccessfulExit false) starts the new code. A copy
+that finds the lock held exits 0 and is NOT respawned (no loop). Manual restart:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/com.cheetah.loud-alerts
+```
+
+## Uninstall
+
+```bash
+launchctl bootout gui/$(id -u)/com.cheetah.loud-alerts
+rm ~/Library/LaunchAgents/com.cheetah.loud-alerts.plist
+```
+
+Mac Chrome too: macOS Settings → Notifications → "Google Chrome Helper (Alerts)" → style Persistent, so the sticky
+Chrome card stays. Tests: `backend/tests/test_loud_alerts_host_2026_11_30.py` (this script + plist),
+`backend/tests/test_gajjala_loud_2026_11_30.py` (the feed). Doc: `docs/gajjala/loud_mac_alerts_2026_11_30.md`.
