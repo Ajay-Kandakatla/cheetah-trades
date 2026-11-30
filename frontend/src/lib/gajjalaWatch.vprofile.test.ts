@@ -10,9 +10,9 @@ import { parseGgwVProfile } from './ggwVProfile';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const BLOCK = {
-  rows: [[4.2, 4.2352, 8989, 8843], [4.2352, 4.2704, 100, 50]], poc_i: 0, val_i: 0, vah_i: 1, poc: 4.2176, val: 4.2176,
-  vah: 4.2528, lo: 4.2, hi: 4.2704, buy: 9089, sell: 8893, delta: 196, bars: 12, from_et: '2026-11-25 09:30',
-  to_et: '2026-11-27 16:59', prev_session: '2026-11-25', prev_missing: false, px_dp: 2, method: 'bar_direction_1m',
+  rows: [[4.2, 4.2352, 17832], [4.2352, 4.2704, 150]], poc_i: 0, val_i: 0, vah_i: 1, poc: 4.2176, val: 4.2176,
+  vah: 4.2528, lo: 4.2, hi: 4.2704, bars: 12, from_et: '2026-11-25 09:30',
+  to_et: '2026-11-27 16:59', prev_session: '2026-11-25', prev_missing: false, px_dp: 2, method: 'volume_at_price_1m',
   as_of: '2026-11-27 17:00', stale: false, title: 'T', row_text: '{lo}–{hi}', poc_text: 'P', off_text: { above: 'A', below: 'B' },
 };
 type Ok = Extract<GgwPayload, { state: 'ok' }>;
@@ -24,7 +24,15 @@ describe('📊 parseRow vprofile', () => {
     raw.rows[0].vprofile = clone(BLOCK);
     const p = parse(raw);
     expect(p.rows[0].vprofile).toEqual(parseGgwVProfile(BLOCK));
-    expect(p.rows[0].vprofile!.rows[0]).toEqual({ lo: 4.2, hi: 4.2352, buy: 8989, sell: 8843 });
+    expect(p.rows[0].vprofile!.rows[0]).toEqual({ lo: 4.2, hi: 4.2352, vol: 17832 });
+  });
+  it('an OLD server\'s block (four numbers per row, buy / sell / delta keys) → the same volume-only parse', () => {
+    const raw = clone(fixture as any);
+    raw.rows[0].vprofile = { ...clone(BLOCK), rows: [[4.2, 4.2352, 8989, 8843], [4.2352, 4.2704, 100, 50]],
+      buy: 9089, sell: 8893, delta: 196, method: 'bar_direction_1m' };
+    const v = parse(raw).rows[0].vprofile!;
+    expect(v).toEqual(parseGgwVProfile(BLOCK));
+    for (const k of ['buy', 'sell', 'delta']) expect(k in v, k).toBe(false);
   });
   it('NEGATIVE without the key → `vprofile` not in the row and the row equals the old parse', () => {
     const old = parse(clone(fixture as any));

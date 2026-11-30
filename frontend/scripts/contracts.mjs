@@ -20401,8 +20401,11 @@ const CONTRACTS = [
     name: '📊 Watch volume profile (2026-11-29)',
     file: 'src/lib/ggwVProfile.ts',
     // Ajay 2026-11-29, verbatim: “Can you draw me a volume profile with Delta please on our charts in watch list from
-    // Previous day market open to current please? Like the one on Trading view”. Spec vprofile. One engine (tape.py's
-    // shared value-area walk), display only, the approximation words served, the ggw.vprofile toggle (default ON).
+    // Previous day market open to current please? Like the one on Trading view”. Then, the same day: “Ignore the
+    // delta..I have to learn that concept for now I will stick with Gajjals.. Just do the volume profile” → ONE neutral
+    // bar per row by total volume: no buy / sell / delta / approximation word in the ✨ (his quotes excepted), in the
+    // layer, in lib/ggwVProfile code or in vprofile.py's served text (the engine NAME volume_profile_delta excepted).
+    // Spec vprofile. One engine (tape.py's shared value-area walk), display only, the ggw.vprofile toggle (default ON).
     checks: (lib) => {
       const errs = [];
       const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
@@ -20455,9 +20458,18 @@ const CONTRACTS = [
       if ((pc.match(/<GgwVolumeProfile\b/g) || []).length !== 1) errs.push('PatternChart.tsx: exactly ONE <GgwVolumeProfile layer');
       if ((pc.match(/from '\.\/GgwVolumeProfile'/g) || []).length !== 1) errs.push("PatternChart.tsx: exactly one import from './GgwVolumeProfile'");
       if (/\bvprofile\s*[,}]/.test((/memo\(function PatternChart\(\s*\{([^}]*)\}/.exec(pc) || ['', ''])[1])) errs.push('PatternChart.tsx: vprofile is read off the tile — never a destructured prop');
-      // 5. the approximation words are served, never typed in the layer
-      for (const w of ['APPROXIMATION from 1-minute bars', 'Not true order-flow delta', 'UNMEASURED', "🔴 Outside Gajjala's playbook."]) if (!vpy.includes(w)) errs.push(`vprofile.py must serve: ${w}`);
-      if (/approximation|order-flow|UNMEASURED/i.test(tsCode(quiet('src/components/GgwVolumeProfile.tsx')))) errs.push('GgwVolumeProfile.tsx prints served words only');
+      // 5. volume only (“Just do the volume profile”, 2026-11-29): no sided word served, drawn or read; ONE fill
+      const SIDED = /\b(delta|buy(s|ing|ers?)?|sell(s|ing|ers?)?|approximation|order-flow)\b/i;
+      for (const w of ['UNMEASURED', "🔴 Outside Gajjala's playbook."]) if (!vpy.includes(w)) errs.push(`vprofile.py must serve: ${w}`);
+      const vpServed = vpc.split('volume_profile_delta').join('');
+      if (SIDED.test(vpServed)) errs.push(`vprofile.py code / served text must not say buy / sell / delta / approximation (found “${SIDED.exec(vpServed)[0]}”)`);
+      const layer = tsCode(quiet('src/components/GgwVolumeProfile.tsx'));
+      if (/approximation|order-flow|UNMEASURED/i.test(layer)) errs.push('GgwVolumeProfile.tsx prints served words only');
+      if (SIDED.test(layer)) errs.push(`GgwVolumeProfile.tsx must not draw or say buy / sell / delta (found “${SIDED.exec(layer)[0]}”)`);
+      if (/VOL_UP|VOL_DOWN|volumePane/.test(layer)) errs.push('GgwVolumeProfile.tsx: no green / red — one neutral fill');
+      if ((layer.match(/fill=\{GGW_VP_FILL\}/g) || []).length !== 1) errs.push('GgwVolumeProfile.tsx: exactly one bar fill, fill={GGW_VP_FILL}');
+      if (!/export const GGW_VP_FILL = 'var\(--text-muted, #94a3b8\)';/.test(code)) errs.push("lib/ggwVProfile.ts: GGW_VP_FILL must be the chart's existing neutral 'var(--text-muted, #94a3b8)'");
+      if (SIDED.test(code)) errs.push(`lib/ggwVProfile.ts code must not read buy / sell / delta (found “${SIDED.exec(code)[0]}”)`);
       // 6. house words
       for (const f of ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', '../backend/chart_maps/gajjala_watch/vprofile.py']) {
         const s = quiet(f);
@@ -20475,6 +20487,9 @@ const CONTRACTS = [
         if (lab[2] !== '2026-11-29') errs.push('the 📊 ✨ addedAt must be 2026-11-29');
         if (lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 📊 ✨ route must be /chart-maps?tab=gajjala_watch');
         if (!L.includes('“Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to current please? Like the one on Trading view”')) errs.push('the 📊 ✨ must quote him verbatim in curly quotes');
+        if (!L.includes('“Ignore the delta..I have to learn that concept for now I will stick with Gajjals.. Just do the volume profile”')) errs.push('the 📊 ✨ must quote his “Just do the volume profile” verbatim in curly quotes');
+        const ours = L.replace(/“[^”]*”/g, '“”');
+        if (/\b(delta|buy(s|ing|ers?)?|sell(s|ing|ers?)?|approximation|order-flow|green|red)\b/i.test(ours)) errs.push('the 📊 ✨ (outside his quotes) must never say buy / sell / delta / approximation / green / red');
         const nb = /^PROFILE_BUCKETS = (\d+)/m.exec(tape); const va = /^VALUE_AREA_PCT = ([0-9.]+)/m.exec(tape);
         if (nb && !L.includes(`${nb[1]} rows`)) errs.push(`the 📊 ✨ must say ${nb[1]} rows (PROFILE_BUCKETS)`);
         if (va && !L.includes(`${Math.round(Number(va[1]) * 100)}% value area`)) errs.push('the 📊 ✨ value-area share must equal VALUE_AREA_PCT');
@@ -20482,7 +20497,7 @@ const CONTRACTS = [
         if (op && !L.includes(`${op[1].padStart(2, '0')}:${op[2].padStart(2, '0')} open`)) errs.push('the 📊 ✨ open time must equal daytrading.data.ET_RTH_OPEN');
         const lbl = /label: '([^']+)'/.exec(code);
         if (lbl && !L.includes(`“${lbl[1]}”`)) errs.push('the 📊 ✨ must name the menu item by GGW_VPROFILE_WORDS.label');
-        for (const w of ['approximation from 1-minute bars', 'not true order-flow delta', 'Display only: no alert, rule or push changed.', "🔴 Outside Gajjala's playbook.", 'UNMEASURED']) if (!L.includes(w)) errs.push(`the 📊 ✨ must say: ${w}`);
+        for (const w of ['Display only: no alert, rule or push changed.', "🔴 Outside Gajjala's playbook.", 'UNMEASURED']) if (!L.includes(w)) errs.push(`the 📊 ✨ must say: ${w}`);
         if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 📊 ✨ must never say edge / bounce / signal');
       }
       const at = ids.indexOf(ID);

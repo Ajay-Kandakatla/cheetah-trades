@@ -63,7 +63,7 @@ describe.skipIf(!REAL)('📊 the real 2026-11-29 profile payload (backend payloa
     const { container } = await mount(REAL);
     const f = frameEl(container, 'FTHM')!;
     expect(f).not.toBeNull();
-    const ys = Array.from(f.querySelectorAll('.ggw-vp g[data-vp-row] > rect[data-vp-side="sell"]')).map((r) => r.getAttribute('y'));
+    const ys = Array.from(f.querySelectorAll('.ggw-vp g[data-vp-row] > rect[data-vp-bar]')).map((r) => r.getAttribute('y'));
     expect(ys.length).toBeGreaterThan(1);
     expect(new Set(ys).size).toBe(ys.length);
   });

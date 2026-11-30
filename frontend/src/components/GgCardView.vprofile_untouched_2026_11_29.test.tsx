@@ -26,11 +26,11 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 function forged(lo: number, hi: number): any {
   const n = 10;
   const step = (hi - lo) / n;
-  const rows = Array.from({ length: n }, (_, i) => [lo + i * step, i < n - 1 ? lo + (i + 1) * step : hi, 100 + i * 10, 90]);
+  const rows = Array.from({ length: n }, (_, i) => [lo + i * step, i < n - 1 ? lo + (i + 1) * step : hi, 190 + i * 10]);
   return {
     rows, poc_i: 9, val_i: 6, vah_i: 9, poc: lo + 9.5 * step, val: lo + 6.5 * step, vah: lo + 9.5 * step, lo, hi,
-    buy: 1, sell: 1, bars: 10, from_et: null, to_et: null, prev_session: null, prev_missing: false, px_dp: 2,
-    method: 'bar_direction_1m', title: 'FORGED', row_text: null, poc_text: null, off_text: null,
+    bars: 10, from_et: null, to_et: null, prev_session: null, prev_missing: false, px_dp: 2,
+    method: 'volume_at_price_1m', title: 'FORGED', row_text: null, poc_text: null, off_text: null,
   };
 }
 const rangeOf = (bars: any[]) => [Math.min(...bars.map((b) => b.l)), Math.max(...bars.map((b) => b.h))] as const;

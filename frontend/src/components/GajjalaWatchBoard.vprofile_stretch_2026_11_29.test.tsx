@@ -27,14 +27,14 @@ function runnerVp(row: any): any {
   const n = 40;
   const step = (hi - lo) / n;
   const rows = Array.from({ length: n }, (_, i) => [r4(lo + i * step), i < n - 1 ? r4(lo + (i + 1) * step) : r4(hi),
-    800 + ((i * 7) % 5) * 400, 700 + ((i * 3) % 4) * 350]);
+    1500 + ((i * 7) % 5) * 400 + ((i * 3) % 4) * 350]);
   rows[5][2] = 9000;
   const mid = (i: number) => r4(lo + (i + 0.5) * step);
   return {
     rows, poc_i: 5, val_i: 2, vah_i: 20, poc: mid(5), val: mid(2), vah: mid(20), lo: r4(lo), hi: r4(hi),
-    buy: 1, sell: 1, delta: 0, bars: 1194, from_et: '2026-11-19 09:30', to_et: '2026-11-20 10:59',
-    prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'bar_direction_1m', as_of: '11:00', stale: false,
-    title: 'SERVED TITLE', row_text: '{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}', poc_text: 'POC SERVED',
+    bars: 1194, from_et: '2026-11-19 09:30', to_et: '2026-11-20 10:59',
+    prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'volume_at_price_1m', as_of: '11:00', stale: false,
+    title: 'SERVED TITLE', row_text: '{lo}–{hi} · {vol} shares', poc_text: 'POC SERVED',
     off_text: { above: '▲ {pct}% above', below: '▼ {pct}% below' },
   };
 }

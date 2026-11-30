@@ -388,7 +388,7 @@ def fixture_check(out: dict) -> list:
     akan = (rows.get("AKAN") or {}).get("vprofile") or {}
     tile5 = next((f["tile"] for f in (rows.get("AKAN") or {}).get("frames") or [] if f.get("tf") == "5m"), {})
     lows = [b["l"] for b in tile5.get("bars") or [] if isinstance(b.get("l"), (int, float))]
-    if akan and lows and not any(r[1] < min(lows) and (r[2] + r[3]) > 0 for r in akan.get("rows") or []):
+    if akan and lows and not any(r[1] < min(lows) and r[2] > 0 for r in akan.get("rows") or []):
         bad.append("AKAN: no profile volume under its 5-min chart (the ▼ marker case)")
     fthm = (rows.get("FTHM") or {}).get("vprofile") or {}
     if fthm:

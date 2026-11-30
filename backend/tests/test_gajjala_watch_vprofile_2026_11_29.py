@@ -1,8 +1,11 @@
-"""📊 Gajjala's Watch — the volume profile with delta: window, stored block, served row key, tile write, payload, probe
+"""📊 Gajjala's Watch — the volume profile: window, stored block, served row key, tile write, payload, probe
 (2026-11-29, spec vprofile rev 2 §3.2–§3.4, §4 WP be).
 
 Ajay, verbatim (2026-11-29): "Can you draw me a volume profile with Delta please on our charts in watch list from Previous
-day market open to current please? Like the one on Trading view".
+day market open to current please? Like the one on Trading view". Then: "Ignore the delta..I have to learn that concept
+for now I will stick with Gajjals.. Just do the volume profile" — a row is [lo, hi, volume]; nothing sided is stored or
+served (NEGATIVES at the end of the served section: no buy / sell / delta / approximation word or key anywhere, a legacy
+stored block serves volume-only).
 
 🔴 Outside Gajjala's playbook. Display only, UNMEASURED. NEGATIVES: the settle rule's mutation proof (C6), a missing
 previous session, no bars / zero volume, a tiny sub-$1 range with duplicate edges that must still serve (C7), junk stored
@@ -182,8 +185,7 @@ def test_NEGATIVE_a_tiny_sub_dollar_range_with_duplicate_edges_is_stored_and_ser
     assert len(set(edges)) < len(edges)                                # duplicate neighbouring edges
     assert all(blk["rows"][i][0] >= blk["rows"][i - 1][0] and blk["rows"][i][1] >= blk["rows"][i - 1][1]
                for i in range(1, len(blk["rows"])))
-    assert abs(blk["buy"] + blk["sell"] - raw["volume"].sum()) <= 1
-    assert abs(sum(r[2] + r[3] for r in blk["rows"]) - raw["volume"].sum()) <= len(blk["rows"])
+    assert abs(sum(r[2] for r in blk["rows"]) - raw["volume"].sum()) <= len(blk["rows"])
     sv = VP.served({"vprofile": blk}, as_of=None, stale=False)
     assert sv is not None and sv["rows"] == blk["rows"]
 
@@ -205,8 +207,8 @@ def test_the_stored_block_keys_order_and_types():
     blk = VP.compute(mins(FRI, end=(17, 0)), MON, et(MON, 4, 30))
     assert tuple(blk) == VP.STORED_KEYS
     assert blk["method"] == VP.METHOD and blk["prev_missing"] is False
-    assert all(isinstance(r[2], int) and isinstance(r[3], int) for r in blk["rows"])
-    assert isinstance(blk["buy"], int) and isinstance(blk["sell"], int)
+    assert all(len(r) == VP.ROW_LEN and isinstance(r[2], int) for r in blk["rows"])
+    assert not {"buy", "sell", "delta"} & set(blk)
     json.dumps(blk, allow_nan=False)
 
 
@@ -227,7 +229,8 @@ def _junk():
     out.append(None)
     out.append({})
     mut(lambda b: b.pop("poc"))
-    mut(lambda b: b["rows"].__setitem__(0, b["rows"][0][:3]))
+    mut(lambda b: b["rows"].__setitem__(0, b["rows"][0][:2]))
+    mut(lambda b: b["rows"].__setitem__(0, b["rows"][0] + [1, 1]))      # five numbers
     mut(lambda b: b["rows"][2].__setitem__(1, float("nan")))
     mut(lambda b: b["rows"][2].__setitem__(0, b["rows"][2][1] + 1))      # lo > hi
     mut(lambda b: b["rows"][2].__setitem__(2, -1))                       # negative volume
@@ -238,7 +241,8 @@ def _junk():
     mut(lambda b: b.__setitem__("rows", []))
     mut(lambda b: b.__setitem__("rows", b["rows"] * 2))                  # more than PROFILE_BUCKETS rows
     mut(lambda b: b.__setitem__("poc", float("inf")))
-    mut(lambda b: b.__setitem__("buy", True))
+    mut(lambda b: b.__setitem__("bars", True))
+    mut(lambda b: b.pop("bars"))
     return out
 
 
@@ -254,15 +258,15 @@ def test_served_duplicate_edges_are_served_not_None():
     assert VP.served({"vprofile": b}, as_of=None, stale=False) is not None
 
 
-def test_served_valid_keys_delta_and_words():
+def test_served_valid_keys_total_volume_and_words():
     b = good()
     sv = VP.served({"vprofile": b}, as_of="2026-11-27 17:00", stale=False)
     assert tuple(sv) == VP.SERVED_KEYS
-    assert sv["delta"] == b["buy"] - b["sell"]
+    assert sv["rows"] == b["rows"] and all(len(r) == VP.ROW_LEN for r in sv["rows"])
     assert VP.AS_OF_TEXT.format(as_of="2026-11-27 17:00") in sv["title"]
     assert VP.METHOD_TEXT in sv["title"] and VP.UNMEASURED_TEXT in sv["title"]
     assert sv["title"].split("\n")[0].startswith("📊 Volume profile 2026-11-27 09:30 → ")
-    assert TP._signed_shares(sv["delta"]) in sv["title"]
+    assert f"· {sum(r[2] for r in b['rows']):,} shares ·" in sv["title"]
     assert sv["row_text"] == VP.ROW_TEXT and sv["off_text"] == VP.OFF_TEXT and sv["off_text"] is not VP.OFF_TEXT
     assert sv["poc_text"] == VP.POC_TEXT.format(poc=f"{b['poc']:.2f}", val=f"{b['val']:.2f}", vah=f"{b['vah']:.2f}",
                                                 pct=int(TP.VALUE_AREA_PCT * 100))
@@ -270,6 +274,69 @@ def test_served_valid_keys_delta_and_words():
     assert VP.STALE_TEXT.format(as_of="16:59") in st["title"] and "As of" not in st["title"] and st["stale"] is True
     none = VP.served({"vprofile": b}, as_of=None, stale=False)
     assert "As of" not in none["title"] and VP.METHOD_TEXT in none["title"] and VP.UNMEASURED_TEXT in none["title"]
+
+
+SIDED = re.compile(r"\b(delta|buy(s|ing|ers?)?|sell(s|ing|ers?)?|approximation|order-flow)\b", re.I)
+
+
+def _served_strings(sv):
+    return [VP.rules_line(), sv["title"], sv["row_text"], sv["poc_text"], *sv["off_text"].values()]
+
+
+def test_NEGATIVE_no_buy_sell_delta_word_in_any_served_text_or_constant():
+    for stale, as_of in ((False, "10:00"), (True, "10:00"), (False, None)):
+        prev_missing = VP.compute(mins(MON, end=(10, 0)), MON, et(MON, 10, 0, 30))
+        for blk in (good(), prev_missing):
+            for s in _served_strings(VP.served({"vprofile": blk}, as_of=as_of, stale=stale)):
+                assert not SIDED.search(s), s
+    consts = [v for k, v in vars(VP).items() if k.isupper() and isinstance(v, str)]
+    consts += [x for v in vars(VP).values() if isinstance(v, dict) for x in v.values() if isinstance(x, str)]
+    for s in consts:
+        assert not SIDED.search(s), s
+
+
+def test_NEGATIVE_the_module_code_names_no_side_only_the_engine_function():
+    code = _py_code(VP_SRC).replace("volume_profile_delta", "")
+    assert not SIDED.search(code), SIDED.search(code)
+
+
+def test_NEGATIVE_no_sided_key_stored_or_served():
+    for k in ("buy", "sell", "delta"):
+        assert k not in VP.STORED_KEYS and k not in VP.SERVED_KEYS
+    sv = VP.served({"vprofile": good()}, as_of="10:00", stale=False)
+    assert not {"buy", "sell", "delta"} & set(sv)
+
+
+def legacy_block(b=None):
+    """A block stored before 2026-11-29's change: rows [lo, hi, part, part] + buy / sell totals + the old method."""
+    b = good() if b is None else json.loads(json.dumps(b))
+    rows = []
+    for lo, hi, v in b["rows"]:
+        rows.append([lo, hi, v // 3, v - v // 3])
+    b["rows"] = rows
+    b["buy"] = sum(r[2] for r in rows)
+    b["sell"] = sum(r[3] for r in rows)
+    b["method"] = "bar_direction_1m"
+    return b
+
+
+def test_a_legacy_stored_block_serves_volume_only_with_the_parts_summed():
+    new = good()
+    old = legacy_block()
+    sv = VP.served({"vprofile": old}, as_of="10:00", stale=True)
+    assert sv is not None and tuple(sv) == VP.SERVED_KEYS
+    assert sv["rows"] == new["rows"]                                    # the two parts added back == the new row
+    assert all(len(r) == VP.ROW_LEN for r in sv["rows"])
+    assert not {"buy", "sell", "delta"} & set(sv)
+    for s in _served_strings(sv):
+        assert not SIDED.search(s), s
+    assert sv["title"] == VP.served({"vprofile": new}, as_of="10:00", stale=True)["title"]
+
+
+def test_NEGATIVE_a_legacy_block_with_a_negative_part_is_junk():
+    old = legacy_block()
+    old["rows"][3][3] = -1
+    assert VP.served({"vprofile": old}, as_of=None, stale=False) is None
 
 
 # ── the tile write ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -344,9 +411,20 @@ def test_payload_serves_the_stored_block_and_a_pending_row_is_None(pl_stubs):
     assert rows["OMH"][VP.TILE_KEY] == want and want is not None
     assert rows["NVDA"]["state"] == "pending" and rows["NVDA"][VP.TILE_KEY] is None
     assert out["info"]["vprofile_text"] == VP.rules_line()
+    assert not {"buy", "sell", "delta"} & set(rows["OMH"][VP.TILE_KEY])
+    assert not SIDED.search(json.dumps(rows["OMH"][VP.TILE_KEY], ensure_ascii=False))
+    assert not SIDED.search(out["info"]["vprofile_text"])
     stale = {r["symbol"]: r for r in PL.build(FRI_IN, db=_pdb(blk, status="failed"))["rows"]}["OMH"]
     assert stale["stale"] is True and stale[VP.TILE_KEY]["stale"] is True
     assert VP.STALE_TEXT.format(as_of="10:30") in stale[VP.TILE_KEY]["title"]
+
+
+def test_payload_a_legacy_stored_block_is_served_volume_only(pl_stubs):
+    blk = _stored_block()
+    new = {r["symbol"]: r for r in PL.build(FRI_IN, db=_pdb(blk))["rows"]}["OMH"][VP.TILE_KEY]
+    old = {r["symbol"]: r for r in PL.build(FRI_IN, db=_pdb(legacy_block(blk)))["rows"]}["OMH"][VP.TILE_KEY]
+    assert old is not None and old == new
+    assert not {"buy", "sell", "delta"} & set(old)
 
 
 def test_NEGATIVE_payload_switch_off_serves_no_key_and_no_info_text(pl_stubs, monkeypatch):
@@ -417,8 +495,7 @@ def test_one_engine_guard_on_the_module_source():
     assert code.count("volume_profile_delta(") == 1
     assert not re.search(r"PROFILE_BUCKETS\s*=|VALUE_AREA_PCT\s*=", code)
     assert not re.search(r"(?<![\w.])(40|0\.70?)(?![\w.])", code)
-    for w in ("APPROXIMATION from 1-minute bars", "Not true order-flow delta", "UNMEASURED",
-              "🔴 Outside Gajjala's playbook."):
+    for w in ("UNMEASURED", "🔴 Outside Gajjala's playbook."):
         assert w in VP_SRC
 
 

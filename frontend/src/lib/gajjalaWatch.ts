@@ -517,7 +517,7 @@ export type GgwRow = {
   /** 📅 2026-11-26 (spec watchrun §3.5): the served two chips of a name seated on 📅 Runners (backend runseat.tag_of). The
    *  key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk (no chip). */
   runner?: GgwRunnerTag | null;
-  /** 📊 2026-11-29 (spec vprofile §3.4): the served volume profile with buy / sell delta (backend gajjala_watch/vprofile
+  /** 📊 2026-11-29 (spec vprofile §3.4): the served volume profile, one volume per row (backend gajjala_watch/vprofile
    *  .served). The key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk / none
    *  (nothing drawn). Display only, UNMEASURED. */
   vprofile?: GgwVProfile | null;

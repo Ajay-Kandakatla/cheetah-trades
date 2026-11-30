@@ -1,4 +1,13 @@
-# 📊 Volume profile with delta on every 👀 Watch chart (2026-11-29)
+# 📊 Volume profile on every 👀 Watch chart (2026-11-29)
+
+**2026-11-29 (later the same day) — delta removed, his words:** "Ignore the delta..I have to learn that concept for now I
+will stick with Gajjals.. Just do the volume profile". Branch `fix/watch-vprofile-no-delta-2026-11-29`. Each row is now
+ONE bar sized by its TOTAL volume in ONE neutral colour (`GGW_VP_FILL` = `var(--text-muted, #94a3b8)`, PatternChart's
+existing `BAND_FILL.neutral` — the colour it gives a range that has no direction). No buy / sell split, no green / red,
+no "brighter half", no delta number on the tile, hover, ⤢, drawer, ⓘ line or ✨. Kept: POC row outline + dashed gold
+POC line, the 70% value-area bounds, value-area vs outside opacity (`GGW_VP_OPACITY` 0.5 — the value the brighter half
+used — × `GGW_VP_OUT_VA_DIM` outside), stretch to fit, the 📊 toggle (`ggw.vprofile`, default ON), 40 rows, the window.
+Sections below that describe the split are kept as history and marked *(removed 2026-11-29)*.
 
 Spec: `vprofile` revision 2. Branch `feat/watch-volume-profile-2026-11-29`. Display only. **UNMEASURED. Not advice.**
 
@@ -12,12 +21,17 @@ Ajay 2026-11-29 (Sun), verbatim:
 > "Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to
 > current please? Like the one on Trading view"
 
+Then, the same day:
+
+> "Ignore the delta..I have to learn that concept for now I will stick with Gajjals.. Just do the volume profile"
+
 ## What it draws
 
 On the right side of every 👀 Watch chart (each ticked frame: 1-min, 5-min, 15-min; the dense one-chart tile; the
 compact tile; the Watch's ⤢) a sideways histogram: the volume traded at each price in `PROFILE_BUCKETS` (40) rows.
 
-- Each row is split green (buying) and red (selling). The side that won the row is drawn brighter.
+- Each row is ONE neutral bar as long as the volume traded in it (the longest = 30% of the plot width). *(Until the
+  later 2026-11-29 change each row was split green / red with the winning side brighter — removed.)*
 - The dashed gold line is the POC, the busiest row. The two dotted lines bound the `VALUE_AREA_PCT` (70%) value area,
   drawn at the value area's OUTER row edges (the TradingView convention). The words (POC / value area in the hover)
   are the row MIDS the engine prints, so the lines and the words can differ by up to half a row.
@@ -33,7 +47,7 @@ compact tile; the Watch's ⤢) a sideways histogram: the volume traded at each p
   ▼ off-chart markers stay in `ggwVpGeom` / `GgwVolumeProfile` but can no longer show on a Watch chart (nothing is off
   it). Side effect of reusing `barDomain`: its one-chart-height guard on lines / bands / curves now measures against
   the widened range, so a line that used to be ignored as an outlier can now also widen the scale.
-- Hover a row for its numbers; hover the POC line for the POC and the value area. No text sits on the tile face — the
+- Hover a row for its price range and its volume (`ROW_TEXT` = "{lo}–{hi} · {vol} shares"); hover the POC line for the POC and the value area. No text sits on the tile face — the
   only words are hovers and one ⓘ line (`info.vprofile_text`).
 
 ## The window
@@ -53,7 +67,9 @@ pre-market and today's session included.
 
 ## Method (HIS CALLs D1 / D2 / D3)
 
-- **Delta (D1)** — an APPROXIMATION from 1-minute bars (`orderflow.tape.bar_sides`): a minute that closed above its open
+- **Delta (D1)** — *(removed 2026-11-29: "Just do the volume profile". Nothing sided is served or drawn. The engine
+  still splits internally — `vprofile.compute` adds the two parts back into one volume per row, the very total the
+  shared walk ranks, so the POC / value area are unchanged.)* What it was: an approximation from 1-minute bars (`orderflow.tape.bar_sides`): a minute that closed above its open
   counts as buying, below as selling; a flat minute follows the change from the previous minute's close, else half each.
   It is not true order-flow delta. True tick delta from `fetch_trades` costs at least 13 Massive requests per name-day
   (13 windows, up to 24 × 50k-print pages each; dense windows 2–6 pages → ~26–78 per dense day); today would be re-pulled
@@ -76,7 +92,8 @@ pre-market and today's session included.
   are unchanged.
 - `bar_sides(opens, closes)` — the bar-direction rule above.
 - `volume_profile_delta(bars_1min)` — `PROFILE_BUCKETS` rows over low..high (1 row when flat), the spread, the sides,
-  the shared walk; prices at 2 dp like `volume_profile`. Keys `PROFILE_DELTA_KEYS`.
+  the shared walk; prices at 2 dp like `volume_profile`. Keys `PROFILE_DELTA_KEYS`. Left unchanged on 2026-11-29 (one
+  engine; `volume_profile` byte-identical): the Watch wrapper sums each row's two parts — the only caller.
 
 `chart_maps/gajjala_watch/vprofile.py` — the Watch wrapper: `window_of`, `compute` (THE one engine call), `tile_block`
 (fenced), `served`, `rules_line`. Kill switch `VPROFILE_ON`. It imports only stdlib + pandas at the top.
@@ -90,12 +107,18 @@ and a different placement (range-spread vs one price per minute). That is expect
   `vprofile` on every LOADED write while `VPROFILE_ON` (None when no usable bar — it replaces a stale block). A
   non-loaded write never touches it, so the last good profile stays and is served stale. `card_frames._on_demand_1m`
   also runs `tile_update`; it computes and discards a profile (~2–4 ms, only on a ⤢ GET of a name off the Watch).
-- **Stored block** (`STORED_KEYS`): `rows` (all n rows `[lo, hi, buy, sell]`, non-decreasing price, whole shares),
-  `poc_i` / `val_i` / `vah_i` (indices into rows), `poc` / `val` / `vah` / `lo` / `hi` (prices ÷ PRICE_UNIT at PX_DP),
-  `buy` / `sell` (whole shares), `bars`, `from_et` / `to_et` (ET "YYYY-MM-DD HH:MM"), `prev_session`, `prev_missing`,
-  `px_dp`, `method` = `bar_direction_1m`. Any non-finite number → no block (never a NaN stored).
-- **Board GET** — `payload._build` serves each row's `vprofile` (`SERVED_KEYS` = stored + `delta`, `as_of`, `stale`,
-  `title`, `row_text`, `poc_text`, `off_text`) from the ONE tile read it already makes — no provider call, no extra
+- **Stored block** (`STORED_KEYS`, 2026-11-29 volume only): `rows` (all n rows `[lo, hi, volume]` — `ROW_LEN` 3 —
+  non-decreasing price, whole shares), `poc_i` / `val_i` / `vah_i` (indices into rows), `poc` / `val` / `vah` / `lo` /
+  `hi` (prices ÷ PRICE_UNIT at PX_DP), `bars`, `from_et` / `to_et` (ET "YYYY-MM-DD HH:MM"), `prev_session`,
+  `prev_missing`, `px_dp`, `method` = `volume_at_price_1m`. Any non-finite number → no block (never a NaN stored).
+- **Old stored blocks** (written before the change: rows `[lo, hi, buy, sell]` — `LEGACY_ROW_LEN` 4 — plus `buy` /
+  `sell` keys, `method` `bar_direction_1m`): `served` reads them as volume only (each row's two parts summed, the extra
+  keys dropped, `method` served as `volume_at_price_1m`), and the next loaded minute write replaces the block. The FE
+  parser does the same for an older server's response (four-number rows summed, extra keys ignored). Pinned BE
+  (`test_a_legacy_stored_block_serves_volume_only_with_the_parts_summed`, `test_payload_a_legacy_stored_block_is_served_volume_only`)
+  and FE (`GgwVolumeProfile.test.tsx` old-shape markup == new-shape markup, `ggwVProfile.test.ts`, `gajjalaWatch.vprofile.test.ts`).
+- **Board GET** — `payload._build` serves each row's `vprofile` (`SERVED_KEYS` = stored + `as_of`, `stale`, `title`,
+  `row_text`, `poc_text`, `off_text`; `delta` removed 2026-11-29) from the ONE tile read it already makes — no provider call, no extra
   read. `null` on a pending row / no block / a junk block. Key ABSENT on every row while `VPROFILE_ON` is False.
   `info.vprofile_text` = `vprofile.rules_line()` (None while off).
 
@@ -123,6 +146,10 @@ and a different placement (range-spread vs one price per minute). That is expect
   12:00 25 rows / 22% / 11/13; 17:00 28 rows / 20% / 12/13.
 - `--measure` result, live api container 2026-11-29 ~22:20 ET after deploy ca091188 + `--seed` (session 2026-11-27, n_board 77 · n_real 77 · n_substitute 0 · n_missing 0): compute per name median 4.10 ms, p90 5.66, max 48.57 · stored block median 1,581 B (max 1,707) · `payload.build` median of 20 OFF 146.6 ms → ON 160.8 ms (**+14.2 ms**) · body +102,546 B raw / **+48,629 B gzip** · NaN in body: none. Seed: 77 seeded, 0 skipped, 51 Massive day fetches written to the day cache.
 
+- **After the 2026-11-29 delta removal the body shrinks** (one number fewer per row × 40 rows, no `delta` / `buy` /
+  `sell` keys, the approximation sentence gone from every row's title and the ⓘ line). Not re-measured — the
+  `--measure` numbers above are the with-delta build; re-run the probe for the new size.
+
 ## How to re-run the probe
 
 In a THROWAWAY container (never inside cheetah-market-app-api-1), outside RTH:
@@ -147,13 +174,14 @@ docker rm -f verify-vprofile
 
 ## HIS CALLs
 
-1. Delta source (D1) — bar direction (built) vs true tick delta (cost above; not built).
+1. Delta source (D1) — **DECIDED 2026-11-29: no delta** ("Just do the volume profile"). Was: bar direction vs true tick
+   delta.
 2. Placement (D2) — spread over touched rows (built) vs one price per minute.
 3. Cents feed (D3) — ×PRICE_UNIT for every name, 4 dp under $1 (built).
 4. Window — previous session 09:30 → now (built) vs today only vs RTH only.
 5. Rows / value area — the engine's 40 rows and 70% (a Watch-only count = a new constant).
 6. Width — 0.30 of the plot width (desktop and phone alike).
-7. Look — opacities, dimming, the full-width dashed gold POC line (the same gold as the target / 200 SMA lines — can be
+7. Look — the single bar's opacity (0.5, ×0.6 outside the value area) and its neutral grey, dimming, the full-width dashed gold POC line (the same gold as the target / 200 SMA lines — can be
    misread as a target; alternatives: another colour, or the POC line across the profile width only).
 8. Y-axis (D5) — **DECIDED 2026-11-29: stretch to fit while 📊 is on** (his pick; was: candle scale unchanged, rows
    clipped, ▲ / ▼). See "What it draws".
@@ -172,6 +200,13 @@ docker rm -f verify-vprofile
   and its mutation proof), stored / served blocks (junk list, duplicate edges served), the tile write, the payload
   (no provider call, NaN-free body), the guards, the probe (pairs, the short-count exit, the cache-only seed, the
   pass-window refusal).
+- Delta removal (2026-11-29): BE `test_NEGATIVE_no_buy_sell_delta_word_in_any_served_text_or_constant`,
+  `test_NEGATIVE_the_module_code_names_no_side_only_the_engine_function`, `test_NEGATIVE_no_sided_key_stored_or_served`,
+  the legacy-block tests, the payload no-sided-key pins; FE one fill for every row (`GgwVolumeProfile.test.tsx`), one
+  opacity per VA side and no side field on a rect (`ggwVProfile.test.ts`), the ✨ test (both quotes, no sided word
+  outside his quotes); `contracts.mjs` "📊 Watch volume profile" fails on buy / sell / delta / approximation in the ✨
+  (his quotes excepted), the layer, `lib/ggwVProfile.ts` code or `vprofile.py` (the engine name excepted). Goldens
+  regenerated: `ggwAllRules.golden.json`, `ggwAllRules90.golden.json`, `ggwSiSsr.golden.json` (the ⓘ line).
 - Pins moved: `test_gajjala_watch_build_2026_11_15.py` (loaded `$set` + `vprofile`), `test_gajjala_watch_aplus_2026_11_17.py`
   (two row key sets + `vprofile`), `test_gajjala_watch_api_2026_11_15.py` (`info` + `vprofile_text`).
 - Stretch to fit (2026-11-29, his pick on HIS CALL #8): `frontend/src/lib/ggwVProfile.test.ts` (`ggwVpPriceRange` +

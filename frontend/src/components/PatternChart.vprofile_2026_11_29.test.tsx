@@ -26,14 +26,14 @@ function profFor(lo: number, hi: number, n = 40): GgwVProfile {
   const b = hi + 0.1 * span;
   const step = (b - a) / n;
   const rows = Array.from({ length: n }, (_, i) => [a + i * step, i < n - 1 ? a + (i + 1) * step : b,
-    1000 + ((i * 37) % 11) * 300, 900 + ((i * 53) % 7) * 250]);
+    1900 + ((i * 37) % 11) * 300 + ((i * 53) % 7) * 250]);
   rows[25][2] = 20_000;
   const mid = (i: number) => a + (i + 0.5) * step;
   return parseGgwVProfile({
-    rows, poc_i: 25, val_i: 15, vah_i: 32, poc: mid(25), val: mid(15), vah: mid(32), lo: a, hi: b, buy: 1, sell: 1,
+    rows, poc_i: 25, val_i: 15, vah_i: 32, poc: mid(25), val: mid(15), vah: mid(32), lo: a, hi: b,
     bars: 900, from_et: '2026-11-19 09:30', to_et: '2026-11-20 10:30', prev_session: '2026-11-19', prev_missing: false,
-    px_dp: 2, method: 'bar_direction_1m', as_of: '10:31', stale: false, title: 'SERVED TITLE',
-    row_text: '{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}', poc_text: 'SERVED POC',
+    px_dp: 2, method: 'volume_at_price_1m', as_of: '10:31', stale: false, title: 'SERVED TITLE',
+    row_text: '{lo}–{hi} · {vol} shares', poc_text: 'SERVED POC',
     off_text: { above: '▲ {pct}% ABOVE', below: '▼ {pct}% BELOW' },
   })!;
 }

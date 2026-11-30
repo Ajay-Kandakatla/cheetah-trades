@@ -30,15 +30,15 @@ const PAD_Y = 10;   // PatternChart's own PAD_Y (not exported; the amdRaids / ct
 function prof(a: number, b: number, n = 40): GgwVProfile {
   const step = (b - a) / n;
   const rows = Array.from({ length: n }, (_, i) => [a + i * step, i < n - 1 ? a + (i + 1) * step : b,
-    1000 + ((i * 37) % 11) * 300, 900 + ((i * 53) % 7) * 250]);
+    1900 + ((i * 37) % 11) * 300 + ((i * 53) % 7) * 250]);
   const pi = Math.floor((n * 3) / 4);
   rows[pi][2] = 20_000;
   const mid = (i: number) => a + (i + 0.5) * step;
   return parseGgwVProfile({
     rows, poc_i: pi, val_i: pi - 8, vah_i: Math.min(pi + 6, n - 1), poc: mid(pi), val: mid(pi - 8),
-    vah: mid(Math.min(pi + 6, n - 1)), lo: a, hi: b, buy: 1, sell: 1, bars: 900, from_et: '2026-11-19 09:30',
-    to_et: '2026-11-20 10:30', prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'bar_direction_1m',
-    as_of: '10:31', stale: false, title: 'SERVED TITLE', row_text: '{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}',
+    vah: mid(Math.min(pi + 6, n - 1)), lo: a, hi: b, bars: 900, from_et: '2026-11-19 09:30',
+    to_et: '2026-11-20 10:30', prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'volume_at_price_1m',
+    as_of: '10:31', stale: false, title: 'SERVED TITLE', row_text: '{lo}–{hi} · {vol} shares',
     poc_text: 'SERVED POC', off_text: { above: '▲ {pct}% ABOVE', below: '▼ {pct}% BELOW' },
   })!;
 }
@@ -123,7 +123,7 @@ describe('📐 stretch to fit while 📊 is on (his pick 2026-11-29)', () => {
       ['NaN edge', { ...w, rows: w.rows.map((r, i) => (i === 0 ? { ...r, lo: NaN } : r)) }],
       ['inverted row', { ...w, rows: w.rows.map((r, i) => (i === 5 ? { ...r, lo: r.hi + 1, hi: r.lo } : r)) }],
       ['empty rows', { ...w, rows: [] }],
-      ['no volume', { ...w, rows: w.rows.map((r) => ({ ...r, buy: 0, sell: 0 })) }],
+      ['no volume', { ...w, rows: w.rows.map((r) => ({ ...r, vol: 0 })) }],
       ['not an object', 'junk'],
     ];
     for (const [name, vp] of junk) {
@@ -152,7 +152,7 @@ describe('📐 stretch to fit while 📊 is on (his pick 2026-11-29)', () => {
       expect(svg.querySelector('[data-vp-off]')).toBeNull();
       expect(svg.querySelector('line[data-vp-poc-line]')).not.toBeNull();
       // equal-step rows draw equal heights — none clipped at the top or bottom of the plot
-      const hs = rows.map((g) => Number(g.querySelector('rect[data-vp-side="sell"]')!.getAttribute('height')));
+      const hs = rows.map((g) => Number(g.querySelector('rect[data-vp-bar]')!.getAttribute('height')));
       for (const h of hs) expect(h).toBeCloseTo(hs[0], 6);
       // the candles' own mapping (y = A + B·price, read off two wicks) puts the profile's ends inside the price pane
       const cs = candles(svg);
