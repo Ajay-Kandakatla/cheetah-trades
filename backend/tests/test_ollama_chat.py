@@ -306,10 +306,21 @@ def test_nginx_api_block_accepts_image_bodies(conf):
     """nginx's 1 MB default rejects one photo. The raise must sit INSIDE the
     /api/ location — not server-wide — and in both confs."""
     src = (ROOT.parent / "frontend" / conf).read_text()
-    m = re.search(r"location /api/ \{(.*?)\n    \}", src, re.S)
+    m = re.search(r"location \^~ /api/ \{(.*?)\n    \}", src, re.S)
     assert m, f"{conf}: no /api/ block"
     assert "client_max_body_size 40m;" in m.group(1)
     assert "proxy_buffering off;" in m.group(1), "streaming needs buffering off"
+
+
+@pytest.mark.parametrize("conf", ["nginx.conf", "nginx-oauth.conf"])
+def test_nginx_api_prefix_beats_the_static_asset_regex(conf):
+    """2026-11-29: the 📑 cheat-sheet PNG route (/api/chart-maps/replays/playbook/sheet/…png) hit the
+    `location ~* \\.(…|png|…)$` static block and 404'd. `^~` on /api/ stops the regex search for every /api/ URI.
+    NEGATIVE: a plain `location /api/ {` (no ^~) must not come back."""
+    src = (ROOT.parent / "frontend" / conf).read_text()
+    assert "location ^~ /api/ {" in src
+    assert re.search(r"^\s*location /api/ \{", src, re.M) is None
+    assert re.search(r"location ~\* \\\.\([^)]*png", src), "the static regex still exists (it must stay for the SPA assets)"
 
 
 def test_admin_email_never_reaches_the_frontend_sources():
