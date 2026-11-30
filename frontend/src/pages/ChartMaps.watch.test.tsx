@@ -85,20 +85,30 @@ describe('👀 [C4.1] the wide page', () => {
     const { container } = await mount('gajjala_watch');
     expect(container.querySelector('.cm-page')!.className).toBe('cm-page cm-page--wide');
   });
+  it('🖥 2026-11-29: the three GajjalaBoard pages carry cm-page--wide too', async () => {
+    owner();
+    for (const t of ['gajjala', 'gajjala_audited', 'gajjala_1m']) {
+      const { container } = await mount(t);
+      expect(container.querySelector('.cm-page')!.className).toBe('cm-page cm-page--wide');
+      cleanup();
+    }
+  });
   it('NEGATIVE: every other tab keeps the capped page', async () => {
     owner();
-    for (const t of [null, 'gajjala', 'gajjala_1m', 'luk', 'long_term']) {
+    for (const t of [null, 'luk', 'long_term', 'replays', 'amd']) {
       const { container } = await mount(t);
       expect(container.querySelector('.cm-page')!.className).toBe('cm-page');
       cleanup();
     }
   });
-  it('NEGATIVE (source): cm-page--wide is set only on the gajjala_watch branch', async () => {
+  it('NEGATIVE (source): cm-page--wide is set in one place, keyed on isGgWideTab', async () => {
     const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
     const fs: any = mod?.default || mod;
     const src: string = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/pages/ChartMaps.tsx`, 'utf8');
     const hits = src.split('cm-page--wide').length - 1;
     expect(hits).toBe(1);
-    expect(src).toContain("tab === 'gajjala_watch' ? 'cm-page cm-page--wide' : 'cm-page'");
+    expect(src).toContain("isGgWideTab(tab) ? 'cm-page cm-page--wide' : 'cm-page'");
+    const lib: string = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/lib/chartMaps.ts`, 'utf8');
+    expect(lib).toContain("export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS];");
   });
 });

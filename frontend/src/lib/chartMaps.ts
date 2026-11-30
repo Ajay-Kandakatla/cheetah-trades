@@ -2039,6 +2039,12 @@ export const GAJJALA_TABS: ReadonlyArray<CmTab> = ['gajjala', 'gajjala_audited',
 export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = [...GAJJALA_TABS, 'gajjala_watch', 'replays'];
 export const isGgFamilyTab = (t: string | null | undefined): boolean =>
   !!t && (GG_FAMILY_TABS as ReadonlyArray<string>).includes(t);
+/** 🖥 The tabs whose page drops the 1500px cap (Ajay 2026-11-29, on 🚩 Bull Flag on his new wide monitor: "so much free space
+ *  is left of the Watch list is good but not this"): 👀 Watch (since 2026-11-15) + the three GajjalaBoard pages. 🎬 Replays
+ *  keeps the capped page (its pinned negative). Layout only. */
+export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS];
+export const isGgWideTab = (t: string | null | undefined): boolean =>
+  !!t && (GG_WIDE_TABS as ReadonlyArray<string>).includes(t);
 /** 🥇 The params Luk's reads with its own meanings (2026-11-01) — imported from lib/luk (types only flow back).
  *  2026-11-02: + the 🏁 ✅ / ❌ category chip and the ✅ wins-first chip (`cat`, `sort`) — Luk's 🏁 now draws 🚩's
  *  chips; carried across they would filter / reorder another board. */

@@ -1111,6 +1111,17 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-29, verbatim (a screenshot of 🚩 Gajjala's · Bull Flag on his new wide monitor): "On my new monitor so
+  // much free space is left of the Watch list is good but not this." FE only, layout only: lib/chartMaps.ts GG_WIDE_TABS /
+  // isGgWideTab (👀 Watch + 🚩 Gajjala's + 🧪 Audited + the retired 1-min) drop the 1500px page cap (cm-page--wide, the
+  // Watch's rule since 2026-11-15). 🎬 Replays keeps the capped page (its pinned negative). Pinned by
+  // src/pages/ChartMaps.watch.test.tsx. PLACED directly above the 🧹 no-house-controls entry.
+  {
+    id: 'gajjala-tabs-wide-page-2026-11-29',
+    label: "🖥 The Gajjala pages use your whole screen — you said: “On my new monitor so much free space is left of the Watch list is good but not this”. 🚩 Gajjala's, 🧪 Audited and the 1-min page now stretch edge to edge like 👀 Watch, so the cards get the room. 🎬 Replays stays as it was. Layout only.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-11-28, verbatim (a screenshot of the 🎬 Replays head: two ⓘ Rules buttons, the 🎯 Enterable only box and a
   // third ⓘ Rules): "remove these enterable and rules things from Gajjalas". FE only: lib/chartMaps.ts GG_FAMILY_TABS /
   // isGgFamilyTab (🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays — 🥇 Luk is not in it); pages/ChartMaps.tsx draws

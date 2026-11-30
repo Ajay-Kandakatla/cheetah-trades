@@ -43,7 +43,7 @@ import {
   DEFAULT_ICT_BIAS, DEFAULT_ICT_MICRO, ICT_BIASES, ICT_LEGEND, ICT_MICROS,
   ICT_SOURCE, ictParamRows, ictSource, parseBias, parseMicro,
   type CmBoard, type CmTab, type CmTile,
-  splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab,
+  splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab, isGgWideTab,
 } from '../lib/chartMaps';
 // The room floor's TWO states come from the one shared list (2026-09-17) — the
 // same array the Back in Demand panel renders. See lib/bounceRoom.ts.
@@ -1221,7 +1221,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   );
 
   return (
-    <div className={tab === 'gajjala_watch' ? 'cm-page cm-page--wide' : 'cm-page'} ref={pageRef}>
+    <div className={isGgWideTab(tab) ? 'cm-page cm-page--wide' : 'cm-page'} ref={pageRef}>
       <div className="cm-head">
         <h1 className="cm-title">
           🗺️ Chart Maps
