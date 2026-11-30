@@ -54,13 +54,19 @@
 .pbv-sheet-fig { min-width: 0; max-width: 100%; margin: 0; display: flex; flex-direction: column; gap: 0.2rem; }
 .pbv-sheet-img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 4px; background: #0d1117; }
 .pbv-sheet-cellbtn { min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: zoom-in; text-align: left; }
-.pbv-sheet-head, .pbv-sheet-legend, .pbv-sheet-text, .pbv-sheet-sign, .pbv-sheet-rule, .pbv-sheet-page, .pbv-sheet-cap, .pbv-sheet-noex, .pbv-sheet-toggle, .pbv-sheet-whole, .pbv-lightbox-cap { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.pbv-sheet-head, .pbv-sheet-legend, .pbv-sheet-text, .pbv-sheet-sign, .pbv-sheet-rule, .pbv-sheet-page, .pbv-sheet-cap, .pbv-sheet-noex, .pbv-sheet-toggle, .pbv-sheet-whole, .pbv-lightbox-cap, .pbv-sheet-story, .pbv-sheet-sline, .pbv-sheet-slabel, .pbv-sheet-stext { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .pbv-sheet-head { margin: 0; font-size: 0.88rem; font-weight: 600; }
 .pbv-sheet-legend { margin: 0; font-size: 0.74rem; color: var(--ink-subtle, #94a3b8); }
 .pbv-sheet-sign { font-size: 0.85rem; font-weight: 600; }
 .pbv-sheet-page { font-size: 0.74rem; font-variant-numeric: tabular-nums; color: var(--ink-muted, #64748b); }
 .pbv-sheet-rule { flex: 1 1 100%; font-size: 0.8rem; }
 .pbv-sheet-cap { font-size: 0.74rem; color: var(--ink-muted, #64748b); }
+/* 📑 the row's story under sign · page · rule (2026-11-29, Ajay: "Can you add some write up on the left here on what
+   happening here with Sellers and Buyers? Like a narrative?"): a full-width block in the text cell, four short lines that
+   wrap at any width (430 px phone included); the picture tiers above are untouched. */
+.pbv-sheet-story { flex: 1 1 100%; max-width: 100%; display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.15rem; }
+.pbv-sheet-sline { margin: 0; max-width: 100%; font-size: 0.76rem; line-height: 1.35; }
+.pbv-sheet-slabel { font-weight: 600; }
 .pbv-sheet-noex { margin: 0; align-self: center; font-size: 0.78rem; font-style: italic; color: var(--ink-subtle, #94a3b8); }
 .pbv-sheet-toggle, .pbv-sheet-whole { align-self: flex-start; max-width: 100%; font-size: 0.82rem; padding: 0.15rem 0.55rem; border-radius: 6px; border: 1px solid var(--hairline-strong, rgba(26, 26, 26, 0.22)); background: transparent; color: inherit; cursor: pointer; }
 .pbv-sheet-toggle[aria-expanded="true"] { font-weight: 600; border-color: currentColor; }

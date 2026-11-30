@@ -170,6 +170,38 @@ original `--slug/--title/--description` it would re-title every sidecar.
 - `PLAYBOOK_SHEET_TFS = (WC.FRAME_WORDS["5m"],)`, which equals `("5-min",)`. The 11-17 store pin forbids retyping a
   frame word in constants.py.
 
+## The story on the left (2026-11-29)
+
+Ajay, 2026-11-29, on a screenshot of the table's left column (sign · rule · page): "Can you add some write up on the
+left here on what happening here with Sellers and Buyers? Like a narrative?"
+
+- **Words.** Written once in the research folder, `cheatsheet/stories.json`: per side, per film sign (the exact
+  `SIGN_RULE` keys), four fields: `sellers`, `buyers`, `read`, `next`. Our own plain words built from the film's
+  narration; no book text. The build uses them verbatim and never rewords them.
+- **Build.** `load_stories()` fails closed. Every table row must have all four fields as non-empty strings of at most
+  `STORY_MAX` 240 chars with no b-word. A sign, side or field that is missing or extra stops the build. The story rides
+  in each row's sketch and example sidecar (`row.story`) and in the side's `table_wide` manifest row. It is never drawn
+  into a picture, and the wide-table PNG is unchanged.
+- **Backend.** `playbook_sheet._story()` reads `row.story` from the row's SKETCH sidecar. When all four fields are clean
+  (exactly the four `C.PLAYBOOK_SHEET_STORY_FIELDS`, each a printable non-blank string of at most
+  `C.PLAYBOOK_SHEET_TEXT_MAX["story"]` = 240, no b-word), it serves the row's `story`. With no story, the row is served
+  without the key, never as an error. A junk story (not a dict, a field missing or extra, a non-string, blank,
+  oversized, a control character, the b-word) is dropped with one warning and the row is kept. A story never decides
+  whether a build is complete and never makes a sidecar `skipped_bad`.
+- **Frontend.** `PlaybookSheet.tsx` shows four short labelled lines under sign · page · rule: 🔴 Sellers, 🟢 Buyers,
+  📖 What it means, 👀 Watch next. The labels live in `lib/playbookVideos.ts PBV_STORY_LINES`, and every other word is
+  served (`pbvSheetStory`). The text is plain, with no links. It wraps at any width (min-width 0, white-space normal,
+  overflow-wrap anywhere, no nowrap), and the picture tiers (540 / 680) are unchanged. A row with no story renders
+  exactly as before. The lightbox is unchanged.
+- **Old backend.** The live (pre-story) accept rule reads only the keys it names, so it served the story-carrying
+  build `20261129T231317` with 30 images and 0 `skipped_bad` before this branch shipped. That was probed before
+  publishing.
+- **Not done.** The per-example one-liner (for example "Here: INDI 11-06 …") is not built. The served example line
+  already carries ticker, date, ET time and volume ratio. A candle description ("narrow down bar …") would need words
+  the sidecar does not carry.
+
+Display only. Not a signal. UNMEASURED.
+
 ## Honesty
 
 "sketch = drawing; example picked by our engine; not a signal; UNMEASURED". Every sidecar must carry this line word

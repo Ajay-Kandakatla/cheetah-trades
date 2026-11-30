@@ -223,7 +223,12 @@ PLAYBOOK_SHEET_JSON_MAX = 65_536                           # bytes — MINE, == 
 PLAYBOOK_SHEET_DIM_MAX = 4000                              # px — MINE, == build DIM_MAX
 PLAYBOOK_SHEET_ROWS_MAX = 20                               # rows per table — MINE (the film's tables hold 7)
 PLAYBOOK_SHEET_FILES_MAX = 1000                            # entries per cheatsheet folder; more → no sheet + one warning (fail closed) — MINE
-PLAYBOOK_SHEET_TEXT_MAX = {"sign": 60, "rule_text": 160, "page": 40, "table_heading": 120, "id": 64, "caption": 120}   # text hygiene — MINE
+PLAYBOOK_SHEET_TEXT_MAX = {"sign": 60, "rule_text": 160, "page": 40, "table_heading": 120, "id": 64, "caption": 120,
+                           "story": 240}   # text hygiene — MINE ("story" = per field, == build_cheatsheet.STORY_MAX)
+# 📑 the row's narrative (2026-11-29). Ajay, verbatim: "Can you add some write up on the left here on what happening here
+# with Sellers and Buyers? Like a narrative?" — written in research cheatsheet/stories.json, carried verbatim in each
+# row's sidecars; served per row as `story` only when all four fields are clean strings (junk → dropped, row kept).
+PLAYBOOK_SHEET_STORY_FIELDS = ("sellers", "buyers", "read", "next")   # == build_cheatsheet.STORY_FIELDS (the FE's four lines, in order)
 # "reversal", never the b-word. A compiled pattern, not a str: the 2026-11-27 suite greps every PLAYBOOK_* STRING for the
 # b-word (test_NEGATIVE_no_b_word_or_edge_in_any_playbook_string) and a plain ("bounc",) tuple would trip that pin.
 PLAYBOOK_SHEET_BANNED = re.compile(r"bounc", re.IGNORECASE | re.ASCII)              # .search() on every sidecar text

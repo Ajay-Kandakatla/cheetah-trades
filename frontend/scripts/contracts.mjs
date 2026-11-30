@@ -20876,18 +20876,37 @@ const CONTRACTS = [
       else {
         const L = lab[1];
         if (lab[2] !== '2026-11-29' || lab[3] !== '/chart-maps?tab=replays&playbook=1') errs.push('the 📑 ✨ addedAt / route');
-        for (const w of ['“So on thie table I wanna see what the Candle is like and volume is like”', '📚 Playbook learning', 'sketch', 'Only you see it.', 'UNMEASURED', 'not a signal'])
+        for (const w of ['“So on thie table I wanna see what the Candle is like and volume is like”', '📚 Playbook learning', 'sketch', 'Only you see it.', 'UNMEASURED', 'not a signal',
+          '“Can you add some write up on the left here on what happening here with Sellers and Buyers? Like a narrative?”'])
           if (!L.includes(w)) errs.push(`the 📑 ✨ must say ${w}`);
         if (/bounc/i.test(L) || /\bedges?\b/i.test(L)) errs.push('the 📑 ✨ never says bounce / edge');
       }
       const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
       const at = ids.indexOf(ID);
       if (at <= 102 || ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${at})`);
+      // 8b. the row's story on the left (2026-11-29, Ajay: “Can you add some write up on the left here on what happening here
+      // with Sellers and Buyers? Like a narrative?”): served words (stories.json → sidecar → BE `story`), the FE types the
+      // four labels only; a missing / junk story never costs the row.
+      if (!/"story": 240/.test(K) || !/^PLAYBOOK_SHEET_STORY_FIELDS = \("sellers", "buyers", "read", "next"\)/m.test(K)) errs.push('constants.py: PLAYBOOK_SHEET_TEXT_MAX["story"] = 240 and PLAYBOOK_SHEET_STORY_FIELDS = ("sellers", "buyers", "read", "next")');
+      if (!ps.includes('def _story(') || !ps.includes('_text(raw[f], "story")') || !/rows\[-1\]\["story"\] = dict\(r\["story"\]\)/.test(ps)) errs.push('playbook_sheet.py: _story() checks each field with _text(.., "story") and serves rows[-1]["story"] only when clean');
+      if (!c.includes('pbvSheetStory(row)') || !c.includes('{l.label}') || !c.includes('{l.text}')) errs.push('PlaybookSheet.tsx: the story lines come from pbvSheetStory(row) ({l.label} {l.text})');
+      if (/Sellers|Buyers/.test(c) || /dangerouslySetInnerHTML/.test(c)) errs.push('PlaybookSheet.tsx: never types Sellers / Buyers text (labels live in lib PBV_STORY_LINES); no dangerouslySetInnerHTML');
+      const LABELS = ['🔴 Sellers', '🟢 Buyers', '📖 What it means', '👀 Watch next'];
+      for (const l of LABELS) if (count(lib, `'${l}'`) !== 1) errs.push(`lib/playbookVideos.ts: the story label '${l}' exactly once`);
+      if (/Sellers|Buyers/.test(LABELS.reduce((a, l) => a.split(`'${l}'`).join(''), lib))) errs.push('lib/playbookVideos.ts: Sellers / Buyers only inside the four story labels');
+      let fx = null;
+      try { fx = JSON.parse(quiet('src/components/__fixtures__/playbook_cheatsheet_2026_11_29.json')); } catch { errs.push('the sheet fixture is not JSON'); }
+      const words = fx ? fx.ready_with_sheet.films[0].cheatsheet.tables.flatMap((t) => t.rows).filter((r) => r.story)
+        .flatMap((r) => ['sellers', 'buyers', 'read', 'next'].map((k) => r.story[k])) : [];
+      if (words.length < 8) errs.push('the sheet fixture must carry at least two storied rows (eight served story words)');
+      for (const w of words) if (typeof w !== 'string' || sh.includes(w) || lib.includes(w)) errs.push('a story sentence is typed in PlaybookSheet.tsx / playbookVideos.ts — the words must be served');
+      if (/nowrap/.test(css) || !/\.pbv-sheet-story \{ flex: 1 1 100%; max-width: 100%;/.test(css)) errs.push('playbookVideos.css: the story block is full width (flex 1 1 100%, max-width 100%), never nowrap');
       // 9. ship together
       for (const f of ['../backend/chart_maps/replays/playbook_sheet.py', '../backend/chart_maps/replays/playbook_sheet_api.py',
         '../backend/tests/test_replays_playbook_sheet_2026_11_29.py', 'src/lib/playbookVideos.sheet.test.ts', 'src/components/PlaybookVideos.sheet.test.tsx',
         'src/components/PlaybookVideos.sheet.phone.test.tsx', 'src/components/__fixtures__/playbook_cheatsheet_2026_11_29.json',
-        'src/lib/newFeatures.vpa_cheatsheet.test.ts', '../docs/gajjala/vpa_cheatsheet_2026_11_29.md']) if (!exists(f)) errs.push(`${f} must exist`);
+        'src/lib/newFeatures.vpa_cheatsheet.test.ts', '../docs/gajjala/vpa_cheatsheet_2026_11_29.md',
+        'src/components/PlaybookSheet.story.test.tsx']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

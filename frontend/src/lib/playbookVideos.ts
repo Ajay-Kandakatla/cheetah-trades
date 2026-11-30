@@ -157,10 +157,12 @@ export const PBV_SHEET_PREFIX = `${PBV_PATH}/sheet/`;
 const SHEET_TAIL_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/[a-z0-9][a-z0-9_]{0,99}\.png$/;
 
 export type PbvSheetImage = { src: string; width?: number; height?: number; alt?: string };
+/** The row's narrative (2026-11-29): served words only (backend playbook_sheet `story`, absent when not clean). */
+export type PbvSheetStory = { sellers?: string; buyers?: string; read?: string; next?: string };
 export type PbvSheetRow = {
   key: string; nn?: number; sign?: string; rule?: string; page?: string; rule_id?: string;
   sketch: PbvSheetImage; sketch_caption?: string | null; example?: PbvSheetImage | null; example_text?: string | null;
-  no_example_text?: string | null;
+  no_example_text?: string | null; story?: PbvSheetStory | null;
 };
 export type PbvSheetTable = {
   key: string; side?: string; heading?: string; chapter_id?: string; chapter_key?: string | null;
@@ -227,4 +229,27 @@ export function pbvSheetWhole(t: PbvSheetTable): PbvBox | null {
   const src = pbvSheetSrc(t.wide);
   if (!src) return null;
   return { src, alt: pbvText(t.wide?.alt), caption: pbvText(t.heading) };
+}
+
+// ── 📑 the row's story on the left (2026-11-29) ───────────────────────────────────────────────────────────────────────
+/* Ajay 2026-11-29, verbatim: "Can you add some write up on the left here on what happening here with Sellers and Buyers?
+ * Like a narrative?". The words are SERVED (research cheatsheet/stories.json → each row's sidecar → backend `story`); the
+ * FE types only these four labels (contract-pinned). Display only, UNMEASURED. */
+export type PbvStoryField = keyof PbvSheetStory;
+export const PBV_STORY_LINES: ReadonlyArray<readonly [PbvStoryField, string]> = [
+  ['sellers', '🔴 Sellers'], ['buyers', '🟢 Buyers'], ['read', '📖 What it means'], ['next', '👀 Watch next'],
+];
+export type PbvStoryLine = { key: PbvStoryField; label: string; text: string };
+
+/** The row's story as labelled lines in the fixed order, one per served non-blank string field; junk / absent → []. */
+export function pbvSheetStory(row: unknown): PbvStoryLine[] {
+  const st = isObj(row) ? row.story : undefined;
+  if (!isObj(st)) return [];
+  const out: PbvStoryLine[] = [];
+  for (const [key, label] of PBV_STORY_LINES) {
+    const v = st[key];
+    const text = typeof v === 'string' && v.trim() ? v : '';
+    if (text) out.push({ key, label, text });
+  }
+  return out;
 }

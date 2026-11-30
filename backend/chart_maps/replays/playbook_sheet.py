@@ -22,6 +22,11 @@ b-word · PNG head + `bytes` == the size + width / height == the IHDR · honesty
 SERVED BUILD (C6): the newest build that is COMPLETE (`_complete`: both sides' tables + every listed sketch + every
 listed example); an incomplete newer build is counted (`builds_incomplete`) and never served; every image of any other
 build is `stale` and not routable. Display only — no rule, gate, threshold, push or trade. UNMEASURED.
+
+STORY (2026-11-29, Ajay: "Can you add some write up on the left here on what happening here with Sellers and Buyers? Like
+a narrative?"): a row's `row.story` {sellers, buyers, read, next} is read from its SKETCH sidecar (`_story`) and served
+as the row's `story` only when clean; a missing story serves the row without the key, junk is dropped with one warning
+and the row is kept. The story never decides completeness (C6) and never makes a sidecar `skipped_bad`.
 """
 from __future__ import annotations
 
@@ -145,6 +150,23 @@ def _example(ex) -> dict:
             "start_et": ex["start_et"], "end_et": ex["end_et"], "vr": vr, "source_kind": sk}
 
 
+def _story(raw, slug: str, name: str) -> Optional[dict]:
+    """The row's narrative {sellers, buyers, read, next} (2026-11-29), or None. Absent → None silently (the row serves
+    without it, never an error); anything else that is not exactly the four fields as clean strings (non-blank, printable,
+    <= TEXT_MAX["story"], no b-word) → None + one warning. Never raises: a bad story never costs the row."""
+    if raw is None:
+        return None
+    try:
+        if not isinstance(raw, dict):
+            raise TypeError("story must be a dict")
+        if set(raw) != set(C.PLAYBOOK_SHEET_STORY_FIELDS):
+            raise ValueError("story fields are not exactly " + "/".join(C.PLAYBOOK_SHEET_STORY_FIELDS))
+        return {f: _text(raw[f], "story") for f in C.PLAYBOOK_SHEET_STORY_FIELDS}
+    except (TypeError, ValueError) as e:
+        log.warning("playbook sheet %s: %s story dropped, row kept (%s)", slug, name, e)
+        return None
+
+
 def _table_rows(raw) -> list:
     if not isinstance(raw, list) or not (1 <= len(raw) <= C.PLAYBOOK_SHEET_ROWS_MAX):
         raise ValueError("bad rows")
@@ -201,7 +223,8 @@ def _image(body, name: str, slug: str, d: Path, present: set) -> dict:
         if not _full(C.PLAYBOOK_SHEET_RULE_RE, raw.get("rule_id")):
             raise ValueError("bad rule_id")
         row = {"nn": nn, "sign": _text(raw.get("sign"), "sign"), "rule_text": _text(raw.get("rule_text"), "rule_text"),
-               "page": _text(raw.get("page"), "page"), "rule_id": raw["rule_id"]}
+               "page": _text(raw.get("page"), "page"), "rule_id": raw["rule_id"],
+               "story": _story(raw.get("story"), slug, name)}
         want = C.PLAYBOOK_SHEET_NAME_FMT.format(build=build_id.lower(), side=side, nn=nn, image=image)
     if f != want:
         raise ValueError("name is not its own build / side / nn / image")
@@ -400,6 +423,8 @@ def sheet_payload(slug: str, chapters, root=None) -> Optional[dict]:
                                           alt["example"].format(sign=r["sign"], text=text)) if exi is not None else None),
                          "example_text": text,
                          "no_example_text": r["no_example_text"]})
+            if r.get("story") is not None:                   # served from the row's sketch sidecar; absent → no key
+                rows[-1]["story"] = dict(r["story"])
         w = t["wide"]
         tables.append({"key": side, "side": side, "heading": t["heading"], "chapter_id": t["chapter_id"],
                        "chapter_key": ck,

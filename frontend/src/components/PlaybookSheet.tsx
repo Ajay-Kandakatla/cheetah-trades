@@ -10,11 +10,15 @@
  * the table's own width (container tiers in playbookVideos.css) so every picture shows at >= 260 CSS px. Tapping a
  * picture opens THAT picture big in a lightbox (Esc / ✕ / backdrop close it; focus goes to ✕ and comes back). No links,
  * no video, never presses play. FE-typed: the ✕ glyph and two aria-labels ("close", "cheat sheet picture"); every other
- * word is served. Display only — not a signal. UNMEASURED. */
+ * word is served. Display only — not a signal. UNMEASURED.
+ *
+ * 2026-11-29, Ajay: "Can you add some write up on the left here on what happening here with Sellers and Buyers? Like a
+ * narrative?" — under sign · page · rule the text cell shows the row's served `story` as four labelled lines (the labels
+ * live in lib PBV_STORY_LINES; the words are served). No story → the row renders exactly as before. */
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  pbvSheetBox, pbvSheetSrc, pbvSheetWhole, pbvText,
+  pbvSheetBox, pbvSheetSrc, pbvSheetStory, pbvSheetWhole, pbvText,
   type PbvBox, type PbvSheet, type PbvSheetImage, type PbvSheetRow, type PbvSheetTable,
 } from '../lib/playbookVideos';
 
@@ -74,12 +78,23 @@ export function PlaybookSheetTable({ sheet, table, onOpen, whole }: {
       {table.rows.map((row) => {
         const noex = pbvText(row.no_example_text);
         const hasEx = pbvSheetSrc(row.example) !== '';
+        const story = pbvSheetStory(row);
         return (
           <div key={row.key} className="pbv-sheet-tr" data-testid={`pbv-sheet-row-${row.key}`}>
             <div className="pbv-sheet-text">
               {pbvText(row.sign) ? <span className="pbv-sheet-sign">{pbvText(row.sign)}</span> : null}
               {pbvText(row.page) ? <span className="pbv-sheet-page">{pbvText(row.page)}</span> : null}
               {pbvText(row.rule) ? <span className="pbv-sheet-rule">{pbvText(row.rule)}</span> : null}
+              {story.length ? (
+                <div className="pbv-sheet-story" data-testid={`pbv-sheet-story-${row.key}`}>
+                  {story.map((l) => (
+                    <p key={l.key} className={`pbv-sheet-sline pbv-sheet-sline--${l.key}`} data-testid={`pbv-sheet-story-${row.key}-${l.key}`}>
+                      <span className="pbv-sheet-slabel">{l.label}</span>{' '}
+                      <span className="pbv-sheet-stext">{l.text}</span>
+                    </p>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <Pic img={row.sketch} which="sketch" caption={row.sketch_caption} row={row} onOpen={onOpen} />
             {hasEx ? (

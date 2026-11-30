@@ -79,8 +79,10 @@ def ex_block(side_, nn, source_kind="film_data", vr=2.31):
             "note": "2 bars", "level": None, "distance": 0.144, "hits_found": 12, "hits_clean": 4}
 
 
-def sheet_side(build, side_, nn=None, image="sketch", ex_rows=EX_ROWS, slug=VPA, png=None):
-    """The §3.1 sidecar of one picture, key for key (extra keys the app ignores included)."""
+def sheet_side(build, side_, nn=None, image="sketch", ex_rows=EX_ROWS, slug=VPA, png=None, stories=None):
+    """The §3.1 sidecar of one picture, key for key (extra keys the app ignores included). `stories` = {(side, nn):
+    story} rides in `row.story` and the table rows' `story`, as build_cheatsheet writes it (2026-11-29)."""
+    stories = stories or {}
     cid, heading = TABLES[side_]
     w, h = WIDE if image == "table_wide" else PIC
     body = {"kind": "playbook_sheet", "schema": 1, "build_id": build, "file": nm(build, side_, nn, image),
@@ -94,9 +96,14 @@ def sheet_side(build, side_, nn=None, image="sketch", ex_rows=EX_ROWS, slug=VPA,
         body["rows"] = [{"nn": r[0], "sign": r[1], "rule_id": r[4],
                          "example_id": ex_block(side_, r[0])["id"] if r[0] in ex_rows else None}
                         for r in ROWS[side_]]
+        for tr in body["rows"]:
+            if (side_, tr["nn"]) in stories:
+                tr["story"] = stories[(side_, tr["nn"])]
         return body
     r = ROWS[side_][nn - 1]
     body["row"] = {"nn": nn, "sign": r[1], "rule_text": r[2], "page": r[3], "rule_id": r[4], "rule_label": "x"}
+    if (side_, nn) in stories:
+        body["row"]["story"] = stories[(side_, nn)]
     body["sketch"] = {"example_key": "k", "caption": r[5], "bars_shown": 8}
     if nn in ex_rows:
         body["example"] = ex_block(side_, nn)
@@ -112,7 +119,8 @@ def put_pic(d: Path, body, png: bytes, raw=None, name=None):
     (d / (n[: -len(".png")] + ".json")).write_text(raw if raw is not None else json.dumps(body), encoding="utf-8")
 
 
-def put_build(d: Path, build=B1, sides=C.PLAYBOOK_SHEET_SIDES, ex_rows=EX_ROWS, skip=(), edit=None, slug=VPA):
+def put_build(d: Path, build=B1, sides=C.PLAYBOOK_SHEET_SIDES, ex_rows=EX_ROWS, skip=(), edit=None, slug=VPA,
+              stories=None):
     """A whole build with NAME_FMT names (sketches, examples, tables LAST). `skip` = (side, nn, image) keys not written;
     `edit` = {key: fn(body, png) -> (body | None, png, raw | None)}. Returns the written picture names."""
     edit = edit or {}
@@ -125,7 +133,7 @@ def put_build(d: Path, build=B1, sides=C.PLAYBOOK_SHEET_SIDES, ex_rows=EX_ROWS, 
             continue
         s, nn, image = k
         png = png_bytes(*(WIDE if image == "table_wide" else PIC))
-        body = sheet_side(build, s, nn, image, ex_rows, slug=slug, png=png)
+        body = sheet_side(build, s, nn, image, ex_rows, slug=slug, png=png, stories=stories)
         raw = None
         if k in edit:
             body, png, raw = edit[k](body, png)
@@ -786,3 +794,135 @@ def test_the_frontend_fixture_keys_equal_the_served_keys(root):
     assert set(fake["tables"][0]["rows"][0]["sketch"]) == set(real["tables"][0]["rows"][0]["sketch"]), "image"
     assert set(fake["tables"][0]["wide"]) == set(real["tables"][0]["wide"]), "wide"
     assert [c["key"] for c in fake["columns"]] == [c["key"] for c in real["columns"]]
+
+
+# ── 📑 the row's story (2026-11-29). Ajay, verbatim: "Can you add some write up on the left here on what happening here
+#    with Sellers and Buyers? Like a narrative?" — served per row when clean; absent → no key; junk → dropped, row kept ─
+STORY = {"sellers": "Sellers step in at the highs and push price all the way back down before the bar closes.",
+         "buyers": "Buyers drove it up early but could not hold the gains.",
+         "read": "Volume grades it: low volume is just a pause; high volume means real selling met the rally.",
+         "next": "The next bar matters — a down bar on volume confirms it; a strong up bar above the wick cancels it."}
+STORY_B = {"sellers": "Panicked holders dump shares after a long fall — volume explodes.",
+           "buyers": ("Big buyers soak it all up: price is pushed down hard but recovers to close near the open, "
+                      "again and again."),
+           "read": "Selling pressure is being absorbed at the low — the hand-off from weak holders to strong ones.",
+           "next": "Look for a quiet test of the low on low volume; a new low on heavy volume cancels the read."}
+FX_STORIES = {("selling", 2): STORY, ("buying", 1): STORY_B}       # == the frontend fixture's storied rows
+
+
+def _rows(r):
+    return {row["key"]: row for t in _film(PB.payload(r))["cheatsheet"]["tables"] for row in t["rows"]}
+
+
+def test_story_constants():
+    assert C.PLAYBOOK_SHEET_TEXT_MAX["story"] == 240
+    assert C.PLAYBOOK_SHEET_STORY_FIELDS == ("sellers", "buyers", "read", "next")
+    k = _consts(_host(*V_PARTS, "cheatsheet", "build_cheatsheet.py"))
+    assert k["STORY_MAX"] == C.PLAYBOOK_SHEET_TEXT_MAX["story"]
+    assert tuple(k["STORY_FIELDS"]) == C.PLAYBOOK_SHEET_STORY_FIELDS
+
+
+def test_story_served_when_present_verbatim_and_in_field_order(root):
+    put_build(sdir(root), stories=FX_STORIES)
+    rows = _rows(root)
+    assert rows["selling_02"]["story"] == STORY and list(rows["selling_02"]["story"]) == list(C.PLAYBOOK_SHEET_STORY_FIELDS)
+    assert rows["buying_01"]["story"] == STORY_B
+    for k in ("selling_01", "buying_02"):                     # NEGATIVE: no story in the sidecar → no key at all
+        assert "story" not in rows[k]
+    sh = _film(PB.payload(root))["cheatsheet"]
+    assert sh["counts"] == {"images": 8, "rows": 4, "skipped_bad": 0, "stale": 0, "builds_incomplete": 0}
+    json.dumps(PB.payload(root), allow_nan=False)
+
+
+def test_NEGATIVE_no_story_anywhere_serves_the_rows_exactly_as_before(root, tmp_path):
+    put_build(sdir(root))
+    plain = _film(PB.payload(root))["cheatsheet"]
+    r2 = tmp_path / "r2"
+    (r2 / C.VIDEOS_SUB).mkdir(parents=True)
+    two_chapters(r2)
+    vpa_film(r2)
+    put_build(sdir(r2), stories=FX_STORIES)
+    told = _film(PB.payload(r2))["cheatsheet"]
+    for a, b in zip(plain["tables"], told["tables"]):
+        for ra, rb in zip(a["rows"], b["rows"]):
+            assert {k: v for k, v in rb.items() if k != "story"} == ra
+    assert told["counts"] == plain["counts"]
+
+
+def _bad_story(value):
+    def edit(body, png):
+        body["row"]["story"] = value
+        return body, png, None
+    return edit
+
+
+BAD_STORIES = {
+    "not_a_dict": ["sellers", "buyers"],
+    "a_string": "Sellers sold.",
+    "field_missing": {k: v for k, v in STORY.items() if k != "next"},
+    "extra_field": dict(STORY, mood="calm"),
+    "non_string": dict(STORY, read=2.5),
+    "a_null_field": dict(STORY, buyers=None),
+    "a_list_field": dict(STORY, sellers=["a"]),
+    "blank": dict(STORY, read="   "),
+    "oversized": dict(STORY, next="x" * 241),
+    "control_char": dict(STORY, sellers="a\u0000b"),
+    "b_word": dict(STORY, next="a quick bounce off the low"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(BAD_STORIES))
+def test_NEGATIVE_junk_story_is_dropped_with_a_log_and_the_row_is_kept(root, caplog, case):
+    caplog.set_level(logging.WARNING)
+    bad = _bad_story(BAD_STORIES[case])
+    put_build(sdir(root), stories=FX_STORIES,
+              edit={("selling", 2, "sketch"): bad, ("buying", 1, "sketch"): bad})
+    rows = _rows(root)
+    for k in ("selling_02", "buying_01"):
+        assert "story" not in rows[k], case
+        assert rows[k]["sketch"]["src"].endswith(nm(B1, k.split("_")[0], int(k[-2:]), "sketch"))
+    sh = _film(PB.payload(root))["cheatsheet"]
+    assert sh["build_id"] == B1 and sh["counts"]["skipped_bad"] == 0 and sh["counts"]["rows"] == 4
+    assert any("story dropped, row kept" in r.getMessage() for r in caplog.records)
+
+
+def test_story_exactly_at_the_cap_is_served_one_over_is_dropped(root):
+    at = dict(STORY, read="y" * 240)
+    put_build(sdir(root), stories={("selling", 2): at, ("buying", 1): dict(STORY, read="y" * 241)})
+    rows = _rows(root)
+    assert rows["selling_02"]["story"]["read"] == "y" * 240
+    assert "story" not in rows["buying_01"]
+
+
+def test_NEGATIVE_a_nan_beside_the_story_still_refuses_the_sidecar_never_a_nan_served(root, caplog):
+    def nan(body, png):
+        raw = json.dumps(body).replace('"rule_label": "x"', '"rule_label": NaN')
+        return body, png, raw
+    put_build(sdir(root), stories=FX_STORIES, edit={("selling", 2, "sketch"): nan})
+    assert "cheatsheet" not in _film(PB.payload(root))           # the build is incomplete: nothing half-served
+    assert "NaN" not in json.dumps(PB.payload(root))
+
+
+def test_the_story_never_decides_completeness(root):
+    put_build(sdir(root), stories={("selling", 1): STORY})        # only the sketch row and table row carry it…
+    assert _film(PB.payload(root))["cheatsheet"]["build_id"] == B1
+    assert _rows(root)["selling_01"]["story"] == STORY
+
+
+def test_the_frontend_fixture_story_keys_equal_the_served_story_keys(root):
+    fx = json.loads(_repo(*FIXTURE_PARTS).read_text(encoding="utf-8"))
+    put_build(sdir(root), stories=FX_STORIES)
+    real = _rows(root)
+    fake = {row["key"]: row for t in fx["ready_with_sheet"]["films"][0]["cheatsheet"]["tables"] for row in t["rows"]}
+    assert set(fake) == set(real)
+    for k in real:
+        assert set(fake[k]) == set(real[k]), k
+        if "story" in real[k]:
+            assert fake[k]["story"] == real[k]["story"], k
+
+
+def test_the_old_served_code_path_ignores_an_unknown_story_key():
+    """The live (pre-story) accept rule read only named keys; this pins that `_image` still never refuses a sidecar for
+    a key it does not know (a published build stays servable by an older backend and vice versa)."""
+    src = (PKG / "playbook_sheet.py").read_text(encoding="utf-8")
+    assert "set(body)" not in src and "set(raw) !=" in src          # the only exact-keys check is the story's own

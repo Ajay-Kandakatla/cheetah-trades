@@ -195,7 +195,13 @@
          "sketch_caption": "a long upper wick on 2.5x volume after a rise",
          "example": null,
          "example_text": null,
-         "no_example_text": "no clean real example found in the bars searched"
+         "no_example_text": "no clean real example found in the bars searched",
+         "story": {
+          "sellers": "Sellers step in at the highs and push price all the way back down before the bar closes.",
+          "buyers": "Buyers drove it up early but could not hold the gains.",
+          "read": "Volume grades it: low volume is just a pause; high volume means real selling met the rally.",
+          "next": "The next bar matters — a down bar on volume confirms it; a strong up bar above the wick cancels it."
+         }
         }
        ]
       },
@@ -233,7 +239,13 @@
           "alt": "real example: Bottom climax — NXAT · Wed 2026-11-18 · 5-min · 10:05–10:10 ET · vol 3.4x · 🏆 winner day"
          },
          "example_text": "NXAT · Wed 2026-11-18 · 5-min · 10:05–10:10 ET · vol 3.4x · 🏆 winner day",
-         "no_example_text": null
+         "no_example_text": null,
+         "story": {
+          "sellers": "Panicked holders dump shares after a long fall — volume explodes.",
+          "buyers": "Big buyers soak it all up: price is pushed down hard but recovers to close near the open, again and again.",
+          "read": "Selling pressure is being absorbed at the low — the hand-off from weak holders to strong ones.",
+          "next": "Look for a quiet test of the low on low volume; a new low on heavy volume cancels the read."
+         }
         },
         {
          "key": "buying_02",
