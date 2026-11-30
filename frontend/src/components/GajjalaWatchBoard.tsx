@@ -161,7 +161,7 @@
  * it. Display only — no new alert, push, gate or lane.
  * docs/gajjala/watch_move_top_2026_11_29.md. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import {
   GGW_FETCH_FAILED, GGW_FOCUS_PARAM, ggwLegendSwatch, ggwRowLive, GGW_LAYOUTS, GGW_PATH,
@@ -206,6 +206,10 @@ import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { GgwMoveTopButton } from './GgwMoveTop';   // ⬆ 2026-11-29 (spec ggwup)
 import { ggwMoveTop, ggwMoveTopViaAdd, ggwPutRow, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
+import GgwNewPotStrip from './GgwNewPotStrip';   // 🆕 2026-11-30 (SPEC loudmac §3.5)
+import {
+  ggwNewPotHideKey, ggwNewPotSeenBody, ggwNewPotSeenPath, ggwNewPotVisible, parseGgwNewPotSeen, type GgwNewPotItem,
+} from '../lib/ggwNewPot';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -235,6 +239,10 @@ export default function GajjalaWatchBoard() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [outlined, setOutlined] = useState<string | null>(null);
+  /* 🆕 2026-11-30 [C7]: the HIDE KEYS (fold | broke clock) of the chips he ✓'d in this view — a 🎯 chip of the same name
+   * that breaks later carries another key, so it shows. */
+  const [npHidden, setNpHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
+  const navigate = useNavigate();
   /* 🔗 2026-11-16 — the view comes from the link first (a shared link opens on the same view), else this browser. */
   const [layout, setLayoutState] = useState<GgwLayout>(() => (params.get(GGW_URL.per)
     ? parseGgwLayout(params.get(GGW_URL.per)) : readGgwLayout()));
@@ -372,7 +380,12 @@ export default function GajjalaWatchBoard() {
   const usePick = picked.length > 0;
   /* 👀 2026-11-27 [C3, C6]: one frame on → the dense grid that shows EXACTLY the lit pick under both floors (the grid's
    * width and free height, measured on a desktop only); else the layout's own grid, as before. */
-  const box = useGgwGridBox(gridRef, headRef, !phone && dense, load);
+  /* 🆕 review fix 2026-11-30: the strip sits ABOVE the head, so neither measurer's head ResizeObserver sees it leave —
+   * his ✓ on the last chip would keep a strip-height gap until the next full load. The fit key is `load` + whether the
+   * strip shows; its identity moves only when one of the two does. */
+  const npOn = ggwNewPotVisible(load.phase === 'loaded' && load.p.state === 'ok' ? load.p.newpot : null, npHidden);
+  const fitKey = useMemo(() => ({ load, npOn }), [load, npOn]);
+  const box = useGgwGridBox(gridRef, headRef, !phone && dense, fitKey);
   const maxCols = box ? ggwDenseMaxCols(box.width, box.colGap) : null;
   const maxRows = box ? ggwDenseMaxRows(box.free, box.rowGap) : null;
   const dg = ggwDenseShown(fx.dense, maxCols, maxRows);
@@ -381,7 +394,7 @@ export default function GajjalaWatchBoard() {
   /* ▦ 2026-11-25: one screen row group = the grid's columns × its fitted rows (read by ← → at key time). */
   const perRef = useRef(1);
   perRef.current = grid.cols * grid.rows;
-  const rowH = useGgwFitRows(gridRef, headRef, phone, load, grid.rows);
+  const rowH = useGgwFitRows(gridRef, headRef, phone, fitKey, grid.rows);
   const fit = rowH != null;
 
   /* the live tail: forming bars per (symbol, frame), folded from the raw batches against the metas of the rows that
@@ -554,6 +567,15 @@ export default function GajjalaWatchBoard() {
     reveal(load.p.rows, focus);
     pendingFocus.current = focus;
   }, [focus, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* The box-add join path, ONE copy (2026-11-30: the 🆕 chip tap reuses it): joined to his pick when he has one (▦ the
+   * cover-all rule), outlined, a folded phone section opened, scrolled to once. Never stamps ggw.pickAt. */
+  const joinFocus = (rows: ReadonlyArray<GgwRow>, s: string) => {
+    const list = rows.map((r) => r.symbol);
+    if (pick && pick.some((x) => list.includes(x))) setPick((cur) => ggwCoverAll(ggwJoinPick(cur, list, [s]), list));
+    setOutlined(s);
+    reveal(rows, s);
+    pendingFocus.current = s;
+  };
   /* 🆕 2026-11-19 — a name HE added from the box (added / already / replaced): joined to his pick (forced — the clocks may
    * differ; with no pick it is already shown); outlined and scrolled to once. ▦ 2026-11-25: a join that makes the pick
    * cover every listed name clears it (ggwCoverAll — no filter, every tile shown); a pick still missing a name is kept. */
@@ -566,12 +588,7 @@ export default function GajjalaWatchBoard() {
       if (applied.current > j.at) justAdded.current = null;            // a newer board does not list it: give up
       return;
     }
-    const s = rows[idx].symbol;
-    const list = rows.map((r) => r.symbol);
-    if (pick && pick.some((x) => list.includes(x))) setPick((cur) => ggwCoverAll(ggwJoinPick(cur, list, [s]), list));
-    setOutlined(s);
-    reveal(rows, s);
-    pendingFocus.current = s;
+    joinFocus(rows, rows[idx].symbol);
     justAdded.current = null;
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Review fix: the scroll waits until the focused tile is SHOWN — a tile hidden by a filter or a folded phone section has
@@ -780,6 +797,31 @@ export default function GajjalaWatchBoard() {
       </div>
     );
   }
+  /* 🆕 2026-11-30 (SPEC loudmac §3.5): a chip tap on a SEATED name = the box-add join path (joins his pick when he has
+   * one, outlines, opens a folded phone section, scrolls once; never stamps ggw.pickAt); an unseated name opens its 🚩
+   * card. ✓ hides the chip at once and POSTs; a refused / failed ✓ shows the chip again with the served words. */
+  const focusName = (sym: string) => {
+    const row = p.rows.find((r) => ggwFold(r.symbol) === ggwFold(sym));
+    if (row) joinFocus(p.rows, row.symbol);
+  };
+  const openNewPot = (url: string) => navigate(url);
+  const seenNewPot = (item: GgwNewPotItem) => {
+    const key = ggwNewPotHideKey(item);
+    setNpHidden((h) => new Set(h).add(key));
+    const back = (text: string | null) => {
+      setNpHidden((h) => { const n = new Set(h); n.delete(key); return n; });
+      setMsg(text ?? GGW_FETCH_FAILED);
+    };
+    fetch(`${API}${ggwNewPotSeenPath(item.symbol)}`, {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: ggwNewPotSeenBody(item),   // review fix 2026-11-30: the chip's own broke_et — the server hides only that pair
+    })
+      .then(async (r) => {
+        const a = parseGgwNewPotSeen(await r.json().catch(() => null));
+        if (!r.ok || a?.state !== 'seen') back(a?.text ?? null);
+      })
+      .catch(() => back(null));
+  };
   /* 📊 2026-11-29 — plain objects (no hook: after the early returns), ABOVE stretchMenu which reads vpMenu. */
   const vpCtx = { on: vp.on, by: ggwVpBySymbol(p.rows) };
   const vpMenu = { on: vp.on, onToggle: vp.toggle };
@@ -877,6 +919,9 @@ export default function GajjalaWatchBoard() {
   const offered = ggwDenseOffered(maxCols, maxRows);
   return (
     <div className="ggw-board" data-testid="ggw-board" ref={boardRef}>
+      {/* 🆕 2026-11-30 — the FIRST child: above the head and every tile (his "focused on my list" miss) */}
+      <GgwNewPotStrip block={p.newpot} rows={p.rows} hidden={npHidden} onFocus={focusName} onOpen={openNewPot}
+                      onSeen={seenNewPot} />
     <GgwVpCtx.Provider value={vpCtx}>
       <div className="ggw-head" ref={headRef}>
         {p.title ? <h2 className="ggw-title">{p.title}</h2> : null}
@@ -945,7 +990,7 @@ export default function GajjalaWatchBoard() {
           <GgwLayoutPick layout={layout} onPick={setLayout} />
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
-          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text)) ? (
+          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -964,6 +1009,8 @@ export default function GajjalaWatchBoard() {
             {p.info?.zones_text ? <p className="ggw-line" data-testid="ggw-info-zones">{p.info.zones_text}</p> : null}
             {/* 📊 2026-11-29: the served volume-profile sentence (method + UNMEASURED words). */}
             {p.info?.vprofile_text ? <p className="ggw-line" data-testid="ggw-info-vprofile">{p.info.vprofile_text}</p> : null}
+            {/* 🆕 2026-11-30: the served new-potentials rule (the strip carries no sentence on the landing). */}
+            {p.info?.newpot_text ? <p className="ggw-line" data-testid="ggw-info-newpot">{p.info.newpot_text}</p> : null}
           </details>
         ) : null}
       </div>

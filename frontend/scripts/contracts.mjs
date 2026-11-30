@@ -21042,6 +21042,62 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🆕 Watch new potentials (2026-11-30)',
+    file: 'src/lib/ggwNewPot.ts',
+    // Ajay 2026-11-30 ~00:30 ET, verbatim: “I might be missing them focused on my list already” · “I think you are already
+    // adding a new tag for new potential in watch right ?”. Spec loudmac REV 2 §3.4 / §3.5 / §4 main step 3. ONE ✓ route,
+    // FE == BE, owner only; the strip mounted once; the ✨ minutes == C.NEWPOT_APLUS_LINGER_MIN. Display only.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const count = (s, n) => s.split(n).length - 1;
+      // 1. FE ggwNewPotSeenPath route == backend C.API_NEWPOT_SEEN_PATH
+      const K = quiet('../backend/chart_maps/gajjala_watch/constants.py');
+      const beBase = (/^API_PATH = "([^"]+)"/m.exec(K) || [])[1];
+      const beTail = (/^API_NEWPOT_SEEN_PATH = API_PATH \+ "([^"]+)"/m.exec(K) || [])[1];
+      const code = tsCode(lib);
+      const feBase = (/export const GGW_PATH = '([^']+)';/.exec(quiet('src/lib/gajjalaWatch.ts')) || [])[1];
+      const fe = /export function ggwNewPotSeenPath\(sym: string\): string \{\s*return `\$\{GGW_PATH\}([^$`]*)\$\{encodeURIComponent\(String\(sym\)\.trim\(\)\)\}([^$`]*)`;\s*\}/.exec(code);
+      const beRoute = beBase && beTail ? beBase + beTail : null;
+      const feRoute = fe && feBase ? `${feBase}${fe[1]}{symbol}${fe[2]}` : null;
+      if (!beRoute || !feRoute || beRoute !== feRoute) errs.push(`FE ggwNewPotSeenPath (${feRoute}) must equal backend C.API_NEWPOT_SEEN_PATH (${beRoute})`);
+      // 2. the route — owner only, ✓ only
+      const api = quiet('../backend/chart_maps/gajjala_watch/api.py');
+      if (count(api, '@router.post(C.API_NEWPOT_SEEN_PATH)') !== 1 || !/@router\.post\(C\.API_NEWPOT_SEEN_PATH\)\s*\nasync def \w+\(symbol: str, request: Request, email: str = Depends\(require_primary_admin\)\):/.test(api)) errs.push('gajjala_watch/api.py: ONE POST C.API_NEWPOT_SEEN_PATH, gated by Depends(require_primary_admin)');
+      // 2b. review fix 2026-11-30 — the ✓ body names the chip: FE ggwNewPotSeenBody sends `broke_et`, the route reads it
+      if (!/JSON\.stringify\(\{ broke_et: item\.broke_et \?\? null \}\)/.test(code) || !api.includes('"broke_et" not in raw')) errs.push('the ✓ body is {broke_et}: FE ggwNewPotSeenBody == backend api.py raw["broke_et"]');
+      // 3. the board — the strip once, the ✓ POSTs the one path
+      const board = tsCode(quiet('src/components/GajjalaWatchBoard.tsx'));
+      if (count(board, '<GgwNewPotStrip') !== 1) errs.push('GajjalaWatchBoard.tsx must mount <GgwNewPotStrip exactly once');
+      if (count(board, 'ggwNewPotSeenPath(') !== 1 || !/ggwNewPotSeenPath\([^)]*\)[^;]*method: 'POST'/.test(board)) errs.push("GajjalaWatchBoard.tsx: the ✓ fetch is ONE ggwNewPotSeenPath(..) with method: 'POST'");
+      if (!/ggwNewPotSeenPath\([^)]*\)[^;]*method: 'POST'[^;]*body: ggwNewPotSeenBody\(item\)/.test(board)) errs.push('GajjalaWatchBoard.tsx: the ✓ POST sends body: ggwNewPotSeenBody(item)');
+      if (/gmail|PRIMARY_ADMIN|bounc/i.test(lib + quiet('src/components/GgwNewPotStrip.tsx'))) errs.push('🆕 files: never the admin email, never the b-word');
+      // 4. the ✨ — its minutes are the shipped linger
+      const linger = (/^NEWPOT_APLUS_LINGER_MIN = (\d+)/m.exec(K) || [])[1];
+      const ID = 'gajjala-watch-new-potentials-2026-11-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-30' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 🆕 ✨ addedAt / route');
+        if (!L.includes('“I might be missing them focused on my list already”')) errs.push('the 🆕 ✨ must quote him verbatim in curly quotes');
+        if (!linger || !L.includes(`it stays ${linger} minutes, with 🎯 when the A+ alert rang`)) errs.push(`the 🆕 ✨ must say it stays ${linger} minutes (C.NEWPOT_APLUS_LINGER_MIN), with 🎯 only when the A+ alert rang`);
+        if (!L.includes('it comes back if its A+ breaks later')) errs.push('the 🆕 ✨ must say a ✓ comes back on a later A+ break');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🆕 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids.indexOf(ID) <= 102) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${ids.indexOf(ID)})`);
+      // 5. ship together
+      for (const f of ['../backend/chart_maps/gajjala_watch/newpot.py', '../backend/tests/test_gajjala_watch_newpot_2026_11_30.py',
+        'src/components/GgwNewPotStrip.tsx', 'src/components/GgwNewPotStrip.test.tsx', 'src/lib/ggwNewPot.test.ts',
+        'src/components/GajjalaWatchBoard.newpot_2026_11_30.test.tsx', 'src/styles/ggwNewPot.css',
+        'src/lib/newFeatures.watch_new_potentials.test.ts', '../docs/gajjala/watch_new_potentials_2026_11_30.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

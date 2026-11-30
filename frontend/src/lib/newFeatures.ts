@@ -1089,6 +1089,22 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 ~00:30 ET, verbatim: "I might be missing them focused on my list already" (in the label) · "I think you
+  // are already adding a new tag for new potential in watch right ?" (no such tag existed). Spec loudmac REV 2 (scratchpad
+  // loudmac/spec.md §3.4, §3.5, §4 main-session). BE chart_maps/gajjala_watch/newpot.py (the ONE builder: this session's
+  // 🧠 of GC.ATTENTION_SETUPS that rang — alerts.potential_rang_at's rule; "broke" = stages.steps; "A+ rang" = ONE
+  // tab._entry_times read; his ✓ = the FIFTH COLL_LIST doc, POST C.API_NEWPOT_SEEN_PATH), constants NEWPOT_* (the 15 below
+  // = NEWPOT_APLUS_LINGER_MIN), payload.py's lazy `newpot` block; FE lib/ggwNewPot.ts, components/GgwNewPotStrip.tsx,
+  // styles/ggwNewPot.css, the mount in GajjalaWatchBoard.tsx. Display/delivery only — no gate, push mode or trigger change.
+  // UNMEASURED. Pinned by scripts/contracts.mjs ("🆕 Watch new potentials (2026-11-30)") +
+  // src/lib/newFeatures.watch_new_potentials.test.ts. PLACED past index 102, directly above the 🔊 entry (newest on top):
+  // no NEW_FEATURES[n] pin moves. Docs docs/gajjala/watch_new_potentials_2026_11_30.md.
+  {
+    id: 'gajjala-watch-new-potentials-2026-11-30',
+    label: "🆕 New potentials on top of 👀 Watch — you said: “I might be missing them focused on my list already”. A 🧠 Bull flag, Kiss & fly or Intraday VCP that rang today sits above your list, newest first, with its ring time, trigger and stop, until it stops being a potential. ✓ hides one for today (it comes back if its A+ breaks later). When its A+ breaks it stays 15 minutes, with 🎯 when the A+ alert rang, then leaves. 🚫 names are left out. Display only: no alert, rule or push changed.",
+    addedAt: '2026-11-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-30 ~00:30 ET, verbatim: "Add mac notifications for me on the Bull and Kiss and fly for new intraday
   // entries.. Like Vesi for example.. I need special attention on such stocks... But the timing is very short for such
   // stocks" (two pieces in the label). His picks: Bull flag, Kiss & fly, Intraday VCP (GC.ATTENTION_SETUPS); the 🧠

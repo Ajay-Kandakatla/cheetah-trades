@@ -370,3 +370,31 @@ RUNNERS_SEAT_WHY = {                                 # one served sentence per s
     "split_unchecked": "{sym} {date}: the split check did not answer yet.",
     "no_prior_bar": "{sym} {date}: no daily bar before that session (a first session under this ticker) — the prior close is not a traded close.",
     "prior_unknown": "{sym} {date}: the scanner's daily record of that session is missing — the prior close could not be checked."}
+# ── 🆕 New potentials strip on the 👀 Watch (2026-11-30, SPEC loudmac REV 2 §3.4, WP-2) ── Ajay 2026-11-30 ~00:30 ET,
+# verbatim: "Add mac notifications for me on the Bull and Kiss and fly for new intraday entries.. Like Vesi for example..
+# I need special attention on such stocks... But the timing is very short for such stocks" · "I think you are already
+# adding a new tag for new potential in watch right ?" · "I might be missing them focused on my list already".
+# newpot.py is the ONE builder: this session's 🧠 of GC.ATTENTION_SETUPS that RANG (alerts.potential_rang_at's rule), still
+# a potential, or whose A+ broke (stages.steps — the 🧠 tab's "✅ broke" engine) within NEWPOT_APLUS_LINGER_MIN. 🎯 only
+# when the A+ alert rang (tab._entry_times). A FIFTH doc of COLL_LIST holds his ✓ per name. Display only. UNMEASURED.
+NEWPOT_ON = True                          # MINE — kill switch: False → no block, no info line, the 11-29 payload
+NEWPOT_DOC_ID = "newpot"                  # the FIFTH doc of COLL_LIST {_id, session, seen: {FOLD: {broke_et, at}}, updated_at, by} [fixed: C7, review 11-30]
+API_NEWPOT_SEEN_PATH = API_PATH + "/new/{symbol}/seen"   # POST only, owner, body {"broke_et": null | "HH:MM"} (== FE lib/ggwNewPot.ggwNewPotSeenPath / ggwNewPotSeenBody)
+NEWPOT_APLUS_LINGER_MIN = 15              # HIS CALL #4 — a break stays this long after its A+ step clock
+NEWPOT_LEAD = "🆕"
+NEWPOT_SEEN_LABEL = "✓"
+NEWPOT_SEEN_TITLE = "Seen — hide it from 🆕 today (it comes back if its A+ breaks later)"
+NEWPOT_TEXT_LIVE = "🧠 {rang} · trigger {trigger} · stop {stop} · {state}"
+NEWPOT_TEXT_BROKE = "🎯 broke {broke} · trigger {trigger} · stop {stop}"              # the A+ alert RANG [fixed: C3]
+NEWPOT_TEXT_BROKE_NORING = "broke {broke} · {no_ring} · trigger {trigger} · stop {stop}"   # no_ring = tab.NO_RING_TEXT at call time
+NEWPOT_TEXT_BROKE_UNKNOWN = "broke {broke} · trigger {trigger} · stop {stop}"         # the A+ read faulted (D10: unknown ≠ nothing)
+NEWPOT_UNREADABLE = "🆕 new potentials could not be read — the 🧠 pushes still ring"
+NEWPOT_SEEN_ERROR = "✓ could not be saved — try again"
+NEWPOT_RULE = ("🆕 = this session's 🧠 potentials of {setups} that rang — newest first. A name leaves when it stops being "
+               "a potential, {linger} min after its A+ breaks, or on your ✓ (today; a later A+ break shows it again). "
+               "🎯 = its A+ alert rang. Display only — UNMEASURED.")
+NEWPOT_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "state_path": 1, "push.state": 1, "push.at": 1,
+                         "push.at_et": 1, "push.trigger": 1, "push.stop": 1, "last.trigger": 1, "last.stop": 1,
+                         "graveyard_on": 1, "url": 1}
+NEWPOT_SEEN_STATES = ("seen", "error")
+NEWPOT_MODULE = "chart_maps.gajjala_watch.newpot"   # imported LAZILY by payload.py (the sections / runseat pattern)

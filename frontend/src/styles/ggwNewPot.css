@@ -1,0 +1,19 @@
+/* 🆕 2026-11-30 (SPEC loudmac REV 2 §3.5) — the new-potentials strip, the first child of the 👀 Watch board. Ajay: "I might
+ * be missing them focused on my list already". ONE row that scrolls sideways inside its OWN box (phone 430 px: no page
+ * scroll); every chip caps its width and wraps its text. 🎯 (the A+ alert rang) is the accent; a break with no alert is the
+ * warn tone. */
+.ggw-newpot{display:flex;flex-wrap:nowrap;gap:.4rem;overflow-x:auto;min-width:0;max-width:100%;margin:0 0 .5rem;
+  align-items:stretch;box-sizing:border-box;padding:2px 0;-webkit-overflow-scrolling:touch}
+.ggw-newpot-lead{flex:0 0 auto;align-self:center;font-size:.95rem}
+.ggw-newpot-chip{flex:0 0 auto;min-width:0;max-width:min(20rem,85vw);display:inline-flex;align-items:stretch;
+  border:1px solid var(--rule, #2a2f3a);border-radius:8px;background:var(--bg-sunken, #0f1115);box-sizing:border-box}
+.ggw-newpot-chip--aplus{border-color:var(--accent, #c2ef50)}
+.ggw-newpot-chip--broke{border-color:var(--warn, #e8a33d)}
+.ggw-newpot-main{font:inherit;color:var(--ink, #e7e7e7);background:none;border:0;cursor:pointer;text-align:left;
+  padding:.25rem .45rem;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere;white-space:normal}
+.ggw-newpot-sym{font-size:.85rem}
+.ggw-newpot-chip--aplus .ggw-newpot-sym{color:var(--accent, #c2ef50)}
+.ggw-newpot-setup,.ggw-newpot-text{font-size:.72rem;color:var(--text-muted, #8595ad);min-width:0;overflow-wrap:anywhere}
+.ggw-newpot-seen{flex:0 0 auto;font:inherit;font-size:.8rem;color:var(--text-muted, #8595ad);background:none;border:0;
+  border-left:1px solid var(--rule, #2a2f3a);padding:0 .45rem;cursor:pointer}
+.ggw-newpot-seen:hover,.ggw-newpot-main:hover{color:var(--ink, #e7e7e7)}

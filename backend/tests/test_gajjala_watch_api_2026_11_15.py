@@ -175,11 +175,12 @@ def test_paths_are_the_constants_and_registered_once():
     # WIDENED 2026-11-26: + GET C.API_RUNCHART_PATH (📅 continuous runner chart, test_gajjala_watch_runchart_api_2026_11_26.py).
     # WIDENED 2026-11-26: + DELETE C.API_RUNSEAT_PATH, + GET C.API_RUNTRACK_PATH
     # WIDENED 2026-11-29: + POST C.API_TOP_PATH (⬆ move to top, test_gajjala_watch_move_top_2026_11_29.py)
+    # WIDENED 2026-11-30: + POST C.API_NEWPOT_SEEN_PATH (🆕 his ✓, test_gajjala_watch_newpot_2026_11_30.py)
     assert got == sorted([(C.API_PATH, "GET"), (C.API_SYMBOL_PATH, "POST"), (C.API_SYMBOL_PATH, "DELETE"),
                           (C.API_LIST_PATH, "GET"), (C.API_LIVE_PATH, "POST"), (C.API_RUNNERS_PATH, "GET"),
                           (C.API_RUN_PATH, "POST"), (C.API_RUNCHART_PATH, "GET"),
                           (C.API_RUNSEAT_PATH, "DELETE"), (C.API_RUNTRACK_PATH, "GET"),
-                          (C.API_TOP_PATH, "POST")])
+                          (C.API_TOP_PATH, "POST"), (C.API_NEWPOT_SEEN_PATH, "POST")])
     src = (Path(__file__).resolve().parents[1] / "main.py").read_text()
     assert src.count("from chart_maps.gajjala_watch.api import router as gajjala_watch_router") == 1
     assert src.count("app.include_router(gajjala_watch_router)") == 1
@@ -553,11 +554,13 @@ def test_info_holds_the_rule_sentences_once():
     # PIN MOVED 2026-11-23 (spec vwapzones §3.4): + `vwap_text` (vwap.rules_line) and `zones_text` (the levels module's
     # rules_line, lazy — stubbed here).
     # PIN MOVED 2026-11-29 (spec vprofile §3.3): + "vprofile_text" (vprofile.rules_line)
+    # PIN MOVED 2026-11-30 (SPEC loudmac REV 2 §3.4, WP-2): + "newpot_text" (newpot.rules_line — the 🆕 strip's ⓘ rule)
+    from chart_maps.gajjala_watch import newpot as NP
     from chart_maps.gajjala_watch import vprofile as VP
     assert out["info"] == {"honesty": PL.honesty(), "push_text": PUSH_STUB, "uptrend_rule": RULE_STUB,
                            "push_mode": C.PUSH_MODE, "push_frames": list(C.PUSH_FRAMES), "auto_text": AUTO_STUB,
                            "vwap_text": VW.rules_line(), "zones_text": ZONES_STUB,
-                           "vprofile_text": VP.rules_line()}
+                           "vprofile_text": VP.rules_line(), "newpot_text": NP.rules_line()}
     txt = json.dumps(out, default=str)
     assert txt.count(RULE_STUB) == 1 and txt.count(PUSH_STUB) == 1 and txt.count(AUTO_STUB) == 1
 

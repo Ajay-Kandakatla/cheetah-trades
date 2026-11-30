@@ -62,6 +62,12 @@ and give them a time stamp of the day"): a ✅-doc entry of kind C.RULES_KINDS[2
 `row["auto"]` block (no new chip [C11]) with `why` "sissr", `tag` = its stamp's glyphs, `text` = C.SISSR_WHEN and
 `title` = C.SISSR_WHEN_TITLE (sections.sissr_words — the STORED stamp, never `now`). The board's `rules` block counts ✅
 rows in `n` and gains `sissr_n` / `sissr_not_eligible_n` [C5]. Display only. UNMEASURED.
+
+🆕 (2026-11-30, SPEC loudmac REV 2 §3.4 — Ajay, verbatim: "I might be missing them focused on my list already"): the full
+board (never the `only` poll) carries `newpot` — newpot.section (imported LAZILY, C.NEWPOT_MODULE): this session's 🧠 of
+GC.ATTENTION_SETUPS that rang and are still a potential, or whose A+ broke within C.NEWPOT_APLUS_LINGER_MIN. Absent when
+nothing qualifies, off today's session or the switch is off; a tracker fault → `state "unreadable"`; any other fault →
+no key + one log. `info.newpot_text` = newpot.rules_line(). Display only. UNMEASURED.
 """
 from __future__ import annotations
 
@@ -414,7 +420,8 @@ def info() -> dict:
             "auto_text": _lazy_call(AUTO_MODULE, "rules_line"),                 # 🤖 2026-11-17 — served once
             "vwap_text": VW.rules_line() or None,                               # 📈 2026-11-23 — served once
             "zones_text": (_lazy_call(C.LEVELS_MODULE, "rules_line") or None) if C.ZONES_ON else None,   # 📐
-            "vprofile_text": VP.rules_line() if VP.VPROFILE_ON else None}                                   # 📊 2026-11-29
+            "vprofile_text": VP.rules_line() if VP.VPROFILE_ON else None,                                   # 📊 2026-11-29
+            "newpot_text": _lazy_call(C.NEWPOT_MODULE, "rules_line") if C.NEWPOT_ON else None}             # 🆕 2026-11-30
 
 
 # ── clocks ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1016,6 +1023,20 @@ def rules_section(cs: dict, symbols: list, siso: str, session, now: datetime, *,
 
 
 # ── 📅 Runners kept two weeks (2026-11-26, spec watchrun §3.3) ─────────────────────────────────────────────────────
+def newpot_section(cs, siso: str, now: datetime, is_today) -> Optional[dict]:
+    """🆕 2026-11-30 (SPEC loudmac REV 2 §3.4) — the board's `newpot` block from `newpot.section` (imported LAZILY through
+    sys.modules, C.NEWPOT_MODULE — the tags / sections pattern) with `_build`'s own session / now / is_today. None = no
+    key on the board; any fault → None and ONE log line (the board answers). Display only."""
+    if not C.NEWPOT_ON:
+        return None
+    try:
+        blk = importlib.import_module(C.NEWPOT_MODULE).section(cs, siso, now, is_today=bool(is_today))
+        return blk if isinstance(blk, dict) else None
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: new potentials unavailable: %s", type(exc).__name__)
+        return None
+
+
 def runners_section(cs, session, now: datetime, names: list) -> tuple:
     """(the board's `runners` roster block or None, {FOLD: the row's `runner` tag}) — runseat (imported LAZILY,
     C.RUNSEAT_MODULE) reads its one doc. None roster = no key on the board. Any fault → (None, {}) and ONE log line;
@@ -1380,6 +1401,10 @@ def _build(now: datetime, db, only) -> dict:
     _broker_section(out, state_doc, siso)   # 🚫 2026-11-19
     if runners_roster is not None:
         out["runners"] = runners_roster                       # 📅 2026-11-26 — absent when nothing is seated
+    if only is None and C.NEWPOT_ON:                         # 🆕 2026-11-30 — the full board only (never the `only` poll)
+        blk = newpot_section(cs, siso, now, is_today)
+        if blk is not None:
+            out["newpot"] = blk                                # absent when nothing rang / not today / switch off
     if any(r["state"] == "pending" for r in rows):
         out["pending_poll_sec"] = GC.ON_DEMAND_POLL_SEC
         out["pending_wait_max_sec"] = GC.ON_DEMAND_WAIT_MAX_SEC

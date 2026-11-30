@@ -72,6 +72,12 @@ add remove tickers from the dashboard."
     (imported LAZILY through C.RUNTRACK_MODULE) built and scrubbed inside ONE `asyncio.to_thread`; a fault → state
     `error`.
 
+  * `POST   /chart-maps/gajjala-watch/new/{symbol}/seen` (🆕 2026-11-30, SPEC loudmac REV 2 §3.4 — Ajay: "I might be
+    missing them focused on my list already") — `require_primary_admin` (404 for anyone else, before the handler).
+    `newpot.seen` ONLY: the JSON body names the chip (`{"broke_et": null | "HH:MM"}`, read after the owner gate; a
+    malformed body → 422, nothing written); the server hides only that (name, broke_et) pair for today's session — a
+    later A+ break shows the name again. Answer `{state: seen|error, symbol, text}`. Display only.
+
 The admin email never appears in an answer. UNMEASURED — a cross is information, not an entry.
 """
 from __future__ import annotations
@@ -94,6 +100,7 @@ from ollama_chat.api import require_primary_admin
 
 from . import colls as CO
 from . import constants as C
+from . import newpot as NP
 from . import payload as PL
 from . import store as ST
 
@@ -277,6 +284,21 @@ async def gajjala_watch_add(symbol: str, email: str = Depends(require_primary_ad
 async def gajjala_watch_top(symbol: str, email: str = Depends(require_primary_admin)):
     """⬆ his name to the top of 👤 (store.move_top) — never an add, a remove, a broker note or a build child."""
     return await asyncio.to_thread(ST.move_top, symbol, by=email)
+
+
+@router.post(C.API_NEWPOT_SEEN_PATH)
+async def gajjala_watch_newpot_seen(symbol: str, request: Request, email: str = Depends(require_primary_admin)):
+    """🆕 his ✓ on ONE new-potential chip (newpot.seen) — the body names the chip: `{"broke_et": null | "HH:MM"}`. The
+    body is read only AFTER the owner gate (a non-owner gets the 404 whatever he sends). Not JSON / not an object / no
+    `broke_et` key / a bad clock → HTTP 422 `{state: error, symbol, text}`, nothing written. Writes `seen.<FOLD>` on the
+    newpot doc only. Never an add, a remove or a push."""
+    try:
+        raw = await request.json()
+    except Exception:                                           # noqa: BLE001 — no body / not JSON
+        raw = None
+    if not isinstance(raw, dict) or "broke_et" not in raw or NP.seen_broke(raw["broke_et"]) is NP.MALFORMED:
+        return JSONResponse(status_code=422, content=NP._seen_answer(C.NEWPOT_SEEN_STATES[1], ST.normalize(symbol)))
+    return await asyncio.to_thread(NP.seen, symbol, raw["broke_et"], by=email)
 
 
 @router.post(C.API_RUN_PATH)

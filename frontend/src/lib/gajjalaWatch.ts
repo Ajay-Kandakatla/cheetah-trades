@@ -20,6 +20,7 @@ import { parseGgLike, type GgLike } from './ggLike';   // 🧘 2026-11-27 (spec 
 import { parseGgwBroker, type GgwBroker } from './ggwBroker';   // 🚫 2026-11-19 (spec watchfid)
 import { parseRunnerTag, parseRunRoster, type GgwRunnerTag, type GgwRunRoster } from './ggwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊 2026-11-29 (spec vprofile §3.5)
+import { parseGgwNewPot, type GgwNewPot } from './ggwNewPot';   // 🆕 2026-11-30 (SPEC loudmac §3.5)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -548,6 +549,9 @@ export type GgwInfo = {
   /** 📊 2026-11-29 (spec vprofile §3.4): the served volume-profile sentence (backend vprofile.rules_line). The key is set
    *  ONLY when served (an older payload parses byte-equal); null = served off / blank. */
   vprofile_text?: string | null;
+  /** 🆕 2026-11-30 (SPEC loudmac §3.4): the served 🆕 strip rule (backend newpot.rules_line) — ⓘ only. The key is set ONLY
+   *  when served (an older payload parses byte-equal); null = served off. */
+  newpot_text?: string | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -580,6 +584,9 @@ export type GgwBoard = {
   /** 📅 2026-11-26 (spec watchrun §3.5): the served 📅 Runners roster under the tiles (backend runseat.roster). The key is
    *  set ONLY when served (absent when nothing is seated / an older server — the board is byte-equal); null = junk. */
   runners?: GgwRunRoster | null;
+  /** 🆕 2026-11-30 (SPEC loudmac §3.5): the served new-potentials strip (backend newpot.section). The key is set ONLY when
+   *  served (absent when nothing rang / another session / an older server — the board is byte-equal); null = junk. */
+  newpot?: GgwNewPot | null;
 };
 /** ✅ The served all-rules head (backend payload `rules`). Every word served; display only, UNMEASURED. */
 export type GgwRulesHead = {
@@ -923,6 +930,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     vwap_text: str(raw.info.vwap_text),
     zones_text: str(raw.info.zones_text),
     ...('vprofile_text' in raw.info ? { vprofile_text: str(raw.info.vprofile_text) } : {}),
+    ...('newpot_text' in raw.info ? { newpot_text: str(raw.info.newpot_text) } : {}),
   } : null;
   return {
     state: 'ok',
@@ -955,6 +963,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('sections' in raw ? { sections: parseSections(raw.sections) } : {}),
     ...('rules' in raw ? { rules: parseRulesHead(raw.rules) } : {}),
     ...('runners' in raw ? { runners: parseRunRoster(raw.runners) } : {}),
+    ...('newpot' in raw ? { newpot: parseGgwNewPot(raw.newpot) } : {}),
   };
 }
 
