@@ -153,6 +153,12 @@
  * fails (no typed wait; 2026-11-29 his pick B: the 3-column desktop grid's scroll anchoring left another ⬆ under the
  * finger). ⬆ never stamps `ggw.pickAt`. Only the ⬆'s own commit skips the scroll hold. The add box sends nothing for input
  * holding "/". Display only — nothing alerts, gates, pushes, caps or evicts on the order.
+ * ⬆ on 🤖 rows 2026-11-29 later — Ajay on AEHL (a 🤖-added row): "Where is the button to move up"; his pick "Make it mine,
+ * on top". Every row the 🤖 added now has ⬆ (same hover reveal); a tap lifts the tile to the top of his 👤 names AT ONCE
+ * and sends it through the EXISTING ➕ add path — write('POST', sym) to ggwSymbolPath, the same store.add (at 18 his
+ * longest-held non-🎯 name makes room, unchanged), the served words printed exactly as the box add prints them. A refusal
+ * (full / bad symbol / error / junk) or a fault snaps it back to its served row and place; the board-wide tap guard covers
+ * it. Display only — no new alert, push, gate or lane.
  * docs/gajjala/watch_move_top_2026_11_29.md. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -199,7 +205,7 @@ import { GgwBrokerButton, GgwBrokerHead, useGgwBrokerMark } from './GgwBrokerMar
 import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2026-11-24 (spec ggrun)
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { GgwMoveTopButton } from './GgwMoveTop';   // ⬆ 2026-11-29 (spec ggwup)
-import { ggwMoveTop, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
+import { ggwMoveTop, ggwMoveTopViaAdd, ggwPutRow, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -295,6 +301,8 @@ export default function GajjalaWatchBoard() {
   const servedOrder = useRef<string[]>([]);
   const moveSkip = useRef(false);
   const topGuard = useRef<{ from: string; seq: number | null } | null>(null);
+  /* ⬆ on a 🤖 row (the ➕ path): its served row before the lift, put back on a refusal / fault. */
+  const adoptOrig = useRef<Map<string, GgwRow>>(new Map());
   const gridRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   /* The pick (his toggled names still on the list) and its grid; no pick → the layout's own grid. */
@@ -486,7 +494,9 @@ export default function GajjalaWatchBoard() {
           p = ggwWithout(p, Array.from(removing.current.keys()));
           /* ⬆ the same rule for a ⬆: answered before this load was issued → the served order wins; in flight → kept on top.
            * The board-wide tap guard ends at the first load issued after its ⬆ answered [C1]. */
-          for (const [s, seq] of Array.from(topping.current.entries())) if (seq != null && seq < my) topping.current.delete(s);
+          for (const [s, seq] of Array.from(topping.current.entries())) {
+            if (seq != null && seq < my) { topping.current.delete(s); adoptOrig.current.delete(s); }
+          }
           const g = topGuard.current;
           if (g && g.seq != null && g.seq < my) topGuard.current = null;
           servedOrder.current = p.rows.map((r) => r.symbol);
@@ -612,15 +622,19 @@ export default function GajjalaWatchBoard() {
   }, [rowsNow, stretched]);
 
   /* 🆕 2026-11-19 — "The X buttons are not working": `busy` is the add box's own POST only; a × hides its name NOW. */
-  const onAnswer = (method: 'POST' | 'DELETE', sym: string, a: GgwWriteAnswer | null) => {
+  /* ⬆ on a 🤖 row (`adopt`) rides this SAME add answer: the served words print exactly as for the box; only the box's
+   * draft is left alone; the lift is kept on added / already / replaced and snaps back on anything else. */
+  const onAnswer = (method: 'POST' | 'DELETE', sym: string, a: GgwWriteAnswer | null, adopt = false) => {
     if (!alive.current) return;
     setMsg(a && typeof a.text === 'string' && a.text.trim() ? a.text : null);
     if (method === 'POST') {
       setBusy(false);
-      if (a && (a.state === 'added' || a.state === 'already' || a.state === 'replaced')) {
-        setDraft('');
+      const ok = !!a && (a.state === 'added' || a.state === 'already' || a.state === 'replaced');
+      if (ok && a) {
+        if (!adopt) setDraft('');
         justAdded.current = { sym: typeof a.symbol === 'string' && a.symbol.trim() ? a.symbol : sym, at: applied.current };
       }
+      if (adopt) onAdoptAnswer(sym, ok);
     } else if (a && (a.state === 'removed' || a.state === 'dismissed' || a.state === 'absent')) {
       removing.current.set(sym, loadSeq.current);
       setPick((cur) => ggwDropFromPick(cur, sym));
@@ -628,9 +642,10 @@ export default function GajjalaWatchBoard() {
       removing.current.delete(sym);                                // a served error / no answer: the drain reload brings it back
     }
   };
-  const onFail = (method: 'POST' | 'DELETE', sym: string) => {
+  const onFail = (method: 'POST' | 'DELETE', sym: string, adopt = false) => {
     try {
       if (method === 'DELETE') removing.current.delete(sym);
+      if (adopt) onTopFail(sym);
       if (!alive.current) return;
       if (method === 'POST') setBusy(false);
       setMsg(null);
@@ -644,7 +659,7 @@ export default function GajjalaWatchBoard() {
       if (alive.current) loadAllRef.current();                   // ONE full re-GET per drain
     } catch { /* settle never throws */ }
   };
-  const write = (method: 'POST' | 'DELETE', sym: string) => {
+  const write = (method: 'POST' | 'DELETE', sym: string, adopt = false) => {
     if (method === 'POST') {
       setBusy(true);
     } else {
@@ -660,18 +675,18 @@ export default function GajjalaWatchBoard() {
       Promise.resolve()
         .then(() => fetch(`${API}${ggwSymbolPath(sym)}`, { method, credentials: 'include', cache: 'no-store' }))
         .then((r) => (r.ok ? r.json() : null))
-        .then((a: GgwWriteAnswer | null) => onAnswer(method, sym, a))
-        .catch(() => onFail(method, sym))
+        .then((a: GgwWriteAnswer | null) => onAnswer(method, sym, a, adopt))
+        .catch(() => onFail(method, sym, adopt))
         .finally(settle);
     writeQ.current = writeQ.current.then(task, task);            // a rejected link can never skip a later write
   };
   /* ⬆ 2026-11-29 — any refusal / failure: back to the last served order (the ⬆ still in flight stay on top) and the
    * tap guard ends. */
-  const snapBack = () => {
+  const snapBack = (orig?: GgwRow) => {
     topGuard.current = null;
     const cur = board.current;
     if (!cur) return;
-    const next = ggwMoveTop(ggwOrderLike(cur, servedOrder.current), Array.from(topping.current.keys()));
+    const next = ggwMoveTop(ggwOrderLike(ggwPutRow(cur, orig), servedOrder.current), Array.from(topping.current.keys()));
     if (next !== cur) { board.current = next; setLoad({ phase: 'loaded', p: next }); }
   };
   /* [C4] a ⬆ answer never wipes an unrelated head line: `moved` prints nothing, a served `absent` only into an empty line,
@@ -691,19 +706,36 @@ export default function GajjalaWatchBoard() {
   };
   const onTopFail = (sym: string) => {
     try {
+      const orig = adoptOrig.current.get(sym);
       topping.current.delete(sym);
+      adoptOrig.current.delete(sym);
       if (!alive.current) return;
-      snapBack();
+      snapBack(orig);
     } catch { /* a task never rejects */ }
+  };
+  /* ⬆ on a 🤖 row: the ➕ answer — kept like a `moved` ⬆ (guard + in-flight end at the next re-read), else snapped back
+   * to its served row (the served words were already printed by onAnswer, exactly as for the box add). */
+  const onAdoptAnswer = (sym: string, ok: boolean) => {
+    if (ok) {
+      topping.current.set(sym, loadSeq.current);
+      if (topGuard.current?.from === sym) topGuard.current.seq = loadSeq.current;
+      return;
+    }
+    onTopFail(sym);
   };
   /* ⬆ the move shows NOW; ONE POST on the same queue as ✕ (never `busy` — the add box stays usable). */
   const writeTop = (sym: string) => {
     topping.current.delete(sym);
     topping.current.set(sym, null);
     const cur = board.current;
+    const was = cur ? cur.rows.find((r) => r.symbol === sym) ?? null : null;
+    const viaAdd = ggwMoveTopViaAdd(was);
+    if (viaAdd && was) adoptOrig.current.set(sym, was);
     const next = cur ? ggwMoveTop(cur, [sym]) : cur;
     if (cur && next && next !== cur) { moveSkip.current = true; board.current = next; setLoad({ phase: 'loaded', p: next }); }
     setOutlined(sym);
+    /* 2026-11-29 his pick "Make it mine, on top": a 🤖 row's ⬆ IS the ➕ add — the same write, route and store.add. */
+    if (viaAdd) { write('POST', sym, true); return; }
     writesLeft.current += 1;
     const task = (): Promise<void> =>
       Promise.resolve()

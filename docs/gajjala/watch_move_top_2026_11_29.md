@@ -15,6 +15,41 @@ threshold, push, lane, trade or cap changed. Paper only.
 - **Tap guard B (the verifier's 1920 finding, §5 b below): board-wide.** After ANY ⬆ tap, EVERY ⬆ on the board ignores
   taps until the board's next re-read completes after that ⬆ answered (or that ⬆ is refused / fails). No typed wait.
 - **375 px overflow: leave it** (pre-existing; his phone is 430) — open item below.
+- **HIS CALL #2 → "Make it mine, on top" (2026-11-29, later).** See the next section.
+
+## ⬆ on a name the 🤖 added = ➕ (Ajay 2026-11-29, later)
+
+His words, verbatim, on AEHL (a 🤖-added row, "added after hours 16:11"): "Where is the button to move up". His picks:
+"Make it mine, on top" and "Only on hover".
+
+- **Which rows**: every row the 🤖 added (`row.auto != null` — 🎯 A+ seat, 🤖 intraday / after hours, ✅ all rules,
+  ⛔🩳🔒) now has ⬆, wherever it sits. (📅 runners are their own roster, not board rows.)
+- **What a tap does**: EXACTLY the existing ➕ add for that name — the board's own add write (`write('POST', sym)`, the
+  box add's route `POST C.API_SYMBOL_PATH`, the same `store.add`). No new route, no backend change. The name becomes one
+  of his, first in 👤 Your names. At the cap (18) the existing rule applies unchanged: his longest-held non-🎯 name makes
+  room. The served answer words print exactly as the box add prints them (added / already / full / replaced X); a
+  network fault prints nothing (as the box add). The add box's draft is NOT cleared by a tile tap.
+- **Optimistic**: the tile jumps to the top of 👤 at once (`ggwMoveTop` lifts a 🤖 row too and gives it the group of his
+  first row, so a phone draws it under the 👤 header until the next GET serves it as his). `added` / `already` /
+  `replaced` keep it there (the next re-read serves it as his); `full`, `bad_symbol`, `error`, junk, an HTTP error or a
+  network fault snap it back to its served row and place (`ggwPutRow` + `ggwOrderLike`). Like any add, a successful one
+  outlines the name and scrolls to it once (the box add's own `justAdded` step).
+- **Tap guard**: the board-wide guard covers this tap too — every ⬆ ignores taps until the re-read after the add
+  answered, or the refusal / fault snaps it back.
+- **Visibility**: unchanged — hover / focus reveal on the mouse 5-minute grid, like ▶ Rules (`ggwFrames.css` untouched).
+  Hidden only on the first SHOWN of his own names; a 🤖 row always offers ⬆.
+- **Words**: no text on the tile face. Hover title on a 🤖 row: "Move to top — adds it to your names"
+  (`GGW_MOVE_TOP_ADD_TITLE`); his own rows keep "Move to top". aria-label "Move SYM to top" on both.
+- **Display only**: an add does what an add does today; nothing new alerts, pushes, gates or changes a lane.
+- Files: `frontend/src/lib/ggwMoveTop.ts` (`GGW_MOVE_TOP_ADD_TITLE`, `ggwMoveTopViaAdd`, `ggwMoveTopTitle`, `ggwPutRow`,
+  `ggwCanMoveTop` / `ggwMoveTop` widened), `frontend/src/components/GgwMoveTop.tsx` (the title),
+  `frontend/src/components/GajjalaWatchBoard.tsx` (`writeTop` → `write('POST', sym, true)` for a 🤖 row; `onAnswer` /
+  `onFail` take the `adopt` flag; `onAdoptAnswer`; `snapBack(orig)`), the ✨ label, the contract block.
+- Tests: lib (🤖 rows get ⬆ — PIN MOVED; the lift, group copy, no-org / no-his-row / already-first negatives,
+  `ggwPutRow`, `ggwMoveTopViaAdd`, the title), button (🤖 title; PIN MOVED), board 16–22 (⬆ on every 🤖 row; ONE ➕ POST,
+  never `/top`; his row still `/top` only; `replaced` words; `full` / `bad_symbol` / `error` / 500 / junk / network snap
+  back with the served words or none; guard; in-flight minute GET; no words on the face, hover rule unchanged) and the
+  PIN MOVED tests 1 / 10 / live.
 
 ## What ⬆ does
 
@@ -22,8 +57,8 @@ threshold, push, lane, trade or cap changed. Paper only.
   🚫 · ⬆ · ▶ Rules · ⋯ · ⤢ · TV ↗ · Yahoo ↗ · ✕. Icon only (title "Move to top", aria-label "Move SYM to top").
   `frontend/src/components/GajjalaWatchTile.tsx` is not edited (the button rides the `actions` slot); the ⤢ view never
   gets it.
-- **Which rows**: his own names only (`row.auto == null`). Every machine row — 🎯 A+ seats, 🤖 potentials, ✅ all rules,
-  ⛔🩳🔒 — carries `auto` and has no ⬆. The **first of his names SHOWN** (after a chip pick and the phone's folded
+- **Which rows**: his own names (`row.auto == null`), and since 2026-11-29 later every machine row too — 🎯 A+ seats,
+  🤖 potentials, ✅ all rules, ⛔🩳🔒 carry `auto`, and their ⬆ is a ➕ (section above). The **first of his names SHOWN** (after a chip pick and the phone's folded
   sections) has no ⬆ — it is absent, never greyed (the 11-18 "a greyed control looks broken" lesson). Under a pick of
   [B, C] it is B that has none, even if A is first in the list.
 - **One tap** puts that name first among his names (👤). Straight to the top, not one step up.
@@ -175,8 +210,8 @@ threshold, push, lane, trade or cap changed. Paper only.
 ## HIS CALL (spec §7) — status 2026-11-29
 
 1. ⬆ = straight to the top of his names in one tap (not one step up) — default.
-2. Machine rows (🎯 / 🤖 / ✅ / ⛔🩳🔒) get NO ⬆ — default. Option: ⬆ on an auto row = a ➕ (at 18 it replaces one of his
-   names).
+2. **DECIDED 2026-11-29 (later): "Make it mine, on top"** — ⬆ on a 🎯 / 🤖 / ✅ / ⛔🩳🔒 row = a ➕ (at 18 his
+   longest-held non-🎯 name makes room, unchanged).
 3. The first SHOWN of his names: ⬆ hidden, not greyed; placement in the action slot after the 🚫; none in ⤢.
 4. On the 5-minute grid with a mouse, ⬆ shows on hover/focus like 🚫 / ▶ Rules / TV / Yahoo (ggwFrames.css). "Always
    visible" = one selector `:not(.ggw-movetop)` there.

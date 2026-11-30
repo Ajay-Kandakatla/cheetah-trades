@@ -12,7 +12,10 @@
  * NEGATIVES: refusal / 500 / network / served error snap back; a standing head line is never wiped; after ANY ⬆ tap every
  * ⬆ ignores taps until the board re-reads (the 3-column desktop grid included — his pick B, 2026-11-29); the first shown
  * under a pick has no ⬆; the add box sends nothing for "/"; only the ⬆'s own commit skips the scroll hold; the tile file
- * is untouched. UNMEASURED — display only. */
+ * is untouched. UNMEASURED — display only.
+ * 2026-11-29 later (tests 16–22) — Ajay on AEHL, a 🤖-added row: "Where is the button to move up"; his pick "Make it mine,
+ * on top": every 🤖 row has ⬆; its tap = the EXISTING ➕ add path (ONE POST to ${API}${ggwSymbolPath(SYM)}, never /top),
+ * lifted first at once, the served add words printed verbatim; a refusal / fault snaps back; the board-wide guard holds. */
 const FX = vi.hoisted(() => ({ dense: false }));
 const HOLD = vi.hoisted(() => ({ log: [] as boolean[] }));
 vi.mock('../lib/ggwFrames', async (orig) => {
@@ -47,6 +50,7 @@ import { API } from '../lib/apiBase';
 import { GG_BROKER_PATH } from '../lib/gajjala';
 import { GGW_LAYOUT_KEY, GGW_LIVE_PATH, GGW_PATH, GGW_PICK_AT_KEY, GGW_PICK_KEY, GGW_SEEN_KEY, ggwSymbolPath } from '../lib/gajjalaWatch';
 import type { GgwBroker } from '../lib/ggwBroker';
+import { GGW_MOVE_TOP_ADD_TITLE } from '../lib/ggwMoveTop';
 import boardSrc from './GajjalaWatchBoard.tsx?raw';
 import tileSrc from './GajjalaWatchTile.tsx?raw';
 
@@ -91,6 +95,9 @@ let serve: () => any = () => served();
 let addReply: (sym: string) => unknown = () => ({ state: 'added', symbols: HIS, symbol: null, text: null });
 /** the held ⬆ answers, in POST order */
 let tops: Array<{ sym: string; reply: (r: Reply) => void }> = [];
+/** holdAdds → every ➕ POST (the add path) waits in `adds` until a test releases it; addReply may answer 'reject' */
+let holdAdds = false;
+let adds: Array<{ sym: string; reply: (r: Reply) => void }> = [];
 /** holdGets → every full board GET waits until a test releases it (the "board re-read" of the tap guard) */
 let holdGets = false;
 let heldGets: Array<() => void> = [];
@@ -101,6 +108,8 @@ async function mount(board: () => any = () => served()) {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
   calls = [];
   tops = [];
+  adds = [];
+  holdAdds = false;
   holdGets = false;
   heldGets = [];
   serve = board;
@@ -121,7 +130,18 @@ async function mount(board: () => any = () => served()) {
     if (method === 'POST' && url.endsWith(GGW_LIVE_PATH)) return ok({ state: 'ok', stream: { on: true, state: 'live' }, symbols: [] });
     if (method === 'POST' && url.endsWith(GG_BROKER_PATH)) return ok({ state: 'ok', symbols: [] });
     if (method === 'POST' && url.includes(`${GGW_PATH}/symbols/`)) {
-      return ok(addReply(decodeURIComponent(url.split('/').pop()!)));
+      const sym = decodeURIComponent(url.split('/').pop()!);
+      if (holdAdds) {
+        return new Promise<Response>((res, rej) => {
+          adds.push({ sym, reply: (r) => {
+            if (r === 'reject') rej(new TypeError('network'));
+            else res({ ok: r.status === 200, status: r.status, json: async () => r.body } as unknown as Response);
+          } });
+        });
+      }
+      const a = addReply(sym);
+      if (a === 'reject') throw new TypeError('network');
+      return ok(a);
     }
     if (method === 'POST') return ok({ items: {}, rows: {} });
     if (url.includes('/short-interest/') || url.includes('/growth/')) return ok({ items: {}, tags: {} });
@@ -135,6 +155,7 @@ async function mount(board: () => any = () => served()) {
 }
 const flush = async () => { for (let i = 0; i < 6; i += 1) await act(async () => { await vi.advanceTimersByTimeAsync(0); }); };
 const answer = async (i: number, r: Reply) => { await act(async () => { tops[i].reply(r); }); await flush(); };
+const answerAdd = async (i: number, r: Reply) => { await act(async () => { adds[i].reply(r); }); await flush(); };
 const minute = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(61_000); }); await flush(); };
 const tile = (c: ParentNode, s: string) => c.querySelector(`[data-testid="ggw-tile-${s}"]`) as HTMLElement;
 const upBtn = (c: ParentNode, s: string) => c.querySelector(`[data-testid="ggw-movetop-${s}"]`) as HTMLButtonElement | null;
@@ -145,6 +166,18 @@ const shownOrder = (c: ParentNode) => gridOrder(c).filter((s) => !tile(c, s).hid
 const chipOrder = (c: ParentNode) => Array.from(c.querySelectorAll('.ggw-pager-sym'))
   .map((e) => (e.getAttribute('data-testid') ?? '').slice('ggw-pager-'.length));
 const topPosts = () => calls.filter((x) => x.method === 'POST' && x.url.endsWith('/top'));
+/** the ➕ add path POSTs (the symbol route, never /top) */
+const addPosts = () => calls.filter((x) => x.method === 'POST' && x.url.includes(`${GGW_PATH}/symbols/`) && !x.url.endsWith('/top'));
+/** the served board after a ➕ of the 🤖 row `sym`: it is his now (no `auto`), first among his */
+function servedMine(sym: string): any {
+  const b = served();
+  const at = b.rows.findIndex((r: any) => r.symbol === sym);
+  const [r] = b.rows.splice(at, 1);
+  r.auto = null;
+  b.rows.unshift(r);
+  b.symbols = [sym, ...b.symbols];
+  return b;
+}
 const fullGets = () => calls.filter((x) => x.method === 'GET' && x.url === `${API}${GGW_PATH}`);
 const msgText = () => screen.queryByTestId('ggw-msg')?.textContent ?? null;
 const ups = (c: ParentNode) => Array.from(c.querySelectorAll('.ggw-movetop')).map((e) => (e.getAttribute('data-testid') ?? '').slice('ggw-movetop-'.length));
@@ -175,11 +208,12 @@ describe('⬆ Move to top on the 👀 Watch board', { timeout: 30000 }, () => {
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.body.style.overflow = ''; });
 
-  it('1. ⬆ on every his name but the first (no pick); NEGATIVE: none on machine rows, none inside ⤢', async () => {
+  /* PIN MOVED 2026-11-29 (his pick: make it mine) — was "NEGATIVE: none on machine rows"; every 🤖 row now has ⬆. */
+  it('1. ⬆ on every his name but the first (no pick) and on every 🤖 row; NEGATIVE: none on his first, none inside ⤢', async () => {
     const c = await mount();
-    expect(ups(c)).toEqual(HIS.slice(1));
+    expect(ups(c)).toEqual([...HIS.slice(1), ...MACHINE]);
     expect(upBtn(c, HIS[0])).toBeNull();
-    for (const s of MACHINE) expect(upBtn(c, s), s).toBeNull();
+    for (const s of MACHINE) expect(upBtn(c, s), s).not.toBeNull();
     fireEvent.click(screen.getByTestId(`ggw-stretch-btn-${HIS[1]}`));
     await flush();
     const st = screen.getByTestId('ggw-stretch');
@@ -440,26 +474,29 @@ describe('⬆ Move to top on the 👀 Watch board', { timeout: 30000 }, () => {
     expect(upBtn(c, A)).not.toBeNull();
   });
 
-  it('10. the real payload (ggwAllRules golden) → ⬆ on exactly his non-first rows; zero on 🎯 / 🤖 / ✅ rows', async () => {
+  /* PIN MOVED 2026-11-29 (his pick: make it mine) — was "zero on 🎯 / 🤖 / ✅ rows"; they now carry ⬆ (the ➕ path). */
+  it('10. the real payload (ggwAllRules golden) → ⬆ on his non-first rows AND every 🎯 / 🤖 / ✅ row; none on his first', async () => {
     const g = golden as any;
     const c = await mount(() => clone(g));
     const his = g.rows.filter((r: any) => !r.auto).map((r: any) => r.symbol);
     expect(his.length).toBeGreaterThanOrEqual(2);
-    expect(ups(c)).toEqual(his.slice(1));
-    for (const r of g.rows.filter((x: any) => x.auto)) expect(upBtn(c, r.symbol), r.symbol).toBeNull();
+    expect(ups(c)).toEqual(g.rows.map((r: any) => r.symbol).filter((s: string) => s !== his[0]));
+    expect(upBtn(c, his[0])).toBeNull();
+    for (const r of g.rows.filter((x: any) => x.auto)) expect(upBtn(c, r.symbol)!.title, r.symbol).toBe(GGW_MOVE_TOP_ADD_TITLE);
     tap(c, his[his.length - 1]);
     expect(gridOrder(c).filter((s) => his.includes(s))[0]).toBe(his[his.length - 1]);
   });
 
   describe.skipIf(!LIVE_JSON)('10 live. the live board JSON (GGW_LIVE_JSON) through the board', () => {
-    it('⬆ on exactly his non-first rows; tap on his last → first', async () => {
+    /* PIN MOVED 2026-11-29 (his pick: make it mine) — 🤖 rows now carry ⬆ too. */
+    it('⬆ on his non-first rows and every 🤖 row; tap on his last → first', async () => {
       const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
       const fs: any = mod?.default || mod;
       const live = JSON.parse(fs.readFileSync(LIVE_JSON!, 'utf8'));
       const c = await mount(() => clone(live));
       const his = live.rows.filter((r: any) => !r.auto).map((r: any) => r.symbol);
-      expect(ups(c)).toEqual(his.slice(1));
-      for (const r of live.rows.filter((x: any) => x.auto)) expect(upBtn(c, r.symbol), r.symbol).toBeNull();
+      expect(ups(c)).toEqual(live.rows.map((r: any) => r.symbol).filter((s: string) => s !== his[0]));
+      for (const r of live.rows.filter((x: any) => x.auto)) expect(upBtn(c, r.symbol), r.symbol).not.toBeNull();
       if (his.length > 1) {
         tap(c, his[his.length - 1]);
         expect(gridOrder(c)[0]).toBe(his[his.length - 1]);
@@ -583,6 +620,139 @@ describe('⬆ Move to top on the 👀 Watch board', { timeout: 30000 }, () => {
     expect(HOLD.log.length).toBeGreaterThan(0);
     expect(HOLD.log.every((x) => x === false)).toBe(true);
   });
+
+  /* ── 2026-11-29 later: ⬆ on a 🤖 row = the ➕ add path (his pick "Make it mine, on top") ── */
+  it('16. ⬆ on a 🤖 row: add title; tap → first tile + first chip BEFORE the answer; exactly ONE POST to the ➕ path, never /top; ONE re-GET', async () => {
+    const c = await mount();
+    holdAdds = true;
+    for (const s of MACHINE) expect(upBtn(c, s)!.title, s).toBe(GGW_MOVE_TOP_ADD_TITLE);
+    for (const s of HIS.slice(1)) expect(upBtn(c, s)!.title, s).toBe('Move to top');
+    const X = MACHINE[MACHINE.length - 1];
+    fireEvent.change(c.querySelector('.ggw-input')!, { target: { value: 'QQQ' } });   // a draft he is typing
+    calls.length = 0;
+    tap(c, X);
+    expect(gridOrder(c)).toEqual([X, ...HIS, ...MACHINE.filter((s) => s !== X)]);
+    expect(chipOrder(c)[0]).toBe(X);
+    await flush();
+    expect(addPosts()).toEqual([{ url: `${API}${ggwSymbolPath(X)}`, method: 'POST' }]);
+    expect(topPosts()).toHaveLength(0);
+    expect(fullGets()).toHaveLength(0);
+    serve = () => servedMine(X);
+    await answerAdd(0, { status: 200, body: { state: 'added', symbols: [X, ...HIS], symbol: X, text: `➕ ${X} served added words` } });
+    expect(msgText()).toBe(`➕ ${X} served added words`);
+    expect(addPosts()).toHaveLength(1);
+    expect(topPosts()).toHaveLength(0);
+    expect(fullGets()).toHaveLength(1);
+    expect(gridOrder(c)[0]).toBe(X);
+    expect(upBtn(c, X)).toBeNull();                                   // his first now
+    expect((c.querySelector('.ggw-input') as HTMLInputElement).value).toBe('QQQ');   // NEGATIVE: the box draft is kept
+  });
+
+  it('17. NEGATIVE: ⬆ on his own row still POSTs /top only (unchanged) — no ➕ POST', async () => {
+    const c = await mount();
+    calls.length = 0;
+    tap(c, LAST);
+    await flush();
+    expect(topPosts().map((x) => x.url)).toEqual([`${API}${ggwSymbolPath(LAST)}/top`]);
+    expect(addPosts()).toHaveLength(0);
+  });
+
+  it('18. a `replaced` answer: the lift stays; the served replaced words print verbatim (the cap rule is the server\'s)', async () => {
+    const c = await mount();
+    holdAdds = true;
+    const X = MACHINE[1];
+    tap(c, X);
+    await flush();
+    serve = () => servedMine(X);
+    await answerAdd(0, { status: 200, body: { state: 'replaced', symbols: [X, ...HIS], symbol: X, text: REPLACED, replaced: 'OMH' } });
+    expect(msgText()).toBe(REPLACED);
+    expect(gridOrder(c)[0]).toBe(X);
+    expect(addPosts()).toHaveLength(1);
+  });
+
+  for (const [name, reply, words] of [
+    ['a served `full`', { status: 200, body: { state: 'full', symbols: HIS, symbol: 'X', text: 'served full words' } }, 'served full words'],
+    ['a served `bad_symbol`', { status: 200, body: { state: 'bad_symbol', symbols: HIS, symbol: 'X', text: 'served bad words' } }, 'served bad words'],
+    ['a served `error`', { status: 200, body: { state: 'error', symbols: HIS, symbol: 'X', text: 'served error words' } }, 'served error words'],
+    ['HTTP 500', { status: 500, body: null }, null],
+    ['junk', { status: 200, body: 'added' }, null],
+    ['a network reject', 'reject', null],
+  ] as Array<[string, Reply, string | null]>) {
+    it(`19. NEGATIVE ${name} on the add path → snaps back to its served place and row; head line = ${words ? 'the served words verbatim' : 'none'}; the guard re-arms`, async () => {
+      const c = await mount();
+      holdAdds = true;
+      const X = MACHINE[2];
+      const before = tile(c, X).textContent;
+      tap(c, X);
+      await flush();
+      expect(gridOrder(c)[0]).toBe(X);
+      await answerAdd(0, reply);
+      expect(gridOrder(c)).toEqual([...HIS, ...MACHINE]);
+      expect(tile(c, X).textContent).toBe(before);
+      expect(msgText()).toBe(words);
+      expect(upBtn(c, X)).not.toBeNull();
+      tap(c, LAST);                                                   // the refusal cleared the guard at once
+      expect(gridOrder(c)[0]).toBe(LAST);
+      await flush();
+      expect(topPosts()).toHaveLength(1);
+      expect(addPosts()).toHaveLength(1);
+    });
+  }
+
+  it('20. NEGATIVE board-wide guard on a 🤖 tap: other 🤖 / his ⬆ taps before the re-read are ignored (ONE POST); after the re-read it works', async () => {
+    const c = await mount();
+    holdAdds = true;
+    const [X, Y] = [MACHINE[0], MACHINE[1]];
+    tap(c, X);
+    tap(c, Y);
+    tap(c, LAST);
+    await flush();
+    expect(addPosts().map((x) => x.url)).toEqual([`${API}${ggwSymbolPath(X)}`]);
+    expect(topPosts()).toHaveLength(0);
+    expect(gridOrder(c)[0]).toBe(X);
+    expect(gridOrder(c)[1]).toBe(HIS[0]);
+    holdGets = true;
+    serve = () => servedMine(X);
+    await answerAdd(0, { status: 200, body: { state: 'added', symbols: [X, ...HIS], symbol: X, text: null } });
+    expect(heldGets.length).toBeGreaterThanOrEqual(1);
+    tap(c, Y);
+    await flush();
+    expect(addPosts()).toHaveLength(1);                               // still blocked: the re-read has not completed
+    holdGets = false;
+    await act(async () => { for (const go of heldGets.splice(0)) go(); });
+    await flush();
+    tap(c, Y);
+    expect(gridOrder(c).slice(0, 2)).toEqual([Y, X]);
+    await flush();
+    expect(addPosts().map((x) => x.url)).toEqual([`${API}${ggwSymbolPath(X)}`, `${API}${ggwSymbolPath(Y)}`]);
+  });
+
+  it('21. in flight: a minute GET with the OLD order does not undo the 🤖 lift', async () => {
+    const c = await mount();
+    holdAdds = true;
+    const X = MACHINE[3];
+    tap(c, X);
+    await flush();
+    await minute();
+    expect(gridOrder(c)[0]).toBe(X);
+    expect(addPosts()).toHaveLength(1);
+  });
+
+  it('22. no ⬆ words on the tile face; the 🤖 ⬆ is icon only in .ggw-actions with the house class (the hover-only rule unchanged)', async () => {
+    const c = await mount();
+    const X = MACHINE[0];
+    const t = tile(c, X);
+    expect(t.textContent).not.toMatch(/adds it to your names|Move to top/);
+    const b = upBtn(c, X)!;
+    expect(b.textContent).toBe('⬆');
+    expect(b.className).toBe('ggw-btn ggw-movetop');
+    expect(b.parentElement!.classList.contains('ggw-actions')).toBe(true);
+    const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+    const fs: any = mod?.default || mod;
+    const css = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/styles/ggwFrames.css`, 'utf8');
+    expect(css).toContain('.ggw-grid--fit .ggw-tile--one:not(:hover):not(:focus-within) .ggw-actions > :not(.ggw-drawer-btn):not(.ggw-stretch-btn):not(.ggw-remove) { display: none; }');
+    expect(css).not.toMatch(/ggw-movetop/);
+  });
 });
 
 /* ── source guards ── */
@@ -602,6 +772,12 @@ describe('⬆ source guards', () => {
     expect(wt.length).toBeGreaterThan(200);
     expect(wt).not.toMatch(/saveGgwPickAt|setBusy|setMsg\(null\)/);
     expect(code).not.toMatch(/ggwMoved|GgwMoved|ggwUndatedMoves|ggwSlidIn/);        // Variant B: nothing kept here
+  });
+  it('2026-11-29 later: a 🤖 row\'s ⬆ goes through the SAME add write (write(\'POST\', sym, true)) — no second add route', () => {
+    const code = noComments(boardSrc);
+    const wt = code.slice(code.indexOf('const writeTop'), code.indexOf('const mark = useGgwBrokerMark'));
+    expect(wt).toMatch(/if \(viaAdd\) \{ write\('POST', sym, true\); return; \}/);
+    expect(code.match(/ggwSymbolPath\(sym\)/g)).toHaveLength(1);          // the one add/remove fetch
   });
   it('the board mounts <GgwMoveTopButton once, inside the tile actions slot (never on <GgwStretch); the add box refuses "/"', () => {
     const code = noComments(boardSrc);

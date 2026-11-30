@@ -1128,12 +1128,14 @@ export const NEW_FEATURES: NewFeature[] = [
   // to top". Spec ggwup (scratchpad ggwup/spec.md), HIS pick Variant B: BE store.move_top writes its OWN per-name `moved`
   // mark through store._mark (never `added`, never `symbols` / the cap-18 age) behind POST C.API_TOP_PATH (owner only);
   // his names order by the newer of the ➕ time and the ⬆ mark (colls.py). FE components/GgwMoveTop.tsx in the tile's
-  // `actions` slot (his rows only, not on the first shown), lib/ggwMoveTop.ts, the optimistic move + snap-back + a
-  // board-wide tap guard until the next re-read in GajjalaWatchBoard.tsx. Display only. Pinned by scripts/contracts.mjs
+  // `actions` slot (his rows, not on the first shown), lib/ggwMoveTop.ts, the optimistic move + snap-back + a
+  // board-wide tap guard until the next re-read in GajjalaWatchBoard.tsx. 2026-11-29 later, Ajay on AEHL (a 🤖 row):
+  // "Where is the button to move up" → his pick "Make it mine, on top": a 🤖 row's ⬆ = the existing ➕ add path
+  // (store.add, cap-18 eviction unchanged). Display only. Pinned by scripts/contracts.mjs
   // ("⬆ 👀 Watch move to top (2026-11-29)"). Docs docs/gajjala/watch_move_top_2026_11_29.md.
   {
     id: 'gajjala-watch-move-top-2026-11-29',
-    label: "⬆ Watch: move a name to the top — you said: “Also in the watch list I want to have a custom sort like a Move Up button to move something to top”. Each of your own names on 👀 Watch now has a ⬆ button in its tile head; one tap puts that name first in 👤 Your names. The order is kept on the server, so it holds after a refresh and on your phone. A later ⬆, or a ➕ of a name already on your watch, puts that name first instead, and a new name you add still lands first. The first name on screen has no ⬆. With a mouse on the 5-minute grid, ⬆ shows when you point at the tile, like ▶ Rules. A ⬆ does not change the tile's “👤 added” time, and your other screens do not count it as a new add. After a tap, every ⬆ waits until the board reloads, so a quick second tap does nothing. Names the 🤖 added keep their own order and have no ⬆. When the watch is full, the name that makes room is still the one on your watch the longest — a ⬆ does not change that. Display only: no alert, rule or push changed.",
+    label: "⬆ Watch: move a name to the top — you said: “Also in the watch list I want to have a custom sort like a Move Up button to move something to top”. Each of your own names on 👀 Watch now has a ⬆ button in its tile head; one tap puts that name first in 👤 Your names. The order is kept on the server, so it holds after a refresh and on your phone. A later ⬆, or a ➕ of a name already on your watch, puts that name first instead, and a new name you add still lands first. The first name on screen has no ⬆. With a mouse on the 5-minute grid, ⬆ shows when you point at the tile, like ▶ Rules. A ⬆ does not change the tile's “👤 added” time, and your other screens do not count it as a new add. After a tap, every ⬆ waits until the board reloads, so a quick second tap does nothing. A ⬆ on a name the 🤖 added makes it one of yours, first in line — like ➕, so when the watch is full your longest-held name makes room. When the watch is full, the name that makes room is still the one on your watch the longest — a ⬆ does not change that. Display only: no alert, rule or push changed.",
     addedAt: '2026-11-29',
     route: '/chart-maps?tab=gajjala_watch',
   },

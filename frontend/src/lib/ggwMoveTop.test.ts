@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { GGW_PATH, ggwSymbolPath, type GgwBoard, type GgwRow, type GgwRowAuto } from './gajjalaWatch';
 import * as LIB from './ggwMoveTop';
 import {
-  GGW_MOVE_STATES, GGW_MOVE_TOP, ggwCanMoveTop, ggwMoveTop, ggwMoveTopLabel, ggwMoveTopPath, ggwOrderLike, parseGgwMoveAnswer,
+  GGW_MOVE_STATES, GGW_MOVE_TOP, GGW_MOVE_TOP_ADD_TITLE, ggwCanMoveTop, ggwMoveTop, ggwMoveTopLabel, ggwMoveTopPath,
+  ggwMoveTopTitle, ggwMoveTopViaAdd, ggwOrderLike, ggwPutRow, parseGgwMoveAnswer,
 } from './ggwMoveTop';
 import libSrc from './ggwMoveTop.ts?raw';
 
@@ -30,8 +31,18 @@ describe('ggwCanMoveTop — his SHOWN non-first rows only', () => {
     expect(ggwCanMoveTop(C, [A, B, C, seat])).toBe(true);
   });
   it('NEGATIVE: false on the first shown his row', () => { expect(ggwCanMoveTop(A, [A, B, C])).toBe(false); });
-  it('NEGATIVE: false on 🎯 seat / 🤖 / ✅ / ⛔🩳🔒 rows (all carry auto), even late in the list', () => {
-    for (const m of [seat, pot, rules, sissr]) expect(ggwCanMoveTop(m, [A, B, seat, pot, rules, sissr]), m.symbol).toBe(false);
+  /* PIN MOVED 2026-11-29 (his pick: make it mine) — was "false on 🎯 seat / 🤖 / ✅ / ⛔🩳🔒 rows"; Ajay on AEHL: "Where is
+   * the button to move up" → every row the 🤖 added has ⬆ (its tap is the ➕ add path). */
+  it('true on 🎯 seat / 🤖 / ✅ / ⛔🩳🔒 rows (all carry auto) — anywhere, even first shown or with no his row shown', () => {
+    for (const m of [seat, pot, rules, sissr]) {
+      expect(ggwCanMoveTop(m, [A, B, seat, pot, rules, sissr]), m.symbol).toBe(true);
+      expect(ggwCanMoveTop(m, [m, A]), m.symbol).toBe(true);
+      expect(ggwCanMoveTop(m, [m]), m.symbol).toBe(true);
+    }
+  });
+  it('NEGATIVE: a his row next to a 🤖 row keeps the his rule (first shown of his → false)', () => {
+    expect(ggwCanMoveTop(A, [pot, A, B])).toBe(false);
+    expect(ggwCanMoveTop(A, [seat, A])).toBe(false);
   });
   it('NEGATIVE: false on a row not in shown, and on an empty shown', () => {
     expect(ggwCanMoveTop(C, [A, B])).toBe(false);
@@ -65,11 +76,66 @@ describe('ggwMoveTop — the optimistic move', () => {
     const odd = board([row('M', { auto: AUTO('potential') }), row('A'), row('B')]);
     expect(syms(ggwMoveTop(odd, ['B']))).toEqual(['M', 'B', 'A']);
   });
-  it('NEGATIVE: unknown / machine / already-first / no syms → the SAME object', () => {
+  /* PIN MOVED 2026-11-29 (his pick: make it mine) — 'M' (a 🤖 row) used to return the SAME object; now it is lifted. */
+  it('NEGATIVE: unknown / already-first / no syms → the SAME object', () => {
     expect(ggwMoveTop(b, ['ZZZ'])).toBe(b);
-    expect(ggwMoveTop(b, ['M'])).toBe(b);
     expect(ggwMoveTop(b, ['A'])).toBe(b);
     expect(ggwMoveTop(b, [])).toBe(b);
+  });
+});
+
+describe('ggwMoveTop — a 🤖 row (the ➕ path, his pick 2026-11-29 "Make it mine, on top")', () => {
+  const ORG = (group: string) => ({ group, when: null, setup: null, ran: null, past_winner: null });
+  const b = board([row('A', { org: ORG('yours') }), row('B', { org: ORG('yours') }),
+    row('S', { auto: AUTO('aplus'), org: ORG('aplus') }), row('M', { auto: AUTO('potential'), org: ORG('auto') })]);
+  it('lifts it to the head of his rows; its org.group becomes his first row\'s group; every other field kept; never mutates', () => {
+    const before = JSON.stringify(b);
+    const n = ggwMoveTop(b, ['M']);
+    expect(syms(n)).toEqual(['M', 'A', 'B', 'S']);
+    expect(n.rows[0]).not.toBe(b.rows[3]);
+    expect(n.rows[0].org?.group).toBe('yours');
+    expect({ ...n.rows[0], org: null }).toEqual({ ...b.rows[3], org: null });
+    expect(n.rows[0].auto).toBe(b.rows[3].auto);
+    expect(n.rows.slice(1)).toEqual([b.rows[0], b.rows[1], b.rows[2]]);
+    expect(n.rows[1]).toBe(b.rows[0]);
+    expect(n.symbols).toEqual(b.symbols);
+    expect(JSON.stringify(b)).toBe(before);
+  });
+  it('a 🤖 row then a his row → the last ends first; a his row then a 🤖 row → the 🤖 row first', () => {
+    expect(syms(ggwMoveTop(b, ['M', 'B']))).toEqual(['B', 'M', 'A', 'S']);
+    expect(syms(ggwMoveTop(b, ['B', 'S']))).toEqual(['S', 'B', 'A', 'M']);
+    expect(syms(ggwMoveTop(b, ['S', 'M']))).toEqual(['M', 'S', 'A', 'B']);
+  });
+  it('no his rows → index 0, org kept as is (no group to copy)', () => {
+    const only = board([row('S', { auto: AUTO('aplus'), org: ORG('aplus') }), row('M', { auto: AUTO('potential'), org: ORG('auto') })]);
+    const n = ggwMoveTop(only, ['M']);
+    expect(syms(n)).toEqual(['M', 'S']);
+    expect(n.rows[0]).toBe(only.rows[1]);
+  });
+  it('NEGATIVE: no org on the 🤖 row → no org invented (the row object itself moves)', () => {
+    const bare = board([row('A'), row('M', { auto: AUTO('potential') })]);
+    const n = ggwMoveTop(bare, ['M']);
+    expect(syms(n)).toEqual(['M', 'A']);
+    expect(n.rows[0]).toBe(bare.rows[1]);
+    expect(n.rows[0].org ?? null).toBeNull();
+  });
+  it('NEGATIVE: a 🤖 row already first with no group to change → the SAME object', () => {
+    const only = board([row('M', { auto: AUTO('potential'), org: ORG('auto') }), row('S', { auto: AUTO('aplus') })]);
+    expect(ggwMoveTop(only, ['M'])).toBe(only);
+  });
+  it('ggwPutRow puts the served row back (the refusal snap-back); NEGATIVE absent symbol / same row / null → SAME object', () => {
+    const lifted = ggwMoveTop(b, ['M']);
+    const back = ggwOrderLike(ggwPutRow(lifted, b.rows[3]), syms(b));
+    expect(back.rows).toEqual(b.rows);
+    expect(back.rows[3]).toBe(b.rows[3]);
+    expect(ggwPutRow(b, row('ZZZ'))).toBe(b);
+    expect(ggwPutRow(b, b.rows[2])).toBe(b);
+    expect(ggwPutRow(b, null)).toBe(b);
+  });
+  it('ggwMoveTopViaAdd: true on every 🤖 row; NEGATIVE false on his row and on null', () => {
+    for (const r of b.rows) expect(ggwMoveTopViaAdd(r), r.symbol).toBe(r.auto != null);
+    expect(ggwMoveTopViaAdd(null)).toBe(false);
+    expect(ggwMoveTopViaAdd(undefined)).toBe(false);
   });
 });
 
@@ -95,6 +161,10 @@ describe('ggwMoveTopPath [C8] + the control words + the answer', () => {
   });
   it('GGW_MOVE_TOP glyph ⬆, title "Move to top"; the aria-label; the served states', () => {
     expect(GGW_MOVE_TOP).toEqual({ glyph: '⬆', title: 'Move to top' });
+    expect(GGW_MOVE_TOP_ADD_TITLE).toBe('Move to top — adds it to your names');
+    expect(ggwMoveTopTitle(row('A'))).toBe('Move to top');
+    expect(ggwMoveTopTitle(row('M', { auto: AUTO('potential') }))).toBe(GGW_MOVE_TOP_ADD_TITLE);
+    expect(ggwMoveTopTitle(row('A'))).not.toMatch(/your names/);
     expect(ggwMoveTopLabel('OMH')).toBe('Move OMH to top');
     expect([...GGW_MOVE_STATES]).toEqual(['moved', 'absent', 'error']);
   });

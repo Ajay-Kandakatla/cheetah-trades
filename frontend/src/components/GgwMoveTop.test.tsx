@@ -42,15 +42,36 @@ describe('⬆ GgwMoveTopButton', () => {
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith('OMH');
   });
-  it('NEGATIVE: renders nothing on the first shown his row, on machine rows, on a row not in shown', () => {
+  /* PIN MOVED 2026-11-29 (his pick: make it mine) — machine rows were in this NEGATIVE list; they now carry ⬆. */
+  it('NEGATIVE: renders nothing on the first shown his row, on a his row not in shown', () => {
     const cases: Array<[GgwRow, GgwRow[]]> = [
-      [NVDA, [NVDA, OMH, AMD]], [SEAT, [NVDA, OMH, SEAT]], [POT, [NVDA, POT]], [AMD, [NVDA, OMH]], [OMH, [OMH, AMD]],
+      [NVDA, [NVDA, OMH, AMD]], [AMD, [NVDA, OMH]], [OMH, [OMH, AMD]], [NVDA, [SEAT, NVDA, OMH]],
     ];
     for (const [r, shown] of cases) {
       const { container } = render(<GgwMoveTopButton row={r} shown={shown} onMove={() => {}} />);
       expect(container.innerHTML, r.symbol).toBe('');
       cleanup();
     }
+  });
+  it('a 🤖 row (🎯 seat / 🤖): icon only, title "Move to top — adds it to your names", same aria-label + class, enabled; click → onMove', () => {
+    for (const [r, shown] of [[SEAT, [NVDA, OMH, SEAT]], [POT, [POT]], [SEAT, [SEAT, NVDA]]] as Array<[GgwRow, GgwRow[]]>) {
+      const onMove = vi.fn();
+      const { container } = render(<GgwMoveTopButton row={r} shown={shown} onMove={onMove} />);
+      const b = container.querySelector('button')!;
+      expect(b.textContent, r.symbol).toBe('⬆');
+      expect(b.title).toBe('Move to top — adds it to your names');
+      expect(b.getAttribute('aria-label')).toBe(`Move ${r.symbol} to top`);
+      expect(b.className).toBe('ggw-btn ggw-movetop');
+      expect(b.disabled).toBe(false);
+      fireEvent.click(b);
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith(r.symbol);
+      cleanup();
+    }
+  });
+  it('NEGATIVE: his row never gets the add title', () => {
+    const { container } = render(<GgwMoveTopButton row={OMH} shown={[NVDA, OMH, SEAT]} onMove={() => {}} />);
+    expect(container.querySelector('button')!.title).toBe('Move to top');
   });
   it('NEGATIVE source: never `disabled=`, never ggw.pickAt', () => {
     expect(btnSrc).not.toMatch(/\bdisabled=/);

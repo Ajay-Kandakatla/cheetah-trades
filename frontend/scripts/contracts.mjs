@@ -20727,8 +20727,11 @@ const CONTRACTS = [
     file: 'src/lib/ggwMoveTop.ts',
     // Ajay 2026-11-29, verbatim: “Also in the watch list I want to have a custom sort like a Move Up button to move something
     // to top”. Spec ggwup. ⬆ = its OWN `moved` mark (store._mark, his pick Variant B) behind its own owner-only POST C.API_TOP_PATH; `symbols` (the
-    // cap-18 age) never written; his rows only; GajjalaWatchTile.tsx untouched (the `actions` slot); never ggw.pickAt;
+    // cap-18 age) never written; GajjalaWatchTile.tsx untouched (the `actions` slot); never ggw.pickAt;
     // the add box never sends "/". Display only.
+    // 2026-11-29 later — Ajay on AEHL (a 🤖-added row): “Where is the button to move up”; his pick “Make it mine, on top”:
+    // a 🤖 row's ⬆ goes through the EXISTING ➕ add path (the board's write('POST', sym, true) → ggwSymbolPath → store.add,
+    // cap-18 eviction unchanged) — no second add route; his own rows keep the ⬆ route.
     checks: (lib) => {
       const errs = [];
       const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
@@ -20742,7 +20745,10 @@ const CONTRACTS = [
       if (!/import\s*\{[^}]*\bggwSymbolPath\b[^}]*\}\s*from\s*'\.\/gajjalaWatch'/.test(code)) errs.push("lib/ggwMoveTop.ts must import ggwSymbolPath from './gajjalaWatch'");
       if (/\/symbols\//.test(code)) errs.push('lib/ggwMoveTop.ts must not type "/symbols/" (ggwSymbolPath owns it)');
       if (!code.includes("export const GGW_MOVE_TOP = { glyph: '⬆', title: 'Move to top' } as const;")) errs.push("lib/ggwMoveTop.ts must export GGW_MOVE_TOP = { glyph: '⬆', title: 'Move to top' }");
-      if (!/export function ggwCanMoveTop\b/.test(code) || !/\.auto\s*==\s*null/.test(code)) errs.push('lib/ggwMoveTop.ts: ggwCanMoveTop must offer ⬆ on his rows only (row.auto == null)');
+      if (!/export function ggwCanMoveTop\b/.test(code) || !/\.auto\s*==\s*null/.test(code)) errs.push('lib/ggwMoveTop.ts: ggwCanMoveTop must keep the his-row rule (row.auto == null, not the first shown)');
+      // PIN MOVED 2026-11-29 (his pick: make it mine) — ggwCanMoveTop no longer requires row.auto == null: a 🤖 row's ⬆ = the ➕ path
+      if (!/export function ggwMoveTopViaAdd\(row[^)]*\): boolean \{ return !!row && row\.auto != null; \}/.test(code)) errs.push('lib/ggwMoveTop.ts: ggwMoveTopViaAdd must be `!!row && row.auto != null` (a 🤖 row → the ➕ add path)');
+      if (!code.includes("export const GGW_MOVE_TOP_ADD_TITLE = 'Move to top — adds it to your names';")) errs.push("lib/ggwMoveTop.ts must export GGW_MOVE_TOP_ADD_TITLE = 'Move to top — adds it to your names'");
       if (/'yours'|"yours"/.test(code)) errs.push('lib/ggwMoveTop.ts must not type a section key (the board holds no section key list)');
       // 2. the store — one stamp engine, never `symbols`
       const S = quiet('../backend/chart_maps/gajjala_watch/store.py');
@@ -20765,6 +20771,12 @@ const CONTRACTS = [
       if (/movetop|MoveTop|GGW_MOVE_TOP/.test(quiet('src/components/GajjalaWatchTile.tsx'))) errs.push('GajjalaWatchTile.tsx must not carry ⬆ (it rides the existing actions slot)');
       const board = tsCode(quiet('src/components/GajjalaWatchBoard.tsx'));
       if ((board.match(/<GgwMoveTopButton\b/g) || []).length !== 1 || !/actions=\{<>[\s\S]*?<GgwMoveTopButton\b/.test(board)) errs.push('GajjalaWatchBoard.tsx must mount <GgwMoveTopButton once, inside the tile actions slot');
+      {
+        const wt = board.slice(board.indexOf('const writeTop'), board.indexOf('const mark = useGgwBrokerMark'));
+        if (!/const viaAdd = ggwMoveTopViaAdd\(/.test(wt) || !/if \(viaAdd\) \{ write\('POST', sym, true\); return; \}/.test(wt)) errs.push("GajjalaWatchBoard.tsx: a 🤖 row's ⬆ must call the add write — write('POST', sym, true) — the ➕ path (his pick 2026-11-29)");
+        if ((board.match(/ggwSymbolPath\(sym\)/g) || []).length !== 1) errs.push('GajjalaWatchBoard.tsx: ONE add/remove fetch (ggwSymbolPath(sym)) — a 🤖 ⬆ never gets a second add route');
+        if (!/onAnswer\(method, sym, a, adopt\)/.test(board)) errs.push("GajjalaWatchBoard.tsx: a 🤖 ⬆'s answer must go through the box add's own onAnswer (the served words exactly as ➕)");
+      }
       if (!/sym\.includes\('\/'\)/.test(board)) errs.push("GajjalaWatchBoard.tsx: the add box must send nothing for input holding '/' ('%2F' would reach the ⬆ route)");
       const btn = tsCode(quiet('src/components/GgwMoveTop.tsx'));
       if (/\bdisabled=/.test(btn)) errs.push('GgwMoveTop.tsx: ⬆ is hidden where it does not apply, never disabled (the 11-18 lesson)');
@@ -20785,6 +20797,8 @@ const CONTRACTS = [
         if (!L.includes('the one on your watch the longest')) errs.push('the ⬆ ✨ must say the cap still takes the name on the watch the longest');
         if (!L.includes('does not change the tile’s “👤 added” time') && !L.includes("does not change the tile's “👤 added” time")) errs.push('the ⬆ ✨ must say a ⬆ does not change the added time (Variant B)');
         if (!L.includes('Display only: no alert, rule or push changed.')) errs.push('the ⬆ ✨ must say Display only: no alert, rule or push changed.');
+        if (!L.includes('A ⬆ on a name the 🤖 added makes it one of yours, first in line — like ➕, so when the watch is full your longest-held name makes room.')) errs.push('the ⬆ ✨ must say a ⬆ on a 🤖 name makes it yours, like ➕ (his pick 2026-11-29)');
+        if (L.includes('have no ⬆')) errs.push('the ⬆ ✨ must no longer say the 🤖 names have no ⬆ (PIN MOVED 2026-11-29)');
         if (/\bedges?\b/i.test(L) || /bounc/i.test(L)) errs.push('the ⬆ ✨ must never say edge / bounce');
       }
       const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
