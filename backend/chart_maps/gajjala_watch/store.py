@@ -48,6 +48,20 @@ make it active by default and also on top"):
     ➕/➖ card list and the cap order stay his first-add order). A failing write there still answers `already` — a listed
     name is never `error`.
   * the board (payload.py) serves his rows NEWEST ADDED FIRST from this map; `symbols` stays the stored order.
+
+⬆ Move to top (2026-11-29 — Ajay, verbatim: "Also in the watch list I want to have a custom sort like a Move Up button to
+move something to top"; asked how a ⬆ is kept, he picked Variant B — "Separate 'moved' mark", 2026-11-29):
+  * the doc gains `moved: {FOLD: UTC}` — when he last ⬆'d each name. `move_top` writes ONLY that map (`_mark`: fold(sym) →
+    now, the times of names no longer listed pruned) in one compare-and-set whose filter holds the stored `symbols`,
+    `added` AND `moved` exactly as read — `added` (his ➕ time, the tile's "👤 added …" word) and `symbols` (the ➕/➖ card
+    list, the cap-18 age) are never written, so a ⬆ is never an add on any of his browsers.
+  * the board orders his names by the NEWER of the two times (`colls.top_stamps`): a ⬆ puts the name on top; a later ⬆
+    or ➕ of another name puts THAT one on top. A ➕ of a name (new or again) drops its ⬆ mark (the ➕ is the newer act);
+    a remove or a replace at the cap drops the gone name's mark, so a re-add starts clean. A doc without a `moved` map
+    is written exactly as before (no `moved` key in the filter or the `$set`) until the first ⬆.
+  * answers `moved` (+ `moved_at`, `colls.added_iso` of the mark) | `absent` (not on his list — also a non-ticker or an
+    auto-only name; nothing written) | `error` (a read / write fault or `_CAS_TRIES` lost races; nothing overwritten —
+    unlike `already`, ⬆ is a refusal the board snaps back on). Display only: nothing gates, rings or caps on this order.
 """
 from __future__ import annotations
 
@@ -63,6 +77,7 @@ log = logging.getLogger("chart_maps.gajjala_watch.store")
 STATES_ADD = ("added", "already", "full", "bad_symbol", "error",
               "replaced")                                       # 🔁 2026-11-18 — appended LAST
 STATES_REMOVE = ("removed", "absent", "error")
+STATES_TOP = ("moved", "absent", "error")                      # ⬆ 2026-11-29
 
 _CAS_TRIES = 3          # reads per add / remove when another write lands between the read and the compare-and-set
 
@@ -83,12 +98,14 @@ def _symbols_of(doc) -> list:
 
 
 def _answer(state: str, symbols: list, symbol: Optional[str], *, replaced: Optional[str] = None,
-            past_aplus: bool = False) -> dict:
+            past_aplus: bool = False, moved_at: Optional[str] = None) -> dict:
     from . import payload as PL
     out = {"state": state, "symbols": list(symbols), "symbol": symbol,
            "text": PL.store_text(state, symbol, old=replaced, past_aplus=past_aplus)}
     if state == "replaced":
         out["replaced"] = replaced
+    if state == "moved":                                       # ⬆ 2026-11-29 — the mark, as the board serves it
+        out["moved_at"] = moved_at
     return out
 
 
@@ -133,18 +150,27 @@ def _stamped(added: dict, keep: list, sym: Optional[str], now) -> dict:
     return out
 
 
-def _cas(coll, doc, symbols: Optional[list], by, *, added: dict) -> bool:
+def _cas(coll, doc, symbols: Optional[list], by, *, added: Optional[dict], moved: Optional[dict] = None) -> bool:
     """Write ONLY IF the stored list is still `doc`'s (compare-and-set, one atomic update): the filter holds the stored
     `symbols` AND the stored `added` value exactly as read (or `$exists: False` when the doc had none). `$set` = the
     whole `added` map, `updated_at`, `by` + `symbols` ONLY when `symbols` is not None (a ➕ again writes the time only).
-    False = another write landed in between (the caller re-reads). A failing write RAISES."""
-    fields = {"added": dict(added), "updated_at": _now_utc(), "by": by if isinstance(by, str) else None}
+    False = another write landed in between (the caller re-reads). A failing write RAISES.
+    ⬆ 2026-11-29 (Variant B): `added=None` → `added` is NOT written (a ⬆); `moved` not None → the whole `moved` map is
+    written. The filter holds the stored `moved` exactly as read whenever the doc carries one or the write sets one
+    (`$exists: False` when absent) — two ⬆ at once keep both marks; a doc that never had a ⬆ is filtered as before."""
+    fields = {"updated_at": _now_utc(), "by": by if isinstance(by, str) else None}
+    if added is not None:
+        fields = {"added": dict(added), **fields}
+    if moved is not None:
+        fields["moved"] = dict(moved)
     if symbols is not None:
         fields["symbols"] = list(symbols)
     if isinstance(doc, dict):
         flt = {"_id": C.LIST_DOC_ID,
                "symbols": doc["symbols"] if "symbols" in doc else {"$exists": False},
                "added": doc["added"] if "added" in doc else {"$exists": False}}
+        if "moved" in doc or moved is not None:
+            flt["moved"] = doc["moved"] if "moved" in doc else {"$exists": False}
         res = coll.update_one(flt, {"$set": fields}, upsert=False)
         return bool(getattr(res, "matched_count", 0))
     from pymongo.errors import DuplicateKeyError
@@ -153,6 +179,30 @@ def _cas(coll, doc, symbols: Optional[list], by, *, added: dict) -> bool:
     except DuplicateKeyError:
         return False
     return bool(getattr(res, "matched_count", 0)) or getattr(res, "upserted_id", None) is not None
+
+
+def _kept_moved(doc, keep: list, drop: Optional[str]) -> Optional[dict]:
+    """⬆ 2026-11-29 (Variant B) — the `moved` map to write with an add / remove: the marks of the names of `keep` minus
+    fold(drop) (a ➕ is the newer act). None when the doc carries no `moved` map (nothing to write — the write stays the
+    pre-⬆ shape)."""
+    if not isinstance(doc, dict) or "moved" not in doc:
+        return None
+    k = CO.fold(drop) if drop else None
+    return {f: t for f, t in _stamped(CO.moved_of(doc), keep, None, None).items() if f != k}
+
+
+def _bump(coll, doc, cur: list, sym: str, by, now) -> bool:
+    """➕ again — THE add-time stamp of a listed name: `added[fold(sym)] = now` in ONE compare-and-set (`_cas` with
+    symbols=None — `symbols`, the cap-18 age, is never written); its ⬆ mark is dropped (Variant B, 2026-11-29). False = a
+    racing write (re-read). RAISES on a failing write."""
+    return _cas(coll, doc, None, by, added=_stamped(CO.added_of(doc), cur, sym, now), moved=_kept_moved(doc, cur, sym))
+
+
+def _mark(coll, doc, cur: list, sym: str, by, now) -> bool:
+    """⬆ 2026-11-29 (Variant B, his pick "Separate 'moved' mark") — `moved[fold(sym)] = now` in ONE compare-and-set:
+    `added` (his ➕ time) and `symbols` (the cap-18 age) are NEVER written. False = a racing write (re-read). RAISES on a
+    failing write."""
+    return _cas(coll, doc, None, by, added=None, moved=_stamped(CO.moved_of(doc), cur, sym, now))
 
 
 def _has(cur: list, sym: str) -> bool:
@@ -179,7 +229,7 @@ def add(symbol, *, by, db=None) -> dict:
             if _has(cur, sym):
                 last_already = cur
                 try:
-                    if _cas(cs["list"], doc, None, by, added=_stamped(added, cur, sym, now)):
+                    if _bump(cs["list"], doc, cur, sym, by, now):
                         return _answer("already", cur, sym)
                 except Exception as exc:                       # noqa: BLE001 — a listed name is never `error`
                     log.warning("gajjala_watch: add %s (already listed) — the add time was not saved: %s", sym, exc)
@@ -195,11 +245,12 @@ def add(symbol, *, by, db=None) -> dict:
                 if old is None:                                # every name is 🎯 A+ → nothing makes room
                     return _answer("full", cur, sym)
                 new = [s for s in cur if s != old] + [sym]
-                if _cas(cs["list"], doc, new, by, added=_stamped(added, new, sym, now)):
+                if _cas(cs["list"], doc, new, by, added=_stamped(added, new, sym, now),
+                        moved=_kept_moved(doc, new, sym)):
                     return _answer("replaced", new, sym, replaced=old, past_aplus=past)
                 continue
             new = cur + [sym]
-            if _cas(cs["list"], doc, new, by, added=_stamped(added, new, sym, now)):
+            if _cas(cs["list"], doc, new, by, added=_stamped(added, new, sym, now), moved=_kept_moved(doc, new, sym)):
                 return _answer("added", new, sym)
         if last_already is not None:
             log.warning("gajjala_watch: add %s (already listed) lost the compare-and-set %d times", sym, _CAS_TRIES)
@@ -228,10 +279,39 @@ def remove(symbol, *, by, db=None) -> dict:
                 return _answer("absent", cur, sym)
             k = CO.fold(sym)
             new = [s for s in cur if CO.fold(s) != k]
-            if _cas(cs["list"], doc, new, by, added=_stamped(CO.added_of(doc), new, None, None)):
+            if _cas(cs["list"], doc, new, by, added=_stamped(CO.added_of(doc), new, None, None),
+                    moved=_kept_moved(doc, new, None)):
                 return _answer("removed", new, sym)
         log.warning("gajjala_watch: remove %s lost the compare-and-set %d times", sym, _CAS_TRIES)
         return _answer("error", [], sym)
     except Exception as exc:                                   # noqa: BLE001
         log.warning("gajjala_watch: remove %s failed: %s", sym, exc)
+        return _answer("error", [], sym)
+
+
+def move_top(symbol, *, by, db=None) -> dict:
+    """⬆ 2026-11-29 (Ajay: "Also in the watch list I want to have a custom sort like a Move Up button to move something to
+    top"; Variant B, his pick) — put a name ALREADY on his list at the top of his names: `_mark` (its own ⬆ time; his ➕
+    time is never touched). Never adds, removes, evicts or writes `added` / `symbols`. -> {state, symbols, symbol,
+    text[, moved_at]}; `absent` = not on his list (also a non-ticker or an auto-only name), nothing written; `error` = a
+    read / write fault or `_CAS_TRIES` lost races, nothing overwritten. Never raises."""
+    sym = normalize(symbol)
+    if sym is None:
+        return _answer("absent", CO.owner_symbols(db), None)
+    try:
+        cs = CO.colls(db)
+        if cs is None:
+            return _answer("error", [], sym)
+        for _ in range(_CAS_TRIES):
+            doc = _read_doc(cs["list"])
+            cur = _symbols_of(doc)
+            if not _has(cur, sym):
+                return _answer("absent", cur, sym)
+            now = _now_utc()
+            if _mark(cs["list"], doc, cur, sym, by, now):
+                return _answer("moved", cur, sym, moved_at=CO.added_iso(now))
+        log.warning("gajjala_watch: move_top %s lost the compare-and-set %d times", sym, _CAS_TRIES)
+        return _answer("error", [], sym)
+    except Exception as exc:                                   # noqa: BLE001 — never `already`: the board snaps back
+        log.warning("gajjala_watch: move_top %s failed: %s", sym, exc)
         return _answer("error", [], sym)

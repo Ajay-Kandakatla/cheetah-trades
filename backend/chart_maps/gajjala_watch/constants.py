@@ -12,6 +12,7 @@ TAB = "gajjala_watch"
 TAB_LABEL = "👀 Gajjala's Watch"                      # MINE — HIS CALL #9
 API_PATH = "/chart-maps/gajjala-watch"
 API_SYMBOL_PATH = API_PATH + "/symbols/{symbol}"
+API_TOP_PATH = API_SYMBOL_PATH + "/top"   # ⬆ 2026-11-29 — POST only, owner (== FE lib/ggwMoveTop.ggwMoveTopPath; contract — main session)
 API_LIST_PATH = API_PATH + "/symbols"                     # ➕/➖ card button: the owner's names only (2026-11-15)
 API_LIVE_PATH = API_PATH + "/live"                       # 👀 LIVE (2026-11-16): the owner registers the board's live interest (== FE GGW_LIVE_PATH)
 # 2026-11-23 (Ajay, verbatim: "Can you remove 3 mins just add 15 mins instead.. So 1 min, 5 and 15 accross board"): was

@@ -139,7 +139,21 @@
  * removed. Two or three frames on → the tile and the 1 · 2 · 4 · 9 pick above, unchanged. ⤢ has its OWN menu and choice.
  * NOT edited: the live fold (ggwFrameMetas over every served frame — a tick never restarts a candle, spec C1) and the
  * link write (`per` keeps meaning the 3-frame layout; the dense pick never reaches the link, spec C2). Display only.
- * docs/gajjala/watch_5m_grid_2026_11_27.md. */
+ * docs/gajjala/watch_5m_grid_2026_11_27.md.
+ *
+ * ⬆ 2026-11-29 (spec ggwup §3.2, WP fe) — Ajay: "Also in the watch list I want to have a custom sort like a Move Up button
+ * to move something to top". Each of HIS names except the first one SHOWN gets ⬆ (GgwMoveTopButton) in the tile's
+ * `actions` slot, after the 🚫; ⤢ never gets it. A tap moves the tile first among his rows AT ONCE (lib ggwMoveTop) and
+ * queues ONE owner POST (ggwMoveTopPath) on the same write queue as ✕ (one full re-GET per drain); the server writes the
+ * name's own ⬆ mark (Variant B, his pick 2026-11-29: "Separate 'moved' mark" — his ➕ time `added_at` is never touched, so
+ * the "👤 added …" word stays true and no browser's pick rules see a ⬆ as an add), and the next GET serves the same order.
+ * A refusal / failure snaps back to the last served order (a served `absent` line prints only into an empty head line, a
+ * served `error` always prints, a network fault prints nothing) — the ⬆ answers never wipe an unrelated head line. After
+ * ANY ⬆ tap EVERY ⬆ on the board ignores taps until the board re-reads after that ⬆ answered, or that ⬆ is refused /
+ * fails (no typed wait; 2026-11-29 his pick B: the 3-column desktop grid's scroll anchoring left another ⬆ under the
+ * finger). ⬆ never stamps `ggw.pickAt`. Only the ⬆'s own commit skips the scroll hold. The add box sends nothing for input
+ * holding "/". Display only — nothing alerts, gates, pushes, caps or evicts on the order.
+ * docs/gajjala/watch_move_top_2026_11_29.md. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
@@ -184,6 +198,8 @@ import { ggwFold, loadGgwList } from '../lib/ggWatchList';
 import { GgwBrokerButton, GgwBrokerHead, useGgwBrokerMark } from './GgwBrokerMark';   // 🚫 2026-11-19 (spec watchfid)
 import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2026-11-24 (spec ggrun)
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
+import { GgwMoveTopButton } from './GgwMoveTop';   // ⬆ 2026-11-29 (spec ggwup)
+import { ggwMoveTop, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -272,6 +288,13 @@ export default function GajjalaWatchBoard() {
   const writesLeft = useRef(0);
   const justAdded = useRef<{ sym: string; at: number } | null>(null);
   const firstOk = useRef(true);
+  /* ⬆ 2026-11-29 — the ⬆ in flight (insertion order = tap order; a re-tap deletes then sets; value = the load seq at its
+   * `moved` answer, null while in flight), the last served row order (the snap-back), the hold skip of the ⬆'s own
+   * commit, and the board-wide tap guard (set on a ⬆ tap; `seq` = the load seq at its `moved` answer) [C1 + his pick B]. */
+  const topping = useRef<Map<string, number | null>>(new Map());
+  const servedOrder = useRef<string[]>([]);
+  const moveSkip = useRef(false);
+  const topGuard = useRef<{ from: string; seq: number | null } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   /* The pick (his toggled names still on the list) and its grid; no pick → the layout's own grid. */
@@ -380,7 +403,9 @@ export default function GajjalaWatchBoard() {
    * its answer on (`justAdded`): its focus is only set by an effect AFTER the commit that lands the name. */
   useGgwHold(gridRef, !phone && listNow.length > 0,
     [load, rowH, grid.cols, grid.rows, pick, msg, feedWord, refreshFailed, servedErr],
-    () => pendingFocus.current != null || justAdded.current != null);
+    () => pendingFocus.current != null || justAdded.current != null || moveSkip.current);
+  /* ⬆ 2026-11-29 [C7]: only the ⬆'s own commit skips the hold (the new top tile is never pushed off-screen by it). */
+  useEffect(() => { moveSkip.current = false; });
 
   const clearMain = () => { if (mainTimer.current) { clearTimeout(mainTimer.current); mainTimer.current = null; } };
   const clearPend = () => { if (pendTimer.current) { clearTimeout(pendTimer.current); pendTimer.current = null; } };
@@ -459,6 +484,13 @@ export default function GajjalaWatchBoard() {
           /* a × answered before this load was issued → the server's word wins; one still in flight stays hidden */
           for (const [s, seq] of Array.from(removing.current.entries())) if (seq != null && seq < my) removing.current.delete(s);
           p = ggwWithout(p, Array.from(removing.current.keys()));
+          /* ⬆ the same rule for a ⬆: answered before this load was issued → the served order wins; in flight → kept on top.
+           * The board-wide tap guard ends at the first load issued after its ⬆ answered [C1]. */
+          for (const [s, seq] of Array.from(topping.current.entries())) if (seq != null && seq < my) topping.current.delete(s);
+          const g = topGuard.current;
+          if (g && g.seq != null && g.seq < my) topGuard.current = null;
+          servedOrder.current = p.rows.map((r) => r.symbol);
+          p = ggwMoveTop(p, Array.from(topping.current.keys()));
           applied.current += 1;
           board.current = p;
           armMain(p);
@@ -633,6 +665,55 @@ export default function GajjalaWatchBoard() {
         .finally(settle);
     writeQ.current = writeQ.current.then(task, task);            // a rejected link can never skip a later write
   };
+  /* ⬆ 2026-11-29 — any refusal / failure: back to the last served order (the ⬆ still in flight stay on top) and the
+   * tap guard ends. */
+  const snapBack = () => {
+    topGuard.current = null;
+    const cur = board.current;
+    if (!cur) return;
+    const next = ggwMoveTop(ggwOrderLike(cur, servedOrder.current), Array.from(topping.current.keys()));
+    if (next !== cur) { board.current = next; setLoad({ phase: 'loaded', p: next }); }
+  };
+  /* [C4] a ⬆ answer never wipes an unrelated head line: `moved` prints nothing, a served `absent` only into an empty line,
+   * a served `error` always, junk / no answer nothing. Never ggw.pickAt; nothing kept in this browser (Variant B). */
+  const onTopAnswer = (sym: string, a: GgwMoveAnswer | null) => {
+    if (!alive.current) return;
+    if (a?.state === 'moved') {
+      topping.current.set(sym, loadSeq.current);
+      if (topGuard.current?.from === sym) topGuard.current.seq = loadSeq.current;
+      return;
+    }
+    topping.current.delete(sym);
+    snapBack();
+    const text = a?.text ?? null;
+    if (a?.state === 'absent' && text) setMsg((m) => m || text);
+    else if (a?.state === 'error' && text) setMsg(text);
+  };
+  const onTopFail = (sym: string) => {
+    try {
+      topping.current.delete(sym);
+      if (!alive.current) return;
+      snapBack();
+    } catch { /* a task never rejects */ }
+  };
+  /* ⬆ the move shows NOW; ONE POST on the same queue as ✕ (never `busy` — the add box stays usable). */
+  const writeTop = (sym: string) => {
+    topping.current.delete(sym);
+    topping.current.set(sym, null);
+    const cur = board.current;
+    const next = cur ? ggwMoveTop(cur, [sym]) : cur;
+    if (cur && next && next !== cur) { moveSkip.current = true; board.current = next; setLoad({ phase: 'loaded', p: next }); }
+    setOutlined(sym);
+    writesLeft.current += 1;
+    const task = (): Promise<void> =>
+      Promise.resolve()
+        .then(() => fetch(`${API}${ggwMoveTopPath(sym)}`, { method: 'POST', credentials: 'include', cache: 'no-store' }))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw: unknown) => onTopAnswer(sym, parseGgwMoveAnswer(raw)))
+        .catch(() => onTopFail(sym))
+        .finally(settle);
+    writeQ.current = writeQ.current.then(task, task);
+  };
   /* 🚫 2026-11-19 (spec watchfid): the tile's one-way mark — POST his 🚫 list, then the same DELETE as ✕; one re-GET. */
   const mark = useGgwBrokerMark((text) => { setMsg(text); loadAllRef.current(); });
   /* ▶ 2026-11-24 (spec ggrun): run Gajjala's rules on one name — ONE POST per tap, never the board's load chain. */
@@ -647,7 +728,8 @@ export default function GajjalaWatchBoard() {
   const onAdd = (e: FormEvent) => {
     e.preventDefault();
     const sym = draft.trim();
-    if (!sym || busy) return;
+    /* ⬆ [C5] a ticker never holds '/'; '%2F' is decoded by the server and would reach /symbols/{symbol}/top */
+    if (!sym || busy || sym.includes('/')) return;
     write('POST', sym);
   };
 
@@ -700,6 +782,13 @@ export default function GajjalaWatchBoard() {
   /* ✅ the one all-rules fault line (served words, state "unreadable" only) — OUTSIDE ℹ️ */
   const rulesWarn = ggwRulesWarn(p);
   const shown = (r: GgwRow, i: number): boolean => onPage(i) && !folded(r);
+  /* ⬆ [C1 + his pick B, 2026-11-29] after ANY ⬆ tap, EVERY ⬆ on the board ignores taps (silently) until the board
+   * re-reads after that ⬆ answered, or that ⬆ is refused / fails — whichever tile slid under the finger. */
+  const tapTop = (sym: string) => {
+    if (topGuard.current) return;
+    topGuard.current = { from: sym, seq: null };
+    writeTop(sym);
+  };
   const toggle = (sym: string) => {
     const list = p.rows.map((r) => r.symbol);
     markView();
@@ -742,11 +831,14 @@ export default function GajjalaWatchBoard() {
       open: s != null,
     };
   };
+  /* ⬆ [C6] the tiles on screen now (pick + phone folds) — the first of his among them has no ⬆. */
+  const shownRows = p.rows.filter((r, i) => shown(r, i));
   const tileOf = (r: GgwRow, i: number) => (
     <Tile key={r.symbol} row={lateRow(r)} phone={phone} fit={fit} removeLabel={p.remove_label} busy={false}
           focused={outlined === r.symbol} onRemove={(s) => write('DELETE', s)} onStretch={openStretch}
           offPage={!shown(r, i)} live={liveOf(r, shown(r, i) && isNear(r.symbol))} siNote tags={tagsOf(r)} compact={org}
-          actions={<GgwBrokerButton row={r} block={p.broker ?? null} busy={busy || mark.busy} onMark={mark.mark} />}
+          actions={<><GgwBrokerButton row={r} block={p.broker ?? null} busy={busy || mark.busy} onMark={mark.mark} />
+            <GgwMoveTopButton row={r} shown={shownRows} onMove={tapTop} /></>}
           run={runOf(r)} frames={fx.board} one={dense} volAvg={fx.volAvg} />
   );
   /* 👀 2026-11-27: the dense picks this window can show whole (the rest are greyed, never removed — §6.14). */

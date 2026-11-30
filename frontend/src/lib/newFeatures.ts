@@ -1111,6 +1111,19 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-29, verbatim: "Also in the watch list I want to have a custom sort like a Move Up button to move something
+  // to top". Spec ggwup (scratchpad ggwup/spec.md), HIS pick Variant B: BE store.move_top writes its OWN per-name `moved`
+  // mark through store._mark (never `added`, never `symbols` / the cap-18 age) behind POST C.API_TOP_PATH (owner only);
+  // his names order by the newer of the ➕ time and the ⬆ mark (colls.py). FE components/GgwMoveTop.tsx in the tile's
+  // `actions` slot (his rows only, not on the first shown), lib/ggwMoveTop.ts, the optimistic move + snap-back + a
+  // board-wide tap guard until the next re-read in GajjalaWatchBoard.tsx. Display only. Pinned by scripts/contracts.mjs
+  // ("⬆ 👀 Watch move to top (2026-11-29)"). Docs docs/gajjala/watch_move_top_2026_11_29.md.
+  {
+    id: 'gajjala-watch-move-top-2026-11-29',
+    label: "⬆ Watch: move a name to the top — you said: “Also in the watch list I want to have a custom sort like a Move Up button to move something to top”. Each of your own names on 👀 Watch now has a ⬆ button in its tile head; one tap puts that name first in 👤 Your names. The order is kept on the server, so it holds after a refresh and on your phone. A later ⬆, or a ➕ of a name already on your watch, puts that name first instead, and a new name you add still lands first. The first name on screen has no ⬆. With a mouse on the 5-minute grid, ⬆ shows when you point at the tile, like ▶ Rules. A ⬆ does not change the tile's “👤 added” time, and your other screens do not count it as a new add. After a tap, every ⬆ waits until the board reloads, so a quick second tap does nothing. Names the 🤖 added keep their own order and have no ⬆. When the watch is full, the name that makes room is still the one on your watch the longest — a ⬆ does not change that. Display only: no alert, rule or push changed.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-29 (Sun), verbatim (in the label), twice: the ask, then the same day "Ignore the delta … Just do the
   // volume profile" — rewritten to ONE neutral bar per row by total volume (no sided split served or drawn; an older
   // stored block reads volume-only). Spec vprofile (scratchpad vprofile/spec.md). 🔴 outside Gajjala's

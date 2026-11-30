@@ -19,6 +19,12 @@ add remove tickers from the dashboard."
     added after their tile doc's last write — instead of waiting for the minute loop. Cost: 1–2 Massive minute calls per
     added name: today (forced, bars.py:287) + the prior day when the 1-minute cache misses (bars.py:283 — a brand-new
     name always misses); single-flight. Out of the window: the plain `--build` child, unchanged.
+  * `POST   /chart-maps/gajjala-watch/symbols/{symbol}/top` (⬆ 2026-11-29 — Ajay, verbatim: "Also in the watch list I
+    want to have a custom sort like a Move Up button to move something to top") — the same gate (404 for anyone else,
+    before the handler). `store.move_top` ONLY: his listed name goes to the top of his names (its own ⬆ mark — Variant B,
+    his pick; `added` and `symbols` untouched). Never an add, a remove, a broker note or a build child. Answer
+    `{state: moved|absent|error, symbols, symbol, text[, moved_at]}`. An encoded slash (`/symbols/X%2Ftop`) is decoded before matching and lands HERE — for an
+    unlisted name that is `absent`, nothing written. Display only.
   * `DELETE /chart-maps/gajjala-watch/symbols/{symbol}` — the same gate; `store.remove`, then ALWAYS `auto.dismiss`
     (🤖 2026-11-17, spec ggwauto §3.5): the × on an auto name removes it until tomorrow, and a × on his own name also
     blocks an auto re-add today (HIS CALL #6). His list answered `absent` and the auto list `dismissed` → the auto
@@ -265,6 +271,12 @@ async def gajjala_watch_add(symbol: str, email: str = Depends(require_primary_ad
         except Exception as exc:                                # noqa: BLE001
             log.warning("gajjala_watch: build request failed: %s", exc)
     return out
+
+
+@router.post(C.API_TOP_PATH)
+async def gajjala_watch_top(symbol: str, email: str = Depends(require_primary_admin)):
+    """⬆ his name to the top of 👤 (store.move_top) — never an add, a remove, a broker note or a build child."""
+    return await asyncio.to_thread(ST.move_top, symbol, by=email)
 
 
 @router.post(C.API_RUN_PATH)

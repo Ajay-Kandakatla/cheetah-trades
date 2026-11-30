@@ -1,0 +1,4 @@
+/* ⬆ Move-to-top (2026-11-29, spec ggwup §5.4). Added only because the 430 × 932 measure failed: on his non-first compact
+ * tile `.ggw-actions` ended at 409.5 px against a tile right edge of 408 px. Narrower inline padding on ⬆ alone, phones only;
+ * gajjalaWatch.css stays untouched. */
+@media (max-width: 640px) { .ggw-actions > .ggw-movetop { padding-inline: 0.3rem; } }

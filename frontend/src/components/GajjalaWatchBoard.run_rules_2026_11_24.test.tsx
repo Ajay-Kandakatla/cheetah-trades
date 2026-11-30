@@ -126,13 +126,23 @@ describe('▶ Rules on the 👀 Watch board', { timeout: 30000 }, () => {
     for (const s of RAW.rows.map((r: any) => r.symbol)) {
       const acts = tile(c, s).querySelector('.ggw-actions') as HTMLElement;
       expect(acts.querySelectorAll('.ggw-run-btn'), s).toHaveLength(1);
-      expect(acts.children[1], s).toBe(runBtn(c, s));
+      /* WIDENED 2026-11-29 (+ ggw-movetop after the 🚫 on his non-first names — Ajay: "Also in the watch list I want to
+       * have a custom sort like a Move Up button to move something to top"): the ▶ is right after the 🚫 and the
+       * optional ⬆. */
+      const mt = acts.querySelector('.ggw-movetop');
+      expect(acts.children[mt ? 2 : 1], s).toBe(runBtn(c, s));
+      if (mt) expect(acts.children[1], s).toBe(mt);
       expect(runBtn(c, s)!.textContent).toBe('▶ Rules');
       expect(runBtn(c, s)!.disabled).toBe(false);
     }
     const kids = Array.from(tile(c, 'OMH').querySelector('.ggw-actions')!.children).map((e) => e.className);
     expect(kids).toEqual(['ggw-btn ggw-broker-mark', 'ggw-btn ggw-run-btn', 'ggw-btn ggw-stretch-btn', 'ggw-btn ggw-tv',
       'ggw-btn ggw-yahoo', 'ggw-btn ggw-remove']);
+    /* WIDENED 2026-11-29 (+ ggw-movetop after the 🚫 on his non-first names — Ajay: "Also in the watch list I want to have a
+     * custom sort like a Move Up button to move something to top"): OMH is his first (no ⬆); NVDA (his) carries it. */
+    const kidsN = Array.from(tile(c, 'NVDA').querySelector('.ggw-actions')!.children).map((e) => e.className);
+    expect(kidsN).toEqual(['ggw-btn ggw-broker-mark', 'ggw-btn ggw-movetop', 'ggw-btn ggw-run-btn', 'ggw-btn ggw-stretch-btn',
+      'ggw-btn ggw-tv', 'ggw-btn ggw-yahoo', 'ggw-btn ggw-remove']);
     expect(c.querySelector('.ggw-run')).toBeNull();
     expect(c.querySelector('.ggw-charts--run')).toBeNull();
   });

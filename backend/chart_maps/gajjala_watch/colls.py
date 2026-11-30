@@ -111,7 +111,28 @@ def stamp_utc(v) -> Optional[datetime]:
 def added_of(doc) -> dict:
     """⬆️ 2026-11-19 — {fold(name): aware UTC} from the list doc's `added` map. A non-dict doc / map, a non-str or blank
     key, a value that is not a datetime → left out (that name is undated). Never raises."""
-    raw = doc.get("added") if isinstance(doc, dict) else None
+    return _stamps_of(doc, "added")
+
+
+def moved_of(doc) -> dict:
+    """⬆ 2026-11-29 (Variant B, Ajay's pick: "Separate 'moved' mark") — {fold(name): aware UTC} from the list doc's `moved`
+    map: when he last ⬆'d each name. The `added_of` rule (bad keys / values left out). Never raises."""
+    return _stamps_of(doc, "moved")
+
+
+def top_stamps(added: dict, moved: dict) -> dict:
+    """⬆ 2026-11-29 (Variant B) — {fold: the NEWER of his ➕ time (`added_of`) and his ⬆ time (`moved_of`)}: the key
+    `newest_first` orders his names by, so a ⬆ puts the name on top WITHOUT touching its ➕ time. A name in neither map
+    stays undated. Never raises."""
+    out = dict(added) if isinstance(added, dict) else {}
+    for k, t in (moved.items() if isinstance(moved, dict) else ()):
+        if t is not None and (out.get(k) is None or t > out[k]):
+            out[k] = t
+    return out
+
+
+def _stamps_of(doc, key: str) -> dict:
+    raw = doc.get(key) if isinstance(doc, dict) else None
     out: dict = {}
     if not isinstance(raw, dict):
         return out

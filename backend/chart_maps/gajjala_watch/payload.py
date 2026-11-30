@@ -148,6 +148,7 @@ STORE_TEXT = {
     "removed": "{sym} removed from your watch",
     "absent": "{sym} is not on your watch",
     "dismissed": "🤖 {sym} removed — not added again today",                         # 🤖 2026-11-17 (auto.dismiss)
+    "moved": "⬆ {sym} is first in your names",                                        # ⬆ 2026-11-29 (store.move_top) — MINE
 }
 STORE_NO_SYMBOL = "That ticker"
 
@@ -1281,6 +1282,7 @@ def _build(now: datetime, db, only) -> dict:
         return error_payload(LIST_UNREADABLE_WHY)
     symbols = CO.symbols_of(ldoc)
     added = CO.added_of(ldoc)
+    moved = CO.moved_of(ldoc)                                # ⬆ 2026-11-29 (Variant B) — his ⬆ marks, same read
     # 🎯 2026-11-17 (spec ggwaplus2): the loop state doc is read FIRST (one read, the same handle) — the auto block's
     # `skipped_text` comes from its `auto.aplus_skipped`.
     state_doc = None
@@ -1298,7 +1300,9 @@ def _build(now: datetime, db, only) -> dict:
         rules_by, rules_out, rules_at, rules_raw = rules_section(cs, list(symbols) + list(auto_by), siso, session, now,
                                                                  state_doc=state_doc)
     # ⬆️ 2026-11-19: HIS names newest added first (undated after, in his order), then the 🤖 names in the stored order.
-    every = CO.newest_first(symbols, added) + list(auto_by) + list(rules_by)
+    # ⬆ 2026-11-29 (Variant B, his pick): ordered by the NEWER of his ➕ time and his ⬆ mark (colls.top_stamps) — `added`
+    # itself (the tile's "👤 added …" word) is never changed by a ⬆.
+    every = CO.newest_first(symbols, CO.top_stamps(added, moved)) + list(auto_by) + list(rules_by)
     if only is None:
         names = every
     else:
@@ -1337,6 +1341,8 @@ def _build(now: datetime, db, only) -> dict:
         if VP.VPROFILE_ON:                                     # 📊 2026-11-29 — the stored block; display only
             d = tiles.get(r["symbol"])
             r[VP.TILE_KEY] = VP.served(d, as_of=_clock((d or {}).get("loaded_at"), now), stale=bool(r.get("stale")))
+        if r["auto"] is None and moved.get(CO.fold(r["symbol"])) is not None:
+            r["moved_at"] = CO.added_iso(moved[CO.fold(r["symbol"])])   # ⬆ 2026-11-29 — ABSENT on every other row
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`
     # pending poll reads nothing new and serves `org` None [C11]. OFF → no `org` / `sections` keys, the 11-21 order.
     sections = None
