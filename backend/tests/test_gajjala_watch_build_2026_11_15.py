@@ -334,7 +334,8 @@ def test_loaded_sets_frames_session_loaded_at_and_seen_bar_t():
     flt, upd = BLD.tile_update("OMH", fr, S, NOW, "loaded", {"1m": {"bar_t": stamp(S, 10, 38), "reason": "pushed"}})
     s = upd["$set"]
     assert flt == {"_id": "OMH"}
-    assert set(s) == {"symbol", "session", "at", "loaded_at", "status", "frames", "seen_bar_t", "held.1m"}
+    # PIN MOVED 2026-11-29 (spec vprofile §3.3): + "vprofile"
+    assert set(s) == {"symbol", "session", "at", "loaded_at", "status", "frames", "seen_bar_t", "held.1m", "vprofile"}
     assert s["session"] == S.isoformat() and s["loaded_at"] == s["at"] and s["status"] == "loaded"
     assert s["seen_bar_t"] == stamp(S, 10, 39) and list(s["frames"]) == [tf for tf, _r in C.FRAMES]
     assert s["held.1m"] == {"bar_t": stamp(S, 10, 38), "reason": "pushed"}

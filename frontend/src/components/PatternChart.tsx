@@ -50,6 +50,8 @@ import {
   VOLUME_SMA_COLOR, VOLUME_SMA_LEN, paneVolumeAverage, volumeColor, volumePaneLayout, volumeSmaTitle,
 } from '../lib/volumePane';
 import type { ServedVolAvg } from '../lib/volumePane';
+import { ggwVpPriceRange, type GgwVProfile } from '../lib/ggwVProfile';
+import { GgwVolumeProfile } from './GgwVolumeProfile';
 import {
   ELLIPSE_LABEL_FS, ellipseGeom, ellipseStroke, ellipseTitle, ellipseTone,
 } from '../lib/ggEllipses';
@@ -287,7 +289,10 @@ export const PatternChart = memo(function PatternChart(
   const pane = volumePaneLayout(SVG_H, PAD_Y, hasVol);
   const H = pane.priceH;
   const lines = boldNowLines(layers.lines, bars, ema);
-  const domain = barDomain(bars, layers.bands, lines, 6, layers.curves);
+  const vprof = (tile as CmTile & { vprofile?: GgwVProfile | null }).vprofile ?? null;   /* 📊 2026-11-29 — the 👀 Watch Frame puts it on the tile; absent → nothing */
+  /* 📊 Stretch to fit (his pick 2026-11-29): the profile's range joins the domain like one more bar — same pad rule. */
+  const vpRange = bars.length ? ggwVpPriceRange(vprof) : null;
+  const domain = barDomain(vpRange ? [...bars, { ...bars[0], h: vpRange.hi, l: vpRange.lo }] : bars, layers.bands, lines, 6, layers.curves);
   const bands = clipBands(layers.bands || [], domain);
   /* The BOARD bands that fell outside the plot. Only the board ones: they are
    * the ones the served note points at by name, and a reader who cannot find
@@ -679,6 +684,8 @@ export const PatternChart = memo(function PatternChart(
               </g>
             );
           })}
+
+          {vprof ? <GgwVolumeProfile profile={vprof} domain={domain} H={H} padY={PAD_Y} plotW={plotW} /> : null}
 
           {/* 📊 volume pane (2026-10-13) — one column per bar, green when the
               close is at or above the open (the candle above it), red

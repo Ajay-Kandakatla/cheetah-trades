@@ -171,6 +171,9 @@ import { ggwReturnRefetch } from '../lib/ggwReturn';
 /* 2026-11-16 (ggcard3 WP-A): the tile, its frames and the ⤢ full-screen view live in GajjalaWatchTile.tsx (a pure move)
  * so the 🚩 cards open the SAME view. */
 import { GgwStretch, Tile, usePhone } from './GajjalaWatchTile';
+/* 📊 2026-11-29 (spec vprofile §3.5): the volume profile's toggle + the context the Watch Frame reads (display only). */
+import { GgwVpCtx, useGgwVProfile } from '../hooks/useGgwVProfile';
+import { ggwVpBySymbol } from '../lib/ggwVProfile';
 /* 🏷️ 2026-11-18 (spec wtags §3.5): the tags row's board-level read — ONE request for the names carded on today's 🚩 board. */
 import { useGgwTags } from './GajjalaWatchTags';
 import { GgHardToBorrowFault } from './GgHardToBorrow';
@@ -216,6 +219,7 @@ export default function GajjalaWatchBoard() {
   const [stretched, setStretched] = useState<string | null>(null);
   /* 👀 2026-11-27: the board's frames, the ⤢ frames, the average line and the dense pick (this browser, never the link). */
   const fx = useGgwFrames();
+  const vp = useGgwVProfile();   // 📊 2026-11-29 — default ON (ggw.vprofile)
   const pendingFocus = useRef<string | null>(null);
   /** 2026-11-16 — the names HE toggled on (null = no filter: every name shown). */
   const [pick, setPick] = useState<string[] | null>(() => (params.has(GGW_URL.show)
@@ -662,6 +666,9 @@ export default function GajjalaWatchBoard() {
       </div>
     );
   }
+  /* 📊 2026-11-29 — plain objects (no hook: after the early returns), ABOVE stretchMenu which reads vpMenu. */
+  const vpCtx = { on: vp.on, by: ggwVpBySymbol(p.rows) };
+  const vpMenu = { on: vp.on, onToggle: vp.toggle };
 
   const addLabel = p.add_label ?? '';
   /* A name removed (here or on another device) while stretched simply closes the full-screen view. */
@@ -672,7 +679,7 @@ export default function GajjalaWatchBoard() {
   const stretchMenu = stretchRow ? (
     <GgwFramesMenu options={sOpts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(stretchServed, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-sframes"
-                   title={GGW_FRAMES_WORDS.stretchTitle} />
+                   title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} />
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
@@ -746,6 +753,7 @@ export default function GajjalaWatchBoard() {
   const offered = ggwDenseOffered(maxCols, maxRows);
   return (
     <div className="ggw-board" data-testid="ggw-board" ref={boardRef}>
+    <GgwVpCtx.Provider value={vpCtx}>
       <div className="ggw-head" ref={headRef}>
         {p.title ? <h2 className="ggw-title">{p.title}</h2> : null}
         <form className="ggw-add" onSubmit={onAdd}>
@@ -802,7 +810,7 @@ export default function GajjalaWatchBoard() {
         {p.rows.length ? (
           <GgwFramesMenu options={opts} on={fx.board} onToggle={(tf) => fx.toggleBoard(served, tf)}
                          volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-frames"
-                         title={GGW_FRAMES_WORDS.boardTitle} />
+                         title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} />
         ) : null}
         {p.rows.length && !phone ? (dense ? (
           <GgwLayoutPick<GgwDense> layout={dg.pick} options={GGW_DENSE_ORDER}
@@ -813,7 +821,7 @@ export default function GajjalaWatchBoard() {
           <GgwLayoutPick layout={layout} onPick={setLayout} />
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
-          || p.info.vwap_text || p.info.zones_text)) ? (
+          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -830,6 +838,8 @@ export default function GajjalaWatchBoard() {
             {/* 📈📐 2026-11-23: the served VWAP / daily-zones sentences (the legend hover's words — a phone has no hover). */}
             {p.info?.vwap_text ? <p className="ggw-line" data-testid="ggw-info-vwap">{p.info.vwap_text}</p> : null}
             {p.info?.zones_text ? <p className="ggw-line" data-testid="ggw-info-zones">{p.info.zones_text}</p> : null}
+            {/* 📊 2026-11-29: the served volume-profile sentence (method + UNMEASURED words). */}
+            {p.info?.vprofile_text ? <p className="ggw-line" data-testid="ggw-info-vprofile">{p.info.vprofile_text}</p> : null}
           </details>
         ) : null}
       </div>
@@ -871,6 +881,7 @@ export default function GajjalaWatchBoard() {
                  compact={org} run={runOf(stretchRow)}
                  frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} />
       ) : null}
+    </GgwVpCtx.Provider>
     </div>
   );
 }

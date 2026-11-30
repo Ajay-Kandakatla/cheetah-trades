@@ -29,13 +29,14 @@
   "honesty": "A 9-over-21 cross is information, not an entry. UNMEASURED: nothing has measured what follows a cross on these frames.",
   "push_text": "P",
   "uptrend_rule": "R",
-  "push_mode": "live",
+  "push_mode": "off",
   "push_frames": [
    "1m"
   ],
   "auto_text": "STUB-AUTO-RULES-LINE",
   "vwap_text": "📈 VWAP on 👀 Gajjala's Watch: the volume-weighted average price of the whole extended session, premarket and after-hours included from 04:00 ET, built from closed 1-min bars (typical price × volume, the house VWAP engine). It restarts every session, runs through after-hours, and its last point is the last closed bar — the live candle does not move it. Display only: nothing gates, sorts or rings on it. UNMEASURED.",
-  "zones_text": "📐 Daily zones on 👀 Gajjala's Watch: the Supply & Demand engine's daily supply and demand zones (closed daily bars, the board's geometry), the 4 nearest of each kind, drawn dashed where they cross the chart's price range; a zone never moves the price scale. A high or low made in the last 5 closed sessions is not a zone yet — the engine needs 5 later sessions to call it a swing, so yesterday's high is usually not drawn. A name with fewer than 120 daily bars gets none. Display only: nothing gates, sorts or rings on it. UNMEASURED."
+  "zones_text": "📐 Daily zones on 👀 Gajjala's Watch: the Supply & Demand engine's daily supply and demand zones (closed daily bars, the board's geometry), the 4 nearest of each kind, drawn dashed where they cross the chart's price range; a zone never moves the price scale. A high or low made in the last 5 closed sessions is not a zone yet — the engine needs 5 later sessions to call it a swing, so yesterday's high is usually not drawn. A name with fewer than 120 daily bars gets none. Display only: nothing gates, sorts or rings on it. UNMEASURED.",
+  "vprofile_text": "📊 Volume profile (the right side of every Watch chart): the volume traded at each price from the previous session's 09:30 ET open to now — its after-hours, today's pre-market and today's session included — in 40 rows; the dashed gold line is the POC (the busiest row), the dotted lines bound the 70% value area, the brighter half of a row is the side that won it, and while 📊 is on the chart's price scale widens to fit the whole profile (tall runners draw shorter candles). It moves with the board every minute. Buy / sell is an APPROXIMATION from 1-minute bars: a minute's volume counts as buying when it closed above its open and as selling when it closed below; a flat minute follows the change from the previous close, else half each. Not true order-flow delta. Each minute's volume is spread evenly over the price rows its low–high touched. Display only — UNMEASURED: nothing says it predicts a move; no alert, rule, sort or trade reads it. 🔴 Outside Gajjala's playbook."
  },
  "legend": [
   {
@@ -79,6 +80,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:07:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -111,6 +113,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:06:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -143,6 +146,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:05:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -175,6 +179,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:04:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -207,6 +212,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:03:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -239,6 +245,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:02:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -271,6 +278,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:01:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -303,6 +311,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:00:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "yours",
     "when": {
@@ -353,6 +362,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T12:01:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "aplus",
     "when": {
@@ -410,6 +420,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T12:00:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "aplus",
     "when": {
@@ -467,6 +478,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:09:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -524,6 +536,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:08:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -581,6 +594,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:07:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -638,6 +652,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:06:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -695,6 +710,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:05:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -752,6 +768,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:04:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -809,6 +826,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:03:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -866,6 +884,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:02:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -923,6 +942,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:01:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -980,6 +1000,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T13:00:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "auto",
     "when": {
@@ -1037,6 +1058,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:09:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1094,6 +1116,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:08:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1151,6 +1174,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:07:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1208,6 +1232,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:06:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1265,6 +1290,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:05:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1322,6 +1348,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:04:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1379,6 +1406,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:03:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1436,6 +1464,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:02:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1493,6 +1522,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:01:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1550,6 +1580,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T10:00:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1607,6 +1638,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:59:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1664,6 +1696,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:58:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1721,6 +1754,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:57:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1778,6 +1812,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:56:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1835,6 +1870,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:55:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1892,6 +1928,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:54:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -1949,6 +1986,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:53:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2006,6 +2044,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:52:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2063,6 +2102,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:51:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2120,6 +2160,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:50:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2177,6 +2218,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:49:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2234,6 +2276,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:48:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2291,6 +2334,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:47:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2348,6 +2392,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:46:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2405,6 +2450,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:45:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2462,6 +2508,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:44:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2519,6 +2566,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:43:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2576,6 +2624,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:42:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2633,6 +2682,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:41:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2690,6 +2740,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:40:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2747,6 +2798,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:39:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2804,6 +2856,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:38:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2861,6 +2914,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:37:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2918,6 +2972,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:36:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -2975,6 +3030,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:35:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3032,6 +3088,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:34:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3089,6 +3146,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:33:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3146,6 +3204,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:32:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3203,6 +3262,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:31:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3260,6 +3320,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:30:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3317,6 +3378,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:29:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3374,6 +3436,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:28:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3431,6 +3494,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:27:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3488,6 +3552,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:26:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3545,6 +3610,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:25:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3602,6 +3668,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:24:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3659,6 +3726,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:23:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3716,6 +3784,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:22:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3773,6 +3842,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:21:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3830,6 +3900,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:20:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3887,6 +3958,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:19:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -3944,6 +4016,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:18:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4001,6 +4074,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:17:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4058,6 +4132,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:16:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4115,6 +4190,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:15:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4172,6 +4248,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:14:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4229,6 +4306,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:13:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4286,6 +4364,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:12:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4343,6 +4422,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:11:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4400,6 +4480,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:10:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4457,6 +4538,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:09:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4514,6 +4596,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:08:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4571,6 +4654,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:07:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4628,6 +4712,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:06:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4685,6 +4770,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:05:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4742,6 +4828,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:04:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4799,6 +4886,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:03:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4856,6 +4944,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:02:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4913,6 +5002,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:01:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {
@@ -4970,6 +5060,7 @@
    "tags": null,
    "float": null,
    "added_at": "2026-11-13T09:00:00.000+00:00",
+   "vprofile": null,
    "org": {
     "group": "rules",
     "when": {

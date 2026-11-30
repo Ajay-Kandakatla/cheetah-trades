@@ -550,9 +550,12 @@ def test_info_holds_the_rule_sentences_once():
     # PIN MOVED 2026-11-17 (spec ggwauto §3.4): + `auto_text` — the 🤖 auto rule sentence, served once like the others.
     # PIN MOVED 2026-11-23 (spec vwapzones §3.4): + `vwap_text` (vwap.rules_line) and `zones_text` (the levels module's
     # rules_line, lazy — stubbed here).
+    # PIN MOVED 2026-11-29 (spec vprofile §3.3): + "vprofile_text" (vprofile.rules_line)
+    from chart_maps.gajjala_watch import vprofile as VP
     assert out["info"] == {"honesty": PL.honesty(), "push_text": PUSH_STUB, "uptrend_rule": RULE_STUB,
                            "push_mode": C.PUSH_MODE, "push_frames": list(C.PUSH_FRAMES), "auto_text": AUTO_STUB,
-                           "vwap_text": VW.rules_line(), "zones_text": ZONES_STUB}
+                           "vwap_text": VW.rules_line(), "zones_text": ZONES_STUB,
+                           "vprofile_text": VP.rules_line()}
     txt = json.dumps(out, default=str)
     assert txt.count(RULE_STUB) == 1 and txt.count(PUSH_STUB) == 1 and txt.count(AUTO_STUB) == 1
 

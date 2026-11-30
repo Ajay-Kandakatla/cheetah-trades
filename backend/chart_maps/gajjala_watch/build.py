@@ -35,6 +35,7 @@ from daytrading.data import ET_PREMARKET_OPEN, ET_RTH_OPEN
 from orderflow import signals as EMA
 
 from . import constants as C
+from . import vprofile as VP
 from . import vwap as VW
 
 log = logging.getLogger("chart_maps.gajjala_watch.build")
@@ -250,6 +251,8 @@ def tile_update(sym: str, fr, session, now, status: str, held: Optional[dict] = 
         sets.update({"session": _iso(session), "loaded_at": at,
                      "frames": {tf: tile(fr, tf, end, vw=vw) for tf, _rule in C.FRAMES},
                      "seen_bar_t": F1.t[-1] if F1.t else None})
+        if VP.VPROFILE_ON:                                      # 📊 2026-11-29 — display only; None when no usable bar
+            sets[VP.TILE_KEY] = VP.tile_block(fr, session, now)
     elif status == "loaded":
         sets["status"] = "failed"
     for tf, h in (held or {}).items():

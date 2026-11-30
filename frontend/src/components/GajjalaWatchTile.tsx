@@ -93,6 +93,7 @@ import { PATTERN_CHART_VIEW_W, PatternChart } from './PatternChart';
 import { EmaBlinkDot } from './EmaBlink';
 import { emaBlinkLine } from '../lib/emaBlink';
 import { tfBarMin } from '../lib/chartMaps';
+import { useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
 import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
@@ -157,6 +158,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
     [f, live, f1, live1, hasSeed]);
   /* The SAME frame object when nothing is live, so PatternChart's memo skips the redraw. */
   const shown = useMemo(() => ggwLiveFrame(f, bars, { emaTip: GGW_LIVE_EMA_TIP }), [f, bars]);
+  const vpTile = useGgwVpTile(shown.tile);   /* 📊 2026-11-29 */
   /* 2026-11-16 (ggcard3): no stored bars and SERVED words → the words in place of an empty chart. */
   const empty = f.tile.bars.length === 0 && f.empty_text ? f.empty_text : null;
   return (
@@ -166,7 +168,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
         {empty ? (
           <p className="ggw-line ggw-frame-empty" data-testid={`ggw-frame-empty-${f.tile.symbol}-${f.tf}`}>{empty}</p>
         ) : (
-          <PatternChart tile={shown.tile} chartOnly emaStyle="bold" axis={shown.axis}
+          <PatternChart tile={vpTile} chartOnly emaStyle="bold" axis={shown.axis}
                         candleLook={f.tf === '1m' ? '1m' : undefined}
                         barMin={tfBarMin(f.tf) ?? undefined}
                         viewW={fit && fitH ? fitH.w : undefined}

@@ -19,6 +19,7 @@ import { ggRunBasesLine, type GgSetup, type GgStages } from './gajjala';
 import { parseGgLike, type GgLike } from './ggLike';   // 🧘 2026-11-27 (spec gglike, WP fe-watch)
 import { parseGgwBroker, type GgwBroker } from './ggwBroker';   // 🚫 2026-11-19 (spec watchfid)
 import { parseRunnerTag, parseRunRoster, type GgwRunnerTag, type GgwRunRoster } from './ggwRunRoster';   // 📅 2026-11-26 (spec watchrun)
+import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊 2026-11-29 (spec vprofile §3.5)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -516,6 +517,10 @@ export type GgwRow = {
   /** 📅 2026-11-26 (spec watchrun §3.5): the served two chips of a name seated on 📅 Runners (backend runseat.tag_of). The
    *  key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk (no chip). */
   runner?: GgwRunnerTag | null;
+  /** 📊 2026-11-29 (spec vprofile §3.4): the served volume profile with buy / sell delta (backend gajjala_watch/vprofile
+   *  .served). The key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk / none
+   *  (nothing drawn). Display only, UNMEASURED. */
+  vprofile?: GgwVProfile | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -540,6 +545,9 @@ export type GgwInfo = {
    *  levels.rules_line — the legend hover's words, printed in ℹ️ because a phone has no hover); null when off / older. */
   vwap_text: string | null;
   zones_text: string | null;
+  /** 📊 2026-11-29 (spec vprofile §3.4): the served volume-profile sentence (backend vprofile.rules_line). The key is set
+   *  ONLY when served (an older payload parses byte-equal); null = served off / blank. */
+  vprofile_text?: string | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -886,6 +894,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('org' in v ? { org: parseRowOrg(v.org) } : {}),
     ...('levels' in v ? { levels: parseRowLevels(v.levels) } : {}),
     ...('runner' in v ? { runner: parseRunnerTag(v.runner) } : {}),
+    ...('vprofile' in v ? { vprofile: parseGgwVProfile(v.vprofile) } : {}),
   };
 }
 
@@ -913,6 +922,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     auto_text: str(raw.info.auto_text),
     vwap_text: str(raw.info.vwap_text),
     zones_text: str(raw.info.zones_text),
+    ...('vprofile_text' in raw.info ? { vprofile_text: str(raw.info.vprofile_text) } : {}),
   } : null;
   return {
     state: 'ok',

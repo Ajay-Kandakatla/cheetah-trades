@@ -76,6 +76,7 @@ from chart_maps.gajjala import constants as GC
 
 from . import colls as CO
 from . import constants as C
+from . import vprofile as VP
 from . import vwap as VW
 
 EMA_TAIL_KEYS = ("ema9", "ema21")                        # = build.ema_tail_keys / bars.EMA_TONES tones (👀 LIVE 2026-11-16)
@@ -411,7 +412,8 @@ def info() -> dict:
             "push_mode": push_mode(), "push_frames": list(C.PUSH_FRAMES),
             "auto_text": _lazy_call(AUTO_MODULE, "rules_line"),                 # 🤖 2026-11-17 — served once
             "vwap_text": VW.rules_line() or None,                               # 📈 2026-11-23 — served once
-            "zones_text": (_lazy_call(C.LEVELS_MODULE, "rules_line") or None) if C.ZONES_ON else None}   # 📐
+            "zones_text": (_lazy_call(C.LEVELS_MODULE, "rules_line") or None) if C.ZONES_ON else None,   # 📐
+            "vprofile_text": VP.rules_line() if VP.VPROFILE_ON else None}                                   # 📊 2026-11-29
 
 
 # ── clocks ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1332,6 +1334,9 @@ def _build(now: datetime, db, only) -> dict:
         r["added_at"] = (rules_at.get(r["symbol"]) if is_rule
                          else at_by.get(r["symbol"]) if r["auto"] is not None      # ⬆️ 2026-11-19 — ISO UTC or None
                          else CO.added_iso(added.get(CO.fold(r["symbol"]))))
+        if VP.VPROFILE_ON:                                     # 📊 2026-11-29 — the stored block; display only
+            d = tiles.get(r["symbol"])
+            r[VP.TILE_KEY] = VP.served(d, as_of=_clock((d or {}).get("loaded_at"), now), stale=bool(r.get("stale")))
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`
     # pending poll reads nothing new and serves `org` None [C11]. OFF → no `org` / `sections` keys, the 11-21 order.
     sections = None

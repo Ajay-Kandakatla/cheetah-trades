@@ -11,9 +11,14 @@
  *
  * 🚩 2026-11-28 (spec gg5m rev 2 §3.4, WP engine — Ajay: "Make the same checkboxs in expand for other times"): one opt-in
  * `extra` for the card ⤢ — frames that view draws BEYOND the choice show ticked + disabled with their own hover. Absent
- * (the Watch) → today's DOM exactly. */
+ * (the Watch) → today's DOM exactly.
+ *
+ * 📊 2026-11-29 (spec vprofile §3.5, WP fe — Ajay: "Can you draw me a volume profile with Delta please on our charts in
+ * watch list …"): one opt-in `vprofile` (the 👀 Watch board and its ⤢) → a "📊 Volume profile" checkbox after the average
+ * line. Absent (the 🚩 cards, GgCardView) → today's DOM exactly. */
 import { useEffect, useRef, useState } from 'react';
 import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames';
+import { GGW_VPROFILE_WORDS } from '../lib/ggwVProfile';
 import '../styles/ggwFrames.css';
 
 export function GgwFramesMenu(p: {
@@ -33,6 +38,8 @@ export function GgwFramesMenu(p: {
    *  `tick` (11-28 D1, the card's OWN frame): the box stays clickable and a click ticks that frame INTO the stored
    *  choice (it is never in the choice, so a click can never untick) — no box can trap. Without it the box is disabled. */
   extra?: { tfs: ReadonlyArray<string>; title: string; tick?: boolean };
+  /** 📊 2026-11-29 (the 👀 Watch board + its ⤢ only): the volume-profile checkbox. Absent → today's DOM exactly. */
+  vprofile?: { on: boolean; onToggle: () => void };
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -94,6 +101,13 @@ export function GgwFramesMenu(p: {
             <input type="checkbox" checked={p.volAvg} data-testid={`${p.testid}-volavg`} onChange={() => p.onVolAvg()} />
             {GGW_FRAMES_WORDS.volAvg}
           </label>
+          {p.vprofile ? (
+            <label className="ggw-frames-item ggw-frames-item--vp" title={GGW_VPROFILE_WORDS.title}>
+              <input type="checkbox" checked={p.vprofile.on} data-testid={`${p.testid}-vprofile`}
+                     onChange={() => p.vprofile!.onToggle()} />
+              {GGW_VPROFILE_WORDS.label}
+            </label>
+          ) : null}
         </span>
       ) : null}
     </span>

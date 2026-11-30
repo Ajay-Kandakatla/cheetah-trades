@@ -17,6 +17,9 @@ Configured house values (NOT a book method):
   BURST_MIN_TRADES         15 prints in the window (a real burst, not one block)
   VALUE_AREA_PCT           70% — standard volume-profile value area
 
+2026-11-29: `volume_profile_delta` (👀 Watch 📊) — the profile with a bar-direction buy / sell split, sharing
+`volume_profile`'s value-area walk (`_value_area`); `volume_profile` itself is byte-identical.
+
 Fetch (2026-10-18, DECISIONS14 D1–D7, D11, D12, docs/orderflow/parallel_fetch_2026_10_18.md):
 the day's prints are pulled as 13 disjoint ET time windows in parallel
 (orderflow/massive_pages.py), at most TRADE_PAGES_PER_WINDOW (24) x 50k prints
@@ -594,6 +597,28 @@ def excluded_note(ex: dict) -> str:
     return "Not counted as buying or selling: " + ", ".join(parts) + "."
 
 
+def _value_area(buckets: pd.Series) -> tuple:
+    """(poc_i, lo_i, hi_i) — THE value-area walk (moved verbatim out of volume_profile, 2026-11-29). `buckets` =
+    volume by integer bucket index, only buckets with volume (sparse, ascending), total > 0 (the caller checks)."""
+    total = float(buckets.sum())
+    poc_i = int(buckets.idxmax())
+    covered = float(buckets[poc_i])
+    lo_i = hi_i = poc_i
+    while covered / total < VALUE_AREA_PCT and (lo_i > buckets.index.min() or hi_i < buckets.index.max()):
+        below = float(buckets.get(lo_i - 1, 0.0))
+        above = float(buckets.get(hi_i + 1, 0.0))
+        if above >= below and hi_i < buckets.index.max():
+            hi_i += 1
+            covered += above
+        elif lo_i > buckets.index.min():
+            lo_i -= 1
+            covered += below
+        else:
+            hi_i += 1
+            covered += above
+    return poc_i, lo_i, hi_i
+
+
 def volume_profile(bars_1min: pd.DataFrame) -> Optional[dict]:
     """POC + 70% value area from 1-min bars (volume at traded price).
 
@@ -613,25 +638,90 @@ def volume_profile(bars_1min: pd.DataFrame) -> Optional[dict]:
     total = float(buckets.sum())
     if total <= 0:
         return None
-    poc_i = int(buckets.idxmax())
-    covered = float(buckets[poc_i])
-    lo_i = hi_i = poc_i
-    while covered / total < VALUE_AREA_PCT and (lo_i > buckets.index.min() or hi_i < buckets.index.max()):
-        below = float(buckets.get(lo_i - 1, 0.0))
-        above = float(buckets.get(hi_i + 1, 0.0))
-        if above >= below and hi_i < buckets.index.max():
-            hi_i += 1
-            covered += above
-        elif lo_i > buckets.index.min():
-            lo_i -= 1
-            covered += below
-        else:
-            hi_i += 1
-            covered += above
+    poc_i, lo_i, hi_i = _value_area(buckets)
     mid = lambda i: round(lo + (i + 0.5) * step, 2)  # noqa: E731
     return {"poc": mid(poc_i), "value_area_low": mid(lo_i), "value_area_high": mid(hi_i),
             "session_low": round(lo, 2), "session_high": round(hi, 2),
             "value_area_pct": int(VALUE_AREA_PCT * 100)}
+
+
+def bar_sides(opens, closes) -> list:
+    """+1 / −1 / 0 per 1-minute bar (2026-11-29, 👀 Watch 📊 profile, D1): close > open → +1; close < open → −1;
+    close == open → the change from the PREVIOUS bar's close (up +1, down −1); equal, or no previous bar → 0 (the
+    caller splits a 0 bar half / half). An APPROXIMATION of the aggressor from bars — not the tick rule on prints."""
+    sides = []
+    prev = None
+    for o, c in zip(opens, closes):
+        if c > o:
+            sides.append(1)
+        elif c < o:
+            sides.append(-1)
+        elif prev is None or c == prev:
+            sides.append(0)
+        else:
+            sides.append(1 if c > prev else -1)
+        prev = c
+    return sides
+
+
+PROFILE_DELTA_KEYS = ("rows", "poc_index", "val_index", "vah_index", "poc", "value_area_low", "value_area_high",
+                      "session_low", "session_high", "value_area_pct", "buy", "sell", "bars")
+_OHLCV = ("open", "high", "low", "close", "volume")
+
+
+def volume_profile_delta(bars_1min: pd.DataFrame) -> Optional[dict]:
+    """Volume at price WITH a bar-direction buy / sell split, from 1-minute OHLCV bars (2026-11-29).
+
+    👀 Watch 📊 profile (spec vprofile §3.1). PROFILE_BUCKETS rows over the window's low..high; each bar's volume is
+    spread evenly over every row its low..high touched (the house bucket rule of `volume_profile`), its side from
+    `bar_sides` (a 0 bar splits half / half). The POC / value area come from THE shared walk (`_value_area`). Rows with
+    a non-finite number, low <= 0, high < low or volume <= 0 are dropped. One row when the range is flat. None when
+    nothing usable is left. Display only — an APPROXIMATION from bars, not order-flow delta.
+    """
+    if bars_1min is None or len(bars_1min) == 0 or any(c not in bars_1min for c in _OHLCV):
+        return None
+    import numpy as np
+    df = pd.DataFrame({c: pd.to_numeric(bars_1min[c], errors="coerce") for c in _OHLCV}, index=bars_1min.index)
+    vals = df.to_numpy(dtype=float)
+    ok = np.isfinite(vals).all(axis=1)
+    df = df[ok]
+    df = df[(df["low"] > 0) & (df["high"] >= df["low"]) & (df["volume"] > 0)]
+    if not len(df):
+        return None
+    df = df.sort_index(kind="stable")
+    o, h, l, c, v = (df[k].to_numpy(dtype=float) for k in _OHLCV)
+    lo, hi = float(l.min()), float(h.max())
+    n = PROFILE_BUCKETS if hi > lo else 1
+    step = (hi - lo) / n if n > 1 else 0.0
+    if step > 0:
+        a = np.clip(((l - lo) / step).astype(int), 0, n - 1)
+        b = np.clip(((h - lo) / step).astype(int), 0, n - 1)
+    else:
+        a = b = np.zeros(len(v), dtype=int)
+    buy = np.zeros(n)
+    sell = np.zeros(n)
+    for k, s in enumerate(bar_sides(o, c)):
+        share = v[k] / (b[k] - a[k] + 1)
+        if s > 0:
+            buy[a[k]:b[k] + 1] += share
+        elif s < 0:
+            sell[a[k]:b[k] + 1] += share
+        else:
+            buy[a[k]:b[k] + 1] += share / 2
+            sell[a[k]:b[k] + 1] += share / 2
+    total = buy + sell
+    sparse = pd.Series(total)[total > 0]
+    if not len(sparse) or float(sparse.sum()) <= 0:
+        return None
+    poc_i, lo_i, hi_i = _value_area(sparse)
+    mid = lambda i: round(lo + (i + 0.5) * step, 2)  # noqa: E731
+    rows = [(round(lo + i * step, 2), round(lo + (i + 1) * step, 2) if i < n - 1 else round(hi, 2),
+             float(buy[i]), float(sell[i])) for i in range(n)]
+    return {"rows": rows, "poc_index": int(poc_i), "val_index": int(lo_i), "vah_index": int(hi_i),
+            "poc": mid(poc_i), "value_area_low": mid(lo_i), "value_area_high": mid(hi_i),
+            "session_low": round(lo, 2), "session_high": round(hi, 2),
+            "value_area_pct": int(VALUE_AREA_PCT * 100), "buy": float(buy.sum()), "sell": float(sell.sum()),
+            "bars": int(len(df))}
 
 
 def analyze_tape(trades: pd.DataFrame, quotes: Optional[pd.DataFrame] = None) -> dict:

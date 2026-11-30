@@ -1111,6 +1111,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-29 (Sun), verbatim (in the label). Spec vprofile (scratchpad vprofile/spec.md). 🔴 outside Gajjala's
+  // playbook. BE orderflow/tape.volume_profile_delta (+ the shared _value_area walk; volume_profile byte-identical),
+  // chart_maps/gajjala_watch/vprofile.py (window prev session 09:30 → now, cents feed, stored on the tile doc by
+  // build.tile_update, served per row by payload.py). FE lib/ggwVProfile.ts, hooks/useGgwVProfile.ts,
+  // components/GgwVolumeProfile.tsx, the tile read in PatternChart, the context in GajjalaWatchBoard, the 📊 item in
+  // GgwFramesMenu. Display only — no alert, push, gate, sort, filter, lane or trade reads it. UNMEASURED. Pinned by
+  // scripts/contracts.mjs ("📊 Watch volume profile (2026-11-29)") + src/lib/newFeatures.watch_volume_profile.test.ts.
+  // Docs docs/gajjala/watch_volume_profile_2026_11_29.md.
+  {
+    id: 'gajjala-watch-volume-profile-2026-11-29',
+    label: "📊 Watch: a volume profile with buy / sell delta on every chart — you said: “Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to current please? Like the one on Trading view”. Every 👀 Watch chart (each ticked frame, and ⤢) now carries a sideways histogram on its right side: the volume traded at each price from the previous session's 09:30 open (Friday's on a Monday) to now — its after-hours, today's pre-market and today's session included — in 40 rows. Each row is split green (buying) and red (selling); the brighter half won that row. The dashed gold line is the POC, the busiest price; the two dotted lines bound the 70% value area. While 📊 is on the chart's price scale widens to fit the whole profile, so tall runners draw shorter candles. It moves with the board every minute; hover a row for its numbers. The buy / sell split is an approximation from 1-minute bars (a minute that closed above its open counts as buying), not true order-flow delta — ℹ️ has the method. Untick “📊 Volume profile” in the frames menu to hide it (remembered in this browser). Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-29, verbatim (a screenshot of 🚩 Gajjala's · Bull Flag on his new wide monitor): "On my new monitor so
   // much free space is left of the Watch list is good but not this." FE only, layout only: lib/chartMaps.ts GG_WIDE_TABS /
   // isGgWideTab (👀 Watch + 🚩 Gajjala's + 🧪 Audited + the retired 1-min) drop the 1500px page cap (cm-page--wide, the

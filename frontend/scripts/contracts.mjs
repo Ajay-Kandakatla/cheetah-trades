@@ -20398,6 +20398,105 @@ const CONTRACTS = [
     },
   },
   {
+    name: '📊 Watch volume profile (2026-11-29)',
+    file: 'src/lib/ggwVProfile.ts',
+    // Ajay 2026-11-29, verbatim: “Can you draw me a volume profile with Delta please on our charts in watch list from
+    // Previous day market open to current please? Like the one on Trading view”. Spec vprofile. One engine (tape.py's
+    // shared value-area walk), display only, the approximation words served, the ggw.vprofile toggle (default ON).
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').split('\n').map((l) => l.replace(/#.*$/, '')).join('\n');
+      const code = tsCode(lib);
+      // 1. the toggle: its own key, default ON
+      if (!code.includes("export const GGW_VPROFILE_KEY = 'ggw.vprofile';")) errs.push("lib/ggwVProfile.ts must export GGW_VPROFILE_KEY = 'ggw.vprofile'");
+      if (!/getItem\(GGW_VPROFILE_KEY\)\s*!==\s*'0'/.test(code)) errs.push("readGgwVProfile: only '0' is off — absent / junk must read ON (his ask)");
+      if (/'ggw\.vprofile'/.test(quiet('src/lib/ggwFrames.ts'))) errs.push('lib/ggwFrames.ts must not hold the profile key (its four keys are pinned)');
+      // 2. ONE engine
+      const tape = pyCode(quiet('../backend/orderflow/tape.py'));
+      if ((tape.match(/def _value_area\(/g) || []).length !== 1) errs.push('tape.py: exactly one def _value_area(');
+      if ((tape.match(/while covered \/ total < VALUE_AREA_PCT/g) || []).length !== 1) errs.push('tape.py: the value-area walk must exist exactly once');
+      for (const fn of ['volume_profile', 'volume_profile_delta']) {
+        const m = new RegExp(`def ${fn}\\([\\s\\S]*?(?=\\ndef |$)`).exec(tape);
+        if (!m || !m[0].includes('_value_area(')) errs.push(`tape.py: ${fn} must call _value_area( (one walk)`);
+      }
+      const vpy = quiet('../backend/chart_maps/gajjala_watch/vprofile.py');
+      const vpc = pyCode(vpy);
+      if ((vpc.match(/volume_profile_delta\(/g) || []).length !== 1) errs.push('vprofile.py must call volume_profile_delta( exactly once');
+      if (/volume_profile\(/.test(vpc)) errs.push('vprofile.py must never call volume_profile(');
+      if (/PROFILE_BUCKETS\s*=|VALUE_AREA_PCT\s*=/.test(vpc) || /(?<![\w.])(40|0\.70?)(?![\w.])/.test(vpc)) errs.push('vprofile.py must not type a bucket count or a value-area share');
+      // 3. display only — BE: only build.py + payload.py import it; FE: only the Watch path reads it
+      const walk = (dir, re, out) => {
+        for (const d of readdirSync(join(FRONTEND_ROOT, dir), { withFileTypes: true })) {
+          const p = `${dir}/${d.name}`;
+          if (d.isDirectory()) { if (!/(^|\/)(\.venv|node_modules|__pycache__|tests|scripts)$/.test(p)) walk(p, re, out); }
+          else if (re.test(d.name)) out.push(p);
+        }
+        return out;
+      };
+      const BE_OK = ['../backend/chart_maps/gajjala_watch/build.py', '../backend/chart_maps/gajjala_watch/payload.py', '../backend/chart_maps/gajjala_watch/vprofile.py'];
+      for (const f of walk('../backend', /\.py$/, [])) {
+        if (BE_OK.includes(f)) continue;
+        if (/(import\s+vprofile|gajjala_watch\.vprofile|gajjala_watch import vprofile|from \. import vprofile)/.test(quiet(f))) errs.push(`${f} imports the 📊 profile — display only (build.py / payload.py only)`);
+      }
+      const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx',
+        'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts'];
+      for (const f of walk('src', /\.(ts|tsx)$/, [])) {
+        if (FE_OK.includes(f) || /\.test\.tsx?$/.test(f)) continue;
+        // C2: IMPORTS only, on comment-stripped code — a comment naming the files (the ✨ entry's) is not a read
+        if (/from\s+['"][^'"]*\/(ggwVProfile|useGgwVProfile|GgwVolumeProfile)['"]/.test(tsCode(quiet(f)))) errs.push(`${f} imports the 📊 profile — display only (the Watch path only)`);
+      }
+      const tileSrc = quiet('src/components/GajjalaWatchTile.tsx');
+      if ((tileSrc.match(/useGgwVpTile\(/g) || []).length !== 1) errs.push('GajjalaWatchTile.tsx: Frame calls useGgwVpTile( exactly once (the only place a tile gets vprofile)');
+      // 4. PatternChart diff stays minimal: no prop, one layer
+      const pc = tsCode(quiet('src/components/PatternChart.tsx'));
+      // C1: the import line names it twice by itself — count the JSX layer and the import apart
+      if ((pc.match(/<GgwVolumeProfile\b/g) || []).length !== 1) errs.push('PatternChart.tsx: exactly ONE <GgwVolumeProfile layer');
+      if ((pc.match(/from '\.\/GgwVolumeProfile'/g) || []).length !== 1) errs.push("PatternChart.tsx: exactly one import from './GgwVolumeProfile'");
+      if (/\bvprofile\s*[,}]/.test((/memo\(function PatternChart\(\s*\{([^}]*)\}/.exec(pc) || ['', ''])[1])) errs.push('PatternChart.tsx: vprofile is read off the tile — never a destructured prop');
+      // 5. the approximation words are served, never typed in the layer
+      for (const w of ['APPROXIMATION from 1-minute bars', 'Not true order-flow delta', 'UNMEASURED', "🔴 Outside Gajjala's playbook."]) if (!vpy.includes(w)) errs.push(`vprofile.py must serve: ${w}`);
+      if (/approximation|order-flow|UNMEASURED/i.test(tsCode(quiet('src/components/GgwVolumeProfile.tsx')))) errs.push('GgwVolumeProfile.tsx prints served words only');
+      // 6. house words
+      for (const f of ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', '../backend/chart_maps/gajjala_watch/vprofile.py']) {
+        const s = quiet(f);
+        if (/bounc/i.test(s)) errs.push(`${f} must never say bounce`);
+        if (/@gmail\.com|ajaykandakatla@/i.test(s)) errs.push(`${f} must never hold an email`);
+      }
+      // 7. the ✨ — his words verbatim, the numbers from the constants
+      const ID = 'gajjala-watch-volume-profile-2026-11-29';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-29') errs.push('the 📊 ✨ addedAt must be 2026-11-29');
+        if (lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 📊 ✨ route must be /chart-maps?tab=gajjala_watch');
+        if (!L.includes('“Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to current please? Like the one on Trading view”')) errs.push('the 📊 ✨ must quote him verbatim in curly quotes');
+        const nb = /^PROFILE_BUCKETS = (\d+)/m.exec(tape); const va = /^VALUE_AREA_PCT = ([0-9.]+)/m.exec(tape);
+        if (nb && !L.includes(`${nb[1]} rows`)) errs.push(`the 📊 ✨ must say ${nb[1]} rows (PROFILE_BUCKETS)`);
+        if (va && !L.includes(`${Math.round(Number(va[1]) * 100)}% value area`)) errs.push('the 📊 ✨ value-area share must equal VALUE_AREA_PCT');
+        const op = /^ET_RTH_OPEN = dtime\((\d+), (\d+)\)/m.exec(quiet('../backend/daytrading/data.py'));
+        if (op && !L.includes(`${op[1].padStart(2, '0')}:${op[2].padStart(2, '0')} open`)) errs.push('the 📊 ✨ open time must equal daytrading.data.ET_RTH_OPEN');
+        const lbl = /label: '([^']+)'/.exec(code);
+        if (lbl && !L.includes(`“${lbl[1]}”`)) errs.push('the 📊 ✨ must name the menu item by GGW_VPROFILE_WORDS.label');
+        for (const w of ['approximation from 1-minute bars', 'not true order-flow delta', 'Display only: no alert, rule or push changed.', "🔴 Outside Gajjala's playbook.", 'UNMEASURED']) if (!L.includes(w)) errs.push(`the 📊 ✨ must say: ${w}`);
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 📊 ✨ must never say edge / bounce / signal');
+      }
+      const at = ids.indexOf(ID);
+      if (at <= 100) errs.push(`the ✨ '${ID}' must sit past index 100 (found ${at})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 8. ship together
+      for (const f of ['../docs/gajjala/watch_volume_profile_2026_11_29.md', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx',
+        '../backend/chart_maps/gajjala_watch/vprofile.py', '../backend/tests/test_tape_volume_profile_delta_2026_11_29.py',
+        '../backend/tests/test_gajjala_watch_vprofile_2026_11_29.py', '../backend/scripts/watch_vprofile_probe_2026_11_29.py',
+        'src/lib/newFeatures.watch_volume_profile.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
     name: '🩳 on-entry SI check (2026-11-27)',
     file: '../backend/short_interest/entry_check.py',
     // Ajay 2026-11-27, verbatim: "Can you double check short interest for these two please?" · "Anytime something is in
