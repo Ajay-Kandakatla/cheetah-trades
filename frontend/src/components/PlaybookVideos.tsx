@@ -15,7 +15,15 @@
  * latched from the house phone breakpoint on the first render; after that only a tap on the switch changes it (turning
  * the phone never swaps the playing file). A switch keeps the position (restored on loadedmetadata, paused). No links
  * on this section (the 📓 sub pins every anchor as external). FE-typed: the two titles, PBV_FETCH_FAILED, the ▶ glyph and
- * three aria-labels; every other word is served. A study film: hand-picked teaching charts, UNMEASURED, not a signal. */
+ * three aria-labels; every other word is served. A study film: hand-picked teaching charts, UNMEASURED, not a signal.
+ *
+ * 📑 VPA cheat sheet (2026-11-29, vpasheet spec §3.4, WP-fe). Ajay 2026-11-29, verbatim: "Also Can you create a cheat
+ * sheet off sell off and Buying and put the images on next to the videos here? like I wanna see the candles adn volume
+ * here in the excamples. Same for Selling off too" · "So on thie table I wanna see what the Candle is like and volume is
+ * like". A film that serves `cheatsheet` gets: (1) while a chapter whose key is a table's chapter_key plays, a
+ * .pbv-stage holding the SAME player node and that table (side by side at >= 1280 px, stacked otherwise — CSS); (2) a
+ * 📑 Cheat sheet row under the film with the note and both tables; (3) ONE lightbox for the whole section. A film with
+ * no sheet renders exactly today's markup. */
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
@@ -23,9 +31,11 @@ import { useIsMobile } from '../lib/useIsMobile';
 import { useCurrentUser } from '../hooks/useUser';
 import {
   PBV_FETCH_FAILED, PBV_PATH, PBV_WHERE, pbvDefaultVariant, pbvFilms, pbvMarkers, pbvOpen, pbvOptions, pbvPick,
-  pbvRowKey, pbvSrc, pbvText, pbvToggleParams, pbvVariants,
-  type PbvChapter, type PbvFilm, type PbvFull, type PbvPayload, type PbvVariant, type PbvWhere,
+  pbvRowKey, pbvSheet, pbvSheetFor, pbvSrc, pbvText, pbvToggleParams, pbvVariants,
+  type PbvBox, type PbvChapter, type PbvFilm, type PbvFull, type PbvPayload, type PbvSheet, type PbvSheetTable,
+  type PbvVariant, type PbvWhere,
 } from '../lib/playbookVideos';
+import { PlaybookSheetLightbox, PlaybookSheetTable } from './PlaybookSheet';
 import '../styles/playbookVideos.css';
 
 type Load = { phase: 'idle' } | { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: PbvPayload };
@@ -49,9 +59,10 @@ function Chips({ v }: { v: PbvVariant | null }) {
   );
 }
 
-function Row({ slug, row, isFull, want, playing, onPlay, vref, onMeta }: {
+function Row({ slug, row, isFull, want, playing, onPlay, vref, onMeta, sheet, table, onOpen }: {
   slug: string; row: PbvChapter | PbvFull; isFull: boolean; want: string; playing: boolean; onPlay: () => void;
   vref: RefObject<HTMLVideoElement>; onMeta: (e: SyntheticEvent<HTMLVideoElement>) => void;
+  sheet?: PbvSheet | null; table?: PbvSheetTable | null; onOpen?: (b: PbvBox) => void;
 }) {
   const key = pbvText(row.key);
   const pick = pbvPick(row.variants, want);
@@ -59,6 +70,25 @@ function Row({ slug, row, isFull, want, playing, onPlay, vref, onMeta }: {
   const shown = playing && !!src;
   const nn = isFull ? '' : pbvText((row as PbvChapter).nn_text);
   const markers = isFull ? pbvMarkers((row as PbvFull).markers) : [];
+  /* The player node is built ONCE; with a table it sits inside the stage, else straight under the row (today's markup). */
+  const player = shown ? (
+    <div className="pbv-player">
+      <video
+        ref={vref} className="pbv-video" data-testid="pbv-video" controls preload="metadata" playsInline src={src}
+        onLoadedMetadata={onMeta}
+      />
+      {markers.length ? (
+        <div className="pbv-markers" role="group" aria-label="chapters" data-testid="pbv-markers">
+          {markers.map((m, i) => (
+            <button
+              key={`m${i}-${m.start_s}`} type="button" className="pbv-marker" data-testid={`pbv-marker-${i}`}
+              onClick={() => { if (vref.current) vref.current.currentTime = m.start_s; }}
+            >{m.text}</button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  ) : null;
   return (
     <div className={isFull ? 'pbv-row pbv-full' : 'pbv-row'} data-testid={`pbv-row-${slug}-${key}`}>
       <div className="pbv-head">
@@ -73,24 +103,12 @@ function Row({ slug, row, isFull, want, playing, onPlay, vref, onMeta }: {
           >▶</button>
         ) : null}
       </div>
-      {shown ? (
-        <div className="pbv-player">
-          <video
-            ref={vref} className="pbv-video" data-testid="pbv-video" controls preload="metadata" playsInline src={src}
-            onLoadedMetadata={onMeta}
-          />
-          {markers.length ? (
-            <div className="pbv-markers" role="group" aria-label="chapters" data-testid="pbv-markers">
-              {markers.map((m, i) => (
-                <button
-                  key={`m${i}-${m.start_s}`} type="button" className="pbv-marker" data-testid={`pbv-marker-${i}`}
-                  onClick={() => { if (vref.current) vref.current.currentTime = m.start_s; }}
-                >{m.text}</button>
-              ))}
-            </div>
-          ) : null}
+      {shown && table && sheet && onOpen ? (
+        <div className="pbv-stage" data-testid="pbv-stage">
+          {player}
+          <PlaybookSheetTable sheet={sheet} table={table} onOpen={onOpen} whole={false} />
         </div>
-      ) : null}
+      ) : player}
     </div>
   );
 }
@@ -103,6 +121,8 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
   const [load, setLoad] = useState<Load>({ phase: 'idle' });
   const [gone, setGone] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState<string | null>(null);
+  const [box, setBox] = useState<PbvBox | null>(null);
   /* Latched: read once on the first render; a later viewport change never moves it — only a tap on the switch. */
   const isMobile = useIsMobile();
   const [want, setWant] = useState(() => pbvDefaultVariant(isMobile) as string);
@@ -133,7 +153,7 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
   }, [wantFetch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Closing removes the video. */
-  useEffect(() => { if (!open) { setPlaying(null); resumeAt.current = null; } }, [open]);
+  useEffect(() => { if (!open) { setPlaying(null); resumeAt.current = null; setSheetOpen(null); setBox(null); } }, [open]);
 
   const ready = load.phase === 'loaded' && load.p.state === 'ready';
   const films: PbvFilm[] = useMemo(() => (ready && load.phase === 'loaded' ? pbvFilms(load.p.films) : []), [ready, load]);
@@ -146,6 +166,7 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
     }
     return m;
   }, [films]);
+  const sheets = useMemo(() => new Map(films.map((f) => [f.slug, pbvSheet(f.cheatsheet)] as const)), [films]);
 
   if (gone) return null;
   if (cfg.quiet && !(ready && films.length > 0)) return null;
@@ -189,6 +210,7 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
         ) : null}
         {films.map((f) => {
           const head = [f.title, f.summary_text].map(pbvText).filter((s) => s.length > 0).join(' · ');
+          const sheet = sheets.get(f.slug) || null;
           return (
             <div key={f.slug} className="pbv-film" data-testid={`pbv-film-${f.slug}`}>
               {head ? <p className="pbv-film-head">{head}</p> : null}
@@ -199,6 +221,7 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
                   <Row
                     key={`${k}-${i}`} slug={f.slug} row={c} isFull={false} want={want} playing={playing === k}
                     onPlay={() => play(k)} vref={vref} onMeta={onMeta}
+                    sheet={sheet} table={pbvSheetFor(sheet, c.key)} onOpen={setBox}
                   />
                 );
               })}
@@ -207,6 +230,25 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
                   slug={f.slug} row={f.full} isFull want={want} playing={playing === pbvRowKey(f.slug, f.full.key)}
                   onPlay={() => play(pbvRowKey(f.slug, (f.full as PbvFull).key))} vref={vref} onMeta={onMeta}
                 />
+              ) : null}
+              {sheet ? (
+                <div className="pbv-row pbv-sheet-row" data-testid={`pbv-sheet-entry-${f.slug}`}>
+                  <div className="pbv-head">
+                    <button
+                      type="button" className="pbv-sheet-toggle" aria-expanded={sheetOpen === f.slug}
+                      data-testid={`pbv-sheet-toggle-${f.slug}`}
+                      onClick={() => setSheetOpen((cur) => (cur === f.slug ? null : f.slug))}
+                    >{pbvText(sheet.title)}</button>
+                  </div>
+                  {sheetOpen === f.slug ? (
+                    <>
+                      <Line text={sheet.note} className="pbv-line pbv-muted" testId={`pbv-sheet-note-${f.slug}`} />
+                      {sheet.tables.map((t) => (
+                        <PlaybookSheetTable key={t.key} sheet={sheet} table={t} onOpen={setBox} whole />
+                      ))}
+                    </>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           );
@@ -225,6 +267,7 @@ export function PlaybookVideos({ where }: { where: PbvWhere }) {
         {cfg.title}
       </button>
       {body}
+      <PlaybookSheetLightbox box={box} onClose={() => setBox(null)} />
     </section>
   );
 }

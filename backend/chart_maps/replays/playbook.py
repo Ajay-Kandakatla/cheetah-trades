@@ -23,6 +23,7 @@ with fullmatch only. CACHE: per (root, slug) under `store._LOCK`, keyed by `stor
 """
 from __future__ import annotations
 
+import logging
 import math
 import os
 import stat
@@ -34,6 +35,7 @@ from growth.api import _scrub
 from . import constants as C
 from . import store as ST
 
+log = logging.getLogger(__name__)
 _FILM_CACHE: dict = {}          # (root str, slug) -> (key, listing)
 _LABELS = dict(C.PLAYBOOK_VARIANTS)
 
@@ -317,6 +319,14 @@ def payload(root=None) -> dict:
         if not lst["cards"]:
             continue
         film = _film_payload(slug, lst)
+        try:                                                 # 📑 cheat sheet (2026-11-29, C3): never fatal
+            from . import playbook_sheet as PS
+            sheet = PS.sheet_payload(slug, film["chapters"], r)
+        except Exception:
+            log.warning("playbook %s: cheat sheet skipped", slug, exc_info=True)
+            sheet = None
+        if sheet is not None:
+            film["cheatsheet"] = sheet
         films.append(film)
         counts["films"] += 1
         counts["chapters"] += len(film["chapters"])

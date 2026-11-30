@@ -1111,6 +1111,19 @@ export const NEW_FEATURES: NewFeature[] = [
   // scripts/contracts.mjs ("🎯 POC tracker (2026-11-28)") + src/lib/newFeatures.poc.test.ts. PLACED right above the 👀
   // Watch ⋯ drawer entry (its at+1 pin is untouched), past index 100: no NEW_FEATURES[n] pin moves.
   // Docs docs/gajjala/poc_tracker_2026_11_28.md.
+  // Ajay 2026-11-29, verbatim (both in the label): "Also Can you create a cheat sheet off sell off and Buying and put the
+  // images on next to the videos here? …" · "So on thie table I wanna see what the Candle is like and volume is like".
+  // Spec vpasheet (scratchpad vpasheet/spec.md). Research build V/cheatsheet/build_cheatsheet.py (detect_vpa picks; low-volume
+  // signs pick the hit nearest their sketch's own volume), host publisher V/engine/publish_sheet.py; BE
+  // chart_maps/replays/playbook_sheet.py + playbook_sheet_api.py (owner-only PNG route); FE components/PlaybookSheet.tsx.
+  // Display only, UNMEASURED. Pinned by scripts/contracts.mjs ('📑 VPA cheat sheet (2026-11-29)') +
+  // src/lib/newFeatures.vpa_cheatsheet.test.ts. Docs docs/gajjala/vpa_cheatsheet_2026_11_29.md.
+  {
+    id: 'chart-maps-playbook-vpa-cheatsheet-2026-11-29',
+    label: "📑 VPA cheat sheet beside the videos — you said: “Also Can you create a cheat sheet off sell off and Buying and put the images on next to the videos here? like I wanna see the candles adn volume here in the excamples. Same for Selling off too” · “So on thie table I wanna see what the Candle is like and volume is like”. On 📚 Playbook learning (and 🎬 Videos on 📓 Playbook), play chapter 03 Signs of selling or 04 Signs of buying and its table sits to the right of the video on a wide screen (under it otherwise). Every row has two pictures, big enough to read on the phone: a sketch (our drawing of the candle and the volume bar against the 20-bar average) and a real example from 5-min bars we already store (AKAN and past runner days), picked by the film's own engine with the firing bars ringed; the picture stops at the firing bar. A sign with no clean real example says so. Tap a picture to see it big; Esc closes. Both tables also open from 📑 Cheat sheet under the film. Rules and numbers are ours, her pages cited; Coulling's book is on Gajjala's reading list, not his rules. Only you see it. Display only — not a signal. UNMEASURED.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=replays&playbook=1',
+  },
   // Ajay 2026-11-29, verbatim: "Also in the watch list I want to have a custom sort like a Move Up button to move something
   // to top". Spec ggwup (scratchpad ggwup/spec.md), HIS pick Variant B: BE store.move_top writes its OWN per-name `moved`
   // mark through store._mark (never `added`, never `symbols` / the cap-18 age) behind POST C.API_TOP_PATH (owner only);

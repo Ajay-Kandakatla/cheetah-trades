@@ -193,3 +193,55 @@ PLAYBOOK_FULL_TITLE = "Full film"
 PLAYBOOK_FULL_SUB_WORDS = ("{n} chapter", "{n} chapters back to back")            # singular, plural — the concat can join ONE chapter
 PLAYBOOK_SUMMARY_PARTIAL = "{n} of {total} chapters · {m} min so far"
 PLAYBOOK_SUMMARY_ALL = ("{n} chapter · {m} min", "{n} chapters · {m} min")      # singular, plural
+
+# ── 📑 Playbook cheat sheet (spec vpa cheat sheet §3.3, WP-be, 2026-11-29) ───────────────────────────────────────────
+# Ajay 2026-11-29 (Sun), verbatim: "Also Can you create a cheat sheet off sell off and Buying and put the images on next
+# to the videos here? like I wanna see the candles adn volume here in the excamples. Same for Selling off too" · then:
+# "So on thie table I wanna see what the Candle is like and volume is like". The film's two tables (chapter 03 selling,
+# chapter 04 buying), one row per sign with a SKETCH (a drawing) and a REAL EXAMPLE (5-min bars we already store, picked
+# by the film's own engine). Published by the host script eod-audits/research/2026-11-28_vpa_film/engine/publish_sheet.py
+# into videos/playbook/<film-slug>/cheatsheet/ (inside the existing :ro bind), one sidecar per PNG; every file name carries
+# its build id and only the newest COMPLETE build is served (C6). Owner-only, like the films (third-party teaching
+# material). Display only — no rule, gate, threshold, push or trade. UNMEASURED.
+PLAYBOOK_SHEET_SUB = "cheatsheet"                          # == publish_sheet.SHEET_SUB
+PLAYBOOK_SHEET_KIND = "playbook_sheet"                     # == build_cheatsheet.KIND == publish_sheet.KIND
+PLAYBOOK_SHEET_SCHEMA = 1                                  # == build_cheatsheet.SCHEMA == publish_sheet.SCHEMA
+PLAYBOOK_SHEET_PATH = PLAYBOOK_API_PATH + "/sheet/{film}/{name}"
+PLAYBOOK_SHEET_FILE_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,99}\.png$", re.ASCII)      # fullmatch ONLY
+PLAYBOOK_SHEET_NAME_FMT = "b{build}_{side}_{nn:02d}_{image}.png"     # build = build_id.lower(); == build / publisher NAME_FMT (C6)
+PLAYBOOK_SHEET_TABLE_NAME_FMT = "b{build}_{side}_table_wide.png"     # == build / publisher TABLE_NAME_FMT (C6)
+PLAYBOOK_SHEET_BUILD_RE = re.compile(r"^\d{8}T\d{6}$", re.ASCII)                     # fullmatch ONLY
+PLAYBOOK_SHEET_RULE_RE = re.compile(r"^(?:[SBN]-[a-z]{2,16}|V[+-])$", re.ASCII)      # the engine's rule ids (detect_vpa.LABELS keys)
+PLAYBOOK_SHEET_TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.]{0,9}$", re.ASCII)
+PLAYBOOK_SHEET_IMAGES = ("sketch", "example", "table_wide")          # (C1: no row / phone-table images)
+PLAYBOOK_SHEET_SIDES = ("selling", "buying")               # the film's order; a build is complete only with both (C6)
+PLAYBOOK_SHEET_TFS = (WC.FRAME_WORDS["5m"],)               # == build_cheatsheet.TF (the N_5M frame only); never retyped (store pin)
+PLAYBOOK_SHEET_SOURCE_WORDS = {"film_data": "the film's AKAN day", "bars_day": "🎬 replay day",
+                               "bars_winners": "🏆 winner day", "bars_multiday": "multi-day runner"}   # keys == build SOURCE_RANK (C5)
+PLAYBOOK_SHEET_PNG_MAX = 4_000_000                         # bytes — MINE, == publish_sheet.PNG_MAX == build PNG_MAX
+PLAYBOOK_SHEET_JSON_MAX = 65_536                           # bytes — MINE, == publish_sheet.JSON_MAX
+PLAYBOOK_SHEET_DIM_MAX = 4000                              # px — MINE, == build DIM_MAX
+PLAYBOOK_SHEET_ROWS_MAX = 20                               # rows per table — MINE (the film's tables hold 7)
+PLAYBOOK_SHEET_FILES_MAX = 1000                            # entries per cheatsheet folder; more → no sheet + one warning (fail closed) — MINE
+PLAYBOOK_SHEET_TEXT_MAX = {"sign": 60, "rule_text": 160, "page": 40, "table_heading": 120, "id": 64, "caption": 120}   # text hygiene — MINE
+# "reversal", never the b-word. A compiled pattern, not a str: the 2026-11-27 suite greps every PLAYBOOK_* STRING for the
+# b-word (test_NEGATIVE_no_b_word_or_edge_in_any_playbook_string) and a plain ("bounc",) tuple would trip that pin.
+PLAYBOOK_SHEET_BANNED = re.compile(r"bounc", re.IGNORECASE | re.ASCII)              # .search() on every sidecar text
+PLAYBOOK_SHEET_HONESTY = "sketch = drawing; example picked by our engine; not a signal; UNMEASURED"   # == build HONESTY == publish_sheet.HONESTY
+PLAYBOOK_SHEET_NO_EXAMPLE_TEXT = "no clean real example found in the bars searched"                   # == build NO_EXAMPLE_TEXT
+PLAYBOOK_SHEET_TITLE = "📑 Cheat sheet"                     # MINE (🧾 is 'log trade' on 🚩) — HIS CALL 6
+PLAYBOOK_SHEET_NOTE = ("Sketch = our drawing, not real prices. Real example = 5-min bars we already store — AKAN and past "
+                       "replay, winner and multi-day runner days — picked by the film's own engine for a clear picture; "
+                       "the picture stops at the firing bar. Rules and numbers are ours; her pages are cited. Coulling's "
+                       "book is on Gajjala's reading list, not his rules. Not a signal. UNMEASURED.")        # (C5)
+PLAYBOOK_SHEET_LEGEND = ("line = mean volume of the 20 prior bars · vol Nx = volume / that mean · "
+                         "ringed = the bars our rule reads")       # first phrase verbatim from vpa_draw.py:405 (C1: legend is HTML)
+PLAYBOOK_SHEET_COLUMNS = (("text", "sign · our rule (numbers MINE) · page"), ("sketch", "sketch"),
+                          ("example", "real example"))     # the film's three column words in one cell + the two pictures
+PLAYBOOK_SHEET_WHOLE_WORDS = "🖼 whole table"
+PLAYBOOK_SHEET_EXAMPLE_WORDS = "{ticker} · {wd} {date} · {tf} · {start}–{end} ET · vol {vr}x · {source}"   # (C5)
+PLAYBOOK_SHEET_ALT_WORDS = {"sketch": "sketch (a drawing): {sign}", "example": "real example: {sign} — {text}",
+                            "table": "{heading} — whole table"}
+PLAYBOOK_SHEET_HEADERS = {"Content-Encoding": "identity",   # the GZipMiddleware trap (== VIDEO_HEADERS)
+                          "Cache-Control": "private, no-transform",   # Cloudflare never caches `private` (owner gate)
+                          "X-Content-Type-Options": "nosniff"}

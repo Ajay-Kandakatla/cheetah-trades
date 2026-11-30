@@ -27,3 +27,46 @@
 
 @media (min-width: 769px) { .pbv-player { max-width: 60rem; } }
 @media (max-width: 640px) { .pbv-chip, .pbv-vchip, .pbv-marker { font-size: 0.7rem; } }
+
+/* 📑 VPA cheat sheet beside the videos (2026-11-29, vpasheet spec §3.4, WP-fe). Ajay 2026-11-29: "So on thie table I
+   wanna see what the Candle is like and volume is like". Every picture is drawn 1120 px wide with letters >= 48 px; the
+   tiers below keep it >= 260 CSS px wide (letters >= 11 CSS px), measured on the TABLE's own width (container query):
+   < 540 one column (text, sketch, example) · 540-679 text on top, sketch | example: (540 - 7.2) / 2 = 266 ·
+   >= 680 text | sketch | example: (680 - 14.4) / 4.9 x 2 = 272. Beside the video only at >= 1280 px (the stage). */
+.pbv-stage { min-width: 0; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+@media (min-width: 1280px) { .pbv-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.pbv-sheet { min-width: 0; max-width: 100%; container-type: inline-size; display: flex; flex-direction: column; gap: 0.3rem; padding-left: 0.45rem; border-left: 3px solid var(--hairline-strong, rgba(26, 26, 26, 0.22)); }
+.pbv-sheet--selling { border-left-color: rgb(235, 72, 72); }
+.pbv-sheet--buying { border-left-color: rgb(38, 186, 104); }
+.pbv-sheet-tr { min-width: 0; max-width: 100%; display: grid; gap: 0.3rem 0.45rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "sketch" "example"; padding: 0.35rem 0; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); }
+.pbv-sheet-th { display: none; min-width: 0; max-width: 100%; gap: 0.3rem 0.45rem; font-size: 0.72rem; color: var(--ink-muted, #64748b); }
+.pbv-sheet-text { grid-area: text; }
+.pbv-sheet-fig--sketch { grid-area: sketch; }
+.pbv-sheet-fig--example, .pbv-sheet-noex { grid-area: example; }
+@container (min-width: 540px) {
+  .pbv-sheet-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "text text" "sketch example"; }
+}
+@container (min-width: 680px) {
+  .pbv-sheet-tr, .pbv-sheet-th { grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 2fr) minmax(0, 2fr); grid-template-areas: "text sketch example"; }
+  .pbv-sheet-th { display: grid; }
+}
+.pbv-sheet-text { min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 0.15rem 0.4rem; }
+.pbv-sheet-fig { min-width: 0; max-width: 100%; margin: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.pbv-sheet-img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 4px; background: #0d1117; }
+.pbv-sheet-cellbtn { min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: zoom-in; text-align: left; }
+.pbv-sheet-head, .pbv-sheet-legend, .pbv-sheet-text, .pbv-sheet-sign, .pbv-sheet-rule, .pbv-sheet-page, .pbv-sheet-cap, .pbv-sheet-noex, .pbv-sheet-toggle, .pbv-sheet-whole, .pbv-lightbox-cap { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.pbv-sheet-head { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.pbv-sheet-legend { margin: 0; font-size: 0.74rem; color: var(--ink-subtle, #94a3b8); }
+.pbv-sheet-sign { font-size: 0.85rem; font-weight: 600; }
+.pbv-sheet-page { font-size: 0.74rem; font-variant-numeric: tabular-nums; color: var(--ink-muted, #64748b); }
+.pbv-sheet-rule { flex: 1 1 100%; font-size: 0.8rem; }
+.pbv-sheet-cap { font-size: 0.74rem; color: var(--ink-muted, #64748b); }
+.pbv-sheet-noex { margin: 0; align-self: center; font-size: 0.78rem; font-style: italic; color: var(--ink-subtle, #94a3b8); }
+.pbv-sheet-toggle, .pbv-sheet-whole { align-self: flex-start; max-width: 100%; font-size: 0.82rem; padding: 0.15rem 0.55rem; border-radius: 6px; border: 1px solid var(--hairline-strong, rgba(26, 26, 26, 0.22)); background: transparent; color: inherit; cursor: pointer; }
+.pbv-sheet-toggle[aria-expanded="true"] { font-weight: 600; border-color: currentColor; }
+@media (max-width: 768px) { .pbv-sheet-whole { display: none; } }
+.pbv-lightbox { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 0.75rem; background: rgba(0, 0, 0, 0.82); }
+.pbv-lightbox-body { min-width: 0; max-width: min(100%, 1600px); display: flex; flex-direction: column; gap: 0.4rem; }
+.pbv-lightbox-close { align-self: flex-end; min-width: 2rem; font-size: 1rem; padding: 0.15rem 0.5rem; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.45); background: transparent; color: #fff; cursor: pointer; }
+.pbv-lightbox-img { display: block; max-width: 100%; max-height: 82vh; width: auto; height: auto; object-fit: contain; }
+.pbv-lightbox-cap { margin: 0; font-size: 0.8rem; color: #e5e7eb; }

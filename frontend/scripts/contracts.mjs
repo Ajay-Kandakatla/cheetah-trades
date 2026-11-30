@@ -20798,6 +20798,85 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📑 VPA cheat sheet (2026-11-29)',
+    file: 'src/components/PlaybookSheet.tsx',
+    // Ajay 2026-11-29, verbatim: “Also Can you create a cheat sheet off sell off and Buying and put the images on next to the
+    // videos here? …” · “So on thie table I wanna see what the Candle is like and volume is like”. Spec vpasheet §3.6:
+    // ONE owner-only PNG route, BE == FE sheet path, never fatal to the listing, ONE <video> kept, no <a> in the sheet,
+    // readable tiers, the ✨. Display only, UNMEASURED.
+    checks: (sh) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const count = (s, n) => s.split(n).length - 1;
+      // 1. the ONE route
+      const sa = pyCode(quiet('../backend/chart_maps/replays/playbook_sheet_api.py'));
+      const routes = [...sa.matchAll(/@router\.(?:get|api_route)\(([^\n]*)\)\s*\nasync def \w+\(([^\n]*)\):/g)];
+      if (routes.length !== 1) errs.push(`playbook_sheet_api.py must declare exactly ONE route (found ${routes.length})`);
+      for (const r of routes) if (!/email: str = Depends\(require_primary_admin\)/.test(r[2])) errs.push('the sheet route must take email: str = Depends(require_primary_admin)');
+      if (!/from ollama_chat\.api import require_primary_admin/.test(sa)) errs.push('playbook_sheet_api.py must import require_primary_admin');
+      const fr = sa.match(/return FileResponse\([^\n]*/g) || [];
+      if (fr.length !== 1 || !/media_type="image\/png"/.test(fr[0]) || !/headers=C\.PLAYBOOK_SHEET_HEADERS\)/.test(fr[0])) errs.push('playbook_sheet_api.py: exactly one FileResponse( with media_type="image/png" and headers=C.PLAYBOOK_SHEET_HEADERS');
+      // 2. api.py includes it once
+      const api = quiet('../backend/chart_maps/replays/api.py');
+      if (count(api, 'router.include_router(sheet_router)') !== 1 || !/from \.playbook_sheet_api import router as sheet_router/.test(api)) errs.push('replays/api.py must include the sheet router exactly once');
+      // 3. constants + BE == FE path
+      const K = quiet('../backend/chart_maps/replays/constants.py');
+      if (!/^PLAYBOOK_SHEET_PATH = PLAYBOOK_API_PATH \+ "\/sheet\/\{film\}\/\{name\}"/m.test(K)) errs.push('constants.py: PLAYBOOK_SHEET_PATH = PLAYBOOK_API_PATH + "/sheet/{film}/{name}"');
+      if (!/"Content-Encoding": "identity"/.test(K) || !/"Cache-Control": "private, no-transform"/.test(K)) errs.push('PLAYBOOK_SHEET_HEADERS must carry identity encoding + private, no-transform');
+      if (/never for what happened next/.test(K) || !/the picture stops at the firing bar/.test(K)) errs.push('PLAYBOOK_SHEET_NOTE must say the picture stops at the firing bar (C5)');
+      if (!/^PLAYBOOK_SHEET_IMAGES = \("sketch", "example", "table_wide"\)/m.test(K)) errs.push('PLAYBOOK_SHEET_IMAGES must be ("sketch", "example", "table_wide") (C1)');
+      const lib = tsCode(quiet('src/lib/playbookVideos.ts'));
+      if (!/startsWith\(PBV_SHEET_PREFIX\)/.test(lib)) errs.push('lib/playbookVideos.ts: pbvSheetSrc must accept only startsWith(PBV_SHEET_PREFIX)');
+      if (!lib.includes('${PBV_PATH}/video/')) errs.push('lib/playbookVideos.ts: pbvSrc stays ${PBV_PATH}/video/ only');
+      // 4. the reader's guards
+      const ps = pyCode(quiet('../backend/chart_maps/replays/playbook_sheet.py'));
+      for (const w of ['PB._real_dir(', 'stat.S_ISREG(', 'O_NOFOLLOW', 'PNG_MAGIC', 'C.PLAYBOOK_SHEET_PNG_MAX', 'C.PLAYBOOK_SHEET_JSON_MAX',
+        'C.PLAYBOOK_SHEET_FILES_MAX', 'def _complete(', 'os.path.realpath(']) if (!ps.includes(w)) errs.push(`playbook_sheet.py must use ${w}`);
+      if (/\.match\(|re\.search\(/.test(ps)) errs.push('playbook_sheet.py: fullmatch only (no .match( / re.search()');
+      // 5. never fatal to the listing
+      const pb = pyCode(quiet('../backend/chart_maps/replays/playbook.py'));
+      if (count(pb, 'PS.sheet_payload(') !== 1 || !/try:\s*\n\s*from \. import playbook_sheet as PS\s*\n\s*sheet = PS\.sheet_payload\(slug, film\["chapters"\], r\)\s*\n\s*except Exception:\s*\n\s*log\.warning\(/.test(pb)) errs.push('playbook.py: the sheet is read inside try/except Exception → log.warning (never fatal, C3)');
+      if (count(pb, 'film["cheatsheet"] = sheet') !== 1) errs.push('playbook.py: film["cheatsheet"] = sheet exactly once');
+      // 6. the component
+      const c = tsCode(sh);
+      if (/<a[\s>]/.test(c) || /<video/.test(c) || /\.play\(/.test(c)) errs.push('PlaybookSheet.tsx: no <a>, no <video>, no .play(');
+      const imgs = c.match(/<img\b[^>]*>/g) || [];
+      if (!imgs.length || imgs.some((t) => !/loading="lazy"/.test(t))) errs.push('PlaybookSheet.tsx: every <img carries loading="lazy"');
+      for (const w of ['role="dialog"', 'aria-modal="true"', "'Escape'", 'createPortal(']) if (!c.includes(w)) errs.push(`PlaybookSheet.tsx must carry ${w}`);
+      if (/@gmail\.com|bounc/i.test(sh)) errs.push('PlaybookSheet.tsx: no email, never the b-word');
+      const pv = tsCode(quiet('src/components/PlaybookVideos.tsx'));
+      if (!/from '\.\/PlaybookSheet'/.test(pv) || count(pv, '<video') !== 1 || count(pv, '<PlaybookSheetLightbox') !== 1) errs.push('PlaybookVideos.tsx: imports ./PlaybookSheet, ONE <video, ONE <PlaybookSheetLightbox');
+      // 7. readable layout (C1)
+      const css = quiet('src/styles/playbookVideos.css');
+      if (!/@media \(min-width: 1280px\)[\s\S]*?\.pbv-stage/.test(css)) errs.push('playbookVideos.css: the two-column .pbv-stage only inside @media (min-width: 1280px)');
+      if (count(css, '@container (min-width: 540px)') !== 1 || count(css, '@container (min-width: 680px)') !== 1) errs.push('playbookVideos.css: the 540 / 680 container tiers exactly once each');
+      if (/nowrap/.test(css)) errs.push('playbookVideos.css: no nowrap (the 430px rule)');
+      // 8. the ✨
+      const ID = 'chart-maps-playbook-vpa-cheatsheet-2026-11-29';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-29' || lab[3] !== '/chart-maps?tab=replays&playbook=1') errs.push('the 📑 ✨ addedAt / route');
+        for (const w of ['“So on thie table I wanna see what the Candle is like and volume is like”', '📚 Playbook learning', 'sketch', 'Only you see it.', 'UNMEASURED', 'not a signal'])
+          if (!L.includes(w)) errs.push(`the 📑 ✨ must say ${w}`);
+        if (/bounc/i.test(L) || /\bedges?\b/i.test(L)) errs.push('the 📑 ✨ never says bounce / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (at <= 102 || ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${at})`);
+      // 9. ship together
+      for (const f of ['../backend/chart_maps/replays/playbook_sheet.py', '../backend/chart_maps/replays/playbook_sheet_api.py',
+        '../backend/tests/test_replays_playbook_sheet_2026_11_29.py', 'src/lib/playbookVideos.sheet.test.ts', 'src/components/PlaybookVideos.sheet.test.tsx',
+        'src/components/PlaybookVideos.sheet.phone.test.tsx', 'src/components/__fixtures__/playbook_cheatsheet_2026_11_29.json',
+        'src/lib/newFeatures.vpa_cheatsheet.test.ts', '../docs/gajjala/vpa_cheatsheet_2026_11_29.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

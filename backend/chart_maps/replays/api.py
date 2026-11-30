@@ -69,3 +69,5 @@ async def replay_winner_video(sub: str, name: str, email: str = Depends(require_
 
 from .playbook_api import router as playbook_router  # noqa: E402  📚 Playbook learning (2026-11-27), owner-only
 router.include_router(playbook_router)
+from .playbook_sheet_api import router as sheet_router  # noqa: E402  📑 Playbook cheat sheet (2026-11-29), owner-only
+router.include_router(sheet_router)

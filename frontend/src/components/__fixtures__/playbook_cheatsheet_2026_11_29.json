@@ -1,0 +1,863 @@
+{
+ "ready_with_sheet": {
+  "title": "📚 Playbook learning",
+  "tab": "replays",
+  "state": "ready",
+  "text": null,
+  "note": "Study films — hand-picked teaching charts: they show what he looks for, not how often it works. Descriptive, UNMEASURED, not a signal.",
+  "variant_options": [
+   {
+    "key": "phone",
+    "label": "📱 phone"
+   },
+   {
+    "key": "desktop",
+    "label": "🖥 desktop"
+   }
+  ],
+  "counts": {
+   "films": 2,
+   "chapters": 5,
+   "videos": 9,
+   "skipped_bad": 0,
+   "no_sidecar": 0
+  },
+  "films": [
+   {
+    "slug": "2026-11-28_vpa_vap",
+    "title": "Volume Price Analysis",
+    "description": "Coulling's VPA read on AKAN",
+    "summary_text": "3 of 8 chapters · 24 min so far",
+    "chapters": [
+     {
+      "key": "00_vpa_00_intro",
+      "nn": 0,
+      "nn_text": "00",
+      "id": "vpa_00_intro",
+      "title": "Volume Price Analysis",
+      "subtitle": "what volume says about the candle",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "00_vpa_00_intro.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/00_vpa_00_intro.mp4",
+        "duration_s": 300.0,
+        "length_text": "5:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "03_vpa_03_selling",
+      "nn": 3,
+      "nn_text": "03",
+      "id": "vpa_03_selling",
+      "title": "Signs of selling",
+      "subtitle": "seven selling signs",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "03_vpa_03_selling.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/03_vpa_03_selling.mp4",
+        "duration_s": 540.0,
+        "length_text": "9:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "04_vpa_04_buying",
+      "nn": 4,
+      "nn_text": "04",
+      "id": "vpa_04_buying",
+      "title": "Signs of buying",
+      "subtitle": "seven buying signs",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "04_vpa_04_buying.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/04_vpa_04_buying.mp4",
+        "duration_s": 600.0,
+        "length_text": "10:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     }
+    ],
+    "full": {
+     "key": "full",
+     "title": "Full film",
+     "subtitle": "3 chapters back to back",
+     "variants": [
+      {
+       "key": "desktop",
+       "label": "🖥 desktop",
+       "file": "VPA_full.mp4",
+       "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/VPA_full.mp4",
+       "duration_s": 1440.0,
+       "length_text": "24:00",
+       "bytes": 300000000,
+       "size_text": "300 MB",
+       "height": 1080,
+       "quality_text": "1080p"
+      }
+     ],
+     "markers": [
+      {
+       "start_s": 0.0,
+       "text": "0:00 Volume Price Analysis"
+      }
+     ]
+    },
+    "cheatsheet": {
+     "title": "📑 Cheat sheet",
+     "note": "Sketch = our drawing, not real prices. Real example = 5-min bars we already store — AKAN and past replay, winner and multi-day runner days — picked by the film's own engine for a clear picture; the picture stops at the firing bar. Rules and numbers are ours; her pages are cited. Coulling's book is on Gajjala's reading list, not his rules. Not a signal. UNMEASURED.",
+     "legend": "line = mean volume of the 20 prior bars · vol Nx = volume / that mean · ringed = the bars our rule reads",
+     "honesty": "sketch = drawing; example picked by our engine; not a signal; UNMEASURED",
+     "build_id": "20261129T151500",
+     "columns": [
+      {
+       "key": "text",
+       "label": "sign · our rule (numbers MINE) · page"
+      },
+      {
+       "key": "sketch",
+       "label": "sketch"
+      },
+      {
+       "key": "example",
+       "label": "real example"
+      }
+     ],
+     "whole_text": "🖼 whole table",
+     "tables": [
+      {
+       "key": "selling",
+       "side": "selling",
+       "heading": "Selling signs: our rule, her page",
+       "chapter_id": "vpa_03_selling",
+       "chapter_key": "03_vpa_03_selling",
+       "wide": {
+        "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_table_wide.png",
+        "width": 2200,
+        "height": 3185,
+        "alt": "Selling signs: our rule, her page — whole table"
+       },
+       "rows": [
+        {
+         "key": "selling_01",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "selling_02",
+         "nn": 2,
+         "sign": "Shooting star",
+         "rule": "upper wick 2x body; grade = volume word",
+         "page": "p.73-79",
+         "rule_id": "S-star",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_02_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Shooting star"
+         },
+         "sketch_caption": "a long upper wick on 2.5x volume after a rise",
+         "example": null,
+         "example_text": null,
+         "no_example_text": "no clean real example found in the bars searched"
+        }
+       ]
+      },
+      {
+       "key": "buying",
+       "side": "buying",
+       "heading": "Buying signs: our rule, her page",
+       "chapter_id": "vpa_04_buying",
+       "chapter_key": "04_vpa_04_buying",
+       "wide": {
+        "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_buying_table_wide.png",
+        "width": 2200,
+        "height": 3185,
+        "alt": "Buying signs: our rule, her page — whole table"
+       },
+       "rows": [
+        {
+         "key": "buying_01",
+         "nn": 1,
+         "sign": "Bottom climax",
+         "rule": "2+ hammers at 2x+ vol in 10 bars, one 3x+",
+         "page": "p.65-66",
+         "rule_id": "B-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_buying_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Bottom climax"
+         },
+         "sketch_caption": "two hammers on heavy volume at the same low",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_buying_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Bottom climax — NXAT · Wed 2026-11-18 · 5-min · 10:05–10:10 ET · vol 3.4x · 🏆 winner day"
+         },
+         "example_text": "NXAT · Wed 2026-11-18 · 5-min · 10:05–10:10 ET · vol 3.4x · 🏆 winner day",
+         "no_example_text": null
+        },
+        {
+         "key": "buying_02",
+         "nn": 2,
+         "sign": "Stopping volume",
+         "rule": "2+ wicked down bars in 4, vol rising",
+         "page": "p.87-88",
+         "rule_id": "B-stop",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_buying_02_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Stopping volume"
+         },
+         "sketch_caption": "down bars with lower wicks on rising volume",
+         "example": null,
+         "example_text": null,
+         "no_example_text": "no clean real example found in the bars searched"
+        }
+       ]
+      }
+     ],
+     "counts": {
+      "images": 10,
+      "rows": 4,
+      "skipped_bad": 0,
+      "stale": 0,
+      "builds_incomplete": 0
+     }
+    }
+   },
+   {
+    "slug": "2026-11-27_gg_film",
+    "title": "Gajjala's Five Setups",
+    "description": "his teaching charts, read bar by bar",
+    "summary_text": "2 of 9 chapters · 18 min so far",
+    "chapters": [
+     {
+      "key": "00_intro",
+      "nn": 0,
+      "nn_text": "00",
+      "id": "intro",
+      "title": "Gajjala's Five Setups",
+      "subtitle": "his teaching charts, read bar by bar",
+      "variants": [
+       {
+        "key": "phone",
+        "label": "📱 phone",
+        "file": "00_intro_phone.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/00_intro_phone.mp4",
+        "duration_s": 438.167,
+        "length_text": "7:18",
+        "bytes": 28812421,
+        "size_text": "29 MB",
+        "height": 720,
+        "quality_text": "720p"
+       },
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "00_intro.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/00_intro.mp4",
+        "duration_s": 438.167,
+        "length_text": "7:18",
+        "bytes": 114514062,
+        "size_text": "115 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "01_bull_flag",
+      "nn": 1,
+      "nn_text": "01",
+      "id": "bull_flag",
+      "title": "Bull Flag",
+      "subtitle": "a 2 to 5 bar pause at the top of the run",
+      "variants": [
+       {
+        "key": "phone",
+        "label": "📱 phone",
+        "file": "01_bull_flag_phone.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/01_bull_flag_phone.mp4",
+        "duration_s": 632.667,
+        "length_text": "10:33",
+        "bytes": 29013930,
+        "size_text": "29 MB",
+        "height": 720,
+        "quality_text": "720p"
+       },
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "01_bull_flag.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/01_bull_flag.mp4",
+        "duration_s": 632.667,
+        "length_text": "10:33",
+        "bytes": 185568401,
+        "size_text": "186 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     }
+    ],
+    "full": {
+     "key": "full",
+     "title": "Full film",
+     "subtitle": "2 chapters back to back",
+     "variants": [
+      {
+       "key": "desktop",
+       "label": "🖥 desktop",
+       "file": "GG_setups_full.mp4",
+       "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/GG_setups_full.mp4",
+       "duration_s": 1070.833,
+       "length_text": "17:51",
+       "bytes": 300082463,
+       "size_text": "300 MB",
+       "height": 1080,
+       "quality_text": "1080p"
+      }
+     ],
+     "markers": [
+      {
+       "start_s": 0.0,
+       "text": "0:00 Gajjala's Five Setups"
+      },
+      {
+       "start_s": 438.167,
+       "text": "7:18 Bull Flag"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "junk_sheet": {
+  "title": "📚 Playbook learning",
+  "tab": "replays",
+  "state": "ready",
+  "text": null,
+  "note": "Study films — hand-picked teaching charts: they show what he looks for, not how often it works. Descriptive, UNMEASURED, not a signal.",
+  "variant_options": [
+   {
+    "key": "phone",
+    "label": "📱 phone"
+   },
+   {
+    "key": "desktop",
+    "label": "🖥 desktop"
+   }
+  ],
+  "counts": {
+   "films": 2,
+   "chapters": 5,
+   "videos": 9,
+   "skipped_bad": 0,
+   "no_sidecar": 0
+  },
+  "films": [
+   {
+    "slug": "2026-11-28_vpa_vap",
+    "title": "Volume Price Analysis",
+    "description": "Coulling's VPA read on AKAN",
+    "summary_text": "3 of 8 chapters · 24 min so far",
+    "chapters": [
+     {
+      "key": "00_vpa_00_intro",
+      "nn": 0,
+      "nn_text": "00",
+      "id": "vpa_00_intro",
+      "title": "Volume Price Analysis",
+      "subtitle": "what volume says about the candle",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "00_vpa_00_intro.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/00_vpa_00_intro.mp4",
+        "duration_s": 300.0,
+        "length_text": "5:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "03_vpa_03_selling",
+      "nn": 3,
+      "nn_text": "03",
+      "id": "vpa_03_selling",
+      "title": "Signs of selling",
+      "subtitle": "seven selling signs",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "03_vpa_03_selling.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/03_vpa_03_selling.mp4",
+        "duration_s": 540.0,
+        "length_text": "9:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "04_vpa_04_buying",
+      "nn": 4,
+      "nn_text": "04",
+      "id": "vpa_04_buying",
+      "title": "Signs of buying",
+      "subtitle": "seven buying signs",
+      "variants": [
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "04_vpa_04_buying.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/04_vpa_04_buying.mp4",
+        "duration_s": 600.0,
+        "length_text": "10:00",
+        "bytes": 90000000,
+        "size_text": "90 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     }
+    ],
+    "full": {
+     "key": "full",
+     "title": "Full film",
+     "subtitle": "3 chapters back to back",
+     "variants": [
+      {
+       "key": "desktop",
+       "label": "🖥 desktop",
+       "file": "VPA_full.mp4",
+       "src": "/chart-maps/replays/playbook/video/2026-11-28_vpa_vap/VPA_full.mp4",
+       "duration_s": 1440.0,
+       "length_text": "24:00",
+       "bytes": 300000000,
+       "size_text": "300 MB",
+       "height": 1080,
+       "quality_text": "1080p"
+      }
+     ],
+     "markers": [
+      {
+       "start_s": 0.0,
+       "text": "0:00 Volume Price Analysis"
+      }
+     ]
+    },
+    "cheatsheet": {
+     "title": "📑 Cheat sheet",
+     "note": "Sketch = our drawing, not real prices. Real example = 5-min bars we already store — AKAN and past replay, winner and multi-day runner days — picked by the film's own engine for a clear picture; the picture stops at the firing bar. Rules and numbers are ours; her pages are cited. Coulling's book is on Gajjala's reading list, not his rules. Not a signal. UNMEASURED.",
+     "legend": "line = mean volume of the 20 prior bars · vol Nx = volume / that mean · ringed = the bars our rule reads",
+     "honesty": "sketch = drawing; example picked by our engine; not a signal; UNMEASURED",
+     "build_id": "20261129T151500",
+     "columns": "nope",
+     "whole_text": "🖼 whole table",
+     "tables": [
+      {
+       "key": "selling",
+       "side": "selling",
+       "heading": "Selling signs: our rule, her page",
+       "chapter_id": "vpa_03_selling",
+       "chapter_key": "03_vpa_03_selling",
+       "wide": {
+        "src": "/chart-maps/replays/playbook/sheet/a/b.PNG",
+        "alt": "w"
+       },
+       "rows": [
+        {
+         "key": "junk_abs",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "https://x/y.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "junk_root",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/evil.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "junk_video",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/video/x/y.mp4",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "junk_dots",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/a/../b.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "junk_query",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/a/b.png?v=1",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        "not a row",
+        null,
+        {
+         "key": "",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         }
+        },
+        {
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         }
+        },
+        {
+         "key": "selling_bad_example",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "//evil/x.png",
+          "alt": "x"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        },
+        {
+         "key": "selling_01",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_sketch.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        }
+       ]
+      },
+      {
+       "key": "buying",
+       "side": "buying",
+       "heading": "Buying signs: our rule, her page",
+       "chapter_id": "vpa_04_buying",
+       "chapter_key": "04_vpa_04_buying",
+       "wide": {
+        "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_buying_table_wide.png",
+        "width": 2200,
+        "height": 3185,
+        "alt": "Buying signs: our rule, her page — whole table"
+       },
+       "rows": [
+        {
+         "key": "only_junk",
+         "nn": 1,
+         "sign": "Top climax",
+         "rule": "2+ stars at 2x+ vol in 10 bars, after a rise",
+         "page": "p.63-65",
+         "rule_id": "S-climax",
+         "sketch": {
+          "src": "javascript:alert(1)",
+          "width": 1120,
+          "height": 700,
+          "alt": "sketch (a drawing): Top climax"
+         },
+         "sketch_caption": "two shooting stars on heavy volume at the same high",
+         "example": {
+          "src": "/chart-maps/replays/playbook/sheet/2026-11-28_vpa_vap/b20261129t151500_selling_01_example.png",
+          "width": 1120,
+          "height": 700,
+          "alt": "real example: Top climax — AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day"
+         },
+         "example_text": "AKAN · Tue 2026-11-24 · 5-min · 09:45–09:50 ET · vol 2.3x · the film's AKAN day",
+         "no_example_text": null
+        }
+       ]
+      },
+      "junk table",
+      {
+       "key": "no_rows",
+       "rows": "nope"
+      }
+     ],
+     "counts": {
+      "images": 10,
+      "rows": 4,
+      "skipped_bad": 0,
+      "stale": 0,
+      "builds_incomplete": 0
+     }
+    }
+   },
+   {
+    "slug": "2026-11-27_gg_film",
+    "title": "Gajjala's Five Setups",
+    "description": "his teaching charts, read bar by bar",
+    "summary_text": "2 of 9 chapters · 18 min so far",
+    "chapters": [
+     {
+      "key": "00_intro",
+      "nn": 0,
+      "nn_text": "00",
+      "id": "intro",
+      "title": "Gajjala's Five Setups",
+      "subtitle": "his teaching charts, read bar by bar",
+      "variants": [
+       {
+        "key": "phone",
+        "label": "📱 phone",
+        "file": "00_intro_phone.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/00_intro_phone.mp4",
+        "duration_s": 438.167,
+        "length_text": "7:18",
+        "bytes": 28812421,
+        "size_text": "29 MB",
+        "height": 720,
+        "quality_text": "720p"
+       },
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "00_intro.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/00_intro.mp4",
+        "duration_s": 438.167,
+        "length_text": "7:18",
+        "bytes": 114514062,
+        "size_text": "115 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     },
+     {
+      "key": "01_bull_flag",
+      "nn": 1,
+      "nn_text": "01",
+      "id": "bull_flag",
+      "title": "Bull Flag",
+      "subtitle": "a 2 to 5 bar pause at the top of the run",
+      "variants": [
+       {
+        "key": "phone",
+        "label": "📱 phone",
+        "file": "01_bull_flag_phone.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/01_bull_flag_phone.mp4",
+        "duration_s": 632.667,
+        "length_text": "10:33",
+        "bytes": 29013930,
+        "size_text": "29 MB",
+        "height": 720,
+        "quality_text": "720p"
+       },
+       {
+        "key": "desktop",
+        "label": "🖥 desktop",
+        "file": "01_bull_flag.mp4",
+        "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/01_bull_flag.mp4",
+        "duration_s": 632.667,
+        "length_text": "10:33",
+        "bytes": 185568401,
+        "size_text": "186 MB",
+        "height": 1080,
+        "quality_text": "1080p"
+       }
+      ]
+     }
+    ],
+    "full": {
+     "key": "full",
+     "title": "Full film",
+     "subtitle": "2 chapters back to back",
+     "variants": [
+      {
+       "key": "desktop",
+       "label": "🖥 desktop",
+       "file": "GG_setups_full.mp4",
+       "src": "/chart-maps/replays/playbook/video/2026-11-27_gg_film/GG_setups_full.mp4",
+       "duration_s": 1070.833,
+       "length_text": "17:51",
+       "bytes": 300082463,
+       "size_text": "300 MB",
+       "height": 1080,
+       "quality_text": "1080p"
+      }
+     ],
+     "markers": [
+      {
+       "start_s": 0.0,
+       "text": "0:00 Gajjala's Five Setups"
+      },
+      {
+       "start_s": 438.167,
+       "text": "7:18 Bull Flag"
+      }
+     ]
+    },
+    "cheatsheet": {
+     "title": "📑 Cheat sheet",
+     "tables": {
+      "selling": 1
+     }
+    }
+   }
+  ]
+ }
+}
