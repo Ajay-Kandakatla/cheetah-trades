@@ -19604,7 +19604,7 @@ const CONTRACTS = [
       if (!/\$\{GGW_RUNSEAT_PATH\}\/\$\{encodeURIComponent\(/.test(lib)) errs.push('lib/ggwRunRoster.ts: ggwRunSeatPath must be GGW_RUNSEAT_PATH + "/" + encodeURIComponent(sym)');
 
       // 2. his numbers and the one reading line
-      if (num(K, 'RUNNERS_SEAT_APLUS_PCT') !== 30) errs.push(`constants.py: RUNNERS_SEAT_APLUS_PCT must be 30 — his "Make it 30% please after A+" (found ${num(K, 'RUNNERS_SEAT_APLUS_PCT')})`);
+      if (num(K, 'RUNNERS_SEAT_APLUS_PCT') !== 15) errs.push(`constants.py: RUNNERS_SEAT_APLUS_PCT must be 15 — his 11-29 "I think even 15% is a win" (was 30, "Make it 30% please after A+") (found ${num(K, 'RUNNERS_SEAT_APLUS_PCT')})`);
       if (num(K, 'RUNNERS_KEEP_SESSIONS') !== 10) errs.push(`constants.py: RUNNERS_KEEP_SESSIONS must be 10 — his "two weeks" = 10 sessions (found ${num(K, 'RUNNERS_KEEP_SESSIONS')})`);
       if (!/^RUNNERS_SEAT_DAY_PCT\s*=\s*RAN_MIN_PCT\b/m.test(K)) errs.push('constants.py: RUNNERS_SEAT_DAY_PCT must be RAN_MIN_PCT by name (his 11-22 +40%)');
       const readings = tuple(K, 'RUNNERS_SEAT_READINGS');
@@ -20508,6 +20508,56 @@ const CONTRACTS = [
         '../backend/chart_maps/gajjala_watch/vprofile.py', '../backend/tests/test_tape_volume_profile_delta_2026_11_29.py',
         '../backend/tests/test_gajjala_watch_vprofile_2026_11_29.py', '../backend/scripts/watch_vprofile_probe_2026_11_29.py',
         'src/lib/newFeatures.watch_volume_profile.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '🎯 A+ winner = +15% (2026-11-29): ONE number (RUNNERS_SEAT_APLUS_PCT 15), no served +30% as the current rule, win30 key names kept, the ✨',
+    file: 'src/lib/newFeatures.ts',
+    // Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now.." ·
+    // "Its just takes patience with right setup". Spec win15 §3. The pipeline twin (eod-audits/replays/replay_win30.py) is pinned
+    // equal by backend/tests/test_gajjala_watch_runseat_rule_pin_2026_11_26.py (host folder; not readable from CI here).
+    checks: (nf) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+      const num = (src, name) => { const m = new RegExp(`^${name}\\s*=\\s*([0-9.]+)\\b`, 'm').exec(src); return m ? Number(m[1]) : null; };
+      const K = quiet('../backend/chart_maps/gajjala_watch/constants.py');
+      const ap = num(K, 'RUNNERS_SEAT_APLUS_PCT');
+      if (ap !== 15) errs.push(`constants.py: RUNNERS_SEAT_APLUS_PCT must be 15 (found ${ap})`);
+      const SERVED = ['../backend/chart_maps/gajjala_watch/constants.py', '../backend/chart_maps/gajjala_watch/runseat.py',
+        '../backend/chart_maps/gajjala_watch/runtrack.py', '../backend/chart_maps/gajjala/gg_like_track.py',
+        '../backend/chart_maps/replays/constants.py', '../backend/chart_maps/replays/store.py', '../backend/supply_demand/rules_info.py'];
+      const BAD = /\+30%|30% (?:or more )?(?:above|from) the (?:A\+ )?trigger|your 11-26 rule/;
+      for (const f of SERVED) { const m = BAD.exec(pyCode(quiet(f))); if (m) errs.push(`${f}: served code says "${m[0]}" — the A+ rule is +${ap}% since 11-29`); }
+      if (!/^WIN30_KEY = "win30"/m.test(quiet('../backend/chart_maps/replays/constants.py'))) errs.push('replays/constants.py: WIN30_KEY must stay "win30" (identifier)');
+      if (!/^LEDGER_NOTE_KEYS = frozenset\(\{"gg_like", "win30"\}\)/m.test(quiet('../backend/chart_maps/gajjala/store.py'))) errs.push('gajjala/store.py: LEDGER_NOTE_KEYS must stay {"gg_like", "win30"}');
+      const GT = pyCode(quiet('../backend/chart_maps/gajjala/gg_like_track.py'));
+      if (!/"win30_rebar", "win30_flipped", "win30_stale_left"\)/.test(GT)) errs.push('gg_like_track.py: COUNT_KEYS must END with "win30_rebar", "win30_flipped", "win30_stale_left" (append only)');
+      const labels = [...nf.matchAll(/label: (["'])((?:(?!\1)[\s\S])*)\1/g)].map((m) => m[2]);
+      for (const L of labels) if (/\+30% or more above the A\+ trigger/.test(L) && !L.includes('until your 11-29 change')) errs.push(`a ✨ states +30% above the A+ trigger as current: ${L.slice(0, 90)}…`);
+      const ID = 'gajjala-aplus-winner-15pct-2026-11-29';
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' (label + addedAt + route, no straight double quote in the label) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-29') errs.push(`the 🎯 ✨ addedAt must be 2026-11-29 (found ${lab[2]})`);
+        if (lab[3] !== '/chart-maps?tab=replays') errs.push(`the 🎯 ✨ route must be /chart-maps?tab=replays (found ${lab[3]})`);
+        for (const q of ['Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now..', 'Its just takes patience with right setup'])
+          if (!L.includes(`“${q}”`)) errs.push(`the 🎯 ✨ must quote him verbatim in curly quotes: ${q}`);
+        for (const w of [`+${ap}% or more above its A+ trigger`, '(it was +30% from 11-26)', 'BNAI', 'The Track record grade (W +1R / L −1R) is unchanged',
+          'studies already reported stay at +30%', 'No alert, gate, stop or entry changed.', 'UNMEASURED', 'Not advice.',
+          "every A+ reel's label updated", 'were not re-made', 'the 5-min reels set aside on 11-26',
+          'Horizontal fades are 🧠 potentials, never A+, so this tag does not cover them.']) if (!L.includes(w)) errs.push(`the 🎯 ✨ must say: ${w}`);
+        if (/relabel/i.test(L)) errs.push('the 🎯 ✨ must not say relabelled — reels with the old words in the picture were not re-made');
+        if (/\b(signal|edge)s?\b/i.test(L) || /bounc/i.test(L)) errs.push('the 🎯 ✨ must never say signal / edge / bounce');
+      }
+      const at = ids.indexOf(ID);
+      if (at <= 100) errs.push(`the ✨ '${ID}' must sit past index 100 (found ${at})`);
+      if (at >= 0 && ids[at + 1] !== 'gajjala-watch-volume-profile-2026-11-29') errs.push(`the ✨ '${ID}' must sit right above the 📊 volume-profile entry (found ${ids[at + 1]})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      for (const f of ['src/lib/newFeatures.aplus_winner_15pct.test.ts', '../docs/gajjala/aplus_winner_15pct_2026_11_29.md']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

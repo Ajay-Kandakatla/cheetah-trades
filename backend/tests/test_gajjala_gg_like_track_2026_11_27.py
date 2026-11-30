@@ -319,7 +319,7 @@ def test_split_block_lines_per_setup_with_r_before_and_after_and_the_median_stop
     kf_lines = [ln for ln in b["lines"] if "Kiss" in ln]
     assert len(rs_lines) == 1 and len(kf_lines) == 1                                # two setups → TWO lines
     rs = rs_lines[0]
-    assert "3 rings" in rs and "2 of 3 ran +30% from the trigger" in rs                  # the thin ring still ran
+    assert "3 rings" in rs and "2 of 3 ran +15% from the trigger" in rs                  # the thin ring still ran (win15)
     assert "3 filled — 1 +1R, 1 stopped, 1 open" in rs
     assert "+0.00R before costs, -0.40R after" in rs                                # 1.0 − 1.0 / 0.8 − 1.2
     assert "stop 4.0% wide (median)" in rs                                          # median of 4, 6, 3
@@ -344,7 +344,7 @@ def test_NEGATIVE_computed_later_is_never_in_a_result_line():
     later = [ln for ln in b["lines"] if ln.startswith("Older A+ rings")]
     assert len(later) == 1
     assert "(1 of 2 still matched)" in later[0] and "GG-like 1 · not GG-like 0 · can't tell 0" in later[0]
-    assert not R_FIG.search(later[0]) and "+30" not in later[0] and "ran +" not in later[0]
+    assert not R_FIG.search(later[0]) and "+30" not in later[0] and "+15" not in later[0] and "ran +" not in later[0]
     assert not [ln for ln in b["lines"] if "Reversal" in ln]                         # its setup has no result line
     assert "No check on file: 1 A+ · 0 🧠" in b["lines"]
 
@@ -571,7 +571,7 @@ def test_served_block_carries_the_split_and_the_row_chips():
     assert rows["GLXG"]["gg_like"]["source_text"] == "computed later from the stored read"
     sp = b["gg_like_split"]
     assert set(sp) == {"label", "title", "lines", "note"}
-    assert any(ln.startswith("🎯 A+ · ") and "0 of 1 ran +30%" in ln for ln in sp["lines"])
+    assert any(ln.startswith("🎯 A+ · ") and "0 of 1 ran +15%" in ln for ln in sp["lines"])           # win15 repin
     assert any(ln.startswith("Older A+ rings checked later") for ln in sp["lines"])
 
 
@@ -665,7 +665,7 @@ def test_runtrack_gg_like_text_counts_only_and_later_is_never_in_a_30_count():
                        {"id": "E", "gg_like": None, "gg_like_source": None, "win30": None}]},
             {"aplus": [{"id": "A", "gg_like": "gg_like", "gg_like_source": "ring", "win30": True}]}]   # dup id
     t = RT.gg_like_text(docs)
-    assert t == ("🧘 A+ rings on these runners, frozen when they rang: GG-like 1 (1 of 1 ran +30%) · not GG-like 2 "
+    assert t == ("🧘 A+ rings on these runners, frozen when they rang: GG-like 1 (1 of 1 ran +15%) · not GG-like 2 "
                  "(0 of 1) · checked later 1 · no check on file 1 — UNMEASURED, counts only")
     assert not R_FIG.search(t) and "can't tell" not in t                            # a zero part is dropped
 
@@ -780,3 +780,227 @@ def test_NEGATIVE_the_watch_imports_of_gg_like_track_stay_inside_functions():
     top = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     assert not any("gajjala_watch" in ((getattr(n, "module", None) or "") + " ".join(a.name for a in n.names))
                    for n in top)
+
+
+# ── win15 (2026-11-29, spec win15 §3.4, WP `be-labels`): a note measured at another bar is stale, not final ──────────
+# Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries
+# now.." · "Its just takes patience with right setup". The 11-27 notes were measured at 30; the live cut is
+# WC.RUNNERS_SEAT_APLUS_PCT. The one engine (runseat.from_trigger) re-measures a stale note once; the old verdict rides
+# along as `rebar_of`. BNAI 11-27 shape: trigger 8.42, high 9.70 (+15.2%).
+STALE = 30                                                      # the bar the 11-27 notes were measured at
+LIVE = WC.RUNNERS_SEAT_APLUS_PCT
+OLD_AT = "2026-11-28T01:15:00+00:00"
+OLD_KEYS = 12                                                   # the COUNT_KEYS before win15
+
+
+def stale_note(passed=False, min_pct=STALE, run_pct=15.2, **extra) -> dict:
+    w = {"measured": True, "passed": passed, "trigger": 8.42, "from_et": "10:30", "to_et": "20:00", "high_px": 9.7,
+         "high_et": "11:00", "run_pct": run_pct, "why": "", "min_pct": min_pct, "at": OLD_AT}
+    w.update(extra)
+    return w
+
+
+def bnai_store(note=None, gg=True, d=S):
+    note = stale_note() if note is None else note
+    return store(alerts=[claim(sym="BNAI", trig=8.42, stop=8.0, d=d, gg=dki_block() if gg else None)],
+                 ledger=[ledger_doc("BNAI", d=d, win30=note)])
+
+
+def bnai_load(hi=9.70):
+    return Spy(lambda sym, day: (bars_up(day, hi=hi), False))
+
+
+def test_win15_the_live_cut_is_15_and_stale_is_another_bar():
+    assert LIVE == 15 and STALE != LIVE
+
+
+def test_win15_count_keys_append_only_and_the_note_keys_are_unchanged():
+    assert GLT.COUNT_KEYS[:OLD_KEYS] == ("rows", "no_ledger_doc", "later", "later_no_match", "win30", "win30_split",
+                                         "split_unchecked", "not_due", "load_failed", "deferred_cap", "written",
+                                         "write_failed")
+    assert GLT.COUNT_KEYS[OLD_KEYS:] == ("win30_rebar", "win30_flipped", "win30_stale_left")
+    assert "win30" in GLT.COUNT_KEYS and len(set(GLT.COUNT_KEYS)) == len(GLT.COUNT_KEYS)
+    assert ST.LEDGER_NOTE_KEYS == frozenset({"gg_like", "win30"})
+
+
+def test_win15_stale_reads():
+    assert GLT._stale(stale_note()) is True
+    assert GLT._stale(stale_note(min_pct=LIVE)) is False
+    assert GLT._stale(stale_note(min_pct=float(LIVE))) is False
+    assert GLT._stale(stale_note(min_pct=None)) is True                              # a garbled bar is not the live one
+
+
+@pytest.mark.parametrize("w", [{"measured": False, "why": "split", "at": "x"}, {"measured": True, "passed": True},
+                               None, "x", [], {}])
+def test_NEGATIVE_win15_a_split_a_legacy_note_or_no_dict_is_never_stale(w):
+    assert GLT._stale(w) is False
+
+
+def test_win15_win30_of_counts_the_live_cut_only():
+    assert GLT.win30_of({"win30": stale_note(passed=True, min_pct=LIVE)}) is True
+    assert GLT.win30_of({"win30": stale_note(passed=False, min_pct=LIVE)}) is False
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_NEGATIVE_win15_win30_of_never_counts_a_stale_note(passed):
+    assert GLT.win30_of({"win30": stale_note(passed=passed)}) is None
+
+
+def test_NEGATIVE_win15_a_legacy_note_without_min_pct_is_counted_as_before():
+    assert GLT.win30_of({"win30": {"measured": True, "passed": True}}) is True
+    assert GLT.win30_of({"win30": {"measured": True, "passed": False}}) is False
+
+
+def test_win15_a_stale_note_is_re_measured_dry_then_written_with_rebar_of():
+    st = bnai_store()
+    out, kw = night(st, dry=True, load_day=bnai_load())
+    assert (out["win30_rebar"], out["win30_flipped"], out["win30_stale_left"], out["written"]) == (1, 1, 0, 0)
+    assert st.coll(ST.LEDGER).writes == 0 and len(kw["load_day"].calls) == 1
+    row = out["rebar"][0]
+    m = RS.from_trigger(bars_up(S, hi=9.70), S, et(S, 10, 30), 8.42)
+    assert m["passed"] is True and m["run_pct"] == 15.2
+    assert row == {"id": lid("BNAI"), "symbol": "BNAI", "was": False, "now": True, "run_pct": 15.2,
+                   "high_px": m["high_px"], "high_et": m["high_et"], "min_pct": LIVE}        # [C4] the app's high
+    out2, _kw2 = night(st, load_day=bnai_load())
+    assert (out2["win30_rebar"], out2["win30_flipped"], out2["written"], out2["win30_stale_left"]) == (1, 1, 1, 0)
+    w = st.coll(ST.LEDGER).docs[lid("BNAI")]["win30"]
+    assert w["min_pct"] == LIVE and w["passed"] is True and w["measured"] is True and w["at"] == NOW.isoformat()
+    assert {k: w[k] for k in RS.FROM_TRIGGER_KEYS} == {k: m[k] for k in RS.FROM_TRIGGER_KEYS}
+    assert w["rebar_of"] == {"min_pct": STALE, "passed": False, "run_pct": 15.2, "at": OLD_AT}
+    assert GLT.win30_of(st.coll(ST.LEDGER).docs[lid("BNAI")]) is True
+    out3, kw3 = night(st, load_day=bnai_load())                                     # now at the live cut: FINAL
+    assert out3["written"] == 0 and out3["win30_rebar"] == 0 and kw3["load_day"].calls == []
+    assert out3["win30_stale_left"] == 0 and out3["rebar"] == []
+
+
+def test_win15_a_rebar_that_keeps_its_verdict_is_written_not_flipped():
+    st = bnai_store(stale_note(passed=True, run_pct=70.6))
+    out, _kw = night(st, load_day=bnai_load(hi=14.4))
+    assert (out["win30_rebar"], out["win30_flipped"], out["written"]) == (1, 0, 1)
+    assert out["rebar"][0]["was"] is True and out["rebar"][0]["now"] is True
+
+
+def test_NEGATIVE_win15_a_rebar_writes_only_the_win30_key_and_never_the_grade(monkeypatch):
+    st = bnai_store()
+    before = copy.deepcopy(st.coll(ST.LEDGER).docs[lid("BNAI")])
+    seen = []
+    real = st.annotate_ledger
+    monkeypatch.setattr(st, "annotate_ledger", lambda _id, sets: seen.append(dict(sets)) or real(_id, sets))
+    out, _kw = night(st, load_day=bnai_load())
+    assert out["written"] == 1 and len(seen) == 1 and set(seen[0]) == {"win30"}
+    after = st.coll(ST.LEDGER).docs[lid("BNAI")]
+    assert {k: v for k, v in after.items() if k != "win30"} == {k: v for k, v in before.items() if k != "win30"}
+    for k in ("same", "next", "alert", "graded_at", "version"):
+        assert after[k] == before[k], k
+
+
+def test_NEGATIVE_win15_a_note_at_the_live_cut_is_final_no_load_no_write():
+    note = stale_note(passed=False, min_pct=LIVE)
+    st = bnai_store(note)
+    out, kw = night(st, load_day=bnai_load())
+    assert out["written"] == 0 and out["loads"] == 0 and kw["load_day"].calls == [] and kw["split_look"].calls == []
+    assert (out["win30_rebar"], out["win30_flipped"], out["win30_stale_left"]) == (0, 0, 0)
+    assert st.coll(ST.LEDGER).docs[lid("BNAI")]["win30"] == note and st.coll(ST.LEDGER).writes == 0
+
+
+@pytest.mark.parametrize("note", [{"measured": False, "why": "split", "at": "x"},
+                                  {"measured": True, "passed": False, "run_pct": 15.2}])
+def test_NEGATIVE_win15_a_split_verdict_or_a_legacy_note_stays_final(note):
+    st = bnai_store(dict(note))
+    out, kw = night(st, load_day=bnai_load())
+    assert out["written"] == 0 and kw["load_day"].calls == [] and kw["split_look"].calls == []
+    assert out["win30_stale_left"] == 0 and out["win30_rebar"] == 0
+    assert st.coll(ST.LEDGER).docs[lid("BNAI")]["win30"] == note
+
+
+@pytest.mark.parametrize("case", ["not_due", "load_failed", "deferred_cap", "split_unchecked"])
+def test_NEGATIVE_win15_a_stale_note_that_cannot_be_re_measured_is_left_and_byte_equal(case):
+    d = HALF if case == "not_due" else S
+    st = bnai_store(d=d)
+    raw = json.dumps(st.coll(ST.LEDGER).docs[lid("BNAI", d=d)]["win30"], sort_keys=True)
+    kw = {"load_day": bnai_load()}
+    if case == "not_due":
+        kw["now"] = datetime(2026, 11, 27, 15, 0, tzinfo=ET).astimezone(UTC)
+    elif case == "load_failed":
+        kw["load_day"] = Spy((None, True))
+    elif case == "deferred_cap":
+        kw["max_loads"] = 0
+    else:
+        kw["split_look"] = Spy(None)
+    out, _kw = night(st, **kw)
+    assert out[case] == 1
+    assert (out["win30_rebar"], out["win30_flipped"], out["win30_stale_left"], out["written"]) == (0, 0, 1, 0)
+    assert out["rebar"] == [] and st.coll(ST.LEDGER).writes == 0
+    assert json.dumps(st.coll(ST.LEDGER).docs[lid("BNAI", d=d)]["win30"], sort_keys=True) == raw
+
+
+def test_NEGATIVE_win15_a_stale_note_with_no_ring_stamp_is_left_and_never_loaded():
+    st = bnai_store(gg=False)
+    out, kw = night(st, load_day=bnai_load())
+    assert out["win30_stale_left"] == 1 and out["win30_rebar"] == 0 and out["written"] == 0
+    assert kw["load_day"].calls == [] and kw["split_look"].calls == [] and out["loads"] == 0
+    assert st.coll(ST.LEDGER).docs[lid("BNAI")]["win30"] == stale_note()
+
+
+def test_win15_a_stale_note_whose_day_is_now_a_split_gets_the_final_split_verdict():
+    st = bnai_store()
+    out, kw = night(st, split_look=Spy("2026-11-26"), load_day=bnai_load())
+    assert out["win30_split"] == 1 and out["win30_rebar"] == 1 and out["win30_flipped"] == 0 and kw["load_day"].calls == []
+    w = st.coll(ST.LEDGER).docs[lid("BNAI")]["win30"]
+    assert w["measured"] is False and w["why"] == "split" and w["rebar_of"]["min_pct"] == STALE
+    assert GLT._stale(w) is False and GLT.win30_of(st.coll(ST.LEDGER).docs[lid("BNAI")]) is None
+
+
+# exact decimals through _win30 at the live cut (float says 14.999999999999991 on each; Decimal passes)
+@pytest.mark.parametrize("trig,hi,passed", [(0.9, 1.035, True), (1.0, 1.15, True), (8.42, 9.683, True),
+                                            (0.9, 1.0349, False), (1.0, 1.1499, False), (8.42, 9.6829, False)])
+def test_win15_exact_decimals_through_the_nightly(trig, hi, passed):
+    st = store(alerts=[claim(trig=trig, stop=trig * 0.9, gg=dki_block())], ledger=[ledger_doc()])
+    night(st, load_day=Spy(lambda sym, day: (bars_up(day, hi=hi), False)))
+    w = st.coll(ST.LEDGER).docs[lid()]["win30"]
+    assert w["measured"] is True and w["passed"] is passed and w["min_pct"] == LIVE
+
+
+def test_NEGATIVE_win15_premarket_only_highs_never_pass():
+    def pre(sym, day):
+        bars = bars_up(day, hi=1.0)
+        return sorted(bars + [(et(day, 7, 0), 1.0, 2.0, 1.0, 2.0)]), False      # the high before the 10:30 ring
+    st = store(alerts=[claim(trig=1.0, stop=0.9, gg=dki_block())], ledger=[ledger_doc()])
+    night(st, load_day=Spy(pre))
+    w = st.coll(ST.LEDGER).docs[lid()]["win30"]
+    assert w["passed"] is False and w["high_px"] == 1.0
+
+
+def test_win15_note_says_the_live_cut_and_11_29_never_11_26(monkeypatch):
+    n = GLT.split_block([])["note"]
+    assert f"+{WC.RUNNERS_SEAT_APLUS_PCT}%" in n and "+15%" in n and "11-29" in n
+    assert "11-26" not in n and "+30%" not in n                                      # NEGATIVE
+    monkeypatch.setattr(WC, "RUNNERS_SEAT_APLUS_PCT", 31)
+    b = GLT.split_block([fact()])
+    assert "+31%" in b["note"] and "ran +31% from the trigger" in b["lines"][0]
+
+
+def test_NEGATIVE_win15_served_code_states_no_30_and_no_11_26_rule():
+    src = Path(GLT.__file__).read_text(encoding="utf-8")
+    code = re.sub(r'"""[\s\S]*?"""', "", src)
+    code = re.sub(r"#[^\n]*", "", code)
+    assert not re.search(r"\+30%|30% (?:or more )?(?:above|from) the (?:A\+ )?trigger|your 11-26 rule", code)
+
+
+def test_win15_main_prints_the_rebar_rows(monkeypatch, capsys):
+    monkeypatch.setattr(GLT, "record_night", lambda now, **k: {"win30_rebar": 1, "rebar": [{"symbol": "BNAI"}]})
+    assert GLT.main(["--once", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["rebar"] == [{"symbol": "BNAI"}]
+
+
+def test_NEGATIVE_win15_runtrack_never_counts_a_stale_note(seams, monkeypatch):
+    coll = Coll()
+    seams["rings"] = [_ring("R1", dki_block()), _ring("R2", dki_block())]
+    notes = {"R1": {"win30": stale_note(passed=True)}, "R2": {"win30": stale_note(passed=True, min_pct=LIVE)}}
+    monkeypatch.setattr(RT, "_notes", lambda dates, stores: notes)
+    run_night(RUN, coll, rdoc([entry("AIMD", aplus_run(ring_id="R1"))]), {"AIMD": frame(full_bars())})
+    doc = coll.docs[f"{RUN}|AIMD"]
+    by = {a["id"]: a for a in doc["aplus"]}
+    assert by["R1"]["win30"] is None and by["R2"]["win30"] is True
+    t = RT.gg_like_text([doc])
+    assert "(1 of 1 ran +15%)" in t

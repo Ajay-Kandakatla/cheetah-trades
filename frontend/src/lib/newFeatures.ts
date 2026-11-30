@@ -1139,6 +1139,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-29',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries
+  // now.." · "Its just takes patience with right setup". Spec win15 (scratchpad win15/spec.md). ONE number per side:
+  // eod-audits/replays/replay_win30.WIN_MIN_RUN_FROM_TRIGGER_PCT == backend gajjala_watch/constants.RUNNERS_SEAT_APLUS_PCT
+  // == 15 (host-folder pin). Key names `win30` kept. Pinned by scripts/contracts.mjs ("🎯 A+ winner = +15% (2026-11-29)")
+  // + src/lib/newFeatures.aplus_winner_15pct.test.ts. Docs docs/gajjala/aplus_winner_15pct_2026_11_29.md.
+  {
+    id: 'gajjala-aplus-winner-15pct-2026-11-29',
+    label: "🎯 A+ winner = +15% now — you said: “Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now..” · “Its just takes patience with right setup”. An A+ counts as a winner when price runs +15% or more above its A+ trigger after it rang, same session to 8 PM ET (it was +30% from 11-26). BNAI 11-27 (8.42 → 9.70, +15.2%) is now a winner. 🎬 Replays: every A+ reel's label updated; reels with the old words in the picture were not re-made (only BNAI 11-27 was), and the 5-min reels set aside on 11-26 that ran +15% or more are back under 🏁 A+ winners. 📅 Runners: an A+ name seats at +15% from its trigger from the next session it checks; sessions already checked stay as they were. 🧘 GG-like counts now say ran +15%. Horizontal fades are 🧠 potentials, never A+, so this tag does not cover them. The Track record grade (W +1R / L −1R) is unchanged; studies already reported stay at +30%. No alert, gate, stop or entry changed. UNMEASURED. Not advice.",
+    addedAt: '2026-11-29',
+    route: '/chart-maps?tab=replays',
+  },
   // Ajay 2026-11-29 (Sun), verbatim (in the label), twice: the ask, then the same day "Ignore the delta … Just do the
   // volume profile" — rewritten to ONE neutral bar per row by total volume (no sided split served or drawn; an older
   // stored block reads volume-only). Spec vprofile (scratchpad vprofile/spec.md). 🔴 outside Gajjala's
@@ -1299,7 +1310,7 @@ export const NEW_FEATURES: NewFeature[] = [
   // (2026-11-26)"). PLACED past index 100 right above the 📅 chart entry: no NEW_FEATURES[n] pin moves.
   {
     id: 'gajjala-watch-runners-two-weeks-2026-11-26',
-    label: "📅 Runners kept on your 👀 Watch for two weeks — you said: “Ok then add them to our watch list and track them please.. I know he tracks them for two weeks sometimes.. before he discards them.. Can you do that please” · “Make it 30% please after A+”. Under the tiles, a 📅 Runners list: every name on Gajjala's scanner that ran. With no 🚩 A+ that session: a high of +40% or more vs the prior close, the peak not premarket. With a 🚩 A+: a high of +30% or more above the A+ trigger after it rang. A name is seated the next session and kept 10 sessions from the run day (a new qualifying day restarts the count); it leaves after day 10 or on the list's own ×, which never touches a tile. Each row shows its day and how far it ran; tap the name for its 📅 chart, ➕ to watch it live. The ⓘ holds the rule, the names that ran but are not seated and why, and the record of every run, filled every night. This list never rings — no alert, gate or rule changed. UNMEASURED. Not advice.",
+    label: "📅 Runners kept on your 👀 Watch for two weeks — you said: “Ok then add them to our watch list and track them please.. I know he tracks them for two weeks sometimes.. before he discards them.. Can you do that please” · “Make it 30% please after A+”. Under the tiles, a 📅 Runners list: every name on Gajjala's scanner that ran. With no 🚩 A+ that session: a high of +40% or more vs the prior close, the peak not premarket. With a 🚩 A+: a high of +15% or more above the A+ trigger after it rang (+30% until your 11-29 change). A name is seated the next session and kept 10 sessions from the run day (a new qualifying day restarts the count); it leaves after day 10 or on the list's own ×, which never touches a tile. Each row shows its day and how far it ran; tap the name for its 📅 chart, ➕ to watch it live. The ⓘ holds the rule, the names that ran but are not seated and why, and the record of every run, filled every night. This list never rings — no alert, gate or rule changed. UNMEASURED. Not advice.",
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
@@ -2828,10 +2839,10 @@ export const NEW_FEATURES: NewFeature[] = [
   { id: 'setup-tab-direct', label: '🎯 Chart Maps zone tiles and Back in Demand rows now open straight on the Setup tab — the plan, not the chart you were already looking at', addedAt: '2026-08-17', route: '/supply-demand' },
   // Ajay 2026-11-26, verbatim: "Unless there are 30% uptrend don't call them winners from our A+ trigger.." · "You can call
   // them losers.." · "Don't think videos are up to date these are still in Winner". backend/chart_maps/replays/store.group_of
-  // files an A+ reel by its sidecar's win30.label (the replay pipeline's +30%-from-trigger rule); grade only as a fallback.
+  // files an A+ reel by its sidecar's win30.label (the replay pipeline's bar, +15% since 11-29); grade only as a fallback.
   {
     id: 'chart-maps-replays-win30-groups-2026-11-26',
-    label: '🎬 Replays — you said: “Unless there are 30% uptrend don’t call them winners from our A+ trigger..” and “You can call them losers..”. 🏁 A+ winners now lists only reels that ran +30% or more above the A+ trigger the same session (to 8 PM); every other A+ reel files under A+ losers. The Track record grade (W +1R / L −1R) still shows on each card, unchanged. Older reels with no measured run still file by their grade. UNMEASURED; a replay is for your eyes, not a signal.',
+    label: '🎬 Replays — you said: “Unless there are 30% uptrend don’t call them winners from our A+ trigger..” and “You can call them losers..”. 🏁 A+ winners now lists only reels that ran +15% or more above the A+ trigger the same session (to 8 PM; +30% until your 11-29 change); every other A+ reel files under A+ losers. The Track record grade (W +1R / L −1R) still shows on each card, unchanged. Older reels with no measured run still file by their grade. UNMEASURED; a replay is for your eyes, not a signal.',
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },

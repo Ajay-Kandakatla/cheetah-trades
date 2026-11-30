@@ -1,7 +1,9 @@
 """📅 Runners — the A+ rule pinned to the 🎬 pipeline's (spec watchrun rev 2 §4 WP-1 "the rule pin", 2026-11-26).
 
 Ajay 2026-11-26: "Make it 30% please after A+" — the same 30 as the pipeline's WIN_MIN_RUN_FROM_TRIGGER_PCT (his
-"Unless there are 30% uptrend don't call them winners from our A+ trigger.."). Source text AND behaviour: the pipeline
+"Unless there are 30% uptrend don't call them winners from our A+ trigger.."). Ajay 2026-11-29: "Ok lets change that rule
+now I think even 15% is a win.." — both numbers are 15 since then (spec win15 WP be-seat); the exact-decimal cases sit on
+the 15 boundary. The source pin stays red until the pipeline's WP pipeline-rule lands. Source text AND behaviour: the pipeline
 module is imported from the host folder and `replay_win30.measure` is compared with `runseat.from_trigger` on synthetic
 1-minute frames with NO split. The split guard is app-only (HIS CALL #18) and is not part of this pin. Skipped cleanly
 when the host folder is absent.
@@ -64,9 +66,9 @@ def _at(d, hh, mm):
 
 
 CASES = {
-    "pass": ([(10, 0, 0.95), (10, 30, 1.17), (11, 0, 1.0)], (10, 0), 0.9),
-    "under": ([(10, 30, 1.2999), (11, 0, 1.1)], (10, 0), 1.0),
-    "exact_bar": ([(10, 1, 1.3)], (10, 0), 1.0),
+    "pass": ([(10, 0, 0.95), (10, 30, 1.035), (11, 0, 1.0)], (10, 0), 0.9),
+    "under": ([(10, 30, 1.1499), (11, 0, 1.1)], (10, 0), 1.0),
+    "exact_bar": ([(10, 1, 1.15)], (10, 0), 1.0),
     "premarket_spike": ([(8, 0, 3.0), (9, 40, 2.5), (10, 0, 1.1)], (8, 0), 1.0),
     "ring_after_close": ([(9, 50, 1.4), (12, 0, 1.2)], (16, 56), 1.0),
     "no_bar": ([(9, 0, 1.4)], (10, 0), 1.0),
@@ -87,5 +89,21 @@ def test_from_trigger_equals_the_pipeline_measure(W, case):
     for k in ("measured", "passed", "high_px", "high_et", "run_pct", "from_et", "to_et"):
         assert got[k] == want[k], (case, k, got[k], want[k])
     assert RS.measure_start(day, at) == W.RG.measure_start(day, at)
-    assert RS.reaches(1.17, 0.9) is W.reaches(1.17, 0.9) is True
-    assert RS.reaches(1.1699, 0.9) is W.reaches(1.1699, 0.9) is False
+    assert RS.reaches(1.035, 0.9) is W.reaches(1.035, 0.9) is True
+    assert RS.reaches(1.0349, 0.9) is W.reaches(1.0349, 0.9) is False
+
+
+def test_exact_decimal_boundaries_at_the_bar_on_both_engines(W):
+    """0.9 -> 1.035 and 8.42 -> 9.683 pass on BOTH engines (float division reads each under the bar); 1.0349 / 1.1499 /
+    9.6829 fail (NEGATIVE)."""
+    assert (1.035 / 0.9 - 1) * 100 < C.RUNNERS_SEAT_APLUS_PCT                                # the float trap is real
+    for high, trig, want in ((1.035, 0.9, True), (1.15, 1.0, True), (9.683, 8.42, True), (9.70, 8.42, True),
+                             (1.0349, 0.9, False), (1.1499, 1.0, False), (9.6829, 8.42, False)):
+        assert RS.reaches(high, trig) is W.reaches(high, trig) is want, (high, trig)
+
+
+def test_explicit_pct_30_still_works_on_both_engines(W):
+    """The `pct` parameter still overrides the constant: at 30, 0.9 -> 1.17 passes and 1.1699 does not, on both."""
+    assert RS.reaches(1.17, 0.9, 30) is W.reaches(1.17, 0.9, 30) is True
+    assert RS.reaches(1.1699, 0.9, 30) is W.reaches(1.1699, 0.9, 30) is False
+    assert RS.reaches(1.035, 0.9, 30) is W.reaches(1.035, 0.9, 30) is False

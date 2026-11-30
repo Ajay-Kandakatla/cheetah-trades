@@ -118,7 +118,14 @@ Ajay: "Can you put replays tab next to the Gajjala's please I cant find it in se
 
 Ajay 2026-11-26, verbatim: "Unless there are 30% uptrend don't call them winners from our A+ trigger.." · "You can call them losers.." · then on this tab: "Don't think videos are up to date these are still in Winner".
 
-- The replay pipeline (`eod-audits/replays/replay_win30.py`, the only home of the 30) writes `win30` into every A+ sidecar: `label` = `winner` | `loser` | `not final`, plus `min_pct`, `run_pct`, the trigger and the high after it (same session, to 20:00 ET).
+- The replay pipeline (`eod-audits/replays/replay_win30.py`, the only home of the bar, 15 since 2026-11-29; 30 from 11-26) writes `win30` into every A+ sidecar: `label` = `winner` | `loser` | `not final`, plus `min_pct`, `run_pct`, the trigger and the high after it (same session, to 20:00 ET).
 - `store.group_of` files an A+ reel by `win30.label` (`constants.WIN30_GROUP`); a sidecar with no usable label (older reels, `not final`, anything else) files by the Track record grade exactly as before. 🎾 potentials and the mover are never moved by it.
 - The card still shows the app grade (W +1R / L −1R) unchanged; the label and the run are in its `why` line.
 - Tests: `backend/tests/test_replays_win30_group_2026_11_26.py` (negatives: no key, non-dict, `not final`, unknown label → grade; potential / mover untouched; grade kept).
+
+## 2026-11-29 — the bar is +15% (pipeline only; the app files by the label)
+
+Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now.." · "Its just takes patience with right setup".
+
+- The bar lives ONLY in the pipeline (`replay_win30.WIN_MIN_RUN_FROM_TRIGGER_PCT`, 15 since 2026-11-29). The app never re-judges a reel: `group_of` reads `win30.label` and nothing else, so a sidecar not yet re-stamped (its block still says `min_pct` 30) files by the label it carries until the pipeline's stale-bar pass re-stamps it. `WIN30_KEY` stays `"win30"` (identifier); `WIN30_GROUP` and `group_of` logic are unchanged — comments only in `constants.py` / `store.py` (spec win15 §3.5).
+- Tests: `backend/tests/test_replays_win30_group_2026_11_26.py` — fixture why "(under 15%)"; the key literal pinned; NEGATIVE: a block with `min_pct` 30 files by its label (W or L grade alike); NEGATIVE: the app code reads no `min_pct` / `run_pct` / bar.

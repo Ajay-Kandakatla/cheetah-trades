@@ -610,7 +610,7 @@ def _gg_like_of(ring, note) -> dict:
 
 def gg_like_text(docs) -> Optional[str]:
     """🧘 ONE counts line over every doc's A+ rings, de-duplicated by ring id (the first item seen wins): ring-stamped
-    groups with their +30% "x of m" (m = rings whose day was measured), then "checked later", then "no check on file". A
+    groups with their +RUNNERS_SEAT_APLUS_PCT "x of m" (m = rings whose day was measured), then "checked later", then "no check on file". A
     zero part is dropped; no R, no rate. None when no ring is on file."""
     from chart_maps.gajjala import gg_like_track as GLT
     seen: dict = {}

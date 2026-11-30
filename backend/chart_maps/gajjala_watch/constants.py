@@ -305,14 +305,15 @@ RUNCHART_HINT = ("Every closed {frame} bar of the last {n} sessions, {open}–{e
 # ~21:40 ET, verbatim: "Ok then add them to our watch list and track them please.. I know he tracks them for two weeks
 # sometimes.. before he discards them.. Can you do that please" · ~21:50 ET (asked whether A+ names belong in the section
 # too): "Make it 30% please after A+". runseat.py is the ONE seating engine (a FOURTH doc of COLL_LIST), runtrack.py the
-# nightly record. Uncapped, never rings, display / tracking only. The only new numbers are his 10 and his 30;
+# nightly record. Uncapped, never rings, display / tracking only. The only new numbers are his 10 and his 30 (30 until 2026-11-29);
 # RUNNERS_SEAT_PROVIDER_MAX is transport. UNMEASURED.
+# 2026-11-29 ~ Ajay, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now.." · "Its just takes patience with right setup" — the A+ cut is 15; sessions already judged are not re-read (processed is keyed by reading). The only new numbers are his 10 and his 15.
 RUNNERS_SEAT_ON = True                              # MINE — kill switch: False → no step, no roster, no chip
 RUNNERS_DOC_ID = "runners"                          # the FOURTH doc of COLL_LIST
 RUNNERS_STATE_ID = "runners"                        # COLL_STATE doc: the step's last result (the `latest` doc gains no key)
 RUNNERS_KEEP_SESSIONS = 10                          # HIS number 2026-11-26 — "two weeks" = 10 market sessions, the run day included; not GG's number
 RUNNERS_SEAT_DAY_PCT = RAN_MIN_PCT                  # +40% vs prior close, peak not premarket — his 11-22 answer (a name with no A+)
-RUNNERS_SEAT_APLUS_PCT = 30                         # Ajay 2026-11-26 "Make it 30% please after A+" == replay_win30.WIN_MIN_RUN_FROM_TRIGGER_PCT (a test pins it)
+RUNNERS_SEAT_APLUS_PCT = 15                         # Ajay 2026-11-29 "I think even 15% is a win" (was 30, his 11-26 "Make it 30% please after A+") == replay_win30.WIN_MIN_RUN_FROM_TRIGGER_PCT (a test pins it)
 RUNNERS_SEAT_READINGS = ("after_aplus", "seat_cut", "either")   # APPEND only [fixed: C3]
 RUNNERS_SEAT_READING = RUNNERS_SEAT_READINGS[0]     # HIS CALL #1 — THE one line
 #   "after_aplus": no A+ that session → the day rule; a name with an A+ → ONLY +RUNNERS_SEAT_APLUS_PCT above its trigger

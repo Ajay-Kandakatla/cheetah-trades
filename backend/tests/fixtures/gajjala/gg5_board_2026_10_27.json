@@ -12367,7 +12367,7 @@
       "🎯 A+ · 🚩 Bull Flag · GG-like: 1 ring · stop 1.4% wide (median)",
       "🧠 armed · 🚩 Bull Flag · not GG-like: 1 ring · stop 1.1% wide (median)"
      ],
-     "note": "Winner = your 11-26 rule: +30% above the A+ trigger, same session to 20:00 ET. R = GG's trade math on the same session (+1R, the stop, or the close); after costs = less 0.10% + $0.01 a share per side. Thin-R rows and duplicates are out of the R sums. Setups are never added together: the stop width differs by setup, and costs in R grow as the stop tightens. No average is printed — too few rings for one.",
+     "note": "Winner = your 11-29 rule: +15% above the A+ trigger, same session to 20:00 ET. R = GG's trade math on the same session (+1R, the stop, or the close); after costs = less 0.10% + $0.01 a share per side. Thin-R rows and duplicates are out of the R sums. Setups are never added together: the stop width differs by setup, and costs in R grow as the stop tightens. No average is printed — too few rings for one.",
      "title": "🧘 GG-like vs not — UNMEASURED: counts of the rings as they rang, setup by setup; not a test, no rate, no rank"
     },
     "grade_at_et": "20:15",
@@ -24854,7 +24854,7 @@
       "🎯 A+ · 🚩 Bull Flag · GG-like: 1 ring · stop 1.4% wide (median)",
       "🧠 armed · 🚩 Bull Flag · not GG-like: 1 ring · stop 1.1% wide (median)"
      ],
-     "note": "Winner = your 11-26 rule: +30% above the A+ trigger, same session to 20:00 ET. R = GG's trade math on the same session (+1R, the stop, or the close); after costs = less 0.10% + $0.01 a share per side. Thin-R rows and duplicates are out of the R sums. Setups are never added together: the stop width differs by setup, and costs in R grow as the stop tightens. No average is printed — too few rings for one.",
+     "note": "Winner = your 11-29 rule: +15% above the A+ trigger, same session to 20:00 ET. R = GG's trade math on the same session (+1R, the stop, or the close); after costs = less 0.10% + $0.01 a share per side. Thin-R rows and duplicates are out of the R sums. Setups are never added together: the stop width differs by setup, and costs in R grow as the stop tightens. No average is printed — too few rings for one.",
      "title": "🧘 GG-like vs not — UNMEASURED: counts of the rings as they rang, setup by setup; not a test, no rate, no rank"
     },
     "grade_at_et": "20:15",

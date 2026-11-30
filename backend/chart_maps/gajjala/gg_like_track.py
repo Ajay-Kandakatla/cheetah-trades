@@ -13,12 +13,15 @@ WHAT. The 🧘 block (gg_like.py) is frozen on every A+ claim and every 🧠 pus
     setup × group — never a mean, a rate, a rank, a pooled line or a cell that mixes two setups or two sources [C2, C6];
     "computed later" is ONE counts-only line that says why it is not a fair sample (a name that kept moving had its read
     overwritten — the rings left are the ones that did NOT move on);
-  * `record_night` — the 20:15 nightly (one fence between 🩳 and 📅): ONLY on a ring-stamped A+ row, his +30% from the
-    trigger (`runseat.from_trigger`, the ONE engine) — written through
+  * `record_night` — the 20:15 nightly (one fence between 🩳 and 📅): ONLY on a ring-stamped A+ row, his
+    +RUNNERS_SEAT_APLUS_PCT (15 since 11-29) from the trigger (`runseat.from_trigger`, the ONE engine) — written through
     `store.annotate_ledger` (no upsert: a row with no graded ledger doc is skipped, never created [C8]); a stored `win30`
-    dict is FINAL, a split verdict included. The "computed later" block on an older A+ row is written ONLY with
+    dict is FINAL unless it was measured at another bar, a split verdict included (spec win15 §3.4: a note whose
+    `min_pct` is not the live cut is re-measured once, the old verdict kept as `rebar_of`). The "computed later" block on an older A+ row is written ONLY with
     `later=True` — the one-time `--once --later` run on his go (HIS CALL #11); the nightly never passes it, so with no go
     the record starts clean with the ring stamps.
+Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries
+now.." · "Its just takes patience with right setup" (was +30%, his 2026-11-26 rule).
 UNMEASURED accounting — not a test. Observed on GG's example charts, not his rule. Nothing here gates, rings or orders.
 """
 from __future__ import annotations
@@ -41,7 +44,8 @@ SOURCES = ("read", "ring", "computed_later")           # == gg_like.SOURCES (a t
 GROUPS = ("gg_like", "not", "unknown", "none")          # the three verdicts + "no block at all"
 OUTCOMES = ("win", "loss", "open")                      # the same-session column's outcomes
 COUNT_KEYS = ("rows", "no_ledger_doc", "later", "later_no_match", "win30", "win30_split", "split_unchecked", "not_due",
-              "load_failed", "deferred_cap", "written", "write_failed")
+              "load_failed", "deferred_cap", "written", "write_failed",
+              "win30_rebar", "win30_flipped", "win30_stale_left")     # spec win15 §3.4: APPEND only [C3]
 
 # ── served words (all MINE; the pass word itself is gg_like.CHIP_OK — HIS CALL #6) ───────────────────────────────────
 KIND_WORD = {"aplus": "🎯 A+", "potential": "🧠 armed"}
@@ -57,7 +61,7 @@ LATER_LINE = ("Older A+ rings checked later from the stored read ({k} of {t} sti
               "the ones that did NOT move on: not a fair sample, and no result is printed for them.")
 NO_RING_LINE = "No ring carries a frozen check yet — it is stamped on every ring from the day this shipped."
 TITLE_TAIL = " vs not — UNMEASURED: counts of the rings as they rang, setup by setup; not a test, no rate, no rank"
-NOTE = ("Winner = your 11-26 rule: +{pct}% above the A+ trigger, same session to {end} ET. R = GG's trade math on the same "
+NOTE = ("Winner = your 11-29 rule: +{pct}% above the A+ trigger, same session to {end} ET. R = GG's trade math on the same "
         "session (+{M}R, the stop, or the close); after costs = less {bps} + ${slip} a share per side. Thin-R rows and "
         "duplicates are out of the R sums. Setups are never added together: the stop width differs by setup, and costs "
         "in R grow as the stop tightens. No average is printed — too few rings for one.")
@@ -142,10 +146,22 @@ def later_block(row: dict, read_doc: Optional[dict]) -> Optional[dict]:
     return blk
 
 
+def _stale(w) -> bool:
+    """A stored win30 dict measured at ANOTHER bar: `min_pct` present and not the live cut (the 11-27 notes at 30). A dict
+    without `min_pct` (a split verdict, a legacy note) is never stale."""
+    if not isinstance(w, dict) or "min_pct" not in w:
+        return False
+    mp = _num(w.get("min_pct"))
+    return mp is None or mp != float(_pct_cut())
+
+
 def win30_of(ledger_doc: Optional[dict]) -> Optional[bool]:
-    """The stored +30% verdict: True / False when the day was measured, else None (a split, no bars, nothing stored)."""
+    """The stored +RUNNERS_SEAT_APLUS_PCT (15 since 11-29) verdict: True / False when the day was measured at the live
+    bar, else None (a split, no bars, nothing stored, or a note measured at another bar — never counted)."""
     w = (ledger_doc or {}).get("win30") if isinstance(ledger_doc, dict) else None
     if not isinstance(w, dict) or w.get("measured") is not True or not isinstance(w.get("passed"), bool):
+        return None
+    if _stale(w):
         return None
     return w["passed"]
 
@@ -344,16 +360,18 @@ def record_night(now, *, store=None, sessions=None, dry=False, load_day=None, sp
       0. no graded ledger doc → `no_ledger_doc`, nothing read, nothing written (the grade files it; next night) [C8];
       1. ONLY with `later=True` (the one-time run, his go — HIS CALL #11; the nightly never passes it): no ring stamp and
          no block on its ledger doc → the stored read; a match → `gg_like` (source computed_later). Off → nothing read;
-      2. a RING-STAMPED row whose ledger doc holds no `win30` dict (a stored one is FINAL), once its play day ended: the
+      2. a RING-STAMPED row whose ledger doc holds no `win30` dict (a stored one is FINAL unless it was measured at
+         another bar — spec win15 §3.4: a stale note is re-measured, the old verdict kept as `rebar_of`; a stale note
+         that cannot be re-measured tonight counts `win30_stale_left` and is retried), once its play day ended: the
          split guard as runseat._judge runs it, then the ledger's loader and runseat.from_trigger → `win30` [C2];
       3. one store.annotate_ledger per row with something to write (never an upsert).
-    🧠 rows: nothing is written. -> counts (COUNT_KEYS + sessions, read_fault, dry, later_on, loads)."""
+    🧠 rows: nothing is written. -> counts (COUNT_KEYS + sessions, rebar, read_fault, dry, later_on, loads)."""
     from chart_maps.gajjala_watch import runseat as RS
     from chart_maps.gajjala import store as ST
     now = L._aware(now)
     now_iso = now.isoformat()
     out: dict = {k: 0 for k in COUNT_KEYS}
-    out.update(sessions=[], read_fault=False, dry=bool(dry), later_on=bool(later), loads=0)
+    out.update(sessions=[], rebar=[], read_fault=False, dry=bool(dry), later_on=bool(later), loads=0)
     st = store if store is not None else ST.default()
     days = _window(now, sessions)
     out["sessions"] = [d.isoformat() for d in days]
@@ -397,10 +415,26 @@ def record_night(now, *, store=None, sessions=None, dry=False, load_day=None, sp
                     out["later"] += 1
                 else:
                     out["later_no_match"] += 1
-            if ring is not None and not isinstance(doc.get("win30"), dict):
+            old = doc.get("win30")
+            stale = isinstance(old, dict) and _stale(old)
+            if ring is not None and (not isinstance(old, dict) or stale):
                 w = _win30(row, now, now_iso, st, look, cached, load, memo, cap, out, RS)
                 if w is not None:
+                    if stale:
+                        w = dict(w, rebar_of={k: old.get(k) for k in ("min_pct", "passed", "run_pct", "at")})
+                        out["win30_rebar"] += 1
+                        if isinstance(old.get("passed"), bool) and isinstance(w.get("passed"), bool) \
+                                and old["passed"] != w["passed"]:
+                            out["win30_flipped"] += 1
+                        out["rebar"].append({"id": row["id"], "symbol": row.get("symbol"), "was": old.get("passed"),
+                                             "now": w.get("passed"), "run_pct": w.get("run_pct"),
+                                             "high_px": w.get("high_px"), "high_et": w.get("high_et"),
+                                             "min_pct": w.get("min_pct")})
                     sets["win30"] = w
+                elif stale:
+                    out["win30_stale_left"] += 1
+            elif stale:
+                out["win30_stale_left"] += 1
             if not sets or dry:
                 continue
             res = st.annotate_ledger(row["id"], sets)
@@ -417,7 +451,7 @@ def record_night(now, *, store=None, sessions=None, dry=False, load_day=None, sp
 
 
 def _win30(row, now, now_iso, st, look, cached, load, memo, cap, out, RS) -> Optional[dict]:
-    """The +30% verdict of one ring-stamped A+ row, or None (not due / split unchecked / load failed / capped — retried
+    """The +RUNNERS_SEAT_APLUS_PCT (15 since 11-29) verdict of one ring-stamped A+ row, or None (not due / split unchecked / load failed / capped — retried
     next night). A day that was loaded answers a FINAL dict, whatever `measured` says."""
     from chart_maps.gajjala_watch import constants as WC
     d = L._as_date(row.get("date"))

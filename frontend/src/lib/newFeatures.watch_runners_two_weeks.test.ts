@@ -22,7 +22,7 @@ describe('✨ 📅 Runners kept on 👀 Watch for two weeks', () => {
   it('quotes both of his sentences in curly quotes and states the live rule with his numbers', () => {
     expect(f.label).toContain(`“${HIS_1}”`);
     expect(f.label).toContain(`“${HIS_2}”`);
-    for (const w of ['📅 Runners', '👀 Watch', '+40% or more vs the prior close', 'the peak not premarket', '+30% or more above the A+ trigger after it rang',
+    for (const w of ['📅 Runners', '👀 Watch', '+40% or more vs the prior close', 'the peak not premarket', '+15% or more above the A+ trigger after it rang (+30% until your 11-29 change)',
       'kept 10 sessions from the run day', 'restarts the count', 'after day 10', 'never touches a tile', 'never rings', 'UNMEASURED', 'Not advice.']) expect(f.label).toContain(w);
   });
   it('NEGATIVE: no straight double quote, never claims a push or a rule change, never the b-word or edge', () => {

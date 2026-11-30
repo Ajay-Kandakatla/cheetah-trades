@@ -19,7 +19,7 @@ I want to make sure we are finding similar setups to Gajjala". Spec: `scratchpad
 
 ## Two sources, never mixed [C2]
 
-- **"ring"** — the block frozen on the claim / push WHEN IT RANG. Only these enter the +30% counts and the R sums.
+- **"ring"** — the block frozen on the claim / push WHEN IT RANG. Only these enter the +RUNNERS_SEAT_APLUS_PCT counts (15 since 11-29; 30 from 11-26) and the R sums.
 - **"computed later"** — for an older A+ ring with no stamp, the ONE-TIME record run (not the nightly — the nightly passes later=False; see the refix note below) re-judges its stored end-of-day read, but only
   when that read still describes the claim (broke, same entry bar, frame, trigger, stop). A name that kept moving had its
   read overwritten (32 of 51 A+ rings of the 11-27 window, the runners among them), so the rings left are the ones that
@@ -29,7 +29,7 @@ I want to make sure we are finding similar setups to Gajjala". Spec: `scratchpad
 ## The 🏁 fold `gg_like_split` [C6]
 
 Lines per kind (🎯 A+, then 🧠 armed) × setup (GC.SETUPS order) × group (GG-like / not / can't tell), ring-stamped and
-counted (de-duplicated) rings only: rings · "w of m ran +30% from the trigger" (A+ only; m = measured days) · fills, wins
+counted (de-duplicated) rings only: rings · "w of m ran +15% from the trigger" (A+ only; the number is `RUNNERS_SEAT_APLUS_PCT`, 30 before 11-29; m = measured days) · fills, wins
 (+1R), stops, open · the R sum before AND after costs · the median stop width. Then "No check on file: a A+ · b 🧠", then
 the "computed later" counts line. **No mean, no rate, no rank, no line that adds two setups together** — the stop width
 differs by setup and costs in R (cost% ÷ stop%) grow as the stop tightens. A cell with no ring prints nothing; with no
@@ -59,11 +59,12 @@ Per A+ row (live / shadow):
    `runseat._judge` runs it (a day fetched on or before the ring date needs no look; an unanswered look is retried; a
    split is FINAL `{"measured": False, "why": "split"}`), the ledger's loader (capped by `LEDGER_BACKFILL_MAX_SYMBOL_DAYS`,
    a failure retried), `runseat.from_trigger` → `win30` = its `FROM_TRIGGER_KEYS` + `min_pct` (= `RUNNERS_SEAT_APLUS_PCT`)
-   + `at`. Any stored `win30` dict is final;
+   + `at`. A stored `win30` dict is final unless it was measured at another bar (see the 2026-11-29 section);
 3. one `annotate_ledger` per row with something to write.
-🧠 rows: nothing is written (the +30% rule names the A+ trigger — HIS CALL #9). A second run the same night writes 0 and
+🧠 rows: nothing is written (the from-trigger rule names the A+ trigger — HIS CALL #9). A second run the same night writes 0 and
 loads 0. Counts: `rows, no_ledger_doc, later, later_no_match, win30, win30_split, split_unchecked, not_due, load_failed,
-deferred_cap, written, write_failed, read_fault, dry, later_on, loads`.
+deferred_cap, written, write_failed, win30_rebar, win30_flipped, win30_stale_left, read_fault, dry, later_on, loads`, plus
+the `rebar` list (2026-11-29).
 
 **2026-11-27 refix — the "computed later" pass is a switch, OFF every night (HIS CALL #11).** The nightly fence calls
 `record_night(now, later=False)`, so the 20:15 run measures `win30` on ring-stamped rows only and never reads a stored
@@ -96,3 +97,42 @@ That keeps `tests/test_gajjala_watch_hook_2026_11_15.py::test_only_gajjala_run_p
 `test_NEGATIVE_gg_like_track_names_the_watch_only_for_the_pct_cut_and_the_runseat_engine` and
 `test_NEGATIVE_the_watch_imports_of_gg_like_track_stay_inside_functions`. The runtrack ring-item pin
 (`test_gajjala_watch_runtrack_2026_11_26.py`) gains the three keys of step 6 as None.
+
+## 2026-11-29 — the bar is +15%: a note measured at another bar is stale, not final (spec win15 §3.4, WP `be-labels`)
+
+Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now.." ·
+"Its just takes patience with right setup". The number is `gajjala_watch.constants.RUNNERS_SEAT_APLUS_PCT` (15; 30 from
+11-26); the served NOTE now reads "Winner = your 11-29 rule: +15% above the A+ trigger, same session to 20:00 ET".
+
+- `_stale(w)`: a stored `win30` dict whose `min_pct` is present and not the live cut (the five 11-27 notes, all at 30). A
+  dict without `min_pct` — a split verdict, a legacy note — is never stale and stays final.
+- `win30_of` returns None on a stale note: it is never counted in the 🏁 "w of m" or the 📅 🧘 line until re-measured.
+- `record_night`: a ring-stamped A+ row whose note is stale is re-measured by the ONE engine (`runseat.from_trigger`, the
+  same split guard / loader / cap) and the new verdict keeps the old one as `rebar_of` = {`min_pct`, `passed`, `run_pct`,
+  `at`}. Writes stay `{"win30": …}` only (`annotate_ledger`, `LEDGER_NOTE_KEYS` unchanged); the Track record grade
+  (`same`, `next`, outcome) is never touched.
+- Counts (appended to `COUNT_KEYS`, the first 12 unchanged): `win30_rebar` = a re-measured verdict written (or that would
+  be, under `--dry-run`); `win30_flipped` = of those, `passed` changed; `win30_stale_left` = a stale note left as it is
+  tonight — no valid ring stamp, or the engine answered nothing (not_due / split_unchecked / deferred_cap / load_failed);
+  it is retried next night. Rows outside the ledger window are not visited and not counted.
+- `rebar` (a list beside `sessions`): one row per re-measure — `id`, `symbol`, `was` / `now` (the two `passed`), `run_pct`,
+  `high_px`, `high_et`, `min_pct` — so the dry run shows the app's high before anything is written.
+- Expected on the live data (spec §1.4, 2026-11-29): 5 stale notes, all 11-27 → `win30_rebar` 5, `win30_flipped` 2
+  (RAYA intraday_vcp +20.3%, BNAI reversal_squeeze +15.2%), `win30_stale_left` 0. These flips come from the bar moving —
+  not a measure of entries.
+- The 20:15 nightly does this by itself after the deploy. Look first (writes nothing), then write:
+
+```bash
+docker exec -i -w /app cheetah-market-app-api-1 python -m chart_maps.gajjala.gg_like_track --once --dry-run
+docker exec -i -w /app cheetah-market-app-api-1 python -m chart_maps.gajjala.gg_like_track --once
+```
+
+Tests (`backend/tests/test_gajjala_gg_like_track_2026_11_27.py`, `win15` block): the BNAI-shape stale note re-measured
+(dry: rebar 1, flipped 1, written 0, the `rebar` row with the engine's high; write: `min_pct` 15, `passed` True,
+`rebar_of`); a kept verdict is written but not flipped; a stale note whose day is now a split gets the final split verdict.
+NEGATIVES: a note at the live cut is final (no load, no write); a split verdict and a legacy note stay final; `win30_of`
+never counts a stale note but still counts a legacy one; each of not_due / load_failed / deferred_cap / split_unchecked →
+`win30_stale_left` 1, nothing written, the note byte-equal; no ring stamp → `win30_stale_left` 1 and no load; a rebar's
+`sets` keys are exactly {`win30`} and the grade fields are equal; `COUNT_KEYS[:12]` unchanged; exact decimals (0.9 → 1.035
+and 1.0 → 1.15 pass, 1.0349 / 1.1499 / 9.6829 fail); a premarket-only high never passes; NOTE says 11-29, never 11-26;
+runtrack's 🧘 line never counts a stale note. Repinned: three "ran +30%" strings → "ran +15%".

@@ -86,9 +86,9 @@ def test_only_gajjala_run_py_names_the_watch():
     # 📅 2026-11-26 (spec watchrun WP-2 be-track, refix): nightly.py runs gajjala_watch.runtrack.nightly after 🩳, in its
     # own fence, the import inside the fence. runtrack ONLY — pinned by the NEGATIVE
     # test_NEGATIVE_nightly_names_the_watch_only_for_runtrack_inside_the_fence. Widened; nothing else may join.
-    # 🧘 2026-11-27 (spec gg-like §3.7, WP be-track; suite refix): gg_like_track.py (the nightly +30% record of ring-stamped
+    # 🧘 2026-11-27 (spec gg-like §3.7, WP be-track; suite refix): gg_like_track.py (the nightly +RUNNERS_SEAT_APLUS_PCT record of ring-stamped
     # A+ rows, display only) reads gajjala_watch.constants (RUNNERS_SEAT_APLUS_PCT) and runseat (the split guard, the play
-    # day and from_trigger — the ONE +30% engine). Pinned by
+    # day and from_trigger — the ONE A+ winner engine; 15 since 2026-11-29, was 30). Pinned by
     # test_NEGATIVE_gg_like_track_names_the_watch_only_for_the_seat_pct_and_runseat. Widened; nothing else may join.
     assert hits == ["accountability_api.py", "alerts.py", "card_frames.py", "gg_like_track.py", "high_si.py",
                     "high_si_cross.py", "live_events.py", "nightly.py", "run.py", "si_track.py", "tab.py"]

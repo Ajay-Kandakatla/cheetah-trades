@@ -34,8 +34,21 @@ def test_the_probe_copies_equal_the_constants():
     assert PB.APLUS_PCT == C.RUNNERS_SEAT_APLUS_PCT and PB.KEEP == C.RUNNERS_KEEP_SESSIONS
     assert PB.PAGES == C.RUNNERS_SEAT_PAGES
     src = inspect.getsource(PB)
-    for lit in ('("after_aplus", "seat_cut", "either")', ', 30)', ', 10))', '("gajjala", "gajjala_1m")'):
+    for lit in ('("after_aplus", "seat_cut", "either")', ', 15)', ', 10))', '("gajjala", "gajjala_1m")'):
         assert lit in src                                            # the origin/main fallbacks, pinned here
+
+
+def test_NEGATIVE_the_probe_aplus_fallback_literal_is_the_constant():
+    """AST: the getattr fallback of APLUS_PCT is a literal equal to C.RUNNERS_SEAT_APLUS_PCT (15 since 2026-11-29) —
+    a stale 30 there would judge at the old bar on a container running origin/main."""
+    tree = ast.parse(inspect.getsource(PB))
+    asg = next(n for n in tree.body if isinstance(n, ast.Assign) and any(
+        isinstance(t, ast.Name) and t.id == "APLUS_PCT" for t in n.targets))
+    call = asg.value
+    assert isinstance(call, ast.Call) and getattr(call.func, "id", None) == "getattr"
+    assert isinstance(call.args[1], ast.Constant) and call.args[1].value == "RUNNERS_SEAT_APLUS_PCT"
+    assert isinstance(call.args[2], ast.Constant) and call.args[2].value == C.RUNNERS_SEAT_APLUS_PCT
+    assert call.args[2].value != 30
 
 
 def test_NEGATIVE_the_probe_never_writes_and_never_imports_runseat():
@@ -51,19 +64,19 @@ def test_NEGATIVE_the_probe_never_writes_and_never_imports_runseat():
 def _fixture_world():
     w = World()
     w.runner("DAY", high=1.6)                                        # day rule
-    w.runner("LOW", high=1.2)                                        # under the cut
-    w.runner("BENF", high=2.42)                                      # A+ under +30% — related
-    w.runner("GP", high=1.3)                                         # A+ +30% exact
+    w.runner("LOW", high=1.1)                                        # under the cut (+10%: under 15 and 40)
+    w.runner("BENF", high=2.42)                                      # A+ under +15% (1.1499) — related
+    w.runner("GP", high=1.3)                                         # A+ +15% exact (0.9 -> 1.035)
     w.runner("HZN", pc=1.76, high=88.0, daily_ok=False)              # no prior bar
     w.runner("NOREC", high=1.9, daily_ok=None)                       # prior unknown
     w.runner("SPL", high=3.0, check="failed")                        # split that day
     w.runner("UNK", high=3.0, check="failed")                        # split check unanswered → pending
     w.runner("TOP", high=2.75)                                       # rang after the close → plays TODAY
-    w.runner("N30", high=1.31)                                       # seats only under "seat_cut"
+    w.runner("N15", high=1.16)                                       # seats only under "seat_cut"
     w.rings = [ring("BENF", S, 12, 11, 1.0), ring("GP", S, 10, 0, 0.9), ring("NT", S, 10, 0, None),
                ring("TOP", S, 16, 46, 1.0)]
     w.checks[TODAY.isoformat()] = {"BENF": "ok", "GP": "ok", "NT": "ok"}
-    feed = Feed(days={("BENF", S.isoformat()): bars1(S, [(13, 0, 1.294)]), ("GP", S.isoformat()): bars1(S, [(10, 30, 1.17)])},
+    feed = Feed(days={("BENF", S.isoformat()): bars1(S, [(13, 0, 1.1499)]), ("GP", S.isoformat()): bars1(S, [(10, 30, 1.035)])},
                 stamps={("BENF", S.isoformat()): STAMP, ("GP", S.isoformat()): STAMP},
                 splits={("SPL", "2026-11-23", "2026-11-24"): "2026-11-24", ("UNK", "2026-11-23", "2026-11-24"): None})
     return w, feed
@@ -101,7 +114,7 @@ def test_probe_equals_engine_on_fixtures(monkeypatch, reading):
         assert ("NOREC", "prior_unknown") in eng_ns and ("SPL", "split_day") in eng_ns
         assert ("NT", "aplus_no_trigger") in eng_ns and ("UNK", "split_unchecked") in eng_pend
     if reading == "seat_cut":
-        assert "N30" in eng_seats and "LOW" not in eng_seats
+        assert "N15" in eng_seats and "LOW" not in eng_seats
 
 
 def test_NEGATIVE_probe_without_splits_asks_nothing_and_marks_pending():

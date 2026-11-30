@@ -40,7 +40,7 @@ UTC = timezone.utc
 # the engine's numbers BY NAME when this branch is deployed; on origin/main the copies below (a repo test pins them)
 READINGS = tuple(getattr(C, "RUNNERS_SEAT_READINGS", ("after_aplus", "seat_cut", "either")))
 DAY_PCT = float(getattr(C, "RUNNERS_SEAT_DAY_PCT", C.RAN_MIN_PCT))
-APLUS_PCT = getattr(C, "RUNNERS_SEAT_APLUS_PCT", 30)
+APLUS_PCT = getattr(C, "RUNNERS_SEAT_APLUS_PCT", 15)
 KEEP = int(getattr(C, "RUNNERS_KEEP_SESSIONS", 10))
 PAGES = tuple(getattr(C, "RUNNERS_SEAT_PAGES", ("gajjala", "gajjala_1m")))
 PAUSE_SEC = 0.25                                                   # between sessions / provider asks — transport only

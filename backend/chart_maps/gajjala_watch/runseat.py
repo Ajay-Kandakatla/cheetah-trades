@@ -3,6 +3,10 @@
 Ajay 2026-11-26 ~21:40 ET, verbatim: "Ok then add them to our watch list and track them please.. I know he tracks them
 for two weeks sometimes.. before he discards them.. Can you do that please" · ~21:50 ET (asked whether A+ names belong in
 the section too): "Make it 30% please after A+".
+Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries now.." ·
+"Its just takes patience with right setup" — C.RUNNERS_SEAT_APLUS_PCT is 15 from then (was 30). Sessions already in
+`processed` are not re-read; a run seated by the A+ rule stores the bar that seated it (`min_pct`) and `processed[iso]`
+stores the A+ bar that session was judged at (`aplus_pct`). A doc written before 2026-11-29 carries neither = judged at 30.
 
 WHAT. Once a minute, at the END of the Watch loop's iteration (after the frames, the tile writes and the `latest` state
 write, on what is left of the minute budget), `step` keeps a FOURTH doc `{_id: C.RUNNERS_DOC_ID}` in the list collection
@@ -630,7 +634,7 @@ def _judge(S: date, ctx: _Ctx, rings: list) -> dict:
                        "high_px": m["high_px"], "high_et": m["high_et"], "from_et": m["from_et"], "to_et": m["to_et"],
                        "ring_id": r.get("id"), "ring_date": r["date"], "ring_at_et": r.get("at_et"),
                        "setup": r.get("setup"), "page": r.get("page"), "fetched": fetched.isoformat(),
-                       "reg_close": None, "day": None}
+                       "reg_close": None, "day": None, "min_pct": C.RUNNERS_SEAT_APLUS_PCT}
                 k = CO.fold(sym)
                 if k not in best or (run["run_pct"] or 0) > (best[k][1]["run_pct"] or 0):
                     best[k] = (sym, run)
@@ -773,7 +777,8 @@ def _apply(doc, now, siso, judged: dict, blk: set, read_isos: list, win: list, a
                 restarted.append(e["symbol"])
         if not j["pending"]:
             processed[iso] = {"reading": rd, "n_scan": j["n_scan"], "n_reads": j["n_reads"],
-                              "partial": j["n_scan"] - j["n_reads"] > 0, "at": now}
+                              "partial": j["n_scan"] - j["n_reads"] > 0, "at": now,
+                              "aplus_pct": C.RUNNERS_SEAT_APLUS_PCT}
             done.append(iso)
         if j["n_scan"] - j["n_reads"] > 0:
             partial.append(iso)

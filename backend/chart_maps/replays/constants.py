@@ -39,9 +39,13 @@ GROUPS = (("aplus_winners", "🏁 A+ winners"), ("aplus_losers", "A+ losers"),
 # 🎾 tracker rows are never listed (they stay on disk).
 # Ajay 2026-11-26, verbatim: "Unless there are 30% uptrend don't call them winners from our A+ trigger.." · "You can call
 # them losers.." · then, on this tab: "Don't think videos are up to date these are still in Winner". The replay pipeline
-# (eod-audits/replays/replay_win30.py, the ONE home of the 30) writes `win30` into each A+ sidecar: label winner | loser |
+# (eod-audits/replays/replay_win30.py, the ONE home of the bar) writes `win30` into each A+ sidecar: label winner | loser |
 # not final. An A+ reel files by that label; only a sidecar WITHOUT a usable label (older reels, "not final") files by
 # the Track record grade as before. The grade itself is unchanged and still printed on the card.
+# Ajay 2026-11-29, verbatim: "Ok lets change that rule now I think even 15% is a win.. I am getting better with entries
+# now.." · "Its just takes patience with right setup". The bar is the pipeline's (WIN_MIN_RUN_FROM_TRIGGER_PCT, 15 since
+# 2026-11-29; 30 from 11-26); the app never re-judges a reel — it files by the label the pipeline wrote, whatever
+# `min_pct` the block carries (spec win15 §3.5).
 WIN30_KEY = "win30"                                        # == replay_win30.KEY (pipeline-owned; test pins the literal)
 WIN30_GROUP = {"winner": "aplus_winners", "loser": "aplus_losers"}   # == replay_win30 WINNER / LOSER words
 EXCLUDED_PAGES = ("gajjala_1m",)

@@ -96,11 +96,12 @@ def test_the_hint_states_the_live_reading(monkeypatch):
                        processed={D12.isoformat(): {"reading": "after_aplus", "n_scan": 70, "n_reads": 60,
                                                     "partial": True}})
     hint = PL.build(FRI_IN, db=db)["runners"]["hint"]
-    assert "With a 🚩 A+: a high of +30% or more above the A+ trigger" in hint and "+40%" in hint
+    assert "With a 🚩 A+: a high of +15% or more above the A+ trigger" in hint and "+40%" in hint
+    assert "+30%" not in hint                                                     # NEGATIVE: the 11-26 bar is gone (2026-11-29)
     assert " 1 not checked yet." in hint and "2026-11-12: 10 of 70 scanner names" in hint
     monkeypatch.setattr(C, "RUNNERS_SEAT_READING", "seat_cut")
     hint2 = PL.build(FRI_IN, db=db)["runners"]["hint"]
-    assert "A 09:30–20:00 ET high of +30% or more vs the prior close" in hint2 and "+40%" not in hint2
+    assert "A 09:30–20:00 ET high of +15% or more vs the prior close" in hint2 and "+40%" not in hint2
     assert RS.rule_sentence() in RS.rules_line()
 
 
@@ -166,8 +167,9 @@ def test_rules_info_clause_is_in_the_note_and_types_no_digit():
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "rules_line")
     words = [n.value for n in ast.walk(fn) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
     assert [w for w in words if re.search(r"[0-9]", w)] == []
-    for want in ("+40%", "+30%", "10 sessions", "UNMEASURED", "mode off"):
+    for want in ("+40%", "+15%", "10 sessions", "UNMEASURED", "mode off"):
         assert want in line
+    assert "+30%" not in line                                       # NEGATIVE: the A+ cut is 15 since 2026-11-29
 
 
 def test_NEGATIVE_rules_info_clause_survives_a_broken_module(monkeypatch):

@@ -13,8 +13,9 @@ ACCEPT RULE per `.json` in a day folder (his 11-16 rule decides the window):
   sidecar drops ONE card (`skipped_bad`), never the listing.
 
 GROUPS (`group_of`, in this order): 🎾 plan word or an `rs` list → rs_potentials; `why[0]` starting with the pipeline's
-own "biggest mover of" → biggest_mover; `|aplus` + the sidecar's `win30.label` winner/loser (Ajay's +30%-from-trigger
-rule, 2026-11-26) → aplus_winners / aplus_losers, else grade W/L → the same (a carried after-close ring too, 2026-11-18);
+own "biggest mover of" → biggest_mover; `|aplus` + the sidecar's `win30.label` winner/loser (the pipeline's bar,
+WIN_MIN_RUN_FROM_TRIGGER_PCT: 15 since 2026-11-29, Ajay "Ok lets change that rule now I think even 15% is a win.."; 30
+from 11-26) → aplus_winners / aplus_losers, else grade W/L → the same (a carried after-close ring too, 2026-11-18);
 else other. A reel of an EXCLUDED_PAGES page (🚩 1-minute, retired 2026-11-18) → skipped_page.
 
 CACHE: per (root, day) under a lock, keyed by ONE scandir — (dir mtime_ns, n_json, max json mtime_ns, n_mp4); the
@@ -93,7 +94,8 @@ def group_of(side: dict, day: str) -> str:
         return "biggest_mover"
     ring_id = side["ring_id"]
     if ring_id.endswith(C.APLUS_SUFFIX):                  # a carried after-close A+ files by its grade too (2026-11-18)
-        w30 = side.get(C.WIN30_KEY)                       # the +30%-from-trigger label wins over the grade (2026-11-26)
+        w30 = side.get(C.WIN30_KEY)                       # the pipeline's label wins over the grade (2026-11-26)
+        # the pipeline's bar (WIN_MIN_RUN_FROM_TRIGGER_PCT, 15 since 2026-11-29; 30 from 11-26) — never re-judged here
         lab = w30.get("label") if isinstance(w30, dict) else None
         if isinstance(lab, str) and lab in C.WIN30_GROUP:
             return C.WIN30_GROUP[lab]
