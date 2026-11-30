@@ -121,7 +121,7 @@ and a different placement (range-spread vs one price per minute). That is expect
 - Off-chart share before the open (11-27 board, n = 13, one half day — a description, not a study): at 04:30 ET a
   median 8.5 of 40 rows on the chart and 73% of the volume off it, POC visible on 6/12; 09:45 19 rows / 40% / 9/13;
   12:00 25 rows / 22% / 11/13; 17:00 28 rows / 20% / 12/13.
-- `--measure` result (n_board / n_real / n_substitute beside every number): _the main session adds it here._
+- `--measure` result, live api container 2026-11-29 ~22:20 ET after deploy ca091188 + `--seed` (session 2026-11-27, n_board 77 · n_real 77 · n_substitute 0 · n_missing 0): compute per name median 4.10 ms, p90 5.66, max 48.57 · stored block median 1,581 B (max 1,707) · `payload.build` median of 20 OFF 146.6 ms → ON 160.8 ms (**+14.2 ms**) · body +102,546 B raw / **+48,629 B gzip** · NaN in body: none. Seed: 77 seeded, 0 skipped, 51 Massive day fetches written to the day cache.
 
 ## How to re-run the probe
 
