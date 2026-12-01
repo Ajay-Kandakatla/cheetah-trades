@@ -165,7 +165,8 @@ describe('the board: 2 per screen + ⤢ stretch', () => {
   });
   // RE-PINNED 2026-11-25 (ggwcols — Ajay: "When I say 2 per screen I mean 2 columns do not remove other, I need other to
   // be avtive while I scroll"): 2 per screen = two columns; every tile is shown, every chip lit, ◀ ▶ greyed, no counter.
-  it('2 per screen: every tile shows in two columns, every chip lit; ◀ ▶ off, no count; a ticker flips ONE name; ← → hide nothing', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "a ticker flips ONE name": a ticker tap now hides nothing.
+  it('2 per screen: every tile shows in two columns, every chip lit; ◀ ▶ off, no count; a ticker tap hides nothing; ← → hide nothing', async () => {
     const { c } = await mount(false);
     const syms = (fixture as any).rows.map((r: any) => r.symbol) as string[];
     expect(syms.length).toBeGreaterThan(2);
@@ -179,10 +180,10 @@ describe('the board: 2 per screen + ⤢ stretch', () => {
     expect(screen.queryByTestId('ggw-pager-at')).toBeNull();
     fireEvent.click(screen.getByTestId('ggw-pager-next'));                    // NEGATIVE: the greyed ▶ changes nothing
     expect(shown()).toEqual(syms);
-    fireEvent.click(screen.getByTestId(`ggw-pager-${syms[0]}`));              // a ticker flips that ONE name off
-    expect(shown()).toEqual(syms.slice(1));
-    expect(lit()).toEqual(syms.slice(1));
-    fireEvent.click(screen.getByTestId(`ggw-pager-${syms[0]}`));              // and back on: the filter clears
+    fireEvent.click(screen.getByTestId(`ggw-pager-${syms[0]}`));              // NEGATIVE: a ticker tap never hides it
+    expect(shown()).toEqual(syms);
+    expect(lit()).toEqual(syms);
+    fireEvent.click(screen.getByTestId(`ggw-pager-${syms[0]}`));              // nor a second tap
     expect(shown()).toEqual(syms);
     expect((c.querySelector('.ggw-grid') as HTMLElement).dataset.pick).toBeUndefined();
     fireEvent.keyDown(document, { key: 'ArrowRight' });

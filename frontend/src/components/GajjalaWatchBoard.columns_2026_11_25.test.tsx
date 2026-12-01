@@ -242,36 +242,63 @@ describe('▦ every tile in one grid', () => {
     expect(scrolls).toHaveLength(0);
   });
 
-  it('4. chips: a tap hides exactly that name; again → no filter at all; all but one → one column; NEGATIVE: never empty, × never toggles, a per-screen tap clears', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "4. chips: a tap hides exactly that name; again →
+  // no filter at all; all but one → one column". Ajay: "When I click on these I need to you to scroll to them... to that card".
+  it('4. chips: a tap scrolls to THAT card once and outlines it; a re-tap scrolls again — NEGATIVE: never hides, no show= / ggw.pick / ggw.pickAt, × never scrolls', async () => {
     stubAll();
     const c = await mount();
     const X = SYMS[5];
     fireEvent.click(chip(X));
-    expect(tiles(c).filter((t) => t.hidden).map((t) => t.id)).toEqual([`ggw-${X}`]);
-    expect(chip(X).getAttribute('aria-pressed')).toBe('false');
-    expect(shownSyms(c)).toHaveLength(N - 1);
-    expect(q().get('show')!.split(',')).toEqual(SYMS.filter((s) => s !== X));
-    fireEvent.click(chip(X));                                                   // the last unlit chip lit → no filter
     expect(hiddenN(c)).toBe(0);
-    expect(grid(c).dataset.pick).toBeUndefined();
+    expect(chip(X).getAttribute('aria-pressed')).toBe('true');
+    expect(scrolls).toEqual([{ id: `ggw-${X}`, testid: `ggw-tile-${X}`, arg: { block: 'center', behavior: 'smooth' } }]);
+    expect(tileOf(c, X)!.classList.contains('ggw-tile-focus')).toBe(true);
     expect(q().has('show')).toBe(false);
     expect(window.localStorage.getItem(GGW_PICK_KEY)).toBeNull();
-    for (const s of SYMS.slice(1)) fireEvent.click(chip(s));
-    expect(shownSyms(c)).toEqual([SYMS[0]]);
-    expect(grid(c).classList.contains('ggw-grid--cols1')).toBe(true);
-    expect(grid(c).dataset.pick).toBe('1');
-    fireEvent.click(chip(SYMS[0]));                                             // the last one off → every tile back
-    expect(hiddenN(c)).toBe(0);
+    expect(window.localStorage.getItem(GGW_PICK_AT_KEY)).toBeNull();
+    fireEvent.click(chip(X));                                                   // the SAME chip again → scrolled again
+    expect(scrolls.map((x) => x.id)).toEqual([`ggw-${X}`, `ggw-${X}`]);
+    fireEvent.click(chip(SYMS[0]));                                             // the outline moves to the new card
+    expect(scrolls[scrolls.length - 1].id).toBe(`ggw-${SYMS[0]}`);
+    expect(tileOf(c, SYMS[0])!.classList.contains('ggw-tile-focus')).toBe(true);
+    expect(tileOf(c, X)!.classList.contains('ggw-tile-focus')).toBe(false);
+    for (const s of SYMS.slice(1)) fireEvent.click(chip(s));                    // every chip tapped → still every tile
     expect(shownSyms(c)).toEqual(SYMS);
     expect(grid(c).dataset.pick).toBeUndefined();
-    /* × never toggles: the name leaves at once, nothing else hides, no filter appears */
+    expect(q().has('show')).toBe(false);
+    /* NEGATIVE: × removes and never scrolls; nothing else hides, no filter appears */
+    const n = scrolls.length;
     fireEvent.click(screen.getByTestId(`ggw-pager-x-${SYMS[2]}`));
+    await flush();
+    expect(scrolls).toHaveLength(n);
     expect(tileOf(c, SYMS[2])).toBeNull();
     expect(hiddenN(c)).toBe(0);
     expect(grid(c).dataset.pick).toBeUndefined();
-    /* a per-screen tap clears a filter */
-    fireEvent.click(chip(SYMS[0]));
-    expect(grid(c).dataset.pick).toBe(String(N - 2));
+    /* NEGATIVE: a poll re-render scrolls nowhere */
+    await refresh();
+    expect(scrolls).toHaveLength(n);
+  });
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): the saved filter now comes from his show= link (no chip
+  // makes one) — it still filters; a tap on a hidden name shows ONLY that name and scrolls to it.
+  it('4. his saved show= link still filters; a tap on a HIDDEN name shows only it and scrolls to it — NEGATIVE: every other hidden name stays hidden; a per-screen tap clears', async () => {
+    stubAll();
+    window.localStorage.setItem(GGW_SEEN_KEY, SYMS.join(','));
+    const keep = [SYMS[0], SYMS[1]];
+    const c = await mount({ url: `/chart-maps?tab=gajjala_watch&show=${keep.join(',')}` });
+    expect(shownSyms(c)).toEqual(keep);                                         // not vacuous: the link filters
+    expect(scrolls).toHaveLength(0);                                            // NEGATIVE: no scroll on load
+    const X = SYMS[7];
+    expect(chip(X).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip(X));
+    expect(shownSyms(c)).toEqual([SYMS[0], SYMS[1], X]);
+    expect(hiddenN(c)).toBe(N - 3);
+    expect(chip(X).getAttribute('aria-pressed')).toBe('true');
+    expect(q().get('show')!.split(',').sort()).toEqual([...keep, X].sort());
+    expect(scrolls).toEqual([{ id: `ggw-${X}`, testid: `ggw-tile-${X}`, arg: { block: 'center', behavior: 'smooth' } }]);
+    expect(window.localStorage.getItem(GGW_PICK_AT_KEY)).toBeNull();            // NEGATIVE: never his view stamp
+    fireEvent.click(chip(SYMS[0]));                                             // a SHOWN name: scroll only
+    expect(hiddenN(c)).toBe(N - 3);
+    expect(scrolls[scrolls.length - 1].id).toBe(`ggw-${SYMS[0]}`);
     fireEvent.click(screen.getByTestId('ggw-layout-9'));
     expect(grid(c).dataset.pick).toBeUndefined();
     expect(hiddenN(c)).toBe(0);
@@ -282,13 +309,14 @@ describe('▦ every tile in one grid', () => {
    * arrives shown with its chip lit. */
   const BOTS = SYMS.filter((_s, i) => RAW.rows[i].auto != null);
   const newBot = (sym: string) => { const r = clone(RAW.rows[SYMS.indexOf(BOTS[1])]); r.symbol = sym; return r; };
-  it('4b. one 🤖 chip off, then that name leaves the list → no filter at all; the next 🤖 served is shown and lit', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): X is hidden by his saved show= link, not a chip tap.
+  it('4b. one 🤖 name hidden by his show= link, then that name leaves the list → no filter at all; the next 🤖 served is shown and lit', async () => {
     stubAll();
-    const c = await mount();
+    window.localStorage.setItem(GGW_SEEN_KEY, SYMS.join(','));
+    const c = await mount({ url: `/chart-maps?tab=gajjala_watch&show=${SYMS.filter((s) => s !== BOTS[0]).join(',')}` });
     expect(BOTS.length).toBeGreaterThan(2);                                     // not vacuous
     const X = BOTS[0];
-    fireEvent.click(chip(X));
-    expect(grid(c).dataset.pick).toBe(String(N - 1));
+    expect(grid(c).dataset.pick).toBe(String(N - 1));                           // CHANGED 2026-11-30: X hidden by his show= link
     expect(window.localStorage.getItem(GGW_PICK_KEY)).not.toBeNull();
     boardNow = () => { const b = clone(RAW); b.rows = b.rows.filter((r: any) => r.symbol !== X); return b; };
     await refresh();
@@ -305,12 +333,12 @@ describe('▦ every tile in one grid', () => {
     expect(hiddenN(c)).toBe(0);
   });
 
-  it('4b. NEGATIVE: two chips off, only one leaves → the filter stays (the other still hidden, show= kept); a lit name leaving keeps the filter', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): X and Z are hidden by his saved show= link.
+  it('4b. NEGATIVE: two names hidden by his show= link, only one leaves → the filter stays (the other still hidden, show= kept); a lit name leaving keeps the filter', async () => {
     stubAll();
-    const c = await mount();
     const [X, Z, L] = [BOTS[0], BOTS[2], BOTS[3]];
-    fireEvent.click(chip(X));
-    fireEvent.click(chip(Z));
+    window.localStorage.setItem(GGW_SEEN_KEY, SYMS.join(','));
+    const c = await mount({ url: `/chart-maps?tab=gajjala_watch&show=${SYMS.filter((s) => s !== X && s !== Z).join(',')}` });
     boardNow = () => { const b = clone(RAW); b.rows = b.rows.filter((r: any) => r.symbol !== X); return b; };
     await refresh();
     expect(tiles(c).filter((t) => t.hidden).map((t) => t.id)).toEqual([`ggw-${Z}`]);
@@ -376,13 +404,17 @@ describe('▦ every tile in one grid', () => {
     expect(tileOf(c, B)!.hidden).toBe(false);
     expect(tiles(c).filter((t) => t.hidden).map((t) => t.id)).toEqual([`ggw-${C}`]);
   });
-  it('4c. source: ONE cover-all helper, called by all three pick updaters (toggle, the load\'s join pass, the box-add join)', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): the chip toggle is gone — the chip tap, ?focus=, the box
+  // add and the 🆕 chip share joinFocus, so TWO pick updaters call the helper.
+  it('4c. source: ONE cover-all helper, called by both pick updaters (the load\'s join pass, joinFocus) — NEGATIVE: no chip toggle left', async () => {
     const src = noComments(await readSource('src/components/GajjalaWatchBoard.tsx'));
     expect(src.split('const ggwCoverAll = (').length - 1).toBe(1);
-    expect(src.split('ggwCoverAll(').length - 1).toBe(3);
+    expect(src.split('ggwCoverAll(').length - 1).toBe(2);
     expect(src).toContain('setPick((cur) => ggwCoverAll(ggwJoinPick(cur, list, [s]), list))');
-    expect(src).toContain('setPick(ggwCoverAll(ggwToggleShown(');
+    expect(src).not.toContain('ggwToggleShown');
     expect(src).toContain('const next = ggwCoverAll(ggwJoinPick(');
+    expect(src).toContain('const jumpTo = (sym: string) => joinFocus(p.rows, sym);');
+    expect(src).toContain('onToggle={jumpTo}');
     /* NEGATIVE: no second hand-rolled copy of the rule */
     expect(src).not.toContain('next.length >= list.length');
     expect(src).not.toMatch(/list\.every\(\(s\) => joined/);
@@ -414,6 +446,7 @@ describe('▦ ← → scroll one screen row group', () => {
     expect(scrollBy()).not.toHaveBeenCalled();
   });
 
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): the filter comes from his show= link, not a chip tap.
   it('5. NEGATIVE: typing, ⤢, plain jsdom rects → nothing; a key never clears a filter, stamps ggw.pickAt or writes the link', async () => {
     stubAll();
     const c = await mount();
@@ -423,10 +456,10 @@ describe('▦ ← → scroll one screen row group', () => {
     cleanup();
     stubAll();
     mockGeometry();
-    const d = await mount();
+    window.localStorage.setItem(GGW_SEEN_KEY, SYMS.join(','));
+    const d = await mount({ url: `/chart-maps?tab=gajjala_watch&show=${SYMS.filter((s) => s !== SYMS[1]).join(',')}` });
     fireEvent.keyDown(d.querySelector('.ggw-input') as HTMLInputElement, { key: 'ArrowRight' });
     expect(scrolls).toHaveLength(0);
-    fireEvent.click(chip(SYMS[1]));                                             // (a chip tap brings the board top up)
     scrolls.length = 0;
     window.localStorage.removeItem(GGW_PICK_AT_KEY);
     const before = loc;
@@ -501,9 +534,19 @@ describe('▦ unchanged around it', () => {
       expect(q().get('tab')).toBe('gajjala_watch');
       expect(scrolls).toHaveLength(0);
       expect(scrollBy()).not.toHaveBeenCalled();
+      /* CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): a chip tap writes no show=; his show= link is kept */
       fireEvent.click(chip(SYMS[0]));
+      expect(q().has('show')).toBe(false);
+      expect(q().has('page')).toBe(false);
+      cleanup();
+      vi.restoreAllMocks();
+      stubAll();
+      window.localStorage.setItem(GGW_SEEN_KEY, SYMS.join(','));
+      await mount({ url: `/chart-maps?tab=gajjala_watch&per=4&page=${pg}&show=${SYMS.slice(1).join(',')}` });
       expect(q().get('show')).toBe(SYMS.slice(1).join(','));
       expect(q().has('page')).toBe(false);
+      expect(q().get('per')).toBe('4');
+      expect(scrolls).toHaveLength(0);
       cleanup();
       vi.restoreAllMocks();
     }
@@ -648,16 +691,18 @@ describe('▦ the scroll hold and ⤢', () => {
     expect(scrolls).toHaveLength(0);
   });
 
-  it('12. NEGATIVE: ▶ onto a chip-hidden name then close → no focus left behind: no stray scroll later, the hold still works', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): X is hidden by his saved show= link, not a chip tap.
+  it('12. NEGATIVE: ▶ onto a filter-hidden name then close → no focus left behind: no stray scroll later, the hold still works', async () => {
     stubAll();
     mockGeometry();
     boardNow = noPending;
-    const c = await mount();
-    const list = tiles(c).map((t) => t.id.slice(4));
+    const list: string[] = noPending().rows.map((r: any) => r.symbol);
     const X = list[10];
-    fireEvent.click(chip(X));                                                   // X hidden by a chip filter
-    expect(tileOf(c, X)!.hidden).toBe(true);
-    scrolls.length = 0;                                                         // the chip tap's own board-top scroll
+    window.localStorage.setItem(GGW_SEEN_KEY, list.join(','));
+    const c = await mount({ url: `/chart-maps?tab=gajjala_watch&show=${list.filter((s) => s !== X).join(',')}` });
+    expect(tiles(c).map((t) => t.id.slice(4))).toEqual(list);
+    expect(tileOf(c, X)!.hidden).toBe(true);                                    // X hidden by his saved filter
+    expect(scrolls).toHaveLength(0);
     fireEvent.click(screen.getByTestId(`ggw-stretch-btn-${list[9]}`));
     fireEvent.click(screen.getByTestId('ggw-stretch-next'));                    // ⤢ now on X (▶ walks every row)
     expect(screen.getByTestId(`ggw-stretch-tile-${X}`)).toBeTruthy();

@@ -552,7 +552,7 @@ export const NEW_FEATURES: NewFeature[] = [
   // docs/gajjala/watch_toggle_tickers_2026_11_16.md.
   {
     id: 'chart-maps-gajjala-watch-toggle-tickers-2026-11-16',
-    label: '👀 Pick any stock, 1 at a time — you said: “make These toggleable and 1 at a time instead of 2 minimum.. I wanna be able to select or remove from these give me an x option to remove as well”. Tap a ticker to show/hide it; × removes it from the watch.',
+    label: '👀 Pick any stock, 1 at a time — you said: “make These toggleable and 1 at a time instead of 2 minimum.. I wanna be able to select or remove from these give me an x option to remove as well”. Tap a ticker to show/hide it (since 2026-11-30 a tap scrolls to the card instead); × removes it from the watch.',
     addedAt: '2026-11-16',
     route: '/chart-maps?tab=gajjala_watch',
   },
@@ -1089,6 +1089,23 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 ~22:20 ET, verbatim (in the label): "When I click on these I need to you to scroll to them... to that
+  // card" — the 👀 Watch ticker chips. HIS PICK: "Tap = scroll; drop hiding". FE components/GajjalaWatchBoard.tsx (the chip
+  // tap → jumpTo → joinFocus, the ONE focus path the add box, ?focus= and the 🆕 chips use: a name his saved filter hides is
+  // shown again — only that one — outlined, a folded phone section opened, scrolled to once; never stamps ggw.pickAt),
+  // lib/gajjalaWatch.ts ggwFocusScrollOpts / GGW_REDUCED_MOTION_MQ, styles/gajjalaWatch.css (scroll-margin-top). The old
+  // 2026-11-16 toggle (ggwToggleShown) is off the tap path; × unchanged. Display only — no alert, gate, push or sort
+  // change. Pinned by scripts/contracts.mjs ("👀 chip tap scrolls (2026-11-30)") +
+  // src/lib/newFeatures.watch_chip_scroll.test.ts + components/GajjalaWatchBoard.chipscroll_2026_11_30.test.tsx. PLACED
+  // past index 102, directly above the 🌆 entry (the newest 2026-11-30 entry on this branch; newest on top): no
+  // NEW_FEATURES[n] pin moves, the 🌆 at+1 / at+2 pins untouched. Docs docs/gajjala/watch_toggle_tickers_2026_11_16.md
+  // (the 2026-11-30 head note).
+  {
+    id: 'gajjala-watch-chip-scroll-2026-11-30',
+    label: '👀 Tap a ticker chip to go to its card — you said: “When I click on these I need to you to scroll to them... to that card” · your pick: “Tap = scroll; drop hiding”. Tapping a ticker chip on 👀 Watch takes you to that card and outlines it. A name you had hidden comes back (only that one). Chips no longer hide names. × still removes a name from the watch. Display only.',
+    addedAt: '2026-11-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-30 evening, verbatim (the first and the last in the label): "From toda, I would like you to add EOD high
   // demand ones in to watch list... Which has a very good price acction at the end of session, Like AEHL was yesterday.."
   // · "Over night it pumped, I need similar ones to my watch list in the monring" · "Don't add it as a separate tab but

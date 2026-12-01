@@ -75,10 +75,19 @@ describe('the board', () => {
     const c = await mount('/chart-maps?tab=gajjala_watch');
     expect(q().get('tab')).toBe('gajjala_watch');
     expect(q().get('per')).toBe('2');
-    // RE-PINNED 2026-11-25 (ggwcols): no pages — a tap flips ONE name off the full list; `page` never in the link
+    // RE-PINNED 2026-11-25 (ggwcols): no pages; `page` never in the link.
+    // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): a chip tap writes NO show= (it hides nothing); his
+    // show= link is still written back and still filters.
     fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[1]}`));
+    expect(shown(c)).toEqual(SYMS);
+    expect(q().has('show')).toBe(false);
+    cleanup();
     const rest = SYMS.filter((s) => s !== SYMS[1]);
-    expect(shown(c)).toEqual(rest);
+    window.localStorage.setItem('ggw.seen', SYMS.join(','));
+    const d = await mount(`/chart-maps?tab=gajjala_watch&show=${rest.join(',')}`);
+    expect(shown(d)).toEqual(rest);
+    expect(q().get('show')).toBe(rest.join(','));
+    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[2]}`));                 // a tap on a shown name: link unchanged
     expect(q().get('show')).toBe(rest.join(','));
     fireEvent.click(screen.getByTestId('ggw-layout-1'));
     expect(q().get('per')).toBe('1');

@@ -59,7 +59,11 @@ describe('lib', () => {
 });
 
 let calls: Array<{ url: string; method: string }>;
-async function mount(board: () => any = () => clone(fixture)) {
+let scrolled: Array<{ id: string; arg: any }> = [];
+/* 2026-11-30: `url` = his saved show= link (no chip makes a filter any more). */
+async function mount(board: () => any = () => clone(fixture), url = '/chart-maps?tab=gajjala_watch') {
+  scrolled = [];
+  (Element.prototype as any).scrollIntoView = function (this: HTMLElement, arg: any) { scrolled.push({ id: this.id, arg }); };
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false && q === GGW_PHONE_MQ, media: q,
     addEventListener: () => {}, removeEventListener: () => {} }));
   calls = [];
@@ -68,7 +72,7 @@ async function mount(board: () => any = () => clone(fixture)) {
     if ((init?.method ?? 'GET') === 'DELETE') return { ok: true, json: async () => ({ state: 'removed', symbols: [], symbol: null, text: 'served removed' }) };
     return { ok: true, json: async () => board() };
   }));
-  const r = render(<MemoryRouter><GajjalaWatchBoard /></MemoryRouter>);
+  const r = render(<MemoryRouter initialEntries={[url]}><GajjalaWatchBoard /></MemoryRouter>);
   for (let i = 0; i < 3; i += 1) await act(async () => { await vi.advanceTimersByTimeAsync(0); });
   return r.container;
 }
@@ -77,45 +81,55 @@ const grid = (c: HTMLElement) => c.querySelector('.ggw-grid') as HTMLElement;
 
 describe('the board', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('localStorage', memStorage()); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); delete (Element.prototype as any).scrollIntoView; });
+  const showUrl = (names: string[]) => `/chart-maps?tab=gajjala_watch&show=${names.join(',')}`;
+  const seenAll = () => window.localStorage.setItem('ggw.seen', SYMS.join(','));
 
   // RE-PINNED 2026-11-25 (ggwcols — Ajay: "When I say 2 per screen I mean 2 columns do not remove other, I need other to
   // be avtive while I scroll"): with no filter every name is shown and lit; a tap flips ONE name off the full list.
-  it('toggle a shown name OFF → only that tile hidden; all but one off → one stock alone, full width', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "toggle a shown name OFF → only that tile hidden; all
+  // but one off → one stock alone, full width". Ajay: "When I click on these I need to you to scroll to them... to that card".
+  it('a chip tap scrolls to that card (centred, smooth) and outlines it — NEGATIVE: no tile hidden, every chip stays lit, no filter', async () => {
     const c = await mount();
     expect(shown(c)).toEqual(SYMS);
     fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[1]}`));
-    expect(shown(c)).toEqual(SYMS.filter((s) => s !== SYMS[1]));
-    expect(screen.getByTestId(`ggw-pager-${SYMS[0]}`).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId(`ggw-pager-${SYMS[1]}`).getAttribute('aria-pressed')).toBe('false');
+    expect(shown(c)).toEqual(SYMS);
+    expect(scrolled).toEqual([{ id: `ggw-${SYMS[1]}`, arg: { block: 'center', behavior: 'smooth' } }]);
+    expect(c.querySelector(`[data-testid="ggw-tile-${SYMS[1]}"]`)!.classList.contains('ggw-tile-focus')).toBe(true);
+    for (const s of SYMS) expect(screen.getByTestId(`ggw-pager-${s}`).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[2]}`));
     fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[3]}`));
-    expect(shown(c)).toEqual([SYMS[0]]);
+    expect(shown(c)).toEqual(SYMS);
+    expect(scrolled.map((x) => x.id)).toEqual([1, 2, 3].map((i) => `ggw-${SYMS[i]}`));
+    expect(grid(c).dataset.pick).toBeUndefined();
+    expect(window.localStorage.getItem('ggw.pick')).toBeNull();
+  });
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "toggle any names ON in any mix; the last one lit
+  // clears the filter". The filter now comes from his saved show= link; a tap shows ONE hidden name and scrolls to it.
+  it('his show= filter: a tap on a hidden name shows only it; the last hidden one shown clears the filter — NEGATIVE: a shown name never hides, never an empty board', async () => {
+    seenAll();
+    const c = await mount(undefined, showUrl([SYMS[2]]));
+    expect(shown(c)).toEqual([SYMS[2]]);                                    // not vacuous: the link filters
     expect(grid(c).classList.contains('ggw-grid--cols1')).toBe(true);
     expect(grid(c).dataset.pick).toBe('1');
-  });
-  it('toggle any names ON in any mix; the last one lit clears the filter; NEGATIVE: all off → every name back, never an empty board', async () => {
-    const c = await mount();
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[3]}`));
-    expect(shown(c)).toEqual([SYMS[0], SYMS[1], SYMS[2]]);
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[0]}`));
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[1]}`));
+    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[2]}`));              // a SHOWN name: never off
     expect(shown(c)).toEqual([SYMS[2]]);
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[0]}`));              // ON again, in his list order
+    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[0]}`));              // ON, in his list order
     expect(shown(c)).toEqual([SYMS[0], SYMS[2]]);
+    expect(scrolled[scrolled.length - 1].id).toBe(`ggw-${SYMS[0]}`);
     fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[1]}`));
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[3]}`));              // the last unlit one → no filter
+    expect(shown(c)).toEqual([SYMS[0], SYMS[1], SYMS[2]]);
+    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[3]}`));              // the last hidden one → no filter
     expect(shown(c)).toEqual(SYMS);
     expect(grid(c).dataset.pick).toBeUndefined();
-    for (const s of SYMS.slice(1)) fireEvent.click(screen.getByTestId(`ggw-pager-${s}`));
-    expect(shown(c)).toEqual([SYMS[0]]);
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[0]}`));              // the last one OFF → everything back
-    expect(shown(c)).toEqual(SYMS);
+    for (const s of SYMS) fireEvent.click(screen.getByTestId(`ggw-pager-${s}`));
+    expect(shown(c)).toEqual(SYMS);                                         // NEGATIVE: taps never empty the board
     expect(grid(c).dataset.pick).toBeUndefined();
   });
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): the filter comes from his show= link, not a chip tap.
   it('◀ ▶ are greyed and change nothing; NEGATIVE: they never clear a filter — a per-screen pick does', async () => {
-    const c = await mount();
-    fireEvent.click(screen.getByTestId(`ggw-pager-${SYMS[1]}`));
+    seenAll();
+    const c = await mount(undefined, showUrl(SYMS.filter((s) => s !== SYMS[1])));
     expect((screen.getByTestId('ggw-pager-next') as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId('ggw-pager-prev') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId('ggw-pager-next'));
@@ -127,7 +141,7 @@ describe('the board', () => {
     expect(shown(c)).toEqual(SYMS);                                         // 1 per screen = one column, every tile
     expect(grid(c).classList.contains('ggw-grid--cols1')).toBe(true);
   });
-  it('× DELETEs only its own name; NEGATIVE: it never toggles the view', async () => {
+  it('× DELETEs only its own name; NEGATIVE: it never toggles the view and never scrolls (2026-11-30)', async () => {
     const c = await mount();
     const before = shown(c);
     fireEvent.click(screen.getByTestId(`ggw-pager-x-${SYMS[3]}`));
@@ -136,12 +150,15 @@ describe('the board', () => {
     expect(del).toHaveLength(1);
     expect(del[0].url).toContain(`/chart-maps/gajjala-watch/symbols/${SYMS[3]}`);
     expect(shown(c)).toEqual(before);
+    expect(scrolled).toEqual([]);
     expect(screen.getByTestId(`ggw-pager-x-${SYMS[3]}`).getAttribute('aria-label')).toContain(SYMS[3]);
   });
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): the one-name pick is his saved ggw.pick, not chip taps.
   it('NEGATIVE: a picked name that leaves the list drops out; the last one leaving → every name shown', async () => {
     let gone: string[] = [];
+    seenAll();
+    window.localStorage.setItem('ggw.pick', SYMS[0]);
     const c = await mount(() => { const b = clone(fixture) as any; b.rows = b.rows.filter((r: any) => !gone.includes(r.symbol)); return b; });
-    for (const s of SYMS.slice(1)) fireEvent.click(screen.getByTestId(`ggw-pager-${s}`));
     expect(shown(c)).toEqual([SYMS[0]]);
     gone = [SYMS[0]];
     await act(async () => { await vi.advanceTimersByTimeAsync(((fixture as any).refresh_sec || 60) * 1000 + 10); });

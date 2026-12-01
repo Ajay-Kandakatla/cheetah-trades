@@ -278,26 +278,41 @@ describe('🤖 the board', { timeout: 20000 }, () => {
     expect(c.querySelectorAll('.ggw-grid > .ggw-tile[hidden]')).toHaveLength(0);
     expect(c.querySelector('[data-testid="ggw-pager-at"]')).toBeNull();
   });
-  it('a tap on an auto name flips THAT one name (the toggle keys by symbol); NEGATIVE: never an empty board', async () => {
-    const c = await mount();
-    const pressed = (s: string) => screen.getByTestId(`ggw-pager-${s}`).getAttribute('aria-pressed');
-    fireEvent.click(screen.getByTestId('ggw-pager-MARA'));
-    expect(shown(c)).toEqual(ALL.filter((s) => s !== 'MARA'));
-    expect(pressed('MARA')).toBe('false');
-    expect(pressed('OMH')).toBe('true');
-    fireEvent.click(screen.getByTestId('ggw-pager-OMH'));
-    expect(shown(c)).toEqual(ALL.filter((s) => s !== 'MARA' && s !== 'OMH'));
-    fireEvent.click(screen.getByTestId('ggw-pager-MARA'));
-    expect(shown(c)).toEqual(ALL.filter((s) => s !== 'OMH'));
-    expect(pressed('MARA')).toBe('true');
-    fireEvent.click(screen.getByTestId('ggw-pager-OMH'));
-    expect(shown(c)).toEqual(ALL);
-    /* the filter result is unchanged once it narrows: all but MARA off → MARA alone */
-    for (const s of ALL) if (s !== 'MARA') fireEvent.click(screen.getByTestId(`ggw-pager-${s}`));
-    expect(shown(c)).toEqual(['MARA']);
-    fireEvent.click(screen.getByTestId('ggw-pager-MARA'));
-    expect(shown(c)).toEqual(ALL);
-    expect(shown(c)).not.toHaveLength(0);
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "a tap on an auto name flips THAT one name (the toggle
+  // keys by symbol)". A tap now scrolls to THAT card (keyed by symbol); a name his saved ggw.pick hides is shown alone.
+  it('a tap on an auto name scrolls to THAT card (keyed by symbol) and hides nothing; his saved pick: the tap shows only that name — NEGATIVE: never an empty board', async () => {
+    const seen: string[] = [];
+    const prev = (Element.prototype as any).scrollIntoView;
+    (Element.prototype as any).scrollIntoView = function (this: HTMLElement) { seen.push(this.id); };
+    try {
+      const c = await mount();
+      const pressed = (s: string) => screen.getByTestId(`ggw-pager-${s}`).getAttribute('aria-pressed');
+      fireEvent.click(screen.getByTestId('ggw-pager-MARA'));
+      expect(shown(c)).toEqual(ALL);
+      expect(pressed('MARA')).toBe('true');
+      expect(seen).toEqual(['ggw-MARA']);
+      fireEvent.click(screen.getByTestId('ggw-pager-OMH'));
+      expect(shown(c)).toEqual(ALL);
+      expect(seen).toEqual(['ggw-MARA', 'ggw-OMH']);
+      for (const s of ALL) fireEvent.click(screen.getByTestId(`ggw-pager-${s}`));
+      expect(shown(c)).toEqual(ALL);                                          // NEGATIVE: taps never hide, never empty
+      cleanup();
+      seen.length = 0;
+      window.localStorage.setItem('ggw.seen', ALL.join(','));
+      window.localStorage.setItem('ggw.pick', ALL.filter((s) => s !== 'MARA' && s !== 'OMH').join(','));
+      const d = await mount();
+      expect(shown(d)).toEqual(ALL.filter((s) => s !== 'MARA' && s !== 'OMH'));   // not vacuous: his saved pick filters
+      expect(seen).toEqual([]);                                               // NEGATIVE: no scroll on load
+      fireEvent.click(screen.getByTestId('ggw-pager-MARA'));
+      expect(shown(d)).toEqual(ALL.filter((s) => s !== 'OMH'));               // only MARA comes back
+      expect(pressed('MARA')).toBe('true');
+      expect(pressed('OMH')).toBe('false');
+      expect(seen).toEqual(['ggw-MARA']);
+      fireEvent.click(screen.getByTestId('ggw-pager-OMH'));                   // the last hidden one → no filter
+      expect(shown(d)).toEqual(ALL);
+    } finally {
+      (Element.prototype as any).scrollIntoView = prev;
+    }
   });
   it('[C4] two GETs with the same rows in the same order → a far tile keeps its DOM node (no re-key), every row still shown', async () => {
     const c = await mount();

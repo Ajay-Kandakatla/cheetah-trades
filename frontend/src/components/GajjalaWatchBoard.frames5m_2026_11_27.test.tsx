@@ -540,11 +540,20 @@ describe('G — 5-min tiles and the dense per-screen picks (asks 1–4)', { time
     expect(grid(c).classList.contains('ggw-grid--fit')).toBe(false);
   });
 
-  it('G5. NEGATIVE: a click on a greyed pick writes nothing — ggw.dense, ggw.pickAt untouched, the chip filter kept', async () => {
+  /* CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): no chip makes a filter any more — his saved ggw.pick
+   * (every served name but `sym`, stamped now, every name seen) is the filter these tests keep. */
+  const savedPickWithout = (sym: string) => {
+    const names: string[] = serve().rows.map((r: any) => r.symbol);
+    window.localStorage.setItem('ggw.seen', names.join(','));
+    window.localStorage.setItem('ggw.pick', names.filter((x) => x !== sym).join(','));
+    window.localStorage.setItem(GGW_PICK_AT_KEY, String(Date.now()));
+  };
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): PENNY is hidden by his saved ggw.pick, not a chip tap.
+  it('G5. NEGATIVE: a click on a greyed pick writes nothing — ggw.dense, ggw.pickAt untouched, the saved filter kept', async () => {
     stubAll();
     geo(1360, 621);
+    savedPickWithout('PENNY');
     const { container: c } = await mount();
-    fireEvent.click(screen.getByTestId('ggw-pager-PENNY'));
     expect(tile(c, 'PENNY').hidden).toBe(true);
     const stamp = window.localStorage.getItem(GGW_PICK_AT_KEY);
     expect(stamp).not.toBeNull();
@@ -588,13 +597,19 @@ describe('G — 5-min tiles and the dense per-screen picks (asks 1–4)', { time
     expect(tiles(c).filter((t) => t.hidden)).toHaveLength(0);
   });
 
-  it('G8. chips: a tap hides that one name; a dense-pick tap clears the filter and stamps ggw.pickAt — NEGATIVE: a frames tick does neither, no GET', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "chips: a tap hides that one name". PENNY is hidden
+  // by his saved ggw.pick; a chip tap on a shown name only scrolls (no hide, no ggw.pickAt).
+  it('G8. his saved filter: a chip tap on a shown name hides nothing; a dense-pick tap clears the filter and stamps ggw.pickAt — NEGATIVE: a frames tick does neither, no GET', async () => {
     stubAll();
+    savedPickWithout('PENNY');
     const { container: c } = await mount();
-    fireEvent.click(screen.getByTestId('ggw-pager-PENNY'));
     expect(tile(c, 'PENNY').hidden).toBe(true);
     expect(tile(c, 'ZONE').hidden).toBe(false);
     const stamp = window.localStorage.getItem(GGW_PICK_AT_KEY);
+    fireEvent.click(screen.getByTestId('ggw-pager-ZONE'));
+    expect(tile(c, 'PENNY').hidden).toBe(true);
+    expect(tile(c, 'ZONE').hidden).toBe(false);
+    expect(window.localStorage.getItem(GGW_PICK_AT_KEY)).toBe(stamp);
     await tick(1_000);
     const gets = watchGets().length;
     tickBox('ggw-frames', '1m');

@@ -149,7 +149,9 @@ describe('🆕 the join rule (his names + 🎯 A+, by time or by seen)', { timeo
     expect(outlined(c)).toEqual([]);
     expect(scrolled).toEqual([]);
   });
-  it('(d) a ticker toggle and a per-screen change write ggw.pickAt = now — NEGATIVE: the activation pass, ← → and the greyed ▶ never do', async () => {
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped) — was "a ticker toggle and a per-screen change write
+  // ggw.pickAt": a ticker tap now only scrolls (the joinFocus path, which never stamps), so it writes no ggw.pickAt.
+  it('(d) a per-screen change writes ggw.pickAt = now — NEGATIVE: a ticker tap, the activation pass, ← → and the greyed ▶ never do', async () => {
     /* 2026-11-25 (ggwcols): no pages — ← → only scroll the window and ▶ is greyed, so neither is a view action */
     seed({ seen: ['A', 'B', 'C'] });
     serve = () => boardOf([rowOf('D', { added_at: iso(NOW - H) }), rowOf('A'), rowOf('B'), rowOf('C')]);
@@ -157,8 +159,7 @@ describe('🆕 the join rule (his names + 🎯 A+, by time or by seen)', { timeo
     expect(store().getItem(GGW_PICK_AT_KEY)).toBeNull();                 // D joined nothing (no filter) and pickAt was never written
     vi.setSystemTime(NOW + 5_000);
     fireEvent.click(screen.getByTestId('ggw-pager-A'));
-    expect(store().getItem(GGW_PICK_AT_KEY)).toBe(String(NOW + 5_000));
-    store().removeItem(GGW_PICK_AT_KEY);
+    expect(store().getItem(GGW_PICK_AT_KEY)).toBeNull();
     vi.setSystemTime(NOW + 6_000);
     fireEvent.click(screen.getByTestId('ggw-layout-2'));
     expect(store().getItem(GGW_PICK_AT_KEY)).toBe(String(NOW + 6_000));
@@ -320,14 +321,15 @@ describe('🆕 a refresh never moves the view (2026-11-25: the pages anchor is g
     await tick(60_500);
     expect(isShown(c, 'C')).toBe(true);
   });
+  // CHANGED 2026-11-30 (his pick: tap = scroll, hiding dropped): pick mode comes from his show= link, not a chip tap.
   it('(i) NEGATIVE: in pick mode a refresh keeps the filter as it was and never scrolls; a per-screen tap → every name, no page=', async () => {
     seed({ seen: ['A', 'B', 'C', 'D'] });
     let v = 1;
     serve = () => boardOf(v === 1 ? four() : [rowOf('X', { added_at: iso(NOW) }), rowOf('Y', { added_at: iso(NOW) }), ...four()],
       { refresh_sec: 60 });
-    const c = await mount('&per=2&page=2');
-    fireEvent.click(screen.getByTestId('ggw-pager-A'));                  // pick mode: A off → B, C, D
+    const c = await mount('&per=2&page=2&show=B,C,D');                  // pick mode: A hidden by his link
     expect(q().get('show')).toBe('B,C,D');
+    expect(scrolled).toEqual([]);                                        // NEGATIVE: no scroll on load
     expect(['A', 'B', 'C', 'D'].filter((s) => isShown(c, s))).toEqual(['B', 'C', 'D']);
     v = 2;
     scrolled = [];

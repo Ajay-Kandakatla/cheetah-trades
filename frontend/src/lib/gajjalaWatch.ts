@@ -134,7 +134,8 @@ export function ggwPageOf(index: number, size: number): number {
  *  names shown now (every listed name with no filter, else the last pick), `sym` flips in or out, the result keeps HIS
  *  list order; an empty result → null (no filter: every name shown). Names no longer on the list drop out.
  *  2026-11-25: the 👀 Watch board has no pages (the per-screen pick is the grid shape, every tile in one scroll), so with
- *  no filter a tap turns that ONE name off. */
+ *  no filter a tap turns that ONE name off.
+ *  Changed 2026-11-30: a tap now scrolls to the card (see docs/gajjala/watch_toggle_tickers_2026_11_16.md). */
 export function ggwToggleShown(list: ReadonlyArray<string>, shown: ReadonlyArray<string>, sym: string): string[] | null {
   const on = new Set(shown.filter((s) => list.includes(s)));
   if (on.has(sym)) on.delete(sym); else if (list.includes(sym)) on.add(sym);
@@ -371,6 +372,18 @@ export const GGW_CHART_H_PHONE = 190;
 export const GGW_PHONE_MQ = '(max-width: 640px)';
 /** The `?focus=SYM` param a push deep link carries. */
 export const GGW_FOCUS_PARAM = 'focus';
+/** 2026-11-30 — Ajay (👀 Watch ticker chips): "When I click on these I need to you to scroll to them... to that card"; his
+ *  pick "Tap = scroll; drop hiding". The ONE focus scroll (chip tap, ?focus=, the add box, a 🆕 chip, ⤢ close, the
+ *  first-load outline): a card that fits under the pinned strip is centred; a card taller than the window less its
+ *  scroll-margin-top (the strip, gajjalaWatch.css) lands at its top, so its head is never under the strip. Reduced
+ *  motion → an instant jump. Junk sizes (jsdom's 0 × 0) → centred. */
+export const GGW_REDUCED_MOTION_MQ = '(prefers-reduced-motion: reduce)';
+export function ggwFocusScrollOpts(o: { cardH: number; viewH: number; marginTop: number; reduced: boolean }):
+  { block: 'start' | 'center'; behavior: 'auto' | 'smooth' } {
+  const m = Number.isFinite(o.marginTop) && o.marginTop > 0 ? o.marginTop : 0;
+  const tall = Number.isFinite(o.cardH) && Number.isFinite(o.viewH) && o.cardH > 0 && o.viewH > 0 && o.cardH > o.viewH - m;
+  return { block: tall ? 'start' : 'center', behavior: o.reduced ? 'auto' : 'smooth' };
+}
 
 // ── payload types (payload.build, spec §3.7) ────────────────────────────────────────────────────────────────────────
 

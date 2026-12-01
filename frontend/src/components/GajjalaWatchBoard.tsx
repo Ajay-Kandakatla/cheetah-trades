@@ -160,7 +160,7 @@
  * (full / bad symbol / error / junk) or a fault snaps it back to its served row and place; the board-wide tap guard covers
  * it. Display only — no new alert, push, gate or lane.
  * docs/gajjala/watch_move_top_2026_11_29.md. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import {
@@ -168,12 +168,12 @@ import {
   ggwLiveSymbols, ggwMergeRows, ggwPendingSymbols, ggwRowsPath,
   readGgwSeen, saveGgwSeen, ggwPickGrid,
   ggwDropFromPick, ggwFreshNames, ggwJoinPick, ggwPendingPlan, ggwPrunePick, ggwLivePick, ggwAddedMs, ggwRowsKey, ggwUnseenOwn, ggwWithout,
-  readGgwPickAt, saveGgwPickAt, ggwSymbolPath, ggwToggleShown, GGW_URL, ggwViewParams, parseGgwLayout,
+  readGgwPickAt, saveGgwPickAt, ggwSymbolPath, GGW_URL, ggwViewParams, parseGgwLayout,
   parseGgwPick, readGgwPick, saveGgwPick, parseGgw, readGgwLayout, saveGgwLayout,
   GGW_SECTION_GLYPH, ggwGroupStarts, ggwRevealGroup, ggwSectionsOn, readGgwCollapsed,
   saveGgwCollapsed,
   ggwFoldedKeys, ggwLiveSkip, ggwRevealOpened, ggwRulesWarn, ggwToggleFold, readGgwOpened, saveGgwOpened,
-  ggwEodWarn,
+  ggwEodWarn, ggwFocusScrollOpts, GGW_REDUCED_MOTION_MQ,
   type GgwBoard, type GgwLayout, type GgwPayload, type GgwRow, type GgwWriteAnswer,
 } from '../lib/gajjalaWatch';
 import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap, type GgwLiveSym } from '../lib/ggwLive';
@@ -223,6 +223,18 @@ const NOOP = () => {};
  * the chip toggle, the load's join pass and the box-add join. */
 const ggwCoverAll = (pick: string[] | null, list: ReadonlyArray<string>): string[] | null =>
   pick && list.length > 0 && list.every((s) => pick.includes(s)) ? null : pick;
+/** 2026-11-30 (his pick "Tap = scroll; drop hiding"): the focus scroll's options, read off the card at scroll time —
+ * its height, the window's, its computed scroll-margin-top (the pinned strip) and prefers-reduced-motion (lib
+ * ggwFocusScrollOpts decides). Any read that throws → centred, smooth (the pre-2026-11-30 call). */
+const ggwFocusScrollOf = (el: HTMLElement): { block: 'start' | 'center'; behavior: 'auto' | 'smooth' } => {
+  try {
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia(GGW_REDUCED_MOTION_MQ).matches === true;
+    const marginTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    return ggwFocusScrollOpts({ cardH: el.getBoundingClientRect().height, viewH: window.innerHeight, marginTop, reduced });
+  } catch {
+    return { block: 'center', behavior: 'smooth' };
+  }
+};
 
 const getJson = (path: string) =>
   fetch(`${API}${path}`, { credentials: 'include', cache: 'no-store' })
@@ -563,19 +575,23 @@ export default function GajjalaWatchBoard() {
     const at = load.p.rows.findIndex((r) => r.symbol === focus);
     if (at < 0) return;
     focusDone.current = true;
+    /* a push deep link still clears his filter (every name shown), then takes the ONE focus path (2026-11-30) */
     setPick(null);
-    setOutlined(focus);
-    reveal(load.p.rows, focus);
-    pendingFocus.current = focus;
+    joinFocus(load.p.rows, focus);
   }, [focus, load]); // eslint-disable-line react-hooks/exhaustive-deps
-  /* The box-add join path, ONE copy (2026-11-30: the 🆕 chip tap reuses it): joined to his pick when he has one (▦ the
-   * cover-all rule), outlined, a folded phone section opened, scrolled to once. Never stamps ggw.pickAt. */
+  /* 2026-11-30: a re-tap of the chip already outlined still scrolls — the focus effect needs a commit to run. */
+  const [, bumpFocus] = useReducer((n: number) => n + 1, 0);
+  /* The box-add join path, ONE copy (2026-11-30: the 🆕 chip tap, the 👀 ticker-chip tap and ?focus= reuse it): joined to
+   * his pick when he has one (▦ the cover-all rule — only THAT name is shown again, every other hidden name stays
+   * hidden), outlined, a folded phone section opened, scrolled to once. Never stamps ggw.pickAt. */
   const joinFocus = (rows: ReadonlyArray<GgwRow>, s: string) => {
     const list = rows.map((r) => r.symbol);
+    if (!list.includes(s)) return;                                  // an unknown name: no throw, no scroll
     if (pick && pick.some((x) => list.includes(x))) setPick((cur) => ggwCoverAll(ggwJoinPick(cur, list, [s]), list));
     setOutlined(s);
     reveal(rows, s);
     pendingFocus.current = s;
+    bumpFocus();
   };
   /* 🆕 2026-11-19 — a name HE added from the box (added / already / replaced): joined to his pick (forced — the clocks may
    * differ; with no pick it is already shown); outlined and scrolled to once. ▦ 2026-11-25: a join that makes the pick
@@ -600,7 +616,8 @@ export default function GajjalaWatchBoard() {
     const el = document.getElementById(`ggw-${want}`);
     if (!el || el.hidden) return;
     pendingFocus.current = null;
-    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    /* 2026-11-30: centred unless the card is taller than the window under the strip (then its top); reduced motion → instant */
+    el.scrollIntoView?.(ggwFocusScrollOf(el));
   });
 
   /* ⤢ the stretched name left the list → forget it (it never re-opens by itself when the name is added back). */
@@ -840,7 +857,7 @@ export default function GajjalaWatchBoard() {
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
-  /* 2026-11-16 — a ticker button toggles that name; the names on screen now are the base. */
+  /* 2026-11-16 — a ticker button toggled that name; since 2026-11-30 a tap scrolls to it (jumpTo below). */
   /* 🆕 past the pending cap a pending tile prints the served "still reading" words */
   const lateRow = (r: GgwRow): GgwRow => (late.has(r.symbol) && r.late_text ? { ...r, text: r.late_text } : r);
   /* 🗂 2026-11-22 — org mode: served sections only (no key list here). Phone headers + folds; desktop none. */
@@ -866,21 +883,12 @@ export default function GajjalaWatchBoard() {
     topGuard.current = { from: sym, seq: null };
     writeTop(sym);
   };
-  const toggle = (sym: string) => {
-    const list = p.rows.map((r) => r.symbol);
-    markView();
-    /* 🗂 [C5] a pager tap on a name in a FOLDED phone section opens that section first and scrolls to the name once
-     * (it never turns the name off); a name hidden by his pick too is then toggled on as before. */
-    const at = list.indexOf(sym);
-    if (at >= 0 && folded(p.rows[at])) {
-      reveal(p.rows, sym);
-      if (onPage(at)) { pendingFocus.current = sym; return; }
-    }
-    /* ▦ 2026-11-25: the tap that lights the LAST unlit chip clears the filter (ggwCoverAll) — a pick listing every name
-     * hides nothing now but would hide every machine name added later (ggwJoinable). */
-    setPick(ggwCoverAll(ggwToggleShown(list, list.filter((_s, i) => onPage(i)), sym), list));
-    boardRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-  };
+  /* 2026-11-30 — Ajay: "When I click on these I need to you to scroll to them... to that card"; HIS PICK "Tap = scroll;
+   * drop hiding". A ticker-chip tap (click, Enter, Space) never hides a name any more: it takes the ONE focus path
+   * (joinFocus — a name his saved filter hides is shown again, only that one; a folded phone section opens; the card is
+   * outlined and scrolled to once). It never stamps ggw.pickAt and never writes a new filter of its own: a saved pick /
+   * show= link keeps filtering. Replaces the 2026-11-16 toggle (hide / show + scroll to the board top). */
+  const jumpTo = (sym: string) => joinFocus(p.rows, sym);
   const legend = p.legend.length ? (
     <span className="ggw-legend">
       {p.legend.map((l) => {
@@ -1022,7 +1030,7 @@ export default function GajjalaWatchBoard() {
       </div>
       {p.rows.length > 1 ? (
         <GgwPager rows={p.rows} onPage={onPage} paged={false} cur={0} pages={1} usePick={usePick} busy={false}
-                  removeLabel={p.remove_label} onToggle={toggle} onPrev={NOOP}
+                  removeLabel={p.remove_label} onToggle={jumpTo} onPrev={NOOP}
                   onNext={NOOP} onRemove={(s) => write('DELETE', s)}
                   groups={org ? starts : undefined} />
       ) : null}

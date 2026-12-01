@@ -62,6 +62,7 @@ screen. The real numbers go in the §5 results table below.
 1. **No hidden tile.** With no chip filter every watched tile is shown; `.ggw-tile[hidden]` stays only for a chip filter,
    a folded phone section and the card grid.
 2. **Every chip lit** with no filter; a tap turns that ONE name off (was: lit = the page).
+   **Changed 2026-11-30:** a tap now scrolls to the card (see [watch_toggle_tickers_2026_11_16.md](watch_toggle_tickers_2026_11_16.md)).
 3. **◀ ▶ greyed and no `n / m` counter** on the desktop (`paged={false}`); the titles still name the ← → keys.
 4. **← → scroll**: one screen row group (the pick's `cols × rows` tiles) under the pinned tab strip, read from the DOM at key
    time (no state, no scroll listener). ← from the first group goes to the board top. Never while typing, never under ⤢,
@@ -75,6 +76,7 @@ screen. The real numbers go in the §5 results table below.
 7. **The all-on toggle rule.** The tap that lights the LAST unlit chip clears the filter (no `data-pick`, no `show=`,
    `ggw.pick` removed) — a pick naming every name hides nothing today but would hide every machine name (🤖 / ✅ / ⛔🩳🔒)
    added later. Applies on the phone too (the one phone change).
+   **Changed 2026-11-30:** a tap now scrolls to the card (see [watch_toggle_tickers_2026_11_16.md](watch_toggle_tickers_2026_11_16.md)).
    **2026-11-25 (fix pass):** the same rule runs on all three paths that can make a pick cover every listed name, through
    ONE helper, `ggwCoverAll(pick, list)` in `GajjalaWatchBoard.tsx` (a pick holding every listed name → no filter; a pick
    missing any name is kept as it is): (a) the chip toggle above; (b) the load's activation pass — when a fresh name of his
@@ -270,6 +272,7 @@ ms between runs); the overs above are by 1.2–3.7× the line.
    one clears the filter. Costs: "just these 3" of 43 is 40 taps; with any chip off a 🤖 / ✅ / ⛔🩳🔒 name added later
    stays hidden. Options: a tap shows ONLY that name (more taps add) · a tap jumps to that tile (no filter) · lit = the
    screenful in view.
+   **Changed 2026-11-30:** a tap now scrolls to the card (see [watch_toggle_tickers_2026_11_16.md](watch_toggle_tickers_2026_11_16.md)).
 2. **The ticker row is out of reach while scrolling.** It scrolls away with the head; ◀ ▶ are greyed on the desktop and the
    `n / m` counter is gone. Option: pin the row under the tab strip (one line, sideways scroll, about 40 px) — then ◀ ▶ can
    jump a screen and a chip can jump to its tile.

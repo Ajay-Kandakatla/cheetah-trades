@@ -21168,6 +21168,50 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '👀 chip tap scrolls (2026-11-30)',
+    file: 'src/components/GajjalaWatchBoard.tsx',
+    // Ajay 2026-11-30 ~22:20 ET, verbatim: “When I click on these I need to you to scroll to them... to that card”; HIS
+    // PICK “Tap = scroll; drop hiding”. The 👀 ticker-chip tap (GgwPager onToggle) takes the ONE focus path (joinFocus)
+    // and never hides a name: ggwToggleShown is off the board entirely. Source checks run on the TS code with comments
+    // stripped (TS only — no pyCode, so no '#' trap). Display only.
+    checks: (board) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const code = tsCode(board);
+      // 1. the board no longer imports or calls the 2026-11-16 hide/show toggle
+      if (/\bggwToggleShown\b/.test(code)) errs.push('GajjalaWatchBoard.tsx must not import or call ggwToggleShown — a chip tap never hides a name (his pick “Tap = scroll; drop hiding”)');
+      // 2. the chip pager's onToggle handler resolves to a body that calls joinFocus and writes no filter
+      const pager = /<GgwPager\b[\s\S]*?\/>/.exec(code);
+      const hm = pager ? /\bonToggle=\{([\s\S]*?)\}\s+on[A-Z]/.exec(pager[0]) : null;
+      let body = hm ? hm[1].trim() : '';
+      if (/^[A-Za-z_$][\w$]*$/.test(body)) {
+        const def = new RegExp(`const ${body} = ([\\s\\S]*?);\\n`).exec(code);
+        body = def ? def[1] : '';
+      }
+      if (!pager || !hm) errs.push('GajjalaWatchBoard.tsx: the <GgwPager … onToggle={…}> chip tap handler could not be read');
+      else if (!/\bjoinFocus\(/.test(body)) errs.push(`the 👀 chip tap (GgwPager onToggle) must call joinFocus — the ONE focus path (found: ${body.slice(0, 80) || 'no body'})`);
+      else if (/\bsetPick\(|\bggwToggleShown\b|\bsaveGgwPickAt\(|\bmarkView\(/.test(body)) errs.push('the 👀 chip tap must not write a filter or stamp ggw.pickAt itself (setPick / ggwToggleShown / saveGgwPickAt / markView)');
+      // 3. the ✨ — listed once past index 102, addedAt / route, his words and his pick in curly quotes
+      const ID = 'gajjala-watch-chip-scroll-2026-11-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: '((?:[^'\\\\\\n]|\\\\.)+)',\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-30' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push(`the ✨ '${ID}' must be addedAt 2026-11-30, route /chart-maps?tab=gajjala_watch`);
+        if (!L.includes('“When I click on these I need to you to scroll to them... to that card”') || !L.includes('“Tap = scroll; drop hiding”')) errs.push(`the ✨ '${ID}' must quote him and his pick in curly quotes`);
+        if (L.includes('"') || /bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push(`the ✨ '${ID}' carries a straight double quote or bounce / signal / edge`);
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids.indexOf(ID) <= 102) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${ids.indexOf(ID)})`);
+      // 4. ship together
+      for (const f of ['src/components/GajjalaWatchBoard.chipscroll_2026_11_30.test.tsx', 'src/lib/newFeatures.watch_chip_scroll.test.ts',
+        '../docs/gajjala/watch_toggle_tickers_2026_11_16.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;
