@@ -53,10 +53,22 @@ ASK_TEXT = ("Ajay 2026-11-23: “Can you create a tab similarly like Divergent w
 RULE_LABEL = "ⓘ what gets listed"
 PUSH_OFF_TEXT = ("🔕 No phone alert rings from this list — the {fast} / {slow} EMA cross push is switched off. "
                  "Off since your call of {call} (“{short}”).")   # Ajay 2026-11-24 — GC.CLEAN_ALERTS_CALL / _SHORT
-ORDER_NOTE = ("🩳 a name whose 🔒 Reg SHO close-out date is still counting or was reached on the latest list first, the "
-              "nearest date first (his word 2026-11-24) · "
-              "then today's volume, then the lowest float (his word for every Gajjala card) · a name with no stored "
-              "volume today goes last")
+CLOSEOUT_ORDER_HEAD = ("🩳 a name whose 🔒 Reg SHO close-out date is still counting or was reached on the latest list "
+                       "first, the nearest date first (his word 2026-11-24)")
+ORDER_NOTE = (CLOSEOUT_ORDER_HEAD + " · then today's volume, then the lowest float (his word for every Gajjala card) · "
+              "a name with no stored volume today goes last")
+# 🩳 2026-11-30 — Ajay, verbatim: "Also sort them my percentage gain in a day or over night the most gained one currently in
+# the day..". Inside his 🔒 lift (11-24, kept): the biggest gain today first — the latest print against the prior regular
+# close (run._row_from_snapshot, the scanner's own formula), read from the route's ONE live fan-out. A split executed on the
+# session (the house split reads) or no price today → no %, last. 🚫 still last (tab.broker_bottom after the cut).
+# Display order only — no gate, push, listing. UNMEASURED.
+GAIN_ORDER_NOTE = (CLOSEOUT_ORDER_HEAD + " · then the biggest gain today — the latest price against the prior regular "
+                   "close, a premarket or after-hours print counting, re-read each time the board loads (his word "
+                   "2026-11-30) · a name with no price today, or whose split took effect today, goes last with no % · "
+                   "on a tie: today's volume, then the lowest float")
+GAIN_LIVE_UNREAD = " · live prices could not be read this time, so each % is the one his scanner stored at its last pass"
+GAIN_LIVE_PARTIAL = " · the live read missed some names this time — each one it missed goes last with no %"
+GAIN_READS = ("ok", "partial", "failed")
 ORDER_SHO_UNREAD = " · the Reg SHO lists could not be read this time, so no close-out date moved a name"
 ORDER_SHO_PARTIAL = " · not every Reg SHO list was read this time, so a name on an unread list was not moved"
 # Ajay 2026-11-24: "Please sort the short interest tab based on that if this date is available put that ticker higher
@@ -400,7 +412,7 @@ def evaluate(reads_by: dict, *, scan_row: Callable, session: date, now: datetime
                     "session_volume": row_.get("volume"),
                     "carried": (lrow.get("last_qualified") != s_iso) if isinstance(lrow, dict) else None,
                     "add_text": _add_text(doc), "si_flags": si_flags(b)}
-            rows.append({"symbol": s, "read": read, "read_doc": doc})
+            rows.append({"symbol": s, "read": read, "read_doc": doc, "split_today": split_today(b, s_iso)})
         except Exception as exc:                                    # noqa: BLE001 — one name never takes the sub down
             log.warning("gajjala high si: read %s failed: %s", s, type(exc).__name__)
             ev["faults"].append(s)
@@ -607,6 +619,108 @@ def closeout_order(rows: list, items) -> list:
         d = closeout_date(items.get(str((r or {}).get("symbol") or "").upper()))
         return (0, d) if d else (1, "")
     return sorted(list(rows), key=key)
+
+
+# ── 🩳 2026-11-30 — the gain order (display only; the reader is the route's ONE live fan-out, injected) ───────────────
+def split_today(si_block, session_iso: str) -> bool:
+    """True when the house share-basis read (basis_of(si_block)["splits"]) lists a split with when == "executed" whose
+    execution_date IS the session (both ISO — compared whole, never sliced). Junk → False. Never raises."""
+    try:
+        sp = (basis_of(si_block) or {}).get("splits")
+        if not isinstance(sp, list) or not isinstance(session_iso, str) or not session_iso:
+            return False
+        return any(isinstance(r, dict) and r.get("when") == "executed" and r.get("execution_date") == session_iso
+                   for r in sp)
+    except Exception:                                               # noqa: BLE001 — junk is no split
+        return False
+
+
+def split_held(st, session) -> frozenset:
+    """{SYM} his scanner held out for a split executed on the session (st.split_checks(session) == "held" — the
+    scanner's own hold-out decision). st None / a raise / a non-dict → frozenset(). ONE Mongo read, 🩳 block only."""
+    if st is None:
+        return frozenset()
+    try:
+        m = st.split_checks(session)
+    except Exception as exc:                                        # noqa: BLE001 — no hold-out read, no name moved
+        log.warning("gajjala high si: split checks read failed: %s", type(exc).__name__)
+        return frozenset()
+    if not isinstance(m, dict):
+        return frozenset()
+    return frozenset(str(k).strip().upper() for k, v in m.items() if v == "held" and str(k or "").strip())
+
+
+def gain_pct(sym: str, live_row, *, session_iso: str) -> Optional[float]:
+    """% of the latest print dated the session against the prior regular close — run._row_from_snapshot, the scanner's
+    own formula (a print dated another day, no / zero prior close → None). NaN / inf / junk → None. Never raises."""
+    if not isinstance(live_row, dict) or not live_row:
+        return None
+    try:
+        from chart_maps.gajjala import run as RUN                   # lazy — the ONE carried-name formula
+        return _f((RUN._row_from_snapshot(sym, live_row, session_iso) or {}).get("change_pct"))
+    except Exception:                                               # noqa: BLE001 — a junk row has no %
+        return None
+
+
+def gain_map(rows: list, live_rows: Optional[Callable], *, session, scan_row: Callable,
+             held: frozenset = frozenset()) -> tuple:
+    """({SYM: gain | None}, read) for the listed rows, read in GAIN_READS. live_rows None → (None, None) (today's
+    order and words, byte for byte). ONE reader call with every listed name. "failed" = the reader raised, answered a
+    non-dict, or answered nothing → each name's stored scan-row % (the pass's). Else the live % only: a name missing
+    from the answer → None and read "partial" (one clock per read). A row with split_today, or a name in `held` →
+    None in every case, and it never makes the read partial."""
+    if live_rows is None:
+        return None, None
+    s_iso = session.isoformat() if isinstance(session, (date, datetime)) else str(session)
+    syms, blocked = [], set()
+    for r in rows or []:
+        s = str((r or {}).get("symbol") or "").strip().upper() if isinstance(r, dict) else ""
+        if not s or s in syms:
+            continue
+        syms.append(s)
+        if r.get("split_today") is True or s in (held or frozenset()):
+            blocked.add(s)
+    if not syms:
+        return {}, GAIN_READS[0]
+    try:
+        ans = live_rows(list(syms))
+    except Exception as exc:                                        # noqa: BLE001 — the pass's % then, said so
+        log.warning("gajjala high si: live read failed: %s", type(exc).__name__)
+        ans = None
+    failed = not isinstance(ans, dict) or not ans
+    read = GAIN_READS[2] if failed else GAIN_READS[0]
+    out: dict = {}
+    for s in syms:
+        if s in blocked:
+            out[s] = None
+        elif failed:
+            try:
+                out[s] = _f((scan_row(s) or {}).get("change_pct"))
+            except Exception:                                       # noqa: BLE001
+                out[s] = None
+        elif s in ans:
+            out[s] = gain_pct(s, ans.get(s), session_iso=s_iso)
+        else:
+            out[s] = None
+            read = GAIN_READS[1]
+    return out, read
+
+
+def _gain_val(x) -> Optional[float]:
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return _f(x)
+
+
+def gain_order(rows: list, gain: dict) -> list:
+    """Biggest gain first, unknown last — a STABLE sort, so ties keep the order handed in (volume → float → symbol). A
+    value counts only when it is an int / float, not a bool, and finite."""
+    gain = gain if isinstance(gain, dict) else {}
+
+    def key(r):
+        g = _gain_val(gain.get(str(r.get("symbol") or "").upper())) if isinstance(r, dict) else None
+        return (0, -g) if g is not None else (1, 0)
+    return sorted(list(rows or []), key=key)
 
 
 def sho_text(rows: list, *, now, sho_read: Optional[Callable] = None) -> Optional[str]:
@@ -1017,9 +1131,11 @@ def source_audit_night(now) -> dict:
 def block(ev: Optional[dict], *, session: date, now: datetime, is_today: bool, in_window: bool, tf: str, lim: int,
           scan_row: Callable, sess: dict, halts_by: dict, listed: dict, pass_at, flags, v, st=None,
           sho_read: Optional[Callable] = None, ssr_read: Optional[Callable] = None,
-          ssr_si_read: Optional[Callable] = None) -> Optional[dict]:
+          ssr_si_read: Optional[Callable] = None, live_rows: Optional[Callable] = None) -> Optional[dict]:
     """The 🩳 sub's served block (+ `_tiles`, popped by tab.build). None ONLY when the evaluation faulted (`ev` None →
     tab serves FAULT_TEXT). `lim` is used for `shown_text` only (tab.build makes the cut; `flags` = its broker order).
+    `live_rows` (2026-11-30) = the route's ONE live reader: the cards go biggest gain today first inside the 🔒 lift,
+    and each card's Change prints that ranked %. None → today's order and bytes (split_checks never read).
     `ssr_new` = the ⛔ new-today section (ssr_new_block), fenced on its own — it never moves a card or a text above.
     `si_track` (2026-11-26) = the 🏁 SI track record (si_track.served_block — Mongo reads only), fenced the same way: a
     raise serves {"fault_text"} and the cards stand."""
@@ -1037,13 +1153,24 @@ def block(ev: Optional[dict], *, session: date, now: datetime, is_today: bool, i
             raise sho_err
         return sho_pay
     sho_items = (sho_pay or {}).get("items") if isinstance(sho_pay, dict) else None
+    gain, gain_read = gain_map(rows, live_rows, session=session, scan_row=scan_row,
+                               held=split_held(st, session) if live_rows is not None else frozenset())
+    if gain is not None:
+        rows = gain_order(rows, gain)                               # gain first — the stable 🔒 lift below keeps it
     rows = closeout_order(rows, sho_items)
+    base = (ORDER_NOTE if gain is None
+            else GAIN_ORDER_NOTE + {GAIN_READS[2]: GAIN_LIVE_UNREAD, GAIN_READS[1]: GAIN_LIVE_PARTIAL}.get(gain_read, ""))
     if not isinstance(sho_items, dict):
-        order_note = ORDER_NOTE + ORDER_SHO_UNREAD
+        order_note = base + ORDER_SHO_UNREAD
     elif sho_pay.get("complete") is not True:
-        order_note = ORDER_NOTE + ORDER_SHO_PARTIAL
+        order_note = base + ORDER_SHO_PARTIAL
     else:
-        order_note = ORDER_NOTE
+        order_note = base
+    if gain is None:
+        card_row = scan_row
+    else:
+        def card_row(s):                                            # the card's Change = the ranked % (one number)
+            return {**(scan_row(s) or {}), "change_pct": gain.get(str(s or "").upper())}
     rang = rang_today(st, session)
     label = (sess or {}).get("label") or (session.isoformat() if isinstance(session, (date, datetime)) else str(session))
     out = {"title": title(), "ask_text": ASK_TEXT, "rule_label": RULE_LABEL, "rule_text": rule_text(),
@@ -1054,7 +1181,7 @@ def block(ev: Optional[dict], *, session: date, now: datetime, is_today: bool, i
            "excluded_text": excluded_text(ev), "disagree_text": disagree_text(ev), "no_tier_text": no_tier_text(ev),
            "basis_text": basis_text(ev), "n": n, "n_read": int(ev.get("n_read") or 0),
            "empty_text": None if rows else (empty_today() if is_today else empty_session(label))}
-    tiles, chartless, card_faults = _cards(rows, tf=tf, scan_row=scan_row, sess=sess, halts_by=halts_by, listed=listed,
+    tiles, chartless, card_faults = _cards(rows, tf=tf, scan_row=card_row, sess=sess, halts_by=halts_by, listed=listed,
                                            pass_at=pass_at, v=v, rang=rang)
     faults = list(dict.fromkeys(list(ev.get("faults") or []) + card_faults))
     out["chartless"] = chartless
@@ -1095,4 +1222,5 @@ __all__ = ["TIERS", "STATE", "REASONS", "NOT_ADVICE", "ASK_TEXT", "RULE_LABEL", 
            "SSR_NEW_LIST_UNREAD", "SSR_NEW_RULE_LABEL", "SSR_NEW_TIER_NOTE", "SSR_NEW_UNTIERED_TAIL",
            "SSR_NEW_ORDER_NOTE", "SSR_NEW_RULES_LINE", "ssr_si_text", "ssr_tiered", "ssr_new_rank", "ssr_new_fault",
            "ssr_new_rules_line", "ssr_new_block", "SI_TRACK_KEY", "SIT_FAULT_TEXT", "SI_AUDIT_KEY",
-           "SIA_FAULT_TEXT", "source_audit_night"]
+           "SIA_FAULT_TEXT", "source_audit_night", "CLOSEOUT_ORDER_HEAD", "GAIN_ORDER_NOTE", "GAIN_LIVE_UNREAD",
+           "GAIN_LIVE_PARTIAL", "GAIN_READS", "split_today", "split_held", "gain_pct", "gain_map", "gain_order"]

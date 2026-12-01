@@ -174,6 +174,9 @@ date" = the 🔒 tag's day-13 close-out date, `docs/gajjala/reg_sho_closeout_day
   yesterday — the note says "still counting or reached on the latest list", never "upcoming".
 - Display order only: no listing, gate, push or rule change. Tests:
   `backend/tests/test_gajjala_high_si_closeout_sort_2026_11_24.py` (19, incl. NEGATIVES; 3 mutations go red).
+- 2026-11-30: inside this 🔒 lift the cards now go biggest gain today first (live print vs the prior regular close, the
+  route's ONE fan-out), no % last, then volume → float; 🔒 stays outermost and 🚫 still last — see
+  `docs/gajjala/high_si_all_cards_gain_sort_2026_11_30.md`.
 
 ## 2026-11-24 — 🎾 tag on 🩳 cards (GG's own setup, graded by his rules)
 

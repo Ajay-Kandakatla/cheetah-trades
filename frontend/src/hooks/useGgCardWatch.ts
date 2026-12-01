@@ -16,6 +16,13 @@
  *  - `?focus=`: the page holding the focused card is derived in render with no ref write (StrictMode-safe), then
  *    committed by an effect — the card is SHOWN in the very commit the board's once-only scroll runs in [C3].
  *
+ *
+ * 🩳 2026-11-30 (spec sisort §3.2, WP fe-all) — Ajay, verbatim: "Can you show all cards on SI tab please by deafult no filter
+ * view for # of cards..". `sub` (optional; absent → exactly as before): on a GGC_ALL_SUBS sub the pick gains 'All' — every
+ * card in one scrolling grid (size = n, never Infinity; a stale pick is ignored), the sub's own stored pick, All by default.
+ * In All the frames GETs go out only for cards in / near the window (one IntersectionObserver, GGW_NEAR_MARGIN — the
+ * Watch's own margin); until it answers, none; with no observer, every card (fail-open).
+ *
  * DISPLAY ONLY, UNMEASURED — nothing here rings, gates, sizes, orders or trades. */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { API } from '../lib/apiBase';
@@ -28,9 +35,11 @@ import {
 } from '../lib/gajjalaWatch';
 import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap, type GgwLiveSym } from '../lib/ggwLive';
 import {
-  GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_WATCH_VKEYS, ggcPath, ggcRow, ggcShown, loadGgcWatch, parseGgc, readGgcLayout,
-  saveGgcLayout, saveGgcWatch, type GgcPayload,
+  GGC_ALL, GGC_ALL_SHAPE, GGC_ALL_SUBS, GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_WATCH_VKEYS, ggcGridTiles, ggcPath, ggcRow,
+  ggcShown, loadGgcWatch, parseGgc, readGgcLayout, readGgcSubPick, saveGgcLayout, saveGgcSubPick, saveGgcWatch,
+  type GgcPayload, type GgcPick,
 } from '../lib/gajjalaCardView';
+import { GGW_NEAR_MARGIN, ggwTileSym } from '../lib/ggwScroll';
 import { usePhone } from '../components/GajjalaWatchTile';
 import { useGgwFitRows } from '../components/GajjalaWatchLayout';
 
@@ -66,15 +75,29 @@ export type GgCardWatch = {
   boardRef: RefObject<HTMLDivElement>;
   headRef: RefObject<HTMLDivElement>;
   gridRef: RefObject<HTMLDivElement>;
+  /** 🩳 2026-11-30: every card on one page (the All pick is lit). Absent → false. */
+  all?: boolean;
+  /** 🩳 2026-11-30: this sub offers the All pick (GGC_ALL_SUBS). Absent → false. */
+  allOffered?: boolean;
+  /** 🩳 2026-11-30: pick All (an offering sub only; a no-op elsewhere). */
+  setAll?: () => void;
 };
+
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const s of a) if (!b.has(s)) return false;
+  return true;
+}
 
 type Inflight = { ctrl: AbortController | null; my: number; seqAt: number };
 type RowCache = { card: GgTile; load: GgcLoad | undefined; look: 'video' | undefined; row: GgwRow };
 
 export function useGgCardWatch(a: {
   tiles: GgTile[]; vkey: string; boardSeq: number; look?: 'video'; focus: string | null; stretched: boolean; enabled: boolean;
+  /** 🩳 2026-11-30: the board's sub; absent → exactly as before. */
+  sub?: string | null;
 }): GgCardWatch {
-  const { tiles, vkey, boardSeq, look, focus, stretched, enabled } = a;
+  const { tiles, vkey, boardSeq, look, focus, stretched, enabled, sub } = a;
 
   /* §3.2.1 the mode */
   const allowed = GGC_WATCH_VKEYS.includes(vkey);
@@ -95,7 +118,15 @@ export function useGgCardWatch(a: {
   /* §3.2.5 the per-screen pick + the page (his "1 tile per screen" on the phone) */
   const phone = usePhone();
   const [layout, setLayoutState] = useState<GgwLayout>(readGgcLayout);
-  const size: number = phone ? 1 : layout;
+  /* 🩳 2026-11-30: an All-offering sub holds its OWN pick (stored under its own key, All when nothing is stored) */
+  const allSub = typeof sub === 'string' && GGC_ALL_SUBS.includes(sub);
+  const [subPicks, setSubPicks] = useState<Record<string, GgcPick>>({});
+  const subPick = useMemo<GgcPick | null>(
+    () => (allSub ? (subPicks[sub as string] ?? readGgcSubPick(sub as string)) : null), [allSub, sub, subPicks]);
+  const all = subPick === GGC_ALL;
+  const layoutEff: GgwLayout = subPick == null ? layout : subPick === GGC_ALL ? GGC_ALL_SHAPE : subPick;
+  /* All = every name on the one page: a FINITE n (ggcShown's Infinity branch would ignore the pick — T3) */
+  const size: number = all ? Math.max(1, n) : phone ? 1 : layoutEff;
   const [page, setPage] = useState(0);
   const [pick, setPick] = useState<string[] | null>(null);
 
@@ -104,7 +135,8 @@ export function useGgCardWatch(a: {
   const focusIdx = focus ? symbols.indexOf(focus) : -1;
   const focusPending = !!focus && focusSeen.current !== focus && focusIdx >= 0;
   const effPage = focusPending ? ggwPageOf(focusIdx, size) : page;
-  const effPick = focusPending ? null : pick;
+  /* T4: in All a stale pick (another sub sharing a name) never narrows the view */
+  const effPick = focusPending || all ? null : pick;
   useEffect(() => {
     if (!focus) { focusSeen.current = null; return; }
     if (!focusPending) return;
@@ -134,11 +166,25 @@ export function useGgCardWatch(a: {
   }, [symbols, shownSet]);
   const setLayout = useCallback((l: GgwLayout) => {
     setPick(null);
-    /* keep the first SHOWN tile in view (the Watch's rule) */
+    /* keep the first SHOWN tile in view (the Watch's rule); from All (size = n) → page 0 */
     setPage((pg) => ggwPageOf(ggwClampPage(pg, n, size) * size, l));
+    if (allSub) {
+      const s = sub as string;
+      setSubPicks((m) => ({ ...m, [s]: l }));
+      saveGgcSubPick(s, l);
+      return;
+    }
     setLayoutState(l);
     saveGgcLayout(l);
-  }, [n, size]);
+  }, [n, size, allSub, sub]);
+  const setAll = useCallback(() => {
+    if (!allSub) return;
+    const s = sub as string;
+    setPick(null);
+    setPage(0);
+    setSubPicks((m) => ({ ...m, [s]: GGC_ALL }));
+    saveGgcSubPick(s, GGC_ALL);
+  }, [allSub, sub]);
 
   /* the stored page follows the list (a shorter list, a bigger pick) */
   useEffect(() => {
@@ -162,8 +208,8 @@ export function useGgCardWatch(a: {
   }, [active, stretched, n, size]);
 
   const grid = usePick
-    ? ggwPickGrid(picked.length, GGW_LAYOUTS[layout].cols, GGW_LAYOUTS[layout].rows)
-    : GGW_LAYOUTS[layout];
+    ? ggwPickGrid(picked.length, GGW_LAYOUTS[layoutEff].cols, GGW_LAYOUTS[layoutEff].rows)
+    : GGW_LAYOUTS[layoutEff];
   /* [C1] the key re-runs the measure on every landed read AND every OFF ↔ ON flip (OFF: no grid node → null) */
   const fitKey = `${boardSeq}:${active ? 1 : 0}`;
   const rowH = useGgwFitRows(gridRef, headRef, phone, fitKey, grid.rows);
@@ -177,7 +223,30 @@ export function useGgCardWatch(a: {
   const reqSeq = useRef(0);
   /* a bar-less card (☀️ / 🌙 mover) keeps its Link and draws no tile → it is never asked for frames */
   const barredKey = tiles.filter((t) => t.bars?.length).map((t) => t.symbol).join(',');
-  const shownKey = active ? (barredKey ? barredKey.split(',') : []).filter((s) => shownSet.has(s)).join(',') : '';
+
+  /* 🩳 [C2] the All view's near gate — a FETCH gate: null while on = not answered yet → no GET; no observer → every card */
+  const nearOn = active && all && GGW_NEAR_MARGIN != null && typeof IntersectionObserver === 'function';
+  const [near, setNear] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (!nearOn || GGW_NEAR_MARGIN == null) { setNear(null); return; }
+    const tilesEl = ggcGridTiles(gridRef.current);
+    if (!tilesEl.length) { setNear(new Set(tilesKey ? tilesKey.split(',') : [])); return; }   // nothing to observe → every card
+    const cur = new Set<string>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const s = ggwTileSym((e.target as HTMLElement).id);
+        if (!s) continue;
+        if (e.isIntersecting) cur.add(s); else cur.delete(s);
+      }
+      setNear((prev) => (prev && sameSet(prev, cur) ? prev : new Set(cur)));
+    }, { root: null, rootMargin: GGW_NEAR_MARGIN, threshold: 0 });
+    for (const t of tilesEl) io.observe(t);
+    return () => io.disconnect();
+  }, [nearOn, tilesKey, barredKey, gridRef]);   // barredKey: a card whose bars land on a later read (same order) gets its tile observed
+
+  const shownKey = active
+    ? (barredKey ? barredKey.split(',') : []).filter((s) => shownSet.has(s) && (!nearOn || (near?.has(s) ?? false))).join(',')
+    : '';
 
   useEffect(() => {
     if (!active) {
@@ -288,10 +357,11 @@ export function useGgCardWatch(a: {
   };
 
   return {
-    on, allowed, toggle, active, phone, layout, setLayout,
+    on, allowed, toggle, active, phone, layout: layoutEff, setLayout,
     page: cur, pages, paged, goPage,
     pick: usePick ? picked : null, usePick, togglePick,
     shown, rowOf, liveOf, grid, fit, rowH, boardRef, headRef, gridRef,
+    all, allOffered: allSub, setAll,
   };
 }
 
