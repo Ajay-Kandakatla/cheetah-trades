@@ -88,7 +88,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date, datetime, time as dtime, timedelta, timezone
-from typing import Optional
+from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
 from chart_maps.gajjala import constants as GC
@@ -2604,7 +2604,7 @@ def _entry_marks(out: dict, **kw) -> None:
 
 def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_LIMIT_DEFAULT, sort: str = "",
           span: str = "", now: Optional[datetime] = None, store=None, today: Optional[dict] = None,
-          owner: bool = False, variant=None) -> dict:
+          owner: bool = False, variant=None, live_rows: Optional[Callable] = None) -> dict:
     """The served board. Reads Mongo only (BUILD_SPEC §3.4.1). `span` = the 🏁 Track record day picker (ignored on
     every other sub); `today` = the route's ledger.today_read answer (🏁 only, None = not read on this open).
     🚫 `owner` (2026-10-17, DECISIONS12 D3): `is True` only — the primary admin is served `broker_flags` and every row's
@@ -2613,7 +2613,9 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     end of each card board after its own order; the words stay owner-only, nothing is hidden.
     🚩 `variant` (2026-10-27, BUILD_SPEC27 §3.7): None → GG5, this tab, every byte as before (the store's own variant
     when a store is handed in); V.GG1 → the 1-minute page off ST.for_variant(GG1) — its frames, cadence, stale and push
-    words, links, `tab` and the ONE added key `variant` (variant.served_block). The broker list stays ONE list."""
+    words, links, `tab` and the ONE added key `variant` (variant.served_block). The broker list stays ONE list.
+    🩳 2026-11-30: `live_rows` = the route's ONE live reader; asked ONLY by the High SI block. None → Mongo-only,
+    byte-identical."""
     from chart_maps.gajjala import store as ST
     if store is not None:
         st = store
@@ -2945,7 +2947,7 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     elif sub_k == GC.HIGH_SI_SUB:                   # 🩳 2026-11-23 — GG5 only (resolve_sub fails open elsewhere); display only
         blk = _soft("high si", HS.block, hsi, session=session, now=now, is_today=is_today, in_window=in_window,
                     tf=tf_k, lim=lim, scan_row=_row, sess=sess, halts_by=halts_by, listed=listed, pass_at=pass_at,
-                    flags=order_flags, v=v, st=st, default=None)
+                    flags=order_flags, v=v, st=st, live_rows=live_rows, default=None)
         out["high_si"] = blk
         out["tiles"] = broker_bottom((blk or {}).pop("_tiles", [])[:lim], order_flags)
         out["empty_note"] = None if blk else HS.FAULT_TEXT

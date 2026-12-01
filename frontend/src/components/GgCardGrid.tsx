@@ -16,10 +16,16 @@
  * GgCardTile `frames` / `volAvg` (the board's own remembered choice, lib/ggwFrames.ggcFramesFor decides what ONE card draws
  * — a card read on another frame keeps it) and GgCardGridFrame `framesMenu` (first in the card-board head). Absent → the
  * 11-18 tile exactly (every served frame, the average line on, no menu).
+ * 🩳 2026-11-30 (spec sisort §3.2, WP fe-all) — Ajay, verbatim: "Can you show all cards on SI tab please by deafult no filter
+ * view for # of cards..". GgcAllPick: the 'All' button before the per-screen pick, drawn only when the hook offers it
+ * (cw.allOffered) on a desktop. In All: no per-screen pick lit, no pager (a ticker tap would HIDE a card — T5), the grid
+ * says data-layout="all". cw without the optional fields → the head, pager and grid exactly as before.
  * DISPLAY ONLY, UNMEASURED — nothing here rings, gates, sizes, orders or trades. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { GGC_FRAME_MIN_PX, GGC_STRETCH_ORDER, GGC_WATCH_LABEL, GGC_WATCH_TITLE } from '../lib/gajjalaCardView';
+import {
+  GGC_ALL_LABEL, GGC_ALL_TITLE, GGC_FRAME_MIN_PX, GGC_STRETCH_ORDER, GGC_WATCH_LABEL, GGC_WATCH_TITLE,
+} from '../lib/gajjalaCardView';
 import { ggHref, type GgTile } from '../lib/gajjala';
 import { SEPA_LINK_LABEL, sepaLinkTestId, sepaLinkTitle } from '../lib/cardLinks';
 import { sanitizeSourceQuery, withSource } from '../lib/navSource';
@@ -37,6 +43,16 @@ export function GgCardWatchToggle({ on, onToggle }: { on: boolean; onToggle: () 
     <button type="button" data-testid="gg-card-watch" aria-pressed={on} title={GGC_WATCH_TITLE}
             className={`cm-phase-btn gg-cardwatch-btn${on ? ' cm-phase-on' : ''}`} onClick={onToggle}>
       {GGC_WATCH_LABEL}
+    </button>
+  );
+}
+
+/** 🩳 2026-11-30: the 'All' pick — every card on one page; pressed while All is lit. */
+export function GgcAllPick({ on, onPick }: { on: boolean; onPick: () => void }) {
+  return (
+    <button type="button" className={`ggw-btn ggw-layout-btn gg-cardwatch-all${on ? ' is-on' : ''}`} aria-pressed={on}
+            title={GGC_ALL_TITLE} data-testid="ggc-layout-all" onClick={onPick}>
+      {GGC_ALL_LABEL}
     </button>
   );
 }
@@ -61,17 +77,19 @@ export function GgCardGridFrame({ cw, loading, symbols, children, groups, frames
     <div className="ggw-board gg-cardwatch" data-testid="gg-cardwatch" ref={cw.boardRef}>
       <div className="ggw-head gg-cardwatch-head" ref={cw.headRef}>
         {framesMenu ?? null}
+        {symbols.length > 0 && !cw.phone && cw.allOffered && cw.setAll
+          ? <GgcAllPick on={!!cw.all} onPick={cw.setAll} /> : null}
         {symbols.length > 0 && !cw.phone
-          ? <GgwLayoutPick layout={cw.layout} onPick={cw.setLayout} testidPrefix="ggc-layout" /> : null}
+          ? <GgwLayoutPick layout={cw.all ? null : cw.layout} onPick={cw.setLayout} testidPrefix="ggc-layout" /> : null}
       </div>
-      {symbols.length > 1 ? (
+      {symbols.length > 1 && !cw.all ? (
         <GgwPager rows={symbols.map((s) => ({ symbol: s }))} onPage={(i) => cw.shown(symbols[i])} paged={cw.paged}
                   cur={cw.page} pages={cw.pages} usePick={cw.usePick} busy={false} removeLabel={null}
                   onToggle={cw.togglePick} onPrev={() => cw.goPage(Math.max(0, cw.page - 1))}
                   onNext={() => cw.goPage(Math.min(cw.pages - 1, cw.page + 1))} testidPrefix="ggc-pager" groups={groups} />
       ) : null}
       <div className={`ggw-grid ggw-grid--cols${cw.grid.cols} gg-cardgrid${cw.fit ? ' ggw-grid--fit' : ''}${loading ? ' cm-grid-stale' : ''}`}
-           ref={cw.gridRef} data-testid="gg-cardgrid" data-layout={cw.layout}
+           ref={cw.gridRef} data-testid="gg-cardgrid" data-layout={cw.all ? 'all' : cw.layout}
            data-pick={cw.usePick && cw.pick ? cw.pick.length : undefined} aria-busy={loading || undefined} style={style}>
         {children}
       </div>

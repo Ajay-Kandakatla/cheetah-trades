@@ -671,7 +671,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   /* 👀 2026-11-18 (cardview spec §3.6) — Ajay: "I need the watch list kinda chart formant view video view as default here
    * too from the tabs pages". The drawn cards in the 👀 Watch layout (default ON per device, 🚩 5-min + 🧪 only); `cw.active`
    * is the ONLY switch — OFF, an empty sub, 🏁 / 📋 and the 1-min page draw the grid below exactly as before. Display only. */
-  const cw = useGgCardWatch({ tiles: liveTiles, vkey, boardSeq, look: lookOn ? 'video' : undefined, focus, stretched: cardView != null, enabled: !onTable });
+  const cw = useGgCardWatch({ tiles: liveTiles, vkey, boardSeq, look: lookOn ? 'video' : undefined, focus, stretched: cardView != null, enabled: !onTable, sub: activeSub });
   /* 🚩 2026-11-28 (spec gg5m §3.6) — Ajay: "I want 5 mins only charts here too like Watch.." · "Make the same checkboxs in
    * expand for other times but default view should be exact same as Watch list pretty much in all Gajjalas". The cards'
    * OWN remembered frames (5-min by default, never the Watch's keys) on the 👀 Watch-layout tiles and the card ⤢, 🚩 5-min

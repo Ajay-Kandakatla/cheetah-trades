@@ -609,16 +609,27 @@ async def chart_maps_gajjala(
             except Exception as exc:                                # the board serves without it
                 log.debug("chart-maps/gajjala: track-record today read failed: %s", exc)
                 today = None
+        hs = {"asked": False, "rows": {}}               # 🩳 2026-11-30 — the High SI gain read; the now line reuses its rows
+
+        def _hs_live(syms):
+            hs["asked"] = True
+            rows = board_mod._live_snapshot([{"symbol": s} for s in (syms or [])]) or {}
+            hs["rows"] = rows if isinstance(rows, dict) else {}
+            return hs["rows"]
         out = GT.build(sub_s,
                        tf=tf if isinstance(tf, str) else "",
                        focus=focus if isinstance(focus, str) else "",
                        sort=sort if isinstance(sort, str) else "",
                        limit=max(1, min(lim, GC.TILE_LIMIT_MAX)),
-                       span=span_s, today=today, owner=owner)
+                       span=span_s, today=today, owner=owner, live_rows=_hs_live)
         tiles = out.get("tiles") or []
         if tiles:
             try:
-                live = board_mod._live_snapshot(tiles)
+                if hs["asked"]:                             # ONE fan-out per GET — the same rows, cut to the shown tiles
+                    shown = {str(t.get("symbol") or "").upper() for t in tiles if isinstance(t, dict)}
+                    live = {s: r for s, r in hs["rows"].items() if s in shown}
+                else:
+                    live = board_mod._live_snapshot(tiles)  # every other sub: as before
             except Exception as exc:                        # pragma: no cover
                 log.debug("chart-maps/gajjala: live snapshot failed: %s", exc)
                 live = {}

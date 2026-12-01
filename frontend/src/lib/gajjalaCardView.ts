@@ -11,7 +11,7 @@
  * served frames. The ONE FE sentence is GGC_FETCH_FAILED (the request itself failed — there is no payload to serve one).
  * UNMEASURED — a chart view is information, not an entry. */
 import type { CmBand } from './chartMaps';
-import type { GgTile } from './gajjala';
+import { GG_HIGH_SI_SUB, type GgTile } from './gajjala';
 import {
   GGW_LAYOUT_DEFAULT, ggwClampPage, ggwPageOf, parseFrame, parseGgwLayout, parseRowLevels, type GgwFrame, type GgwLayout,
   type GgwLevels, type GgwRow,
@@ -174,4 +174,42 @@ export function ggcShown(symbols: ReadonlyArray<string>, page: number, size: num
   const n = symbols.length;
   const cur = ggwClampPage(page, n, size);
   return new Set(symbols.filter((_, i) => ggwPageOf(i, size) === cur));
+}
+
+/* 🩳 2026-11-30 (spec sisort §3.2, WP fe-all) — Ajay, verbatim: "Can you show all cards on SI tab please by deafult no filter
+ * view for # of cards..". The card Watch layout offers 'All' (every card on one page, nothing paged) on these subs only, and
+ * opens on it. Each such sub remembers its OWN pick (ggcSubLayoutKey); every other sub keeps GGC_LAYOUT_KEY. Display only —
+ * no rule, gate, order or count changes. UNMEASURED. */
+export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB];
+export const GGC_ALL = 'all' as const;
+export type GgcPick = GgwLayout | typeof GGC_ALL;
+/** All's grid shape — the 9 pick's 3 columns + fitted row height; a taller card grows its row. MINE, HIS CALL 4. */
+export const GGC_ALL_SHAPE: GgwLayout = 9;
+/** The per-sub pick key ('ggc.layout.high_si'). */
+export const ggcSubLayoutKey = (sub: string): string => `${GGC_LAYOUT_KEY}.${sub}`;
+/** A stored per-sub pick: exactly a 1 / 2 / 4 / 9 (whitespace aside) → that number; anything else (absent, junk) → All. */
+export function parseGgcSubPick(v: unknown): GgcPick {
+  const n = parseGgwLayout(v);
+  return String(n) === String(v ?? '').trim() ? n : GGC_ALL;
+}
+export function readGgcSubPick(sub: string): GgcPick {
+  try { return parseGgcSubPick(window.localStorage.getItem(ggcSubLayoutKey(sub))); } catch { return GGC_ALL; }
+}
+/** Writes the sub's OWN key only — never GGC_LAYOUT_KEY. Never throws. */
+export function saveGgcSubPick(sub: string, p: GgcPick): void {
+  try { window.localStorage.setItem(ggcSubLayoutKey(sub), String(p)); } catch { /* private window: the pick lasts this visit */ }
+}
+/** The All control's label + hover (FE control words). */
+export const GGC_ALL_LABEL = 'All';
+export const GGC_ALL_TITLE = 'Every card on one page — scroll for the rest. 1 · 2 · 4 · 9 page them again.';
+/** [C2] The All view's observed tiles: each `.gg-card` child's own `.ggw-tile` (id `ggw-SYM`, GajjalaWatchTile) — never a
+ *  header, never a bare tile, never a nested (⤢ portal-like) copy. null → []. */
+export function ggcGridTiles(grid: Element | null): HTMLElement[] {
+  if (!grid) return [];
+  const out: HTMLElement[] = [];
+  for (const c of Array.from(grid.children)) {
+    if (!c.classList.contains('gg-card')) continue;
+    for (const t of Array.from(c.children)) if (t.classList.contains('ggw-tile')) out.push(t as HTMLElement);
+  }
+  return out;
 }

@@ -1089,6 +1089,25 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 ~21:45 ET, verbatim (both in the label): "Can you show all cards on SI tab please by deafult no filter
+  // view for # of cards.." · "Also sort them my percentage gain in a day or over night the most gained one currently in the
+  // day..". Spec sisort rev 2 (scratchpad sisort/spec.md §2, §3, §4 main-session). FE lib/gajjalaCardView.ts GGC_ALL_SUBS
+  // (= [GG_HIGH_SI_SUB]) / GGC_ALL / ggcSubLayoutKey ('ggc.layout.high_si', 🩳's OWN pick) / ggcGridTiles,
+  // hooks/useGgCardWatch.ts (the All pick: every card, no pager; frames GETs only for cards in / near the window,
+  // GGW_NEAR_MARGIN), components/GgCardGrid.tsx GgcAllPick. BE chart_maps/gajjala/high_si.py gain_map / gain_order (the
+  // route's ONE live fan-out, run._row_from_snapshot's %; a split executed on the session or no price today → no %, last)
+  // applied BEFORE closeout_order in block (his 11-24 🔒 lift stays outermost), GAIN_ORDER_NOTE; tab.build / api.py pass
+  // live_rows to the 🩳 block only; 🚫 stays last (tab.broker_bottom after the cut, unchanged). Display order only — no
+  // gate, push, listing or trigger change. UNMEASURED. Pinned by scripts/contracts.mjs ("🩳 High SI all cards + gain order
+  // (2026-11-30)") + src/lib/newFeatures.high_si_all_gain_sort.test.ts. PLACED past index 102, directly above the 🌆 entry
+  // (newest on top): no NEW_FEATURES[n] pin moves and the 🌆 / 🆕 at+1 pins are untouched. Docs
+  // docs/gajjala/high_si_all_cards_gain_sort_2026_11_30.md.
+  {
+    id: 'gajjala-high-si-all-cards-gain-sort-2026-11-30',
+    label: "🩳 High SI: every card on one page, biggest gain today first — you said: “Can you show all cards on SI tab please by deafult no filter view for # of cards..” · “Also sort them my percentage gain in a day or over night the most gained one currently in the day..”. The 🩳 tab now opens on All: every card on one page that you scroll, with no pager (one column on a phone). 1 · 2 · 4 · 9 per screen are still there beside All, and the pick you make is remembered for 🩳 alone — the other Gajjala tabs keep their pick as before. The cards are ordered by today's % gain at the live price — the latest print, premarket or after-hours counting, against the prior regular close — biggest first, re-read each time the board loads, and each card's Change shows that same %. The 🔒 Reg SHO close-out names you asked to lift on 11-24 stay first (nearest date first, biggest gain inside each date); 🚫 names stay last. A name with no price today, or whose split took effect today, goes last with no %. If the live prices cannot be read, the % your scanner stored at its last pass is used, and the board says so. Display order only — no gate, alert or list change. UNMEASURED: the top gainer is not claimed to be the better trade.",
+    addedAt: '2026-11-30',
+    route: '/chart-maps?tab=gajjala&sub=high_si',
+  },
   // Ajay 2026-11-30 ~22:20 ET, verbatim (in the label): "When I click on these I need to you to scroll to them... to that
   // card" — the 👀 Watch ticker chips. HIS PICK: "Tap = scroll; drop hiding". FE components/GajjalaWatchBoard.tsx (the chip
   // tap → jumpTo → joinFocus, the ONE focus path the add box, ?focus= and the 🆕 chips use: a name his saved filter hides is

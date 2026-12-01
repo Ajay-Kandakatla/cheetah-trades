@@ -21212,6 +21212,81 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🩳 High SI all cards + gain order (2026-11-30)',
+    file: 'src/lib/gajjalaCardView.ts',
+    // Ajay 2026-11-30 ~21:45 ET, verbatim: “Can you show all cards on SI tab please by deafult no filter view for # of
+    // cards..” · “Also sort them my percentage gain in a day or over night the most gained one currently in the day..”.
+    // Spec sisort rev 2 §4 main-session. The All pick is offered on 🩳 ONLY (GGC_ALL_SUBS = [GG_HIGH_SI_SUB]); the server
+    // ranks the 🩳 cards by today's gain INSIDE his 11-24 🔒 lift (gain_order before closeout_order in high_si.block);
+    // ORDER_NOTE stays byte-identical to main's (every no-reader build). Display order only — UNMEASURED.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // Python code without docstrings and comments. A '#' is a comment only at a line start or after whitespace AND
+      // before a space / end of line — so a '#' glued to text inside a string is never cut (the pyCode trap); high_si.py
+      // holds no '# ' inside a string today; the ORDER_NOTE byte check below reads the raw source.
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const count = (s, n) => s.split(n).length - 1;
+      // 1. FE — the All pick is offered for the 🩳 sub only
+      const libC = tsCode(lib);
+      if (!libC.includes('export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB];')) errs.push('gajjalaCardView.ts: GGC_ALL_SUBS must be exactly [GG_HIGH_SI_SUB] — All is offered on 🩳 only');
+      if (!/export const ggcSubLayoutKey = \(sub: string\): string => `\$\{GGC_LAYOUT_KEY\}\.\$\{sub\}`;/.test(libC)) errs.push('gajjalaCardView.ts: ggcSubLayoutKey must be `${GGC_LAYOUT_KEY}.${sub}` (🩳 keeps its OWN pick)');
+      if (!/export const GG_HIGH_SI_SUB: GgSub = 'high_si';/.test(quiet('src/lib/gajjala.ts'))) errs.push("gajjala.ts: GG_HIGH_SI_SUB must stay 'high_si'");
+      const hook = tsCode(quiet('src/hooks/useGgCardWatch.ts'));
+      if (!hook.includes("const allSub = typeof sub === 'string' && GGC_ALL_SUBS.includes(sub);")) errs.push('useGgCardWatch.ts: allSub must be read from GGC_ALL_SUBS only');
+      if (!/allOffered: allSub\b/.test(hook)) errs.push('useGgCardWatch.ts: allOffered must be allSub');
+      const grid = tsCode(quiet('src/components/GgCardGrid.tsx'));
+      if (count(grid, '<GgcAllPick ') !== 1 || !/cw\.allOffered && cw\.setAll\s*\?\s*<GgcAllPick /.test(grid)) errs.push('GgCardGrid.tsx: <GgcAllPick> must be drawn once, only under cw.allOffered');
+      if (!/symbols\.length > 1 && !cw\.all \? \(\s*<GgwPager /.test(grid)) errs.push('GgCardGrid.tsx: the pager must be hidden while cw.all');
+      if (!tsCode(quiet('src/components/GajjalaBoard.tsx')).includes('sub: activeSub });')) errs.push('GajjalaBoard.tsx: useGgCardWatch must be handed sub: activeSub');
+      // 2. BE (read-only source) — gain_order BEFORE closeout_order inside high_si.block: his 🔒 lift stays outermost
+      const hsRaw = quiet('../backend/chart_maps/gajjala/high_si.py');
+      const hs = pyCode(hsRaw);
+      const bAt = hs.indexOf('\ndef block(');
+      const bEnd = bAt < 0 ? -1 : hs.indexOf('\ndef ', bAt + 1);
+      const blk = bAt < 0 ? '' : hs.slice(bAt, bEnd < 0 ? undefined : bEnd);
+      const gi = blk.indexOf('rows = gain_order(rows, gain)');
+      const ci = blk.indexOf('rows = closeout_order(rows, sho_items)');
+      if (!blk) errs.push('high_si.py must define block(');
+      else if (gi < 0 || ci < 0 || gi > ci || count(blk, 'gain_order(') !== 1 || count(blk, 'closeout_order(') !== 1) errs.push(`high_si.block must call rows = gain_order(rows, gain) once, BEFORE rows = closeout_order(rows, sho_items) (found gain at ${gi}, closeout at ${ci})`);
+      if (!/\ndef gain_order\(rows: list, gain: dict\) -> list:[\s\S]*?return sorted\(list\(rows or \[\]\), key=key\)/.test(hs)) errs.push('high_si.gain_order must stay ONE stable sorted(...) (ties keep the volume → float order)');
+      // 3. ORDER_NOTE == main's literal (cf83c433), byte for byte — composed from CLOSEOUT_ORDER_HEAD
+      const MAIN_ORDER_NOTE = '🩳 a name whose 🔒 Reg SHO close-out date is still counting or was reached on the latest list first, the nearest date first (his word 2026-11-24) · then today\'s volume, then the lowest float (his word for every Gajjala card) · a name with no stored volume today goes last';
+      const pyStr = (name, env) => {
+        const m = new RegExp(`^${name} = \\(([\\s\\S]*?)\\)\\s*$`, 'm').exec(hsRaw);
+        if (!m) return null;
+        return [...m[1].matchAll(/([A-Z_]+)|"([^"\\]*)"/g)].map((t) => (t[1] ? (env[t[1]] ?? '\u0000') : t[2])).join('');
+      };
+      const head = pyStr('CLOSEOUT_ORDER_HEAD', {});
+      const note = head == null ? null : pyStr('ORDER_NOTE', { CLOSEOUT_ORDER_HEAD: head });
+      if (note !== MAIN_ORDER_NOTE) errs.push(`high_si.ORDER_NOTE must stay byte-identical to main's (found ${JSON.stringify(note)})`);
+      if (!/^GAIN_ORDER_NOTE = \(CLOSEOUT_ORDER_HEAD \+/m.test(hs)) errs.push('high_si.GAIN_ORDER_NOTE must start from CLOSEOUT_ORDER_HEAD (the 🔒 words first)');
+      // 4. the ✨ — his words in curly quotes, listed once past index 102, directly above the 🌆 entry
+      const ID = 'gajjala-high-si-all-cards-gain-sort-2026-11-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-30' || lab[3] !== '/chart-maps?tab=gajjala&sub=high_si') errs.push('the 🩳 ✨ addedAt / route');
+        if (!L.includes('“Can you show all cards on SI tab please by deafult no filter view for # of cards..”')
+          || !L.includes('“Also sort them my percentage gain in a day or over night the most gained one currently in the day..”')) errs.push('the 🩳 ✨ must quote him verbatim in curly quotes (both messages)');
+        if (!L.includes('The 🔒 Reg SHO close-out names you asked to lift on 11-24 stay first') || !L.includes('🚫 names stay last')) errs.push('the 🩳 ✨ must say 🔒 stays first and 🚫 stays last');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🩳 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (ids.filter((x) => x === ID).length !== 1 || at <= 102 || ids[at + 1] !== 'gajjala-watch-chip-scroll-2026-11-30') errs.push(`the ✨ '${ID}' must be listed once past index 102, directly above 'gajjala-watch-chip-scroll-2026-11-30' (REBASED 2026-11-30: the 👀 chip-scroll entry landed first) (found ${at})`);
+      // 5. ship together
+      for (const f of ['../backend/tests/test_gajjala_high_si_gain_sort_2026_11_30.py', 'src/lib/newFeatures.high_si_all_gain_sort.test.ts',
+        'src/lib/gajjalaCardView.high_si_all_2026_11_30.test.ts', 'src/components/GgCardGrid.high_si_all_2026_11_30.test.tsx',
+        'src/hooks/useGgCardWatch.high_si_all_2026_11_30.test.tsx', 'src/components/GajjalaBoard.high_si_all_2026_11_30.test.tsx',
+        '../docs/gajjala/high_si_all_cards_gain_sort_2026_11_30.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;
