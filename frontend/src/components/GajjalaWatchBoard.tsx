@@ -173,6 +173,7 @@ import {
   GGW_SECTION_GLYPH, ggwGroupStarts, ggwRevealGroup, ggwSectionsOn, readGgwCollapsed,
   saveGgwCollapsed,
   ggwFoldedKeys, ggwLiveSkip, ggwRevealOpened, ggwRulesWarn, ggwToggleFold, readGgwOpened, saveGgwOpened,
+  ggwEodWarn,
   type GgwBoard, type GgwLayout, type GgwPayload, type GgwRow, type GgwWriteAnswer,
 } from '../lib/gajjalaWatch';
 import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap, type GgwLiveSym } from '../lib/ggwLive';
@@ -855,6 +856,8 @@ export default function GajjalaWatchBoard() {
   };
   /* ✅ the one all-rules fault line (served words, state "unreadable" only) — OUTSIDE ℹ️ */
   const rulesWarn = ggwRulesWarn(p);
+  /* 🌆 2026-11-30 (spec onwatch §3.5): the one end-of-session fault line (served words, state "unreadable" only) — OUTSIDE ⓘ */
+  const eodWarn = ggwEodWarn(p);
   const shown = (r: GgwRow, i: number): boolean => onPage(i) && !folded(r);
   /* ⬆ [C1 + his pick B, 2026-11-29] after ANY ⬆ tap, EVERY ⬆ on the board ignores taps (silently) until the board
    * re-reads after that ⬆ answered, or that ⬆ is refused / fails — whichever tile slid under the finger. */
@@ -956,6 +959,7 @@ export default function GajjalaWatchBoard() {
           <span className="ggw-line ggw-warn" data-testid="ggw-auto-unreadable">{p.auto.text}</span>
         ) : null}
         {rulesWarn ? <span className="ggw-line ggw-warn" data-testid="ggw-rules-unreadable">{rulesWarn}</span> : null}
+        {eodWarn ? <span className="ggw-line ggw-warn" data-testid="ggw-eod-unreadable">{eodWarn}</span> : null}
         {p.auto && p.auto.n === 0 && p.auto.empty_text ? (
           <span className="ggw-line ggw-auto-empty" data-testid="ggw-auto-empty">{p.auto.empty_text}</span>
         ) : null}
@@ -990,7 +994,7 @@ export default function GajjalaWatchBoard() {
           <GgwLayoutPick layout={layout} onPick={setLayout} />
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
-          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text)) ? (
+          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -1011,6 +1015,8 @@ export default function GajjalaWatchBoard() {
             {p.info?.vprofile_text ? <p className="ggw-line" data-testid="ggw-info-vprofile">{p.info.vprofile_text}</p> : null}
             {/* 🆕 2026-11-30: the served new-potentials rule (the strip carries no sentence on the landing). */}
             {p.info?.newpot_text ? <p className="ggw-line" data-testid="ggw-info-newpot">{p.info.newpot_text}</p> : null}
+            {/* 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seat rule — inside ⓘ only, never on the landing. */}
+            {p.info?.eod_text ? <p className="ggw-line" data-testid="ggw-info-eod">{p.info.eod_text}</p> : null}
           </details>
         ) : null}
       </div>

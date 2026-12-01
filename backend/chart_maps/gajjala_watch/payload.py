@@ -421,7 +421,8 @@ def info() -> dict:
             "vwap_text": VW.rules_line() or None,                               # 📈 2026-11-23 — served once
             "zones_text": (_lazy_call(C.LEVELS_MODULE, "rules_line") or None) if C.ZONES_ON else None,   # 📐
             "vprofile_text": VP.rules_line() if VP.VPROFILE_ON else None,                                   # 📊 2026-11-29
-            "newpot_text": _lazy_call(C.NEWPOT_MODULE, "rules_line") if C.NEWPOT_ON else None}             # 🆕 2026-11-30
+            "newpot_text": _lazy_call(C.NEWPOT_MODULE, "rules_line") if C.NEWPOT_ON else None,             # 🆕 2026-11-30
+            "eod_text": _lazy_call(C.EOD_MODULE, "rules_line") if C.EOD_ON else None}                       # 🌆 2026-11-30
 
 
 # ── clocks ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1022,6 +1023,40 @@ def rules_section(cs: dict, symbols: list, siso: str, session, now: datetime, *,
         return {}, None, {}, None
 
 
+# ── 🌆 End-of-session names → 🤖 seats (2026-11-30, spec onwatch rev 2 §3.4) ───────────────────────────────────────
+def eod_section(cs, taken: list, siso: str, session, now: datetime) -> tuple:
+    """({SYM: 🌆 row block — the 🤖 shape, `why` C.EOD_WHY}, the board's `eod` block, {SYM: `seated_at` ISO UTC or None},
+    {SYM: raw entry} for sections.apply) — `eodwatch.read` / `row_block` / `board_block`, imported LAZILY through
+    sys.modules (C.EOD_MODULE). `taken` = every name already served (his + 🎯 / 🤖 seats) — dropped by the engine (one row
+    per name: 👤 > 🎯/🤖 > 🌆 > ✅). Any fault → no 🌆 row and `state "unreadable"` (None when even that cannot be
+    composed); the other rows and the board always answer. Display only."""
+    try:
+        EOD = importlib.import_module(C.EOD_MODULE)
+        sess = session if isinstance(session, date) else date.fromisoformat(str(session)[:10])
+        if isinstance(sess, datetime):
+            sess = sess.date()
+        state, entries = EOD.read(cs, list(taken), sess)
+        keys = {CO.fold(s) for s in taken if isinstance(s, str)}
+        blocks, at_by, raw = {}, {}, {}
+        for e in entries or []:
+            sym = e.get("symbol") if isinstance(e, dict) else None
+            if not isinstance(sym, str) or not sym.strip() or CO.fold(sym) in keys:
+                continue
+            keys.add(CO.fold(sym))
+            sym = CO.house(sym)
+            blocks[sym] = EOD.row_block(e, now, sess)
+            at_by[sym] = CO.added_iso(e.get("seated_at"))
+            raw[sym] = dict(e, symbol=sym)
+        return blocks, EOD.board_block(state, len(blocks)), at_by, raw
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: end-of-session section failed: %s", type(exc).__name__)
+    try:
+        return {}, importlib.import_module(C.EOD_MODULE).board_block(C.EOD_STATES[1], 0), {}, {}
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: end-of-session block unavailable: %s", type(exc).__name__)
+        return {}, None, {}, {}
+
+
 # ── 📅 Runners kept two weeks (2026-11-26, spec watchrun §3.3) ─────────────────────────────────────────────────────
 def newpot_section(cs, siso: str, now: datetime, is_today) -> Optional[dict]:
     """🆕 2026-11-30 (SPEC loudmac REV 2 §3.4) — the board's `newpot` block from `newpot.section` (imported LAZILY through
@@ -1316,14 +1351,18 @@ def _build(now: datetime, db, only) -> dict:
     auto_by, auto_out, at_by = auto_section(cs, symbols, siso, in_window=bool(in_window), now=now,
                                             state_doc=state_doc, raw_out=raw)
     # ✅ 2026-11-24 (spec watchall §3.5): the all-rules names LAST — one row per name: 👤 his > 🎯 / 🤖 today's seat > ✅.
+    # 🌆 2026-11-30 (spec onwatch §3.4): the end-of-session seats AFTER 🎯 / 🤖, BEFORE ✅ — 👤 > 🎯/🤖 > 🌆 > ✅.
+    eod_by, eod_out, eod_at, eod_raw = {}, None, {}, {}
+    if C.EOD_ON:
+        eod_by, eod_out, eod_at, eod_raw = eod_section(cs, list(symbols) + list(auto_by), siso, session, now)
     rules_by, rules_out, rules_at, rules_raw = {}, None, {}, None
     if C.RULES_ON:
-        rules_by, rules_out, rules_at, rules_raw = rules_section(cs, list(symbols) + list(auto_by), siso, session, now,
-                                                                 state_doc=state_doc)
+        rules_by, rules_out, rules_at, rules_raw = rules_section(cs, list(symbols) + list(auto_by) + list(eod_by), siso,
+                                                                 session, now, state_doc=state_doc)
     # ⬆️ 2026-11-19: HIS names newest added first (undated after, in his order), then the 🤖 names in the stored order.
     # ⬆ 2026-11-29 (Variant B, his pick): ordered by the NEWER of his ➕ time and his ⬆ mark (colls.top_stamps) — `added`
     # itself (the tile's "👤 added …" word) is never changed by a ⬆.
-    every = CO.newest_first(symbols, CO.top_stamps(added, moved)) + list(auto_by) + list(rules_by)
+    every = CO.newest_first(symbols, CO.top_stamps(added, moved)) + list(auto_by) + list(eod_by) + list(rules_by)
     if only is None:
         names = every
     else:
@@ -1350,6 +1389,9 @@ def _build(now: datetime, db, only) -> dict:
     for r in rows:
         _apply_levels(r, levels_by.get(r["symbol"]))
         r["auto"] = auto_by.get(r["symbol"])
+        is_eod = r["auto"] is None and r["symbol"] in eod_by
+        if is_eod:
+            r["auto"] = eod_by[r["symbol"]]                    # 🌆 2026-11-30 — the 🤖 shape, `why` C.EOD_WHY
         is_rule = r["auto"] is None and r["symbol"] in rules_by
         if is_rule:
             r["auto"] = rules_by[r["symbol"]]                  # ✅ 2026-11-24 — the 🤖 shape, `why` "rules"
@@ -1357,6 +1399,7 @@ def _build(now: datetime, db, only) -> dict:
         r["tags"] = tags_by.get(r["symbol"])                   # None = not carded on today's 🚩 board — never invented
         r["float"] = float_by.get(r["symbol"])                 # None = no float read on file — never invented
         r["added_at"] = (rules_at.get(r["symbol"]) if is_rule
+                         else eod_at.get(r["symbol"]) if is_eod                    # 🌆 the seat time, ISO UTC or None
                          else at_by.get(r["symbol"]) if r["auto"] is not None      # ⬆️ 2026-11-19 — ISO UTC or None
                          else CO.added_iso(added.get(CO.fold(r["symbol"]))))
         if VP.VPROFILE_ON:                                     # 📊 2026-11-29 — the stored block; display only
@@ -1367,6 +1410,12 @@ def _build(now: datetime, db, only) -> dict:
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`
     # pending poll reads nothing new and serves `org` None [C11]. OFF → no `org` / `sections` keys, the 11-21 order.
     sections = None
+    if eod_raw:                                              # 🌆 grouped "auto", ordered by the seat time (sections.order)
+        ents = dict(raw.get("entries") or {})
+        for sym, e in eod_raw.items():
+            if sym not in ents:
+                ents[sym] = dict(e, why=C.EOD_WHY, added_at=e.get("seated_at"))
+        raw = dict(raw, entries=ents)
     if C.SECTIONS_ON:
         if only is None:
             rows, sections = _sections(rows, raw, added, session, rules_raw)
@@ -1398,6 +1447,8 @@ def _build(now: datetime, db, only) -> dict:
         out["sections"] = sections                           # 🗂 2026-11-22 — None on the poll / a fault
     if C.RULES_ON:
         out["rules"] = rules_out                             # ✅ 2026-11-24 — absent while C.RULES_ON is False
+    if C.EOD_ON:
+        out["eod"] = eod_out                                 # 🌆 2026-11-30 — absent while C.EOD_ON is False
     _broker_section(out, state_doc, siso)   # 🚫 2026-11-19
     if runners_roster is not None:
         out["runners"] = runners_roster                       # 📅 2026-11-26 — absent when nothing is seated

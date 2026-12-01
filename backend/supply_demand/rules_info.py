@@ -1361,6 +1361,21 @@ def _gg_watch_runseat_clause() -> str:
     return " " + line if isinstance(line, str) and line else ""
 
 
+def _gg_watch_eod_clause() -> str:
+    """🌆 2026-11-30 (spec onwatch rev 2 §4 WP-A — Ajay "From toda, I would like you to add EOD high demand ones in to
+    watch list..." · "Don't add it as a separate tab but bake them in to watch list.. Its just a criteraia..") — the ONE
+    clause on the end-of-session names seated as 🤖 rows on the Watch, built by
+    chart_maps.gajjala_watch.eodwatch.rules_line() (every number a constant read at call time — never typed here):
+    " " + the line, or "" when the module cannot load, the line raises or the switch is off."""
+    try:
+        from chart_maps.gajjala_watch import eodwatch as GWE
+        line = GWE.rules_line()
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("rules_info: gajjala watch eod clause unavailable: %s", exc)
+        return ""
+    return " " + line if isinstance(line, str) and line else ""
+
+
 def _gg_like_clause() -> str:
     """🧘 2026-11-27 (spec gglike rev 2 §4 main-session — Ajay "find calmer and better setups.. I want to make sure we are
     finding similar setups to Gajjala") — the section note's ONE clause on the 🧘 GG-like calm check (display only),
@@ -1767,6 +1782,7 @@ def _gajjala_section() -> dict:
                  + _gg_si_ssr_clause()                     # ⛔🩳🔒 2026-11-24 — SI / SSR / Reg SHO names + their Watch section
                  + _gg_watch_runners_clause()              # 📅 2026-11-22 — previous-day runners + the Watch sections
                  + _gg_watch_runseat_clause()              # 📅 2026-11-26 — runners kept two weeks on the Watch
+                 + _gg_watch_eod_clause()                  # 🌆 2026-11-30 — end-of-session names seated as 🤖 rows
                  + _gg_watch_overlays_clause()             # 📈📐 2026-11-23 — the Watch's VWAP + daily zones (display only)
                  + _gg_divergence_clause()                 # 🧨 2026-11-18 — the 🧨 Divergence sub (record only)
                  + _gg_diverging_clause()                  # 🌱 2026-11-18 — the 🌱 Diverging sub (forming read only)

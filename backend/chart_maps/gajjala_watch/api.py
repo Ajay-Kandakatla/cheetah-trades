@@ -346,11 +346,36 @@ def _rules_error(symbol) -> Optional[dict]:
         return None
 
 
+def _eod_dismiss(symbol, by) -> Any:
+    """🌆 `eodwatch.dismiss` (2026-11-30, spec onwatch §3.4), imported LAZILY through sys.modules (C.EOD_MODULE)."""
+    return importlib.import_module(C.EOD_MODULE).dismiss(symbol, by=by)
+
+
+def _eod_error(symbol) -> Optional[dict]:
+    """🌆 the `error` answer when the name is STILL served as an end-of-session seat (eodwatch.current_symbols of today's
+    session), else None — the `_rules_error` pattern: never "absent" / "dismissed" for a name he still sees. A fault →
+    None. Never raises."""
+    try:
+        from . import build as BLD                              # lazy: the session clock (tab.session_for)
+        sym = ST.normalize(symbol)
+        if sym is None:
+            return None
+        served = importlib.import_module(C.EOD_MODULE).current_symbols(CO.colls(None),
+                                                                        BLD.session_of(datetime.now(ET))[0])
+        if CO.fold(sym) not in {CO.fold(s) for s in served or [] if isinstance(s, str)}:
+            return None
+        return {"state": "error", "symbols": CO.owner_symbols(None), "symbol": sym, "text": PL.store_text("error", sym)}
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: end-of-session served check failed: %s", type(exc).__name__)
+        return None
+
+
 @router.delete(C.API_SYMBOL_PATH)
 async def gajjala_watch_remove(symbol: str, email: str = Depends(require_primary_admin)):
-    """His ×: store.remove, then ALWAYS 🤖 auto.dismiss, then (C.RULES_ON) ✅ allrules.dismiss. The answer: the store's
-    `removed` → the store's; ✅ `error` while the name is still served in ✅ → that error [C1]; else (store `absent`) the
-    🤖 `dismissed`, else the ✅ `dismissed`; else the store's."""
+    """His ×: store.remove, then ALWAYS 🤖 auto.dismiss, then (C.RULES_ON) ✅ allrules.dismiss, then (C.EOD_ON, 🌆
+    2026-11-30) eodwatch.dismiss. The answer, in order: the store's `removed` → the store's; ✅ `error` while the name is
+    still served in ✅ → that error [C1]; 🌆 `error` while the name is still a 🌆 seat → that error; else (store `absent`)
+    the 🤖 `dismissed`, else the ✅ `dismissed`, else the 🌆 `dismissed`; else the store's. The key set is unchanged."""
     out = await asyncio.to_thread(ST.remove, symbol, by=email)
     try:
         a = await asyncio.to_thread(_dismiss, symbol, email)
@@ -364,6 +389,13 @@ async def gajjala_watch_remove(symbol: str, email: str = Depends(require_primary
         except Exception as exc:                                # noqa: BLE001
             log.warning("gajjala_watch: all-rules dismiss failed: %s", type(exc).__name__)
             r = {"state": "error"}
+    e = None
+    if C.EOD_ON:
+        try:
+            e = await asyncio.to_thread(_eod_dismiss, symbol, email)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("gajjala_watch: end-of-session dismiss failed: %s", type(exc).__name__)
+            e = {"state": "error"}
     st = out.get("state") if isinstance(out, dict) else None
     if st == "removed":
         return out
@@ -371,10 +403,16 @@ async def gajjala_watch_remove(symbol: str, email: str = Depends(require_primary
         err = await asyncio.to_thread(_rules_error, symbol)
         if err is not None:
             return err
+    if isinstance(e, dict) and e.get("state") == "error":
+        err = await asyncio.to_thread(_eod_error, symbol)
+        if err is not None:
+            return err
     if st == "absent" and isinstance(a, dict) and a.get("state") == "dismissed":
         return a
     if st == "absent" and isinstance(r, dict) and r.get("state") == "dismissed":
         return r
+    if st == "absent" and isinstance(e, dict) and e.get("state") == "dismissed":
+        return e
     return out
 
 

@@ -31,9 +31,15 @@ section "sissr" after ✅. A ✅-engine entry of kind C.RULES_KINDS[2] groups "s
 [C3]). Inside, newest stamp first. `when` = C.SISSR_WHEN built from the entry's STORED stamp (`si_ssr`: glyphs, the ET
 day and clock of `first_at`, the setup) — never from `now`, so a later render serves the same text. Folded by default
 on the phone (C.SECTIONS_FOLDED_DEFAULT). Display only — UNMEASURED.
+
+🌆 2026-11-30 (spec onwatch rev 2 §3.4 — Ajay, verbatim: "Don't add it as a separate tab but bake them in to watch list..
+Its just a criteraia.."): an end-of-session seat is a 🤖 entry with `why` C.EOD_WHY — `group_of` puts it in "auto" and
+`order` sorts it by its seat time (`added_at` = `seated_at`) with the other 🤖 adds. Its `when` is the engine's own
+(`eodwatch.when_block`). No section key, no head, no hint. Display only — UNMEASURED.
 """
 from __future__ import annotations
 
+import importlib
 import logging
 from datetime import date, datetime, timezone
 from typing import Optional
@@ -358,6 +364,17 @@ def _past_idx():
         return None
 
 
+def eod_when_block(entry: dict, session: date) -> Optional[dict]:
+    """🌆 2026-11-30 (spec onwatch §3.4) — `eodwatch.when_block(entry, session)`, the engine imported LAZILY through
+    sys.modules (C.EOD_MODULE); a fault / a non-dict → None (the tile prints no when-line, the group is untouched)."""
+    try:
+        out = importlib.import_module(C.EOD_MODULE).when_block(entry, session)
+        return out if isinstance(out, dict) else None
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: 🌆 when word unavailable: %s", type(exc).__name__)
+        return None
+
+
 def apply(rows: list, *, entries: dict, removed: list, his_added: dict, session: date,
           rules: Optional[dict] = None) -> tuple:
     """(rows in section order, each with `org`; sections). A fault grouping / ordering → (rows unchanged, every `org`
@@ -386,6 +403,8 @@ def apply(rows: list, *, entries: dict, removed: list, his_added: dict, session:
                 org["when"] = sissr_when_block(rule)          # ⛔🩳🔒 the STORED stamp — never `now`
             elif rule is not None:
                 org["when"] = rules_when_block(rule, session)
+            elif isinstance(e, dict) and e.get("why") == C.EOD_WHY:
+                org["when"] = eod_when_block(e, session)        # 🌆 2026-11-30 — the engine's own when-line
             elif e is not None:
                 org["when"] = when_block(e, None, session, _removed_at(removed, sym, _entry_time(e, session)))
             else:

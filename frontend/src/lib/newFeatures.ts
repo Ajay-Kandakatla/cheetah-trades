@@ -1089,6 +1089,31 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 evening, verbatim (the first and the last in the label): "From toda, I would like you to add EOD high
+  // demand ones in to watch list... Which has a very good price acction at the end of session, Like AEHL was yesterday.."
+  // · "Over night it pumped, I need similar ones to my watch list in the monring" · "Don't add it as a separate tab but
+  // bake them in to watch list.. Its just a criteraia..". His answers: "Top 10% and also stable going in to morning. Like
+  // VCP intacts and Horizontal fades and reversal Squeezes intact should be considered" · "Include both" · "2 sessions".
+  // Spec onwatch rev 2 (scratchpad onwatch/spec.md §2, §3, §4 main-session). BE chart_maps/gajjala_watch/eodwatch.py (the
+  // ONE engine: at the first 👀 loop minute of a session it judges the previous market session ONCE from GG's stored docs
+  // — "demand" = the K10 🌙 rows of its LAST after-hours pass via tab.postmarket_rows, "top" = the top C.EOD_TOP_PCT % of
+  // its GG scanner names by the last after-hours 5-minute close, strictly above the regular close, "intact" = a 🧠
+  // C.EOD_INTACT_SETUPS potential still live at the end via newpot.live_kind; kept C.EOD_KEEP_SESSIONS sessions; his ×
+  // blocks the session and the next), its doc {_id: C.EOD_DOC_ID} (the SIXTH COLL_LIST doc), constants EOD_*, the step in
+  // loop.py (🌆 names held from the cross push), payload.eod_section (rows under `auto` with why C.EOD_WHY, grouped
+  // "auto" — no section key), sections.eod_when_block, the DELETE in api.py; FE lib/gajjalaWatch.ts GGW_EOD_WHY /
+  // ggwIsEodRow / ggwEodWarn / ggwLiveSymbols order, components/GajjalaWatchTags.tsx (the 🌆 chip first),
+  // GajjalaWatchBoard.tsx (the ⓘ line in the fold, the fault line outside). Display only — no push, gate, sort or
+  // trigger change. UNMEASURED (the 11-17 study read this family as NO edge for a morning list — the ⓘ caution). Pinned
+  // by scripts/contracts.mjs ("🌆 Watch end-of-session seats (2026-11-30)") +
+  // src/lib/newFeatures.watch_eod_seats.test.ts. PLACED past index 102, directly above the 🆕 entry (newest on top): no
+  // NEW_FEATURES[n] pin moves and the 🆕 at+1 pin is untouched. Docs docs/gajjala/watch_eod_seats_2026_11_30.md.
+  {
+    id: 'gajjala-watch-eod-seats-2026-11-30',
+    label: "🌆 End-of-session names baked into 👀 Watch — you said: “From toda, I would like you to add EOD high demand ones in to watch list... Which has a very good price acction at the end of session, Like AEHL was yesterday..” · “Don't add it as a separate tab but bake them in to watch list.. Its just a criteraia..”. At the first 👀 minute of the next session (04:01 ET) the last session is judged once, from Gajjala's stored reads, and a name is seated if any of three hold: it is on your 🌙 K10 after-hours list at the last after-hours pass; it is in the top 10% of that session's Gajjala scanner names by the last after-hours read and still above the close; or a 🌀 Intraday VCP, ➖ Horizontal Fade or 🎾 Reversal Squeeze is still a potential at the end of the session. It shows as a tile among your 🤖 rows with a 🌆 chip that says why it was seated, and stays for that session and the next. × removes it, and it is not seated again for that session or the next. Your own names and 🚫 names are never seated. No new tab or section. Display only: it never rings — no alert, gate or push changed. The ⓘ fold carries the rule and the 11-17 caution (names like these fell further from the open the next day — wait for Gajjala's setup). UNMEASURED.",
+    addedAt: '2026-11-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-30 ~00:30 ET, verbatim: "I might be missing them focused on my list already" (in the label) · "I think you
   // are already adding a new tag for new potential in watch right ?" (no such tag existed). Spec loudmac REV 2 (scratchpad
   // loudmac/spec.md §3.4, §3.5, §4 main-session). BE chart_maps/gajjala_watch/newpot.py (the ONE builder: this session's

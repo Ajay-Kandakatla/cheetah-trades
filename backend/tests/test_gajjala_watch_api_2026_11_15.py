@@ -555,12 +555,15 @@ def test_info_holds_the_rule_sentences_once():
     # rules_line, lazy — stubbed here).
     # PIN MOVED 2026-11-29 (spec vprofile §3.3): + "vprofile_text" (vprofile.rules_line)
     # PIN MOVED 2026-11-30 (SPEC loudmac REV 2 §3.4, WP-2): + "newpot_text" (newpot.rules_line — the 🆕 strip's ⓘ rule)
+    # PIN MOVED 2026-11-30 (spec onwatch rev 2 §3.4, WP-B): + "eod_text" (eodwatch.rules_line — the 🌆 seats' ⓘ rule)
+    import importlib
     from chart_maps.gajjala_watch import newpot as NP
     from chart_maps.gajjala_watch import vprofile as VP
     assert out["info"] == {"honesty": PL.honesty(), "push_text": PUSH_STUB, "uptrend_rule": RULE_STUB,
                            "push_mode": C.PUSH_MODE, "push_frames": list(C.PUSH_FRAMES), "auto_text": AUTO_STUB,
                            "vwap_text": VW.rules_line(), "zones_text": ZONES_STUB,
-                           "vprofile_text": VP.rules_line(), "newpot_text": NP.rules_line()}
+                           "vprofile_text": VP.rules_line(), "newpot_text": NP.rules_line(),
+                           "eod_text": importlib.import_module(C.EOD_MODULE).rules_line() if C.EOD_ON else None}
     txt = json.dumps(out, default=str)
     assert txt.count(RULE_STUB) == 1 and txt.count(PUSH_STUB) == 1 and txt.count(AUTO_STUB) == 1
 

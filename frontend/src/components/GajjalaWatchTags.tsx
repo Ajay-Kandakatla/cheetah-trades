@@ -12,9 +12,12 @@
  * The room / band reads come from ONE board-level POST (useGgwTags below) for the carded names only — never per tile,
  * never for an off-board name (HIS CALL #3). Nothing prints → null (a tag-less tile's DOM is today's exactly).
  * Display only — nothing rings, orders or sorts. UNMEASURED.
- * 🔢 2026-11-21 (spec watchfloat) — Ajay: "can you add the current float value also to the tickers on the watch list." */
+ * 🔢 2026-11-21 (spec watchfloat) — Ajay: "can you add the current float value also to the tickers on the watch list."
+ * 🌆 2026-11-30 (spec onwatch §3.5) — Ajay: "Don't add it as a separate tab but bake them in to watch list.. Its just a
+ * criteraia..". A 🌆 end-of-session seat (served `auto.why` "eod") prints its served `reason_text` as the FIRST chip (the
+ * phone's one-line row shows it before anything is cut), hover = the served `auto.title`. Never on any other row. */
 import { useCallback, useMemo } from 'react';
-import { ggwFloat, type GgwRow } from '../lib/gajjalaWatch';
+import { ggwFloat, ggwIsEodRow, type GgwRow } from '../lib/gajjalaWatch';
 import { useBounceRoom as useRoomRead } from '../hooks/useBounceRoom';
 import { explosiveChipText, type BounceRoomRow as RoomRow, type ExplosiveStudy } from '../lib/bounceRoom';
 import { enterableChipText } from '../lib/enterable';
@@ -101,9 +104,15 @@ export function GgwTagsRow({ row, room, study, omitFloat, omitBroker }: {
   const brokerChip = brokerText ? <GgwBrokerChip row={row} /> : null;
   const stages = t && stagesPrint(t);
   const setups = t && !stages ? t.setups.filter((s) => served(s.label)) : [];
-  if (!growth && !siText && !ex && !en && !trader && !brokerText && !fl && !stages && !setups.length) return null;
+  /* 🌆 the served seat reason — ONLY on a 🌆 row, ONLY when served (blank / junk → no chip) */
+  const eodText = ggwIsEodRow(row) && served(row.auto?.reason_text) ? row.auto!.reason_text as string : null;
+  if (!eodText && !growth && !siText && !ex && !en && !trader && !brokerText && !fl && !stages && !setups.length) return null;
   return (
     <div className="ggw-tags" data-testid={`ggw-tags-${sym}`}>
+      {eodText ? (
+        <span className="cm-badge cm-badge-muted ggw-eod" data-testid={`ggw-eod-${sym}`}
+              title={row.auto?.title ?? undefined}>{eodText}</span>
+      ) : null}
       <GrowthChip symbol={sym} />
       {siText ? <ShortInterestChip symbol={sym} /> : null}
       {!t ? brokerChip : null}

@@ -74,6 +74,13 @@ falls on them first. [C3] Their crosses ring only while C.RULES_PUSH_MODE is "li
 C.AUTO_PUSH_MODE): `hold_k` = the 🤖 folds unless the auto mode is live ∪ the ✅ folds unless the rules mode is live;
 the cross push is given every frame outside `hold_k`, and `auto.hold_crosses` holds the `hold_k` frames
 `suppressed_auto` (both the first push and the REST re-read twin). The state doc gains `rules` (C.RULES_OUT_KEYS).
+
+🌆 2026-11-30 (spec onwatch rev 2 §3.4, WP-B — Ajay: "Don't add it as a separate tab but bake them in to watch list.. Its
+just a criteraia.."). After `allrules.step` the end-of-session step (`eodwatch.step`, imported LAZILY through
+C.EOD_MODULE, its OWN try — a raise keeps the last served names) seats the 🌆 names. They join the frames LAST
+(`syms = manual + auto + rules + eod`, fold-de-duplicated — the minute budget falls on them first) and their crosses are
+ALWAYS held `suppressed_auto` (never rung, no switch). The early exit also waits on the served 🌆 names. `out["eod"]` =
+C.EOD_OUT_KEYS with `n`; the `latest` state doc gains NO key. Display only, UNMEASURED.
 """
 from __future__ import annotations
 
@@ -172,8 +179,10 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
     auto_known = ([] if stub else
                   [s for s in AUTO.current_symbols(cs, s0.isoformat()) if CO.fold(s) not in mk])
     rules_known = [] if stub else _rules_known(cs, s0, mk | {CO.fold(s) for s in auto_known})     # ✅ 2026-11-24
-    out["n_names"] = len(manual) + len(auto_known) + len(rules_known)
-    if not manual and (stub or (not auto_known and not rules_known and not RUN.in_window(now))):
+    eod_known = ([] if stub else                                                                    # 🌆 2026-11-30
+                 _eod_known(cs, s0, mk | {CO.fold(s) for s in auto_known} | {CO.fold(s) for s in rules_known}))
+    out["n_names"] = len(manual) + len(auto_known) + len(rules_known) + len(eod_known)
+    if not manual and (stub or (not auto_known and not rules_known and not eod_known and not RUN.in_window(now))):
         out["reason"] = NO_TICKERS
         if not dry:
             _state(cs, C.STATE_LATEST_ID, {"at": now, "n_names": 0, "reason": NO_TICKERS})
@@ -191,6 +200,7 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
         if stub:
             auto_res: dict = {"symbols": [], "reason": "stub"}
             rules_res: dict = {"symbols": [], "reason": "stub"}
+            eod_res: dict = {"symbols": [], "reason": "stub"}
         else:
             auto_prior = None                                   # ✅ [C1] the 🤖 doc BEFORE the step (his × record)
             try:
@@ -208,17 +218,30 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
                                        aplus=auto_res.get("aplus_now"))
             except Exception as exc:                            # noqa: BLE001 — the last entries stay served
                 log.warning("gajjala watch ✅: rules step failed: %s", type(exc).__name__)
+            eod_res = {"symbols": eod_known, "reason": "error"}
+            try:                                                # 🌆 2026-11-30 — after ✅, its OWN try
+                eod_res = _eod_mod().step(now, session, db=db, manual=manual, dry=dry)
+            except Exception as exc:                            # noqa: BLE001 — the last entries stay served
+                log.warning("gajjala watch 🌆: end-of-session step failed: %s", type(exc).__name__)
         auto_syms = [s for s in dict.fromkeys(auto_res.get("symbols") or []) if CO.fold(s) not in mk]
         ak = {CO.fold(s) for s in auto_syms}
         rules_syms = [s for s in dict.fromkeys(rules_res.get("symbols") or [])
                       if CO.fold(s) not in mk and CO.fold(s) not in ak]
-        syms = manual + auto_syms + rules_syms                  # ✅ LAST — the minute budget falls on them first
+        rk0 = {CO.fold(s) for s in rules_syms}
+        eod_syms = [s for s in dict.fromkeys((eod_res if isinstance(eod_res, dict) else {}).get("symbols") or [])
+                    if isinstance(s, str) and s and CO.fold(s) not in mk and CO.fold(s) not in ak
+                    and CO.fold(s) not in rk0]
+        syms = manual + auto_syms + rules_syms + eod_syms       # ✅ then 🌆 LAST — the minute budget falls on them first
         auto_out = {k: auto_res.get(k) for k in AUTO_OUT_KEYS}
         auto_out.update(n=len(auto_syms), cap=C.AUTO_MAX_SYMBOLS)
         out["auto"] = dict(auto_out, writes=auto_res["writes"]) if dry and "writes" in auto_res else auto_out
         rules_out = {k: rules_res.get(k) for k in C.RULES_OUT_KEYS}
         rules_out.update(n=len(rules_syms))
         out["rules"] = dict(rules_out, writes=rules_res["writes"]) if dry and "writes" in rules_res else rules_out
+        eod_out = {k: (eod_res.get(k) if isinstance(eod_res, dict) else None) for k in C.EOD_OUT_KEYS}
+        eod_out.update(n=len(eod_syms))                         # 🌆 2026-11-30 — never a key of the `latest` doc
+        out["eod"] = (dict(eod_out, writes=eod_res["writes"])
+                      if dry and isinstance(eod_res, dict) and "writes" in eod_res else eod_out)
         out["n_names"] = len(syms)
         if not syms:
             out["reason"] = NO_TICKERS
@@ -248,6 +271,7 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
         rules_live = RULES.push_mode() == C.AUTO_PUSH_MODES[1]                          # ✅ [C3] its OWN switch
         rk = {CO.fold(s) for s in rules_syms} - ak
         hold_k = (set() if auto_live else ak) | (set() if rules_live else rk)
+        hold_k |= {CO.fold(s) for s in eod_syms}                                      # 🌆 ALWAYS held — never rung
         F_push = {s: f for s, f in F.items() if CO.fold(s) not in hold_k}            # [C6] his names' frames only
         try:
             counts = XA.run(F_push, now_x, session, coll=(cs["alerts"] if cs else None), send=deps.send,
@@ -382,6 +406,22 @@ def _si_entry(cs, session, syms) -> None:
         EC.enqueue(syms + RUNSEAT.current_symbols(cs, session), session.isoformat(), EC.SRC_WATCH)
     except Exception as exc:                                    # noqa: BLE001 — the minute keeps its answer
         log.warning("gajjala watch 🩳: si entry queue failed: %s", type(exc).__name__)
+
+
+def _eod_mod():
+    """🌆 the end-of-session engine, imported LAZILY through sys.modules (C.EOD_MODULE — tests inject a stub there)."""
+    return importlib.import_module(C.EOD_MODULE)
+
+
+def _eod_known(cs, session, taken: set) -> list:
+    """🌆 the names the end-of-session doc serves now (eodwatch.current_symbols — [] off / on a fault), minus `taken`
+    folds. Never raises."""
+    try:
+        return [s for s in (_eod_mod().current_symbols(cs, session) or [])
+                if isinstance(s, str) and s and CO.fold(s) not in taken]
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala watch 🌆: end-of-session names unreadable: %s", type(exc).__name__)
+        return []
 
 
 def _rules_known(cs, session, taken: set) -> list:

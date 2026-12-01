@@ -419,6 +419,11 @@ export type GgwRowAuto = {
    *  "aplus" (an A+ seat) or "potential"; null on junk; ABSENT on an older server (the key is set only when served — the
    *  11-17 auto fixture's blocks stay byte-equal). The FE composes no word from it. */
   why?: string | null;
+  /** 🌆 2026-11-30 (spec onwatch §3.5): the served seat reason line (backend eodwatch.row_block `reason_text` — the 🌆
+   *  chip, printed verbatim FIRST in the 🏷 row) and its served hover `title`. Each key is set ONLY when served (the 11-17
+   *  auto fixture's blocks stay byte-equal); blank / junk → null (no chip). */
+  reason_text?: string | null;
+  title?: string | null;
 };
 /** 🎯 2026-11-17 (spec ggwaplus) — Ajay: "Also add an A+ tag on watch list as they become A+". One served A+ read of the
  *  name on a Gajjala board this session (backend payload.aplus_items): `source_word` / `setup_label` / `word` / `at_et`
@@ -552,6 +557,9 @@ export type GgwInfo = {
   /** 🆕 2026-11-30 (SPEC loudmac §3.4): the served 🆕 strip rule (backend newpot.rules_line) — ⓘ only. The key is set ONLY
    *  when served (an older payload parses byte-equal); null = served off. */
   newpot_text?: string | null;
+  /** 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seat rule (backend eodwatch.rules_line) — ⓘ only. The
+   *  key is set ONLY when served (an older payload parses byte-equal); null = served off. */
+  eod_text?: string | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -587,7 +595,13 @@ export type GgwBoard = {
   /** 🆕 2026-11-30 (SPEC loudmac §3.5): the served new-potentials strip (backend newpot.section). The key is set ONLY when
    *  served (absent when nothing rang / another session / an older server — the board is byte-equal); null = junk. */
   newpot?: GgwNewPot | null;
+  /** 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seats head `{state, n, text}` (backend eodwatch
+   *  .board_block). The key is set ONLY when served (absent when EOD_ON is False / an older server); null = junk. `text`
+   *  is the served fault line (state "unreadable" only) — printed verbatim, never composed. */
+  eod?: GgwEodHead | null;
 };
+/** 🌆 The served end-of-session head. Every word served; display only, UNMEASURED. */
+export type GgwEodHead = { state: string; n: number | null; text: string | null };
 /** ✅ The served all-rules head (backend payload `rules`). Every word served; display only, UNMEASURED. */
 export type GgwRulesHead = {
   state: string; n: number | null; keep_sessions: number | null; text: string | null; not_seated_n: number | null;
@@ -690,6 +704,8 @@ function parseRowAuto(v: unknown): GgwRowAuto | null {
     added_et: str(v.added_et), added_text: str(v.added_text), leaving_text: str(v.leaving_text),
     remove_title: str(v.remove_title),
     ...('why' in v ? { why: str(v.why) } : {}),
+    ...('reason_text' in v ? { reason_text: str(v.reason_text) } : {}),
+    ...('title' in v ? { title: str(v.title) } : {}),
   };
 }
 
@@ -931,6 +947,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     zones_text: str(raw.info.zones_text),
     ...('vprofile_text' in raw.info ? { vprofile_text: str(raw.info.vprofile_text) } : {}),
     ...('newpot_text' in raw.info ? { newpot_text: str(raw.info.newpot_text) } : {}),
+    ...('eod_text' in raw.info ? { eod_text: str(raw.info.eod_text) } : {}),
   } : null;
   return {
     state: 'ok',
@@ -964,6 +981,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('rules' in raw ? { rules: parseRulesHead(raw.rules) } : {}),
     ...('runners' in raw ? { runners: parseRunRoster(raw.runners) } : {}),
     ...('newpot' in raw ? { newpot: parseGgwNewPot(raw.newpot) } : {}),
+    ...('eod' in raw ? { eod: parseEodHead(raw.eod) } : {}),
   };
 }
 
@@ -1001,6 +1019,26 @@ export function ggwIsSissrRow(r: { auto?: GgwRowAuto | null }): boolean {
   return r.auto?.why === GGW_SISSR_WHY;
 }
 // ── end ⛔🩳🔒 ──
+// ── 🌆 end-of-session seats (2026-11-30, spec onwatch §3.5, WP-C) ──────────────────────────────────────────────────
+/* Ajay 2026-11-30: "Don't add it as a separate tab but bake them in to watch list.. Its just a criteraia..". The server
+ * seats the names under `row.auto` with `why: "eod"` INSIDE the 🤖 section (no section key, no tab, no strip); every word
+ * on them (chip, hover, ×, the when-line) is served — the FE composes none. Display only: nothing gates, pushes or rings. */
+export const GGW_EOD_WHY = 'eod';
+export function ggwIsEodRow(r: { auto?: GgwRowAuto | null }): boolean {
+  return r.auto?.why === GGW_EOD_WHY;
+}
+/** 🌆 the served head: an object with a served `state`, else null (junk never draws a line). */
+export function parseEodHead(v: unknown): GgwEodHead | null {
+  if (!isObj(v) || !str(v.state)) return null;
+  const n = num(v.n);
+  return { state: (v.state as string).trim(), n: n != null && n >= 0 ? n : null, text: str(v.text) };
+}
+/** 🌆 The board's one fault line OUTSIDE ⓘ: the served `eod.text` when the seats could not be read; null else. */
+export function ggwEodWarn(b: { eod?: GgwEodHead | null } | null | undefined): string | null {
+  const e = b?.eod;
+  return e && e.state === 'unreadable' && e.text ? e.text : null;
+}
+// ── end 🌆 ──
 const NO_SKIP: ReadonlySet<string> = new Set<string>();
 /** 🤖 The live-interest list (2026-11-17): EVERY row's symbol in served order — his names, then the auto names — so an
  *  auto tile's charts move live like his (the board used to POST `symbols`, his names only).
@@ -1012,9 +1050,12 @@ export function ggwLiveSymbols(b: GgwBoard, skip: ReadonlySet<string> = NO_SKIP)
   const keep = (r: GgwRow) => r.auto == null || !r.org?.group || !skip.has(r.org.group);
   const rows = b.rows.filter(keep);
   /* ⛔🩳🔒 2026-11-25 (spec sissr §3.7, verifier HIGH): ⛔🩳🔒 rows go AFTER the ✅ rows, so past the hub's cap the
-   * refused tail is ⛔🩳🔒 first, then ✅ — 👤 / 🎯 / 🤖 → ✅ → ⛔🩳🔒. No ⛔🩳🔒 row → exactly the 11-24 list. */
-  const rest = rows.filter((r) => !ggwIsRulesRow(r) && !ggwIsSissrRow(r));
-  return [...rest, ...rows.filter(ggwIsRulesRow), ...rows.filter(ggwIsSissrRow)].map((r) => r.symbol);
+   * refused tail is ⛔🩳🔒 first, then ✅ — 👤 / 🎯 / 🤖 → ✅ → ⛔🩳🔒. No ⛔🩳🔒 row → exactly the 11-24 list.
+   * 🌆 2026-11-30 (spec onwatch §3.5 [C9]): 🌆 rows go after ✅ and before ⛔🩳🔒 — 👤 / 🎯 / 🤖 → ✅ → 🌆 → ⛔🩳🔒, so past the
+   * hub's cap the refused tail is ⛔🩳🔒 first, then 🌆; ✅ keeps its quotes. No 🌆 row → exactly the 11-25 list. */
+  const rest = rows.filter((r) => !ggwIsRulesRow(r) && !ggwIsSissrRow(r) && !ggwIsEodRow(r));
+  return [...rest, ...rows.filter(ggwIsRulesRow), ...rows.filter(ggwIsEodRow), ...rows.filter(ggwIsSissrRow)]
+    .map((r) => r.symbol);
 }
 
 /** The rows still waiting for their first read (the pending poll asks for these only). */

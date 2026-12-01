@@ -147,10 +147,15 @@ def load_day(sym, day, force=False, include_premarket=True, include_afterhours=F
 def watch_names(db=None, now=None) -> list:
     """His names (strict: a fault RAISES) + today's 🤖 names (the auto engine, imported lazily — any fault → his names
     only, ONE log line) + (2026-11-24, spec watchall §3.4) the ✅ all-rules names LAST (the all-rules engine, imported
-    lazily — any fault → skipped, ONE log line; the same listing as levels._listed)."""
+    lazily — any fault → skipped, ONE log line; the same listing as levels._listed) + (2026-11-30, spec onwatch §3.4)
+    the 🌆 end-of-session names LAST while C.EOD_ON (C.EOD_MODULE, imported lazily — any fault → skipped, ONE log
+    line), so every tile that draws ▶ Rules is runnable."""
     names = list(CO.owner_symbols(db, strict=True))
     keys = {CO.fold(s) for s in names}
-    for module, what in ((PL.AUTO_MODULE, "auto"), (PL.RULES_MODULE, "all-rules")):
+    engines = [(PL.AUTO_MODULE, "auto"), (PL.RULES_MODULE, "all-rules")]
+    if C.EOD_ON:
+        engines.append((C.EOD_MODULE, "end-of-session"))
+    for module, what in engines:
         try:
             more = importlib.import_module(module).current_symbols(CO.colls(db), PL.session_iso(now))
             for s in more or []:

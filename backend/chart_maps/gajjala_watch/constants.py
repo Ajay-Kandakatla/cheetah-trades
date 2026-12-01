@@ -398,3 +398,59 @@ NEWPOT_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "state_path": 1, "p
                          "graveyard_on": 1, "url": 1}
 NEWPOT_SEEN_STATES = ("seen", "error")
 NEWPOT_MODULE = "chart_maps.gajjala_watch.newpot"   # imported LAZILY by payload.py (the sections / runseat pattern)
+# ── 🌆 End-of-session names → 🤖 seats on the 👀 Watch (2026-11-30, spec onwatch rev 2) ── Ajay 2026-11-30, verbatim:
+# "From toda, I would like you to add EOD high demand ones in to watch list... Which has a very good price acction at the
+# end of session, Like AEHL was yesterday.." · "Over night it pumped, I need similar ones to my watch list in the
+# monring" · "Don't add it as a separate tab but bake them in to watch list.. Its just a criteraia..". His answers: "Top
+# 10% and also stable going in to morning. Like VCP intacts and Horizontal fades and reversal Squeezes intact should be
+# considered" · "Include both" · "2 sessions". ONE more 🤖 seat criterion — no section key, no tab, no list block. Reads
+# GG's STORED docs of the last session only (never a bar fetch, never a snapshot, no cron line). Display only: never a
+# push, alert, gate or trigger. UNMEASURED.
+EOD_ON = True                                    # MINE — kill switch: False → no step, no read, no row, no info line (the 11-30 payload)
+EOD_DOC_ID = "eod"                               # the SIXTH doc of COLL_LIST (never owner / auto / rules / runners / newpot)
+EOD_MODULE = "chart_maps.gajjala_watch.eodwatch" # imported LAZILY by loop.py, levels.py, payload.py, sections.py, api.py
+EOD_WHY = "eod"                                  # the row's `auto.why` — the row groups in SECTION_KEYS[2] "auto"
+EOD_KINDS = ("demand", "top", "intact")          # APPEND only; this order = the chip / title order
+EOD_KINDS_ON = EOD_KINDS                         # HIS CALL #1 — the groups that seat (drop one to turn it off)
+#   "demand": Ajay K10 🌙 rows of the session's LAST after-hours pass (GC.K10_CLOSE_TOP_FRAC / K10_AH_MIN_VOLUME / K10_AH_MIN_GAIN_PCT)
+#   "top":    the top EOD_TOP_PCT % of the session's Gajjala scanner names by the last after-hours read, above the close
+#   "intact": a 🧠 potential of EOD_INTACT_SETUPS still live at the session's end (newpot.live_kind)
+EOD_TOP_PCT = 10.0                               # his "Top 10%" — k = ceil(n × EOD_TOP_PCT / 100) on Decimals — HIS CALL #1
+EOD_MIN_PCT = 0.0                                # MINE — a "top" name's last after-hours read must be ABOVE the close (strictly) — HIS CALL #2
+EOD_INTACT_SETUPS = ("intraday_vcp", "horizontal_fade", "reversal_squeeze")   # his words; each a GC.SETUPS member (a test pins)
+EOD_KEEP_SESSIONS = 2                            # HIS number 2026-11-30 "2 sessions" — the seat session + the next market session
+EOD_MAX_SEATS = AUTO_MAX_SYMBOLS                 # MINE — a guard per judged session, BESIDE the 🤖 18 (never counted, never evicts) — HIS CALL #9
+EOD_PASS_TAPE = "afterhours"                     # == scanner.pass_tape_session's after-hours word (a test pins it)
+EOD_PASS_FIELDS = {"at": 1, "tape_session": 1, "postmarket": 1}
+EOD_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "state_path": 1, "si_ssr_add": 1}
+EOD_REASONS = ("dismissed", "not_eligible", "aged")                     # stored removal reasons — APPEND only
+EOD_SKIP_KEYS = ("yours", "not_eligible", "dismissed", "si_ssr", "full", "no_close", "no_post", "under_top", "not_up")
+EOD_STEP_REASONS = ("off", "list_unreadable", "broker_unreadable", "boards_unreadable", "write_failed")
+EOD_STATES = ("ok", "unreadable", "off")
+EOD_OUT_KEYS = ("n", "judged", "seated", "removed", "reason")   # the loop's out["eod"] (the `latest` state doc gains NO key)
+# The ⓘ caution — eod-audits/research/2026-11-17_ah_runner_next_day (REPORT.md Table 2; out/results.json contrasts.RUN75),
+# copied to tests/fixtures/gajjala/ah_runner_2026_11_17_run75.json (a test pins these to the fixture; to results.json on
+# the host when present). Population: Gajjala's LISTED names whose after-hours high ran ≥ the q75 line over the close,
+# D 10-13 → 11-12. In-sample, PROVISIONAL.
+EOD_CAUTION_N = 243
+EOD_CAUTION_LINE_PCT = 13.8
+EOD_CAUTION_OPEN_LOW = -12.2
+EOD_CAUTION_OPEN_LOW_PLACEBO = -7.7
+EOD_CAUTION_RETAKE = 24.7
+EOD_CAUTION_RETAKE_PLACEBO = 51.5
+# words — every one MINE (HIS CALL #12)
+EOD_GLYPH = "🌆"
+EOD_CHIP_LEAD = "🌆 {pct} after the close"
+EOD_CHIP_NO_PCT = "🌆"
+EOD_CHIP_KIND = {"demand": "EOD demand", "top": "top {top:g}%", "intact": "{setup} intact"}
+EOD_ROW_TEXT = "{tag} auto · 🌆 end of session"
+EOD_ADDED_TEXT = "seated {md} {at} ET · session {i} of {keep}"
+EOD_TITLE = ("{day} {md}, after the {close_et} ET close {close}: last read {price} at {last_et} ET = {pct}{parts}. "
+             "Seated for {seat_day} {seat_md}, kept {keep} sessions. UNMEASURED.")
+EOD_TITLE_NO_PCT = "{day} {md}: no after-hours read{parts}. Seated for {seat_day} {seat_md}, kept {keep} sessions. UNMEASURED."
+EOD_TITLE_DEMAND = ("; 🌙 K10 at the {pass_et} ET pass — close in the top {frac:.0f}% of the day's range, after-hours "
+                    "volume {vol}, after-hours {ah}")
+EOD_TITLE_TOP = "; #{rank} of {n} Gajjala scanner names by the last after-hours read (top {top:g}% = {k})"
+EOD_TITLE_INTACT = "; {setup} still a potential at the end of the session"
+EOD_REMOVE_TITLE = "Remove {sym} (🌆 end of session — not seated again for this session or the next)"
+EOD_UNREADABLE_TEXT = "🌆 the end-of-session seats could not be read — showing the rest"

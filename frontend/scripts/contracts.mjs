@@ -21098,6 +21098,76 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🌆 Watch end-of-session seats (2026-11-30)',
+    file: 'src/lib/gajjalaWatch.ts',
+    // Ajay 2026-11-30 evening, verbatim: “From toda, I would like you to add EOD high demand ones in to watch list... Which
+    // has a very good price acction at the end of session, Like AEHL was yesterday..” · “Don't add it as a separate tab but
+    // bake them in to watch list.. Its just a criteraia..”. Spec onwatch rev 2 §4 main-session. ONE more 🤖 seat criterion:
+    // the FE why == the backend C.EOD_WHY; NO new section key (C.SECTION_KEYS stays the five, the board draws served keys
+    // only); NO push kind (default_prefs gains no eod key, the loop holds every 🌆 name from the cross push); the ✨ words
+    // follow C.EOD_TOP_PCT / C.EOD_KEEP_SESSIONS. Display only — UNMEASURED.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // Python code without docstrings and comments. A '#' is a comment only at a line start or after whitespace AND
+      // before a space / end of line — so a string like "#{rank}" (constants EOD_TITLE_TOP) is never cut (the pyCode trap).
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const K = quiet('../backend/chart_maps/gajjala_watch/constants.py');
+      // 1. FE GGW_EOD_WHY == backend C.EOD_WHY
+      const beWhy = (/^EOD_WHY = "([^"]+)"/m.exec(K) || [])[1];
+      const feWhy = (/export const GGW_EOD_WHY = '([^']+)';/.exec(tsCode(lib)) || [])[1];
+      if (!beWhy || !feWhy || beWhy !== feWhy) errs.push(`FE GGW_EOD_WHY (${feWhy}) must equal backend C.EOD_WHY (${beWhy})`);
+      if (!/export function ggwIsEodRow\(r: \{ auto\?: GgwRowAuto \| null \}\): boolean \{\s*return r\.auto\?\.why === GGW_EOD_WHY;\s*\}/.test(tsCode(lib))) errs.push('ggwIsEodRow must read row.auto.why === GGW_EOD_WHY (the 🌆 row is a 🤖 row)');
+      // 2. no new section key — C.SECTION_KEYS is the five; the board draws served keys only, never an 'eod' one
+      const skm = /^SECTION_KEYS = \(([\s\S]*?)\)\s*$/m.exec(pyCode(K));
+      const keys = skm ? [...skm[1].matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]) : null;
+      if (!keys || keys.join(',') !== 'yours,aplus,auto,rules,sissr') errs.push(`C.SECTION_KEYS must stay ("yours", "aplus", "auto", "rules", "sissr") — a 🌆 seat is a criterion, not a section (found ${keys ? keys.join(', ') : 'none'})`);
+      if (beWhy && keys && keys.includes(beWhy)) errs.push(`C.SECTION_KEYS must never carry the 🌆 why "${beWhy}"`);
+      const board = tsCode(quiet('src/components/GajjalaWatchBoard.tsx'));
+      if (/ggw-section-eod|key: 'eod'|sec\.key === 'eod'|'eod'/.test(board)) errs.push('GajjalaWatchBoard.tsx must draw no 🌆 section / head / strip (no eod section key)');
+      const secPy = pyCode(quiet('../backend/chart_maps/gajjala_watch/sections.py'));
+      if (/return\s+C\.EOD_WHY|SECTION_KEYS\s*\+/.test(secPy)) errs.push('sections.py must never return C.EOD_WHY as a group nor extend SECTION_KEYS — a 🌆 seat groups "auto"');
+      // 3. no push kind — default_prefs gains no eod key; the loop holds every 🌆 name from the cross push
+      const subs = quiet('../backend/push/subs.py');
+      const dpAt = subs.indexOf('\ndef default_prefs(');
+      const dp = dpAt < 0 ? '' : pyCode(subs.slice(dpAt, subs.indexOf('\ndef ', dpAt + 5)));
+      const dpKeys = [...dp.matchAll(/^\s*["']([a-z0-9_]+)["']\s*:/gm)].map((m) => m[1]);
+      if (!dpKeys.length) errs.push('push/subs.default_prefs could not be read');
+      const eodKinds = dpKeys.filter((k) => /eod|end_of_session/.test(k));
+      if (eodKinds.length) errs.push(`push/subs.default_prefs must carry no 🌆 push kind (found ${eodKinds.join(', ')}) — display only, never rings`);
+      const loop = pyCode(quiet('../backend/chart_maps/gajjala_watch/loop.py'));
+      if (!loop.includes('hold_k |= {CO.fold(s) for s in eod_syms}')) errs.push('loop.py must hold every 🌆 name from the cross push (hold_k |= {CO.fold(s) for s in eod_syms})');
+      const eod = pyCode(quiet('../backend/chart_maps/gajjala_watch/eodwatch.py'));
+      if (!eod || /\bpush\b|notify|send_push|from push\b|import push\b/.test(eod)) errs.push('eodwatch.py must never import or call a push / notify path');
+      // 4. the ✨ — his words in curly quotes; the % and the 2 sessions follow the constants
+      const topPct = Number((/^EOD_TOP_PCT = ([0-9.]+)/m.exec(K) || [])[1]);
+      const keep = Number((/^EOD_KEEP_SESSIONS = (\d+)/m.exec(K) || [])[1]);
+      const ID = 'gajjala-watch-eod-seats-2026-11-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-11-30' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 🌆 ✨ addedAt / route');
+        if (!L.includes('“From toda, I would like you to add EOD high demand ones in to watch list... Which has a very good price acction at the end of session, Like AEHL was yesterday..”')
+          || !L.includes('“Don\'t add it as a separate tab but bake them in to watch list.. Its just a criteraia..”')) errs.push('the 🌆 ✨ must quote him verbatim in curly quotes (both messages)');
+        if (!Number.isFinite(topPct) || !L.includes(`the top ${topPct}% of that session's Gajjala scanner names`)) errs.push(`the 🌆 ✨ must say the top ${topPct}% (C.EOD_TOP_PCT)`);
+        if (keep !== 2 || !L.includes('stays for that session and the next')) errs.push(`the 🌆 ✨ says “that session and the next” — C.EOD_KEEP_SESSIONS must be 2 (found ${keep})`);
+        if (!L.includes('Display only: it never rings')) errs.push('the 🌆 ✨ must say it never rings');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🌆 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids.indexOf(ID) <= 102) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${ids.indexOf(ID)})`);
+      // 5. ship together
+      for (const f of ['../backend/chart_maps/gajjala_watch/eodwatch.py', '../backend/tests/test_gajjala_watch_eodwatch_2026_11_30.py',
+        '../backend/tests/test_gajjala_watch_eodwatch_wire_2026_11_30.py', 'src/lib/gajjalaWatch.eod_2026_11_30.test.ts',
+        'src/components/GajjalaWatchBoard.eod_2026_11_30.test.tsx', 'src/lib/newFeatures.watch_eod_seats.test.ts',
+        '../docs/gajjala/watch_eod_seats_2026_11_30.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

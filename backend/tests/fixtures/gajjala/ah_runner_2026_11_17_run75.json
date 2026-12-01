@@ -1,0 +1,14 @@
+{
+  "what": "The 🌆 ⓘ caution numbers (spec onwatch rev 2 §3.1 EOD_CAUTION_*) — copied from the 11-17 after-hours runner study so the repo test always has them (critique C10). Population: Gajjala's LISTED names whose after-hours high ran >= the q75 line over the regular close, D 2026-10-13 -> 2026-11-12. In-sample, PROVISIONAL.",
+  "source": "eod-audits/research/2026-11-17_ah_runner_next_day/out/results.json",
+  "report": "eod-audits/research/2026-11-17_ah_runner_next_day/REPORT.md (Table 2)",
+  "copied": "2026-11-30",
+  "numbers": {
+    "n": {"path": "arms.RUN75.n", "value": 243, "constant": "EOD_CAUTION_N"},
+    "line_pct": {"path": "thresholds.q75", "value": 13.8206, "constant": "EOD_CAUTION_LINE_PCT"},
+    "open_low": {"path": "contrasts.RUN75.ol_med.arm_point", "value": -12.1622, "constant": "EOD_CAUTION_OPEN_LOW"},
+    "open_low_placebo": {"path": "contrasts.RUN75.ol_med.plc_mean", "value": -7.742, "constant": "EOD_CAUTION_OPEN_LOW_PLACEBO"},
+    "retake": {"path": "contrasts.RUN75.retake_ah_high.arm_point", "value": 24.6914, "constant": "EOD_CAUTION_RETAKE"},
+    "retake_placebo": {"path": "contrasts.RUN75.retake_ah_high.plc_mean", "value": 51.4962, "constant": "EOD_CAUTION_RETAKE_PLACEBO"}
+  }
+}

@@ -26,6 +26,7 @@ Display only: nothing gates, sorts or rings on it. UNMEASURED.
 """
 from __future__ import annotations
 
+import importlib
 import logging
 import math
 import queue
@@ -207,8 +208,8 @@ def near(bands, price, n=None) -> list:
 
 # ── warm: the daily reads, off the minute path ─────────────────────────────────────────────────────────────────────
 def _listed(cs, db, iso: str) -> list:
-    """The owner list + the 🤖 auto names + (2026-11-24) the ✅ all-rules names of the session (fold-de-duplicated, his
-    first, ✅ last) — the loop's own listing."""
+    """The owner list + the 🤖 auto names + (2026-11-24) the ✅ all-rules names + (2026-11-30) the 🌆 end-of-session names
+    of the session (fold-de-duplicated, his first, 🌆 last) — the loop's own listing."""
     names = [s for s in CO.owner_symbols(db) if s]
     keys = {CO.fold(s) for s in names}
     try:
@@ -227,6 +228,15 @@ def _listed(cs, db, iso: str) -> list:
                 names.append(s)
     except Exception as exc:                                   # noqa: BLE001
         log.warning("gajjala watch levels: all-rules names unreadable: %s", type(exc).__name__)
+    if C.EOD_ON:                                               # 🌆 2026-11-30 (spec onwatch §3.4) — the end-of-session names, LAST
+        try:
+            EOD = importlib.import_module(C.EOD_MODULE)            # lazy, like the ✅ engine
+            for s in EOD.current_symbols(cs, date.fromisoformat(str(iso)[:10])) or []:
+                if isinstance(s, str) and s and CO.fold(s) not in keys:
+                    keys.add(CO.fold(s))
+                    names.append(s)
+        except Exception as exc:                               # noqa: BLE001
+            log.warning("gajjala watch levels: end-of-session names unreadable: %s", type(exc).__name__)
     return names
 
 
