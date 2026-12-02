@@ -955,7 +955,7 @@
        "key": "vol",
        "label": "Highest volume from the open",
        "rank_key": "vol_rank",
-       "text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+       "text": "Most shares traded since the 09:30 open first (the card's own closed bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
       },
       {
        "key": "gg",
@@ -970,7 +970,7 @@
        "text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last"
       }
      ],
-     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
     },
     "tape_head": "Tape",
     "title": "📋 All strategies — every card on his five setups, ranked the way he watches",
@@ -13471,7 +13471,7 @@
        "key": "vol",
        "label": "Highest volume from the open",
        "rank_key": "vol_rank",
-       "text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+       "text": "Most shares traded since the 09:30 open first (the card's own closed bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
       },
       {
        "key": "gg",
@@ -13486,7 +13486,7 @@
        "text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last"
       }
      ],
-     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
     },
     "tape_head": "Tape",
     "title": "📋 All strategies — every card on his five setups, ranked the way he watches",

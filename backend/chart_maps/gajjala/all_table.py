@@ -87,7 +87,7 @@ SORTS = ((SORT_VOL, "Highest volume from the open"), (SORT_GG, "Gajjala's order"
          (SORT_NEAR, "Nearest trigger → 9 EMA"))
 SORT_DEFAULT = SORT_VOL
 SORT_RANK_KEY = {SORT_GG: "rank", SORT_NEAR: "near_rank", SORT_VOL: "vol_rank"}
-VOL_ORDER_TEXT = ("Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session "
+VOL_ORDER_TEXT = ("Most shares traded since the 09:30 open first (the card's own closed bars, regular session "
                   "only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since "
                   "the open yet sits after the ones that have one · your 🚫 names last")
 RTH_VOL_TEXT = "{v} since 09:30"
@@ -195,8 +195,8 @@ def ema9_of(doc: dict, tf: str, v=None) -> Optional[float]:
 
 
 def rth_volume_of(doc: dict) -> Optional[float]:
-    """📊 Shares traded since the open: the sum of `v` over the doc's stored 5-minute bars (today's frame — the prior tail
-    lives in bars5_prior and is never read) that carry NO pre / AH session flag (support._SESSION_FLAG's regular-session
+    """📊 Shares traded since the open: the sum of `v` over the doc's stored 5-minute bars (today's frame only — the prior-session
+    tail is a separate key and is never read) that carry NO pre / AH session flag (support._SESSION_FLAG's regular-session
     rule). None when no regular-session bar exists yet (pre-market, a doc with no frame) — never 0. A bar whose v does
     not parse is skipped."""
     tile = (doc or {}).get("tile") if isinstance((doc or {}).get("tile"), dict) else {}
