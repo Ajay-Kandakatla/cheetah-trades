@@ -1089,6 +1089,18 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-11-30 ~22:30 ET, verbatim (with a screenshot of HCAI's profile): "On volume profile can we show buy vs sell at
+  // that level?" — again 2026-12-01: "ok anyway for us to differentiate and also tell sellers vs buyers with green and red
+  // on the charts?". His new word supersedes the 2026-11-29 "Ignore the delta": the volume-only commit 041492f9 is undone,
+  // so the 2026-11-29 split (orderflow/tape.volume_profile_delta, 1-min bar direction) is served and drawn again. Display
+  // only, UNMEASURED. Pinned by src/lib/newFeatures.watch_vprofile_buysell.test.ts + the 📊 contracts block.
+  // PLACED past index 102 above the 🩳 gain-sort entry (newest on top): no NEW_FEATURES[n] pin moves.
+  {
+    id: 'gajjala-watch-vprofile-buy-sell-2026-12-01',
+    label: "📊 Buyers green, sellers red on the Watch volume profile — you said: “On volume profile can we show buy vs sell at that level?” · “ok anyway for us to differentiate and also tell sellers vs buyers with green and red on the charts?”. Each price row of the 📊 profile on every 👀 Watch chart is split again: green = volume from minutes that closed up (buyers), red = minutes that closed down (sellers); the brighter half won that row. Hover a row for its buy and sell shares. It is an approximation from 1-minute bars, not true order-flow delta. POC and the 70% value area are unchanged. Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    addedAt: '2026-12-01',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-11-30 ~21:45 ET, verbatim (both in the label): "Can you show all cards on SI tab please by deafult no filter
   // view for # of cards.." · "Also sort them my percentage gain in a day or over night the most gained one currently in the
   // day..". Spec sisort rev 2 (scratchpad sisort/spec.md §2, §3, §4 main-session). FE lib/gajjalaCardView.ts GGC_ALL_SUBS
@@ -1247,9 +1259,7 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-29',
     route: '/chart-maps?tab=replays',
   },
-  // Ajay 2026-11-29 (Sun), verbatim (in the label), twice: the ask, then the same day "Ignore the delta … Just do the
-  // volume profile" — rewritten to ONE neutral bar per row by total volume (no sided split served or drawn; an older
-  // stored block reads volume-only). Spec vprofile (scratchpad vprofile/spec.md). 🔴 outside Gajjala's
+  // Ajay 2026-11-29 (Sun), verbatim (in the label). Spec vprofile (scratchpad vprofile/spec.md). 🔴 outside Gajjala's
   // playbook. BE orderflow/tape.volume_profile_delta (+ the shared _value_area walk; volume_profile byte-identical),
   // chart_maps/gajjala_watch/vprofile.py (window prev session 09:30 → now, cents feed, stored on the tile doc by
   // build.tile_update, served per row by payload.py). FE lib/ggwVProfile.ts, hooks/useGgwVProfile.ts,
@@ -1259,7 +1269,7 @@ export const NEW_FEATURES: NewFeature[] = [
   // Docs docs/gajjala/watch_volume_profile_2026_11_29.md.
   {
     id: 'gajjala-watch-volume-profile-2026-11-29',
-    label: "📊 Watch: a volume profile on every chart — you said: “Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to current please? Like the one on Trading view”, then: “Ignore the delta..I have to learn that concept for now I will stick with Gajjals.. Just do the volume profile”. Every 👀 Watch chart (each ticked frame, and ⤢) carries a sideways histogram on its right side: one bar per price row, as long as the volume traded there, from the previous session's 09:30 open (Friday's on a Monday) to now — its after-hours, today's pre-market and today's session included — in 40 rows. The dashed gold line is the POC, the busiest price; the two dotted lines bound the 70% value area, and rows outside it are dimmer. While 📊 is on the chart's price scale stretches to fit the whole profile, so tall runners draw shorter candles. It moves with the board every minute; hover a row for its price range and volume. Untick “📊 Volume profile” in the frames menu to hide it (remembered in this browser). Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    label: "📊 Watch: a volume profile with buy / sell delta on every chart — you said: “Can you draw me a volume profile with Delta please on our charts in watch list from Previous day market open to current please? Like the one on Trading view”. Every 👀 Watch chart (each ticked frame, and ⤢) now carries a sideways histogram on its right side: the volume traded at each price from the previous session's 09:30 open (Friday's on a Monday) to now — its after-hours, today's pre-market and today's session included — in 40 rows. Each row is split green (buying) and red (selling); the brighter half won that row. The dashed gold line is the POC, the busiest price; the two dotted lines bound the 70% value area. While 📊 is on the chart's price scale widens to fit the whole profile, so tall runners draw shorter candles. It moves with the board every minute; hover a row for its numbers. The buy / sell split is an approximation from 1-minute bars (a minute that closed above its open counts as buying), not true order-flow delta — ℹ️ has the method. Untick “📊 Volume profile” in the frames menu to hide it (remembered in this browser). Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED.",
     addedAt: '2026-11-29',
     route: '/chart-maps?tab=gajjala_watch',
   },

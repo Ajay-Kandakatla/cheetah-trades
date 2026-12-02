@@ -18,8 +18,8 @@ function memStorage(): Storage {
   } as Storage;
 }
 const PROF: GgwVProfile = parseGgwVProfile({
-  rows: [[1, 2, 15]], poc_i: 0, val_i: 0, vah_i: 0, poc: 1.5, val: 1.5, vah: 1.5, lo: 1, hi: 2,
-  bars: 3, from_et: null, to_et: null, prev_session: null, prev_missing: false, px_dp: 2, method: 'volume_at_price_1m',
+  rows: [[1, 2, 10, 5]], poc_i: 0, val_i: 0, vah_i: 0, poc: 1.5, val: 1.5, vah: 1.5, lo: 1, hi: 2, buy: 10, sell: 5,
+  bars: 3, from_et: null, to_et: null, prev_session: null, prev_missing: false, px_dp: 2, method: 'bar_direction_1m',
   title: 'T', row_text: null, poc_text: null, off_text: null,
 })!;
 const tile = { symbol: 'ZONE', bars: [] as unknown[] };

@@ -32,14 +32,16 @@ function vpFor(row: any): any {
   const n = 40;
   const step = (hi - lo) / n;
   const rows = Array.from({ length: n }, (_, i) => [r4(lo + i * step), i < n - 1 ? r4(lo + (i + 1) * step) : r4(hi),
-    1500 + ((i * 7) % 5) * 400 + ((i * 3) % 4) * 350]);
+    800 + ((i * 7) % 5) * 400, 700 + ((i * 3) % 4) * 350]);
   rows[30][2] = 9000;
   const mid = (i: number) => r4(lo + (i + 0.5) * step);
+  const buy = rows.reduce((s, r) => s + (r[2] as number), 0);
+  const sell = rows.reduce((s, r) => s + (r[3] as number), 0);
   return {
     rows, poc_i: 30, val_i: 22, vah_i: 36, poc: mid(30), val: mid(22), vah: mid(36), lo: r4(lo), hi: r4(hi),
-    bars: 1194, from_et: '2026-11-19 09:30', to_et: '2026-11-20 10:59',
-    prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'volume_at_price_1m', as_of: '11:00', stale: false,
-    title: '📊 Volume profile SERVED TITLE', row_text: '{lo}–{hi} · {vol} shares',
+    buy, sell, delta: buy - sell, bars: 1194, from_et: '2026-11-19 09:30', to_et: '2026-11-20 10:59',
+    prev_session: '2026-11-19', prev_missing: false, px_dp: 2, method: 'bar_direction_1m', as_of: '11:00', stale: false,
+    title: '📊 Volume profile SERVED TITLE', row_text: '{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}',
     poc_text: 'POC SERVED', off_text: { above: '▲ {pct}% above', below: '▼ {pct}% below' },
   };
 }
@@ -139,8 +141,7 @@ describe('📊 the volume profile on the 👀 Watch board', { timeout: 30000 }, 
     expect(frame.querySelectorAll('.ggw-vp g[data-vp-row]').length).toBe(40);
     const t = frame.querySelector('.ggw-vp g[data-vp-row] > title')!.textContent!;
     expect(t.endsWith('\n📊 Volume profile SERVED TITLE')).toBe(true);
-    expect(t).toMatch(/^\d+\.\d{2}–\d+\.\d{2} · \S+ shares\n/);
-    expect(frame.querySelector('.ggw-vp')!.innerHTML).not.toMatch(/\b(buy|sell|delta)\b/i);
+    expect(t).toMatch(/^\d+\.\d{2}–\d+\.\d{2} · buy /);
   });
   it('NEGATIVE a row with vprofile null / junk / no key draws nothing and throws nothing', async () => {
     stubAll();

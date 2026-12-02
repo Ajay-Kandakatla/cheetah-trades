@@ -1,8 +1,6 @@
-/* ggwVProfile — 👀 Gajjala's Watch: the 📊 volume profile on every Watch chart (2026-11-29, spec vprofile rev 2 §3.5,
- * WP fe). Ajay 2026-11-29: "Can you draw me a volume profile with Delta please on our charts in watch list from Previous
- * day market open to current please? Like the one on Trading view". Then, the same day: "Ignore the delta..I have to
- * learn that concept for now I will stick with Gajjals.. Just do the volume profile" — one bar per row, sized by the
- * row's total volume, one neutral colour (GGW_VP_FILL). An older block (rows of four numbers) is read as volume only.
+/* ggwVProfile — 👀 Gajjala's Watch: the 📊 volume profile with buy / sell delta on every Watch chart (2026-11-29, spec
+ * vprofile rev 2 §3.5, WP fe). Ajay 2026-11-29: "Can you draw me a volume profile with Delta please on our charts in
+ * watch list from Previous day market open to current please? Like the one on Trading view".
  *
  * PURE. The profile is computed and stored by the backend (chart_maps/gajjala_watch/vprofile.py, the ONE engine
  * orderflow/tape.volume_profile_delta) and served per row as `vprofile`; this file only parses it, holds the toggle key
@@ -16,8 +14,10 @@ import { shortVol, yFor, type Domain } from './chartMaps';
 export const GGW_VPROFILE_KEY = 'ggw.vprofile';
 /** MINE — HIS CALL: the longest row's share of the plot width. */
 export const GGW_VP_WIDTH_FRAC = 0.3;
-/** MINE — HIS CALL: a row's bar inside the value area (the value the brighter half of a row used, 2026-11-29). */
-export const GGW_VP_OPACITY = 0.5;
+/** MINE — HIS CALL: a row's minority side. */
+export const GGW_VP_OPACITY = 0.28;
+/** MINE — HIS CALL: a row's dominant side (delta readable at a glance). */
+export const GGW_VP_OPACITY_DOM = 0.5;
 /** MINE — rows outside the value area × this opacity. */
 export const GGW_VP_OUT_VA_DIM = 0.6;
 /** MINE — viewBox units between rows. */
@@ -27,9 +27,6 @@ export const GGW_VP_MIN_ROW_H = 1;
 /** The chart's existing gold (PatternChart's confirmed marker). */
 export const GGW_VP_POC_COLOR = 'var(--gold, #c9a227)';
 export const GGW_VP_VA_COLOR = 'var(--text-muted, #94a3b8)';
-/** Every row's ONE fill (2026-11-29, "Just do the volume profile"): the chart's existing neutral — PatternChart's
- *  BAND_FILL.neutral / the tile's --text-muted grey, the colour it gives a range "neither a floor nor a lid". */
-export const GGW_VP_FILL = 'var(--text-muted, #94a3b8)';
 export const GGW_VPROFILE_WORDS = {
   label: '📊 Volume profile',
   title: 'Volume profile on every Watch chart — remembered in this browser',
@@ -38,13 +35,9 @@ export const GGW_VPROFILE_WORDS = {
 /** TRANSPORT — the stored keys every served block carries (== backend gajjala_watch/vprofile.STORED_KEYS; pinned by
  *  ggwVProfile.test.ts against the backend source). A block missing any of them is junk (the backend `served` rule). */
 export const GGW_VP_STORED_KEYS = [
-  'rows', 'poc_i', 'val_i', 'vah_i', 'poc', 'val', 'vah', 'lo', 'hi', 'bars',
+  'rows', 'poc_i', 'val_i', 'vah_i', 'poc', 'val', 'vah', 'lo', 'hi', 'buy', 'sell', 'bars',
   'from_et', 'to_et', 'prev_session', 'prev_missing', 'px_dp', 'method',
 ] as const;
-/** TRANSPORT — a served row: [lo, hi, volume] (== backend vprofile.ROW_LEN); an older block's row carries four numbers
- *  (== LEGACY_ROW_LEN) and is read as [lo, hi, the two parts added]. */
-export const GGW_VP_ROW_LEN = 3;
-export const GGW_VP_LEGACY_ROW_LEN = 4;
 /** TRANSPORT — the decimals a served block may carry: 2, or si_poc.PX_DP under $1 (== backend served(); pinned by the
  *  test against backend/chart_maps/gajjala/si_poc.py). */
 export const GGW_VP_PX_DPS: ReadonlyArray<number> = [2, 4];
@@ -52,10 +45,10 @@ export const GGW_VP_PX_DPS: ReadonlyArray<number> = [2, 4];
  *  backend/orderflow/tape.py). */
 export const GGW_VP_MAX_ROWS = 40;
 
-export type GgwVpRow = { lo: number; hi: number; vol: number };
+export type GgwVpRow = { lo: number; hi: number; buy: number; sell: number };
 export type GgwVProfile = {
   rows: GgwVpRow[]; poc_i: number; val_i: number; vah_i: number; poc: number; val: number; vah: number;
-  lo: number; hi: number; bars: number; from_et: string | null; to_et: string | null;
+  lo: number; hi: number; buy: number; sell: number; delta: number; bars: number; from_et: string | null; to_et: string | null;
   prev_session: string | null; prev_missing: boolean; px_dp: number; as_of: string | null; stale: boolean; title: string;
   row_text: string | null; poc_text: string | null; off_text: { above: string | null; below: string | null };
 };
@@ -65,8 +58,7 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 
 /** The served block, or null for junk — the backend `served()` junk list: not an object, a stored key missing, rows not
- *  a list of 1..GGW_VP_MAX_ROWS lists of GGW_VP_ROW_LEN (or, an older block, GGW_VP_LEGACY_ROW_LEN) finite numbers, a
- *  non-finite number, lo > hi in a row, a negative volume,
+ *  a list of 1..GGW_VP_MAX_ROWS lists of 4 finite numbers, a non-finite number, lo > hi in a row, a negative volume,
  *  rows DECREASING (equal neighbouring edges are allowed — non-decreasing, C7: the cents feed's 2-dp rounding
  *  duplicates edges on a tiny range), an index outside [0, rows), px_dp not in GGW_VP_PX_DPS. */
 export function parseGgwVProfile(v: unknown): GgwVProfile | null {
@@ -76,27 +68,30 @@ export function parseGgwVProfile(v: unknown): GgwVProfile | null {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > GGW_VP_MAX_ROWS) return null;
   const rows: GgwVpRow[] = [];
   for (const r of raw) {
-    if (!Array.isArray(r) || (r.length !== GGW_VP_ROW_LEN && r.length !== GGW_VP_LEGACY_ROW_LEN) || !r.every(fin)) return null;
-    const [lo, hi, ...parts] = r as number[];
-    if (lo > hi || parts.some((x) => x < 0)) return null;
+    if (!Array.isArray(r) || r.length !== 4 || !r.every(fin)) return null;
+    const [lo, hi, buy, sell] = r as number[];
+    if (lo > hi || buy < 0 || sell < 0) return null;
     const prev = rows[rows.length - 1];
     if (prev && (lo < prev.lo || hi < prev.hi)) return null;
-    rows.push({ lo, hi, vol: parts.reduce((s, x) => s + x, 0) });
+    rows.push({ lo, hi, buy, sell });
   }
-  const nums = ['poc_i', 'val_i', 'vah_i', 'poc', 'val', 'vah', 'lo', 'hi', 'bars', 'px_dp'] as const;
+  const nums = ['poc_i', 'val_i', 'vah_i', 'poc', 'val', 'vah', 'lo', 'hi', 'buy', 'sell', 'bars', 'px_dp'] as const;
   for (const k of nums) if (!fin(v[k])) return null;
   const n = rows.length;
   const idx = (x: number) => Number.isInteger(x) && x >= 0 && x < n;
   const poc_i = v.poc_i as number; const val_i = v.val_i as number; const vah_i = v.vah_i as number;
   if (!idx(poc_i) || !idx(val_i) || !idx(vah_i)) return null;
+  const buy = v.buy as number; const sell = v.sell as number;
+  if (buy < 0 || sell < 0) return null;
   if ((v.lo as number) > (v.hi as number)) return null;
   const px_dp = v.px_dp as number;
   if (!GGW_VP_PX_DPS.includes(px_dp)) return null;
+  if ('delta' in v && v.delta != null && !fin(v.delta)) return null;
   const off = isObj(v.off_text) ? v.off_text : {};
   return {
     rows, poc_i, val_i, vah_i,
     poc: v.poc as number, val: v.val as number, vah: v.vah as number, lo: v.lo as number, hi: v.hi as number,
-    bars: v.bars as number,
+    buy, sell, delta: fin(v.delta) ? v.delta : buy - sell, bars: v.bars as number,
     from_et: str(v.from_et), to_et: str(v.to_et), prev_session: str(v.prev_session), prev_missing: v.prev_missing === true,
     px_dp, as_of: str(v.as_of), stale: v.stale === true, title: str(v.title) ?? '',
     row_text: str(v.row_text), poc_text: str(v.poc_text),
@@ -138,19 +133,21 @@ export function ggwVpPriceRange(p: GgwVProfile | null | undefined): { lo: number
     if (!r || !fin(r.lo) || !fin(r.hi) || r.lo > r.hi) return null;
     if (r.lo < lo) lo = r.lo;
     if (r.hi > hi) hi = r.hi;
-    total += fin(r.vol) ? r.vol : 0;
+    total += (fin(r.buy) ? r.buy : 0) + (fin(r.sell) ? r.sell : 0);
   }
   return total > 0 && fin(lo) && fin(hi) ? { lo, hi } : null;
 }
 
 export type GgwVpRect = {
-  i: number; y: number; h: number; x: number; w: number; inVa: boolean; poc: boolean; op: number; title: string;
+  i: number; y: number; h: number; x: number; buyW: number; sellW: number; inVa: boolean; poc: boolean;
+  buyOp: number; sellOp: number; title: string;
 };
 export type GgwVpGeom = {
   rects: GgwVpRect[]; maxW: number; pocY: number | null; vahY: number | null; valY: number | null;
   pocTitle: string; above: { y: number; title: string } | null; below: { y: number; title: string } | null;
 };
 
+const signed = (d: number) => `${d < 0 ? '−' : '+'}${shortVol(Math.abs(d))}`;
 const joinTitle = (head: string | null, tail: string) => (head ? (tail ? `${head}\n${tail}` : head) : tail);
 
 /** A row's hover: the served row_text with its numbers filled, then the served title. */
@@ -159,7 +156,9 @@ function rowTitle(p: GgwVProfile, r: GgwVpRow): string {
     ? p.row_text
       .split('{lo}').join(r.lo.toFixed(p.px_dp))
       .split('{hi}').join(r.hi.toFixed(p.px_dp))
-      .split('{vol}').join(shortVol(r.vol))
+      .split('{buy}').join(shortVol(r.buy))
+      .split('{sell}').join(shortVol(r.sell))
+      .split('{delta}').join(signed(r.buy - r.sell))
     : null;
   return joinTitle(head, p.title);
 }
@@ -170,8 +169,8 @@ function offPct(off: number, total: number): string {
   return pct === 0 ? '<1' : String(pct);
 }
 
-/** The profile on THIS chart's price scale (spec §3.5): one bar per row, anchored at the plot's RIGHT end, the
- *  longest row frac × plotW wide, every bar GGW_VP_OPACITY (× GGW_VP_OUT_VA_DIM outside the value area), each row clipped to the domain; rows wholly off the chart are summed per side into the ▲ / ▼
+/** The profile on THIS chart's price scale (spec §3.5): rows anchored at the plot's RIGHT end, the longest row
+ *  frac × plotW wide, each row clipped to the domain; rows wholly off the chart are summed per side into the ▲ / ▼
  *  markers (PatternChart widens its domain by ggwVpPriceRange — his pick 2026-11-29 — so there they never show); the POC line at the POC row's mid, the VAH / VAL lines at the value
  *  area's OUTER row edges (C5). null when nothing traded. */
 export function ggwVpGeom(
@@ -182,7 +181,7 @@ export function ggwVpGeom(
   let maxTotal = 0;
   let total = 0;
   for (const r of p.rows) {
-    const t = fin(r.vol) ? r.vol : 0;
+    const t = r.buy + r.sell;
     if (t > maxTotal) maxTotal = t;
     total += t;
   }
@@ -193,18 +192,22 @@ export function ggwVpGeom(
   let offAbove = 0;
   let offBelow = 0;
   p.rows.forEach((r, i) => {
-    const t = fin(r.vol) ? r.vol : 0;
+    const t = r.buy + r.sell;
     if (!(t > 0)) return;
     if (r.lo > domain.hi) { offAbove += t; return; }
     if (r.hi < domain.lo) { offBelow += t; return; }
     const yTop = y(Math.min(r.hi, domain.hi));
     const yBot = y(Math.max(r.lo, domain.lo));
     const h = Math.max(yBot - yTop - GGW_VP_ROW_GAP, GGW_VP_MIN_ROW_H);
-    const w = (t / maxTotal) * maxW;
+    const buyW = (r.buy / maxTotal) * maxW;
+    const sellW = (r.sell / maxTotal) * maxW;
     const inVa = p.val_i <= i && i <= p.vah_i;
+    const dim = inVa ? 1 : GGW_VP_OUT_VA_DIM;
+    const buyOp = (r.buy > r.sell ? GGW_VP_OPACITY_DOM : GGW_VP_OPACITY) * dim;
+    const sellOp = (r.sell > r.buy ? GGW_VP_OPACITY_DOM : GGW_VP_OPACITY) * dim;
     rects.push({
-      i, y: (yTop + yBot) / 2 - h / 2, h, x: plotW - w, w, inVa, poc: i === p.poc_i,
-      op: GGW_VP_OPACITY * (inVa ? 1 : GGW_VP_OUT_VA_DIM), title: rowTitle(p, r),
+      i, y: (yTop + yBot) / 2 - h / 2, h, x: plotW - buyW - sellW, buyW, sellW, inVa, poc: i === p.poc_i,
+      buyOp, sellOp, title: rowTitle(p, r),
     });
   });
   const inDom = (v: number) => fin(v) && domain.lo <= v && v <= domain.hi;
