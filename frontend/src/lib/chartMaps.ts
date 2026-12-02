@@ -800,7 +800,13 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   // 🎯 POC tracker (2026-11-28, Ajay: "Create a new tab for POC and track it please.."): the prior session's point of
   // control and its value-area edges on the 🎯 sub's cards (chart_maps/gajjala/si_poc_tab). Own tones — `neutral` is the
   // grid grey and `vwap` belongs to another family's checkbox. Display only.
-  | 'poc' | 'va';
+  | 'poc' | 'va'
+  // 🚩👀 GG's own entry on every Watch card (2026-12-02, Ajay: "Like stem for example looks really good to enter but pull
+  // back is what GG rules say.. Show me GG based entry atleast So I stay away"). Served by
+  // chart_maps/gajjala_watch/gg_entry: `gg_enter` = the read IS an entry plan (GT.is_entry_plan, fresh, not under its
+  // stop) — green; `gg_level` = a GG trigger that is only a level (a rule failed, not ready, triggered, stale) — grey.
+  // The stop of each pair rides the existing `stop` tone. Display only.
+  | 'gg_enter' | 'gg_level';
 /** `quiet` (2026-09-14): the backend flags BOS / swept / ORB lines it wants
  *  drawn but not fought over — the label yields to the plan labels under
  *  pressure (priority 0) while the line itself still draws. The flag was sent
@@ -808,6 +814,15 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
  *  and could push the real support label off the gutter. */
 export type CmLine = {
   price: number; label: string; tone: CmLineTone; quiet?: boolean;
+  /** 🚩👀 GG entry lines (2026-12-02, chart_maps/gajjala_watch/gg_entry): a LATER drawn pick's line carries `ctx: true`
+   *  and never moves the price scale (barDomain) — drawn only where it already falls, like a `ctx` band. Absent on every
+   *  other line, so every line served before keeps moving the scale exactly as it did. */
+  ctx?: boolean;
+  /** 🚩👀 Served provenance of a GG entry line (2026-12-02): `src` "gg", the setup key, `kind` "trigger" | "stop".
+   *  Display only — never read for drawing. */
+  src?: string | null;
+  setup?: string | null;
+  kind?: string | null;
   /** The ONE served print of `price` (2026-10-21, Ajay on a NUAI 🚩 card: "The
    *  entry getting changed.." — the chart said TRIGGER 3.61, the PLAN row
    *  Entry 3.60 from its own toFixed of 3.605). chart_maps/gajjala/tab._tile_lines
@@ -2736,7 +2751,11 @@ export function barDomain(
     if (b.ctx) continue;
     stretch(b.lo); stretch(b.hi);
   }
-  for (const l of lines) stretch(l.price);
+  for (const l of lines) {
+    // 🚩👀 A `ctx` GG entry line (2026-12-02) never moves the price scale — the `ctx` band precedent above.
+    if (l.ctx) continue;
+    stretch(l.price);
+  }
   // A curve is drawn across the whole tile, so a channel that runs wider than
   // the candles would be CLIPPED at the top or bottom of the plot without
   // this. Same `stretch` guard as every other overlay: a value more than one
@@ -2908,6 +2927,8 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   vwap: 1, zone_demand: 1, zone_supply: 1,
   // 🎯 POC tracker (2026-11-28): the POC label holds its spot like a target; the two value-area edges yield like the MAs.
   poc: 2, va: 1,
+  // 🚩👀 GG entry lines (2026-12-02): his entry plan holds its label like BUY / STOP; a GG level is never dropped (2).
+  gg_enter: 3, gg_level: 2,
 };
 
 /** The bands `clipBands` DROPPED — the ones entirely outside the drawn
@@ -3345,6 +3366,10 @@ export function toneColor(tone: CmLineTone): string {
   // 🎯 POC tracker (2026-11-28): POC in the Tape tab's POC blue (TapePanel's POC tile), the value-area edges in slate.
   if (tone === 'poc') return 'var(--info, #38bdf8)';
   if (tone === 'va') return 'var(--cm-slate, #64748b)';
+  // 🚩👀 GG entry lines (2026-12-02): his entry plan in the BUY green; a GG level in the muted grey by its OWN case — a
+  // decision, not the fall-through below. Existing variables, no new hex.
+  if (tone === 'gg_enter') return 'var(--positive, #22c55e)';
+  if (tone === 'gg_level') return 'var(--text-muted, #94a3b8)';
   return 'var(--text-muted, #94a3b8)';
 }
 

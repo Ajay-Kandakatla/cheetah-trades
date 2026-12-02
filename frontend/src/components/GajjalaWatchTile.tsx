@@ -91,6 +91,7 @@ import { GgHardToBorrowChip } from './GgHardToBorrow';
 import { GgSsrChip } from './GgSsr';
 import { GgwBrokerChip, GgwFloatChip, GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
 import { GgwDrawer, GgwGgLikeChip, GgwLevelsLine, GgwProvLine, GgwSetupChip } from './GajjalaWatchCompact';
+import { GgwGgEntryLine } from './GgwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { GgwPendingPanel, ggwPendingPanelShown } from './GajjalaWatchPending';
 import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTitle, TV_LABEL } from '../lib/tvChart';
@@ -385,7 +386,8 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           ) : null}
         </span>
       </div>
-      {compact ? <GgwProvLine row={row} /> : null}
+      {/* 🎯 2026-12-02 (spec ggentry §3.6): GG's served entry chip — inside the compact time line, else its own .ggw-prov row. */}
+      {compact ? <GgwProvLine row={row} /> : <GgwGgEntryLine row={row} />}
       {/* 📐 2026-11-23: the served daily-zones line — under the head here; inside the ⋯ drawer on a compact tile. */}
       {compact ? null : <GgwLevelsLine row={row} />}
       {compact ? <GgwDrawer row={row} open={open} tags={tags} domId={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`} /> : null}

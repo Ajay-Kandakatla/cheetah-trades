@@ -1,0 +1,14 @@
+/* 🎯 2026-12-02 (spec ggentry rev 2 §3.6, WP fe-face) — Ajay: "Show me GG based entry atleast  So I stay away".
+ * GG's entry chip on the 👀 Watch card (components/GgwGgEntry). It rides .ggw-chip inside a .ggw-prov row, so:
+ * in the fitted grid it is ONE line with an ellipsis by the EXISTING rule (gajjalaWatch.css `.ggw-grid--fit .ggw-prov > *`),
+ * on the phone and in ⤢ it wraps by the existing rules. This file sets the served tone's colour, lets the chip give way
+ * before the time chips beside it in the fitted grid, and nothing else: no white-space, no height, no fixed width. */
+.ggw-ggentry { min-width: 0; max-width: 100%; }
+.ggw-ggentry[data-tone="warn"] { color: var(--warn, #e8a33d); border-color: var(--warn, #e8a33d); }
+.ggw-ggentry[data-tone="entry"] { color: var(--positive, #22c55e); border-color: var(--positive, #22c55e); }
+.ggw-ggentry[data-tone="stale"] { opacity: 0.75; }
+.ggw-ggentry-note { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+@media (min-width: 641px) {
+  .ggw-grid--fit .ggw-prov > .ggw-ggentry { flex: 0 100 auto; }
+}

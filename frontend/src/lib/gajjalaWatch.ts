@@ -21,6 +21,7 @@ import { parseGgwBroker, type GgwBroker } from './ggwBroker';   // 🚫 2026-11-
 import { parseRunnerTag, parseRunRoster, type GgwRunnerTag, type GgwRunRoster } from './ggwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊 2026-11-29 (spec vprofile §3.5)
 import { parseGgwNewPot, type GgwNewPot } from './ggwNewPot';   // 🆕 2026-11-30 (SPEC loudmac §3.5)
+import { ggwCleanLines, parseGgwGgEntry, type GgwGgEntry } from './ggwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -540,6 +541,10 @@ export type GgwRow = {
    *  .served). The key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk / none
    *  (nothing drawn). Display only, UNMEASURED. */
   vprofile?: GgwVProfile | null;
+  /** 🎯 2026-12-02 (spec ggentry §3.6) — Ajay: "Show me GG based entry atleast  So I stay away". The served GG entry block
+   *  (backend gajjala_watch/gg_entry, from the 🚩 board's stored read): face word, fold rows, note — every word served.
+   *  The key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk (nothing drawn). */
+  gg_entry?: GgwGgEntry | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -676,7 +681,8 @@ function parseTile(v: unknown, symbol: string): CmTile | null {
     href: typeof v.href === 'string' ? v.href : '',
     bars: v.bars,
     bands: Array.isArray(v.bands) ? v.bands : [],
-    lines: Array.isArray(v.lines) ? v.lines : [],
+    /* 🎯 2026-12-02 (spec ggentry §3.6): the served lines as served, junk entries dropped (lib/ggwGgEntry). */
+    lines: ggwCleanLines(v.lines),
     markers: Array.isArray(v.markers) ? v.markers : [],
     stats: Array.isArray(v.stats) ? v.stats : [],
     why: typeof v.why === 'string' ? v.why : '',
@@ -931,6 +937,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('levels' in v ? { levels: parseRowLevels(v.levels) } : {}),
     ...('runner' in v ? { runner: parseRunnerTag(v.runner) } : {}),
     ...('vprofile' in v ? { vprofile: parseGgwVProfile(v.vprofile) } : {}),
+    ...('gg_entry' in v ? { gg_entry: parseGgwGgEntry(v.gg_entry) } : {}),
   };
 }
 

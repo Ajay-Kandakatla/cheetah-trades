@@ -1089,6 +1089,22 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-02, verbatim (a screenshot of the STEM 👀 Watch card): "Like stem for example looks really good  to enter
+  // but pull back is what GG rules say.. Show me GG based entry atleast  So I stay away". Spec ggentry rev 2 (scratchpad
+  // ggentry/spec.md §3, §4.6 main-session). BE chart_maps/gajjala_watch/gg_entry.py reads the 🚩 board's STORED read (one
+  // projected find, no bars, no detector run, no provider) and serves per Watch row the block `gg_entry` (face word led by
+  // the 🚩 card's own state pill, fold rows, note) + trigger / stop lines on every frame tile; payload.py is its only
+  // importer. FE lib/ggwGgEntry.ts (parse only) + components/GgwGgEntry.tsx (chip inside a .ggw-prov row, ⋯ fold rows);
+  // tones gg_enter (green, the trigger IS the entry by GT.is_entry_plan) / gg_level (grey, a level). Display only,
+  // UNMEASURED, no digit outside his quote. Pinned by scripts/contracts.mjs ("🎯 GG entry on the 👀 Watch card
+  // (2026-12-02)") + src/lib/newFeatures.watch_gg_entry.test.ts. PLACED past index 102, directly above the 📊 📋 entry.
+  // Doc docs/gajjala/watch_gg_entry_lines_2026_12_02.md.
+  {
+    id: 'gajjala-watch-gg-entry-2026-12-02',
+    label: "🎯 GG's own entry on every 👀 Watch card — you said: “Show me GG based entry atleast” · “So I stay away”. A Watch card whose name has a 🚩 Gajjala read now carries GG's trigger and stop from that stored read — the same numbers as its 🚩 card — drawn on every ▾ frame and in ⤢, and named in one chip under the head. The chip starts with the 🚩 card's own state words (A+, forming, triggered, partial, “broke — not A+”), then where the price sits against his trigger, or “under GG's stop”. A dashed green “GG entry” or “GG pull-back” line only when the trigger IS the entry by the 🚩 card's own rule (A+, or forming and ready with a stop under it), on a fresh read on a live card with the price not under that stop. Every other trigger is a dashed grey “GG trigger” line: a level to watch, not an entry — a break with a rule missed stays grey and says so. The ⋯ fold lists each setup with its plan and the read's time. A name with no 🚩 read looks exactly as before. Display only: no alert, order, rule or sort reads it. UNMEASURED. Not advice.",
+    addedAt: '2026-12-02',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-02 ~10:40 ET, verbatim (in the label), screenshot of 📋 All strategies: "I need the top list by volume
   // here" + "Highest volume traded from open is what I want to be on top". BE all_table.rth_volume_of / vol_order serve a
   // THIRD order `vol_rank` (most shares since 09:30 off the card's own closed 5-minute bars, pre-market not counted, 🚫

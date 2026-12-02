@@ -28,8 +28,14 @@
  * similar setups to Gajjala". GgwGgLikeChip = the SERVED GG-like chip of the tile's setup (lib/gajjalaWatch.ggwTileGgLike:
  * the served setup chip's key, else 🎾, else the first carded), a <span> right after GgwSetupChip; GgwDrawer prints that
  * block's ✓ / ✗ / n/a rows (GgLikeList). Display only: NO toggle, NO hidden line, NO `hidden`, NO storage key — nothing on
- * the Watch is ever hidden by 🧘 (every A+ push lands here). Observed on GG's example charts, not his rule; UNMEASURED. */
+ * the Watch is ever hidden by 🧘 (every A+ push lands here). Observed on GG's example charts, not his rule; UNMEASURED.
+ *
+ * 🎯 2026-12-02 (spec ggentry rev 2 §3.6, WP fe-face) — Ajay: "Show me GG based entry atleast  So I stay away". The
+ * served GG entry chip (row.gg_entry, components/GgwGgEntry) is the LAST child of GgwProvLine — the one line, never the
+ * head — and the line renders for it alone; GgwDrawer prints its served rows + note right after the 🧘 rows. A row
+ * without the block draws nothing new. */
 import { ggwTileGgLike, type GgwRow } from '../lib/gajjalaWatch';
+import { ggwGgEntryOf, GgwGgEntryChip, GgwGgEntryRows } from './GgwGgEntry';
 import { GgLikeChip, GgLikeList } from './GgLike';
 import { GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
 
@@ -74,7 +80,8 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
   const ranText = o?.ran?.text ?? null;
   const past = o?.past_winner ?? null;
   const run = row.runner ?? null;
-  if (!when && !ranText && !past && !run) return null;
+  const gg = ggwGgEntryOf(row);
+  if (!when && !ranText && !past && !run && !gg) return null;
   const sym = row.symbol;
   return (
     <div className="ggw-prov" data-testid={`ggw-prov-${sym}`}>
@@ -95,6 +102,7 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
       {past ? (
         <span className="ggw-chip ggw-past" data-testid={`ggw-past-${sym}`} title={pastTitle(row)}>{past.text}</span>
       ) : null}
+      <GgwGgEntryChip row={row} />
     </div>
   );
 }
@@ -115,6 +123,7 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
           <GgLikeList like={like.like} sym={sym} />
         </div>
       ) : null}
+      <GgwGgEntryRows row={row} />
       {a ? (
         <div className="ggw-drawer-row">
           <span className="ggw-chip ggw-auto" data-testid="ggw-auto">{a.text}</span>

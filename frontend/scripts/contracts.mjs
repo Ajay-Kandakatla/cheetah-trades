@@ -21345,6 +21345,121 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🎯 GG entry on the 👀 Watch card (2026-12-02)',
+    file: '../backend/chart_maps/gajjala_watch/gg_entry.py',
+    // Ajay 2026-12-02 (a screenshot of the STEM Watch card), verbatim: “Like stem for example looks really good  to enter
+    // but pull back is what GG rules say.. Show me GG based entry atleast  So I stay away”. Spec ggentry rev 2 §4.6. The
+    // block is built from the 🚩 board's STORED read only (one projected find through gg_entry._store() = store.default(),
+    // never tags._store — C2: that doubled four find pins), with no bars, detector run or provider; payload.py is its ONE
+    // importer (lazily, by module path); the FE parses and prints served words only; the two line tones are union members;
+    // the chip's one-line rule is the existing .ggw-prov rule, so the chip's own CSS sets no white-space. Python is read
+    // with docstrings and comments stripped (the pyCode trap of the 🕯 contract).
+    checks: (ge) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const jsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const MOD = 'chart_maps.gajjala_watch.gg_entry';
+      // 1. the doc ships with it
+      if (!exists('../docs/gajjala/watch_gg_entry_lines_2026_12_02.md')) errs.push('../docs/gajjala/watch_gg_entry_lines_2026_12_02.md must exist');
+      // 2. gg_entry.py: stored read only — the imports are a closed list; no bars / provider module; from detectors only
+      //    the LIVE_STATES constant (no detector run); never tags._store; its own _store() is store.default()
+      const gec = pyCode(ge);
+      const ALLOW = {
+        __future__: null, logging: null, datetime: null, typing: null, importlib: null,
+        'chart_maps.gajjala': ['store', 'ledger', 'constants', 'tab', 'entry_zone', 'break_rule', 'alerts'],
+        'chart_maps.gajjala.detectors': ['LIVE_STATES'],
+        'chart_maps.gajjala_watch': ['sections', 'tags', 'constants', 'runners', 'levels'],
+      };
+      for (const m of gec.matchAll(/^\s*(?:from ([\w.]+) import ([\w, ]+)|import ([\w.]+))/gm)) {
+        const mod = m[1] || m[3];
+        const names = (m[2] || '').split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean);
+        if (/bars|provider|massive|alpaca|yahoo|yfinance|polygon|finnhub|market_data|zeonddo/i.test(mod)
+          || names.some((n) => /bars|provider/i.test(n))) errs.push(`gg_entry.py must import no bars / provider module (found ${mod} ${names.join(', ')})`);
+        if (!(mod in ALLOW)) errs.push(`gg_entry.py imports ${mod} — outside its closed list (stored read only)`);
+        else if (ALLOW[mod] && names.some((n) => !ALLOW[mod].includes(n))) errs.push(`gg_entry.py: from ${mod} only ${ALLOW[mod].join(' / ')} (found ${names.join(', ')})`);
+      }
+      const dyn = [...gec.matchAll(/importlib\.import_module\(([^)]*)\)/g)].map((m) => m[1].trim());
+      if (dyn.some((x) => x !== 'C.LEVELS_MODULE')) errs.push(`gg_entry.py: importlib.import_module only of C.LEVELS_MODULE (found ${dyn.join(', ')})`);
+      if (!/^LEVELS_MODULE = "chart_maps\.gajjala_watch\.levels"/m.test(quiet('../backend/chart_maps/gajjala_watch/constants.py'))) errs.push('gajjala_watch/constants.LEVELS_MODULE must stay the levels module');
+      if (/\b(?:TG|tags)\._store\b/.test(gec)) errs.push('gg_entry.py must never reach tags._store (C2: it doubles the tags find pins) — use its own _store()');
+      if (!/def _store\(\):\s*from chart_maps\.gajjala import store as ST\s*return ST\.default\(\)/.test(gec)) errs.push('gg_entry._store() must be store.default() directly');
+      if (/\bD\.\w+\(|detectors\.\w+\(/.test(gec)) errs.push('gg_entry.py must run no detector');
+      if (!/^TONE_ENTRY = "gg_enter"/m.test(gec) || !/^TONE_LEVEL = "gg_level"/m.test(gec)) errs.push('gg_entry.py: TONE_ENTRY / TONE_LEVEL must be "gg_enter" / "gg_level" (== the CmLineTone members)');
+      if (!/^ROW_KEY = "gg_entry"/m.test(gec)) errs.push('gg_entry.py: ROW_KEY must be "gg_entry"');
+      // 3. payload.py is the ONE importer, lazily by module path
+      const pl = pyCode(quiet('../backend/chart_maps/gajjala_watch/payload.py'));
+      if (!pl.includes(`GG_ENTRY_MODULE = "${MOD}"`) || !pl.includes('importlib.import_module(GG_ENTRY_MODULE)')) errs.push('payload.py must import gg_entry lazily through GG_ENTRY_MODULE');
+      if (!/^GG_ENTRY_KEY = "gg_entry"/m.test(pl)) errs.push('payload.py: GG_ENTRY_KEY must be "gg_entry" (== gg_entry.ROW_KEY)');
+      const SKIP = new Set(['.venv', 'tests', '__pycache__', 'node_modules']);
+      const importers = [];
+      const walk = (rel) => {
+        let ents = [];
+        try { ents = readdirSync(join(FRONTEND_ROOT, rel), { withFileTypes: true }); } catch { return; }
+        for (const e of ents) {
+          if (e.name.startsWith('.') || SKIP.has(e.name)) continue;
+          const p = `${rel}/${e.name}`;
+          if (e.isDirectory()) walk(p);
+          else if (e.name.endsWith('.py')) {
+            const s = pyCode(quiet(p));
+            if (s.includes(MOD) || /^\s*from chart_maps\.gajjala_watch import [^\n]*\bgg_entry\b/m.test(s)
+              || /^\s*import [^\n]*\bgg_entry\b/m.test(s)) importers.push(p.replace('../backend/', ''));
+          }
+        }
+      };
+      walk('../backend');
+      const others = importers.filter((p) => !['chart_maps/gajjala_watch/payload.py', 'chart_maps/gajjala_watch/gg_entry.py', 'scripts/watch_gg_entry_probe_2026_12_02.py'].includes(p));
+      if (others.length) errs.push(`only payload.py may import gg_entry (also found: ${others.join(', ')})`);
+      if (!importers.includes('chart_maps/gajjala_watch/payload.py')) errs.push('payload.py must be the importer of gg_entry');
+      // 4. the FE files type no word: no string literal and no JSX text carries a word about a stock or a price
+      const WORDS = /\b(GG|GG's|trigger|entry|stop|pull|pull-back|now|over|under|wait|broke|partial|forming|ready|read|level|A\+|buy|not)\b/i;
+      for (const f of ['src/lib/ggwGgEntry.ts', 'src/components/GgwGgEntry.tsx']) {
+        const s = jsCode(quiet(f)).replace(/^import [^\n]*$/gm, '');
+        for (const m of s.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)) {
+          const lit = m[1] ?? m[2] ?? m[3];
+          if (WORDS.test(lit)) errs.push(`${f} types a word ('${lit}') — every word is served by gg_entry.py`);
+        }
+        if (f.endsWith('.tsx')) for (const m of s.matchAll(/<\/?[A-Za-z][^<>]*>([^<>{}]+)[<{]/g)) {
+          if (/[A-Za-z]/.test(m[1])) errs.push(`${f} types JSX text ('${m[1].trim()}') — every word is served`);
+        }
+        if (f.endsWith('.tsx')) for (const m of s.matchAll(/\}([^<>{}]*[A-Za-z][^<>{}]*)<\//g)) errs.push(`${f} types JSX text ('${m[1].trim()}') — every word is served`);
+      }
+      // 5. both tones are CmLineTone members with a colour case
+      const cm = quiet('src/lib/chartMaps.ts');
+      const union = /CmLineTone =[^;]*/.exec(jsCode(cm))?.[0] || '';
+      for (const t of ['gg_enter', 'gg_level']) {
+        if (!union.includes(`'${t}'`)) errs.push(`CmLineTone is missing '${t}'`);
+        if (!cm.includes(`tone === '${t}'`)) errs.push(`toneColor has no case for '${t}'`);
+      }
+      // 6. the chip's CSS sets no white-space (the one-line rule is the existing .ggw-prov rule; ⤢ / phone wrap)
+      if (/white-space/.test(quiet('src/styles/ggwGgEntry.css').replace(/\/\*[\s\S]*?\*\//g, ''))) errs.push('ggwGgEntry.css must set no white-space on the chip');
+      // 7. the ✨ — his words verbatim, UNMEASURED, no digit outside his quote, listed once past 102 above the 📊 📋 entry
+      const ID = 'gajjala-watch-gg-entry-2026-12-02';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-02' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 🎯 ✨ addedAt / route');
+        if (!L.includes('“Show me GG based entry atleast”') || !L.includes('“So I stay away”')) errs.push('the 🎯 ✨ must quote him verbatim in curly quotes');
+        if (!L.includes('UNMEASURED') || !L.includes('a level to watch, not an entry')) errs.push('the 🎯 ✨ must say UNMEASURED and that a grey trigger is a level, not an entry');
+        if (/\d/.test(L.replace(/“[^”]*”/g, ''))) errs.push('the 🎯 ✨ carries a digit outside his quote');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🎯 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (ids.filter((x) => x === ID).length !== 1 || at <= 102 || ids[at + 1] !== 'chart-maps-gajjala-all-table-volume-sort-2026-12-02') errs.push(`the ✨ '${ID}' must be listed once past index 102, directly above 'chart-maps-gajjala-all-table-volume-sort-2026-12-02' (found ${at})`);
+      // 8. ship together
+      for (const f of ['../backend/tests/test_gajjala_watch_gg_entry_2026_12_02.py', '../backend/tests/test_gajjala_watch_gg_entry_payload_2026_12_02.py',
+        'src/lib/ggwGgEntry.ts', 'src/lib/ggwGgEntry.test.ts', 'src/components/GgwGgEntry.tsx', 'src/components/GgwGgEntry.test.tsx',
+        'src/styles/ggwGgEntry.css', 'src/lib/chartMaps.ggEntry_2026_12_02.test.ts', 'src/components/PatternChart.ggEntry_2026_12_02.test.tsx',
+        'src/lib/newFeatures.watch_gg_entry.test.ts', '../backend/scripts/watch_gg_entry_probe_2026_12_02.py',
+        'src/lib/__fixtures__/ggwGgEntry.golden.json', '../backend/tests/test_gajjala_watch_gg_entry_golden_2026_12_02.py',
+        'src/components/GajjalaWatchBoard.ggEntry_2026_12_02.test.tsx', '../docs/gajjala/watch_gg_entry_lines_2026_12_02.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

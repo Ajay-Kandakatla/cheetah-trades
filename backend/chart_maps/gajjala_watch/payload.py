@@ -227,6 +227,10 @@ FRAME_PENDING_TEXT = {True: "⏳ {frame} chart: reading now — it fills in by i
                       False: "⏳ {frame} chart: not built yet — it fills at the next read ({open} ET on the next session)"}
 FRAME_NO_BARS_TEXT = "No closed {frame} bar yet today — the first one appears when its {minutes} minutes close"
 LEVELS_KEYS = ("state", "text", "title", "as_of")                               # the row's served `levels` block
+# 🎯 2026-12-02 (spec ggentry rev 2 §3.5 — Ajay, verbatim: "Show me GG based entry atleast So I stay away"): GG's own
+# stored trigger / stop on the Watch chart + one served row block. Display only, UNMEASURED; no alert, order or sort.
+GG_ENTRY_MODULE = "chart_maps.gajjala_watch.gg_entry"   # 🎯 2026-12-02 — imported LAZILY (sys.modules), display only
+GG_ENTRY_KEY = "gg_entry"                                # == gg_entry.ROW_KEY (the seam test pins it)
 
 ROW_STATES = ("ok", "pending", "no_prints", "no_bars", "failed", "over_budget")
 DOC_STATUSES = ("loaded", "no_prints", "no_bars", "failed", "over_budget")      # build.status_of (WP-B)
@@ -1318,6 +1322,53 @@ def _apply_levels(r: dict, blk) -> None:
             tile["bands"] = [dict(b) for b in bands]
 
 
+# ── 🎯 GG's own entry (2026-12-02, spec ggentry rev 2 §3.5) ─────────────────────────────────────────────────────────
+def _gg_entry_section(rows: list, tiles: dict, siso: str, now: datetime, in_window, tags_by: dict) -> dict:
+    """{SYM: block} from the GG-entry module's `section` (imported LAZILY through sys.modules — GG_ENTRY_MODULE) over
+    the tile docs `_build` already read; only rows that are `ok` with `from_session is None` (the row's OWN session
+    rule) are handed over, with the stale set and the tags blocks. Off, no eligible row, a non-dict or any fault → {}
+    + ONE log line. payload.py adds no read of its own — the one new read is the module's."""
+    try:
+        mod = importlib.import_module(GG_ENTRY_MODULE)
+        if not getattr(mod, "ON", False):
+            return {}
+        names = [r["symbol"] for r in rows if isinstance(r, dict) and r.get("state") == "ok"
+                 and r.get("from_session") is None]
+        if not names:
+            return {}
+        stale = frozenset(r["symbol"] for r in rows if isinstance(r, dict) and r.get("stale"))
+        out = mod.section(names, tiles, siso, now, bool(in_window), stale,
+                          tags_by if isinstance(tags_by, dict) else {})
+        return out if isinstance(out, dict) else {}
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: GG entry section unavailable: %s", type(exc).__name__)
+        return {}
+
+
+def _gg_line_ok(ln) -> bool:
+    """A served line: a dict whose `price` is a finite real number > 0 — never a bool, None, NaN or text."""
+    if not isinstance(ln, dict):
+        return False
+    p = ln.get("price")
+    return not isinstance(p, bool) and isinstance(p, (int, float)) and math.isfinite(p) and p > 0
+
+
+def _apply_gg_entry(r: dict, blk) -> None:
+    """No block / row not `ok` / another session's tile (from_session is not None) → the row is left untouched.
+    Else r[GG_ENTRY_KEY] = the block without "lines"; the lines (dict, price a real number > 0 — never a bool)
+    are APPENDED as copies to tile["lines"] of every frame that has bars (a placeholder frame keeps [])."""
+    if not isinstance(blk, dict) or r.get("state") != "ok" or r.get("from_session") is not None:
+        return
+    r[GG_ENTRY_KEY] = {k: v for k, v in blk.items() if k != "lines"}
+    lines = [ln for ln in _list(blk.get("lines")) if _gg_line_ok(ln)]
+    if not lines:
+        return
+    for f in r.get("frames") or []:
+        tile = f.get("tile") if isinstance(f, dict) else None
+        if isinstance(tile, dict) and tile.get("bars"):
+            tile["lines"] = _list(tile.get("lines")) + [dict(ln) for ln in lines]
+
+
 # ── the payload ──────────────────────────────────────────────────────────────────────────────────────────────────
 def _session_of(now: datetime) -> tuple:
     from chart_maps.gajjala import tab
@@ -1403,8 +1454,10 @@ def _build(now: datetime, db, only) -> dict:
     tags_by = _tags_section(names, session, is_today)        # 🏷️ 2026-11-18 — display only; _build's own clock (C5)
     float_by = _float_section(names, session, now, tags_by)  # 🔢 2026-11-21 — display only; never a network call
     levels_by = _levels_section(names, tiles, siso, now, in_window)   # 📐 2026-11-23 — display only; stored docs only
+    gg_by = _gg_entry_section(rows, tiles, siso, now, in_window, tags_by)   # 🎯 2026-12-02 — display only
     for r in rows:
         _apply_levels(r, levels_by.get(r["symbol"]))
+        _apply_gg_entry(r, gg_by.get(r["symbol"]))             # 🎯 2026-12-02 — key ABSENT without a block
         r["auto"] = auto_by.get(r["symbol"])
         is_eod = r["auto"] is None and r["symbol"] in eod_by
         if is_eod:
