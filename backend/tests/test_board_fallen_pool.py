@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import copy
 import json
+import time
+import types
 
 import pytest
 
@@ -93,6 +95,13 @@ def test_NEG_memo_rows_are_never_mutated():
 
 
 def test_fallen_tiles_byte_identical_with_the_pre_extract_code(_clean, fal_board, monkeypatch):
+    # `fallen_board.built_at` is stamped by FAL.build from `time.time()` at memo
+    # build (to the second), and the memo is rebuilt for the second call — two
+    # builds straddling a second boundary differed by 1s (flaky ~1 in 3). Freeze
+    # the clock fallen_tab reads (its only `time` use is `time.time()`); scoped
+    # to that module, so nothing else's clock moves.
+    frozen = time.time()
+    monkeypatch.setattr(FAL, "time", types.SimpleNamespace(time=lambda: frozen))
     _board_seed(fal_board)
     new = BOARD.fallen_tiles(24, 130, "full", sort="default")
     FAL._memo.clear()
