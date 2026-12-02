@@ -159,7 +159,14 @@
  * longest-held non-🎯 name makes room, unchanged), the served words printed exactly as the box add prints them. A refusal
  * (full / bad symbol / error / junk) or a fault snaps it back to its served row and place; the board-wide tap guard covers
  * it. Display only — no new alert, push, gate or lane.
- * docs/gajjala/watch_move_top_2026_11_29.md. */
+ * docs/gajjala/watch_move_top_2026_11_29.md.
+ *
+ * 📊 2026-12-01 (spec vpbtn §3.10, WP fe) — Ajay: "The new build you are doing can you make it on demand to re calculate
+ * for newly added Stock from Zeonddo live.. So I can refresh it if the volume profile is stale like the rules button give
+ * me a volume profile button. at the bottom". While 📊 is on, EVERY Watch row (ok, pending, no chart yet) and the ⤢ view
+ * get GgwVpRefreshFoot as the tile's last child. A tap = ONE owner POST (useGgwVpRefresh), never a board re-GET; the
+ * answered block overlays that card (ggwVpWithFresh) until the board serves an equal-or-newer `to_et`. 📊 off → no
+ * footer. Display only, 🔴 outside Gajjala's playbook, UNMEASURED. */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
@@ -193,8 +200,9 @@ import { ggwReturnRefetch } from '../lib/ggwReturn';
  * so the 🚩 cards open the SAME view. */
 import { GgwStretch, Tile, usePhone } from './GajjalaWatchTile';
 /* 📊 2026-11-29 (spec vprofile §3.5): the volume profile's toggle + the context the Watch Frame reads (display only). */
-import { GgwVpCtx, useGgwVProfile } from '../hooks/useGgwVProfile';
-import { ggwVpBySymbol } from '../lib/ggwVProfile';
+import { GgwVpCtx, useGgwVProfile, useGgwVpRefresh } from '../hooks/useGgwVProfile';
+import { ggwVpBySymbol, ggwVpWithFresh } from '../lib/ggwVProfile';
+import { GgwVpRefreshFoot } from './GgwVpRefresh';   // 📊 2026-12-01 (spec vpbtn)
 /* 🏷️ 2026-11-18 (spec wtags §3.5): the tags row's board-level read — ONE request for the names carded on today's 🚩 board. */
 import { useGgwTags } from './GajjalaWatchTags';
 import { GgHardToBorrowFault } from './GgHardToBorrow';
@@ -785,6 +793,8 @@ export default function GajjalaWatchBoard() {
   const mark = useGgwBrokerMark((text) => { setMsg(text); loadAllRef.current(); });
   /* ▶ 2026-11-24 (spec ggrun): run Gajjala's rules on one name — ONE POST per tap, never the board's load chain. */
   const runRules = useGgwRun();
+  /* 📊 2026-12-01 (spec vpbtn): recompute one name's volume profile — ONE POST per tap, never the board's load chain. */
+  const vpr = useGgwVpRefresh();
   /* 📅 2026-11-26 (spec watchrun [C4]): the roster's × answered → its served text, then ONE full re-GET. */
   const onRunnersChanged = useCallback((text: string | null) => {
     if (!alive.current) return;
@@ -841,7 +851,12 @@ export default function GajjalaWatchBoard() {
       .catch(() => back(null));
   };
   /* 📊 2026-11-29 — plain objects (no hook: after the early returns), ABOVE stretchMenu which reads vpMenu. */
-  const vpCtx = { on: vp.on, by: ggwVpBySymbol(p.rows) };
+  const vpCtx = { on: vp.on, by: ggwVpWithFresh(ggwVpBySymbol(p.rows), vpr.fresh) };
+  /* 📊 2026-12-01 (spec vpbtn [C7]): the footer on EVERY Watch row while 📊 is on (a name with no chart yet included). */
+  const footOf = (r: GgwRow) => (vp.on ? (
+    <GgwVpRefreshFoot sym={r.symbol} prof={vpCtx.by[r.symbol] ?? null} state={vpr.stateOf(r.symbol)}
+                      onRefresh={vpr.refresh} />
+  ) : undefined);
   const vpMenu = { on: vp.on, onToggle: vp.toggle };
 
   const addLabel = p.add_label ?? '';
@@ -924,7 +939,7 @@ export default function GajjalaWatchBoard() {
           offPage={!shown(r, i)} live={liveOf(r, shown(r, i) && isNear(r.symbol))} siNote tags={tagsOf(r)} compact={org}
           actions={<><GgwBrokerButton row={r} block={p.broker ?? null} busy={busy || mark.busy} onMark={mark.mark} />
             <GgwMoveTopButton row={r} shown={shownRows} onMove={tapTop} /></>}
-          run={runOf(r)} frames={fx.board} one={dense} volAvg={fx.volAvg} />
+          run={runOf(r)} frames={fx.board} one={dense} volAvg={fx.volAvg} foot={footOf(r)} />
   );
   /* 👀 2026-11-27: the dense picks this window can show whole (the rest are greyed, never removed — §6.14). */
   const offered = ggwDenseOffered(maxCols, maxRows);
@@ -1064,7 +1079,7 @@ export default function GajjalaWatchBoard() {
         <GgwStretch row={lateRow(stretchRow)} phone={phone} removeLabel={p.remove_label} onClose={closeStretch}
                  onStep={p.rows.length > 1 ? stepStretch : null} live={liveOf(stretchRow, true)} siNote tags={tagsOf(stretchRow)}
                  compact={org} run={runOf(stretchRow)}
-                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} />
+                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} />
       ) : null}
     </GgwVpCtx.Provider>
     </div>

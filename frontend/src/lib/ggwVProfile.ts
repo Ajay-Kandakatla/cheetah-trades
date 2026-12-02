@@ -225,3 +225,67 @@ export function ggwVpGeom(
     below: marker(offBelow, p.off_text?.below ?? null, H - padY - 2),
   };
 }
+
+/* 📊 2026-12-01 (spec vpbtn §3.6, WP fe) — Ajay: "The new build you are doing can you make it on demand to re calculate
+ * for newly added Stock from Zeonddo live.. So I can refresh it if the volume profile is stale like the rules button give
+ * me a volume profile button. at the bottom". ONE owner-only POST per tap (backend gajjala_watch/vp_refresh.refresh)
+ * recomputes that one name's profile with the same engine; the answered block overlays that card until the board serves
+ * an equal-or-newer `to_et`. Every sentence about the stock is served; the FE types only the control chrome below.
+ * Display only, 🔴 outside Gajjala's playbook, UNMEASURED. */
+
+/** == backend gajjala_watch/constants.API_VP_REFRESH_PATH minus "/{symbol}". Literal: gajjalaWatch.ts imports this file. */
+export const GGW_VP_REFRESH_PATH = '/chart-maps/gajjala-watch/vprofile';
+/** The refresh route for one ticker (the server normalizes the symbol and checks it is on his Watch). */
+export function ggwVpRefreshPath(sym: string): string {
+  return `${GGW_VP_REFRESH_PATH}/${encodeURIComponent(String(sym).trim())}`;
+}
+/** Control chrome only (no word about a stock): the wait word, the request-failed word, the no-profile dash. */
+export const GGW_VP_REFRESH = {
+  busy: '📊 Recomputing…', failed: 'Could not recompute the volume profile.', none: '—',
+} as const;
+export function ggwVpRefreshTitle(sym: string): string { return `Recompute ${sym}'s volume profile now`; }
+
+const END_RE = /^\d{4}-(\d{2}-\d{2} \d{2}:\d{2})/;
+/** [C6] The profile's DATA END (`to_et` "YYYY-MM-DD HH:MM") as "MM-DD HH:MM" — a text slice, no clock math. Junk, null or
+ *  a missing `to_et` → GGW_VP_REFRESH.none. */
+export function ggwVpEndText(p: GgwVProfile | null | undefined): string {
+  const t = p && typeof p.to_et === 'string' ? END_RE.exec(p.to_et) : null;
+  return t ? t[1] : GGW_VP_REFRESH.none;
+}
+
+export type GgwVpRefreshAnswer = {
+  state: string; symbol: string | null; text: string | null; at_et: string | null; stored: boolean;
+  vprofile: GgwVProfile | null;
+};
+/** The served answer → its typed shape; null for junk / no string `state`. `vprofile` through parseGgwVProfile (junk →
+ *  null); `stored` true only when served exactly true. */
+export function parseGgwVpRefresh(raw: unknown): GgwVpRefreshAnswer | null {
+  if (!isObj(raw) || typeof raw.state !== 'string' || !raw.state.trim()) return null;
+  return {
+    state: raw.state, symbol: str(raw.symbol), text: str(raw.text), at_et: str(raw.at_et),
+    stored: raw.stored === true, vprofile: parseGgwVProfile(raw.vprofile),
+  };
+}
+
+/** The block a card draws: the fresh (tapped) one wins only when the board has none or fresh.to_et > board.to_et (text
+ *  compare, "YYYY-MM-DD HH:MM"); equal or older → the board's. */
+export function ggwVpPick(board: GgwVProfile | undefined, fresh: GgwVProfile | undefined): GgwVProfile | undefined {
+  if (!fresh) return board;
+  if (!board) return fresh;
+  return (fresh.to_et ?? '') > (board.to_et ?? '') ? fresh : board;
+}
+/** The board's symbol → block map with the tapped blocks overlaid (ggwVpPick per symbol). Returns `by` ITSELF when no
+ *  fresh entry wins; otherwise a copy — the board's objects kept by identity (useGgwVpTile memoises on them). */
+export function ggwVpWithFresh(
+  by: Record<string, GgwVProfile>, fresh: Readonly<Record<string, GgwVProfile>>,
+): Record<string, GgwVProfile> {
+  let out: Record<string, GgwVProfile> | null = null;
+  for (const sym of Object.keys(fresh || {})) {
+    const pick = ggwVpPick(by[sym], fresh[sym]);
+    if (pick && pick !== by[sym]) {
+      if (!out) out = { ...by };
+      out[sym] = pick;
+    }
+  }
+  return out ?? by;
+}

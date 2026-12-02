@@ -72,7 +72,12 @@
  *
  * 🧘 2026-11-27 (spec gglike §3.9, WP fe-watch) — Ajay: "find calmer and better setups..". A compact tile prints the
  * SERVED GG-like chip (GajjalaWatchCompact.GgwGgLikeChip) right after the setup chip; the ✓ / ✗ rows sit in the ⋯ drawer.
- * Nothing is hidden, toggled or stored; a row without a served block draws nothing new. UNMEASURED. */
+ * Nothing is hidden, toggled or stored; a row without a served block draws nothing new. UNMEASURED.
+ *
+ * 📊 2026-12-01 (spec vpbtn §3.9, WP fe) — Ajay: "...like the rules button give me a volume profile button. at the
+ * bottom". ONE opt-in prop `foot` on Tile and GgwStretch (forwarded): drawn as the LAST child of the tile section, after
+ * the charts / pending block. The Watch passes it while 📊 is on; the 🚩 / 🧪 card grid and GgCardView never do → their
+ * DOM is byte-identical. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -207,7 +212,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
 }
 
 export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, onStretch, onUnstretch, offPage, onPrev, onNext, live, order, siNote,
-  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu }: {
+  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, foot }: {
   row: GgwRow; phone: boolean; fit: boolean; removeLabel: string | null; focused: boolean; busy: boolean;
   /** This row's forming bars per frame — the caller passes them only when the tile is shown and ggwRowLive(row). */
   live?: GgwLiveSym;
@@ -255,6 +260,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   /** 👀 2026-11-27: the frames menu (GgwFramesMenu), drawn in the action group right after the ▶ Rules button. Absent →
    *  nothing. */
   framesMenu?: ReactNode;
+  /** 📊 2026-12-01 (spec vpbtn): the Watch's footer (GgwVpRefreshFoot) — the LAST child of the section. Absent → today's
+   *  DOM exactly. */
+  foot?: ReactNode;
 }) {
   const [open, setOpen] = useState<boolean>(!!drawerOpen);
   /* 👀 2026-11-27: the frames this tile draws; `f1` / `seedOf` keep reading the SERVED row.frames (the 5-min seed is
@@ -413,6 +421,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           {runOpen ? <div className="ggw-dark ggw-run-host">{run!.panel}</div> : null}
         </>
       )}
+      {foot ?? null}
     </section>
   );
 }
@@ -421,7 +430,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
  *  click on the dark margin closes it; the page under it does not scroll while it is open. The tile re-renders from
  *  the board's own rows, so the minute GET keeps moving its bars. */
 export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, order, kind, siNote, tags, compact, run,
-  frames, volAvg, framesMenu }: {
+  frames, volAvg, framesMenu, foot }: {
   row: GgwRow; phone: boolean; removeLabel: string | null; onClose: () => void; onStep: ((d: -1 | 1) => void) | null;
   live?: GgwLiveSym;
   /** The frame order, top to bottom (absent → GGW_STRETCH_ORDER). */
@@ -442,6 +451,8 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
   frames?: ReadonlyArray<string>;
   volAvg?: boolean;
   framesMenu?: ReactNode;
+  /** 📊 2026-12-01 (spec vpbtn): forwarded to the Tile (the Watch passes it while 📊 is on; a 🚩 card does not). */
+  foot?: ReactNode;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -464,7 +475,7 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
       <div className={`ggw-grid ggw-grid--stretch${phone ? '' : ' ggw-grid--fit'}`}>
         <Tile row={row} phone={phone} fit={!phone} removeLabel={removeLabel} focused={false} busy={false}
               onRemove={() => {}} onUnstretch={onClose} live={live} order={order} siNote={siNote} tags={tags} run={run}
-              frames={frames} volAvg={volAvg} framesMenu={framesMenu}
+              frames={frames} volAvg={volAvg} framesMenu={framesMenu} foot={foot}
               {...(compact ? { compact: true, drawerOpen: true } : {})}
               onPrev={onStep ? () => onStep(-1) : undefined} onNext={onStep ? () => onStep(1) : undefined} />
       </div>

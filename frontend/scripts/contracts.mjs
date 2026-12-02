@@ -20442,12 +20442,13 @@ const CONTRACTS = [
         }
         return out;
       };
-      const BE_OK = ['../backend/chart_maps/gajjala_watch/build.py', '../backend/chart_maps/gajjala_watch/payload.py', '../backend/chart_maps/gajjala_watch/vprofile.py'];
+      const BE_OK = ['../backend/chart_maps/gajjala_watch/build.py', '../backend/chart_maps/gajjala_watch/payload.py', '../backend/chart_maps/gajjala_watch/vprofile.py',
+        '../backend/chart_maps/gajjala_watch/vp_refresh.py'];   // 2026-12-01 WIDENED: the on-demand 📊 writer (his "give me a volume profile button")
       for (const f of walk('../backend', /\.py$/, [])) {
         if (BE_OK.includes(f)) continue;
         if (/(import\s+vprofile|gajjala_watch\.vprofile|gajjala_watch import vprofile|from \. import vprofile)/.test(quiet(f))) errs.push(`${f} imports the 📊 profile — display only (build.py / payload.py only)`);
       }
-      const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx',
+      const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx', 'src/components/GgwVpRefresh.tsx',
         'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts'];
       for (const f of walk('src', /\.(ts|tsx)$/, [])) {
         if (FE_OK.includes(f) || /\.test\.tsx?$/.test(f)) continue;

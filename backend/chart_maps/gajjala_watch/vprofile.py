@@ -4,7 +4,8 @@ Ajay, verbatim (2026-11-29): "Can you draw me a volume profile with Delta please
 day market open to current please? Like the one on Trading view".
 
 🔴 Outside Gajjala's playbook (he asked anyway). Display only, UNMEASURED: no alert, push, gate, sort, filter, lane or
-trade reads it. Only build.py (the writer) and payload.py (the board GET) import this module.
+trade reads it. Only build.py (the writer) and payload.py (the board GET) import this module — and vp_refresh.py
+(the on-demand writer, 2026-12-01, spec vpbtn).
 
 THE engine only: `orderflow.tape`'s profile-with-delta function (one call, in `compute`), which shares the house
 value-area walk with the 🎯 POC engine. This wrapper holds NO profile formula — it only CHOOSES THE ROWS:
@@ -33,6 +34,9 @@ ET = ZoneInfo("America/New_York")
 # ── constants (every number by name) ──────────────────────────────────────────────────────────────────────────────
 VPROFILE_ON = True                    # MINE — kill switch: False → no tile key written, no row key / info text served
 TILE_KEY = "vprofile"                 # TRANSPORT — the tile doc key == the row key
+AT_KEY = "vprofile_at"                # TRANSPORT — the tile doc's stamp of an on-demand 📊 write (vp_refresh.py)
+TO_KEY = "vprofile_to"                # TRANSPORT — the to_et of the block that on-demand write stored; a later loop write
+                                      # changes the block, not this
 METHOD = "bar_direction_1m"           # TRANSPORT
 STORED_KEYS = ("rows", "poc_i", "val_i", "vah_i", "poc", "val", "vah", "lo", "hi", "buy", "sell", "bars",
                "from_et", "to_et", "prev_session", "prev_missing", "px_dp", "method")
@@ -64,6 +68,8 @@ RULES_FMT = ("📊 Volume profile (the right side of every Watch chart): the vol
              "rows; the dashed gold line is the POC (the busiest row), the dotted lines bound the {pct}% value area, the "
              "brighter half of a row is the side that won it, and while 📊 is on the chart's price scale widens to fit the "
              "whole profile (tall runners draw shorter candles). It moves with the board every minute.")
+REFRESH_TEXT = ("Tap 📊 Volume profile at the bottom of a Watch card to recompute that one name's profile now — also "
+                "when the board is not refreshing.")     # MINE — HIS CALL 8 (spec vpbtn, 2026-12-01)
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -235,8 +241,8 @@ def served(doc, *, as_of: Optional[str], stale: bool) -> Optional[dict]:
 
 def rules_line() -> str:
     """The ⓘ sentence — RULES_FMT with the open, the row count and the value-area share read at CALL time, then the
-    method, the UNMEASURED and the playbook words."""
+    on-demand 📊 button's sentence (REFRESH_TEXT, 2026-12-01), the method, the UNMEASURED and the playbook words."""
     from daytrading import data as DD
     from orderflow import tape as TP
     return (RULES_FMT.format(open=DD.ET_RTH_OPEN.strftime("%H:%M"), n=TP.PROFILE_BUCKETS, pct=_pct())
-            + " " + METHOD_TEXT + " " + UNMEASURED_TEXT + " " + PLAYBOOK_TEXT)
+            + " " + REFRESH_TEXT + " " + METHOD_TEXT + " " + UNMEASURED_TEXT + " " + PLAYBOOK_TEXT)

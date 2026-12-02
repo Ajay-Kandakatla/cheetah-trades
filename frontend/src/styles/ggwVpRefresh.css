@@ -1,0 +1,13 @@
+/* 📊 The "📊 Volume profile" footer at the bottom of every 👀 Watch card (2026-12-01, spec vpbtn §3.8). ONE ~20 px line:
+ * the button, the profile's data end, at most one message — each text ellipsised, never wider than the tile (430 px). Not
+ * inside .ggw-actions, so the dense one-chart rule (ggwFrames.css) never hides it. */
+.ggw-vp-foot { display: flex; align-items: center; gap: 0.4rem; min-width: 0; padding: 2px 0 0; flex: none; line-height: 1.1; }
+.ggw-vp-foot .ggw-vp-asof,
+.ggw-vp-foot .ggw-vp-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; }
+.ggw-vp-foot .ggw-vp-asof { flex: 0 1 auto; max-width: 100%; color: var(--text-muted, #8595ad); }
+.ggw-vp-foot .ggw-vp-asof.ggw-warn { color: var(--warn, #e8a33d); }
+.ggw-vp-foot .ggw-vp-msg { flex: 1 1 0; }
+.ggw-vp-foot .ggw-vp-btn { flex: none; padding-block: 1px; }
+@media (max-width: 640px) {
+  .ggw-vp-foot .ggw-vp-btn { padding-inline: 0.35rem; }
+}

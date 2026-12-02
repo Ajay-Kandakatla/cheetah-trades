@@ -452,6 +452,23 @@ def _clock(v, now: datetime) -> Optional[str]:
     return et.strftime("%H:%M") if et.date() == now.date() else et.strftime("%Y-%m-%d %H:%M")
 
 
+def _vp_stamp(doc) -> tuple:
+    """📊 2026-12-01 (spec vpbtn §3.5, C4a) — (stamp, refreshed): the doc's VP.AT_KEY when readable, NEWER than its
+    `loaded_at`, AND the stored block is still the tapped one (doc[VP.TILE_KEY].to_et == doc[VP.TO_KEY]) → (it, True);
+    else (loaded_at, False) — byte-identical to the 11-29 board. Stamps compared through `_to_et`. Never raises."""
+    d = doc if isinstance(doc, dict) else {}
+    base = d.get("loaded_at")
+    try:
+        tap, loaded = _to_et(d.get(VP.AT_KEY)), _to_et(base)
+        blk, to = d.get(VP.TILE_KEY), d.get(VP.TO_KEY)
+        if (tap is not None and loaded is not None and tap > loaded and isinstance(blk, dict)
+                and isinstance(to, str) and blk.get("to_et") == to):
+            return d.get(VP.AT_KEY), True
+    except Exception:                                          # noqa: BLE001
+        pass
+    return base, False
+
+
 def next_window_sec(now: datetime, in_window: bool) -> Optional[int]:
     """[C2.7] Out of window: seconds to the next pass open (GC.PASS_OPEN_ET) on a market day — today's when it is a
     market day still before the open, else `reaction.next_market_day`'s. In window: None."""
@@ -1403,8 +1420,9 @@ def _build(now: datetime, db, only) -> dict:
                          else at_by.get(r["symbol"]) if r["auto"] is not None      # ⬆️ 2026-11-19 — ISO UTC or None
                          else CO.added_iso(added.get(CO.fold(r["symbol"]))))
         if VP.VPROFILE_ON:                                     # 📊 2026-11-29 — the stored block; display only
-            d = tiles.get(r["symbol"])
-            r[VP.TILE_KEY] = VP.served(d, as_of=_clock((d or {}).get("loaded_at"), now), stale=bool(r.get("stale")))
+            stamp, refreshed = _vp_stamp(tiles.get(r["symbol"]))      # 📊 2026-12-01 (spec vpbtn §3.5) — a tap's stamp
+            r[VP.TILE_KEY] = VP.served(tiles.get(r["symbol"]), as_of=_clock(stamp, now),
+                                       stale=bool(r.get("stale")) and not refreshed)
         if r["auto"] is None and moved.get(CO.fold(r["symbol"])) is not None:
             r["moved_at"] = CO.added_iso(moved[CO.fold(r["symbol"])])   # ⬆ 2026-11-29 — ABSENT on every other row
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`

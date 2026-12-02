@@ -1089,6 +1089,18 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-02 ~00:40 ET, verbatim (in the label): "The new build you are doing can you make it on demand to re calculate
+  // for newly added Stock from Zeonddo live.. So I can refresh it if the volume profile is stale like the rules button give
+  // me a volume profile button. at the bottom". Spec vpbtn (scratchpad vpbtn/spec.md). BE gajjala_watch/vp_refresh.py
+  // (owner-only POST, the loop's own frames + VP.tile_block, $set only vprofile / vprofile_at / vprofile_to, never over a
+  // newer loop write); FE components/GgwVpRefresh.tsx footer on every Watch card and ⤢. Display only, UNMEASURED.
+  // Pinned by src/lib/newFeatures.watch_vprofile_refresh.test.ts + the 📊 contracts block (importer lists widened).
+  {
+    id: 'gajjala-watch-vprofile-refresh-2026-12-02',
+    label: "📊 A Volume profile button at the bottom of every Watch card — you said: “The new build you are doing can you make it on demand to re calculate for newly added Stock from Zeonddo live..” · “So I can refresh it if the volume profile is stale like the rules button give me a volume profile button. at the bottom”. Tap 📊 Volume profile at the foot of a 👀 Watch card (or in ⤢) and that one name's profile is recalculated now from the previous session's open to the last closed minute — also before the board opens and after it closes. The footer shows the time the profile runs to. A name added a moment ago that has no chart yet starts loading on the tap. If it can't be refreshed you get one short line and the old profile stays. Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED.",
+    addedAt: '2026-12-02',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-01, verbatim (both in the label): "For triggers Ineed the candle body to go over not the wick" · "Sure lets
   // do it" (scope "Everything"). Spec bodyclose rev 2 (scratchpad bodyclose/spec.md §2, §3, §4 main-session). BE ONE switch
   // chart_maps/gajjala/constants.BREAK_ON = "body_close" + ONE pure module chart_maps/gajjala/break_rule.py (the predicate,

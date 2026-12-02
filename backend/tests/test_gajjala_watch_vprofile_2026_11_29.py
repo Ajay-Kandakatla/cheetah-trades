@@ -390,6 +390,7 @@ def test_rules_line_follows_the_constants(monkeypatch):
     line = VP.rules_line()
     assert "in 17 rows" in line and "55% value area" in line
     assert line.endswith(VP.PLAYBOOK_TEXT) and VP.METHOD_TEXT in line and VP.UNMEASURED_TEXT in line
+    assert VP.REFRESH_TEXT in line                                   # WIDENED 2026-12-01 (spec vpbtn): the 📊 button's sentence
 
 
 # ── guards ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -402,7 +403,9 @@ def test_display_only_only_build_and_payload_import_it():
             continue
         if pat.search(f.read_text(encoding="utf-8", errors="ignore")):
             hits.append(rel)
-    assert sorted(hits) == ["chart_maps/gajjala_watch/build.py", "chart_maps/gajjala_watch/payload.py"]
+    # WIDENED 2026-12-01 (spec vpbtn): + vp_refresh.py, the on-demand 📊 writer (its own-line import makes this bite, C5).
+    assert sorted(hits) == ["chart_maps/gajjala_watch/build.py", "chart_maps/gajjala_watch/payload.py",
+                            "chart_maps/gajjala_watch/vp_refresh.py"]
 
 
 def _py_code(s):

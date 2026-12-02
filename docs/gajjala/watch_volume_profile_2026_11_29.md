@@ -188,3 +188,12 @@ docker rm -f verify-vprofile
   → candles byte-identical to a payload with no profile). Pins moved (marked `PIN MOVED 2026-11-29 (his pick: stretch to
   fit)`): `PatternChart.vprofile_2026_11_29.test.tsx`, `GajjalaWatchBoard.vprofile_2026_11_29.test.tsx`,
   `GajjalaWatchBoard.vprofile_real_2026_11_29.test.tsx` (the ▼ expectations → none).
+
+## 2026-12-01 — 📊 on-demand refresh button (spec vpbtn)
+
+- The bottom-of-card "📊 Volume profile" button recomputes ONE name's profile now: see
+  `docs/gajjala/watch_vprofile_refresh_2026_12_01.md` (`POST /chart-maps/gajjala-watch/vprofile/{symbol}`, the writer
+  `backend/chart_maps/gajjala_watch/vp_refresh.py`).
+- **C1 cron note:** the minute loop that writes this block runs in the CRON container (`_spawn_watch`,
+  `chart_maps/gajjala/run.py`). A deploy of `api frontend` only leaves cron on the old 3-long (volume-only) rows, which
+  `VP.served` rejects → no profile in window. Every deploy of this feature rolls `api frontend cron`.

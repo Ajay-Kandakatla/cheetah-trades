@@ -215,6 +215,15 @@ RUN_ANSWER_KEYS = ("state", "symbol", "title", "text", "as_of", "reused_text", "
 RUN_TITLE_TEXT = "▶ Gajjala's rules"                                                       # the bare title (no symbol)
 RUN_NOTE_TEXT = "Display only — this run rings nothing and records nothing. UNMEASURED."   # no claim about who rings
 RUN_ERROR_TEXT = "Gajjala's rules could not be run this time — tap ▶ again."               # api.py's import-fault fallback only
+# 📊 on-demand volume profile (2026-12-01, spec vpbtn — Ajay, verbatim: "The new build you are doing can you make it on
+# demand to re calculate for newly added Stock from Zeonddo live.. So I can refresh it if the volume profile is stale like
+# the rules button give me a volume profile button. at the bottom"). vp_refresh.py is the ONE on-demand writer. DISPLAY
+# ONLY — rings nothing, changes no rule. 🔴 Outside Gajjala's playbook. UNMEASURED.
+API_VP_REFRESH_PATH = API_PATH + "/vprofile/{symbol}"   # == FE lib/ggwVProfile GGW_VP_REFRESH_PATH + "/{symbol}"
+VP_REFRESH_ON = True                                    # MINE — kill switch: False → every POST answers `off`, nothing fetched
+VP_REFRESH_MODULE = "chart_maps.gajjala_watch.vp_refresh"   # imported LAZILY by api.py
+VP_REFRESH_ANSWER_KEYS = ("state", "symbol", "text", "at_et", "stored", "vprofile")
+VP_REFRESH_ERROR_TEXT = "The volume profile could not be recomputed this time — tap 📊 again."   # api.py's fallback only
 # ── ✅ All rules met → 👀 Watch, kept across sessions (2026-11-24, spec watchall rev 2 §3.1) ── Ajay 2026-11-24, verbatim:
 # "Anytime stocks qualify all his rules should be auto added to the Watch list so I can keep tracking them later".
 # allrules.py is the ONE engine: a THIRD doc of COLL_LIST, uncapped, multi-session, never a push. Every number below is

@@ -7,8 +7,11 @@
  * tile PatternChart draws. No provider (the 🚩 / 🧪 cards, every Chart Maps board), the toggle off, or no profile for
  * the symbol → the SAME tile object back (PatternChart's memo skips the redraw; nothing is drawn). The memo keys on the
  * PROFILE object, never the context value — a board re-render (live ticks) must not redraw every chart. No fetch. */
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { readGgwVProfile, saveGgwVProfile, type GgwVProfile } from '../lib/ggwVProfile';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { API } from '../lib/apiBase';
+import {
+  GGW_VP_REFRESH, ggwVpRefreshPath, parseGgwVpRefresh, readGgwVProfile, saveGgwVProfile, type GgwVProfile,
+} from '../lib/ggwVProfile';
 
 export type GgwVpCtxValue = { on: boolean; by: Readonly<Record<string, GgwVProfile>> };
 export const GgwVpCtx = createContext<GgwVpCtxValue | null>(null);
@@ -31,4 +34,85 @@ export function useGgwVpTile<T extends { symbol: string }>(tile: T): T {
   const ctx = useContext(GgwVpCtx);
   const prof = ctx?.on ? ctx.by[tile.symbol] ?? null : null;
   return useMemo(() => (prof ? { ...tile, vprofile: prof } : tile), [tile, prof]);
+}
+
+/* 📊 2026-12-01 (spec vpbtn §3.7, WP fe) — Ajay: "...like the rules button give me a volume profile button. at the
+ * bottom". useGgwRun's shape: one token per symbol, a second tap while that name is busy is ignored (a ref — two clicks
+ * in one tick make ONE POST), ONE owner-only POST per tap, never the board's load chain (no re-GET). The answered block
+ * goes into `fresh` (the board overlays it with ggwVpWithFresh / ggwVpPick by `to_et`). A late answer after unmount is
+ * dropped. Display only. */
+export type GgwVpRefreshState = { phase: 'busy' } | { phase: 'note' | 'failed'; text: string; asOf: string | null };
+
+/** null = clear the state (404: not his — nothing printed). */
+type VpOutcome = { state: GgwVpRefreshState | null; fresh: GgwVProfile | null };
+
+async function vpRefreshOnce(sym: string, asOfNow: string | null): Promise<VpOutcome> {
+  const failed = (text: string | null): VpOutcome => (
+    { state: { phase: 'failed', text: text ?? GGW_VP_REFRESH.failed, asOf: asOfNow }, fresh: null });
+  let r: Response;
+  try {
+    r = await fetch(`${API}${ggwVpRefreshPath(sym)}`, { method: 'POST', credentials: 'include', cache: 'no-store' });
+  } catch {
+    return failed(null);
+  }
+  if (r.status === 404) return { state: null, fresh: null };
+  if (!r.ok) return failed(null);
+  let raw: unknown = null;
+  try { raw = await r.json(); } catch { return failed(null); }
+  const a = parseGgwVpRefresh(raw);
+  if (!a) return failed(null);
+  if (a.state === 'ok') {
+    if (!a.vprofile) return { state: null, fresh: null };
+    /* An unsaved answer keeps one served line, tied to the ANSWERED block (it hides once a newer one is drawn). */
+    const note: GgwVpRefreshState | null = !a.stored && a.text
+      ? { phase: 'note', text: a.text, asOf: a.vprofile.to_et } : null;
+    return { state: note, fresh: a.vprofile };
+  }
+  if (a.state === 'building') {
+    return { state: a.text ? { phase: 'note', text: a.text, asOf: asOfNow } : null, fresh: null };
+  }
+  return failed(a.text);
+}
+
+/** The board's 📊 refresh state per symbol + the answered blocks. `refresh(sym, asOfNow)`: asOfNow = the footer's current
+ *  `to_et` (a note / failure prints only while that block is the one drawn). */
+export function useGgwVpRefresh(): {
+  stateOf: (sym: string) => GgwVpRefreshState | null;
+  fresh: Readonly<Record<string, GgwVProfile>>;
+  refresh: (sym: string, asOfNow: string | null) => void;
+} {
+  const [states, setStates] = useState<Record<string, GgwVpRefreshState>>({});
+  const [fresh, setFresh] = useState<Record<string, GgwVProfile>>({});
+  const tokens = useRef(new Map<string, number>());
+  const seq = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  const put = useCallback((sym: string, s: GgwVpRefreshState | null) => {
+    setStates((prev) => {
+      if (s) return { ...prev, [sym]: s };
+      if (!(sym in prev)) return prev;
+      const next = { ...prev };
+      delete next[sym];
+      return next;
+    });
+  }, []);
+
+  const refresh = useCallback((sym: string, asOfNow: string | null) => {
+    if (tokens.current.has(sym)) return;                      // that name is still recomputing — ONE POST
+    seq.current += 1;
+    const token = seq.current;
+    tokens.current.set(sym, token);
+    put(sym, { phase: 'busy' });
+    void vpRefreshOnce(sym, asOfNow).then((out) => {
+      if (tokens.current.get(sym) !== token) return;
+      tokens.current.delete(sym);
+      if (!mounted.current) return;                           // unmounted — the late answer prints nothing
+      if (out.fresh) setFresh((prev) => ({ ...prev, [sym]: out.fresh as GgwVProfile }));
+      put(sym, out.state);
+    });
+  }, [put]);
+
+  const stateOf = (sym: string): GgwVpRefreshState | null => states[sym] ?? null;
+  return { stateOf, fresh, refresh };
 }

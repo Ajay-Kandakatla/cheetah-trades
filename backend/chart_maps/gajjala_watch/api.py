@@ -62,6 +62,14 @@ add remove tickers from the dashboard."
     `asyncio.to_thread`; HTTP 200 for every served state. An import / unexpected fault → state `error` with the string
     title and note (C.RUN_TITLE_TEXT, C.RUN_ERROR_TEXT, C.RUN_NOTE_TEXT). Rings nothing, records nothing.
 
+  * `POST   /chart-maps/gajjala-watch/vprofile/{symbol}` (📊 2026-12-01, spec vpbtn §3.4 — Ajay: "So I can refresh it if
+    the volume profile is stale like the rules button give me a volume profile button. at the bottom") —
+    `require_primary_admin` (404 for anyone else, before the handler). `vp_refresh.refresh(symbol, now, build=…)`
+    (imported LAZILY through C.VP_REFRESH_MODULE), scrubbed and JSON-encoded inside ONE `asyncio.to_thread`; HTTP 200
+    for every served state. A name with no chart yet → `_vp_build` = the ➕ route's own `_request_build` call
+    (single-flight). An import / unexpected fault → state `error` with C.VP_REFRESH_ERROR_TEXT. Rings nothing; writes
+    only the three 📊 keys of an existing tile doc. Display only, 🔴 outside Gajjala's playbook, UNMEASURED.
+
   * `DELETE /chart-maps/gajjala-watch/runners/seat/{symbol}` (📅 2026-11-26, spec watchrun §3.3 [C4] — Ajay: "Ok then
     add them to our watch list and track them please") — the 📅 roster's OWN ×: `require_primary_admin` (404 for anyone
     else, before any read); ONE `asyncio.to_thread` calling ONLY `runseat.dismiss` (imported LAZILY through
@@ -200,6 +208,41 @@ def _run_body(symbol: str, now: datetime) -> bytes:
         return JSONResponse(_scrub(_run_fallback())).body
 
 
+def _vp_fallback() -> dict:
+    out = {k: None for k in C.VP_REFRESH_ANSWER_KEYS}
+    out.update(state="error", text=C.VP_REFRESH_ERROR_TEXT, stored=False)
+    return out
+
+
+def _vp_build(now: datetime) -> str:
+    """📊 2026-12-01 [C7] — a name with no chart yet: the ➕ route's exact build request. Never raises."""
+    try:
+        if not CO.enabled():                                    # off → no build child
+            return "error"
+        return _request_build(new_only=bool(CO.loop_reads_soon(now)))
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: vp build request failed: %s", type(exc).__name__)
+        return "error"
+
+
+def _vp_body(symbol: str, now: datetime) -> bytes:
+    """📊 2026-12-01 — the on-demand volume profile's answer as JSON bytes, called ONLY inside asyncio.to_thread. Never
+    raises: an import / unexpected fault → the fallback answer (state `error`, exactly C.VP_REFRESH_ANSWER_KEYS)."""
+    from growth.api import _scrub
+    try:
+        out = importlib.import_module(C.VP_REFRESH_MODULE).refresh(symbol, now, build=lambda: _vp_build(now))
+        if not isinstance(out, dict):
+            raise TypeError("not an answer")
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: vp refresh failed: %s", type(exc).__name__)
+        out = _vp_fallback()
+    try:
+        return JSONResponse(_scrub(out)).body
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: vp answer not encoded: %s", type(exc).__name__)
+        return JSONResponse(_scrub(_vp_fallback())).body
+
+
 def _request_build(new_only: bool = False) -> str:
     """[C2.5] Single-flight `--build` child (the on_demand._STATE shape): alive → "running"; else spawn → "spawned";
     a raising spawn logs one line → "error". Never raises. `new_only` (2026-11-19, in window) → C.ARGV_BUILD_NEW:
@@ -305,6 +348,13 @@ async def gajjala_watch_newpot_seen(symbol: str, request: Request, email: str = 
 async def gajjala_watch_run(symbol: str, email: str = Depends(require_primary_admin)):
     """▶ the owner's run of Gajjala's rules on ONE Watch name (body built off the event loop)."""
     body = await asyncio.to_thread(_run_body, symbol, datetime.now(ET))
+    return Response(content=body, media_type="application/json")
+
+
+@router.post(C.API_VP_REFRESH_PATH)
+async def gajjala_watch_vp_refresh(symbol: str, email: str = Depends(require_primary_admin)):
+    """📊 the owner's on-demand volume profile of ONE Watch name (body built off the event loop)."""
+    body = await asyncio.to_thread(_vp_body, symbol, datetime.now(ET))
     return Response(content=body, media_type="application/json")
 
 

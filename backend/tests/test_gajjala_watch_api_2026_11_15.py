@@ -176,11 +176,13 @@ def test_paths_are_the_constants_and_registered_once():
     # WIDENED 2026-11-26: + DELETE C.API_RUNSEAT_PATH, + GET C.API_RUNTRACK_PATH
     # WIDENED 2026-11-29: + POST C.API_TOP_PATH (⬆ move to top, test_gajjala_watch_move_top_2026_11_29.py)
     # WIDENED 2026-11-30: + POST C.API_NEWPOT_SEEN_PATH (🆕 his ✓, test_gajjala_watch_newpot_2026_11_30.py)
+    # WIDENED 2026-12-01: + POST C.API_VP_REFRESH_PATH (📊 on-demand volume profile, test_gajjala_watch_vp_refresh_2026_12_01.py)
     assert got == sorted([(C.API_PATH, "GET"), (C.API_SYMBOL_PATH, "POST"), (C.API_SYMBOL_PATH, "DELETE"),
                           (C.API_LIST_PATH, "GET"), (C.API_LIVE_PATH, "POST"), (C.API_RUNNERS_PATH, "GET"),
                           (C.API_RUN_PATH, "POST"), (C.API_RUNCHART_PATH, "GET"),
                           (C.API_RUNSEAT_PATH, "DELETE"), (C.API_RUNTRACK_PATH, "GET"),
-                          (C.API_TOP_PATH, "POST"), (C.API_NEWPOT_SEEN_PATH, "POST")])
+                          (C.API_TOP_PATH, "POST"), (C.API_NEWPOT_SEEN_PATH, "POST"),
+                          (C.API_VP_REFRESH_PATH, "POST")])
     src = (Path(__file__).resolve().parents[1] / "main.py").read_text()
     assert src.count("from chart_maps.gajjala_watch.api import router as gajjala_watch_router") == 1
     assert src.count("app.include_router(gajjala_watch_router)") == 1
