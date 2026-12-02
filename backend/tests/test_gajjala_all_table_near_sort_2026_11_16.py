@@ -66,7 +66,7 @@ def test_served_words_and_heads():
     keys = [k for k, _ in TBL.HEADS]
     assert keys.index("ema9") == keys.index("dist") + 1
     assert dict(TBL.HEADS)["ema9"] == "To 9 EMA"
-    assert [k for k, _ in TBL.SORTS] == [TBL.SORT_GG, TBL.SORT_NEAR]
+    assert [k for k, _ in TBL.SORTS] == [TBL.SORT_VOL, TBL.SORT_GG, TBL.SORT_NEAR]   # 📊 2026-12-02: volume first
     assert "b" + "ounc" not in (TBL.NEAR_ORDER_TEXT + TBL.EMA9_TITLE).lower()
 
 
@@ -80,7 +80,7 @@ def test_golden_rows_carry_both_orders():
         near = [r["near_rank"] for r in t["rows"]]
         assert ranks == list(range(1, len(ranks) + 1))                      # NEGATIVE: GG's order is untouched
         assert sorted(near) == ranks                                        # a permutation, nothing dropped
-        assert t["sorts"]["default"] == TBL.SORT_GG
+        assert t["sorts"]["default"] == TBL.SORT_DEFAULT == TBL.SORT_VOL     # 📊 2026-12-02 — his word
         want = [r["symbol"] + r["setup"] for r in TBL.near_order(t["rows"])]
         got = [r["symbol"] + r["setup"] for r in sorted(t["rows"], key=lambda r: r["near_rank"])]
         assert got == want

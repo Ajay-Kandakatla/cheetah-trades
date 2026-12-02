@@ -76,8 +76,22 @@ HONESTY = "display order only — no gate, count or alert changes · UNMEASURED"
 # 2026-11-16 — Ajay: "Can you sort the table of all strategies by nearest to A+ support and then nearest to the EMA. please"
 # (his answers: nearest = closest to the trigger; the EMA = the 9; a remembered toggle, GG's order one click away). A SECOND
 # served order (`near_rank`) beside GG's (`rank`); the FE only picks which served rank to show — it never sorts.
-SORT_GG, SORT_NEAR = "gg", "near"
-SORTS = ((SORT_GG, "Gajjala's order"), (SORT_NEAR, "Nearest trigger → 9 EMA"))
+SORT_GG, SORT_NEAR, SORT_VOL = "gg", "near", "vol"
+# 📊 2026-12-02 — Ajay (screenshot of this table): "I need the top list by volume here" + "Highest volume traded from open
+# is what I want to be on top". A THIRD served order (`vol_rank`) and HIS word makes it the served DEFAULT (a pick he
+# already made in this browser still wins). "From open" = the regular session only (09:30 ET on): the card's own Volume
+# number counts pre-market too (scanner._volume — Massive min.av), so this order reads the card's OWN stored 5-minute bars
+# and sums the bars the support tape does NOT flag pre / AH (support._SESSION_FLAG). Closed bars only — the bar in
+# progress is not in it yet (≤ 5 minutes behind the tape). DISPLAY ORDER ONLY — no gate, count or alert reads it.
+SORTS = ((SORT_VOL, "Highest volume from the open"), (SORT_GG, "Gajjala's order"),
+         (SORT_NEAR, "Nearest trigger → 9 EMA"))
+SORT_DEFAULT = SORT_VOL
+SORT_RANK_KEY = {SORT_GG: "rank", SORT_NEAR: "near_rank", SORT_VOL: "vol_rank"}
+VOL_ORDER_TEXT = ("Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session "
+                  "only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since "
+                  "the open yet sits after the ones that have one · your 🚫 names last")
+RTH_VOL_TEXT = "{v} since 09:30"
+RTH_VOL_FRAME_SUF = "5"                                             # the stored 5-minute tile frame (bars5) — both pages store it
 NEAR_ORDER_TEXT = ("Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA "
                    "(price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones "
                    "that have it · your 🚫 names last")
@@ -180,6 +194,26 @@ def ema9_of(doc: dict, tf: str, v=None) -> Optional[float]:
     return e if e is not None and e > 0 else None
 
 
+def rth_volume_of(doc: dict) -> Optional[float]:
+    """📊 Shares traded since the open: the sum of `v` over the doc's stored 5-minute bars (today's frame — the prior tail
+    lives in bars5_prior and is never read) that carry NO pre / AH session flag (support._SESSION_FLAG's regular-session
+    rule). None when no regular-session bar exists yet (pre-market, a doc with no frame) — never 0. A bar whose v does
+    not parse is skipped."""
+    tile = (doc or {}).get("tile") if isinstance((doc or {}).get("tile"), dict) else {}
+    bars = tile.get(f"bars{RTH_VOL_FRAME_SUF}")
+    flagged = set(SPARK_SESSION)
+    tot, seen = 0.0, False
+    for b in bars if isinstance(bars, list) else ():
+        if not isinstance(b, dict) or b.get("s") in flagged:
+            continue
+        x = GT._f(b.get("v"))
+        if x is None or x < 0:
+            continue
+        tot += x
+        seen = True
+    return tot if seen else None
+
+
 def row_of(tile: dict, *, doc: dict, tier_key: str, pot_row: Optional[dict], scan_row: dict, now, v=None) -> dict:
     """One served row from the setup sub's OWN card (named keys only — never a "_"-prefixed stash, never bars/curves).
     state_word = the tile's served variant / grade label (long flag, near-kiss, VCP "B") else potential.state_word."""
@@ -206,19 +240,21 @@ def row_of(tile: dict, *, doc: dict, tier_key: str, pot_row: Optional[dict], sca
     rv = next((s.get("v") for s in tile.get("stats") or [] if isinstance(s, dict) and s.get("k") == GT.RVOL_STAT_KEY),
               None)
     state_label = g.get("state_label")
+    rth_v = rth_volume_of(doc)
     return {"rank": None, "tier": TIERS.index(tier_key) + 1, "tier_key": tier_key, "tier_label": TIER_WORDS[tier_key],
             "symbol": sym, "name": tile.get("name"), "setup": setup, "setup_emoji": emoji, "setup_label": label,
             "state": state, "state_word": state_word, "state_label": state_label, "category_text": category,
             "kind": kind, "kind_label": pot_row.get("kind_label") if isinstance(pot_row, dict) else None,
             "href": tile.get("href"), "card_href": PT.deep_link(sym, setup, v), "tf": tile.get("tf"),
             "price": price, "price_text": GT._px(price), "change_pct": change, "change_text": GT._pct(change),
-            "volume": volume, "volume_text": GT._compact(volume), "rvol_text": rv if isinstance(rv, str) and rv else None,
+            "volume": volume, "volume_text": GT._compact(volume), "rth_volume": rth_v,
+            "rth_volume_text": RTH_VOL_TEXT.format(v=GT._compact(rth_v)) if rth_v is not None else None, "rvol_text": rv if isinstance(rv, str) and rv else None,
             "float_text": (fl or {}).get("text") or None, "trigger": trig, "stop": stop,
             "risk_pct": GT._f(g.get("risk_pct")), "plan_text": g.get("plan_text"), "dist_pct": dist,
             "dist_text": GT._pct(dist), "ema9": e9, "ema9_text": GT._px(e9) if e9 is not None else None,
             "ema9_gap_pct": e9_gap, "ema9_gap_text": GT._pct(e9_gap),
             "ema9_title": EMA9_TITLE.format(tf=tile.get("tf") or "") if e9 is not None else None,
-            "near_rank": None, "entry_plan": GT.is_entry_plan(read), "in_watch": False,
+            "near_rank": None, "vol_rank": None, "entry_plan": GT.is_entry_plan(read), "in_watch": False,
             "vol_dried": chips.get("vol_dried") or None, **{k: None for k in SI_KEYS},
             "spark": spark_of(tile, doc=doc, read=read, now=now, v=v,
                               title=f"{category} · {state_label}" if state_label else category)}
@@ -274,6 +310,8 @@ def block(per_setup: dict, pots: list, *, reads_by: dict, flags, sess: dict, in_
     watch_rows = sum(1 for r in final if r["in_watch"])
     for i, r in enumerate(near_order(final, flags)):
         r["near_rank"] = i + 1
+    for i, r in enumerate(vol_order(final, flags)):
+        r["vol_rank"] = i + 1
     si_fault = None
     if si_read is not None and final:
         syms = sorted({str(r.get("symbol") or "").upper() for r in final} - {""})   # ≤ TILE_LIMIT_MAX ≤ read.MAP_MAX_SYMBOLS
@@ -297,8 +335,11 @@ def block(per_setup: dict, pots: list, *, reads_by: dict, flags, sess: dict, in_
             "more_text": MORE_TEXT.format(n=more_n, cap=GC.TILE_LIMIT_MAX) if more_n else None,
             "faults_n": faults, "fault_text": FAULT_TEXT.format(n=faults) if faults else None,
             "empty_text": empty, "honesty": HONESTY, "tape_head": TP.TAPE_HEAD,
-            "sorts": {"default": SORT_GG, "options": [{"key": k, "label": lb} for k, lb in SORTS],
-                      "near_text": NEAR_ORDER_TEXT},
+            "sorts": {"default": SORT_DEFAULT,
+                      "options": [{"key": k, "label": lb, "rank_key": SORT_RANK_KEY[k],
+                                   "text": {SORT_GG: ORDER_TEXT, SORT_NEAR: NEAR_ORDER_TEXT, SORT_VOL: VOL_ORDER_TEXT}[k]}
+                                  for k, lb in SORTS],
+                      "near_text": NEAR_ORDER_TEXT, "vol_text": VOL_ORDER_TEXT},
             "si_head_title": SI_HEAD_TITLE, "si_fault_text": si_fault}
 
 
@@ -319,6 +360,18 @@ def near_order(rows: list, flags=None) -> list:
         d, e = _shown_abs(r.get("dist_pct")), GT._f(r.get("ema9_gap_pct"))
         return (d is None, d if d is not None else inf, e is None, abs(e) if e is not None else inf,
                 r.get("rank") or inf)
+    return GT.broker_bottom(sorted(rows, key=key), flags)
+
+
+def vol_order(rows: list, flags=None) -> list:
+    """📊 2026-12-02 — most shares since the open first (rth_volume), a row with none after every known one, then GG's
+    rank (stable — a name on two setups keeps GG's order between its rows). His 🚫 names last (tab.broker_bottom). Pure;
+    a new list, the rows untouched."""
+    inf = float("inf")
+
+    def key(r):
+        x = GT._f(r.get("rth_volume"))
+        return (x is None, -x if x is not None else 0.0, r.get("rank") or inf)
     return GT.broker_bottom(sorted(rows, key=key), flags)
 
 
@@ -361,6 +414,6 @@ def attach_si(rows: list, si_by: dict) -> None:
 
 
 __all__ = ["TIERS", "TIER_WORDS", "HEADS", "TITLE", "ORDER_TEXT", "WATCH_TEXT", "EMPTY_TEXT_OPEN", "EMPTY_TEXT_CLOSED",
-           "MORE_TEXT", "FAULT_TEXT", "HONESTY", "SPARK_SESSION", "SPARK_RTH", "SORT_GG", "SORT_NEAR", "SORTS",
+           "MORE_TEXT", "FAULT_TEXT", "HONESTY", "SPARK_SESSION", "SPARK_RTH", "SORT_GG", "SORT_NEAR", "SORT_VOL", "SORTS", "SORT_DEFAULT", "SORT_RANK_KEY", "VOL_ORDER_TEXT", "RTH_VOL_TEXT", "rth_volume_of", "vol_order",
            "NEAR_ORDER_TEXT", "EMA9_TITLE", "tier_of", "spark_bars", "spark_of", "ema9_of", "row_of", "near_order",
            "block", "attach_live", "SI_KEYS", "SI_HEAD_TITLE", "SI_FAULT_TEXT", "si_cell", "attach_si"]

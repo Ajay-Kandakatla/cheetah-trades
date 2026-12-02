@@ -1089,6 +1089,17 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-02 ~10:40 ET, verbatim (in the label), screenshot of 📋 All strategies: "I need the top list by volume
+  // here" + "Highest volume traded from open is what I want to be on top". BE all_table.rth_volume_of / vol_order serve a
+  // THIRD order `vol_rank` (most shares since 09:30 off the card's own closed 5-minute bars, pre-market not counted, 🚫
+  // last) and make it the served default; FE GgAllTable lays rows out by the option's served `rank_key`. Display order only,
+  // UNMEASURED. Pinned by src/lib/newFeatures.all_table_vol_sort.test.ts. Doc docs/gajjala/all_table_volume_sort_2026_12_02.md.
+  {
+    id: 'chart-maps-gajjala-all-table-volume-sort-2026-12-02',
+    label: "📊 📋 All strategies now opens with the most volume on top — you said: “I need the top list by volume here” · “Highest volume traded from open is what I want to be on top”. A new “Highest volume from the open” sort is first and is the default: shares traded since 09:30 only, pre-market not counted, so a name that ran in the pre-market but is quiet now drops down. The Volume cell shows the number it ranks by (… since 09:30). Gajjala's order and Nearest trigger stay one click away, and your pick is remembered. Your 🚫 names stay last. Display order only: no alert, rule or push changed. 🟡 Gajjala sorts his scanner by volume; counting from the open only is your rule. UNMEASURED.",
+    addedAt: '2026-12-02',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-12-02 ~00:40 ET, verbatim (in the label): "The new build you are doing can you make it on demand to re calculate
   // for newly added Stock from Zeonddo live.. So I can refresh it if the volume profile is stale like the rules button give
   // me a volume profile button. at the bottom". Spec vpbtn (scratchpad vpbtn/spec.md). BE gajjala_watch/vp_refresh.py

@@ -420,6 +420,8 @@
       "price_text": "11.20",
       "rank": 1,
       "risk_pct": 1.4245014245014245,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "bull_flag",
       "setup_emoji": "🚩",
@@ -483,6 +485,7 @@
       "trader_text": null,
       "trigger": 10.96875,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 1,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -519,6 +522,8 @@
       "price_text": "10.94",
       "rank": 2,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "bull_flag",
       "setup_emoji": "🚩",
@@ -569,6 +574,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 4,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -605,6 +611,8 @@
       "price_text": "10.94",
       "rank": 3,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "kiss_fly",
       "setup_emoji": "💋",
@@ -655,6 +663,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 5,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -691,6 +700,8 @@
       "price_text": "11.20",
       "rank": 4,
       "risk_pct": 3.6111111111111107,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "horizontal_fade",
       "setup_emoji": "➖",
@@ -746,6 +757,7 @@
       "trader_text": null,
       "trigger": 11.25,
       "vol_dried": null,
+      "vol_rank": 2,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -782,6 +794,8 @@
       "price_text": "10.94",
       "rank": 5,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "horizontal_fade",
       "setup_emoji": "➖",
@@ -832,6 +846,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 6,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -868,6 +883,8 @@
       "price_text": "11.20",
       "rank": 6,
       "risk_pct": 1.4245014245014245,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "kiss_fly",
       "setup_emoji": "💋",
@@ -923,6 +940,7 @@
       "trader_text": null,
       "trigger": 10.96875,
       "vol_dried": null,
+      "vol_rank": 3,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      }
@@ -930,18 +948,29 @@
     "si_fault_text": "🩳 short interest could not be read this build (no short-interest store reachable) — the column is blank, not a count of zero",
     "si_head_title": "🩳 FINRA short interest at the last settlement, worded exactly as the 🩳 chip on every other board: % of float when a float is on file, else % of shares outstanding, else the shares-short count · days to cover · settlement m/d. Blank = no record on file — never 0. 'stale' = a newer settlement was due and this app still holds the older one. Hover a cell for the settlement date. A data label — no rule, rank or alert reads it.",
     "sorts": {
-     "default": "gg",
+     "default": "vol",
      "near_text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last",
      "options": [
       {
+       "key": "vol",
+       "label": "Highest volume from the open",
+       "rank_key": "vol_rank",
+       "text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+      },
+      {
        "key": "gg",
-       "label": "Gajjala's order"
+       "label": "Gajjala's order",
+       "rank_key": "rank",
+       "text": "🎯 A+ first (newest break on top) · 🧠 potential next (trigger armed before building, then highest volume) · then forming, closest to a setup: 💋 EMA Kiss & Fly → ➖ Horizontal Fade (9 and 21 EMA merging) → 🌀 Intraday VCP → 🎾 Reversal Squeeze → 🚩 Bull Flag, each in its own sub's order · then a rule failed / stopped · your 🚫 names last in their group"
       },
       {
        "key": "near",
-       "label": "Nearest trigger → 9 EMA"
+       "label": "Nearest trigger → 9 EMA",
+       "rank_key": "near_rank",
+       "text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last"
       }
-     ]
+     ],
+     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
     },
     "tape_head": "Tape",
     "title": "📋 All strategies — every card on his five setups, ranked the way he watches",
@@ -12907,6 +12936,8 @@
       "price_text": "11.20",
       "rank": 1,
       "risk_pct": 1.4245014245014245,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "bull_flag",
       "setup_emoji": "🚩",
@@ -12970,6 +13001,7 @@
       "trader_text": null,
       "trigger": 10.96875,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 1,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -13006,6 +13038,8 @@
       "price_text": "10.94",
       "rank": 2,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "bull_flag",
       "setup_emoji": "🚩",
@@ -13056,6 +13090,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 4,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -13092,6 +13127,8 @@
       "price_text": "10.94",
       "rank": 3,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "kiss_fly",
       "setup_emoji": "💋",
@@ -13142,6 +13179,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 5,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -13178,6 +13216,8 @@
       "price_text": "11.20",
       "rank": 4,
       "risk_pct": 3.6111111111111107,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "horizontal_fade",
       "setup_emoji": "➖",
@@ -13233,6 +13273,7 @@
       "trader_text": null,
       "trigger": 11.25,
       "vol_dried": null,
+      "vol_rank": 2,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -13269,6 +13310,8 @@
       "price_text": "10.94",
       "rank": 5,
       "risk_pct": 1.1363636363636365,
+      "rth_volume": 900000.0,
+      "rth_volume_text": "900.0K since 09:30",
       "rvol_text": null,
       "setup": "horizontal_fade",
       "setup_emoji": "➖",
@@ -13319,6 +13362,7 @@
       "trader_text": null,
       "trigger": 11.0,
       "vol_dried": "💧 volume dried up",
+      "vol_rank": 6,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      },
@@ -13355,6 +13399,8 @@
       "price_text": "11.20",
       "rank": 6,
       "risk_pct": 1.4245014245014245,
+      "rth_volume": 1230000.0,
+      "rth_volume_text": "1.2M since 09:30",
       "rvol_text": null,
       "setup": "kiss_fly",
       "setup_emoji": "💋",
@@ -13410,6 +13456,7 @@
       "trader_text": null,
       "trigger": 10.96875,
       "vol_dried": null,
+      "vol_rank": 3,
       "volume": 3000000.0,
       "volume_text": "3.0M"
      }
@@ -13417,18 +13464,29 @@
     "si_fault_text": "🩳 short interest could not be read this build (no short-interest store reachable) — the column is blank, not a count of zero",
     "si_head_title": "🩳 FINRA short interest at the last settlement, worded exactly as the 🩳 chip on every other board: % of float when a float is on file, else % of shares outstanding, else the shares-short count · days to cover · settlement m/d. Blank = no record on file — never 0. 'stale' = a newer settlement was due and this app still holds the older one. Hover a cell for the settlement date. A data label — no rule, rank or alert reads it.",
     "sorts": {
-     "default": "gg",
+     "default": "vol",
      "near_text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last",
      "options": [
       {
+       "key": "vol",
+       "label": "Highest volume from the open",
+       "rank_key": "vol_rank",
+       "text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
+      },
+      {
        "key": "gg",
-       "label": "Gajjala's order"
+       "label": "Gajjala's order",
+       "rank_key": "rank",
+       "text": "🎯 A+ first (newest break on top) · 🧠 potential next (trigger armed before building, then highest volume) · then forming, closest to a setup: 💋 EMA Kiss & Fly → ➖ Horizontal Fade (9 and 21 EMA merging) → 🌀 Intraday VCP → 🎾 Reversal Squeeze → 🚩 Bull Flag, each in its own sub's order · then a rule failed / stopped · your 🚫 names last in their group"
       },
       {
        "key": "near",
-       "label": "Nearest trigger → 9 EMA"
+       "label": "Nearest trigger → 9 EMA",
+       "rank_key": "near_rank",
+       "text": "Nearest the trigger first (the To trigger number as printed, either side), then nearest the 9 EMA (price vs the card's latest closed-bar 9 EMA) · a row with no trigger or no 9 EMA sits after the ones that have it · your 🚫 names last"
       }
-     ]
+     ],
+     "vol_text": "Most shares traded since the 09:30 open first (the card's own closed 5-minute bars, regular session only — pre-market not counted; the bar in progress joins when it closes) · a row with no bar since the open yet sits after the ones that have one · your 🚫 names last"
     },
     "tape_head": "Tape",
     "title": "📋 All strategies — every card on his five setups, ranked the way he watches",

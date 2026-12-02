@@ -39,7 +39,7 @@ def test_the_1_minute_page_lists_it_first_and_serves_the_table():
     t = out["table"]
     assert t is not None and t["title"] == TBL.TITLE
     assert [h["key"] for h in t["heads"]] == [k for k, _ in TBL.HEADS]     # same columns, To 9 EMA included
-    assert t["sorts"]["default"] == TBL.SORT_GG                             # same sort criteria
+    assert t["sorts"]["default"] == TBL.SORT_VOL                             # same sort criteria
     assert len(t["rows"]) >= 5                                              # NEGATIVE: never a vacuous empty table
     ranks = [r["rank"] for r in t["rows"]]
     assert ranks == list(range(1, len(ranks) + 1))

@@ -1097,6 +1097,10 @@ export type GgTableRow = {
   ema9_title?: string | null;
   /** 2026-11-16 — the SECOND served order: nearest the trigger, then nearest the 9 EMA, 🚫 last (all_table.near_order). */
   near_rank?: number | null;
+  /** 📊 2026-12-02 — the THIRD served order: most shares since the 09:30 open first (all_table.vol_order, 🚫 last), the
+   *  shares themselves (the card's closed regular-session 5-minute bars — pre-market not counted; null = no bar since
+   *  the open yet, never 0) and their served words ("5.2M since 09:30"). Absent on an older API. */
+  vol_rank?: number | null; rth_volume?: number | null; rth_volume_text?: string | null;
   /** the preset lite tape for GgEntryMiniTape (tape.LITE_KEYS shape) — zero per-row fetches. */
   spark?: GgTapePayload | null;
   /** the route's live fan-out (all_table.attach_live) — served texts only. */
@@ -1119,7 +1123,10 @@ export type GgTableBlock = {
   faults_n?: number | null; fault_text?: string | null;
   empty_text?: string | null; honesty?: string | null; tape_head?: string | null;
   /** 2026-11-16 — the served sort words: `default` (GG's), the options' keys + labels, and the near order's line. */
-  sorts?: { default?: string | null; options?: { key: string; label: string }[] | null; near_text?: string | null } | null;
+  sorts?: { default?: string | null;
+    /** 📊 2026-12-02 — each option also serves the row field its order lives in (`rank_key`) and its order line. */
+    options?: { key: string; label: string; rank_key?: string | null; text?: string | null }[] | null;
+    near_text?: string | null; vol_text?: string | null } | null;
   /** 🩳 2026-11-16 — the served hover on the Short interest head, and the sentence served when no short-interest store
    *  was reachable this build (the column is blank, not zero); null when read. Absent on an older API. */
   si_head_title?: string | null; si_fault_text?: string | null;

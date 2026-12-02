@@ -28,7 +28,13 @@
  * explantions on the landing pages anymor". Context-driven: under a GgSubFoldContext key (the 🚩 board's 📋 sub) the
  * title row carries the sub's ⓘ toggle (gg-all-head) and the served order text sits in the sub's closed fold body
  * (gg-sub-body-table, MOUNTED, hidden). The title, the sort chips, the table and the more / fault / si-fault / empty /
- * honesty lines stay visible. No context (🧪 / 1-min / every standalone use) → today's DOM, unchanged. */
+ * honesty lines stay visible. No context (🧪 / 1-min / every standalone use) → today's DOM, unchanged.
+ *
+ * 📊 2026-12-02 — Ajay: "I need the top list by volume here" + "Highest volume traded from open is what I want to be on
+ * top". The server serves a THIRD order (`vol_rank`, most shares since the 09:30 open, 🚫 last) and makes it the served
+ * default; each served option names its row field (`rank_key`, read through the ALLOW-LIST below — an unknown key lays
+ * out GG's order) and its order line (`text`). The Volume cell adds the served "… since 09:30" line. Still no FE sort
+ * key of its own: the rows are laid out by a SERVED rank only. */
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GgEntryMiniTape } from './GgEntryTape';
@@ -49,6 +55,12 @@ function readSort(): string | null {
 function saveSort(k: string): void {
   try { window.localStorage.setItem(GG_ALL_SORT_KEY, k); } catch { /* private window: the pick lasts this visit */ }
 }
+
+/** 📊 The served rank fields an option may name — anything else lays out GG's order (`rank`, the served row order). */
+const ALT_RANK_KEYS = ['near_rank', 'vol_rank'] as const;
+type AltRankKey = typeof ALT_RANK_KEYS[number];
+const altRankKey = (k: unknown): AltRankKey | null =>
+  (ALT_RANK_KEYS as readonly unknown[]).includes(k) ? (k as AltRankKey) : null;
 
 /** A served string, or null — null / "" / a non-string prints nothing. */
 const str = (x: unknown): string | null => (typeof x === 'string' && x.trim() ? x : null);
@@ -98,13 +110,13 @@ function SparkCell({ row }: { row: GgTableRow }) {
 
 /** One cell per served head key (the 🏁 `default:` rule — an unknown key is an empty cell). */
 function cellOf(key: string, row: GgTableRow, answer: CardLiveAnswer | null | undefined, search: string, back: string,
-                near = false): ReactNode {
+                alt: AltRankKey | null = null): ReactNode {
   const small = (x: unknown, tid?: string) => (str(x) ? <small data-testid={tid}>{x as string}</small> : null);
   switch (key) {
     case 'rank':
       return (
         <td key={key} className="gg-all-rank">
-          {near ? (typeof row.near_rank === 'number' ? row.near_rank : null) : (typeof row.rank === 'number' ? row.rank : null)}
+          {alt ? (typeof row[alt] === 'number' ? row[alt] : null) : (typeof row.rank === 'number' ? row.rank : null)}
         </td>
       );
     case 'symbol':
@@ -137,7 +149,11 @@ function cellOf(key: string, row: GgTableRow, answer: CardLiveAnswer | null | un
         </td>
       );
     case 'volume':
-      return <td key={key} className="gg-tr-cell">{str(row.volume_text)}{small(row.rvol_text)}</td>;
+      return (
+        <td key={key} className="gg-tr-cell">
+          {str(row.volume_text)}{small(row.rth_volume_text, `gg-all-rthvol-${rid(row)}`)}{small(row.rvol_text)}
+        </td>
+      );
     case 'float':
       return <td key={key}>{str(row.float_text)}</td>;
     case 'si':
@@ -182,15 +198,20 @@ export function GgAllTable({ block, emptyNote, answer, search, back }: {
     .filter((o) => o && typeof o.key === 'string' && typeof o.label === 'string');
   const def = str(block.sorts?.default) ?? 'gg';
   const sortKey = picked && opts.some((o) => o.key === picked) ? picked : def;
-  const near = sortKey === 'near' && rows.every((r) => typeof r.near_rank === 'number');
-  const shown = near ? [...rows].sort((a, b) => (a.near_rank as number) - (b.near_rank as number)) : rows;
-  const orderText = near ? str(block.sorts?.near_text) : str(block.order_text);
+  const opt = opts.find((o) => o.key === sortKey);
+  /* The picked option's served rank field (allow-listed); an older API's 'near' option names none → near_rank. */
+  const wanted = altRankKey(opt?.rank_key) ?? (sortKey === 'near' && opt?.rank_key == null ? 'near_rank' : null);
+  const alt = wanted && rows.every((r) => typeof r[wanted] === 'number') ? wanted : null;
+  const shown = alt ? [...rows].sort((a, b) => (a[alt] as number) - (b[alt] as number)) : rows;
+  const orderText = alt
+    ? (str(opt?.text) ?? (alt === 'near_rank' ? str(block.sorts?.near_text) : str(block.sorts?.vol_text)))
+    : (str(opt?.rank_key === 'rank' ? opt?.text : null) ?? str(block.order_text));
   const pick = (k: string) => { setPicked(k); saveSort(k); };
   const watchText = str(block.watch?.text);
   /* The divider goes after the LAST served in_watch row, only when a later row exists. */
   let lastWatch = -1;
   rows.forEach((r, i) => { if (r.in_watch === true) lastWatch = i; });
-  const divideAt = !near && lastWatch >= 0 && lastWatch < rows.length - 1 ? lastWatch : -1;
+  const divideAt = !alt && lastWatch >= 0 && lastWatch < rows.length - 1 ? lastWatch : -1;
   const titleEl = str(block.title) ? <h3 className="gg-all-title" data-testid="gg-all-title">{block.title}</h3> : null;
   return (
     <section className="gg-all" data-testid="gg-all">
@@ -227,7 +248,7 @@ export function GgAllTable({ block, emptyNote, answer, search, back }: {
               {shown.map((r, i) => (
                 <Fragment key={rid(r)}>
                   <tr data-testid={`gg-all-row-${rid(r)}`} className={rowClass(r)}>
-                    {heads.map((h) => cellOf(h.key, r, answer, search, back, near))}
+                    {heads.map((h) => cellOf(h.key, r, answer, search, back, alt))}
                   </tr>
                   {i === divideAt ? (
                     <tr className="gg-all-divider" data-testid="gg-all-divider">
