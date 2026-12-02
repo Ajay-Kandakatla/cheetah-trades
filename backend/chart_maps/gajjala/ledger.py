@@ -44,12 +44,14 @@ from __future__ import annotations
 
 import logging
 import threading
+from bisect import bisect_left
 import time
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
+from . import break_rule as BR
 from . import constants as GC
 from . import variant as V
 
@@ -322,6 +324,7 @@ def alert_of(doc: dict, kind: str, variant=None) -> Optional[dict]:
         line = LINES[0]
         url = doc.get("url") if isinstance(doc.get("url"), str) and doc.get("url").startswith("/") else \
             PT.deep_link(sym, setup, v)
+        stamp_src = push
     else:
         _id = str(doc.get("_id") or "")
         state = doc.get("state")
@@ -337,6 +340,7 @@ def alert_of(doc: dict, kind: str, variant=None) -> Optional[dict]:
         else:
             return None
         src_doc = a if line == LINES[2] else doc          # a replay doc keeps at / trigger / stop under "alert"
+        stamp_src = src_doc
         at = _parse_at(src_doc.get("at")) or _parse_at(src_doc.get("claimed_at"))
         at_et = at.astimezone(ET).strftime("%H:%M") if at else None
         first_et = None
@@ -356,6 +360,7 @@ def alert_of(doc: dict, kind: str, variant=None) -> Optional[dict]:
     if line != LINES[2]:                                # 📶 2026-11-15: the claim's base-count stamp — keys ONLY then
         extra.update(_run_base_stamp(doc))
         extra.update(_gg_like_stamp(doc, kind))         # 🧘 2026-11-27: the 🧘 check frozen at the ring — key ONLY then
+    extra.update(_break_stamp(stamp_src, kind))        # 🕯 2026-12-01: the ring's body-close stamp — keys ONLY then
     return {**extra, "id": rid, "date": d.isoformat(), "symbol": sym, "setup": setup,
             "kind": kind, "line": line, "at_utc": at, "at_et": at_et, "rang": rang_of(d, at),
             "trigger": t, "stop": s, "r": r, "r_pct": r_pct,
@@ -364,6 +369,20 @@ def alert_of(doc: dict, kind: str, variant=None) -> Optional[dict]:
             # 📌 2026-10-27: the flagged trader's key the claim / tracker doc carries (a ⏪ replay never has one)
             "trader": (doc.get("trader") if line != LINES[2] and isinstance(doc.get("trader"), str)
                        and doc.get("trader") else None)}
+
+
+def _break_stamp(src: dict, kind: str) -> dict:
+    """🕯 2026-12-01 (Ajay: "For triggers Ineed the candle body to go over not the wick"): the ring's body-close stamp —
+    `push.break_on` on a 🧠 tracker doc, `break_on` / `break_close` on an A+ claim (or a ⏪ replay's `alert` block),
+    through BR.copy_stamp — plus, on a stamped A+ row, the claim's `entry_bar_t` and `frame` (the bar that rang is its
+    own confirming bar, _grade_body). {} on an unstamped source: the row shape of before, graded by GG's trade math."""
+    st = BR.copy_stamp(src)
+    if st and kind == KINDS[1]:
+        st.update({k: src[k] for k in BR_ROW_KEYS if src.get(k) is not None})
+    return st
+
+
+BR_ROW_KEYS = ("entry_bar_t", "frame")                  # 🕯 the claim keys a stamped A+ row carries (with the stamp)
 
 
 def _run_base_stamp(doc: dict) -> dict:
@@ -546,11 +565,86 @@ def grade(alert: dict, bars_1m: list, bounds: Optional[dict], horizon: str, *, r
         lo, hi = windows[day]
         return lo <= et.time() < hi
 
+    if BR.stamped(alert):                                       # 🕯 2026-12-01: a row that rang under the body-close rule
+        return _grade_body(alert, bars_1m, out, elig, end, trig, stop, fill_ok, r_mult, same)
     i0 = next((i for i, b in enumerate(elig) if _D(b[2]) >= trig and fill_ok(b[0])), None)
     if i0 is None:
         return dict(out, entry="no_entry", reason="no_entry")
-    fill = max(trig, _D(elig[i0][1]))
-    target = fill + _D(GC.LEDGER_R_MULT if r_mult is None else r_mult) * (trig - stop)
+    return _walk(out, elig, i0, max(trig, _D(elig[i0][1])), trig - stop, r_mult, stop, same)
+
+
+BODY_REASONS = ("no_entry", "stop_before_break", "under_stop")    # 🕯 the no-entry reasons of a stamped row
+
+
+def _from_label(alert: dict) -> datetime:
+    """🕯 The first 5-minute label a stamped row may confirm on: its own entry bar's close (the bar that RANG the A+) when
+    the row carries one at or before its alert, else the alert itself (C3's "label ≥ at": 🧠 and 💧 rows)."""
+    from . import alerts as AL
+    at = _aware(alert["at_utc"])
+    close = AL.bar_close_et(alert.get("entry_bar_t")) if alert.get("entry_bar_t") else None
+    if close is not None:
+        cu = close.astimezone(UTC)
+        if cu <= at:
+            return cu
+    return at
+
+
+def _grade_body(alert: dict, bars_1m: list, out: dict, elig: list, end: datetime, trig: Decimal, stop: Decimal,
+                fill_ok: Callable, r_mult, same: bool) -> dict:
+    """🕯 2026-12-01 (Ajay: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it") — the
+    grade of a row STAMPED body_close: GG's own bar-close entry ("wait for the bar to close and enter in the next bar"),
+    the C3 engine of the 2026-11-24 alt-entry search, with the detector's strict compare. The first CLOSED
+    BREAK_FRAME_MIN-minute bar from the row's own entry bar (else the alert) whose body (BR.body_px) is ABOVE the
+    trigger AND whose entry minute — the first eligible 1-minute bar starting SETTLE or more after its close, which is
+    also at / after the alert + SETTLE — sits in the fill window confirms. That bar's low under the stop (and
+    BR.under_stop_kills) → no entry, "stop_before_break". BR.entry_model "next_open": the fill = that minute's OPEN
+    (it may sit under the trigger; at / under the stop → no entry, "under_stop"), R = fill − stop; "trigger": GG's
+    trade math (the first in-window minute at / after it whose high ≥ trigger, at max(trigger, open), R = trigger −
+    stop). Then THE walk (_walk). The fill minute is always a bar of `elig`, so a fill is never before alert + SETTLE.
+    UNMEASURED."""
+    body = {BR.STAMP_KEY: BR.BODY, "r": None}
+    if not bars_1m:
+        return dict(out, entry="no_entry", reason=BODY_REASONS[0], **body)
+    closed_to = min(end, bars_1m[-1][0] + ONE_MIN)              # a partial last bucket never confirms
+    start = _from_label(alert)
+    starts = [b[0] for b in elig]
+    e = None
+    for label, o, _h, lo, c in BR.buckets(bars_1m):
+        if label < start or label > closed_to:
+            continue
+        if not _D(BR.body_px(o, c)) > trig:
+            continue
+        e = bisect_left(starts, label + SETTLE)                 # the first eligible minute starting SETTLE after the close
+        if e >= len(elig):
+            e = None
+            break                                               # no entry minute left in this column
+        if not fill_ok(elig[e][0]):
+            e = None
+            continue                                            # its entry minute is outside the fill window
+        if _D(lo) < stop and BR.under_stop_kills():
+            return dict(out, entry="no_entry", reason=BODY_REASONS[1], **body)
+        break
+    if e is None:
+        return dict(out, entry="no_entry", reason=BODY_REASONS[0], **body)
+    if BR.entry_model() == GC.BREAK_ENTRY_PXS[0]:               # "next_open"
+        fill = _D(elig[e][1])
+        if fill <= stop:
+            return dict(out, entry="no_entry", reason=BODY_REASONS[2], **body)
+        i0, risk = e, fill - stop
+    else:                                                       # "trigger" — GG's trade math from the entry minute
+        i0 = next((i for i in range(e, len(elig)) if _D(elig[i][2]) >= trig and fill_ok(elig[i][0])), None)
+        if i0 is None:
+            return dict(out, entry="no_entry", reason=BODY_REASONS[0], **body)
+        fill, risk = max(trig, _D(elig[i0][1])), trig - stop
+    return dict(_walk(out, elig, i0, fill, risk, r_mult, stop, same), **dict(body, r=float(risk)))
+
+
+def _walk(out: dict, elig: list, i0: int, fill: Decimal, risk: Decimal, mult, stop: Decimal, same: bool) -> dict:
+    """THE walk of a filled column (moved out of grade 2026-12-01, no compare or order changed): target = fill +
+    mult × risk (mult None = GC.LEDGER_R_MULT); a low ≤ stop = loss (the fill minute counts); a LATER high ≥ target =
+    win (the fill minute's high never counts); else open (same) / flat (next). The wick path calls it with
+    fill = max(trigger, open) and risk = trigger − stop; the body-close path (_grade_body) with its own."""
+    target = fill + _D(GC.LEDGER_R_MULT if mult is None else mult) * risk
     exit_i, outcome, reason = None, None, None
     for i in range(i0, len(elig)):
         _t, _o, h, lo, _c = elig[i]
@@ -641,7 +735,8 @@ def _alert_block(row: dict) -> dict:
     return {"at": _iso_t(row.get("at_utc")), "at_et": row.get("at_et"), "rang": row.get("rang"),
             "trigger": row.get("trigger"), "stop": row.get("stop"), "r": row.get("r"), "r_pct": row.get("r_pct"),
             "thin": row.get("thin"), "plan": row.get("plan"), "price_at_alert": row.get("price_at_alert"),
-            "plan_source": row.get("plan_source"), "first_seen_et": row.get("first_seen_et"), "url": row.get("url")}
+            "plan_source": row.get("plan_source"), "first_seen_et": row.get("first_seen_et"), "url": row.get("url"),
+            **{k: row[k] for k in (BR.STAMP_KEY, BR.CLOSE_KEY) + BR_ROW_KEYS if row.get(k) is not None}}   # 🕯
 
 
 def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, split_lookup: Optional[Callable] = None,
@@ -1224,7 +1319,8 @@ def loss_facts(row: dict, grade: Optional[dict]) -> Optional[dict]:
         return None
     fill_t, exit_t = _fill_clock(grade)
     row = row or {}
-    best, fill, r = _num(grade.get("best_to_exit_pct")), _num(grade.get("fill_px")), _num(row.get("r"))
+    best, fill = _num(grade.get("best_to_exit_pct")), _num(grade.get("fill_px"))
+    r = _num(grade.get("r")) if grade.get("r") is not None else _num(row.get("r"))   # 🕯 a stamped grade's own R
     best_r = (float(_D(best) / 100 * _D(fill) / _D(r)) if best is not None and fill is not None and r
               else None)
     return {"stopped_min": _whole_min(fill_t, exit_t), "fill_after_min": ff["fill_after_min"], "best_r": best_r,
@@ -1266,8 +1362,10 @@ def _m() -> str:
     return f"{GC.LEDGER_R_MULT:g}"
 
 
-def rule_text() -> str:
-    """W2 as amended by AMENDMENTS9 E1 (the 09:45 fill window, the after-close alert's same session)."""
+def rule_text(variant=None) -> str:
+    """W2 as amended by AMENDMENTS9 E1 (the 09:45 fill window, the after-close alert's same session). 🕯 2026-12-01:
+    the body-close line only while the rule is live and never on the 1-minute page (`variant` GG1 — its served words
+    carry no 5-minute frame word; GG5 / 🧪 GGA grade 🚩's 5-minute rows and carry it)."""
     from daytrading.data import ET_RTH_CLOSE
     rth = _t(ET_RTH_CLOSE)
     lo, hi = _t(GC.LEDGER_FILL_FROM_ET), _t(GC.LEDGER_FILL_TO_ET)
@@ -1282,7 +1380,30 @@ def rule_text() -> str:
             f"after-hours and pre-market prints included. The % is the best high after the fill against the fill; the "
             f"small % is the column's last close against the fill. No entry and no plan are listed, never counted; a "
             f"thin R (under {GC.LEDGER_MIN_R_PCT:g}% of the trigger) is graded and kept out of the %.")
-    return text + " " + DUP_RULE_TEXT                                                  # 🔁 2026-11-02 — his rule, appended
+    text = text + " " + DUP_RULE_TEXT                                                  # 🔁 2026-11-02 — his rule, appended
+    if BR.live_is_body() and not _is_gg1(variant):                                     # 🕯 2026-12-01 — the live rule only
+        return text + " " + BR.track_line()
+    return text
+
+
+def _is_gg1(variant) -> bool:
+    return variant is not None and V.of(variant) is V.GG1
+
+
+def _track_mix(rows: list, variant=None) -> str:
+    """🕯 2026-12-01 [C10] — the ⓘ fold's count of the two fill models pooled in one %: n = the rows of the block
+    (ALL of them, not only the served ones) that rang under the body-close rule (BR.stamped), m = every row, the date
+    of the earliest stamped one. "" when the rule is not live and no row is stamped (the text of before), and always
+    "" on the 1-minute page (GG1: rule_text carries no body-close line there)."""
+    if _is_gg1(variant):
+        return ""
+    stamped = [r for r in rows or [] if BR.stamped(r)]
+    if not BR.live_is_body() and not stamped:
+        return ""
+    if not stamped:
+        return " " + BR.word("track_mix_none", m=len(rows or []))
+    first = min(str(r.get("date") or "") for r in stamped)
+    return " " + BR.word("track_mix", n=len(stamped), m=len(rows), date=first)
 
 
 def _span_label(k: str) -> str:
@@ -1387,6 +1508,8 @@ def _cell(row: dict, h: str, g: Optional[dict], provisional: bool, now: datetime
     elif st == "flat":
         nd = _as_date(g.get("end_date"))
         text, sub = f"flat · best {B}", f"close {C} at the {_dow_md(nd) if nd else '—'} close"
+    elif st == "no_entry" and BR.stamped(g):                   # 🕯 2026-12-01: a row that rang under the body-close rule
+        text, sub = "no entry", _body_no_entry(g, lo, hi)
     elif st == "no_entry":
         text, sub = "no entry", f"the trigger never traded {lo}–{hi} ET after the alert"
     elif st == "no_plan":
@@ -1403,6 +1526,16 @@ def _cell(row: dict, h: str, g: Optional[dict], provisional: bool, now: datetime
         sub += (f" · split on {g['split_on']} — best and close through the same session" if g.get("split_on")
                 else " · best and close through the same session")
     return {"state": st, "text": text, "sub_text": sub, "provisional": bool(provisional)}
+
+
+def _body_no_entry(g: dict, lo: str, hi: str) -> str:
+    """🕯 The no-entry sub-line of a STAMPED grade, by its reason (BR.WORDS — typed once there)."""
+    why = g.get("reason")
+    if why == BODY_REASONS[1]:
+        return BR.word("cell_stop_first")
+    if why == BODY_REASONS[2]:
+        return BR.word("cell_under_stop")
+    return BR.word("cell_no_entry", n=GC.BREAK_FRAME_MIN, lo=lo, hi=hi)
 
 
 def replay_cell(row: dict, h: str, g: Optional[dict], now: datetime, session: date, is_today: bool) -> dict:
@@ -1948,7 +2081,8 @@ def served_block(store, session: date, now: datetime, *, span: str = "", is_toda
     tl_kinds = TP.views_block()["kinds"]
     rep_text = (_replayed_text(counts["replayed"]["same"], counts["replayed"]["next"], dup=dup_counts["replayed"])
                 if has_replay else None)
-    block = {"title": TITLE, "rule_label": RULE_LABEL, "rule_text": rule_text(), "honesty": HONESTY, "span": span_k,
+    block = {"title": TITLE, "rule_label": RULE_LABEL, "rule_text": rule_text(v) + _track_mix(rows, v), "honesty": HONESTY,
+             "span": span_k,
             "spans": [{"key": k, "label": _span_label(k)} for k in GC.LEDGER_SPANS],
             "heads": [{"key": k, "label": lab} for k, lab in HEADS],
             "counts": counts, "dup_counts": dup_counts,                                  # 🔁 2026-11-02

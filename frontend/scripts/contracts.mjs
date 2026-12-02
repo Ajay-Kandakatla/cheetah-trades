@@ -10501,7 +10501,11 @@ const CONTRACTS = [
                           '"plan_text": plan_text(read),']) {
         if (tabPy && !tabPy.includes(need)) errs.push(`tab.py must carry ${need} (the no-risk read never says "Entry above")`);
       }
-      if (tabPy && (tabPy.match(/PLAN_ENTRY_HEAD/g) || []).length !== 2) errs.push('tab.py: PLAN_ENTRY_HEAD must be defined once and used once (inside plan_text, behind ledger.plan_of)');
+      // UPDATED 2026-12-01 (🕯 body-close trigger, spec bodyclose §3.9 plan_head): plan_text reads PLAN_ENTRY_HEAD once more
+      // — `if head == PLAN_ENTRY_HEAD and BR.stamped(read):` swaps in "Entry on a close above" for a body-close read. The head
+      // is still chosen ONLY behind is_entry_plan (ledger.plan_of), so a no-risk read still never says "Entry …".
+      if (tabPy && !tabPy.includes('if head == PLAN_ENTRY_HEAD and BR.stamped(read):')) errs.push('tab.py: plan_text must swap the entry head only for a stamped read (if head == PLAN_ENTRY_HEAD and BR.stamped(read):)');
+      if (tabPy && (tabPy.match(/PLAN_ENTRY_HEAD/g) || []).length !== 3) errs.push('tab.py: PLAN_ENTRY_HEAD must be defined once and used twice (inside plan_text, behind ledger.plan_of; the 🕯 stamped-read swap)');
       if (/pxText\(/.test(board)) errs.push('GajjalaBoard calls pxText( — the house 3-decimal print blurs a sub-dollar trigger and stop');
       if (/toFixed\(/.test(board)) errs.push('GajjalaBoard types a toFixed( — every number on the card is served or on the grid');
 
@@ -21269,6 +21273,74 @@ const CONTRACTS = [
         'src/lib/gajjalaCardView.high_si_all_2026_11_30.test.ts', 'src/components/GgCardGrid.high_si_all_2026_11_30.test.tsx',
         'src/hooks/useGgCardWatch.high_si_all_2026_11_30.test.tsx', 'src/components/GajjalaBoard.high_si_all_2026_11_30.test.tsx',
         '../docs/gajjala/high_si_all_cards_gain_sort_2026_11_30.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '🕯 body-close trigger (2026-12-01)',
+    file: '../backend/chart_maps/gajjala/break_rule.py',
+    // Ajay 2026-12-01, verbatim: “For triggers Ineed the candle body to go over not the wick” · “Sure lets do it”. Spec
+    // bodyclose rev 2 §2 / §3 / §4 main-session. ONE switch (constants.BREAK_ON, shipped "body_close") and ONE predicate
+    // (break_rule.over / bar_over) that every break search of detectors.py calls; a read made under the rule carries
+    // break_on (and, once broke, break_close); the 🏁 grades a row by its OWN stamp (no LEDGER_GRADE_VERSION bump). The
+    // ✨ carries his words verbatim and no digit outside them. Python is read with docstrings and comments stripped
+    // (a '#' is cut only at a line start or after whitespace, before a space / end of line — the pyCode trap).
+    checks: (br) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const count = (s, n) => s.split(n).length - 1;
+      const HIS = 'For triggers Ineed the candle body to go over not the wick';
+      // 1. the switch: two modes, body_close shipped, his words typed once in BREAK_ASK, the studies pinned to the wick
+      const gc = quiet('../backend/chart_maps/gajjala/constants.py');
+      if (!/^BREAK_MODES = \("wick", "body_close"\)/m.test(gc)) errs.push('constants.py: BREAK_MODES must be ("wick", "body_close")');
+      if (!/^BREAK_ON = "body_close"/m.test(gc)) errs.push('constants.py: BREAK_ON must ship "body_close" (his word 2026-12-01)');
+      if (!gc.includes(`BREAK_ASK = "${HIS}"`)) errs.push('constants.py: BREAK_ASK must carry his words verbatim');
+      if (!/^BREAK_STUDY_ON = BREAK_MODES\[0\]/m.test(gc)) errs.push('constants.py: BREAK_STUDY_ON must be BREAK_MODES[0] (the studies of record measured the wick)');
+      if (!/^BREAK_ENTRY_PXS = \("next_open", "trigger"\)/m.test(gc) || /^BREAK_ENTRY_PXS = [^\n]*"close"/m.test(gc)) errs.push('constants.py: BREAK_ENTRY_PXS must be ("next_open", "trigger") — never a fill at the bar\'s own close [C3]');
+      if (!/^LEDGER_GRADE_VERSION = 1\b/m.test(gc)) errs.push('constants.py: LEDGER_GRADE_VERSION must stay 1 — no stored row is re-graded (spec §2)');
+      // 2. the ONE predicate: strict in both modes, imports constants + stdlib only
+      const brc = pyCode(br);
+      if (!/def over\(o, h, c, level, \*, mode=None\) -> bool:\s*if _mode_of\(mode\) == WICK:\s*return h > level\s*return body_px\(o, c\) > level/.test(brc)) errs.push('break_rule.over must be: wick → h > level, body → body_px(o, c) > level (strict)');
+      const imps = [...brc.matchAll(/^(?:from|import) ([\w.]+)/gm)].map((m) => m[1]);
+      if (imps.some((m) => !['__future__', 'contextlib', 'datetime', 'chart_maps.gajjala'].includes(m))) errs.push(`break_rule.py imports constants + stdlib only (found ${imps.join(', ')})`);
+      if (/(?<![A-Za-z_])is_body\(/.test(brc)) errs.push('break_rule.py: no is_body( — live_is_body() / stamped(obj) only [C11]');
+      // 3. the five break searches call the predicate; entry_event and _resolve_break follow the mode / stamp
+      const det = pyCode(quiet('../backend/chart_maps/gajjala/detectors.py'));
+      if (count(det, 'BR.bar_over(') < 5) errs.push(`detectors.py: the five break searches must call BR.bar_over (found ${count(det, 'BR.bar_over(')})`);
+      if (!det.includes('if BR.mode(mode) == BR.BODY:')) errs.push('detectors.entry_event must branch on BR.mode(mode) == BR.BODY');
+      if (!det.includes('r.update(BR.read_stamp(F.c[j]))')) errs.push('detectors._resolve_break must stamp break_close = the confirming bar\'s close');
+      if (!det.includes('**BR.stamp()')) errs.push('detectors._blank must carry **BR.stamp() (break_on only in body-close mode)');
+      // 4. the 🏁 grades by the row's OWN stamp; the A+ claim copies the read's stamp
+      const lg = pyCode(quiet('../backend/chart_maps/gajjala/ledger.py'));
+      if (!lg.includes('if BR.stamped(alert):')) errs.push('ledger.grade must branch on the row\'s own stamp (BR.stamped(alert))');
+      if (!lg.includes('BR.buckets(bars_1m)')) errs.push('ledger: the stamped grade walks BR.buckets(bars_1m) (one bucketer, pinned to resample_ohlcv)');
+      const al = pyCode(quiet('../backend/chart_maps/gajjala/alerts.py'));
+      if (!al.includes('base.update(BR.copy_stamp(r))')) errs.push('alerts.run_pass must copy the read\'s stamp onto every A+ record (BR.copy_stamp)');
+      // 5. the ✨ — listed once past index 102, directly above the 🩳 entry; his words; UNMEASURED; no digit outside his quote
+      const ID = 'gajjala-body-close-trigger-2026-12-01';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-01' || lab[3] !== '/chart-maps?tab=gajjala') errs.push('the 🕯 ✨ addedAt / route');
+        if (!L.includes(`“${HIS}”`) || !L.includes('“Sure lets do it”')) errs.push('the 🕯 ✨ must quote him verbatim in curly quotes (both messages)');
+        if (!L.includes('UNMEASURED')) errs.push('the 🕯 ✨ must say UNMEASURED');
+        if (/\d/.test(L.replace(/“[^”]*”/g, ''))) errs.push('the 🕯 ✨ carries a digit outside his quote (the numbers live in the constants)');
+        if (!L.includes('never before it rang') || !L.includes('alerts from before keep the grade they were given')) errs.push('the 🕯 ✨ must say a fill is never before the ring and old rows keep their grade');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🕯 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (ids.filter((x) => x === ID).length !== 1 || at <= 102 || ids[at + 1] !== 'gajjala-watch-vprofile-buy-sell-2026-12-01') errs.push(`the ✨ '${ID}' must be listed once past index 102, directly above 'gajjala-watch-vprofile-buy-sell-2026-12-01' (found ${at})`);
+      // 6. ship together
+      for (const f of ['../backend/chart_maps/gajjala/break_rule.py', '../backend/tests/test_gajjala_body_close_core_2026_12_01.py',
+        '../backend/tests/test_gajjala_body_close_ring_2026_12_01.py', '../backend/tests/test_gajjala_body_close_ledger_2026_12_01.py',
+        '../backend/tests/test_gajjala_body_close_end_to_end_2026_12_01.py', '../backend/tests/test_gajjala_body_close_golden_2026_12_01.py',
+        '../backend/tests/fixtures/gajjala/gg5_writes_body_close_2026_12_01.json', '../backend/tests/fixtures/gajjala/gg5_board_body_close_2026_12_01.json',
+        '../backend/tests/test_gajjala_wick_era_selftest_2026_12_01.py', 'src/components/GajjalaBoard.body_close_2026_12_01.test.tsx',
+        '../docs/gajjala/body_close_trigger_2026_12_01.md']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

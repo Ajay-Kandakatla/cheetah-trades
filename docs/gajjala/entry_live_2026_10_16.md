@@ -338,3 +338,15 @@ row "push calls N", no shadow chip; 🏁 Track record → the row "🎯 A+ entry
   (`withSource`, MINE — the charted tile's own convention).
 - **Q11 Body order** (AMENDMENTS10 F9): numbers first — trigger, stop, then the entry words (DEFAULT; the lock screen
   shows about 180 characters) vs the entry words first.
+
+## 2026-12-01 — 🕯 body-close: the A+ claim carries the stamp, the body says "closed above"
+
+Ajay 2026-12-01: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it". Which bar counts moved
+into the detectors (`docs/gajjala/body_close_trigger_2026_12_01.md`); this page's A+ push only follows it:
+
+- Every A+ record `alerts.run_pass` writes — the `GG:` claim, the `SHADOW:GG:` claim, each `#state` refusal — copies
+  the read's own `break_on` / `break_close` (`break_rule.copy_stamp`; the keys only when the read carries them).
+- The body words go by THAT read's stamp: a stamped read with its `break_close` → "closed C above the trigger T on the
+  5m bar closing HH:MM ET · stop S (−x% from the close)"; an unstamped read → the words of this page, byte for byte.
+- No gate, window, freshness clock, refusal, count or keep-set moved; the push timing is unchanged (it already waited
+  for the bar close). Detail and tests: `docs/gajjala/body_close_alerts_2026_12_01.md`. UNMEASURED.

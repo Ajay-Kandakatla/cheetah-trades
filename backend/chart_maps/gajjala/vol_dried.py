@@ -34,6 +34,12 @@ word, so the 🏁 never reads them; the prefix "GGD:" is never "GG:", so the �
 The nightly at GC.LEDGER_GRADE_AT_ET (grade_night) grades every RECORDED doc with ledger.grade — the ONE trade-math engine — plus stop
 first, the best high before the first stop touch (that minute excluded) and that high in R. A ring at/after the
 regular close also loads its ring evening, so an evening stop-out counts. UNMEASURED — a description, not an entry.
+
+🕯 BODY-CLOSE (2026-12-01, Ajay: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it"): the
+ring doc carries `break_on` (break_rule.stamp() — the key ONLY in body-close mode; a wick ring keeps every byte), and
+`grade_row` hands ledger.grade an alert dict with the doc's own stamp (break_rule.copy_stamp — {} on an unstamped doc).
+A 💧 ring has no entry bar, so a stamped ring confirms on the first close AFTER it rang (the grader's rule, not this
+file's). No gate, window, hold or count reads a stamp. UNMEASURED.
 """
 from __future__ import annotations
 
@@ -42,6 +48,7 @@ from datetime import date, datetime, timezone
 from typing import Callable, Optional
 
 from . import alerts as AL
+from . import break_rule as BR                # 🕯 2026-12-01 — the body-close stamp (imports constants only)
 from . import constants as GC
 from . import ema_cross as EX
 from . import entry_marks as EM
@@ -240,7 +247,8 @@ def run_step(st, reads, frames, now, session, *, volume, ctx=None, owner=None, s
                 "risk_pct": LG._num(r.get("risk_pct")), "price": PT._frame_close(fr_up.get(sym)), "kind": KIND,
                 "mode": m, "state": state0, "at": PT._utc(now).isoformat(), "at_et": PT._hhmm(now),
                 "transition_at": EM.ready_since(doc).isoformat(),
-                "vol_row": {k: row.get(k) for k in ("label", "value", "need")}}
+                "vol_row": {k: row.get(k) for k in ("label", "value", "need")},
+                **BR.stamp()}                                   # 🕯 2026-12-01 — break_on, body-close mode ONLY
         if _str(c.get("trader")):
             cdoc["trader"] = c["trader"]
         if c.get("promo") is True:
@@ -290,7 +298,8 @@ def grade_row(doc: dict, bars_1m: list, bounds: Optional[dict]) -> dict:
     doc = doc if isinstance(doc, dict) else {}
     trig, stop = LG._num(doc.get("trigger")), LG._num(doc.get("stop"))
     plan = LG.plan_of(trig, stop)[0]
-    alert = {"at_utc": LG._parse_at(doc.get("at")), "trigger": trig, "stop": stop, "plan": plan}
+    alert = {"at_utc": LG._parse_at(doc.get("at")), "trigger": trig, "stop": stop, "plan": plan,
+             **BR.copy_stamp(doc)}                              # 🕯 2026-12-01 — the ring's OWN stamp ({} unstamped)
     g = LG.grade(alert, bars_1m, bounds, GC.LEDGER_HORIZONS[0])
     elig = ([b for b in bars_1m or [] if bounds["fill_from"] <= b[0] < bounds["same_end"]]
             if isinstance(bounds, dict) and bounds else [])

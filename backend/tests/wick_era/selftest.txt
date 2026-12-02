@@ -1,0 +1,2 @@
+test_gajjala_wick_era_selftest_2026_12_01.py # the plumbing's own self-test — its module-scoped fixture `_captured` must see the wick
+test_gajjala_body_close_core_2026_12_01.py::test_wick_era_node_entry_sees_wick # the NODE-level half of the self-test; its neighbour stays on the shipped default

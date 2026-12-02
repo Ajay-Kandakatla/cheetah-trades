@@ -25,6 +25,7 @@ from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import gg_like as GL
 from chart_maps.gajjala import potential as PT
 from chart_maps.gajjala import run as RUN
+from tests.test_gajjala_body_close_ring_2026_12_01 import undo_body_close
 from tests.test_gajjala_run import NOW, S, make_deps, snap_row
 from tests.test_gajjala_store import fake_store
 
@@ -41,6 +42,14 @@ _FIELDS = re.compile(r"\n[ ]+base\.update\(_gl_fields\(gg_like, sym, setup, entr
 
 def _sha(src: str) -> str:
     return hashlib.sha256(src.encode()).hexdigest()
+
+
+# PIN MOVED 2026-12-01 (🕯 body-close trigger, spec §3.10): both functions gain one stamp line (alerts: base.update(
+# BR.copy_stamp(r)); potential: **BR.stamp() on the claim). The byte-identity pins below undo EXACTLY those lines first
+# (undo_body_close, tests/test_gajjala_body_close_ring_2026_12_01.py — it refuses a source without the edit or with it
+# twice), then the 🔊 / 🧘 undo as before.
+def _pre_bc(name: str) -> str:
+    return undo_body_close(name, inspect.getsource(FNS[name]))
 
 
 # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change).
@@ -90,7 +99,7 @@ def undo_gg_like(src: str) -> str:
 # ── the push path moved by the gg_like lines ONLY ────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("name", sorted(FNS))
 def test_run_pass_is_the_old_bytes_plus_the_gg_like_lines_only(name):
-    src = inspect.getsource(FNS[name])
+    src = _pre_bc(name)
     assert _sha(src) != OLD_SHA[name]                                   # the function did change …
     assert _sha(undo_gg_like(src)) == OLD_SHA[name]                     # … and by the 🧘 lines alone
 
@@ -103,7 +112,7 @@ def test_the_kwarg_defaults_to_none_so_the_1m_page_and_the_audited_pass_move_not
 
 @pytest.mark.parametrize("name", sorted(FNS))
 def test_NEGATIVE_any_other_byte_moved_fails_the_undo_pin(name):
-    src = inspect.getsource(FNS[name])
+    src = _pre_bc(name)
     head, tail = src.rsplit("return counts", 1)
     tampered = head + "return  counts" + tail                           # one byte outside the 🧘 lines
     assert tampered != src
@@ -118,12 +127,12 @@ def test_NEGATIVE_the_undo_refuses_a_source_without_the_gg_like_lines():
 @pytest.mark.parametrize("name", sorted(FNS))
 def test_undo_loud_reproduces_the_pre_loud_pin_exactly(name):
     """Review nit 2026-11-30: the loud edit only ADDS its two lines — undoing them gives the 11-29 sha256 itself."""
-    assert _sha(undo_loud(inspect.getsource(FNS[name]))) == PRE_LOUD_SHA[name]
+    assert _sha(undo_loud(_pre_bc(name))) == PRE_LOUD_SHA[name]
 
 
 @pytest.mark.parametrize("name", sorted(FNS))
 def test_NEGATIVE_the_live_source_is_not_the_pre_loud_pin(name):
-    src = inspect.getsource(FNS[name])
+    src = _pre_bc(name)
     assert _sha(src) != PRE_LOUD_SHA[name]                                       # the loud lines are really there
     assert _sha(undo_loud(src).replace("payload) or {}", "payload) or None", 1)) != PRE_LOUD_SHA[name]
 

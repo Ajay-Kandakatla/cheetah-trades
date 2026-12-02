@@ -43,7 +43,7 @@ BUILD_SPEC17 (2026-10-20).
 | Universe | VR 0.8 long only, stocks, intraday; VR 0.5 / 0.1 "the lower the float the better", no cutoff, $0.10 scanner floor; no cap floor | today's pushed live 🚩 A+ (all five setups); no floor, no cap gate while `gajjala_floors` is OFF |
 | Catalyst / earnings | VR 0.7 "a must but never researched; 100% technical" — nothing on earnings | `allow_earnings=True`: no earnings shield (D2) |
 | Window | VR 1.4 no trades in the first 15 minutes; VR 1.5 limit orders only outside regular hours | orders 09:45 → regular close − 30 min (15:30; 12:30 half day); RTH only (D12) |
-| Entry | VR 11.0 "right at the break"; sometimes waits for the bar close · VR 11.1 market orders in regular hours | a **market** order (day) at first sight when the last trade ≥ the trigger; under it the doc **waits** (D7). Ajay's A+ needs the entry bar to CLOSE through the trigger, so the lane always sees the break after the close |
+| Entry | VR 11.0 "right at the break"; sometimes waits for the bar close · VR 11.1 market orders in regular hours | a **market** order (day) at first sight when the last trade ≥ the trigger; under it the doc **waits** (D7). Ajay's A+ needs the entry bar to CLOSE through the trigger, so the lane always sees the break after the close. **2026-12-01 🕯 body close** (Ajay: "For triggers Ineed the candle body to go over not the wick"; `GC.BREAK_ON` "body_close"): the A+ rings only when the 5-minute entry bar's CLOSE is above the trigger — a wick over it never rings, so a wick never reaches the lane. The served `entry_text` is `BR.word("lane_entry")` + the halt clause in body mode (the legacy words in wick mode). No order, size, stop, gate, `GAJJALA_MISSED_R` or switch line moved — UNMEASURED |
 | Stop | VR 11.2 "low of the prior bar as the stop loss"; "a breakout back into its range = out" | the alert's stop rounded DOWN on the grid, the OTO order's stop leg (a market stop at the broker from the fill); the stop printing before the trigger trades = `never_triggered` |
 | Size | VR 11.7 he STARTS at 0.25%; S8 56:27 "half size, then add" | full = ⌊equity × 0.25% × risk_mult ÷ (last − stop)⌋, capped by 10% of equity and the cash; the ENTRY is half (⌊full/2⌋, min 1) |
 | Cushion → double | VR 11.7 "raise only on a cushion that survives 2 losers; A+ up to double"; "moves it with MONTHLY performance" | an A+ risks 0.25% × `GG_DOUBLE_MULT` 2 when the lane's REALIZED P&L this ET calendar month (closed lane docs' `pnl_usd`, never the broker's account P&L) ≥ `GG_CUSHION_LOSERS` 2 × this trade's planned risk at the single rate, risk_mult is 1 and drawdown mode is off; still capped by 10% of equity and the cash ("up to double"). The doc records `risk_basis` single / double and `cushion_text`; 2026-10-21 critic fix: `double` only when the doubled plan's `full_qty` is larger, else `single (size cap)` (the 10% notional cap, the cash or the drawdown budget held the size). A v1 limit-bracket trade (a `target`) never counts toward the cushion, the same trades `risk_after` skips |
@@ -60,6 +60,9 @@ BUILD_SPEC17 (2026-10-20).
 
 ## Entry / management, step by step
 
+0. (2026-12-01 🕯) The claim it reads rang only after a 5-minute entry bar CLOSED above the trigger (the body-close rule,
+   `GC.BREAK_ON`); the claim carries `break_on` / `break_close`. The lane reads neither: the steps below are unchanged
+   (`entry_plan` answers the same in both modes — pinned by tests/test_gajjala_body_close_lane_scripts_2026_12_01.py).
 1. Each tick the live last = `sepa.prices` last trade, else its price (never `prev_day_close`), else the broker's.
 2. Last ≤ the stop → `never_triggered` (unfilled, final). Last under the trigger → `waiting` (re-read every tick until
    the cut-off; at the cut-off `never_triggered`). Last > trigger + `GAJJALA_MISSED_R` × R → `missed` (HIS CALL #9).
@@ -233,6 +236,15 @@ grades **+1R before the stop** at max(trigger, the next minute's open) — a mea
 - **#25** (2026-10-21) The partial is HALF (`GG_PARTIAL_FRAC` 0.5) — his larger figure of "1/3 or half".
 - **#26** (2026-10-21) The halt wait is ONE clean closed 5-minute bar after the bar holding the last resume
   (`GG_HALT_CALM_BARS` 1). The bar is his unit ("when it's clean, when it's calmer"); the count 1 is the lead's reading.
+- **#27** (2026-12-01, 🕯 body close — spec §7.6) The lane under the body-close rule. Nothing is changed. On the 82
+  past A+ rings whose entry bar CLOSED above the trigger (2026-10-19 → 2026-12-01, a read-only probe, a count — never
+  an edge): on 14 (17%) the close was already past trigger + 1R, so the lane calls it `missed` (#9) — the strongest
+  closes; on 14 the price was back at / under the trigger at the ring, so the lane waits for the first PRINT at the
+  trigger. The 🏁 Track record now grades a stamped ring at the open of the first minute after the close and the ring
+  (`GC.BREAK_ENTRY_PX` "next_open") — the lane does not. Yours: leave it, or have the lane enter the way the 🏁 grades.
+- **#28** (2026-12-01) The lane's served `entry_text` says the body-close rule ("market after the entry bar closes
+  above the trigger — the candle body, never a wick (your rule; …)"). GG's own default is "right at the break"
+  intrabar (E1); the body close is YOUR rule (🟡), UNMEASURED.
 
 ## Tests
 

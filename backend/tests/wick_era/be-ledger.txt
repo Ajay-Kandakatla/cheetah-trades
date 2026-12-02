@@ -1,0 +1,10 @@
+test_gajjala_ledger_dedupe_2026_11_02.py::test_the_words_carry_his_rule_verbatim # served string: pins rule_text() ENDING with DUP_RULE_TEXT; under body_close spec 3.5 appends BR.track_line() after it
+test_gajjala_track_record_tab.py::test_build_serves_the_track_record_block_on_its_own_sub # served string: pins the block rule_text == rule_text(); spec 3.5 [C10] appends the track_mix count to the block only
+test_gajjala_track_record_tab.py::test_golden_fixture_is_the_served_payload # golden: frontend/src/components/__fixtures__/gajjala_track_record_golden_2026_10_16.json bytes (an FE fixture) carry the wick-era rule_text (no track_line, no track_mix)
+test_gajjala_track_parity_2026_11_05.py # served string: pins the 1m and 5m 🏁 blocks' rule_text EQUAL; spec 3.5 [C10] appends each block's own track_mix count (FILE level: the blocks come from the module-scoped fixture)
+test_gajjala_variant_gg5_identity.py::test_gg5_board_is_byte_identical # the GG5 board golden: its 🏁 block carries the wick-era rule_text (body golden pair = main session)
+test_gajjala_card_axis_2026_11_17.py::test_board_order_counts_and_sorts_unchanged_by_the_axis # the GG5 board golden: wick-era 🏁 rule_text
+test_gajjala_audited_tab.py::test_gg5_and_gg1_serve_no_audit_key_and_the_gg5_board_golden_holds # the GG5 board golden: wick-era 🏁 rule_text
+test_gajjala_audited_k3s_track_2026_11_09.py::test_NEGATIVE_the_gg5_board_golden_holds # the GG5 board golden: wick-era 🏁 rule_text
+test_gajjala_day_read_wiring_2026_11_15.py::test_every_golden_moves_only_by_the_added_day_read_key # the track_record / GG5 board / 1m board goldens: wick-era 🏁 rule_text
+test_gajjala_1m_page_2026_10_27.py::test_golden_fixture_is_the_served_payload # golden: the 1-minute board fixture's 🏁 block carries the wick-era rule_text

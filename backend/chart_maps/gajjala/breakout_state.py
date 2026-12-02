@@ -21,7 +21,8 @@ Definitions (structural; no threshold; MINE — (Cheetah default, not his), pote
   `<`, detectors.stopped_after); nothing at or after it is read as a breakout.
 - back under = the latest closed bar closed under the trigger.
 - the latest closed bar decides: 🔊/🔇/⤴️ only when it is itself a breakout; otherwise ⏸ (an earlier breakout is named).
-- no breakout yet (🧠) = a potential read (forming with a base): by construction no bar traded over its trigger.
+- no breakout yet (🧠) = a potential read (forming with a base): by construction no bar traded over its trigger
+  (🕯 2026-12-01, body-close mode `break_rule.live_is_body()`: no bar CLOSED above it — a wick may have; the hint says so).
 
 Precedence (broke reads): trigger bar = latest bar → no line · stop traded → ✖️ · last close < trigger → ↩️ · latest
 bar is a breakout → 🔊/🔇/⤴️ · else ⏸.
@@ -32,6 +33,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Optional
 
+from chart_maps.gajjala import break_rule as BR               # 🕯 2026-12-01 — the hint's "no breakout yet" words follow THE RULE
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import potential as PT
 from chart_maps.gajjala import variant as V
@@ -271,13 +273,15 @@ def hint() -> str:
         quote = None
     tag = PT.CHEETAH_TAG.rstrip(")") + ".)"
     gg = f" GG: “{quote}”" if quote else ""
+    no_break = BR.word("hint_no_break") if BR.live_is_body() else None      # 🕯 2026-12-01 — a word about THE RULE
     return ("Display only — no alert, A+, rule, order or grade reads it. Trigger bar = the bar that broke the trigger "
             "(the card's own A+ / triggered / broke bar). Breakout = a later closed bar closing above the highest high "
             "since the trigger bar; the latest closed bar decides the line, an earlier breakout is named in the detail. "
             "Volume louder = that bar's volume above the busiest bar of the base (the card's K3 row). Traded under the "
             "stop = a bar from the trigger bar on traded under the card's stop; nothing after it counts as a breakout. "
-            "Back under = the latest closed bar closed under the trigger. No breakout yet = a 🧠 potential: no bar has "
-            f"traded over its trigger. {tag}{gg} UNMEASURED.")
+            "Back under = the latest closed bar closed under the trigger. No breakout yet = a 🧠 potential: "
+            + (f"{no_break}. " if no_break else "no bar has "
+            f"traded over its trigger. ") + f"{tag}{gg} UNMEASURED.")
 
 
 # ── the served blocks ─────────────────────────────────────────────────────────────────────────────────────────────

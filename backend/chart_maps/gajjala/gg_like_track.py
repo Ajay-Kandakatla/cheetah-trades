@@ -175,7 +175,7 @@ def _exit_of(row: dict, same: Optional[dict]) -> Optional[tuple]:
         return None
     if same.get("entry") != L.ENTRIES[0] or same.get("reason") == "split" or same.get("provisional") is True:
         return None
-    e, r = _num(same.get("fill_px")), _num(row.get("r"))
+    e, r = _num(same.get("fill_px")), _num(same.get("r")) or _num(row.get("r"))   # 🕯 2026-12-01: a stamped grade's own R
     if e is None or e <= 0 or r is None or r <= 0:
         return None
     out = same.get("outcome")

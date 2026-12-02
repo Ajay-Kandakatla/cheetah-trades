@@ -1,0 +1,1 @@
+test_gajjala_lane_gg_rules.py::test_rules_object_and_awaiting_list # served string: pins the wick-era lane entry_text byte for byte ("market at the break, after the entry bar closes …"); body mode serves BR.word('lane_entry') (spec 3.7)

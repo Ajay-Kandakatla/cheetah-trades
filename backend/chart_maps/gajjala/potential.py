@@ -48,6 +48,12 @@ fresh-tape check and the price, its held words. Its 🧠 potentials follow GAJJA
 (hooks.notify_gajjala_1m_potential) rings once, as on GG5; in "shadow" (2026-10-27 … 2026-10-28, and on any flip back)
 the settle records state "shadow" with the payload it would have sent, the sender is NEVER called, and only that
 variant's counts carry "shadow". GG5 keeps every byte (its counts, words and sends).
+
+🕯 BODY-CLOSE (2026-12-01, Ajay: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it"): the
+push claim carries `push.break_on` (break_rule.stamp() — the key ONLY in body-close mode; a wick claim keeps every
+byte). `compose`'s armed trigger bit reads THE READ's own stamp (break_rule.stamped): stamped → break_rule WORDS
+"pot_trigger" (the trigger, then "enter on a close"); unstamped → "trigger T", byte for byte. No gate, window, hold,
+count or claim rule reads a stamp. A tracker doc's stamp lives on its `push` block only. UNMEASURED.
 """
 from __future__ import annotations
 
@@ -58,6 +64,7 @@ from zoneinfo import ZoneInfo
 
 from daytrading.data import ET_AFTERHOURS_CLOSE, ET_PREMARKET_OPEN, ET_RTH_OPEN   # the house session clock
 
+from . import break_rule as BR                                    # 🕯 2026-12-01 — the body-close stamp and words (imports constants only)
 from . import constants as GC
 from . import variant as V
 from . import loud as LOUD                                        # 🔊 2026-11-30 — the send-time delivery hint (loud Mac alerts)
@@ -401,7 +408,9 @@ def compose(sym, setup, read, kind, values, *, first_seen_et, tape, broker_text:
     trig, stop = _num(read.get("trigger")), _num(read.get("stop"))
     stop_bit = f"stop {_px(stop)}{_risk_bit(read)}" if stop is not None else ""
     if kind == GC.POTENTIAL_KINDS[0]:
-        bits = [f"trigger {_px(trig)}" if trig is not None else "", stop_bit]
+        armed_bit = (BR.word("pot_trigger", trigger=_px(trig)) if BR.stamped(read)     # 🕯 2026-12-01 — the read's own stamp
+                     else f"trigger {_px(trig)}")
+        bits = [armed_bit if trig is not None else "", stop_bit]
     else:
         reason = read.get("reason") if isinstance(read.get("reason"), str) else ""
         bits = [reason, f"trigger {_px(trig)} (not armed yet)" if trig is not None else "", stop_bit]
@@ -978,7 +987,8 @@ def run_pass(reads, frames, now, session, *, store, ctx, rows, send: Optional[Ca
         claim = store.claim_potential_push(_id, {"state": "claimed", "at": _utc(now).isoformat(),
                                                  "at_et": _hhmm(now), "kind_at_push": kind,
                                                  "trigger": _num(r.get("trigger")), "stop": _num(r.get("stop")),
-                                                 "px": px_of(sym), **_gl_claim(gg_like, sym, setup, r)})
+                                                 "px": px_of(sym),    # 🕯 2026-12-01 — BR.stamp(): push.break_on, body-close ONLY
+                                                 **BR.stamp(), **_gl_claim(gg_like, sym, setup, r)})
         if claim != "claimed":
             again = store.get_potential(session, sym, setup) if claim == "taken" else None
             if isinstance(again, dict) and "push" in again:

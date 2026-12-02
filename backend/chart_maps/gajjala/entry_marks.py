@@ -24,6 +24,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Optional
 
+from chart_maps.gajjala import break_rule as BR               # 🕯 2026-12-01 — the body-close words (a read's own stamp)
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import potential as PT
 
@@ -40,6 +41,8 @@ GREEN_WORDS = {"aplus": "A+ on the latest closed bar",
                "triggered": "triggered — broke earlier, still above its stop",
                "ready": "ready — the next bar over the trigger is the entry",
                "armed": "🧠 {armed} — the next bar over the trigger is the entry"}   # {armed} = PT.KIND_LABEL["armed"]
+# 🕯 2026-12-01 — a group of STAMPED reads (break_rule.stamped) says the body-close words instead (typed once in BR.WORDS)
+GREEN_BODY_KEYS = {"ready": "green_ready", "armed": "green_armed"}
 RANG_WORD = "alert rang {at} ET"        # rang True; rang False → tab.NO_RING_TEXT; None → no clause
 GREEN_TAIL = "display only — no order, count or alert changes · {unmeasured}"
 PAST_WORD = "{n} not among the {lim} cards shown: {names}"     # [C6] the SHOWN sub only
@@ -205,19 +208,28 @@ def _past(names, lim) -> str:
     return PAST_WORD.format(n=len(names), lim=lim, names=", ".join(names))
 
 
+def _stamped_row(r) -> bool:
+    return len(r) > 3 and r[3] is True
+
+
 def green_block(rows, *, past=None, lim=None) -> Optional[dict]:
-    """rows = [(kind, SYM, rang_clause | None)] → {n, label, title}; None when empty (never n 0)."""
+    """rows = [(kind, SYM, rang_clause | None)] or [(kind, SYM, rang_clause | None, stamped)] → {n, label, title}; None
+    when empty (never n 0). 🕯 2026-12-01: `stamped` True (the read's own break_rule.stamped) → its kind's body-close
+    words (GREEN_BODY_KEYS); a 3-tuple or False → GREEN_WORDS, byte for byte. Mixed stamps in one kind → two groups."""
     rows = [r for r in rows or [] if r and r[0] in GREEN_WORDS]
     if not rows:
         return None
     GT = _GT()
     groups = []
     for k in GREEN_ORDER:
-        names = sorted((r for r in rows if r[0] == k), key=lambda r: r[1])
-        if not names:
-            continue
-        txt = ", ".join(f"{sym} ({c})" if c else sym for _k, sym, c in names)
-        groups.append(GREEN_WORDS[k].format(armed=_armed_label()) + ": " + txt)
+        for body in (False, True):
+            names = sorted((r for r in rows if r[0] == k and _stamped_row(r) is body), key=lambda r: r[1])
+            if not names:
+                continue
+            txt = ", ".join(f"{r[1]} ({r[2]})" if r[2] else r[1] for r in names)
+            word = (BR.word(GREEN_BODY_KEYS[k], armed=_armed_label()) if body and k in GREEN_BODY_KEYS
+                    else GREEN_WORDS[k].format(armed=_armed_label()))
+            groups.append(word + ": " + txt)
     n = len(rows)
     title = GREEN_HEAD.format(n=n) + " — " + " · ".join(groups)
     if past:
@@ -308,7 +320,7 @@ def apply(out, *, reads_by, carded, pots, trackers, scan_by, listed, session, no
                 continue
             k = kind_of(read)
             if k in GREEN_STATES:
-                green_rows.append((k, sym, clause(sym, setup) if k == "aplus" else None))
+                green_rows.append((k, sym, clause(sym, setup) if k == "aplus" else None, BR.stamped(read)))
             m = mark_of(read, tracker=trackers.get((sym, setup)), scan_doc=scan_by.get(sym),
                         listed_info=listed.get(sym), session=session, now=now_u,
                         rang=lambda s=sym, su=setup: clause(s, su))
@@ -319,7 +331,7 @@ def apply(out, *, reads_by, carded, pots, trackers, scan_by, listed, session, no
         blocks(setup, green_rows, new_rows)
 
     # 🧠 — one name per symbol
-    pot_green: set = set()
+    pot_green: dict = {}                                            # SYM → stamped (any of its armed reads)
     armed_at: dict = {}
     pot_seen: list = []
     for p in pots or []:
@@ -333,7 +345,7 @@ def apply(out, *, reads_by, carded, pots, trackers, scan_by, listed, session, no
             continue
         if not GT.is_entry_plan(read):                              # [C2] no plan → no green, no armed blink
             continue
-        pot_green.add(sym)
+        pot_green[sym] = pot_green.get(sym, False) or BR.stamped(read)
         t = ready_since(trackers.get((sym, row.get("setup"))))
         if t is not None and (sym not in armed_at or t > armed_at[sym]):
             armed_at[sym] = t
@@ -350,7 +362,7 @@ def apply(out, *, reads_by, carded, pots, trackers, scan_by, listed, session, no
             marks[(GC.POTENTIAL_SUB, sym)] = m
             if m["kind"] in CHIP_NEW_KINDS:
                 pot_new.append((sym, m))
-    blocks(GC.POTENTIAL_SUB, [(GC.POTENTIAL_KINDS[0], s, None) for s in sorted(pot_green)], pot_new)
+    blocks(GC.POTENTIAL_SUB, [(GC.POTENTIAL_KINDS[0], s, None, pot_green[s]) for s in sorted(pot_green)], pot_new)
 
     tile_key = sub_k if sub_k in GC.SETUPS or sub_k == GC.POTENTIAL_SUB else None
     assigns = [(t, marks[(tile_key, t.get("symbol"))]) for t in (out.get("tiles") or [])

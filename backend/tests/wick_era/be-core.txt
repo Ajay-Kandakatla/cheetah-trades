@@ -1,0 +1,20 @@
+test_gajjala_detectors.py::test_break_then_stop_later_in_the_entry_bar_reads_stopped_not_aplus # intrabar minute order (break then stop inside the entry bar) — body mode reads the bar, not its minutes
+test_gajjala_detectors.py::test_stop_then_break_inside_the_entry_bar_is_invalid # intrabar minute order (stop then break inside the entry bar)
+test_gajjala_detectors.py::test_break_and_stop_in_the_same_minute_is_ambiguous_never_aplus # intrabar "ambiguous" — does not exist in body mode
+test_gajjala_detectors.py::test_entry_event_without_minutes_uses_the_whole_bar # wick entry_event's no-minutes "ambiguous" answer
+test_gajjala_detectors.py::test_hf_last_bar_under_the_base_high_prior_bar_triggers_base_high_stays_forming # its prior_bar flip pins a bar that CLOSES AT the trigger as the break (wick rule)
+test_gajjala_detectors.py::test_vcp_one_cycle_is_partial # its break bar only WICKS over H1 (close 10.75 < 11.125 top) — the wick rule
+test_gajjala_detectors.py::test_vcp_entry_bar_undercuts_before_its_break_minute_is_invalid # intrabar minute order on the VCP entry bar
+test_gajjala_detectors.py::test_vcp_entry_bar_undercuts_after_its_break_minute_is_stopped # intrabar minute order on the VCP entry bar
+test_gajjala_detectors.py::test_NEGATIVE_the_vcp_state_table_is_unchanged_by_the_count # pins the wick read's key set (body adds break_on / break_close)
+test_gajjala_detectors.py::test_higher_high_then_kiss_reads_through_time # P2 only WICKS over P1 (close under) — the wick near-kiss break
+test_gajjala_defects_detectors_2026_11_11.py::test_d9_two_cycle_reads_byte_equal_to_head # byte-equal wick reads (key set)
+test_gajjala_squeeze_structure_2026_11_08.py::test_read_key_set_is_blank_plus_structure # pins the wick read's key set
+test_gajjala_plain_words_2026_11_10.py::test_NEGATIVE_stripped_snapshot_is_byte_identical_to_the_untouched_tree # byte snapshot of wick-era reads
+test_gajjala_plain_words_2026_11_10.py::test_entry_row_on_both_ambiguous_branches # the intrabar "ambiguous" entry row
+test_gajjala_plain_words_2026_11_10.py::test_no_pullback_before_the_break_rendered_on_a_frame # its outside bar only WICKS over H1 (close 10.0) — the wick rule
+test_gajjala_variant_gg5_identity.py::test_gg5_writes_are_byte_identical # the GG5 wick golden (body golden pair = main session)
+test_gajjala_audited_pass.py::test_gg5_writes_and_board_stay_byte_identical_with_the_overlay_active # the GG5 wick golden
+test_gajjala_audited_pass.py::test_identity_world_every_aplus_is_held_by_t4_and_the_goldens_stand # the GG5 wick golden
+test_gajjala_breakout_state_2026_11_12.py::test_22_NEGATIVE_gg5_writes_golden_unchanged # the GG5 wick golden
+test_gajjala_day_read_wiring_2026_11_15.py::test_NEGATIVE_the_writes_golden_is_untouched_by_the_day_read # the GG5 wick golden

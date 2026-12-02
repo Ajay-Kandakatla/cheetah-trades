@@ -136,3 +136,80 @@ def _never_touch_a_real_database():
             os.environ.pop(k, None)
         else:
             os.environ[k] = v
+
+
+# ── 🕯 wick-era tests (2026-12-01, the body-close trigger; docs/gajjala/body_close_trigger_2026_12_01.md) ──────────────
+# The shipped break rule is GC.BREAK_ON = "body_close". A LEGACY test that pins wick-era BYTES (a golden, an intrabar
+# minute-order case, a served string) is listed — never edited — in tests/wick_era/<package key>.txt, one entry a line:
+#   test_file.py                    FILE level: every test of the file, AND the file's own module-scoped fixtures
+#   test_file.py::test_name         NODE level (the function's name, every parametrization)
+# text after " # " = the reason. The two autouse fixtures below run those tests with GC.BREAK_ON = GC.BREAK_MODES[0]
+# ("wick"), restored afterwards. Every other test — every NEW test — runs on the shipped default. Env
+# GG_WICK_ERA_OFF=1 disables both (the sweep that proves the lists exact). An entry is never a way to hide a failure.
+WICK_ERA_DIR_NAME = "wick_era"
+WICK_ERA_OFF_ENV = "GG_WICK_ERA_OFF"
+_WICK_ERA_CACHE: dict = {}
+
+
+def wick_era_entries() -> tuple:
+    """(files, nodes) from every tests/wick_era/*.txt — files = {"test_x.py"}, nodes = {("test_x.py", "test_y")}.
+    Parsed once a session."""
+    if "entries" not in _WICK_ERA_CACHE:
+        from pathlib import Path
+        files, nodes = set(), set()
+        for p in sorted((Path(__file__).resolve().parent / WICK_ERA_DIR_NAME).glob("*.txt")):
+            for raw in p.read_text(encoding="utf-8").splitlines():
+                entry = raw.split(" # ", 1)[0].strip()
+                if not entry or entry.startswith("#"):
+                    continue
+                if "::" in entry:
+                    f, name = entry.split("::", 1)
+                    nodes.add((f.strip(), name.strip()))
+                else:
+                    files.add(entry)
+        _WICK_ERA_CACHE["entries"] = (frozenset(files), frozenset(nodes))
+    return _WICK_ERA_CACHE["entries"]
+
+
+def wick_era_off() -> bool:
+    import os
+    return os.environ.get(WICK_ERA_OFF_ENV) == "1"
+
+
+def wick_era_file_hit(path) -> bool:
+    """A FILE-level entry names this test file (and the switch is not off)."""
+    from pathlib import Path
+    return not wick_era_off() and Path(str(path)).name in wick_era_entries()[0]
+
+
+def wick_era_node_hit(path, name) -> bool:
+    """A NODE-level entry names this test function (its `originalname`) in this file (and the switch is not off)."""
+    from pathlib import Path
+    return not wick_era_off() and (Path(str(path)).name, name) in wick_era_entries()[1]
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _wick_era_module(request):
+    """FILE-level entries: module-scoped and autouse, so it is built before the module's own module-scoped fixtures."""
+    path = getattr(request.module, "__file__", None) or ""
+    if not wick_era_file_hit(path):
+        yield
+        return
+    from chart_maps.gajjala import constants as GC
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(GC, "BREAK_ON", GC.BREAK_MODES[0])
+        yield
+    finally:
+        mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _wick_era_node(request, monkeypatch):
+    """NODE-level entries: function-scoped (it cannot reach a module-scoped fixture — list such a test at FILE level)."""
+    path = getattr(request.module, "__file__", None) or ""
+    name = getattr(request.node, "originalname", None) or request.node.name
+    if wick_era_node_hit(path, name):
+        from chart_maps.gajjala import constants as GC
+        monkeypatch.setattr(GC, "BREAK_ON", GC.BREAK_MODES[0])
+    yield

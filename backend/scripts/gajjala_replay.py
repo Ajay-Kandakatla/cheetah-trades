@@ -32,6 +32,11 @@ replace — idempotent). Nothing else is ever written.
 
 WHAT A REPLAY CANNOT KNOW: `ledger.REPLAY_CAVEATS` (stored on every doc, in order).
 
+🕯 BREAK MODE (2026-12-01). The replay reads through the study (`gajjala_study.replay_passes` / `fill_of`), which pins
+the WICK by name (`GC.BREAK_STUDY_ON`) whatever the live `GC.BREAK_ON` is; replay.json names it (`break_on`). The rows
+stay unstamped, so the 🏁 grades them on GG's trade math. The stored doc's keys are frozen (`store.REPLAY_KEYS`, which
+`upsert_replay` enforces) — the mode rides on replay.json, not on the doc.
+
 RUN (the main session, a throwaway api container, outside 09:30–16:00 ET; outputs under /replay_out — AMENDMENTS11 F18):
   docker exec -i -w /app cheetah-tmp-gr-api python -m scripts.gajjala_replay --sessions 2026-10-09 2026-10-12 --cache /cache --out /replay_out/dry
   docker exec -i -w /app cheetah-tmp-gr-api python -m scripts.gajjala_replay --sessions 2026-10-09 2026-10-12 --cache /cache --out /replay_out/write --write --sha <the worktree HEAD>
@@ -56,6 +61,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import ledger as LG
 from chart_maps.gajjala import store as ST
 from chart_maps.gajjala import tape as TP
@@ -382,7 +388,7 @@ def main(argv=None, *, now: Optional[datetime] = None, store=None, fetch_minutes
         for r in csv_rows:
             w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in EVENT_COLS})
     summary = {"argv": list(argv) if argv is not None else sys.argv[1:], "run_at": now_et.isoformat(),
-               "detectors_sha": a.sha, "detectors_sha256": sha256, "types": types_src,
+               "detectors_sha": a.sha, "detectors_sha256": sha256, "types": types_src, "break_on": GC.BREAK_STUDY_ON,
                "sessions": sessions, "written": written, "caveats": list(LG.REPLAY_CAVEATS),
                "cache_stats": dict(cache.stats)}
     (out / "replay.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str) + "\n")

@@ -598,3 +598,14 @@ block moved**: `served_block` is untouched, no 5-minute or 1-minute served key c
 GG5 identity suite run green with no regen. The 🧪 route does no today read, so today's rows there read "not read yet".
 Design, words and HIS CALLs #26–#35: `docs/gajjala/audited_modifications_2026_11_01.md` § "🏁 rows on the 🧪 Track
 record (2026-11-05)".
+
+## 🕯 Body-close rows (2026-12-01)
+
+Ajay 2026-12-01: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it". A row is graded by
+its OWN stamp. A row whose ring carries `break_on: "body_close"` (`break_rule.stamped`) is graded by GG's own bar-close
+entry ("wait for the bar to close and enter in the next bar"): the first CLOSED 5-minute bar whose close is above the
+trigger confirms, and the fill is the OPEN of the first 1-minute bar that starts 30 s after that close and after the
+alert + 30 s, 09:45–16:00 ET. R = that fill − the stop. An unstamped row (every row from before the deploy) keeps GG's
+trade math byte for byte. The walk itself moved into `ledger._walk` with no compare changed. `LEDGER_GRADE_VERSION` is
+NOT bumped, so no stored column is re-graded. A fill is never before the alert + settle. The ⓘ fold gains the rule
+sentence and the count of stamped rows. UNMEASURED. Full write-up: `docs/gajjala/body_close_track_record_2026_12_01.md`.

@@ -1628,6 +1628,7 @@ def _gajjala_section() -> dict:
     like the 📉 section: the panel must not load the tab to list the others."""
     from datetime import date as _date, datetime as _dt, timedelta as _td
     from chart_maps.gajjala import constants as GC
+    from chart_maps.gajjala import break_rule as GBR           # 🕯 2026-12-01 — the body-close rule line (BR is bounce_room here)
     from chart_maps.gajjala import detectors as GD             # K11 2026-10-21 — the served words only (K11_WHY …)
     from chart_maps.gajjala import tab as GT
     from chart_maps import live_card as LC                # 🔴 2026-10-21 (BUILD_SPEC20 D6) — display constants only
@@ -1658,6 +1659,11 @@ def _gajjala_section() -> dict:
                 if vcp_min is not None else "")
     rule = GC.K8_FAIL_EVENT_RULE
     fail_rule = GD.FAIL_RULE_WORDS.get(rule) or _gg_v("K8_FAIL_EVENT_RULE")      # the ONE map (2026-11-10)
+    # 🕯 2026-12-01 (Ajay "For triggers Ineed the candle body to go over not the wick") — words about THE RULE as it runs
+    # now: the 💋 entry verb, and GBR.rules_line() riding the Entry line (the stops keep their six-line shape)
+    body_rule = GBR.live_is_body()
+    kf_break = "closes above" if body_rule else "trades over"
+    break_line = (" " + GBR.rules_line()) if body_rule else ""
     k2_only = " and ".join(_gg_label(k) for k in GD.K2_SETUPS)
     fade_entry = ("Fade: %s; " % hf_trig) if GC.HF_TRIGGER == "base_high" else ""
     rs_depth = ("" if "reversal_squeeze" in GC.K3_DEPTH_SETUPS
@@ -1700,9 +1706,9 @@ def _gajjala_section() -> dict:
                _gg_v("K4_BF_PULL_MAX", "%d"), long_flag),
             "%s: ≥%s big green bar(s), uptrend (%d EMA over the %d, both higher than %s bars back), a pullback "
             "of at most %s bars where %sone bar touches it (the kiss: low within %s%%) and closes above it, with "
-            "the same dried-up pullback volume%s; entry when the very next bar trades over the kiss bar's high."
+            "the same dried-up pullback volume%s; entry when the very next bar %s the kiss bar's high."
             % (_gg_label("kiss_fly"), _gg_v("KF_LEG_MIN_BARS", "%d"), e9, e21, _gg_v("K5_SLOPE_BARS", "%d"),
-               _gg_v("K4_KF_PULL_MAX", "%d"), kf_honor, _gg_v("K5_KISS_TOL_PCT"), kf_near),
+               _gg_v("K4_KF_PULL_MAX", "%d"), kf_honor, _gg_v("K5_KISS_TOL_PCT"), kf_near, kf_break),
             "%s (%s bars first, %s fallback): a run up of ≥%s big green bars, a sideways %s–%s bar base no wider "
             "than %s%% of the price, %d and %d EMA merged (within %s%%), selling drying up (the second half of the "
             "base trades under %s the first half's volume); entry over %s, stop the prior bar's low."
@@ -1736,7 +1742,8 @@ def _gajjala_section() -> dict:
             "run back up); stop = that bar's low (VCP: the last contraction's low; squeeze: the base low). A reference bar "
             "with no range puts the stop at the trigger — no risk — and that read is invalid: never A+, never pushed "
             "(the 🏁 Track record's own “no risk” word). Never the first %d minutes after the open (his) — rows carry "
-            "⏳. Exits are his discretion — 📓 Playbook — never computed." % (fade_entry, GC.NO_TRADE_AFTER_OPEN_MIN),
+            "⏳. Exits are his discretion — 📓 Playbook — never computed." % (fade_entry, GC.NO_TRADE_AFTER_OPEN_MIN)
+            + break_line,
             # K11 2026-10-21 (BUILD_SPEC22 B3): GG VR 0.4 "1M is a floor … it must SUSTAIN" — Ajay 2026-10-21 "keep what
             # ever Gajjala says for these". The floor is GC.K11_MIN_SESSION_VOLUME (= SCAN_MIN_VOLUME, one number); the
             # why / unknown / not-A+ words are the detectors' own served constants, never retyped. No "K11" token here:

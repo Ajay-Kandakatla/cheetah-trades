@@ -13,7 +13,9 @@ What it trades is the 🚩 A+ ENTRY push exactly as it reached his phone — a l
 state "pushed" (chart_maps/gajjala/alerts.py), read back through the 🏁 Track record's own reader
 (`ledger.alert_of(doc, "aplus")`, line "live", date = today ET). Never a shadow claim, a `#state` refusal, a replay, a
 🧠 potential or another day's alert. Ajay's A+ needs the entry bar to CLOSE through the trigger, so the lane always
-sees the break after the close (GG VR 11.0: "sometimes I wait for the bar close").
+sees the break after the close (GG VR 11.0: "sometimes I wait for the bar close"). 🕯 2026-12-01: under the body-close
+rule (`GC.BREAK_ON`, chart_maps/gajjala/break_rule.py) that close must be ABOVE the trigger — a wick never rings; the
+served `entry_text` says so (`BR.word("lane_entry")`). No order, size, stop, gate or switch line moved.
 
 ENTRY (D7, VR 11.0 / 11.1). A MARKET order (regular hours only, time in force day) at first sight when the last trade
 is at or over the trigger; under it the doc WAITS until the tape trades the trigger (then market), or the stop prints
@@ -78,6 +80,7 @@ from trading.exit_engine import _db, _et_day, get_config, ledger, update_config 
 from trading import exit_engine as EE
 from trading import entries as TE
 from trading import safety_floor as SF
+from chart_maps.gajjala import break_rule as BR
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import ledger as GLG
 
@@ -815,10 +818,16 @@ def rules_block(state: Optional[dict] = None, day=None, docs: Optional[list] = N
     else:
         dd = (f"off: at {_g(GG_DRAWDOWN_PCT)}% under the equity peak the next {GG_DRAWDOWN_TRADES} trades risk at most "
               f"{_g(GG_DRAWDOWN_RISK_SUM_PCT)}% together and half of every open lane position comes off")
-    return {
-        "entry_text": "market at the break, after the entry bar closes (GG: 'right at the break … sometimes I wait for "
+    halt = (f"never during a halt — {_bars_word(GG_HALT_CALM_BARS)} after the resume (GG: 'when it's clean, when it's "
+            "calmer, then I enter')")
+    if BR.live_is_body():                                   # 🕯 a word about THE RULE reads the live mode (2026-12-01)
+        entry_text = f"{BR.word('lane_entry')}; {halt}"
+    else:
+        entry_text = ("market at the break, after the entry bar closes (GG: 'right at the break … sometimes I wait for "
                       f"the bar close'); never during a halt — {_bars_word(GG_HALT_CALM_BARS)} after the resume (GG: "
-                      "'when it's clean, when it's calmer, then I enter')",
+                      "'when it's clean, when it's calmer, then I enter')")
+    return {
+        "entry_text": entry_text,
         "stop_text": "the alert's stop, a market stop at the broker from the fill (GG: 'low of the prior bar as the "
                      "stop loss')",
         "size_text": f"half of {_g(GAJJALA_RISK_PCT)}% of equity at risk first; the other half is added at breakeven "

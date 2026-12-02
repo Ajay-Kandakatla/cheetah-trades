@@ -1,0 +1,9 @@
+test_gajjala_audited_tab.py::test_a_passing_audit_keeps_the_aplus_card_and_the_banner_row # served string: pins the A+ pill "A+ — every rule met, entry bar closed" on a real detector read; a stamped read names its close (spec 3.9 state_aplus)
+test_gajjala_counts_legend_2026_10_18.py::test_the_potential_golden_carries_the_served_legend # golden: the potential board fixture carries the wick-era A+ / forming legend rows (spec 3.9 legend_aplus / legend_forming)
+test_gajjala_counts_legend_2026_10_18.py::test_the_tab_doc_carries_every_served_legend_text_verbatim # served string: docs/gajjala/gajjala_tab_2026_10_13.md holds the wick-era A+ / forming legend texts verbatim (a doc outside this package)
+test_gajjala_k11_volume_2026_10_21.py::test_the_card_prints_trigger_never_buy_under_the_floor # served string: pins the label prefix "BUY > " on a real detector read; a stamped entry read says "BUY close > " (spec 3.9 buy_label)
+test_gajjala_on_open.py::test_one_aplus_row_with_the_card_words_and_a_deep_link # served string: pins the wick-era banner title "(GG's entry)", which spec 3.9 forbids in body mode
+test_gajjala_on_open.py::test_on_open_golden_fixture_is_the_served_payload # golden: the on-open board fixture carries the wick-era legend, A+ note and banner words
+test_gajjala_plain_words_2026_11_10.py::test_panel_picks_two_to_seven_and_stop_one_exact # served string: pins the panel's 💋 "trades over the kiss bar's high" and the Entry stop line without the body-close rules line
+test_gajjala_potential_tab.py::test_golden_fixture_is_the_served_payload # golden: the potential board fixture carries the wick-era pill / plan / BUY / green / hint / legend / note / banner words
+test_gajjala_squeeze_marks_2026_11_08.py::test_potential_golden_moves_only_by_rs_ellipses # golden: compares against the same wick-era potential board fixture

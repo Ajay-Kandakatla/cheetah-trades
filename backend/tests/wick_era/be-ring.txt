@@ -1,0 +1,3 @@
+test_gajjala_potential.py::test_a_first_sighting_in_the_window_rings_exactly_once_with_the_copy # served string: pins the 🧠 armed body bits[0] == "trigger 10.97" and bits[1] == the stop; a stamped read (spec 3.9 pot_trigger) adds "enter on a close above it"
+test_gajjala_broker_flags.py::test_the_potential_body_says_it_right_before_the_tail_on_the_lock_screen # served string: pins the 🧠 armed body bits[:4] of a real detector read; a stamped read adds the pot_trigger clause (spec 3.9)
+test_gajjala_broker_flags.py::test_NEGATIVE_unflagged_potential_body_and_title_are_todays # served string: pins the 🧠 armed body bits[2] == TAIL on a real detector read; a stamped read adds the pot_trigger clause (spec 3.9)

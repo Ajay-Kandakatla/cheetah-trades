@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalysts.medical import reaction as RX  # noqa: E402
 from chart_maps import drop10_tab as D10  # noqa: E402
 from chart_maps.gajjala import bars as GB  # noqa: E402
+from chart_maps.gajjala import break_rule as BR  # noqa: E402
 from chart_maps.gajjala import constants as GC  # noqa: E402
 from chart_maps.gajjala import detectors as DET  # noqa: E402
 from chart_maps.gajjala import store as GS  # noqa: E402
@@ -838,13 +839,15 @@ def price_at(ser: dict, D: date, hhmm: str) -> Optional[float]:
 # ══════════════════════════════════════════════════════════════════════════════════════════════ the 🎾 overlap ═══
 def rs_replay(F, float_read) -> dict:
     """The house 🎾 detector re-run bar by bar on the study's frame + K11 on today's volume through the bar. Labelled
-    "replay, not the pass"."""
+    "replay, not the pass". 🕯 2026-12-01: pre-registered on the WICK break — the detector runs inside
+    `BR.using(GC.BREAK_STUDY_ON)` whatever the live `GC.BREAK_ON` is (restored on every exit)."""
     out = {"first_armed_t": None, "armed_trigger": None, "armed_stop": None,
            "first_aplus_t": None, "aplus_trigger": None, "aplus_stop": None}
     vol = 0.0
     for j in F.today:
         vol += float(F.v[j])
-        r = DET.reversal_squeeze(F, F.minutes, float_read, last=j)
+        with BR.using(GC.BREAK_STUDY_ON):
+            r = DET.reversal_squeeze(F, F.minutes, float_read, last=j)
         r = DET.k11_gate(r, vol)
         st = r.get("state")
         if out["first_armed_t"] is None and st == "forming" and r.get("ready"):
@@ -2333,7 +2336,8 @@ def cmd_analyze(a) -> int:
     inp = {"as_of": as_of, "window": window, "universe": U, "names": names, "daily": daily, "si_hist": si_hist,
            "splits": splits, "snapshot": snap, "stores": stores, "prior": prior, "si_docs": si_docs,
            "stride": man.get("stride"), "coverage": coverage, "deviations": deviations,
-           "meta": {"design_sha256": dsha, "script_sha256": _sha256_file(__file__), "worktree_head": a.head}}
+           "meta": {"design_sha256": dsha, "script_sha256": _sha256_file(__file__), "worktree_head": a.head,
+                    "break_on": GC.BREAK_STUDY_ON}}
     t0 = time.monotonic()
     res, events = analyze_core(inp)
     csw = res["coverage"].setdefault("cache_side_writes", {})

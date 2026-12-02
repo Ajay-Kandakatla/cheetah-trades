@@ -22,6 +22,9 @@ APPROXIMATIONS (C12) — never quote the result as measured:
   * floats: cache + Massive shares-out only (no Yahoo refinement); fresh tape and the per-pass bound are not modelled
     in the detector replay (every eligible add is read at every clock).
 
+🕯 BREAK MODE (2026-12-01): a "what would the live app do" tool, so it reads under the LIVE `GC.BREAK_ON` (no wrap) and
+says so — the output's `break_on` and the printed line name the mode it ran.
+
 READ-ONLY: Mongo reads, the minute fetch WITHOUT the cache write (run._dry_load_day), the float cache WITHOUT a fetch
 (run._dry_status_lookup) — no write, no index build, no send.
 
@@ -108,6 +111,7 @@ def _first_reads(sym: str, day: date, prev: date, clocks: list, float_read, afte
 
 def run(day: date, *, limit: Optional[int] = None) -> dict:
     from catalysts.medical.reaction import prev_market_day
+    from chart_maps.gajjala import break_rule as BR
     from chart_maps.gajjala import constants as GC
     from chart_maps.gajjala import context as CX
     from chart_maps.gajjala import run as RUN
@@ -155,7 +159,7 @@ def run(day: date, *, limit: Optional[int] = None) -> dict:
             "faults": read.get("faults"), "tagged_names": len(tags), "listed_tagged": listed_tagged,
             "skips": {k: len(v) for k, v in res["skips"].items()}, "eligible": eligible,
             "landing": landing_clocks(eligible, clocks, SSN.ADD_MAX_NEW_PER_PASS),
-            "per_name": per, "reached_potential": reached, "armed": armed, "approximate": True,
+            "per_name": per, "reached_potential": reached, "armed": armed, "approximate": True, "break_on": BR.mode(),
             "wall_s": round(_time.time() - t0, 1)}
 
 
@@ -170,6 +174,7 @@ def main(argv=None) -> int:
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(out, fh, default=str, indent=1)
     print(f"{out['date']} — APPROXIMATE (20:30 snapshot at every clock; no Yahoo float; fresh tape not modelled)")
+    print(f"break_on: {out['break_on']} (the live break rule — this tool follows it, never a study pin)")
     print(f"tagged names {out['tagged_names']} · listed + tagged {len(out['listed_tagged'])} · "
           f"eligible adds {len(out['eligible'])} · skips {out['skips']}")
     print(f"~{len(out['reached_potential'])} reach a 🧠 potential, ~{len(out['armed'])} arm "

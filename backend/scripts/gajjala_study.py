@@ -117,6 +117,11 @@ the grouped-daily GET, both into this script's own file cache. Refuses to start 
 A walk that gets fewer sessions than asked (a failed grouped call stops it) still writes its outputs, says so in meta
 and on the report, and exits 3 unless `--allow-short`.
 
+🕯 BREAK MODE (2026-12-01). The live rule is the body close (`GC.BREAK_ON`); this study of record measured the WICK
+entry and keeps it BY NAME: every detector call runs inside `BR.using(GC.BREAK_STUDY_ON)` (or passes
+`mode=GC.BREAK_STUDY_ON` to `entry_event`), the prior mode is restored on every exit, and report.json's meta carries
+`break_on`. Nothing is set at import. A body-close measure is a NEW study (HIS CALL).
+
 RUN (host or a THROWAWAY container — never `docker exec` into api/cron; outside RTH):
   cd backend && .venv/bin/python -m scripts.gajjala_study --exit all \\
       --cache /tmp/gajjala_study_cache --out /tmp/gajjala_study_out
@@ -142,6 +147,7 @@ import numpy as np
 import pandas as pd
 
 from catalysts.medical.reaction import is_market_day, prev_market_day, rth_close_time
+from chart_maps.gajjala import break_rule as BR
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import detectors as D
 from chart_maps.gajjala import scanner as SC
@@ -425,7 +431,7 @@ def fill_of(F: Frame, j: int, trigger: float, stop: float, raw: pd.DataFrame) ->
     mins = bucket_minutes(raw, F.df.index[j], F.frame)
     rows = list(zip(mins["open"].astype(float), mins["high"].astype(float), mins["low"].astype(float),
                     mins["close"].astype(float), mins["volume"].astype(float)))
-    ev, m = D.entry_event(F, j, trigger, stop, rows)
+    ev, m = D.entry_event(F, j, trigger, stop, rows, mode=GC.BREAK_STUDY_ON)
     if ev == "break" and m is not None:
         return ev, mins.index[m]
     if ev == "ambiguous":
@@ -620,7 +626,9 @@ def replay_passes(fr, d: date, q: pd.Timestamp, today: pd.DataFrame, scope: str,
             continue                                                # no new closed bar → the same reads
         last_n = (n5, n15)
         frames = {"5m": prefix_frame(f5, n5, from5), "15m": prefix_frame(f15, n15, from15) if n15 else None}
-        for setup, r in D.read_all(frames, ctx).items():
+        with BR.using(GC.BREAK_STUDY_ON):                         # 🕯 the study of record measured the wick
+            reads = D.read_all(frames, ctx)
+        for setup, r in reads.items():
             cls = break_class(r)
             if cls is None:
                 continue
@@ -703,7 +711,7 @@ def placebo_trade(c: dict, today: pd.DataFrame, ema_exit: dict, stop: float, rul
     push-fill columns (pass = the first pass label at or after the entry bar's close)."""
     trigger = c["trigger"]
     bar = _EntryBar(c["entry_low"])
-    ev, m = D.entry_event(bar, 0, trigger, stop, c["rows"])
+    ev, m = D.entry_event(bar, 0, trigger, stop, c["rows"], mode=GC.BREAK_STUDY_ON)
     if ev == "stop":
         return None
     fill_ts = c["break_ts"]
@@ -774,7 +782,8 @@ def sample_placebo_v2(events: list, cands: list, ctx: dict, rules=GC.STUDY_EXIT_
         elig = []
         for c in by_win.get((ev["session"], ev["window"]), ()):
             stop = matched_stop(c["trigger"], rp)
-            if D.entry_event(_EntryBar(c["entry_low"]), 0, c["trigger"], stop, c["rows"])[0] != "stop":
+            if D.entry_event(_EntryBar(c["entry_low"]), 0, c["trigger"], stop, c["rows"],
+                             mode=GC.BREAK_STUDY_ON)[0] != "stop":
                 elig.append((c, stop))
         pick = [x for x in elig if et_of(x[0]["break_ts"]).hour == fill_et.hour]
         how = "hour"
@@ -1618,7 +1627,7 @@ def main(argv=None) -> int:
             "types": ("skipped" if types is None else len(types)), "cache": dict(cache.stats),
             "window": res["window"], "sessions": res["sessions"], "skipped_half_days": res["skipped_half_days"],
             "half_days_unchecked": res["half_days_unchecked"], "cache_layout": CACHE_LAYOUT,
-            "counts": res["counts"], "knobs": knobs_snapshot()}
+            "counts": res["counts"], "knobs": knobs_snapshot(), "break_on": GC.BREAK_STUDY_ON}
     (out / "report.json").write_text(json.dumps({"meta": meta, "report": res["report"],
                                                  "report_known_types": res["report_known_types"]},
                                                 indent=1, default=str))

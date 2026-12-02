@@ -22,6 +22,15 @@ TRI-STATE. An EMA still warming up (a first-print / IPO-day name has no prior se
 return None, the criterion's `ok` is None, the read can never be A+, and nothing raises.
 
 UNMEASURED. These are his rules as he described them — no study in this app says they win. Nothing here trades.
+
+🕯 THE BREAK (2026-12-01, Ajay "For triggers Ineed the candle body to go over not the wick"). Every break search of the
+five setups asks ONE predicate, `BR.bar_over` (break_rule.py), under the switch `GC.BREAK_ON`: "body_close" (shipped) =
+a closed bar whose body (`GC.BREAK_BODY`) sits over the level; "wick" = the bar's high, every byte of the old rule. A bar
+that only wicks over the level is NOT a break — it stays a pullback / base / cycle bar and the setup's own rule re-reads
+the trigger and the stop. In body-close mode a read carries `break_on` (`_blank`) and, once broke, `break_close` (the
+confirming bar's close); `entry_event` has no intrabar order to read (the close came last), so an entry bar that traded
+under the stop is invalid (`GC.BREAK_BAR_UNDER_STOP`) and the same-minute case does not exist. GG's default is the
+intrabar break (verified_rules E1) — the body-close rule is Ajay's (🟡). UNMEASURED.
 """
 from __future__ import annotations
 
@@ -30,6 +39,7 @@ import math
 from typing import Optional
 
 from chart_maps.gajjala import constants as GC
+from chart_maps.gajjala import break_rule as BR
 from chart_maps.gajjala.bars import Frame
 from chart_maps.gajjala.ledger import PLANS, plan_of   # the 🏁 Track record's plan rule (E4) — ONE rule, never retyped
 
@@ -197,10 +207,15 @@ def _minutes_of(F: Frame, minutes, j: int):
     return (src or {}).get(F.t[j]) or []
 
 
-def entry_event(F: Frame, j: int, trigger: float, stop: float, mins) -> tuple:
+def entry_event(F: Frame, j: int, trigger: float, stop: float, mins, *, mode=None) -> tuple:
     """Walk bar j's 1-minute bars in time order: the first minute above `trigger` → ("break", its index); a minute under
     `stop` first → ("stop", None); one minute doing BOTH → ("ambiguous", None) — never A+ (HIS CALL 10). No minutes on
-    file → ("break", None) when the whole bar held the stop, else ("ambiguous", None)."""
+    file → ("break", None) when the whole bar held the stop, else ("ambiguous", None).
+    🕯 body-close mode (`BR.mode(mode)`, 2026-12-01): bar j's CLOSE confirmed the break, so the close came last — any
+    trade under the stop came before it: ("stop", None) when the bar's low is under the stop and
+    `BR.under_stop_kills()`, else ("break", None). No "ambiguous" exists there; `stopped_after` then reads later bars."""
+    if BR.mode(mode) == BR.BODY:
+        return ("stop", None) if F.l[j] < stop and BR.under_stop_kills() else ("break", None)
     for m, bar in enumerate(mins or []):
         hi, lo = bar[1], bar[2]
         up, down = hi > trigger, lo < stop
@@ -305,7 +320,8 @@ def _blank(setup: str, F: Optional[Frame], last: int) -> dict:
             "risk_pct": None, "entry_bar_t": None, "bars_since_entry": None, "criteria": [], "missed": [],
             "unjudged": [], "reason": "", "as_of_bar_t": t[last] if 0 <= last < len(t) else None,
             "meta": {"structure_alive": False}, "grade": None, "variant": None, "red_closes": 0, "flag_k": None,
-            "cycles": None}                       # 🌀 contractions counted (BUILD_SPEC18 D2); None for every other setup
+            "cycles": None,                       # 🌀 contractions counted (BUILD_SPEC18 D2); None for every other setup
+            **BR.stamp()}                         # 🕯 {"break_on": "body_close"} in body-close mode; nothing in wick
 
 
 def _none(setup: str, F: Optional[Frame], last: int, reason: str) -> dict:
@@ -379,8 +395,11 @@ def _resolve_break(r: dict, F: Frame, j: int, trigger: float, stop: float, minut
     ev, m = entry_event(F, j, trigger, stop, mins)
     if ev == "stop":
         _set_criteria(r, crit)
-        return _invalid(r, "stopped before the break — the entry bar traded under the stop first")
+        return _invalid(r, BR.word("stop_first_reason") if BR.live_is_body()
+                        else "stopped before the break — the entry bar traded under the stop first")
     r["broke"] = True
+    if BR.live_is_body():
+        r.update(BR.read_stamp(F.c[j]))                         # 🕯 the confirming bar's close — a fact, never a fill
     if ev == "ambiguous":
         crit = crit + [criterion("entry", "the break came before the stop", False,
                                  "trigger and stop both hit in the same bar, order unknown", "the break first")]
@@ -465,7 +484,7 @@ def _bull_flag_leg(F: Frame, s: int, e: int, last: int, minutes) -> dict:
     r = _blank(setup, F, last)
     r["leg"] = _leg(F, s, e)
     r["meta"]["structure_alive"] = True
-    j = next((i for i in range(e + 2, last + 1) if F.h[i] > F.h[i - 1]), None)   # break of the prior bar's high
+    j = next((i for i in range(e + 2, last + 1) if BR.bar_over(F, i, F.h[i - 1])), None)   # break of the prior bar's high
     P = list(range(e + 1, (j - 1 if j is not None else last) + 1))
     r["base"] = _span(F, P)
     r["red_closes"] = red_closes(F, P)
@@ -507,7 +526,9 @@ def bull_flag(F: Frame, minutes=None, *, last: Optional[int] = None) -> dict:
     Ajay 2026-10-18 ("make the change for Long flags", DECISIONS13 D1): 1–5 bars = A+, longer = invalid; the "long
     flag" band (Ajay K4a, 4–5 bars listed, never A+) is EMPTY while K4_BF_LONG_FLAG_MAX is None — long_max falls back to
     K4_BF_PULL_MAX, so the `variant = "long_flag"` branch is unreachable; it reads again when the constant is set.
-    `flag_k` = this flag's number today (display only)."""
+    `flag_k` = this flag's number today (display only).
+    🕯 A break = `BR.bar_over(F, i, prior high)` under `GC.BREAK_ON`; a bar that only wicks over is a pullback bar (K3,
+    K4 judge it; the next trigger = its high, the next stop = its low)."""
     setup = "bull_flag"
     last = _last(F, last)
     if last < 0:
@@ -557,7 +578,9 @@ def kiss_fly(F: Frame, minutes=None, *, last: Optional[int] = None) -> dict:
     """Latest demand leg (1 bar is enough), a quiet pullback that KISSES and HONORS the 9 EMA ("touches the EMA, honors
     it — that would be my entry … stop below the low of the previous bar", S8 31:33). Entry = break of the kiss bar's
     high, stop = its low. Ajay K5a: every pullback bar closes ≥ EMA9; ≤ K4_KF_PULL_MAX bars; a flight that never
-    touched the 9 EMA is listed "near-kiss", never A+."""
+    touched the 9 EMA is listed "near-kiss", never A+.
+    🕯 A break (and a near-kiss break) = `BR.bar_over(F, i, prior high)` under `GC.BREAK_ON`; a wick-only bar is a
+    pullback bar."""
     setup = "kiss_fly"
     last = _last(F, last)
     if last < 0:
@@ -576,7 +599,7 @@ def _kiss_fly_leg(F: Frame, s: int, e: int, last: int, minutes) -> dict:
     j = None
     near = None                                         # Ajay K5a near-kiss: a break before the pullback ever touched
     for i in range(e + 2, last + 1):
-        if F.h[i] <= F.h[i - 1]:
+        if not BR.bar_over(F, i, F.h[i - 1]):
             continue
         if kiss(F, i - 1) is True:
             if near is None or i - e - 1 <= GC.K4_KF_PULL_MAX:
@@ -701,7 +724,9 @@ def fade_on(F: Frame, minutes=None, *, last: Optional[int] = None) -> dict:
     """One timeframe's Fade read: strong left side, a long tight base at the top on drying volume while the 9 and 21
     EMA merge ("when the 9 EMA and 21 EMA merge … slowly the momentum starts", S8 32:49). Entry = `HF_TRIGGER`
     (Ajay round C: the BASE's high — "takes the new highs"); stop = the prior bar's low ("risk very tiny below the
-    previous bar")."""
+    previous bar").
+    🕯 A break = `BR.bar_over(F, i, base high)` under `GC.BREAK_ON`; a wick-only bar is a base bar (the base high rises
+    to its high)."""
     setup = "horizontal_fade"
     last = _last(F, last)
     if last < 0:
@@ -721,7 +746,7 @@ def _fade_leg(F: Frame, s: int, e: int, last: int, minutes) -> dict:
 
     def broke_at(i: int) -> bool:
         B = range(e + 1, i)
-        return F.h[i] > (max(F.h[b] for b in B) if base_high else F.h[i - 1])
+        return BR.bar_over(F, i, max(F.h[b] for b in B) if base_high else F.h[i - 1])
 
     j = None
     for i in range(e + 1 + GC.K4_HF_BASE_MIN, last + 1):
@@ -782,7 +807,10 @@ def _vcp_cycles(F: Frame, e: int, last: int) -> tuple:
 
     H1 = the highest bar from the leg up to the first confirmed pivot low. A later pivot high only opens a new cycle
     when a pivot low sits between it and the current cycle high; ANY bar above the current cycle high is the break and
-    the walk stops there — later pivots can never move H_n, L_n, the trigger or the stop (C8)."""
+    the walk stops there — later pivots can never move H_n, L_n, the trigger or the stop (C8).
+    🕯 "above" = `BR.bar_over` (2026-12-01): in body-close mode a bar that only WICKS over the current cycle high is not
+    the break — the top moves to it (a new cycle when a confirmed pivot low sits between, else the same cycle with a
+    higher top), and the walk goes on. In wick mode that branch is unreachable (every higher high is the break)."""
     from supply_demand.price_zones import _local_extrema
     w = GC.VCP_PIVOT_WINDOW
     highs, lows = _local_extrema(_swing_df(F, e, last), w)
@@ -793,8 +821,20 @@ def _vcp_cycles(F: Frame, e: int, last: int) -> tuple:
     cur = max(range(e, top_to + 1), key=lambda i: (F.h[i], -i))
     events = sorted([(i, 0) for i in highs if i > cur] + [(i, 1) for i in lows if i > cur])   # a high before a low
     cycles, cur_low, pos, j = [], None, cur, None
+
+    def scan(lo: int, hi: int):
+        nonlocal cur, cur_low
+        for b in range(lo, hi + 1):
+            if BR.bar_over(F, b, F.h[cur]):
+                return b
+            if F.h[b] > F.h[cur]:                       # a wick over the top (body-close mode only): the top moves
+                if cur_low is not None:
+                    cycles.append((cur, cur_low))
+                cur, cur_low = b, None
+        return None
+
     for i, kind in events:
-        j = next((b for b in range(pos + 1, i + 1) if F.h[b] > F.h[cur]), None)
+        j = scan(pos + 1, i)
         if j is not None:
             break
         pos = i
@@ -805,7 +845,7 @@ def _vcp_cycles(F: Frame, e: int, last: int) -> tuple:
             cycles.append((cur, cur_low))
             cur, cur_low = i, None
     if j is None:
-        j = next((b for b in range(pos + 1, last + 1) if F.h[b] > F.h[cur]), None)
+        j = scan(pos + 1, last)
     return cycles, cur, j
 
 
@@ -813,7 +853,8 @@ def intraday_vcp(F: Frame, minutes=None, *, last: Optional[int] = None) -> dict:
     """Left-side demand, then pullbacks that hold the 21 EMA on less volume with each cycle tighter and each low higher
     ("in each cycle it honors the 21 EMA and the volatility contracts … the entry would be the top of this [last]
     cycle and the stop loss the low of this cycle", S8 33:50). Strict = A+; exactly one of {K7 contraction, K7 21-EMA
-    hold} false and everything else true = "B — imperfect", listed, never pushed (Ajay round C)."""
+    hold} false and everything else true = "B — imperfect", listed, never pushed (Ajay round C).
+    🕯 A break = `BR.bar_over(F, b, cycle high)` under `GC.BREAK_ON`; a wick-only bar moves the cycle top (`_vcp_cycles`)."""
     setup = "intraday_vcp"
     last = _last(F, last)
     if last < 0:
@@ -837,7 +878,7 @@ def _vcp_leg(F: Frame, s: int, e: int, last: int, minutes) -> dict:
         _levels(r, F.h[Hn], None)
         r["reason"] = "no pullback yet — still making new highs"
         r["state"] = "forming"
-        r["cycles"] = 0                                                # no contraction yet (BUILD_SPEC18 D2)
+        r["cycles"] = len(cycles)                                      # wick: always 0 here (BUILD_SPEC18 D2)
         return r
     Ln = min(range(Hn + 1, end + 1), key=lambda i: (F.l[i], i))       # the last cycle low, bars BEFORE the break
     all_cycles = cycles + [(Hn, Ln)]
@@ -1000,7 +1041,9 @@ def reversal_squeeze(F: Frame, minutes=None, float_read=None, *, last: Optional[
     (`meta.structure_alive` feeds the float priority); the float gate is applied LAST.
     `structure` = display stamps for the card (2026-11-08), read by no rule.
     k3_binding=False (🧪 K3S, 2026-11-09): the K3 cap row is read and shown but does not bind the state; the GG5 path
-    never passes it. K11 is NOT applied here — the caller re-applies k11_gate, as read_all does."""
+    never passes it. K11 is NOT applied here — the caller re-applies k11_gate, as read_all does.
+    🕯 A break = a new high after a ≥ H4 base that also passes `BR.bar_over(F, i, top)` under `GC.BREAK_ON`; a new high
+    that does not moves the top and the quiet base starts over."""
     setup = "reversal_squeeze"
     last = _last(F, last)
     if last < 0:
@@ -1019,7 +1062,7 @@ def reversal_squeeze(F: Frame, minutes=None, float_read=None, *, last: Optional[
     p, j = k, None
     for i in range(k + 1, last + 1):
         if F.h[i] > F.h[p]:
-            if i - p - 1 >= GC.RS_BASE_MIN_BARS:
+            if i - p - 1 >= GC.RS_BASE_MIN_BARS and BR.bar_over(F, i, F.h[p]):
                 j = i                                   # a base of ≥ H4 bars sat under the top → the break
                 break
             p = i                                       # still squeezing up — the top moves, the base restarts

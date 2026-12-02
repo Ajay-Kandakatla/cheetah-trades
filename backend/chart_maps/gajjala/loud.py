@@ -18,6 +18,12 @@ card and a dialog that stays on screen + says the ticker on the host Mac (SPEC l
 
 Delivery / display only — no gate, trigger, threshold, state rule, push eligibility or push mode reads anything here.
 No edge claimed — UNMEASURED.
+
+🕯 BODY-CLOSE WORDS (2026-12-01, Ajay: "For triggers Ineed the candle body to go over not the wick"): the A+ claim's
+`break_on` / `break_close` ride the claim projection (FEED_CLAIM_FIELDS). An A+ event's text and spoken line follow
+THAT claim's own stamp (break_rule.stamped): a stamped claim with its `break_close` → break_rule WORDS "loud_text" /
+"loud_say" ("closed C above the trigger T …"); every other claim → APLUS_TEXT / SAY_TEXT, byte for byte. The 🧠 event
+has no break and keeps its words. Nothing here moves which claim is served.
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+from . import break_rule as BR
 from . import constants as GC
 from . import variant as V
 
@@ -54,7 +61,8 @@ TITLE_SRC = ("pushed", "rebuilt")
 FEED_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "push.state": 1, "push.at": 1, "push.at_et": 1,
                        "push.trigger": 1, "push.stop": 1, "push.kind_at_push": 1, "url": 1}
 FEED_CLAIM_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "state": 1, "kind": 1, "trigger": 1, "stop": 1,
-                     "entry_bar_t": 1, "frame": 1, "claimed_at": 1}
+                     "entry_bar_t": 1, "frame": 1, "claimed_at": 1,
+                     BR.STAMP_KEY: 1, BR.CLOSE_KEY: 1}    # 🕯 2026-12-01 — the claim's own body-close stamp (words only)
 FEED_STATES = ("ok", "off", "unreadable")
 EVENT_KEYS = ("key", "moment", "kind", "symbol", "setup", "emoji", "label", "trigger", "stop", "at", "at_et", "title",
               "title_src", "text", "say", "voice", "url")
@@ -103,10 +111,13 @@ def _px(x) -> str:
     return tab_px(x)
 
 
-def say_text(moment, sym, setup, trigger) -> str:
-    """The spoken line; "" for an unknown moment / setup or a non-finite trigger. Never raises."""
+def say_text(moment, sym, setup, trigger, *, body=False) -> str:
+    """The spoken line; "" for an unknown moment / setup or a non-finite trigger. Never raises. `body` (2026-12-01): an
+    A+ claim stamped body-close says break_rule WORDS "loud_say" ("… closed above T"); False → SAY_TEXT, byte for byte."""
     try:
         t = SAY_TEXT.get(moment) if isinstance(moment, str) else None
+        if body and moment == MOMENTS[1] and t is not None:
+            t = BR.WORDS["loud_say"]
         words = SAY_SETUP.get(setup) if isinstance(setup, str) else None
         trig = _num(trigger)
         spelled = spell(sym)
@@ -227,12 +238,12 @@ def pushed_title(ev: dict, rows) -> Optional[str]:
     return best[1] if best else None
 
 
-def _event(*, key, moment, sym, setup, trigger, stop, at: datetime, at_et, title, text, url) -> dict:
+def _event(*, key, moment, sym, setup, trigger, stop, at: datetime, at_et, title, text, url, body=False) -> dict:
     emoji, label = _meta(setup)
     kind = LOUD_KINDS[MOMENTS.index(moment)]
     return {"key": key, "moment": moment, "kind": kind, "symbol": sym, "setup": setup, "emoji": emoji, "label": label,
             "trigger": trigger, "stop": stop, "at": at.astimezone(UTC).isoformat(), "at_et": at_et, "title": title,
-            "title_src": TITLE_SRC[1], "text": text, "say": say_text(moment, sym, setup, trigger),
+            "title_src": TITLE_SRC[1], "text": text, "say": say_text(moment, sym, setup, trigger, body=body),
             "voice": voice_on(at_et), "url": url}
 
 
@@ -296,11 +307,14 @@ def aplus_events(claims, iso, now, window_sec) -> list:
         trig, stop = _num(c.get("trigger")), _num(c.get("stop"))
         emoji, label = _meta(setup)
         frame = c.get("frame") if isinstance(c.get("frame"), str) and c.get("frame") else "5m"
+        bclose = _num(c.get(BR.CLOSE_KEY))
+        body = BR.stamped(c) and bclose is not None             # 🕯 2026-12-01 — THIS claim's own stamp, never the live mode
+        text = (BR.word("loud_text", close=_px(bclose), trigger=_px(trig), frame=frame, at_et=at_et, stop=_px(stop))
+                if body else APLUS_TEXT.format(trigger=_px(trig), frame=frame, at_et=at_et, stop=_px(stop)))
         out.append(_event(key="aplus|" + c["_id"], moment=MOMENTS[1], sym=sym, setup=setup, trigger=trig, stop=stop,
                           at=at, at_et=at_et,
                           title=AL.TITLE_TEXT.format(lead=AL.APLUS_TITLE_LEAD, sym=sym, emoji=emoji, label=label),
-                          text=APLUS_TEXT.format(trigger=_px(trig), frame=frame, at_et=at_et, stop=_px(stop)),
-                          url=AL.ENTRY_URL.format(tab=WC.TAB, sym=sym)))
+                          text=text, url=AL.ENTRY_URL.format(tab=WC.TAB, sym=sym), body=body))
     return out
 
 

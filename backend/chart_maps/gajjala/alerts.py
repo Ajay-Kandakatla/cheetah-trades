@@ -45,6 +45,14 @@ trigger and how much of GG's +R target (constants.LEDGER_R_MULT, ledger.plan_of'
 CHASE_PAST_TEXT once the last price is at or over the target. Facts only: no threshold, no verdict word, no gate. GG5
 bytes never move and 🧪 GGA's shadow records never carry it (2026-11-11: the clause is built on GG1 alone); the 1-minute
 push mode and its toggle are untouched.
+
+🕯 BODY-CLOSE STAMPS (2026-12-01, Ajay: "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it"):
+every record run_pass writes for an A+ (the claim, the SHADOW: claim, each `#state` refusal) copies the read's own
+`break_on` / `break_close` (break_rule.copy_stamp — the keys ONLY when the read carries them, so a wick read's record
+keeps every byte). `compose` words the break by the READ's own stamp (break_rule.stamped): a stamped read with its
+`break_close` says "closed C above the trigger T …" and its stop risk is measured from that close; anything else says
+today's words, byte for byte. Which bar counts moved into the detectors; no gate, window, clock, count, refusal or
+keep-set here reads a stamp. UNMEASURED.
 """
 from __future__ import annotations
 
@@ -62,6 +70,7 @@ from supply_demand.timeframes import HALF_DAYS
 from . import constants as GC
 from . import variant as V
 from . import loud as LOUD                                 # 🔊 2026-11-30 — the send-time delivery hint (loud Mac alerts)
+from . import break_rule as BR                           # 🕯 2026-12-01 — the body-close stamps and words (imports constants only)
 from chart_maps.gajjala_watch import constants as WC     # 2026-11-17: the 👀 Watch tab the A+ push opens (WC imports only sys + GC — no cycle)
 
 log = logging.getLogger("chart_maps.gajjala.alerts")
@@ -355,6 +364,14 @@ def compose(read: dict, sym: str, tile_ctx: Optional[dict] = None, *, session=No
     tape_tag = AH_TAG if (session is not None and is_after_hours_bar(read.get("entry_bar_t"), session, frame)) else ""
     words = entry_words(setup)
     broke = f"broke {_px(read.get('trigger'))} on the {frame} bar closing {hhmm} ET"
+    line_broke = f"broke {_px(read.get('trigger'))}"
+    bclose = read.get(BR.CLOSE_KEY)
+    if BR.stamped(read) and bclose is not None:                 # 🕯 2026-12-01 — THIS read's own stamp, never the live mode
+        crisk = BR.close_risk_pct(bclose, read.get("stop"))
+        stop_bit = f"stop {_px(read.get('stop'))}" + (BR.word("push_risk", risk=f"{crisk:.1f}%")
+                                                       if crisk is not None else "")
+        broke = BR.word("push_broke", close=_px(bclose), trigger=_px(read.get("trigger")), frame=frame, hhmm=hhmm)
+        line_broke = BR.word("push_line", close=_px(bclose), trigger=_px(read.get("trigger")))
     pot = (POTENTIAL_RANG_TEXT.format(at=potential_at_et)
            if isinstance(potential_at_et, str) and _HHMM.fullmatch(potential_at_et) else "")
     bt = broker_text if isinstance(broker_text, str) and broker_text else ""
@@ -364,7 +381,7 @@ def compose(read: dict, sym: str, tile_ctx: Optional[dict] = None, *, session=No
     bits = [broke, stop_bit, chase, words, pot, float_text, tape_tag, tt, pt, bt, UNMEASURED_TAIL]
     body = " · ".join(b for b in bits if b)
     head = f"{sym} · {emoji} {label} A+ entry"
-    line = " · ".join(b for b in (head, f"broke {_px(read.get('trigger'))}", stop_bit, words) if b)
+    line = " · ".join(b for b in (head, line_broke, stop_bit, words) if b)
     title = TITLE_TEXT.format(lead=APLUS_TITLE_LEAD, sym=sym, emoji=emoji, label=label)
     if bt:
         from .tab import BROKER_FLAG_ICON                       # AMENDMENTS12 A1: the lock screen always shows it
@@ -572,6 +589,7 @@ def run_pass(reads: dict, frames: dict, now: datetime, session, *, store, send: 
         base = {"date": session_iso, "symbol": sym, "setup": setup, "mode": mode, "entry_bar_t": entry_t,
                 "frame": r.get("frame"), "trigger": r.get("trigger"), "stop": r.get("stop"),
                 "risk_pct": r.get("risk_pct"), "price": c.get("price"), "kind": v.push_kind_setup}
+        base.update(BR.copy_stamp(r))                           # 🕯 2026-12-01 — the read's break_on / break_close (keys only when stamped)
         if c.get("trader"):                                     # 📌 2026-10-27 — the 🏁 ledger's tag (claim doc)
             base["trader"] = c["trader"]
         if c.get("promo") is True:                              # 🎪 2026-10-29 — the same: keys only when tagged

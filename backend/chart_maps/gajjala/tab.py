@@ -92,7 +92,8 @@ from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
 from chart_maps.gajjala import constants as GC
-from chart_maps.gajjala import entry_zone as EZ               # 🧪 2026-11-08 — the GG1 / GGA entry zone (GG5 serves none)
+from chart_maps.gajjala import break_rule as BR               # 🕯 2026-12-01 — the body-close words (§3.8: a read → BR.stamped, the rule → BR.live_is_body)
+from chart_maps.gajjala import entry_zone as EZ              # 🧪 2026-11-08 — the GG1 / GGA entry zone (GG5 serves none)
 from chart_maps.gajjala import potential as PT                # 🧠 the ONE potential engine (it imports tab lazily)
 from chart_maps.gajjala import trader_names as TN             # 📌 2026-10-27 — the trader tag's served words
 from chart_maps.gajjala import promo_names as PN              # 🎪 2026-10-29 — the promo tag's served words
@@ -167,7 +168,10 @@ def count_legend(promo: bool = False, audited: bool = False) -> list:
                              "became of it since — a record, not a list to act on"),
     )
     by = {k: (w, t) for k, w, t in rows}
-    tr = TN.legend_row()                            # 📌 2026-10-27 — built by trader_names, never retyped here
+    if BR.live_is_body():                           # 🕯 2026-12-01 — a word about THE RULE; the wick rows above stay byte for byte
+        by["aplus"] = (by["aplus"][0], BR.word("legend_aplus"))
+        by["forming"] = (by["forming"][0], BR.word("legend_forming"))
+    tr = TN.legend_row()                           # 📌 2026-10-27 — built by trader_names, never retyped here
     by[tr["key"]] = (tr["word"], tr["text"])
     keys = LEGEND_KEYS
     if promo is True:
@@ -687,7 +691,9 @@ def _aplus_note(cad: int) -> str:
     """W19 (AMENDMENTS5 A11 wording: the banner lists what the cards call A+, while the latest pass reads it A+)."""
     q = _entry_quote()
     gg = f" — GG: “{q}” (S8 {ENTRY_QUOTE_TS})" if q else ""
-    return (f"A+ = every rule of the setup met, price traded through the trigger and the bar closed{gg}. Listed while "
+    head = (f"{BR.word('aplus_note')}{gg}" if BR.live_is_body()     # 🕯 2026-12-01 — a word about THE RULE; GG's quote + the tail shared
+            else f"A+ = every rule of the setup met, price traded through the trigger and the bar closed{gg}")
+    return (f"{head}. Listed while "
             f"the latest pass reads the card A+ and the {cad}-minute pass is current; an entry that printed earlier and "
             "a potential still forming are not listed (your K1 answer). Opening the tab rings no device: both alerts "
             f"stay on the {cad}-minute pass. Closed bars only — an open between passes adds new scanner names, not a "
@@ -784,6 +790,8 @@ def aplus_block(reads_by: dict, latest: Optional[dict], now, *, in_window: bool,
             empty = f"🎯 No A+ right now · last pass {hhmm} ET · {UNMEASURED}"                                  # W17
     title = (f"🎯 A+ — traded through the trigger and the bar closed (GG's entry) · {len(rows)} · {UNMEASURED}"
              if rows else None)                                                                                 # W15
+    if rows and BR.live_is_body():          # 🕯 2026-12-01 — a word about THE RULE; "GG's entry" never labels the body-close rule
+        title = BR.word("banner_title", n=len(rows), unmeasured=UNMEASURED)
     return {"title": title, "rows": rows, "empty_text": empty, "note": _aplus_note(cad)}
 
 
@@ -863,7 +871,11 @@ def state_label(read: dict, rang: Optional[bool] = None) -> str:
     if (_admit_of(read) and isinstance(read["audit"].get("text"), str)
             and st in ("aplus", _held_state())):            # 🧪 2026-11-09 K3S — the admit's own words, FIRST
         return read["audit"]["text"]
+    body = BR.stamped(read)                     # 🕯 2026-12-01 — a word about THIS read: its own stamp, never the live mode
     if st == "aplus":
+        close = _f(read.get(BR.CLOSE_KEY))
+        if body and close is not None and _f(trig) is not None:
+            return f"{BR.word('state_aplus', close=_px(close), trigger=_px(trig))} · {UNMEASURED}"
         return f"A+ — every rule met, entry bar closed · {UNMEASURED}"
     if st == "triggered":
         n = read.get("bars_since_entry")
@@ -876,6 +888,8 @@ def state_label(read: dict, rang: Optional[bool] = None) -> str:
         return f"stopped — broke {_px(trig)}, then traded under {_px(stop)} · {UNMEASURED}"
     if st == "forming":
         if read.get("ready"):
+            if body:
+                return f"{BR.word('state_ready', trigger=_px(trig))} · {UNMEASURED}"
             return f"forming — ready: the next bar over {_px(trig)} · {UNMEASURED}"
         why = read.get("reason") or "not long enough yet"
         return f"forming — {why} · {UNMEASURED}"
@@ -1464,7 +1478,8 @@ def _tile_lines(read: dict) -> list:
         entry = _is_entry_read(read)
         tx = _px(read["trigger"])
         out.append({"price": _f(read["trigger"]),
-                    "label": f"BUY > {tx}" if entry else f"TRIGGER {tx}",
+                    "label": (BR.word("buy_label", tx=tx) if entry and BR.stamped(read)     # 🕯 2026-12-01 — this read's stamp
+                              else f"BUY > {tx}" if entry else f"TRIGGER {tx}"),
                     "tone": "buy",                      # the tone (line style, the ladder's Entry row) is unchanged
                     "text": tx})
     if _f(read.get("stop")) is not None:
@@ -1489,6 +1504,8 @@ def plan_text(read: dict) -> Optional[str]:
         return None
     stop, risk = _f(read.get("stop")), _f(read.get("risk_pct"))
     head = PLAN_ENTRY_HEAD if is_entry_plan(read) else PLAN_LEVEL_HEAD     # 🟢 2026-11-12 — ONE definition
+    if head == PLAN_ENTRY_HEAD and BR.stamped(read):                       # 🕯 2026-12-01 — this read's own stamp
+        head = BR.word("plan_head")
     parts = [f"{head} {_px(trig)}",
              f"stop {_px(stop)}" if stop is not None else None,
              f"risk {risk:.1f}%" if risk is not None else None]

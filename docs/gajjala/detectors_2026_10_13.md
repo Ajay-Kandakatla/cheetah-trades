@@ -210,3 +210,24 @@ None); "long flag" only when PULL_MAX 3 + LONG_FLAG_MAX 5 are configured; a 6-ba
 - J2 (made, needs his OK): a near-kiss whose pullback later touches the 9 EMA (inside the K4_KF_PULL_MAX window) is no
   longer a near-kiss; it reads as an ordinary Kiss & Fly (forming while it waits for the break). DECISIONS K5a only
   says near-kiss = "never kissed"; the touch-since check is how that wording is applied.
+
+## 2026-12-01 — 🕯 the break is the candle BODY (Ajay "For triggers Ineed the candle body to go over not the wick")
+- Every break search asks ONE predicate, `break_rule.bar_over(F, i, level)`, under `GC.BREAK_ON` (shipped
+  `"body_close"`; `"wick"` = every byte of the rule above): 🚩 `F.h[i] > F.h[i − 1]` → `BR.bar_over(F, i, F.h[i − 1])`;
+  💋 (and near-kiss) the same; ➖ `broke_at` against the base high; 🎾 a new high after a ≥ H4 base that also passes
+  `bar_over` (a new high that does not moves the top, the base restarts — the existing branch); 🌀 `_vcp_cycles`'
+  two scans → one inner `scan(lo, hi)`: a body break returns, a wick over the cycle high moves the top (a new cycle
+  when a confirmed pivot low sits between). Not break searches, untouched: `tennis_balls`, `failed_attempts`, `k11_gate`,
+  `_float_gate`, `_live_structure`, every K-rule.
+- A wick-only bar is a pullback / base / cycle bar — the setup's own rule re-reads the trigger and the stop.
+- `entry_event(..., mode=None)`: body mode → `("stop", None)` when the bar's low is under the stop and
+  `GC.BREAK_BAR_UNDER_STOP != "valid"`, else `("break", None)`; no "ambiguous" exists there. Wick → the minute walk above.
+- Read keys: `_blank` gains `break_on` LAST in body mode only; a read that broke gains `break_close` (the confirming
+  bar's close). A wick read's keys are unchanged.
+- 🌀 `cycles` on the "no pullback yet — still making new highs" early return = the completed cycles (`len(cycles)`;
+  always 0 in wick mode). Observed and pinned AS BUILT
+  (`test_vcp_iv_pivot_lag_a_wick_before_the_pivot_low_confirms_reads_the_completed_cycles_only`): when the wick prints
+  before the pullback low between is a CONFIRMED pivot (`VCP_PIVOT_WINDOW` bars later), the as-of count at the wick
+  bar is one LESS than the bar before (2 → 1 → 3 on the fixture); when the low is confirmed first it never falls.
+  Reported to the main session — on that one bar the read carries no criteria and cannot break; the count is display.
+- UNMEASURED; 🟡 (GG enters at the break intrabar by default, E1). Full write-up: `body_close_trigger_2026_12_01.md`.

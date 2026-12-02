@@ -19,6 +19,10 @@ date is bar-checked first: the session must reach his scanner (the qualification
 retried under its rename (`sepa.symbols.resolve` / `former_names`) and otherwise reported "no bars" — never skipped
 silently. 🎾 has no point-in-time float: its structure is read with the float gate NOT applied (said on every row).
 
+🕯 BREAK MODE (2026-12-01). His charts are read against GG's own rule — the WICK break — by name: the detector call
+runs inside `BR.using(GC.BREAK_STUDY_ON)` whatever the live `GC.BREAK_ON` is (restored on every exit, nothing set at
+import), and examples.md names the mode on its first lines.
+
 RUN (host or a THROWAWAY container, outside RTH; HTTP into its own file cache, no Mongo):
   cd backend && .venv/bin/python -m scripts.gajjala_examples --cache /tmp/gajjala_examples_cache \\
       --out /tmp/gajjala_examples_out
@@ -38,6 +42,7 @@ from typing import Optional
 
 import pandas as pd
 
+from chart_maps.gajjala import break_rule as BR
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import detectors as D
 from chart_maps.gajjala.bars import build_frames
@@ -261,7 +266,9 @@ def replay_day_full(symbol: str, session, raw_prev, raw_today, *, setups=GC.SETU
         last_n = (n5, n15)
         longest.next_pass()
         frames = {"5m": S.prefix_frame(f5, n5), "15m": S.prefix_frame(f15, n15) if n15 else None}
-        for setup, r in D.read_all(frames, ctx).items():
+        with BR.using(GC.BREAK_STUDY_ON):                          # 🕯 his charts read against GG's (wick) rule
+            reads = D.read_all(frames, ctx)
+        for setup, r in reads.items():
             if setup not in setups:
                 continue
             longest.see(setup, r)
@@ -380,7 +387,9 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "examples.json").write_text(json.dumps(rows, indent=1, default=str))
-    md = ("EVENT SEEDS, NOT LABELS FOR A BACKTEST — his own charts through our detectors.\n\n" + render_md(rows))
+    md = ("EVENT SEEDS, NOT LABELS FOR A BACKTEST — his own charts through our detectors.\n"
+          f"break_on: {GC.BREAK_STUDY_ON} (GG's break rule, pinned by name; the live rule is {GC.BREAK_ON})\n\n"
+          + render_md(rows))
     (out / "examples.md").write_text(md + "\n")
     print(md)
     return 0

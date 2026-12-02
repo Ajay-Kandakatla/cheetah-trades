@@ -1089,6 +1089,22 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-01, verbatim (both in the label): "For triggers Ineed the candle body to go over not the wick" · "Sure lets
+  // do it" (scope "Everything"). Spec bodyclose rev 2 (scratchpad bodyclose/spec.md §2, §3, §4 main-session). BE ONE switch
+  // chart_maps/gajjala/constants.BREAK_ON = "body_close" + ONE pure module chart_maps/gajjala/break_rule.py (the predicate,
+  // the stamps break_on / break_close, the words): the five break searches in detectors.py call BR.bar_over; alerts /
+  // loud / potential / vol_dried copy and word the read's own stamp; ledger.grade fills a stamped row at the OPEN of the
+  // first 1-minute bar ≥ the alert + BAR_SETTLE_SEC after the confirming close (BREAK_ENTRY_PX "next_open"), R = fill − stop;
+  // an unstamped row keeps GG's trade math byte for byte (LEDGER_GRADE_VERSION not bumped). The 🤖 lane is untouched (HIS
+  // CALL). No digit outside his quote (the minutes live in the constants). UNMEASURED. Pinned by scripts/contracts.mjs
+  // ("🕯 body-close trigger (2026-12-01)"). PLACED past index 102, directly above the 🩳 entry (newest on top): no
+  // NEW_FEATURES[n] pin moves and the 🩳 at+1 pin is untouched. Docs docs/gajjala/body_close_trigger_2026_12_01.md.
+  {
+    id: 'gajjala-body-close-trigger-2026-12-01',
+    label: "🕯 A trigger breaks only on a candle body close — you said: “For triggers Ineed the candle body to go over not the wick” · “Sure lets do it”. On every 🚩 Gajjala setup (🚩 Bull Flag, 💋 EMA Kiss & Fly, ➖ Horizontal Fade, 🌀 Intraday VCP, 🎾 Reversal Squeeze) a bar is the break only when it CLOSES above the trigger. A bar that only wicks over it and closes back under is not an entry: it becomes part of the pullback or base, and the setup reads its trigger and stop again from it. A bar that trades under the stop before it closes above the trigger is no entry. The 🎯 A+ push names that close and measures the stop from it; cards say Entry on a close above, the chart line BUY close >. 🏁 Track record: an alert that rang under this rule fills at the open of the first one-minute bar after that close and after the alert (GG's “wait for the bar to close and enter in the next bar”), never before it rang; alerts from before keep the grade they were given. Expect fewer and later A+ rings, and some where the wick rule would not have rung. The 🤖 paper lane is unchanged — your call. UNMEASURED: the one bar-close test on file was too small to tell. Not advice.",
+    addedAt: '2026-12-01',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-11-30 ~22:30 ET, verbatim (with a screenshot of HCAI's profile): "On volume profile can we show buy vs sell at
   // that level?" — again 2026-12-01: "ok anyway for us to differentiate and also tell sellers vs buyers with green and red
   // on the charts?". His new word supersedes the 2026-11-29 "Ignore the delta": the volume-only commit 041492f9 is undone,

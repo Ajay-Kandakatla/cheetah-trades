@@ -648,7 +648,10 @@ def test_N16_authed_since(monkeypatch):
 LANE_SHA = {"trading/gajjala_stream.py": "9f1b6bed38ed5134e9d018a9bb8a6fa0f55da9ea863adcd4f059cb74555378df",
             # re-pinned 2026-11-11: the 🏁 not-traded record (trading.gajjala_untraded) appended two display keys + one
             # read-only block to tab_payload — no order path line moved (test_gajjala_lane_untraded_2026_11_11.py pins that)
-            "trading/gajjala_entry.py": "04b013e1c0d1fad6a048a28dc14113eccf08f3ee9504649538d3eee312a295fe"}
+            # re-pinned 2026-12-01 (🕯 body-close trigger): 04b013e1… → 060243d3…; the diff is the module docstring, one
+            # import (chart_maps.gajjala.break_rule) and rules_block's display-only `entry_text` branch on BR.live_is_body()
+            # — no order, size, stop, gate or switch line moved
+            "trading/gajjala_entry.py": "060243d3f82e02a31e9f65e1e362fcd6d6bca8d7e879c3678343a6696d04486a"}
 
 
 def test_N14_break_watch_imports_no_trading_module_and_the_lane_is_byte_identical():

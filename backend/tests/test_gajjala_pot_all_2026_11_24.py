@@ -55,13 +55,17 @@ PASS_OK = {"status": "ok", "stale": False, "warming": False, "as_of_et": "10:31 
 # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change).
 # potential.run_pass 28d202c2… → 368ae010…, alerts.run_pass e3bd70e8… → 91d2dcad…. ADDED-only: undoing the two 🔊 lines
 # (then the 🧘 lines) reproduces the old values — tests/test_gajjala_gg_like_suite_2026_11_27.py (undo_loud / undo_gg_like).
+# PIN MOVED 2026-12-01 (🕯 body-close trigger, spec §3.10): potential.run_pass 368ae010… → b686b229… (the claim spreads
+# BR.stamp()), potential.compose 21197e6b… → 1530e28f… (the armed bit reads BR.word("pot_trigger") on a stamped read),
+# alerts.run_pass 91d2dcad… → 1e61879e… (base.update(BR.copy_stamp(r))). Stamp / words only, no gate: undoing exactly the
+# 🕯 lines reproduces the old values — tests/test_gajjala_body_close_ring_2026_12_01.py (undo_body_close).
 PUSH_PATH_SHA = {
-    "potential.run_pass": "368ae010d76697ca1cf4707fd3765754057d5ccf440044f69862dd44811a4e4c",
+    "potential.run_pass": "b686b2297825e1d15f06c0bf46a0c7c9756383fa908215b2a211afd1f427ce7f",
     "potential.potential_kind": "ac772217dc447021e13cec40c418c5d8f06cdc0790efac2ea98ae396348ac3d9",
     "potential.eligible": "819f8d4f8eed7cd2f03a22a5f582e0b97cfa707a9bee2e6de69a48b53193e107",
     "potential.track": "6fb63d1f722d8ad7aba6753c746edbc1128708fc2b275e4179eab5f0c20c5fe5",
-    "potential.compose": "21197e6b7e47e0d039869fdac0ae3e6cc2bfc8588292974779ae3a8755503d3c",
-    "alerts.run_pass": "91d2dcaddbcf49173bdc69ce17bab001ba6ced14cc50ae035d485fee737274ee",
+    "potential.compose": "1530e28f1963714ff210a728991a125ee181357f74bb40ab019b10a7970bb645",
+    "alerts.run_pass": "1e61879e3d0b7308686ed3b0de7f4075288d2a54369e0d6ea55417a8175adffa",
     "stages.steps": "73110327d1518ea04868e97cdcd58f7b86f5e960c416a3d047b0781058c3f291",
 }
 

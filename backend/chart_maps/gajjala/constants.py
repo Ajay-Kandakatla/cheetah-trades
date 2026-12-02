@@ -540,6 +540,26 @@ MY_EXIT_NOT_LOGGED_TEXT = "exit not logged"
 MY_VOID_TEXT = "voided"
 MY_CLOSED_TEXT = "market closed {date} — nothing logged"
 
+# 🕯 body-close trigger (2026-12-01) — Ajay, verbatim, on a 5-minute chart where one wick touched TRIGGER 1.98 and the
+# candle closed back at ~1.82: "For triggers Ineed the candle body to go over not the wick" · scope "Everything" · "Sure
+# lets do it". 🟡 inside GG's latitude, NOT his default: verified_rules E1 "Enters "right at the break" intrabar by
+# default; sometimes waits for the bar close" and S8 1:40:56 "sometimes I wait for the bar to close and enter in the next
+# bar" — the rule is AJAY's. The ONE predicate is break_rule.over / bar_over (the five break searches, entry_event, the
+# 🏁 grader); "wick" keeps every byte of the old rule behind this switch. The one bar-close test on file (2026-11-24 alt
+# entry arm C3: wait for a 5-min close at/above the trigger, buy the next bar's open) was NOT SHOWN different, TOO SMALL
+# (9 dates). UNMEASURED. No env var reads any of these. Spec: docs/gajjala/body_close_trigger_2026_12_01.md.
+BREAK_MODES = ("wick", "body_close")
+BREAK_ON = "body_close"              # Ajay 2026-12-01 "For triggers Ineed the candle body to go over not the wick" · "Sure lets do it"
+BREAK_BODIES = ("close", "body_top")
+BREAK_BODY = "close"                 # MINE (HIS CALL): close > trigger, strict; "body_top" = max(open, close) > trigger
+BREAK_BAR_UNDER_STOPS = ("invalid", "valid")
+BREAK_BAR_UNDER_STOP = "invalid"     # MINE (HIS CALL): the entry bar traded under the stop before it closed above the trigger
+BREAK_ENTRY_PXS = ("next_open", "trigger")
+BREAK_ENTRY_PX = "next_open"         # MINE (HIS CALL): GG S8 1:40:56 "wait for the bar to close and enter in the next bar"; "trigger" = GG's trade math after the confirming close
+BREAK_STUDY_ON = BREAK_MODES[0]      # derived — the studies of record measured the wick entry; every study script names this, never a literal
+BREAK_FRAME_MIN = int(RUN_BASE_FRAME.rstrip("m"))   # derived — the candle he reads (GG T1 "5m"); no typed 5
+BREAK_ASK = "For triggers Ineed the candle body to go over not the wick"   # his words verbatim, 2026-12-01
+
 # 🔀 blinker (2026-11-15) — Ajay, verbatim: "On All of the charts and also the tabs I need a new blinker to show me EMA
 # uptrends 9 crossing over 21 EMA please.." · WHERE "All Gajjala tabs" · FRAME "Each chart's own frame" · DURATION "Yes
 # and I need some sort of urgency or fast blink for the one are closer together than approaching with sort also aligned

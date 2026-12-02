@@ -51,6 +51,7 @@ T5_KEYS = ("entry", "fill_px", "fill_t", "outcome", "exit_t", "exit_px", "r", "r
 STEP_KEYS = ("rows", "graded", "written", "not_due", "deferred_today", "deferred_cold", "deferred_cap",
              "load_failed", "no_bars", "faulted", "loads")
 NO_FRAME = "no_frame"                                # the T5 reason when the GG5 frame could not be built
+FILL_NOT_IN_WALK = "fill not in the walk"          # 🕯 2026-12-01 [C2] the T5 reason when the grade's fill minute is not a bar it walks
 
 
 # ── the cache probe + the ONE loader call ─────────────────────────────────────────────────────────────────────────
@@ -116,10 +117,12 @@ def t5_grade(row: dict, bars_1m: list, bounds: Optional[dict], frame5) -> dict:
         return dict(out, entry=None, reason=NO_FRAME)
     fill = LG._D(g["fill_px"])
     trig, stop = LG._D(row["trigger"]), LG._D(row["stop"])
-    risk = trig - stop
+    risk = LG._D(g["r"]) if g.get("r") is not None else trig - stop          # 🕯 2026-12-01: a stamped grade's own R
     end = bounds["same_end"]
     elig = [b for b in bars_1m or [] if bounds["fill_from"] <= b[0] < end]      # the bars grade walked
-    k = next(i for i, b in enumerate(elig) if LG._iso_t(b[0]) == g["fill_t"])
+    k = next((i for i, b in enumerate(elig) if LG._iso_t(b[0]) == g["fill_t"]), None)
+    if k is None:                       # 🕯 [C2] never a raise (a raise = faulted, retried nightly): a written column
+        return dict(out, entry=None, reason=FILL_NOT_IN_WALK)
     fill_t = elig[k][0]
     out.update(fill_px=float(fill), fill_t=g["fill_t"])
     from . import alerts as AL

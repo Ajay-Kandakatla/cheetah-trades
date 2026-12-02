@@ -35,6 +35,7 @@ from chart_maps.gajjala import store as ST
 from chart_maps.gajjala import tab as GT
 from chart_maps.gajjala import variant as V
 from tests.gg_feed_pin import feed_pinned
+from tests.test_gajjala_body_close_ring_2026_12_01 import undo_body_close
 from tests.test_gajjala_run import NOW, S, T1, at, make_deps, snap_row
 from tests.test_gajjala_store import fake_store
 from tests.test_gajjala_variant_gg5_identity import _dump, _plain, scenario
@@ -457,8 +458,14 @@ def _push_path_sources() -> dict:
     return {"alerts.run_pass": inspect.getsource(AL.run_pass), "potential.run_pass": inspect.getsource(PT.run_pass)}
 
 
+# PIN MOVED 2026-12-01 (🕯 body-close trigger, spec §3.10): one stamp line per function; undo_body_close (the ring test
+# file's — exactly the 🕯 edit, once) runs BEFORE _strip_gg_like so the pre-edit pins hold byte for byte.
+def _pre_bc_sources() -> dict:
+    return {k: undo_body_close(k, src) for k, src in _push_path_sources().items()}
+
+
 def test_the_push_path_minus_the_fenced_edits_is_byte_identical_to_the_pre_edit_pins():
-    got = {k: _sha(_strip_gg_like(src)) for k, src in _push_path_sources().items()}
+    got = {k: _sha(_strip_gg_like(src)) for k, src in _pre_bc_sources().items()}
     assert got == PRE_GG_LIKE_SHA
 
 
@@ -476,7 +483,7 @@ def test_the_push_path_did_move_so_the_old_pins_must_be_re_pinned():
     ("potential.run_pass", lambda s: s.replace("dry=False", "dry=True", 1)),
 ])
 def test_NEGATIVE_any_unfenced_change_breaks_the_strip_pin(name, mutate):
-    src = _push_path_sources()[name]
+    src = _pre_bc_sources()[name]
     moved = mutate(src)
     assert moved != src
     assert _sha(_strip_gg_like(moved)) != PRE_GG_LIKE_SHA[name]
