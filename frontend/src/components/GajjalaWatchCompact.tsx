@@ -33,10 +33,17 @@
  * 🎯 2026-12-02 (spec ggentry rev 2 §3.6, WP fe-face) — Ajay: "Show me GG based entry atleast  So I stay away". The
  * served GG entry chip (row.gg_entry, components/GgwGgEntry) is the LAST child of GgwProvLine — the one line, never the
  * head — and the line renders for it alone; GgwDrawer prints its served rows + note right after the 🧘 rows. A row
- * without the block draws nothing new. */
+ * without the block draws nothing new.
+ *
+ * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui) — Ajay: "...add good potential entry lines on these watch lists.. Like
+ * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please". GgwDrawer prints the
+ * row's served pullback-lines title + rows (components/GgwPbLines) right BEFORE the 📐 levels line, while the board's 📍
+ * box is ticked. GgwProvLine is NOT edited: 📍 adds no chip and GG's chip stays the last child. 🔴 Outside Gajjala's
+ * playbook; display only; UNMEASURED. */
 import { ggwTileGgLike, type GgwRow } from '../lib/gajjalaWatch';
 import { ggwGgEntryOf, GgwGgEntryChip, GgwGgEntryRows } from './GgwGgEntry';
 import { GgLikeChip, GgLikeList } from './GgLike';
+import { GgwPbDrawerRows } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
 
 /** The served setup chip of an organised row; nothing when none is served. */
@@ -137,6 +144,7 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
       {past ? [...(past.items.length ? past.items : [past.text]), ...(past.more ? [past.more] : [])].map((t, i) => (
         <p key={`p${i}`} className="ggw-line" data-testid="ggw-past-line">{t}</p>
       )) : null}
+      <GgwPbDrawerRows row={row} />
       <GgwLevelsLine row={row} />
       {row.as_of_et && !row.stale ? (
         <div className="ggw-drawer-row">

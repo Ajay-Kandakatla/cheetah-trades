@@ -197,7 +197,12 @@ def test_NEGATIVE_tab_imports_only_the_watch_build_reader_never_its_switch_or_st
                    and (n.module or "").startswith("chart_maps.gajjala_watch") for a in n.names}
                   | {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
                      if a.name.startswith("chart_maps.gajjala_watch")})
-    assert mods == ["chart_maps.gajjala_watch.build"]
+    # PIN MOVED 2026-12-02 (spec pblines rev 4, §3.3): tab.py's lazy `_pb_lines_tag` reads the 📍 pullback lines
+    # through gajjala_watch.pb_lines (PBL.tag_cards only, display). colls / constants / loop / payload / WCO. stay banned.
+    assert mods == ["chart_maps.gajjala_watch.build", "chart_maps.gajjala_watch.pb_lines"]
+    pbl = sorted({n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+                  and isinstance(n.value, ast.Name) and n.value.id == "PBL"})
+    assert pbl == ["tag_cards"]
     src = (GG_DIR / "tab.py").read_text(encoding="utf-8")
     for banned in ("gajjala_watch import colls", "gajjala_watch import constants", "gajjala_watch import loop",
                    "gajjala_watch import payload", "WCO."):

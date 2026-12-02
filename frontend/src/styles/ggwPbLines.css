@@ -1,0 +1,10 @@
+/* 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui) — the 👀 Watch card's pullback-lines words (components/GgwPbLines).
+ * 🔴 Outside Gajjala's playbook; display only; UNMEASURED. A closed fold on a non-compact tile and a row group inside the
+ * compact ⋯ drawer. Everything wraps (430 px phone included): no fixed height, no fixed width, no forced single line.
+ * This file touches no .ggw-prov or GG-entry rule. */
+.ggw-pb-fold { min-width: 0; max-width: 100%; margin: 0.1rem 0 0; }
+.ggw-pb-fold > summary { cursor: pointer; display: inline-block; list-style: none; font-size: 0.8rem; line-height: 1.2; }
+.ggw-pb-fold > summary::-webkit-details-marker { display: none; }
+.ggw-pb { min-width: 0; max-width: 100%; flex-direction: column; align-items: flex-start; }
+.ggw-pb > .ggw-line { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ggw-pb-title { color: var(--cm-teal, #14b8a6); }

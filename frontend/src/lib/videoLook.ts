@@ -13,7 +13,9 @@ import { GGW_PANEL } from './gajjalaWatch';
 
 /** The video's lines: trigger + stop (tab._tile_lines tones 'buy' / 'stop'); 'now' = his 11-16 "cannot tell where … is now"
  *  (boldNowLines adds one under the bold look; cardLive may serve one). */
-export const VIDEO_LOOK_LINE_TONES = ['buy', 'stop', 'now'] as const;
+/* 📍 2026-12-02 (spec pblines rev 5 §3.4, his yes to §7 #2 "BUILD IT"): 'alt_entry' = the 📍 Pullback lines
+ * (chart_maps/gajjala_watch/pb_lines, src 'pb') survive the video look. Display only. UNMEASURED. */
+export const VIDEO_LOOK_LINE_TONES = ['buy', 'stop', 'now', 'alt_entry'] as const;
 /** The video's two curves, drawn bold over the candles (21 then 9). */
 export const VIDEO_LOOK_CURVE_TONES = ['ema9', 'ema21'] as const;
 /** The A+ / 🧪 held tag = the video's ring mark. ➖ 'ema_cross_up' / 'ema_cross_dn' are dropped (his call #4). */

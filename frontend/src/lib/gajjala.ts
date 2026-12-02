@@ -909,7 +909,10 @@ export type GgTile = CmTile & { tf?: GgTf | string | null; vol_avg?: GgVolAvg | 
   ema_blink?: CmEmaBlink | null;
   /** 📺 2026-11-17: the served pre-market-to-close clock axis (tab.card_axis — the Watch's build.axis); absent on GG1 and 🎾 tail
    *  cards. The board hands it to PatternChart on every card, 📺 on or off (his call #2). */
-  axis?: CmAxis | null };
+  axis?: CmAxis | null;
+  /** 📍 2026-12-02 (spec pblines §3.3/§3.4): the served Pullback-lines block (gajjala_watch/pb_lines.tile_block) — parsed by
+   *  lib/ggwPbLines.parseGgwPbLines in ggcRow; absent → nothing new renders. Display only. UNMEASURED. */
+  pb_lines?: unknown };
 
 /** 💋 2026-11-11 (kiss rvol spec addendum): the served toggle block — the 💋 sub only. Every word SERVED (the FE types
  *  none): `label` = the chip, `hint` = its native title, `hidden_text_template` = the line printed under the chip while it
@@ -998,6 +1001,10 @@ export type GgBoard = {
   /** 🔀 2026-11-15 (SPEC blinker §3.4, C8): the blinker's long explanation, served ONCE on the five setup subs + 🧠;
    *  absent on an older API. */
   ema_blink_info?: string | null;
+  /** 📍 2026-12-02 (spec pblines §3.3): the served board words — present only while ≥1 card carries a 📍 block. `pb_text` =
+   *  the UNMEASURED note (the card fold), `pb_toggle` = the ▾ checkbox words (parsed by lib/ggwPbLines.parseGgwPbToggle). */
+  pb_text?: string | null;
+  pb_toggle?: unknown;
   /** 🎾 2026-10-18 (DECISIONS13 D3): the served ordering word (tab.RS_ORDER_TEXT) — the squeeze sub; ➖ 2026-11-08: the fade
    *  sub serves its own (tab.HF_ORDER_TEXT, "closest to merged on top"); null on every other sub, absent on an older API.
    *  Printed verbatim; the FE types none. */
@@ -1495,3 +1502,7 @@ export const GG_LOOK_VIDEO_LABEL = '📺 Video view';
  *  Names the 🎾 exception — 138 of 141 read docs carry a prior tail, so the 🎾 sub he reads most does NOT get the clock axis or the
  *  taller chart. */
 export const GG_LOOK_VIDEO_TITLE = 'Draw the cards like the replay videos: from the 4 AM pre-market open to the close with room on the right, 9 / 21 EMA over the candles, trigger and stop only, dark ground, taller chart. The 🎾 Reversal Squeeze card keeps its prior-session tail and its height, one slot per bar as today. Display only — no rule, alert or ring changes. Tap to turn off.';
+/** 📍 2026-12-02 (spec pblines rev 5 §3.4, C10): GG_LOOK_VIDEO_TITLE is NOT edited (🧪 Audited shows it and never draws a 📍
+ *  line). Control words only: the 📺 title gains this + the SERVED `pb_toggle.label`, only on a board that serves 📍 and in the
+ *  👀 Watch layout that draws it. */
+export const GG_LOOK_VIDEO_PB_JOIN = ' Also drawn while ticked: ';

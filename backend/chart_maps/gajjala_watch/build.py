@@ -35,6 +35,7 @@ from daytrading.data import ET_PREMARKET_OPEN, ET_RTH_OPEN
 from orderflow import signals as EMA
 
 from . import constants as C
+from . import pb_lines as PBL
 from . import vprofile as VP
 from . import vwap as VW
 
@@ -238,10 +239,21 @@ def _iso(session) -> str:
     return _day(session).isoformat()
 
 
-def tile_update(sym: str, fr, session, now, status: str, held: Optional[dict] = None) -> tuple:
+def _pb_block(fr):
+    """📍 2026-12-02 — the name's pullback-lines block, None on nothing to draw or ANY fault (display only)."""
+    try:
+        return PBL.tile_block(fr)
+    except Exception as exc:                                    # noqa: BLE001
+        PBL.warn_once("build", exc)                             # [C7] WARNING once per process, then debug
+        return None
+
+
+def tile_update(sym: str, fr, session, now, status: str, held: Optional[dict] = None, *, pb: bool = False) -> tuple:
     """(filter, update) of one name's tile doc. `loaded` → $set {symbol, session, at, loaded_at, status, frames:
     {tf: tile} in C.FRAMES order, seen_bar_t = the latest closed 1-minute stamp}; any other status → $set
-    {symbol, at, status} ONLY (the last good frames stay — [C1.2]). Each held[tf] adds $set "held.<tf>"."""
+    {symbol, at, status} ONLY (the last good frames stay — [C1.2]). Each held[tf] adds $set "held.<tf>".
+    📍 2026-12-02: `pb=True` (the minute loop's loaded builds ONLY) also $sets PBL.TILE_KEY = the pullback-lines block
+    (None clears old lines); the default `pb=False` keeps every other caller's bytes exactly."""
     at = RUN._utc(now)
     sets: dict = {"symbol": sym, "at": at, "status": status}
     if status == "loaded" and fr is not None:
@@ -253,6 +265,8 @@ def tile_update(sym: str, fr, session, now, status: str, held: Optional[dict] = 
                      "seen_bar_t": F1.t[-1] if F1.t else None})
         if VP.VPROFILE_ON:                                      # 📊 2026-11-29 — display only; None when no usable bar
             sets[VP.TILE_KEY] = VP.tile_block(fr, session, now)
+        if pb and PBL.ON:                                       # 📍 2026-12-02 — the loop's builds only; display only
+            sets[PBL.TILE_KEY] = _pb_block(fr)
     elif status == "loaded":
         sets["status"] = "failed"
     for tf, h in (held or {}).items():

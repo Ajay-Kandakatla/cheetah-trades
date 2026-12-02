@@ -103,7 +103,8 @@ describe('videoLayers', () => {
 
 describe('the video look constants', () => {
   it('the lists his call #4 named', () => {
-    expect([...VIDEO_LOOK_LINE_TONES]).toEqual(['buy', 'stop', 'now']);
+    /* PIN MOVED 2026-12-02 (spec pblines rev 4): 'alt_entry' (📍 Pullback lines) joins the video's line tones. */
+    expect([...VIDEO_LOOK_LINE_TONES]).toEqual(['buy', 'stop', 'now', 'alt_entry']);
     expect([...VIDEO_LOOK_CURVE_TONES]).toEqual(['ema9', 'ema21']);
     expect([...VIDEO_LOOK_MARKER_KINDS]).toEqual(['buy']);
     expect(VIDEO_LOOK_H).toBe(283);

@@ -21460,6 +21460,104 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📍 Pullback lines on 👀 Watch, ⤢ and 🚩 cards (2026-12-02)',
+    file: '../backend/chart_maps/gajjala_watch/pb_lines.py',
+    // Ajay 2026-12-02, verbatim: “Can you add a new logic to add good potential entry lines on these watch lists.. Like
+    // after pull backs like now line vs Better entries based on the AMD or ICT type of logic please”. Spec pblines rev 5
+    // §4.8. Display only, UNMEASURED: the 📍 lines share no key, tone or src with GG's 🎯 lines, never move the price scale
+    // or another label (priority -1), are computed only by pb_lines.py (its importers are a closed list), and quote their
+    // priors from the doc byte-exact.
+    checks: (pb) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const jsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const pyStr = (name) => new RegExp(`^${name}\\s*=\\s*"([^"]*)"`, 'm').exec(pb)?.[1];
+      const fe = quiet('src/lib/ggwPbLines.ts');
+      const feStr = (name) => new RegExp(`export const ${name}\\s*=\\s*'([^']*)'`).exec(fe)?.[1];
+      // 1. tone / src / keys agree across the wire, and differ from GG's
+      const TONE = pyStr('TONE'), SRC = pyStr('SRC'), TILE_KEY = pyStr('TILE_KEY');
+      if (TONE !== 'alt_entry' || feStr('GGW_PB_TONE') !== TONE) errs.push(`pb_lines.TONE (${TONE}) must equal FE GGW_PB_TONE`);
+      if (!SRC || feStr('GGW_PB_SRC') !== SRC) errs.push(`pb_lines.SRC (${SRC}) must equal FE GGW_PB_SRC`);
+      const ggSrc = /^LINE_SRC\s*=\s*"([^"]*)"/m.exec(quiet('../backend/chart_maps/gajjala_watch/gg_entry.py'))?.[1];
+      if (!ggSrc || ggSrc === SRC) errs.push(`pb_lines.SRC must differ from gg_entry.LINE_SRC (${ggSrc})`);
+      const cm = quiet('src/lib/chartMaps.ts');
+      const union = /CmLineTone =[^;]*/.exec(jsCode(cm))?.[0] || '';
+      if (!union.includes(`'${TONE}'`)) errs.push(`CmLineTone is missing '${TONE}'`);
+      if (!cm.includes(`tone === '${TONE}'`)) errs.push(`toneColor has no case for '${TONE}'`);
+      if (!new RegExp(`\\b${TONE}:\\s*-1\\b`).test(jsCode(cm))) errs.push(`TONE_PRIORITY must hold ${TONE}: -1 (C1: never moves another label)`);
+      const gw = jsCode(quiet('src/lib/gajjalaWatch.ts'));
+      if (!gw.includes(`'${TILE_KEY}' in`)) errs.push(`gajjalaWatch.ts must parse the row key '${TILE_KEY}'`);
+      for (const k of [pyStr('BOARD_TEXT_KEY'), pyStr('BOARD_TOGGLE_KEY')]) if (!k || !gw.includes(k)) errs.push(`gajjalaWatch.ts must read the info key ${k}`);
+      if (!jsCode(quiet('src/lib/gajjala.ts')).includes(TILE_KEY)) errs.push(`GgTile (gajjala.ts) must carry '${TILE_KEY}'`);
+      // 2. one storage key, unique across src
+      const KEY = feStr('GGW_PB_KEY');
+      if (!KEY) errs.push('GGW_PB_KEY missing');
+      // 3. frames are tfs of C.FRAMES
+      const frames = [...quiet('../backend/chart_maps/gajjala_watch/constants.py').matchAll(/\("(\d+m)", "\d+min"\)/g)].map((m) => m[1]);
+      const eng = pyStr('ENGINE_FRAME');
+      if (!frames.includes(eng)) errs.push(`ENGINE_FRAME ${eng} is not a tf of C.FRAMES`);
+      const wdf = /^WATCH_DRAW_FRAMES\s*=\s*\(([^)]*)\)/m.exec(pb)?.[1] || '';
+      for (const m of wdf.matchAll(/"([^"]+)"/g)) if (!frames.includes(m[1])) errs.push(`WATCH_DRAW_FRAMES ${m[1]} is not a tf of C.FRAMES`);
+      // 4. closed importer list; pb_lines never imports gg_entry
+      const ALLOWED = ['chart_maps/gajjala_watch/pb_lines.py', 'chart_maps/gajjala_watch/build.py', 'chart_maps/gajjala_watch/payload.py',
+        'chart_maps/gajjala/run.py', 'chart_maps/gajjala/tab.py', 'scripts/watch_pb_lines_probe_2026_12_02.py'];
+      const found = [];
+      const walk = (rel) => {
+        let ents; try { ents = readdirSync(join(FRONTEND_ROOT, rel), { withFileTypes: true }); } catch { return; }
+        for (const e of ents) {
+          if (e.name.startsWith('.') || ['tests', '__pycache__', 'node_modules'].includes(e.name)) continue;
+          const p = `${rel}/${e.name}`;
+          if (e.isDirectory()) walk(p);
+          else if (e.name.endsWith('.py') && /\bpb_lines\b/.test(pyCode(quiet(p)))) found.push(p.replace('../backend/', ''));
+        }
+      };
+      walk('../backend');
+      const extra = found.filter((p) => !ALLOWED.includes(p));
+      if (extra.length) errs.push(`only ${ALLOWED.join(', ')} may mention pb_lines (also: ${extra.join(', ')})`);
+      const importLines = pyCode(pb).split('\n').filter((l) => /^\s*(from|import)\s/.test(l));
+      if (importLines.some((l) => /\bgg_entry\b/.test(l))) errs.push('pb_lines.py must never import gg_entry');
+      // 5. priors quote the doc byte-exact; no sha256
+      const doc = quiet('../docs/gajjala/watch_pullback_lines_2026_12_02.md');
+      const pri = /^PRIORS\s*=\s*\(([\s\S]*?)^\)/m.exec(pb)?.[1] || '';
+      if (/sha256/.test(pri)) errs.push('PRIORS must hold no sha256 key (C8)');
+      const quotes = [...pri.matchAll(/"quote":\s*(\(([\s\S]*?)\)|"((?:[^"\\]|\\.)*)")/g)]
+        .map((m) => m[3] !== undefined ? m[3] : [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).join(''));
+      if (quotes.length < 3) errs.push(`PRIORS must carry its quotes (found ${quotes.length})`);
+      for (const q of quotes) if (!doc.includes(q.replace(/\\"/g, '"'))) errs.push(`prior quote not in the doc: ${q.slice(0, 60)}`);
+      if (!doc.includes('UNMEASURED') || !/display only/i.test(doc)) errs.push('the doc must say UNMEASURED and display only');
+      // 6. 🚩 small card draws none; 📺 whitelist; title untouched; no board words in payload._build
+      const gb = jsCode(quiet('src/components/GajjalaBoard.tsx'));
+      if (!gb.includes('ggwPbShown(t, false)') || gb.includes('ggwPbShown(t, pb.on)')) errs.push('GajjalaBoard small card must pass ggwPbShown(t, false) (C4)');
+      if (!/VIDEO_LOOK_LINE_TONES\s*=\s*\[[^\]]*'alt_entry'/.test(jsCode(quiet('src/lib/videoLook.ts')))) errs.push("'alt_entry' must be in VIDEO_LOOK_LINE_TONES (his yes, §7 #2)");
+      const title = /GG_LOOK_VIDEO_TITLE\s*=\s*([^;]*);/.exec(quiet('src/lib/gajjala.ts'))?.[1] || '';
+      if (!title || /📍|Pullback/.test(title)) errs.push('GG_LOOK_VIDEO_TITLE must stay unedited (no 📍 / Pullback) (C10)');
+      const pl = quiet('../backend/chart_maps/gajjala_watch/payload.py');
+      const bld = /def _build\([\s\S]*?(?=\ndef )/.exec(pl)?.[0] || '';
+      if (/PBL\.board_words\(/.test(bld)) errs.push('payload._build must not call PBL.board_words( (C6)');
+      // 7. the FE pieces type no word; the 🎯 chip stays the last child of GgwProvLine
+      const WORDS = /\b(FVG|AMD|GG|entry|stop|pull|pullback|now|under|over|swept|gap|low|high|better|buy|reversal)\b/i;
+      for (const f of ['src/lib/ggwPbLines.ts', 'src/components/GgwPbLines.tsx']) {
+        const s = jsCode(quiet(f)).replace(/^import [^\n]*$/gm, '');
+        for (const m of s.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)) {
+          const lit = m[1] ?? m[2] ?? m[3];
+          if (WORDS.test(lit) && !/^[\w.-]+$/.test(lit)) errs.push(`${f} types a word ('${lit}') — every word is served by pb_lines.py`);
+        }
+      }
+      const cpt = quiet('src/components/GajjalaWatchCompact.tsx');
+      const prov = /function GgwProvLine[\s\S]*?\n}\n/.exec(cpt)?.[0] || '';
+      if (!/<GgwGgEntryChip row=\{row\} \/>\s*<\/div>\s*\);?\s*\n}/.test(prov)) errs.push('GgwProvLine must still end with <GgwGgEntryChip row={row} /> as its last child');
+      // 8. ship together
+      for (const f of ['../backend/tests/test_gajjala_watch_pb_lines_2026_12_02.py', '../backend/tests/test_gajjala_watch_pb_lines_wire_2026_12_02.py',
+        '../backend/tests/test_gajjala_pb_lines_cards_2026_12_02.py', '../backend/tests/test_watch_pb_lines_probe_2026_12_02.py',
+        '../backend/scripts/watch_pb_lines_probe_2026_12_02.py', 'src/lib/ggwPbLines.test.ts', 'src/hooks/useGgwPbLines.ts',
+        'src/components/GgwPbLines.tsx', 'src/styles/ggwPbLines.css', 'src/lib/newFeatures.watch_pullback_lines.test.ts',
+        'src/components/__fixtures__/gajjala_watch_pb_lines_2026_12_02.json', 'src/components/__fixtures__/gajjala_cards_pb_lines_2026_12_02.json'])
+        if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

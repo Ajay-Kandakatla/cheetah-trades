@@ -2226,6 +2226,12 @@ def _soft(what: str, fn, *a, default=None, **kw):
         return default
 
 
+def _pb_lines_tag(out: dict, reads_by: dict, *, stale: bool) -> None:
+    """📍 2026-12-02 — the served pullback lines of each setup card (display only); lazy import: tab imports the world."""
+    from chart_maps.gajjala_watch import pb_lines as PBL
+    PBL.tag_cards(out, reads_by, stale=stale)
+
+
 def _day_read(st, session: date, now: datetime) -> Optional[dict]:
     """🌫️ 2026-11-15 (Ajay "yes" to the day read, information only) — the served block from GG5's ONE state doc
     (day_read.STATE_ID, written once per 🚩 GG5 pass). Never a gate, a sort, a filter or a count of this board."""
@@ -3013,6 +3019,9 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     if gg5 and (sub_k in per_setup or sub_k == GC.POTENTIAL_SUB):   # 🧘 2026-11-27 — display only; pots = the keep rule
         from chart_maps.gajjala import gg_like as GL
         _soft("gg like", GL.tag, out, reads_by, v=v, pots=pot_docs)
+    if gg5 and (sub_k in per_setup or sub_k == GC.POTENTIAL_SUB):   # 📍 2026-12-02 — display only
+        _soft("pullback lines", _pb_lines_tag, out, reads_by,
+              stale=(not is_today) or bool((out.get("pass") or {}).get("stale")))
     _strip_private(out["tiles"])
     return _plain(out)
 

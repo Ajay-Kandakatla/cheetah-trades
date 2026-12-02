@@ -22,6 +22,7 @@ import { parseRunnerTag, parseRunRoster, type GgwRunnerTag, type GgwRunRoster } 
 import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊 2026-11-29 (spec vprofile §3.5)
 import { parseGgwNewPot, type GgwNewPot } from './ggwNewPot';   // 🆕 2026-11-30 (SPEC loudmac §3.5)
 import { ggwCleanLines, parseGgwGgEntry, type GgwGgEntry } from './ggwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
+import { parseGgwPbLines, parseGgwPbToggle, type GgwPbLines, type GgwPbToggle } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -545,6 +546,10 @@ export type GgwRow = {
    *  (backend gajjala_watch/gg_entry, from the 🚩 board's stored read): face word, fold rows, note — every word served.
    *  The key is set ONLY when served (an older server's rows stay byte-equal); null = served but junk (nothing drawn). */
   gg_entry?: GgwGgEntry | null;
+  /** 📍 2026-12-02 (spec pblines §3.4) — the served pullback-lines block (backend gajjala_watch/pb_lines.served, without
+   *  `lines` — those ride in the frame tiles). 🔴 Outside Gajjala's playbook; display only; UNMEASURED. The key is set
+   *  ONLY when served (an older server's rows stay byte-equal); null = served but junk (nothing printed). */
+  pb_lines?: GgwPbLines | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -578,6 +583,11 @@ export type GgwInfo = {
   /** 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seat rule (backend eodwatch.rules_line) — ⓘ only. The
    *  key is set ONLY when served (an older payload parses byte-equal); null = served off. */
   eod_text?: string | null;
+  /** 📍 2026-12-02 (spec pblines §3.4): the served pullback-lines ⓘ rule (backend pb_lines.rules_line) and the ▾ checkbox
+   *  words (pb_lines.toggle_words) — served ONLY while ≥1 card carries a line. The keys are set ONLY when served (an older
+   *  payload parses byte-equal); null = served but junk. */
+  pb_text?: string | null;
+  pb_toggle?: GgwPbToggle | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -938,6 +948,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('runner' in v ? { runner: parseRunnerTag(v.runner) } : {}),
     ...('vprofile' in v ? { vprofile: parseGgwVProfile(v.vprofile) } : {}),
     ...('gg_entry' in v ? { gg_entry: parseGgwGgEntry(v.gg_entry) } : {}),
+    ...('pb_lines' in v ? { pb_lines: parseGgwPbLines(v.pb_lines) } : {}),
   };
 }
 
@@ -968,6 +979,8 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('vprofile_text' in raw.info ? { vprofile_text: str(raw.info.vprofile_text) } : {}),
     ...('newpot_text' in raw.info ? { newpot_text: str(raw.info.newpot_text) } : {}),
     ...('eod_text' in raw.info ? { eod_text: str(raw.info.eod_text) } : {}),
+    ...('pb_text' in raw.info ? { pb_text: str(raw.info.pb_text) } : {}),
+    ...('pb_toggle' in raw.info ? { pb_toggle: parseGgwPbToggle(raw.info.pb_toggle) } : {}),
   } : null;
   return {
     state: 'ok',

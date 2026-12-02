@@ -17,6 +17,7 @@ import {
   type GgwLevels, type GgwRow,
 } from './gajjalaWatch';
 import { videoLayers } from './videoLook';
+import { parseGgwPbLines } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 
 /** The frames route base (== backend card_frames.API_BASE — a backend source-read test pins equality). */
 export const GGC_PATH = '/chart-maps/gajjala/frames';
@@ -101,6 +102,10 @@ export function ggcRow(card: GgTile, p: GgcPayload, look?: 'video', opts?: { pla
     }),
     rang: [],
     ...(p.levels !== undefined ? { levels: p.levels } : {}),
+    /* 📍 2026-12-02 (spec pblines rev 5 §3.4): the card's served Pullback-lines block reaches the row (the fold / drawer read
+     * it); its dashed lines already ride in the card's `lines` above. Key set only when served → a card without it gives
+     * a row byte-identical to before. Display only. UNMEASURED. */
+    ...('pb_lines' in card ? { pb_lines: parseGgwPbLines(card.pb_lines) } : {}),
   };
 }
 

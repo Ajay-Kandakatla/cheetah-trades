@@ -166,7 +166,13 @@
  * me a volume profile button. at the bottom". While 📊 is on, EVERY Watch row (ok, pending, no chart yet) and the ⤢ view
  * get GgwVpRefreshFoot as the tile's last child. A tap = ONE owner POST (useGgwVpRefresh), never a board re-GET; the
  * answered block overlays that card (ggwVpWithFresh) until the board serves an equal-or-newer `to_et`. 📊 off → no
- * footer. Display only, 🔴 outside Gajjala's playbook, UNMEASURED. */
+ * footer. Display only, 🔴 outside Gajjala's playbook, UNMEASURED.
+ *
+ * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui) — Ajay: "Can you add a new logic to add good potential entry lines on
+ * these watch lists.. Like after pull backs like now line vs Better entries based on the AMD or ICT type of logic please".
+ * useGgwPbLines (`ggw.pblines`, default ON) + GgwPbCtx around the tiles AND the ⤢ view; the ▾ menus (board + ⤢) gain the
+ * 📍 checkbox ONLY while the server serves `info.pb_toggle` (its label / hover verbatim); the ⓘ prints the served
+ * `info.pb_text`. Nothing on the landing face. 🔴 Outside Gajjala's playbook; display only; UNMEASURED. */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
@@ -203,6 +209,7 @@ import { GgwStretch, Tile, usePhone } from './GajjalaWatchTile';
 import { GgwVpCtx, useGgwVProfile, useGgwVpRefresh } from '../hooks/useGgwVProfile';
 import { ggwVpBySymbol, ggwVpWithFresh } from '../lib/ggwVProfile';
 import { GgwVpRefreshFoot } from './GgwVpRefresh';   // 📊 2026-12-01 (spec vpbtn)
+import { GgwPbCtx, useGgwPbLines } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 /* 🏷️ 2026-11-18 (spec wtags §3.5): the tags row's board-level read — ONE request for the names carded on today's 🚩 board. */
 import { useGgwTags } from './GajjalaWatchTags';
 import { GgHardToBorrowFault } from './GgHardToBorrow';
@@ -271,6 +278,8 @@ export default function GajjalaWatchBoard() {
   /* 👀 2026-11-27: the board's frames, the ⤢ frames, the average line and the dense pick (this browser, never the link). */
   const fx = useGgwFrames();
   const vp = useGgwVProfile();   // 📊 2026-11-29 — default ON (ggw.vprofile)
+  const pb = useGgwPbLines();   // 📍 2026-12-02 — default ON (ggw.pblines)
+  const pbCtx = useMemo(() => ({ on: pb.on, note: null }), [pb.on]);
   const pendingFocus = useRef<string | null>(null);
   /** 2026-11-16 — the names HE toggled on (null = no filter: every name shown). */
   const [pick, setPick] = useState<string[] | null>(() => (params.has(GGW_URL.show)
@@ -858,6 +867,8 @@ export default function GajjalaWatchBoard() {
                       onRefresh={vpr.refresh} />
   ) : undefined);
   const vpMenu = { on: vp.on, onToggle: vp.toggle };
+  /* 📍 2026-12-02: the checkbox only while the server serves its words (pb_toggle), never a typed label. */
+  const pbMenu = p.info?.pb_toggle ? { on: pb.on, onToggle: pb.toggle, ...p.info.pb_toggle } : undefined;
 
   const addLabel = p.add_label ?? '';
   /* A name removed (here or on another device) while stretched simply closes the full-screen view. */
@@ -868,7 +879,7 @@ export default function GajjalaWatchBoard() {
   const stretchMenu = stretchRow ? (
     <GgwFramesMenu options={sOpts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(stretchServed, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-sframes"
-                   title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} />
+                   title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} pbLines={pbMenu} />
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
@@ -949,6 +960,7 @@ export default function GajjalaWatchBoard() {
       <GgwNewPotStrip block={p.newpot} rows={p.rows} hidden={npHidden} onFocus={focusName} onOpen={openNewPot}
                       onSeen={seenNewPot} />
     <GgwVpCtx.Provider value={vpCtx}>
+    <GgwPbCtx.Provider value={pbCtx}>
       <div className="ggw-head" ref={headRef}>
         {p.title ? <h2 className="ggw-title">{p.title}</h2> : null}
         <form className="ggw-add" onSubmit={onAdd}>
@@ -1006,7 +1018,7 @@ export default function GajjalaWatchBoard() {
         {p.rows.length ? (
           <GgwFramesMenu options={opts} on={fx.board} onToggle={(tf) => fx.toggleBoard(served, tf)}
                          volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-frames"
-                         title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} />
+                         title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} pbLines={pbMenu} />
         ) : null}
         {p.rows.length && !phone ? (dense ? (
           <GgwLayoutPick<GgwDense> layout={dg.pick} options={GGW_DENSE_ORDER}
@@ -1017,7 +1029,7 @@ export default function GajjalaWatchBoard() {
           <GgwLayoutPick layout={layout} onPick={setLayout} />
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
-          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text)) ? (
+          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text || p.info.pb_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -1036,6 +1048,8 @@ export default function GajjalaWatchBoard() {
             {p.info?.zones_text ? <p className="ggw-line" data-testid="ggw-info-zones">{p.info.zones_text}</p> : null}
             {/* 📊 2026-11-29: the served volume-profile sentence (method + UNMEASURED words). */}
             {p.info?.vprofile_text ? <p className="ggw-line" data-testid="ggw-info-vprofile">{p.info.vprofile_text}</p> : null}
+            {/* 📍 2026-12-02 (spec pblines §3.4): the served pullback-lines rule (method + UNMEASURED words). */}
+            {p.info?.pb_text ? <p className="ggw-line" data-testid="ggw-info-pb">{p.info.pb_text}</p> : null}
             {/* 🆕 2026-11-30: the served new-potentials rule (the strip carries no sentence on the landing). */}
             {p.info?.newpot_text ? <p className="ggw-line" data-testid="ggw-info-newpot">{p.info.newpot_text}</p> : null}
             {/* 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seat rule — inside ⓘ only, never on the landing. */}
@@ -1081,6 +1095,7 @@ export default function GajjalaWatchBoard() {
                  compact={org} run={runOf(stretchRow)}
                  frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} />
       ) : null}
+    </GgwPbCtx.Provider>
     </GgwVpCtx.Provider>
     </div>
   );

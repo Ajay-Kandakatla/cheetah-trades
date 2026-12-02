@@ -1098,6 +1098,13 @@ export const NEW_FEATURES: NewFeature[] = [
   // tones gg_enter (green, the trigger IS the entry by GT.is_entry_plan) / gg_level (grey, a level). Display only,
   // UNMEASURED, no digit outside his quote. Pinned by scripts/contracts.mjs ("🎯 GG entry on the 👀 Watch card
   // (2026-12-02)") + src/lib/newFeatures.watch_gg_entry.test.ts. PLACED past index 102, directly above the 📊 📋 entry.
+  // ✨ 📍 Pullback lines (Ajay 2026-12-02, spec pblines rev 5 §4.8). Doc docs/gajjala/watch_pullback_lines_2026_12_02.md.
+  {
+    id: 'gajjala-watch-pullback-lines-2026-12-02',
+    label: "📍 Pullback lines on 👀 Watch, ⤢ and 🚩 cards — you said: “Can you add a new logic to add good potential entry lines on these watch lists.. Like after pull backs like now line vs Better entries based on the AMD or ICT type of logic please” — dashed FVG / AMD lines under now after a pullback, on by default; untick ▾ 📍 to hide them; 🔴 outside Gajjala's playbook; not proven better than GG's entry; display only; UNMEASURED.",
+    addedAt: '2026-12-02',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Doc docs/gajjala/watch_gg_entry_lines_2026_12_02.md.
   {
     id: 'gajjala-watch-gg-entry-2026-12-02',

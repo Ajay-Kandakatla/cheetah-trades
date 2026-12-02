@@ -77,7 +77,14 @@
  * 📊 2026-12-01 (spec vpbtn §3.9, WP fe) — Ajay: "...like the rules button give me a volume profile button. at the
  * bottom". ONE opt-in prop `foot` on Tile and GgwStretch (forwarded): drawn as the LAST child of the tile section, after
  * the charts / pending block. The Watch passes it while 📊 is on; the 🚩 / 🧪 card grid and GgCardView never do → their
- * DOM is byte-identical. */
+ * DOM is byte-identical.
+ *
+ * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui) — Ajay: "...add good potential entry lines on these watch lists.. Like
+ * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please". Frame passes its shown
+ * tile through useGgwPbTile at the ONE draw seam (the served `src` "pb" lines hidden while the board's 📍 box is
+ * unticked; no provider or ticked → the SAME tile object). A non-compact Tile mounts the CLOSED 📍 fold (GgwPbFold) right
+ * after the 📐 levels line; a compact tile prints the rows in the ⋯ drawer. A row without `pb_lines` draws nothing new.
+ * 🔴 Outside Gajjala's playbook; display only; UNMEASURED. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -100,6 +107,8 @@ import { EmaBlinkDot } from './EmaBlink';
 import { emaBlinkLine } from '../lib/emaBlink';
 import { tfBarMin } from '../lib/chartMaps';
 import { useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
+import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): hides the served "pb" lines while unticked
+import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
 import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
@@ -165,6 +174,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
   /* The SAME frame object when nothing is live, so PatternChart's memo skips the redraw. */
   const shown = useMemo(() => ggwLiveFrame(f, bars, { emaTip: GGW_LIVE_EMA_TIP }), [f, bars]);
   const vpTile = useGgwVpTile(shown.tile);   /* 📊 2026-11-29 */
+  const pbTile = useGgwPbTile(vpTile);   /* 📍 2026-12-02 */
   /* 2026-11-16 (ggcard3): no stored bars and SERVED words → the words in place of an empty chart. */
   const empty = f.tile.bars.length === 0 && f.empty_text ? f.empty_text : null;
   return (
@@ -174,7 +184,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg }: {
         {empty ? (
           <p className="ggw-line ggw-frame-empty" data-testid={`ggw-frame-empty-${f.tile.symbol}-${f.tf}`}>{empty}</p>
         ) : (
-          <PatternChart tile={vpTile} chartOnly emaStyle="bold" axis={shown.axis}
+          <PatternChart tile={pbTile} chartOnly emaStyle="bold" axis={shown.axis}
                         candleLook={f.tf === '1m' ? '1m' : undefined}
                         barMin={tfBarMin(f.tf) ?? undefined}
                         viewW={fit && fitH ? fitH.w : undefined}
@@ -390,6 +400,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
       {compact ? <GgwProvLine row={row} /> : <GgwGgEntryLine row={row} />}
       {/* 📐 2026-11-23: the served daily-zones line — under the head here; inside the ⋯ drawer on a compact tile. */}
       {compact ? null : <GgwLevelsLine row={row} />}
+      {/* 📍 2026-12-02 (spec pblines §3.4): the served pullback-lines words in a CLOSED fold — never on the landing face;
+          a compact tile prints them inside the ⋯ drawer instead. */}
+      {compact ? null : <GgwPbFold row={row} />}
       {compact ? <GgwDrawer row={row} open={open} tags={tags} domId={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`} /> : null}
       {(onUnstretch || stacked || isOne) && shownFrames.length ? (
         <div className={`ggw-dark ggw-charts ${isOne ? 'ggw-charts--one' : 'ggw-charts--stretch'}${stacked ? ' ggw-charts--stack' : ''}${runOpen ? ' ggw-charts--run' : ''}`}

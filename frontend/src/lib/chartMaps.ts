@@ -806,7 +806,12 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   // chart_maps/gajjala_watch/gg_entry: `gg_enter` = the read IS an entry plan (GT.is_entry_plan, fresh, not under its
   // stop) — green; `gg_level` = a GG trigger that is only a level (a rule failed, not ready, triggered, stale) — grey.
   // The stop of each pair rides the existing `stop` tone. Display only.
-  | 'gg_enter' | 'gg_level';
+  | 'gg_enter' | 'gg_level'
+  // 📍 Pullback lines (2026-12-02, Ajay: "...add good potential entry lines on these watch lists.. Like after pull backs
+  // like now line vs Better entries based on the AMD or ICT type of logic please"). Served by
+  // chart_maps/gajjala_watch/pb_lines (`src` "pb", always `ctx`): a dashed FVG / AMD line under now. 🔴 Outside
+  // Gajjala's playbook; display only; UNMEASURED.
+  | 'alt_entry';
 /** `quiet` (2026-09-14): the backend flags BOS / swept / ORB lines it wants
  *  drawn but not fought over — the label yields to the plan labels under
  *  pressure (priority 0) while the line itself still draws. The flag was sent
@@ -2929,6 +2934,10 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   poc: 2, va: 1,
   // 🚩👀 GG entry lines (2026-12-02): his entry plan holds its label like BUY / STOP; a GG level is never dropped (2).
   gg_enter: 3, gg_level: 2,
+  // 📍 Pullback lines (2026-12-02, spec pblines rev 5 [C1]): placed LAST — under the MAs' 1 and a quiet label's 0 — so a
+  // 📍 label can never move or drop his 9 EMA / 21 EMA / VWAP / zone / GG / BUY / STOP / now labels; it is the one nudged
+  // or dropped; the line still draws. layoutLabels only tests `priority >= 2`, so a negative number is safe.
+  alt_entry: -1,
 };
 
 /** The bands `clipBands` DROPPED — the ones entirely outside the drawn
@@ -3370,6 +3379,9 @@ export function toneColor(tone: CmLineTone): string {
   // decision, not the fall-through below. Existing variables, no new hex.
   if (tone === 'gg_enter') return 'var(--positive, #22c55e)';
   if (tone === 'gg_level') return 'var(--text-muted, #94a3b8)';
+  // 📍 Pullback lines (2026-12-02, chart_maps/gajjala_watch/pb_lines): the existing teal variable, dashed by lineDash's
+  // default. No new hex.
+  if (tone === 'alt_entry') return 'var(--cm-teal, #14b8a6)';
   return 'var(--text-muted, #94a3b8)';
 }
 

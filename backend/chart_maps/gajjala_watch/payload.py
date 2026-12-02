@@ -82,6 +82,7 @@ from chart_maps.gajjala import constants as GC
 
 from . import colls as CO
 from . import constants as C
+from . import pb_lines as PBL
 from . import vprofile as VP
 from . import vwap as VW
 
@@ -1369,6 +1370,55 @@ def _apply_gg_entry(r: dict, blk) -> None:
             tile["lines"] = _list(tile.get("lines")) + [dict(ln) for ln in lines]
 
 
+# ── 📍 Pullback lines (2026-12-02, spec pblines rev 5 §3.2) — display only, UNMEASURED ─────────────────────────────
+def _pb_lines_section(rows: list, tiles: dict, pass_out, is_today) -> tuple:
+    """📍 2026-12-02 — ({SYM: served block}, board words) over the tile docs `_build` already read (NO read of its
+    own). The board words are built FIRST: a fault there → NOTHING 📍 is served (a line never shows without its ▾
+    checkbox and ⓘ rule). A row that is stale, not `ok` or from another session gets nothing; a board that is not
+    today's session, or whose loop is stale (pass.stale), serves none. Off / any fault → ({}, {}) + ONE log line.
+    Display only."""
+    try:
+        if not PBL.ON:
+            return {}, {}
+        words = PBL.board_words()                              # [C6] raises when unusable → the except below
+        if not words:
+            return {}, {}
+        dead = (not is_today) or (isinstance(pass_out, dict) and bool(pass_out.get("stale")))   # [C10] today only
+        out: dict = {}
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            blk = PBL.served(tiles.get(r["symbol"]),
+                             stale=(dead or bool(r.get("stale")) or r.get("from_session") is not None
+                                    or r.get("state") != "ok"))
+            if blk is not None:
+                out[r["symbol"]] = blk
+        return out, words
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: pullback lines section unavailable: %s", type(exc).__name__)
+        return {}, {}
+
+
+def _apply_pb_lines(r: dict, blk) -> None:
+    """📍 2026-12-02 — no block / no drawable line → the row is left untouched (NO key). Else the lines (the
+    `_gg_line_ok` rule) are APPENDED as copies, AFTER whatever is there (GG's lines first), to tile["lines"] of every
+    frame that has bars and whose tf is in PBL.WATCH_DRAW_FRAMES; r[PBL.TILE_KEY] = the block without "lines" —
+    set ONLY when at least one frame received the lines (spec §4.2: frames with no bars → no key, no 📍 rows)."""
+    if not isinstance(blk, dict):
+        return
+    lines = [ln for ln in _list(blk.get("lines")) if _gg_line_ok(ln)]
+    if not lines:
+        return
+    drew = False
+    for f in r.get("frames") or []:
+        tile = f.get("tile") if isinstance(f, dict) else None
+        if isinstance(tile, dict) and tile.get("bars") and f.get("tf") in PBL.WATCH_DRAW_FRAMES:
+            tile["lines"] = _list(tile.get("lines")) + [dict(ln) for ln in lines]
+            drew = True
+    if drew:
+        r[PBL.TILE_KEY] = {k: v for k, v in blk.items() if k != "lines"}
+
+
 # ── the payload ──────────────────────────────────────────────────────────────────────────────────────────────────
 def _session_of(now: datetime) -> tuple:
     from chart_maps.gajjala import tab
@@ -1414,6 +1464,7 @@ def _build(now: datetime, db, only) -> dict:
         state_doc = cs["state"].find_one({"_id": C.STATE_LATEST_ID})
     except Exception as exc:                                   # noqa: BLE001
         log.warning("gajjala_watch: state doc unreadable: %s", exc)
+    pass_out = pass_block(state_doc, now, bool(in_window))    # 📍 2026-12-02 — ONE call; served below as "pass"
     # 🤖 2026-11-17: the auto doc (one more stored read); his names first, then the auto names in the STORED order.
     raw: dict = {}                                           # 🗂 2026-11-22: the sections' auto input (same read)
     auto_by, auto_out, at_by = auto_section(cs, symbols, siso, in_window=bool(in_window), now=now,
@@ -1455,9 +1506,11 @@ def _build(now: datetime, db, only) -> dict:
     float_by = _float_section(names, session, now, tags_by)  # 🔢 2026-11-21 — display only; never a network call
     levels_by = _levels_section(names, tiles, siso, now, in_window)   # 📐 2026-11-23 — display only; stored docs only
     gg_by = _gg_entry_section(rows, tiles, siso, now, in_window, tags_by)   # 🎯 2026-12-02 — display only
+    pb_by, pb_words = _pb_lines_section(rows, tiles, pass_out, is_today)   # 📍 2026-12-02 — display only; stored blocks only
     for r in rows:
         _apply_levels(r, levels_by.get(r["symbol"]))
         _apply_gg_entry(r, gg_by.get(r["symbol"]))             # 🎯 2026-12-02 — key ABSENT without a block
+        _apply_pb_lines(r, pb_by.get(r["symbol"]))             # 📍 2026-12-02 — key ABSENT without a block
         r["auto"] = auto_by.get(r["symbol"])
         is_eod = r["auto"] is None and r["symbol"] in eod_by
         if is_eod:
@@ -1478,6 +1531,7 @@ def _build(now: datetime, db, only) -> dict:
                                        stale=bool(r.get("stale")) and not refreshed)
         if r["auto"] is None and moved.get(CO.fold(r["symbol"])) is not None:
             r["moved_at"] = CO.added_iso(moved[CO.fold(r["symbol"])])   # ⬆ 2026-11-29 — ABSENT on every other row
+    pb_any = any(PBL.TILE_KEY in r for r in rows)            # 📍 2026-12-02 — before `_sections` can reorder rows
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`
     # pending poll reads nothing new and serves `org` None [C11]. OFF → no `org` / `sections` keys, the 11-21 order.
     sections = None
@@ -1511,9 +1565,11 @@ def _build(now: datetime, db, only) -> dict:
            "max_symbols": C.MAX_SYMBOLS, "symbols": list(symbols), "full": full, "full_blocked": blocked,
            "full_text": full_text() if blocked else full_hint(), "add_label": ADD_LABEL, "add_placeholder": ADD_PLACEHOLDER,
            "remove_label": REMOVE_LABEL, "empty_text": empty_text(),
-           "pass": pass_block(state_doc, now, bool(in_window)),
+           "pass": pass_out,
            "info": info(), "legend": legend(), "rows": rows,
            "auto": auto_out}
+    if pb_any:
+        out["info"].update(pb_words)                         # 📍 2026-12-02 — only while a card carries a line
     if C.SECTIONS_ON:
         out["sections"] = sections                           # 🗂 2026-11-22 — None on the poll / a fault
     if C.RULES_ON:

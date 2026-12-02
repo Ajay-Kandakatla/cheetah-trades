@@ -15,7 +15,11 @@
  *
  * 📊 2026-11-29 (spec vprofile §3.5, WP fe — Ajay: "Can you draw me a volume profile with Delta please on our charts in
  * watch list …"): one opt-in `vprofile` (the 👀 Watch board and its ⤢) → a "📊 Volume profile" checkbox after the average
- * line. Absent (the 🚩 cards, GgCardView) → today's DOM exactly. */
+ * line. Absent (the 🚩 cards, GgCardView) → today's DOM exactly.
+ *
+ * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui — Ajay: "...add good potential entry lines on these watch lists.. Like
+ * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please"): one opt-in `pbLines`
+ * → a checkbox after 📊 whose label and hover are the SERVED pb_toggle words. Absent → today's DOM exactly. */
 import { useEffect, useRef, useState } from 'react';
 import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames';
 import { GGW_VPROFILE_WORDS } from '../lib/ggwVProfile';
@@ -40,6 +44,9 @@ export function GgwFramesMenu(p: {
   extra?: { tfs: ReadonlyArray<string>; title: string; tick?: boolean };
   /** 📊 2026-11-29 (the 👀 Watch board + its ⤢ only): the volume-profile checkbox. Absent → today's DOM exactly. */
   vprofile?: { on: boolean; onToggle: () => void };
+  /** 📍 2026-12-02 (the 👀 Watch board + its ⤢, the 🚩 card ⤢ — only while the server serves the words): the
+   *  pullback-lines checkbox; `label` / `title` are the SERVED pb_toggle words. Absent → today's DOM exactly. */
+  pbLines?: { on: boolean; onToggle: () => void; label: string; title: string };
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -106,6 +113,13 @@ export function GgwFramesMenu(p: {
               <input type="checkbox" checked={p.vprofile.on} data-testid={`${p.testid}-vprofile`}
                      onChange={() => p.vprofile!.onToggle()} />
               {GGW_VPROFILE_WORDS.label}
+            </label>
+          ) : null}
+          {p.pbLines ? (
+            <label className="ggw-frames-item ggw-frames-item--pb" title={p.pbLines.title}>
+              <input type="checkbox" checked={p.pbLines.on} data-testid={`${p.testid}-pblines`}
+                     onChange={() => p.pbLines!.onToggle()} />
+              {p.pbLines.label}
             </label>
           ) : null}
         </span>

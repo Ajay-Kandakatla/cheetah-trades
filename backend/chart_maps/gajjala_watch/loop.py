@@ -289,7 +289,7 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
         for sym in syms:
             try:
                 updates.append(BLD.tile_update(sym, F.get(sym), session, now, BLD.status_of(per_name.get(sym, {})),
-                                               held.get(sym, {})))
+                                               held.get(sym, {}), pb=True))     # 📍 2026-12-02
             except Exception as exc:                            # noqa: BLE001
                 log.warning("gajjala watch: tile %s failed: %s", sym, type(exc).__name__)
                 updates.append(BLD.tile_update(sym, None, session, now, "failed", held.get(sym, {})))
@@ -337,7 +337,7 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
                     for sym in changed:                         # loaded, or failed → no_bars
                         try:
                             u = BLD.tile_update(sym, F2.get(sym), session, now, BLD.status_of(per_name.get(sym, {})),
-                                                held.get(sym, {}))
+                                                held.get(sym, {}), pb=True)     # 📍 2026-12-02
                         except Exception as exc:                # noqa: BLE001 — the first pass's `failed` write stands
                             log.warning("gajjala watch: tile %s (re-read) failed: %s", sym, type(exc).__name__)
                             continue
@@ -563,7 +563,8 @@ def build_pending(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
         updates = []
         for s in todo:
             try:
-                updates.append(BLD.tile_update(s, F.get(s), session, now, BLD.status_of(per_name.get(s, {}))))
+                updates.append(BLD.tile_update(s, F.get(s), session, now, BLD.status_of(per_name.get(s, {})),
+                                               pb=True))                        # 📍 2026-12-02
             except Exception as exc:                            # noqa: BLE001
                 log.warning("gajjala watch build: tile %s failed: %s", s, type(exc).__name__)
                 updates.append(BLD.tile_update(s, None, session, now, "failed"))

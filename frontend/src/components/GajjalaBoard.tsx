@@ -197,6 +197,8 @@ import { useGgcFrames, useGgcHeldOptions } from '../hooks/useGgwFrames';   // �
 import { GgwFramesMenu } from './GgwFramesMenu';
 import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
+import { ggwPbShown, parseGgwPbToggle } from '../lib/ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
+import { GgwPbCtx, useGgwPbLines } from '../hooks/useGgwPbLines';
 import {
   ggBrokerSectionStart, ggSectionFolded, ggSectionSplice, ggSectionToggle, parseGgBrokerSection, readGgSectionFold,
   saveGgSectionFold, type GgSectionFold,
@@ -238,7 +240,7 @@ import {
   changeText, chipText, ggCatDays, ggCatOn, ggHref, ggKindDays, ggKindOn, ggSortRows, ggTrRowClass, ggTrSort, gradeText, ggQuery, ggRefreshMs, ggTfs, ggTimelineOn, isGgSetup, parseGgSub, parseGgTf,
   ggScanAdvanced, ggScanPlan, playbookItem, variantText, watchParts,
   ggKissFilterBlock, ggKissFilterLine, ggKissFilterSplit, loadGgKissFilter, saveGgKissFilter,
-  GG_LOOK_VIDEO_LABEL, GG_LOOK_VIDEO_TITLE, GG_VIDEO_LOOK_VKEYS, loadGgLook, saveGgLook,
+  GG_LOOK_VIDEO_LABEL, GG_LOOK_VIDEO_PB_JOIN, GG_LOOK_VIDEO_TITLE, GG_VIDEO_LOOK_VKEYS, loadGgLook, saveGgLook,
   ggEmaCrossLine, type GgEmaCross,
   ggRunBasesLine, type GgRunBases,
   type GgBoard, type GgBrokerFlags, type GgDay2Block, type GgEnterable, type GgScanResponse, type GgPlaybook, type GgPlaybookItem, type GgPotentialStrip, type GgRead, type GgSub, type GgTell,
@@ -677,13 +679,21 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
    * OWN remembered frames (5-min by default, never the Watch's keys) on the 👀 Watch-layout tiles and the card ⤢, 🚩 5-min
    * + 🧪 only (cw.allowed); the menu sits in the card-board head. Display only — no fetch, fold, push or rule changes. */
   const fc = useGgcFrames();
+  /* 📍 2026-12-02 (spec pblines rev 5 §3.4) — Ajay: "Can you add a new logic to add good potential entry lines on these watch
+   * lists.. Like after pull backs like now line vs Better entries based on the AMD or ICT type of logic please". The ONE
+   * browser key (ggw.pblines, shared with 👀 Watch); the served ▾ words; the board's context (on + the served UNMEASURED
+   * note for the card fold). 🔴 Outside Gajjala's playbook. Display only — no fetch, sort, ring or push reads it. */
+  const pb = useGgwPbLines();
+  const pbToggle = parseGgwPbToggle(board?.pb_toggle);
+  const pbCtx = useMemo(() => ({ on: pb.on, note: typeof board?.pb_text === 'string' ? board.pb_text : null }), [pb.on, board?.pb_text]);
   const fcOn = cw.allowed;
   const cardOpts = useGgcHeldOptions(cw.active
     ? ggcFrameOptions(liveTiles.filter((t) => t.bars?.length && cw.shown(t.symbol)).map((t) => cw.rowOf(t))) : []);
   const cardServed = cardOpts.map((o) => o.tf);
   const cardMenu = fcOn && cw.active && cardOpts.length ? (
     <GgwFramesMenu options={cardOpts} on={fc.board} onToggle={(tf) => fc.toggleBoard(cardServed, tf)}
-                   volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle} />
+                   volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle}
+                   pbLines={pbToggle ? { on: pb.on, onToggle: pb.toggle, ...pbToggle } : undefined} />
   ) : null;
   /* 🚫 2026-11-25 (spec fidsec; his words are in lib/ggBrokerSection.ts): the SERVED section block names the 🚫 cards already
    * at the tail of the drawn cards; a header is spliced in before the first one. No card moves, none is hidden by it (the
@@ -845,6 +855,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   const cardSub = !!board && activeSub !== 'playbook' && !onTable && activeSub !== 'track_record' && activeSub !== GG_POC_SUB;   // 🎯 no house cards
 
   return (
+    <GgwPbCtx.Provider value={pbCtx}>
     <GgVariantContext.Provider value={vkey}>
     <div className="gg-board" data-no-toggle={NO_TOGGLE_REASON} data-state={board ? 'loaded' : 'loading'} data-variant={vkey}
          data-look={lookOn ? 'video' : undefined}>
@@ -1047,7 +1058,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
             ))}
             {/* 📺 the Video view toggle — a wrapping .cm-phase-btn after the sorts; 🚩 5-min + 🧪 Audited only. */}
             {lookAllowed ? (
-              <button type="button" data-testid="gg-look-video" aria-pressed={lookOn} title={GG_LOOK_VIDEO_TITLE}
+              <button type="button" data-testid="gg-look-video" aria-pressed={lookOn}
+                      title={pbToggle && cw.active ? `${GG_LOOK_VIDEO_TITLE}${GG_LOOK_VIDEO_PB_JOIN}${pbToggle.label}` : GG_LOOK_VIDEO_TITLE}
                       className={`cm-phase-btn gg-look-btn${lookOn ? ' cm-phase-on' : ''}`} onClick={toggleLook}>
                 {GG_LOOK_VIDEO_LABEL}
               </button>
@@ -1174,7 +1186,10 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
                   {t.bars?.length ? (cw.active ? <GgCardTile card={t} cw={cw} onStretch={openView} frames={fcOn ? fc.board : undefined} volAvg={fcOn ? fc.volAvg : undefined} /> : (
                     /* 📺 his call #2: the served clock axis on every card, 📺 on or off; the 🎾 card (the 🎾 sub and a 🧠 card
                        of a 🎾 read, both .gg-wide) keeps the 190 default height under 📺. */
-                    <PatternChart tile={t} onOpenView={openView} axis={t.axis ?? null}
+                    /* 📍 2026-12-02 (spec pblines rev 5 §3.4, C4): this small-card layout NEVER draws a 📍 line — it has no
+                       UNMEASURED word and no checkbox (his call §7 #7). ggwPbShown returns the SAME tile when there is
+                       nothing to hide and one cached copy otherwise, so PatternChart's memo holds. */
+                    <PatternChart tile={ggwPbShown(t, false)} onOpenView={openView} axis={t.axis ?? null}
                                   barMin={tfBarMin(t.tf) ?? undefined}
                                   look={lookOn ? 'video' : undefined}
                                   height={lookOn && t.gajjala?.setup !== 'reversal_squeeze' ? VIDEO_LOOK_H : undefined}
@@ -1245,6 +1260,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
       {board?.note ? <div className="cm-note" data-testid="gg-note">{board.note}</div> : null}
     </div>
     </GgVariantContext.Provider>
+    </GgwPbCtx.Provider>
   );
 }
 

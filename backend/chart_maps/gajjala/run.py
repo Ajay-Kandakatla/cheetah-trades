@@ -159,6 +159,25 @@ def _gg_like_of(rdoc: dict, sym: str, logged: Optional[dict] = None) -> dict:
         return {}
 
 
+def _pb_lines_into(rdoc: dict, fr, sym: str, logged: Optional[dict] = None) -> None:
+    """📍 2026-12-02 (Ajay: "Watch, ⤢ and 🚩 cards") — sets rdoc[PBL.TILE_KEY] to the name's pullback-lines block over its
+    own 5-min frame through gajjala_watch.pb_lines (the Watch's ONE engine); no key when off / nothing to draw / any
+    fault (logged ONCE per `logged` dict). Display only: stored on the read doc, never in ctx / alert_ctx / pot_ctx,
+    never a gate, a sort or a count. UNMEASURED."""
+    try:
+        from chart_maps.gajjala_watch import pb_lines as PBL
+        if not PBL.ON:
+            return
+        blk = PBL.tile_block(fr)
+        if isinstance(blk, dict):
+            rdoc[PBL.TILE_KEY] = blk
+    except Exception as exc:                                    # noqa: BLE001
+        if logged is None or not logged.get("done"):
+            log.warning("gajjala pass: pullback lines failed for %s: %s", sym, type(exc).__name__)
+            if logged is not None:
+                logged["done"] = True
+
+
 def in_window(now: datetime) -> bool:
     """PASS_OPEN_ET ≤ now ≤ PASS_CLOSE_ET (ET) on a market day (the house calendar)."""
     from catalysts.medical.reaction import is_market_day
@@ -679,6 +698,7 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
         pot_ctx: dict = {}
         gl_by: dict = {}                                        # 🧘 2026-11-27 — {SYM: {setup: block}}, frozen on a ring only
         gl_log: dict = {}                                       # 🧘 a check fault is logged ONCE per pass
+        pb_log: dict = {}                                       # 📍 2026-12-02 — a pullback-lines fault is logged ONCE per pass
         for s, fr in frames.items():
             row = row_by.get(s) or {}
             fr_read = floats.get(s)
@@ -723,6 +743,7 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
             if gl:
                 rdoc["gg_like"] = gl
                 gl_by[s] = gl
+            _pb_lines_into(rdoc, fr, s, pb_log)                 # 📍 2026-12-02 — the key only when there is a line
             st.upsert_read(session, s, rdoc, now=now)
             alert_ctx[s] = {"float_text": (fr_read or {}).get("text"), "price": row.get("price"),
                             "last_halt_resume_et": ctx["last_halt_resume_et"], "reg_gain_pct": ctx["reg_gain_pct"]}
