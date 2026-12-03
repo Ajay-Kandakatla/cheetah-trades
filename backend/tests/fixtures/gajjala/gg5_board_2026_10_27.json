@@ -385,6 +385,151 @@
     "more_n": 0,
     "more_text": null,
     "n": 6,
+    "names": {
+     "cards_n": 6,
+     "count_text": "2 names · 6 cards",
+     "more_cards_n": 0,
+     "more_n": 0,
+     "more_text": null,
+     "n": 2,
+     "rows": [
+      {
+       "cards_n": 3,
+       "in_watch": true,
+       "lead": {
+        "near_rank": "horizontal_fade",
+        "rank": "bull_flag",
+        "vol_rank": "bull_flag"
+       },
+       "near_rank": 1,
+       "rank": 1,
+       "rvol_text": null,
+       "symbol": "GGA",
+       "trail": [
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=bull_flag&focus=GGA",
+         "carded": true,
+         "emoji": "🚩",
+         "label": "Bull Flag",
+         "mark": "🎯 A+",
+         "mark_at": "10:41",
+         "sep": null,
+         "setup": "bull_flag",
+         "state": "aplus",
+         "tags_text": "🟢 💧",
+         "text": "🚩 10:31 (🎯 A+ 10:41)",
+         "title": "🚩 Bull Flag · A+ — broke the trigger · Entry above 10.97 · stop 10.81 · risk 1.4% · To trigger -2.1% · 🧠 potential 10:31 · 🎯 A+ 10:41 · broke on the 10:40 bar · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=kiss_fly&focus=GGA",
+         "carded": true,
+         "emoji": "💋",
+         "label": "EMA Kiss & Fly",
+         "mark": null,
+         "mark_at": null,
+         "sep": " · ",
+         "setup": "kiss_fly",
+         "state": "partial",
+         "tags_text": null,
+         "text": "💋 10:31",
+         "title": "💋 EMA Kiss & Fly · near-kiss — listed, never A+, never pushed · trigger 10.97 · stop 10.81 · risk 1.4% · To trigger -2.1% · 🧠 potential 10:31 · broke on the 10:40 bar"
+        },
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=horizontal_fade&focus=GGA",
+         "carded": true,
+         "emoji": "➖",
+         "label": "Horizontal Fade",
+         "mark": "🧠",
+         "mark_at": "10:31",
+         "sep": " · ",
+         "setup": "horizontal_fade",
+         "state": "forming",
+         "tags_text": null,
+         "text": "➖ 10:31 🧠",
+         "title": "➖ Horizontal Fade · building · trigger 11.25 · stop 10.84 · risk 3.6% · To trigger +0.4% · 🧠 potential 10:31"
+        }
+       ],
+       "trail_prefix": null,
+       "trail_text": "🚩 10:31 (🎯 A+ 10:41) · 💋 10:31 · ➖ 10:31 🧠",
+       "vol_rank": 1
+      },
+      {
+       "cards_n": 3,
+       "in_watch": true,
+       "lead": {
+        "near_rank": "bull_flag",
+        "rank": "bull_flag",
+        "vol_rank": "bull_flag"
+       },
+       "near_rank": 2,
+       "rank": 2,
+       "rvol_text": null,
+       "symbol": "GGB",
+       "trail": [
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=bull_flag&focus=GGB",
+         "carded": true,
+         "emoji": "🚩",
+         "label": "Bull Flag",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": null,
+         "setup": "bull_flag",
+         "state": "forming",
+         "tags_text": "🟢 💧",
+         "text": "🚩 10:41 🧠",
+         "title": "🚩 Bull Flag · trigger armed · Entry above 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=kiss_fly&focus=GGB",
+         "carded": true,
+         "emoji": "💋",
+         "label": "EMA Kiss & Fly",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": " · ",
+         "setup": "kiss_fly",
+         "state": "forming",
+         "tags_text": "💧",
+         "text": "💋 10:41 🧠",
+         "title": "💋 EMA Kiss & Fly · building · trigger 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=horizontal_fade&focus=GGB",
+         "carded": true,
+         "emoji": "➖",
+         "label": "Horizontal Fade",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": " · ",
+         "setup": "horizontal_fade",
+         "state": "forming",
+         "tags_text": "💧",
+         "text": "➖ 10:41 🧠",
+         "title": "➖ Horizontal Fade · building · trigger 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        }
+       ],
+       "trail_prefix": null,
+       "trail_text": "🚩 10:41 🧠 · 💋 10:41 🧠 · ➖ 10:41 🧠",
+       "vol_rank": 2
+      }
+     ],
+     "trail_title": "One row per name — its first card in the picked order. Under it: every setup it was on today. An arrow joins setups in the order each was first seen as a 🧠 potential (or its 🎯 A+ alert rang) — that time is the 5-minute pass that saw it. After a dot: setups with no first-seen time on file, or first seen on the same pass, in no time order — “broke HH:MM” is the bar the break closed on; no time = none stored, never guessed. A state in brackets carries its own time. A dim setup has no card now. 🟢 / 💧 beside a setup belong to that setup's card. Hover or tap a setup for its own trigger / stop. Display only.",
+     "watch_text": "GG's 18 — the first 18 names. He watches 18 charts at once (your word, 2026-11-13). Every name below is still listed."
+    },
+    "names_fault_text": null,
     "order_text": "🎯 A+ first (newest break on top) · 🧠 potential next (trigger armed before building, then highest volume) · then forming, closest to a setup: 💋 EMA Kiss & Fly → ➖ Horizontal Fade (9 and 21 EMA merging) → 🌀 Intraday VCP → 🎾 Reversal Squeeze → 🚩 Bull Flag, each in its own sub's order · then a rule failed / stopped · your 🚫 names last in their group",
     "rows": [
      {
@@ -12901,6 +13046,151 @@
     "more_n": 0,
     "more_text": null,
     "n": 6,
+    "names": {
+     "cards_n": 6,
+     "count_text": "2 names · 6 cards",
+     "more_cards_n": 0,
+     "more_n": 0,
+     "more_text": null,
+     "n": 2,
+     "rows": [
+      {
+       "cards_n": 3,
+       "in_watch": true,
+       "lead": {
+        "near_rank": "horizontal_fade",
+        "rank": "bull_flag",
+        "vol_rank": "bull_flag"
+       },
+       "near_rank": 1,
+       "rank": 1,
+       "rvol_text": null,
+       "symbol": "GGA",
+       "trail": [
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=bull_flag&focus=GGA",
+         "carded": true,
+         "emoji": "🚩",
+         "label": "Bull Flag",
+         "mark": "🎯 A+",
+         "mark_at": "10:41",
+         "sep": null,
+         "setup": "bull_flag",
+         "state": "aplus",
+         "tags_text": "🟢 💧",
+         "text": "🚩 10:31 (🎯 A+ 10:41)",
+         "title": "🚩 Bull Flag · A+ — broke the trigger · Entry above 10.97 · stop 10.81 · risk 1.4% · To trigger -2.1% · 🧠 potential 10:31 · 🎯 A+ 10:41 · broke on the 10:40 bar · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=kiss_fly&focus=GGA",
+         "carded": true,
+         "emoji": "💋",
+         "label": "EMA Kiss & Fly",
+         "mark": null,
+         "mark_at": null,
+         "sep": " · ",
+         "setup": "kiss_fly",
+         "state": "partial",
+         "tags_text": null,
+         "text": "💋 10:31",
+         "title": "💋 EMA Kiss & Fly · near-kiss — listed, never A+, never pushed · trigger 10.97 · stop 10.81 · risk 1.4% · To trigger -2.1% · 🧠 potential 10:31 · broke on the 10:40 bar"
+        },
+        {
+         "at_et": "10:31",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=horizontal_fade&focus=GGA",
+         "carded": true,
+         "emoji": "➖",
+         "label": "Horizontal Fade",
+         "mark": "🧠",
+         "mark_at": "10:31",
+         "sep": " · ",
+         "setup": "horizontal_fade",
+         "state": "forming",
+         "tags_text": null,
+         "text": "➖ 10:31 🧠",
+         "title": "➖ Horizontal Fade · building · trigger 11.25 · stop 10.84 · risk 3.6% · To trigger +0.4% · 🧠 potential 10:31"
+        }
+       ],
+       "trail_prefix": null,
+       "trail_text": "🚩 10:31 (🎯 A+ 10:41) · 💋 10:31 · ➖ 10:31 🧠",
+       "vol_rank": 1
+      },
+      {
+       "cards_n": 3,
+       "in_watch": true,
+       "lead": {
+        "near_rank": "bull_flag",
+        "rank": "bull_flag",
+        "vol_rank": "bull_flag"
+       },
+       "near_rank": 2,
+       "rank": 2,
+       "rvol_text": null,
+       "symbol": "GGB",
+       "trail": [
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=bull_flag&focus=GGB",
+         "carded": true,
+         "emoji": "🚩",
+         "label": "Bull Flag",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": null,
+         "setup": "bull_flag",
+         "state": "forming",
+         "tags_text": "🟢 💧",
+         "text": "🚩 10:41 🧠",
+         "title": "🚩 Bull Flag · trigger armed · Entry above 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=kiss_fly&focus=GGB",
+         "carded": true,
+         "emoji": "💋",
+         "label": "EMA Kiss & Fly",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": " · ",
+         "setup": "kiss_fly",
+         "state": "forming",
+         "tags_text": "💧",
+         "text": "💋 10:41 🧠",
+         "title": "💋 EMA Kiss & Fly · building · trigger 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        },
+        {
+         "at_et": "10:41",
+         "at_src": "stage",
+         "card_href": "/chart-maps?tab=gajjala&sub=horizontal_fade&focus=GGB",
+         "carded": true,
+         "emoji": "➖",
+         "label": "Horizontal Fade",
+         "mark": "🧠",
+         "mark_at": "10:41",
+         "sep": " · ",
+         "setup": "horizontal_fade",
+         "state": "forming",
+         "tags_text": "💧",
+         "text": "➖ 10:41 🧠",
+         "title": "➖ Horizontal Fade · building · trigger 11.00 · stop 10.88 · risk 1.1% · To trigger +0.6% · 🧠 potential 10:41 · 💧 volume dried up"
+        }
+       ],
+       "trail_prefix": null,
+       "trail_text": "🚩 10:41 🧠 · 💋 10:41 🧠 · ➖ 10:41 🧠",
+       "vol_rank": 2
+      }
+     ],
+     "trail_title": "One row per name — its first card in the picked order. Under it: every setup it was on today. An arrow joins setups in the order each was first seen as a 🧠 potential (or its 🎯 A+ alert rang) — that time is the 5-minute pass that saw it. After a dot: setups with no first-seen time on file, or first seen on the same pass, in no time order — “broke HH:MM” is the bar the break closed on; no time = none stored, never guessed. A state in brackets carries its own time. A dim setup has no card now. 🟢 / 💧 beside a setup belong to that setup's card. Hover or tap a setup for its own trigger / stop. Display only.",
+     "watch_text": "GG's 18 — the first 18 names. He watches 18 charts at once (your word, 2026-11-13). Every name below is still listed."
+    },
+    "names_fault_text": null,
     "order_text": "🎯 A+ first (newest break on top) · 🧠 potential next (trigger armed before building, then highest volume) · then forming, closest to a setup: 💋 EMA Kiss & Fly → ➖ Horizontal Fade (9 and 21 EMA merging) → 🌀 Intraday VCP → 🎾 Reversal Squeeze → 🚩 Bull Flag, each in its own sub's order · then a rule failed / stopped · your 🚫 names last in their group",
     "rows": [
      {

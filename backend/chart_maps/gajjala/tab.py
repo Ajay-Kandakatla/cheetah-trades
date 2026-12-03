@@ -2895,7 +2895,8 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
 
         out["table"] = _soft("all strategies table", TBL.block, per_setup, pots if pot_ok else [], reads_by=reads_by,
                              flags=order_flags, sess=sess, in_window=in_window, now=now, v=v, scan_row=_row,
-                             cad_min=_cad(v), si_read=_si_read, default=None)
+                             cad_min=_cad(v), si_read=_si_read, trackers=trackers_today, entries=words_entries,
+                             session=session, is_today=is_today, default=None)
         out["empty_note"] = None if out["table"] else TABLE_FAULT_TEXT
     elif sub_k == GC.POTENTIAL_SUB:
         entries = _entries_once()                       # D4: ONE read (D10: above the tiles, tri-state; the window read)

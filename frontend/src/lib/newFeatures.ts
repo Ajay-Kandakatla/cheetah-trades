@@ -1089,6 +1089,16 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-03 ~13:45-13:55 ET (screenshot: INV ×3, AUID ×2 on 📋 All strategies). Spec allone rev 2 (scratchpad
+  // allone/spec.md). BE chart_maps/gajjala/all_table.py names_block serves `names` beside the untouched per-card `rows`;
+  // FE GgAllTable.tsx draws ONE row per name = its first card in the picked order + a timestamped trail. Times only from
+  // what is stored; no new read or write. Display only. Doc docs/gajjala/all_table_one_row_per_name_2026_12_03.md.
+  {
+    id: 'gajjala-all-table-one-row-per-name-2026-12-03',
+    label: "📋 One row per name on All strategies — you said: “Where there are repeats here consolidate them” · “Show all tags and time stamps” · “just need one with time stamp.. Its burying others”. A name on 3-4 setups now takes one row: its first card in your picked sort, with a trail under it of every setup it was on today and the time each first showed up (🧠 / 🎯 A+ / triggered / stopped carry their own time in brackets). A setup with no stored time shows no time, never a guessed one. Hover or tap a setup in the trail for its own trigger and stop. Display only: no alert, rule or push changed.",
+    addedAt: '2026-12-03',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-12-02 ~17:45 ET, verbatim (in the label), a screenshot of the 👀 Watch header with ONE 🆕 card and an empty
   // area to its right: "Can you add a tag or make the potentials to watch list EOD automatically.. Use this space". Spec
   // eodpot rev 2 (scratchpad eodpot/spec.md §3, §4 main-session). The ADDING already exists: the 🌆 end-of-session seats,

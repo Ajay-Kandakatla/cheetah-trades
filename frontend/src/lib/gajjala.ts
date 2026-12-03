@@ -1137,6 +1137,31 @@ export type GgTableBlock = {
   /** 🩳 2026-11-16 — the served hover on the Short interest head, and the sentence served when no short-interest store
    *  was reachable this build (the column is blank, not zero); null when read. Absent on an older API. */
   si_head_title?: string | null; si_fault_text?: string | null;
+  /** 📋 2026-12-03 — Ajay: "Like it was in Bull, then in EMA then in Horizintal Fade and then Tennis ball and such but just
+   *  need one with time stamp.. Its burying others". The served per-NAME fold (all_table.names_block) beside the unchanged
+   *  per-card `rows`; null / absent / invalid → the per-card layout. `names_fault_text` = the served sentence when the
+   *  fold raised this build. Display only, UNMEASURED. */
+  names?: GgTableNames | null; names_fault_text?: string | null;
+};
+/** 📋 2026-12-03 — one setup the name was on today: every string served (the FE prints `sep` + `text` verbatim). */
+export type GgTableTrailStep = {
+  setup: string; text: string;
+  emoji?: string | null; label?: string | null; at_et?: string | null; at_src?: string | null;
+  mark?: string | null; mark_at?: string | null; state?: string | null; carded?: boolean | null;
+  sep?: string | null; tags_text?: string | null; title?: string | null; card_href?: string | null;
+};
+/** 📋 2026-12-03 — one served name row: its three served positions, the setup of its lead card per order, the trail. */
+export type GgTableName = {
+  symbol: string; rank: number; near_rank?: number | null; vol_rank?: number | null; cards_n?: number | null;
+  lead: { rank: string; near_rank?: string | null; vol_rank?: string | null };
+  in_watch?: boolean | null; rvol_text?: string | null;
+  trail?: GgTableTrailStep[] | null; trail_text?: string | null; trail_prefix?: string | null;
+};
+/** 📋 2026-12-03 — the served names block: rows in GG's order, the count / more / divider words, the trail legend. */
+export type GgTableNames = {
+  rows?: GgTableName[] | null; n?: number | null; cards_n?: number | null; count_text?: string | null;
+  more_n?: number | null; more_cards_n?: number | null; more_text?: string | null;
+  watch_text?: string | null; trail_title?: string | null;
 };
 
 /* ---- 🧠 from every tab (2026-11-24, potall spec §3.1 / §3.3). Ajay: "I need a common place to see all the potnetials

@@ -359,7 +359,14 @@ def test_gg5_board_is_byte_identical(monkeypatch):
     RECIPE `-k test_gg5_board_is_byte_identical`): BOARD 15233 -> 15289 leaves, 56 ADDED, 0 changed, 0 removed — the
     one key `push_vol_dried` on all 28 boards (both modes) = {mode "live", text "💧 Volume dried: none in the last 10
     sessions · UNMEASURED"}: the recording fake's alerts coll ANSWERS the find (no GGD record on file), so the block is
-    the "none" text, not null. WRITES byte-identical (sha1 7d857dc9…, no regen — run.Deps().vol_dried is None)."""
+    the "none" text, not null. WRITES byte-identical (sha1 7d857dc9…, no regen — run.Deps().vol_dried is None).
+    REGENERATED 2026-12-03 (📋 one row per name — Ajay "Like it was in Bull, then in EMA then in Horizintal Fade and then
+    Tennis ball and such but just need one with time stamp.. Its burying others"; SPEC allone REV 2 §4 WP be-names, by the
+    RECIPE `-k test_gg5_board_is_byte_identical`): BOARD 17177 -> 17411 leaves, 234 ADDED, 0 changed, 0 removed — every
+    added leaf under <mode>/all_strategies/table/names (2 names · 6 cards: GGA lead 🚩 under GG / volume and ➖ under
+    nearest, GGB 🚩 under all three) or <mode>/all_strategies/table/names_fault_text (null). `rows` equal to the HEAD
+    rows key for key (checked by script against `git show HEAD:`). WRITES byte-identical (no regen). The body-close
+    board (gg5_board_body_close_2026_12_01.json) took the same 234 added leaves by its own recipe."""
     stores, _t = writes_text(monkeypatch)
     text = board_text(stores)
     _check(BOARD, text)
