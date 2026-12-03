@@ -39,7 +39,13 @@
  * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please". GgwDrawer prints the
  * row's served pullback-lines title + rows (components/GgwPbLines) right BEFORE the 📐 levels line, while the board's 📍
  * box is ticked. GgwProvLine is NOT edited: 📍 adds no chip and GG's chip stays the last child. 🔴 Outside Gajjala's
- * playbook; display only; UNMEASURED. */
+ * playbook; display only; UNMEASURED.
+ *
+ * 🌙 2026-12-02 (SPEC eodpot REV 2 §3.5, WP fe-ui) — Ajay: "Can you add a tag or make the potentials to watch list EOD
+ * automatically.. Use this space". A row whose name is a 🌙 EOD potential of the last session carries the served
+ * `row.eodpot`: GgwProvLine draws its ONE served chip after the 📅 chips and before the `ggw-ran` chip (hover = the served
+ * title; the line renders for it alone; GG's chip stays the LAST child); GgwDrawer prints the served title right after
+ * the 📅 seat title (a phone has no hover). A MARK only — it adds no name. A row without `eodpot` draws nothing new. */
 import { ggwTileGgLike, type GgwRow } from '../lib/gajjalaWatch';
 import { ggwGgEntryOf, GgwGgEntryChip, GgwGgEntryRows } from './GgwGgEntry';
 import { GgLikeChip, GgLikeList } from './GgLike';
@@ -88,7 +94,8 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
   const past = o?.past_winner ?? null;
   const run = row.runner ?? null;
   const gg = ggwGgEntryOf(row);
-  if (!when && !ranText && !past && !run && !gg) return null;
+  const ep = row.eodpot ?? null;
+  if (!when && !ranText && !past && !run && !gg && !ep) return null;
   const sym = row.symbol;
   return (
     <div className="ggw-prov" data-testid={`ggw-prov-${sym}`}>
@@ -102,6 +109,10 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
       {run?.seat_text ? (
         <span className="ggw-chip ggw-runner-seat" data-testid={`ggw-runner-seat-${sym}`}
               title={run.seat_title ?? undefined}>{run.seat_text}</span>
+      ) : null}
+      {ep ? (
+        <span className="ggw-chip ggw-eodpot-tag" data-testid={`ggw-eodpot-tag-${sym}`} data-live={ep.live ? 'true' : 'false'}
+              title={ep.title ?? undefined}>{ep.text}</span>
       ) : null}
       {ranText ? (
         <span className="ggw-chip ggw-ran" data-testid={`ggw-ran-${sym}`} title={o?.ran?.title ?? undefined}>{ranText}</span>
@@ -141,6 +152,7 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
       {o?.when?.title ? <p className="ggw-line" data-testid="ggw-when-title">{o.when.title}</p> : null}
       {o?.ran?.title ? <p className="ggw-line" data-testid="ggw-ran-title">{o.ran.title}</p> : null}
       {row.runner?.seat_title ? <p className="ggw-line" data-testid="ggw-runner-title">{row.runner.seat_title}</p> : null}
+      {row.eodpot?.title ? <p className="ggw-line" data-testid="ggw-eodpot-title">{row.eodpot.title}</p> : null}
       {past ? [...(past.items.length ? past.items : [past.text]), ...(past.more ? [past.more] : [])].map((t, i) => (
         <p key={`p${i}`} className="ggw-line" data-testid="ggw-past-line">{t}</p>
       )) : null}

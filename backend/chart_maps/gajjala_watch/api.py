@@ -401,6 +401,11 @@ def _eod_dismiss(symbol, by) -> Any:
     return importlib.import_module(C.EOD_MODULE).dismiss(symbol, by=by)
 
 
+def _eodpot_dismiss(symbol, by) -> Any:
+    """🌙 `eodpot.dismiss` (2026-12-02, spec eodpot rev 2 §3.3), imported LAZILY through sys.modules (C.EODPOT_MODULE)."""
+    return importlib.import_module(C.EODPOT_MODULE).dismiss(symbol, by=by)
+
+
 def _eod_error(symbol) -> Optional[dict]:
     """🌆 the `error` answer when the name is STILL served as an end-of-session seat (eodwatch.current_symbols of today's
     session), else None — the `_rules_error` pattern: never "absent" / "dismissed" for a name he still sees. A fault →
@@ -425,7 +430,9 @@ async def gajjala_watch_remove(symbol: str, email: str = Depends(require_primary
     """His ×: store.remove, then ALWAYS 🤖 auto.dismiss, then (C.RULES_ON) ✅ allrules.dismiss, then (C.EOD_ON, 🌆
     2026-11-30) eodwatch.dismiss. The answer, in order: the store's `removed` → the store's; ✅ `error` while the name is
     still served in ✅ → that error [C1]; 🌆 `error` while the name is still a 🌆 seat → that error; else (store `absent`)
-    the 🤖 `dismissed`, else the ✅ `dismissed`, else the 🌆 `dismissed`; else the store's. The key set is unchanged."""
+    the 🤖 `dismissed`, else the ✅ `dismissed`, else the 🌆 `dismissed`; else the store's. The key set is unchanged.
+    🌙 2026-12-02 (C.EODPOT_ON): eodpot.dismiss is called on EVERY ×, its result DISCARDED — the 🌙 list owns no row, so
+    it never answers."""
     out = await asyncio.to_thread(ST.remove, symbol, by=email)
     try:
         a = await asyncio.to_thread(_dismiss, symbol, email)
@@ -446,6 +453,11 @@ async def gajjala_watch_remove(symbol: str, email: str = Depends(require_primary
         except Exception as exc:                                # noqa: BLE001
             log.warning("gajjala_watch: end-of-session dismiss failed: %s", type(exc).__name__)
             e = {"state": "error"}
+    if C.EODPOT_ON:                                             # 🌙 2026-12-02 — its OWN try; the answer never reads it
+        try:
+            await asyncio.to_thread(_eodpot_dismiss, symbol, email)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("gajjala_watch: EOD potentials dismiss failed: %s", type(exc).__name__)
     st = out.get("state") if isinstance(out, dict) else None
     if st == "removed":
         return out

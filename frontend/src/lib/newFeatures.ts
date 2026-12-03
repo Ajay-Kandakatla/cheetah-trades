@@ -1089,6 +1089,22 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-02 ~17:45 ET, verbatim (in the label), a screenshot of the 👀 Watch header with ONE 🆕 card and an empty
+  // area to its right: "Can you add a tag or make the potentials to watch list EOD automatically.. Use this space". Spec
+  // eodpot rev 2 (scratchpad eodpot/spec.md §3, §4 main-session). The ADDING already exists: the 🌆 end-of-session seats,
+  // kind "intact" (C.EOD_INTACT_SETUPS 🌀 ➖ 🎾, live since 11-30). This build is the 🌙 MARK only: ONE list engine
+  // backend chart_maps/gajjala_watch/eodpot.py (a SEVENTH doc of COLL_LIST, reading C.EODPOT_READING, floor
+  // C.EODPOT_MIN_VOLUME, next session only C.EODPOT_KEEP_SESSIONS) served as `eodpot` on the board + `row.eodpot`; FE
+  // lib/ggwEodPot.ts + components/GgwEodPotStrip.tsx (cards right of the 🆕 strip) + a chip in GajjalaWatchCompact. It adds
+  // NO row, seat, section or loop name; owner only; display only, UNMEASURED. Pinned by scripts/contracts.mjs ("🌙 EOD
+  // potentials mark on 👀 Watch (2026-12-02)") + src/lib/newFeatures.watch_eod_potentials.test.ts. PLACED past index 102,
+  // directly above the 📍 entry (newest on top): no NEW_FEATURES[n] pin moves. Doc docs/gajjala/watch_eod_potentials_2026_12_02.md.
+  {
+    id: 'gajjala-watch-eod-potentials-2026-12-02',
+    label: "🌙 EOD potentials marked on 👀 Watch — you said: “Can you add a tag or make the potentials to watch list EOD automatically..” · “Use this space”. The adding was already live: the 🌆 end-of-session seats put a 🌀 Intraday VCP, ➖ Horizontal Fade or 🎾 Reversal Squeeze that is still a potential at the end of the session on your Watch among the 🤖 rows — 🌆 does the adding. This adds the mark. Every 🧠 potential still live when the last session ended, after hours included, gets a 🌙 card in the space right of the 🆕 strip, with its time and, for a trigger-armed one, its trigger and stop, and a 🌙 chip with that session's date on its Watch card, your own names included. Tap a card to jump to its Watch card, or to open its 🧠 card when it has none. A 🚩 Bull Flag or 💋 Kiss & Fly gets the mark but is not seated. The mark lasts the next session only. 🚫 names, ⛔🩳🔒 adds and names you × are left out. It adds no name, row or section to the Watch. Owner only. Display only: no alert, rule or push changed. UNMEASURED.",
+    addedAt: '2026-12-02',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-02, verbatim (a screenshot of the STEM 👀 Watch card): "Like stem for example looks really good  to enter
   // but pull back is what GG rules say.. Show me GG based entry atleast  So I stay away". Spec ggentry rev 2 (scratchpad
   // ggentry/spec.md §3, §4.6 main-session). BE chart_maps/gajjala_watch/gg_entry.py reads the 🚩 board's STORED read (one

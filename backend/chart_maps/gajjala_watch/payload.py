@@ -1079,6 +1079,42 @@ def eod_section(cs, taken: list, siso: str, session, now: datetime) -> tuple:
         return {}, None, {}, {}
 
 
+# ── 🌙 EOD potentials — a MARK, not a seat (2026-12-02, spec eodpot rev 2 §3.3) ─────────────────────────────────────
+def eodpot_section(cs, session, now: datetime) -> tuple:
+    """({FOLD: 🌙 row tag}, the board's `eodpot` block | None) — `eodpot.read` / `tag_block` / `board_block`, imported
+    LAZILY through sys.modules (C.EODPOT_MODULE). The 🌙 list owns NO row: the tag lands only on a row another section
+    already serves; a name on no section shows in the block's items only. Any fault → no tag and the `unreadable` block
+    (None when even that cannot be composed). Never raises. Display only."""
+    try:
+        E = importlib.import_module(C.EODPOT_MODULE)
+        state, entries, judged, b = E.read(cs, session)
+        tag_by: dict = {}
+        for e in entries or []:
+            sym = e.get("symbol") if isinstance(e, dict) else None
+            if not isinstance(sym, str) or not sym.strip():
+                continue
+            t = E.tag_block(e)
+            if t is not None:
+                tag_by.setdefault(CO.fold(sym), t)
+        return tag_by, E.board_block(state, list(entries or []), judged, b)
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: EOD potentials section failed: %s", type(exc).__name__)
+    try:
+        return {}, importlib.import_module(C.EODPOT_MODULE).board_block(C.EODPOT_STATES[1], [], None, None)
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: EOD potentials block unavailable: %s", type(exc).__name__)
+        return {}, None
+
+
+def _eodpot_rules_line() -> Optional[str]:
+    """🌙 the ⓘ rule line (eodpot.rules_line, imported lazily) — None on a fault. Never raises."""
+    try:
+        return importlib.import_module(C.EODPOT_MODULE).rules_line()
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: EOD potentials rule line failed: %s", type(exc).__name__)
+        return None
+
+
 # ── 📅 Runners kept two weeks (2026-11-26, spec watchrun §3.3) ─────────────────────────────────────────────────────
 def newpot_section(cs, siso: str, now: datetime, is_today) -> Optional[dict]:
     """🆕 2026-11-30 (SPEC loudmac REV 2 §3.4) — the board's `newpot` block from `newpot.section` (imported LAZILY through
@@ -1478,6 +1514,9 @@ def _build(now: datetime, db, only) -> dict:
     if C.RULES_ON:
         rules_by, rules_out, rules_at, rules_raw = rules_section(cs, list(symbols) + list(auto_by) + list(eod_by), siso,
                                                                  session, now, state_doc=state_doc)
+    ep_tags, ep_out = {}, None                               # 🌙 2026-12-02 — a MARK on served rows; adds NO row
+    if C.EODPOT_ON:
+        ep_tags, ep_out = eodpot_section(cs, session, now)
     # ⬆️ 2026-11-19: HIS names newest added first (undated after, in his order), then the 🤖 names in the stored order.
     # ⬆ 2026-11-29 (Variant B, his pick): ordered by the NEWER of his ➕ time and his ⬆ mark (colls.top_stamps) — `added`
     # itself (the tile's "👤 added …" word) is never changed by a ⬆.
@@ -1555,6 +1594,10 @@ def _build(now: datetime, db, only) -> dict:
             t = tag_by.get(CO.fold(r["symbol"]))
             if t is not None:
                 r["runner"] = t                                # the key is ABSENT on every other row
+    for r in rows:                                           # 🌙 2026-12-02 — full board AND the pending poll
+        t = ep_tags.get(CO.fold(r["symbol"]))
+        if t is not None:
+            r["eodpot"] = t                                    # the key is ABSENT on every other row
     full = len(symbols) >= C.MAX_SYMBOLS                     # HIS cap only — auto names never fill his ➕ (2026-11-17)
     # 🔁 2026-11-18: at the cap ➕ replaces the oldest he added that is not 🎯 A+; only when EVERY one of his names is A+
     # (by THIS board's own tag read — the full board only, never a pending poll) is the add refused → `full_blocked`.
@@ -1583,6 +1626,12 @@ def _build(now: datetime, db, only) -> dict:
         blk = newpot_section(cs, siso, now, is_today)
         if blk is not None:
             out["newpot"] = blk                                # absent when nothing rang / not today / switch off
+    if only is None and C.EODPOT_ON and ep_out is not None:  # 🌙 2026-12-02 — the full board only
+        out["eodpot"] = ep_out
+        if ep_out.get("state") == C.EODPOT_STATES[0]:
+            line = _eodpot_rules_line()
+            if line:
+                out["info"]["eodpot_text"] = line              # only while the block is served "ok"
     if any(r["state"] == "pending" for r in rows):
         out["pending_poll_sec"] = GC.ON_DEMAND_POLL_SEC
         out["pending_wait_max_sec"] = GC.ON_DEMAND_WAIT_MAX_SEC

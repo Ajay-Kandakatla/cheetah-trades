@@ -463,3 +463,49 @@ EOD_TITLE_TOP = "; #{rank} of {n} Gajjala scanner names by the last after-hours 
 EOD_TITLE_INTACT = "; {setup} still a potential at the end of the session"
 EOD_REMOVE_TITLE = "Remove {sym} (🌆 end of session — not seated again for this session or the next)"
 EOD_UNREADABLE_TEXT = "🌆 the end-of-session seats could not be read — showing the rest"
+# ── 🌙 EOD potentials — a MARK on the 👀 Watch (2026-12-02, spec eodpot rev 2 §3.1) ── Ajay 2026-12-02 ~17:45 ET, verbatim:
+# "Can you add a tag or make the potentials to watch list EOD automatically.. Use this space". eodpot.py is the ONE list
+# engine (a SEVENTH doc of COLL_LIST): GG's 🧠 potentials still live at the end of the last session, marked for the next
+# session only — a card row right of the 🆕 strip and a 🌙 chip on the name's Watch card. It adds NO row, NO seat, NO
+# section and NO name to the loop (the 🌆 "intact" kind does the seating). Display only: never a push, alert, gate or
+# trigger. The only new number is EODPOT_KEEP_SESSIONS (his relayed pick). UNMEASURED.
+EODPOT_ON = True                                  # kill switch: False → no step, no read, no key (the 12-02 payload)
+EODPOT_DOC_ID = "eodpot"                          # the SEVENTH doc of COLL_LIST
+EODPOT_MODULE = "chart_maps.gajjala_watch.eodpot" # imported LAZILY (importlib) by loop / payload / api / rules_info
+EODPOT_READINGS = ("live_at_cut", "after_close", "every")   # APPEND only
+EODPOT_READING = EODPOT_READINGS[0]               # HIS CALL #1 — THE one line
+EODPOT_MIN_VOLUME = None                          # HIS CALL #2 — None = no floor (the live 🌆 "intact" rule has none);
+                                                  # ON = `AUTO_MIN_VOLUME` (GG K11 BY NAME) — never a typed number
+EODPOT_KEEP_SESSIONS = 1                          # his relayed pick 2026-12-02: the next session only
+EODPOT_SKIP_SI_SSR = True                         # ⛔🩳🔒 adds are left out (the 🌆 intact rule) — HIS CALL #8
+EODPOT_VIA = "eodpot"                             # the × pair's `via`
+EODPOT_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "state_path": 1, "last.at": 1, "last.at_et": 1,
+                         "last.trigger": 1, "last.stop": 1, "last.session_volume": 1, "push.trigger": 1,
+                         "push.stop": 1, "graveyard_on": 1, "si_ssr_add": 1, "url": 1}
+EODPOT_REASONS = ("dismissed", "not_eligible", "aged")                     # stored removal reasons — APPEND only
+EODPOT_SKIP_KEYS = ("dismissed", "not_eligible", "si_ssr", "volume_unknown", "under_floor")   # = select()'s test order
+EODPOT_STEP_REASONS = ("off", "list_unreadable", "broker_unreadable", "boards_unreadable", "write_failed")
+EODPOT_STATES = ("ok", "unreadable", "off")
+EODPOT_OUT_KEYS = ("n", "judged", "kept", "removed", "reason")             # loop out["eodpot"]; the `latest` state doc gains NO key
+# words — every one MINE (HIS CALL #11); every served string is built from these, the glyph from ONE constant
+EODPOT_GLYPH = "🌙"                               # HIS CALL #7 (🌙 already means K10 Post-market on the 🚩 board, GC.SUBS)
+EODPOT_TITLE = EODPOT_GLYPH + " EOD potentials"   # the strip lead's hover / aria (with C.SECTION_TEXT → "… · N")
+EODPOT_CHIP_TEXT = "{glyph} {md}"                 # the card chip: "🌙 12-02"
+EODPOT_TEXT_LEVELS = "{glyph} {md} {at} · trigger {trigger} · stop {stop} · {state}"   # trigger armed + plan ok ONLY [C2]
+EODPOT_TEXT_STATE = "{glyph} {md} {at} · {state}"                                         # building, or no usable plan [C2]
+EODPOT_TEXT_GONE = "{glyph} {md} · {steps} · not a potential at the end"                  # readings 2 / 3 only
+EODPOT_UNREADABLE_TEXT = EODPOT_GLYPH + " the EOD potentials could not be read — showing the rest"
+EODPOT_READING_WORDS = {"live_at_cut": "was still a 🧠 potential when the last session ended, after hours included",
+                        "after_close": "was a 🧠 potential at any time after the last session's regular close",
+                        "every": "was a 🧠 potential at any time in the last session"}
+EODPOT_RULE = ("{glyph} EOD potentials (owner only, display only): every name that {reading}{floor}; names on your "
+               "{icon} list{si} and names you × are left out. A mark for the next session only — a card in the top "
+               "strip and a {glyph} chip on its Watch card. It adds no name to the Watch{seats}. Trigger and stop are "
+               "that session's last stored read, printed for a trigger-armed potential only, not re-read. UNMEASURED.")
+EODPOT_RULE_FLOOR = ", with that day's volume at or over {floor:,}"       # only while EODPOT_MIN_VOLUME is a number
+EODPOT_RULE_SI = " and ⛔🩳🔒 adds"                                        # only while EODPOT_SKIP_SI_SSR
+EODPOT_RULE_SEATS = " (the 🌆 end-of-session seats do)"                   # only while EOD_ON and "intact" in EOD_KINDS_ON
+EODPOT_SKIPPED_TEXT = "Not shown from {md}: {parts}"
+EODPOT_SKIPPED_PART = {"dismissed": "{names} — your ×", "not_eligible": "{names} — on your {icon} list",
+                       "si_ssr": "{names} — ⛔🩳🔒 add", "volume_unknown": "{names} — volume unknown",
+                       "under_floor": "{names} — volume under {floor:,}"}

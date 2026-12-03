@@ -201,6 +201,7 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
             auto_res: dict = {"symbols": [], "reason": "stub"}
             rules_res: dict = {"symbols": [], "reason": "stub"}
             eod_res: dict = {"symbols": [], "reason": "stub"}
+            eodpot_res: dict = {"reason": "stub"}               # 🌙 2026-12-02 — never called on the stub
         else:
             auto_prior = None                                   # ✅ [C1] the 🤖 doc BEFORE the step (his × record)
             try:
@@ -223,6 +224,13 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
                 eod_res = _eod_mod().step(now, session, db=db, manual=manual, dry=dry)
             except Exception as exc:                            # noqa: BLE001 — the last entries stay served
                 log.warning("gajjala watch 🌆: end-of-session step failed: %s", type(exc).__name__)
+            eodpot_res = {"reason": "off"}
+            if C.EODPOT_ON:                                     # 🌙 2026-12-02 — after 🌆, its OWN try; adds NO name
+                eodpot_res = {"reason": "error"}
+                try:
+                    eodpot_res = _eodpot_mod().step(now, session, db=db, dry=dry)
+                except Exception as exc:                        # noqa: BLE001 — the last entries stay served
+                    log.warning("gajjala watch 🌙: EOD potentials step failed: %s", type(exc).__name__)
         auto_syms = [s for s in dict.fromkeys(auto_res.get("symbols") or []) if CO.fold(s) not in mk]
         ak = {CO.fold(s) for s in auto_syms}
         rules_syms = [s for s in dict.fromkeys(rules_res.get("symbols") or [])
@@ -242,6 +250,9 @@ def run_iteration(now: Optional[datetime] = None, *, db=None, deps: Optional[Dep
         eod_out.update(n=len(eod_syms))                         # 🌆 2026-11-30 — never a key of the `latest` doc
         out["eod"] = (dict(eod_out, writes=eod_res["writes"])
                       if dry and isinstance(eod_res, dict) and "writes" in eod_res else eod_out)
+        ep_res = eodpot_res if isinstance(eodpot_res, dict) else {}       # 🌙 2026-12-02 — never a key of `latest`
+        ep_out = {k: ep_res.get(k) for k in C.EODPOT_OUT_KEYS}
+        out["eodpot"] = dict(ep_out, writes=ep_res["writes"]) if dry and "writes" in ep_res else ep_out
         out["n_names"] = len(syms)
         if not syms:
             out["reason"] = NO_TICKERS
@@ -411,6 +422,12 @@ def _si_entry(cs, session, syms) -> None:
 def _eod_mod():
     """🌆 the end-of-session engine, imported LAZILY through sys.modules (C.EOD_MODULE — tests inject a stub there)."""
     return importlib.import_module(C.EOD_MODULE)
+
+
+def _eodpot_mod():
+    """🌙 2026-12-02 the EOD-potentials engine, imported LAZILY through sys.modules (C.EODPOT_MODULE — tests inject a
+    stub there). A LIST, not a seat: the loop takes no name from it."""
+    return importlib.import_module(C.EODPOT_MODULE)
 
 
 def _eod_known(cs, session, taken: set) -> list:

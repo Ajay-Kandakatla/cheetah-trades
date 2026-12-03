@@ -23,6 +23,7 @@ import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊 20
 import { parseGgwNewPot, type GgwNewPot } from './ggwNewPot';   // 🆕 2026-11-30 (SPEC loudmac §3.5)
 import { ggwCleanLines, parseGgwGgEntry, type GgwGgEntry } from './ggwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { parseGgwPbLines, parseGgwPbToggle, type GgwPbLines, type GgwPbToggle } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
+import { parseGgwEodPot, parseGgwEodPotTag, type GgwEodPot, type GgwEodPotTag } from './ggwEodPot';   // 🌙 2026-12-02 (spec eodpot §3.5)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -550,6 +551,10 @@ export type GgwRow = {
    *  `lines` — those ride in the frame tiles). 🔴 Outside Gajjala's playbook; display only; UNMEASURED. The key is set
    *  ONLY when served (an older server's rows stay byte-equal); null = served but junk (nothing printed). */
   pb_lines?: GgwPbLines | null;
+  /** 🌙 2026-12-02 (spec eodpot §3.4 / §3.5): the served chip of a name that is a 🌙 EOD potential of the last session
+   *  (backend eodpot.tag_block). The key is set ONLY when served AND parseable (an older server's rows stay byte-equal;
+   *  junk → no key). A mark only — the row joins, groups and ticks exactly as without it. */
+  eodpot?: GgwEodPotTag;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -588,6 +593,9 @@ export type GgwInfo = {
    *  payload parses byte-equal); null = served but junk. */
   pb_text?: string | null;
   pb_toggle?: GgwPbToggle | null;
+  /** 🌙 2026-12-02 (spec eodpot §3.4): the served 🌙 rule (backend eodpot.rules_line) — ⓘ only, served while the block's
+   *  state is "ok". The key is set ONLY when served (an older payload parses byte-equal); null = served blank. */
+  eodpot_text?: string | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -627,6 +635,9 @@ export type GgwBoard = {
    *  .board_block). The key is set ONLY when served (absent when EOD_ON is False / an older server); null = junk. `text`
    *  is the served fault line (state "unreadable" only) — printed verbatim, never composed. */
   eod?: GgwEodHead | null;
+  /** 🌙 2026-12-02 (spec eodpot §3.4 / §3.5): the served 🌙 EOD potentials strip (backend eodpot.board_block). The key is
+   *  set ONLY when served (absent when off / nothing judged / an older server — the board is byte-equal); null = junk. */
+  eodpot?: GgwEodPot | null;
 };
 /** 🌆 The served end-of-session head. Every word served; display only, UNMEASURED. */
 export type GgwEodHead = { state: string; n: number | null; text: string | null };
@@ -923,6 +934,7 @@ export function parseSections(v: unknown): GgwSection[] | null {
 function parseRow(v: unknown): GgwRow | null {
   if (!isObj(v) || !str(v.symbol)) return null;
   const symbol = v.symbol as string;
+  const eodpot = 'eodpot' in v ? parseGgwEodPotTag(v.eodpot) : null;
   return {
     symbol,
     state: str(v.state) ?? 'pending',
@@ -949,6 +961,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('vprofile' in v ? { vprofile: parseGgwVProfile(v.vprofile) } : {}),
     ...('gg_entry' in v ? { gg_entry: parseGgwGgEntry(v.gg_entry) } : {}),
     ...('pb_lines' in v ? { pb_lines: parseGgwPbLines(v.pb_lines) } : {}),
+    ...(eodpot ? { eodpot } : {}),
   };
 }
 
@@ -981,6 +994,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('eod_text' in raw.info ? { eod_text: str(raw.info.eod_text) } : {}),
     ...('pb_text' in raw.info ? { pb_text: str(raw.info.pb_text) } : {}),
     ...('pb_toggle' in raw.info ? { pb_toggle: parseGgwPbToggle(raw.info.pb_toggle) } : {}),
+    ...('eodpot_text' in raw.info ? { eodpot_text: str(raw.info.eodpot_text) } : {}),
   } : null;
   return {
     state: 'ok',
@@ -1015,6 +1029,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('runners' in raw ? { runners: parseRunRoster(raw.runners) } : {}),
     ...('newpot' in raw ? { newpot: parseGgwNewPot(raw.newpot) } : {}),
     ...('eod' in raw ? { eod: parseEodHead(raw.eod) } : {}),
+    ...('eodpot' in raw ? { eodpot: parseGgwEodPot(raw.eodpot) } : {}),
   };
 }
 

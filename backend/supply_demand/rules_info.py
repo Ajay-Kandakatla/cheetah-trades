@@ -1376,6 +1376,24 @@ def _gg_watch_eod_clause() -> str:
     return " " + line if isinstance(line, str) and line else ""
 
 
+def _gg_watch_eodpot_clause() -> str:
+    """🌙 2026-12-02 (spec eodpot rev 2 §3.3 — Ajay "Can you add a tag or make the potentials to watch list EOD
+    automatically..") — the ONE clause on the 🌙 EOD potentials mark on the Watch, built by
+    chart_maps.gajjala_watch.eodpot.rules_line() (imported lazily through C.EODPOT_MODULE; every word and number a
+    constant read at call time — never typed here): " " + the line while C.EODPOT_ON, "" when the switch is off, the
+    module cannot load or the line raises."""
+    try:
+        import importlib
+        from chart_maps.gajjala_watch import constants as GWC
+        if not GWC.EODPOT_ON:
+            return ""
+        line = importlib.import_module(GWC.EODPOT_MODULE).rules_line()
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("rules_info: gajjala watch eodpot clause unavailable: %s", exc)
+        return ""
+    return " " + line if isinstance(line, str) and line else ""
+
+
 def _gg_like_clause() -> str:
     """🧘 2026-11-27 (spec gglike rev 2 §4 main-session — Ajay "find calmer and better setups.. I want to make sure we are
     finding similar setups to Gajjala") — the section note's ONE clause on the 🧘 GG-like calm check (display only),
@@ -1790,6 +1808,7 @@ def _gajjala_section() -> dict:
                  + _gg_watch_runners_clause()              # 📅 2026-11-22 — previous-day runners + the Watch sections
                  + _gg_watch_runseat_clause()              # 📅 2026-11-26 — runners kept two weeks on the Watch
                  + _gg_watch_eod_clause()                  # 🌆 2026-11-30 — end-of-session names seated as 🤖 rows
+                 + _gg_watch_eodpot_clause()               # 🌙 2026-12-02 — the EOD potentials mark (display only)
                  + _gg_watch_overlays_clause()             # 📈📐 2026-11-23 — the Watch's VWAP + daily zones (display only)
                  + _gg_divergence_clause()                 # 🧨 2026-11-18 — the 🧨 Divergence sub (record only)
                  + _gg_diverging_clause()                  # 🌱 2026-11-18 — the 🌱 Diverging sub (forming read only)

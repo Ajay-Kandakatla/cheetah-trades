@@ -21159,6 +21159,86 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🌙 EOD potentials mark on 👀 Watch (2026-12-02)',
+    file: 'src/lib/ggwEodPot.ts',
+    // Ajay 2026-12-02 ~17:45 ET, verbatim: “Can you add a tag or make the potentials to watch list EOD automatically..” ·
+    // “Use this space”. Spec eodpot rev 2 §4 main-session. The 🌆 "intact" seats ALREADY do the adding; this build is the
+    // 🌙 MARK only (cards right of the 🆕 strip + a chip on the Watch card). It adds NO row, seat, section, loop name or
+    // push kind. The section keys stay the five (the 🌆 block above pins them; that line is NOT edited here). The two
+    // HIS-CALL lines read their value BY NAME: the floor is None or GG K11 (AUTO_MIN_VOLUME), never a typed number; the
+    // reading is EODPOT_READINGS[0]. Display only — UNMEASURED.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#(\s[^\n]*)?$/gm, '$1');
+      const K = pyCode(quiet('../backend/chart_maps/gajjala_watch/constants.py'));
+      // 1. the two HIS-CALL lines — by name, never a typed value
+      const floors = [...K.matchAll(/^EODPOT_MIN_VOLUME\s*=\s*(.*?)\s*$/gm)].map((m) => m[1]);
+      if (floors.length !== 1 || !/^(None|AUTO_MIN_VOLUME)$/.test(floors[0])) errs.push(`constants.py: ONE line EODPOT_MIN_VOLUME = None or = AUTO_MIN_VOLUME (GG K11 by name), never a typed number (found ${floors.join(' | ') || 'none'})`);
+      const readings = [...K.matchAll(/^EODPOT_READING\s*=\s*(.*?)\s*$/gm)].map((m) => m[1]);
+      if (readings.length !== 1 || readings[0] !== 'EODPOT_READINGS[0]') errs.push(`constants.py: ONE line EODPOT_READING = EODPOT_READINGS[0] (found ${readings.join(' | ') || 'none'})`);
+      // 2. the board mounts the 🌙 strip exactly once; the strip never writes (no ✓, no hide, no POST)
+      const board = tsCode(quiet('src/components/GajjalaWatchBoard.tsx'));
+      const nStrip = board.split('<GgwEodPotStrip').length - 1;
+      if (nStrip !== 1) errs.push(`GajjalaWatchBoard.tsx must mount <GgwEodPotStrip exactly once (found ${nStrip})`);
+      const strip = tsCode(quiet('src/components/GgwEodPotStrip.tsx'));
+      if (/\bfetch\s*\(|['"`]POST['"`]|\bmethod\s*:|XMLHttpRequest|sendBeacon/.test(strip)) errs.push('GgwEodPotStrip.tsx must never fetch or POST — a 🌙 card is a mark, never a write');
+      if (/\bfetch\s*\(|['"`]POST['"`]/.test(tsCode(lib))) errs.push('ggwEodPot.ts is parse only — no fetch / POST');
+      // 3. no name added to the loop, no own rows (HELD, spec §8), no push kind
+      const loop = pyCode(quiet('../backend/chart_maps/gajjala_watch/loop.py'));
+      if (/\beodpot_syms\b/.test(loop)) errs.push('loop.py must carry no eodpot_syms — the 🌙 list adds no name to the loop');
+      const ep = pyCode(quiet('../backend/chart_maps/gajjala_watch/eodpot.py'));
+      if (!ep || /\bcurrent_symbols\b/.test(ep)) errs.push('eodpot.py must exist and define / call no current_symbols — own rows are HELD (spec §8)');
+      const subs = quiet('../backend/push/subs.py');
+      const dpAt = subs.indexOf('\ndef default_prefs(');
+      const dp = dpAt < 0 ? '' : pyCode(subs.slice(dpAt, subs.indexOf('\ndef ', dpAt + 5)));
+      const dpKeys = [...dp.matchAll(/^\s*["']([a-z0-9_]+)["']\s*:/gm)].map((m) => m[1]);
+      if (!dpKeys.length) errs.push('push/subs.default_prefs could not be read');
+      if (dpKeys.some((k) => /eodpot|eod_pot/.test(k))) errs.push('push/subs.default_prefs must carry no 🌙 push kind — display only, never rings');
+      // 4. never the admin email, never the b-word, in the new files
+      const NEW = ['../backend/chart_maps/gajjala_watch/eodpot.py', '../backend/scripts/gajjala_watch_eodpot_probe.py',
+        'src/lib/ggwEodPot.ts', 'src/components/GgwEodPotStrip.tsx', 'src/styles/ggwEodPot.css',
+        '../docs/gajjala/watch_eod_potentials_2026_12_02.md'];
+      for (const f of NEW) {
+        const s = quiet(f);
+        if (/gmail|ajaykandakatla|PRIMARY_ADMIN/i.test(s)) errs.push(`${f}: never the admin email`);
+        if (/bounc/i.test(s)) errs.push(`${f}: never the b-word ("reversal")`);
+      }
+      // 5. the ✨ — his words in curly quotes; a MARK, 🌆 does the adding; the words follow the constants
+      const raw = quiet('../backend/chart_maps/gajjala_watch/constants.py');
+      const keep = Number((/^EODPOT_KEEP_SESSIONS = (\d+)/m.exec(raw) || [])[1]);
+      const skipSi = (/^EODPOT_SKIP_SI_SSR = (True|False)/m.exec(raw) || [])[1];
+      const intact = (/^EOD_INTACT_SETUPS = \(([^)]*)\)/m.exec(raw) || [])[1];
+      const ID = 'gajjala-watch-eod-potentials-2026-12-02';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-02' || lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push('the 🌙 ✨ addedAt / route');
+        if (!L.includes('“Can you add a tag or make the potentials to watch list EOD automatically..”') || !L.includes('“Use this space”')) errs.push('the 🌙 ✨ must quote him verbatim in curly quotes (both lines)');
+        if (!L.includes('🌆 does the adding') || !L.includes('This adds the mark') || !L.includes('It adds no name, row or section to the Watch')) errs.push('the 🌙 ✨ must say it is a MARK and that 🌆 does the adding');
+        if (!L.includes('Owner only')) errs.push('the 🌙 ✨ must say Owner only');
+        if (keep !== 1 || !L.includes('The mark lasts the next session only')) errs.push(`the 🌙 ✨ says “the next session only” — C.EODPOT_KEEP_SESSIONS must be 1 (found ${keep})`);
+        if (skipSi !== 'True' || !L.includes('⛔🩳🔒 adds')) errs.push(`the 🌙 ✨ says ⛔🩳🔒 adds are left out — C.EODPOT_SKIP_SI_SSR must be True (found ${skipSi})`);
+        if (!intact || intact.replace(/\s/g, '') !== '"intraday_vcp","horizontal_fade","reversal_squeeze"' || !L.includes('🌀 Intraday VCP, ➖ Horizontal Fade or 🎾 Reversal Squeeze')) errs.push('the 🌙 ✨ names the 🌆 three — C.EOD_INTACT_SETUPS must stay intraday_vcp, horizontal_fade, reversal_squeeze');
+        if (/bounc/i.test(L) || /\b(signal|edge)s?\b/i.test(L)) errs.push('the 🌙 ✨ never says bounce / signal / edge');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids.indexOf(ID) <= 102) errs.push(`the ✨ '${ID}' must be listed once past index 102 (found ${ids.indexOf(ID)})`);
+      // 6. ship together — the files of all five packages
+      for (const f of ['../backend/chart_maps/gajjala_watch/eodpot.py', '../backend/tests/test_gajjala_watch_eodpot_2026_12_02.py',
+        '../backend/tests/test_gajjala_watch_eodpot_wire_2026_12_02.py', '../backend/scripts/gajjala_watch_eodpot_probe.py',
+        '../backend/tests/test_gajjala_watch_eodpot_probe_2026_12_02.py', '../docs/gajjala/watch_eod_potentials_2026_12_02.md',
+        'src/lib/ggwEodPot.ts', 'src/lib/ggwEodPot.test.ts', 'src/lib/gajjalaWatch.eodpot_2026_12_02.test.ts',
+        'src/components/GgwEodPotStrip.tsx', 'src/components/GgwEodPotStrip.test.tsx', 'src/styles/ggwEodPot.css',
+        'src/components/GajjalaWatchBoard.eodpot_2026_12_02.test.tsx', 'src/components/GajjalaWatchCompact.eodpot_2026_12_02.test.tsx',
+        'src/lib/newFeatures.watch_eod_potentials.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
     name: '👀 chip tap scrolls (2026-11-30)',
     file: 'src/components/GajjalaWatchBoard.tsx',
     // Ajay 2026-11-30 ~22:20 ET, verbatim: “When I click on these I need to you to scroll to them... to that card”; HIS

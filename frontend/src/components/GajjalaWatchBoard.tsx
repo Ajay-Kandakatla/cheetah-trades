@@ -226,6 +226,9 @@ import GgwNewPotStrip from './GgwNewPotStrip';   // 🆕 2026-11-30 (SPEC loudma
 import {
   ggwNewPotHideKey, ggwNewPotSeenBody, ggwNewPotSeenPath, ggwNewPotVisible, parseGgwNewPotSeen, type GgwNewPotItem,
 } from '../lib/ggwNewPot';
+/* 🌙 2026-12-02 (SPEC eodpot REV 2 §3.5): the EOD-potentials row right of the 🆕 strip (a MARK; no ✓, no POST). */
+import GgwEodPotStrip from './GgwEodPotStrip';
+import { ggwEodPotVisible, ggwEodPotWarn } from '../lib/ggwEodPot';
 import '../styles/gajjalaWatch.css';
 
 type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'loaded'; p: GgwPayload };
@@ -414,7 +417,9 @@ export default function GajjalaWatchBoard() {
    * his ✓ on the last chip would keep a strip-height gap until the next full load. The fit key is `load` + whether the
    * strip shows; its identity moves only when one of the two does. */
   const npOn = ggwNewPotVisible(load.phase === 'loaded' && load.p.state === 'ok' ? load.p.newpot : null, npHidden);
-  const fitKey = useMemo(() => ({ load, npOn }), [load, npOn]);
+  /* 🌙 2026-12-02: the EOD row sits beside the 🆕 strip above the head too — the fit key also moves when it shows / leaves. */
+  const epVis = ggwEodPotVisible(load.phase === 'loaded' && load.p.state === 'ok' ? load.p.eodpot : null);
+  const fitKey = useMemo(() => ({ load, npOn, epVis }), [load, npOn, epVis]);
   const box = useGgwGridBox(gridRef, headRef, !phone && dense, fitKey);
   const maxCols = box ? ggwDenseMaxCols(box.width, box.colGap) : null;
   const maxRows = box ? ggwDenseMaxRows(box.free, box.rowGap) : null;
@@ -901,6 +906,11 @@ export default function GajjalaWatchBoard() {
   const rulesWarn = ggwRulesWarn(p);
   /* 🌆 2026-11-30 (spec onwatch §3.5): the one end-of-session fault line (served words, state "unreadable" only) — OUTSIDE ⓘ */
   const eodWarn = ggwEodWarn(p);
+  /* 🌙 2026-12-02 (SPEC eodpot §3.5): the one EOD-potentials fault line (served words, state "unreadable" only) — OUTSIDE ⓘ */
+  const eodPotWarn = ggwEodPotWarn(p);
+  /* 🌙 the EOD row draws only while a card is served; then the 🆕 strip and it share ONE line (the 🆕 element is written
+   * once — without a served 🌙 card the board's DOM is byte-identical to 11-30's, the 🆕 strip its first child). */
+  const epOn = ggwEodPotVisible(p.eodpot);
   const shown = (r: GgwRow, i: number): boolean => onPage(i) && !folded(r);
   /* ⬆ [C1 + his pick B, 2026-11-29] after ANY ⬆ tap, EVERY ⬆ on the board ignores taps (silently) until the board
    * re-reads after that ⬆ answered, or that ⬆ is refused / fails — whichever tile slid under the finger. */
@@ -954,11 +964,20 @@ export default function GajjalaWatchBoard() {
   );
   /* 👀 2026-11-27: the dense picks this window can show whole (the rest are greyed, never removed — §6.14). */
   const offered = ggwDenseOffered(maxCols, maxRows);
+  const newPotEl = (
+    <GgwNewPotStrip block={p.newpot} rows={p.rows} hidden={npHidden} onFocus={focusName} onOpen={openNewPot}
+                    onSeen={seenNewPot} />
+  );
   return (
     <div className="ggw-board" data-testid="ggw-board" ref={boardRef}>
-      {/* 🆕 2026-11-30 — the FIRST child: above the head and every tile (his "focused on my list" miss) */}
-      <GgwNewPotStrip block={p.newpot} rows={p.rows} hidden={npHidden} onFocus={focusName} onOpen={openNewPot}
-                      onSeen={seenNewPot} />
+      {/* 🆕 2026-11-30 — the FIRST child: above the head and every tile (his "focused on my list" miss). 🌙 2026-12-02 —
+        * with a served EOD card both strips share that first line (his "Use this space"), the 🌙 row right of the 🆕. */}
+      {epOn ? (
+        <div className="ggw-strips" data-testid="ggw-strips">
+          {newPotEl}
+          <GgwEodPotStrip block={p.eodpot} rows={p.rows} onFocus={focusName} onOpen={openNewPot} />
+        </div>
+      ) : newPotEl}
     <GgwVpCtx.Provider value={vpCtx}>
     <GgwPbCtx.Provider value={pbCtx}>
       <div className="ggw-head" ref={headRef}>
@@ -995,6 +1014,7 @@ export default function GajjalaWatchBoard() {
         ) : null}
         {rulesWarn ? <span className="ggw-line ggw-warn" data-testid="ggw-rules-unreadable">{rulesWarn}</span> : null}
         {eodWarn ? <span className="ggw-line ggw-warn" data-testid="ggw-eod-unreadable">{eodWarn}</span> : null}
+        {eodPotWarn ? <span className="ggw-line ggw-warn" data-testid="ggw-eodpot-unreadable">{eodPotWarn}</span> : null}
         {p.auto && p.auto.n === 0 && p.auto.empty_text ? (
           <span className="ggw-line ggw-auto-empty" data-testid="ggw-auto-empty">{p.auto.empty_text}</span>
         ) : null}
@@ -1029,7 +1049,8 @@ export default function GajjalaWatchBoard() {
           <GgwLayoutPick layout={layout} onPick={setLayout} />
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
-          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text || p.info.pb_text)) ? (
+          || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text || p.info.pb_text
+          || p.info.eodpot_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -1054,6 +1075,11 @@ export default function GajjalaWatchBoard() {
             {p.info?.newpot_text ? <p className="ggw-line" data-testid="ggw-info-newpot">{p.info.newpot_text}</p> : null}
             {/* 🌆 2026-11-30 (spec onwatch §3.5): the served end-of-session seat rule — inside ⓘ only, never on the landing. */}
             {p.info?.eod_text ? <p className="ggw-line" data-testid="ggw-info-eod">{p.info.eod_text}</p> : null}
+            {/* 🌙 2026-12-02 (SPEC eodpot §3.5): the served EOD-potentials rule and who was left out — ⓘ only, once each. */}
+            {p.info?.eodpot_text ? <p className="ggw-line" data-testid="ggw-info-eodpot">{p.info.eodpot_text}</p> : null}
+            {p.eodpot?.skipped_text ? (
+              <p className="ggw-line" data-testid="ggw-info-eodpot-skipped">{p.eodpot.skipped_text}</p>
+            ) : null}
           </details>
         ) : null}
       </div>
