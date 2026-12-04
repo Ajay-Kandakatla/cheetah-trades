@@ -1118,6 +1118,43 @@ async def chart_maps_news():
     return JSONResponse(_scrub(await news_tab.build()))
 
 
+def _news_fud_reader(email) -> bool:
+    """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
+    .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =
+    every signed-in user with the 📰 News tab. Any other value fails CLOSED (owner only). Built "owner": the reports
+    quote his asks and print host paths (HIS CALL, spec §7.1)."""
+    from . import news_fud
+    if news_fud.READERS == news_fud.READERS_TAB:                     # ONLY this exact value opens it; anything else = owner
+        return True
+    from ollama_chat.api import is_primary_admin                     # lazy: tests monkeypatch it
+    return bool(is_primary_admin(email if isinstance(email, str) else ""))
+
+
+@router.get("/chart-maps/news/fud")
+async def chart_maps_news_fud_list(email: str = Depends(current_user_email)):
+    """🧾 FUD check reports (Ajay 2026-12-04) — the stored runs, newest first (news_fud.list_payload). Read-only, the
+    primary owner's by default (news_fud.READERS; anyone else the stealth 404 before any store call). Gates nothing,
+    pushes nothing. NO write route exists — a report is loaded only by `python -m chart_maps.news_fud ingest`."""
+    if not _news_fud_reader(email):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import news_fud
+    return JSONResponse(_scrub(await asyncio.to_thread(news_fud.list_payload)))
+
+
+@router.get("/chart-maps/news/fud/{run_id}")
+async def chart_maps_news_fud_report(run_id: str, email: str = Depends(current_user_email)):
+    """🧾 FUD check reports (Ajay 2026-12-04) — ONE stored run as it was written (news_fud.report_response: 200 /
+    404 not found / 503 store down). Read-only, the primary owner's by default (news_fud.READERS; anyone else the
+    stealth 404 before any store call). Gates nothing, pushes nothing. NO write route exists."""
+    if not _news_fud_reader(email):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import news_fud
+    status, body = await asyncio.to_thread(news_fud.report_response, run_id)
+    return JSONResponse(_scrub(body), status_code=status)
+
+
 @router.get("/chart-maps/ipo/upcoming/{symbol}")
 async def chart_maps_ipo_upcoming(symbol: str):
     """🗓️ "Coming up" drill-in — the fact sheet for ONE expected listing.

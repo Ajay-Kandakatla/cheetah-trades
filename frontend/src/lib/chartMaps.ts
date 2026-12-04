@@ -31,6 +31,7 @@ import type { CmHbTileFilter, CmHighBetaBoard, CmHighBetaRead, CmHighBetaRow } f
 import type { CmDojiSweepBoard, CmDojiSweepRead } from './dojiSweep';
 import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
 import { ON_OWN_PARAMS } from './overnightSession';
+import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
 export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays';
@@ -2032,6 +2033,11 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   // already on.
   if (from !== t && (from === 'overnight' || t === 'overnight')) {
     for (const k of ON_OWN_PARAMS) next.delete(k);
+  }
+  // 🧾 the News tab's view / report (`view`, `run`, 2026-12-04) — `view` is also 🚩 🏁's toggle (GG_VIEW_PARAM): dropped
+  // crossing into or out of news, kept on a click on the tab it is already on.
+  if (from !== t && (from === 'news' || t === 'news')) {
+    for (const k of NEWS_OWN_PARAMS) next.delete(k);
   }
   // 🧭 `iz_open` (the open macro row on the strip, 2026-10-15) lives on zones
   // only. Keyed on the DESTINATION, never on `from`: zones is DEFAULT_TAB, so a

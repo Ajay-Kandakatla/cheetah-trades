@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API } from '../lib/apiBase';
+import { publishCachedUser } from './userCache';
 
 export type CurrentUser = {
   email: string;
@@ -31,7 +32,7 @@ export function useCurrentUser() {
       .then((r) => (r.ok ? r.json() : null))
       .then((j: CurrentUser | null) => {
         if (!alive) return;
-        if (j) _cached = j;
+        if (j) { _cached = j; publishCachedUser(j); }
         setUser(j);
       })
       .finally(() => { if (alive) setLoading(false); });

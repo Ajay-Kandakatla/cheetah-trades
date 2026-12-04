@@ -1930,7 +1930,9 @@ const CONTRACTS = [
        * because an absent chip and a dropped chip look identical from here.
        *   news (2026-09-24) — its rows are sectors, macro releases and
        *        headlines; the one per-ticker surface it points at is 🔥 Hottest,
-       *        which carries the chip. */
+       *        which carries the chip. 2026-12-04: that exemption is the MARKET
+       *        view's; the 🧾 FUD check view's exposed-ticker chips (no house
+       *        chips) are HIS CALL (newsfud_app spec §7.5). */
       const NO_CHIP = {
         news: /no ticker rows on this tab/,
         // 2026-11-15: 👀 Gajjala's Watch — each tile is the chart alone, his words "Not the SEPA" (spec §3.8);
@@ -21634,6 +21636,56 @@ const CONTRACTS = [
         '../backend/scripts/watch_pb_lines_probe_2026_12_02.py', 'src/lib/ggwPbLines.test.ts', 'src/hooks/useGgwPbLines.ts',
         'src/components/GgwPbLines.tsx', 'src/styles/ggwPbLines.css', 'src/lib/newFeatures.watch_pullback_lines.test.ts',
         'src/components/__fixtures__/gajjala_watch_pb_lines_2026_12_02.json', 'src/components/__fixtures__/gajjala_cards_pb_lines_2026_12_02.json'])
+        if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    // Ajay 2026-12-04 03:30 ET: "Push this to our app and share the link with me on the app.. I wanna check it out the
+    // new time to time on the app". Spec newsfud_app §5.7 / WP main-session M4. Read-only reports, owner-only, no write route.
+    name: '🧾 News FUD check view on 📰 News (2026-12-04)',
+    file: '../backend/chart_maps/news_fud.py',
+    checks: (nf) => {
+      const errs = [];
+      if (!/^COLLECTION = "news_fud_reports"$/m.test(nf)) errs.push('news_fud.COLLECTION must stay "news_fud_reports"');
+      for (const pat of ['RUN_ID_RE', 'DATE_RE', 'CLAIM_ID_RE', 'WRITTEN_AT_RE']) {
+        if (!new RegExp(pat + '\\.fullmatch\\(').test(nf)) errs.push(`${pat} must be used with .fullmatch( (never .match / $)`);
+        if (new RegExp(pat + '\\.(match|search)\\(').test(nf)) errs.push(`${pat} must never be used with .match( / .search(`);
+      }
+      if (/^\s*(import|from)\s+(ollama_chat|fastapi|pymongo)\b/m.test(nf)) errs.push('news_fud.py must not import ollama_chat / fastapi / pymongo at module top');
+      if (/risk_off/.test(nf)) errs.push('news_fud.py must not carry "risk_off"');
+      const ownerBE = /^READERS = READERS_OWNER\b/m.test(nf);
+      const lib = read('src/lib/newsFud.ts');
+      const ownerFE = /export const NF_OWNER_ONLY: boolean = true;/.test(lib);
+      if (ownerBE !== ownerFE) errs.push('owner-only must flip on both sides together: news_fud.READERS = READERS_OWNER ⇔ NF_OWNER_ONLY = true');
+      const volCols = /export const NF_VOL_COLS[\s\S]*?\];/.exec(lib)?.[0] || '';
+      if (!volCols) errs.push('NF_VOL_COLS must exist in newsFud.ts');
+      if (/Today/.test(volCols)) errs.push('NF_VOL_COLS headers say "Report day", never "Today"');
+      const api = read('../backend/chart_maps/api.py');
+      for (const fn of ['chart_maps_news_fud_list', 'chart_maps_news_fud_report']) {
+        const m = new RegExp('async def ' + fn + '\\([\\s\\S]*?(?=\\n@router\\.|\\nasync def |\\ndef |$)').exec(api);
+        if (!m) { errs.push(`api.py must define ${fn}`); continue; }
+        if (!/_news_fud_reader\(/.test(m[0])) errs.push(`${fn} must gate on _news_fud_reader(`);
+        if (!/404/.test(m[0])) errs.push(`${fn} must answer 404 to a non-reader`);
+        if (!/_scrub\(/.test(m[0])) errs.push(`${fn} must _scrub its payload (NaN rule)`);
+      }
+      if (/@router\.(post|put|patch|delete)\("\/chart-maps\/news/.test(api)) errs.push('no write route under /chart-maps/news — reports load only through the stdin CLI');
+      const iNews = api.indexOf('@router.get("/chart-maps/news")');
+      const iFud = api.indexOf('@router.get("/chart-maps/news/fud")');
+      if (iNews < 0 || iFud < 0 || iFud < iNews) errs.push('the FUD routes must sit BELOW chart_maps_news (test_gajjala_broker_flags finds the first /chart-maps/news)');
+      for (const f of ['src/lib/markdownLite.tsx', 'src/components/NewsFudView.tsx']) {
+        const t = read(f);
+        if (/dangerouslySetInnerHTML|\.innerHTML\s*=/.test(t)) errs.push(`${f} must never set HTML`);
+      }
+      if (!/rel="noopener noreferrer"/.test(read('src/lib/markdownLite.tsx'))) errs.push('markdownLite anchors must carry rel="noopener noreferrer"');
+      const board = read('src/components/NewsTabBoard.tsx');
+      if (!/<NewsFudView \/>/.test(board)) errs.push('NewsTabBoard must mount <NewsFudView />');
+      if (!/useCachedUser\(/.test(board) || /useCurrentUser\(/.test(board)) errs.push('NewsTabBoard reads useCachedUser, never useCurrentUser (no extra /auth/me)');
+      const cm = read('src/lib/chartMaps.ts');
+      if (!/NEWS_OWN_PARAMS/.test(/function tabSearch[\s\S]*?\n}\n/.exec(cm)?.[0] || '')) errs.push('chartMaps.tabSearch must drop NEWS_OWN_PARAMS when leaving News');
+      if (!/id: 'chart-maps-news-fud-2026-12-04'/.test(read('src/lib/newFeatures.ts'))) errs.push('✨ chart-maps-news-fud-2026-12-04 must exist');
+      for (const f of ['../backend/tests/test_news_fud_2026_12_04.py', 'src/lib/newsFud.test.ts', 'src/components/NewsFudView.test.tsx',
+        'src/lib/markdownLite.test.tsx', '../docs/chart_maps/news_fud_2026_12_04.md'])
         if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },

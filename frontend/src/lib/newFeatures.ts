@@ -3041,6 +3041,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  // Ajay 2026-12-04 03:30 ET, verbatim: "Push this to our app and share the link with me on the app.. I wanna check it out
+  // the new time to time on the app". Spec newsfud_app (scratchpad newsfud_app/spec.md). BE chart_maps/news_fud.py
+  // (Mongo news_fud_reports, stdin CLI ingest, GET /chart-maps/news/fud + /fud/{run_id}, primary owner only, stealth 404);
+  // FE NewsFudView inside NewsTabBoard (?tab=news&view=fud[&run=]), markdownLite rich mode. Docs
+  // docs/chart_maps/news_fud_2026_12_04.md. Read-only: no push, no gate, no trade.
+  {
+    id: 'chart-maps-news-fud-2026-12-04',
+    label: "🧾 News FUD check on 📰 News — you said: “Push this to our app and share the link with me on the app.. I wanna check it out the new time to time on the app”. The 📰 News tab now has a 🧾 FUD check view: every News FUD check report, newest first — each claim with its label (FUD … REAL), the exposed stocks, the sources and both cases, plus the volume table, the MSTR section, dropped claims and caveats. Pick an older run from the list. Loaded as written; nothing here gates, pushes or trades. Not advice.",
+    addedAt: '2026-12-04',
+    route: '/chart-maps?tab=news&view=fud',
+  },
 ];
 
 /** A feature stops highlighting this many days after it shipped. */

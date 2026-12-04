@@ -1,0 +1,1693 @@
+{
+ "run_id": "2026-12-04-preopen",
+ "schema": 1,
+ "date": "2026-12-04",
+ "title": "News FUD check — 2026-12-04 (pre-open)",
+ "label_counts": {
+  "MIXED": 2,
+  "MOSTLY_REAL": 6
+ },
+ "n_claims": 8,
+ "day": {
+  "preamble_md": "Session 2026-12-04 · prior session 2026-12-03 · clock 2026-12-04 03:15 ET (volume fetched 03:21 ET). Asked for: \"Any new FUD news\". The window is news since 2026-12-03 17:30 ET.\nThese are evidence and cases only. Nothing here is advice; the decision is the owner's.",
+  "answer_md": "1. **Real:** Moody's cut Nike to A3 / Prime-2 (c8, MOSTLY_REAL: Reuters 2026-12-03 21:34 ET and CNBC 21:48 ET quote Moody's; Moody's own release was not opened, 403). The crypto sell-off and record ETF exits are real (c2: BTC two-year low ~$50,861 per Reuters 2026-12-03; -$715.61M ETF outflow on 12-03 per SoSoValue via Bloomingbit). The NSA post-quantum advisory (c5), the quantum and cyber rally (c6) and the Bitcoin developers' pushback (c7) are also real.\n2. **FUD or overstated:**\n   - \"Bitcoin's secp256k1 is broken\": no primary source names secp256k1 or Bitcoin (c5).\n   - OpenAI's ~20% Q4 miss (c1, MIXED) is one WSJ scoop that Reuters \"could not immediately verify\". The \"$750B of compute in question\" and \"IPO pushed to 2027\" lines are unsupported (c1).\n   - The \"18-month Blackwell ban\" is in no bill text (c4, MIXED).\n   - The short report's LTV figures are Bear Cave estimates, and no big press carried it (c3).\n3. **Hit and lifted on 12-03 (12-03 closes, Massive/Polygon probe):**\n   - Hit: ASST -19.88%, MSTR -15.49%, XXI -14.65%, FBTC -12.14%, IBIT -12.01%, COIN -9.92%.\n   - Lifted: ARQQ +39.12%, IONQ +20.32%, LAES +17.28%, ZS +14.27%, PANW +14.17%, NET +13.23%, IBM +8.71%.\n   - Overnight on c1 (CNBC, 2026-12-04 03:13 ET): Nasdaq-100 futures -2.5%, SoftBank -7%+, Kospi -5%+. The US single names have no 12-04 bars yet.\n4. **12-03 volume vs each stock's 20-session average:**\n   - Above average: bitcoin ETFs (median 4.54x for the day, 16.75x after hours), crypto treasury companies 3.37x, quantum 3.21x, cybersecurity 2.18x, crypto exchanges 1.96x.\n   - Below average: semis 0.72x, data centers 0.70x, index ETFs 0.60x, NKE 0.80x. The c1, c4 and c8 stories broke after the 12-03 close, so these names have not traded on them yet.\n5. **Today:** no 12-04 bar existed at the 03:21 ET fetch, so no stock counts as rising. Each word reflects only the 12-03 last hour: 0 rising, 28 declining, 32 mixed (60 symbols, MINE count from vol.json). The first real read on today's volume is the 09:30 open.",
+  "mstr_md": "**Fact:** MSTR is a levered proxy for the bitcoin price, not an operating business. It holds 852,500 BTC at a $75,424 average cost (SEC 8-K, 2026-11-30 08:00 ET, https://www.sec.gov/Archives/edgar/data/1050446/000119312526480940/mstr-20261130.htm).\n\n**Claims that touch it**\n- c2, crypto sell-off (hit): closed -15.49% to $70.96 on 12-03 (StockTitan close table, cited in c2). The probe agrees: -15.49%.\n- c5, NSA \"weak curves\" advisory (hit): its 10-Q (filed 2026-11-02) lists cryptography breaking as a risk factor.\n- c6, quantum / quantum-safe rally (hit): crypto lost about $200B on Thursday (Reuters via Investing.com AU, 2026-12-04 00:11 ET).\n- c7, developers and an ex-NSA official push back (the claim says lifted): the statement came after the close (2026-12-03 16:22 ET), so only after hours could react.\n\n**Volume and price**\n- Probe (Massive/Polygon, fetched 2026-12-04 03:21 ET):\n  - The 3 sessions before 12-03: 11-30 1.65x, 12-01 1.12x, 12-02 0.59x.\n  - 12-03: day 3.92x, last hour 3.54x, after hours 3.45x.\n  - 12-04: no bars yet.\n  - Price: 12-03 -15.49%, after hours +1.37%, 12-04 n/a.\n  - Word: mixed. This reflects the 12-03 last hour only, because no 12-04 bars existed.\n- Yahoo daily bars (served fields, fetched 2026-12-04 03:15 ET, per c5): 95.2M shares on 12-03 against 13.4M on 12-02, which is 7.1x the prior day (MINE). This differs from the probe's 3.92x because the source and the baseline differ.\n- Against BTC (MINE): BTC-USD fell -10.37% on 12-03 (58,867.99 to 52,760.89, Yahoo bars per c5). MSTR fell -15.49%, about 1.49x the BTC move.\n- Overnight: $68.70, -3.18% from $70.96 (MINE; Stocktwits quote per c2, not checked).\n\n**Bull points (evidence only)**\n1. Cash on hand: a $3.71B USD Reserve plus $810.6M of USD cash. No SEC filing since the 11-30 8-K, so no forced sale has been disclosed (SEC 8-K 2026-11-30; EDGAR checked 2026-12-04 ~03:20 ET, https://data.sec.gov/submissions/CIK0001050446.json).\n2. CoinDesk (crypto media, not confirmation on its own) puts dollar liquidity at about $4.5B against about $2.4B of 2027 outlays (2026-12-03 09:32 ET, https://coindesk.com/markets/2026/12/03/saylor-s-strategy-is-feeling-the-heat-but-its-real-test-comes-in-september-2027).\n3. The agencies say the advances \"do not present an immediate and widespread threat\" (CNBC, 2026-12-03 05:19 ET). Bitcoin developers gave a dated plan, with drafts by end of January 2027, and BTC rose about $2,000 within minutes (Delving Bitcoin 2026-12-03 16:22 ET; CoinDesk 16:24 ET).\n4. After hours on 12-03: +1.37% on 3.45x volume (probe). Volume is not direction.\n\n**Bear points (evidence only)**\n1. Its BTC is below cost on its own filing: $75,424 average cost against ~$51,524 BTC is ~31.7% below, and the stack is worth ~$43.92B (MINE, c2; SEC 8-K 2026-11-30 and CNBC ~02:47 ET 12-04).\n2. BTC kept falling after the 12-03 low:\n   - -1.7% to ~$51,524 overnight (CNBC, ~02:47 ET 12-04).\n   - CoinDesk's ticker showed ~$50,253 around 02:48 ET, below the $52,884 realized price (c7; ticker time approximate).\n   - ETF holders pulled -$715.61M on 12-03 (SoSoValue via Bloomingbit).\n3. Its own 10-Q lists cryptography breaking as a risk factor (c5). The Bitcoin fix is still at draft stage: BIP-360 is a Draft and adds no post-quantum signature (bitcoin/bips, read 2026-12-04).\n4. Peer read: Metaplanet's policy now allows it to sell up to about 15% of its BTC; no sale has been decided (CoinDesk, 2026-12-03 23:16 ET; filing not opened).\n\n**Not checked:**\n- mNAV: the share count was not retrieved.\n- Debt and dilution.\n- Schiff's \"mNAV below 1\": not confirmed.",
+  "dropped_md": "- Duplicate OpenAI/WSJ entries (Asia reversal, US futures, Reuters wire version, truncated WSJ entry): merged into c1.\n- BTC two-year low, liquidations, ETF outflows, 12-03 crypto-equity rout, Satoshi-era wallet moves, MSTR filing/mNAV/CoinDesk liquidity analysis: merged into c2.\n- FT 'private OpenAI/Anthropic findings, RSA-2048 not compromised' (15:22 ET), NYT 'NSA asked labs to pause', Buterin vagueposting/EIP-8141: merged into c5 as disclosure-gap context. The FT item predates the window.\n- Bitcoin developers' PQ joint statement (Corallo/Wuille et al., two entries) and Rob Joyce LinkedIn denial: merged into c7.\n- IBM +6-7% and Reuters quantum-safe rotation (PANW/ZS/CRWD): merged into c6.\n- Coinbase 'Code Red' PQ custody sprint: may predate 17:30 ET (no time on page); the '12% of supply' figure is uncorroborated; low incremental move vs c2/c7.\n- ByteDance Brazil $1.2B data-center loan under review: time unknown, Bloomberg snippet only, and a follow-on to the already-covered BIS rule.\n- BAAJA data-center power-cost law signed 2026-12-03 15:36 EST: predates the 17:30 ET window (likely in the 12-03 files); the 20 MW threshold is unverified.\n- Jensen Huang Senate hearing / smuggling admission / Lutnick Dec 17: already covered (Nvidia/China smuggling); no material new development.\n- Oracle bondholder suit / NY court denial of dismissal: already covered (Oracle suit); the Dec 3 morning move predates the window.\n- Michael Saylor X post / Bitcoin Security Consortium (09:38 ET): already covered (Saylor pushback, Consortium post).\n- Cloudflare CEO Matthew Prince 'no longer a drill' / NET +13.3% (10:24 ET): predates the window; already covered (Cloudflare 2027 PQ target).\n- Twenty One Capital bought 93.59 BTC (14:30 ET): predates the window, small size, not market-moving.",
+  "caveats_md": "- **Volume is not direction.** A high \"x\" says many shares traded, not which way.\n- **Chatter is not evidence.** Blogs, X posts, Substacks, crypto media and wire reposts confirm nothing on their own. Each section marks what was and was not opened.\n- **The rising / declining word rule is MINE:**\n  - rising: prev_last_hour_x and today_so_far_x (today_pm_x before the open) both above 1.\n  - declining: both below 1.\n  - mixed: anything else.\n- **Clock time of the last bar:** no bar for 2026-12-04 existed at the 03:21 ET fetch.\n  - today_so_far_x is null (it is null before 09:30).\n  - today_pm_x is 0.0 for every symbol. The 04:00 ET premarket had not started at 03:21 ET (MINE), so 0.0 means no bars yet, not zero interest.\n  - The newest data used is the 12-03 after-hours window. vol.json does not record that bar's exact clock time.\n  - Every word therefore rests on the 12-03 last hour alone, so no symbol can be \"rising\".\n- **Baseline:** each symbol's average over the 20 sessions before 2026-12-03, for the same clock window. A session with no bar counts as 0, and sessions come from the daily series.\n- **Bar times:** each bar's t is its START time, converted to America/New_York, and windows select bars by start time.\n- **Data source:** Massive/Polygon REST, api.polygon.io adjusted aggregates.\n- **Not in the probe (no volume line):** SFTBY, SMH, SOXX, EWY, EWJ, ARMG, DJT, GBTC, BITB, ETHA, XLY.\n- **Cross-check (MINE):** the probe's 12-03 changes match several figures the sections could not check against the tape: IONQ +20.32%, QBTS +13.43%, RGTI +16.12%, QUBT +11.89%, PANW +14.17%, ZS +14.27%, CRWD +13.53%, IBM +8.71%, HOOD -2.94%, CRCL -9.49%, MSTR -15.49%.\n- **Mismatch:** ARM is +3.34% in the probe but +2.42% in Investing.com via search results (page not opened). c3 now uses the probe figure.\n- **Critic spot-check (2026-12-04):** three random evidence links were opened.\n  - Hunterbrook \"Far From Arm's Length\" (2026-12-03): confirms ~$800M annualized, $4.4M→~$700M, 14% of revenue, 61% of growth, 769M shares / $25B / 41 lenders, and the ARM short.\n  - Google Research blog (2026-03-31): confirms <1,200 logical qubits / 90M Toffoli, <500,000 physical qubits, and a 2029 migration timeline.\n  - Fast Company (c1): HTTP 403, so its row was struck.\n- **Labels changed by the critic:** c1 MOSTLY_REAL→MIXED and c8 REAL→MOSTLY_REAL, both because no primary source was opened.\n- **Overnight quotes** (IONQ, QBTS, QUBT, INFQ, PANW, MSTR) are from Stocktwits only and were not checked.\n- **Direction words in c7:** \"lifted\" for the crypto names is the claim's direction. Those names closed lower on 12-03, before the statement came out.\n- **Blocked sites:** the search tool refuses reuters.com, wsj.com, ft.com, apnews.com, barrons.com, marketwatch.com and economist.com. Bloomberg and nsa.gov returned 403. Where a section cites those outlets, it says how they were read.\n- **Files:** /Users/ajay/clinet-test/eod-audits/news/_work/2026-12-04/vol_probe.py, vol.json, volume.md, sections/c1.md to c8.md.",
+  "volume": {
+   "asof": null,
+   "last_bar_cutoff": null,
+   "base_days": null,
+   "prior3_days": null,
+   "rows": [
+    {
+     "symbol": "IONQ",
+     "group": "quantum",
+     "prev_chg_pct": 20.32,
+     "prev_rvol": 3.39,
+     "prev_last_hour_x": 3.36,
+     "prev_ah_x": 1.84,
+     "ah_chg_pct": -0.13,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.87,
+      "2026-12-01": 0.96,
+      "2026-12-02": 0.84
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "RGTI",
+     "group": "quantum",
+     "prev_chg_pct": 16.12,
+     "prev_rvol": 3.09,
+     "prev_last_hour_x": 2.67,
+     "prev_ah_x": 0.9,
+     "ah_chg_pct": 0.04,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.91,
+      "2026-12-01": 1.1,
+      "2026-12-02": 0.9
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "QBTS",
+     "group": "quantum",
+     "prev_chg_pct": 13.43,
+     "prev_rvol": 3.13,
+     "prev_last_hour_x": 2.48,
+     "prev_ah_x": 1.14,
+     "ah_chg_pct": 0.14,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.04,
+      "2026-12-01": 1.08,
+      "2026-12-02": 1.13
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "QUBT",
+     "group": "quantum",
+     "prev_chg_pct": 11.89,
+     "prev_rvol": 3.29,
+     "prev_last_hour_x": 1.9,
+     "prev_ah_x": 2.03,
+     "ah_chg_pct": -0.16,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.77,
+      "2026-12-01": 1.04,
+      "2026-12-02": 0.76
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ARQQ",
+     "group": "quantum",
+     "prev_chg_pct": 39.12,
+     "prev_rvol": 14.81,
+     "prev_last_hour_x": 13.99,
+     "prev_ah_x": 8.9,
+     "ah_chg_pct": -0.04,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 4.06,
+      "2026-12-01": 1.55,
+      "2026-12-02": 3.21
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "LAES",
+     "group": "quantum",
+     "prev_chg_pct": 17.28,
+     "prev_rvol": 8.25,
+     "prev_last_hour_x": 11.06,
+     "prev_ah_x": 12.59,
+     "ah_chg_pct": -0.71,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 6.52,
+      "2026-12-01": 3.16,
+      "2026-12-02": 5.06
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "BTQ",
+     "group": "quantum",
+     "prev_chg_pct": 5.84,
+     "prev_rvol": 9.48,
+     "prev_last_hour_x": 5.8,
+     "prev_ah_x": 3.5,
+     "ah_chg_pct": 1.68,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 4.05,
+      "2026-12-01": 1.95,
+      "2026-12-02": 3.2
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "QTUM",
+     "group": "quantum",
+     "prev_chg_pct": 4.66,
+     "prev_rvol": 1.61,
+     "prev_last_hour_x": 1.99,
+     "prev_ah_x": 3.46,
+     "ah_chg_pct": 1.55,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.25,
+      "2026-12-01": 0.68,
+      "2026-12-02": 0.33
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "INFQ",
+     "group": "quantum",
+     "prev_chg_pct": 10.02,
+     "prev_rvol": 2.9,
+     "prev_last_hour_x": 2.0,
+     "prev_ah_x": 1.41,
+     "ah_chg_pct": 0.2,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.78,
+      "2026-12-01": 1.91,
+      "2026-12-02": 1.34
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "XNDU",
+     "group": "quantum",
+     "prev_chg_pct": 7.91,
+     "prev_rvol": 2.88,
+     "prev_last_hour_x": 1.52,
+     "prev_ah_x": 2.41,
+     "ah_chg_pct": 0.84,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.02,
+      "2026-12-01": 1.36,
+      "2026-12-02": 1.48
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "MSTR",
+     "group": "crypto_treasury",
+     "prev_chg_pct": -15.49,
+     "prev_rvol": 3.92,
+     "prev_last_hour_x": 3.54,
+     "prev_ah_x": 3.45,
+     "ah_chg_pct": 1.37,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.65,
+      "2026-12-01": 1.12,
+      "2026-12-02": 0.59
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ASST",
+     "group": "crypto_treasury",
+     "prev_chg_pct": -19.88,
+     "prev_rvol": 3.33,
+     "prev_last_hour_x": 3.05,
+     "prev_ah_x": 4.66,
+     "ah_chg_pct": 4.56,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.94,
+      "2026-12-01": 0.83,
+      "2026-12-02": 0.78
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "XXI",
+     "group": "crypto_treasury",
+     "prev_chg_pct": -14.65,
+     "prev_rvol": 3.41,
+     "prev_last_hour_x": 1.31,
+     "prev_ah_x": 3.79,
+     "ah_chg_pct": 2.01,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.01,
+      "2026-12-01": 0.71,
+      "2026-12-02": 0.37
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "BMNR",
+     "group": "crypto_treasury",
+     "prev_chg_pct": -6.2,
+     "prev_rvol": 1.61,
+     "prev_last_hour_x": 1.8,
+     "prev_ah_x": 2.3,
+     "ah_chg_pct": 0.75,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.83,
+      "2026-12-01": 1.18,
+      "2026-12-02": 0.85
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "COIN",
+     "group": "crypto_exchanges",
+     "prev_chg_pct": -9.92,
+     "prev_rvol": 2.65,
+     "prev_last_hour_x": 2.76,
+     "prev_ah_x": 2.81,
+     "ah_chg_pct": 0.79,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.1,
+      "2026-12-01": 1.04,
+      "2026-12-02": 0.66
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "HOOD",
+     "group": "crypto_exchanges",
+     "prev_chg_pct": -2.94,
+     "prev_rvol": 1.48,
+     "prev_last_hour_x": 1.12,
+     "prev_ah_x": 1.17,
+     "ah_chg_pct": 0.67,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.85,
+      "2026-12-01": 1.31,
+      "2026-12-02": 0.9
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "GLXY",
+     "group": "crypto_exchanges",
+     "prev_chg_pct": -5.31,
+     "prev_rvol": 1.14,
+     "prev_last_hour_x": 0.82,
+     "prev_ah_x": 0.84,
+     "ah_chg_pct": 2.12,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.92,
+      "2026-12-01": 0.91,
+      "2026-12-02": 0.72
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "CRCL",
+     "group": "crypto_exchanges",
+     "prev_chg_pct": -9.49,
+     "prev_rvol": 2.16,
+     "prev_last_hour_x": 2.09,
+     "prev_ah_x": 2.34,
+     "ah_chg_pct": 0.86,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.06,
+      "2026-12-01": 1.07,
+      "2026-12-02": 0.71
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "BLSH",
+     "group": "crypto_exchanges",
+     "prev_chg_pct": -12.66,
+     "prev_rvol": 1.96,
+     "prev_last_hour_x": 2.52,
+     "prev_ah_x": 3.66,
+     "ah_chg_pct": 0.72,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.78,
+      "2026-12-01": 1.02,
+      "2026-12-02": 0.4
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "MARA",
+     "group": "crypto_miners",
+     "prev_chg_pct": -8.92,
+     "prev_rvol": 1.2,
+     "prev_last_hour_x": 1.11,
+     "prev_ah_x": 1.43,
+     "ah_chg_pct": 0.32,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.81,
+      "2026-12-01": 0.94,
+      "2026-12-02": 0.95
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "RIOT",
+     "group": "crypto_miners",
+     "prev_chg_pct": -1.45,
+     "prev_rvol": 0.78,
+     "prev_last_hour_x": 0.88,
+     "prev_ah_x": 0.42,
+     "ah_chg_pct": 0.17,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.62,
+      "2026-12-01": 0.8,
+      "2026-12-02": 0.53
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "CLSK",
+     "group": "crypto_miners",
+     "prev_chg_pct": -3.44,
+     "prev_rvol": 1.22,
+     "prev_last_hour_x": 1.49,
+     "prev_ah_x": 0.37,
+     "ah_chg_pct": 1.07,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.28,
+      "2026-12-01": 1.37,
+      "2026-12-02": 1.02
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "CIFR",
+     "group": "crypto_miners",
+     "prev_chg_pct": 4.97,
+     "prev_rvol": 1.09,
+     "prev_last_hour_x": 0.9,
+     "prev_ah_x": 1.19,
+     "ah_chg_pct": 1.0,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.79,
+      "2026-12-01": 1.23,
+      "2026-12-02": 0.78
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "WULF",
+     "group": "crypto_miners",
+     "prev_chg_pct": -1.23,
+     "prev_rvol": 0.71,
+     "prev_last_hour_x": 0.79,
+     "prev_ah_x": 0.28,
+     "ah_chg_pct": -0.23,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.87,
+      "2026-12-01": 0.95,
+      "2026-12-02": 0.72
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "HUT",
+     "group": "crypto_miners",
+     "prev_chg_pct": -5.5,
+     "prev_rvol": 0.82,
+     "prev_last_hour_x": 0.65,
+     "prev_ah_x": 0.17,
+     "ah_chg_pct": 1.57,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.68,
+      "2026-12-01": 1.21,
+      "2026-12-02": 0.74
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "IREN",
+     "group": "crypto_miners",
+     "prev_chg_pct": 0.25,
+     "prev_rvol": 0.88,
+     "prev_last_hour_x": 0.7,
+     "prev_ah_x": 0.5,
+     "ah_chg_pct": 2.42,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.08,
+      "2026-12-01": 1.1,
+      "2026-12-02": 0.75
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "CORZ",
+     "group": "crypto_miners",
+     "prev_chg_pct": -2.09,
+     "prev_rvol": 0.61,
+     "prev_last_hour_x": 0.78,
+     "prev_ah_x": 0.15,
+     "ah_chg_pct": -1.07,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.92,
+      "2026-12-01": 0.77,
+      "2026-12-02": 0.38
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "BTDR",
+     "group": "crypto_miners",
+     "prev_chg_pct": -6.1,
+     "prev_rvol": 1.4,
+     "prev_last_hour_x": 1.3,
+     "prev_ah_x": 0.4,
+     "ah_chg_pct": 1.38,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.93,
+      "2026-12-01": 1.4,
+      "2026-12-02": 0.74
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ABTC",
+     "group": "crypto_miners",
+     "prev_chg_pct": -15.51,
+     "prev_rvol": 3.17,
+     "prev_last_hour_x": 1.43,
+     "prev_ah_x": 1.26,
+     "ah_chg_pct": 2.69,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.92,
+      "2026-12-01": 5.16,
+      "2026-12-02": 2.14
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "IBIT",
+     "group": "bitcoin_etf",
+     "prev_chg_pct": -12.01,
+     "prev_rvol": 4.07,
+     "prev_last_hour_x": 5.43,
+     "prev_ah_x": 9.52,
+     "ah_chg_pct": 0.62,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.25,
+      "2026-12-01": 0.9,
+      "2026-12-02": 0.5
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "FBTC",
+     "group": "bitcoin_etf",
+     "prev_chg_pct": -12.14,
+     "prev_rvol": 5.01,
+     "prev_last_hour_x": 5.87,
+     "prev_ah_x": 23.99,
+     "ah_chg_pct": 0.66,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.99,
+      "2026-12-01": 0.98,
+      "2026-12-02": 0.57
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "IBM",
+     "group": "big_quantum_labs",
+     "prev_chg_pct": 8.71,
+     "prev_rvol": 3.79,
+     "prev_last_hour_x": 3.25,
+     "prev_ah_x": 1.54,
+     "ah_chg_pct": 0.04,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.41,
+      "2026-12-01": 0.77,
+      "2026-12-02": 1.04
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "GOOGL",
+     "group": "big_quantum_labs",
+     "prev_chg_pct": 0.03,
+     "prev_rvol": 0.54,
+     "prev_last_hour_x": 0.6,
+     "prev_ah_x": 2.73,
+     "ah_chg_pct": 0.04,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.53,
+      "2026-12-01": 1.03,
+      "2026-12-02": 0.88
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "HON",
+     "group": "big_quantum_labs",
+     "prev_chg_pct": 0.44,
+     "prev_rvol": 1.1,
+     "prev_last_hour_x": 1.24,
+     "prev_ah_x": 2.18,
+     "ah_chg_pct": -0.21,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.99,
+      "2026-12-01": 1.11,
+      "2026-12-02": 1.0
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ORCL",
+     "group": "data_center",
+     "prev_chg_pct": 0.47,
+     "prev_rvol": 0.89,
+     "prev_last_hour_x": 0.73,
+     "prev_ah_x": 0.37,
+     "ah_chg_pct": 0.6,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.78,
+      "2026-12-01": 0.83,
+      "2026-12-02": 0.74
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "CRWV",
+     "group": "data_center",
+     "prev_chg_pct": 4.82,
+     "prev_rvol": 0.7,
+     "prev_last_hour_x": 0.62,
+     "prev_ah_x": 0.18,
+     "ah_chg_pct": 1.17,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.81,
+      "2026-12-01": 0.69,
+      "2026-12-02": 0.62
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "MSFT",
+     "group": "data_center",
+     "prev_chg_pct": -1.98,
+     "prev_rvol": 0.77,
+     "prev_last_hour_x": 0.83,
+     "prev_ah_x": 0.44,
+     "ah_chg_pct": -0.1,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.19,
+      "2026-12-01": 1.24,
+      "2026-12-02": 0.75
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "AMZN",
+     "group": "data_center",
+     "prev_chg_pct": -1.41,
+     "prev_rvol": 0.69,
+     "prev_last_hour_x": 0.73,
+     "prev_ah_x": 0.48,
+     "ah_chg_pct": -0.1,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.76,
+      "2026-12-01": 1.17,
+      "2026-12-02": 1.18
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "NBIS",
+     "group": "data_center",
+     "prev_chg_pct": 12.25,
+     "prev_rvol": 0.92,
+     "prev_last_hour_x": 0.79,
+     "prev_ah_x": 0.7,
+     "ah_chg_pct": 1.22,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.84,
+      "2026-12-01": 0.85,
+      "2026-12-02": 0.61
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "EQIX",
+     "group": "data_center",
+     "prev_chg_pct": 0.66,
+     "prev_rvol": 0.66,
+     "prev_last_hour_x": 0.57,
+     "prev_ah_x": 0.14,
+     "ah_chg_pct": 0.03,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 2.13,
+      "2026-12-01": 1.01,
+      "2026-12-02": 0.94
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "DLR",
+     "group": "data_center",
+     "prev_chg_pct": -0.01,
+     "prev_rvol": 0.46,
+     "prev_last_hour_x": 0.47,
+     "prev_ah_x": 0.19,
+     "ah_chg_pct": -0.94,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.91,
+      "2026-12-01": 0.95,
+      "2026-12-02": 0.62
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "NVDA",
+     "group": "semis",
+     "prev_chg_pct": -0.76,
+     "prev_rvol": 0.75,
+     "prev_last_hour_x": 0.61,
+     "prev_ah_x": 0.5,
+     "ah_chg_pct": -0.67,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.63,
+      "2026-12-01": 0.62,
+      "2026-12-02": 0.54
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "AMD",
+     "group": "semis",
+     "prev_chg_pct": 7.14,
+     "prev_rvol": 0.62,
+     "prev_last_hour_x": 0.78,
+     "prev_ah_x": 0.63,
+     "ah_chg_pct": 0.5,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.55,
+      "2026-12-01": 0.64,
+      "2026-12-02": 0.5
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "AVGO",
+     "group": "semis",
+     "prev_chg_pct": 1.09,
+     "prev_rvol": 0.49,
+     "prev_last_hour_x": 0.5,
+     "prev_ah_x": 0.28,
+     "ah_chg_pct": 0.35,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.87,
+      "2026-12-01": 0.74,
+      "2026-12-02": 0.53
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "TSM",
+     "group": "semis",
+     "prev_chg_pct": 1.47,
+     "prev_rvol": 0.5,
+     "prev_last_hour_x": 0.83,
+     "prev_ah_x": 0.28,
+     "ah_chg_pct": 0.5,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.81,
+      "2026-12-01": 0.71,
+      "2026-12-02": 0.45
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "MU",
+     "group": "semis",
+     "prev_chg_pct": 5.78,
+     "prev_rvol": 0.93,
+     "prev_last_hour_x": 0.87,
+     "prev_ah_x": 0.89,
+     "ah_chg_pct": 2.1,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.99,
+      "2026-12-01": 0.95,
+      "2026-12-02": 0.88
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "ARM",
+     "group": "semis",
+     "prev_chg_pct": 3.34,
+     "prev_rvol": 1.4,
+     "prev_last_hour_x": 1.74,
+     "prev_ah_x": 0.44,
+     "ah_chg_pct": 0.14,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.82,
+      "2026-12-01": 0.8,
+      "2026-12-02": 0.67
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "SMCI",
+     "group": "semis",
+     "prev_chg_pct": 1.37,
+     "prev_rvol": 0.83,
+     "prev_last_hour_x": 0.55,
+     "prev_ah_x": 0.26,
+     "ah_chg_pct": 0.77,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.71,
+      "2026-12-01": 0.64,
+      "2026-12-02": 0.55
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "MRVL",
+     "group": "semis",
+     "prev_chg_pct": 4.89,
+     "prev_rvol": 1.17,
+     "prev_last_hour_x": 1.01,
+     "prev_ah_x": 0.59,
+     "ah_chg_pct": 0.96,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.93,
+      "2026-12-01": 1.67,
+      "2026-12-02": 1.57
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ASML",
+     "group": "semis",
+     "prev_chg_pct": 4.33,
+     "prev_rvol": 0.95,
+     "prev_last_hour_x": 0.8,
+     "prev_ah_x": 0.79,
+     "ah_chg_pct": -0.26,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.84,
+      "2026-12-01": 1.17,
+      "2026-12-02": 0.68
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "AMAT",
+     "group": "semis",
+     "prev_chg_pct": 3.88,
+     "prev_rvol": 0.62,
+     "prev_last_hour_x": 0.59,
+     "prev_ah_x": 0.29,
+     "ah_chg_pct": 0.34,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.94,
+      "2026-12-01": 0.86,
+      "2026-12-02": 0.74
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "LRCX",
+     "group": "semis",
+     "prev_chg_pct": 5.94,
+     "prev_rvol": 0.68,
+     "prev_last_hour_x": 0.59,
+     "prev_ah_x": 0.32,
+     "ah_chg_pct": 0.4,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.92,
+      "2026-12-01": 0.81,
+      "2026-12-02": 0.77
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "KLAC",
+     "group": "semis",
+     "prev_chg_pct": 4.99,
+     "prev_rvol": 0.63,
+     "prev_last_hour_x": 0.69,
+     "prev_ah_x": 0.63,
+     "ah_chg_pct": -0.23,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.97,
+      "2026-12-01": 0.81,
+      "2026-12-02": 0.72
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "NET",
+     "group": "cybersecurity",
+     "prev_chg_pct": 13.23,
+     "prev_rvol": 2.4,
+     "prev_last_hour_x": 1.92,
+     "prev_ah_x": 0.48,
+     "ah_chg_pct": 0.37,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.37,
+      "2026-12-01": 0.75,
+      "2026-12-02": 0.56
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "PANW",
+     "group": "cybersecurity",
+     "prev_chg_pct": 14.17,
+     "prev_rvol": 2.38,
+     "prev_last_hour_x": 1.65,
+     "prev_ah_x": 1.79,
+     "ah_chg_pct": 1.34,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.35,
+      "2026-12-01": 0.9,
+      "2026-12-02": 0.71
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "ZS",
+     "group": "cybersecurity",
+     "prev_chg_pct": 14.27,
+     "prev_rvol": 1.98,
+     "prev_last_hour_x": 1.79,
+     "prev_ah_x": 0.25,
+     "ah_chg_pct": 0.52,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.32,
+      "2026-12-01": 0.89,
+      "2026-12-02": 0.83
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "CRWD",
+     "group": "cybersecurity",
+     "prev_chg_pct": 13.53,
+     "prev_rvol": 1.88,
+     "prev_last_hour_x": 1.56,
+     "prev_ah_x": 2.6,
+     "ah_chg_pct": 1.18,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 1.3,
+      "2026-12-01": 0.84,
+      "2026-12-02": 0.87
+     },
+     "word": "mixed"
+    },
+    {
+     "symbol": "QQQ",
+     "group": "index_etf",
+     "prev_chg_pct": 0.89,
+     "prev_rvol": 0.62,
+     "prev_last_hour_x": 0.71,
+     "prev_ah_x": 0.81,
+     "ah_chg_pct": 0.04,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.81,
+      "2026-12-01": 0.81,
+      "2026-12-02": 0.61
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "SPY",
+     "group": "index_etf",
+     "prev_chg_pct": 0.04,
+     "prev_rvol": 0.59,
+     "prev_last_hour_x": 0.53,
+     "prev_ah_x": 0.4,
+     "ah_chg_pct": -0.12,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.86,
+      "2026-12-01": 0.65,
+      "2026-12-02": 0.53
+     },
+     "word": "declining"
+    },
+    {
+     "symbol": "NKE",
+     "group": "consumer",
+     "prev_chg_pct": 1.72,
+     "prev_rvol": 0.8,
+     "prev_last_hour_x": 0.93,
+     "prev_ah_x": 0.27,
+     "ah_chg_pct": -0.22,
+     "today_pm_x": 0.0,
+     "today_so_far_x": null,
+     "today_chg_pct": null,
+     "prior3_day_vol_x": {
+      "2026-11-30": 0.88,
+      "2026-12-01": 0.73,
+      "2026-12-02": 0.64
+     },
+     "word": "declining"
+    }
+   ],
+   "intro_md": "Source: Massive/Polygon REST, adjusted aggregates, fetched 2026-12-04 03:21 ET (vol.json). Each \"x\" is that window's volume divided by the stock's own average for the same clock window over the 20 sessions before 2026-12-03.\nColumn guide: prev = 2026-12-03. rvol = full-day volume. last_hour_x = 15:00-16:00 ET. ah_x = after hours. pm_x = 12-04 premarket. prior3 = full-day volume on 11-30, 12-01 and 12-02.",
+   "legend_md": "Baseline = per-symbol average over the 20 sessions before 2026-12-03 of the same clock window, a session with no bar counting 0 (sessions taken from the daily series). Bar t is START time, converted to America/New_York; windows select by bar start. Source: Massive/Polygon REST api.polygon.io adjusted aggregates, fetched at 2026-12-04 03:21 ET. Last bar used for today_so_far_x: None (null before 09:30). Word rule is MINE: rising if prev_last_hour_x and today_so_far_x (today_pm_x before open) both >1, declining if both <1, else mixed. Volume is not direction.",
+   "groups_md": "- quantum: median prev_chg_pct=12.66, prev_rvol=3.21, prev_last_hour_x=2.58, prev_ah_x=2.22, ah_chg_pct=0.09, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 0 / mixed 10 / no data 0\n- crypto_treasury: median prev_chg_pct=-15.07, prev_rvol=3.37, prev_last_hour_x=2.42, prev_ah_x=3.62, ah_chg_pct=1.69, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 0 / mixed 4 / no data 0\n- crypto_exchanges: median prev_chg_pct=-9.49, prev_rvol=1.96, prev_last_hour_x=2.09, prev_ah_x=2.34, ah_chg_pct=0.79, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 1 / mixed 4 / no data 0\n- crypto_miners: median prev_chg_pct=-2.76, prev_rvol=0.99, prev_last_hour_x=0.89, prev_ah_x=0.41, ah_chg_pct=1.04, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 6 / mixed 4 / no data 0\n- bitcoin_etf: median prev_chg_pct=-12.07, prev_rvol=4.54, prev_last_hour_x=5.65, prev_ah_x=16.75, ah_chg_pct=0.64, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 0 / mixed 2 / no data 0\n- big_quantum_labs: median prev_chg_pct=0.44, prev_rvol=1.1, prev_last_hour_x=1.24, prev_ah_x=2.18, ah_chg_pct=0.04, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 1 / mixed 2 / no data 0\n- data_center: median prev_chg_pct=0.47, prev_rvol=0.7, prev_last_hour_x=0.73, prev_ah_x=0.37, ah_chg_pct=0.03, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 7 / mixed 0 / no data 0\n- semis: median prev_chg_pct=4.11, prev_rvol=0.72, prev_last_hour_x=0.73, prev_ah_x=0.47, ah_chg_pct=0.38, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 10 / mixed 2 / no data 0\n- cybersecurity: median prev_chg_pct=13.85, prev_rvol=2.18, prev_last_hour_x=1.72, prev_ah_x=1.14, ah_chg_pct=0.85, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 0 / mixed 4 / no data 0\n- index_etf: median prev_chg_pct=0.47, prev_rvol=0.6, prev_last_hour_x=0.62, prev_ah_x=0.6, ah_chg_pct=-0.04, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 2 / mixed 0 / no data 0\n- consumer: median prev_chg_pct=1.72, prev_rvol=0.8, prev_last_hour_x=0.93, prev_ah_x=0.27, ah_chg_pct=-0.22, today_pm_x=0.0, today_so_far_x=None, today_chg_pct=None; rising 0 / declining 1 / mixed 0 / no data 0",
+   "per_stock_md": "How to read each line:\n- The volume path runs: the 3 sessions before 12-03 → 12-03 → 12-04.\n- ABOVE or BELOW compares 12-03 day volume with the stock's own 20-session average.\n- The comparison with the 3 sessions before is MINE.\n- 12-04 shows \"no bars yet\" for every stock.\n- \"hit\" or \"lifted\" is the direction the claim gives. It is not what the price did.\n\n#### c1 — OpenAI trails internal Q4 revenue target (WSJ)\nStory broke: WSJ scoop 2026-12-03 evening ET, after the close. All 12-03 columns are BEFORE the story, and 12-04 is the first session after it.\n\n\n- **ORCL** (hit): before 11-30 0.78x / 12-01 0.83x / 12-02 0.74x → 12-03 day 0.89x (last hour 0.73x, AH 0.37x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +0.47%, AH +0.60%, 12-04 n/a. Word: declining.\n- **CRWV** (hit): before 11-30 0.81x / 12-01 0.69x / 12-02 0.62x → 12-03 day 0.7x (last hour 0.62x, AH 0.18x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +4.82%, AH +1.17%, 12-04 n/a. Word: declining.\n- **SFTBY** (hit): not in the volume probe; no volume or price line.\n- **NVDA** (hit): before 11-30 0.63x / 12-01 0.62x / 12-02 0.54x → 12-03 day 0.75x (last hour 0.61x, AH 0.5x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -0.76%, AH -0.67%, 12-04 n/a. Word: declining.\n- **AMD** (hit): before 11-30 0.55x / 12-01 0.64x / 12-02 0.5x → 12-03 day 0.62x (last hour 0.78x, AH 0.63x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +7.14%, AH +0.50%, 12-04 n/a. Word: declining.\n- **AVGO** (hit): before 11-30 0.87x / 12-01 0.74x / 12-02 0.53x → 12-03 day 0.49x (last hour 0.5x, AH 0.28x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +1.09%, AH +0.35%, 12-04 n/a. Word: declining.\n- **MSFT** (hit): before 11-30 1.19x / 12-01 1.24x / 12-02 0.75x → 12-03 day 0.77x (last hour 0.83x, AH 0.44x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -1.98%, AH -0.10%, 12-04 n/a. Word: declining.\n- **AMZN** (hit): before 11-30 0.76x / 12-01 1.17x / 12-02 1.18x → 12-03 day 0.69x (last hour 0.73x, AH 0.48x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 -1.41%, AH -0.10%, 12-04 n/a. Word: declining.\n- **TSM** (hit): before 11-30 0.81x / 12-01 0.71x / 12-02 0.45x → 12-03 day 0.5x (last hour 0.83x, AH 0.28x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +1.47%, AH +0.50%, 12-04 n/a. Word: declining.\n- **MU** (hit): before 11-30 0.99x / 12-01 0.95x / 12-02 0.88x → 12-03 day 0.93x (last hour 0.87x, AH 0.89x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +5.78%, AH +2.10%, 12-04 n/a. Word: declining.\n- **AMAT** (hit): before 11-30 0.94x / 12-01 0.86x / 12-02 0.74x → 12-03 day 0.62x (last hour 0.59x, AH 0.29x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +3.88%, AH +0.34%, 12-04 n/a. Word: declining.\n- **LRCX** (hit): before 11-30 0.92x / 12-01 0.81x / 12-02 0.77x → 12-03 day 0.68x (last hour 0.59x, AH 0.32x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +5.94%, AH +0.40%, 12-04 n/a. Word: declining.\n- **NBIS** (hit): before 11-30 0.84x / 12-01 0.85x / 12-02 0.61x → 12-03 day 0.92x (last hour 0.79x, AH 0.7x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +12.25%, AH +1.22%, 12-04 n/a. Word: declining.\n- **QQQ** (hit): before 11-30 0.81x / 12-01 0.81x / 12-02 0.61x → 12-03 day 0.62x (last hour 0.71x, AH 0.81x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +0.89%, AH +0.04%, 12-04 n/a. Word: declining.\n- **SMH** (hit): not in the volume probe; no volume or price line.\n- **EWY** (hit): not in the volume probe; no volume or price line.\n- **EWJ** (hit): not in the volume probe; no volume or price line.\n- **GOOGL** (lifted): before 11-30 1.53x / 12-01 1.03x / 12-02 0.88x → 12-03 day 0.54x (last hour 0.6x, AH 2.73x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +0.03%, AH +0.04%, 12-04 n/a. Word: declining.\n\n#### c2 — Crypto sell-off, record ETF exits\nStory broke: during 12-03 (Reuters stamp 03:28; CNBC 05:19 ET). 12-03 is the story session.\n\n\n- **MSTR** (hit): before 11-30 1.65x / 12-01 1.12x / 12-02 0.59x → 12-03 day 3.92x (last hour 3.54x, AH 3.45x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -15.49%, AH +1.37%, 12-04 n/a. Word: mixed.\n- **COIN** (hit): before 11-30 1.1x / 12-01 1.04x / 12-02 0.66x → 12-03 day 2.65x (last hour 2.76x, AH 2.81x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.92%, AH +0.79%, 12-04 n/a. Word: mixed.\n- **HOOD** (hit): before 11-30 0.85x / 12-01 1.31x / 12-02 0.9x → 12-03 day 1.48x (last hour 1.12x, AH 1.17x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -2.94%, AH +0.67%, 12-04 n/a. Word: mixed.\n- **CRCL** (hit): before 11-30 1.06x / 12-01 1.07x / 12-02 0.71x → 12-03 day 2.16x (last hour 2.09x, AH 2.34x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.49%, AH +0.86%, 12-04 n/a. Word: mixed.\n- **BLSH** (hit): before 11-30 0.78x / 12-01 1.02x / 12-02 0.4x → 12-03 day 1.96x (last hour 2.52x, AH 3.66x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.66%, AH +0.72%, 12-04 n/a. Word: mixed.\n- **MARA** (hit): before 11-30 0.81x / 12-01 0.94x / 12-02 0.95x → 12-03 day 1.2x (last hour 1.11x, AH 1.43x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -8.92%, AH +0.32%, 12-04 n/a. Word: mixed.\n- **RIOT** (hit): before 11-30 0.62x / 12-01 0.8x / 12-02 0.53x → 12-03 day 0.78x (last hour 0.88x, AH 0.42x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -1.45%, AH +0.17%, 12-04 n/a. Word: declining.\n- **CLSK** (hit): before 11-30 1.28x / 12-01 1.37x / 12-02 1.02x → 12-03 day 1.22x (last hour 1.49x, AH 0.37x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -3.44%, AH +1.07%, 12-04 n/a. Word: mixed.\n- **XXI** (hit): before 11-30 1.01x / 12-01 0.71x / 12-02 0.37x → 12-03 day 3.41x (last hour 1.31x, AH 3.79x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -14.65%, AH +2.01%, 12-04 n/a. Word: mixed.\n- **ASST** (hit): before 11-30 0.94x / 12-01 0.83x / 12-02 0.78x → 12-03 day 3.33x (last hour 3.05x, AH 4.66x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -19.88%, AH +4.56%, 12-04 n/a. Word: mixed.\n- **DJT** (hit): not in the volume probe; no volume or price line.\n- **IBIT** (hit): before 11-30 1.25x / 12-01 0.9x / 12-02 0.5x → 12-03 day 4.07x (last hour 5.43x, AH 9.52x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.01%, AH +0.62%, 12-04 n/a. Word: mixed.\n- **FBTC** (hit): before 11-30 0.99x / 12-01 0.98x / 12-02 0.57x → 12-03 day 5.01x (last hour 5.87x, AH 23.99x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.14%, AH +0.66%, 12-04 n/a. Word: mixed.\n- **GBTC** (hit): not in the volume probe; no volume or price line.\n- **BITB** (hit): not in the volume probe; no volume or price line.\n- **ETHA** (hit): not in the volume probe; no volume or price line.\n- **IONQ** (lifted): before 11-30 0.87x / 12-01 0.96x / 12-02 0.84x → 12-03 day 3.39x (last hour 3.36x, AH 1.84x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +20.32%, AH -0.13%, 12-04 n/a. Word: mixed.\n- **IBM** (lifted): before 11-30 1.41x / 12-01 0.77x / 12-02 1.04x → 12-03 day 3.79x (last hour 3.25x, AH 1.54x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +8.71%, AH +0.04%, 12-04 n/a. Word: mixed.\n- **CRWD** (lifted): before 11-30 1.3x / 12-01 0.84x / 12-02 0.87x → 12-03 day 1.88x (last hour 1.56x, AH 2.6x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.53%, AH +1.18%, 12-04 n/a. Word: mixed.\n- **PANW** (lifted): before 11-30 1.35x / 12-01 0.9x / 12-02 0.71x → 12-03 day 2.38x (last hour 1.65x, AH 1.79x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +14.17%, AH +1.34%, 12-04 n/a. Word: mixed.\n\n#### c3 — Hunterbrook short report on SoftBank / Arm revenue\nStory broke: Hunterbrook / Bear Cave, 2026-12-03, time not stated. 12-03 may be partly before and partly after.\n\n\n- **ARM** (hit): before 11-30 0.82x / 12-01 0.8x / 12-02 0.67x → 12-03 day 1.4x (last hour 1.74x, AH 0.44x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +3.34%, AH +0.14%, 12-04 n/a. Word: mixed.\n- **ARMG** (hit): not in the volume probe; no volume or price line.\n- **SFTBY** (hit): not in the volume probe; no volume or price line.\n- **SMH** (hit): not in the volume probe; no volume or price line.\n\n#### c4 — NDAA China chip bills\nStory broke: Scott sign-off 2026-12-03, time not found; the Bloomberg story is from the evening of 12-03 (inferred). 12-03 is mostly BEFORE.\n\n\n- **NVDA** (hit): before 11-30 0.63x / 12-01 0.62x / 12-02 0.54x → 12-03 day 0.75x (last hour 0.61x, AH 0.5x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -0.76%, AH -0.67%, 12-04 n/a. Word: declining.\n- **AMD** (hit): before 11-30 0.55x / 12-01 0.64x / 12-02 0.5x → 12-03 day 0.62x (last hour 0.78x, AH 0.63x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +7.14%, AH +0.50%, 12-04 n/a. Word: declining.\n- **SMCI** (hit): before 11-30 0.71x / 12-01 0.64x / 12-02 0.55x → 12-03 day 0.83x (last hour 0.55x, AH 0.26x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +1.37%, AH +0.77%, 12-04 n/a. Word: declining.\n- **AMAT** (hit): before 11-30 0.94x / 12-01 0.86x / 12-02 0.74x → 12-03 day 0.62x (last hour 0.59x, AH 0.29x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +3.88%, AH +0.34%, 12-04 n/a. Word: declining.\n- **LRCX** (hit): before 11-30 0.92x / 12-01 0.81x / 12-02 0.77x → 12-03 day 0.68x (last hour 0.59x, AH 0.32x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +5.94%, AH +0.40%, 12-04 n/a. Word: declining.\n- **KLAC** (hit): before 11-30 0.97x / 12-01 0.81x / 12-02 0.72x → 12-03 day 0.63x (last hour 0.69x, AH 0.63x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, lower than all 3 sessions before (MINE). Price 12-03 +4.99%, AH -0.23%, 12-04 n/a. Word: declining.\n- **ASML** (hit): before 11-30 0.84x / 12-01 1.17x / 12-02 0.68x → 12-03 day 0.95x (last hour 0.8x, AH 0.79x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +4.33%, AH -0.26%, 12-04 n/a. Word: declining.\n- **SMH** (hit): not in the volume probe; no volume or price line.\n- **SOXX** (hit): not in the volume probe; no volume or price line.\n\n#### c5 — NSA 'weak curves' advisory / secp256k1\nStory broke: advisory PDF 2026-12-01, NSA release 2026-12-02. 12-02 is after the release; 12-03 is the reaction day in big press.\n\n\n- **MSTR** (hit): before 11-30 1.65x / 12-01 1.12x / 12-02 0.59x → 12-03 day 3.92x (last hour 3.54x, AH 3.45x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -15.49%, AH +1.37%, 12-04 n/a. Word: mixed.\n- **COIN** (hit): before 11-30 1.1x / 12-01 1.04x / 12-02 0.66x → 12-03 day 2.65x (last hour 2.76x, AH 2.81x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.92%, AH +0.79%, 12-04 n/a. Word: mixed.\n- **IBIT** (hit): before 11-30 1.25x / 12-01 0.9x / 12-02 0.5x → 12-03 day 4.07x (last hour 5.43x, AH 9.52x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.01%, AH +0.62%, 12-04 n/a. Word: mixed.\n- **FBTC** (hit): before 11-30 0.99x / 12-01 0.98x / 12-02 0.57x → 12-03 day 5.01x (last hour 5.87x, AH 23.99x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.14%, AH +0.66%, 12-04 n/a. Word: mixed.\n- **ETHA** (hit): not in the volume probe; no volume or price line.\n- **MARA** (hit): before 11-30 0.81x / 12-01 0.94x / 12-02 0.95x → 12-03 day 1.2x (last hour 1.11x, AH 1.43x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -8.92%, AH +0.32%, 12-04 n/a. Word: mixed.\n- **RIOT** (hit): before 11-30 0.62x / 12-01 0.8x / 12-02 0.53x → 12-03 day 0.78x (last hour 0.88x, AH 0.42x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -1.45%, AH +0.17%, 12-04 n/a. Word: declining.\n- **CLSK** (hit): before 11-30 1.28x / 12-01 1.37x / 12-02 1.02x → 12-03 day 1.22x (last hour 1.49x, AH 0.37x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -3.44%, AH +1.07%, 12-04 n/a. Word: mixed.\n- **LAES** (lifted): before 11-30 6.52x / 12-01 3.16x / 12-02 5.06x → 12-03 day 8.25x (last hour 11.06x, AH 12.59x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +17.28%, AH -0.71%, 12-04 n/a. Word: mixed.\n- **IONQ** (lifted): before 11-30 0.87x / 12-01 0.96x / 12-02 0.84x → 12-03 day 3.39x (last hour 3.36x, AH 1.84x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +20.32%, AH -0.13%, 12-04 n/a. Word: mixed.\n- **QBTS** (lifted): before 11-30 1.04x / 12-01 1.08x / 12-02 1.13x → 12-03 day 3.13x (last hour 2.48x, AH 1.14x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.43%, AH +0.14%, 12-04 n/a. Word: mixed.\n- **RGTI** (lifted): before 11-30 0.91x / 12-01 1.1x / 12-02 0.9x → 12-03 day 3.09x (last hour 2.67x, AH 0.9x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +16.12%, AH +0.04%, 12-04 n/a. Word: mixed.\n- **NET** (lifted): before 11-30 1.37x / 12-01 0.75x / 12-02 0.56x → 12-03 day 2.4x (last hour 1.92x, AH 0.48x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.23%, AH +0.37%, 12-04 n/a. Word: mixed.\n\n#### c6 — Quantum / quantum-safe rally\nStory broke: NSA release 2026-12-02; the rally came on 12-03 (CNBC 05:00 ET). 12-03 is the story session.\n\n\n- **IONQ** (lifted): before 11-30 0.87x / 12-01 0.96x / 12-02 0.84x → 12-03 day 3.39x (last hour 3.36x, AH 1.84x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +20.32%, AH -0.13%, 12-04 n/a. Word: mixed.\n- **QBTS** (lifted): before 11-30 1.04x / 12-01 1.08x / 12-02 1.13x → 12-03 day 3.13x (last hour 2.48x, AH 1.14x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.43%, AH +0.14%, 12-04 n/a. Word: mixed.\n- **RGTI** (lifted): before 11-30 0.91x / 12-01 1.1x / 12-02 0.9x → 12-03 day 3.09x (last hour 2.67x, AH 0.9x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +16.12%, AH +0.04%, 12-04 n/a. Word: mixed.\n- **QUBT** (lifted): before 11-30 0.77x / 12-01 1.04x / 12-02 0.76x → 12-03 day 3.29x (last hour 1.9x, AH 2.03x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +11.89%, AH -0.16%, 12-04 n/a. Word: mixed.\n- **INFQ** (lifted): before 11-30 0.78x / 12-01 1.91x / 12-02 1.34x → 12-03 day 2.9x (last hour 2.0x, AH 1.41x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +10.02%, AH +0.20%, 12-04 n/a. Word: mixed.\n- **IBM** (lifted): before 11-30 1.41x / 12-01 0.77x / 12-02 1.04x → 12-03 day 3.79x (last hour 3.25x, AH 1.54x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +8.71%, AH +0.04%, 12-04 n/a. Word: mixed.\n- **PANW** (lifted): before 11-30 1.35x / 12-01 0.9x / 12-02 0.71x → 12-03 day 2.38x (last hour 1.65x, AH 1.79x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +14.17%, AH +1.34%, 12-04 n/a. Word: mixed.\n- **CRWD** (lifted): before 11-30 1.3x / 12-01 0.84x / 12-02 0.87x → 12-03 day 1.88x (last hour 1.56x, AH 2.6x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.53%, AH +1.18%, 12-04 n/a. Word: mixed.\n- **ZS** (lifted): before 11-30 1.32x / 12-01 0.89x / 12-02 0.83x → 12-03 day 1.98x (last hour 1.79x, AH 0.25x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +14.27%, AH +0.52%, 12-04 n/a. Word: mixed.\n- **NET** (lifted): before 11-30 1.37x / 12-01 0.75x / 12-02 0.56x → 12-03 day 2.4x (last hour 1.92x, AH 0.48x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.23%, AH +0.37%, 12-04 n/a. Word: mixed.\n- **LAES** (lifted): before 11-30 6.52x / 12-01 3.16x / 12-02 5.06x → 12-03 day 8.25x (last hour 11.06x, AH 12.59x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +17.28%, AH -0.71%, 12-04 n/a. Word: mixed.\n- **ARQQ** (lifted): before 11-30 4.06x / 12-01 1.55x / 12-02 3.21x → 12-03 day 14.81x (last hour 13.99x, AH 8.9x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +39.12%, AH -0.04%, 12-04 n/a. Word: mixed.\n- **MSTR** (hit): before 11-30 1.65x / 12-01 1.12x / 12-02 0.59x → 12-03 day 3.92x (last hour 3.54x, AH 3.45x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -15.49%, AH +1.37%, 12-04 n/a. Word: mixed.\n- **COIN** (hit): before 11-30 1.1x / 12-01 1.04x / 12-02 0.66x → 12-03 day 2.65x (last hour 2.76x, AH 2.81x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.92%, AH +0.79%, 12-04 n/a. Word: mixed.\n- **IBIT** (hit): before 11-30 1.25x / 12-01 0.9x / 12-02 0.5x → 12-03 day 4.07x (last hour 5.43x, AH 9.52x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.01%, AH +0.62%, 12-04 n/a. Word: mixed.\n- **MARA** (hit): before 11-30 0.81x / 12-01 0.94x / 12-02 0.95x → 12-03 day 1.2x (last hour 1.11x, AH 1.43x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -8.92%, AH +0.32%, 12-04 n/a. Word: mixed.\n- **RIOT** (hit): before 11-30 0.62x / 12-01 0.8x / 12-02 0.53x → 12-03 day 0.78x (last hour 0.88x, AH 0.42x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -1.45%, AH +0.17%, 12-04 n/a. Word: declining.\n\n#### c7 — Ex-NSA official + 9 Bitcoin devs push back\nStory broke: developers' statement 2026-12-03 16:22 ET, after the close. Only the 12-03 after-hours column comes after it.\n\n\n- **MSTR** (lifted): before 11-30 1.65x / 12-01 1.12x / 12-02 0.59x → 12-03 day 3.92x (last hour 3.54x, AH 3.45x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -15.49%, AH +1.37%, 12-04 n/a. Word: mixed.\n- **XXI** (lifted): before 11-30 1.01x / 12-01 0.71x / 12-02 0.37x → 12-03 day 3.41x (last hour 1.31x, AH 3.79x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -14.65%, AH +2.01%, 12-04 n/a. Word: mixed.\n- **ASST** (lifted): before 11-30 0.94x / 12-01 0.83x / 12-02 0.78x → 12-03 day 3.33x (last hour 3.05x, AH 4.66x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -19.88%, AH +4.56%, 12-04 n/a. Word: mixed.\n- **COIN** (lifted): before 11-30 1.1x / 12-01 1.04x / 12-02 0.66x → 12-03 day 2.65x (last hour 2.76x, AH 2.81x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.92%, AH +0.79%, 12-04 n/a. Word: mixed.\n- **CRCL** (lifted): before 11-30 1.06x / 12-01 1.07x / 12-02 0.71x → 12-03 day 2.16x (last hour 2.09x, AH 2.34x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -9.49%, AH +0.86%, 12-04 n/a. Word: mixed.\n- **BLSH** (lifted): before 11-30 0.78x / 12-01 1.02x / 12-02 0.4x → 12-03 day 1.96x (last hour 2.52x, AH 3.66x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.66%, AH +0.72%, 12-04 n/a. Word: mixed.\n- **IBIT** (lifted): before 11-30 1.25x / 12-01 0.9x / 12-02 0.5x → 12-03 day 4.07x (last hour 5.43x, AH 9.52x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -12.01%, AH +0.62%, 12-04 n/a. Word: mixed.\n- **MARA** (lifted): before 11-30 0.81x / 12-01 0.94x / 12-02 0.95x → 12-03 day 1.2x (last hour 1.11x, AH 1.43x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 -8.92%, AH +0.32%, 12-04 n/a. Word: mixed.\n- **RIOT** (lifted): before 11-30 0.62x / 12-01 0.8x / 12-02 0.53x → 12-03 day 0.78x (last hour 0.88x, AH 0.42x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 -1.45%, AH +0.17%, 12-04 n/a. Word: declining.\n- **IONQ** (hit): before 11-30 0.87x / 12-01 0.96x / 12-02 0.84x → 12-03 day 3.39x (last hour 3.36x, AH 1.84x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +20.32%, AH -0.13%, 12-04 n/a. Word: mixed.\n- **RGTI** (hit): before 11-30 0.91x / 12-01 1.1x / 12-02 0.9x → 12-03 day 3.09x (last hour 2.67x, AH 0.9x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +16.12%, AH +0.04%, 12-04 n/a. Word: mixed.\n- **QBTS** (hit): before 11-30 1.04x / 12-01 1.08x / 12-02 1.13x → 12-03 day 3.13x (last hour 2.48x, AH 1.14x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +13.43%, AH +0.14%, 12-04 n/a. Word: mixed.\n- **LAES** (lifted): before 11-30 6.52x / 12-01 3.16x / 12-02 5.06x → 12-03 day 8.25x (last hour 11.06x, AH 12.59x) → 12-04 no bars yet (pm 0.0). 12-03 volume ABOVE its 20-session average, higher than all 3 sessions before (MINE). Price 12-03 +17.28%, AH -0.71%, 12-04 n/a. Word: mixed.\n\n#### c8 — Moody's cuts Nike to A3\nStory broke: 2026-12-03 21:34 ET, after the after-hours window ended. All 12-03 columns are BEFORE the story.\n\n\n- **NKE** (hit): before 11-30 0.88x / 12-01 0.73x / 12-02 0.64x → 12-03 day 0.8x (last hour 0.93x, AH 0.27x) → 12-04 no bars yet (pm 0.0). 12-03 volume BELOW its 20-session average, inside the range of the 3 sessions before (MINE). Price 12-03 +1.72%, AH -0.22%, 12-04 n/a. Word: declining.\n- **XLY** (hit): not in the volume probe; no volume or price line."
+  },
+  "report_file": "2026-12-04_preopen.md"
+ },
+ "claims": [
+  {
+   "id": "c1",
+   "order": 1,
+   "title": "OpenAI trails its internal Q4 revenue target (WSJ)",
+   "label": "MIXED",
+   "verdict": "REAL_EVENT_OVERSTATED",
+   "md": "**Label: MIXED** · **Verdict: REAL_EVENT_OVERSTATED**\n\nCritic note (2026-12-04): the judge labelled this MOSTLY_REAL. Lowered to MIXED because the evidence table holds no primary source for the figures, and Reuters \"could not immediately verify\" them. The real parts are that the WSJ report exists and that markets fell overnight.\n\nCategory: AI spending / AI demand (overnight Asia + futures).\nClock: 2026-12-04 03:15 ET. The US cash session has not opened.\n\n**What is actually true:** The WSJ reported, citing people familiar, that OpenAI was at about $50B annualized revenue at end-November. That is flat since September and nearly 20% below its internal Q4 outlook, blamed on a weak GPT-6.2 debut. Reuters relayed the story, and Bloomberg and CNBC covered it. The overnight drop in futures and in Asia is real per CNBC.\n\n**What is not supported:** No primary source confirms the numbers, and Reuters \"could not immediately verify the report.\" Three parts appear only in secondary or prediction-market framing, not in the Reuters relay:\n- \"$750B of compute commitments in question\"\n- \"Anthropic blamed\"\n- \"IPO delayed to 2027\"\n\n\"OpenAI did not comment\" is not quite right either. The WSJ carried a non-denial spokesman line with no numbers, and OpenAI did not answer Reuters outside business hours.\n\n---\n\n#### Evidence\n\n**Primary sources**\n\n| Source | What | Date | Link |\n|---|---|---|---|\n| OpenAI (private company) | No SEC filing, no IR page, no press release that confirms or denies the shortfall. The only on-record words are a spokesman line inside the WSJ story, a non-denial with no numbers. I saw that line only as quoted by StockAnalysis. | searched 2026-12-04 ~03:15 ET; quote relayed 2026-12-04 01:51 ET | https://stockanalysis.com/news/openai-trails-q4-revenue-targets/ (secondary relay) |\n| Nvidia IR (context, opened) | Q3 FY27 revenue $115.8B (+103% y/y, +20% q/q). Data Center $107.6B (+110% y/y). Q4 guide $130.0B ±3%. | 2026-11-17 | https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/ |\n| Anthropic newsroom (context, opened, about 8 months old) | Run-rate revenue above $30B. More than 1,000 customers spend over $1M a year. Multiple GW of Google TPU capacity via Broadcom from 2027. | 2026-04-06 | https://www.anthropic.com/news/google-broadcom-partnership-compute |\n\n**Big press**\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| Wall Street Journal | Original scoop: OpenAI falling short of internal Q4 revenue targets | 2026-12-03 evening ET (exact time not seen) | NOT OPENED (paywalled, URL not surfaced) |\n| Reuters (repost on wmbdradio.com) | OpenAI trails internal fourth-quarter revenue targets, WSJ reports | 2026-12-03 11:39 PM (time zone not shown) | https://wmbdradio.com/2026/12/03/openai-trails-internal-fourth-quarter-revenue-targets-wsj-reports/ |\n| CNBC (live blog) | Nasdaq futures drop 2.5% … (stock market today live updates) | updated 2026-12-04 03:13 ET | https://www.cnbc.com/2026/12/03/stock-market-today-live-updates.html |\n| Bloomberg | OpenAI Revenue Slowdown Report Fuels Global AI Selloff | 2026-12-04 (time not seen) | https://www.bloomberg.com/news/articles/2026-12-04/openai-is-falling-behind-internal-revenue-target-wsj-says (NOT OPENED, 403) |\n| Bloomberg (via BGOV / Bloomberg Tax) | OpenAI Third-Quarter Revenue Soars Nearly 50% to $10 Billion | ~2026-11 (exact date not seen, snippet only) | https://news.bloombergtax.com/private-equity/openai-third-quarter-revenue-soars-nearly-50-to-10-billion |\n\n**Not big press (does not confirm anything on its own)**\n- Axios, end-September baseline of $50B: https://axios.com/2026/10/08/openai-50-billion-arr-anthropic-revenue-accounting (2026-10-08; search result only, not opened)\n- Investing.com/Yahoo: https://finance.yahoo.com/technology/ai/articles/openai-falls-short-q4-revenue-030917433.html (2026-12-03 22:09 ET). The $750B and Anthropic framing first appears here.\n- StockAnalysis: https://stockanalysis.com/news/openai-trails-q4-revenue-targets/ (2026-12-04 01:51 ET)\n- Seeking Alpha (2026-12-04 01:16 ET; link not in inputs)\n- quietbrief.com, a secondary aggregator. Its US single-stock quotes are NOT verified.\n\n**Market numbers (CNBC live blog, updated 2026-12-04 03:13 ET)**\n- At 03:13 ET: Nasdaq-100 futures -2.5%, S&P 500 futures -1.16%, Dow futures -260 points (-0.51%).\n- Asia close (~02:17 ET):\n  - Kospi -5%+ to 5,241.55, after being up more than 2%.\n  - Kosdaq -5.92% to 711.29.\n  - Nikkei -2.7% to 59,944.73.\n  - CSI 300 -1.3%.\n  - Hang Seng -1.2%.\n- Single names (~02:13 ET): SoftBank -7%+, Tokyo Electron -6.9%, Advantest -5.8%, Samsung and SK Hynix -6%+ each, TSMC -2.4%.\n- SoftBank figures from other outlets:\n  - StockAnalysis, 23:00 ET: -4.8%.\n  - Seeking Alpha, 01:16 ET: -8.8%.\n  - The Bloomberg \"-10% after +15%\" line was not seen (page returned 403).\n\n---\n\n#### Timeline (ET; time-zone conversions are MINE)\n\n- **2026-10-08:** Axios reports OpenAI at $50B annualized, the end-September baseline (search result only).\n- **~2026-11:** Bloomberg/BGOV reports Q3 revenue of $10B, up nearly 50% q/q.\n- **2026-12-03 ~18:13:** US futures open flat: S&P +0.04%, Nasdaq-100 +0.1% (CNBC).\n- **2026-12-03 ~19:13–20:13:** Asia opens higher; Kospi +2.6% (CNBC).\n- **2026-12-03 evening, exact time not seen:** WSJ scoop, sourced to people familiar.\n- **2026-12-03 22:09:** Investing.com/Yahoo story. Its stamp is 04:09 GMT+1 Dec 4 (MINE).\n- **2026-12-03 ~22:13:** Kospi turns to -2.35% (CNBC).\n- **2026-12-03 ~23:00:** SoftBank -4.8% (StockAnalysis).\n- **2026-12-03 23:39 (time zone not shown):** Reuters relay says it \"could not immediately verify.\"\n- **2026-12-04 01:16:** Seeking Alpha has SoftBank -8.8%.\n- **2026-12-04 01:51:** StockAnalysis adds the spokesman quote and the $750B framing.\n- **2026-12-04 ~02:13:** SoftBank -7%+, Tokyo Electron -6.9%, Advantest -5.8% (CNBC).\n- **2026-12-04 ~02:17:** Asia close; Kospi -5%+ at 5,241.55 (CNBC).\n- **2026-12-04, time unknown:** Bloomberg global AI selloff story (not opened, 403).\n- **2026-12-04 03:13:** Nasdaq-100 futures -2.5%, S&P -1.16%, Dow -260 points (CNBC).\n\n---\n\n#### Bull case\n\n1. **AI chip demand had not stalled as of the latest filing.**\n   Nvidia's Q3 FY27 revenue was $115.8B (+103% y/y) with a $130.0B ±3% Q4 guide.\n   That is the company's own filing, 17 days old. Tonight's report comes from one outlet and has not been verified.\n   Source: https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/ (2026-11-17, opened)\n\n2. **A flat run rate still means Q4 revenue grows.**\n   Reuters relays Q3 at $10B. If the $50B annualized pace stays flat through December, Q4 is about $12.5B, roughly +25% q/q (MINE: 50/4 = 12.5).\n   The miss is against an internal target, not a revenue decline.\n   Source: https://wmbdradio.com/2026/12/03/openai-trails-internal-fourth-quarter-revenue-targets-wsj-reports/ (2026-12-03 11:39 PM; arithmetic MINE)\n\n3. **The same kind of story reversed fast in April.**\n   On 2026-04-28 a WSJ report that OpenAI missed its targets hit ORCL (about -4%) and CRWV (about -5%).\n   By 2026-05-01, Dow Jones reported those losses recovered, with ORCL and CRWV each more than +6%.\n   On 2026-11-11, CRWV rose +21.9% and the Kospi rose +2.6% on company data (AP).\n   Sources:\n   - https://finance.yahoo.com/markets/article/oracle-coreweave-back-openai-after-report-says-chatgpt-developer-missed-sales-user-targets-130600514.html (2026-04-28)\n   - https://www.itiger.com/news/2632113641 (Dow Jones repost, 2026-05-01 14:29 ET)\n   - https://www.adn.com/business-economy/2026/11/11/rebounding-ai-stocks-lift-wall-street/ (AP via ADN, 2026-11-11, opened)\n\n#### Bear case\n\n1. **This is the second reported miss of 2026, and revenue has been flat for two months.**\n   Revenue was about $50B on 2026-10-08 (Axios) and about $50B again at end-November, nearly 20% below plan (Reuters relay).\n   Reaching the $280B plan for 2030 needs about 54% growth a year (MINE: (280/50)^(1/4) = 1.538).\n   Sources:\n   - https://wmbdradio.com/2026/12/03/openai-trails-internal-fourth-quarter-revenue-targets-wsj-reports/ (2026-12-03 11:39 PM)\n   - https://axios.com/2026/10/08/openai-50-billion-arr-anthropic-revenue-accounting (2026-10-08, not opened)\n   - https://finviz.com/news/317824/ (Benzinga citing CNBC, 2026-02-20)\n\n2. **Oracle is the weakest credit link to OpenAI.**\n   S&P rates Oracle BBB-, the last investment-grade rung, and forecasts a free operating cash flow deficit of about $42B in FY27.\n   Its 5-year CDS was 295 bps on 2026-10-19. Net debt is about $132B.\n   Source: https://www.wealthprofessional.ca/investments/equity-markets/oracles-default-insurance-hits-high-yield-levels-as-ai-debt-mounts/393817 (2026-10-20)\n   (Critic: a CNBC \"315\" CDS figure with no link and a Fast Company \"$300B of $553B RPO\" line were struck. The Fast Company page returned 403 on a re-check on 2026-12-04.)\n\n3. **SoftBank and CoreWeave are leveraged to OpenAI.**\n   SoftBank has put $64.6B into OpenAI for about 13% and has a $10bn margin loan backed by that stake. Its shares fell -14.48% on the day of Anthropic's IPO.\n   CoreWeave carries about $52B of debt plus leases. Its top three customers, including OpenAI, were 72% of Q2 revenue.\n   Sources:\n   - https://www.ibtimes.com/softbank-shares-fall-after-anthropic-ipo-3810013 (2026-11-20 10:01 EST)\n   - https://thenextweb.com/news/softbank-shares-fall-11-87bn-openai-loan (2026-09-15)\n   - https://fortune.com/2026/10/16/coreweave-investor-explains-ai-neocloud-debt/ (2026-10-16)\n\n---\n\n#### Exposed stocks\n\nAll marks below are as of 03:13 ET, before the US cash session.\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| ORCL | hit | Large OpenAI compute backlog in RPO. BBB- credit leaves no room for a cut. |\n| CRWV | hit | OpenAI is a top customer; the company is heavily debt-funded. |\n| SFTBY | hit | SoftBank ADR. About 13% OpenAI stake with a margin loan backed by it. Tokyo shares -7%+ (CNBC). |\n| NVDA | hit | GPU supplier. The story questions how long AI capex lasts. |\n| AMD | hit | GPU supply deal with OpenAI; AI-capex sentiment. |\n| AVGO | hit | Custom-chip and networking supplier to OpenAI and the hyperscalers. |\n| MSFT | hit | Large OpenAI stake and Azure revenue share. |\n| AMZN | hit | About -1.6% overnight (quietbrief, unverified) despite its Anthropic stake. |\n| TSM | hit | Foundry for AI accelerators. -2.4% in Taipei (CNBC). |\n| MU | hit | HBM peer of Samsung and SK Hynix, which fell 6%+ (CNBC). |\n| AMAT | hit | Chip-equipment peer of Tokyo Electron (-6.9%) and Advantest (-5.8%) (CNBC). |\n| LRCX | hit | Chip-equipment peer; AI-capex sentiment. |\n| NBIS | hit | Neocloud; read-across from CoreWeave. |\n| QQQ | hit | Nasdaq-100 futures -2.5% (CNBC 03:13 ET). |\n| SMH | hit | Semiconductor ETF holding NVDA, TSM, AVGO, AMD and MU. |\n| EWY | hit | Korea ETF. Kospi -5%+, led by Samsung and SK Hynix (CNBC). |\n| EWJ | hit | Japan ETF. Nikkei -2.7%, led by SoftBank and Tokyo Electron (CNBC). |\n| GOOGL | lifted | Anthropic stake and TPU supplier, if Anthropic is taking share. This rests on secondary framing only. |\n\n---\n\n#### What would change the label\n\n**Toward REAL:**\n- OpenAI confirms the numbers on the record, or\n- other big press (Bloomberg, FT, or a WSJ follow-up) confirms the figures independently, with documents.\n\n**Toward MOSTLY_FUD:**\n- OpenAI publicly denies the ~$50B and ~20%-below-target figures, or\n- OpenAI releases a higher December run rate, or\n- Bloomberg or FT report that the internal target was never as stated.\n\n**For the unsupported parts:** a primary source, such as an OpenAI or partner filing, would have to confirm the \"$750B compute commitments in question\" or the \"IPO delayed to 2027\" claim. Until then both stay as secondary framing.",
+   "exposed": [
+    {
+     "symbol": "ORCL",
+     "direction": "hit",
+     "mechanism": "Large OpenAI compute backlog in RPO. BBB- credit leaves no room for a cut."
+    },
+    {
+     "symbol": "CRWV",
+     "direction": "hit",
+     "mechanism": "OpenAI is a top customer; the company is heavily debt-funded."
+    },
+    {
+     "symbol": "SFTBY",
+     "direction": "hit",
+     "mechanism": "SoftBank ADR. About 13% OpenAI stake with a margin loan backed by it. Tokyo shares -7%+ (CNBC)."
+    },
+    {
+     "symbol": "NVDA",
+     "direction": "hit",
+     "mechanism": "GPU supplier. The story questions how long AI capex lasts."
+    },
+    {
+     "symbol": "AMD",
+     "direction": "hit",
+     "mechanism": "GPU supply deal with OpenAI; AI-capex sentiment."
+    },
+    {
+     "symbol": "AVGO",
+     "direction": "hit",
+     "mechanism": "Custom-chip and networking supplier to OpenAI and the hyperscalers."
+    },
+    {
+     "symbol": "MSFT",
+     "direction": "hit",
+     "mechanism": "Large OpenAI stake and Azure revenue share."
+    },
+    {
+     "symbol": "AMZN",
+     "direction": "hit",
+     "mechanism": "About -1.6% overnight (quietbrief, unverified) despite its Anthropic stake."
+    },
+    {
+     "symbol": "TSM",
+     "direction": "hit",
+     "mechanism": "Foundry for AI accelerators. -2.4% in Taipei (CNBC)."
+    },
+    {
+     "symbol": "MU",
+     "direction": "hit",
+     "mechanism": "HBM peer of Samsung and SK Hynix, which fell 6%+ (CNBC)."
+    },
+    {
+     "symbol": "AMAT",
+     "direction": "hit",
+     "mechanism": "Chip-equipment peer of Tokyo Electron (-6.9%) and Advantest (-5.8%) (CNBC)."
+    },
+    {
+     "symbol": "LRCX",
+     "direction": "hit",
+     "mechanism": "Chip-equipment peer; AI-capex sentiment."
+    },
+    {
+     "symbol": "NBIS",
+     "direction": "hit",
+     "mechanism": "Neocloud; read-across from CoreWeave."
+    },
+    {
+     "symbol": "QQQ",
+     "direction": "hit",
+     "mechanism": "Nasdaq-100 futures -2.5% (CNBC 03:13 ET)."
+    },
+    {
+     "symbol": "SMH",
+     "direction": "hit",
+     "mechanism": "Semiconductor ETF holding NVDA, TSM, AVGO, AMD and MU."
+    },
+    {
+     "symbol": "EWY",
+     "direction": "hit",
+     "mechanism": "Korea ETF. Kospi -5%+, led by Samsung and SK Hynix (CNBC)."
+    },
+    {
+     "symbol": "EWJ",
+     "direction": "hit",
+     "mechanism": "Japan ETF. Nikkei -2.7%, led by SoftBank and Tokyo Electron (CNBC)."
+    },
+    {
+     "symbol": "GOOGL",
+     "direction": "lifted",
+     "mechanism": "Anthropic stake and TPU supplier, if Anthropic is taking share. This rests on secondary framing only."
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c2",
+   "order": 2,
+   "title": "Crypto sell-off kept going overnight; record ETF exits; crypto stocks hit",
+   "label": "MOSTLY_REAL",
+   "verdict": "CONFIRMED",
+   "md": "**Label: MOSTLY_REAL** · **Verdict: CONFIRMED** (core facts; some stock closes are off)\n\n**What is actually true:**\nBTC made a two-year low near $50,861 on 12-03 (Reuters) / $50,910.18 (CNBC, Coin Metrics).\nIt kept falling overnight: ~$51,524 (-1.7%) at ~02:47 ET 12-04 (CNBC).\nUS spot BTC ETFs lost -$715.61M on 12-03, the biggest day since late May (SoSoValue via Bloomingbit).\nMSTR's latest SEC filing is the 11-30 8-K; nothing filed 12-01 to 12-04 (EDGAR).\n\n**What is not supported:**\nHOOD -6% and CRCL -7.5% closes are wrong (StockTitan: -2.94% and -9.49%).\n\"$50,855\" low, ~$2B liquidations, COIN $95.11 overnight, the claim's BLSH/ASST/XXI closes (the volume probe has BLSH -12.66%, ASST -19.88%, XXI -14.65% on 12-03),\n\"Satoshi's own coins unmoved\" and Schiff's \"mNAV below 1\": not confirmed by big press or a primary source.\n\n---\n\n#### Evidence\n\n**Primary sources**\n\n| Source | What it shows | Date | Link |\n|---|---|---|---|\n| SEC EDGAR, Strategy (CIK 0001050446) | Latest filing = 8-K mstr-20261130.htm; earlier 8-Ks 11-23, 11-16, 11-09; none 12-01 to 12-04 | accepted 2026-11-30 08:00 ET; checked 2026-12-04 ~03:20 ET | https://data.sec.gov/submissions/CIK0001050446.json |\n| Strategy 8-K | 852,500 BTC as of 11-29; $75,424 avg cost; $3.71B USD Reserve; $810.6M USD Cash; 1,195 BTC bought at $59,842 avg | 2026-11-30 08:00 ET | https://www.sec.gov/Archives/edgar/data/1050446/000119312526480940/mstr-20261130.htm |\n| SoSoValue ETF flows (read via Bloomingbit; sosovalue.com NOT opened) | 12-03 net -$715.61M; IBIT -$420.39M, FBTC -$203.55M, GBTC -$59.43M, BITB -$17.83M, BTC Mini -$11.13M, MSBT +$4.50M; 12-02 was +$190.24M | Bloomingbit \"Dec 4, 2026 6:13 AM\", no timezone printed | https://en.bloomingbit.io/feed/news/125872 |\n| NSA/CISA/ONCD joint statement (nsa.gov original NOT opened; quoted by CNBC) | Advances \"do not present an immediate and widespread threat\"; names no standard | 2026-12-02 | quote via https://www.cnbc.com/amp/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html |\n| Bitcoin Core developers (Corallo X post, NOT opened; via CoinDesk) | Draft post-quantum BIPs exist; proposals due by end of January 2027 | 2026-12-03 16:24 ET | https://www.coindesk.com/markets/2026/12/03/live-updates-bitcoin-nosedives-below-usd53-000-as-quantum-fears-grip-crypto |\n\nFarside (farside.co.uk/btc) returned HTTP 403, so no second independent ETF-flow source.\nIBIT+FBTC = $623.94M = 87.2% of the outflow (MINE: 623.94/715.61).\n\n**Big press**\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| Reuters (via Investing.com) | Crypto market value plunges below $2 trillion after big tech encryption warning | 2026-12-03 03:28, updated 2026-12-04 03:18 (no timezone printed) | https://www.investing.com/news/stock-market-news/crypto-prices-sink-as-us-tech-companies-sound-quantumsecurity-alarm-5063609 |\n| CNBC | Bitcoin drops 12% as quantum security worries grow | 2026-12-03 05:19 ET, updated 16:49 ET | https://www.cnbc.com/amp/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html |\n| CNBC | Stock market today: Live updates — \"Crypto sell-off continues\" | post ~02:47 ET 2026-12-04 (MINE, from \"26 minutes ago\" on a 03:13 ET update) | https://www.cnbc.com/2026/12/03/stock-market-today-live-updates.html |\n| CNBC | Stocks making the biggest moves Thursday (intraday, not closes) | 2026-12-03, updated 17:49 ET | https://www.cnbc.com/2026/12/03/stocks-moving-the-most-today-live-updates.html |\n\nWhat big press says:\n- Reuters: BTC fell nearly 14% to $50,861 at one point, lowest since Aug 2024; ETH $1,583 (-4.44%); total crypto value under $2T, first time since Sept 2024 (CoinGecko); $1.86B liquidated in 24h, almost all longs (CoinGlass).\n- CNBC 12-03: BTC -12% at $52,124.24, low $50,910.18 (Coin Metrics); >$2B liquidated, mostly longs (CoinGlass).\n- CNBC 12-04 ~02:47 ET: BTC -1.7% to ~$51,524; ETH -2.9% to $1,559.17; XRP -1.4% to $0.84.\n- CNBC movers (intraday): MSTR -12% then \"nearly 18%\"; COIN -7% then -15%; HOOD -2.5% then \"nearly 11%\"; CRCL -6%; BLSH -7% then >9%; MARA >9%.\n\nClose figures (not big press; StockTitan close table as cited in the fact-check, updated 2026-12-03 20:13 ET; not reopened):\nMSTR -15.49% to $70.96 · COIN -9.92% · CRCL -9.49% · HOOD -2.94%.\nMSTR overnight $68.70 = -3.18% from $70.96 (MINE), close to the claimed -3.19% (Stocktwits quote).\n\n---\n\n#### Timeline (ET unless noted)\n\n- 12-02, time unknown — NSA/CISA/ONCD joint statement (original not opened).\n- 12-03 00:45 — CoinDesk: BTC under $58,000; Trump Media pledged BTC for a $450M loan.\n- 12-03 03:28 (Investing.com stamp) — Reuters story: BTC ~-14%, low $50,861.\n- 12-03 03:56 — CoinDesk: four Satoshi-era wallets moved 50 BTC each (Whale Alert).\n- 12-03 05:19 — CNBC \"Bitcoin drops 12%\", low $50,910.18.\n- 12-03 05:33 — CoinDesk: BTC below its realized price of $52,884.\n- 12-03 09:49 — The Block: MSTR -17% at $69.64, COIN -12.26% intraday.\n- 12-03 10:48 — CoinDesk: IBIT $3.7B traded in first hour (Balchunas \"freak out\" volume).\n- 12-03 12:29 — CoinDesk: move toward $55,000 failed back to ~$53,500.\n- 12-03 16:00 close — MSTR -15.49% ($70.96), COIN -9.92%, CRCL -9.49%, HOOD -2.94% (StockTitan).\n- 12-03 16:24 — CoinDesk: Core developers plan post-quantum proposals by end of Jan 2027; BTC up ~$2,000 in minutes to $54,400.\n- 12-03 ~16:13 (if Bloomingbit's 6:13 AM is KST; MINE, unconfirmed) — SoSoValue -$715.61M posted.\n- 12-03 23:16 — CoinDesk: Metaplanet policy now allows selling up to ~15% of its BTC.\n- 12-04 00:07 / 01:20 — TokenPost: -$716M, then -$715.61M.\n- 12-04 01:44 — crypto.news: $50,855 low, ~$2B liquidations ($1.9B longs).\n- 12-04 ~02:47 — CNBC: BTC ~$51,524 (-1.7%).\n- 12-04 03:18 — Reuters story updated.\n- 12-04, no time — FinScans: 2,350 Satoshi-era BTC moved, BTC at $51,750 (crypto media only).\n\n---\n\n#### Bull case\n\n1. The cited trigger plays the threat down: \"do not present an immediate and widespread threat\", names no standard (CNBC quote of the agencies, 2026-12-03 05:19 ET, https://www.cnbc.com/amp/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html; nsa.gov not opened).\n2. Bitcoin Core developers gave a dated plan: draft post-quantum BIPs exist, proposals by end of Jan 2027; BTC rose ~$2,000 in minutes on it (CoinDesk live blog, 2026-12-03 16:24 ET, https://www.coindesk.com/markets/2026/12/03/live-updates-bitcoin-nosedives-below-usd53-000-as-quantum-fears-grip-crypto; X post not opened).\n3. Much of the fall was forced long liquidation ($1.86B, almost all longs — Reuters via Investing.com, 2026-12-03); Strategy's 8-K shows a $3.71B USD Reserve + $810.6M cash and no filing since 11-30, so no disclosed forced sale (SEC 8-K, 2026-11-30 08:00 ET).\n\n#### Bear case\n\n1. ETF holders left: -$715.61M on 12-03, largest since late May, third-largest of the year, right after one +$190.24M inflow day (SoSoValue via Bloomingbit, \"Dec 4, 2026 6:13 AM\", https://en.bloomingbit.io/feed/news/125872).\n2. The decline continued past the 12-03 low: BTC -1.7% to ~$51,524 overnight (CNBC ~02:47 ET 12-04); total crypto value under $2T for the first time since Sept 2024 (Reuters via Investing.com, 2026-12-03).\n3. Strategy's BTC is under water on its own filing: $75,424 avg cost vs ~$51,524 = ~31.7% below (MINE: 51,524/75,424); stack ~$43.92B (MINE: 852,500 × 51,524) (SEC 8-K, 2026-11-30). Metaplanet now permits selling up to ~15% of its BTC, no decision made (CoinDesk, 2026-12-03 23:16 ET; filing not opened).\n\n---\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| MSTR | hit | Holds 852,500 BTC (8-K 11-30); closed -15.49% 12-03 (StockTitan) |\n| COIN | hit | Crypto exchange; volume and asset values track crypto prices |\n| HOOD | hit | Crypto trading revenue; closed -2.94% (StockTitan), not -6% |\n| CRCL | hit | Stablecoin issuer, trades with crypto sentiment |\n| BLSH | hit | Crypto exchange (Bullish), BTC-sensitive |\n| MARA | hit | BTC miner and holder; revenue tied to BTC price |\n| RIOT | hit | BTC miner, same mechanism (not named in the claim) |\n| CLSK | hit | BTC miner, same mechanism (not named in the claim) |\n| XXI | hit | BTC treasury company, 43,935 BTC (CoinDesk 12-03) |\n| ASST | hit | BTC treasury company, levered to BTC |\n| DJT | hit | Pledged BTC to secure a $450M loan (CoinDesk 12-03) |\n| IBIT | hit | Spot BTC ETF; -$420.39M 12-03 (SoSoValue) |\n| FBTC | hit | Spot BTC ETF; -$203.55M 12-03 (SoSoValue) |\n| GBTC | hit | Spot BTC ETF; -$59.43M 12-03 (SoSoValue) |\n| BITB | hit | Spot BTC ETF; -$17.83M 12-03 (SoSoValue) |\n| ETHA | hit | Spot ETH ETF; ETH -2.9% overnight (CNBC) |\n| IONQ | lifted | Quantum computing; rose premarket 12-03 (CNBC) |\n| IBM | lifted | Quantum computing; rose premarket 12-03 (CNBC) |\n| CRWD | lifted | Cybersecurity, post-quantum demand; rose premarket 12-03 (CNBC) |\n| PANW | lifted | Cybersecurity, post-quantum demand; rose premarket 12-03 (CNBC) |\n\nCNBC (12-03 05:19 ET) put the cybersecurity/quantum names up 6% to 10% premarket.\n\n---\n\n#### What would change the label\n\n- Toward REAL: SoSoValue or Farside opened directly confirming -$715.61M; an official Nasdaq/NYSE close table matching the claimed stock moves; big press (Reuters, Bloomberg, CNBC) reporting the dormant-wallet moves and whether Satoshi's own addresses moved.\n- Toward MIXED: more of the claimed closes (COIN, BLSH, ASST, XXI) shown wrong; big press putting liquidations well under $2B (Reuters already has $1.86B).\n- No change to the price facts: the nsa.gov original reading differently from CNBC's quote would shift the bull/bear framing, not the reported price and flow data.\n\nNot covered: MSTR mNAV (share count not retrieved), funding rates and open interest.",
+   "exposed": [
+    {
+     "symbol": "MSTR",
+     "direction": "hit",
+     "mechanism": "Holds 852,500 BTC (8-K 11-30); closed -15.49% 12-03 (StockTitan)"
+    },
+    {
+     "symbol": "COIN",
+     "direction": "hit",
+     "mechanism": "Crypto exchange; volume and asset values track crypto prices"
+    },
+    {
+     "symbol": "HOOD",
+     "direction": "hit",
+     "mechanism": "Crypto trading revenue; closed -2.94% (StockTitan), not -6%"
+    },
+    {
+     "symbol": "CRCL",
+     "direction": "hit",
+     "mechanism": "Stablecoin issuer, trades with crypto sentiment"
+    },
+    {
+     "symbol": "BLSH",
+     "direction": "hit",
+     "mechanism": "Crypto exchange (Bullish), BTC-sensitive"
+    },
+    {
+     "symbol": "MARA",
+     "direction": "hit",
+     "mechanism": "BTC miner and holder; revenue tied to BTC price"
+    },
+    {
+     "symbol": "RIOT",
+     "direction": "hit",
+     "mechanism": "BTC miner, same mechanism (not named in the claim)"
+    },
+    {
+     "symbol": "CLSK",
+     "direction": "hit",
+     "mechanism": "BTC miner, same mechanism (not named in the claim)"
+    },
+    {
+     "symbol": "XXI",
+     "direction": "hit",
+     "mechanism": "BTC treasury company, 43,935 BTC (CoinDesk 12-03)"
+    },
+    {
+     "symbol": "ASST",
+     "direction": "hit",
+     "mechanism": "BTC treasury company, levered to BTC"
+    },
+    {
+     "symbol": "DJT",
+     "direction": "hit",
+     "mechanism": "Pledged BTC to secure a $450M loan (CoinDesk 12-03)"
+    },
+    {
+     "symbol": "IBIT",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF; -$420.39M 12-03 (SoSoValue)"
+    },
+    {
+     "symbol": "FBTC",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF; -$203.55M 12-03 (SoSoValue)"
+    },
+    {
+     "symbol": "GBTC",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF; -$59.43M 12-03 (SoSoValue)"
+    },
+    {
+     "symbol": "BITB",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF; -$17.83M 12-03 (SoSoValue)"
+    },
+    {
+     "symbol": "ETHA",
+     "direction": "hit",
+     "mechanism": "Spot ETH ETF; ETH -2.9% overnight (CNBC)"
+    },
+    {
+     "symbol": "IONQ",
+     "direction": "lifted",
+     "mechanism": "Quantum computing; rose premarket 12-03 (CNBC)"
+    },
+    {
+     "symbol": "IBM",
+     "direction": "lifted",
+     "mechanism": "Quantum computing; rose premarket 12-03 (CNBC)"
+    },
+    {
+     "symbol": "CRWD",
+     "direction": "lifted",
+     "mechanism": "Cybersecurity, post-quantum demand; rose premarket 12-03 (CNBC)"
+    },
+    {
+     "symbol": "PANW",
+     "direction": "lifted",
+     "mechanism": "Cybersecurity, post-quantum demand; rose premarket 12-03 (CNBC)"
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c3",
+   "order": 3,
+   "title": "Short report: SoftBank \"props up\" Arm's revenue",
+   "label": "MOSTLY_REAL",
+   "verdict": "REAL_EVENT_OVERSTATED",
+   "md": "**Label: MOSTLY_REAL** · **Verdict: REAL_EVENT_OVERSTATED**\n\nAllegations from a short seller. Hunterbrook Capital is short ARM (its own disclosure).\n\n**What is actually true:** the report is real (Hunterbrook + The Bear Cave, 2026-12-03). Its core numbers come from Arm's own SEC filings: SoftBank-entity sales went from $4.4M (FY24) to $704.4M (FY26), which is 14.3% of revenue and 61% of growth (MINE, from the 20-F figures).\n\n**What is not supported:** the \"$800M a year\" is Hunterbrook's run rate (filed FY26 = $704.4M). The ~23% / ~29.5% LTVs are Bear Cave estimates, not company figures. \"Not at arm's length\" is an allegation that both companies dispute. The tie to SoftBank's 12-04 fall rests only on GazeWire (self-labelled \"AI-Synthesized\"), which blames an OpenAI story more. No big-press story was found as of 2026-12-04 03:15 ET.\n\n#### Evidence\n\nPrimary sources\n\n| Source | What it says | Date | Link |\n|---|---|---|---|\n| Hunterbrook Media, \"Far From Arm's Length\" (opened) | ~$800M annualized from SoftBank companies; ~$4.4M → ~$700M; 14% of revenue, 61% of growth; 769M Arm shares (~5/6) pledged for ~$25B from 41 lenders. Discloses ARM short. SoftBank: deals \"driven by their underlying commercial objectives\"; Arm: comparison \"incomplete\" | 2026-12-03, time not stated | https://newsletter.hntrbrk.com/p/far-from-arms-length |\n| The Bear Cave, \"Problems at SoftBank (TYO: 9984)\" (opened, paywalled after the opening part) | LTV 15.9% reported → ~23% est. → ~29.5% with ~$32B margin loans; 83% of Arm stake pledged. Owned by Hunterbrook Media | 2026-12-03, time not stated | https://thebearcave.substack.com/p/problems-at-softbank-tyo-9984 |\n| Arm 20-F, FY ended 2026-03-31 (SEC, opened) | $704.4M (FY26) vs $145.5M (FY25) from a SoftBank affiliate; total revenue $4,920M vs $4,007M; $645.8M current contract assets at 3/31/26; risk factor on SoftBank dependence; margin loan secured by Arm shares; home-country exemption from the Nasdaq audit-committee rule | 2026-05-26 | https://www.sec.gov/Archives/edgar/data/1973239/000197323926000097/arm-20260331.htm |\n| Arm 20-F, FY ended 2024-03-31 (SEC, opened) | $4.4M (FY24), $1.3M (FY23), $1.5M (FY22) from SoftBank-controlled entities | 2024-05-29 | https://www.sec.gov/Archives/edgar/data/1973239/000197323924000012/arm-20240331.htm |\n| Arm 6-K, quarter ended 2026-09-30 (SEC, opened by the bear check) | $208.7M SoftBank-affiliate consulting revenue + $0.3M Ampere + $6.2M SoftBank-acquired tech co.; total revenue $1,443M; related-party contract assets $617M (from $646M at 3/31) | period 2026-09-30; filing date not seen | https://www.sec.gov/Archives/edgar/data/1973239/000197323926000142/arm-20260930.htm |\n| SoftBank IR, NAV per share (opened) | LTV 15.9%; NAV ¥59.84T; Arm value cut by −¥3.90T for \"margin loans backed by Arm shares\" | 2026-11-10 (data 2026-09-30) | https://group.softbank/en/news/ir/20261110_1 |\n\nBig financial press\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| none found | Bloomberg and CNBC searched, no story | as of 2026-12-04 03:15 ET | — |\n| CNBC quote page | lists a TipRanks headline, \"Hunterbrook issues cautious report on Arm\" (a relay, not a CNBC story) | not stated | not recorded |\n| Reuters, WSJ, FT, AP, Barron's, MarketWatch, The Economist | could not check: they block the search tool | — | — |\n\nSecondary only (not confirmation): MLQ.ai relay (~20:49, time zone not stated); Investing.com (2026-12-04 00:04, time zone not stated); GazeWire (2026-12-04 08:48, time zone not stated); TIKR blog (last updated 2026-11-21, https://www.tikr.com/blog/softbank-falls-14-and-72-of-arms-shares-sit-pledged-behind-its-loans).\n\n#### Timeline\n\n- 2024-05-29 — Arm FY24 20-F: $4.4M from SoftBank-controlled entities.\n- 2026-05-26 — Arm FY26 20-F: $704.4M from a SoftBank affiliate, out of $4,920M.\n- 2026-11-10 — SoftBank IR: LTV 15.9% as of 9/30.\n- 2026-11-20 — ARM −14.09% to $152.20; SoftBank −14.48% in Tokyo (TIKR, last updated 2026-11-21).\n- 2026-12-02 close — ARM $173.82 (Hunterbrook).\n- 2026-12-03, time not stated — Hunterbrook and The Bear Cave publish (first version; the short seller published it on its own channels).\n- 2026-12-03 regular session — ARM +3.34% (volume probe, Massive/Polygon, fetched 2026-12-04 03:21 ET).\n- 2026-12-03 ~20:49, time zone not stated — MLQ.ai relay.\n- 2026-12-04 00:04, time zone not stated — Investing.com write-up of the allegations.\n- 2026-12-04 ~01:30 ET (15:30 JST) — SoftBank 9984 closes ¥3,290, −3.5%, after an intraday high of ¥3,925 (GazeWire, self-labelled AI-synthesized). This conflicts with CNBC's \"SoftBank -7%+\" at ~02:13 ET (c1), so the GazeWire figures are unconfirmed.\n- 2026-12-04 08:48, time zone not stated — GazeWire blames mainly an OpenAI revenue-miss story.\n- 2026-12-04 03:15 ET — no big-press story found.\n\n#### Bull case\n\n1. The report itself says \"there are no signs SoftBank intends to stiff Arm\" and that the benign reading \"may well be true\". The dispute is about labels, not whether the revenue exists (Hunterbrook, 2026-12-03, https://newsletter.hntrbrk.com/p/far-from-arms-length).\n2. The facts were already public. The 15.9% LTV already subtracts −¥3.90T for the Arm margin loan (SoftBank IR, 2026-11-10, https://group.softbank/en/news/ir/20261110_1). The SoftBank revenue is in Arm's 20-F (2026-05-26, https://www.sec.gov/Archives/edgar/data/1973239/000197323926000097/arm-20260331.htm).\n3. ARM rose +3.34% on report day (volume probe, 12-03), and no big press carried the story. SoftBank says Arm is paid on \"market-based terms\" (Hunterbrook, 2026-12-03).\n\n#### Bear case\n\n1. Without SoftBank, growth looks much smaller: $704.4M of $4,920M in FY26 is 61% of growth, and growth ex-SoftBank is ~9.2% vs 22.8% reported (MINE, from the 20-F, 2026-05-26). The latest quarter shows $215.2M SoftBank-linked revenue, 14.9% of $1,443M, ~$861M annualized (MINE, from the 6-K for the quarter to 2026-09-30).\n2. Hunterbrook says the master contract can be ended on 10 days' notice without penalty and that only $300M is fixed, while the payer is under funding stress (Hunterbrook, 2026-12-03; contract not opened by us).\n3. $25B is borrowed against 769M Arm shares, ~5/6 of SoftBank's stake (MINE: 769/922.7M = 83.3%), so Arm's price and SoftBank's leverage feed each other. Bear Cave estimates LTV ~23%, or ~29.5% with margin loans, against a 25% ceiling (Bear Cave, 2026-12-03, https://thebearcave.substack.com/p/problems-at-softbank-tyo-9984; short-seller estimates; the 25% ceiling comes from secondary sources only).\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| ARM | hit | ~14% of revenue and 61% of growth from SoftBank companies; 769M shares pledged against loans |\n| ARMG | hit | 2x leveraged long-ARM ETF, magnifies ARM moves |\n| SFTBY | hit | SoftBank ADR (OTC); the LTV and leverage story is about SoftBank |\n| SMH | hit | semiconductor ETF that holds ARM at a small weight |\n\n#### What would change the label\n\n- Toward REAL: a Reuters, Bloomberg, WSJ or FT story confirming the report moved SoftBank or ARM. Or SoftBank publishing an LTV near 23% or higher, or a margin call. Or Arm restating or reclassifying the SoftBank revenue, an auditor or SEC comment, or SoftBank ending the contract or cutting payments.\n- Toward MIXED / MOSTLY_FUD: the filed FY26 numbers revised away from $704.4M. Or Arm's next 6-K showing a sharp drop in SoftBank revenue with an innocent reason. Or evidence that SoftBank's 12-04 fall came entirely from the OpenAI story, with ARM unaffected by the report.",
+   "exposed": [
+    {
+     "symbol": "ARM",
+     "direction": "hit",
+     "mechanism": "~14% of revenue and 61% of growth from SoftBank companies; 769M shares pledged against loans"
+    },
+    {
+     "symbol": "ARMG",
+     "direction": "hit",
+     "mechanism": "2x leveraged long-ARM ETF, magnifies ARM moves"
+    },
+    {
+     "symbol": "SFTBY",
+     "direction": "hit",
+     "mechanism": "SoftBank ADR (OTC); the LTV and leverage story is about SoftBank"
+    },
+    {
+     "symbol": "SMH",
+     "direction": "hit",
+     "mechanism": "semiconductor ETF that holds ARM at a small weight"
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c4",
+   "order": 4,
+   "title": "NDAA China chip bills: Scott sign-off reported, \"18-month Blackwell ban\" not in any text",
+   "label": "MIXED",
+   "verdict": "REAL_EVENT_OVERSTATED",
+   "md": "**Label: MIXED** · **Verdict: REAL EVENT, OVERSTATED**\n\n**What is true:** The three bills (AI OVERWATCH, Chip Security, MATCH) are real and on file.\nTheir congressional review of licenses, chip location checks and diversion reports match the bill texts.\nThe claim is right that none of it is law and the final NDAA text is not public.\n\n**What is not supported:** No public AI OVERWATCH text says \"Blackwell\" or sets an 18-month ban.\nThe top-tier denial has no end date. 18 or 24 months is only when Commerce may change chip thresholds.\nThe softer MATCH servicing rule (\"with US permission\") is in no public text.\nThe Dec 3 Scott sign-off comes only from relays of a Bloomberg story I could not open (403).\n\n#### Evidence\n\nPrimary sources\n\n| Source | What it says | Date | Link |\n|---|---|---|---|\n| AI OVERWATCH Act, S.4456 (Senate, as introduced) | §(g): Commerce \"shall deny all licenses\" for restricted chips (TPP 21,000 or more) to countries of concern, no end date. §(e): deny all covered-chip licenses until 14 days after an AI Victory Strategy. 30-day congressional certification before a license. \"Beginning 24 months after\" = threshold changes only. No \"Blackwell\", no 18-month ban. | introduced 2026-04-30, opened 2026-12-04 | https://www.govinfo.gov/content/pkg/BILLS-119s4456is/html/BILLS-119s4456is.htm |\n| AI OVERWATCH Act, House draft (Rep. Mast, HFAC PDF) | 30-day notice to Congress, block by joint resolution. \"Beginning 18 months after\" the strategy = Commerce may update thresholds. Not a sales-ban length. | draft stamped 2025-12-17 9:02 a.m., opened 2026-12-04 | https://foreignaffairs.house.gov/sites/evo-subsites/republicans-foreignaffairs.house.gov/files/evo-media-document/ai-overwatch.pdf |\n| Chip Security Act, S.1705 | Within 180 days, covered chips need location verification. License holders must tell BIS about credible diversion or tampering. Supports the claim. | introduced 2025-05-08 | https://www.govinfo.gov/content/pkg/BILLS-119s1705is/html/BILLS-119s1705is.htm |\n| MATCH Act, S.4281 | Servicing at covered fabs in countries of concern needs a license, with a denial policy. Allies get 150 days, then each is certified as matching or not. No public \"servicing with US permission\" text. | introduced 2026-04-13 | https://www.govinfo.gov/content/pkg/BILLS-119s4281is/html/BILLS-119s4281is.htm |\n| Sen. Banks release, \"Banks Secures AI OVERWATCH Act in Senate NDAA\" | NOT OPENED (403). Title and date from search results only. | 2026-07-14 | https://www.banks.senate.gov/?p=11620 |\n| Dec 3 sign-off itself | No Scott or Banking Committee release, conference report or NDAA text found. | — | none found |\n\nBig press\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| Bloomberg | \"Congress moves closer to adopting tougher China AI chip curbs\" (from URL slug) | URL dated 2026-12-04; likely evening of Dec 3 ET (MINE, inferred). NOT OPENED (403). Content via briefs.co, aiaffairs.com, mlq.ai, Business Standard repost. | https://www.bloomberg.com/news/articles/2026-12-04/congress-moves-closer-to-adopting-tougher-china-ai-chip-curbs |\n| CNBC | Jensen Huang testimony recap: Nvidia CEO's grilling marks beginning of Congress inquiry | 2026-12-03, updated 7:52 PM EST. Does NOT mention the NDAA, the sign-off or the three bills. | https://www.cnbc.com/2026/12/03/nvidia-ceo-jensen-huang-testimony-live-updates.html |\n| CNBC | Jensen Huang scandal fuels bipartisan push to block AI chip sales to China | 2026-11-17 4:31 PM EST (updated 2026-11-18 12:35 PM EST). Background: push to put all three bills in the final FY2027 NDAA. | https://www.cnbc.com/2026/11/17/congress-ai-china-jensen-huang-chips.html |\n\nNo Reuters, WSJ, FT, AP, Barron's or MarketWatch story found as of 2026-12-04 ~03:15 ET.\n\n#### Timeline (ET)\n\n- 2025-05-08 — Chip Security Act S.1705 introduced (govinfo).\n- 2025-12-17 9:02 a.m. — House AI OVERWATCH draft (Mast) stamped (HFAC PDF).\n- 2026-04-13 — MATCH Act S.4281 introduced (govinfo).\n- 2026-04-30 — AI OVERWATCH S.4456 introduced, Banks-Warren (govinfo).\n- 2026-07-14 — Banks release: AI OVERWATCH in Senate NDAA (not opened, 403). Senate NDAA later blocked by Democrats (CNBC 11-17).\n- 2026-11-17 4:31 PM — CNBC: push to add all three to the final FY2027 NDAA.\n- 2026-12-03 (Thu), time not found — Scott signs off shortly before the Huang hearing (Bloomberg relays only).\n- 2026-12-03, time not shown — briefs.co posts a Bloomberg-sourced summary with the 18-month and servicing details.\n- 2026-12-03 evening (MINE, inferred from the UTC URL date) — Bloomberg article and Business Standard repost.\n- 2026-12-03 7:52 PM — CNBC hearing recap, no NDAA mention.\n- 2026-12-04 6:09 AM (timezone not shown) — mlq.ai relay; fourweekmba, briev, aiaffairs follow.\n\n#### Bull case\n\n1. Nvidia already guides to zero China data-center revenue: \"not assuming any Data Center compute revenue from China in its outlook.\" Q4 FY27 outlook $130.0B plus or minus 3% — Nvidia release, 2026-11-17, https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027\n2. The bill text is milder than the headline: no \"Blackwell\", no 18-month ban, the temporary block ends 14 days after a strategy report, and §(h) may ease rules for exports to allies — S.4456, 2026-04-30, https://www.govinfo.gov/content/pkg/BILLS-119s4456is/html/BILLS-119s4456is.htm\n3. Not new and stalled before: all three rode the Senate NDAA that Democrats blocked in July; NVDA was down about 1% after the Dec 3 testimony — CNBC 2026-11-17 https://www.cnbc.com/2026/11/17/congress-ai-china-jensen-huang-chips.html and CNBC 2026-12-03 7:52 PM EST https://www.cnbc.com/2026/12/03/nvidia-ceo-jensen-huang-testimony-live-updates.html\n\n#### Bear case\n\n1. S.4456 §1758A(d) terminates covered-chip licenses already issued to countries of concern; §1758A(g) denies restricted chips (TPP 21,000 or more) with no end date — S.4456, 2026-04-30, https://www.govinfo.gov/content/pkg/BILLS-119s4456is/html/BILLS-119s4456is.htm\n2. Support spans both parties and leadership (Schumer, Jeffries, Johnson's \"developing consensus\"), and the bills ride the must-pass NDAA — CNBC 2026-11-17 4:31 PM EST, https://www.cnbc.com/2026/11/17/congress-ai-china-jensen-huang-chips.html\n3. The inquiry is widening: Lutnick subpoena authorized for Dec 17, records-preservation letter to Nvidia back to Jan 2023, Huang said \"it is difficult for us to track\" installed chips — CNBC 2026-12-03 7:52 PM EST, https://www.cnbc.com/2026/12/03/nvidia-ceo-jensen-huang-testimony-live-updates.html\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| NVDA | hit | AI OVERWATCH denies top chips to China and cancels existing licenses; Chip Security adds location tracking |\n| AMD | hit | Data-center GPUs fall under the same covered and restricted thresholds |\n| SMCI | hit | Named in the records-preservation letter; diversion alerts reach server resellers |\n| AMAT | hit | MATCH: countrywide denial of tool sales and servicing at Chinese fabs |\n| LRCX | hit | MATCH names etch and deposition tools (TSV, cryogenic etch) |\n| KLAC | hit | MATCH tool controls cut China fab sales and servicing |\n| ASML | hit | MATCH presses allies to match US controls; DUV immersion is named |\n| SMH | hit | Semiconductor ETF heavy in NVDA, AMD and the toolmakers |\n| SOXX | hit | Semiconductor ETF holding the same names |\n\n#### What would change the label\n\n- Toward MOSTLY_REAL / REAL: a primary source for the Dec 3 sign-off (Scott or Banking Committee release, NDAA conference text), or Reuters, WSJ or CNBC confirming it.\n- Also toward REAL: released NDAA text that does contain an 18-month Blackwell-class ban and MATCH servicing allowed with a US license.\n- Toward MOSTLY_FUD: Bloomberg's own article or the final NDAA text leaving the three bills out, or Scott's office denying the sign-off.",
+   "exposed": [
+    {
+     "symbol": "NVDA",
+     "direction": "hit",
+     "mechanism": "AI OVERWATCH denies top chips to China and cancels existing licenses; Chip Security adds location tracking"
+    },
+    {
+     "symbol": "AMD",
+     "direction": "hit",
+     "mechanism": "Data-center GPUs fall under the same covered and restricted thresholds"
+    },
+    {
+     "symbol": "SMCI",
+     "direction": "hit",
+     "mechanism": "Named in the records-preservation letter; diversion alerts reach server resellers"
+    },
+    {
+     "symbol": "AMAT",
+     "direction": "hit",
+     "mechanism": "MATCH: countrywide denial of tool sales and servicing at Chinese fabs"
+    },
+    {
+     "symbol": "LRCX",
+     "direction": "hit",
+     "mechanism": "MATCH names etch and deposition tools (TSV, cryogenic etch)"
+    },
+    {
+     "symbol": "KLAC",
+     "direction": "hit",
+     "mechanism": "MATCH tool controls cut China fab sales and servicing"
+    },
+    {
+     "symbol": "ASML",
+     "direction": "hit",
+     "mechanism": "MATCH presses allies to match US controls; DUV immersion is named"
+    },
+    {
+     "symbol": "SMH",
+     "direction": "hit",
+     "mechanism": "Semiconductor ETF heavy in NVDA, AMD and the toolmakers"
+    },
+    {
+     "symbol": "SOXX",
+     "direction": "hit",
+     "mechanism": "Semiconductor ETF holding the same names"
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c5",
+   "order": 5,
+   "title": "NSA \"get off weak curves\" advisory: is Bitcoin's secp256k1 in it?",
+   "label": "MOSTLY_REAL",
+   "verdict": "CONFIRMED",
+   "md": "**Label: MOSTLY_REAL** · **Verdict: CONFIRMED** (the advisory and its wording are real; the jump to \"Bitcoin broken\" is not supported)\n\n- **What is actually true:** NSA advisory PP-26-4956 exists. It says to inventory algorithms \"not approved in CNSA 2.0 or CNSA 1.0\", for example \"elliptic curves other than P-384 or P-521\", which by exclusion covers P-256, X25519/Ed25519 and secp256k1. NSA confirms unnamed \"Frontier SI companies\" privately disclosed discoveries that affect \"some cryptographic systems currently in use\".\n- **What is not supported:** No primary source names secp256k1, Bitcoin, crypto or any specific algorithm. \"Likely broken\" is Filippo Valsorda's own hedged reading, and he does not mention secp256k1 either. The advisory still accepts RSA 3K, and 2K for legacy.\n\n#### Evidence — primary sources\n\n| Source | What it says | Date | Link |\n|---|---|---|---|\n| NSA advisory PP-26-4956, \"Immediate Actions to Push Toward Post-Quantum\" (7 pp) | Step 1 inventories non-CNSA algorithms (\"e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography\"). Step 2 removes \"all weaker elliptic-curve and deprecated DH options\". Step 3 sets \"RSA 3K or P-384\" for roots, with \"2K may be required for legacy support\". No AI lab, crypto, Bitcoin or secp256k1 named. Direct URL returns 403; read through Wayback. | path dated 2026-12-01; Wayback snapshot 2026-12-04 02:37 UTC | https://web.archive.org/web/20261204023737/https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF |\n| NSA press release, \"NSA Advises Immediate Transition to Post-Quantum Cryptography…\" | \"Frontier SI companies have engaged with the U.S. government to responsibly disclose recent discoveries that impact the security of some cryptographic systems currently in use.\" Names no company and no algorithm. Direct URL returns 403; read through Wayback (2026-12-04 04:44 UTC). | 2026-12-02 | https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/ |\n| Google Quantum AI, Boneh, Drake et al., arXiv 2603.28846 | Breaking 256-bit ECDLP (the problem behind secp256k1) needs \"<1200 logical qubits and <90 million Toffoli gates\" (or <1450 / <70M) and \"fewer than half a million physical qubits\" at a 1e-3 error rate. | v1 2026-03-30, v2 2026-04-15 | https://arxiv.org/abs/2603.28846 |\n| bitcoin/bips, BIP-360 (P2MR) | Soft fork, Status: Draft. Removes the Taproot key-path exposure but adds no PQ signature scheme. | assigned 2024-12-18; read 2026-12-04 | https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki |\n| bitcoin/bips, BIP-361 (Lopp et al.) | Post-quantum migration and legacy-signature sunset. Status: Draft. Phase A is 160,000 blocks, about 3 years per the BIP. | assigned 2026-02-11 | https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki |\n| Ethereum EIP-8141 (co-authored by Buterin) | Draft. A \"native off-ramp from the elliptic curve based cryptographic system\", with native key rotation. | created 2026-01-29 | https://eips.ethereum.org/EIPS/eip-8141 |\n| Expert, not primary: Filippo Valsorda | Quotes the advisory word for word. His reading is that 256-bit curves (P-256, Curve25519/X25519/Ed25519) \"are likely broken or significantly weaker than we thought\". He notes \"They are not calling out RSA\" and calls the post \"hastily drafted\". No mention of secp256k1. | 2026-12-02 | https://words.filippo.io/nsa-advisory/ |\n\n#### Evidence — big press\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| CNBC | \"'Do not ignore this': Tech giants urge post-quantum encryption after NSA cybersecurity warning\". Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle back the PQC move. Anthropic says its finding poses no immediate threat. No algorithm named. | 2026-12-03 05:00 ET, upd 10:00 ET | https://www.cnbc.com/2026/12/03/tech-microsoft-anthropic-quantum-crypto-nsa-warning.html |\n| Financial Times | Headline not seen; FT not opened (blocked). Second-hand via CryptoBriefing (12-03 15:16 EST) and Bitcoin Magazine: private OpenAI/Anthropic findings triggered the warning. RSA-2048 \"had not been compromised\"; the findings concern other algorithms still in use. UK NCSC CTO Ollie Whitehouse calls the finding \"new\" and \"valid\" but no immediate threat. | 2026-12-03, ~15:16–15:22 ET (exact time unconfirmed) | https://www.ft.com/content/319cf763-44ce-4597-bfd6-518d73038f39 |\n| New York Times (mainstream, not on the big-financial list) | Not opened (blocked). Second-hand via Bitcoin Magazine: the NSA asked OpenAI and Anthropic to pause cryptography research, with further work \"tightly restricted to a small, dedicated team\". Single source; no second outlet and no NSA or lab response found. | 2026-12-03 | https://www.nytimes.com/2026/12/03/us/cybersecurity-encryption-ai-nsa.html |\n\n#### Timeline (ET unless noted)\n\n- 2026-03-30: Google Quantum AI publishes arXiv 2603.28846, a 256-bit ECDLP resource estimate.\n- 2026-11-30 (Mon): Anthropic says an internal Claude model cracked a decades-old math problem relevant to PQ cryptography, \"no immediate threat\" (per CNBC 12-03).\n- 2026-12-01: advisory PDF posted on media.defense.gov (URL path dated Dec/01).\n- 2026-12-02: NSA press release, \"Frontier SI companies… disclose\". Time not shown.\n- 2026-12-02: Valsorda's \"get off 256-bit elliptic curves\" post. Time not shown.\n- 2026-12-03 02:28: Science, \"Does AI threaten cryptography?\" (page itself 403; time from a fetch summary).\n- 2026-12-03 05:00: CNBC, tech giants back PQC.\n- 2026-12-03: CoinDesk, \"Is bitcoin's math at risk?\"; Adam Back says \"nothing new\".\n- 2026-12-03: NYT reports the \"pause research\" request (second-hand).\n- 2026-12-03 ~15:16–15:22: FT reports lab findings triggered the warning and RSA-2048 is not compromised (second-hand).\n- 2026-12-03 21:37 / 23:44: Wayback snapshots of the PDF and the press release.\n- 2026-12-04: per the claim text (not checked), Buterin outlines Ethereum's PQ path (EIP-8141) and Justin Drake proposes a Dec 2028 PQ deadline.\n\n#### Bull case\n\n1. No primary source ties the finding to crypto. The NSA advisory and press release name no algorithm, no lab and no secp256k1 (Wayback copies, 2026-12-04). Anthropic says there is \"no immediate threat to today's computer systems\" (CNBC, 2026-12-03 05:00 ET).\n2. \"Likely broken\" is one expert's hedged inference. The curves Valsorda names are P-256 and Curve25519, so any risk is economy-wide (TLS, passkeys, messaging), not crypto in particular (https://words.filippo.io/nsa-advisory/, 2026-12-02). CNSA 1.0 already required P-384, as Hurst and Back point out (claim text; posts not opened).\n3. If the attack is quantum, the best public estimate still needs hardware nobody claims to have: under 1,200 logical qubits and under 500k physical qubits (arXiv 2603.28846, 2026-03-30). The FT says RSA-2048 is not compromised (second-hand, 2026-12-03).\n\n#### Bear case\n\n1. This is a coordinated government-plus-industry warning, not a lone blog. Eight big tech firms backed it, and Cloudflare's CEO said \"Do not ignore this\" (CNBC, 2026-12-03 05:00 ET, upd 10:00 ET).\n2. secp256k1 is a 256-bit curve and falls under the advisory's exclusion. Valsorda infers the attack is classical, so no quantum hardware would be needed (https://words.filippo.io/nsa-advisory/, 2026-12-02). The extension to Bitcoin is inference, his and ours.\n3. Bitcoin has no live PQ path: BIP-360 is a Draft with no PQ signature (bitcoin/bips, read 2026-12-04). Price data shows no reversal yet. BTC-USD closed at 58,867.99 on 12-02 and 52,760.89 on 12-03, and printed 50,310.35 on the partial 12-04 bar, down 14.5% (MINE). MSTR closed at 83.97 on 12-02 and 70.96 on 12-03, down 15.5% (MINE), on 95.2M shares against 13.4M the day before (Yahoo daily bars, served fields, fetched 2026-12-04 03:15 ET).\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| MSTR | hit | Holds ~852.5k BTC (8-K 2026-11-30); its 10-Q (filed 2026-11-02) lists cryptography breaking as a risk factor |\n| COIN | hit | Crypto exchange; trading and custody revenue depend on crypto prices and confidence |\n| IBIT | hit | Spot BTC ETF |\n| FBTC | hit | Spot BTC ETF |\n| ETHA | hit | Spot ETH ETF; Ethereum also signs with secp256k1 ECDSA |\n| MARA | hit | BTC miner that also holds BTC |\n| RIOT | hit | BTC miner |\n| CLSK | hit | BTC miner |\n| LAES | lifted | Sells post-quantum secure chips; the advisory says to migrate now |\n| IONQ | lifted | Quantum headline; +20.3% on 12-03 (MINE, Yahoo), though the threat may be classical or AI-driven |\n| QBTS | lifted | Quantum headline; +13.4% on 12-03 (MINE, Yahoo) |\n| RGTI | lifted | Quantum headline; +16.1% on 12-03 (MINE, Yahoo) |\n| NET | lifted | Cloudflare co-signed the statement and sells PQ TLS migration; ~+10% premarket 12-03 (CNBC) |\n\n#### What would change the label\n\n- **Toward REAL (crypto reading):** an NSA, OpenAI, Anthropic, NIST or Bitcoin Core statement, or a paper, naming secp256k1 or 256-bit ECDLP as weakened. A Reuters, Bloomberg, WSJ or FT report naming the algorithm would also do it.\n- **Toward MOSTLY_FUD / FUD:** the labs or the NSA naming an algorithm that crypto networks do not use (e.g. pairing-based or DSA), or saying 256-bit ECC is not affected and the advisory is routine CNSA hygiene.\n- **Still open:** the NSA PDF and press release are 403 directly and were read only through Wayback. The NYT \"pause\" report has no second outlet. The Buterin 12-04, EIP-8141 outline, Drake Dec-2028 and Hurst/Back items were not opened.",
+   "exposed": [
+    {
+     "symbol": "MSTR",
+     "direction": "hit",
+     "mechanism": "Holds ~852.5k BTC (8-K 2026-11-30); its 10-Q (filed 2026-11-02) lists cryptography breaking as a risk factor"
+    },
+    {
+     "symbol": "COIN",
+     "direction": "hit",
+     "mechanism": "Crypto exchange; trading and custody revenue depend on crypto prices and confidence"
+    },
+    {
+     "symbol": "IBIT",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF"
+    },
+    {
+     "symbol": "FBTC",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF"
+    },
+    {
+     "symbol": "ETHA",
+     "direction": "hit",
+     "mechanism": "Spot ETH ETF; Ethereum also signs with secp256k1 ECDSA"
+    },
+    {
+     "symbol": "MARA",
+     "direction": "hit",
+     "mechanism": "BTC miner that also holds BTC"
+    },
+    {
+     "symbol": "RIOT",
+     "direction": "hit",
+     "mechanism": "BTC miner"
+    },
+    {
+     "symbol": "CLSK",
+     "direction": "hit",
+     "mechanism": "BTC miner"
+    },
+    {
+     "symbol": "LAES",
+     "direction": "lifted",
+     "mechanism": "Sells post-quantum secure chips; the advisory says to migrate now"
+    },
+    {
+     "symbol": "IONQ",
+     "direction": "lifted",
+     "mechanism": "Quantum headline; +20.3% on 12-03 (MINE, Yahoo), though the threat may be classical or AI-driven"
+    },
+    {
+     "symbol": "QBTS",
+     "direction": "lifted",
+     "mechanism": "Quantum headline; +13.4% on 12-03 (MINE, Yahoo)"
+    },
+    {
+     "symbol": "RGTI",
+     "direction": "lifted",
+     "mechanism": "Quantum headline; +16.1% on 12-03 (MINE, Yahoo)"
+    },
+    {
+     "symbol": "NET",
+     "direction": "lifted",
+     "mechanism": "Cloudflare co-signed the statement and sells PQ TLS migration; ~+10% premarket 12-03 (CNBC)"
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c6",
+   "order": 6,
+   "title": "Quantum / \"quantum-safe\" rally after the NSA PQC warning, fading overnight",
+   "label": "MOSTLY_REAL",
+   "verdict": "CONFIRMED",
+   "md": "**Label: MOSTLY_REAL** · **Verdict: CONFIRMED**\n\nWritten 2026-12-04 03:15 ET. Session 2026-12-04, prior session 2026-12-03.\nNot advice. These are evidence and cases only; the decision is the owner's.\n\n**What is true:** On 12-02 the NSA and other US agencies urged an immediate move to post-quantum cryptography (PQC).\nA joint statement of 9 tech firms and IBM's own 12-03 release (\"strongly supports\") backed it.\nOn 12-03 quantum, cyber and \"quantum-safe\" names rallied and crypto sold off (CNBC, Reuters, Bloomberg).\nNo source shows that current encryption is near failing. The agencies and Anthropic both say there is \"no immediate threat\".\n\n**What is not supported:** IBM did not sign the joint statement.\nSeveral of the claim's figures are off or unchecked (IBM, Quantinuum, the closes, the overnight quotes, the cyber \"14%\"). See the notes below.\nThe papers behind this attack lattice PQC schemes, not Bitcoin's ECDSA or SHA-256.\n\n#### Figure notes (fact-check)\n\n- IBM on 12-03: Stocktwits/Yahoo has **+8.7%** on the day, not +6-7%. The 6-7% range is CNBC's premarket figure and 24/7's intraday headline.\n  (https://finance.yahoo.com/technology/ai/articles/ibm-shares-rip-tech-giants-032121295.html, ~2026-12-03 22:21 ET)\n- Quantinuum: **+27.6%** in the same Stocktwits/Yahoo article, not +25%. No big-press or exchange source seen.\n- 12-03 closes (IONQ $34.64 +20.32%, QBTS $10.64 +13.43%, RGTI $12.03 +16.12%, QUBT $6.21 +11.89%) come from 24/7 Wall St's later ticker widget.\n  The article body says about +8-9% intraday. Not checked against the consolidated tape.\n  (https://247wallst.com/investing/2026/12/03/ionq-and-d-wave-jump-9-as-encryption-risk-fears-grip-crypto-market-rigetti-rallies-8/, 2026-12-03 09:50 ET)\n- Overnight 12-04 quotes (IONQ $32.17 -7.13%, QBTS $10.01 -5.92%, QUBT $5.80 -6.60%, INFQ $9.51 -5.84%, PANW $452.50 -2.04%): Stocktwits only, 03:08-03:15 ET. Not independently checked.\n- PANW / ZS / CRWD \"around 14%\": this is Reuters' own wording, not checked against prices.\n  The Investing.com page ticker showed PANW +14.17%, ZS +14.27%, CRWD +13.53% at an unknown capture time.\n\n#### Evidence — primary sources\n\n| Source | What it says | Date | Link | Opened? |\n|---|---|---|---|---|\n| Joint statement, 9 firms (Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle) | \"We strongly support the guidance issued by the U.S. government\"; move to NIST PQC \"as soon as possible\". Says nothing about current encryption being broken. IBM is not a signer. Early press said 8 firms, without Meta. | 2026-12-02 | https://www.anthropic.com/news/joint-statement-post-quantum-cryptography | Yes |\n| ONCD / NSA / CISA joint statement | Per CNBC and Quantum Insider: the advances \"do not present an immediate and widespread threat\". | 2026-12-02 | https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and | **No (403)** |\n| NSA advisory, \"immediate transition to PQC\" | Per CNBC: risks \"present a significant threat to cryptographic systems protecting sensitive information\". Per reports, timeline is CNSA 2.0 (new national security systems quantum-resistant by 2027). | 2026-12-02, late Wed per press | https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/ | **No (403)** |\n| IBM press release, \"IBM CEO Urges Immediate Action on Post-Quantum Security\" | IBM \"strongly supports the NSA's directive\". Cites \"harvest now, decrypt later\". No date given; does not say encryption is broken. Promotes IBM Quantum Safe, Red Hat, HashiCorp. | 2026-12-03 14:01 ET | https://www.prnewswire.com/news-releases/ibm-ceo-urges-immediate-action-on-post-quantum-security-points-to-technology-and-expertise-available-today-302957248.html | Yes |\n| Anthropic, 4 theoretical lattice-crypto papers (root event) | Findings \"pose no immediate threat to today's computer systems\". Too costly to threaten ML-KEM / ML-DSA at current settings. Outside reviewers: \"We recommend continuing the transition to post-quantum cryptography.\" Not about ECDSA. Read via CNBC, not opened directly. | Papers 2026-11-30 | https://www.cnbc.com/2026/12/01/anthropic-ai-math-security-shortcut.html ; post: https://x.com/AnthropicAI/status/2127538548119339339 | Via CNBC |\n| Google Quantum AI | Breaking 256-bit elliptic-curve crypto needs \"less than 1,200 logical qubits and 90 million Toffoli gates\", on a machine \"with fewer than 500,000 physical qubits\". No date for such a machine. Google's own PQC target is 2029. | 2026-03-31 | https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/ | Yes |\n| Caltech | Largest neutral-atom array: 6,100 qubits, not yet entangled into a working computer. 6,100 / 500,000 = 1.2% (MINE). | 2025-09-24 | https://www.pma.caltech.edu/news/caltech-team-sets-record-with-6100-qubit-array | Yes |\n| Bitcoin developers, BIP-360 \"Pay-to-Merkle-Root (P2MR)\" | Soft-fork draft. Status: Draft. Removes Taproot key-path spend; adds no PQ signatures. CoinDesk (12-03, per fact-check, not opened by me): no date for a Bitcoin PQ upgrade. | read 2026-12-04 | https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki | Yes |\n| NIST IR 8547 final (transition report) | Lists quantum-vulnerable standards and replacements. Published before this news. 2030/2035 dates NOT confirmed (PDF not opened). | 2026-10-27 | https://csrc.nist.gov/pubs/ir/8547/final | Page only |\n\n#### Evidence — big financial press\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| CNBC | Anthropic says cryptography standards are vulnerable, but it poses no immediate threat | 2026-12-01 03:30 ET | https://www.cnbc.com/2026/12/01/anthropic-ai-math-security-shortcut.html |\n| CNBC | 'Do not ignore this': Tech giants urge post-quantum encryption after NSA cybersecurity warning | 2026-12-03 05:00 ET (upd 10:00 ET) | https://www.cnbc.com/2026/12/03/tech-microsoft-anthropic-quantum-crypto-nsa-warning.html |\n| Reuters (via Investing.com AU) | Fear AI could break encryption sends investors chasing quantum-safe assets | 2026-12-04 00:11 ET (upd 01:30 ET) | https://au.investing.com/news/stock-market-news/fear-ai-could-break-encryption-sends-investors-chasing-quantumsafe-assets-4812510 |\n| Bloomberg | Bitcoin Hovers Around Two-Year Low After AI, Quantum Panic | 2026-12-04 (time not seen; paywall, search summary only) | https://www.bloomberg.com/news/articles/2026-12-04/bitcoin-hovers-around-two-year-low-after-ai-quantum-panic |\n\nWhat the press adds:\n- CNBC 12-03: premarket CRWD, PANW, IBM, IONQ up 6-10%; Cloudflare about 10%.\n- Reuters 12-04: about $200B of token value lost Thursday; Bitcoin near $52,000, down about 12% for the week; ZEC +30%; Quantus token nearly +40%; Quantum CTek opened more than 10% higher in Shanghai while warning the field is in \"early stages\". Quantus CEO: \"The NSA hasn't specified what the risk is.\"\n- Bloomberg 12-04: Thursday's Bitcoin low under $51,000, lowest since August 2024.\n- Not big press, not confirmation on their own: 24/7 Wall St, Stocktwits News, Quantum Insider.\n\n#### Timeline (ET)\n\n- 2026-03-31 — Google estimate: under 1,200 logical / under 500k physical qubits for 256-bit EC crypto (background).\n- 2026-10-27 — NIST IR 8547 final published.\n- 2026-11-30 — Anthropic publishes 4 theoretical lattice-crypto papers (root event).\n- 12-01 03:30 — CNBC: \"no immediate threat\" (first big press).\n- 12-02 (Wed) — ONCD/NSA/CISA joint statement; NSA advisory late Wed (dates via press, nsa.gov 403). 9-firm statement dated Dec 2.\n- 12-03 05:00 — CNBC on the NSA warning; CRWD/PANW/IBM/IONQ +6-10% premarket.\n- 12-03 05:49 — Quantum Insider.\n- 12-03 09:50 — 24/7 Wall St (first viral market version): IONQ $31.47 +9%, QBTS $10.23 +9%, RGTI $11.21 +8% intraday.\n- 12-03 14:01 — IBM release on PR Newswire.\n- 12-03 close — 24/7 ticker widget: IONQ $34.64 +20.32%, QBTS $10.64 +13.43%, RGTI $12.03 +16.12%, QUBT $6.21 +11.89% (not tape-checked). Bitcoin low under $51k (Bloomberg).\n- 12-03 22:21 — Stocktwits/Yahoo: IBM +8.7%, Quantinuum +27.6%.\n- 12-04 00:11 (upd 01:30) — Reuters Singapore: rotation into \"quantum-safe\" assets.\n- 12-04 (time not seen) — Bloomberg: Bitcoin near two-year low.\n- 12-04 03:08-03:15 — Stocktwits overnight quotes show pullbacks (not checked).\n\n#### Bull case (for the move holding / crypto names overdone)\n\n1. This is a lasting migration order, not a one-day headline: NSA urges an immediate PQC move, 9 firms back it \"as soon as possible\", IBM lists PQC products it sells now.\n   (anthropic.com 2026-12-02; prnewswire.com 2026-12-03 14:01 ET)\n2. Security vendors have the most direct sales path: Reuters puts PANW, CRWD, ZS each up \"around 14%\".\n   (Reuters via Investing.com AU, 2026-12-04 00:11 ET)\n3. The crypto selloff rests on a risk nobody has put a number on: Anthropic says \"no immediate threat\"; Google's EC estimate needs under 500k physical qubits and the largest array is 6,100 (1.2%, MINE); Quantus CEO: \"The NSA hasn't specified what the risk is.\"\n   (CNBC 2026-12-01 03:30 ET; Google 2026-03-31; Caltech 2025-09-24; Reuters 2026-12-04)\n\n#### Bear case (for the quantum pure-play move fading)\n\n1. The mandate asks for NIST lattice standards (ML-KEM, ML-DSA), which are classical software. None of the 9 signers is a qubit maker, so the order does not change IONQ/QBTS/RGTI/QUBT sales. Partial exception: IonQ owns network-security businesses (Elisity, closed 11-03 per 8-K).\n   (anthropic.com 2026-12-02; https://www.sec.gov/Archives/edgar/data/1824920/000119312526449779/ionq-20261103.htm, filed 2026-11-05)\n2. No hardware milestone came with the news: the agencies say the advances \"do not present an immediate and widespread threat\" (via CNBC; nsa.gov 403).\n   Overnight the pure plays had given back about 42% (IONQ), 50% (QBTS), 62% (QUBT) of the 12-03 gain (MINE, from the claim's Stocktwits prices, not checked).\n   (CNBC 2026-12-03 05:00 ET)\n3. Value is far above revenue and share counts keep rising: at the claim's 12-03 closes RGTI is about 731x and QBTS about 222x Q3 revenue × 4 (MINE, 10-Q revenue and shares). IonQ has about 133.8M possible new shares from warrants and earn-out (MINE) and raised at $40.00 on 10-14.\n   (RGTI 10-Q https://www.sec.gov/Archives/edgar/data/1838359/000110465926125161/rgti-20260930x10q.htm, filed 2026-11-10; QBTS 10-Q https://www.sec.gov/Archives/edgar/data/1907982/000190798226000186/qbts-20260930.htm, filed 2026-11-16; IonQ 424B5 https://www.sec.gov/Archives/edgar/data/1824920/000119312526421074/d165327d424b5.htm, 2026-10-14)\n\nCounter-note to the bear case: balance sheets are not thin. QUBT holds about $901M cash plus short-term investments (MINE, SEC XBRL, 9-30) against about $1.41B value (MINE).\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| IONQ | lifted | Quantum hardware pure play riding the story; 12-03 gain fading overnight (Stocktwits, not checked) |\n| QBTS | lifted | Quantum annealing pure play, sympathy move; fading overnight |\n| RGTI | lifted | Quantum hardware pure play, sympathy move |\n| QUBT | lifted | Quantum/photonics small cap, sympathy move; fading overnight |\n| INFQ | lifted | Quantum name in the claim; -5.84% overnight per Stocktwits (not checked) |\n| IBM | lifted | Sells PQC (z17, Quantum Safe) and quantum computers; its release backs the NSA directive |\n| PANW | lifted | Security vendor, sells the migration; Reuters \"around 14%\"; -2.04% overnight per Stocktwits (not checked) |\n| CRWD | lifted | Security vendor, \"quantum-safe\" rotation (Reuters) |\n| ZS | lifted | Security vendor, \"quantum-safe\" rotation (Reuters) |\n| NET | lifted | Statement signer, ships PQC TLS; about +10% premarket 12-03 (CNBC) |\n| LAES | lifted | Sells post-quantum secure chips (move not checked) |\n| ARQQ | lifted | Sells quantum-safe encryption software (move not checked) |\n| MSTR | hit | Holds BTC, levered to BTC price; about $200B crypto value lost (Reuters) |\n| COIN | hit | Crypto exchange, revenue tied to crypto prices and volumes |\n| IBIT | hit | Spot BTC ETF; BTC near $52,000, down about 12% for the week (Reuters) |\n| MARA | hit | BTC miner, revenue tied to BTC price |\n| RIOT | hit | BTC miner, revenue tied to BTC price |\n\nQTUM was named in the claim's ticker list but no source in the inputs gives its move or mechanism.\n\n#### What would change the label\n\n- **Toward FUD:** the consolidated tape at the 12-04 open shows different 12-03 closes or overnight levels than Stocktwits; Reuters corrects or withdraws the \"around 14%\" cyber figure; the NSA pages, once opened, say something other than CNBC's quotes.\n- **Toward REAL:** every quoted price checked against SIP/consolidated data; Quantinuum's move confirmed by big press or an exchange; nsa.gov pages opened directly.\n- **Changes the premise:** a primary-source showing of a working cryptographically relevant quantum computer, or a practical break of ECDSA or ML-KEM. None exists as of 2026-12-04 03:15 ET.\n\n#### Gaps\n\n- nsa.gov returned 403; NSA wording is second-hand (CNBC, Quantum Insider).\n- Bloomberg read only through a search summary (paywall).\n- NIST 2030/2035 dates not confirmed (PDF not opened).\n- All overnight quotes are Stocktwits only.",
+   "exposed": [
+    {
+     "symbol": "IONQ",
+     "direction": "lifted",
+     "mechanism": "Quantum hardware pure play riding the story; 12-03 gain fading overnight (Stocktwits, not checked)"
+    },
+    {
+     "symbol": "QBTS",
+     "direction": "lifted",
+     "mechanism": "Quantum annealing pure play, sympathy move; fading overnight"
+    },
+    {
+     "symbol": "RGTI",
+     "direction": "lifted",
+     "mechanism": "Quantum hardware pure play, sympathy move"
+    },
+    {
+     "symbol": "QUBT",
+     "direction": "lifted",
+     "mechanism": "Quantum/photonics small cap, sympathy move; fading overnight"
+    },
+    {
+     "symbol": "INFQ",
+     "direction": "lifted",
+     "mechanism": "Quantum name in the claim; -5.84% overnight per Stocktwits (not checked)"
+    },
+    {
+     "symbol": "IBM",
+     "direction": "lifted",
+     "mechanism": "Sells PQC (z17, Quantum Safe) and quantum computers; its release backs the NSA directive"
+    },
+    {
+     "symbol": "PANW",
+     "direction": "lifted",
+     "mechanism": "Security vendor, sells the migration; Reuters \"around 14%\"; -2.04% overnight per Stocktwits (not checked)"
+    },
+    {
+     "symbol": "CRWD",
+     "direction": "lifted",
+     "mechanism": "Security vendor, \"quantum-safe\" rotation (Reuters)"
+    },
+    {
+     "symbol": "ZS",
+     "direction": "lifted",
+     "mechanism": "Security vendor, \"quantum-safe\" rotation (Reuters)"
+    },
+    {
+     "symbol": "NET",
+     "direction": "lifted",
+     "mechanism": "Statement signer, ships PQC TLS; about +10% premarket 12-03 (CNBC)"
+    },
+    {
+     "symbol": "LAES",
+     "direction": "lifted",
+     "mechanism": "Sells post-quantum secure chips (move not checked)"
+    },
+    {
+     "symbol": "ARQQ",
+     "direction": "lifted",
+     "mechanism": "Sells quantum-safe encryption software (move not checked)"
+    },
+    {
+     "symbol": "MSTR",
+     "direction": "hit",
+     "mechanism": "Holds BTC, levered to BTC price; about $200B crypto value lost (Reuters)"
+    },
+    {
+     "symbol": "COIN",
+     "direction": "hit",
+     "mechanism": "Crypto exchange, revenue tied to crypto prices and volumes"
+    },
+    {
+     "symbol": "IBIT",
+     "direction": "hit",
+     "mechanism": "Spot BTC ETF; BTC near $52,000, down about 12% for the week (Reuters)"
+    },
+    {
+     "symbol": "MARA",
+     "direction": "hit",
+     "mechanism": "BTC miner, revenue tied to BTC price"
+    },
+    {
+     "symbol": "RIOT",
+     "direction": "hit",
+     "mechanism": "BTC miner, revenue tied to BTC price"
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c7",
+   "order": 7,
+   "title": "Former NSA official and 9 Bitcoin devs push back on \"Bitcoin is broken\"",
+   "label": "MOSTLY_REAL",
+   "verdict": "REAL_EVENT_OVERSTATED",
+   "md": "**Label: MOSTLY_REAL** · **Verdict: REAL_EVENT_OVERSTATED**\n\nCategory: Quantum / crypto (counter-claim). Session 2026-12-04, written 03:15 ET.\n\n**What is true:**\n- Nine Bitcoin developers, signing as individuals, posted a statement. They made post-quantum signatures their \"top priority\" and promised drafts by end of January 2027. They also said they know of no concrete attacks. Source: Delving Bitcoin, 2026-12-03 16:22 ET.\n- On LinkedIn, Rob Joyce called the advisories \"a strategic call to arms\", \"not a tactical emergency\". BIP-360 is still a Draft.\n\n**What is not supported:**\n- The custodian advice (tapscript, SLH-DSA/SHRINCS) is not in the signed statement. Only Crypto Briefing has it, credited to Corallo.\n- The statement went out at 16:22 ET, not 16:15. The 16:15 stamp is Bitcoin Magazine's, probably from Corallo's X post.\n- The Glassnode figure (7.12M BTC, 35.4%) appears in crypto media only. Glassnode's own page was not found.\n- I found no Reuters, Bloomberg or other big-press article on the statement or on Joyce's post.\n\n#### Evidence\n\nPrimary sources\n\n| Source | What it says | Date | Link |\n|---|---|---|---|\n| Delving Bitcoin joint statement (posted by Pieter Wuille) | \"We are making the availability of post-quantum signatures in Bitcoin our top priority.\" / \"draft a set of proposals by the end of January 2027\" / \"We are not aware of any concrete attacks, and have no non-public information\" / \"We sign as individuals\". Signers: Poinsot, Fields, Sanders, Nick, Corallo, Ford, Murch, Wuille, Ruffing. No mention of custodians, tapscript, SLH-DSA or SHRINCS. | 2026-12-03 21:22:24Z = 16:22 ET (MINE), edited 21:33Z | https://delvingbitcoin.org/t/joint-statement-on-post-quantum-signature-prioritization/3166 |\n| Rob Joyce, LinkedIn | Read on the post: \"This is a strategic call to arms. It is not a tactical emergency.\" The \"There is no break of RSA. Elliptic curve crypt is still solid\" line was not readable on LinkedIn. It is quoted by crypto.news and, per the judge, by Breaking Defense. | approx. 2026-12-03 (only a relative \"18h Edited\" stamp) | https://www.linkedin.com/posts/rob-joyce-b43445116_people-are-reading-too-much-into-the-government-activity-7534248930247737345-mCL0 |\n| BIP-360 (P2MR), bitcoin/bips master | Status: Draft. Consensus soft fork, v0.12.1. \"does not, by itself, protect against short exposure quantum attacks\". | assigned 2024-12-18; read 2026-12-04 | https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki |\n| Google Quantum AI et al., arXiv 2603.28846 | Breaking 256-bit ECDLP (secp256k1) needs <1,200 logical qubits and <90M Toffoli gates, or <1,450 logical qubits and <70M Toffoli. It runs \"in minutes\" on <500k physical qubits at 1e-3 error. | v1 2026-03-30, v2 2026-04-15 | https://arxiv.org/abs/2603.28846 |\n| NSA advisory PP-26-4956 + joint NSA/CISA/ONCD statement | \"do not present an immediate and widespread threat\", and also \"immediately accelerate\". Agency pages were NOT opened; this rests on the secondary source linked. | 2026-12-02 | via https://breakingdefense.com/2026/12/nsa-urges-immediate-shift-to-post-quantum-encryption-for-national-security-systems/ |\n\nBig press and other outlets\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| CNBC | Bitcoin drops 12% as quantum security worries grow. It covers the sell-off only and does not mention the developers, Joyce or qubit counts. | 2026-12-03 05:19 ET, upd. 16:49 ET | https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html |\n| Reuters (not opened; cited by an aggregator) | BTC fell more than 9% to about $53,500. Headline unknown. | 2026-12-03 | https://finance.yahoo.com/markets/crypto/articles/nsa-encryption-warning-means-bitcoin-123906891.html |\n| Breaking Defense (defense trade, not big press) | NSA urges immediate shift to post-quantum encryption | 2026-12-02 16:30 ET, upd. 2026-12-03 07:50 / 09:35 ET | https://breakingdefense.com/2026/12/nsa-urges-immediate-shift-to-post-quantum-encryption-for-national-security-systems/ |\n| CoinDesk (crypto media) | Bitcoin Core developers promise quantum fix proposals by end January 2027 | 2026-12-03 16:42 ET, upd. 17:52 ET | https://coindesk.com/markets/2026/12/03/bitcoin-core-developers-promise-quantum-fix-proposals-by-end-january-2027 |\n| crypto.news (crypto media) | Was Bitcoin's sell-off justified? Former NSA official plays down encryption fears | 2026-12-04 01:44 ET | https://crypto.news/was-bitcoins-sell-off-justified-former-nsa-official-plays-down-encryption-fears/ |\n| Crypto Briefing (crypto media) | Bitcoin Core devs accelerate post-quantum upgrade plans | 2026-12-03 22:03 ET | https://cryptobriefing.com/bitcoin-core-devs-accelerate-post-quantum-upgrade-plans/ |\n\nNote: the search tool refuses reuters.com, wsj.com, ft.com, apnews.com, barrons.com, marketwatch.com and economist.com.\n\n#### Timeline (ET)\n- 2026-12-02 (time not found): the NSA advisory and the joint NSA/CISA/ONCD statement come out. Secondary sources only.\n- 2026-12-03 05:19: CNBC runs \"Bitcoin drops 12%\". It covers the sell-off only.\n- 2026-12-03 ~16:15: Bitcoin Magazine time-stamps the statement, likely from Corallo's X post.\n- 2026-12-03 16:22: Wuille posts the joint statement on Delving Bitcoin. This is the primary source.\n- 2026-12-03 16:24: CoinDesk live blog: BTC up about $2,000 to $54,400 \"within minutes\" of the statement.\n- 2026-12-03 16:42: CoinDesk article: BTC $53,450 after the ~$2,000 lift.\n- 2026-12-03 evening: Bitcoin Magazine, Forklog, Bitcoin.com and Wu Blockchain (on X) relay the statement.\n- 2026-12-03 22:03: Crypto Briefing relays it and adds the custodian line, credited to Corallo.\n- approx. 2026-12-03 (relative stamp only): Rob Joyce's LinkedIn post.\n- 2026-12-04 01:44: crypto.news publishes the Joyce quotes.\n- Through 2026-12-04 03:15: I found no big-press coverage of the statement or of Joyce.\n\n#### Bull case\n1. The agencies behind the advisory say there is no present threat: \"do not present an immediate and widespread threat\". Joyce adds \"not a tactical emergency\". Sources: Breaking Defense (2026-12-02 16:30 ET, upd. 2026-12-03 09:35 ET) and the LinkedIn post (~2026-12-03).\n2. The protocol's own developers answered with a dated plan (drafts by end of January 2027). They wrote \"not aware of any concrete attacks, and have no non-public information\". Source: Delving Bitcoin, 2026-12-03 16:22 ET.\n3. The best published estimate needs <1,200–1,450 logical qubits, or <500k physical qubits. Google's Willow chip has 105 physical qubits, about 4,760x short (MINE: 500,000 / 105). Sources: arXiv 2603.28846 (2026-03-30) and https://blog.google/technology/research/google-willow-quantum-chip/ (2024-12-09, upd. 2025-06-12). The Willow figure may be out of date.\n\n#### Bear case\n1. The plan covers drafts only. Adoption \"will depend on Bitcoin's users\", and no activation timeline is given. The statement says the December 2 discoveries are a reason to accelerate. Source: Delving Bitcoin, 2026-12-03 16:22 ET.\n2. BIP-360 is still a Draft and protects only coins that are moved. Abandoned coins at exposed keys cannot move. Taproot took about 15 months from BIP assignment (2020-01-19) to the start of signaling (2021-04-24) (MINE). Sources: bip-0360 and https://raw.githubusercontent.com/bitcoin/bips/master/bip-0341.mediawiki (read 2026-12-04).\n3. The NSA still says \"immediately accelerate\", and the discovery behind it is undisclosed (Breaking Defense, 2026-12-02). BTC fell 12% to $52,124.24 (CNBC, 2026-12-03). The ~$2,000 lift won back about 28% of the ~$7,108 drop (MINE). CoinDesk's ticker showed about $50,253 around 02:48 ET on 12-04, below the $52,884 realized price. Source: CoinDesk, 2026-12-04 01:48 ET page; the ticker time is approximate.\n\nOther drivers (CoinDesk, 2026-12-03 00:45 ET):\n- 8–10% odds of a 50bp Fed hike\n- the 10-year yield above 5%\n- the dollar index at its highest since early 2025\n- a looming death cross\n\nSo the move cannot be pinned on the quantum story alone.\n\n#### Exposed stocks\n| Symbol | Effect | Mechanism |\n|---|---|---|\n| MSTR | lifted | Holds BTC, levered to the BTC price. Fell 14.7% early on 12-03 (CoinDesk live blog). |\n| XXI | lifted | BTC treasury company. Fell 15.6% at 14:21 ET on 12-03 (CoinDesk live blog). |\n| ASST | lifted | BTC treasury company. Down 13.5% intraday on 12-03 (CoinDesk live blog); closed -19.88% (volume probe). |\n| COIN | lifted | Exchange and custodian. Fell 10.4% at 12:51 ET on 12-03 (CoinDesk live blog). |\n| CRCL | lifted | Crypto-sector sentiment. Down 7.5% intraday on 12-03 (CoinDesk live blog); closed -9.49% (volume probe). |\n| BLSH | lifted | Crypto exchange. Down 7.5% intraday on 12-03 (CoinDesk live blog); closed -12.66% (volume probe). |\n| IBIT | lifted | Spot BTC ETF; tracks BTC directly. |\n| MARA | lifted | BTC miner and holder. CoinDesk gives no miner moves. |\n| RIOT | lifted | BTC miner and holder. CoinDesk gives no miner moves. |\n| IONQ | hit | Quantum hardware; a \"no break\" message deflates the story that sells the tech. |\n| RGTI | hit | Quantum hardware; same mechanism. |\n| QBTS | hit | Quantum computing; same mechanism. |\n| LAES | lifted | Sells post-quantum chips. The developers' roadmap points to migration demand, though Joyce lowers the urgency. |\n\nCoinDesk live blog: https://coindesk.com/markets/2026/12/03/live-updates-bitcoin-nosedives-below-usd53-000-as-quantum-fears-grip-crypto (2026-12-03).\n\nMSTR's mNAV, debt and dilution were not checked; the search budget ran out. CoinDesk (2026-12-03 09:32 ET) reports about $4.5B in dollar liquidity against about $2.4B of 2027 outlays: https://coindesk.com/markets/2026/12/03/saylor-s-strategy-is-feeling-the-heat-but-its-real-test-comes-in-september-2027\n\n#### What would change the label\nToward REAL:\n- Reuters, Bloomberg, WSJ, CNBC or AP reports the developers' statement or Joyce's post.\n- Joyce's full post shows the \"Elliptic curve crypt is still solid\" line.\n- Glassnode's own page shows the 7.12M BTC (35.4%) figure.\n- Corallo's own post shows the tapscript and SLH-DSA/SHRINCS advice.\n\nToward MIXED or FUD:\n- The NSA, a Frontier SI company or a paper discloses a concrete, practical attack on secp256k1 or ECDLP.\n- The NSA, CISA or ONCD pages contradict the \"not immediate\" wording.\n- Any signer retracts the statement or says it was misquoted.\n\nThis section describes evidence only. The decision is the owner's.",
+   "exposed": [
+    {
+     "symbol": "MSTR",
+     "direction": "lifted",
+     "mechanism": "Holds BTC, levered to the BTC price. Fell 14.7% early on 12-03 (CoinDesk live blog)."
+    },
+    {
+     "symbol": "XXI",
+     "direction": "lifted",
+     "mechanism": "BTC treasury company. Fell 15.6% at 14:21 ET on 12-03 (CoinDesk live blog)."
+    },
+    {
+     "symbol": "ASST",
+     "direction": "lifted",
+     "mechanism": "BTC treasury company. Down 13.5% intraday on 12-03 (CoinDesk live blog); closed -19.88% (volume probe)."
+    },
+    {
+     "symbol": "COIN",
+     "direction": "lifted",
+     "mechanism": "Exchange and custodian. Fell 10.4% at 12:51 ET on 12-03 (CoinDesk live blog)."
+    },
+    {
+     "symbol": "CRCL",
+     "direction": "lifted",
+     "mechanism": "Crypto-sector sentiment. Down 7.5% intraday on 12-03 (CoinDesk live blog); closed -9.49% (volume probe)."
+    },
+    {
+     "symbol": "BLSH",
+     "direction": "lifted",
+     "mechanism": "Crypto exchange. Down 7.5% intraday on 12-03 (CoinDesk live blog); closed -12.66% (volume probe)."
+    },
+    {
+     "symbol": "IBIT",
+     "direction": "lifted",
+     "mechanism": "Spot BTC ETF; tracks BTC directly."
+    },
+    {
+     "symbol": "MARA",
+     "direction": "lifted",
+     "mechanism": "BTC miner and holder. CoinDesk gives no miner moves."
+    },
+    {
+     "symbol": "RIOT",
+     "direction": "lifted",
+     "mechanism": "BTC miner and holder. CoinDesk gives no miner moves."
+    },
+    {
+     "symbol": "IONQ",
+     "direction": "hit",
+     "mechanism": "Quantum hardware; a \"no break\" message deflates the story that sells the tech."
+    },
+    {
+     "symbol": "RGTI",
+     "direction": "hit",
+     "mechanism": "Quantum hardware; same mechanism."
+    },
+    {
+     "symbol": "QBTS",
+     "direction": "hit",
+     "mechanism": "Quantum computing; same mechanism."
+    },
+    {
+     "symbol": "LAES",
+     "direction": "lifted",
+     "mechanism": "Sells post-quantum chips. The developers' roadmap points to migration demand, though Joyce lowers the urgency."
+    }
+   ],
+   "cut": false
+  },
+  {
+   "id": "c8",
+   "order": 8,
+   "title": "Moody's cuts Nike to A3, commercial paper to Prime-2",
+   "label": "MOSTLY_REAL",
+   "verdict": null,
+   "md": "**Label: MOSTLY_REAL** · **Verdict: CONFIRMED by big press** (Moody's own release not opened)\n\nCritic note (2026-12-04): the judge labelled this REAL. Lowered to MOSTLY_REAL because no primary source was opened. Moody's page returned 403, and the Nike IR rows only support the guidance context. Reuters and CNBC both quote Moody's directly.\n\nMoody's cut Nike's senior unsecured rating one notch to A3 from A2, and its commercial paper to Prime-2 from Prime-1.\nThe outlook stays negative, and another cut is possible in about 12-18 months.\n\n- **What is actually true:** Reuters and CNBC both report the cut to A3 from A2, with the negative outlook kept. CNBC adds Prime-2 from Prime-1 and the 12-18 month window. Moody's projects revenue and earnings declines in FY2027 and FY2028 (CNBC/Reuters, 2026-12-03 21:48 EST).\n- **What is not supported:** Nothing in the claim goes beyond the press. Three caveats:\n  - Moody's own release could not be opened (HTTP 403). Its exact wording rests on the Reuters/CNBC quotes.\n  - The negative outlook was kept, not newly set. It has been in place since 2026-10-15.\n  - Nike is still investment grade, and Moody's calls its liquidity supportive.\n\n#### Evidence\n\n**Primary sources**\n\n| Source | What | Date | Link |\n|---|---|---|---|\n| Moody's Ratings | Rating action on NIKE, Inc.: A2 to A3 senior unsecured, P-1 to P-2 commercial paper, outlook negative. COULD NOT OPEN (HTTP 403; the moodys.com search is JavaScript-only). | 2026-12-03, evening ET (exact release time not seen) | https://ratings.moodys.com (not opened) |\n| NIKE, Inc. IR | Investor Day: FY27 revenue down by a high-single-digit percentage, declines easing in FY28, growth back in FY29 | 2026-11-17 | https://about.nike.com/en/newsroom/releases/nike-inc-announces-full-stride-ahead-strategy-and-2031-financial-framework-at-investor-day |\n| NIKE, Inc. IR | Q1 FY27 results | 2026-10-01 | https://about.nike.com/en/newsroom/releases/nike-inc-reports-fiscal-2027-first-quarter-results |\n\n**Big press**\n\n| Outlet | Headline | Date | Link |\n|---|---|---|---|\n| Reuters (via Investing.com) | Moody's downgrades Nike to A3 on prolonged turnaround, keeps negative outlook | 2026-12-03 21:34 ET (updated 21:36) | https://www.investing.com/news/stock-market-news/moodys-downgrades-nike-to-a3-on-prolonged-turnaround-keeps-negative-outlook-5065994 |\n| CNBC (Reuters byline) | Moody's downgrades Nike on prolonged turnaround, weak cash flow | 2026-12-03 21:48 EST | https://www.cnbc.com/2026/12/04/moodys-nike-investment-rating-downgrade.html |\n\n**Context only (not confirmation on its own)**\n\n| Source | What | Date | Link |\n|---|---|---|---|\n| investinglive (blog) | Moody's moves Nike's outlook to negative and affirms A2 | 2026-10-15 22:32 GMT | https://investinglive.com/stocks/moody-s-cuts-nike-outlook-to-negative-sees-earnings-falling-into-fiscal-2028/ |\n| Tradingpedia (secondary; S&P release not opened) | S&P cuts Nike to A from A+, outlook negative | 2026-10-05 | https://www.tradingpedia.com/2026/10/05/nike-rating-cut-as-china-slump-and-restructuring-hit-cash/ |\n\n#### What Moody's said (as carried by CNBC/Reuters, 2026-12-03 21:48 EST)\n\n- Moody's quote: \"We project revenue and earnings declines for fiscal 2027 and 2028\"\n- The outlook reflects the \"magnitude of the expected deterioration in credit metrics and the execution risk\"\n- Adjusted debt/EBITDA is about 2.9x in FY28, improving to 2.3x in FY29.\n- EBIT/interest is below 6x in FY28 and 8.1x in FY29.\n- Free cash flow after dividends is about -$0.8B to -$1.2B a year, FY27-FY29.\n- Liquidity: $8.5B of cash and short-term investments plus a $3B revolver (Reuters via Investing.com, 21:34 ET).\n- Nike declined to comment (Reuters via Investing.com).\n- No outlet reported a stock move on the downgrade.\n\n#### Timeline (ET)\n\n- **2026-10-05:** S&P cuts Nike to A from A+, outlook negative (Tradingpedia, secondary).\n- **2026-10-15 (Thu):** Moody's moves Nike's outlook to negative and affirms A2 (investinglive, 22:32 GMT).\n- **2026-11-17:** Nike's Investor Day guides two years of decline, with growth back in FY29 (Nike IR). Shares fell 7% that evening (Reuters via RTE, updated 2026-11-18 10:34, https://www.rte.ie/news/business/2026/1118/1599634-nike-investor-day/).\n- **2026-12-03, evening:** Moody's announces the cut to A3/Prime-2 with a negative outlook (exact time not seen).\n- **2026-12-03 21:34:** First Reuters wire (Investing.com; the whbl.com copy is stamped 20:34 CT = 21:34 ET, MINE).\n- **2026-12-03 21:48:** CNBC/Reuters publishes a fuller version that adds Prime-2, the 12-18 month window, and the leverage and cash-flow forecasts.\n- **Overnight, 12-03 to 12-04:** Wide reposting on aggregators. The claim's \"CNBC listing ~01:13 ET\" was not seen independently.\n- **First viral version:** the Reuters wire itself. No earlier unsourced version was found.\n\n#### Bull case\n\n1. **The forecast repeats Nike's own guidance.** Nike guided FY27 revenue down, with growth back only in FY29 (Nike IR, 2026-11-17). Moody's projects declines in the same FY27-28 window (CNBC, 2026-12-03 21:48 EST).\n2. **Still investment grade, with strong liquidity.** Nike has $8.5B of cash and short-term investments plus a $3B revolver, and debt is roughly flat (Reuters via Investing.com, 2026-12-03 21:34 ET).\n3. **In Moody's own numbers, FY28 is the low point.** Leverage improves from about 2.9x to 2.3x, and EBIT/interest rises from below 6x to 8.1x in FY29 (CNBC, 2026-12-03 21:48 EST).\n\n#### Bear case\n\n1. **Moody's own FY28 forecast is past its downgrade lines.** It sees about 2.9x debt/EBITDA against a 2.5x line, and EBIT/interest below 6x against a 9x line. The kept negative outlook signals another cut is possible in 12-18 months (CNBC, 2026-12-03 21:48 EST).\n2. **The cash keeps draining for three years.** Free cash flow after dividends is about -$0.8B to -$1.2B a year for FY27-FY29 (CNBC). That totals $2.4B-$3.6B, or 28%-42% of the $8.5B in cash (MINE).\n3. **Both agencies are on negative outlook.** S&P cut Nike to A from A+ around 2026-10-05 (Tradingpedia, secondary; S&P release not opened). Moody's went negative on 2026-10-15 (investinglive, blog) and then cut to A3 on 2026-12-03 (CNBC).\n\n#### Exposed stocks\n\n| Symbol | Hit / lifted | Mechanism |\n|---|---|---|\n| NKE | hit | Issues the downgraded debt. Its funding costs rise, and the dividend comes under scrutiny while cash flow is negative (CNBC, 2026-12-03 21:48 EST). |\n| XLY | hit (small, indirect) | Consumer discretionary ETF that holds NKE at a small weight. |\n\n#### What would change the label\n\n- **Up to REAL:** Moody's own rating-action release is opened and matches the Reuters/CNBC quotes.\n- **Lower than MOSTLY_REAL:** Moody's publishes a correction or withdraws the action, or its release (once it can be opened) shows different ratings, such as no Prime-2 cut or a stable outlook.\n- **Weaker bear case, same label:** Moody's moves the outlook back to stable, or Nike beats its FY27 guidance. The next test is Q2 FY27 results on 2026-12-17, after the close (Nike notice via Finviz, https://finviz.com/news/425890/nike-inc-announces-second-quarter-fiscal-2027-earnings-and-conference-call; date of the notice not seen).",
+   "exposed": [
+    {
+     "symbol": "NKE",
+     "direction": "hit",
+     "mechanism": "Issues the downgraded debt. Its funding costs rise, and the dividend comes under scrutiny while cash flow is negative (CNBC, 2026-12-03 21:48 EST)."
+    },
+    {
+     "symbol": "XLY",
+     "direction": "hit (small, indirect)",
+     "mechanism": "Consumer discretionary ETF that holds NKE at a small weight."
+    }
+   ],
+   "cut": false
+  }
+ ],
+ "bytes": 151290,
+ "written_at_epoch": 1796373327.0,
+ "written_at_iso": "2026-12-04T08:35:27Z",
+ "written_at_source": "flag",
+ "created_at_epoch": 1796377694.26449,
+ "created_at_iso": "2026-12-04T09:48:14Z",
+ "ingested_at_epoch": 1796377694.26449,
+ "ingested_at_iso": "2026-12-04T09:48:14Z",
+ "written_at_label": "2026-12-04 03:35 ET",
+ "ingested_at_label": "2026-12-04 04:48 ET",
+ "created_at_label": "2026-12-04 04:48 ET",
+ "measured": false
+}

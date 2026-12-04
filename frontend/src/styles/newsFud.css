@@ -1,0 +1,55 @@
+/* 🧾 News FUD check view inside the 📰 News tab (2026-12-04, spec §3.5). Ajay 2026-12-04: "Push this to our app and
+   share the link with me on the app.. I wanna check it out the new time to time on the app".
+   Label chips never use green / red (on this tab those mean bullish / bearish): fud = gold, real = solid ink,
+   mixed = dashed slate, neutral = muted outline. Volume cells stay neutral ink; only a % cell takes nt-word--up/down.
+   House tokens only. Phone: everything wraps at 430 / 375 px, nothing pushes the page sideways. */
+
+.nt-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
+.nt-newsviews { margin: 0; }
+
+.nf-view, .nf-claim, .nf-section { min-width: 0; max-width: 100%; }
+.nf-view { display: flex; flex-direction: column; gap: 12px; }
+.nf-chips, .nf-counts, .nf-head { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.nf-head { align-items: center; }
+.nf-head select { max-width: 100%; min-width: 0; font: inherit; font-size: 0.78rem; }
+.nf-refresh { flex: 0 0 auto; }
+
+.nf-label, .nf-chip {
+  display: inline-block; font-size: 0.68rem; line-height: 1.35; padding: 1px 7px; border-radius: 4px;
+  border: 1px solid var(--hairline, rgba(255, 255, 255, 0.14));
+}
+.nf-chip, .nf-label { white-space: normal; overflow-wrap: anywhere; }
+.nf-label { font-weight: 600; letter-spacing: 0.02em; }
+.nf-label--fud { color: var(--gold, #c9a227); border-color: var(--gold, #c9a227); }
+.nf-label--real { color: var(--bg, #111); background: var(--ink, #e5e5e5); border-color: var(--ink, #e5e5e5); }
+.nf-label--mixed { color: var(--ink-subtle, #94a3b8); border-style: dashed; border-color: var(--ink-subtle, #94a3b8); }
+.nf-label--neutral { color: var(--ink-subtle, #94a3b8); }
+
+.nf-chip { font-variant-numeric: tabular-nums; }
+.nf-chip--hit { color: var(--negative, #f87171); }
+.nf-chip--lifted { color: var(--positive, #22c55e); }
+.nf-chip--other { color: var(--ink-subtle, #94a3b8); }
+
+.nf-sec-toggle {
+  font: inherit; font-size: 0.86rem; font-weight: 600; background: transparent; color: inherit; cursor: pointer;
+  border: 0; padding: 2px 0; text-align: left; white-space: normal;
+}
+.nf-sec-toggle::before { content: '\25B8\00A0'; color: var(--ink-subtle, #94a3b8); }
+.nf-sec-toggle[aria-expanded="true"]::before { content: '\25BE\00A0'; }
+.nf-sec-head { font-size: 0.86rem; margin: 0 0 6px; }
+.nf-sec-body, .nf-md { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.78rem; line-height: 1.45; }
+
+.nf-claim { border-top: 1px solid var(--hairline, rgba(255, 255, 255, 0.1)); padding: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.nf-claim__head {
+  width: 100%; text-align: left; white-space: normal; font: inherit; font-size: 0.8rem; background: transparent;
+  color: inherit; border: 0; padding: 0; cursor: pointer; overflow-wrap: anywhere;
+}
+.nf-claim__id { color: var(--ink-subtle, #94a3b8); font-size: 0.7rem; }
+.nf-claim__title { font-weight: 600; }
+.nf-claim__verdict { margin: 0; }
+.nf-claim__body { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.78rem; line-height: 1.45; }
+
+.nf-vol-table td { color: var(--ink, inherit); }
+.nf-vol-table td.nt-word--up { color: var(--positive, #22c55e); }
+.nf-vol-table td.nt-word--down { color: var(--negative, #f87171); }
+.nf-perstock { margin-top: 8px; }

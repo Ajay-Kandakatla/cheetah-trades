@@ -31,11 +31,20 @@
  * Contract exemptions (frontend/scripts/contracts.mjs):
  *   - no ticker rows on this tab — nothing for a growth / explosive / enterable chip to read
  *   - no read on this board to rank by
+ * Both lines describe the 📰 market view. The 🧾 FUD check view (NewsFudView, 2026-12-04, the primary owner's) DOES
+ * print tickers — a claim's exposed names as plain chips and the report's 📊 volume table — exactly as the report
+ * wrote them, with no house chip and no ranking read. House chips on those two surfaces are HIS CALL.
+ *
+ * 🧾 The switch (2026-12-04, Ajay: "Push this to our app and share the link with me on the app.. I wanna check it out
+ * the new time to time on the app"): `?view=fud` draws NewsFudView instead of the market board (which is then NOT
+ * mounted, so /chart-maps/news is never called). The 📰 / 🧾 chips show to the primary owner only (useCachedUser —
+ * the /auth/me answer ChartMaps already fetched; this board never fetches it), or on `view=fud` so 📰 stays one tap
+ * away. The server is the gate (stealth 404); the flag only hides a chip.
  *
  * Gates nothing, pushes nothing, sizes nothing. Not advice.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import { pp, stockTitanHeatmapUrl } from '../lib/rotation';
 import { dayTagChipLabel, dayTagTitle } from './HottestSectors';
@@ -45,6 +54,9 @@ import {
   type NewsTabPayload, type NtMacro, type NtModelReadBlock, type NtSectors, type NtVerdict, type NtHeadlines,
   type NtWord, type SectorView,
 } from '../lib/newsTab';
+import { NEWS_VIEWS, NEWS_VIEW_FUD, NEWS_VIEW_PARAM, NF_OWNER_ONLY, newsViewParams, parseNewsView } from '../lib/newsFud';
+import { useCachedUser } from '../hooks/userCache';
+import NewsFudView from './NewsFudView';
 
 function Reason({ text, testId }: { text?: string | null; testId: string }) {
   return <p className="nt-reason" data-testid={testId}>{text || 'unavailable'}</p>;
@@ -358,7 +370,7 @@ function HeadlinesBlock({ h }: { h?: NtHeadlines | null }) {
   );
 }
 
-export default function NewsTabBoard() {
+function MarketBoard() {
   const [payload, setPayload] = useState<NewsTabPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -410,6 +422,29 @@ export default function NewsTabBoard() {
         <HeadlinesBlock h={payload.headlines} />
       </section>
       {payload.note ? <p className="nt-muted nt-note">{payload.note}</p> : null}
+    </div>
+  );
+}
+
+export default function NewsTabBoard() {
+  const [params, setParams] = useSearchParams();
+  const me = useCachedUser();                                   // never fetches — ChartMaps.tsx:223 already asked /auth/me
+  const view = parseNewsView(params.get(NEWS_VIEW_PARAM));
+  const showChips = view === NEWS_VIEW_FUD || !NF_OWNER_ONLY || me?.is_primary_admin === true;
+  return (
+    <div className="nt-wrap" data-testid="news-tab">
+      {showChips ? (
+        <div className="nt-chips nt-newsviews" role="group" aria-label="News view">
+          {NEWS_VIEWS.map((v) => (
+            <button key={v.key} type="button" data-testid={`nt-newsview-${v.key}`}
+                    className={'nt-chip' + (view === v.key ? ' is-on' : '')} aria-pressed={view === v.key}
+                    onClick={() => setParams((prev) => newsViewParams(prev, v.key), { replace: true })}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {view === NEWS_VIEW_FUD ? <NewsFudView /> : <MarketBoard />}
     </div>
   );
 }

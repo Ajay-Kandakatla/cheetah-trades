@@ -1,0 +1,25 @@
+/* markdownLite rich mode (2026-12-04, SPEC news-fud §3.3) — the 🧾 News FUD check
+ * reports. Every rule is scoped to an mdl-* class, so the legacy chat output is
+ * untouched. Phone rules live here with the renderer: nothing in a report may
+ * widen the page; a wide table scrolls inside its own box. House tokens only. */
+.mdl-rich { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+.mdl-rich .mdl-h5 { margin: 0.45rem 0 0.15rem; font-size: 0.9rem; }
+.mdl-rich .mdl-h6 { margin: 0.4rem 0 0.15rem; font-size: 0.86rem; color: var(--ink-subtle); }
+
+.mdl-hr { border: 0; border-top: 1px solid var(--hairline); margin: 0.6rem 0; }
+
+.mdl-table-wrap { overflow-x: auto; max-width: 100%; margin: 0.3rem 0; }
+.mdl-table { border-collapse: collapse; font-size: 0.86rem; }
+.mdl-table td, .mdl-table th {
+  vertical-align: top; text-align: left;
+  min-width: 6rem; max-width: 22rem; overflow-wrap: anywhere;
+  padding: 0.25rem 0.45rem; border-bottom: 1px solid var(--hairline);
+}
+.mdl-table th { color: var(--ink-subtle); font-weight: 600; }
+
+.mdl-ul, .mdl-ol { margin: 0.2rem 0 0.3rem; padding-left: 1.4rem; }
+.mdl-li { margin-bottom: 1px; line-height: 1.45; }
+.mdl-cont { display: block; }
+
+.mdl-link { overflow-wrap: anywhere; color: var(--gold); }
