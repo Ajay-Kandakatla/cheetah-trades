@@ -36,7 +36,10 @@ const IDLE: TvcBarsState = {
 
 /* ── module LRU: the last `ok` state per (symbol, frame), so a re-mounted card draws at once, then refreshes ──
  * `paged` = the warm page of this (symbol, frame) was already asked, so a re-mount (the card scrolled back into the
- * window) or a frame flip back does NOT ask another — ONE warm page per (symbol, frame), not per mount (§3.5, §5.5). */
+ * window) or a frame flip back does NOT ask another — ONE warm page per (symbol, frame), not per mount (§3.5, §5.5).
+ * REFIX 2026-12-07: the mark is taken back when the page that set it is ABORTED in flight (unmount / frame flip /
+ * symbol change) — §3.5 says "no page was LOADED yet"; an aborted ask loaded nothing, so the next mount (or the return
+ * to that frame) asks it once. An answer, a refused answer or a real failure keeps the mark (no loop). */
 type Held = { p: TvcPayload; bars: TvcBar[]; more: boolean; paged: boolean };
 const LRU = new Map<string, Held>();
 const keyOf = (symbol: string, tf: TvcTf) => `${symbol.toUpperCase()}|${tf}`;
@@ -56,9 +59,9 @@ function lruPut(k: string, v: Held): void {
     LRU.delete(first);
   }
 }
-function lruMarkPaged(k: string): void {
+function lruMarkPaged(k: string, on = true): void {
   const v = LRU.get(k);
-  if (v) v.paged = true;
+  if (v) v.paged = on;
 }
 /** Tests only. */
 export function resetTvcBarsCacheForTests(): void { LRU.clear(); }
@@ -91,6 +94,7 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
   const moreRef = useRef(false);
   const pageAskedRef = useRef(false);
   const inFlightPageRef = useRef(false);
+  const pageSetMarkRef = useRef(false);   // the page in flight is the one that set this (symbol, frame)'s `paged` mark
   const warmRef = useRef(!!warm);
   warmRef.current = !!warm;
   const liveRef = useRef<(() => void) | null>(null);
@@ -111,6 +115,7 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
     const mine = () => my === seqRef.current && !ctrl.signal.aborted;
     triesRef.current = 0;
     inFlightPageRef.current = false;
+    pageSetMarkRef.current = false;
     refreshMsRef.current = 0;
     lastAtRef.current = 0;
 
@@ -140,8 +145,10 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
       if (!mine() || inFlightPageRef.current || cur.phase !== 'ok' || !cur.bars.length) return;
       if (!moreRef.current || cur.bars.length >= TVC_MAX_BARS) return;
       inFlightPageRef.current = true;
+      pageSetMarkRef.current = !pageAskedRef.current;
       pageAskedRef.current = true;
-      lruMarkPaged(key);                               // asked counts, even if the answer fails or is refused
+      lruMarkPaged(key);                               // asked counts, even if the answer fails or is refused —
+                                                       // NOT if it is aborted before any answer (the cleanup below)
       put({ ...cur, loadingMore: true });
       fetchTvc(tvcPath(symbol, tf, cur.bars[0].t), ctrl.signal)
         .then((pg) => {
@@ -252,6 +259,8 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
     return () => {
       document.removeEventListener('visibilitychange', onVis);
       clearTimer();
+      if (inFlightPageRef.current && pageSetMarkRef.current) lruMarkPaged(key, false);   // aborted = never loaded
+      inFlightPageRef.current = false;
       ctrl.abort();
       liveRef.current = null;
       pageRef.current = null;

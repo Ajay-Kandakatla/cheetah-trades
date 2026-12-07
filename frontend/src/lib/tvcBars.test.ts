@@ -249,6 +249,26 @@ describe('trade dates, shading, day lines', () => {
     expect(seps).toEqual([{ at: 1, label: 'Mon 12-07' }]);
     expect(seps[0].label).not.toContain('🌙');
   });
+  /* refix 2026-12-07: the trade date after the 20:00 roll is the NEXT MARKET DAY, never a Saturday / Sunday / holiday. */
+  it('NEGATIVE: Fri 20:00 → Monday 12-07, never Saturday 12-05', () => {
+    expect(tvcTradeDate(at('2026-12-04', '20:00'), 20)).toBe('2026-12-07');
+    expect(tvcTradeDate(at('2026-12-04', '23:55'), 20)).toBe('2026-12-07');
+    expect(tvcTradeDate(at('2026-12-04', '20:00'), 20)).not.toBe('2026-12-05');
+  });
+  it('NEGATIVE: Sun 20:30 → Monday; Thu 21:00 → Friday; Fri 19:59 → Friday', () => {
+    expect(tvcTradeDate(at('2026-12-06', '20:30'), 20)).toBe('2026-12-07');
+    expect(tvcTradeDate(at('2026-12-03', '21:00'), 20)).toBe('2026-12-04');
+    expect(tvcTradeDate(at('2026-12-04', '19:59'), 20)).toBe('2026-12-04');
+  });
+  it('NEGATIVE: a house holiday is skipped (Wed 11-25 20:30 → Fri 11-27; Thu 12-24 20:00 → Mon 12-28)', () => {
+    expect(tvcTradeDate(at('2026-11-25', '20:30'), 20)).toBe('2026-11-27');
+    expect(tvcTradeDate(at('2026-12-24', '20:00'), 20)).toBe('2026-12-28');
+    expect(tvcTradeDate(at('2026-11-25', '19:55'), 20)).toBe('2026-11-25');
+  });
+  it('NEGATIVE: Fri 20:00 🌙 bars and the Mon 04:00 pre bar share one trade date → no extra day line between them', () => {
+    const bars = [bar('2026-12-04', '19:55', 1, 'ah'), bar('2026-12-04', '20:00', 1, 'on'), bar('2026-12-07', '04:00', 1, 'pre')];
+    expect(tvcDaySeps(bars, 20)).toEqual([{ at: 1, label: 'Mon 12-07' }]);
+  });
   it('NEGATIVE: no s at all (1D) → no runs', () => {
     expect(tvcShadeRuns([bar('2026-12-04', '00:00', 1), bar('2026-12-07', '00:00', 1)])).toEqual([]);
   });
@@ -310,6 +330,52 @@ describe('tvcApplyTick [C3]', () => {
   it('NEGATIVE: 5m, last bar 09:25 pre, tickUntil 09:30, a 09:30:02 tick → null (the session changes)', () => {
     const p = bar('2026-12-07', '09:25', 1.2, 'pre');
     expect(tvcApplyTick([p], { price: 1.3, epoch: at('2026-12-07', '09:30') + EST + 2 }, 300, '5m', at('2026-12-07', '09:30'))).toBeNull();
+  });
+  /* refix 2026-12-07: a new bar is invented only when its whole bucket ends by tickUntil (its session is then provably the last bar's). */
+  it('NEGATIVE: 1h, last bar 08:00 pre, tickUntil 09:30, a 09:05 print → null (the 09:00 bucket straddles 09:30)', () => {
+    const p = bar('2026-12-07', '08:00', 1.2, 'pre');
+    expect(tvcApplyTick([p], { price: 1.3, epoch: at('2026-12-07', '09:05') + EST }, 3600, '1h', at('2026-12-07', '09:30'))).toBeNull();
+  });
+  it('1h, last bar 05:00 pre, a 06:10 print, tickUntil 09:30 → a new 06:00 pre bar (the bucket ends 07:00 ≤ 09:30)', () => {
+    const p = bar('2026-12-07', '05:00', 1.2, 'pre');
+    const nb = tvcApplyTick([p], { price: 1.3, epoch: at('2026-12-07', '06:10') + EST }, 3600, '1h', at('2026-12-07', '09:30'))!;
+    expect(nb).toMatchObject({ x: at('2026-12-07', '06:00'), t: at('2026-12-07', '06:00') + EST, s: 'pre', c: 1.3 });
+  });
+  /* doc refix 2026-12-07 (tv_style_chart_2026_12_06.md "Live tick"): every doc example pinned. */
+  it('1h, last bar 10:00 regular, tickUntil 16:00, an 11:02 print → a new 11:00 regular bar (1h CAN open a bar in-session)', () => {
+    const r = bar('2026-12-07', '10:00', 1.2, null);
+    expect(tvcApplyTick([r], { price: 1.3, epoch: at('2026-12-07', '11:02') + EST }, 3600, '1h', at('2026-12-07', '16:00')))
+      .toEqual({ t: at('2026-12-07', '11:00') + EST, x: at('2026-12-07', '11:00'), o: 1.3, h: 1.3, l: 1.3, c: 1.3, v: 0, s: null });
+  });
+  it('NEGATIVE: 1h edge buckets are never invented — 16:00, 13:00 half day, 20:00, 04:00', () => {
+    const r15 = bar('2026-12-07', '15:00', 1.2, null);
+    expect(tvcApplyTick([r15], { price: 1.3, epoch: at('2026-12-07', '16:05') + EST }, 3600, '1h', at('2026-12-07', '16:00'))).toBeNull();
+    const r12 = bar('2026-11-27', '12:00', 1.2, null);
+    expect(tvcApplyTick([r12], { price: 1.3, epoch: at('2026-11-27', '13:10') + EST }, 3600, '1h', at('2026-11-27', '13:00'))).toBeNull();
+    const a19 = bar('2026-12-07', '19:00', 1.2, 'ah');
+    expect(tvcApplyTick([a19], { price: 1.3, epoch: at('2026-12-07', '20:05') + EST }, 3600, '1h', at('2026-12-07', '20:00'))).toBeNull();
+    const o03 = bar('2026-12-07', '03:00', 1.2, 'on');
+    expect(tvcApplyTick([o03], { price: 1.3, epoch: at('2026-12-07', '04:05') + EST }, 3600, '1h', at('2026-12-07', '04:00'))).toBeNull();
+  });
+  it('NEGATIVE: 1D, a print on the next ET date → null even with a tickUntil (1D never makes a bar)', () => {
+    const d = { ...bar('2026-12-07', '00:00', 2), t: at('2026-12-07', '00:00') + EST };
+    expect(tvcApplyTick([d], { price: 2.1, epoch: at('2026-12-08', '10:00') + EST }, 86400, '1D', at('2026-12-09', '00:00'))).toBeNull();
+  });
+  it('NEGATIVE: 1h, a print INSIDE the forming 08:00 pre bar still moves it (k = 0 unchanged)', () => {
+    const p = bar('2026-12-07', '08:00', 1.2, 'pre');
+    expect(tvcApplyTick([p], { price: 1.4, epoch: at('2026-12-07', '08:40') + EST }, 3600, '1h', at('2026-12-07', '09:30')))
+      .toMatchObject({ x: p.x, c: 1.4, h: 1.4, s: 'pre' });
+  });
+  it('5m, last bar 09:20 pre, tickUntil 09:30: a 09:25:30 print → a new 09:25 pre bar; the last bucket ending AT the edge counts', () => {
+    const p = bar('2026-12-07', '09:20', 1.2, 'pre');
+    const nb = tvcApplyTick([p], { price: 1.25, epoch: at('2026-12-07', '09:25') + EST + 30 }, 300, '5m', at('2026-12-07', '09:30'))!;
+    expect(nb).toMatchObject({ x: at('2026-12-07', '09:25'), s: 'pre', v: 0 });
+  });
+  it('NEGATIVE: 15m, last bar 15:30 regular, tickUntil 16:00, a 16:01 print → null (the after-hours bucket)', () => {
+    const r = bar('2026-12-07', '15:30', 1.2, null);
+    expect(tvcApplyTick([r], { price: 1.3, epoch: at('2026-12-07', '16:01') + EST }, 900, '15m', at('2026-12-07', '16:00'))).toBeNull();
+    expect(tvcApplyTick([r], { price: 1.3, epoch: at('2026-12-07', '15:46') + EST }, 900, '15m', at('2026-12-07', '16:00')))
+      .toMatchObject({ x: at('2026-12-07', '15:45'), s: null });
   });
   it('NEGATIVE: tickUntil null → never a new bar; an older tick, a NaN / 0 price, no tick, no bars → null', () => {
     expect(tvcApplyTick(bars, { price: 1.7, epoch: last.t + 301 }, 300, '5m', null)).toBeNull();

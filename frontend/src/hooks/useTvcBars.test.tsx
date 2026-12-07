@@ -425,3 +425,121 @@ describe('useTvcBars — ONE warm page per (symbol, frame), not per mount', () =
     expect(b.result.current.bars).toHaveLength(30);
   });
 });
+
+/* REFIX 2026-12-07: the warm page was marked `paged` when ASKED; an unmount / frame flip aborted it in flight and the
+ * mark stayed, so that (symbol, frame) never got its page (hold the history GET, mount / unmount / 3 re-mounts → 1
+ * history GET, bars 10). §3.5: "no page was LOADED yet" — an aborted ask loaded nothing; it is asked again, once. */
+describe('useTvcBars — an ABORTED warm page is asked again, once', () => {
+  const held = (): Ans => ({ json: pay({ from: -10, n: 11, refresh: 0 }), hold: new Promise<void>(() => {}) });
+
+  it('aborted on unmount → the next mount asks it exactly once and loads it; later mounts ask nothing', async () => {
+    hist = [held(), { json: pay({ from: -10, n: 11, refresh: 0 }) }];
+    const a = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    expect(histUrls()).toHaveLength(1);
+    expect(a.result.current.loadingMore).toBe(true);
+    a.unmount();
+    const b = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    expect(histUrls()).toHaveLength(2);
+    expect(histUrls()[1]).toBe(`${API}${tvcPath('MU', '5m', firstT(pay()))}`);
+    expect(b.result.current.bars).toHaveLength(20);
+    expect(b.result.current.loadingMore).toBe(false);
+    b.unmount();
+    for (let k = 0; k < 3; k += 1) {
+      const c = renderHook(() => useTvcBars('MU', '5m', true, true));
+      await flush();
+      expect(c.result.current.bars).toHaveLength(20);
+      c.unmount();
+    }
+    expect(histUrls()).toHaveLength(2);
+  });
+
+  it('aborted on EVERY mount → each mount asks exactly one (no burst, no loop)', async () => {
+    hist = [held(), held(), held(), held(), held()];
+    for (let k = 0; k < 4; k += 1) {
+      const r = renderHook(() => useTvcBars('MU', '5m', true, true));
+      await flush();
+      await advance(5_000);
+      expect(histUrls()).toHaveLength(k + 1);
+      r.unmount();
+    }
+  });
+
+  it('aborted on a frame flip → asked again on the return to that frame; the other frame keeps its one', async () => {
+    hist = [held(), { json: pay({ tf: '1m', from: -10, n: 11, refresh: 0 }) }, { json: pay({ from: -10, n: 11, refresh: 0 }) }];
+    const r = renderHook(({ tf }) => useTvcBars('MU', tf, true, true), { initialProps: { tf: '5m' as TvcTf } });
+    await flush();
+    r.rerender({ tf: '1m' });
+    await flush();
+    r.rerender({ tf: '5m' });
+    await flush();
+    expect(histUrls()).toEqual([
+      `${API}${tvcPath('MU', '5m', firstT(pay()))}`,
+      `${API}${tvcPath('MU', '1m', firstT(pay()))}`,
+      `${API}${tvcPath('MU', '5m', firstT(pay()))}`,
+    ]);
+    expect(r.result.current.bars).toHaveLength(20);
+    r.rerender({ tf: '1m' });
+    await flush();
+    expect(histUrls()).toHaveLength(3);
+  });
+
+  it('NEGATIVE — a live re-read landing while the page is in flight does not make the abort stick', async () => {
+    hist = [held(), { json: pay({ from: -10, n: 11, refresh: 0 }) }];
+    const a = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    await advance(60_000);
+    expect(liveUrls()).toHaveLength(2);
+    a.unmount();
+    renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    expect(histUrls()).toHaveLength(2);
+  });
+
+  it('NEGATIVE — a page that LOADED, then a scroll page aborted on unmount → the re-mount asks NO warm page', async () => {
+    hist = [{ json: pay({ from: -10, n: 11, refresh: 0 }) }, held(), { json: pay({ from: -20, n: 11, refresh: 0 }) }];
+    const a = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    expect(a.result.current.bars).toHaveLength(20);
+    act(() => a.result.current.loadMore());
+    await flush();
+    expect(histUrls()).toHaveLength(2);
+    expect(a.result.current.loadingMore).toBe(true);
+    a.unmount();
+    const b = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    expect(histUrls()).toHaveLength(2);
+    expect(b.result.current.bars).toHaveLength(20);
+  });
+
+  it('NEGATIVE — a real failure (rejected / HTTP 500 / refused answer) keeps the mark: no re-ask on re-mount or poll', async () => {
+    for (const a of [{ reject: true }, { status: 500 }, { json: pay({ state: 'error' }) }] as Ans[]) {
+      resetTvcBarsCacheForTests();
+      fetchMock.mockClear();
+      hist = [a];
+      const x = renderHook(() => useTvcBars('MU', '5m', true, true));
+      await flush();
+      await advance(60_000);
+      expect(histUrls()).toHaveLength(1);
+      expect(x.result.current.loadingMore).toBe(false);
+      x.unmount();
+      const y = renderHook(() => useTvcBars('MU', '5m', true, true));
+      await flush();
+      expect(histUrls()).toHaveLength(1);
+      y.unmount();
+    }
+  });
+
+  it('NEGATIVE — a real failure is retried only by his next gesture (loadMore), once per gesture', async () => {
+    hist = [{ reject: true }, { json: pay({ from: -10, n: 11, refresh: 0 }) }];
+    const r = renderHook(() => useTvcBars('MU', '5m', true, true));
+    await flush();
+    await advance(120_000);
+    expect(histUrls()).toHaveLength(1);
+    act(() => r.result.current.loadMore());
+    await flush();
+    expect(histUrls()).toHaveLength(2);
+    expect(r.result.current.bars).toHaveLength(20);
+  });
+});

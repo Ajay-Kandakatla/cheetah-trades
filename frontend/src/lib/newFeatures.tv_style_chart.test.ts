@@ -18,7 +18,7 @@ describe('✨ ⇄ TV-style chart', () => {
   it('quotes him verbatim and names the two surfaces, the frames, the tools and the House way back', () => {
     const l = entry().label;
     expect(l).toContain('“Since we have full night trading enabled.. Can you actually use Traderview charts please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive data in to trader view.”');
-    for (const w of ['👀 Watch', '🚩', '⇄ TV', '⇄ House', '“all”', '1m · 5m · 15m · 1h · 1D', 'overnight 🌙', 'EMA', 'SMA', 'VWAP (from these bars)', 'RSI', 'MACD', 'Bollinger', 'horizontal line', 'trend line', 'this browser', 'Owner only', 'UNMEASURED', 'Not advice.']) expect(l).toContain(w);
+    for (const w of ['👀 Watch', '🚩', '⇄ TV', '⇄ House', '“all”', '1m · 5m · 15m · 1h · 1D', 'overnight 🌙', 'EMA', 'SMA', 'VWAP (from these bars)', 'RSI', 'MACD', 'Bollinger', 'horizontal line', 'trend line', 'this browser', 'Owner only', 'always on and shaded', 'UNMEASURED', 'Not advice.']) expect(l).toContain(w);
   });
   it('says a TV card does not draw the card’s trigger / stop / zone marks (HIS CALL #14)', () => {
     expect(entry().label).toContain("A TV card does not draw the card's trigger / stop / zone marks");

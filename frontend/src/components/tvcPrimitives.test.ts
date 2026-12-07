@@ -12,7 +12,8 @@ import { TVC_HIT_PX, type TvcDrawing } from '../lib/tvcDrawings';
 
 const at = (d: number, hh: number, mm: number) => Date.UTC(2026, 11, d, hh, mm) / 1000;
 const bar = (x: number, s: TvcBar['s']): TvcBar => ({ t: x + 5 * 3600, x, o: 1, h: 1.1, l: 0.9, c: 1, v: 10, s });
-/* Fri 12-04: 2 pre, 2 regular, 2 after, then 20:00 / 20:05 🌙 (tvcTradeDate: the NEXT calendar day, 12-05); Mon 12-07 04:00 pre. */
+/* Fri 12-04: 2 pre, 2 regular, 2 after, then 20:00 / 20:05 🌙 (tvcTradeDate: the NEXT MARKET DAY, Mon 12-07 — refix
+ * 2026-12-07, was the Saturday 12-05); Mon 12-07 04:00 pre (the same trade date → no day line before it). */
 const BARS: TvcBar[] = [
   bar(at(4, 9, 20), 'pre'), bar(at(4, 9, 25), 'pre'), bar(at(4, 9, 30), null), bar(at(4, 9, 35), null),
   bar(at(4, 16, 0), 'ah'), bar(at(4, 16, 5), 'ah'), bar(at(4, 20, 0), 'on'), bar(at(4, 20, 5), 'on'), bar(at(7, 4, 0), 'pre'),
@@ -72,7 +73,8 @@ describe('tvcSessionsPrimitive', () => {
 
   it('a 🔀 mark per served split that has a bar on or after its date; none otherwise', () => {
     expect(tvcSplitMarks(BARS, [split('2026-12-05')], 20)).toEqual([{ at: 6, label: '🔀' }]);
-    expect(tvcSplitMarks(BARS, [split('2026-12-07')], 20)).toEqual([{ at: 8, label: '🔀' }]);
+    expect(tvcSplitMarks(BARS, [split('2026-12-07')], 20)).toEqual([{ at: 6, label: '🔀' }]);
+    expect(tvcSplitMarks(BARS, [split('2026-12-08')], 20)).toEqual([]);
     expect(tvcSplitMarks(BARS, [split('2026-12-01')], 20)).toEqual([{ at: 0, label: '🔀' }]);
     expect(tvcSplitMarks(BARS, [split('2027-01-04')], 20)).toEqual([]);
     expect(tvcSplitMarks([], [split('2026-12-07')], 20)).toEqual([]);
@@ -83,13 +85,19 @@ describe('tvcSessionsPrimitive', () => {
     expect(rec.ops.some((o) => o.op === 'text:🔀')).toBe(true);
   });
 
-  it('day lines + labels at every new trade date (the 20:00 🌙 bar opens the next one)', () => {
+  it('day lines + labels at every new trade date (the Fri 20:00 🌙 bar opens MONDAY, the next market day)', () => {
     const p = attach(new TvcSessionsPrimitive({ bars: BARS, rollHour: 20, splits: [], cuts: [] }));
-    expect(p.seps.map((s) => s.at)).toEqual([6, 8]);
+    expect(p.seps).toEqual([{ at: 6, label: 'Mon 12-07' }]);
     const rec = recorder();
     p.paneViews()[1].renderer()!.draw(rec.target);
-    expect(rec.ops.filter((o) => o.op === 'stroke')).toHaveLength(2);
+    expect(rec.ops.filter((o) => o.op === 'stroke')).toHaveLength(1);
+    expect(rec.ops.some((o) => o.op === 'text:Sat 12-05')).toBe(false);
     for (const s of p.seps) expect(rec.ops.some((o) => o.op === `text:${s.label}`)).toBe(true);
+  });
+
+  it('NEGATIVE — a Thu 20:00 🌙 bar opens Friday (one day line), not a weekend date', () => {
+    const bars = [bar(at(3, 19, 55), 'ah'), bar(at(3, 20, 0), 'on'), bar(at(4, 4, 0), 'pre')];
+    expect(new TvcSessionsPrimitive({ bars, rollHour: 20, splits: [], cuts: [] }).seps).toEqual([{ at: 1, label: 'Fri 12-04' }]);
   });
 
   /* refix 2026-12-06: the 1D frame drew a dashed day line between every candle (126 daily bars → 125 lines). */
@@ -112,13 +120,13 @@ describe('tvcSessionsPrimitive', () => {
   });
   it('NEGATIVE — an intraday frame (daily false) keeps its day lines', () => {
     const p = attach(new TvcSessionsPrimitive({ bars: BARS, rollHour: 20, splits: [], cuts: [], daily: false }));
-    expect(p.seps.map((s) => s.at)).toEqual([6, 8]);
+    expect(p.seps.map((s) => s.at)).toEqual([6]);
   });
   it('a later setData without `daily` brings the day lines back (a switch 1D → 5m)', () => {
     const p = new TvcSessionsPrimitive({ bars: BARS, rollHour: 20, splits: [], cuts: [], daily: true });
     expect(p.seps).toEqual([]);
     p.setData({ bars: BARS, rollHour: 20, splits: [], cuts: [], daily: false });
-    expect(p.seps.map((s) => s.at)).toEqual([6, 8]);
+    expect(p.seps.map((s) => s.at)).toEqual([6]);
   });
 
   it('pane dividers at `cuts`', () => {

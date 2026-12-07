@@ -116,11 +116,45 @@ one bar is spliced, not read as a split).
 
 ## Overnight
 
-20:00–04:00 ET bars carry `s: "on"` and are shaded darkest (🌙 overnight), pre-market and after-hours lighter; a bar at
-or after 20:00 belongs to the NEXT trade date (day lines labelled "Mon 12-07").
+**Extended hours and 🌙 overnight are ALWAYS drawn.** Pre-market, after-hours and the 20:00–04:00 ET overnight session
+are on by default and there is NO regular-hours-only mode — nothing to switch on, nothing to switch off (Ajay
+2026-12-06 noted TradingView hides them by default; here they are never hidden).
 
-**No live tick 20:00–04:00 — the 🌙 candle moves each minute** (on the 60 s read). The house live reducer drops prints
-outside 04:00→20:00, so overnight the forming candle moves once per read. Faster is HIS CALL #8.
+20:00–04:00 ET bars carry `s: "on"` and are shaded darkest (🌙 overnight), pre-market and after-hours lighter; a bar at
+or after 20:00 belongs to the NEXT MARKET DAY's trade date — a Friday 20:00 bar is Monday's, not Saturday's (day lines
+labelled "Mon 12-07"). Day lines are dashed and drawn on the intraday frames only — **1D shows no day lines** (every 1D
+bar is its own day; `tvcSessionsPrimitive.setData` skips them when the frame is 1D).
+
+**No live tick 20:00–04:00 — the 🌙 candle moves once a minute** (on the 60 s read, `GG1M_CADENCE_SEC`). The house live
+reducer drops prints outside 04:00→20:00, so overnight the forming candle moves once per read. Faster is HIS CALL #8.
+
+## Live tick (between reads)
+
+A print inside the last bar's bucket moves that bar: close moved, high / low widened, volume untouched.
+- **1D: a print never starts a new bar.** A print on a later ET date waits for the read; there is no synthetic daily
+  candle.
+- **Every intraday frame (1m / 5m / 15m / 1h): a print in a later bucket opens that bucket's bar ONLY when that WHOLE
+  bucket ends at or before the served `tick_until`** (the first session edge after the last bar's start); otherwise the
+  chart waits for the 60 s read. So a 1h bar CAN be opened inside one session (10:00 regular, an 11:02 print → a new
+  11:00 bar; 05:00 pre, a 06:10 print → a new 06:00 pre bar), but the 1h buckets that touch an edge are never invented:
+  09:00 (straddles 09:30), 16:00 (13:00 on a half day), 20:00 and 04:00.
+
+## History pages
+
+Drag left → one older page per ask (`before` = the oldest held bar start). The warm page (asked right after the first
+live answer only when an indicator needs warm-up — HIS CALL #15) is ONE per (symbol, frame) for the life of the page:
+a card scrolled back into the window or a frame flipped back does not ask again. Exception: a warm page ABORTED in flight
+(the card unmounted, the frame or symbol changed before any answer) loaded nothing, so the next mount asks it once. An
+answer, a refused answer or a real failure keeps it asked (no loop).
+
+## Refix 2026-12-07 (doc note)
+
+Four behaviours written above after the refix round: (a) 1D has no dashed day lines; (b) the warm history page is one per
+(symbol, frame) for the life of the page, re-asked only if aborted in flight (`hooks/useTvcBars.ts`); (c) a live print opens a new
+intraday bar only when that whole bucket ends at or before `tick_until` (so 1h 09:00 / 16:00 / 13:00 half day / 20:00 /
+04:00 are never invented); 1D never makes a bar (`lib/tvcBars.ts` `tvcApplyTick`); (d) the overnight trade date is the next
+market day (Friday 20:00 → Monday). Also stated plainly: extended hours and 🌙 overnight are always drawn — no
+regular-hours-only mode. Display only; no rule, gate, stop or alert changed. UNMEASURED.
 
 ## A TV card does not draw the card's trigger / stop / zone marks
 

@@ -9,8 +9,16 @@
  * UTC getters, never local time). This file parses that payload, picks the display stamp, merges a live read and a
  * history page into the held bars, folds a live print into the forming candle, and caps the GETs in flight. It composes
  * no sentence about a stock — notes, split lines, empty / error words are served. Display only: nothing here rings,
- * gates, sorts or adds a name. UNMEASURED. */
+ * gates, sorts or adds a name. UNMEASURED.
+ *
+ * Refix 2026-12-07 (display only, no rule / gate touched):
+ *  - tvcApplyTick no longer invents a NEW bar from a print unless the whole new bucket ends at or before the served
+ *    `tick_until` — only then is its session provably the last bar's. Before, a 1h 08:00 'pre' bar + a 09:05 print
+ *    drew a 09:00 bar tagged 'pre' (the read tags it regular) for up to 60 s. Moving the forming bar is unchanged.
+ *  - tvcTradeDate: a bar at/after the 20:00 roll belongs to the NEXT MARKET DAY (weekends + marketSession's
+ *    US_MARKET_HOLIDAYS skipped), not the next calendar day — a Fri 20:00 bar was labelled Saturday. */
 import { pxText } from './chartMaps';
+import { US_MARKET_HOLIDAYS } from './marketSession';
 import { vol } from './zoneChart';
 
 /** == backend `tvc_bars.API_PATH` minus '/{symbol}' — the contract pins the equality. */
@@ -241,11 +249,18 @@ export function tvcMergePage(held: ReadonlyArray<TvcBar>, page: ReadonlyArray<Tv
   return { bars: front.concat(held), reset: false, why: null, added: front.length, rejected: false };
 }
 
-/** The trade date of an as-if-UTC time: its UTC date, + 1 day from `rollHour` (the 20:00 overnight open) on. */
+const ymd = (d: Date): string => `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+
+/** The trade date of an as-if-UTC time: its UTC date; from `rollHour` (the 20:00 overnight open) on, the NEXT MARKET
+ *  DAY — Sat / Sun and the house holiday calendar (marketSession.US_MARKET_HOLIDAYS) skipped: Sun 20:00 → Mon,
+ *  Thu 20:00 → Fri, Fri 20:00 → Mon (refix 2026-12-07; was + 1 calendar day → a Saturday). */
 export function tvcTradeDate(x: number, rollHour: number): string {
   const d = new Date(x * 1000);
-  if (d.getUTCHours() >= rollHour) d.setUTCDate(d.getUTCDate() + 1);
-  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+  if (d.getUTCHours() >= rollHour) {
+    do d.setUTCDate(d.getUTCDate() + 1);
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6 || US_MARKET_HOLIDAYS[ymd(d)] != null);
+  }
+  return ymd(d);
 }
 
 /** A run of bars of one session kind; `from` / `to` are bar INDICES, both inclusive. */
@@ -316,8 +331,10 @@ const utcDate = (x: number): string => new Date(x * 1000).toISOString().slice(0,
 /** A live print into the bars — never mutates. No bars / no tick / a bad price → null.
  *  1D: the tick's ET date equals the last bar's → that bar with the close moved; any other day → null (NEVER a
  *  synthetic daily bar). Intraday: k = whole buckets from the last bar's START; k < 0 → null; k = 0 → the last bar with
- *  the close moved, high / low widened, volume untouched; k ≥ 1 → a NEW bar in the tick's OWN bucket ONLY when it starts
- *  before the served `tickUntil` (the next session edge); otherwise null — the chart waits for the read. */
+ *  the close moved, high / low widened, volume untouched; k ≥ 1 → a NEW bar in the tick's OWN bucket ONLY when that
+ *  whole bucket ENDS at or before the served `tickUntil` (the first session edge after the last bar's start) — then no
+ *  edge lies between the two bars' judged minutes, so the copied `s` is provably right; otherwise null — the chart
+ *  waits for the read (refix 2026-12-07: a 1h 09:00 bucket straddles 09:30 → null, not a 'pre' bar). */
 export function tvcApplyTick(bars: ReadonlyArray<TvcBar>, tick: TvcTick | null, barSec: number, tf: TvcTf, tickUntil: number | null): TvcBar | null {
   if (!bars.length || !tick || !fin(tick.price) || tick.price <= 0 || !fin(tick.epoch)) return null;
   const last = bars[bars.length - 1];
@@ -331,7 +348,7 @@ export function tvcApplyTick(bars: ReadonlyArray<TvcBar>, tick: TvcTick | null, 
   if (k < 0) return null;
   if (k === 0) return moved();
   const x = last.x + k * barSec;
-  if (tickUntil == null || !fin(tickUntil) || !(x < tickUntil)) return null;
+  if (tickUntil == null || !fin(tickUntil) || !(x + barSec <= tickUntil)) return null;
   return { t: last.t + k * barSec, x, o: price, h: price, l: price, c: price, v: 0, s: last.s };
 }
 
