@@ -100,7 +100,25 @@ describe('shade', () => {
     expect(drawAll(prim).rects.map((r) => r.x)).toEqual([0, 35, 55, 95]);
     shift = -20;
     expect(drawAll(prim).rects.map((r) => r.x)).toEqual([15, 35, 75]);   // 0..1 now off the left edge
-    expect(logicalToCoordinate).toHaveBeenCalledWith(-0.5);
+    expect(logicalToCoordinate).toHaveBeenCalledWith(-1);
+    expect(logicalToCoordinate).toHaveBeenCalledWith(0);
+  });
+
+  /* 2026-12-07 — the real lightweight-charts 4.2.3 returns 0 for a non-integer logical: the half-bar edges collapsed to
+   * x 0 and the house runner chart drew no shade and no day line. The engine is asked for whole bars only. */
+  const engineLike = (i: number) => (Number.isInteger(i) ? i * 10 : 0);
+  it('with an engine that answers 0 for a half bar, the runs still land on their bars', () => {
+    const { prim } = attached(undefined, engineLike);
+    expect(drawAll(prim).rects.map((r) => r.x)).toEqual([0, 35, 55, 95]);
+  });
+  it('NEGATIVE: the engine is never asked for a non-integer logical', () => {
+    const { prim, logicalToCoordinate } = attached(undefined, engineLike);
+    drawAll(prim);
+    for (const [arg] of logicalToCoordinate.mock.calls) expect(Number.isInteger(arg)).toBe(true);
+  });
+  it('NEGATIVE: an edge whose whole-bar neighbour has no x is skipped, never drawn at 0', () => {
+    const { prim } = attached(undefined, (i) => (Number.isInteger(i) && i >= 0 ? i * 10 + 100 : null));
+    expect(drawAll(prim).rects.every((r) => r.x !== 0)).toBe(true);
   });
 });
 

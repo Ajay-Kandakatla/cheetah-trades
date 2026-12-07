@@ -179,3 +179,9 @@ marks. 15. One history page at open only when an indicator needs warm-up.
 `tvcDrawingsPrimitive.ts`, `hooks/useTvcBars.ts`, `styles/tvc.css` · `lib/tvcBars.ts`, `tvcIndicators.ts`,
 `tvcDrawings.ts`, `tvcStore.ts` · `useGgwListPhase` in `lib/ggWatchList.ts` · backend `chart_maps/tvc_bars.py`.
 Tests: `components/TvcMount.test.tsx`, `components/GajjalaWatchTile.tvc_2026_12_06.test.tsx` (+ each package's own).
+
+## Refix 2026-12-07 (live checks on pounce)
+
+- **Row collapse:** on the 🚩 card grid a TV chart now keeps the house frame floor (`--ggc-frame-min`, `GGC_FRAME_MIN_PX`) under its toolbar and readout (styles/gajjala.css), so a row where every card is on TV no longer shrinks the chart and spills the readout onto the card's words.
+- **Day labels at the pane bottom:** the readout owns the top-left.
+- **Half-bar x = 0:** lightweight-charts 4.2.3 `logicalToCoordinate` returns 0 for any non-integer logical. Shading, day lines, 🔀 lines and drawing anchors at half-bar edges all landed at x 0. Both primitives now ask the engine for whole bars by candle time and add the fraction in bar spacings (`lib/tvcBars.tvcPosToX`, `tvcBarXMapper`). The house runner chart's `components/sessionsPrimitive.ts` had the same bug (no pre/after-hours shade, no day line) and takes the same whole-bar rule.

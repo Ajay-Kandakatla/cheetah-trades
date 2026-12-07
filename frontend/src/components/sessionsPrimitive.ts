@@ -145,7 +145,18 @@ export class SessionsPrimitive implements ISeriesPrimitive<Time> {
   toX(): GgrcToX | null {
     const chart = this.chart;
     if (!chart) return null;
-    return (i: number) => chart.timeScale().logicalToCoordinate(i as Logical);
+    // 2026-12-07 — lightweight-charts 4.2.3 returns 0 for a NON-integer logical (indexToCoordinate: !isInteger → 0), and
+    // the shade / day-line edges are half bars (from − 0.5, to + 0.5): every rect and line collapsed to x 0 and was
+    // dropped. Whole bars from the engine, the fraction in bar spacings (the TV chart's lib/tvcBars.tvcPosToX rule).
+    return (i: number) => {
+      const ts = chart.timeScale();
+      if (Number.isInteger(i)) return ts.logicalToCoordinate(i as Logical);
+      if (!Number.isFinite(i)) return null;
+      const j = Math.floor(i);
+      const a = ts.logicalToCoordinate(j as Logical), b = ts.logicalToCoordinate((j + 1) as Logical);
+      if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+      return a + (i - j) * (b - a);
+    };
   }
 
   /** Swap the runs and sessions without tearing the chart down (a refresh while he is mid-pan). */
