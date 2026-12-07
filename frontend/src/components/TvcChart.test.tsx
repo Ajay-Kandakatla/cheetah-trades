@@ -18,6 +18,7 @@ const h = vi.hoisted(() => {
       getVisibleLogicalRange: vi.fn(() => ({ from: 10, to: 30 })),
       fitContent: vi.fn(),
       logicalToCoordinate: vi.fn((l: number) => l * 10),
+      timeToCoordinate: vi.fn(() => null),
       coordinateToLogical: vi.fn(() => state.logical.shift() ?? 0),
       subscribeVisibleLogicalRangeChange: vi.fn((fn: any) => { ts.rangeFn = fn; }),
       unsubscribeVisibleLogicalRangeChange: vi.fn(),
@@ -715,5 +716,129 @@ describe('TvcChart — a frame switch', () => {
     r.rerender(<TvcChart symbol="MU" visible={false} tick={null} onHouse={r.onHouse} />);
     await flush();
     expect(lens(nData)).not.toContain(0);
+  });
+});
+
+/* ── refix 2026-12-07 #2 — pounce REKR 5m ~02:50 ET: the shades / day line / "Mon 12-07" label drew at x ≈ 0. The cause
+ * was lightweight-charts 4.2.3 answering 0 for a half-bar logical (proven on the REAL engine in tvcPrimitives.test.ts).
+ * The suspect checked here: the engine's time scale = the UNION of every series' times, so an indicator / volume series
+ * holding a time the candles do not would push candle 0 off logical 0. These pin that it never does, and that both
+ * primitives get the candles' own display times (they place a bar by its TIME). */
+describe('TvcChart — one time scale (refix 2026-12-07)', () => {
+  const removed = () => new Set(chart().removeSeries.mock.calls.map((c: any) => c[0]));
+  const lastTimes = (s: any): number[] => {
+    const c = s.setData.mock.calls.at(-1);
+    return c ? c[0].map((pt: any) => pt.time) : [];
+  };
+  /** Every live series' times ⊆ the candle times, and the earliest engine point IS candle 0 (→ bar i = logical i). */
+  function expectOneScale() {
+    const ct = lastTimes(candles());
+    const cset = new Set(ct);
+    const live = chart().series.filter((s: any) => s.kind !== 'candle' && !removed().has(s));
+    const union = new Set<number>(ct);
+    for (const s of live) for (const t of lastTimes(s)) { expect(cset.has(t)).toBe(true); union.add(t); }
+    const sorted = Array.from(union).sort((a, b) => a - b);
+    expect(sorted.length).toBe(ct.length);
+    if (ct.length) expect(sorted[0]).toBe(ct[0]);
+    expect(sessPrim().data.times).toEqual(ct);
+    expect(drawPrim().data.times).toEqual(ct);
+    expect(sessPrim().data.bars).toHaveLength(ct.length);
+    return ct;
+  }
+
+  it('every indicator on (EMA / SMA / VWAP / Bollinger / RSI / MACD / volume) + the warm history page: one scale, candle 0 = logical 0', async () => {
+    await mount();
+    for (const k of ['ema', 'sma', 'vwap', 'bb', 'rsi', 'macd']) await addInd(k);
+    const ct = expectOneScale();
+    expect(ct).toHaveLength(40);                                                // 30 + the 10-bar warm page prepended
+    expect(ct[0]).toBe(X0 - 10 * 300 + 300);
+    expect(lines().length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('NEGATIVE — an EMA longer than the bars (warm-up whitespace on every point) adds no time before the first candle', async () => {
+    await mount();
+    await addInd('ema');
+    const m = await openInd();
+    fireEvent.change(within(m).getByTestId(/^tvc-ind-len-ema/), { target: { value: '200' } });
+    await flush();
+    const ema = lines()[0];
+    const pts = ema.setData.mock.calls.at(-1)[0];
+    expect(pts.every((pt: any) => !('value' in pt))).toBe(true);               // all whitespace
+    expectOneScale();
+  });
+
+  it('NEGATIVE — a scroll-back page prepended: the primitives get the longer times, still one scale', async () => {
+    await mount();
+    expect(expectOneScale()).toHaveLength(30);
+    fireEvent.pointerDown(canvas());
+    await act(async () => { chart().ts.rangeFn({ from: 0, to: 20 }); });
+    await flush();
+    const ct = expectOneScale();
+    expect(ct).toHaveLength(40);
+    expect(sessPrim().data.times![10]).toBe(X0 + 300);                         // the old candle 0 is now bar 10
+  });
+
+  it('NEGATIVE — no bars (a served empty answer): the primitives get no bars and no times', async () => {
+    live = [{ json: { ...pay(), state: 'empty', bars: { t: [], x: [], o: [], h: [], l: [], c: [], v: [], s: [] }, text: 'No bars.' } }];
+    await mount();
+    expect(sessPrim().data.bars).toEqual([]);
+    expect(sessPrim().data.times).toEqual([]);
+    expect(drawPrim().data.times).toEqual([]);
+  });
+
+  it('NEGATIVE — a frame switch 5m → 1h → 5m: the primitives follow each frame\'s own candles; nothing of the old frame', async () => {
+    const pay1h = () => {
+      const P = pay({ n: 20 });
+      const x = P.bars.x.map((_: number, k: number) => X0 + k * 3600);
+      return { ...P, tf: '1h', bar_sec: 3600, bars: { ...P.bars, x, t: x.map((v: number) => v + ET) } };
+    };
+    let hold1h: ((r: Response) => void) | null = null;
+    (globalThis as any).fetch = vi.fn((url: string) => {
+      const j = url.includes('before=') ? pay({ from: -10, n: 11, refresh: 0 }) : url.includes('tf=1h') ? pay1h() : pay();
+      const res = { ok: true, status: 200, json: () => Promise.resolve(j) } as Response;
+      if (url.includes('tf=1h') && !url.includes('before=')) return new Promise<Response>((r) => { hold1h = () => r(res); });
+      return Promise.resolve(res);
+    });
+    await mount();
+    expect(expectOneScale()[0]).toBe(X0 + 300);
+    fireEvent.click(screen.getByTestId('tvc-tf'));
+    await flush();
+    fireEvent.click(screen.getByTestId('tvc-tf-1h'));
+    await flush();
+    // 1h loading: the 5m candles cleared, and no 5m times are left with the primitives
+    expect(candles().setData.mock.calls.at(-1)[0]).toEqual([]);
+    expect(sessPrim().data.times).toEqual([]);
+    expect(drawPrim().data.times).toEqual([]);
+    await act(async () => { (hold1h as any)?.(); });
+    await flush();
+    const ct1 = expectOneScale();
+    expect(ct1).toHaveLength(20);
+    expect(ct1[1] - ct1[0]).toBe(3600);
+    fireEvent.click(screen.getByTestId('tvc-tf'));
+    await flush();
+    fireEvent.click(screen.getByTestId('tvc-tf-5m'));
+    await flush();
+    const ct5 = expectOneScale();
+    expect(ct5[1] - ct5[0]).toBe(300);
+    expect(ct5[0]).toBe(X0 + 300);
+  });
+
+  it('a drawing anchor is the hovered candle\'s own bar START when the engine names its time; the logical only without one', async () => {
+    await mount();
+    await pickTool('trend');
+    h.state.logical = [2, 5];
+    await click({ point: { x: 20, y: 60 }, time: X0 + 7 * 300 + 300 });         // candle 7's display (END) time
+    await click({ point: { x: 50, y: 60 } });                                    // no time (the right gap) → the logical 5
+    const d = storedDraws().MU.items[0];
+    expect(d.a.t).toBe(X0 + 7 * 300 + ET);
+    expect(d.b.t).toBe(X0 + 5 * 300 + ET);
+  });
+  it('NEGATIVE — a time the candles do not hold (e.g. a live-ticked bar) falls back to the logical', async () => {
+    await mount();
+    await pickTool('trend');
+    h.state.logical = [3, 4];
+    await click({ point: { x: 20, y: 60 }, time: X0 + 999 * 300 });
+    await click({ point: { x: 50, y: 60 } });
+    expect(storedDraws().MU.items[0].a.t).toBe(X0 + 3 * 300 + ET);
   });
 });

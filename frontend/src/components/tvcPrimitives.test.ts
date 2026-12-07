@@ -2,12 +2,13 @@
  * Ajay 2026-12-06: "Since we have full night trading enabled.." — the 🌙 / pre / after shading, day lines, 🔀 marks,
  * pane dividers; his lines with hit-testing and the hline price on the axis. A recording canvas stands in for jsdom's
  * missing one; the chart's scales are stubs (logical l → x = 10·l, price p → y = p). */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createChart, type IChartApi, type ISeriesApi, type Logical, type Time } from 'lightweight-charts';
 import {
-  TVC_DIVIDER, TVC_SHADE_TONES, TVC_SPLIT_LINE, TvcSessionsPrimitive, tvcSplitMarks,
+  TVC_DIVIDER, TVC_SHADE_TONES, TVC_SPLIT_LINE, TvcSessionsPrimitive, tvcBarXMapper, tvcSplitMarks,
 } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
-import type { TvcBar, TvcSplit } from '../lib/tvcBars';
+import { tvcDaySeps, tvcDisplayTime, tvcInitialRange, tvcShadeRuns, type TvcBar, type TvcSplit } from '../lib/tvcBars';
 import { TVC_HIT_PX, type TvcDrawing } from '../lib/tvcDrawings';
 
 const at = (d: number, hh: number, mm: number) => Date.UTC(2026, 11, d, hh, mm) / 1000;
@@ -231,5 +232,183 @@ describe('tvcDrawingsPrimitive', () => {
     expect(rec.use).not.toHaveBeenCalled();
     expect(p.hitTest(300, 50)).toBeNull();
     expect(p.priceAxisViews()).toEqual([]);
+  });
+});
+
+/* ── refix 2026-12-07 #2 — on the REAL engine (lightweight-charts 4.2.3; jsdom has no canvas, so only matchMedia and
+ * getContext are stubbed — the time scale is the library's own). Pounce, REKR 5m ~02:50 ET: the "Mon 12-07" label sat
+ * at x ≈ 4 px (on the logo), no dashed line and no 🌙 shade where the overnight bars start. ── */
+describe('tvc primitives on the real lightweight-charts time scale (refix 2026-12-07)', () => {
+  const W = 600, HT = 300, SEC = 300;
+  let mm: unknown, gc: unknown;
+  beforeAll(() => {
+    mm = (window as any).matchMedia;
+    gc = HTMLCanvasElement.prototype.getContext;
+    (window as any).matchMedia = (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {},
+      addListener() {}, removeListener() {} });
+    (HTMLCanvasElement.prototype as any).getContext = () => null;
+  });
+  afterAll(() => {
+    (window as any).matchMedia = mm;
+    (HTMLCanvasElement.prototype as any).getContext = gc;
+  });
+
+  /* REKR-shaped: 120 bars — Fri 12-04 pre 0–27, regular 28–103, after-hours 104–113, then Sun 12-06 20:00 🌙 114–119
+   * (trade date Mon 12-07). == the served payload's tvcShadeRuns / tvcDaySeps (scratchpad rekr.json). */
+  const rekr = (): TvcBar[] => {
+    const out: TvcBar[] = [];
+    const add = (d: number, hh: number, mm0: number, k: number, s: TvcBar['s']) => {
+      for (let i = 0; i < k; i++) out.push(bar(at(d, hh, mm0) + i * SEC, s));
+    };
+    add(4, 4, 0, 28, 'pre');
+    add(4, 9, 30, 76, null);
+    add(4, 16, 0, 10, 'ah');
+    add(6, 20, 0, 6, 'on');
+    return out;
+  };
+  const timesOf = (bars: TvcBar[]) => bars.map((b) => tvcDisplayTime(b, SEC, '5m'));
+
+  function mountChart(bars: TvcBar[], o: { earlier?: number[]; gap?: number } = {}) {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const c: IChartApi = createChart(el, { width: W, height: HT, timeScale: { rightOffset: o.gap ?? 12 } });
+    const candles: ISeriesApi<'Candlestick', Time> = c.addCandlestickSeries();
+    const times = timesOf(bars);
+    candles.setData(bars.map((b, i) => ({ time: times[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })));
+    if (o.earlier) {
+      // an indicator line carrying whitespace times BEFORE the first candle — the "union of series" suspect
+      const line = c.addLineSeries();
+      line.setData([...o.earlier.map((t) => ({ time: t as Time })), ...times.map((t) => ({ time: t as Time, value: 1 }))]);
+    }
+    const r = tvcInitialRange(bars.length, 120, o.gap ?? 12);
+    if (r) c.timeScale().setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
+    const sess = new TvcSessionsPrimitive();
+    const drw = new TvcDrawingsPrimitive();
+    candles.attachPrimitive(sess);
+    candles.attachPrimitive(drw);
+    return { c, candles, sess, drw, times, el };
+  }
+  const candleX = (c: IChartApi, t: number) => c.timeScale().timeToCoordinate(t as Time)!;
+
+  it('PROOF — the engine answers 0 for a half-bar logical; a whole bar is a real x', () => {
+    const { c } = mountChart(rekr());
+    const ts = c.timeScale();
+    expect(ts.logicalToCoordinate(113.5 as Logical)).toBe(0);                   // the bug: every half-bar edge → x 0
+    expect(ts.logicalToCoordinate(114 as Logical)).toBeGreaterThan(100);
+    c.remove();
+  });
+
+  it('REKR 5m: the runs / day line equal the served payload\'s; the 🌙 shade, the dashed line and "Mon 12-07" sit AT the overnight candles', () => {
+    const bars = rekr();
+    expect(tvcShadeRuns(bars)).toEqual([{ from: 0, to: 27, kind: 'pre' }, { from: 104, to: 113, kind: 'ah' }, { from: 114, to: 119, kind: 'on' }]);
+    expect(tvcDaySeps(bars, 20)).toEqual([{ at: 114, label: 'Mon 12-07' }]);
+    const { c, sess, times } = mountChart(bars);
+    sess.setData({ bars, times, rollHour: 20, splits: [], cuts: [] });
+    const x113 = candleX(c, times[113]), x114 = candleX(c, times[114]), x119 = candleX(c, times[119]);
+    const sp = x114 - x113;
+    expect(sp).toBeGreaterThan(1);
+    const mid = (x113 + x114) / 2;
+    expect(mid).toBeGreaterThan(100);                                          // far from the logo corner
+    // shades
+    const sh = recorder(W, HT);
+    sess.paneViews()[0].renderer()!.draw(sh.target);
+    const on = sh.ops.find((o) => o.op === 'fillRect' && o.style === TVC_SHADE_TONES.on)!;
+    expect(on.args[0]).toBe(Math.round(mid));
+    expect(on.args[0] + on.args[2]).toBe(Math.round(x119 + sp / 2));
+    const ah = sh.ops.find((o) => o.op === 'fillRect' && o.style === TVC_SHADE_TONES.ah)!;
+    expect(ah.args[0] + ah.args[2]).toBe(Math.round(mid));                     // after-hours ends where 🌙 starts
+    // the dashed line + its label at the pane bottom (2026-12-07 rule kept)
+    const mk = recorder(W, HT);
+    sess.paneViews()[1].renderer()!.draw(mk.target);
+    const line = mk.ops.find((o) => o.op === 'moveTo')!;
+    expect(line.args[0]).toBe(Math.round(mid) + 0.5);
+    const lab = mk.ops.find((o) => o.op === 'text:Mon 12-07')!;
+    expect(lab.args[0]).toBe(Math.round(mid + 4));
+    expect(lab.args[0]).toBeGreaterThan(20);                                   // NOT the x ≈ 4 of the bug
+    expect(lab.args[1]).toBeGreaterThan(HT - 20);
+    c.remove();
+  });
+
+  it('NEGATIVE — an indicator with warm-up whitespace BEFORE the first candle: bar i ≠ logical i, the marks still sit at the candles', () => {
+    const bars = rekr();
+    const first = timesOf(bars)[0];
+    const { c, sess, times } = mountChart(bars, { earlier: [first - 3 * SEC, first - 2 * SEC, first - SEC] });
+    expect(c.timeScale().logicalToCoordinate(114 as Logical)).not.toBe(candleX(c, times[114]));   // logical is off by 3
+    sess.setData({ bars, times, rollHour: 20, splits: [], cuts: [] });
+    const mk = recorder(W, HT);
+    sess.paneViews()[1].renderer()!.draw(mk.target);
+    const mid = (candleX(c, times[113]) + candleX(c, times[114])) / 2;
+    expect(mk.ops.find((o) => o.op === 'moveTo')!.args[0]).toBe(Math.round(mid) + 0.5);
+    c.remove();
+  });
+
+  it('NEGATIVE — a history page prepended: the line follows its candle (now bar 154)', () => {
+    const bars = rekr();
+    const page = Array.from({ length: 40 }, (_, k) => bar(at(3, 9, 30) + k * SEC, null));
+    const all = [...page, ...bars];
+    const { c, candles, sess } = mountChart(bars);
+    const times = timesOf(all);
+    candles.setData(all.map((b, i) => ({ time: times[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })));
+    sess.setData({ bars: all, times, rollHour: 20, splits: [], cuts: [] });
+    expect(sess.seps.map((s) => s.at)).toEqual([40, 154]);
+    const mk = recorder(W, HT);
+    sess.paneViews()[1].renderer()!.draw(mk.target);
+    const xs = mk.ops.filter((o) => o.op === 'moveTo').map((o) => o.args[0]);
+    expect(xs).toContain(Math.round((candleX(c, times[153]) + candleX(c, times[154])) / 2) + 0.5);
+    c.remove();
+  });
+
+  it('NEGATIVE — the right gap: a drawing anchor 3 bars past the last candle and one between two bars land in bar spacings, never at 0', () => {
+    const bars = rekr();
+    const { c, drw, times } = mountChart(bars, { gap: 12 });
+    const last = bars[bars.length - 1];
+    drw.setData({ items: [{ id: 't', kind: 'trend', a: { t: bars[100].t + SEC / 2, p: 1 }, b: { t: last.t + 3 * SEC, p: 1 }, color: '#fff' }],
+      selected: null, rubber: null, bars, barSec: SEC, times });
+    const conv = drw.conv()!;
+    const sp = candleX(c, times[101]) - candleX(c, times[100]);
+    expect(conv.toX(last.t + 3 * SEC)).toBeCloseTo(candleX(c, times[119]) + 3 * sp, 6);
+    expect(conv.toX(bars[100].t + SEC / 2)).toBeCloseTo(candleX(c, times[100]) + sp / 2, 6);
+    expect(conv.toX(bars[100].t + SEC / 2)).not.toBe(0);
+    c.remove();
+  });
+
+  it('NEGATIVE — a frame switch 5m → 1h → 5m: marks still holding the OLD frame draw nothing (no stray line at x 0); the new frame\'s are right', () => {
+    const bars = rekr();
+    const { c, candles, sess, times } = mountChart(bars);
+    sess.setData({ bars, times, rollHour: 20, splits: [], cuts: [] });
+    const h1 = Array.from({ length: 30 }, (_, k) => bar(at(3, 4, 0) + k * 3600, k >= 26 ? 'on' : null));
+    const t1 = h1.map((b) => tvcDisplayTime(b, 3600, '1h'));
+    candles.setData(h1.map((b, i) => ({ time: t1[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })));
+    const stale = recorder(W, HT);
+    drawAll(sess, stale);                                                      // primitive still on the 5m bars
+    expect(stale.ops.filter((o) => o.op === 'moveTo' || (o.op === 'fillRect' && o.style !== TVC_DIVIDER))).toEqual([]);
+    sess.setData({ bars: h1, times: t1, rollHour: 20, splits: [], cuts: [] });
+    const r1 = recorder(W, HT);
+    sess.paneViews()[0].renderer()!.draw(r1.target);
+    const on1 = r1.ops.find((o) => o.style === TVC_SHADE_TONES.on)!;
+    expect(on1.args[0]).toBe(Math.round((candleX(c, t1[25]) + candleX(c, t1[26])) / 2));
+    candles.setData(bars.map((b, i) => ({ time: times[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })));
+    sess.setData({ bars, times, rollHour: 20, splits: [], cuts: [] });
+    const r5 = recorder(W, HT);
+    sess.paneViews()[1].renderer()!.draw(r5.target);
+    expect(r5.ops.find((o) => o.op === 'moveTo')!.args[0]).toBe(Math.round((candleX(c, times[113]) + candleX(c, times[114])) / 2) + 0.5);
+    c.remove();
+  });
+
+  it('NEGATIVE — no bars: nothing drawn, nothing thrown; times of another length than the bars → nothing', () => {
+    const { c, sess, drw, times } = mountChart(rekr());
+    sess.setData({ bars: [], times: [], rollHour: 20, splits: [], cuts: [] });
+    const rec = recorder(W, HT);
+    drawAll(sess, rec);
+    expect(rec.ops).toEqual([]);
+    expect(tvcBarXMapper(c, 0, [])(0)).toBeNull();
+    const bars = rekr();
+    sess.setData({ bars, times: times.slice(1), rollHour: 20, splits: [], cuts: [] });
+    const rec2 = recorder(W, HT);
+    drawAll(sess, rec2);
+    expect(rec2.ops.filter((o) => o.op === 'moveTo' || o.op === 'fillRect')).toEqual([]);
+    drw.setData({ items: [], selected: null, rubber: null, bars: [], barSec: SEC, times: [] });
+    expect(drw.hitTest(10, 10)).toBeNull();
+    c.remove();
   });
 });

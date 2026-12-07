@@ -11,7 +11,13 @@
  * (lib/tvcBars.ts, lib/tvcIndicators.ts, lib/tvcDrawings.ts, lib/tvcStore.ts); this file is wiring.
  * Engine safety [C5]: setData only ever gets the lib's strictly-ascending times; `update` only a bar at or after the last
  * time set; every line point is a value or a whitespace point, never `value: null`.
- * Display only — nothing here rings, gates, sorts or adds a name. UNMEASURED. */
+ * Display only — nothing here rings, gates, sorts or adds a name. UNMEASURED.
+ *
+ * Refix 2026-12-07 #2 (display only): both primitives get the candles' display `times`, so they place a bar by its TIME
+ * (tvcSessionsPrimitive.tvcBarXMapper) — the shades / day line / 🔀 lines had drawn at x ≈ 0 (lightweight-charts 4.2.3
+ * answers 0 for a half-bar logical). The engine's time scale = the candle times exactly (every indicator / volume series
+ * is set on the same `times`; a test pins it), so bar i = logical i; a drawing anchor under the pointer is taken from the
+ * hovered candle's own time when the engine names one, the logical (tvcTimeOfLogical) only past the last bar. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
@@ -233,7 +239,9 @@ export default function TvcChart(p: {
       const price = candles.coordinateToPrice(param.point.y);
       const logical = chart.timeScale().coordinateToLogical(param.point.x);
       if (price == null || logical == null || !Number.isFinite(price)) return null;
-      const t = tvcTimeOfLogical(barsRef.current, logical, plRef.current?.bar_sec ?? 0);
+      const i = typeof param.time === 'number' ? idxRef.current.get(param.time) : undefined;
+      const hit = i === undefined ? undefined : barsRef.current[i];
+      const t = hit ? hit.t : tvcTimeOfLogical(barsRef.current, logical, plRef.current?.bar_sec ?? 0);
       return t == null ? null : { t, p: price };
     };
 
@@ -435,14 +443,14 @@ export default function TvcChart(p: {
 
   /* ── the primitives ── */
   useEffect(() => {
-    sessRef.current?.setData({ bars, rollHour: pl?.roll_hour ?? 0, splits: pl?.splits ?? [], cuts: layout.cuts, daily: pl?.tf === '1D' });
+    sessRef.current?.setData({ bars, times, rollHour: pl?.roll_hour ?? 0, splits: pl?.splits ?? [], cuts: layout.cuts, daily: pl?.tf === '1D' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, pl, layoutKey]);
+  }, [bars, times, pl, layoutKey]);
   const shownKey = JSON.stringify(shown);
   useEffect(() => {
-    drawRef.current?.setData({ items: shown, selected, rubber, bars, barSec });
+    drawRef.current?.setData({ items: shown, selected, rubber, bars, barSec, times });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownKey, selected, rubber, bars, barSec]);
+  }, [shownKey, selected, rubber, bars, barSec, times]);
 
   /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call ── */
   useEffect(() => {

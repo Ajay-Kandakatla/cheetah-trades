@@ -9,7 +9,13 @@
  *                     (tvcDaySeps; none on the 1D frame), a 🔀 line at the first bar whose trade date is on or after each served split's date
  *                     (no such bar yet → no line; the served note still says it), and the pane dividers at `cuts`.
  * Bar indexes become pixels INSIDE draw() through the chart's own time scale, so a pan or a zoom re-places everything.
- * Holds no state beyond what it was handed; the geometry is the lib's (lib/tvcBars.ts). Computes no price. */
+ * Holds no state beyond what it was handed; the geometry is the lib's (lib/tvcBars.ts). Computes no price.
+ *
+ * Refix 2026-12-07 #2 (display only): every shade, day line, label and 🔀 line drew at x ≈ 0 on pounce (REKR 5m: the
+ * "Mon 12-07" label on the lightweight-charts logo, no line / no 🌙 shade where the overnight bars start). Cause: the
+ * marks ask for HALF-bar edges (113.5) and lightweight-charts 4.2.3's `logicalToCoordinate` answers 0 for any
+ * non-integer logical. Now `tvcBarXMapper`: a WHOLE bar → x by its display TIME (`timeToCoordinate`, so an extra time
+ * point of another series can never shift it), the half → bar spacings (lib tvcPosToX). Also used by the drawings. */
 import type {
   IChartApiBase,
   ISeriesPrimitive,
@@ -22,7 +28,7 @@ import type {
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
 import { GGRC_SEP, GGRC_SHADE, GGRC_TEXT } from '../lib/ggRunChart';
 import {
-  tvcDaySeps, tvcShadeRuns, tvcTradeDate,
+  tvcDaySeps, tvcPosToX, tvcShadeRuns, tvcTradeDate,
   type TvcBar, type TvcDaySep, type TvcShade, type TvcSplit,
 } from '../lib/tvcBars';
 
@@ -42,6 +48,8 @@ const DASH = 4;                                          // DRAWING
  *  (refix 2026-12-06). Shade runs are already empty on 1D (no `s`); the 🔀 marks and the pane dividers still draw. */
 export type TvcSessionsData = {
   bars: ReadonlyArray<TvcBar>; rollHour: number; splits: ReadonlyArray<TvcSplit>; cuts: ReadonlyArray<number>; daily?: boolean;
+  /** The candles' display times (tvcDisplayTime), one per bar — the chart hands them; absent → bar i = logical i. */
+  times?: ReadonlyArray<number>;
 };
 export type TvcSplitMark = { at: number; label: string };
 
@@ -58,7 +66,23 @@ export function tvcSplitMarks(bars: ReadonlyArray<TvcBar>, splits: ReadonlyArray
   return out;
 }
 
-type ToX = (logical: number) => number | null;
+export type ToX = (pos: number) => number | null;
+
+/** A bar POSITION (bar index, half-bar edge, fraction) → x through the chart's own time scale (refix 2026-12-07).
+ *  A whole bar j → `timeToCoordinate(times[j])` (the candle's own time; null when the engine does not hold it — a stale
+ *  mark after a frame switch draws nothing); no `times` → `logicalToCoordinate(j)`. `times` of another length than the
+ *  bars → nothing (never a mark on the wrong candle). The spacing = x(logical 1) − x(logical 0): WHOLE logicals, which
+ *  the engine answers for any index. The rest is tvcPosToX. */
+export function tvcBarXMapper(chart: IChartApiBase<Time>, n: number, times?: ReadonlyArray<number>): ToX {
+  if (times && times.length !== n) return () => null;
+  const ts = chart.timeScale();
+  const l0 = ts.logicalToCoordinate(0 as Logical), l1 = ts.logicalToCoordinate(1 as Logical);
+  const spacing = l0 != null && l1 != null ? l1 - l0 : null;
+  const barX = times
+    ? (j: number) => ts.timeToCoordinate(times[j] as Time)
+    : (j: number) => ts.logicalToCoordinate(j as Logical);
+  return (pos: number) => tvcPosToX(pos, n, barX, spacing);
+}
 
 type Scope = {
   context: CanvasRenderingContext2D;
@@ -196,11 +220,11 @@ export class TvcSessionsPrimitive implements ISeriesPrimitive<Time> {
     return this.views;
   }
 
-  /** A bar index → x, asked at draw time; null when not attached. */
+  /** A bar position → x, asked at draw time (tvcBarXMapper); null when not attached. */
   toX(): ToX | null {
     const chart = this.chart;
     if (!chart) return null;
-    return (i: number) => chart.timeScale().logicalToCoordinate(i as Logical);
+    return tvcBarXMapper(chart, this.data.bars.length, this.data.times);
   }
 
   setData(data: TvcSessionsData): void {

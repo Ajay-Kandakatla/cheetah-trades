@@ -16,7 +16,12 @@
  *    `tick_until` — only then is its session provably the last bar's. Before, a 1h 08:00 'pre' bar + a 09:05 print
  *    drew a 09:00 bar tagged 'pre' (the read tags it regular) for up to 60 s. Moving the forming bar is unchanged.
  *  - tvcTradeDate: a bar at/after the 20:00 roll belongs to the NEXT MARKET DAY (weekends + marketSession's
- *    US_MARKET_HOLIDAYS skipped), not the next calendar day — a Fri 20:00 bar was labelled Saturday. */
+ *    US_MARKET_HOLIDAYS skipped), not the next calendar day — a Fri 20:00 bar was labelled Saturday.
+ *
+ * Refix 2026-12-07 #2 (display only): tvcPosToX — a bar POSITION → x. On pounce (REKR 5m, ~02:50 ET) every shade, the
+ * dashed day line and its "Mon 12-07" label drew at x ≈ 0: lightweight-charts 4.2.3's `logicalToCoordinate` answers 0
+ * for ANY non-integer logical (`indexToCoordinate`: `!isInteger(index) → return 0`), and the marks ask for half-bar
+ * edges (113.5). Only WHOLE bars are now asked of the engine; the half is added in bar spacings here. */
 import { pxText } from './chartMaps';
 import { US_MARKET_HOLIDAYS } from './marketSession';
 import { vol } from './zoneChart';
@@ -307,6 +312,20 @@ export function tvcInitialRange(n: number, viewBars: number, gap: number): { fro
 export function tvcKeepRange(prev: { from: number; to: number } | null, added: number): { from: number; to: number } | null {
   if (!prev) return null;
   return { from: prev.from + added, to: prev.to + added };
+}
+
+/** A bar POSITION (a bar index, a half-bar edge like 113.5, or a fraction between two bars) → x pixels (refix 2026-12-07).
+ *  `barX(j)` = the engine's x of WHOLE bar j (the chart maps it by the bar's own time), `spacing` = px per bar (uniform
+ *  across the engine's time scale). The in-range bar nearest `pos` is asked, then `pos − j` spacings are added — so a
+ *  shade edge, a day line, a 🔀 line or a drawing anchor between / past the bars lands where the candles are. No bars, a
+ *  non-finite `pos`, an unknown bar x (a stale mark after a frame switch) or a fraction with no spacing → null (not drawn). */
+export function tvcPosToX(pos: number, n: number, barX: (i: number) => number | null, spacing: number | null): number | null {
+  if (!fin(pos) || !(n > 0)) return null;
+  const j = Math.min(n - 1, Math.max(0, Math.round(pos)));
+  const x = barX(j);
+  if (!fin(x)) return null;
+  if (pos === j) return x;
+  return fin(spacing) ? x + (pos - j) * spacing : null;
 }
 
 export type TvcTick = { price: number; epoch: number };

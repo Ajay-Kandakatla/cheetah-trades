@@ -7,7 +7,12 @@
  * one thicker, the rubber line of a trend being placed, an hline's price on the price axis (`priceAxisViews`) and
  * `hitTest` → `externalId` = the drawing id (the chart reads it back as `hoveredObjectId`).
  * Anchors are bar START epoch seconds + price → x through `tvcLogicalOf` and the chart's own time scale, y through the
- * series' own price scale, both inside draw(). Holds no state beyond what it was handed. */
+ * series' own price scale, both inside draw(). Holds no state beyond what it was handed.
+ *
+ * Refix 2026-12-07 #2 (display only): an anchor between two bars / past the last bar (a fractional logical — e.g. a line
+ * drawn on 5m seen on 1h, or in the right gap) drew at x = 0 (lightweight-charts 4.2.3 `logicalToCoordinate` answers 0
+ * for a non-integer logical). x now comes from the sessions primitive's `tvcBarXMapper`: whole bars by their TIME,
+ * the fraction in bar spacings. */
 import type {
   IChartApiBase,
   ISeriesApi,
@@ -15,7 +20,6 @@ import type {
   ISeriesPrimitiveAxisView,
   ISeriesPrimitivePaneRenderer,
   ISeriesPrimitivePaneView,
-  Logical,
   PrimitiveHoveredItem,
   SeriesAttachedParameter,
   SeriesType,
@@ -24,6 +28,7 @@ import type {
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
 import type { TvcBar } from '../lib/tvcBars';
 import { tvcHit, tvcLogicalOf, type TvcDrawing } from '../lib/tvcDrawings';
+import { tvcBarXMapper } from './tvcSessionsPrimitive';
 
 const LINE_W = 1;          // DRAWING — a line
 const LINE_W_SEL = 3;      // DRAWING — the selected line
@@ -32,6 +37,8 @@ const AXIS_TEXT = '#0f172a';   // DRAWING — dark text on the line's own colour
 export type TvcDrawingsData = {
   items: ReadonlyArray<TvcDrawing>; selected: string | null; rubber: TvcDrawing | null;
   bars: ReadonlyArray<TvcBar>; barSec: number;
+  /** The candles' display times, one per bar (see TvcSessionsData.times); absent → bar i = logical i. */
+  times?: ReadonlyArray<number>;
 };
 
 type Scope = {
@@ -129,11 +136,12 @@ export class TvcDrawingsPrimitive implements ISeriesPrimitive<Time> {
   conv(): Conv | null {
     const chart = this.chart, series = this.series;
     if (!chart || !series) return null;
-    const { bars, barSec } = this.data;
+    const { bars, barSec, times } = this.data;
+    const xOf = tvcBarXMapper(chart, bars.length, times);
     return {
       toX: (t: number) => {
         const l = tvcLogicalOf(bars, t, barSec);
-        return l == null ? null : chart.timeScale().logicalToCoordinate(l as Logical);
+        return l == null ? null : xOf(l);
       },
       toY: (p: number) => series.priceToCoordinate(p),
     };

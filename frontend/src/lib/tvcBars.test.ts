@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   TVC_BARS_PATH, TVC_DEFAULT_TF, TVC_MAX_BARS, TVC_MAX_INFLIGHT, TVC_STAMP, TVC_TFS, TVC_WORDS,
   parseTvc, tvcApplyTick, tvcBarRange, tvcDaySeps, tvcDisplayTime, tvcInitialRange, tvcKeepRange, tvcMergeLive,
-  tvcMergePage, tvcPath, tvcQueue, tvcReadout, tvcShadeRuns, tvcTickOf, tvcTradeDate, type TvcBar,
+  tvcMergePage, tvcPath, tvcQueue, tvcReadout, tvcShadeRuns, tvcTickOf, tvcTradeDate, type TvcBar, tvcPosToX
 } from './tvcBars';
 
 const EST = 5 * 3600;
@@ -430,5 +430,40 @@ describe('source guards', () => {
       expect(src).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/);
       expect(src.toLowerCase()).not.toContain('bounc');
     }
+  });
+});
+
+/* refix 2026-12-07 #2 — lightweight-charts 4.2.3 answers x = 0 for a half-bar logical, so the shades / day lines drew at
+ * the pane's left edge (pounce REKR 5m). tvcPosToX asks the engine for WHOLE bars only and adds the fraction in spacings. */
+describe('tvcPosToX (refix 2026-12-07)', () => {
+  const xs = [100, 110, 120, 130];                       // bar j at 100 + 10 j, spacing 10
+  const barX = (j: number) => (j >= 0 && j < xs.length ? xs[j] : null);
+  it('a whole bar → the engine x of that bar; a half-bar edge → half a spacing off its nearest bar', () => {
+    expect(tvcPosToX(2, 4, barX, 10)).toBe(120);
+    expect(tvcPosToX(1.5, 4, barX, 10)).toBe(115);
+    expect(tvcPosToX(2.25, 4, barX, 10)).toBe(122.5);
+  });
+  it('before bar 0 and past the last bar → extrapolated in spacings (the shade edges, the right gap)', () => {
+    expect(tvcPosToX(-0.5, 4, barX, 10)).toBe(95);
+    expect(tvcPosToX(3.5, 4, barX, 10)).toBe(135);
+    expect(tvcPosToX(6, 4, barX, 10)).toBe(160);
+  });
+  it('only whole bars are ever asked of the engine', () => {
+    const asked: number[] = [];
+    tvcPosToX(113.5, 120, (j) => { asked.push(j); return 0; }, 5);
+    tvcPosToX(-0.5, 120, (j) => { asked.push(j); return 0; }, 5);
+    expect(asked.every(Number.isInteger)).toBe(true);
+  });
+  it('NEGATIVE — no bars, a non-finite position, an unknown bar x → null (not drawn, never x 0)', () => {
+    expect(tvcPosToX(0, 0, barX, 10)).toBeNull();
+    expect(tvcPosToX(Number.NaN, 4, barX, 10)).toBeNull();
+    expect(tvcPosToX(Number.POSITIVE_INFINITY, 4, barX, 10)).toBeNull();
+    expect(tvcPosToX(1.5, 4, () => null, 10)).toBeNull();
+    expect(tvcPosToX(1, 4, () => Number.NaN, 10)).toBeNull();
+  });
+  it('NEGATIVE — a fraction with no spacing → null; a whole bar needs none', () => {
+    expect(tvcPosToX(1.5, 4, barX, null)).toBeNull();
+    expect(tvcPosToX(1.5, 4, barX, Number.NaN)).toBeNull();
+    expect(tvcPosToX(1, 4, barX, null)).toBe(110);
   });
 });
