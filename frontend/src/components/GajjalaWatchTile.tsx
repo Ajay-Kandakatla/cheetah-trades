@@ -110,6 +110,7 @@ import { tfBarMin } from '../lib/chartMaps';
 import { useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
 import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): hides the served "pb" lines while unticked
 import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
+import { TvcFlipChip, TvcHost, useTvcShown } from './TvcMount';   // ⇄ 2026-12-06 (spec tvchart §3.6): the TV-style chart flip
 import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
@@ -288,6 +289,10 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   const stacked = !onUnstretch && !!stack;
   const isOne = !!one && !onUnstretch && !stack && shownFrames.length === 1;
   const runOpen = !!run?.open;
+  /* ⇄ 2026-12-06 (spec tvchart §3.6): the Watch passes `siNote` to its Tile and its ⤢ (owner-only board); the 🚩 card grid
+   * and card view never do. The chip is drawn for an allowed reader only; `tvOn` = his stored "on" AND allowed. */
+  const tvWatch = !!siNote;
+  const tvOn = useTvcShown(row.symbol, tvWatch);
   /* 🤖 2026-11-17: an auto-added row's × carries its served title (removed until tomorrow); his rows keep `rm`. */
   const rm = row.auto?.remove_title ?? (removeLabel ? `${removeLabel} ${row.symbol}` : row.symbol);
   const autoTitle = row.auto
@@ -408,7 +413,14 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           a compact tile prints them inside the ⋯ drawer instead. */}
       {compact ? null : <GgwPbFold row={row} />}
       {compact ? <GgwDrawer row={row} open={open} tags={tags} domId={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`} /> : null}
-      {(onUnstretch || stacked || isOne) && shownFrames.length ? (
+      {/* ⇄ 2026-12-06: a TV-style card → ONE container in place of the frames; otherwise today's containers, the chip
+          AFTER the frames and BEFORE the run panel (first child = the first frame, last child = the run panel). */}
+      {tvOn && (((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length) ? (
+        <div className={`ggw-dark ggw-charts tvc-wrap${runOpen ? ' ggw-charts--run' : ''}`} data-testid={`tvc-wrap-${row.symbol}`}>
+          <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} />
+          {runOpen && run ? run.panel : null}
+        </div>
+      ) : (onUnstretch || stacked || isOne) && shownFrames.length ? (
         <div className={`ggw-dark ggw-charts ${isOne ? 'ggw-charts--one' : 'ggw-charts--stretch'}${stacked ? ' ggw-charts--stack' : ''}${runOpen ? ' ggw-charts--run' : ''}`}
              data-testid={stacked ? 'ggw-stack-charts' : isOne ? 'ggw-one-charts' : 'ggw-stretch-charts'}>
           {ggwStretchFrames(shownFrames, order).map((f) => (
@@ -416,6 +428,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
                    style={fit ? { flexGrow: stacked && f.tile.bars.length === 0 && f.empty_text ? 0 : 1 } : undefined}
                    live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} />
           ))}
+          <TvcFlipChip symbol={row.symbol} watch={tvWatch} />
           {runOpen ? run!.panel : null}
         </div>
       ) : top || pair.length ? (
@@ -432,6 +445,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
               {pair.map((f) => <Frame key={f.tf} f={f} phone={phone} fit={fit} live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} />)}
             </div>
           ) : null}
+          <TvcFlipChip symbol={row.symbol} watch={tvWatch} />
           {runOpen ? run!.panel : null}
         </div>
       ) : (

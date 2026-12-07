@@ -133,3 +133,10 @@ export function useGgwList(): GgwListState {
   useEffect(() => { void loadGgwList(); }, []);
   return st;
 }
+
+/** A PASSIVE read of the list phase — never starts the GET (the ⇄ TV chip learns "owner" only from a read some ➕/➖
+ *  button already made). tvchart rev 2 §3.4 [C6b, P4], 2026-12-06. */
+const getPhase = (): GgwListState['phase'] => _state.phase;
+export function useGgwListPhase(): GgwListState['phase'] {
+  return useSyncExternalStore(subscribe, getPhase, getPhase);
+}

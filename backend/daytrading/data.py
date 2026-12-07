@@ -158,13 +158,24 @@ def _classify_session(ts_utc: pd.Timestamp) -> str:
     return "closed"
 
 
+_AGG_TIMESPANS = ("minute", "hour", "day")
+
+
 def _fetch_massive_minute(symbol: str, from_date: date, to_date: date,
-                          cb: Optional[dict] = None) -> Optional[pd.DataFrame]:
+                          cb: Optional[dict] = None, *, multiplier: int = 1,
+                          timespan: str = "minute", adjusted: bool = True) -> Optional[pd.DataFrame]:
     """Fetch 1-minute bars from Massive for a date range, inclusive.
 
     `cb` (2026-11-23): a caller's own breaker from `new_breaker()`; None = the module breaker `_CB`, as before. Every
-    GET goes through `_http_get` (the recycled keep-alive session)."""
+    GET goes through `_http_get` (the recycled keep-alive session).
+
+    ⇄ 2026-12-06 (spec tvchart §3.1): three keyword-only arguments for the TV-style chart's native aggregates —
+    `multiplier` (an int >= 1, never a bool), `timespan` (one of `_AGG_TIMESPANS`) and `adjusted`. Their defaults
+    build the URL and params byte-for-byte as before; a bad value is a provider failure with no GET."""
     _LAST_FETCH.failed = False
+    if (isinstance(multiplier, bool) or not isinstance(multiplier, int) or multiplier < 1
+            or not isinstance(timespan, str) or timespan not in _AGG_TIMESPANS):
+        return _provider_failed()
     key = stocks_key()
     if not key:
         log.error("MASSIVE_API_KEY missing — cannot fetch intraday bars")
@@ -172,10 +183,10 @@ def _fetch_massive_minute(symbol: str, from_date: date, to_date: date,
     if _cb_is_open(time.time(), cb):
         log.debug("massive intraday: circuit open, skipping fetch for %s", symbol)
         return _provider_failed()
-    url = f"{BASE_URL}/v2/aggs/ticker/{symbol.upper()}/range/1/minute/{from_date}/{to_date}"
+    url = f"{BASE_URL}/v2/aggs/ticker/{symbol.upper()}/range/{multiplier}/{timespan}/{from_date}/{to_date}"
     rows = []
     next_url = url
-    next_params = {"adjusted": "true", "sort": "asc", "limit": 50000, "apiKey": key}
+    next_params = {"adjusted": "true" if adjusted else "false", "sort": "asc", "limit": 50000, "apiKey": key}
     page = 0
     n_429 = 0                       # consecutive 429s on the current page
     while next_url:

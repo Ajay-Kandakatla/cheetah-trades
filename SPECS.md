@@ -1070,6 +1070,22 @@ posts; a trailing `# GG <ts>` that `test_gajjala_verified_rules.py` ties to `ver
   Plaid reconcile NOT built (his answer "Fidelity"). The "Outside GG" list (🥇 Luk, 🩳 SI, 👀 1-min cross, VWAP, …) is
   words in the doc only — every row and ticker KEPT (his first line). Never trades, blocks, hides, gates or pushes.
   Doc `docs/gajjala/accountability_2026_11_23.md` (MINE list, Outside-GG list, HIS CALLs #1–#12). UNMEASURED. Not advice.
+- **⇄ TV-style chart on our Massive bars — 👀 Watch + 🚩 cards (2026-12-06)** — Ajay, verbatim: "Since we have full night
+  trading enabled.. Can you actually use Traderview charts please. Give me a toggle for traderview.. I will add the
+  indicators manually. but I want you to hook up our massive data in to trader view." His picks: "TV-style on Massive";
+  "👀 Watch cards" + "🚩 Gajjala board cards". The licensed TradingView library stays closed (refused for a private site);
+  the open `lightweight-charts` engine draws Massive's native aggregates. BE `chart_maps/tvc_bars.py` (frames 1m / 5m / 15m
+  / 1h / 1D, overnight 🌙 included, split-adjusted when read with the newest in-horizon split checked, `basis` for the
+  one-scale rule; cache + single-flight; every state HTTP 200) served by `GET /chart-maps/tvc/bars/{symbol}?tf=&before=`
+  (`tvc_bars.API_PATH`, gated by `reader_ok` before any read, built in `asyncio.to_thread`; `READERS` = owner, HIS CALL #2)
+  + additive fetcher hunks in `daytrading/data.py`. FE `TvcMount` (⇄ TV chip after the frames, never in `.ggw-actions`;
+  lazy `TvcChart` via `lazyWithReload` inside an error boundary; mounted only near the window), `TvcChart` + `TvcToolbar`
+  (indicators EMA / SMA / VWAP from these bars / RSI / MACD / Bollinger / volume, horizontal + trend lines), libs
+  `tvcBars` / `tvcIndicators` / `tvcDrawings` / `tvcStore` (picks in this browser, `TVC_AUDIENCE` = owner), hook
+  `useTvcBars` (60 s poll, ≤ 4 in flight, history on drag). A TV card does not draw the card's trigger / stop / zone marks.
+  Display only — no push, gate, rule, sort or track record. Docs `docs/gajjala/tv_style_chart_2026_12_06.md`,
+  `docs/gajjala/tv_style_chart_backend_2026_12_06.md` (HIS CALLs #1–#14); contract "⇄ TV-style chart (2026-12-06)"; ✨
+  `gajjala-tv-style-chart-2026-12-06`. UNMEASURED. Not advice.
 
 ### Chart Maps — 🏁 Gajjala's Track record — `chart_maps/gajjala/ledger.py` (2026-10-16)
 Every Gajjala alert that rang, graded win or loss. Ajay, 2026-10-16: *"also can you track all Gajjals stocks and keep a

@@ -1,0 +1,43 @@
+/* ⇄ TV-style chart — the mount's styles (2026-12-06, spec tvchart rev 2 §3.6, WP fe-mount). Statically imported by
+ * components/TvcMount.tsx, so the chip, the host box and the fault box are styled BEFORE the lazy chart chunk arrives.
+ * The toolbar / menus / readout live in styles/tvc.css (the chunk's own sheet). Sizes here are DRAWING — MINE. */
+
+/* The chip sits out of flow in the charts container's top-left corner: no extra flex item, no extra 8px gap. NO z-index:
+ * it paints over the chart (later in the DOM, positioned), under the ⋯ drawer (z-index 2) and under the run panel. */
+.ggw-charts:has(> .tvc-flip) { position: relative; }
+.tvc-flip {
+  position: absolute; top: 4px; left: 4px;
+  font: inherit; font-size: 0.68rem; line-height: 14px; padding: 1px 6px;
+  border: 1px solid rgb(38, 43, 52); border-radius: 4px;
+  background: rgba(13, 17, 23, 0.85); color: rgb(225, 228, 232); cursor: pointer;
+}
+.tvc-flip:hover, .tvc-flip:focus-visible { border-color: rgb(135, 142, 152); }
+
+/* A mouse: shown while its tile is hovered or holds focus. No hover (a phone): always shown, dimmed. */
+@media (hover: hover) {
+  .tvc-flip { opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+  .ggw-tile:hover .tvc-flip, .ggw-tile:focus-within .tvc-flip { opacity: 1; pointer-events: auto; }
+}
+@media (hover: none) {
+  .tvc-flip { opacity: 0.6; }
+}
+
+/* The TV-style card's charts container + the chart box. */
+.tvc-wrap { min-width: 0; }
+.tvc-host { --tvc-h: 360px; position: relative; height: var(--tvc-h); min-width: 0; max-width: 100%; }
+@media (max-width: 640px) { .tvc-host { --tvc-h: 320px; } }
+/* A fitted tile (and the fitted ⤢ view): the host fills the charts box. */
+@media (min-width: 641px) {
+  .ggw-grid--fit .tvc-wrap > .tvc-host { flex: 1 1 0; height: auto; min-height: 0; }
+}
+
+/* While the chunk loads, and when a chart faults: words + ⇄ House (+ ↻). */
+.tvc-wait, .tvc-fault {
+  margin: 0; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 0.72rem; color: rgb(135, 142, 152);
+}
+.tvc-fault { color: rgb(235, 72, 72); }
+.tvc-house, .tvc-retry {
+  font: inherit; font-size: 0.68rem; padding: 1px 6px; border: 1px solid rgb(38, 43, 52); border-radius: 4px;
+  background: transparent; color: rgb(225, 228, 232); cursor: pointer;
+}

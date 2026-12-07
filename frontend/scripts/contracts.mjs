@@ -21735,6 +21735,121 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    // Ajay 2026-12-06 ~22:49 ET, verbatim: "Since we have full night trading enabled.. Can you actually use Traderview
+    // charts please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our
+    // massive data in to trader view." His picks: "TV-style on Massive"; "👀 Watch cards" + "🚩 Gajjala board cards".
+    // Spec tvchart rev 2 §4 main-session. The open lightweight-charts engine on our Massive bars — the licensed
+    // TradingView library stays closed. Display only: no push, gate, rule, sort or track record.
+    name: '⇄ TV-style chart (2026-12-06)',
+    file: 'src/components/TvcMount.tsx',
+    checks: (mountSrc) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const count = (s, re) => (s.match(re) || []).length;
+
+      // 1. the files
+      const SRC = ['src/components/TvcChart.tsx', 'src/components/TvcToolbar.tsx', 'src/components/TvcMount.tsx',
+        'src/components/tvcDrawingsPrimitive.ts', 'src/components/tvcSessionsPrimitive.ts', 'src/hooks/useTvcBars.ts',
+        'src/lib/tvcBars.ts', 'src/lib/tvcDrawings.ts', 'src/lib/tvcIndicators.ts', 'src/lib/tvcStore.ts'];
+      for (const f of [...SRC, 'src/styles/tvc.css', 'src/styles/tvcMount.css', '../backend/chart_maps/tvc_bars.py',
+        'src/components/TvcChart.test.tsx', 'src/components/TvcToolbar.test.tsx', 'src/components/TvcMount.test.tsx',
+        'src/components/tvcPrimitives.test.ts', 'src/hooks/useTvcBars.test.tsx', 'src/lib/tvcBars.test.ts',
+        'src/lib/tvcDrawings.test.ts', 'src/lib/tvcIndicators.test.ts', 'src/lib/tvcStore.test.ts',
+        'src/lib/ggWatchList.phase_2026_12_06.test.tsx', 'src/components/GajjalaWatchTile.tvc_2026_12_06.test.tsx',
+        '../backend/tests/test_tvc_bars_2026_12_06.py', '../backend/tests/test_tvc_bars_api_2026_12_06.py',
+        '../backend/tests/test_daytrading_fetch_agg_2026_12_06.py',
+        '../docs/gajjala/tv_style_chart_2026_12_06.md', '../docs/gajjala/tv_style_chart_backend_2026_12_06.md'])
+        if (!exists(f)) errs.push(`${f} must exist`);
+
+      // 2. the engine — lightweight-charts only; never the licensed library, its datafeed or the hosted script
+      for (const f of SRC) {
+        const raw = exists(f) ? quiet(f) : '';
+        const code = tsCode(raw);
+        for (const m of code.matchAll(/from '([^']+)'/g)) {
+          if (/chart|tradingview/i.test(m[1]) && !m[1].startsWith('.') && m[1] !== 'lightweight-charts') errs.push(`${f} imports ${m[1]} — the chart engine is 'lightweight-charts' only`);
+        }
+        for (const bad of ['TradingViewAdvancedChart', 'tvDatafeed', 'charting_library', 'tv.js', 'tradingview.com', 's3.tradingview', '/tv/udf']) {
+          if (raw.includes(bad)) errs.push(`${f} must never name ${bad} (not even in a comment)`);
+        }
+        if (/ajaykandakatla@/.test(raw)) errs.push(`${f} must carry no email literal`);
+      }
+      if (!/from 'lightweight-charts'/.test(tsCode(quiet('src/components/TvcChart.tsx')))) errs.push("TvcChart.tsx must import its engine from 'lightweight-charts'");
+
+      // 3. the mount — lazy through lazyWithReload, never static, never a raw lazy; its own stylesheet
+      const mount = tsCode(mountSrc);
+      if (!/lazyWithReload\(\s*\(\)\s*=>\s*import\('\.\/TvcChart'\)\s*\)/.test(mount)) errs.push("TvcMount.tsx must load TvcChart through lazyWithReload(() => import('./TvcChart'))");
+      if (/import\s+TvcChart\b|import\s*\{[^}]*\}\s*from\s*'\.\/TvcChart'|from '\.\/TvcChart'/.test(mount)) errs.push('TvcMount.tsx must never import TvcChart statically');
+      if (/\b(?:React\.)?lazy\(/.test(mount.replace(/lazyWithReload\(/g, ''))) errs.push('TvcMount.tsx must never use a raw lazy( (lib/lazyWithReload rule)');
+      if (!/^import '\.\.\/styles\/tvcMount\.css';$/m.test(mount)) errs.push("TvcMount.tsx must import '../styles/tvcMount.css' (the chip ships styled)");
+      if (/from '\.\.\/lib\/ggWatchList'/.test(mount) && /\b(useGgwList|loadGgwList)\b/.test(mount)) errs.push('TvcMount.tsx reads useGgwListPhase only — never useGgwList / loadGgwList (no GET on a tile mount)');
+
+      // 4. the chip in the tile — never in .ggw-actions, never the first child of a charts container, before the run panel
+      const tile = tsCode(quiet('src/components/GajjalaWatchTile.tsx'));
+      const actAt = tile.indexOf('className="ggw-actions"');
+      const chips = [...tile.matchAll(/<TvcFlipChip\b/g)].map((m) => m.index);
+      if (!chips.length) errs.push('GajjalaWatchTile.tsx must mount <TvcFlipChip');
+      if (actAt < 0) errs.push('GajjalaWatchTile.tsx lost className="ggw-actions" (this contract places the chip against it)');
+      for (const at of chips) {
+        if (actAt >= 0 && at < actAt) errs.push('the ⇄ chip must sit below the head actions, never in .ggw-actions');
+        const opens = [...tile.slice(0, at).matchAll(/className=\{?[^>\n]*?\bggw-charts\b/g)];
+        if (!opens.length) { errs.push('the ⇄ chip must sit inside a ggw-charts container'); continue; }
+        const box = tile.slice(opens[opens.length - 1].index, at);
+        if (/\btvc-wrap\b/.test(box.split('\n')[0])) errs.push('the ⇄ chip must not sit in the TV-style (tvc-wrap) container');
+        if (!/<Frame\b/.test(box)) errs.push('the ⇄ chip must come AFTER the frames — never the first child of a charts container');
+        const rest = tile.slice(at);
+        const panelAt = rest.search(/run!?\.panel/);
+        const closeAt = rest.indexOf('</div>');
+        if (panelAt < 0 || closeAt < 0 || panelAt > closeAt) errs.push('the ⇄ chip must sit BEFORE the run panel (the run panel stays the last child)');
+      }
+      if (/className=\{?[`'"][^`'"]*\btvc-flip\b/.test(tile)) errs.push('GajjalaWatchTile.tsx must not draw the chip itself — <TvcFlipChip /> only');
+
+      // 5. the path — backend API_PATH == frontend TVC_BARS_PATH + "/{symbol}"; the route gated before any read, off the loop
+      const be = quiet('../backend/chart_maps/tvc_bars.py');
+      const bars = quiet('src/lib/tvcBars.ts');
+      const bePath = /^API_PATH\s*=\s*"([^"]+)"/m.exec(be)?.[1];
+      const fePath = /export const TVC_BARS_PATH = '([^']+)';/.exec(bars)?.[1];
+      if (!bePath) errs.push('tvc_bars.py lost API_PATH = "…"');
+      if (!fePath) errs.push("lib/tvcBars.ts lost export const TVC_BARS_PATH = '…'");
+      if (bePath && fePath && bePath !== `${fePath}/{symbol}`) errs.push(`tvc_bars.API_PATH (${bePath}) must equal TVC_BARS_PATH + "/{symbol}" (${fePath}/{symbol})`);
+      const api = quiet('../backend/chart_maps/api.py');
+      if (count(api, /@router\.get\(tvc_bars\.API_PATH\)/g) !== 1) errs.push('api.py must register @router.get(tvc_bars.API_PATH) exactly once');
+      const ri = api.indexOf('@router.get(tvc_bars.API_PATH)');
+      if (ri >= 0) {
+        const nx = api.indexOf('\n@router.', ri + 1);
+        const fn = api.slice(ri, nx < 0 ? undefined : nx).replace(/#[^\n]*/g, '');
+        const gate = fn.search(/if not tvc_bars\.reader_ok\(email\):\s*\n\s*return JSONResponse\(tvc_bars\.owner_only_payload\(\)/);
+        const readAt = fn.search(/asyncio\.to_thread\(tvc_bars\.body\b/);
+        if (gate < 0) errs.push('the tvc route must answer tvc_bars.owner_only_payload() when tvc_bars.reader_ok(email) is false');
+        if (gate >= 0 && readAt >= 0 && readAt < gate) errs.push('the tvc route must check reader_ok BEFORE any read');
+        if (!/await asyncio\.to_thread\(tvc_bars\.body\b/.test(fn)) errs.push('the tvc route must build in asyncio.to_thread(tvc_bars.body, …) (never on the event loop)');
+      }
+      if (/@router\.(post|put|patch|delete)\("?\/chart-maps\/tvc|@router\.(post|put|patch|delete)\(tvc_bars\./.test(api)) errs.push('no write route under /chart-maps/tvc — picks live in the browser (HIS CALL #3)');
+
+      // 6. the audience — backend READERS and frontend TVC_AUDIENCE move together; both ship "owner" (HIS CALL #2)
+      if (!/^READERS_OWNER, READERS_SIGNED_IN = "owner", "signed_in"$/m.test(be)) errs.push('tvc_bars.py: READERS_OWNER, READERS_SIGNED_IN must stay "owner", "signed_in"');
+      const beAud = /^READERS = READERS_OWNER\b/m.test(be) ? 'owner' : /^READERS = READERS_SIGNED_IN\b/m.test(be) ? 'signed_in' : null;
+      const feAud = /export const TVC_AUDIENCE: 'owner' \| 'signed_in' = '(owner|signed_in)';/.exec(quiet('src/lib/tvcStore.ts'))?.[1] ?? null;
+      if (!beAud) errs.push('tvc_bars.py: READERS must be READERS_OWNER or READERS_SIGNED_IN (by name)');
+      if (!feAud) errs.push("lib/tvcStore.ts: export const TVC_AUDIENCE: 'owner' | 'signed_in' = '…' must exist");
+      if (beAud && feAud && beAud !== feAud) errs.push(`the audience must flip on both sides together: tvc_bars.READERS = ${beAud} but TVC_AUDIENCE = '${feAud}'`);
+      if (beAud && beAud !== 'owner') errs.push('tvc_bars.READERS ships READERS_OWNER (HIS CALL #2 — flip both sides AND this line on his word)');
+      if (feAud && feAud !== 'owner') errs.push("TVC_AUDIENCE ships 'owner' (HIS CALL #2 — flip both sides AND this line on his word)");
+
+      // 7. the ✨ — listed once, past every index pin (below the 🧾 12-04 entry), his words verbatim, never "edge" / the b-word
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'gajjala-tv-style-chart-2026-12-06';
+      const allIds = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (allIds.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once in NEW_FEATURES`);
+      else if (allIds.indexOf(ID) < allIds.indexOf('chart-maps-news-fud-2026-12-04')) errs.push(`the ✨ '${ID}' must sit past every index pin — below the 🧾 chart-maps-news-fud-2026-12-04 entry`);
+      const entry = /\{\s*id: 'gajjala-tv-style-chart-2026-12-06',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry.includes('I want you to hook up our massive data in to trader view')) errs.push('the ✨ must quote him verbatim ("…hook up our massive data in to trader view")');
+      if (/\bedge\b|bounc/i.test(entry)) errs.push('the ✨ must never say "edge" or the b-word');
+      if (!/addedAt: '2026-12-06'/.test(entry)) errs.push("the ✨ must be dated addedAt: '2026-12-06'");
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

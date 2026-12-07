@@ -1,0 +1,546 @@
+/* ⇄ TV-style chart — the lazy chunk (2026-12-06, spec tvchart rev 2 §3.5, package fe-chart).
+ *
+ * Ajay 2026-12-06 ~23:00 ET: "Since we have full night trading enabled.. Can you actually use Traderview charts please.
+ * Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive data in to
+ * trader view."
+ *
+ * A TradingView-STYLE chart (lightweight-charts v4, already in the app — not TradingView's licensed library) on our own
+ * Massive bars, overnight included: candles, the indicators he adds (EMA, SMA, VWAP from these bars, Bollinger, RSI,
+ * MACD, volume — RSI / MACD on their own sub-scales inside the one chart), his horizontal / trend lines, the session
+ * shading and day lines. One chart per mounted card (GgRunChart.tsx is the template). Every rule is a lib's
+ * (lib/tvcBars.ts, lib/tvcIndicators.ts, lib/tvcDrawings.ts, lib/tvcStore.ts); this file is wiring.
+ * Engine safety [C5]: setData only ever gets the lib's strictly-ascending times; `update` only a bar at or after the last
+ * time set; every line point is a value or a whitespace point, never `value: null`.
+ * Display only — nothing here rings, gates, sorts or adds a name. UNMEASURED. */
+import '../styles/tvc.css';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  ColorType, CrosshairMode, createChart,
+  type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
+  type Logical, type LogicalRange, type MouseEventParams, type Time, type WhitespaceData,
+} from 'lightweight-charts';
+import { GGRC_DOWN, GGRC_TEXT, GGRC_UP } from '../lib/ggRunChart';
+import { VOL_DOWN, VOL_UP } from '../lib/volumePane';
+import {
+  TVC_HISTORY_TRIGGER_BARS, TVC_WORDS,
+  tvcApplyTick, tvcBarRange, tvcDisplayTime, tvcInitialRange, tvcKeepRange, tvcReadout,
+  type TvcBar, type TvcPayload, type TvcTf, type TvcTick,
+} from '../lib/tvcBars';
+import {
+  tvcBb, tvcEma, tvcIndLabel, tvcLinePoints, tvcMacd, tvcPaneLayout, tvcRsi, tvcSma, tvcVwap,
+  type TvcInd, type TvcPaneLayout,
+} from '../lib/tvcIndicators';
+import {
+  TVC_DRAW_COLOR, tvcDrawShown, tvcDrawStale, tvcTimeOfLogical,
+  type TvcDrawing, type TvcPoint,
+} from '../lib/tvcDrawings';
+import { useTvcDrawings, useTvcIndicators, useTvcOn, useTvcTf } from '../lib/tvcStore';
+import { useTvcBars } from '../hooks/useTvcBars';
+import TvcToolbar, { type TvcTool } from './TvcToolbar';
+import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
+import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
+
+const BORDER = 'rgba(148,163,184,0.2)';          // = GgRunChart's border
+const GRID = 'rgba(148,163,184,0.07)';           // = GgRunChart's grid
+/** The textbook RSI bands (spec §3.5 "price lines at 30 / 70") and its fixed 0–100 scale. */
+export const TVC_RSI_LINES = [30, 70] as const;
+export const TVC_RSI_RANGE = { minValue: 0, maxValue: 100 } as const;
+/** DRAWING — MINE: the MACD signal line (the MACD line itself takes the indicator's own colour). */
+export const TVC_MACD_SIGNAL_COLOR = '#f97316';
+const BAND_COLOR = 'rgba(148,163,184,0.45)';     // DRAWING — the RSI 30 / 70 lines
+const LINE_FLAGS = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const;
+const SCALE: Record<'price' | 'vol' | 'rsi' | 'macd', string> = { price: 'right', vol: 'tvc-vol', rsi: 'tvc-rsi', macd: 'tvc-macd' };
+
+const NO_BARS: TvcBar[] = [];
+
+type Part = {
+  key: string; type: 'line' | 'hist'; pane: 'price' | 'vol' | 'rsi' | 'macd'; color: string;
+  values: (number | null)[]; colors?: string[]; label: string;
+};
+type Calc = { ind: TvcInd; parts: Part[] };
+type SeriesRec = { type: 'line' | 'hist'; s: ISeriesApi<'Line', Time> | ISeriesApi<'Histogram', Time>; color: string };
+
+/** An arrow / Delete typed in a field belongs to the field. */
+function editable(t: EventTarget | null): boolean {
+  if (!(t instanceof HTMLElement)) return false;
+  const tag = t.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
+}
+
+let drawSeq = 0;
+const newId = () => `d${Date.now().toString(36)}${(drawSeq += 1).toString(36)}`;
+
+function fmt(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return '–';
+  const a = Math.abs(v);
+  return v.toFixed(a >= 1000 ? 0 : a >= 1 ? 2 : 4);
+}
+
+/** Every ON indicator's series values on these bars (recomputed only when the bars or the list change). */
+function compute(list: ReadonlyArray<TvcInd>, bars: ReadonlyArray<TvcBar>, tf: TvcTf): Calc[] {
+  const closes = bars.map((b) => b.c);
+  const out: Calc[] = [];
+  for (const i of list) {
+    if (!i.on) continue;
+    const label = tvcIndLabel(i);
+    const L = (key: string, pane: Part['pane'], values: (number | null)[], color = i.color, lab = label): Part =>
+      ({ key, type: 'line', pane, color, values, label: lab });
+    switch (i.kind) {
+      case 'ema': out.push({ ind: i, parts: [L('l', 'price', tvcEma(closes, i.len ?? 0))] }); break;
+      case 'sma': out.push({ ind: i, parts: [L('l', 'price', tvcSma(closes, i.len ?? 0))] }); break;
+      case 'vwap': out.push({ ind: i, parts: [L('l', 'price', tvcVwap(bars, tf))] }); break;
+      case 'bb': {
+        const b = tvcBb(closes, i.len ?? 0, i.mult ?? 0);
+        out.push({ ind: i, parts: [L('mid', 'price', b.mid), L('up', 'price', b.upper, i.color, `${label} up`),
+          L('lo', 'price', b.lower, i.color, `${label} lo`)] });
+        break;
+      }
+      case 'rsi': out.push({ ind: i, parts: [L('l', 'rsi', tvcRsi(closes, i.len ?? 0))] }); break;
+      case 'macd': {
+        const m = tvcMacd(closes, i.fast ?? 0, i.slow ?? 0, i.signal ?? 0);
+        out.push({ ind: i, parts: [
+          { key: 'h', type: 'hist', pane: 'macd', color: i.color, values: m.hist, label: `${label} hist`,
+            colors: m.hist.map((v) => (v != null && v < 0 ? VOL_DOWN : VOL_UP)) },
+          L('l', 'macd', m.macd),
+          L('s', 'macd', m.signal, TVC_MACD_SIGNAL_COLOR, `${label} signal`),
+        ] });
+        break;
+      }
+      case 'vol':
+        out.push({ ind: i, parts: [{ key: 'v', type: 'hist', pane: 'vol', color: VOL_UP, label,
+          values: bars.map((b) => b.v), colors: bars.map((b) => (b.c >= b.o ? VOL_UP : VOL_DOWN)) }] });
+        break;
+      default: break;
+    }
+  }
+  return out;
+}
+
+const drawable = (pane: Part['pane'], layout: TvcPaneLayout) =>
+  (pane !== 'rsi' || layout.rsi !== null) && (pane !== 'macd' || layout.macd !== null);
+const marginsOf = (pane: Part['pane'], layout: TvcPaneLayout) =>
+  (pane === 'price' ? layout.price : pane === 'vol' ? layout.vol : pane === 'rsi' ? layout.rsi : layout.macd);
+
+export default function TvcChart(p: {
+  symbol: string; big?: boolean; visible: boolean; tick?: TvcTick | null; onHouse: () => void;
+}): JSX.Element {
+  const [tf, setTf] = useTvcTf();
+  const mode = useTvcOn(p.symbol);
+  const inds = useTvcIndicators();
+  const draws = useTvcDrawings(p.symbol);
+  const warm = inds.list.some((i) => i.on && i.kind !== 'vol' && i.kind !== 'vwap');
+  const st = useTvcBars(p.symbol, tf, p.visible, warm);
+  /* A frame switch: on the render where `tf` changes the hook still holds the OLD frame's answer — treat it as no answer
+   * (no bars) until the new frame's own payload arrives, so that payload gets its first view. */
+  const pl: TvcPayload | null = st.phase === 'ok' && st.p?.tf === tf ? st.p : null;
+  const bars = pl ? st.bars : NO_BARS;
+  const barSec = pl?.bar_sec ?? 0;
+  const basis = pl?.basis ?? null;
+
+  const [boxH, setBoxH] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const [tool, setTool] = useState<TvcTool>('cursor');
+  const [anchor, setAnchor] = useState<TvcPoint | null>(null);
+  const [rubber, setRubber] = useState<TvcDrawing | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const hasRsi = inds.list.some((i) => i.on && i.kind === 'rsi');
+  const hasMacd = inds.list.some((i) => i.on && i.kind === 'macd');
+  const layout = tvcPaneLayout(hasRsi, hasMacd, boxH);
+  const layoutKey = JSON.stringify(layout);
+
+  const times = useMemo(() => bars.map((b) => tvcDisplayTime(b, barSec, tf)), [bars, barSec, tf]);
+  const calc = useMemo(() => compute(inds.list, bars, tf), [inds.list, bars, tf]);
+  const shown = tvcDrawShown(draws.set, basis);
+  const stale = tvcDrawStale(draws.set.basis, basis);
+
+  /* ── refs the engine callbacks read (subscribed once per chart) ── */
+  const elRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const candlesRef = useRef<ISeriesApi<'Candlestick', Time> | null>(null);
+  const sessRef = useRef<TvcSessionsPrimitive | null>(null);
+  const drawRef = useRef<TvcDrawingsPrimitive | null>(null);
+  const seriesRef = useRef<Map<string, SeriesRec>>(new Map());
+  const idxRef = useRef<Map<number, number>>(new Map());
+  const barsRef = useRef<TvcBar[]>(bars);
+  barsRef.current = bars;
+  const plRef = useRef<TvcPayload | null>(pl);
+  plRef.current = pl;
+  const tfRef = useRef(tf);
+  tfRef.current = tf;
+  const lastTimeRef = useRef<number | null>(null);
+  const drawnKeyRef = useRef<string | null>(null);
+  const firstTRef = useRef<number | null>(null);
+  const gestureRef = useRef(0);
+  const askedAtRef = useRef(-1);
+  const noticeRef = useRef<string | null>(st.notice);
+  noticeRef.current = st.notice;
+  const loadMoreRef = useRef(st.loadMore);
+  loadMoreRef.current = st.loadMore;
+  const toolRef = useRef<{ tool: TvcTool; anchor: TvcPoint | null }>({ tool, anchor });
+  toolRef.current = { tool, anchor };
+  const addRef = useRef(draws.add);
+  addRef.current = draws.add;
+  const basisRef = useRef(basis);
+  basisRef.current = basis;
+
+  /* ── the chart: ONE per mounted component ── */
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return undefined;
+    const chart = createChart(el, {
+      width: el.clientWidth,
+      height: el.clientHeight,
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: GGRC_TEXT, fontSize: 11 },
+      grid: { vertLines: { color: GRID }, horzLines: { color: GRID } },
+      rightPriceScale: { borderColor: BORDER },
+      timeScale: { borderColor: BORDER, timeVisible: true, secondsVisible: false, shiftVisibleRangeOnNewBar: true },
+      crosshair: { mode: CrosshairMode.Normal },
+      handleScroll: { mouseWheel: !!p.big, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: !!p.big, pinch: true, axisPressedMouseMove: true },
+      localization: {
+        timeFormatter: (time: Time) => {
+          const t = typeof time === 'number' ? time : NaN;
+          const i = idxRef.current.get(t);
+          const b = i === undefined ? null : barsRef.current[i];
+          const P = plRef.current;
+          if (!b || !P) return Number.isFinite(t) ? new Date(t * 1000).toISOString().slice(11, 16) : '';
+          return P.tf === '1D' ? tvcBarRange(b, P.bar_sec, '1D')
+            : `${tvcBarRange(b, P.bar_sec, '1D')} ${tvcBarRange(b, P.bar_sec, P.tf)}`;
+        },
+      },
+    });
+    const candles = chart.addCandlestickSeries({
+      upColor: GGRC_UP, downColor: GGRC_DOWN, borderVisible: false, wickUpColor: GGRC_UP, wickDownColor: GGRC_DOWN,
+      priceLineVisible: false,
+    });
+    const sess = new TvcSessionsPrimitive();
+    const drw = new TvcDrawingsPrimitive();
+    candles.attachPrimitive(sess);
+    candles.attachPrimitive(drw);
+    chartRef.current = chart;
+    candlesRef.current = candles;
+    sessRef.current = sess;
+    drawRef.current = drw;
+    seriesRef.current = new Map();
+    lastTimeRef.current = null;
+    drawnKeyRef.current = null;
+    firstTRef.current = null;
+    setBoxH(el.clientHeight);
+
+    const pointAt = (param: MouseEventParams<Time>): TvcPoint | null => {
+      if (!param.point) return null;
+      const price = candles.coordinateToPrice(param.point.y);
+      const logical = chart.timeScale().coordinateToLogical(param.point.x);
+      if (price == null || logical == null || !Number.isFinite(price)) return null;
+      const t = tvcTimeOfLogical(barsRef.current, logical, plRef.current?.bar_sec ?? 0);
+      return t == null ? null : { t, p: price };
+    };
+
+    const onMove = (param: MouseEventParams<Time>) => {
+      const t = param.time;
+      const i = typeof t === 'number' ? idxRef.current.get(t) : undefined;
+      setHover(i === undefined ? null : i);
+      const { tool: tl, anchor: a } = toolRef.current;
+      if (tl === 'trend' && a) {
+        const b = pointAt(param);
+        setRubber(b ? { id: 'rubber', kind: 'trend', a, b, color: TVC_DRAW_COLOR } : null);
+      }
+    };
+    const onClick = (param: MouseEventParams<Time>) => {
+      const { tool: tl, anchor: a } = toolRef.current;
+      if (tl === 'hline') {
+        if (!param.point) return;
+        const price = candles.coordinateToPrice(param.point.y);
+        if (price == null || !Number.isFinite(price)) return;
+        addRef.current({ id: newId(), kind: 'hline', p: price, color: TVC_DRAW_COLOR }, basisRef.current);
+        setTool('cursor');
+        return;
+      }
+      if (tl === 'trend') {
+        const pt = pointAt(param);
+        if (!pt) return;
+        if (!a) { setAnchor(pt); return; }
+        addRef.current({ id: newId(), kind: 'trend', a, b: pt, color: TVC_DRAW_COLOR }, basisRef.current);
+        setAnchor(null);
+        setRubber(null);
+        setTool('cursor');
+        return;
+      }
+      setSelected(typeof param.hoveredObjectId === 'string' ? param.hoveredObjectId : null);
+    };
+    /* Scroll-back [C8]: only after his first gesture on THIS chart; the first draw never asks for a page. */
+    const onRange = (range: LogicalRange | null) => {
+      if (!range || gestureRef.current === 0) return;
+      const info = candles.barsInLogicalRange(range);
+      if (!info || !(info.barsBefore < TVC_HISTORY_TRIGGER_BARS)) return;
+      // a page that did not line up waits for his NEXT gesture (no retry loop)
+      if (noticeRef.current === TVC_WORDS.historyWait && askedAtRef.current === gestureRef.current) return;
+      askedAtRef.current = gestureRef.current;
+      loadMoreRef.current();
+    };
+    const onGesture = () => { gestureRef.current += 1; };
+
+    chart.subscribeCrosshairMove(onMove);
+    chart.subscribeClick(onClick);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
+    el.addEventListener('pointerdown', onGesture, true);
+    el.addEventListener('wheel', onGesture, { capture: true, passive: true });
+    el.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+    const ro = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+        chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
+        setBoxH(el.clientHeight);
+      })
+      : null;
+    ro?.observe(el);
+
+    return () => {
+      chart.unsubscribeCrosshairMove(onMove);
+      chart.unsubscribeClick(onClick);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
+      el.removeEventListener('pointerdown', onGesture, true);
+      el.removeEventListener('wheel', onGesture, true);
+      el.removeEventListener('touchstart', onGesture, true);
+      ro?.disconnect();
+      chart.remove();
+      chartRef.current = null;
+      candlesRef.current = null;
+      sessRef.current = null;
+      drawRef.current = null;
+      seriesRef.current = new Map();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ── wheel: a board tile lets the page scroll; ⤢ zooms ── */
+  useEffect(() => {
+    chartRef.current?.applyOptions({
+      handleScroll: { mouseWheel: !!p.big, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: !!p.big, pinch: true, axisPressedMouseMove: true },
+    });
+  }, [p.big]);
+
+  /* ── a frame / symbol change: a fresh first view; tools disarmed ── */
+  useEffect(() => {
+    setTool('cursor');
+    setAnchor(null);
+    setRubber(null);
+    setSelected(null);
+    setHover(null);
+  }, [p.symbol, tf]);
+
+  /* ── candles: setData on every new bar list; the range is the first view, kept, or moved by a prepend ── */
+  useEffect(() => {
+    const chart = chartRef.current, candles = candlesRef.current;
+    if (!chart || !candles) return;
+    const key = `${p.symbol}|${tf}`;
+    if (!pl) {
+      // another frame's candles must not sit under this frame's Loading words; the key stays undrawn → first view later
+      if (drawnKeyRef.current !== null && drawnKeyRef.current !== key) {
+        candles.setData([]);
+        idxRef.current = new Map();
+        lastTimeRef.current = null;
+        firstTRef.current = null;
+        drawnKeyRef.current = null;
+      }
+      return;
+    }
+    const ts = chart.timeScale();
+    const firstDraw = drawnKeyRef.current !== key;
+    const prevFirst = firstTRef.current;
+    const before = firstDraw ? null : ts.getVisibleLogicalRange();
+    chart.applyOptions({
+      timeScale: { timeVisible: tf !== '1D', secondsVisible: false, rightOffset: pl.right_gap_bars, shiftVisibleRangeOnNewBar: true },
+    });
+    candles.setData(bars.map((b, i) => ({ time: times[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })) as CandlestickData<Time>[]);
+    lastTimeRef.current = times.length ? times[times.length - 1] : null;
+    idxRef.current = new Map(times.map((t, i) => [t, i]));
+    firstTRef.current = bars.length ? bars[0].t : null;
+    if (!bars.length) { drawnKeyRef.current = key; return; }
+    const prepended = !firstDraw && st.added > 0 && prevFirst !== null && bars[0].t < prevFirst;
+    const dropped = !firstDraw && prevFirst !== null && bars[0].t > prevFirst;      // a reset dropped the scroll-back
+    if (firstDraw || dropped) {
+      const r = tvcInitialRange(bars.length, pl.view_bars, pl.right_gap_bars);
+      if (r) ts.setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
+    } else if (prepended) {
+      const k = tvcKeepRange(before ? { from: before.from, to: before.to } : null, st.added);
+      if (k) ts.setVisibleLogicalRange({ from: k.from as Logical, to: k.to as Logical });
+    }
+    drawnKeyRef.current = key;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bars, pl, times]);
+
+  /* ── indicators: series created / removed as the list changes; an edit updates in place ── */
+  useEffect(() => {
+    const chart = chartRef.current, candles = candlesRef.current;
+    if (!chart || !candles) return;
+    candles.priceScale().applyOptions({ scaleMargins: layout.price });
+    const want = new Set<string>();
+    for (const c of calc) {
+      for (const part of c.parts) {
+        if (!drawable(part.pane, layout)) continue;
+        const k = `${c.ind.id}:${part.key}`;
+        want.add(k);
+        let rec = seriesRef.current.get(k);
+        if (!rec || rec.type !== part.type) {
+          if (rec) chart.removeSeries(rec.s);
+          if (part.type === 'line') {
+            const s = chart.addLineSeries({
+              color: part.color, lineWidth: 1, priceScaleId: SCALE[part.pane], ...LINE_FLAGS,
+              ...(part.pane === 'rsi' ? { autoscaleInfoProvider: () => ({ priceRange: { ...TVC_RSI_RANGE } }) } : {}),
+            });
+            if (part.pane === 'rsi') {
+              for (const v of TVC_RSI_LINES) {
+                s.createPriceLine({ price: v, color: BAND_COLOR, lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
+              }
+            }
+            rec = { type: 'line', s, color: part.color };
+          } else {
+            const s = chart.addHistogramSeries({
+              color: part.color, priceScaleId: SCALE[part.pane], priceLineVisible: false, lastValueVisible: false,
+              ...(part.pane === 'vol' ? { priceFormat: { type: 'volume' as const } } : {}),
+            });
+            rec = { type: 'hist', s, color: part.color };
+          }
+          seriesRef.current.set(k, rec);
+        } else if (rec.color !== part.color) {
+          rec.s.applyOptions({ color: part.color });
+          rec.color = part.color;
+        }
+        const m = marginsOf(part.pane, layout);
+        if (m) rec.s.priceScale().applyOptions({ scaleMargins: m });
+        if (part.type === 'line') {
+          (rec.s as ISeriesApi<'Line', Time>).setData(tvcLinePoints(times, part.values) as (LineData<Time> | WhitespaceData<Time>)[]);
+        } else {
+          const n = Math.min(times.length, part.values.length);
+          const pts: (HistogramData<Time> | WhitespaceData<Time>)[] = [];
+          for (let i = 0; i < n; i += 1) {
+            const v = part.values[i];
+            pts.push(v != null && Number.isFinite(v)
+              ? { time: times[i] as Time, value: v, color: part.colors?.[i] ?? part.color }
+              : { time: times[i] as Time });
+          }
+          (rec.s as ISeriesApi<'Histogram', Time>).setData(pts);
+        }
+      }
+    }
+    for (const [k, rec] of Array.from(seriesRef.current.entries())) {
+      if (want.has(k)) continue;
+      chart.removeSeries(rec.s);
+      seriesRef.current.delete(k);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calc, times, layoutKey]);
+
+  /* ── the primitives ── */
+  useEffect(() => {
+    sessRef.current?.setData({ bars, rollHour: pl?.roll_hour ?? 0, splits: pl?.splits ?? [], cuts: layout.cuts, daily: pl?.tf === '1D' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bars, pl, layoutKey]);
+  const shownKey = JSON.stringify(shown);
+  useEffect(() => {
+    drawRef.current?.setData({ items: shown, selected, rubber, bars, barSec });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKey, selected, rubber, bars, barSec]);
+
+  /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call ── */
+  useEffect(() => {
+    const candles = candlesRef.current, P = plRef.current;
+    if (!candles || !P || !p.tick) return;
+    const b = tvcApplyTick(barsRef.current, p.tick, P.bar_sec, tfRef.current, P.tick_until);
+    if (!b) return;
+    const time = tvcDisplayTime(b, P.bar_sec, tfRef.current);
+    if (lastTimeRef.current !== null && time < lastTimeRef.current) return;     // never a time behind the last one set
+    candles.update({ time: time as Time, open: b.o, high: b.h, low: b.l, close: b.c });
+    lastTimeRef.current = time;
+  }, [p.tick]);
+
+  /* ── an armed tool: Escape (document, CAPTURE, stopped) disarms it and never reaches ⤢ ── */
+  useEffect(() => {
+    if (tool === 'cursor') return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      e.preventDefault();
+      setTool('cursor');
+      setAnchor(null);
+      setRubber(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [tool]);
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !editable(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      draws.remove(selected);
+      setSelected(null);
+    }
+  };
+
+  /* ── the readout: the hovered bar (the last bar when not hovering) + the ON indicators' values there ── */
+  const at = hover !== null && hover < bars.length ? hover : bars.length - 1;
+  const bar = at >= 0 ? bars[at] : null;
+  const frames = pl?.frames;
+  const tfLabel = frames?.find((f) => f.key === tf)?.label ?? tf;
+  const line1 = pl && bar ? `${p.symbol} · ${tfLabel} · ${tvcReadout(bar, pl, !!pl.forming && at === bars.length - 1)}` : null;
+  const line2 = bar ? calc.filter((c) => c.ind.kind !== 'vol').map((c) => ({
+    id: c.ind.id, color: c.ind.color,
+    text: `${tvcIndLabel(c.ind)} ${c.parts.map((x) => fmt(x.values[at])).join(' / ')}`,
+  })) : [];
+
+  const notes = pl?.notes ?? [];
+  const chipTitle = [...notes.map((n) => n.text), [pl?.source, pl?.as_of_et ? `${pl.as_of_et} ET` : null].filter(Boolean).join(' · ')]
+    .filter(Boolean).join('\n');
+
+  let msg: { text: string; retry: boolean } | null = null;
+  if (st.phase === 'idle' || st.phase === 'loading') msg = { text: TVC_WORDS.loading, retry: false };
+  else if (st.phase === 'text') msg = { text: st.text ?? TVC_WORDS.failed, retry: st.canRetry };
+
+  return (
+    <div className={`tvc-chart${p.big ? ' tvc-chart--big' : ''}`} data-testid={`tvc-chart-${p.symbol}`}>
+      <TvcToolbar
+        tf={tf} frames={frames} onTf={setTf} all={mode.all} onAll={mode.setAll} onHouse={p.onHouse}
+        inds={inds} subHidden={layout.hidden}
+        tool={tool} onTool={(t) => { setTool(t); setAnchor(null); setRubber(null); }}
+        selected={selected} onDeleteSelected={() => { if (selected) { draws.remove(selected); setSelected(null); } }}
+        drawCount={shown.length} staleCount={stale ? draws.set.items.length : 0} onClear={() => draws.clear(basis)}
+      />
+      {notes.length > 0 && (
+        <span className="tvc-notes-chip" data-testid="tvc-notes-chip" title={chipTitle}>
+          {notes.some((n) => n.kind.startsWith('split')) ? '🔀' : '⚠️'}
+        </span>
+      )}
+      {p.big && notes.length > 0 && (
+        <ul className="tvc-notes" data-testid="tvc-notes">
+          {notes.map((n, i) => <li key={`${n.kind}-${i}`} data-kind={n.kind}>{n.text}</li>)}
+        </ul>
+      )}
+      {st.notice && <div className="tvc-notice" role="status" data-testid="tvc-notice">{st.notice}</div>}
+      <div className="tvc-stage">
+        <div ref={elRef} className="tvc-canvas" tabIndex={0} data-testid={`tvc-canvas-${p.symbol}`} onKeyDown={onKeyDown}
+             data-tool={tool} />
+        {line1 && (
+          <div className="tvc-readout" data-testid="tvc-readout">
+            <div className="tvc-readout-1">{line1}</div>
+            {line2.length > 0 && (
+              <div className="tvc-readout-2">
+                {line2.map((r) => <span key={r.id} style={{ color: r.color }}>{r.text}</span>)}
+              </div>
+            )}
+          </div>
+        )}
+        {msg && (
+          <div className="tvc-msg" role="status" data-testid="tvc-msg">
+            <span>{msg.text}</span>
+            {msg.retry && (
+              <button type="button" className="tvc-btn" data-testid="tvc-retry" onClick={() => st.reload()}>{TVC_WORDS.retry}</button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

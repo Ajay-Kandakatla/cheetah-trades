@@ -20,7 +20,7 @@ import logging
 from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from auth import current_user_email, maybe_current_user
 from . import board as board_mod
@@ -28,6 +28,7 @@ from . import ema_frames as ema_frames_mod
 from . import support as support_mod
 from .gajjala import constants as gajjala_consts
 from .gajjala import card_frames as gajjala_card_frames   # 🚩 2026-11-16 — the card's three-chart view (route path only)
+from . import tvc_bars                                     # ⇄ 2026-12-06 — the TV-style chart's bars (path + gate only)
 
 log = logging.getLogger("chart_maps.api")
 router = APIRouter(tags=["chart-maps"])
@@ -728,6 +729,27 @@ async def gajjala_card_frames_get(symbol: str):
     if out.get("state") == "bad_symbol":
         return JSONResponse({"detail": CF.BAD_SYMBOL_TEXT}, status_code=404)
     return JSONResponse(_scrub(out))
+
+
+@router.get(tvc_bars.API_PATH)
+async def chart_maps_tvc_bars(symbol: str, tf: Optional[str] = Query(None), before: Optional[str] = Query(None),
+                              email: Optional[str] = Depends(maybe_current_user)):
+    """⇄ TV-style chart bars (spec tvchart §3.3, 2026-12-06; Ajay, as relayed: "I want you to hook up our massive data in
+    to trader view"). READ-ONLY: Massive's native aggregates read at request time (tvc_bars.body — cache +
+    single-flight, built off the event loop). The owner's only by default (tvc_bars.READERS — anyone else, no email, a
+    blank header or the Depends OBJECT gets `owner_only`, nothing read). `before` is a STRING on purpose: junk falls back
+    to the live window, never a 422. HTTP 200 for every state, never a 500; `Cache-Control: no-store`. GET only."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    hdr = {"Cache-Control": "no-store"}
+    if not tvc_bars.reader_ok(email):
+        return JSONResponse(tvc_bars.owner_only_payload(), headers=hdr)
+    try:
+        body = await asyncio.to_thread(tvc_bars.body, symbol, tf, before, datetime.now(ZoneInfo("America/New_York")))
+    except Exception as exc:                                    # never a 500
+        log.warning("chart-maps/tvc/bars failed: %s", type(exc).__name__)
+        body = tvc_bars.fault_body(symbol if isinstance(symbol, str) else "", tf)
+    return Response(content=body, media_type="application/json", headers=hdr)
 
 
 # ── 🚩 Gajjala's 1-minute page (2026-10-27, BUILD_SPEC27 §3.7 / WP-C) ────────────────────────────────────────────────

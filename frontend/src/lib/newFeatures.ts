@@ -3068,6 +3068,20 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-04',
     route: '/chart-maps?tab=news&view=fud',
   },
+  // Ajay 2026-12-06 ~22:49 ET, verbatim: "Since we have full night trading enabled.. Can you actually use Traderview charts
+  // please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive
+  // data in to trader view." His picks: "TV-style on Massive" · "👀 Watch cards" + "🚩 Gajjala board cards". Spec tvchart
+  // rev 2 (scratchpad tvchart/spec.md). BE chart_maps/tvc_bars.py (GET /chart-maps/tvc/bars/{symbol}, Massive aggregates,
+  // owner only — READERS); FE TvcMount (⇄ TV chip) + TvcChart (lightweight-charts), picks in this browser (lib/tvcStore).
+  // The licensed TradingView library stays closed. Display only: no push, gate, rule, sort or track record changed.
+  // Pinned by scripts/contracts.mjs ("⇄ TV-style chart (2026-12-06)"). Docs docs/gajjala/tv_style_chart_2026_12_06.md,
+  // docs/gajjala/tv_style_chart_backend_2026_12_06.md. Placed LAST, past every index pin (the house rule since 11-24).
+  {
+    id: 'gajjala-tv-style-chart-2026-12-06',
+    label: "⇄ A TV-style chart on our Massive bars — you said: “Since we have full night trading enabled.. Can you actually use Traderview charts please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive data in to trader view.” TradingView turned down the licensed library for a private site, so this is the same open chart engine fed by our Massive bars, overnight 🌙 included. Hover a 👀 Watch or 🚩 card chart and tap ⇄ TV (always shown, dimmed, on a phone); “all” flips every card, ⇄ House brings our frames back. Frames 1m · 5m · 15m · 1h · 1D, drag left for more history. Add from the menu — EMA, SMA, VWAP (from these bars), RSI, MACD, Bollinger, volume — with your own length and colour; draw a horizontal line or a trend line, delete or clear. Your picks stay in this browser. A TV card does not draw the card's trigger / stop / zone marks — those stay on the House chart. Owner only. Display only — no alert, rule or list changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-06',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
 ];
 
 /** A feature stops highlighting this many days after it shipped. */
