@@ -1,5 +1,7 @@
 # 🧪 Gajjala · Audited (2026-11-01)
 
+> **2026-12-07: hidden from the tab strip** (Ajay: "hide the gajjals audited tab.. Not using it"). Still at `?tab=gajjala_audited`; everything below keeps running. See `docs/gajjala/audited_tab_hidden_2026_12_07.md`.
+
 Spec: BUILD_SPEC gg-audited, revision 2. Tab `gajjala_audited` on Chart Maps, right after 🚩 Gajjala's. Variant `GGA`.
 Claim prefix `GGA:`. **UNMEASURED.** Every rule on this tab read TOO SMALL in the 2026-10-30 replay. The 2026-10-14 study
 of the 5-minute setups read NULL (`docs/gajjala/study_2026_10_13.md`). The tab makes no claim that it wins. Its 🏁 Track

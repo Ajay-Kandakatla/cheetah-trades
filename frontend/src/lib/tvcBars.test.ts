@@ -1,7 +1,10 @@
 /* ⇄ TV-style chart — the bars lib (tvchart rev 2 §3.4, fe-lib, 2026-12-06). Ajay 2026-12-06: "I want you to hook up our
  * massive data in to trader view." NEGATIVES: junk payloads, bars whose t OR x does not rise, a one-bar corrected
  * close that must NOT reset, a held forming bar never compared, ticks that would invent a bar across a session edge or a
- * daily bar on a day that has not printed. */
+ * daily bar on a day that has not printed.
+ * 2026-12-07 (tvdefault rev 2 §3.3, fe-lib) — Ajay 2026-12-07: "Can you default trading view on the top not the button on
+ * the chart itself the house button but on the top. Also make it available on all Gajjals tabs and hide the gajjals
+ * audited tab.. Not using it". The eight top-switch / fall-back words pinned; NEGATIVES: `allTitle` gone, no banned word. */
 import { describe, expect, it } from 'vitest';
 import {
   TVC_BARS_PATH, TVC_DEFAULT_TF, TVC_MAX_BARS, TVC_MAX_INFLIGHT, TVC_STAMP, TVC_TFS, TVC_WORDS,
@@ -49,8 +52,24 @@ describe('constants + path', () => {
     expect(TVC_WORDS.subHidden).toBe('not drawn at this size — open ⤢');
     expect(TVC_WORDS.fault).toBe('The TV-style chart could not be drawn.');
     expect(TVC_WORDS.forming).toBe('forming');
-    expect(TVC_WORDS.allTitle).toBe('Show the TV-style chart on every card — the trigger, stop and zone marks stay on the House chart');
     expect(TVC_WORDS.stampTitle).toContain('the 5-minute bar marked 09:35 covers 09:30–09:35');
+  });
+  it('2026-12-07: the eight top-switch / fall-back words, exact', () => {
+    expect(TVC_WORDS.topLabel).toBe('Chart');
+    expect(TVC_WORDS.topTv).toBe('TV');
+    expect(TVC_WORDS.topHouse).toBe('House');
+    expect(TVC_WORDS.topTvTitle).toBe('TradingView-style chart on our own Massive bars, on every card and in ⤢ — a card\'s served '
+      + 'entry / trigger and stop lines are drawn on it. Remembered in this browser.');
+    expect(TVC_WORDS.topHouseTitle).toBe('The House chart on every card and in ⤢ — its lines, zone marks and frame chips. '
+      + 'Remembered in this browser.');
+    expect(TVC_WORDS.topStretchOnly).toBe('Small cards keep the House chart — this pick shows in ⤢ only.');
+    expect(TVC_WORDS.houseCard).toBe('House chart');
+    expect(TVC_WORDS.houseCardTitle).toBe('Show the House chart on this card. Tap TV at the top to try the TV-style chart again.');
+  });
+  it('NEGATIVE 2026-12-07: allTitle is gone; no word says bounce, edge, "TradingView chart" or "Gajjala trigger"; stamp stays end', () => {
+    expect('allTitle' in TVC_WORDS).toBe(false);
+    for (const v of Object.values(TVC_WORDS)) expect(v).not.toMatch(/bounc|\bedge\b|TradingView chart|Gajjala trigger/i);
+    expect(TVC_STAMP).toBe('end');
   });
 });
 

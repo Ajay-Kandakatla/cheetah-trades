@@ -17,15 +17,24 @@
  * (tvcSessionsPrimitive.tvcBarXMapper) — the shades / day line / 🔀 lines had drawn at x ≈ 0 (lightweight-charts 4.2.3
  * answers 0 for a half-bar logical). The engine's time scale = the candle times exactly (every indicator / volume series
  * is set on the same `times`; a test pins it), so bar i = logical i; a drawing anchor under the pointer is taken from the
- * hovered candle's own time when the engine names one, the logical (tvcTimeOfLogical) only past the last bar. */
+ * hovered candle's own time when the engine names one, the logical (tvcTimeOfLogical) only past the last bar.
+ *
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it"
+ * (spec tvdefault rev 2 §3.6, package fe-chart): the ⇄ House / all buttons left the toolbar — the ONE TV | House switch
+ * is in the board head; a card whose read fails gets a "House chart" button in its message box (THAT card, this visit).
+ * The axis and crosshair print the runner chart's precision (`ggrcPrecision`: 3 decimals under $1, else 2) [C3].
+ * [relayed] The card's served entry / trigger and stop lines (`levels`, picked by lib/tvcLevels.ts) are drawn by
+ * TvcLevelsPrimitive; non-ctx levels widen the price scale by `tvcLevelAutoscale` (the House rule + one plate of margin)
+ * — a price axis he dragged is never forced back to auto. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ColorType, CrosshairMode, createChart,
-  type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
+  type AutoscaleInfo, type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
   type Logical, type LogicalRange, type MouseEventParams, type Time, type WhitespaceData,
 } from 'lightweight-charts';
-import { GGRC_DOWN, GGRC_TEXT, GGRC_UP } from '../lib/ggRunChart';
+import { GGRC_DOWN, GGRC_TEXT, GGRC_UP, ggrcPrecision } from '../lib/ggRunChart';
 import { VOL_DOWN, VOL_UP } from '../lib/volumePane';
 import {
   TVC_HISTORY_TRIGGER_BARS, TVC_WORDS,
@@ -40,11 +49,13 @@ import {
   TVC_DRAW_COLOR, tvcDrawShown, tvcDrawStale, tvcTimeOfLogical,
   type TvcDrawing, type TvcPoint,
 } from '../lib/tvcDrawings';
-import { useTvcDrawings, useTvcIndicators, useTvcOn, useTvcTf } from '../lib/tvcStore';
+import { useTvcDrawings, useTvcIndicators, useTvcTf } from '../lib/tvcStore';
+import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
 import { useTvcBars } from '../hooks/useTvcBars';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
+import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
 
 const BORDER = 'rgba(148,163,184,0.2)';          // = GgRunChart's border
 const GRID = 'rgba(148,163,184,0.07)';           // = GgRunChart's grid
@@ -58,6 +69,7 @@ const LINE_FLAGS = { priceLineVisible: false, lastValueVisible: false, crosshair
 const SCALE: Record<'price' | 'vol' | 'rsi' | 'macd', string> = { price: 'right', vol: 'tvc-vol', rsi: 'tvc-rsi', macd: 'tvc-macd' };
 
 const NO_BARS: TvcBar[] = [];
+const NO_LEVELS: ReadonlyArray<TvcLevel> = [];
 
 type Part = {
   key: string; type: 'line' | 'hist'; pane: 'price' | 'vol' | 'rsi' | 'macd'; color: string;
@@ -129,9 +141,9 @@ const marginsOf = (pane: Part['pane'], layout: TvcPaneLayout) =>
 
 export default function TvcChart(p: {
   symbol: string; big?: boolean; visible: boolean; tick?: TvcTick | null; onHouse: () => void;
+  levels?: ReadonlyArray<TvcLevel>;
 }): JSX.Element {
   const [tf, setTf] = useTvcTf();
-  const mode = useTvcOn(p.symbol);
   const inds = useTvcIndicators();
   const draws = useTvcDrawings(p.symbol);
   const warm = inds.list.some((i) => i.on && i.kind !== 'vol' && i.kind !== 'vwap');
@@ -166,6 +178,7 @@ export default function TvcChart(p: {
   const candlesRef = useRef<ISeriesApi<'Candlestick', Time> | null>(null);
   const sessRef = useRef<TvcSessionsPrimitive | null>(null);
   const drawRef = useRef<TvcDrawingsPrimitive | null>(null);
+  const lvlRef = useRef<TvcLevelsPrimitive | null>(null);
   const seriesRef = useRef<Map<string, SeriesRec>>(new Map());
   const idxRef = useRef<Map<number, number>>(new Map());
   const barsRef = useRef<TvcBar[]>(bars);
@@ -222,12 +235,15 @@ export default function TvcChart(p: {
     });
     const sess = new TvcSessionsPrimitive();
     const drw = new TvcDrawingsPrimitive();
+    const lvl = new TvcLevelsPrimitive();
     candles.attachPrimitive(sess);
     candles.attachPrimitive(drw);
+    candles.attachPrimitive(lvl);
     chartRef.current = chart;
     candlesRef.current = candles;
     sessRef.current = sess;
     drawRef.current = drw;
+    lvlRef.current = lvl;
     seriesRef.current = new Map();
     lastTimeRef.current = null;
     drawnKeyRef.current = null;
@@ -316,10 +332,20 @@ export default function TvcChart(p: {
       candlesRef.current = null;
       sessRef.current = null;
       drawRef.current = null;
+      lvlRef.current = null;
       seriesRef.current = new Map();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* ── price precision [C3]: the runner chart's rule (GgRunChart.tsx:290) on the last close — re-applied only when the
+   *    precision changes, never per tick or per render. No bars → ggrcPrecision(null) = 2 decimals, the engine's own. ── */
+  const lastClose = bars.length ? bars[bars.length - 1].c : null;
+  const prec = ggrcPrecision(lastClose);
+  useEffect(() => {
+    candlesRef.current?.applyOptions({ priceFormat: { type: 'price', precision: prec.precision, minMove: prec.minMove } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prec.precision]);
 
   /* ── wheel: a board tile lets the page scroll; ⤢ zooms ── */
   useEffect(() => {
@@ -452,6 +478,21 @@ export default function TvcChart(p: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKey, selected, rubber, bars, barSec, times]);
 
+  /* ── [relayed] the card's served entry / trigger and stop lines: the primitive draws them inside the price region; the
+   *    scale rule is the lib's (tvcLevelAutoscale decides range AND margins). A fresh closure per change so the engine
+   *    re-reads the scale. Never sets autoScale. ── */
+  const levels = p.levels ?? NO_LEVELS;
+  const levelsKey = JSON.stringify(levels);
+  const priceBottom = layout.price.bottom;
+  useEffect(() => {
+    const candles = candlesRef.current, prim = lvlRef.current;
+    if (!candles || !prim) return;
+    const lv = levels;
+    prim.setData({ levels: lv, priceBottom });
+    candles.applyOptions({ autoscaleInfoProvider: (orig: () => AutoscaleInfo | null) => tvcLevelAutoscale(orig(), lv) as AutoscaleInfo | null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelsKey, priceBottom]);
+
   /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call ── */
   useEffect(() => {
     const candles = candlesRef.current, P = plRef.current;
@@ -503,14 +544,14 @@ export default function TvcChart(p: {
   const chipTitle = [...notes.map((n) => n.text), [pl?.source, pl?.as_of_et ? `${pl.as_of_et} ET` : null].filter(Boolean).join(' · ')]
     .filter(Boolean).join('\n');
 
-  let msg: { text: string; retry: boolean } | null = null;
-  if (st.phase === 'idle' || st.phase === 'loading') msg = { text: TVC_WORDS.loading, retry: false };
-  else if (st.phase === 'text') msg = { text: st.text ?? TVC_WORDS.failed, retry: st.canRetry };
+  let msg: { text: string; retry: boolean; house: boolean } | null = null;
+  if (st.phase === 'idle' || st.phase === 'loading') msg = { text: TVC_WORDS.loading, retry: false, house: false };
+  else if (st.phase === 'text') msg = { text: st.text ?? TVC_WORDS.failed, retry: st.canRetry, house: true };
 
   return (
     <div className={`tvc-chart${p.big ? ' tvc-chart--big' : ''}`} data-testid={`tvc-chart-${p.symbol}`}>
       <TvcToolbar
-        tf={tf} frames={frames} onTf={setTf} all={mode.all} onAll={mode.setAll} onHouse={p.onHouse}
+        tf={tf} frames={frames} onTf={setTf}
         inds={inds} subHidden={layout.hidden}
         tool={tool} onTool={(t) => { setTool(t); setAnchor(null); setRubber(null); }}
         selected={selected} onDeleteSelected={() => { if (selected) { draws.remove(selected); setSelected(null); } }}
@@ -545,6 +586,10 @@ export default function TvcChart(p: {
             <span>{msg.text}</span>
             {msg.retry && (
               <button type="button" className="tvc-btn" data-testid="tvc-retry" onClick={() => st.reload()}>{TVC_WORDS.retry}</button>
+            )}
+            {msg.house && (
+              <button type="button" className="tvc-btn" data-testid="tvc-msg-house" title={TVC_WORDS.houseCardTitle}
+                      onClick={() => p.onHouse()}>{TVC_WORDS.houseCard}</button>
             )}
           </div>
         )}

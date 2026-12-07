@@ -1,7 +1,10 @@
 /* ⇄ TV-style chart — the lazy chunk's stylesheet (2026-12-06, spec tvchart rev 2 §3.5, package fe-chart).
  * Imported by TvcChart.tsx ONLY: the toolbar, its menus, the readout, the notes chip (+ the chart's own inner layout).
  * The flip chip, the wrap, the host sizes and the fault box are NOT here — they live in styles/tvcMount.css, which is in
- * the page from the first paint. Phone rule from day one: the toolbar scrolls sideways inside itself, never widens the card. */
+ * the page from the first paint. Phone rule from day one: the toolbar scrolls sideways inside itself, never widens the card.
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it" — the toolbar lost
+ * its House / all buttons; the message box gained a second button ("House chart"), so it may wrap on a narrow card. */
 
 .tvc-chart {
   display: flex;
@@ -146,4 +149,5 @@
   font-size: 12px;
   text-align: center;
   padding: 8px;
+  flex-wrap: wrap;          /* 12-07: text + retry + House chart on a narrow card */
 }

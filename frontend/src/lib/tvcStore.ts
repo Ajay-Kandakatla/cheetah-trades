@@ -1,10 +1,18 @@
 /* ⇄ TV-style chart — what is remembered (2026-12-06, spec tvchart rev 2 §3.4, package fe-lib).
  *
- * The toggle (per symbol + the all-cards switch — ONE memory for 👀 Watch, 🚩 cards and ⤢), the indicators (global),
- * the drawings (per symbol) and the last-used frame. Kept in THIS browser (localStorage, HIS CALL #3); every read and
- * write is in try / catch, so a private window keeps the choice for the visit. A module store + useSyncExternalStore,
- * the lib/ggWatchList.ts shape. No email, no server call, nothing about the owner in here. */
-import { useCallback, useSyncExternalStore } from 'react';
+ * 2026-12-07 (spec tvdefault rev 2 §3.1, fe-lib) — Ajay 2026-12-07: "Can you default trading view on the top not the
+ * button on the chart itself the house button but on the top. Also make it available on all Gajjals tabs and hide the
+ * gajjals audited tab.. Not using it". The per-symbol + "all" memory (`tvc.mode`) is gone: ONE pick `tv | house`
+ * (default `tv`) under `tvc.chart`, read by every card on the Watch, Gajjala's and Audited tabs and both ⤢ views. The old
+ * `tvc.mode` key is never read, never written, never deleted. Where the chart may draw is the PAGE's call
+ * (TvcScopeContext — no provider = nowhere). A card whose chart failed may fall back to the House chart for this page
+ * visit only (`fell`, never stored); the top switch clears every fall-back.
+ *
+ * The indicators (global), the drawings (per symbol) and the last-used frame are unchanged. Kept in THIS browser
+ * (localStorage, HIS CALL #3); every read and write is in try / catch, so a private window keeps the choice for the
+ * visit. A module store + useSyncExternalStore, the lib/ggWatchList.ts shape. No email, no server call, nothing about the
+ * owner in here. */
+import { createContext, useCallback, useSyncExternalStore } from 'react';
 import { ggwFold } from './ggWatchList';
 import { TVC_DEFAULT_TF, TVC_TFS, type TvcTf } from './tvcBars';
 import { tvcCleanInds, tvcEditInd, tvcNewInd, type TvcInd, type TvcIndKind } from './tvcIndicators';
@@ -12,58 +20,29 @@ import {
   TVC_DRAW_SYMS_MAX, tvcAddDrawing, tvcCleanDrawSet, tvcClearDrawings, tvcRemoveDrawing, type TvcDrawSet, type TvcDrawing,
 } from './tvcDrawings';
 
-export const TVC_MODE_KEY = 'tvc.mode';
+export const TVC_CHART_KEY = 'tvc.chart';
 export const TVC_IND_KEY = 'tvc.indicators';
 export const TVC_DRAW_KEY = 'tvc.drawings';
 export const TVC_TF_KEY = 'tvc.tf';
-export const TVC_MODE_MAX = 200;
 /** [C6b] == backend tvc_bars.READERS (contract-pinned); HIS CALL #2 moves BOTH. */
 export const TVC_AUDIENCE: 'owner' | 'signed_in' = 'owner';
 
-export type TvcMode = { all: boolean; on: string[]; off: string[] };
+export type TvcChartPick = 'tv' | 'house';
+/** 2026-12-07 — "Can you default trading view on the top…". */
+export const TVC_CHART_DEFAULT: TvcChartPick = 'tv';
 
-const has = (list: ReadonlyArray<string>, sym: string): boolean => list.includes(ggwFold(sym));
-
-/** all ? not in `off` : in `on` (symbols folded: BRK.B == BRK-B). */
-export function tvcIsOn(m: TvcMode, sym: string): boolean {
-  return m.all ? !has(m.off, sym) : has(m.on, sym);
+/** Exactly 'tv' or 'house'; anything else (absent, junk, an old object) → TVC_CHART_DEFAULT. */
+export function tvcCleanChart(raw: unknown): TvcChartPick {
+  return raw === 'tv' || raw === 'house' ? raw : TVC_CHART_DEFAULT;
 }
 
-const toggled = (list: ReadonlyArray<string>, k: string): string[] =>
-  (list.includes(k) ? list.filter((s) => s !== k) : list.concat([k]).slice(-TVC_MODE_MAX));
-
-/** Flip one card: under "all" it moves in / out of `off`, else in / out of `on`; the newest TVC_MODE_MAX kept. */
-export function tvcFlip(m: TvcMode, sym: string): TvcMode {
-  const k = ggwFold(sym);
-  if (!k) return m;
-  return m.all ? { ...m, off: toggled(m.off, k) } : { ...m, on: toggled(m.on, k) };
-}
-
-/** The all-cards switch; clears both lists. */
-export function tvcSetAll(_m: TvcMode, all: boolean): TvcMode {
-  return { all: !!all, on: [], off: [] };
-}
-
-const cleanList = (raw: unknown): string[] => {
-  if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const s of raw) {
-    if (typeof s !== 'string') continue;
-    const k = ggwFold(s);
-    if (k && !out.includes(k)) out.push(k);
-  }
-  return out.slice(-TVC_MODE_MAX);
-};
-
-export function tvcCleanMode(raw: unknown): TvcMode {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { all: false, on: [], off: [] };
-  const q = raw as Record<string, unknown>;
-  return { all: q.all === true, on: cleanList(q.on), off: cleanList(q.off) };
-}
+/** Where the TV-style chart may draw — set by the page, read by the mount. No provider = nowhere (fails closed). */
+export type TvcScopeValue = { on: boolean; watch: boolean; owner: boolean };
+export const TvcScopeContext = createContext<TvcScopeValue | null>(null);
 
 /* ── the module store ─────────────────────────────────────────────────── */
 
-type St = { mode: TvcMode; denied: boolean; inds: TvcInd[]; draws: Record<string, TvcDrawSet>; tf: TvcTf };
+type St = { chart: TvcChartPick; fell: ReadonlyArray<string>; denied: boolean; inds: TvcInd[]; draws: Record<string, TvcDrawSet>; tf: TvcTf };
 let _st: St | null = null;
 const listeners = new Set<() => void>();
 const EMPTY_SET: TvcDrawSet = { basis: null, items: [] };
@@ -95,7 +74,8 @@ function cleanDraws(raw: unknown): Record<string, TvcDrawSet> {
 function load(): St {
   const tf = readKey(TVC_TF_KEY);
   return {
-    mode: tvcCleanMode(readKey(TVC_MODE_KEY)),
+    chart: tvcCleanChart(readKey(TVC_CHART_KEY)),
+    fell: [],
     denied: false,
     inds: tvcCleanInds(readKey(TVC_IND_KEY)),
     draws: cleanDraws(readKey(TVC_DRAW_KEY)),
@@ -113,7 +93,6 @@ function set(p: Partial<St>): void {
   listeners.forEach((fn) => fn());
 }
 
-function setMode(mode: TvcMode): void { set({ mode }); writeKey(TVC_MODE_KEY, mode); }
 function setInds(inds: TvcInd[]): void { set({ inds }); writeKey(TVC_IND_KEY, inds); }
 function setDraw(sym: string, s: TvcDrawSet): void {
   const k = ggwFold(sym);
@@ -132,7 +111,8 @@ export function tvcDeny(): void {
   if (!getSnapshot().denied) set({ denied: true });
 }
 
-/** Test hook: forget the in-memory state (and a denial); the next read loads localStorage again. Storage untouched. */
+/** Test hook: forget the in-memory state (a denial and every card fall-back too); the next read loads localStorage again.
+ *  Storage untouched. */
 export function resetTvcStoreForTests(): void {
   _st = null;
   listeners.forEach((fn) => fn());
@@ -140,11 +120,29 @@ export function resetTvcStoreForTests(): void {
 
 const useSt = (): St => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-export function useTvcOn(symbol: string): { on: boolean; all: boolean; denied: boolean; flip: () => void; setAll: (all: boolean) => void } {
+/** The ONE pick. setChart writes TVC_CHART_KEY and clears every card fall-back (also when the pick is unchanged). */
+export function useTvcChart(): { chart: TvcChartPick; denied: boolean; setChart: (c: TvcChartPick) => void } {
   const st = useSt();
-  const flip = useCallback(() => setMode(tvcFlip(getSnapshot().mode, symbol)), [symbol]);
-  const setAll = useCallback((all: boolean) => setMode(tvcSetAll(getSnapshot().mode, all)), []);
-  return { on: tvcIsOn(st.mode, symbol), all: st.mode.all, denied: st.denied, flip, setAll };
+  const setChart = useCallback((c: TvcChartPick) => {
+    if (c !== 'tv' && c !== 'house') return;
+    set({ chart: c, fell: [] });
+    writeKey(TVC_CHART_KEY, c);
+  }, []);
+  return { chart: st.chart, denied: st.denied, setChart };
+}
+
+const foldOf = (symbol: unknown): string => (typeof symbol === 'string' ? ggwFold(symbol) : '');
+
+/** One card's fall-back to the House chart: this page visit only, never stored; symbols folded (ggwFold). */
+export function useTvcCardHouse(symbol: string): { house: boolean; fall: () => void } {
+  const st = useSt();
+  const k = foldOf(symbol);
+  const fall = useCallback(() => {
+    if (!k) return;                                        // a junk symbol never enters `fell`
+    const cur = getSnapshot().fell;
+    if (!cur.includes(k)) set({ fell: cur.concat([k]) });
+  }, [k]);
+  return { house: !!k && st.fell.includes(k), fall };
 }
 
 export function useTvcIndicators(): { list: TvcInd[]; add: (k: TvcIndKind) => void; edit: (id: string, patch: Partial<TvcInd>) => void; remove: (id: string) => void } {

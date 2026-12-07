@@ -1,7 +1,11 @@
 /* ⇄ The two primitives of the TV-style chart (2026-12-06, spec tvchart rev 2 §3.5 / §4 WP fe-chart).
  * Ajay 2026-12-06: "Since we have full night trading enabled.." — the 🌙 / pre / after shading, day lines, 🔀 marks,
  * pane dividers; his lines with hit-testing and the hline price on the axis. A recording canvas stands in for jsdom's
- * missing one; the chart's scales are stubs (logical l → x = 10·l, price p → y = p). */
+ * missing one; the chart's scales are stubs (logical l → x = 10·l, price p → y = p).
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it" — the third
+ * primitive (spec tvdefault rev 2 §3.5 / §4.2) [relayed; fixed: C2, C9]: the card's served entry / trigger and stop
+ * levels, plates placed by the ONE plate engine inside the price region. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createChart, type IChartApi, type ISeriesApi, type Logical, type Time } from 'lightweight-charts';
 import {
@@ -10,6 +14,16 @@ import {
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { tvcDaySeps, tvcDisplayTime, tvcInitialRange, tvcShadeRuns, type TvcBar, type TvcSplit } from '../lib/tvcBars';
 import { TVC_HIT_PX, type TvcDrawing } from '../lib/tvcDrawings';
+import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
+
+/* The ONE plate engine, passed through unchanged — spied only to read the keys / height it is handed. */
+vi.mock('../lib/labelLayout', async (orig) => {
+  const m: any = await orig();
+  return { ...m, layoutPlanLabels: vi.fn(m.layoutPlanLabels) };
+});
+import { PLAN_PLATE_FONT } from './planLabelsPrimitive';
+import { BOX_H, GAP, PAD, layoutPlanLabels } from '../lib/labelLayout';
+import { TVC_LEVEL_DASH, type TvcLevel } from '../lib/tvcLevels';
 
 const at = (d: number, hh: number, mm: number) => Date.UTC(2026, 11, d, hh, mm) / 1000;
 const bar = (x: number, s: TvcBar['s']): TvcBar => ({ t: x + 5 * 3600, x, o: 1, h: 1.1, l: 0.9, c: 1, v: 10, s });
@@ -410,5 +424,206 @@ describe('tvc primitives on the real lightweight-charts time scale (refix 2026-1
     drw.setData({ items: [], selected: null, rubber: null, bars: [], barSec: SEC, times: [] });
     expect(drw.hitTest(10, 10)).toBeNull();
     c.remove();
+  });
+});
+
+describe('tvcLevelsPrimitive [relayed; C2, C9] 12-07', () => {
+  const W = 600, H = 300, PB = 0.2, REGION = H * (1 - PB);      // the price region: 240 px
+  type Path = { op: string; args: number[] }[];
+  type Rec = { kind: 'stroke' | 'fill' | 'text'; path: Path; style: string; dash: number[]; text?: string; font?: string; args?: number[] };
+
+  /** A media-space recorder that keeps each path with the stroke / fill that ends it. */
+  function media(width = W, height = H) {
+    const out: Rec[] = [];
+    const dashes: number[][] = [];
+    let path: Path = [];
+    let dash: number[] = [];
+    const ctx: any = {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textBaseline: '', globalAlpha: 1,
+      save() {}, restore() {}, closePath() {},
+      beginPath: () => { path = []; },
+      moveTo: (...a: number[]) => path.push({ op: 'moveTo', args: a }),
+      lineTo: (...a: number[]) => path.push({ op: 'lineTo', args: a }),
+      arcTo: (...a: number[]) => path.push({ op: 'arcTo', args: a }),
+      arc: (...a: number[]) => path.push({ op: 'arc', args: a }),
+      setLineDash: (d: number[]) => { dash = [...d]; dashes.push([...d]); },
+      stroke: () => out.push({ kind: 'stroke', path: [...path], style: ctx.strokeStyle, dash }),
+      fill: () => out.push({ kind: 'fill', path: [...path], style: ctx.fillStyle, dash }),
+      fillText: (t: string, ...a: number[]) => out.push({ kind: 'text', path: [], style: ctx.fillStyle, dash, text: t, font: ctx.font, args: a }),
+      measureText: (t: string) => ({ width: t.length * 6 }),
+    };
+    const use = vi.fn((cb: any) => cb({ context: ctx, mediaSize: { width, height } }));
+    const r = {
+      out, dashes, use, target: { useMediaCoordinateSpace: use } as any,
+      /** level lines: a stroke straight across the pane */
+      lines: () => out.filter((o) => o.kind === 'stroke' && o.path.length === 2 && o.path[0].args[0] === 0 && o.path[1].args[0] === width),
+      /** leader elbows: moveTo + two lineTo */
+      leaders: () => out.filter((o) => o.kind === 'stroke' && o.path.length === 3),
+      /** plates: a filled rounded rect → { top, bottom, centre } from its first arcTo */
+      plates: () => out.filter((o) => o.kind === 'fill' && o.path.some((x) => x.op === 'arcTo')).map((o) => {
+        const a = o.path.find((x) => x.op === 'arcTo')!.args;
+        return { top: a[1], bottom: a[3], centre: (a[1] + a[3]) / 2, style: o.style };
+      }),
+      texts: () => out.filter((o) => o.kind === 'text'),
+    };
+    return r;
+  }
+  const L = (o: Partial<TvcLevel> & { price: number }): TvcLevel =>
+    ({ side: 'entry', label: `TRIGGER ${o.price}`, color: '#22c55e', dashed: false, ctx: false, ...o });
+  function prim(levels: TvcLevel[], priceBottom = PB, toY: (p: number) => number | null = (p) => p) {
+    const p = new TvcLevelsPrimitive();
+    p.attached({ chart: {}, series: { priceToCoordinate: toY }, requestUpdate: () => {} } as any);
+    p.setData({ levels, priceBottom });
+    return p;
+  }
+  /** Draw and check the rule of the whole file: no plate rectangle ever reaches below the price region. */
+  function draw(p: TvcLevelsPrimitive, height = H, region = REGION) {
+    const r = media(W, height);
+    for (const v of p.paneViews()) v.renderer()!.draw(r.target);
+    for (const pl of r.plates()) expect(pl.bottom).toBeLessThanOrEqual(region);
+    return r;
+  }
+
+  it('one line per level at priceToCoordinate; dashed → TVC_LEVEL_DASH, solid → []; each served label drawn once, verbatim, in PLAN_PLATE_FONT', () => {
+    const entry = L({ price: 60, label: 'TRIGGER 3.61' });
+    const stop = L({ side: 'stop', price: 200, label: 'STOP 3.40', color: '#ef4444', dashed: true });
+    const p = prim([entry, stop]);
+    expect(p.paneViews()[0].zOrder?.()).toBe('top');
+    const r = draw(p);
+    const lines = r.lines();
+    expect(lines.map((l) => l.path[0].args[1])).toEqual([60, 200]);
+    expect(lines.map((l) => l.style)).toEqual(['#22c55e', '#ef4444']);
+    expect(lines[0].dash).toEqual([]);
+    expect(lines[1].dash).toEqual([...TVC_LEVEL_DASH]);
+    expect(r.dashes.at(-1)).toEqual([]);                                    // the dash is reset after the lines
+    expect(r.texts().map((t) => t.text).sort()).toEqual(['STOP 3.40', 'TRIGGER 3.61']);
+    for (const t of r.texts()) expect(t.font).toBe(PLAN_PLATE_FONT);
+    expect(r.plates().map((x) => x.style).sort()).toEqual(['#22c55e', '#ef4444']);
+  });
+
+  it('[C2] a level at y = 0 → its line on row 0, its plate wholly inside (top ≥ PAD) with a leader; at y = 240 → plate bottom ≤ 240 − PAD', () => {
+    const r = draw(prim([L({ price: 0, label: 'TRIGGER top' })]));
+    expect(r.lines().map((l) => l.path[0].args[1])).toEqual([0]);
+    expect(r.plates()).toHaveLength(1);
+    expect(r.plates()[0].top).toBeGreaterThanOrEqual(PAD);
+    expect(r.leaders()).toHaveLength(1);
+    expect(r.leaders()[0].path[2].args[1]).toBe(0);                        // the leader ends ON the line
+    const b = draw(prim([L({ side: 'stop', price: REGION, label: 'STOP low', color: '#ef4444', dashed: true })]));
+    expect(b.lines().map((l) => l.path[0].args[1])).toEqual([REGION]);
+    expect(b.plates()[0].bottom).toBeLessThanOrEqual(REGION - PAD);
+    expect(b.leaders()).toHaveLength(1);
+  });
+
+  it('[C2] NEGATIVE — a level at y = −5 and one at y = 245 (on the volume rows) draw NOTHING: no line, no plate, no text', () => {
+    const r = draw(prim([L({ price: -5, label: 'TRIGGER above' }), L({ side: 'stop', price: 245, label: 'STOP vol', dashed: true })]));
+    expect(r.use).toHaveBeenCalledTimes(1);
+    expect(r.out).toEqual([]);
+    // beside a level that does fall: only that one
+    const m = draw(prim([L({ price: -5, label: 'TRIGGER above' }), L({ price: 120, label: 'TRIGGER in' }), L({ side: 'stop', price: 245, label: 'STOP vol' })]));
+    expect(m.lines()).toHaveLength(1);
+    expect(m.texts().map((t) => t.text)).toEqual(['TRIGGER in']);
+    expect(m.plates()).toHaveLength(1);
+  });
+
+  it('[C9] two pairs one pixel apart → four plates, centres ≥ BOX_H + GAP apart, a leader per displaced plate, each label once', () => {
+    const lv = [
+      L({ price: 100, label: 'TRIGGER 3.61' }), L({ side: 'stop', price: 180, label: 'STOP 3.40', color: '#ef4444', dashed: true }),
+      L({ price: 101, label: 'TRIGGER 3.60' }), L({ side: 'stop', price: 181, label: 'STOP 3.39', color: '#ef4444', dashed: true }),
+    ];
+    const r = draw(prim(lv));
+    expect(r.lines()).toHaveLength(4);
+    const plates = r.plates().sort((a, b) => a.centre - b.centre);
+    expect(plates).toHaveLength(4);
+    for (let i = 1; i < plates.length; i += 1) expect(plates[i].centre - plates[i - 1].centre).toBeGreaterThanOrEqual(BOX_H + GAP);
+    expect(r.leaders()).toHaveLength(4);                                    // every plate of a 1 px pair had to move
+    expect(r.texts().map((t) => t.text).sort()).toEqual(['STOP 3.39', 'STOP 3.40', 'TRIGGER 3.60', 'TRIGGER 3.61']);
+  });
+
+  it('[C9] the engine is handed one key per level (two pairs never share one) and the price region as its height', () => {
+    const spy = vi.mocked(layoutPlanLabels);
+    spy.mockClear();
+    draw(prim([L({ price: 100 }), L({ side: 'stop', price: 180 }), L({ price: 101 }), L({ side: 'stop', price: 181 })]));
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [items, opts] = spy.mock.calls[0];
+    const keys = (items ?? []).map((i) => i.key);
+    expect(new Set(keys).size).toBe(4);
+    expect(opts).toEqual({ height: REGION });
+  });
+
+  it('a region too short for four plates → fewer plates than lines, the stops survive before any entry; every line still drawn', () => {
+    // priceBottom 0.85 → a 45 px region: room for two plates
+    const lv = [
+      L({ price: 5, label: 'TRIGGER a' }), L({ side: 'stop', price: 15, label: 'STOP a', color: '#ef4444' }),
+      L({ price: 25, label: 'TRIGGER b' }), L({ side: 'stop', price: 35, label: 'STOP b', color: '#ef4444' }),
+    ];
+    const r = draw(prim(lv, 0.85), H, H * 0.15);
+    expect(r.lines()).toHaveLength(4);
+    expect(r.plates().length).toBeLessThan(4);
+    expect(r.texts().map((t) => t.text).sort()).toEqual(['STOP a', 'STOP b']);
+    // one plate of room → one stop, never an entry
+    const one = draw(prim(lv, 0.9), H, H * 0.1);
+    expect(one.lines()).toHaveLength(3);                                    // y 35 is under a 30 px region
+    expect(one.texts().map((t) => t.text)).toHaveLength(1);
+    expect(String(one.texts()[0].text).startsWith('STOP')).toBe(true);
+  });
+
+  it.each([NaN, 1, -1, Infinity])('priceBottom %s → the whole pane is the price region (no throw)', (pb) => {
+    const r = draw(prim([L({ price: 280, label: 'TRIGGER low' })], pb), H, H);
+    expect(r.lines()).toHaveLength(1);
+    expect(r.texts().map((t) => t.text)).toEqual(['TRIGGER low']);
+  });
+
+  it('NEGATIVE — a null (or NaN) coordinate → that level draws nothing', () => {
+    const r = draw(prim([L({ price: 50, label: 'TRIGGER gone' }), L({ price: 70, label: 'TRIGGER nan' }), L({ price: 90, label: 'TRIGGER here' })],
+      PB, (p) => (p === 50 ? null : p === 70 ? NaN : p)));
+    expect(r.lines().map((l) => l.path[0].args[1])).toEqual([90]);
+    expect(r.texts().map((t) => t.text)).toEqual(['TRIGGER here']);
+  });
+
+  it('NEGATIVE — not attached (or detached) → no draw, no throw; levels [] → no canvas call', () => {
+    const p = new TvcLevelsPrimitive();
+    p.setData({ levels: [L({ price: 50 })], priceBottom: PB });
+    const r = media();
+    expect(() => { for (const v of p.paneViews()) v.renderer()!.draw(r.target); }).not.toThrow();
+    expect(r.use).not.toHaveBeenCalled();
+    const q = prim([L({ price: 50 })]);
+    q.detached();
+    for (const v of q.paneViews()) v.renderer()!.draw(r.target);
+    expect(r.use).not.toHaveBeenCalled();
+    const e = prim([]);
+    for (const v of e.paneViews()) v.renderer()!.draw(r.target);
+    expect(r.use).not.toHaveBeenCalled();
+    expect(new TvcLevelsPrimitive().data).toEqual({ levels: [], priceBottom: 0 });
+  });
+
+  it('setData asks the chart for a redraw', () => {
+    const p = new TvcLevelsPrimitive();
+    const requestUpdate = vi.fn();
+    p.attached({ chart: {}, series: { priceToCoordinate: (x: number) => x }, requestUpdate } as any);
+    p.setData({ levels: [L({ price: 50 })], priceBottom: PB });
+    expect(requestUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('NEGATIVE — not selectable, nothing on the price axis: no hitTest, no priceAxisViews', () => {
+    const p = prim([L({ price: 50 })]) as any;
+    expect(p.hitTest).toBeUndefined();
+    expect(p.priceAxisViews?.() ?? []).toEqual([]);
+  });
+
+  it('NEGATIVE — source: no fillText of its own, no typed plate size / font / gap; it imports the ONE engine and painter', async () => {
+    const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+    const fs: any = mod?.default || mod;
+    const root = (globalThis as any).process?.cwd?.() || '.';
+    const src: string = fs.readFileSync(`${root}/src/components/tvcLevelsPrimitive.ts`, 'utf8');
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    expect(code).not.toMatch(/fillText\(/);
+    expect(code).not.toMatch(/\d+px/);
+    expect(code).not.toMatch(/\bfont\s*=\s*['"`]/);
+    // the only number literals in the code are 0 and 1 (the price-region bounds and the 1 px line)
+    const nums = Array.from(code.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)(?![\w])/g), (m) => m[1]);
+    expect(new Set(nums)).toEqual(new Set(['0', '1']));
+    expect(code).toMatch(/import \{[^}]*layoutPlanLabels[^}]*\} from '\.\.\/lib\/labelLayout'/);
+    expect(code).toMatch(/import \{[^}]*drawPlanPlates[^}]*\} from '\.\/planLabelsPrimitive'/);
+    expect(code).toMatch(/PLAN_PLATE_FONT/);
   });
 });

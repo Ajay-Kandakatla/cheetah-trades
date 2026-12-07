@@ -26,28 +26,34 @@ remembered). Where = "👀 Watch cards" and "🚩 Gajjala board cards".
   `/tv/udf/*`, not any TradingView-hosted script. The `TV ↗` button (a link to his tradingview.com) stays as it is.
   Wording: "TradingView-style", never "TradingView chart".
 
-## Where the chip is and who sees it
+## Where the switch is and who sees it (since 2026-12-07 — was a per-card `⇄ TV` chip)
 
-- `⇄ TV` = a small button in the top-left corner of each card's chart area, on the shared tile
-  (`components/GajjalaWatchTile.tsx` → `components/TvcMount.tsx`). It is placed AFTER the frames and BEFORE the ▶ Rules
-  panel, positioned absolutely with no z-index (`styles/tvcMount.css`): it takes no room, adds no flex gap, paints over
-  the chart and under the ⋯ drawer and the run panel. With a mouse it shows while the card is hovered or holds focus; on
-  a phone (no hover) it is always shown, dimmed.
-- Click → that card's charts become the TV-style chart (`tvc-wrap-SYM` / `tvc-host-SYM`); `⇄ House` brings the card's own
-  frames back. The `all` switch in the chart toolbar flips every card; a card flipped back stays House.
-- **Who** — owner only, and the chip is not DRAWN for anyone else (fails closed, `useTvcAllowed`): not denied by the
-  server, AND (`TVC_AUDIENCE === 'signed_in'` OR a 👀 Watch tile OR the ➕/➖ Watch list already answered `ok`).
-  - The 👀 Watch is served to the owner only and passes `siNote` to its tile and its ⤢ → the chip shows at once.
-  - On the 🚩 card grid / card view the chip reads the ➕/➖ list store PASSIVELY (`useGgwListPhase`) — it never starts
-    that GET; the cards' own ➕/➖ buttons already ask. Until that answer lands (idle / loading) no chip, and a card he
-    left "on" draws the House chart for that moment, then flips. A non-owner's answer is `hidden` → never a chip.
-  - An `owner_only` answer from the bars endpoint → `tvcDeny()` for this page load → no chip anywhere.
-- A classic small card (👀 Watch layout switched off) has no chip on the card itself; its ⤢ view has it.
-- A pending tile (no frames) is untouched — no chip, no TV chart.
+Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on the
+top." · "Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it". Full note:
+`docs/gajjala/tv_default_top_switch_2026_12_07.md`.
+
+- **TV is the default.** A card draws the TV-style chart without a tap (`TVC_CHART_DEFAULT = 'tv'`).
+- **ONE switch at the top**, `TV | House` (`TvcTopSwitch` in `components/TvcMount.tsx`): on the 👀 Watch in the head right
+  after the frames menu; on 🚩 Gajjala's (and the hidden 🧪 Audited page) in the (5) row right after the 👀 Watch-layout
+  toggle. One pick for every card and both ⤢ views; there is no switch inside ⤢. No board with a card → no switch.
+- The per-card `⇄ TV` chip, the toolbar's `⇄ House` and `all` buttons and the loading box's House button are gone.
+- **Where** — the PAGE decides (`TvcScopeContext`, set in `pages/ChartMaps.tsx` from `lib/chartMaps.isTvcTab`): on for
+  `gajjala`, `gajjala_audited`, `gajjala_watch`; never the retired 1-minute page, Luk or any other tab. No provider =
+  House everywhere and no switch (fails closed).
+- **Who** — owner only (`useTvcAllowed`): a provider that is `on`, not denied by the server, AND (`TVC_AUDIENCE ===
+  'signed_in'` OR the 👀 Watch tab OR the served owner flag `me.is_primary_admin` the page already holds from
+  `/auth/me`). The old passive ➕/➖ list-phase signal is no longer read. While `/auth/me` loads, 🚩 cards draw House for
+  a moment; a FAILED `/auth/me` = House and no switch on 🚩 until a reload (no retry — accepted). An `owner_only` answer
+  from the bars endpoint → `tvcDeny()` for this page load → House everywhere, no switch.
+- **Classic small cards** (👀 Watch layout switched off on 🚩) keep the House chart; the switch is still shown there,
+  led by the ⤢ mark, and its hover says the small cards keep the House chart — it changes only the ⤢ view.
+- A pending tile (no frames) is untouched — no chart of either kind.
 - The chart is mounted only while its box is in / near the window (one IntersectionObserver per box, `GGW_NEAR_MARGIN`;
-  no observer → mounted), so chart instances ≈ cards on screen. It loads as a lazy chunk (`lazyWithReload`); the
-  waiting box already carries `⇄ House`. A chart that throws shows "The TV-style chart could not be drawn." with
-  `⇄ House` and `↻` on that card only — the page stays up.
+  no observer → mounted), so chart instances ≈ cards on screen. It loads as a lazy chunk (`lazyWithReload`); the waiting
+  box shows the loading words only.
+- **A card that fails** (a read failed, no bars, or the chart threw) shows the words, `↻` and `House chart` on that card
+  only. `House chart` puts THAT card on the House chart for this page visit (never stored); a tap on the top switch tries
+  every such card again. Nothing falls back by itself.
 
 ## Bar time (the stamp rule)
 
@@ -57,7 +63,12 @@ exact range ("09:30–09:35 ET"), so the readout is right under either stamp. Tr
 HIS CALL #1. 1D bars are never shifted. 1h bars are clock hours (the 09:00 bucket mixes pre-market and the open), like
 the house 60-minute frame — HIS CALL #7.
 
-## Indicators (added by him; starts with volume only — HIS CALL #6)
+## Indicators (added by him; since 2026-12-07 a new browser starts with 9 EMA + 21 EMA + VWAP + volume)
+
+A browser with no saved indicator list starts with 9 EMA (`EMA_FAST`), 21 EMA (`EMA_SLOW`), VWAP and volume, built by
+the add menu's own rule (`TVC_IND_START` from `tvcNewInd` — ids, lengths and colours are the menu's). A saved list, even an
+empty one, stays as it is. Consequence: the start set needs warm-up, so each card asks ONE history page at open (see
+History pages). Was (12-06): volume only — HIS CALL #6, answered "yes" as relayed on 12-07.
 
 Computed in the browser from the served bars (`lib/tvcIndicators.ts`); every length and colour editable; remembered.
 
@@ -100,7 +111,9 @@ One day, two names. Which VWAP he wants is HIS CALL #9.
 
 ## What is remembered (this browser, localStorage — HIS CALL #3)
 
-`tvc.mode` (per-symbol on/off + the all-cards switch — ONE memory for 👀 Watch, 🚩 cards and ⤢), `tvc.indicators`
+`tvc.chart` (since 2026-12-07: the ONE pick, `"tv"` or `"house"`, default `tv` — read by every card on 👀 Watch, 🚩
+Gajjala's, 🧪 Audited and both ⤢ views; the 12-06 key `tvc.mode` is never read, written or deleted — an orphan),
+`tvc.indicators`
 (global), `tvc.drawings` (per symbol, newest 300 symbols), `tvc.tf` (one last-used frame). A private window keeps the
 choice for the visit. His Mac and his iPhone do not share them. No email, no server call, nothing about the owner in the
 bundle.
@@ -156,11 +169,31 @@ intraday bar only when that whole bucket ends at or before `tick_until` (so 1h 0
 market day (Friday 20:00 → Monday). Also stated plainly: extended hours and 🌙 overnight are always drawn — no
 regular-hours-only mode. Display only; no rule, gate, stop or alert changed. UNMEASURED.
 
-## A TV card does not draw the card's trigger / stop / zone marks
+## What a TV card draws of the card — and what it does not (updated 2026-12-07)
 
-The TV-style chart draws bars, his indicators and his lines ONLY. The served trigger / stop / zone / volume-profile /
-pullback marks, the EMA-cross dot, the `held` chip and the uptrend caption stay on the House chart — `⇄ House` brings
-them back. With `all` on, the whole 👀 Watch is without them; the switch's title says so. HIS CALL #14.
+Since 2026-12-07 a TV card draws the card's SERVED entry / trigger and stop lines (`lib/tvcLevels.tvcLevelsOf` →
+`components/tvcLevelsPrimitive.ts`), re-drawn with the served label verbatim, never re-computed:
+
+- 🚩 cards and 👀 Watch tiles: GG's trigger and stop (the Watch's `GG entry | GG pull-back | GG trigger | stop` lines too);
+  🧨 divergence cards: that sub's own `ENTRY x` line (never called a Gajjala trigger); High SI and diverging cards serve
+  no line, so none is drawn.
+- A card that is not `ok`, or is from the last session (before 04:00 ET, a weekend, a holiday), draws the TV chart with
+  NO line — its TV chart runs up to now, so an old trigger is never laid over a later session's bars (the Watch's rule).
+- Tags sit inside the price part of the chart, never on each other, never over the volume bars; a moved tag draws a
+  leader to its line (the zone chart's plate engine). A line outside the price part is not drawn at all.
+- A line near the bars widens the price scale (the House rule) plus one tag height; far context lines never move it.
+- The price axis prints 3 decimals under $1, else 2 (`ggrcPrecision`); the tags keep the served text.
+
+NOT on a TV card (all of it one tap away on House — the full list is in the 12-07 note):
+
+- the 9/21 EMA blink dot and its sentence chip;
+- the frame label + the uptrend word, the `held` chip, 📶 the base count, each frame's as-of / ⚠️ stale stamp;
+- the card marks: A+ / 🧨 / exit / 9-21 cross markers;
+- the stop → trigger band and the served daily zones;
+- pullback lines, the "now" line, his own stop, the volume profile, the served curves.
+
+Controls that stay on screen and change nothing while TV is on: the House frames menu with its 📊 volume-profile and 📍
+pullback ticks, and the 📊 refresh footer on every Watch card.
 
 ## His calls
 
@@ -172,13 +205,23 @@ EMA + VWAP. 7. 1h clock hours vs 09:30 / 16:00 cuts. 8. Windows and 60 s cadence
 (found, not touched). 12. Keep or rename the `TV ↗` link. 13. The 200 px sub-pane floor. 14. A TV card without the card's
 marks. 15. One history page at open only when an indicator needs warm-up.
 
+2026-12-07: "Your calls: Yes to all." (relayed mapping: keep bar time = close; start with 9 / 21 EMA + VWAP + volume;
+draw the served trigger / stop on the TV chart; keep the 200 px box). #5 (chip shape) and #14 are replaced by the top
+switch and the served lines. The open calls of the 12-07 change are listed in `docs/gajjala/tv_default_top_switch_2026_12_07.md`.
+
 ## Files
 
-`components/TvcMount.tsx` (chip, host, boundary, allowed hook) · `styles/tvcMount.css` · the three Tile hunks in
-`components/GajjalaWatchTile.tsx` · `components/TvcChart.tsx`, `TvcToolbar.tsx`, `tvcSessionsPrimitive.ts`,
-`tvcDrawingsPrimitive.ts`, `hooks/useTvcBars.ts`, `styles/tvc.css` · `lib/tvcBars.ts`, `tvcIndicators.ts`,
-`tvcDrawings.ts`, `tvcStore.ts` · `useGgwListPhase` in `lib/ggWatchList.ts` · backend `chart_maps/tvc_bars.py`.
-Tests: `components/TvcMount.test.tsx`, `components/GajjalaWatchTile.tvc_2026_12_06.test.tsx` (+ each package's own).
+`components/TvcMount.tsx` (top switch, host, boundary, allowed / shown hooks) · `styles/tvcMount.css` · the Tile hunks
+in `components/GajjalaWatchTile.tsx` · the one switch line each in `components/GajjalaWatchBoard.tsx` and
+`components/GajjalaBoard.tsx` · `components/TvcChart.tsx`, `TvcToolbar.tsx`, `tvcSessionsPrimitive.ts`,
+`tvcDrawingsPrimitive.ts`, `tvcLevelsPrimitive.ts` (12-07), `planLabelsPrimitive.ts` (the shared plate painter),
+`hooks/useTvcBars.ts`, `styles/tvc.css` · `lib/tvcBars.ts`, `tvcIndicators.ts`, `tvcDrawings.ts`, `tvcStore.ts`,
+`tvcLevels.ts` (12-07) · `isTvcTab` / `HIDDEN_CM_TABS` in `lib/chartMaps.ts`, the `TvcScopeContext` provider in
+`pages/ChartMaps.tsx` · backend `chart_maps/tvc_bars.py` (untouched on 12-07). `useGgwListPhase` in
+`lib/ggWatchList.ts` stays but the mount no longer reads it.
+Tests: `components/TvcMount.test.tsx`, `components/GajjalaWatchTile.tvc_2026_12_06.test.tsx`,
+`components/GajjalaWatchBoard.tvc_top_2026_12_07.test.tsx`, `components/GajjalaBoard.tvc_top_2026_12_07.test.tsx`
+(+ each package's own).
 
 ## Refix 2026-12-07 (live checks on pounce)
 

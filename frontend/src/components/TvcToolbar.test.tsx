@@ -1,5 +1,8 @@
-/* ⇄ TvcToolbar — one row: ⇄ House · all · frame · ƒ Indicators · ✎ · the stamp tag (2026-12-06, spec tvchart rev 2
- * §3.5 / §4 WP fe-chart). Ajay 2026-12-06: "Give me a toggle for traderview.. I will add the indicators manually." */
+/* ⇄ TvcToolbar — one row: frame · ƒ Indicators · ✎ · the stamp tag (2026-12-06, spec tvchart rev 2 §3.5 / §4 WP fe-chart;
+ * 2026-12-07 spec tvdefault rev 2 §3.6 / §4.2 — the ⇄ House and all buttons left the row).
+ * Ajay 2026-12-06: "Give me a toggle for traderview.. I will add the indicators manually."
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top." */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import TvcToolbar, { tvcStaleRowText, type TvcToolbarProps } from './TvcToolbar';
@@ -11,7 +14,7 @@ const FRAMES = [{ key: '1m', label: '1m' }, { key: '5m', label: '5m' }, { key: '
 
 function props(o: Partial<TvcToolbarProps> = {}): TvcToolbarProps {
   return {
-    tf: '5m', frames: FRAMES as any, onTf: vi.fn(), all: false, onAll: vi.fn(), onHouse: vi.fn(),
+    tf: '5m', frames: FRAMES as any, onTf: vi.fn(),
     inds: { list: [...TVC_IND_START], add: vi.fn(), edit: vi.fn(), remove: vi.fn() }, subHidden: false,
     tool: 'cursor', onTool: vi.fn(), selected: null, onDeleteSelected: vi.fn(), drawCount: 0, staleCount: 0, onClear: vi.fn(),
     ...o,
@@ -47,22 +50,34 @@ describe('TvcToolbar', () => {
     expect(tag.getAttribute('title')).toBe(TVC_WORDS.stampTitle);
   });
 
-  it('[C15] the all switch calls setAll, carries aria-pressed and the allTitle (the card marks stay on the House chart)', () => {
-    const p = props({ all: true });
-    render(<TvcToolbar {...p} />);
-    const b = screen.getByTestId('tvc-all');
-    expect(b.getAttribute('aria-pressed')).toBe('true');
-    expect(b.getAttribute('title')).toBe(TVC_WORDS.allTitle);
-    expect(TVC_WORDS.allTitle).toMatch(/House chart/);
-    fireEvent.click(b);
-    expect(p.onAll).toHaveBeenCalledWith(false);
+  it('NEGATIVE [12-07] — no ⇄ House button and no all switch on the chart: the one TV | House switch is in the board head', () => {
+    const { container } = render(<TvcToolbar {...props()} />);
+    expect(screen.queryByTestId('tvc-house')).toBeNull();
+    expect(screen.queryByTestId('tvc-all')).toBeNull();
+    expect(container.textContent).not.toMatch(/House/);
+    expect(container.querySelector('[aria-pressed][data-testid="tvc-all"]')).toBeNull();
+    // every menu open: still no House / all control anywhere
+    for (const id of ['tvc-tf', 'tvc-ind', 'tvc-draw']) {
+      fireEvent.click(screen.getByTestId(id));
+      expect(document.body.querySelector('[data-testid="tvc-house"], [data-testid="tvc-all"]')).toBeNull();
+      fireEvent.click(screen.getByTestId(id));
+    }
   });
 
-  it('⇄ House calls onHouse', () => {
-    const p = props();
-    render(<TvcToolbar {...p} />);
-    fireEvent.click(screen.getByTestId('tvc-house'));
-    expect(p.onHouse).toHaveBeenCalledTimes(1);
+  it('[12-07] the row order is frame, Indicators, draw, then the stamp — nothing else', () => {
+    render(<TvcToolbar {...props()} />);
+    const row = screen.getByTestId('tvc-toolbar');
+    expect(Array.from(row.children).map((c) => c.getAttribute('data-testid')))
+      .toEqual(['tvc-tf', 'tvc-ind', 'tvc-draw', 'tvc-stamp']);
+  });
+
+  it('NEGATIVE [12-07] — props from before 12-07 (all / onAll / onHouse) draw nothing extra and are never called', () => {
+    const onAll = vi.fn(), onHouse = vi.fn();
+    render(<TvcToolbar {...({ ...props(), all: true, onAll, onHouse } as any)} />);
+    expect(Array.from(screen.getByTestId('tvc-toolbar').children)).toHaveLength(4);
+    for (const b of screen.getAllByRole('button')) fireEvent.click(b);
+    expect(onAll).not.toHaveBeenCalled();
+    expect(onHouse).not.toHaveBeenCalled();
   });
 
   it('Add: one button per kind, disabled exactly when tvcNewInd would be null', () => {
@@ -92,7 +107,8 @@ describe('TvcToolbar', () => {
   it('[C10] subHidden → a • on the button, the words in its title, and on the RSI / MACD rows only', () => {
     const list: TvcInd[] = [...TVC_IND_START, { id: 'rsi-1', kind: 'rsi', on: true, color: '#ffffff', len: 14 },
       { id: 'macd-1', kind: 'macd', on: true, color: '#ffffff', fast: 12, slow: 26, signal: 9 },
-      { id: 'ema-1', kind: 'ema', on: true, color: '#ffffff', len: 9 }];
+      { id: 'ema-3', kind: 'ema', on: true, color: '#ffffff', len: 9 }];
+    expect(new Set(list.map((r) => r.id)).size).toBe(list.length);
     render(<TvcToolbar {...props({ subHidden: true, inds: { list, add: vi.fn(), edit: vi.fn(), remove: vi.fn() } })} />);
     const btn = screen.getByTestId('tvc-ind');
     expect(btn.textContent).toBe('ƒ Indicators •');
@@ -101,6 +117,8 @@ describe('TvcToolbar', () => {
     expect(screen.getByTestId('tvc-ind-hidden-rsi-1').textContent).toBe(TVC_WORDS.subHidden);
     expect(screen.getByTestId('tvc-ind-hidden-macd-1')).toBeTruthy();
     expect(screen.queryByTestId('tvc-ind-hidden-ema-1')).toBeNull();
+    expect(screen.queryByTestId('tvc-ind-hidden-ema-3')).toBeNull();
+    expect(screen.queryByTestId('tvc-ind-hidden-vwap-1')).toBeNull();
   });
 
   it('NEGATIVE — subHidden false → no •, no title, no row words', () => {

@@ -185,6 +185,13 @@
  * folds its own order / list notes, panel and tally under `sub:<sub>`, its ⓘ at the end of the controls row (the body
  * opens UNDER that row — the new order, his call); the served state lines print outside while it is closed. The text
  * stays mounted (hidden), nothing served is reworded. 🧪 Audited and the 1-minute page draw exactly as before.
+ *
+ * ⇄ 2026-12-07 (spec tvdefault rev 2 §3.8, WP fe-mount) — Ajay: "Can you default trading view on the top not the button on
+ * the chart itself the house button but on the top." · "Also make it available on all Gajjals tabs and hide the gajjals
+ * audited tab.. Not using it". ONE `TV | House` switch (TvcTopSwitch kind "phase") in the (5) row right after the 👀
+ * Watch-layout toggle — only where that layout is offered (cw.allowed) and the board draws a card. With the Watch layout
+ * off it carries the ⤢ mark (`stretchOnly`): the small cards keep the House chart, only the ⤢ view follows the pick.
+ * Nothing for a reader the page does not allow (TvcScopeContext). Display only.
  */
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -193,6 +200,7 @@ import { PatternChart } from './PatternChart';
 import { GgCardView } from './GgCardView';
 import { GgCardGridFrame, GgCardTile, GgCardWatchToggle } from './GgCardGrid';
 import { useGgCardWatch } from '../hooks/useGgCardWatch';
+import { TvcTopSwitch } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
 import { useGgcFrames, useGgcHeldOptions } from '../hooks/useGgwFrames';   // 🚩 2026-11-28 (spec gg5m §3.6)
 import { GgwFramesMenu } from './GgwFramesMenu';
 import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
@@ -1065,6 +1073,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
               </button>
             ) : null}
             {cw.allowed ? <GgCardWatchToggle on={cw.on} onToggle={cw.toggle} /> : null}
+            {/* ⇄ 2026-12-07: the ONE TV | House switch — no card → none; Watch layout off → marked ⤢ (the ⤢ view only). */}
+            {cw.allowed && liveTiles.length ? <TvcTopSwitch kind="phase" stretchOnly={!cw.active} /> : null}
             {/* 🧘 2026-11-27: the GG-like toggle with its live count (the served label) — before he taps it [C3]. */}
             {likeAllowed && likeBoard ? (
               <GgLikeToggle board={likeBoard} n={likeN} on={likeOn} onToggle={toggleLike} testid="gg-like-toggle" />

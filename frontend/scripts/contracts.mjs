@@ -1471,6 +1471,11 @@ const CONTRACTS = [
       const page = read('src/pages/ChartMaps.tsx');
       if (!/\.filter\(\(t\) => !isRetiredTab\(t\)\)/.test(page)) errs.push('ChartMaps.tsx must filter the strip by isRetiredTab');
       if (!/<GajjalaBoard key="gajjala_1m" variant="gajjala_1m" \/>/.test(page)) errs.push('ChartMaps.tsx must still mount <GajjalaBoard key="gajjala_1m" …/> for ?tab=gajjala_1m');
+      // (8b) 2026-12-07 — "hide the gajjals audited tab.. Not using it": off the strip, NOT retired, still routable
+      if (!/^export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = \['gajjala_audited'\];$/m.test(lib)) errs.push("chartMaps.ts must export HIDDEN_CM_TABS == ['gajjala_audited']");
+      if (!/^export function isHiddenTab\(/m.test(lib)) errs.push('chartMaps.ts must export isHiddenTab(');
+      if (!cmt || !cmt[1].includes("'gajjala_audited'")) errs.push("CM_TABS must still carry 'gajjala_audited' (hidden, not deleted — ?tab=gajjala_audited still opens it)");
+      if (!/\.filter\(\(t\) => !isHiddenTab\(t\)\)/.test(page)) errs.push('ChartMaps.tsx must filter the strip by isHiddenTab');
       const bm = /\n  gajjala_1m: \{\n\s+label: [^\n]*\n\s+blurb: '((?:[^'\\]|\\.)*)'/.exec(lib);
       if (!bm) errs.push('TAB_META.gajjala_1m blurb not found');
       else {
@@ -21752,7 +21757,9 @@ const CONTRACTS = [
       // 1. the files
       const SRC = ['src/components/TvcChart.tsx', 'src/components/TvcToolbar.tsx', 'src/components/TvcMount.tsx',
         'src/components/tvcDrawingsPrimitive.ts', 'src/components/tvcSessionsPrimitive.ts', 'src/hooks/useTvcBars.ts',
-        'src/lib/tvcBars.ts', 'src/lib/tvcDrawings.ts', 'src/lib/tvcIndicators.ts', 'src/lib/tvcStore.ts'];
+        'src/lib/tvcBars.ts', 'src/lib/tvcDrawings.ts', 'src/lib/tvcIndicators.ts', 'src/lib/tvcStore.ts',
+        // 2026-12-07 (spec tvdefault §5.3): the served lines on the TV chart — under the same engine / no-email / name rules
+        'src/lib/tvcLevels.ts', 'src/components/tvcLevelsPrimitive.ts'];
       for (const f of [...SRC, 'src/styles/tvc.css', 'src/styles/tvcMount.css', '../backend/chart_maps/tvc_bars.py',
         'src/components/TvcChart.test.tsx', 'src/components/TvcToolbar.test.tsx', 'src/components/TvcMount.test.tsx',
         'src/components/tvcPrimitives.test.ts', 'src/hooks/useTvcBars.test.tsx', 'src/lib/tvcBars.test.ts',
@@ -21760,7 +21767,12 @@ const CONTRACTS = [
         'src/lib/ggWatchList.phase_2026_12_06.test.tsx', 'src/components/GajjalaWatchTile.tvc_2026_12_06.test.tsx',
         '../backend/tests/test_tvc_bars_2026_12_06.py', '../backend/tests/test_tvc_bars_api_2026_12_06.py',
         '../backend/tests/test_daytrading_fetch_agg_2026_12_06.py',
-        '../docs/gajjala/tv_style_chart_2026_12_06.md', '../docs/gajjala/tv_style_chart_backend_2026_12_06.md'])
+        '../docs/gajjala/tv_style_chart_2026_12_06.md', '../docs/gajjala/tv_style_chart_backend_2026_12_06.md',
+        'src/test/tvcPick.ts', 'src/lib/tvcLevels.test.ts', 'src/components/planLabelsPrimitive.plates_2026_12_07.test.ts',
+        'src/components/GajjalaWatchBoard.tvc_top_2026_12_07.test.tsx', 'src/components/GajjalaBoard.tvc_top_2026_12_07.test.tsx',
+        'src/lib/chartMaps.hidden_2026_12_07.test.ts', 'src/pages/ChartMaps.audited_hidden_2026_12_07.test.tsx',
+        'src/pages/ChartMaps.tvc_scope_2026_12_07.test.tsx', 'src/lib/newFeatures.tv_default_top_switch.test.ts',
+        '../docs/gajjala/tv_default_top_switch_2026_12_07.md', '../docs/gajjala/audited_tab_hidden_2026_12_07.md'])
         if (!exists(f)) errs.push(`${f} must exist`);
 
       // 2. the engine — lightweight-charts only; never the licensed library, its datafeed or the hosted script
@@ -21782,28 +21794,108 @@ const CONTRACTS = [
       if (!/lazyWithReload\(\s*\(\)\s*=>\s*import\('\.\/TvcChart'\)\s*\)/.test(mount)) errs.push("TvcMount.tsx must load TvcChart through lazyWithReload(() => import('./TvcChart'))");
       if (/import\s+TvcChart\b|import\s*\{[^}]*\}\s*from\s*'\.\/TvcChart'|from '\.\/TvcChart'/.test(mount)) errs.push('TvcMount.tsx must never import TvcChart statically');
       if (/\b(?:React\.)?lazy\(/.test(mount.replace(/lazyWithReload\(/g, ''))) errs.push('TvcMount.tsx must never use a raw lazy( (lib/lazyWithReload rule)');
-      if (!/^import '\.\.\/styles\/tvcMount\.css';$/m.test(mount)) errs.push("TvcMount.tsx must import '../styles/tvcMount.css' (the chip ships styled)");
-      if (/from '\.\.\/lib\/ggWatchList'/.test(mount) && /\b(useGgwList|loadGgwList)\b/.test(mount)) errs.push('TvcMount.tsx reads useGgwListPhase only — never useGgwList / loadGgwList (no GET on a tile mount)');
+      if (!/^import '\.\.\/styles\/tvcMount\.css';$/m.test(mount)) errs.push("TvcMount.tsx must import '../styles/tvcMount.css' (the switch ships styled)");
+      // 2026-12-07: who may see it is the page's TvcScopeContext — the add/remove list phase is no longer read at all
+      if (/from '\.\.\/lib\/ggWatchList'/.test(mount)) errs.push('TvcMount.tsx must not import ../lib/ggWatchList at all (the page scope decides, not the list phase)');
 
-      // 4. the chip in the tile — never in .ggw-actions, never the first child of a charts container, before the run panel
+      // 4. ONE switch at the top, nothing on the card (2026-12-07, spec tvdefault rev 2 §5.3). Ajay: "Can you default trading
+      //    view on the top not the button on the chart itself the house button but on the top." · "Also make it available on
+      //    all Gajjals tabs and hide the gajjals audited tab.. Not using it"
       const tile = tsCode(quiet('src/components/GajjalaWatchTile.tsx'));
-      const actAt = tile.indexOf('className="ggw-actions"');
-      const chips = [...tile.matchAll(/<TvcFlipChip\b/g)].map((m) => m.index);
-      if (!chips.length) errs.push('GajjalaWatchTile.tsx must mount <TvcFlipChip');
-      if (actAt < 0) errs.push('GajjalaWatchTile.tsx lost className="ggw-actions" (this contract places the chip against it)');
-      for (const at of chips) {
-        if (actAt >= 0 && at < actAt) errs.push('the ⇄ chip must sit below the head actions, never in .ggw-actions');
-        const opens = [...tile.slice(0, at).matchAll(/className=\{?[^>\n]*?\bggw-charts\b/g)];
-        if (!opens.length) { errs.push('the ⇄ chip must sit inside a ggw-charts container'); continue; }
-        const box = tile.slice(opens[opens.length - 1].index, at);
-        if (/\btvc-wrap\b/.test(box.split('\n')[0])) errs.push('the ⇄ chip must not sit in the TV-style (tvc-wrap) container');
-        if (!/<Frame\b/.test(box)) errs.push('the ⇄ chip must come AFTER the frames — never the first child of a charts container');
-        const rest = tile.slice(at);
-        const panelAt = rest.search(/run!?\.panel/);
-        const closeAt = rest.indexOf('</div>');
-        if (panelAt < 0 || closeAt < 0 || panelAt > closeAt) errs.push('the ⇄ chip must sit BEFORE the run panel (the run panel stays the last child)');
+      const tvMount = tsCode(quiet('src/components/TvcMount.tsx'));
+      const toolbar = tsCode(quiet('src/components/TvcToolbar.tsx'));
+      // (a) the tile: no chip, reads the page-wide pick
+      if (/<TvcFlipChip\b/.test(tile) || /\btvc-flip\b/.test(tile)) errs.push('GajjalaWatchTile.tsx must name neither <TvcFlipChip nor tvc-flip (the switch lives in the board head)');
+      if (!/\buseTvcShown\(row\.symbol\)/.test(tile)) errs.push('GajjalaWatchTile.tsx must call useTvcShown(row.symbol)');
+      // (b) the mount: the switch, no chip
+      if (!/^export function TvcTopSwitch\(/m.test(tvMount)) errs.push('TvcMount.tsx must define export function TvcTopSwitch(');
+      if (/\bTvcFlipChip\b/.test(tvMount)) errs.push('TvcMount.tsx must not define TvcFlipChip (the per-card chip is gone)');
+      // (c) the toolbar: no House / all
+      if (/data-testid="tvc-house"/.test(toolbar)) errs.push('TvcToolbar.tsx must have no data-testid="tvc-house" (House is the switch at the top)');
+      if (/data-testid="tvc-all"/.test(toolbar)) errs.push('TvcToolbar.tsx must have no data-testid="tvc-all"');
+      // (d) Watch head: once, after the frames menu
+      const wb = tsCode(quiet('src/components/GajjalaWatchBoard.tsx'));
+      const wbAt = [...wb.matchAll(/<TvcTopSwitch kind="ggw"/g)].map((m) => m.index);
+      if (wbAt.length !== 1) errs.push(`GajjalaWatchBoard.tsx must mount <TvcTopSwitch kind="ggw" exactly once (found ${wbAt.length})`);
+      else { const fr = wb.indexOf('testid="ggw-frames"'); if (fr < 0 || wbAt[0] < fr) errs.push('GajjalaWatchBoard.tsx: <TvcTopSwitch kind="ggw" must come after testid="ggw-frames"'); }
+      // (e) + (n) Gajjala's (5) row: once, after the Watch-layout toggle, only with live cards, ⤢-only when the layout is off
+      const gb = tsCode(quiet('src/components/GajjalaBoard.tsx'));
+      const gbAt = [...gb.matchAll(/<TvcTopSwitch kind="phase"/g)].map((m) => m.index);
+      if (gbAt.length !== 1) errs.push(`GajjalaBoard.tsx must mount <TvcTopSwitch kind="phase" exactly once (found ${gbAt.length})`);
+      else {
+        const tg = gb.indexOf('<GgCardWatchToggle');
+        if (tg < 0 || gbAt[0] < tg) errs.push('GajjalaBoard.tsx: <TvcTopSwitch kind="phase" must come after <GgCardWatchToggle');
+        const ln = gb.slice(gb.lastIndexOf('\n', gbAt[0]) + 1, gb.indexOf('\n', gbAt[0]));
+        if (!/\{cw\.allowed && liveTiles\.length \? <TvcTopSwitch kind="phase"/.test(ln)) errs.push('GajjalaBoard.tsx must mount the switch under cw.allowed && liveTiles.length (no switch on a board with no card) [C7]');
+        if (!/stretchOnly=\{!cw\.active\}/.test(ln)) errs.push('GajjalaBoard.tsx must pass stretchOnly={!cw.active} (small classic cards keep House; the switch says ⤢ only) [C7]');
       }
-      if (/className=\{?[`'"][^`'"]*\btvc-flip\b/.test(tile)) errs.push('GajjalaWatchTile.tsx must not draw the chip itself — <TvcFlipChip /> only');
+      // (f) nowhere else
+      const walk = (d) => readdirSync(join(FRONTEND_ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+      for (const f of walk('src').filter((x) => /\.tsx?$/.test(x) && !/\.test\.tsx?$/.test(x) && !x.startsWith('src/test/'))) {
+        if (f === 'src/components/GajjalaWatchBoard.tsx' || f === 'src/components/GajjalaBoard.tsx') continue;
+        if (/<TvcTopSwitch\b/.test(tsCode(quiet(f)))) errs.push(`${f} must not mount <TvcTopSwitch (the two board heads only)`);
+      }
+      // (g) the page: ONE scope provider, from isTvcTab(tab), the Watch tab and the served owner flag
+      const cmPage = tsCode(quiet('src/pages/ChartMaps.tsx'));
+      const prov = count(cmPage, /<TvcScopeContext\.Provider\b/g);
+      if (prov !== 1) errs.push(`ChartMaps.tsx must carry exactly one <TvcScopeContext.Provider (found ${prov})`);
+      const scopeAt = cmPage.indexOf('const tvcScope');
+      const scopeSrc = scopeAt >= 0 ? cmPage.slice(scopeAt, cmPage.indexOf(';', cmPage.indexOf('])', scopeAt))) : '';
+      if (!scopeSrc) errs.push('ChartMaps.tsx must build const tvcScope (the TvcScopeContext value)');
+      else {
+        if (!/isTvcTab\(tab\)/.test(scopeSrc)) errs.push('ChartMaps.tsx tvcScope must read isTvcTab(tab)');
+        if (!/tab === 'gajjala_watch'/.test(scopeSrc)) errs.push("ChartMaps.tsx tvcScope must read tab === 'gajjala_watch'");
+        if (!/!meLoading && !!me\?\.is_primary_admin/.test(scopeSrc)) errs.push('ChartMaps.tsx tvcScope must read !meLoading && !!me?.is_primary_admin (the bars route\'s own test; fails closed) [C10]');
+      }
+      if (!/<TvcScopeContext\.Provider value=\{tvcScope\}>/.test(cmPage)) errs.push('ChartMaps.tsx must pass value={tvcScope} to <TvcScopeContext.Provider');
+      // (h) every Gajjala page that is not retired — never Luk, never the retired 1-min
+      const cmLib = tsCode(quiet('src/lib/chartMaps.ts'));
+      const tvTab = /export function isTvcTab\([^)]*\)[^{]*\{([\s\S]*?)\n\}/.exec(cmLib)?.[1] ?? '';
+      if (!tvTab) errs.push('chartMaps.ts must export function isTvcTab(');
+      else {
+        if (!/return isGgWideTab\(t\) && !isRetiredTab\(/.test(tvTab)) errs.push('chartMaps.ts isTvcTab must return isGgWideTab(t) && !isRetiredTab(…)');
+        if (/luk|gajjala_1m/.test(tvTab)) errs.push('chartMaps.ts isTvcTab must never name luk or gajjala_1m (the lists decide)');
+      }
+      // (i) the ONE pick: 'tvc.chart', TV by default; the old per-symbol mode key is gone
+      const store = quiet('src/lib/tvcStore.ts');
+      if (!/^export const TVC_CHART_KEY = 'tvc\.chart';$/m.test(store)) errs.push("tvcStore.ts must export const TVC_CHART_KEY = 'tvc.chart';");
+      if (!/^export const TVC_CHART_DEFAULT: TvcChartPick = 'tv';$/m.test(store)) errs.push("tvcStore.ts must export const TVC_CHART_DEFAULT: TvcChartPick = 'tv'; (TV by default)");
+      if (/\bTVC_MODE_KEY\b/.test(tsCode(store))) errs.push('tvcStore.ts must not carry TVC_MODE_KEY (the per-symbol mode is gone)');
+      // (j) [relayed] the start set through the add menu's own rule
+      const inds = tsCode(quiet('src/lib/tvcIndicators.ts'));
+      if (!/export const TVC_IND_START\b[^=]*=\s*\(\['ema', 'ema', 'vwap', 'vol'\] as const\)[\s\S]{0,200}?\btvcNewInd\(/.test(inds)) errs.push("tvcIndicators.ts TVC_IND_START must be built from ['ema', 'ema', 'vwap', 'vol'] through tvcNewInd (9 EMA + 21 EMA + VWAP + volume)");
+      // (k) [relayed] the served lines: src == backend LINE_SRC, lib only, read never computed, C1 / C5 / C2
+      const lvRaw = quiet('src/lib/tvcLevels.ts');
+      const lv = tsCode(lvRaw);
+      const feSrc = /^export const TVC_LEVEL_GG_SRC = '([^']+)';$/m.exec(lvRaw)?.[1];
+      const beSrc = /^LINE_SRC\s*=\s*"([^"]+)"/m.exec(quiet('../backend/chart_maps/gajjala_watch/gg_entry.py'))?.[1];
+      if (!feSrc) errs.push("tvcLevels.ts must export const TVC_LEVEL_GG_SRC = '…';");
+      if (!beSrc) errs.push('gg_entry.py lost LINE_SRC = "…"');
+      if (feSrc && beSrc && feSrc !== beSrc) errs.push(`TVC_LEVEL_GG_SRC ('${feSrc}') must equal gg_entry.LINE_SRC ("${beSrc}")`);
+      if (/from '\.\.\/components\//.test(lv)) errs.push('tvcLevels.ts must import nothing from components/');
+      if (/\.price\b\s*[-+*/%](?!=)|[-+*/%]\s*(?:\w+\??\.)+price\b|Math\.\w+\([^)]*\.price\b|\.price\b[^;\n]*?\.toFixed\(/.test(lv)) errs.push('tvcLevels.ts must do no arithmetic or rounding on a served price (it reads .price and .label)');
+      const lvOf = /export function tvcLevelsOf\(([\s\S]*?)\n\}/.exec(lv)?.[1] ?? '';
+      if (!lvOf) errs.push('tvcLevels.ts must export function tvcLevelsOf(');
+      else if (!/\.from_session\b/.test(lvOf) || !/\.state\b/.test(lvOf)) errs.push('tvcLevels.ts tvcLevelsOf must read both row.from_session and row.state (no line on a last-session or not-ok row) [C1]');
+      if (!/^export type TvcLevelSide = 'entry' \| 'stop';$/m.test(lv)) errs.push("tvcLevels.ts must declare export type TvcLevelSide = 'entry' | 'stop'; (never 'trigger') [C5]");
+      if (!/^import \{[^}]*\bBOX_H\b[^}]*\} from '\.\/labelLayout';$/m.test(lv)) errs.push("tvcLevels.ts must import BOX_H from './labelLayout' (one plate height of margin) [C2]");
+      if (!/<TvcHost\b[^>]*\blevels=\{/.test(tile)) errs.push('GajjalaWatchTile.tsx must pass levels={…} to <TvcHost');
+      // (l) [relayed] the plates: the ONE layout engine and the ONE painter, never a second fillText
+      const prim = tsCode(quiet('src/components/tvcLevelsPrimitive.ts'));
+      if (!/^import \{[^}]*\blayoutPlanLabels\b[^}]*\} from '\.\.\/lib\/labelLayout';$/m.test(prim)) errs.push("tvcLevelsPrimitive.ts must import layoutPlanLabels from '../lib/labelLayout' [C2, C9]");
+      if (!/^import \{[^}]*\bdrawPlanPlates\b[^}]*\} from '\.\/planLabelsPrimitive';$/m.test(prim)) errs.push("tvcLevelsPrimitive.ts must import drawPlanPlates from './planLabelsPrimitive' [C2, C9]");
+      if (/fillText\(/.test(prim)) errs.push('tvcLevelsPrimitive.ts must contain no fillText( (drawPlanPlates paints every plate)');
+      const plp = tsCode(quiet('src/components/planLabelsPrimitive.ts'));
+      if (!/^export function drawPlanPlates\(/m.test(plp)) errs.push('planLabelsPrimitive.ts must export function drawPlanPlates(');
+      if (!/^export const PLAN_PLATE_FONT\b/m.test(plp)) errs.push('planLabelsPrimitive.ts must export const PLAN_PLATE_FONT');
+      // (m) the price axis under $1 — the runner chart's rule by name
+      if (!/priceFormat:[^\n]*\bprec\.precision\b/.test(tsCode(quiet('src/components/TvcChart.tsx'))) || !/=\s*ggrcPrecision\(/.test(tsCode(quiet('src/components/TvcChart.tsx')))) errs.push('TvcChart.tsx must set the candle priceFormat from ggrcPrecision( [C3]');
+      // (o) no word names a "Gajjala trigger" (a 🧨 line is that sub's entry) [C5]
+      const barsCode = tsCode(quiet('src/lib/tvcBars.ts'));
+      const wordsAt = barsCode.indexOf('export const TVC_WORDS');
+      const words = wordsAt >= 0 ? barsCode.slice(wordsAt, barsCode.indexOf('\n};', wordsAt)) : '';
+      if (!words) errs.push('tvcBars.ts lost export const TVC_WORDS');
+      else for (const m of words.matchAll(/'((?:[^'\\]|\\.)*)'/g)) if (/Gajjala trigger/i.test(m[1])) errs.push(`a TVC_WORDS value must never say "Gajjala trigger" (${m[1].slice(0, 40)}…) [C5]`);
 
       // 5. the path — backend API_PATH == frontend TVC_BARS_PATH + "/{symbol}"; the route gated before any read, off the loop
       const be = quiet('../backend/chart_maps/tvc_bars.py');
@@ -21847,6 +21939,18 @@ const CONTRACTS = [
       if (!entry.includes('I want you to hook up our massive data in to trader view')) errs.push('the ✨ must quote him verbatim ("…hook up our massive data in to trader view")');
       if (/\bedge\b|bounc/i.test(entry)) errs.push('the ✨ must never say "edge" or the b-word');
       if (!/addedAt: '2026-12-06'/.test(entry)) errs.push("the ✨ must be dated addedAt: '2026-12-06'");
+      // 2026-12-07 [C6]: the 12-06 entry must not contradict the code — no per-card chip, no "all" button any more
+      if (entry.includes('tap ⇄ TV')) errs.push('the 12-06 ✨ must no longer say "tap ⇄ TV" (the chip became the switch at the top on 12-07)');
+      if (entry.includes('flips every card')) errs.push('the 12-06 ✨ must no longer say "all" flips every card (the toolbar has no all button since 12-07)');
+      // 7b. the 12-07 ✨ — listed once, LAST, both of his sentences verbatim, never "edge" / the b-word
+      const ID2 = 'gajjala-tv-default-top-switch-2026-12-07';
+      if (allIds.filter((x) => x === ID2).length !== 1) errs.push(`the ✨ '${ID2}' must be listed exactly once in NEW_FEATURES`);
+      else if (allIds.indexOf(ID2) !== allIds.length - 1) errs.push(`the ✨ '${ID2}' must sit at the end of NEW_FEATURES (past every index pin)`);
+      const entry2 = /\{\s*id: 'gajjala-tv-default-top-switch-2026-12-07',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry2.includes('Can you default trading view on the top not the button on the chart itself the house button but on the top.')) errs.push('the 12-07 ✨ must quote him verbatim ("Can you default trading view on the top …")');
+      if (!entry2.includes('Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it')) errs.push('the 12-07 ✨ must quote him verbatim ("Also make it available on all Gajjals tabs …")');
+      if (/\bedge\b|bounc/i.test(entry2)) errs.push('the 12-07 ✨ must never say "edge" or the b-word');
+      if (!/addedAt: '2026-12-07'/.test(entry2)) errs.push("the 12-07 ✨ must be dated addedAt: '2026-12-07'");
       return errs;
     },
   },

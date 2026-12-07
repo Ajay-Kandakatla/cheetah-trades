@@ -1,9 +1,13 @@
 /* ⇄ TV-style chart — the toolbar (2026-12-06, spec tvchart rev 2 §3.5, package fe-chart).
  *
  * Ajay 2026-12-06: "Give me a toggle for traderview.. I will add the indicators manually."
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it" — so the House /
+ * all buttons left this row (spec tvdefault rev 2 §3.6): the ONE TV | House switch sits in the board head, and a card
+ * whose chart fails gets its own "House chart" button in the chart's message box.
  *
  * One row that never widens the card (it scrolls sideways inside itself):
- *   [⇄ House] [all] [5m ▾] [ƒ Indicators] [✎ ▾] · right: the stamp tag.
+ *   [5m ▾] [ƒ Indicators] [✎ ▾] · right: the stamp tag.
  * Menus are portals on <body> (a fitted tile clips), fixed to their button, above ⤢; they close on their button, a
  * pointerdown outside, or Escape — caught on `document` in the CAPTURE phase and stopped, so it never closes ⤢; keys
  * typed in a menu field never reach ⤢'s ◀ ▶ handler. Every rule is the lib's; this file is wiring. Display only. */
@@ -22,9 +26,6 @@ export type TvcToolbarProps = {
   tf: TvcTf;
   frames?: ReadonlyArray<{ key: TvcTf; label: string }> | null;
   onTf: (tf: TvcTf) => void;
-  all: boolean;
-  onAll: (all: boolean) => void;
-  onHouse: () => void;
   inds: {
     list: TvcInd[]; add: (k: TvcIndKind) => void; edit: (id: string, patch: Partial<TvcInd>) => void;
     remove: (id: string) => void;
@@ -160,9 +161,6 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
 
   return (
     <div className="tvc-toolbar" data-testid="tvc-toolbar">
-      <button type="button" className="tvc-btn" data-testid="tvc-house" onClick={() => p.onHouse()}>⇄ House</button>
-      <button type="button" className="tvc-btn" data-testid="tvc-all" aria-pressed={p.all} title={TVC_WORDS.allTitle}
-              onClick={() => p.onAll(!p.all)}>all</button>
       <button type="button" className="tvc-btn" data-testid="tvc-tf" ref={tfBtn} aria-expanded={menu === 'tf'}
               onClick={() => toggle('tf')}>{tfLabel} ▾</button>
       <button type="button" className="tvc-btn" data-testid="tvc-ind" ref={indBtn} aria-expanded={menu === 'ind'}

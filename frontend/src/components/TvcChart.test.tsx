@@ -2,8 +2,16 @@
  * Ajay 2026-12-06: "Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our
  * massive data in to trader view."
  *
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
+ * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it" (spec tvdefault
+ * rev 2 §3.6 / §4.2): no House / all button on the chart, a "House chart" button in the failed-read box, the runner
+ * chart's price precision [C3], the [relayed] start set (9 EMA + 21 EMA + VWAP + volume) and the card's served entry /
+ * trigger and stop levels [C2].
+ *
  * lightweight-charts is mocked (jsdom has no canvas — the GgRunChart.test.tsx way) with spies on the chart, its series,
- * its time scale and the primitives handed to the candles. The store is the real one (localStorage). */
+ * its time scale and the primitives handed to the candles. The store is the real one (localStorage).
+ * 12-07: every test before the start-set block seeds the VOLUME-ONLY list (the old default) so its fetch counts stay
+ * the cost of that path; the start-set block clears it and pins the new default's cost (one warm page at open). */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
@@ -35,7 +43,8 @@ const h = vi.hoisted(() => {
         setData: vi.fn(() => { if (kind === 'candle' && state.throwOnCandleSetData) throw new Error('engine'); }),
         update: vi.fn(), applyOptions: vi.fn(),
         attachPrimitive: vi.fn((p: any) => { s.prims.push(p); p.attached?.({ chart: c, series: s, requestUpdate: () => {} }); }),
-        priceScale: () => ({ applyOptions: vi.fn() }),
+        ps: { applyOptions: vi.fn() },
+        priceScale: () => s.ps,
         createPriceLine: vi.fn((pl: any) => { s.priceLines.push(pl); return pl; }), removePriceLine: vi.fn(),
         coordinateToPrice: vi.fn(() => state.price),
         priceToCoordinate: vi.fn((p: number) => p),
@@ -63,9 +72,14 @@ vi.mock('lightweight-charts', () => ({
 import TvcChart from './TvcChart';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
+import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
 import { resetTvcBarsCacheForTests } from '../hooks/useTvcBars';
 import { resetTvcStoreForTests, TVC_DRAW_KEY, TVC_IND_KEY, TVC_TF_KEY } from '../lib/tvcStore';
-import { TVC_SUB_MIN_BOX_PX } from '../lib/tvcIndicators';
+import { TVC_IND_START, TVC_SUB_MIN_BOX_PX, tvcPaneLayout } from '../lib/tvcIndicators';
+import { VOL_UP } from '../lib/volumePane';
+import { ggrcPrecision } from '../lib/ggRunChart';
+import { BOX_H } from '../lib/labelLayout';
+import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
 import { TVC_WORDS, tvcInitialRange, tvcKeepRange, type TvcTick } from '../lib/tvcBars';
 
 /* ── the §3.2 payload ── */
@@ -119,17 +133,21 @@ function memStorage(): Storage {
 }
 
 let boxH = 400;
+/** The start set before 12-07 — volume only. */
+const VOL_ONLY = [{ id: 'vol-1', kind: 'vol', on: true, color: VOL_UP }];
 const chart = () => h.charts[h.charts.length - 1];
 const candles = () => chart().series.find((s: any) => s.kind === 'candle');
 const lines = () => chart().series.filter((s: any) => s.kind === 'line');
 const hists = () => chart().series.filter((s: any) => s.kind === 'hist');
 const drawPrim = (): TvcDrawingsPrimitive => candles().prims.find((p: any) => p instanceof TvcDrawingsPrimitive);
 const sessPrim = (): TvcSessionsPrimitive => candles().prims.find((p: any) => p instanceof TvcSessionsPrimitive);
+const lvlPrim = (): TvcLevelsPrimitive => candles().prims.find((p: any) => p instanceof TvcLevelsPrimitive);
 const canvas = () => screen.getByTestId('tvc-canvas-MU');
 
-async function mount(props: Partial<{ big: boolean; visible: boolean; tick: TvcTick | null }> = {}) {
+async function mount(props: Partial<{ big: boolean; visible: boolean; tick: TvcTick | null; levels: TvcLevel[] }> = {}) {
   const onHouse = vi.fn();
-  const r = render(<TvcChart symbol="MU" visible={props.visible ?? true} big={props.big} tick={props.tick ?? null} onHouse={onHouse} />);
+  const r = render(<TvcChart symbol="MU" visible={props.visible ?? true} big={props.big} tick={props.tick ?? null} onHouse={onHouse}
+                             levels={props.levels} />);
   await flush();
   return { ...r, onHouse };
 }
@@ -168,6 +186,8 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => boxH });
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 600 });
   vi.stubGlobal('localStorage', memStorage());
+  // 12-07: the old default (volume only) — the start-set block below removes it
+  window.localStorage.setItem(TVC_IND_KEY, JSON.stringify(VOL_ONLY));
   resetTvcStoreForTests();
   resetTvcBarsCacheForTests();
 });
@@ -201,7 +221,7 @@ describe('TvcChart — the engine', () => {
     expect(chart().opts.handleScale.mouseWheel).toBe(true);
   });
 
-  it('volume (the starting indicator) is a histogram on tvc-vol', async () => {
+  it('volume (a volume-only saved list — the start set before 12-07) is a histogram on tvc-vol', async () => {
     await mount();
     const v = hists();
     expect(v).toHaveLength(1);
@@ -295,7 +315,7 @@ describe('TvcChart — the engine', () => {
 });
 
 describe('TvcChart — scroll-back [C8]', () => {
-  it('the range callback fired by the FIRST draw asks nothing; after a pointerdown it asks ONCE and keeps the range', async () => {
+  it('a volume-only list: NO history GET at open — the range callback fired by the FIRST draw asks nothing; after a pointerdown it asks ONCE and keeps the range', async () => {
     await mount();
     const fn = chart().ts.rangeFn;
     await act(async () => { fn({ from: 0, to: 20 }); });
@@ -553,7 +573,8 @@ describe('TvcChart — his tools', () => {
 describe('TvcChart — source guards', () => {
   /* the tsc-safe read of GajjalaBoard.phone.test.tsx (no node types in the app tsconfig; paths from frontend/) */
   const SRC: Record<string, string> = {};
-  const files = ['TvcChart.tsx', 'TvcToolbar.tsx', 'tvcSessionsPrimitive.ts', 'tvcDrawingsPrimitive.ts', '../hooks/useTvcBars.ts', '../styles/tvc.css'];
+  const files = ['TvcChart.tsx', 'TvcToolbar.tsx', 'tvcSessionsPrimitive.ts', 'tvcDrawingsPrimitive.ts', '../hooks/useTvcBars.ts', '../styles/tvc.css',
+    'tvcLevelsPrimitive.ts', 'planLabelsPrimitive.ts'];
   beforeAll(async () => {
     const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
     const fs: any = mod?.default || mod;
@@ -840,5 +861,227 @@ describe('TvcChart — one time scale (refix 2026-12-07)', () => {
     await click({ point: { x: 20, y: 60 }, time: X0 + 999 * 300 });
     await click({ point: { x: 50, y: 60 } });
     expect(storedDraws().MU.items[0].a.t).toBe(X0 + 3 * 300 + ET);
+  });
+});
+
+/* ── 2026-12-07 (spec tvdefault rev 2 §3.6 / §4.2) ─────────────────────────────────────────────────────────────────── */
+
+/** A payload whose closes all sit at `close` (o / h / l around it), so the last close is exactly `close`. */
+function payAt(close: number, o: Parameters<typeof pay>[0] = {}): any {
+  const P = pay(o);
+  const n = P.bars.c.length;
+  const c = Array(n).fill(close);
+  return { ...P, bars: { ...P.bars, o: c, c, h: c.map((v: number) => v * 1.01), l: c.map((v: number) => v * 0.99) } };
+}
+const formats = () => candles().applyOptions.mock.calls.map((c: any) => c[0].priceFormat).filter(Boolean);
+const providers = () => candles().applyOptions.mock.calls.map((c: any) => c[0].autoscaleInfoProvider).filter(Boolean);
+const lastProvider = () => providers().at(-1) as (orig: () => any) => any;
+const lv = (o: Partial<TvcLevel> = {}): TvcLevel =>
+  ({ side: 'entry', price: 4.5, label: 'TRIGGER 4.50', color: '#22c55e', dashed: false, ctx: false, ...o });
+
+describe('TvcChart — the start set [relayed] 12-07', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(TVC_IND_KEY);
+    resetTvcStoreForTests();
+  });
+
+  it('no saved list → 9 EMA + 21 EMA + VWAP on the price scale and volume on tvc-vol; ONE live GET + ONE history page at open', async () => {
+    await mount();
+    const price = lines().filter((s: any) => s.opts.priceScaleId === 'right');
+    expect(price.map((s: any) => s.opts.color)).toEqual(TVC_IND_START.filter((i) => i.kind !== 'vol').map((i) => i.color));
+    expect(hists().map((s: any) => s.opts.priceScaleId)).toEqual(['tvc-vol']);
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls.filter((u) => !u.includes('before='))).toHaveLength(1);
+    expect(histUrls()).toHaveLength(1);                                    // the pinned cost of the new default
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(40);
+  });
+
+  it('NEGATIVE — a saved [] → no indicator series and no warm page', async () => {
+    window.localStorage.setItem(TVC_IND_KEY, '[]');
+    resetTvcStoreForTests();
+    await mount();
+    expect(lines()).toHaveLength(0);
+    expect(hists()).toHaveLength(0);
+    expect(histUrls()).toHaveLength(0);
+  });
+});
+
+describe('TvcChart — price precision [C3] 12-07', () => {
+  it('a last close of 0.4046 → priceFormat { type: price, ...ggrcPrecision(0.4046) } (3 decimals, minMove 0.001)', async () => {
+    live = [{ json: payAt(0.4046) }];
+    await mount();
+    expect(formats().at(-1)).toEqual({ type: 'price', ...ggrcPrecision(0.4046) });
+    expect(formats().at(-1)).toEqual({ type: 'price', precision: 3, minMove: 0.001 });
+  });
+
+  it('NEGATIVE — a last close of 5.00 → 2 decimals, minMove 0.01', async () => {
+    live = [{ json: payAt(5) }];
+    await mount();
+    expect(formats().at(-1)).toEqual({ type: 'price', precision: 2, minMove: 0.01 });
+    expect(formats().every((f: any) => f.precision === 2)).toBe(true);
+  });
+
+  it('NEGATIVE — a live tick or a re-render that keeps the precision → no second priceFormat call', async () => {
+    live = [{ json: payAt(0.4046) }];
+    const r = await mount();
+    const n = formats().length;
+    r.rerender(<TvcChart symbol="MU" visible tick={{ price: 0.41, epoch: LAST_T + 30 }} onHouse={r.onHouse} />);
+    await flush();
+    r.rerender(<TvcChart symbol="MU" visible big tick={{ price: 0.412, epoch: LAST_T + 40 }} onHouse={r.onHouse} />);
+    await flush();
+    expect(candles().update).toHaveBeenCalled();
+    expect(formats()).toHaveLength(n);
+  });
+
+  it('a later read whose last close crosses $1 → exactly one more priceFormat call (2 decimals)', async () => {
+    live = [{ json: payAt(0.4046) }, { json: payAt(1.25) }];
+    await mount();
+    const n = formats().length;
+    expect(formats().at(-1).precision).toBe(3);
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    await flush();
+    expect(candles().setData.mock.calls.at(-1)[0].at(-1).close).toBe(1.25);
+    expect(formats()).toHaveLength(n + 1);
+    expect(formats().at(-1)).toEqual({ type: 'price', precision: 2, minMove: 0.01 });
+  });
+
+  it('NEGATIVE — no bars → no priceFormat call with a precision other than 2', async () => {
+    live = [{ json: { state: 'empty', symbol: 'MU', tf: '5m', text: 'No bars for MU yet.' } }];
+    await mount();
+    expect(formats().length).toBeGreaterThan(0);
+    expect(formats().every((f: any) => f.precision === 2 && f.minMove === 0.01)).toBe(true);
+  });
+});
+
+describe('TvcChart — the served entry / trigger and stop levels [relayed; C2] 12-07', () => {
+  const ENTRY = lv();
+  const STOP = lv({ side: 'stop', price: 3.4, label: 'STOP 3.40', color: '#ef4444', dashed: true });
+  const BASE = () => ({ priceRange: { minValue: 3, maxValue: 4 } });
+
+  it('the levels primitive holds the levels with priceBottom = tvcPaneLayout(…).price.bottom for this box', async () => {
+    await mount({ levels: [ENTRY, STOP] });
+    expect(lvlPrim()).toBeTruthy();
+    expect(lvlPrim().data.levels).toEqual([ENTRY, STOP]);
+    expect(lvlPrim().data.priceBottom).toBe(tvcPaneLayout(false, false, boxH).price.bottom);
+  });
+
+  it('a change of levels, or of the pane layout (an RSI added), calls setData again', async () => {
+    const r = await mount({ levels: [ENTRY] });
+    const spy = vi.spyOn(lvlPrim(), 'setData');
+    r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} levels={[ENTRY, STOP]} />);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(lvlPrim().data.levels).toEqual([ENTRY, STOP]);
+    r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} levels={[ENTRY, STOP]} />);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(1);                                  // same levels, same layout → no call
+    await addInd('rsi');
+    expect(spy).toHaveBeenCalledTimes(2);
+    const withRsi = tvcPaneLayout(true, false, boxH).price.bottom;
+    expect(withRsi).not.toBe(tvcPaneLayout(false, false, boxH).price.bottom);
+    expect(lvlPrim().data.priceBottom).toBe(withRsi);
+  });
+
+  it('the autoscaleInfoProvider answers tvcLevelAutoscale(base, levels): a level at 4.5 over 3–4 → maxValue 4.5, margins.above = BOX_H', async () => {
+    await mount({ levels: [ENTRY] });
+    const got = lastProvider()(BASE);
+    expect(got).toEqual(tvcLevelAutoscale(BASE(), [ENTRY]));
+    expect(got.priceRange.maxValue).toBe(4.5);
+    expect(got.priceRange.minValue).toBe(3);
+    expect(got.margins.above).toBe(BOX_H);
+  });
+
+  it('NEGATIVE — a ctx level → the base object back, untouched', async () => {
+    await mount({ levels: [lv({ ctx: true })] });
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+    expect(base).toEqual(BASE());
+  });
+
+  it('NEGATIVE — a level at 9 (beyond one chart height) → the base object back', async () => {
+    await mount({ levels: [lv({ price: 9, label: 'TRIGGER 9.00' })] });
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+    expect('margins' in base).toBe(false);
+  });
+
+  it('NEGATIVE — orig() null → null', async () => {
+    await mount({ levels: [ENTRY] });
+    expect(lastProvider()(() => null)).toBeNull();
+  });
+
+  it('NEGATIVE — no levels prop → the primitive holds [] and the provider returns the base object', async () => {
+    await mount();
+    expect(lvlPrim().data.levels).toEqual([]);
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+  });
+
+  it('NEGATIVE — nothing sets autoScale: true (a price axis he dragged stays where he put it)', async () => {
+    const r = await mount({ levels: [ENTRY, STOP] });
+    r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} levels={[STOP]} />);
+    await flush();
+    await addInd('rsi');
+    const calls = [
+      ...chart().applyOptions.mock.calls,
+      ...chart().series.flatMap((x: any) => [...x.applyOptions.mock.calls, ...x.ps.applyOptions.mock.calls]),
+    ].map((c: any) => JSON.stringify(c[0]));
+    expect(calls.length).toBeGreaterThan(0);
+    for (const c of calls) expect(c).not.toMatch(/"autoScale":true/);
+    expect(chart().opts.rightPriceScale?.autoScale).not.toBe(true);
+  });
+});
+
+describe('TvcChart — the message box House button 12-07', () => {
+  it('a failed read → the text, ↻ retry and "House chart"; a click calls onHouse once', async () => {
+    live = [{ json: { state: 'error', symbol: 'MU', tf: '5m', text: 'The bars for MU could not be read — the price feed did not answer.' } }];
+    const r = await mount();
+    const box = screen.getByTestId('tvc-msg');
+    expect(box.textContent).toContain('could not be read');
+    expect(within(box).getByTestId('tvc-retry')).toBeTruthy();
+    const b = within(box).getByTestId('tvc-msg-house');
+    expect(b.textContent).toBe(TVC_WORDS.houseCard);
+    expect(b.textContent).toBe('House chart');
+    expect(b.getAttribute('title')).toBe(TVC_WORDS.houseCardTitle);
+    fireEvent.click(b);
+    expect(r.onHouse).toHaveBeenCalledTimes(1);
+  });
+
+  it('a no-bars text (cannot retry) → "House chart" without ↻', async () => {
+    live = [{ json: { state: 'empty', symbol: 'MU', tf: '5m', text: 'No bars for MU yet.' } }];
+    await mount();
+    expect(screen.getByTestId('tvc-msg').textContent).toContain('No bars for MU yet.');
+    expect(screen.getByTestId('tvc-msg-house')).toBeTruthy();
+    expect(screen.queryByTestId('tvc-retry')).toBeNull();
+  });
+
+  it('NEGATIVE — while loading: the loading words, no "House chart"', async () => {
+    render(<TvcChart symbol="MU" visible tick={null} onHouse={() => {}} />);
+    expect(screen.getByTestId('tvc-msg').textContent).toContain(TVC_WORDS.loading);
+    expect(screen.queryByTestId('tvc-msg-house')).toBeNull();
+    await flush();
+  });
+
+  it('NEGATIVE — bars drawn → no message box at all', async () => {
+    await mount();
+    expect(screen.getByTestId('tvc-readout')).toBeTruthy();
+    expect(screen.queryByTestId('tvc-msg')).toBeNull();
+    expect(screen.queryByTestId('tvc-msg-house')).toBeNull();
+  });
+
+  it('NEGATIVE — no tvc-house and no tvc-all anywhere in the chart (loaded, failed, menus open)', async () => {
+    await mount();
+    for (const id of ['tvc-tf', 'tvc-ind', 'tvc-draw']) {
+      fireEvent.click(screen.getByTestId(id));
+      await flush();
+      expect(document.querySelector('[data-testid="tvc-house"], [data-testid="tvc-all"]')).toBeNull();
+      fireEvent.click(screen.getByTestId(id));
+      await flush();
+    }
+    live = [{ json: { state: 'error', symbol: 'MU', tf: '5m', text: 'x' } }];
+    resetTvcBarsCacheForTests();
+    render(<TvcChart symbol="JEM" visible tick={null} onHouse={() => {}} />);
+    await flush();
+    expect(document.querySelector('[data-testid="tvc-house"], [data-testid="tvc-all"]')).toBeNull();
   });
 });

@@ -70,15 +70,17 @@ describe('(b) the dot rides exactly the served tabs with n > 0 and a tier', () =
     await mount('zones');
     expect(blinkCalls).toBe(1);
   });
-  it('gajjala / gajjala_audited / luk dot; class = ema-blink-<tier>; title + aria-label = the served words', async () => {
+  it('gajjala / luk dot; class = ema-blink-<tier>; title + aria-label = the served words', async () => {
     const { container } = await mount('zones');
-    expect(dots(container).sort()).toEqual(['cm-tab-blink-gajjala', 'cm-tab-blink-gajjala_audited', 'cm-tab-blink-luk']);
+    // RE-PINNED 2026-12-07: 🧪 gajjala_audited is HIDDEN from the strip (Ajay: "hide the gajjals audited tab.. Not using
+    // it") — its served dot has no anchor to ride (pinned as a NEGATIVE below).
+    expect(dots(container).sort()).toEqual(['cm-tab-blink-gajjala', 'cm-tab-blink-luk']);
     const g = container.querySelector<HTMLElement>('[data-testid="cm-tab-blink-gajjala"]')!;
     expect(g.className).toBe('cm-tab-blink ema-blink-fresh');
     expect(g.getAttribute('title')).toBe('3 cards served words · closest ABCD');
     expect(g.getAttribute('aria-label')).toBe('3 cards served words · closest ABCD');
-    expect(container.querySelector('[data-testid="cm-tab-blink-gajjala_audited"]')!.className)
-      .toBe('cm-tab-blink ema-blink-near');
+    expect(anchorOf(container, 'gajjala_audited')).toBeNull();   // NEGATIVE (2026-12-07): no anchor …
+    expect(container.querySelector('[data-testid="cm-tab-blink-gajjala_audited"]')).toBeNull();   // … so no dot
     expect(container.querySelector('[data-testid="cm-tab-blink-luk"]')!.className)
       .toBe('cm-tab-blink ema-blink-closing');
     expect(anchorOf(container, 'gajjala')!.contains(g)).toBe(true);
@@ -97,7 +99,7 @@ describe('(b) the dot rides exactly the served tabs with n > 0 and a tier', () =
     expect(anchorOf(container, 'gajjala_watch')).not.toBeNull();
     expect(container.querySelector('[data-testid="cm-tab-blink-gajjala_watch"]')).toBeNull();
     expect(container.querySelector('[data-testid="cm-tab-blink-not_a_tab_the_fe_lists"]')).toBeNull();
-    expect(dots(container)).toHaveLength(3);
+    expect(dots(container)).toHaveLength(2);   // RE-PINNED 2026-12-07: 🧪 gajjala_audited hidden — its served dot has no tab
   });
   it('NEGATIVE: an unknown tier or a tierless tab → no dot', async () => {
     feed = { ...FEED, tabs: { gajjala: { n: 3, tier: 'warp', text: 'x' }, luk: { n: 2, tier: null, text: 'x' } } };

@@ -21,7 +21,12 @@
  * Refix 2026-12-07 #2 (display only): tvcPosToX — a bar POSITION → x. On pounce (REKR 5m, ~02:50 ET) every shade, the
  * dashed day line and its "Mon 12-07" label drew at x ≈ 0: lightweight-charts 4.2.3's `logicalToCoordinate` answers 0
  * for ANY non-integer logical (`indexToCoordinate`: `!isInteger(index) → return 0`), and the marks ask for half-bar
- * edges (113.5). Only WHOLE bars are now asked of the engine; the half is added in bar spacings here. */
+ * edges (113.5). Only WHOLE bars are now asked of the engine; the half is added in bar spacings here.
+ *
+ * 2026-12-07 (spec tvdefault rev 2 §3.3, fe-lib) — Ajay 2026-12-07: "Can you default trading view on the top not the
+ * button on the chart itself the house button but on the top. Also make it available on all Gajjals tabs and hide the
+ * gajjals audited tab.. Not using it". TVC_WORDS: `allTitle` removed (the per-card "all" button is gone); eight words
+ * added for the ONE top switch and a card's House fall-back. */
 import { pxText } from './chartMaps';
 import { US_MARKET_HOLIDAYS } from './marketSession';
 import { vol } from './zoneChart';
@@ -41,7 +46,9 @@ export const TVC_CLIENT_CACHE_MAX = 24;                   // TRANSPORT — MINE
 /** The chart's own words (about the chart, never about a stock). */
 export const TVC_WORDS: {
   loading: string; failed: string; retry: string; forming: string; stampEnd: string; stampStart: string;
-  stampTitle: string; historyWait: string; historyEnd: string; oldBasis: string; fault: string; subHidden: string; allTitle: string;
+  stampTitle: string; historyWait: string; historyEnd: string; oldBasis: string; fault: string; subHidden: string;
+  topLabel: string; topTv: string; topHouse: string; topTvTitle: string; topHouseTitle: string; topStretchOnly: string;
+  houseCard: string; houseCardTitle: string;
 } = {
   loading: 'Loading the TV-style chart…',
   failed: 'The TV-style chart could not be loaded.',
@@ -56,7 +63,17 @@ export const TVC_WORDS: {
   oldBasis: 'The share count changed — the chart was re-read on the new one; scroll back to load earlier bars again.',
   fault: 'The TV-style chart could not be drawn.',
   subHidden: 'not drawn at this size — open ⤢',
-  allTitle: 'Show the TV-style chart on every card — the trigger, stop and zone marks stay on the House chart',
+  /* 2026-12-07 (spec tvdefault §3.3): the ONE switch at the top + a card's own fall-back. No word names a "Gajjala trigger"
+   * (a 🧨 card's line is that sub's entry; High SI / diverging cards serve none) — [fixed: C5]. */
+  topLabel: 'Chart',
+  topTv: 'TV',
+  topHouse: 'House',
+  topTvTitle: 'TradingView-style chart on our own Massive bars, on every card and in ⤢ — a card\'s served entry / trigger and '
+    + 'stop lines are drawn on it. Remembered in this browser.',
+  topHouseTitle: 'The House chart on every card and in ⤢ — its lines, zone marks and frame chips. Remembered in this browser.',
+  topStretchOnly: 'Small cards keep the House chart — this pick shows in ⤢ only.',
+  houseCard: 'House chart',
+  houseCardTitle: 'Show the House chart on this card. Tap TV at the top to try the TV-style chart again.',
 };
 
 export type TvcBar = { t: number; x: number; o: number; h: number; l: number; c: number; v: number; s: 'on' | 'pre' | 'ah' | null };

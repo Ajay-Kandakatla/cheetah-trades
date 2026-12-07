@@ -1,26 +1,17 @@
 /* ⇄ TV-style chart — the mount's styles (2026-12-06, spec tvchart rev 2 §3.6, WP fe-mount). Statically imported by
- * components/TvcMount.tsx, so the chip, the host box and the fault box are styled BEFORE the lazy chart chunk arrives.
- * The toolbar / menus / readout live in styles/tvc.css (the chunk's own sheet). Sizes here are DRAWING — MINE. */
+ * components/TvcMount.tsx, so the top switch, the host box and the fault box are styled BEFORE the lazy chart chunk
+ * arrives. The toolbar / menus / readout live in styles/tvc.css (the chunk's own sheet). Sizes here are DRAWING — MINE.
+ *
+ * 2026-12-07 (spec tvdefault rev 2 §3.7) — Ajay: "Can you default trading view on the top not the button on the chart
+ * itself the house button but on the top." The per-card chip and its hover rules are gone; ONE switch sits in the board
+ * head, its buttons wearing the neighbour's own classes (ggw-btn ggw-layout-btn on the 👀 Watch, cm-phase-btn on 🚩). */
 
-/* The chip sits out of flow in the charts container's top-left corner: no extra flex item, no extra 8px gap. NO z-index:
- * it paints over the chart (later in the DOM, positioned), under the ⋯ drawer (z-index 2) and under the run panel. */
-.ggw-charts:has(> .tvc-flip) { position: relative; }
-.tvc-flip {
-  position: absolute; top: 4px; left: 4px;
-  font: inherit; font-size: 0.68rem; line-height: 14px; padding: 1px 6px;
-  border: 1px solid rgb(38, 43, 52); border-radius: 4px;
-  background: rgba(13, 17, 23, 0.85); color: rgb(225, 228, 232); cursor: pointer;
-}
-.tvc-flip:hover, .tvc-flip:focus-visible { border-color: rgb(135, 142, 152); }
-
-/* A mouse: shown while its tile is hovered or holds focus. No hover (a phone): always shown, dimmed. */
-@media (hover: hover) {
-  .tvc-flip { opacity: 0; pointer-events: none; transition: opacity 0.12s; }
-  .ggw-tile:hover .tvc-flip, .ggw-tile:focus-within .tvc-flip { opacity: 1; pointer-events: auto; }
-}
-@media (hover: none) {
-  .tvc-flip { opacity: 0.6; }
-}
+/* The ONE switch at the top: the two buttons side by side. Gap = the neighbouring `.ggw-layout` group's
+ * (styles/gajjalaWatch.css). */
+.tvc-top { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 0.25rem; }
+/* The ⤢ mark (🚩 board, Watch layout off — the pick shows in ⤢ only): the neighbouring button's own size and muted colour
+ * (.ggw-btn font-size, .ggw-layout colour — styles/gajjalaWatch.css). */
+.tvc-top-scope { font-size: 0.75rem; color: var(--text-muted, #8595ad); }
 
 /* The TV-style card's charts container + the chart box. */
 .tvc-wrap { min-width: 0; }
@@ -31,7 +22,7 @@
   .ggw-grid--fit .tvc-wrap > .tvc-host { flex: 1 1 0; height: auto; min-height: 0; }
 }
 
-/* While the chunk loads, and when a chart faults: words + ⇄ House (+ ↻). */
+/* While the chunk loads, and when a chart faults: words (+ House chart + ↻ on a fault). */
 .tvc-wait, .tvc-fault {
   margin: 0; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   font-size: 0.72rem; color: rgb(135, 142, 152);

@@ -46,21 +46,23 @@ const owner = () => { USER.user = { email: 'x', is_admin: true, is_primary_admin
 const coOwner = () => { USER.user = { email: 'x', is_admin: true, is_primary_admin: false }; USER.loading = false; };
 
 describe('⏹ the strip drops the 1-minute page (2026-11-18)', () => {
-  it('owner: no "Gajjala\'s 1-min" tab; 🚩 Gajjala\'s, 🧪 Audited and 👀 Watch stay, in CM_TABS order', async () => {
+  it('owner: no "Gajjala\'s 1-min" tab; 🚩 Gajjala\'s and 👀 Watch stay, in CM_TABS order (🧪 Audited hidden since 2026-12-07)', async () => {
     owner();
     const { container } = await mount(null);
     expect(tabKeys(container)).not.toContain('gajjala_1m');
     expect(tabTexts(container).some((t) => t.includes(TAB_META.gajjala_1m.label))).toBe(false);
-    expect(tabKeys(container)).toEqual(expect.arrayContaining(['gajjala', 'gajjala_audited', 'gajjala_watch']));
+    expect(tabKeys(container)).toEqual(expect.arrayContaining(['gajjala', 'gajjala_watch']));
     expect(tabTexts(container).some((t) => t.includes(TAB_META.gajjala.label))).toBe(true);
-    expect(tabTexts(container).some((t) => t.includes('\u{1F9EA} Gajjala · Audited'))).toBe(true);
+    // 🙈 2026-12-07 (Ajay: "hide the gajjals audited tab.. Not using it") — re-pinned: the 🧪 tab left the strip.
+    expect(tabKeys(container)).not.toContain('gajjala_audited');
+    expect(tabTexts(container).some((t) => t.includes('\u{1F9EA} Gajjala · Audited'))).toBe(false);
     expect(tabTexts(container).some((t) => t.includes(TAB_META.gajjala_watch.label))).toBe(true);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m'));
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited'));
   });
   it('NEGATIVE: a loaded co-owner loses the 1-minute tab AND the 👀 Watch — nothing else', async () => {
     coOwner();
     const { container } = await mount(null);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_watch' && t !== 'replays'));   // 2026-11-18 rebase: 🎬 Replays is owner-only too
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'gajjala_watch' && t !== 'replays'));   // 2026-11-18 rebase: 🎬 Replays is owner-only too; 2026-12-07: 🧪 hidden
   });
 });
 

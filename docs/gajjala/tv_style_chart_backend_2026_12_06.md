@@ -110,8 +110,20 @@ TradingView library and the dormant UDF routes are not used.
 | Pass 2 — 60-min × 70 d, MU | one provider page: 784 rows · 540 ms · 87 KB |
 | Pass 2 — 60-min × 130 d, MU | 2 pages, no repeated `t`, the seam between two whole buckets, 32 bars around it equal a one-page read (n = 1 seam) |
 
-Not yet measured (owed by the main session, spec §5.2–§5.3): the shipped live + first-history-page reads per frame
-(rows, ms, raw and gzip bytes), a 24-hour name's provider-page seam, and the Monday 12-07 split proof on ABTS / CIGL.
+Seen once (2026-12-07, spec tvdefault §1.7 — ONE GET each, ONE name, live api, Mon 2026-12-07 ~02:43 ET, 5m; whether the
+server answered from a held body was NOT recorded, so read the times as "seen once", not as typical):
+
+| Read (JEM, 5m) | Bars | Raw | Gzip | Time | Note |
+|---|---|---|---|---|---|
+| Live read | 261 | 15.5 KB | 4.2 KB | 0.20 s | `refresh_sec` 60 |
+| First history page | 739 | 43.9 KB | 12.2 KB | 0.29 s | |
+
+Raw bodies kept in the 12-07 session scratchpad (`live_jem_5m.json`, `hist_jem_5m.json`), not in the repo.
+
+Still not measured (owed by the main session): the same reads on the other frames (1m / 15m / 1h / 1D) and on more than
+one name and hour, a 24-hour name's provider-page seam, and the Monday 12-07 split proof on ABTS / CIGL. The provider
+reads behind one browser read are DERIVED from this module, never counted (see
+`docs/gajjala/tv_default_top_switch_2026_12_07.md`).
 
 ## Tests
 

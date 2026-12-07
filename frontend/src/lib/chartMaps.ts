@@ -8,6 +8,10 @@
  * formatting, so the drawing component stays dumb and the numbers are testable.
  *
  * NOT advice — a study surface over scans that already exist.
+ *
+ * Ajay 2026-12-07 (isTvcTab, HIDDEN_CM_TABS): "Can you default trading view on the top not the button on the chart
+ * itself the house button but on the top. Also make it available on all Gajjals tabs and hide the gajjals audited
+ * tab.. Not using it"
  */
 import { layoutLabels, type LabelItem } from './zonePlan';
 import type { DemandScanProgress } from './demandScanProgress';
@@ -2073,6 +2077,12 @@ export const isGgFamilyTab = (t: string | null | undefined): boolean =>
 export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS];
 export const isGgWideTab = (t: string | null | undefined): boolean =>
   !!t && (GG_WIDE_TABS as ReadonlyArray<string>).includes(t);
+/** ⇄ 2026-12-07 — the tabs whose cards may draw the TV-style chart: every Gajjala page that is not retired
+ *  (gajjala, gajjala_audited, gajjala_watch). Never gajjala_1m, never Luk, never Replays. A FUNCTION (hoisted), so it
+ *  never reads RETIRED_CM_TABS before that const is initialised. */
+export function isTvcTab(t: string | null | undefined): boolean {
+  return isGgWideTab(t) && !isRetiredTab(t as CmTab);
+}
 /** 🥇 The params Luk's reads with its own meanings (2026-11-01) — imported from lib/luk (types only flow back).
  *  2026-11-02: + the 🏁 ✅ / ❌ category chip and the ✅ wins-first chip (`cat`, `sort`) — Luk's 🏁 now draws 🚩's
  *  chips; carried across they would filter / reorder another board. */
@@ -3662,3 +3672,8 @@ export function splitBlurb(blurb: string): { head: string; rest: string } {
  *  Ajay 2026-11-18: "This is good info stop 1 min tab it was a good experiment". Served words say the rest. */
 export const RETIRED_CM_TABS: ReadonlyArray<CmTab> = ['gajjala_1m'];
 export function isRetiredTab(t: CmTab): boolean { return RETIRED_CM_TABS.includes(t); }
+/** 🙈 2026-12-07 — hidden from the strip, NOT retired: "hide the gajjals audited tab.. Not using it". Still routable by
+ *  ?tab=; its server pass, nightly audit and alerts row keep running. Not in RETIRED_CM_TABS: "retired" means the server
+ *  stopped the page, and the audited pass still runs. */
+export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = ['gajjala_audited'];
+export function isHiddenTab(t: CmTab): boolean { return HIDDEN_CM_TABS.includes(t); }

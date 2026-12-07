@@ -3,18 +3,29 @@
  * Ajay 2026-12-06: "Since we have full night trading enabled.. Can you actually use Traderview charts please. Give me a
  * toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive data in to trader view."
  *
- * Four pieces, all in the page from the first paint (the chart itself is a lazy chunk):
- *   - useTvcAllowed — fails CLOSED: not denied AND (TVC_AUDIENCE 'signed_in' OR a 👀 Watch tile OR the ➕/➖ list phase
- *     already read 'ok'). It reads the list store PASSIVELY (useGgwListPhase) — it never starts the list GET.
- *   - TvcFlipChip — the ⇄ TV button placed in a card's charts container; nothing at all for anyone not allowed.
+ * Ajay 2026-12-07 (spec tvdefault rev 2 §3.7, WP fe-mount): "Can you default trading view on the top not the button on
+ * the chart itself the house button but on the top." · "Also make it available on all Gajjals tabs and hide the gajjals
+ * audited tab.. Not using it"
+ *
+ * Five pieces, all in the page from the first paint (the chart itself is a lazy chunk):
+ *   - useTvcAllowed — fails CLOSED: a TvcScopeContext provider (set by the PAGE), `on`, not denied AND (TVC_AUDIENCE
+ *     'signed_in' OR the 👀 Watch tab OR the served owner flag). No provider = House everywhere and no switch.
+ *   - useTvcShown — allowed AND the ONE remembered pick is 'tv' AND this card has not fallen back to House.
+ *   - TvcTopSwitch — the ONE `TV | House` switch in a board head (kind 'ggw' = the Watch head, 'phase' = the 🚩 (5) row).
+ *     `stretchOnly` (the 🚩 board with its Watch layout off): the ⤢ glyph leads it and both titles say the small cards
+ *     keep the House chart. Nothing at all for anyone not allowed. Since 12-07 there is no per-card chip.
  *   - TvcHost — the box that holds the chart: mounted only while in / near the window (ONE IntersectionObserver on
  *     itself, GGW_NEAR_MARGIN; no observer → mounted), loaded through lazyWithReload, never a raw lazy / a static import.
- *   - TvcBoundary — a chart that throws takes down its own box (fault words + ⇄ House + ↻), never the page.
- * Display only: nothing here pushes, alerts, seats, gates or sorts. The House chart's marks stay on the House chart. */
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { useGgwListPhase } from '../lib/ggWatchList';
-import { TVC_AUDIENCE, useTvcOn } from '../lib/tvcStore';
+ *     It hands the card's served entry / trigger and stop levels to the chart, untouched.
+ *   - TvcBoundary — a chart that throws takes down its own box (fault words + House chart + ↻), never the page.
+ *     "House chart" puts THAT card on the House chart for this page visit; a tap on the top switch clears it.
+ *     Nothing falls back by itself.
+ * Display only: nothing here pushes, alerts, seats, gates or sorts. */
+import { Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { TVC_AUDIENCE, TvcScopeContext, useTvcCardHouse, useTvcChart, type TvcChartPick } from '../lib/tvcStore';
 import { TVC_WORDS, tvcTickOf } from '../lib/tvcBars';
+import type { TvcLevel } from '../lib/tvcLevels';
+import { GGW_STRETCH } from '../lib/gajjalaWatch';
 import { GGW_NEAR_MARGIN } from '../lib/ggwScroll';
 import { lazyWithReload } from '../lib/lazyWithReload';
 import type { GgwLiveSym } from '../lib/ggwLive';
@@ -22,51 +33,57 @@ import '../styles/tvcMount.css';
 
 const TvcChart = lazyWithReload(() => import('./TvcChart'));
 
-export const TVC_FLIP_LABEL = '⇄ TV';
-export const TVC_FLIP_TITLE = 'TradingView-style chart on our own Massive bars (in the app)';
-/** The way back to the card's own chart (§3.7 wording). */
-const HOUSE_LABEL = '⇄ House';
-const HOUSE_TITLE = 'Back to the House chart (its trigger, stop and zone marks)';
 const RETRY_LABEL = '↻';
 
-/** Every hook is called on every render; the answer is false until one of the three owner signals is in. */
-export function useTvcAllowed(watch: boolean): boolean {
-  const { denied } = useTvcOn('');
-  const phase = useGgwListPhase();
-  if (denied) return false;
-  return TVC_AUDIENCE === 'signed_in' || watch || phase === 'ok';
+/** Every hook is called on every render. Fails CLOSED: no provider, `on` false or denied → false. */
+export function useTvcAllowed(): boolean {
+  const scope = useContext(TvcScopeContext);
+  const { denied } = useTvcChart();
+  if (!scope || !scope.on || denied) return false;
+  return TVC_AUDIENCE === 'signed_in' || scope.watch || scope.owner;
 }
 
-/** The tile draws the TV-style chart: his stored "on" for this name AND allowed. */
-export function useTvcShown(symbol: string, watch: boolean): boolean {
-  const { on } = useTvcOn(symbol);
-  const allowed = useTvcAllowed(watch);
-  return on && allowed;
+/** The tile draws the TV-style chart: allowed AND the pick is 'tv' AND this card has not fallen back. */
+export function useTvcShown(symbol: string): boolean {
+  const allowed = useTvcAllowed();
+  const { chart } = useTvcChart();
+  const { house } = useTvcCardHouse(symbol);
+  return allowed && chart === 'tv' && !house;
 }
 
-export function TvcFlipChip({ symbol, watch }: { symbol: string; watch: boolean }): JSX.Element | null {
-  const allowed = useTvcAllowed(watch);
-  const { flip } = useTvcOn(symbol);
+/** ⇄ 2026-12-07 — the ONE `TV | House` switch at the top of a board. No words beside it (the landing rule): the titles
+ *  carry them. */
+export function TvcTopSwitch(p: { kind: 'ggw' | 'phase'; stretchOnly?: boolean }): JSX.Element | null {
+  const allowed = useTvcAllowed();
+  const { chart, setChart } = useTvcChart();
   if (!allowed) return null;
+  const cls = (on: boolean): string => (p.kind === 'ggw'
+    ? `ggw-btn ggw-layout-btn tvc-top-btn${on ? ' is-on' : ''}`
+    : `cm-phase-btn tvc-top-btn${on ? ' cm-phase-on' : ''}`);
+  const tip = (t: string): string => (p.stretchOnly ? `${t} ${TVC_WORDS.topStretchOnly}` : t);
+  const pick = (c: TvcChartPick) => () => setChart(c);
   return (
-    <button type="button" className="tvc-flip" data-testid={`tvc-flip-${symbol}`} aria-pressed="false"
-            title={TVC_FLIP_TITLE} aria-label={`${TVC_FLIP_TITLE} ${symbol}`}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); flip(); }}>
-      {TVC_FLIP_LABEL}
-    </button>
+    <span className="tvc-top" role="group" aria-label={TVC_WORDS.topLabel} data-testid="tvc-top"
+          data-scope={p.stretchOnly ? 'stretch' : 'cards'}>
+      {p.stretchOnly ? <span className="tvc-top-scope" data-testid="tvc-top-scope" aria-hidden="true">{GGW_STRETCH.open}</span> : null}
+      <button type="button" data-testid="tvc-top-tv" aria-pressed={chart === 'tv'} title={tip(TVC_WORDS.topTvTitle)}
+              className={cls(chart === 'tv')} onClick={pick('tv')}>{TVC_WORDS.topTv}</button>
+      <button type="button" data-testid="tvc-top-house" aria-pressed={chart === 'house'} title={tip(TVC_WORDS.topHouseTitle)}
+              className={cls(chart === 'house')} onClick={pick('house')}>{TVC_WORDS.topHouse}</button>
+    </span>
   );
 }
 
 function HouseBtn({ onHouse, symbol }: { onHouse: () => void; symbol: string }) {
   return (
-    <button type="button" className="tvc-house" data-testid={`tvc-house-${symbol}`} title={HOUSE_TITLE}
+    <button type="button" className="tvc-house" data-testid={`tvc-house-${symbol}`} title={TVC_WORDS.houseCardTitle}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onHouse(); }}>
-      {HOUSE_LABEL}
+      {TVC_WORDS.houseCard}
     </button>
   );
 }
 
-/** One card's chart fault: the fault words + ⇄ House + ↻ (clears and mounts the chart again). Logs the error's NAME only. */
+/** One card's chart fault: the fault words + House chart + ↻ (clears and mounts the chart again). Logs the error's NAME only. */
 export class TvcBoundary extends Component<{ symbol: string; onHouse: () => void; children?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
@@ -114,22 +131,23 @@ function useNear(box: RefObject<HTMLDivElement>): boolean {
   return near;
 }
 
-export function TvcHost({ symbol, big, live }: { symbol: string; big?: boolean; live?: GgwLiveSym }): JSX.Element {
-  const { flip } = useTvcOn(symbol);
+export function TvcHost({ symbol, big, live, levels }: {
+  symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>;
+}): JSX.Element {
+  const { fall } = useTvcCardHouse(symbol);
   const box = useRef<HTMLDivElement>(null);
   const near = useNear(box);
   const tick = useMemo(() => tvcTickOf(live), [live]);
   return (
     <div className={`tvc-host${big ? ' tvc-host--big' : ''}`} data-testid={`tvc-host-${symbol}`} ref={box}>
       {near ? (
-        <TvcBoundary key={symbol} symbol={symbol} onHouse={flip}>
+        <TvcBoundary key={symbol} symbol={symbol} onHouse={fall}>
           <Suspense fallback={(
             <p className="tvc-wait" data-testid={`tvc-wait-${symbol}`}>
               <span>{TVC_WORDS.loading}</span>
-              <HouseBtn onHouse={flip} symbol={symbol} />
             </p>
           )}>
-            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={flip} />
+            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} />
           </Suspense>
         </TvcBoundary>
       ) : null}

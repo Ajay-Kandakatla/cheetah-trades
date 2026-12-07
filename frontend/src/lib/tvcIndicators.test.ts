@@ -1,6 +1,10 @@
 /* ⇄ TV-style chart — the indicators lib (tvchart rev 2 §3.4, fe-lib, 2026-12-06). Ajay 2026-12-06: "I will add the
  * indicators manually." NEGATIVES: non-finite inputs never throw, 🌙 bars never counted in VWAP, a null value never
- * reaches the engine as `value: null`, edits that break a rule are ignored, a small box draws no RSI / MACD pane. */
+ * reaches the engine as `value: null`, edits that break a rule are ignored, a small box draws no RSI / MACD pane.
+ * 2026-12-07 (tvdefault rev 2 §3.2 / §4.1, fe-lib, [relayed]) — Ajay 2026-12-07: "Can you default trading view on the top
+ * not the button on the chart itself the house button but on the top. Also make it available on all Gajjals tabs and hide
+ * the gajjals audited tab.. Not using it". The start set becomes 9 EMA + 21 EMA + VWAP + volume, built by tvcNewInd;
+ * NEGATIVES: a stored [] / volume-only list is kept, no second VWAP / volume on top of it, copies never alias it. */
 import { describe, expect, it } from 'vitest';
 import { EMA_FAST, EMA_SLOW, emaSeries } from './ema';
 import { EMA_BOLD } from './chartMaps';
@@ -157,7 +161,34 @@ describe('tvcLinePoints [C5]', () => {
 describe('the indicator list', () => {
   it('kinds: many = ema, sma, bb; one each of vwap, rsi, macd, vol', () => {
     expect(TVC_IND_KINDS.filter((k) => k.many).map((k) => k.kind)).toEqual(['ema', 'sma', 'bb']);
-    expect(TVC_IND_START).toEqual([{ id: 'vol-1', kind: 'vol', on: true, color: VOL_UP }]);
+  });
+  it('[relayed] TVC_IND_START = what tvcNewInd builds for ema, ema, vwap, vol — 9 / 21 EMA, VWAP, volume, all on', () => {
+    let have: TvcInd[] = [];
+    for (const k of ['ema', 'ema', 'vwap', 'vol'] as const) have = [...have, tvcNewInd(k, have)!];
+    expect(TVC_IND_START).toEqual(have);
+    expect(TVC_IND_START).toEqual([
+      { id: 'ema-1', kind: 'ema', on: true, color: EMA_BOLD.ema9.color, len: EMA_FAST },
+      { id: 'ema-2', kind: 'ema', on: true, color: EMA_BOLD.ema21.color, len: EMA_SLOW },
+      { id: 'vwap-1', kind: 'vwap', on: true, color: GGRC_VWAP_COLOR },
+      { id: 'vol-1', kind: 'vol', on: true, color: VOL_UP },
+    ]);
+  });
+  it('NEGATIVE [relayed]: no second VWAP / volume on the start set; a third EMA is ema-3 on the ladder', () => {
+    expect(tvcNewInd('vwap', TVC_IND_START)).toBeNull();
+    expect(tvcNewInd('vol', TVC_IND_START)).toBeNull();
+    expect(tvcNewInd('ema', TVC_IND_START)).toMatchObject({ id: 'ema-3', len: 50 });
+  });
+  it('NEGATIVE [relayed]: a stored [] stays []; a stored volume-only list is kept as is; junk → copies that never alias the start set', () => {
+    expect(tvcCleanInds([])).toEqual([]);
+    const volOnly = [{ id: 'vol-1', kind: 'vol', on: true, color: VOL_UP }];
+    expect(tvcCleanInds(JSON.parse(JSON.stringify(volOnly)))).toEqual(volOnly);
+    const got = tvcCleanInds(null);
+    expect(got).toEqual(TVC_IND_START);
+    got[0].len = 3;
+    got.push({ id: 'x', kind: 'sma', on: true, color: VOL_UP });
+    expect(TVC_IND_START[0].len).toBe(EMA_FAST);
+    expect(TVC_IND_START).toHaveLength(4);
+    expect(TVC_SUB_MIN_BOX_PX).toBe(200);
   });
   it('1st EMA 9 yellow, 2nd 21 purple (read from EMA_BOLD), then 50, then 200; SMA 20; BB 20/2; RSI 14; MACD 12/26/9', () => {
     let have: TvcInd[] = [];

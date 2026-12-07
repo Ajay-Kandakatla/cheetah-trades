@@ -178,7 +178,13 @@
  * these watch lists.. Like after pull backs like now line vs Better entries based on the AMD or ICT type of logic please".
  * useGgwPbLines (`ggw.pblines`, default ON) + GgwPbCtx around the tiles AND the ⤢ view; the ▾ menus (board + ⤢) gain the
  * 📍 checkbox ONLY while the server serves `info.pb_toggle` (its label / hover verbatim); the ⓘ prints the served
- * `info.pb_text`. Nothing on the landing face. 🔴 Outside Gajjala's playbook; display only; UNMEASURED. */
+ * `info.pb_text`. Nothing on the landing face. 🔴 Outside Gajjala's playbook; display only; UNMEASURED.
+ *
+ * ⇄ 2026-12-07 (spec tvdefault rev 2 §3.8, WP fe-mount) — Ajay: "Can you default trading view on the top not the button on
+ * the chart itself the house button but on the top." · "Also make it available on all Gajjals tabs and hide the gajjals
+ * audited tab.. Not using it". ONE `TV | House` switch (TvcTopSwitch kind "ggw") in the head right after the frames menu,
+ * only while the board has rows; every tile and the ⤢ view follow it (no switch inside ⤢). It draws nothing unless the
+ * PAGE's TvcScopeContext allows the TV-style chart. Display only. */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
@@ -226,6 +232,7 @@ import { GgwLayoutPick, GgwPager, useGgwFitRows } from './GajjalaWatchLayout';
 import { ggwFold, loadGgwList } from '../lib/ggWatchList';
 import { GgwBrokerButton, GgwBrokerHead, useGgwBrokerMark } from './GgwBrokerMark';   // 🚫 2026-11-19 (spec watchfid)
 import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2026-11-24 (spec ggrun)
+import { TvcTopSwitch } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { GgwMoveTopButton } from './GgwMoveTop';   // ⬆ 2026-11-29 (spec ggwup)
 import { ggwMoveTop, ggwMoveTopViaAdd, ggwPutRow, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
@@ -1058,6 +1065,8 @@ export default function GajjalaWatchBoard() {
                          volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-frames"
                          title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} pbLines={pbMenu} />
         ) : null}
+        {/* ⇄ 2026-12-07: the ONE TV | House switch, right after the frames menu (nothing for a reader the page does not allow). */}
+        {p.rows.length ? <TvcTopSwitch kind="ggw" /> : null}
         {p.rows.length && !phone ? (dense ? (
           <GgwLayoutPick<GgwDense> layout={dg.pick} options={GGW_DENSE_ORDER}
                                    disabled={GGW_DENSE_ORDER.filter((d) => !offered.includes(d))}

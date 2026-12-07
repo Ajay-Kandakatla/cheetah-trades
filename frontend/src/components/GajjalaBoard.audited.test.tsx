@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import hand from './__fixtures__/gajjala_board_2026_10_13.json';
 import trGolden from './__fixtures__/gajjala_track_record_golden_2026_10_16.json';
@@ -658,6 +658,9 @@ describe('NEGATIVES — absent blocks, a 🚩 payload, typed words', () => {
 
 describe('ChartMaps mounts the audited board (2026-11-01)', () => {
   const page = (q: string) => render(<MemoryRouter initialEntries={[`/chart-maps?${q}`]}><ChartMaps /></MemoryRouter>);
+  // 🙈 2026-12-07 the 🧪 tab left the strip (isHiddenTab): its deep link is the only door — a test-only link stands in for it.
+  const pageWithDeepLink = (q: string, to: string) => render(
+    <MemoryRouter initialEntries={[`/chart-maps?${q}`]}><Link to={to} data-testid="deep-link">deep link</Link><ChartMaps /></MemoryRouter>);
 
   it('?tab=gajjala_audited mounts GajjalaBoard variant="gajjala_audited" — it fetches /chart-maps/gajjala-audited?', async () => {
     stub();
@@ -666,15 +669,17 @@ describe('ChartMaps mounts the audited board (2026-11-01)', () => {
     await waitFor(() => expect(getsTo(PA).length).toBeGreaterThan(0));
     expect(getsTo(PA)[0].url).toContain('/chart-maps/gajjala-audited?');
     expect(getsTo(P5)).toHaveLength(0);
-    expect(screen.getByRole('tab', { name: TAB_META.gajjala_audited.label })).toHaveAttribute('aria-selected', 'true');
+    // 🙈 2026-12-07 hidden from the strip: the board still mounts by deep link, but no strip tab carries its label
+    expect(screen.queryByRole('tab', { name: TAB_META.gajjala_audited.label })).toBeNull();
   });
 
-  it('switching gajjala → gajjala_audited REMOUNTS: a second on-open POST, to the audited path (key="gajjala_audited")', async () => {
+  it('switching gajjala → gajjala_audited (by deep link) REMOUNTS: a second on-open POST, to the audited path (key="gajjala_audited")', async () => {
     stub();
-    const { container } = page('tab=gajjala&sub=bull_flag');
+    const { container } = pageWithDeepLink('tab=gajjala&sub=bull_flag', '/chart-maps?tab=gajjala_audited');
     await waitFor(() => expect(container.querySelector('.gg-board')?.getAttribute('data-state')).toBe('loaded'));
     await waitFor(() => expect(postsTo(`${P5}/scan`)).toHaveLength(1));
-    fireEvent.click(screen.getByRole('tab', { name: TAB_META.gajjala_audited.label }));
+    expect(screen.queryByRole('tab', { name: TAB_META.gajjala_audited.label })).toBeNull();
+    fireEvent.click(screen.getByTestId('deep-link'));
     await waitFor(() => expect(container.querySelector('.gg-board')?.getAttribute('data-variant')).toBe('gajjala_audited'));
     await waitFor(() => expect(postsTo(`${PA}/scan`)).toHaveLength(1));
     await waitFor(() => expect(getsTo(PA).length).toBeGreaterThan(0));

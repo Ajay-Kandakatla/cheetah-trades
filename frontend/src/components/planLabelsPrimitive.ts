@@ -29,6 +29,14 @@
  *
  * All arithmetic lives in lib/labelLayout.ts and lib/zoneChart.ts, which are
  * pure and tested. This file measures text and fills rectangles.
+ *
+ * Ajay 2026-12-07: "Can you default trading view on the top not the button on
+ * the chart itself the house button but on the top. Also make it available on
+ * all Gajjals tabs and hide the gajjals audited tab.. Not using it" — the
+ * TV-style chart, now the default, draws a card's served entry / trigger and
+ * stop tags with THIS painter (`drawPlanPlates`, `PLAN_PLATE_FONT`, pulled out
+ * of the renderer unchanged; planLabelsPrimitive.plates_2026_12_07.test.ts
+ * pins the pixels).
  */
 import type {
   ISeriesPrimitive,
@@ -40,7 +48,7 @@ import type {
   Time,
 } from 'lightweight-charts';
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
-import { BOX_H, GAP, layoutPlanLabels, type LabelInput } from '../lib/labelLayout';
+import { BOX_H, GAP, layoutPlanLabels, type LabelInput, type PlacedLabel } from '../lib/labelLayout';
 import type { PriceLineSpec } from '../lib/zoneChart';
 
 const FONT = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -70,6 +78,48 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.arcTo(x, y + h, x, y, rr);
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+/** The plate font — exported for the TV-style chart's level tags (2026-12-07), which share this painter. */
+export const PLAN_PLATE_FONT = FONT;
+
+/** The ONE plate painter (2026-12-07: pulled out of PlanLabelsRenderer.draw unchanged, so the TV-style chart's entry /
+ *  trigger and stop tags use the same plates and ZoneChart's pixels do not move). Per placed label: the leader elbow and
+ *  its dot when `displaced`, the plate right-aligned EDGE from `width`, the text in inkFor(color). The caller sets
+ *  ctx.font = PLAN_PLATE_FONT and textBaseline 'middle' first, as the renderer does. */
+export function drawPlanPlates(ctx: CanvasRenderingContext2D, placed: ReadonlyArray<PlacedLabel>, width: number): void {
+  for (const p of placed) {
+    const w = Math.ceil(ctx.measureText(p.text).width) + PAD_X * 2;
+    const right = width - EDGE;
+    const left = right - w;
+    const top = p.labelY - BOX_H / 2;
+
+    // The elbow first, so the plate paints over its own stub end.
+    if (p.displaced) {
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, p.labelY);
+      ctx.lineTo(left - ELBOW, p.labelY);
+      ctx.lineTo(left - ELBOW, p.y);
+      ctx.stroke();
+      // A dot ON the line: the elbow says "this plate belongs to that
+      // level", and the dot says exactly which pixel row it means.
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(left - ELBOW, p.y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = p.color;
+    roundRect(ctx, left, top, w, BOX_H, RADIUS);
+    ctx.fill();
+    ctx.fillStyle = inkFor(p.color);
+    ctx.fillText(p.text, left + PAD_X, p.labelY + 0.5);
+  }
 }
 
 class PlanLabelsRenderer implements ISeriesPrimitivePaneRenderer {
@@ -107,38 +157,7 @@ class PlanLabelsRenderer implements ISeriesPrimitivePaneRenderer {
 
       const placed = layoutPlanLabels(items, { height });
 
-      for (const p of placed) {
-        const w = Math.ceil(ctx.measureText(p.text).width) + PAD_X * 2;
-        const right = width - EDGE;
-        const left = right - w;
-        const top = p.labelY - BOX_H / 2;
-
-        // The elbow first, so the plate paints over its own stub end.
-        if (p.displaced) {
-          ctx.strokeStyle = p.color;
-          ctx.globalAlpha = 0.85;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(left, p.labelY);
-          ctx.lineTo(left - ELBOW, p.labelY);
-          ctx.lineTo(left - ELBOW, p.y);
-          ctx.stroke();
-          // A dot ON the line: the elbow says "this plate belongs to that
-          // level", and the dot says exactly which pixel row it means.
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(left - ELBOW, p.y, 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = p.color;
-        roundRect(ctx, left, top, w, BOX_H, RADIUS);
-        ctx.fill();
-        ctx.fillStyle = inkFor(p.color);
-        ctx.fillText(p.text, left + PAD_X, p.labelY + 0.5);
-      }
+      drawPlanPlates(ctx, placed, width);
 
       ctx.restore();
     });

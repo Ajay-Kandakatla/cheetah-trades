@@ -19,11 +19,12 @@ vi.mock('../components/LukBoard', () => ({ default: () => <div data-testid="luk-
 vi.mock('../components/LongTermBoard', () => ({ default: () => <div data-testid="lt-stub" /> }));
 
 import ChartMaps from './ChartMaps';
-import { CM_TABS, DEFAULT_TAB, isRetiredTab } from '../lib/chartMaps';
+import { CM_TABS, DEFAULT_TAB, isHiddenTab, isRetiredTab } from '../lib/chartMaps';
 
 /* RE-PINNED 2026-11-18 (retire-1m spec §3.10): the strip = CM_TABS minus RETIRED_CM_TABS (🚩 gajjala_1m retired —
- * Ajay: "This is good info stop 1 min tab it was a good experiment"). */
-const STRIP_TABS = CM_TABS.filter((t) => !isRetiredTab(t));
+ * Ajay: "This is good info stop 1 min tab it was a good experiment").
+ * RE-PINNED 2026-12-07: minus HIDDEN_CM_TABS too (🧪 gajjala_audited — "hide the gajjals audited tab.. Not using it"). */
+const STRIP_TABS = CM_TABS.filter((t) => !isRetiredTab(t) && !isHiddenTab(t));
 
 const BOARD = { tab: 'zones', count: 0, matched: 0, scanned: 100, tiles: [], disclaimer: 'Study board.' };
 beforeEach(() => {

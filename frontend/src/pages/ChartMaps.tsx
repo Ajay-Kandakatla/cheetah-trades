@@ -16,6 +16,10 @@
  * losses stated next to the wins. Win rates are never compared BETWEEN
  * patterns — their stop brackets differ ~2x, which is the exact comparison the
  * 2026-07-10 pattern audit found broken.
+ *
+ * Ajay 2026-12-07 (the Audited tab leaves the strip; the page sets TvcScopeContext for the ⇄ TV-style chart): "Can you
+ * default trading view on the top not the button on the chart itself the house button but on the top. Also make it
+ * available on all Gajjals tabs and hide the gajjals audited tab.. Not using it"
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -44,7 +48,9 @@ import {
   ICT_SOURCE, ictParamRows, ictSource, parseBias, parseMicro,
   type CmBoard, type CmTab, type CmTile,
   splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab, isGgWideTab,
+  isHiddenTab, isTvcTab,
 } from '../lib/chartMaps';
+import { TvcScopeContext } from '../lib/tvcStore';
 // The room floor's TWO states come from the one shared list (2026-09-17) — the
 // same array the Back in Demand panel renders. See lib/bounceRoom.ts.
 import { ROOM_FLOORS } from '../lib/bounceRoom';
@@ -226,7 +232,9 @@ export function ChartMaps() {
   // /auth/me loads), hidden from a loaded non-owner, whose ?tab=replays lands on the first tab (replays spec §3.3).
   // ⏹ RETIRED 2026-11-18 (Ajay: "This is good info stop 1 min tab it was a good experiment") — a retired tab leaves the
   // strip (isRetiredTab) but rawTab / tab below still route its ?tab= deep link to its 🏁 history page.
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays')).filter((t) => !isRetiredTab(t));
+  // 🙈 HIDDEN 2026-12-07 (Ajay: "hide the gajjals audited tab.. Not using it") — the same shape through a second list
+  // (isHiddenTab): off the strip, ?tab=gajjala_audited still mounts its board; NOT retired (its server pass still runs).
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
@@ -237,6 +245,12 @@ export function ChartMaps() {
   /* 📅 2026-11-26 (spec watchrun §3.5): the continuous-chart host also rides 👀 Watch for the loaded primary owner (a 📅
    * Runners roster name opens it there); the strip itself stays 🚩 only. */
   const showRunHost = showRunners || (tab === 'gajjala_watch' && !meLoading && !!me?.is_primary_admin);
+  /* ⇄ 2026-12-07 — where the TV-style chart may draw, read by components/TvcMount through TvcScopeContext: on for every
+   * Gajjala page that is not retired (isTvcTab); the Watch tab is the owner's own; elsewhere the served owner flag the
+   * bars route itself tests (is_primary_admin). A failed /auth/me = not the owner for this visit (fails closed, no
+   * retry — accepted, docs/gajjala/tv_default_top_switch_2026_12_07.md). No email, no new fetch. */
+  const tvcScope = useMemo(() => ({ on: isTvcTab(tab), watch: tab === 'gajjala_watch', owner: !meLoading && !!me?.is_primary_admin }),
+    [tab, meLoading, me?.is_primary_admin]);
   /* 📌 Pinned tab strip + "lands where he was" (Ajay 2026-09-28: "Pin the tab
    * I am in, as I navigate back and fort lost where I am"). lib/cmPinnedTab.ts
    * owns the rules; docs/chart_maps/pinned_tab_strip_2026_09_28.md. */
@@ -1634,6 +1648,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       {/* 🧹 On 🚩 only, the WHY blurb travels to the board's ⓘ header fold (2026-11-24); null on every other tab.
         * 2026-11-28: the ℹ️ Rules pair and the 🎯 bar no longer ride along — the Gajjala family draws neither. */}
       <GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>
+      <TvcScopeContext.Provider value={tvcScope}>
       <EnterableFilterProvider enterableOnly={enterableOnlyHere} kind={enterableKind}
                                setEnterableOnly={setEnterableOnly}
                                ignoreReasons={unhide} toggleReason={toggleReason}>
@@ -2392,6 +2407,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       </>
       )}
       </EnterableFilterProvider>
+      </TvcScopeContext.Provider>
       </GgHeadPageContext.Provider>
     </div>
   );

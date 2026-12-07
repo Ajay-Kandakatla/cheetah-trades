@@ -3,7 +3,13 @@
  * Ajay 2026-12-06: "I will add the indicators manually." — the menu he adds from (EMA, SMA, VWAP, Bollinger, RSI, MACD,
  * volume), each with an editable length and colour. Computed in the browser from the bars on screen (an edit never
  * refetches). Textbook / TradingView defaults; the EMA is the house `emaSeries` (SMA seed — TradingView's `ta.ema`).
- * A non-finite input is null at that point, never a throw. Display only. UNMEASURED. */
+ * A non-finite input is null at that point, never a throw. Display only. UNMEASURED.
+ *
+ * 2026-12-07 (spec tvdefault rev 2 §3.2, fe-lib, [relayed]) — Ajay 2026-12-07: "Can you default trading view on the top
+ * not the button on the chart itself the house button but on the top. Also make it available on all Gajjals tabs and hide
+ * the gajjals audited tab.. Not using it" — with "Your calls: Yes to all." relayed as yes to "a new TV chart starts with
+ * 9 EMA + 21 EMA + VWAP + volume". TVC_IND_START is built by tvcNewInd (the add menu's own rule), so ids, lengths and
+ * colours can never drift from the menu; it sits BELOW tvcNewInd (the consts it reads are initialised first). */
 import { EMA_FAST, EMA_SLOW, emaSeries } from './ema';
 import { EMA_BOLD } from './chartMaps';
 import { VOL_PANE_FRAC, VOL_UP } from './volumePane';
@@ -26,9 +32,6 @@ export const TVC_IND_MAX = 12;
 export const TVC_LEN_MIN = 1;
 export const TVC_LEN_MAX = 500;
 const MULT_MIN = 0.1, MULT_MAX = 10;                       // spec §3.4 tvcEditInd: mult 0.1..10
-
-/** HIS CALL #6 — volume only ("I will add the indicators manually"). */
-export const TVC_IND_START: ReadonlyArray<TvcInd> = [{ id: 'vol-1', kind: 'vol', on: true, color: VOL_UP }];
 
 /* Textbook defaults when ADDED (spec §3.4). */
 const LEN_LADDER = [50, 200];                              // further EMAs / SMAs
@@ -85,6 +88,11 @@ export function tvcNewInd(kind: TvcIndKind, have: ReadonlyArray<TvcInd>): TvcInd
   if (!kindDef(kind).many && n > 0) return null;
   return { id: freshId(kind, have), kind, on: true, ...defaultsOf(kind, n) };
 }
+
+/** 2026-12-07 [relayed]: 9 EMA + 21 EMA + VWAP + volume — only for a browser with no saved list (was HIS CALL #6, volume
+ *  only, 2026-12-06). A saved list, even an empty one, is kept by tvcCleanInds. */
+export const TVC_IND_START: ReadonlyArray<TvcInd> = (['ema', 'ema', 'vwap', 'vol'] as const)
+  .reduce<TvcInd[]>((have, k) => { const i = tvcNewInd(k, have); return i ? have.concat([i]) : have; }, []);
 
 const wholeLen = (x: unknown): number | null =>
   (fin(x) && Number.isInteger(x) ? Math.min(TVC_LEN_MAX, Math.max(TVC_LEN_MIN, x)) : null);
