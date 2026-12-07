@@ -119,6 +119,7 @@ router = APIRouter(tags=["chart-maps"])
 
 _LOCK = threading.Lock()
 _BUILD: dict = {"proc": None}
+_NIGHT: dict = {"proc": None}                                  # 🌙 2026-12-06 — the overnight read child (single-flight)
 BUILD_STATES = ("spawned", "running", "error")
 
 
@@ -147,8 +148,45 @@ def parse_only(raw) -> Optional[list]:
 def _body(now: datetime, only: Optional[list]) -> tuple:
     """(json bytes, gzip bytes) of the owner's board — called ONLY inside asyncio.to_thread (C2.4)."""
     from growth.api import _scrub
-    body = JSONResponse(_scrub(PL.build(now, only=only))).body
+    out = PL.build(now, only=only)
+    if only is None:
+        _night_kick(now, out)                                   # 🌙 2026-12-06 — the full board only; never raises
+    body = JSONResponse(_scrub(out)).body
     return body, gzip.compress(body, compresslevel=6)
+
+
+def _night_kick(now: datetime, out) -> Optional[str]:
+    """🌙 2026-12-06 (spec overnight_fix §3.3) — the overnight read child, requested by the owner's FULL board only when
+    the switch is on, the board answered `ok` WITH its `night` block (so never while the board is in its window, never
+    outside the overnight session [C6]) and a pass is due. The GET itself never fetches a bar. Never raises."""
+    try:
+        NT = importlib.import_module(PL.NIGHT_MODULE)
+        if not NT.on() or not isinstance(out, dict) or out.get("state") != "ok" or "night" not in out:
+            return None
+        syms = [r["symbol"] for r in out.get("rows") or []
+                if isinstance(r, dict) and r.get("state") == "ok" and isinstance(r.get("symbol"), str)]
+        if not syms or not NT.due(now):
+            return None
+        return _request_night(syms)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala_watch: night kick failed: %s", type(exc).__name__)
+        return "error"
+
+
+def _request_night(syms: list) -> str:
+    """🌙 2026-12-06 — the `_request_build` shape over its own `_NIGHT` slot: alive → "running"; else spawn
+    `night --pass --symbols A,B` → "spawned"; a raising spawn logs one line → "error". Never raises."""
+    from chart_maps.gajjala import on_demand as OD
+    with _LOCK:
+        if OD._alive(_NIGHT["proc"]):
+            return "running"
+        try:
+            NT = importlib.import_module(PL.NIGHT_MODULE)
+            _NIGHT["proc"] = OD._spawn(list(NT.ARGV_PASS) + ["--symbols", ",".join(syms)], NT.PROC_NAME)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("gajjala_watch: night child not spawned: %s", type(exc).__name__)
+            return "error"
+        return "spawned"
 
 
 def _runners_body(now: datetime) -> bytes:

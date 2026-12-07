@@ -56,6 +56,7 @@ import {
   ELLIPSE_LABEL_FS, ellipseGeom, ellipseStroke, ellipseTitle, ellipseTone,
 } from '../lib/ggEllipses';
 import { VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
+import { GGW_NIGHT_FLAG } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 
 const VIEW_W = 620;
 /** The viewBox width every PatternChart draws at by default (👀 Gajjala's Watch sizes a fitted chart's viewBox to its box,
@@ -126,6 +127,11 @@ export const GLASS_TOP_OPACITY = 0.24;
 export const GLASS_BOTTOM_OPACITY = 0.06;
 export const GLASS_EDGE_TOP = 0.55;
 export const GLASS_EDGE_BOTTOM = 0.28;
+
+/** 🌙 2026-12-06 (spec overnight §3.4): the tinted band of the served overnight shade (`kind === 'night'`, 20:00–04:00 ET
+ *  on 👀 Gajjala's Watch). Look values, MINE — not a rule. The pre / ah / default shade keeps `var(--ink)` at 0.06. */
+export const PC_NIGHT_FILL = 'var(--accent-night, #6f7bd9)';
+export const PC_NIGHT_OPACITY = 0.13;
 
 /** Board bands are outlines, never fills — one look, one meaning. */
 const isOutline = (kind: string) => kind === 'board_demand' || kind === 'board_supply';
@@ -957,11 +963,12 @@ export const PatternChart = memo(function PatternChart(
               volume pane too, so a thin overnight column reads as overnight */}
           {extSpans.map((sp) => {
             const { x0, x1 } = sp;
+            const night = sp.kind === GGW_NIGHT_FLAG;   // 🌙 2026-12-06: the overnight band, tinted
             return (
               <rect key={`ext-${sp.from}`} className="pc-ext" data-shade={sp.kind}
                     x={x0} y={PAD_Y} width={Math.max(x1 - x0, 1)}
                     height={(hasVol ? pane.volBot : H - PAD_Y) - PAD_Y}
-                    fill="var(--ink, #e7e7e7)" opacity={0.06} />
+                    fill={night ? PC_NIGHT_FILL : 'var(--ink, #e7e7e7)'} opacity={night ? PC_NIGHT_OPACITY : 0.06} />
             );
           })}
 

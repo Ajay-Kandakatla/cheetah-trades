@@ -19,6 +19,7 @@ import { useLocation } from 'react-router-dom';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useLiveQuote } from '../hooks/useLiveQuote';
 import { TickerLink } from './TickerLink';
+import { quotePrice } from '../lib/quoteExt';
 import { RAIL_OPEN_EVENT, type RailName } from '../lib/railBus';
 
 const C = { green: '#10b981', red: '#ef4444', muted: '#94a3b8', sub: '#8a93a6' };
@@ -30,8 +31,10 @@ function isMobileNow() {
 
 function Row({ ticker, name, onRemove }: { ticker: string; name?: string | null; onRemove: () => void }) {
   const q = useLiveQuote(ticker);
-  const px = q?.last_price;
-  const chg = q?.day_pct;
+  // 2026-12-06 BUG 1: a 0 / negative / NaN price is no price — show '—' and
+  // no day % rather than "$0.00 ▼ 100%".
+  const px = quotePrice(q);
+  const chg = px != null ? q?.day_pct : null;
   const up = (chg ?? 0) >= 0;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 2px',

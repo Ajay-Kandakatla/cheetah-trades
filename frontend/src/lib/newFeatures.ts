@@ -1089,6 +1089,22 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-06, verbatim (in the label): "Over night trading is enabled in US from tonight.. So Massive must be
+  // providing current date too for us.." · "I am talking about Gajjala's watch list" · "fix those bugs..". Spec
+  // overnight_fix rev 2 (scratchpad overnight_fix/spec.md §4.5 main-session). BUG 1: backend sepa/quote_phase.py (phase /
+  // from_massive / servable / door; main.py quote block delegates; the StockTwits page scrape deleted) + FE lib/quoteExt.ts
+  // (TickerPrice, WatchlistRail, SepaCandidateCard, useLiveQuote never print or cache a price <= 0). BUG 2: backend
+  // chart_maps/gajjala_watch/night.py (COLL_NIGHT, merged into the SERVED row only) + FE lib/ggwNight.ts + GgwNightChip.
+  // Display only. Pinned by scripts/contracts.mjs ("🌙 Overnight quotes + 👀 Watch night bars (2026-12-06)"). PLACED past
+  // index 102 directly above the 📋 12-03 entry (newest on top): no NEW_FEATURES[n] pin moves. Docs
+  // docs/data/quotes_overnight_2026_12_06.md, quotes_overnight_frontend_2026_12_06.md,
+  // docs/gajjala/watch_overnight_bars_2026_12_06.md, watch_overnight_bars_frontend_2026_12_06.md.
+  {
+    id: 'overnight-quotes-watch-night-2026-12-06',
+    label: "🌙 Overnight prices and bars — you said: “Over night trading is enabled in US from tonight.. So Massive must be providing current date too for us..” · “I am talking about Gajjala's watch list” · “fix those bugs..”. ★ Watchlist: at night each name shows its last real Massive trade with a 🌙 overnight tag (after hours / pre-market when that is when it printed) — no more $0.00 and no more one wrong price on every row. 👀 Gajjala's Watch: from 20:00 to 04:00 ET the overnight one-minute bars are drawn in a tinted band right of the last session, and each card gets a 🌙 chip with the last overnight price and its % against the last bar on the chart. A board left open before 20:00 starts the night view by itself. When a name's price scale changed since the last session (a split or an adjustment) the chip shows the price with 🔀 and no %, and no bars are drawn. Display only — the overnight bars ring no alert, seat nothing, and feed no rule, trigger, stop, entry mark or volume count; they leave the chart at 04:00. UNMEASURED. Not advice.",
+    addedAt: '2026-12-06',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-03 ~13:45-13:55 ET (screenshot: INV ×3, AUID ×2 on 📋 All strategies). Spec allone rev 2 (scratchpad
   // allone/spec.md). BE chart_maps/gajjala/all_table.py names_block serves `names` beside the untouched per-card `rows`;
   // FE GgAllTable.tsx draws ONE row per name = its first card in the picked order + a timestamped trail. Times only from

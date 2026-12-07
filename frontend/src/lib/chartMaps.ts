@@ -18,6 +18,7 @@ import type { IpoCorroboration, IpoUpcoming } from './ipoTab';
 import type { AmdRaidsBlock } from './amdRaids';
 import type { BurstCounts, BurstRead } from './momentumBurst';
 import { DM_FILTER_PARAM, DM_MODE_ALL, DM_MODE_PARAM } from './dmFilters';
+import { GGW_NIGHT_FLAG } from './ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4): the overnight bar's `s`
 import type { CmDmFilterItem, CmDmFilters, CmDmTileFilter } from './dmFilters';
 import { RES_FILTER_PARAM, RES_MODE_PARAM } from './resiliencyFilters';
 import { UV_VIEW_PARAM, UV_VIEW_PEERS } from './undervalueView';
@@ -737,7 +738,8 @@ export function quickBouncePersistenceText(p?: CmQuickBouncePersistence | null):
 }
 
 /** `s` marks an extended-hours bar ('pre' | 'ah') on the live frame so the
- *  chart can shade it; absent on regular-hours and daily bars. */
+ *  chart can shade it; absent on regular-hours and daily bars. 🌙 2026-12-06 (spec overnight §3.4): 'night' = an
+ *  overnight (20:00–04:00 ET) bar the 👀 Watch appends at serve time, display only. */
 export type CmBar = { t: string; o: number; h: number; l: number; c: number; v: number; s?: string };
 /** 🎾 One of GG's chart circles on the Reversal Squeeze card (2026-11-08, served by
  *  chart_maps/gajjala/squeeze_marks.py): the structure the detector already found, from_t → to_t
@@ -3326,7 +3328,9 @@ export function hoverLines(bar: CmBar | null | undefined, barMin?: number): stri
     // hover readout is the one surface that prints its OHLC as numbers —
     // and three weeks of September under a finished-looking close is
     // exactly the kind of number this app has been burned by twice.
-    : bar.s === 'forming' ? ' · forming' : '';
+    : bar.s === 'forming' ? ' · forming'
+    // 🌙 2026-12-06 (spec overnight §3.4): an overnight bar on 👀 Gajjala's Watch (20:00–04:00 ET, display only).
+    : bar.s === GGW_NIGHT_FLAG ? ' · 🌙 overnight' : '';
   const range = barMin === undefined ? null : barRange(bar.t, barMin);
   return [
     range ? `${bar.t.slice(0, 10)} ${range}${tape}` : `${bar.t}${tape}`,

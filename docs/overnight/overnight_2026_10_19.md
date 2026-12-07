@@ -1,5 +1,10 @@
 # 🌙 Overnight session read (Blue Ocean) + one morning push (2026-10-19)
 
+> **2026-12-06 note — ★ quotes.** The ★ quote path (`/quote/{ticker}`, `/quotes`) now labels a 20:00–04:00 ET print
+> "Overnight" off this same session clock (`overnight.session.session_for`, through `sepa.quote_phase`), and the
+> label is the PRINT's session, never the clock's. The StockTwits page scrape is deleted; Massive is first in every
+> phase. See `docs/data/quotes_overnight_2026_12_06.md`.
+
 ## The ask
 
 Ajay, 2026-10-19 (real money, he acts on pushes), four messages, his spelling kept:

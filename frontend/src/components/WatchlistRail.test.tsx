@@ -8,10 +8,16 @@ import { MemoryRouter } from 'react-router-dom';
    opened from the NavBar's action bar via the railBus event instead. Desktop
    keeps its draggable edge tab. Viewport is faked through window.matchMedia. */
 
+// 2026-12-06 BUG 1: rows + quote are switchable per test (default: no rows,
+// no quote — the original mobile tests are unchanged).
+const h = vi.hoisted(() => ({ rows: [] as any[], quote: undefined as any }));
 vi.mock('../hooks/useWatchlist', () => ({
-  useWatchlist: () => ({ rows: [], add: vi.fn(), remove: vi.fn() }),
+  useWatchlist: () => ({ rows: h.rows, add: vi.fn(), remove: vi.fn() }),
 }));
-vi.mock('../hooks/useLiveQuote', () => ({ useLiveQuote: () => undefined }));
+vi.mock('../hooks/useLiveQuote', () => ({ useLiveQuote: () => h.quote }));
+vi.mock('./TickerLink', () => ({
+  TickerLink: ({ children }: any) => <span>{children}</span>,
+}));
 
 import { WatchlistRail } from './WatchlistRail';
 import { openRail } from '../lib/railBus';
@@ -31,6 +37,8 @@ const renderRail = () => render(<MemoryRouter><WatchlistRail /></MemoryRouter>);
 // is honoured in tests.
 const lsStore = new Map<string, string>();
 beforeEach(() => {
+  h.rows = [];
+  h.quote = undefined;
   lsStore.clear();
   Object.defineProperty(window, 'localStorage', {
     configurable: true,
@@ -78,5 +86,39 @@ describe('WatchlistRail — mobile hide + event open', () => {
     setViewport(false);
     renderRail();
     expect(screen.getByRole('button', { name: 'Open watchlist' })).toBeInTheDocument();
+  });
+});
+
+/* BUG 1 (2026-12-06, "fix those bugs.."): overnight the quote path served
+   last_price 0 and the rail printed "$0.00 ▼ 100%". A price that is not finite
+   and > 0 shows "—" and no day %. */
+describe('WatchlistRail Row — never prints $0.00', () => {
+  const openDesktop = () => {
+    localStorage.setItem('wl_rail_open', '1');
+    setViewport(false);
+    h.rows = [{ ticker: 'MU', research: { name: 'Micron' } }];
+    return renderRail();
+  };
+
+  it('shows a real price and its day %', () => {
+    h.quote = { symbol: 'MU', ok: true, last_price: 716.3, day_pct: -1.48 };
+    const { container } = openDesktop();
+    expect(container.textContent).toContain('$716.30');
+    expect(container.textContent).toContain('1.48%');
+  });
+
+  it.each([
+    ['last_price 0', { symbol: 'MU', ok: true, last_price: 0, day_pct: -100 }],
+    ['negative', { symbol: 'MU', ok: true, last_price: -2, day_pct: 3 }],
+    ['NaN', { symbol: 'MU', ok: true, last_price: Number.NaN, day_pct: 3 }],
+    ['null price', { symbol: 'MU', ok: false, last_price: null, day_pct: 3 }],
+  ])('NEGATIVE %s → "—" and no % line', (_l, q) => {
+    h.quote = q;
+    const { container } = openDesktop();
+    expect(container.textContent).toContain('MU');
+    expect(container.textContent).toContain('—');
+    expect(container.textContent).not.toContain('$0.00');
+    expect(container.textContent).not.toMatch(/[▲▼]/);
+    expect(container.textContent).not.toContain('%');
   });
 });

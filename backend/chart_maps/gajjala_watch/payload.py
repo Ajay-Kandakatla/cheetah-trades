@@ -232,6 +232,9 @@ LEVELS_KEYS = ("state", "text", "title", "as_of")                               
 # stored trigger / stop on the Watch chart + one served row block. Display only, UNMEASURED; no alert, order or sort.
 GG_ENTRY_MODULE = "chart_maps.gajjala_watch.gg_entry"   # 🎯 2026-12-02 — imported LAZILY (sys.modules), display only
 GG_ENTRY_KEY = "gg_entry"                                # == gg_entry.ROW_KEY (the seam test pins it)
+# 🌙 2026-12-06 (spec overnight_fix rev 2 §3.3 — Ajay, verbatim: "I am talking about Gajjala's watch list" · "fix
+# those bugs.."): the overnight strip — chips, the tinted band and the board stamp, served at GET time only; display only.
+NIGHT_MODULE = "chart_maps.gajjala_watch.night"        # 🌙 2026-12-06 — imported LAZILY (sys.modules) by payload / api
 
 ROW_STATES = ("ok", "pending", "no_prints", "no_bars", "failed", "over_budget")
 DOC_STATUSES = ("loaded", "no_prints", "no_bars", "failed", "over_budget")      # build.status_of (WP-B)
@@ -394,6 +397,20 @@ def _broker_section(out, state_doc, siso) -> None:
             if isinstance(r, dict):
                 r["broker_text"] = None
         out["broker"] = None
+
+
+def _night_section(rows: list, db, now: datetime, siso: str, in_window: bool) -> dict:
+    """🌙 2026-12-06 (spec overnight_fix §3.3) — `night.apply` (imported lazily through sys.modules, the broker pattern):
+    {} | {"night", "night_text"} | {"night_opens_sec"}. Any failure or a non-dict answer → {} and ONE log line (the
+    board answers); `apply` builds everything first and assigns last, so a raise leaves every row as served."""
+    try:
+        out = importlib.import_module(NIGHT_MODULE).apply(rows, db, now, siso, in_window)
+        if not isinstance(out, dict):
+            raise TypeError("not an answer")
+        return out
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: night section unavailable: %s", type(exc).__name__)
+        return {}
 
 
 def _sections(rows: list, raw: dict, added: dict, session, rules: Optional[dict] = None) -> tuple:
@@ -1632,6 +1649,11 @@ def _build(now: datetime, db, only) -> dict:
             line = _eodpot_rules_line()
             if line:
                 out["info"]["eodpot_text"] = line              # only while the block is served "ok"
+    extra = _night_section(rows, db, now, siso, bool(in_window))   # 🌙 2026-12-06 — full board AND the `only` poll
+    line = extra.pop("night_text", None)
+    out.update(extra)            # "night" (night open, board out of window) OR "night_opens_sec" (night closed) OR nothing
+    if line:
+        out["info"]["night_text"] = line
     if any(r["state"] == "pending" for r in rows):
         out["pending_poll_sec"] = GC.ON_DEMAND_POLL_SEC
         out["pending_wait_max_sec"] = GC.ON_DEMAND_WAIT_MAX_SEC

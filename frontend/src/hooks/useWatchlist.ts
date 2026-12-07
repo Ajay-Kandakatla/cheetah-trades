@@ -129,11 +129,13 @@ export type Quote = {
   last_price?: number;
   day_pct?: number;
   as_of?: string;
-  /** Source feed — 'stocktwits' during overnight, 'yfinance' during regular. */
-  _source?: 'stocktwits' | 'yfinance';
-  /** True when last_price is an extended-hours / Blue Ocean overnight print. */
+  /** Source feed — massive / stocktwits / yfinance / sse (2026-12-06: Massive
+   *  first in every phase; StockTwits JSON only as an after-hours / overnight
+   *  fallback). */
+  _source?: string;
+  /** True when last_price is an extended-hours print (its own session). */
   _extended?: boolean;
-  /** "PostMarket" / "PreMarket" when _extended is true. */
+  /** "Overnight" / "PostMarket" / "PreMarket" when _extended is true. */
   _ext_type?: string | null;
 };
 

@@ -100,6 +100,7 @@ import { GgwBrokerChip, GgwFloatChip, GgwTagsRow, type GgwTagsCtx } from './Gajj
 import { GgwDrawer, GgwGgLikeChip, GgwLevelsLine, GgwProvLine, GgwSetupChip } from './GajjalaWatchCompact';
 import { GgwGgEntryLine } from './GgwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { GgwPendingPanel, ggwPendingPanelShown } from './GajjalaWatchPending';
+import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
 import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTitle, TV_LABEL } from '../lib/tvChart';
 import { PATTERN_CHART_VIEW_W, PatternChart } from './PatternChart';
@@ -307,6 +308,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
             {row.aplus.text}
           </span>
         ) : null}
+        {/* 🌙 2026-12-06 (spec overnight §3.4): the served overnight chip — text verbatim, hover = the served title; no block →
+            nothing. Compact: the ONE time line (GgwProvLine) carries it instead, never twice. */}
+        {compact ? null : <GgwNightChip row={row} />}
         {/* 🗂 2026-11-22 compact head: the served setup chip, then the float and 🚫 chips (the drawer's tags row omits them). */}
         {compact ? <GgwSetupChip row={row} /> : null}
         {/* 🧘 2026-11-27 (spec gglike §3.9): the served GG-like chip of THAT setup, right after it (a span; its ✓ / ✗ rows

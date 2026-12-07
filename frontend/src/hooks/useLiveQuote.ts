@@ -46,6 +46,14 @@ const _prefillAt = new Map<string, number>();
 // wait their turn. The bulk POST /quotes path still covers the top of the
 // list fast — this just keeps the stragglers from flooding. (2026-05-30)
 const MAX_CONCURRENT_PREFILL = 6;
+
+// 2026-12-06 BUG 1 ("fix those bugs.."): overnight the quote path served
+// `last_price 0.0`. A response whose price is a number <= 0 (or not finite)
+// is no price: it never replaces a cached quote, and with nothing cached it
+// is stored as a miss (`ok: false`, `last_price: null`) — never as $0.00.
+function _isNonPositivePrice(v: unknown): boolean {
+  return typeof v === 'number' && !(Number.isFinite(v) && v > 0);
+}
 let _activePrefills = 0;
 const _prefillWaiters: Array<() => void> = [];
 
@@ -80,7 +88,9 @@ async function prefillOnce(symbol: string) {
       const j: LiveQuote = await r.json();
       // Don't clobber a fresher SSE-pushed quote with the HTTP fallback.
       const cur = _quoteState.get(symbol);
-      if (!cur || (cur._source && cur._source.startsWith('http'))) {
+      if (_isNonPositivePrice(j?.last_price)) {
+        if (!cur) _quoteState.set(symbol, { ...j, ok: false, last_price: null, _source: 'http_prefill' });
+      } else if (!cur || (cur._source && cur._source.startsWith('http'))) {
         _quoteState.set(symbol, { ...j, _source: 'http_prefill' });
       }
       _prefillAt.set(symbol, Date.now());
@@ -130,6 +140,22 @@ export async function prefillBulkQuotes(symbols: string[]): Promise<void> {
       // background, bulk POST is now stale).
       const cur = _quoteState.get(sym);
       if (cur && cur._source === 'sse') continue;
+      if (_isNonPositivePrice(q.last_price)) {
+        if (!cur) {
+          _quoteState.set(sym, {
+            symbol:     sym,
+            ok:         false,
+            last_price: null,
+            day_pct:    null,
+            as_of:      q.as_of,
+            _source:    'http_bulk_prefill',
+            _extended:  q._extended ?? false,
+            _ext_type:  q._ext_type ?? null,
+          });
+        }
+        _prefillAt.set(sym, now);
+        continue;
+      }
       _quoteState.set(sym, {
         symbol:     sym,
         ok:         q.ok ?? (q.last_price != null),
@@ -159,7 +185,9 @@ export function payloadToQuote(payload: any): LiveQuote | null {
   if (!payload || typeof payload !== 'object') return null;
   const symbol = String(payload.symbol || '').toUpperCase();
   if (!symbol) return null;
-  const price = typeof payload.price === 'number' ? payload.price : null;
+  // A price <= 0 (or not finite) is no price → ok false, last_price null.
+  const price = typeof payload.price === 'number' && Number.isFinite(payload.price)
+    && payload.price > 0 ? payload.price : null;
   const prev  = typeof payload.prev_close === 'number' ? payload.prev_close : null;
   const dayPct = (price != null && prev) ? ((price - prev) / prev) * 100 : null;
   return {
@@ -211,6 +239,8 @@ export function useLiveQuote(ticker: string | null | undefined): LiveQuote | nul
       const lq = payloadToQuote(evt.payload);
       if (!lq) return;
       if (lq.symbol !== s) return;
+      // A priceless tick (price <= 0) never replaces a cached quote.
+      if (!lq.ok && _quoteState.has(s)) return;
       _quoteState.set(s, lq);
       if (symRef.current === s) setQuote(lq);
     });

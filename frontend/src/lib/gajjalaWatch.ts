@@ -24,6 +24,7 @@ import { parseGgwNewPot, type GgwNewPot } from './ggwNewPot';   // 🆕 2026-11-
 import { ggwCleanLines, parseGgwGgEntry, type GgwGgEntry } from './ggwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { parseGgwPbLines, parseGgwPbToggle, type GgwPbLines, type GgwPbToggle } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { parseGgwEodPot, parseGgwEodPotTag, type GgwEodPot, type GgwEodPotTag } from './ggwEodPot';   // 🌙 2026-12-02 (spec eodpot §3.5)
+import { parseNightBoard, parseNightRow, type GgwNightBoard, type GgwNightRow } from './ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -555,6 +556,10 @@ export type GgwRow = {
    *  (backend eodpot.tag_block). The key is set ONLY when served AND parseable (an older server's rows stay byte-equal;
    *  junk → no key). A mark only — the row joins, groups and ticks exactly as without it. */
   eodpot?: GgwEodPotTag;
+  /** 🌙 2026-12-06 (spec overnight §3.4): the served overnight chip (backend night.row_block) — text / title verbatim.
+   *  The key is set ONLY when served (an older server / a day payload stays byte-equal); null = served but junk (no chip).
+   *  Display only — the chip rings nothing and seats nothing. UNMEASURED. */
+  night?: GgwNightRow | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -596,6 +601,9 @@ export type GgwInfo = {
   /** 🌙 2026-12-02 (spec eodpot §3.4): the served 🌙 rule (backend eodpot.rules_line) — ⓘ only, served while the block's
    *  state is "ok". The key is set ONLY when served (an older payload parses byte-equal); null = served blank. */
   eodpot_text?: string | null;
+  /** 🌙 2026-12-06 (spec overnight §3.4): the served overnight rule (backend night.rules_line) — ⓘ only, served while the
+   *  board's `night` block is. The key is set ONLY when served (a day payload parses byte-equal); null = served blank. */
+  night_text?: string | null;
 };
 /** One served legend entry. `title` (2026-11-23) = its served hover sentence; the key is set ONLY when served. */
 export type GgwLegend = { tone: 'ema9' | 'ema21' | 'vwap' | 'zone_demand' | 'zone_supply' | string; label: string; title?: string | null };
@@ -638,6 +646,12 @@ export type GgwBoard = {
   /** 🌙 2026-12-02 (spec eodpot §3.4 / §3.5): the served 🌙 EOD potentials strip (backend eodpot.board_block). The key is
    *  set ONLY when served (absent when off / nothing judged / an older server — the board is byte-equal); null = junk. */
   eodpot?: GgwEodPot | null;
+  /** 🌙 2026-12-06 (spec overnight §3.4): the served overnight block (backend night.board_block) — its `refresh_sec` is the
+   *  night cadence (the board's own `refresh_sec` stays 0 at night). The key is set ONLY when served; null = junk. */
+  night?: GgwNightBoard | null;
+  /** 🌙 2026-12-06 [C1]: seconds to the next overnight open, served ONLY out of window while the night window is closed
+   *  (absent otherwise). The board's one re-GET waits for the sooner of this and `next_window_sec` (lib/ggwNight). */
+  night_opens_sec?: number | null;
 };
 /** 🌆 The served end-of-session head. Every word served; display only, UNMEASURED. */
 export type GgwEodHead = { state: string; n: number | null; text: string | null };
@@ -962,6 +976,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('gg_entry' in v ? { gg_entry: parseGgwGgEntry(v.gg_entry) } : {}),
     ...('pb_lines' in v ? { pb_lines: parseGgwPbLines(v.pb_lines) } : {}),
     ...(eodpot ? { eodpot } : {}),
+    ...('night' in v ? { night: parseNightRow(v.night) } : {}),
   };
 }
 
@@ -995,6 +1010,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('pb_text' in raw.info ? { pb_text: str(raw.info.pb_text) } : {}),
     ...('pb_toggle' in raw.info ? { pb_toggle: parseGgwPbToggle(raw.info.pb_toggle) } : {}),
     ...('eodpot_text' in raw.info ? { eodpot_text: str(raw.info.eodpot_text) } : {}),
+    ...('night_text' in raw.info ? { night_text: str(raw.info.night_text) } : {}),
   } : null;
   return {
     state: 'ok',
@@ -1004,6 +1020,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     in_window: raw.in_window === true,
     refresh_sec: Math.max(0, num(raw.refresh_sec) ?? 0),
     next_window_sec: num(raw.next_window_sec),
+    ...('night_opens_sec' in raw ? { night_opens_sec: num(raw.night_opens_sec) } : {}),
     pending_poll_sec: num(raw.pending_poll_sec),
     pending_wait_max_sec: num(raw.pending_wait_max_sec),
     pending_late_poll_sec: num(raw.pending_late_poll_sec),
@@ -1030,6 +1047,7 @@ export function parseGgw(raw: unknown): GgwPayload | null {
     ...('newpot' in raw ? { newpot: parseGgwNewPot(raw.newpot) } : {}),
     ...('eod' in raw ? { eod: parseEodHead(raw.eod) } : {}),
     ...('eodpot' in raw ? { eodpot: parseGgwEodPot(raw.eodpot) } : {}),
+    ...('night' in raw ? { night: parseNightBoard(raw.night) } : {}),
   };
 }
 

@@ -13,6 +13,7 @@ import { MvpChip } from './MvpChip';
 import { PriceAlertModal } from './PriceAlertModal';
 import { WatchlistButton } from './WatchlistButton';
 import { useQuote } from '../hooks/useWatchlist';
+import { quotePrice, quoteExtTag } from '../lib/quoteExt';
 import { useOwnedPosition } from '../hooks/useOwnedPositions';
 import { TradePlanInline } from './TradePlanInline';
 import { StopsPanel } from './StopsPanel';
@@ -343,9 +344,13 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
   // the SEPA-honest source-of-truth, live as a "what's actually happening
   // right now" overlay so the user isn't blindsided.
   const liveQuote = useQuote(row.symbol);
+  // 2026-12-06 BUG 1: a 0 / non-finite price never shows (quotePrice); the
+  // extended-hours tag reads the print's own session (quoteExtTag).
+  const liveExtTag = quoteExtTag(liveQuote);
   const showLive =
     liveQuote && liveQuote.ok &&
     liveQuote.last_price != null &&
+    quotePrice(liveQuote) != null &&
     row.last_close != null &&
     Math.abs(liveQuote.last_price - row.last_close) / row.last_close > 0.001;
   const liveDeltaPct = showLive
@@ -563,8 +568,8 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
           {showLive && (
             <div className={`sepa-card__price sepa-card__price--live mono ${liveDeltaPct! >= 0 ? 'is-up' : 'is-down'}`}
                  title={
-                   liveQuote?._extended
-                     ? `Overnight / extended-hours print (${liveQuote._ext_type ?? 'extended'}) via StockTwits. Includes Blue Ocean ATS overnight session.`
+                   liveExtTag
+                     ? `Extended-hours print (${liveExtTag}) — last trade as of ${liveQuote?.as_of ?? '—'}. SEPA pillars still use the close.`
                      : `Intraday last trade as of ${liveQuote?.as_of ?? '—'}. Differs from close by ${liveDeltaPct!.toFixed(2)}% — SEPA pillars still use the close.`
                  }>
               <span className="sepa-card__price-num">${liveQuote!.last_price!.toFixed(2)}</span>
@@ -572,7 +577,7 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
                 {liveDeltaPct! >= 0 ? '▲' : '▼'} {Math.abs(liveDeltaPct!).toFixed(2)}%
               </span>
               <span className="sepa-card__price-tag sepa-card__price-tag--live mono">
-                {liveQuote?._extended ? '🌙 overnight' : 'live'}
+                {liveExtTag ?? 'live'}
               </span>
             </div>
           )}

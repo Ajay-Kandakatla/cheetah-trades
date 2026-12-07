@@ -4609,139 +4609,6 @@ _quote_cache: dict[str, tuple[int, dict]] = {}
 _QUOTE_TTL = 60  # seconds
 
 
-def _stocktwits_scrape_quote(ticker: str) -> Optional[dict]:
-    """Scrape live overnight (Blue Ocean ATS) price from stocktwits.com.
-
-    The /api/2/* JSON endpoints only expose the 8pm after-hours close,
-    NOT the live 8pm-4am Blue Ocean session. The page HTML embeds the
-    full quote with `session_type: OVERNIGHT_PRE_MARKET` — we regex
-    out that block.
-
-    This is brittle by nature (HTML scraping always is) — if StockTwits
-    restructures their page, this returns None and the caller falls back
-    to the cheaper batch endpoint. The format we look for:
-
-      "quote":{"symbol":"AMD","timestamp":"2026-05-05T16:00:00-04:00",
-       "open":351.51,"high":359.5716,"low":344.88,"last":355.26,
-       "previous_close":341.54,"previous_close_date":"2026-05-04",
-       "change":13.72,"percent_change":4.017,"volume":64235117,
-       "extended_hours":{"price":418.6,"change":63.34,
-       "percent_change":17.829,"timestamp":"2026-05-06T01:31:01-04:00",
-       "session_type":"OVERNIGHT_PRE_MARKET"}}
-
-    Caller is responsible for caching — page is ~250KB so we don't want
-    to hit it more than once per minute per ticker.
-    """
-    try:
-        import requests
-        import re
-        import json as _json
-    except ImportError:
-        return None
-    try:
-        r = requests.get(
-            f"https://stocktwits.com/symbol/{ticker.upper()}",
-            headers={
-                # Realistic UA — StockTwits sometimes serves stripped HTML to default UAs.
-                "User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                               "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"),
-                "Accept": "text/html,application/xhtml+xml",
-                "Accept-Language": "en-US,en;q=0.9",
-            },
-            timeout=8,
-        )
-        if r.status_code != 200:
-            return None
-        html = r.text
-        # The page has multiple "quote" objects; the one we want has
-        # extended_hours nested with session_type. Match the most-recent
-        # one (last occurrence) by greedy-ish regex.
-        # Pattern: capture one "extended_hours":{...} block including
-        # the price/change/percent_change/timestamp/session_type fields.
-        ext_pattern = re.compile(
-            r'"extended_hours"\s*:\s*\{'
-            r'\s*"price"\s*:\s*(?P<price>[0-9.]+)\s*,'
-            r'\s*"change"\s*:\s*(?P<change>-?[0-9.]+)\s*,'
-            r'\s*"percent_change"\s*:\s*(?P<pct>-?[0-9.]+)\s*,'
-            r'\s*"timestamp"\s*:\s*"(?P<ts>[^"]+)"\s*,'
-            r'\s*"session_type"\s*:\s*"(?P<session>[^"]+)"'
-        )
-        # Pull the regular last + previous_close from the same nearby block
-        last_pattern = re.compile(
-            r'"symbol"\s*:\s*"' + re.escape(ticker.upper()) + r'"\s*,'
-            r'.*?"last"\s*:\s*(?P<last>[0-9.]+)\s*,'
-            r'.*?"previous_close"\s*:\s*(?P<prev>[0-9.]+)',
-            re.DOTALL,
-        )
-
-        # Use the LAST extended_hours match (most recent in DOM order)
-        ext_matches = list(ext_pattern.finditer(html))
-        if not ext_matches:
-            return None
-        ext = ext_matches[-1]
-        # Pair it with the closest preceding `last` quote
-        last_match = last_pattern.search(html)
-        regular_last = float(last_match.group("last")) if last_match else None
-        prev_close = float(last_match.group("prev")) if last_match else None
-
-        ext_price = float(ext.group("price"))
-        ext_pct = float(ext.group("pct"))
-        ext_ts = ext.group("ts")
-        ext_session = ext.group("session")
-
-        # Combined % move = from yesterday's close to current overnight price
-        combined_pct = ((ext_price - prev_close) / prev_close * 100) if (prev_close and prev_close > 0) else ext_pct
-
-        return {
-            "ticker":     ticker.upper(),
-            "ok":         True,
-            "last_price": round(ext_price, 2),
-            "day_pct":    round(combined_pct, 3),
-            "as_of":      ext_ts[:10],
-            "_source":    "stocktwits_scrape",
-            "_extended":  True,
-            "_ext_type":  ext_session,             # e.g. "OVERNIGHT_PRE_MARKET"
-            "_ext_ts":    ext_ts,                   # full timestamp of the print
-            "_regular_last": round(regular_last, 2) if regular_last else None,
-            "_prev_close":   round(prev_close, 2) if prev_close else None,
-        }
-    except Exception as exc:
-        log.debug("stocktwits scrape failed for %s: %s", ticker, exc)
-        return None
-
-
-async def _stocktwits_scrape_many(tickers: list[str],
-                                   max_concurrent: int = 10) -> dict[str, dict]:
-    """Concurrent overnight scrape for many tickers — used by /quotes bulk
-    during 8pm-4am ET to populate live Blue Ocean prices for the SEPA list.
-
-    Each ticker's HTML page is ~250KB, so 100 tickers = ~25MB per refresh.
-    We:
-      • Cap concurrency at 10 to avoid hammering StockTwits
-      • Run scrapes in threads (sync requests) via to_thread
-      • Return a dict of {ticker: payload} only for successful scrapes;
-        callers fall back to the cheaper batch endpoint for the rest
-    """
-    if not tickers:
-        return {}
-    sem = asyncio.Semaphore(max_concurrent)
-
-    async def _one(sym: str) -> tuple[str, Optional[dict]]:
-        async with sem:
-            return sym, await asyncio.to_thread(_stocktwits_scrape_quote, sym)
-
-    results = await asyncio.gather(*(_one(t.upper()) for t in tickers),
-                                    return_exceptions=True)
-    out: dict[str, dict] = {}
-    for r in results:
-        if isinstance(r, BaseException):
-            continue
-        sym, payload = r
-        if payload and payload.get("ok"):
-            out[sym] = payload
-    return out
-
-
 def _stocktwits_batch(tickers: list[str]) -> dict[str, dict]:
     """Bulk variant of _stocktwits_quote. ONE HTTP call returns prices for
     every requested ticker — including extended-hours / overnight prints.
@@ -4804,9 +4671,10 @@ def _stocktwits_quote(ticker: str) -> Optional[dict]:
     StockTwits' public batch endpoint.
 
     StockTwits aggregates regular session + extended hours (after-hours +
-    Blue Ocean overnight ATS) into a single payload. We use this as the
-    overnight fallback during 8pm-4am ET when Massive's lastTrade only
-    sees the after-hours close.
+    Blue Ocean overnight ATS) into a single payload. Since 2026-12-06 it is
+    only a fallback BEHIND Massive, after hours / overnight, for a name
+    Massive could not price (`sepa.quote_phase`); its answer is served only
+    when `quote_phase.servable`.
 
     Free, no API key. ~15-min delay. Rate-limited generously enough that
     a 60s server-side cache per ticker is well within fair-use.
@@ -4874,51 +4742,34 @@ def _stocktwits_quote(ticker: str) -> Optional[dict]:
 
 
 def _market_phase_et() -> str:
-    """Cheap classifier — 'overnight' / 'regular' / 'closed'. Used to decide
-    whether the overnight-fallback path is even worth trying."""
+    """'premarket' / 'regular' / 'afterhours' / 'overnight' / 'closed' for the
+    ★ quote path — off the ONE overnight session clock + the market calendar
+    (`sepa.quote_phase.phase`, 2026-12-06). Fails open to 'regular'."""
     try:
-        from zoneinfo import ZoneInfo
-        now = datetime.now(ZoneInfo("America/New_York"))
+        from sepa import quote_phase
+        return quote_phase.phase()
     except Exception:
         return "regular"
-    if now.weekday() >= 5:
-        return "closed"
-    minutes = now.hour * 60 + now.minute
-    if 4 * 60 <= minutes < 16 * 60:        # 4:00 AM – 4:00 PM
-        return "regular"
-    return "overnight"                      # 4:00 PM – 4:00 AM
 
 
 def _quotes_from_massive(tickers: list[str]) -> dict[str, dict]:
     """Real-time quotes via the Massive bulk snapshot — unlimited calls, no
     Yahoo/yfinance rate limit ("Too Many Requests"). Returns
-    {TICKER: {ticker, ok, last_price, day_pct, as_of, _source}} ONLY for the
-    symbols Massive could price; the caller falls back for the rest.
+    {TICKER: payload} ONLY for the symbols Massive could price with a price
+    > 0 (`sepa.quote_phase.from_massive`, 2026-12-06: outside regular hours the
+    last trade first — the day bar is zeros pre-open — labelled with the
+    PRINT's own session); the caller falls back for the rest.
     """
-    from datetime import datetime, timezone
     out: dict[str, dict] = {}
     try:
         from sepa import prices as sepa_prices
+        from sepa import quote_phase
         live = sepa_prices.bulk_live_prices([t.upper().strip() for t in tickers if t and t.strip()])
-        as_of = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        ph = _market_phase_et()
         for t, bar in (live or {}).items():
-            last = bar.get("price")
-            if last is None:
-                last = bar.get("last_trade_price")
-            if last is None:
-                continue
-            prev = bar.get("prev_day_close")
-            day_pct = bar.get("change_pct")
-            if day_pct is None and prev:
-                day_pct = (last - prev) / prev * 100.0
-            out[t] = {
-                "ticker": t, "ok": True,
-                "last_price": round(float(last), 2),
-                "day_pct": round(float(day_pct), 3) if day_pct is not None else 0.0,
-                "as_of": as_of,
-                "_source": "massive",
-                "_extended": False,
-            }
+            q = quote_phase.from_massive(t, bar, ph)
+            if q is not None:
+                out[t] = q
     except Exception as exc:
         log.debug("massive quotes failed: %s", exc)
     return out
@@ -4928,53 +4779,44 @@ def _quotes_from_massive(tickers: list[str]) -> dict[str, dict]:
 async def quote_ticker(ticker: str):
     """Return last price + day-change % for one ticker. Cached 60s.
 
-    During 4pm-4am ET (extended hours + overnight), prefers StockTwits'
-    extended-hours feed which captures after-hours + Blue Ocean ATS
-    overnight prints. yfinance daily bars only update at session close,
-    so without this fallback the "Live" badge stalls at yesterday's
-    close until 9:30am next day even when a stock has gapped 18%.
+    Source order (2026-12-06, `sepa.quote_phase`): Massive FIRST in every
+    phase (outside regular hours its last trade, labelled with the print's
+    own session — Overnight / PostMarket / PreMarket) → the StockTwits JSON
+    batch endpoint ONLY after hours / overnight when Massive had no positive
+    price → yfinance. A payload is served as a price only when
+    `quote_phase.servable` (never `ok: True` with a price <= 0). The last
+    answer goes through `quote_phase.door` and is cached 60 s whatever it is
+    — a miss included (the negative cache: an unpriceable name does not
+    re-run every source on every GET).
     """
     import time
     from datetime import datetime, timezone
+    from sepa import quote_phase
     ticker = ticker.upper()
     now_ts = int(time.time())
     cached = _quote_cache.get(ticker)
     if cached and now_ts - cached[0] < _QUOTE_TTL:
         return JSONResponse(cached[1])
 
-    phase = _market_phase_et()
+    ph = _market_phase_et()
 
-    # Overnight path: scrape stocktwits.com FIRST for the live Blue Ocean
-    # price (the only feed that has the 8pm-4am ATS prints), fall back
-    # progressively if scrape fails or is slow:
-    #   1. _stocktwits_scrape_quote → live overnight (~250KB HTML, ~1-2s)
-    #   2. _stocktwits_quote        → batch endpoint (8pm extended close only)
-    #   3. yfinance daily close     → final fallback
-    if phase == "overnight":
-        # Run scrape in a thread so we don't block the event loop on the
-        # 1-2s HTML fetch (lets concurrent /quote calls proceed in parallel).
-        scraped = await asyncio.to_thread(_stocktwits_scrape_quote, ticker)
-        if scraped and scraped.get("ok"):
-            _quote_cache[ticker] = (now_ts, scraped)
-            return JSONResponse(scraped)
-        # Scrape failed (timeout, structure changed, etc.) — try the
-        # cheaper batch endpoint. Will return at most the 8pm post-market
-        # close, but better than nothing during overnight.
-        # Threaded — `_stocktwits_quote` uses sync `requests` and would
-        # otherwise park the event loop on the overnight fallback path.
+    # Primary source in every phase: Massive (real-time, unlimited). Replaces
+    # yfinance as the default so the Mac mini's server IP stops tripping
+    # Yahoo's "Too Many Requests" rate limit.
+    massive = await asyncio.to_thread(_quotes_from_massive, [ticker])
+    mq = massive.get(ticker)
+    if quote_phase.servable(mq):
+        _quote_cache[ticker] = (now_ts, mq)
+        return JSONResponse(mq)
+
+    # After-hours / overnight fallback ONLY: the StockTwits JSON batch
+    # endpoint. Threaded — `_stocktwits_quote` uses sync `requests`. A
+    # non-servable answer (its `float(regular_last or 0)`) is a miss.
+    if ph in ("afterhours", "overnight"):
         st = await asyncio.to_thread(_stocktwits_quote, ticker)
-        if st and st.get("ok"):
+        if quote_phase.servable(st):
             _quote_cache[ticker] = (now_ts, st)
             return JSONResponse(st)
-
-    # Primary intraday/extended-hours source: Massive (real-time, unlimited).
-    # Replaces yfinance as the default so the Mac mini's server IP stops
-    # tripping Yahoo's "Too Many Requests" rate limit. yfinance stays below as
-    # the final fallback for anything Massive can't price.
-    massive = await asyncio.to_thread(_quotes_from_massive, [ticker])
-    if ticker in massive:
-        _quote_cache[ticker] = (now_ts, massive[ticker])
-        return JSONResponse(massive[ticker])
 
     # yfinance is fully sync — `fast_info` and `history()` both hit
     # the network synchronously. Push the whole block to the threadpool
@@ -5014,7 +4856,7 @@ async def quote_ticker(ticker: str):
         except Exception as exc:
             return {"ticker": ticker, "ok": False, "reason": str(exc)}
 
-    payload = await asyncio.to_thread(_yfinance_fetch)
+    payload = quote_phase.door(ticker, await asyncio.to_thread(_yfinance_fetch))
     _quote_cache[ticker] = (now_ts, payload)
     return JSONResponse(payload)
 
@@ -5024,13 +4866,17 @@ async def quote_batch(tickers: list[str]):
     """Bulk version — returns prices for many tickers at once.
     Used by pages that render lists (SEPA Movers, Top Wins, SEPA candidate cards).
 
-    During 4pm-4am ET (overnight + after-hours), this endpoint uses
-    StockTwits' batch feed first — ONE HTTP call per 40 symbols, including
-    extended-hours / Blue Ocean overnight prints. Falls back to yfinance
-    daily-bar download for any symbols StockTwits couldn't price.
+    Source order (2026-12-06, `sepa.quote_phase`): Massive bulk snapshot
+    FIRST in every phase (ONE call for all symbols) → the StockTwits JSON
+    batch endpoint ONLY after hours / overnight for what Massive could not
+    price → yfinance. A payload is served or cached as a price only when
+    `quote_phase.servable`; the yfinance answer goes through
+    `quote_phase.door` and is cached only when `ok` (a miss is returned
+    uncached).
     """
     import time
     from datetime import datetime, timezone
+    from sepa import quote_phase
     out: dict[str, dict] = {}
     now_ts = int(time.time())
     fresh_needed: list[str] = []
@@ -5044,57 +4890,45 @@ async def quote_batch(tickers: list[str]):
         else:
             fresh_needed.append(t)
 
-    # Overnight pass — two-tier strategy so the SEPA list shows live
-    # Blue Ocean prices like StockTwits' UI without hammering them:
-    #
-    #   1. CONCURRENT SCRAPE (10 workers) — gets live overnight prices
-    #      for everything we have time for. This is the "real-time like
-    #      StockTwits" feed the user explicitly asked for.
-    #   2. BATCH FALLBACK — for any ticker the scrape couldn't price
-    #      (timeout, structure mismatch), use the lighter ql.stocktwits.com
-    #      batch endpoint which gives the 8pm post-market close (still
-    #      fresher than yfinance's daily bars).
-    if fresh_needed and _market_phase_et() == "overnight":
-        # Cap scrape pool at 50 tickers per request so a giant SEPA bulk
-        # call doesn't blow through StockTwits rate limits in one burst.
-        scrape_targets = fresh_needed[:50]
-        scrape_results = await _stocktwits_scrape_many(scrape_targets, max_concurrent=10)
-        for t, payload in scrape_results.items():
-            _quote_cache[t] = (now_ts, payload)
-            out[t] = payload
-        fresh_needed = [t for t in fresh_needed if t not in scrape_results]
-        # Batch fallback for the rest. _stocktwits_batch is sync requests —
-        # threaded so the overnight path doesn't park the loop on a
-        # several-hundred-ms upstream call.
-        if fresh_needed:
-            st_results = await asyncio.to_thread(_stocktwits_batch, fresh_needed)
-            for t, payload in st_results.items():
-                _quote_cache[t] = (now_ts, payload)
-                out[t] = payload
-            fresh_needed = [t for t in fresh_needed if t not in st_results]
+    ph = _market_phase_et()
 
-    # Primary source for everything still unpriced: Massive bulk snapshot —
-    # ONE call for all symbols, real-time, unlimited (no Yahoo rate limit).
+    # Primary source in every phase: Massive bulk snapshot — ONE call for
+    # all symbols, real-time, unlimited (no Yahoo rate limit).
     if fresh_needed:
         massive = await asyncio.to_thread(_quotes_from_massive, fresh_needed)
+        priced: set[str] = set()
         for t, payload in massive.items():
-            _quote_cache[t] = (now_ts, payload)
-            out[t] = payload
-        fresh_needed = [t for t in fresh_needed if t not in massive]
+            if quote_phase.servable(payload):
+                _quote_cache[t] = (now_ts, payload)
+                out[t] = payload
+                priced.add(t)
+        fresh_needed = [t for t in fresh_needed if t not in priced]
+
+    # After-hours / overnight fallback ONLY: the StockTwits JSON batch
+    # endpoint (ONE HTTP call per 40 symbols). Sync requests — threaded so
+    # the loop is not parked. A non-servable row (its
+    # `float(regular_last or 0)`) is a miss and goes on to yfinance.
+    if fresh_needed and ph in ("afterhours", "overnight"):
+        st_results = await asyncio.to_thread(_stocktwits_batch, fresh_needed)
+        priced = set()
+        for t, payload in st_results.items():
+            if quote_phase.servable(payload):
+                _quote_cache[t] = (now_ts, payload)
+                out[t] = payload
+                priced.add(t)
+        fresh_needed = [t for t in fresh_needed if t not in priced]
 
     if fresh_needed:
-        phase_now = _market_phase_et()
-        # During regular market hours, yfinance daily bars lag intraday —
-        # the SEPA card "Live" badge would freeze at yesterday's close
-        # until 4pm. Use fast_info instead (live intraday last trade).
-        # After close + pre-market, daily bars are correct and faster as
-        # one batched call.
+        # 04:00–16:00 ET (pre-market + regular): yfinance daily bars lag
+        # intraday — the SEPA card "Live" badge would freeze at yesterday's
+        # close. Use fast_info instead (live intraday last trade). Outside
+        # those hours daily bars are correct and faster as one batched call.
         #
         # The whole yfinance block is sync — fast_info and yf.download
         # both make blocking HTTP calls. Wrap in to_thread so this
         # batch endpoint stops being the dominant event-loop blocker
         # on the SEPA list pre-warm path.
-        use_fast_info = (phase_now == "regular")
+        use_fast_info = ph in ("premarket", "regular")
         symbols_for_thread = list(fresh_needed)
 
         def _yf_batch_fetch() -> dict[str, dict]:
@@ -5161,9 +4995,10 @@ async def quote_batch(tickers: list[str]):
         # Run the whole sync yfinance pass off the event loop.
         yf_results = await asyncio.to_thread(_yf_batch_fetch)
         for t, payload in yf_results.items():
-            if payload.get("ok"):
-                _quote_cache[t] = (now_ts, payload)
-            out[t] = payload
+            p = quote_phase.door(t, payload)
+            if p["ok"]:
+                _quote_cache[t] = (now_ts, p)
+            out[t] = p
     return JSONResponse({"quotes": out})
 
 

@@ -51,6 +51,7 @@ import { ggwGgEntryOf, GgwGgEntryChip, GgwGgEntryRows } from './GgwGgEntry';
 import { GgLikeChip, GgLikeList } from './GgLike';
 import { GgwPbDrawerRows } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
+import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
 
 /** The served setup chip of an organised row; nothing when none is served. */
 export function GgwSetupChip({ row }: { row: GgwRow }) {
@@ -95,7 +96,8 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
   const run = row.runner ?? null;
   const gg = ggwGgEntryOf(row);
   const ep = row.eodpot ?? null;
-  if (!when && !ranText && !past && !run && !gg && !ep) return null;
+  const night = row.night ?? null;   // 🌙 2026-12-06 (spec overnight §3.4)
+  if (!when && !ranText && !past && !run && !gg && !ep && !night) return null;
   const sym = row.symbol;
   return (
     <div className="ggw-prov" data-testid={`ggw-prov-${sym}`}>
@@ -110,6 +112,8 @@ export function GgwProvLine({ row }: { row: GgwRow }) {
         <span className="ggw-chip ggw-runner-seat" data-testid={`ggw-runner-seat-${sym}`}
               title={run.seat_title ?? undefined}>{run.seat_text}</span>
       ) : null}
+      {/* 🌙 2026-12-06 (spec overnight §3.4): the served overnight chip, right before the 🌙 EOD-potential tag. */}
+      <GgwNightChip row={row} />
       {ep ? (
         <span className="ggw-chip ggw-eodpot-tag" data-testid={`ggw-eodpot-tag-${sym}`} data-live={ep.live ? 'true' : 'false'}
               title={ep.title ?? undefined}>{ep.text}</span>

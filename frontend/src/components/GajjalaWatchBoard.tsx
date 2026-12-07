@@ -20,6 +20,12 @@
  * default; 9 = his 11-15 3 × 3), remembered in this browser; ⤢ on every tile opens it over the whole window (⤡ / Esc
  * back). Layout only: no word, order or rule changes.
  *
+ * 🌙 2026-12-06 (spec overnight §3.4) — Ajay: "Over night trading is enabled in US from tonight.. So Massive must be
+ * providing current date too for us.." · "I am talking about Gajjala's watch list". At night (refresh_sec 0) the chain
+ * re-GETs at the served `night.refresh_sec`; out of window its ONE re-GET waits for the sooner of `next_window_sec` and
+ * `night_opens_sec` (lib/ggwNight). The served 🌙 stamp prints after the pass line and the served rule in ⓘ. The live
+ * socket stays on `refresh_sec` (no POST /live at night). Display only, UNMEASURED.
+ *
  * Cadence (spec C4.5 / C2.4 / C2.7): one setTimeout chain re-GETs the board at the served refresh_sec while the page is
  * visible; out of window, ONE re-GET at the served next_window_sec; while a row is pending, the pending names only
  * (?symbols=) every pending_poll_sec up to pending_wait_max_sec; one full re-GET after an add or a remove; back to the
@@ -202,6 +208,7 @@ import { GgwFramesMenu } from './GgwFramesMenu';
 import { useGgwHold, useGgwNear } from '../hooks/useGgwScroll';
 import { ggwStepNow } from '../lib/ggwScroll';
 import { ggwReturnRefetch } from '../lib/ggwReturn';
+import { ggwCadenceSec, ggwNextGetSec } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 /* 2026-11-16 (ggcard3 WP-A): the tile, its frames and the ⤢ full-screen view live in GajjalaWatchTile.tsx (a pure move)
  * so the 🚩 cards open the SAME view. */
 import { GgwStretch, Tile, usePhone } from './GajjalaWatchTile';
@@ -441,6 +448,7 @@ export default function GajjalaWatchBoard() {
   const metasRef = useRef(metas);
   metasRef.current = metas;
   const onBatch = useCallback((evt: GgwBatch) => setLive((prev) => ggwApplyBatch(prev, evt, metasRef.current)), []);
+  /* 🌙 2026-12-06: on the served refresh_sec, NEVER ggwCadenceSec — no POST /live and no forming candle at night. */
   const liveOn = load.phase === 'loaded' && load.p.state === 'ok' && load.p.rows.length > 0 && load.p.refresh_sec > 0;
   /* 🤖 2026-11-17: every row (his, then the auto names) — not `symbols` (his names only). ✅ 2026-11-24 [C4]: ✅ rows
    * last; on the phone a default-folded section still folded posts nothing (his names are never skipped). */
@@ -501,21 +509,26 @@ export default function GajjalaWatchBoard() {
     }, plan.delaySec * 1000);
   }, []);
 
-  /* The main chain: the served refresh_sec while visible; out of window ONE re-GET at next_window_sec. */
+  /* The main chain: the served refresh_sec while visible; out of window ONE re-GET at next_window_sec.
+   * 🌙 2026-12-06 (spec overnight §3.4): at night the chain runs on the served `night.refresh_sec` (ggwCadenceSec — the
+   * board's own refresh_sec stays 0); out of window the ONE re-GET waits for the SOONER of next_window_sec and the served
+   * night_opens_sec [C1] (ggwNextGetSec), so a board open before 20:00 starts the night view by itself. */
   const armMain = useCallback((b: GgwBoard) => {
     clearMain();
-    if (b.refresh_sec > 0) {
+    const cadence = ggwCadenceSec(b);
+    const next = ggwNextGetSec(b);
+    if (cadence > 0) {
       const tick = () => {
         mainTimer.current = null;
         if (typeof document !== 'undefined' && document.hidden) {
-          mainTimer.current = setTimeout(tick, b.refresh_sec * 1000);
+          mainTimer.current = setTimeout(tick, cadence * 1000);
           return;
         }
         loadAllRef.current();
       };
-      mainTimer.current = setTimeout(tick, b.refresh_sec * 1000);
-    } else if (b.next_window_sec != null && b.next_window_sec > 0) {
-      mainTimer.current = setTimeout(() => { mainTimer.current = null; loadAllRef.current(); }, b.next_window_sec * 1000);
+      mainTimer.current = setTimeout(tick, cadence * 1000);
+    } else if (next != null) {
+      mainTimer.current = setTimeout(() => { mainTimer.current = null; loadAllRef.current(); }, next * 1000);
     }
   }, []);
 
@@ -582,7 +595,7 @@ export default function GajjalaWatchBoard() {
     const onVisible = () => {
       if (!alive.current) return;
       const b = board.current;
-      if (!ggwReturnRefetch({ hidden: document.hidden, refreshSec: b ? b.refresh_sec : 0,
+      if (!ggwReturnRefetch({ hidden: document.hidden, refreshSec: b ? ggwCadenceSec(b) : 0,
         lastIssuedMs: fullAt.current, nowMs: Date.now() })) return;
       clearMain();
       loadAllRef.current();
@@ -1001,6 +1014,11 @@ export default function GajjalaWatchBoard() {
             {p.pass.stale ? '⚠️ ' : ''}{p.pass.text}
           </span>
         ) : null}
+        {/* 🌙 2026-12-06 (spec overnight §3.4): the served overnight stamp (text verbatim, hover = the served title). */}
+        {p.night ? (
+          <span className="ggw-line ggw-night-pass" data-testid="ggw-night-pass" data-state={p.night.state}
+                title={p.night.title ?? undefined}>{p.night.text}</span>
+        ) : null}
         {/* 🤖 the served auto head: title (hover = the served hint), the unreadable word, the empty word, and the
             collapsed strip of this session's removals (each line = the served text_full, verbatim). */}
         {org ? null : autoTitle}
@@ -1050,7 +1068,7 @@ export default function GajjalaWatchBoard() {
         )) : null}
         {orgInfo || (p.info && (p.info.honesty || p.info.uptrend_rule || p.info.push_text || p.info.auto_text
           || p.info.vwap_text || p.info.zones_text || p.info.vprofile_text || p.info.newpot_text || p.info.eod_text || p.info.pb_text
-          || p.info.eodpot_text)) ? (
+          || p.info.eodpot_text || p.info.night_text)) ? (
           <details className="ggw-info">
             <summary aria-label="info">{'ℹ️'}</summary>
             {/* 🗂 org mode: the 🤖 title (+ its served hint — no hover on a phone), the legend, every served section hint */}
@@ -1080,6 +1098,8 @@ export default function GajjalaWatchBoard() {
             {p.eodpot?.skipped_text ? (
               <p className="ggw-line" data-testid="ggw-info-eodpot-skipped">{p.eodpot.skipped_text}</p>
             ) : null}
+            {/* 🌙 2026-12-06 (spec overnight §3.4): the served overnight rule — ⓘ only, never on the landing. */}
+            {p.info?.night_text ? <p className="ggw-line" data-testid="ggw-info-night">{p.info.night_text}</p> : null}
           </details>
         ) : null}
       </div>

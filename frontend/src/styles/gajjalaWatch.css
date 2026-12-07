@@ -313,3 +313,9 @@
  * far off the window. Desktop board grid only: the ⤢ stretch grid, the phone grid and the 🚩 / 🧪 card grid carry no
  * .ggw-grid--all, so they never get it. Text fixed by spec §3.4. */
 .ggw-grid--all.ggw-grid--fit > .ggw-tile { content-visibility: auto; }
+
+/* 🌙 2026-12-06 (spec overnight §3.4) — the served overnight chip on a tile, its stale look, and the board's 🌙 stamp.
+ * Look values, MINE — not a rule. The tint matches the chart's overnight band (PatternChart PC_NIGHT_FILL). */
+.ggw-chip.ggw-night { color: var(--accent-night, #6f7bd9); border-color: var(--accent-night, #6f7bd9); font-weight: 600; }
+.ggw-chip.ggw-night[data-state="stale"] { opacity: 0.6; border-style: dashed; }
+.ggw-night-pass { color: var(--accent-night, #6f7bd9); }

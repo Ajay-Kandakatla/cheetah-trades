@@ -21690,6 +21690,51 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🌙 Overnight quotes + 👀 Watch night bars (2026-12-06)',
+    file: 'src/components/GajjalaWatchTile.tsx',
+    // Ajay 2026-12-06, verbatim: "Over night trading is enabled in US from tonight.. So Massive must be providing current
+    // date too for us.." · "I am talking about Gajjala's watch list" · "fix those bugs..". Spec overnight_fix rev 2 §4.5.
+    // The 🌙 chip rides the tile (served text verbatim, ggw-night); the board's chain reads ggwCadenceSec( (night refresh)
+    // and ggwNextGetSec( (the sooner of night_opens_sec / next_window_sec, [C1]); the SEPA card no longer claims a
+    // StockTwits source (the page scrape is deleted, backend sepa/quote_phase.py is Massive first).
+    checks: (tile) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      if (!/import \{ GgwNightChip \} from '\.\/GgwNightChip'/.test(tile)) errs.push('GajjalaWatchTile must import GgwNightChip');
+      if (!/<GgwNightChip row=\{row\} \/>/.test(tile)) errs.push('GajjalaWatchTile must mount <GgwNightChip row={row} />');
+      const chip = quiet('src/components/GgwNightChip.tsx');
+      if (!/className="ggw-chip ggw-night"/.test(chip)) errs.push('GgwNightChip must render the ggw-night chip class');
+      if (!/data-testid=\{`ggw-night-\$\{row\.symbol\}`\}/.test(chip)) errs.push('GgwNightChip must carry data-testid ggw-night-{symbol}');
+      if (!/\{n\.text\}/.test(chip)) errs.push('GgwNightChip must render the served text verbatim ({n.text})');
+      const board = quiet('src/components/GajjalaWatchBoard.tsx');
+      for (const fn of ['ggwCadenceSec(', 'ggwNextGetSec(']) {
+        if (!board.includes(fn)) errs.push(`GajjalaWatchBoard must call ${fn}`);
+      }
+      if (!/from '\.\.\/lib\/ggwNight'/.test(board)) errs.push("GajjalaWatchBoard must import from '../lib/ggwNight'");
+      const lib = quiet('src/lib/ggwNight.ts');
+      for (const fn of ['export function ggwCadenceSec(', 'export function ggwNextGetSec(']) {
+        if (!lib.includes(fn)) errs.push(`ggwNight.ts must define ${fn}`);
+      }
+      const sepa = quiet('src/components/SepaCandidateCard.tsx');
+      if (/via StockTwits/i.test(sepa)) errs.push('SepaCandidateCard must not say "via StockTwits" (the scrape is deleted; Massive first)');
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'overnight-quotes-watch-night-2026-12-06';
+      if ((nf.match(new RegExp(`id: '${ID}'`, 'g')) || []).length !== 1) errs.push(`the ✨ '${ID}' must appear exactly once`);
+      for (const h of ['Over night trading is enabled in US from tonight.. So Massive must be providing current date too for us..',
+        "I am talking about Gajjala's watch list", 'fix those bugs..']) {
+        const entry = /id: 'overnight-quotes-watch-night-2026-12-06'[\s\S]*?\n  \},/.exec(nf)?.[0] || '';
+        if (!entry.includes(h)) errs.push(`the 🌙 ✨ entry must quote his ask verbatim: "${h.slice(0, 40)}…"`);
+      }
+      for (const f of ['../docs/gajjala/watch_overnight_bars_2026_12_06.md', '../docs/gajjala/watch_overnight_bars_frontend_2026_12_06.md',
+        '../docs/data/quotes_overnight_2026_12_06.md', '../docs/data/quotes_overnight_frontend_2026_12_06.md',
+        '../backend/sepa/quote_phase.py', '../backend/chart_maps/gajjala_watch/night.py',
+        'src/components/__fixtures__/gajjala_watch_night_2026_12_06.json',
+        'src/components/GajjalaWatchBoard.night_real_2026_12_06.test.tsx'])
+        if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;
