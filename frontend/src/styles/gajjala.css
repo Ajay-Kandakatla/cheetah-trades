@@ -471,6 +471,13 @@ a.gg-aplus-row:hover, a.gg-aplus-row:focus-visible { background: var(--gold-fain
   .gg-cardgrid.ggw-grid--fit > .gg-card--watch > :not(.ggw-tile) { flex: none; }
   .gg-cardgrid.ggw-grid--fit .ggw-charts--stack { flex: 1 1 auto; min-height: min-content; }
   .gg-cardgrid.ggw-grid--fit .ggw-charts--stack > .ggw-frame:not([data-empty]) { min-height: var(--ggc-frame-min); }
+  /* ⇄ 2026-12-07 — the TV-style chart in a 🚩 card gets the SAME floor as a house frame. Ajay: "Text is overlapping in few
+     places like this". With every card in a row on TV, nothing gave the row height: the Watch fit rule (flex 1 1 0,
+     min-height 0) let the chart shrink to its toolbar and the readout spilled onto the card's words. (0,3,0)/(0,4,0)
+     beat gajjalaWatch.css `.ggw-grid--fit .ggw-charts` and tvcMount.css `.ggw-grid--fit .tvc-wrap > .tvc-host`. */
+  .gg-cardgrid.ggw-grid--fit .ggw-charts.tvc-wrap { flex: 1 1 auto; min-height: min-content; }
+  .gg-cardgrid.ggw-grid--fit .tvc-wrap > .tvc-host { flex: 1 1 auto; height: auto; min-height: min-content; }
+  .gg-cardgrid.ggw-grid--fit .tvc-host .tvc-stage { min-height: var(--ggc-frame-min); }
   /* an EMPTY frame (the served words, e.g. the retired 1-min page) sizes to its words + caption: the Watch's fit rule
      (flex-basis 0, chartbox flex 1 1 0 + overflow hidden) would make it 0 px and clip the words (refix 2026-11-18) */
   .gg-cardgrid.ggw-grid--fit .ggw-charts--stack > .ggw-frame[data-empty] { flex: none; }

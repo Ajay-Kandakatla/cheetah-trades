@@ -139,12 +139,15 @@ class MarksRenderer implements ISeriesPrimitivePaneRenderer {
       }
       ctx.fillStyle = GGRC_TEXT;
       ctx.font = `${Math.round(LABEL_PX * vpr)}px sans-serif`;
-      ctx.textBaseline = 'top';
+      // 2026-12-07 — labels sit at the pane's BOTTOM edge: the readout (the chart stylesheet .tvc-readout, top: 2px) owns the
+      // top-left, and a top label printed under it (Ajay: "Text is overlapping in few places like this").
+      ctx.textBaseline = 'bottom';
+      const labelY = bitmapSize.height - Math.round(LABEL_PAD * vpr);
       let prevEnd = -Infinity;
       for (const p of placed.sort((a, b) => a.x - b.x)) {
         const bx = Math.round((p.x + LABEL_PAD) * hpr);
         if (bx < prevEnd) continue;                        // never two labels on top of each other
-        ctx.fillText(p.label, bx, Math.round(LABEL_PAD * vpr));
+        ctx.fillText(p.label, bx, labelY);
         prevEnd = bx + ctx.measureText(p.label).width;
       }
       ctx.restore();

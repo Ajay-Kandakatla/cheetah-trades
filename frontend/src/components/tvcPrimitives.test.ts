@@ -95,6 +95,21 @@ describe('tvcSessionsPrimitive', () => {
     for (const s of p.seps) expect(rec.ops.some((o) => o.op === `text:${s.label}`)).toBe(true);
   });
 
+  it('2026-12-07 — day labels print at the pane BOTTOM, never in the top band the readout owns (Ajay: text overlapping)', () => {
+    const p = attach(new TvcSessionsPrimitive({ bars: BARS, rollHour: 20, splits: [split('2026-12-07')], cuts: [] }));
+    const rec = recorder(600, 300);
+    p.paneViews()[1].renderer()!.draw(rec.target);
+    const texts = rec.ops.filter((o) => o.op.startsWith('text:'));
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) expect(t.args[1]).toBeGreaterThan(300 - 20);
+  });
+  it('NEGATIVE — no label is drawn in the top 40 px (the readout\'s two lines)', () => {
+    const p = attach(new TvcSessionsPrimitive({ bars: BARS, rollHour: 20, splits: [], cuts: [] }));
+    const rec = recorder(600, 300);
+    p.paneViews()[1].renderer()!.draw(rec.target);
+    for (const t of rec.ops.filter((o) => o.op.startsWith('text:'))) expect(t.args[1]).toBeGreaterThanOrEqual(40);
+  });
+
   it('NEGATIVE — a Thu 20:00 🌙 bar opens Friday (one day line), not a weekend date', () => {
     const bars = [bar(at(3, 19, 55), 'ah'), bar(at(3, 20, 0), 'on'), bar(at(4, 4, 0), 'pre')];
     expect(new TvcSessionsPrimitive({ bars, rollHour: 20, splits: [], cuts: [] }).seps).toEqual([{ at: 1, label: 'Fri 12-04' }]);
