@@ -3074,6 +3074,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  // Ajay 2026-12-07 ~23:30 ET, verbatim (in the label). Spec tvvp (scratchpad tvvp/spec.md). FE only: lib/tvcVProfile.ts +
+  // components/tvcVProfilePrimitive.ts draw the SAME served 📊 block (ggwVpGeomOn, House geometry) on the TV chart, under
+  // the candles, behind the same 📊 tick (ggw.vprofile). Display only, 🔴 outside GG, UNMEASURED. Pinned by
+  // scripts/contracts.mjs (📊 FE_OK + ⇄ TV file list). Docs docs/gajjala/tv_volume_profile_2026_12_07.md. Placed directly
+  // above the 🚦 QQQ entry: past every index pin, outside the 🧾 → ⇄ → ⇄ tail chain.
+  {
+    id: 'tv-volume-profile-2026-12-07',
+    label: "📊 Volume profile on the TV chart — you said: “Also anyway to see volume profile from our Trading view chart?”. The TV chart on 👀 Watch now draws the same 📊 profile the House chart has: rows on the right side, buyers green and sellers red, the gold line at the price with the most volume and the value-area lines. Same data, same 📊 tick in the ▾ frames menu (off = gone on both charts), and the price scale still stretches to fit the profile. The trigger and stop lines draw on top of it. Not on the 🚩 board cards yet. Display only — nothing rings, gates or sorts on it. UNMEASURED. Not advice.",
+    addedAt: '2026-12-07',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-07 17:2x / 17:4x ET, verbatim (in the label). Spec qqqflow rev 2 (scratchpad qqqflow/spec.md §4.5
   // main-session). BE orderflow/qqq_basket.py (Invesco daily holdings → the 20-name basket), orderflow/qqq_flow.py (the
   // 5-minute rider inside sepa.cli trade-flash-watch, the read), orderflow/qqq_flow_ledger.py (09:25 / 10:00 / 15:30

@@ -98,6 +98,11 @@
  * entry / trigger and stop lines (lib/tvcLevels.tvcLevelsOf — none for a row that is not `ok` or is another session's).
  * The House branches are the pre-12-06 DOM again.
  *
+ * ⇄📊 2026-12-07 (spec tvvp §3.4, WP-B tvvp-wire) — Ajay: "Also anyway to see volume profile from our Trading view
+ * chart?" The TV chart gets the row's SERVED 📊 profile through the board's context (`useGgwVpOf`: the same 📊 tick and
+ * 📊 refresh overlay as the House frame; no provider — the 🚩 / 🧪 cards — or the tick off → null). Never re-binned.
+ * Display only, 🔴 outside Gajjala's playbook, UNMEASURED.
+ *
  * 📖 2026-11-29 (spec l2book §3.13, WP fe-wire) — Ajay: "Do we have any live order book to render something like this",
  * then "Let's do IBKR with API please". ONE opt-in prop `book` on Tile and GgwStretch (GgCardView and the Watch's ⤢ pass
  * it for the owner; the board tiles and the 🚩 / 🧪 card grid never do), honoured ONLY in the ⤢ view (`onUnstretch` set):
@@ -129,7 +134,7 @@ import { PATTERN_CHART_VIEW_W, PatternChart } from './PatternChart';
 import { EmaBlinkDot } from './EmaBlink';
 import { emaBlinkLine } from '../lib/emaBlink';
 import { tfBarMin } from '../lib/chartMaps';
-import { useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
+import { useGgwVpOf, useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
 import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): hides the served "pb" lines while unticked
 import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
 import { TvcHost, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the TV-style chart, TV by default
@@ -336,6 +341,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
    * has not fallen back to House. The levels are the row's served lines, re-drawn, never re-computed. */
   const tvOn = useTvcShown(row.symbol);
   const tvLevels = useMemo(() => tvcLevelsOf(row), [row]);
+  const tvVp = useGgwVpOf(row.symbol);   /* ⇄📊 2026-12-07 (spec tvvp): the served profile for the TV chart */
   const bk = onUnstretch ? book : undefined;
   const bookOpen = !!bk?.open;
   /* 🤖 2026-11-17: an auto-added row's × carries its served title (removed until tomorrow); his rows keep `rm`. */
@@ -463,7 +469,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           containers. 2026-12-07: no chip on the card — the switch is at the top of the board. */}
       {tvOn && (((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length) ? (
         <div className={`ggw-dark ggw-charts tvc-wrap${runOpen ? ' ggw-charts--run' : ''}${bookOpen ? ' ggw-charts--book' : ''}`} data-testid={`tvc-wrap-${row.symbol}`}>
-          <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} levels={tvLevels} />
+          <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} levels={tvLevels} vprofile={tvVp} />
           {runOpen && run ? run.panel : null}
           {bookOpen ? bk!.panel : null}
         </div>

@@ -20461,7 +20461,8 @@ const CONTRACTS = [
         if (/(import\s+vprofile|gajjala_watch\.vprofile|gajjala_watch import vprofile|from \. import vprofile)/.test(quiet(f))) errs.push(`${f} imports the 📊 profile — display only (build.py / payload.py only)`);
       }
       const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx', 'src/components/GgwVpRefresh.tsx',
-        'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts'];
+        'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts',
+        'src/lib/tvcVProfile.ts'];   // 2026-12-07 WIDENED: the SAME served 📊 block drawn on the TV chart (his "volume profile from our Trading view chart") — geometry via ggwVpGeomOn, never recomputed
       for (const f of walk('src', /\.(ts|tsx)$/, [])) {
         if (FE_OK.includes(f) || /\.test\.tsx?$/.test(f)) continue;
         // C2: IMPORTS only, on comment-stripped code — a comment naming the files (the ✨ entry's) is not a read
@@ -21764,7 +21765,9 @@ const CONTRACTS = [
         'src/components/tvcDrawingsPrimitive.ts', 'src/components/tvcSessionsPrimitive.ts', 'src/hooks/useTvcBars.ts',
         'src/lib/tvcBars.ts', 'src/lib/tvcDrawings.ts', 'src/lib/tvcIndicators.ts', 'src/lib/tvcStore.ts',
         // 2026-12-07 (spec tvdefault §5.3): the served lines on the TV chart — under the same engine / no-email / name rules
-        'src/lib/tvcLevels.ts', 'src/components/tvcLevelsPrimitive.ts'];
+        'src/lib/tvcLevels.ts', 'src/components/tvcLevelsPrimitive.ts',
+        // 2026-12-07 (spec tvvp): the 📊 volume profile on the TV chart — same engine / no-email / name rules
+        'src/lib/tvcVProfile.ts', 'src/components/tvcVProfilePrimitive.ts'];
       for (const f of [...SRC, 'src/styles/tvc.css', 'src/styles/tvcMount.css', '../backend/chart_maps/tvc_bars.py',
         'src/components/TvcChart.test.tsx', 'src/components/TvcToolbar.test.tsx', 'src/components/TvcMount.test.tsx',
         'src/components/tvcPrimitives.test.ts', 'src/hooks/useTvcBars.test.tsx', 'src/lib/tvcBars.test.ts',
@@ -21777,7 +21780,10 @@ const CONTRACTS = [
         'src/components/GajjalaWatchBoard.tvc_top_2026_12_07.test.tsx', 'src/components/GajjalaBoard.tvc_top_2026_12_07.test.tsx',
         'src/lib/chartMaps.hidden_2026_12_07.test.ts', 'src/pages/ChartMaps.audited_hidden_2026_12_07.test.tsx',
         'src/pages/ChartMaps.tvc_scope_2026_12_07.test.tsx', 'src/lib/newFeatures.tv_default_top_switch.test.ts',
-        '../docs/gajjala/tv_default_top_switch_2026_12_07.md', '../docs/gajjala/audited_tab_hidden_2026_12_07.md'])
+        '../docs/gajjala/tv_default_top_switch_2026_12_07.md', '../docs/gajjala/audited_tab_hidden_2026_12_07.md',
+        'src/lib/tvcVProfile.test.ts', 'src/components/tvcVProfilePrimitive.test.ts', 'src/lib/ggwVProfile.geomOn_2026_12_07.test.ts',
+        'src/components/GajjalaWatchTile.tvvp_2026_12_07.test.tsx', 'src/lib/newFeatures.tv_vprofile.test.ts',
+        '../docs/gajjala/tv_volume_profile_2026_12_07.md'])
         if (!exists(f)) errs.push(`${f} must exist`);
 
       // 2. the engine — lightweight-charts only; never the licensed library, its datafeed or the hosted script

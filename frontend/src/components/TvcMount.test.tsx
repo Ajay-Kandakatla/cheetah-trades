@@ -395,3 +395,32 @@ describe('CSS — styled before the chunk arrives [C6a]', () => {
     }
   });
 });
+
+/* ⇄📊 2026-12-07 (spec tvvp §3.4, WP-B) — Ajay: "Also anyway to see volume profile from our Trading view chart?"
+ * The host hands the Watch row's served profile to the chart untouched. */
+describe('TvcHost — 📊 vprofile passed through (12-07 tvvp)', () => {
+  const VP = { rows: [{ lo: 1, hi: 2, buy: 10, sell: 5 }], poc: 1.5 } as any;
+  it('vprofile is handed to the chart untouched (identity)', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    render(<TvcHost symbol="MU" vprofile={VP} />);
+    await screen.findByTestId('tvc-chart-MU');
+    expect(chart.props.at(-1).vprofile).toBe(VP);
+  });
+  it('NEGATIVE: no vprofile prop → the chart gets undefined; null stays null (nothing invented)', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const r = render(<TvcHost symbol="MU" />);
+    await screen.findByTestId('tvc-chart-MU');
+    expect(chart.props.at(-1).vprofile).toBeUndefined();
+    r.unmount();
+    render(<TvcHost symbol="MU" vprofile={null} />);
+    await screen.findByTestId('tvc-chart-MU');
+    expect(chart.props.at(-1).vprofile).toBeNull();
+  });
+  it('NEGATIVE: an out-of-window host mounts no chart even with a vprofile', () => {
+    class Never { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
+    vi.stubGlobal('IntersectionObserver', Never as any);
+    render(<TvcHost symbol="MU" vprofile={VP} />);
+    expect(screen.queryByTestId('tvc-chart-MU')).toBeNull();
+    expect(chart.props).toHaveLength(0);
+  });
+});

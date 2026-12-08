@@ -73,6 +73,9 @@ import TvcChart from './TvcChart';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
+import { TvcVProfilePrimitive } from './tvcVProfilePrimitive';
+import { parseGgwVProfile, type GgwVProfile } from '../lib/ggwVProfile';
+import { tvcVpAutoscale, tvcVpRange } from '../lib/tvcVProfile';
 import { resetTvcBarsCacheForTests } from '../hooks/useTvcBars';
 import { resetTvcStoreForTests, TVC_DRAW_KEY, TVC_IND_KEY, TVC_TF_KEY } from '../lib/tvcStore';
 import { TVC_IND_START, TVC_SUB_MIN_BOX_PX, tvcPaneLayout } from '../lib/tvcIndicators';
@@ -144,10 +147,10 @@ const sessPrim = (): TvcSessionsPrimitive => candles().prims.find((p: any) => p 
 const lvlPrim = (): TvcLevelsPrimitive => candles().prims.find((p: any) => p instanceof TvcLevelsPrimitive);
 const canvas = () => screen.getByTestId('tvc-canvas-MU');
 
-async function mount(props: Partial<{ big: boolean; visible: boolean; tick: TvcTick | null; levels: TvcLevel[] }> = {}) {
+async function mount(props: Partial<{ big: boolean; visible: boolean; tick: TvcTick | null; levels: TvcLevel[]; vprofile: GgwVProfile | null }> = {}) {
   const onHouse = vi.fn();
   const r = render(<TvcChart symbol="MU" visible={props.visible ?? true} big={props.big} tick={props.tick ?? null} onHouse={onHouse}
-                             levels={props.levels} />);
+                             levels={props.levels} vprofile={props.vprofile} />);
   await flush();
   return { ...r, onHouse };
 }
@@ -1018,7 +1021,7 @@ describe('TvcChart — the served entry / trigger and stop levels [relayed; C2] 
   });
 
   it('NEGATIVE — nothing sets autoScale: true (a price axis he dragged stays where he put it)', async () => {
-    const r = await mount({ levels: [ENTRY, STOP] });
+    const r = await mount({ levels: [ENTRY, STOP], vprofile: VPB() });   // 12-07 tvvp: with a 📊 profile too
     r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} levels={[STOP]} />);
     await flush();
     await addInd('rsi');
@@ -1083,5 +1086,117 @@ describe('TvcChart — the message box House button 12-07', () => {
     render(<TvcChart symbol="JEM" visible tick={null} onHouse={() => {}} />);
     await flush();
     expect(document.querySelector('[data-testid="tvc-house"], [data-testid="tvc-all"]')).toBeNull();
+  });
+});
+
+/* ⇄📊 2026-12-07 (spec tvvp §3.4, WP-B) — Ajay: "Also anyway to see volume profile from our Trading view chart?"
+ * The served profile is drawn by TvcVProfilePrimitive (attached after the sessions primitive) and stretches the scale
+ * FIRST, then the levels rule. NEGATIVES: no profile / an all-zero one → the SAME base object; the same object re-rendered
+ * → no second setData; nothing sets autoScale. */
+function VPB(o: Record<string, unknown> = {}): GgwVProfile {
+  return parseGgwVProfile({
+    rows: [[2.5, 3, 100, 50], [3, 3.5, 300, 400], [3.5, 4, 200, 100], [4, 4.5, 50, 25]], poc_i: 1, val_i: 1, vah_i: 2,
+    poc: 3.25, val: 3, vah: 4, lo: 2.5, hi: 4.5, buy: 650, sell: 575, bars: 40, from_et: '2026-12-04 09:30',
+    to_et: '2026-12-07 20:00', prev_session: '2026-12-04', prev_missing: false, px_dp: 2, method: 'bar_direction_1m',
+    title: 'T', row_text: null, poc_text: null, off_text: null, ...o,
+  })!;
+}
+const vpPrim = (): TvcVProfilePrimitive => candles().prims.find((p: any) => p instanceof TvcVProfilePrimitive);
+
+describe('TvcChart — 📊 volume profile 12-07', () => {
+  const BASE = () => ({ priceRange: { minValue: 3, maxValue: 4 } });
+
+  it('a TvcVProfilePrimitive is attached to the candles AFTER the sessions primitive, holding { vprofile, priceBottom }', async () => {
+    const vp = VPB();
+    await mount({ vprofile: vp });
+    const prims = candles().prims;
+    const iv = prims.findIndex((p: any) => p instanceof TvcVProfilePrimitive);
+    const is = prims.findIndex((p: any) => p instanceof TvcSessionsPrimitive);
+    const il = prims.findIndex((p: any) => p instanceof TvcLevelsPrimitive);
+    expect(iv).toBeGreaterThan(is);
+    expect(iv).toBeGreaterThan(il);
+    expect(prims.filter((p: any) => p instanceof TvcVProfilePrimitive)).toHaveLength(1);
+    expect(vpPrim().data.vprofile).toBe(vp);
+    expect(vpPrim().data.priceBottom).toBe(tvcPaneLayout(false, false, boxH).price.bottom);
+  });
+
+  it('stretch to fit: a profile 2.5–4.5 over base 3–4 → { minValue: 2.5, maxValue: 4.5 }', async () => {
+    await mount({ vprofile: VPB() });
+    const got = lastProvider()(BASE);
+    expect(got.priceRange).toEqual({ minValue: 2.5, maxValue: 4.5 });
+    expect('margins' in got).toBe(false);
+  });
+
+  it('with a level too it equals tvcLevelAutoscale(tvcVpAutoscale(base, range), levels) — the profile FIRST', async () => {
+    const vp = VPB();
+    const L = lv({ price: 6, label: 'TRIGGER 6.00' });      // within one stretched height (2) of 4.5, not of 3–4
+    await mount({ vprofile: vp, levels: [L] });
+    const got = lastProvider()(BASE);
+    expect(got).toEqual(tvcLevelAutoscale(tvcVpAutoscale(BASE(), tvcVpRange(vp)), [L]));
+    expect(got.priceRange.maxValue).toBe(6);
+    expect(got.priceRange.minValue).toBe(2.5);
+    expect(got.margins.above).toBe(BOX_H);
+  });
+
+  it('NEGATIVE — vprofile undefined / null → the primitive holds null and the provider returns the SAME base object', async () => {
+    const r = await mount();
+    expect(vpPrim().data.vprofile).toBeNull();
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+    r.unmount();
+    await mount({ vprofile: null });
+    expect(vpPrim().data.vprofile).toBeNull();
+    const b2 = BASE();
+    expect(lastProvider()(() => b2)).toBe(b2);
+  });
+
+  it('NEGATIVE — an all-zero-volume block → the provider returns base (nothing to stretch to)', async () => {
+    const zero = VPB({ rows: [[2.5, 3, 0, 0], [3, 3.5, 0, 0], [3.5, 4, 0, 0], [4, 4.5, 0, 0]], buy: 0, sell: 0 });
+    await mount({ vprofile: zero });
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+  });
+
+  it('NEGATIVE — orig() null → null with a profile', async () => {
+    await mount({ vprofile: VPB() });
+    expect(lastProvider()(() => null)).toBeNull();
+  });
+
+  it('NEGATIVE — the same object re-rendered → no second setData; a new object → exactly one; 📊 off (null) → one more, and the scale is today\'s', async () => {
+    const vp = VPB();
+    const r = await mount({ vprofile: vp });
+    const spy = vi.spyOn(vpPrim(), 'setData');
+    r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} vprofile={vp} />);
+    await flush();
+    r.rerender(<TvcChart symbol="MU" visible big tick={null} onHouse={r.onHouse} vprofile={vp} />);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(0);
+    const vp2 = VPB();
+    r.rerender(<TvcChart symbol="MU" visible big tick={null} onHouse={r.onHouse} vprofile={vp2} />);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(vpPrim().data.vprofile).toBe(vp2);
+    r.rerender(<TvcChart symbol="MU" visible big tick={null} onHouse={r.onHouse} vprofile={null} />);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(vpPrim().data.vprofile).toBeNull();
+    const base = BASE();
+    expect(lastProvider()(() => base)).toBe(base);
+  });
+
+  it('NEGATIVE — a new object with the SAME range → the provider is not re-applied (keyed on the range)', async () => {
+    const r = await mount({ vprofile: VPB() });
+    const n = providers().length;
+    r.rerender(<TvcChart symbol="MU" visible tick={null} onHouse={r.onHouse} vprofile={VPB()} />);
+    await flush();
+    expect(providers()).toHaveLength(n);
+  });
+
+  it('NEGATIVE — the chart file never re-bins: no PROFILE_BUCKETS / VALUE_AREA_PCT / ggwVpGeom in TvcChart.tsx', async () => {
+    const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+    const fs: any = mod?.default || mod;
+    const src: string = fs.readFileSync(`${(globalThis as any).process?.cwd?.() || '.'}/src/components/TvcChart.tsx`, 'utf8');
+    expect(src).not.toMatch(/PROFILE_BUCKETS|VALUE_AREA_PCT|ggwVpGeom|from '\.\.\/lib\/ggwVProfile'/);
+    expect(src).not.toMatch(/bounc/i);
   });
 });

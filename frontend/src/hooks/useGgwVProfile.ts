@@ -29,10 +29,17 @@ export function useGgwVProfile(): { on: boolean; toggle: () => void } {
   return { on, toggle };
 }
 
+/** This symbol's served profile while a board provides GgwVpCtx AND its 📊 tick is on; otherwise null (2026-12-07, spec
+ *  tvvp §3.4 — Ajay: "Also anyway to see volume profile from our Trading view chart?"). The ONE rule both the House tile
+ *  and the TV chart read: the same object the board parsed (or the 📊 refresh overlay), never a copy. */
+export function useGgwVpOf(symbol: string): GgwVProfile | null {
+  const ctx = useContext(GgwVpCtx);
+  return ctx?.on ? ctx.by[symbol] ?? null : null;
+}
+
 /** The tile with this symbol's served profile on it while the board's toggle is on; otherwise the SAME tile object. */
 export function useGgwVpTile<T extends { symbol: string }>(tile: T): T {
-  const ctx = useContext(GgwVpCtx);
-  const prof = ctx?.on ? ctx.by[tile.symbol] ?? null : null;
+  const prof = useGgwVpOf(tile.symbol);
   return useMemo(() => (prof ? { ...tile, vprofile: prof } : tile), [tile, prof]);
 }
 

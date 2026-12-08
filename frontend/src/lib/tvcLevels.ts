@@ -29,12 +29,17 @@ export const TVC_LEVEL_PRIORITY: Readonly<Record<TvcLevelSide, number>> = { stop
 
 const HEX_RE = /#[0-9a-f]{3,8}\b/i;
 
+/** The hex inside a CSS colour such as "var(--name, #hex)" (a canvas cannot read a CSS var); null when there is none
+ *  (e.g. an rgba(...) colour). No hex is typed here. (2026-12-07, spec tvvp §3.2: shared with lib/tvcVProfile.ts.) */
+export function tvcCssHex(css: string | null | undefined): string | null {
+  const m = typeof css === 'string' ? HEX_RE.exec(css) : null;
+  return m ? m[0] : null;
+}
+
 /** The fallback hex inside toneColor(tone) (the part after the comma of "var(--name, hex)"); null when there is none. No hex is
  *  typed here. */
 export function tvcToneHex(tone: CmLineTone): string | null {
-  const c = toneColor(tone);
-  const m = typeof c === 'string' ? HEX_RE.exec(c) : null;
-  return m ? m[0] : null;
+  return tvcCssHex(toneColor(tone));
 }
 
 /** Watch shape: src === TVC_LEVEL_GG_SRC and kind 'trigger' → 'entry', kind 'stop' → 'stop'. Card shape: no src AND no

@@ -41,8 +41,8 @@ export type TvcLevelsData = {
 type Scope = { context: CanvasRenderingContext2D; mediaSize: { width: number; height: number } };
 
 /** The price region's height in media pixels: H × (1 − priceBottom); a priceBottom that is not finite or not in [0, 1)
- *  → the whole pane. */
-function regionOf(h: number, priceBottom: number): number {
+ *  → the whole pane. Exported 2026-12-07 (spec tvvp §3.3) so the 📊 profile primitive uses the SAME rule. */
+export function tvcRegionH(h: number, priceBottom: number): number {
   return Number.isFinite(priceBottom) && priceBottom >= 0 && priceBottom < 1 ? h * (1 - priceBottom) : h;
 }
 
@@ -58,7 +58,7 @@ class LevelsRenderer implements ISeriesPrimitivePaneRenderer {
       const ctx = scope.context;
       const { width, height } = scope.mediaSize;
       if (!(width > 0) || !(height > 0)) return;
-      const regionH = regionOf(height, priceBottom);
+      const regionH = tvcRegionH(height, priceBottom);
       const live: { l: TvcLevel; y: number; i: number }[] = [];
       levels.forEach((l, i) => {
         const y = series.priceToCoordinate(l.price);

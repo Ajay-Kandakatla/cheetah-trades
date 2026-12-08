@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GGW_VPROFILE_KEY, parseGgwVProfile, type GgwVProfile } from '../lib/ggwVProfile';
-import { GgwVpCtx, useGgwVProfile, useGgwVpTile, type GgwVpCtxValue } from './useGgwVProfile';
+import { GgwVpCtx, useGgwVProfile, useGgwVpOf, useGgwVpTile, type GgwVpCtxValue } from './useGgwVProfile';
 
 function memStorage(): Storage {
   const m = new Map<string, string>();
@@ -75,5 +75,35 @@ describe('useGgwVpTile', () => {
     value = { on: false, by: { ZONE: PROF } };
     rerender();
     expect(result.current).toBe(tile);
+  });
+});
+
+/* ⇄📊 2026-12-07 (spec tvvp §3.4, WP-B) — Ajay: "Also anyway to see volume profile from our Trading view chart?"
+ * useGgwVpOf: the ONE rule the House tile and the TV chart both read. */
+describe('useGgwVpOf (12-07 tvvp)', () => {
+  it('provider on + a block for the symbol → THAT object (identity, never a copy)', () => {
+    const { result } = renderHook(() => useGgwVpOf('ZONE'), { wrapper: wrap({ on: true, by: { ZONE: PROF } }) });
+    expect(result.current).toBe(PROF);
+  });
+  it('NEGATIVE: no provider → null', () => {
+    const { result } = renderHook(() => useGgwVpOf('ZONE'));
+    expect(result.current).toBeNull();
+  });
+  it('NEGATIVE: provider null value → null', () => {
+    const { result } = renderHook(() => useGgwVpOf('ZONE'), { wrapper: wrap(null) });
+    expect(result.current).toBeNull();
+  });
+  it('NEGATIVE: 📊 tick off (on:false) → null even with a block', () => {
+    const { result } = renderHook(() => useGgwVpOf('ZONE'), { wrapper: wrap({ on: false, by: { ZONE: PROF } }) });
+    expect(result.current).toBeNull();
+  });
+  it('NEGATIVE: symbol absent from the board map → null', () => {
+    const { result } = renderHook(() => useGgwVpOf('ZONE'), { wrapper: wrap({ on: true, by: { OTHER: PROF } }) });
+    expect(result.current).toBeNull();
+  });
+  it('useGgwVpTile reads the same rule: on → the tile carries the SAME object useGgwVpOf answers', () => {
+    const w = wrap({ on: true, by: { ZONE: PROF } });
+    const a = renderHook(() => ({ of: useGgwVpOf('ZONE'), t: useGgwVpTile(tile) }), { wrapper: w });
+    expect((a.result.current.t as any).vprofile).toBe(a.result.current.of);
   });
 });

@@ -16,7 +16,9 @@
  *     keep the House chart. Nothing at all for anyone not allowed. Since 12-07 there is no per-card chip.
  *   - TvcHost — the box that holds the chart: mounted only while in / near the window (ONE IntersectionObserver on
  *     itself, GGW_NEAR_MARGIN; no observer → mounted), loaded through lazyWithReload, never a raw lazy / a static import.
- *     It hands the card's served entry / trigger and stop levels to the chart, untouched.
+ *     It hands the card's served entry / trigger and stop levels to the chart, untouched — and (12-07, spec tvvp §3.4;
+ *     Ajay: "Also anyway to see volume profile from our Trading view chart?") the 👀 Watch row's served 📊 profile,
+ *     untouched (null / absent when the 📊 tick is off or the card has none).
  *   - TvcBoundary — a chart that throws takes down its own box (fault words + House chart + ↻), never the page.
  *     "House chart" puts THAT card on the House chart for this page visit; a tap on the top switch clears it.
  *     Nothing falls back by itself.
@@ -25,6 +27,7 @@ import { Component, Suspense, useContext, useEffect, useMemo, useRef, useState, 
 import { TVC_AUDIENCE, TvcScopeContext, useTvcCardHouse, useTvcChart, type TvcChartPick } from '../lib/tvcStore';
 import { TVC_WORDS, tvcTickOf } from '../lib/tvcBars';
 import type { TvcLevel } from '../lib/tvcLevels';
+import type { TvcVProfile } from '../lib/tvcVProfile';
 import { GGW_STRETCH } from '../lib/gajjalaWatch';
 import { GGW_NEAR_MARGIN } from '../lib/ggwScroll';
 import { lazyWithReload } from '../lib/lazyWithReload';
@@ -131,8 +134,8 @@ function useNear(box: RefObject<HTMLDivElement>): boolean {
   return near;
 }
 
-export function TvcHost({ symbol, big, live, levels }: {
-  symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>;
+export function TvcHost({ symbol, big, live, levels, vprofile }: {
+  symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
 }): JSX.Element {
   const { fall } = useTvcCardHouse(symbol);
   const box = useRef<HTMLDivElement>(null);
@@ -147,7 +150,7 @@ export function TvcHost({ symbol, big, live, levels }: {
               <span>{TVC_WORDS.loading}</span>
             </p>
           )}>
-            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} />
+            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} vprofile={vprofile} />
           </Suspense>
         </TvcBoundary>
       ) : null}

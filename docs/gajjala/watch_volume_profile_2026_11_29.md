@@ -1,5 +1,9 @@
 # 📊 Volume profile with delta on every 👀 Watch chart (2026-11-29)
 
+> **2026-12-07 — also on the TV chart.** Since 12-07 the same served block also draws on the TV-style chart (the default
+> on 👀 Watch), same 📊 tick, same geometry, same stretch to fit → [tv_volume_profile_2026_12_07.md](tv_volume_profile_2026_12_07.md).
+> Nothing about the House chart changed.
+
 > **2026-12-01 — buy / sell split BACK.** Ajay 2026-11-30: "On volume profile can we show buy vs sell at that level?" and
 > 2026-12-01: "ok anyway for us to differentiate and also tell sellers vs buyers with green and red on the charts?". His
 > new word supersedes the 2026-11-29 "Ignore the delta": the volume-only commit 041492f9 is undone, so the sections below

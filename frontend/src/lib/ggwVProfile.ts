@@ -169,15 +169,39 @@ function offPct(off: number, total: number): string {
   return pct === 0 ? '<1' : String(pct);
 }
 
+/** == the House marker offsets (were the literals padY + 7 / H - padY - 2 in ggwVpGeom). */
+export const GGW_VP_MARK_TOP = 7;
+export const GGW_VP_MARK_BOTTOM = 2;
+/** The scale a profile is laid on (2026-12-07, spec tvvp §3.1): the price window [lo, hi] shown, price → y (null /
+ *  non-finite = not placeable), and the ▲ / ▼ marker y's. House: yFor over the domain; TV: the candle series' own
+ *  priceToCoordinate (lib/tvcVProfile.ts). */
+export type GgwVpScale = { lo: number; hi: number; y: (v: number) => number | null; top: number; bottom: number };
+
 /** The profile on THIS chart's price scale (spec §3.5): rows anchored at the plot's RIGHT end, the longest row
  *  frac × plotW wide, each row clipped to the domain; rows wholly off the chart are summed per side into the ▲ / ▼
  *  markers (PatternChart widens its domain by ggwVpPriceRange — his pick 2026-11-29 — so there they never show); the POC line at the POC row's mid, the VAH / VAL lines at the value
- *  area's OUTER row edges (C5). null when nothing traded. */
+ *  area's OUTER row edges (C5). null when nothing traded. A thin wrapper over ggwVpGeomOn with the House mapping (yFor)
+ *  — output byte-identical to before 2026-12-07 (golden lib/__fixtures__/ggwVpGeom_house_2026_12_07.golden.json). */
 export function ggwVpGeom(
   p: GgwVProfile, domain: Domain, H: number, padY: number, plotW: number, frac: number = GGW_VP_WIDTH_FRAC,
 ): GgwVpGeom | null {
+  if (![domain?.lo, domain?.hi, H, padY].every(fin)) return null;
+  return ggwVpGeomOn(p, {
+    lo: domain.lo, hi: domain.hi, y: (v: number) => yFor(v, domain, H, padY),
+    top: padY + GGW_VP_MARK_TOP, bottom: H - padY - GGW_VP_MARK_BOTTOM,
+  }, plotW, frac);
+}
+
+/** ggwVpGeom on any scale (2026-12-07, spec tvvp §3.1) — the y-agnostic body. null: no rows, a non-finite
+ *  lo / hi / top / bottom / plotW / frac, `y` not a function, or nothing traded. The ONE rule the House never meets
+ *  (yFor is always finite): a row whose clipped top or bottom edge maps to a non-finite / null y is skipped, and the
+ *  POC / VAH / VAL y is null when the scale cannot place it. */
+export function ggwVpGeomOn(
+  p: GgwVProfile, s: GgwVpScale, plotW: number, frac: number = GGW_VP_WIDTH_FRAC,
+): GgwVpGeom | null {
   if (!p || !Array.isArray(p.rows) || !p.rows.length) return null;
-  if (![domain?.lo, domain?.hi, H, padY, plotW, frac].every(fin)) return null;
+  if (!s || typeof s.y !== 'function') return null;
+  if (![s.lo, s.hi, s.top, s.bottom, plotW, frac].every(fin)) return null;
   let maxTotal = 0;
   let total = 0;
   for (const r of p.rows) {
@@ -187,17 +211,21 @@ export function ggwVpGeom(
   }
   if (!(maxTotal > 0) || !fin(total)) return null;
   const maxW = frac * plotW;
-  const y = (v: number) => yFor(v, domain, H, padY);
+  const yOf = (v: number): number | null => {
+    const out = s.y(v);
+    return fin(out) ? out : null;
+  };
   const rects: GgwVpRect[] = [];
   let offAbove = 0;
   let offBelow = 0;
   p.rows.forEach((r, i) => {
     const t = r.buy + r.sell;
     if (!(t > 0)) return;
-    if (r.lo > domain.hi) { offAbove += t; return; }
-    if (r.hi < domain.lo) { offBelow += t; return; }
-    const yTop = y(Math.min(r.hi, domain.hi));
-    const yBot = y(Math.max(r.lo, domain.lo));
+    if (r.lo > s.hi) { offAbove += t; return; }
+    if (r.hi < s.lo) { offBelow += t; return; }
+    const yTop = yOf(Math.min(r.hi, s.hi));
+    const yBot = yOf(Math.max(r.lo, s.lo));
+    if (yTop == null || yBot == null) return;
     const h = Math.max(yBot - yTop - GGW_VP_ROW_GAP, GGW_VP_MIN_ROW_H);
     const buyW = (r.buy / maxTotal) * maxW;
     const sellW = (r.sell / maxTotal) * maxW;
@@ -210,19 +238,19 @@ export function ggwVpGeom(
       buyOp, sellOp, title: rowTitle(p, r),
     });
   });
-  const inDom = (v: number) => fin(v) && domain.lo <= v && v <= domain.hi;
+  const inDom = (v: number) => fin(v) && s.lo <= v && v <= s.hi;
   const vahPx = p.rows[p.vah_i]?.hi;
   const valPx = p.rows[p.val_i]?.lo;
   const marker = (off: number, text: string | null, at: number) =>
     (off > 0 && text ? { y: at, title: text.split('{pct}').join(offPct(off, total)) } : null);
   return {
     rects, maxW,
-    pocY: inDom(p.poc) ? y(p.poc) : null,
-    vahY: vahPx != null && inDom(vahPx) ? y(vahPx) : null,
-    valY: valPx != null && inDom(valPx) ? y(valPx) : null,
+    pocY: inDom(p.poc) ? yOf(p.poc) : null,
+    vahY: vahPx != null && inDom(vahPx) ? yOf(vahPx) : null,
+    valY: valPx != null && inDom(valPx) ? yOf(valPx) : null,
     pocTitle: joinTitle(p.poc_text, p.title),
-    above: marker(offAbove, p.off_text?.above ?? null, padY + 7),
-    below: marker(offBelow, p.off_text?.below ?? null, H - padY - 2),
+    above: marker(offAbove, p.off_text?.above ?? null, s.top),
+    below: marker(offBelow, p.off_text?.below ?? null, s.bottom),
   };
 }
 

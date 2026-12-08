@@ -26,7 +26,13 @@
  * The axis and crosshair print the runner chart's precision (`ggrcPrecision`: 3 decimals under $1, else 2) [C3].
  * [relayed] The card's served entry / trigger and stop lines (`levels`, picked by lib/tvcLevels.ts) are drawn by
  * TvcLevelsPrimitive; non-ctx levels widen the price scale by `tvcLevelAutoscale` (the House rule + one plate of margin)
- * — a price axis he dragged is never forced back to auto. */
+ * — a price axis he dragged is never forced back to auto.
+ *
+ * Ajay 2026-12-07: "Also anyway to see volume profile from our Trading view chart?" (spec tvvp §3.4, WP-B tvvp-wire):
+ * the 👀 Watch row's SERVED 📊 profile (`vprofile`, handed down by the Watch tile through the board's 📊 tick — never
+ * re-binned) is drawn by TvcVProfilePrimitive under the candles at the pane's right edge; while it is on, the price
+ * scale stretches to the whole profile FIRST (tvcVpAutoscale, the House rule), then the levels rule. Display only,
+ * 🔴 outside Gajjala's playbook, UNMEASURED. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
@@ -51,11 +57,13 @@ import {
 } from '../lib/tvcDrawings';
 import { useTvcDrawings, useTvcIndicators, useTvcTf } from '../lib/tvcStore';
 import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
+import { tvcVpAutoscale, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
 import { useTvcBars } from '../hooks/useTvcBars';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
+import { TvcVProfilePrimitive } from './tvcVProfilePrimitive';
 
 const BORDER = 'rgba(148,163,184,0.2)';          // = GgRunChart's border
 const GRID = 'rgba(148,163,184,0.07)';           // = GgRunChart's grid
@@ -141,7 +149,7 @@ const marginsOf = (pane: Part['pane'], layout: TvcPaneLayout) =>
 
 export default function TvcChart(p: {
   symbol: string; big?: boolean; visible: boolean; tick?: TvcTick | null; onHouse: () => void;
-  levels?: ReadonlyArray<TvcLevel>;
+  levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
 }): JSX.Element {
   const [tf, setTf] = useTvcTf();
   const inds = useTvcIndicators();
@@ -179,6 +187,7 @@ export default function TvcChart(p: {
   const sessRef = useRef<TvcSessionsPrimitive | null>(null);
   const drawRef = useRef<TvcDrawingsPrimitive | null>(null);
   const lvlRef = useRef<TvcLevelsPrimitive | null>(null);
+  const vpRef = useRef<TvcVProfilePrimitive | null>(null);
   const seriesRef = useRef<Map<string, SeriesRec>>(new Map());
   const idxRef = useRef<Map<number, number>>(new Map());
   const barsRef = useRef<TvcBar[]>(bars);
@@ -239,11 +248,14 @@ export default function TvcChart(p: {
     candles.attachPrimitive(sess);
     candles.attachPrimitive(drw);
     candles.attachPrimitive(lvl);
+    const vpp = new TvcVProfilePrimitive();
+    candles.attachPrimitive(vpp);
     chartRef.current = chart;
     candlesRef.current = candles;
     sessRef.current = sess;
     drawRef.current = drw;
     lvlRef.current = lvl;
+    vpRef.current = vpp;
     seriesRef.current = new Map();
     lastTimeRef.current = null;
     drawnKeyRef.current = null;
@@ -333,6 +345,7 @@ export default function TvcChart(p: {
       sessRef.current = null;
       drawRef.current = null;
       lvlRef.current = null;
+      vpRef.current = null;
       seriesRef.current = new Map();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -484,14 +497,26 @@ export default function TvcChart(p: {
   const levels = p.levels ?? NO_LEVELS;
   const levelsKey = JSON.stringify(levels);
   const priceBottom = layout.price.bottom;
+  /* 📊 12-07 [tvvp]: the served profile's range is folded in FIRST (stretch to fit, House barDomain(bars + vp bar, …,
+   *    lines)), so the levels' nearness guard sees the stretched range. No profile → tvcVpAutoscale hands base back. */
+  const vp = p.vprofile ?? null;
+  const vpRange = useMemo(() => tvcVpRange(vp), [vp]);
+  const vpKey = vpRange ? `${vpRange.lo}|${vpRange.hi}` : '';
   useEffect(() => {
     const candles = candlesRef.current, prim = lvlRef.current;
     if (!candles || !prim) return;
     const lv = levels;
+    const r = vpRange;
     prim.setData({ levels: lv, priceBottom });
-    candles.applyOptions({ autoscaleInfoProvider: (orig: () => AutoscaleInfo | null) => tvcLevelAutoscale(orig(), lv) as AutoscaleInfo | null });
+    candles.applyOptions({
+      autoscaleInfoProvider: (orig: () => AutoscaleInfo | null) => tvcLevelAutoscale(tvcVpAutoscale(orig(), r), lv) as AutoscaleInfo | null,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levelsKey, priceBottom]);
+  }, [levelsKey, vpKey, priceBottom]);
+  /* 📊 12-07 [tvvp]: the primitive gets the block by object identity — a board re-render hands the SAME parsed object. */
+  useEffect(() => {
+    vpRef.current?.setData({ vprofile: vp, priceBottom });
+  }, [vp, priceBottom]);
 
   /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call ── */
   useEffect(() => {
