@@ -137,6 +137,9 @@ import { readMoreExpandPref, writeMoreExpandPref } from '../lib/cardLadder';
 import { BURST_PARAM, burstParam, isBurst, parseBurstParam, pinBurst } from '../lib/momentumBurst';
 import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
+
+/** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow'];
 import { GgHeadPageContext } from '../components/GgFold';
 import { partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -1407,9 +1410,11 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
 
       {/* 🧨 / 🩳 house Rules and the 🎯 Enterable bar (built above) — gone from the whole Gajjala family
         * (2026-11-28, ggFamilyTab); every other tab keeps them here. */}
-      {ggFamilyTab ? null : houseRulesEl}
+      {/* 2026-12-07: 📏 High ADR and 🧱 Order Flow drop them too — one table / one depth rank, no house chips on
+        * their rows (NO_CHIP in contracts), so the 🧨 / 🩳 / 🎯 Rules and the inert 🎯 box were clutter (Rule #5). */}
+      {ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}
 
-      {ggFamilyTab ? null : enterableBarEl}
+      {ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}
 
       {/* Quick Bounce (Ajay 2026-09-06): the study's own numbers under the
         * blurb — the list is read against its base rate and its persistence,

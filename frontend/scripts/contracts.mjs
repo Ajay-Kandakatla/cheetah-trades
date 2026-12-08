@@ -20781,8 +20781,9 @@ const CONTRACTS = [
       if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
       // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
-      if (!src.includes('{ggFamilyTab ? null : houseRulesEl}')) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
-      if (!src.includes('{ggFamilyTab ? null : enterableBarEl}')) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) — never a board tab');
+      if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
+      if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
       if (/GgHeadPageContext\.Provider value=\{[^}]*(houseRulesEl|enterableBarEl)/.test(src)) errs.push('ChartMaps.tsx: the ℹ️ Rules pair / 🎯 bar must never ride the 🚩 fold again');
       if (!/const enterableKind = ggFamilyTab \? 'n\/a' :/.test(src)) errs.push("ChartMaps.tsx: the 🎯 kind must be 'n/a' on the Gajjala family");

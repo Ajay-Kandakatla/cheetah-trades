@@ -19,7 +19,7 @@ vi.mock('../components/GajjalaBoard', () => ({ default: () => <div data-testid="
 vi.mock('../components/LukBoard', () => ({ default: () => <div data-testid="luk-stub" /> }));
 vi.mock('../components/LongTermBoard', () => ({ default: () => <div data-testid="lt-stub" /> }));
 
-import ChartMaps from './ChartMaps';
+import ChartMaps, { NO_HOUSE_CONTROL_TABS } from './ChartMaps';
 import { BURST_EXEMPT } from '../lib/momentumBurst';
 import {
   CM_TABS, GAJJALA_TABS, GG_FAMILY_TABS, GG_WIDE_TABS, TAB_META, isBoardTab, isHiddenTab, isRetiredTab, parseTab,
@@ -93,5 +93,20 @@ describe('📏 the page', () => {
     const { queryByTestId } = await mount('zones');
     expect(boardCalls().length).toBeGreaterThan(0);
     expect(queryByTestId('ha-stub')).toBeNull();
+  });
+  it('no 🧨 / 🩳 / 🎯 house Rules pills and no 🎯 Enterable box on 📏 (a table, no house chips)', async () => {
+    USER.user = { email: 'x', is_admin: true, is_primary_admin: true };
+    const { container } = await mount('high_adr');
+    expect(container.querySelectorAll('.cm-rules')).toHaveLength(0);
+    expect(container.querySelector('.cm-enterable-bar')).toBeNull();
+  });
+  it('NEGATIVE: a board tab (zones) keeps the house Rules pills and the 🎯 Enterable box', async () => {
+    USER.user = { email: 'x', is_admin: true, is_primary_admin: true };
+    const { container } = await mount('zones');
+    expect(container.querySelectorAll('.cm-rules').length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelector('.cm-enterable-bar')).not.toBeNull();
+  });
+  it('NO_HOUSE_CONTROL_TABS is exactly high_adr + order_flow (never a board tab)', () => {
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow']);
   });
 });
