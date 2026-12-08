@@ -60,3 +60,41 @@
   .ggw-charts--book { padding-right: 0; }
   .depth-panel { position: static; width: 100%; max-height: none; border-left: 0; border-top: 1px solid var(--rule, #262b34); }
 }
+/* 📖 Book lean (2026-12-08, spec booklean rev 2 §3.5, WP fe-lean). Ajay: "reg the order flow can you implement a bullish
+ * vs bearish signal realtime sec on sec calculation based on ask vs spread." 🔴 OUTSIDE Gajjala; DISPLAY ONLY;
+ * UNMEASURED. Every text rule is a TWO-class selector (0,2,0) so the panel's p / span wrap rule above (0,1,1) cannot
+ * re-wrap the two fixed-height lines: the bid rows stay put when the words change. Green only for buy, red only for
+ * sell, grey for the rest. */
+.depth-lean { margin: 2px 0 3px; min-width: 0; }
+.depth-lean .depth-lean-head {
+  margin: 0; height: 1.35em; line-height: 1.35; display: flex; flex-wrap: nowrap; align-items: baseline; gap: 0 0.4rem;
+  overflow: hidden; white-space: nowrap;
+}
+.depth-lean .depth-lean-label { flex: none; font-weight: 700; white-space: nowrap; }
+.depth-lean .depth-lean-tag {
+  flex: none; white-space: nowrap; font-size: 0.62rem; padding: 0 4px; border: 1px solid var(--text-muted, #8795a0);
+  border-radius: 4px; color: var(--text-muted, #8795a0); letter-spacing: 0.04em;
+}
+.depth-lean .depth-lean-text {
+  flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted, #8795a0);
+}
+.depth-lean[data-lean="buy"] .depth-lean-text { color: var(--positive, #22c55e); }
+.depth-lean[data-lean="sell"] .depth-lean-text { color: var(--negative, #ef4444); }
+.depth-lean .depth-lean-detail {
+  margin: 0 0 2px; height: 1.35em; line-height: 1.35; font-size: 0.68rem; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--text-muted, #8795a0);
+}
+.depth-lean .depth-lean-strip {
+  position: relative; display: grid; height: 1.75rem; gap: 0 1px; border-top: 1px solid var(--rule, #262b34);
+  border-bottom: 1px solid var(--rule, #262b34);
+}
+.depth-lean .depth-lean-strip::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--rule, #262b34);
+  pointer-events: none;
+}
+.depth-lean .depth-lean-slot { position: relative; min-width: 0; }
+.depth-lean .depth-lean-slot[data-kind="blank"] { background: var(--text-muted, #8795a0); opacity: 0.18; }
+.depth-lean .depth-lean-bar { position: absolute; left: 0; right: 0; min-height: 1px; }
+.depth-lean .depth-lean-slot[data-kind="up"] .depth-lean-bar { background: var(--positive, #22c55e); }
+.depth-lean .depth-lean-slot[data-kind="down"] .depth-lean-bar { background: var(--negative, #ef4444); }
+.depth-lean .depth-lean-slot[data-kind="even"] .depth-lean-bar { top: calc(50% - 1px); height: 2px; background: var(--text-muted, #8795a0); }

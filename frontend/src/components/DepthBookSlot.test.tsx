@@ -300,6 +300,31 @@ describe('the book closes when he steps or leaves the ⤢ view', () => {
   });
 });
 
+function servedLean() {
+  return {
+    label: 'served label', tag: 'UNMEASURED', step_s: 1, span_s: 60,
+    lean: Array.from({ length: 60 }, (_, i) => (i === 59 ? 0.72 : null)),
+    mark: Array.from({ length: 60 }, (_, i) => (i === 59 ? 'buy' : 'gap')),
+    now: { t: 5, as_of_et: '10:00:00 ET', side: 'buy', lean: 0.72, pct: 72, text: 'served text', detail: 'served detail', title: 'served title' },
+    whys: { gap: 'served gap' }, what: 'served lean what sentence', honesty: 'served lean honesty sentence',
+  };
+}
+
+describe('book lean through the slot (2026-12-08, WP fe-lean)', () => {
+  it('NEGATIVE: a dead stream (CLOSED) clears the strip with the ladder', async () => {
+    subBook = rawBook({ book_lean: servedLean() });
+    render(<Harness enabled syms={['AAPL']} />);
+    await openBook();
+    expect(screen.getByTestId('depth-lean')).toBeInTheDocument();
+    expect(screen.getAllByTestId('depth-lean-slot')).toHaveLength(60);
+    await act(async () => { FakeES.all[0].error(2); });
+    await flush();
+    expect(screen.queryByTestId('depth-ladder')).toBeNull();
+    expect(screen.queryByTestId('depth-lean')).toBeNull();
+    expect(screen.queryByTestId('depth-lean-strip')).toBeNull();
+  });
+});
+
 describe('the panel', () => {
   const mk = (over: Record<string, unknown> = {}): DepthBook => parseDepthBook(rawBook(over))!;
   const panel = (book: DepthBook | null, phase: DepthPhase = 'live', notice: string | null = null) => render(
@@ -357,6 +382,31 @@ describe('the panel', () => {
     expect(container.querySelector('.depth-row')).toBeNull();
     expect(fold().textContent).toContain('served ibkr text');
     expect(fold().textContent).toContain('served agg note');
+  });
+
+  /* 2026-12-08 book lean (spec booklean rev 2 §4.2, WP fe-lean). Ajay: "reg the order flow can you implement a bullish
+   * vs bearish signal realtime sec on sec calculation based on ask vs spread." 🔴 outside Gajjala; DISPLAY ONLY;
+   * UNMEASURED. The two served sentences go INSIDE the fold; the UNMEASURED tag stays outside it. */
+  it('book lean: the fold holds the served what and honesty; NEGATIVE neither is outside the fold; the tag is outside it', () => {
+    const { container } = panel(mk({ book_lean: servedLean() }));
+    expect(fold().textContent).toContain('served lean what sentence');
+    expect(fold().textContent).toContain('served lean honesty sentence');
+    for (const t of ['served lean what sentence', 'served lean honesty sentence']) {
+      expect(container.textContent!.split(t)).toHaveLength(2);
+    }
+    const tag = screen.getByTestId('depth-lean-tag');
+    expect(tag.textContent).toBe('UNMEASURED');
+    expect(outsideFold(tag)).toBe(true);
+    expect(outsideFold(screen.getByTestId('depth-lean'))).toBe(true);
+    const lines = Array.from(fold().querySelectorAll('.depth-fold-line')).map((p) => p.textContent);
+    expect(lines).toEqual(['served honesty sentence', 'served coverage sentence', 'served lean what sentence', 'served lean honesty sentence']);
+  });
+
+  it('NEGATIVE (book lean): a book without book_lean adds no fold line and no lean block', () => {
+    panel(mk());
+    const lines = Array.from(fold().querySelectorAll('.depth-fold-line')).map((p) => p.textContent);
+    expect(lines).toEqual(['served honesty sentence', 'served coverage sentence']);
+    expect(screen.queryByTestId('depth-lean')).toBeNull();
   });
 
   it('NEGATIVE: no banner on a live (not fake) feed', () => {

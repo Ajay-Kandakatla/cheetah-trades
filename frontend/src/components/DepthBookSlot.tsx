@@ -9,7 +9,9 @@
  * on. The CALLER passes `enabled` (the owner flag it already holds) — this file never reads the user itself (no fetch of its own). ONE book at a
  * time: stepping to another stock shows its button closed. The server stays the gate: a 404 turns the slot off for the
  * rest of the visit and prints nothing. Declutter rule: faults stay OUTSIDE the ⓘ fold (banner, notice, status words,
- * the row warning, the link line); explanations go INSIDE it (served honesty, served coverage, agg note, IBKR text). */
+ * the row warning, the link line); explanations go INSIDE it (served honesty, served coverage, agg note, IBKR text).
+ * 2026-12-08 (spec booklean rev 2, WP fe-lean): the two served Book lean sentences (what, honesty) join the fold.
+ * 🔴 outside Gajjala, DISPLAY ONLY, UNMEASURED. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   DEPTH_FOLD_KEY, DEPTH_HEAT_LS, DEPTH_UI, type DepthBook, type DepthCol,
@@ -52,7 +54,8 @@ export function DepthBookPanel({ sym, book, notice, phase, last, heatOn, onHeat,
   const venues = book && book.venues_seen.length ? book.venues_seen : null;
   const status = book?.text ?? null;
   const hasLevels = !!book && (book.bids.length > 0 || book.asks.length > 0);
-  const foldLines = [book?.honesty, book?.coverage, book?.agg?.note, book?.ib_text].filter((t): t is string => !!t);
+  const foldLines = [book?.honesty, book?.coverage, book?.agg?.note, book?.book_lean?.what, book?.book_lean?.honesty, book?.ib_text]
+    .filter((t): t is string => !!t);
   return (
     <aside className="depth-panel" role="region" aria-label={`${DEPTH_UI.glyph} ${DEPTH_UI.label} · ${sym}`}
            data-testid={`depth-panel-${sym}`}>

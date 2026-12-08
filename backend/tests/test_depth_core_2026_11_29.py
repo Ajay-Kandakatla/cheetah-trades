@@ -653,7 +653,7 @@ def test_N_farm_codes_never_set_a_state_unknown_code_is_error():
 
 BOOK_KEYS = ["symbol", "state", "text", "provider", "fake", "banner", "rev", "seq", "as_of_et", "stale_as_of_et",
              "num_rows", "bids", "asks", "best_bid", "best_ask", "mid", "spread", "spread_pct", "crossed",
-             "agg", "col_seq", "venues_seen", "venues_note", "sanity_note", "ib_text", "honesty", "coverage"]
+             "agg", "book_lean", "col_seq", "venues_seen", "venues_note", "sanity_note", "ib_text", "honesty", "coverage"]
 STATUS_KEYS = ["provider", "fake", "banner", "conn", "state", "text", "client_sends_orders", "gateway_read_only",
                "max_symbols", "num_rows", "row_rule", "symbols", "evicted", "sanity", "tasks", "load", "core_rev",
                "info", "problem", "honesty", "uptime_s"]

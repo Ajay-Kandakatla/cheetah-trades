@@ -8,11 +8,15 @@
  * size bar · the venue tag (first venue + "+n", title = every venue with its size). The last price marks its row with
  * ◀ (inside the spread → the middle row). One compact line from `agg` underneath. Bids var(--positive), asks
  * var(--negative). Never a silent empty table: no levels → the served text, else DEPTH_UI.failed. Every number is
- * served; the FE types only the column heads and chrome words of DEPTH_UI. */
+ * served; the FE types only the column heads and chrome words of DEPTH_UI.
+ *
+ * 2026-12-08 (spec booklean rev 2, WP fe-lean): the served Book lean block (DepthLean) sits right under the middle
+ * row, before the bids, only when `book_lean` is served. 🔴 outside Gajjala, DISPLAY ONLY, UNMEASURED. */
 import {
   DEPTH_LADDER_ROWS, DEPTH_LADDER_ROWS_PHONE, DEPTH_UI, depthBarPct, depthLastMark, depthPriceText, depthSizeText,
   type DepthBook, type DepthLevel,
 } from '../lib/depthBook';
+import { DepthLean } from './DepthLean';
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
@@ -106,6 +110,7 @@ export function DepthLadder({ book, last, phone }: { book: DepthBook; last: numb
           </span>
         ) : null}
       </div>
+      {book.book_lean ? <DepthLean lean={book.book_lean} /> : null}
       {bids.map((l, i) => (
         <Row key={`b${l.price}`} l={l} side="bid" max={max} last={mark?.where === 'bid' && mark.index === i} />
       ))}

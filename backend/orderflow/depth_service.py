@@ -28,6 +28,11 @@ only while the tab holds a lease, Q9 not answered (nothing stored). 🔴 OUTSIDE
   evicted map, `evicted: None`), then the LRU over book names.
 - `_sampler_loop` is supervised like the provider and the ticker, one step a second, NEVER from `tick_second` (G10).
 - `POST /rank` sets the lease, replaces the universe and answers `depth_rank.rank_payload`.
+
+📖 Book lean (spec booklean §3.3, 2026-12-08). Ajay 2026-12-08 ~14:50 ET (relayed, unconfirmed — gate G0): "reg the
+order flow can you implement a bullish vs bearish signal realtime sec on sec calculation based on ask vs spread."
+🔴 OUTSIDE Gajjala. DISPLAY ONLY. UNMEASURED. One reading a second on his book only, appended
+beside `col_seq += 1` (so every cell moves `rev`); the 🧱 sampler's names never get one; nothing stored.
 """
 from __future__ import annotations
 
@@ -71,6 +76,7 @@ class _Sym:
         self.book = D.Book(symbol, num_rows, rule)
         self.shadow = D.Book(symbol, num_rows, shadow_rule)
         self.ring: collections.deque = collections.deque(maxlen=D.HISTORY_MAX_S)
+        self.lean: collections.deque = collections.deque(maxlen=D.BOOK_LEAN_STRIP_S)     # 📖 Book lean, his book only
         self.col_seq = 0
         self.agg: Optional[dict] = None
         self.prev: Optional[Tuple[int, List[dict], List[dict]]] = None
@@ -233,7 +239,9 @@ class DepthManager(D.DepthSink):
     def _payload(self, e: _Sym) -> dict:
         return D.book_payload(
             e.symbol, state=e.state, provider=self.provider.name, fake=bool(self.provider.fake), rev=e.rev,
-            book=e.book, num_rows=self.num_rows, agg=e.agg, col_seq=e.col_seq, venues_note=e.venues_note,
+            book=e.book, num_rows=self.num_rows, agg=e.agg,
+            lean=D.book_lean_payload(e.lean, self._clock()) if e.role == R.ROLE_BOOK else None,
+            col_seq=e.col_seq, venues_note=e.venues_note,
             sanity_note=e.sanity_note, ib_text=e.shown_ib, text=e.text, max_symbols=self.max_symbols)
 
     def _inactive_payload(self, symbol: str) -> dict:
@@ -604,6 +612,8 @@ class DepthManager(D.DepthSink):
             p = e.prev if e.prev is not None and t - e.prev[0] == D.HEAT_STEP_S else None
             e.agg = D.aggregate(bids, asks, p[1] if p else None, p[2] if p else None)
             e.ring.append(D.heat_column(t, bids, asks, e.book.seq, e.ring[-1] if e.ring else None))
+            if e.role == R.ROLE_BOOK:
+                e.lean.append(D.book_lean_cell(t, bids, asks))
             e.col_seq += 1
             e.last_t = t
             e.prev = (t, bids, asks)

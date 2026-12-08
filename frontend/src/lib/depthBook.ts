@@ -11,10 +11,14 @@
  *
  * The heat store [fixed: C4]: 15-second columns UPSERTED from the history route (depthUpsertCols — same t replaced,
  * newer t appended, oldest cut above DEPTH_COLS_MAX), clocked by the served col_seq (hooks/useDepthBook). A whole
- * 04:00-20:00 day is 3,840 columns and fits. Pure: no fetch, no timer, no storage. */
+ * 04:00-20:00 day is 3,840 columns and fits. Pure: no fetch, no timer, no storage.
+ *
+ * 2026-12-08 (spec booklean rev 2, WP fe-lean): `book_lean` = the served Book lean strip, parsed by lib/depthLean
+ * (🔴 outside Gajjala, DISPLAY ONLY, UNMEASURED); null when absent or junk. */
 import { tfBarMin } from './chartMaps';
 import type { GgwRow } from './gajjalaWatch';
 import type { GgwLiveSym } from './ggwLive';
+import { parseDepthLean, type DepthBookLean } from './depthLean';
 
 export const DEPTH_STATUS_PATH = '/orderflow/depth/status';
 export const depthSubscribePath = (sym: string) => `/orderflow/depth/${encodeURIComponent(sym)}/subscribe`;
@@ -58,7 +62,7 @@ export type DepthBook = {
   symbol: string; state: string; text: string | null; provider: string | null; fake: boolean;
   banner: string | null; seq: number; as_of_et: string | null; bids: DepthLevel[]; asks: DepthLevel[];
   best_bid: number | null; best_ask: number | null; mid: number | null; spread: number | null; spread_pct: number | null;
-  crossed: boolean; agg: DepthAgg | null; col_seq: number; venues_seen: string[]; venues_note: string | null;
+  crossed: boolean; agg: DepthAgg | null; book_lean: DepthBookLean | null; col_seq: number; venues_seen: string[]; venues_note: string | null;
   sanity_note: string | null; ib_text: string | null; honesty: string | null; coverage: string | null;
 };
 
@@ -117,7 +121,7 @@ export function parseDepthBook(raw: unknown): DepthBook | null {
     bids: parseLevels(raw.bids), asks: parseLevels(raw.asks),
     best_bid: num(raw.best_bid), best_ask: num(raw.best_ask), mid: num(raw.mid),
     spread: num(raw.spread), spread_pct: num(raw.spread_pct), crossed: raw.crossed === true,
-    agg: parseAgg(raw.agg), col_seq: num(raw.col_seq) ?? 0,
+    agg: parseAgg(raw.agg), book_lean: parseDepthLean(raw.book_lean), col_seq: num(raw.col_seq) ?? 0,
     venues_seen: Array.isArray(raw.venues_seen) ? raw.venues_seen.filter((v): v is string => typeof v === 'string' && v !== '') : [],
     venues_note: str(raw.venues_note), sanity_note: str(raw.sanity_note), ib_text: str(raw.ib_text),
     honesty: str(raw.honesty), coverage: str(raw.coverage),

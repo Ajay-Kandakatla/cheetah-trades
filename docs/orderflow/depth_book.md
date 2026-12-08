@@ -53,7 +53,7 @@ His setup steps: `docs/orderflow/ibkr_depth_setup.md`. Spec (revision 2, critiqu
 
 | File | What |
 |---|---|
-| `backend/orderflow/depth.py` | the core, stdlib only: `Book` (both row rules), `aggregate`, heat columns, words, IB message table, payload builders, provider interface, `FakeDepthProvider`, `make_provider` |
+| `backend/orderflow/depth.py` | the core, stdlib only: `Book` (both row rules), `aggregate`, heat columns, words, IB message table, payload builders, provider interface, `FakeDepthProvider`, `make_provider`. 2026-12-08: the 📖 Book lean block (`BOOK_LEAN_*` constants, `book_lean`, `book_lean_cell`, `book_lean_words`, `book_lean_payload`; see `book_lean.md`) |
 | `backend/orderflow/depth_ibkr.py` | `IbkrDepthProvider` — the ONLY file that names `ib_async` (imported lazily) |
 | `backend/orderflow/depth_service.py` | `DepthManager` (LRU, states, `rev`, 1 Hz tick, supervision), the HTTP app, `main()` |
 | `backend/orderflow/depth_api.py` | six owner-only routes on the api (the sixth, `POST /orderflow/depth/rank`, 2026-12-07), the SSE stream |
@@ -66,6 +66,7 @@ His setup steps: `docs/orderflow/ibkr_depth_setup.md`. Spec (revision 2, critiqu
 | `frontend/src/hooks/useDepthBook.ts` | subscribe → history → stream; retry, watchdog, re-subscribe rules |
 | `frontend/src/components/DepthLadder.tsx` | the price ladder |
 | `frontend/src/components/DepthBookSlot.tsx` | the `📖 Book` button + panel slot, ⓘ fold |
+| `frontend/src/lib/depthLean.ts`, `frontend/src/components/DepthLean.tsx` | 2026-12-08: the 📖 Book lean — parser (`parseDepthLean`, imports nothing) and the 60-slot strip `DepthLadder.tsx` draws under the middle row. Inside the FE depth fence (G8); see `book_lean.md` |
 | `frontend/src/styles/depthBook.css` | the panel docks on the right of the ⤢ chart window |
 | `frontend/src/lib/depthHeat.ts`, `frontend/src/components/DepthHeatLayer.tsx` | the heat math and its layer |
 | `frontend/src/components/PatternChart.tsx` | one opt-in prop `depthHeat`, one JSX line before the candles |
@@ -224,6 +225,9 @@ The fake feed is written to the `shift` reading on purpose, so on the fake feed 
 | `added_bid` / `pulled_bid` / `added_ask` / `pulled_ask` | change since the previous second, per price, ONLY inside the price window both snapshots show (bids: prices ≥ the higher of the two lowest bids; asks: prices ≤ the lower of the two highest asks). `added` = sum of rises, `pulled` = sum of falls as a positive number |
 | `note` | `left the book = cancelled OR traded — the feed does not say which` |
 
+The 📖 Book lean (2026-12-08) is a separate per-second reading from the best bid and best ask only, not one of these
+keys: `book_lean` in the Book payload (section 7), the whole story in `docs/orderflow/book_lean.md`.
+
 All four added / pulled are `None` when there is no previous second. The manager passes none after a reset, a
 re-subscribe, a down period or a missed second (C9a) — never ten minutes of change counted as one second. A level that
 only scrolled out of the row window adds nothing.
@@ -256,13 +260,16 @@ book: anomalies, and a ghost row can survive. The fix:
 ```
 symbol, state, text, provider, fake, banner, rev, seq, as_of_et, stale_as_of_et, num_rows,
 bids, asks, best_bid, best_ask, mid, spread, spread_pct, crossed,
-agg, col_seq, venues_seen, venues_note, sanity_note, ib_text, honesty, coverage
+agg, book_lean, col_seq, venues_seen, venues_note, sanity_note, ib_text, honesty, coverage
 ```
 
 - `bids` / `asks` / `venues_seen` are EMPTY unless `state == "ok"`. While not `ok` the payload carries a non-empty
   `text` and `stale_as_of_et`. Never a stale book that looks live.
 - `spread` may be zero or negative across venues; `crossed = spread <= 0`.
 - `col_seq` = columns finished so far: the browser's clock for refreshing its heat store. No `col` key.
+- `book_lean` (2026-12-08) = the 📖 Book lean strip (`BOOK_LEAN_KEYS`: 60 one-second slots, the newest reading, the
+  served words), his ⤢ books only (`null` for a 🧱 sampler name), `null` unless `state == "ok"` like `agg`.
+  Shape, words and scope: `docs/orderflow/book_lean.md`.
 - `ib_text` = `"IBKR {code}: {text}"`, IBKR's raw sentence beside our words.
 
 **Subscribe answer:** `ok, symbol, evicted, notice, book`.
@@ -308,6 +315,8 @@ Now:
   always sent.
 - Trap: any NEW field the panel shows that can change on its own must join that signature, or it will hide behind a
   204 the way `no_subscription` did.
+- `book_lean` (2026-12-08) needs no new signature field: it rides `col_seq` — its one cell a second is appended in
+  `tick_second` right beside `col_seq += 1`, so every new cell moves `rev`.
 
 ## 9. The library probe
 
@@ -616,6 +625,9 @@ Fill each blank with what was measured, and the date.
 - Any alert, gate, push, sort or size on depth — forbidden except the 🧱 tab's rank (his call 12-07); guards G5, G6
   and G8 pin it (section 22). The one rank lives in `depth_rank.py`, is served by `POST /orderflow/depth/rank` and is
   imported by `OrderFlowTab.tsx` only; no alert, gate, push, size, lane or 🚩 board column reads it.
+- 2026-12-08 — 📖 Book lean (`book_lean.md`): a display-only, UNMEASURED, 🔴 outside-GG strip on his ⤢ books. NOT
+  built: any alert, gate, push, sort, size, lane or Auto-Pilot input from it, any cut-off beyond the sign, and any
+  storage of it (nothing is written to disk; his call).
 - Also his: which login (HIS CALL 1), the defaults (2), the added words (3), where the book sits (4), shipping the
   FAKE FEED now (5), the 🧪 Audited cards getting the toggle (11), the 12-01 subscribe date (13), which packages (15),
   the row warning instead of a blank (16), the one-venue fake feed (17), stopping after five retries (18).
@@ -626,15 +638,17 @@ Backend (`cd backend && .venv/bin/python -m pytest tests/<file> -q -p no:cachepr
 
 | File | Covers |
 |---|---|
-| `tests/test_depth_core_2026_11_29.py` | both row rules (C5), `trim`, `levels`, `venues` (C7), `sane`, `aggregate` incl. the scroll-out negative and no-previous `None` (C9a), heat reuse, `downsample`, `pick_step`, NaN scrub, the words byte for byte, `norm_symbol`, `env_provider` / `env_row_rule`, the whole IB table incl. 317 (C2) and the note class (C6), `status_payload` (C8), `book_payload` `rev` (C1), `CORE_REV` / `with_core_check` (C9d), fake determinism across `PYTHONHASHSEED`, fake validity over 2,000 steps, replay (`replay_small.jsonl`, `replay_states.jsonl`), lazy `depth_ibkr` import, stdlib-only imports |
+| `tests/test_depth_core_2026_11_29.py` | both row rules (C5), `trim`, `levels`, `venues` (C7), `sane`, `aggregate` incl. the scroll-out negative and no-previous `None` (C9a), heat reuse, `downsample`, `pick_step`, NaN scrub, the words byte for byte, `norm_symbol`, `env_provider` / `env_row_rule`, the whole IB table incl. 317 (C2) and the note class (C6), `status_payload` (C8), `book_payload` `rev` (C1), the Book key order (`book_lean` after `agg`, 2026-12-08), `CORE_REV` / `with_core_check` (C9d), fake determinism across `PYTHONHASHSEED`, fake validity over 2,000 steps, replay (`replay_small.jsonl`, `replay_states.jsonl`), lazy `depth_ibkr` import, stdlib-only imports |
 | `tests/test_depth_ibkr_2026_11_29.py` | `readonly=True` connect, subscribe / unsubscribe flags, one `on_ops` batch per packet, `domBids` never read, the 317 cut on the critic's packets (C2) with a cut-disabled negative, reconnect backoff, supervision of unknown exceptions (C9b), pacing, no top-level `ib_async` import, the probe script's eight assumptions |
 | `tests/test_depth_service_2026_11_29.py` | LRU with cancel-before-request, every state, the note class on an empty book (C6), the way back, 317 words-only (C2), never a blank book, reconnect, `tick_second`, added / pulled after gaps (C9a), row checks and no re-subscribe (C5), `rev` on every visible change and through the HTTP 204 (C1), history, task supervision (C9b), scheduled actions, `load` (C9c), `/status` keys (C8, C9d) |
 | `tests/test_depth_compose_2026_11_29.py` | the `depth` block: no `env_file` / `ports` / `volumes` / `depends_on`, provider and row rule in range (C5), no key-like env names, image pins, no `ib_async` in `requirements.txt` |
 | `tests/test_depth_api_2026_11_29.py` | the owner gate on all six routes (the sixth, `/rank`, 2026-12-07) (404 / 401, service never called), symbol check, service-down words, `no-store, private`, history pass-through, `core_match` (C9d), `if_rev` and the critic's scenario on `book_events` (C1), the throttle, the `hb` bytes (C3), the 429 cap, gzip off on a real socket |
-| `tests/test_depth_guards_2026_11_29.py` | on disk, passes. **G1** read-only: no order method named anywhere in the depth files · **G2** the attribute allowlist on the IB object, a ticker and a tick · **G3** `readonly=True` as a literal on the connect call · **G4** the IB library stays in its two files · **G5** no depth import outside the depth files (any form: `import`, `from`, relative, `import_module` / `__import__`, an attribute chain after `import orderflow`, `from orderflow import *` — added 2026-11-29), explicit per area: trading, push, events, supply_demand, chart_maps, growth, every `*alert*` file, the live paths, `main.py` · **G6** no side door (route prefix, service-url env name, service address) · **G7** the depth files' import lists · **G8** the FE import fence (`GajjalaWatchTile` and `GajjalaBoard` import no depth file; no alert / sort / push / notif file does) · **G9** no typed `read_only` key (C8) · **G10** the row check never re-subscribes, apply never trims (C5) · **G11** the FE stall window vs the server heartbeat, and `DEPTH_HB_EVENT` == `STREAM_HB_EVENT` (C3). 2026-12-07: `depth_rank.py` joins the depth files (G1, G5, G6; G7 = stdlib + `depth`; the service may import it); `lib/depthRank.ts` and `hooks/useDepthRank.ts` join the FE depth files and only `OrderFlowTab.tsx` may import them (G8; an alert / push / sort / notif / gate / size file, the 🚩 board, the Watch board and the page all bite); an alert / push / gate / size backend file importing `depth_rank` bites (G5). Every guard has planted-in-memory negatives that prove it bites |
+| `tests/test_depth_guards_2026_11_29.py` | on disk, passes. **G1** read-only: no order method named anywhere in the depth files · **G2** the attribute allowlist on the IB object, a ticker and a tick · **G3** `readonly=True` as a literal on the connect call · **G4** the IB library stays in its two files · **G5** no depth import outside the depth files (any form: `import`, `from`, relative, `import_module` / `__import__`, an attribute chain after `import orderflow`, `from orderflow import *` — added 2026-11-29), explicit per area: trading, push, events, supply_demand, chart_maps, growth, every `*alert*` file, the live paths, `main.py` · **G6** no side door (route prefix, service-url env name, service address) · **G7** the depth files' import lists · **G8** the FE import fence (`GajjalaWatchTile` and `GajjalaBoard` import no depth file; no alert / sort / push / notif file does) · **G9** no typed `read_only` key (C8) · **G10** the row check never re-subscribes, apply never trims (C5) · **G11** the FE stall window vs the server heartbeat, and `DEPTH_HB_EVENT` == `STREAM_HB_EVENT` (C3). 2026-12-07: `depth_rank.py` joins the depth files (G1, G5, G6; G7 = stdlib + `depth`; the service may import it); `lib/depthRank.ts` and `hooks/useDepthRank.ts` join the FE depth files and only `OrderFlowTab.tsx` may import them (G8; an alert / push / sort / notif / gate / size file, the 🚩 board, the Watch board and the page all bite); an alert / push / gate / size backend file importing `depth_rank` bites (G5). 2026-12-08: `lib/depthLean.ts` and `components/DepthLean.tsx` join the FE depth files (G8; `AlertsPanel.tsx` or `GajjalaBoard.tsx` importing either bites). Every guard has planted-in-memory negatives that prove it bites |
 | `tests/test_depth_rank_2026_12_07.py` | 2026-12-07 🧱 tab: `summarise` golden, the median ignores a 1-s flash, untouched = 0 when the wall leaves for one second or scrolls out, a wall traded into falls, `order_key` for all three keys, `aggregate` the only imbalance source, the words byte for byte; slots and roles (the sampler never takes his book slot), passes (rows only from the latest completed pass), the lease, 309 skip, `MAX_SYMBOLS_HARD`, a bad `by` |
 | `tests/test_depth_rank_api_2026_12_07.py` | 2026-12-07: `POST /orderflow/depth/rank` owner 200 / others 404 / no header 401 (service never called), service-down words, bytes unchanged, never on `/events`, no shadowing of the symbol routes |
 | `tests/test_depth_rank_pins_2026_12_07.py` | 2026-12-07: `RANK_LEASE_TTL_S == live_hub.INTEREST_TTL_SEC`, `TAB_META.order_flow.label == RANK_TAB_LABEL`, his calls (Q3 `wall_untouched`, top 5, Q5 dwell 30 MINE, Q6 = a so no `RANK_IDLE_READ_S`, Q9 open so no write and no per-sample file), `depth_rank.md` quotes every served rank word, the amended section-21 line |
+| `tests/test_depth_lean_2026_12_08.py` | 2026-12-08 📖 Book lean: golden and mirror, the identity (fair price inside the spread), side decided before rounding, the five blank reasons, no float constant / no cut-off beyond the sign, the words byte for byte, the 60-slot strip (end second, gaps, future and stale cells never served), `book_lean` after `agg` only while `ok`, one cell a second on his book only (never a sampler name), a still book repeats its reading, every cell moves `rev`, the HTTP book / subscribe |
+| `tests/test_depth_lean_pins_2026_12_08.py` | 2026-12-08 📖 Book lean L1-L9: the backend and FE fences (the lean names live in `depth.py` / `depth_service.py` and five FE files only; `tomorrow_bias.py`'s look-alike names do not bite), no new door (six routes each side, five image files, 3 slots), nothing stored, sign only (AST: no float constant, no cut-off; no 0.5 in the FE), the cell rides `col_seq` behind `role == book` and `on_ops` is untouched, `book_lean.md` quotes every served word, his `HONESTY` untouched, the served fixture equals a fresh build and holds every mark (it is also the fixture's generator: `--write`). Planted negatives for each |
 | `tests/test_depth_e2e_2026_11_29.py` | on disk, passes: the critic's scenario on the REAL manager, replay feed, service app and `book_events` (C1, C6) |
 | `tests/test_sse_not_gzipped_2026_09_23.py` | `orderflow/depth_api.py` is the seventh SSE site (6 -> 7, 2026-11-29); its stream uses the shared `SSE_HEADERS` |
 
@@ -650,4 +664,6 @@ Frontend (`cd frontend && rtk proxy npx vitest run --reporter=dot <files>`):
 | `src/components/PatternChart.depthHeat.test.tsx` | byte-identical without the prop, the layer before the candles, no axis = nothing |
 | `src/components/GajjalaWatchTile.book.test.tsx`, `src/components/GgCardView.book.test.tsx` | the slot only in the ⤢ view, no new fetch without `book`, the assignability pin |
 | `src/lib/depthRank.test.ts`, `src/hooks/useDepthRank.test.tsx`, `src/components/OrderFlowTab.test.tsx`, `src/lib/chartMaps.orderFlow_2026_12_07.test.ts` | 2026-12-07 🧱 tab: parser drops bad rows, 5 rows + the rest fold with ages, untouched never without its % from mid, FAKE banner, notes in the fold only, no POST for a non-owner / while hidden / for an empty Watch, the served `by`, the tab registry and the focus deep link |
+| `src/lib/depthLean.test.ts`, `src/components/DepthLean.test.tsx` | 2026-12-08 📖 Book lean: the parser drops junk (never throws), the bar from the served mark (never the number), the served reason words, no comparison against 0.5 and no imports, the CSS no-wrap pin; the 60-slot strip, `data-lean` (never `data-side`), bar counts equal the served mark counts, blank / gap slots |
+| `src/components/DepthLean.served_2026_12_08.test.tsx` | 2026-12-08: the REAL served payloads (`__fixtures__/book_lean_served_2026_12_08.json`, written by the real manager) through `parseDepthBook` + `<DepthLadder>`: bar counts equal mark counts, blank slots shaded with the served reason, gaps empty, the lean between `mid` and the first bid, the locked headline |
 | `src/components/GajjalaBoard.book_2026_11_29.test.tsx` | the 🚩 and 🧪 Audited card ⤢: the primary admin sees `📖 Book`; a co-owner, a normal user and no user do NOT, and send no depth request |

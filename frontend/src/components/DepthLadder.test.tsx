@@ -45,6 +45,41 @@ describe('DepthLadder', () => {
     expect(asks[1].getAttribute('data-side')).toBe('ask');
   });
 
+  /* 2026-12-08 book lean (spec booklean rev 2 §4.2, WP fe-lean). Ajay: "reg the order flow can you implement a bullish
+   * vs bearish signal realtime sec on sec calculation based on ask vs spread." 🔴 outside Gajjala; DISPLAY ONLY;
+   * UNMEASURED. The lean block carries no data-side (C6), so the file's OWN mapping reads it by its class. */
+  const servedLean = () => ({
+    label: 'served label', tag: 'UNMEASURED', step_s: 1, span_s: 60,
+    lean: Array.from({ length: 60 }, (_, i) => (i === 59 ? 0.72 : null)),
+    mark: Array.from({ length: 60 }, (_, i) => (i === 59 ? 'buy' : 'gap')),
+    now: { t: 5, as_of_et: '10:00:00 ET', side: 'buy', lean: 0.72, pct: 72, text: 'served text', detail: 'served detail', title: 'served title' },
+    whys: { gap: 'served gap' }, what: 'served what', honesty: 'served honesty',
+  });
+  it('C6 with book_lean: the lean block sits right after the middle row, before the bids; i.depth-bar still 4', () => {
+    const { container } = render(<DepthLadder book={mk({ book_lean: servedLean() })} last={null} phone={false} />);
+    const kids = Array.from(container.querySelector('.depth-ladder')!.children);
+    const seq = kids.map((k) => (k.classList.contains('depth-mid') ? 'mid' : k.getAttribute('data-side') ?? k.className));
+    expect(seq).toEqual(['depth-head', 'ask', 'ask', 'mid', 'depth-lean', 'bid', 'bid', 'depth-agg']);
+    expect(container.querySelectorAll('i.depth-bar')).toHaveLength(4);
+    expect(container.querySelectorAll('.depth-row')).toHaveLength(4);
+    expect(screen.getByTestId('depth-lean-text').textContent).toBe('served text');
+  });
+  it('NEGATIVE (book lean): without book_lean the children are unchanged; junk book_lean draws nothing', () => {
+    for (const over of [{}, { book_lean: null }, { book_lean: { lean: [], mark: [], now: {} } }]) {
+      const r = render(<DepthLadder book={mk(over)} last={null} phone={false} />);
+      const kids = Array.from(r.container.querySelector('.depth-ladder')!.children);
+      const seq = kids.map((k) => (k.classList.contains('depth-mid') ? 'mid' : k.getAttribute('data-side') ?? k.className));
+      expect(seq).toEqual(['depth-head', 'ask', 'ask', 'mid', 'bid', 'bid', 'depth-agg']);
+      expect(r.container.querySelector('.depth-lean')).toBeNull();
+      r.unmount();
+    }
+  });
+  it('NEGATIVE (book lean): the empty-ladder branch prints no lean', () => {
+    const { container } = render(<DepthLadder book={mk({ bids: [], asks: [], text: 'served words', book_lean: servedLean() })} last={null} phone={false} />);
+    expect(screen.getByTestId('depth-empty').textContent).toBe('served words');
+    expect(container.querySelector('.depth-lean')).toBeNull();
+  });
+
   it('bar widths against the largest drawn size; cumulative sizes', () => {
     const { container } = render(<DepthLadder book={mk()} last={null} phone={false} />);
     const bars = Array.from(container.querySelectorAll<HTMLElement>('i.depth-bar')).map((b) => b.style.width);

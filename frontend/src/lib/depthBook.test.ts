@@ -69,6 +69,30 @@ describe('parseDepthBook', () => {
     expect(b.agg?.note).toBe('served pulled note');
     expect(b.col_seq).toBe(120);
   });
+  it('2026-12-08 book lean (WP fe-lean): parseDepthBook carries the served book_lean', () => {
+    const lean = Array.from({ length: 60 }, (_, i) => (i === 59 ? 0.7143 : null));
+    const mark = Array.from({ length: 60 }, (_, i) => (i === 59 ? 'buy' : 'gap'));
+    const b = parseDepthBook(fullBook({ book_lean: {
+      label: 'served label', tag: 'UNMEASURED', step_s: 1, span_s: 60, lean, mark, whys: { gap: 'served gap words' },
+      now: { t: 5, as_of_et: '10:31:02 ET', side: 'buy', lean: 0.7143, pct: 71, text: 'served text', detail: 'served detail', title: 'served title' },
+      what: 'served what', honesty: 'served lean honesty',
+    } }))!;
+    expect(b.book_lean).not.toBeNull();
+    expect(b.book_lean!.cells).toHaveLength(60);
+    expect(b.book_lean!.cells[59]).toEqual({ lean: 0.7143, mark: 'buy' });
+    expect(b.book_lean!.now.text).toBe('served text');
+    expect(b.book_lean!.what).toBe('served what');
+    expect(b.book_lean!.honesty).toBe('served lean honesty');
+  });
+  it('NEGATIVE (book lean): absent / null / junk book_lean → null, every other field as before', () => {
+    const { book_lean: _drop, ...base } = parseDepthBook(fullBook())!;
+    for (const junk of [undefined, null, 'x', 7, [], {}, { lean: [0.5], mark: ['buy', 'sell'], now: {} }, { lean: [0.5], mark: ['buy'] }]) {
+      const b = parseDepthBook(fullBook(junk === undefined ? {} : { book_lean: junk }))!;
+      expect(b.book_lean, JSON.stringify(junk)).toBeNull();
+      const { book_lean: _x, ...rest } = b;
+      expect(rest).toEqual(base);
+    }
+  });
   it('NEGATIVE: junk / a missing symbol / a missing state → null', () => {
     expect(parseDepthBook(null)).toBeNull();
     expect(parseDepthBook('x')).toBeNull();
@@ -252,6 +276,7 @@ describe('source hygiene', () => {
     const files = [
       'src/lib/depthBook.ts', 'src/hooks/useDepthBook.ts', 'src/components/DepthLadder.tsx',
       'src/components/DepthBookSlot.tsx', 'src/styles/depthBook.css',
+      'src/lib/depthLean.ts', 'src/components/DepthLean.tsx',   // 2026-12-08 book lean (WP fe-lean)
     ];
     for (const f of files) {
       const src: string = fs.readFileSync(`${root}/${f}`, 'utf8');

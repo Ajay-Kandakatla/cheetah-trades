@@ -18,6 +18,8 @@ What lives here (stdlib only, Python 3.9):
 - `classify_ib_error`: IBKR message code / text -> a state and an action, table-driven and pure.
 - every sentence the panel shows about the FEED (the FE types only its own chrome).
 - the payload builders: book, status, history, service-down.
+- 📖 Book lean (2026-12-08): the best bid / best ask sizes place a size-weighted fair price inside the spread, once a
+  second, served as a 60-slot strip on his book only. 🔴 OUTSIDE Gajjala, DISPLAY ONLY, UNMEASURED, nothing stored.
 - `DepthProvider` / `DepthSink`, the `fake` provider (deterministic synthetic book + a replay-from-file
   mode), and `make_provider`. The `ibkr` provider lives in the sibling module and is imported lazily, only
   inside `make_provider`'s ibkr branch: importing this module never loads it.
@@ -591,6 +593,219 @@ def pick_step(span_s: int, asked: Optional[int], max_cols: int = HISTORY_MAX_COL
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# 📖 Book lean (spec booklean 3.1-3.2, 2026-12-08) — 🔴 OUTSIDE Gajjala, DISPLAY ONLY, UNMEASURED, nothing stored
+# ---------------------------------------------------------------------------------------------------------------
+
+BOOK_LEAN_STRIP_S = 60            # his card: "the last 60 one-second bars". A display length; nothing else reads it
+BOOK_LEAN_DP = 4                  # served lean; rounded AFTER the side is decided
+BOOK_LEAN_MICRO_DP = 6            # like `mid`
+BOOK_LEAN_BUY, BOOK_LEAN_SELL, BOOK_LEAN_EVEN = "buy", "sell", "even"
+BOOK_LEAN_SIDES = (BOOK_LEAN_BUY, BOOK_LEAN_SELL, BOOK_LEAN_EVEN)
+BOOK_LEAN_WHY_CROSSED, BOOK_LEAN_WHY_LOCKED = "crossed", "locked"
+BOOK_LEAN_WHY_ONE_SIDE, BOOK_LEAN_WHY_NO_SIZE, BOOK_LEAN_WHY_GAP = "one_side", "no_size", "gap"
+BOOK_LEAN_WHYS = (BOOK_LEAN_WHY_CROSSED, BOOK_LEAN_WHY_LOCKED, BOOK_LEAN_WHY_ONE_SIDE, BOOK_LEAN_WHY_NO_SIZE,
+                  BOOK_LEAN_WHY_GAP)
+BOOK_LEAN_READ_KEYS = ("bid", "ask", "bid_size", "ask_size", "micro", "lean", "side", "why")
+BOOK_LEAN_NOW_KEYS = ("t", "as_of_et") + BOOK_LEAN_READ_KEYS + ("pct", "text", "detail", "title")
+BOOK_LEAN_KEYS = ("label", "tag", "step_s", "span_s", "now", "lean", "mark", "whys", "what", "honesty")
+
+BOOK_LEAN_LABEL = "Book lean"
+BOOK_LEAN_TAG = "UNMEASURED"
+BOOK_LEAN_TEXT_BUY = "🟢 buyers lean"
+BOOK_LEAN_TEXT_SELL = "🔴 sellers lean"
+BOOK_LEAN_TEXT_EVEN = "⚪ even"
+BOOK_LEAN_TEXT_BLANK = "⚪ no reading"
+BOOK_LEAN_DETAIL = "best bid {bid_size} vs best ask {ask_size} only"
+BOOK_LEAN_TITLE = "{text} · {detail} · fair price {micro}, {pct}% of the way from the bid to the ask · {as_of}"
+BOOK_LEAN_TITLE_BLANK = "{text} · {detail} · {as_of}"
+BOOK_LEAN_WHY_WORDS: Dict[str, str] = {
+    BOOK_LEAN_WHY_CROSSED: "bid is above ask (crossed book)",
+    BOOK_LEAN_WHY_LOCKED: "bid equals ask (locked book)",
+    BOOK_LEAN_WHY_ONE_SIDE: "no bid or no ask showing",
+    BOOK_LEAN_WHY_NO_SIZE: "no size on the best bid or ask",
+    BOOK_LEAN_WHY_GAP: "nothing sampled this second",
+}
+BOOK_LEAN_WHAT = (
+    "Book lean: once a second, the shares on the best bid and the best ask place a size-weighted fair price inside the "
+    "spread. More on the bid puts it nearer the ask (🟢 buyers); more on the ask, nearer the bid (🔴 sellers); equal sizes "
+    "sit at the mid (grey tick). Each bar is the quote standing at that second, so a still book repeats its bar. Best "
+    f"prices only: it can point the other way from the Imbalance % above ({AGG_LEVELS} price levels a side), and one small "
+    "order can flip it. Shaded slot = no reading (a side was empty, or bid and ask touched or crossed); empty slot = "
+    "nothing sampled."
+)
+BOOK_LEAN_HONESTY = (
+    "Book lean reads the best bid and best ask sizes only; resting size can be pulled, and the venues in this book are "
+    "a slice of the market. Published studies of this kind of imbalance used large liquid stocks — none we have read "
+    "covers thin small-cap books, and nothing here is measured on your names. UNMEASURED. Not advice."
+)
+
+_BOOK_LEAN_TEXTS = {BOOK_LEAN_BUY: BOOK_LEAN_TEXT_BUY, BOOK_LEAN_SELL: BOOK_LEAN_TEXT_SELL,
+                    BOOK_LEAN_EVEN: BOOK_LEAN_TEXT_EVEN}
+
+
+class BookLeanCell(NamedTuple):
+    t: int
+    bid: Optional[float]
+    ask: Optional[float]
+    bid_size: Optional[float]
+    ask_size: Optional[float]
+    micro: Optional[float]
+    lean: Optional[float]
+    side: Optional[str]
+    why: Optional[str]
+
+
+def _book_lean_blank(why: str) -> dict:
+    out: Dict[str, Any] = {k: None for k in BOOK_LEAN_READ_KEYS}
+    out["why"] = why
+    return out
+
+
+def _book_lean_num(x: object) -> Optional[float]:
+    """float(x) when x is a finite number, else None; an int too large for a float (10**400) reads as junk."""
+    try:
+        return float(x) if _finite(x) else None
+    except OverflowError:
+        return None
+
+
+def _book_lean_best(levels: object) -> Tuple[Optional[float], Optional[float], bool]:
+    """(price, size, price_ok) of the best level; never raises on junk."""
+    if not isinstance(levels, (list, tuple)) or not levels or not isinstance(levels[0], dict):
+        return None, None, False
+    price, size = _book_lean_num(levels[0].get("price")), _book_lean_num(levels[0].get("size"))
+    if price is None or price <= 0:
+        return None, None, False
+    return price, size, True
+
+
+def book_lean(bids: List[dict], asks: List[dict]) -> dict:
+    """The eight BOOK_LEAN_READ_KEYS from the best bid and best ask (input = `Book.levels`, best first).
+
+    Rules in order: a side missing -> one_side; a best size missing / not above 0 -> no_size; ask below bid ->
+    crossed; ask equal to bid -> locked; else the size-weighted fair price (not finite -> no_size, like a sum of
+    sizes that is not finite). A blank reading carries None in the
+    seven other keys. The side is decided on the two sizes before any rounding; no cut-off beyond the sign.
+    """
+    bid, bid_size, bid_ok = _book_lean_best(bids)
+    ask, ask_size, ask_ok = _book_lean_best(asks)
+    if not bid_ok or not ask_ok:
+        return _book_lean_blank(BOOK_LEAN_WHY_ONE_SIDE)
+    if bid_size is None or ask_size is None or bid_size <= 0 or ask_size <= 0:
+        return _book_lean_blank(BOOK_LEAN_WHY_NO_SIZE)
+    total = bid_size + ask_size
+    if not math.isfinite(total):
+        return _book_lean_blank(BOOK_LEAN_WHY_NO_SIZE)
+    if ask < bid:
+        return _book_lean_blank(BOOK_LEAN_WHY_CROSSED)
+    if ask == bid:
+        return _book_lean_blank(BOOK_LEAN_WHY_LOCKED)
+    if bid_size > ask_size:
+        side = BOOK_LEAN_BUY
+    elif bid_size < ask_size:
+        side = BOOK_LEAN_SELL
+    else:
+        side = BOOK_LEAN_EVEN
+    lean = bid_size / total
+    micro = (bid * ask_size + ask * bid_size) / total
+    if not math.isfinite(micro):
+        return _book_lean_blank(BOOK_LEAN_WHY_NO_SIZE)
+    return {"bid": bid, "ask": ask, "bid_size": bid_size, "ask_size": ask_size,
+            "micro": round(micro, BOOK_LEAN_MICRO_DP), "lean": round(lean, BOOK_LEAN_DP), "side": side, "why": None}
+
+
+def book_lean_cell(t: int, bids: List[dict], asks: List[dict]) -> BookLeanCell:
+    """One second's reading of the standing book; a still second repeats the reading before it."""
+    return BookLeanCell(int(t), **book_lean(bids, asks))
+
+
+def _book_lean_size(x: float) -> str:
+    """A whole number prints as 37,974; anything else with two places (the side is never decided on this)."""
+    v = float(x)
+    return f"{int(v):,}" if v.is_integer() else f"{v:,.2f}"
+
+
+def _book_lean_get(reading: object, key: str) -> object:
+    if isinstance(reading, dict):
+        return reading.get(key)
+    return getattr(reading, key, None)
+
+
+def book_lean_words(reading: dict, as_of: Optional[str]) -> dict:
+    """{"pct", "text", "detail", "title"} for one reading (a dict or a BookLeanCell); junk reads as a blank."""
+    side = _book_lean_get(reading, "side")
+    nums = [_book_lean_get(reading, k) for k in ("bid_size", "ask_size", "micro", "lean")]
+    tail = "" if as_of is None else str(as_of)
+    nums = [_book_lean_num(n) for n in nums]
+    if side in _BOOK_LEAN_TEXTS and all(n is not None for n in nums):
+        bid_size, ask_size, micro, lean = nums
+        text = _BOOK_LEAN_TEXTS[side]
+        detail = BOOK_LEAN_DETAIL.format(bid_size=_book_lean_size(bid_size), ask_size=_book_lean_size(ask_size))
+        pct = int(round(100 * float(lean)))
+        tmpl = BOOK_LEAN_TITLE if as_of is not None else BOOK_LEAN_TITLE.replace(" · {as_of}", "")
+        title = tmpl.format(text=text, detail=detail, micro=f"{float(micro):.4f}", pct=pct, as_of=tail)
+        return {"pct": pct, "text": text, "detail": detail, "title": title}
+    why = _book_lean_get(reading, "why")
+    detail = BOOK_LEAN_WHY_WORDS.get(why if isinstance(why, str) else BOOK_LEAN_WHY_GAP,
+                                     BOOK_LEAN_WHY_WORDS[BOOK_LEAN_WHY_GAP])
+    tmpl = BOOK_LEAN_TITLE_BLANK if as_of is not None else BOOK_LEAN_TITLE_BLANK.replace(" · {as_of}", "")
+    title = tmpl.format(text=BOOK_LEAN_TEXT_BLANK, detail=detail, as_of=tail)
+    return {"pct": None, "text": BOOK_LEAN_TEXT_BLANK, "detail": detail, "title": title}
+
+
+def book_lean_payload(cells: Sequence[BookLeanCell], now: float) -> dict:
+    """The served strip: always BOOK_LEAN_KEYS, always BOOK_LEAN_STRIP_S slots, oldest -> newest.
+
+    The end second is the newest cell's second when it is at most HEAT_STEP_S behind the clock (the tick for the
+    current second may not have run yet), else the clock's second (a late or dead ticker shows as gap slots, never
+    as current). A cell outside the window (older, or ahead of the clock) is never served. `now` is the end slot.
+    """
+    t_now = int(now)
+    end = t_now
+    if cells:
+        last = cells[-1].t
+        if 0 <= t_now - last <= HEAT_STEP_S:
+            end = last
+    start = end - BOOK_LEAN_STRIP_S + 1
+    by_t: Dict[int, BookLeanCell] = {}
+    for c in cells:
+        if start <= c.t <= end:
+            by_t[c.t] = c
+    lean: List[Optional[float]] = []
+    mark: List[str] = []
+    for t in range(start, end + 1):
+        c = by_t.get(t)
+        if c is None:
+            lean.append(None)
+            mark.append(BOOK_LEAN_WHY_GAP)
+        elif c.side is not None:
+            lean.append(c.lean)
+            mark.append(c.side)
+        else:
+            lean.append(None)
+            mark.append(c.why if c.why is not None else BOOK_LEAN_WHY_GAP)
+    cur = by_t.get(end)
+    reading = {k: getattr(cur, k) for k in BOOK_LEAN_READ_KEYS} if cur is not None \
+        else _book_lean_blank(BOOK_LEAN_WHY_GAP)
+    as_of = et_stamp(end)
+    now_slot: Dict[str, Any] = {"t": end, "as_of_et": as_of}
+    now_slot.update(reading)
+    now_slot.update(book_lean_words(reading, as_of))
+    return {
+        "label": BOOK_LEAN_LABEL,
+        "tag": BOOK_LEAN_TAG,
+        "step_s": HEAT_STEP_S,
+        "span_s": BOOK_LEAN_STRIP_S,
+        "now": now_slot,
+        "lean": lean,
+        "mark": mark,
+        "whys": dict(BOOK_LEAN_WHY_WORDS),
+        "what": BOOK_LEAN_WHAT,
+        "honesty": BOOK_LEAN_HONESTY,
+    }
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # IBKR messages -> state and action (spec 3.4)
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -660,10 +875,11 @@ def classify_ib_error(code: int, text: str, *, has_symbol: bool = True) -> IbVer
 
 
 def book_payload(symbol: str, *, state: str, provider: Optional[str], fake: bool, rev: str, book: Optional[Book] = None,
-                 num_rows: int = NUM_ROWS_DEFAULT, agg: Optional[dict] = None, col_seq: int = 0,
+                 num_rows: int = NUM_ROWS_DEFAULT, agg: Optional[dict] = None, lean: Optional[dict] = None,
+                 col_seq: int = 0,
                  venues_note: Optional[str] = None, sanity_note: Optional[str] = None, ib_text: Optional[str] = None,
                  text: Optional[str] = None, max_symbols: int = MAX_SYMBOLS_DEFAULT) -> dict:
-    """Never a stale book that looks live: levels, agg and venues_seen are served ONLY while state == ok."""
+    """Never a stale book that looks live: levels, agg, book_lean and venues_seen are served ONLY while state == ok."""
     live = state == STATE_OK and book is not None
     bids = book.levels(SIDE_BID) if live else []
     asks = book.levels(SIDE_ASK) if live else []
@@ -697,6 +913,7 @@ def book_payload(symbol: str, *, state: str, provider: Optional[str], fake: bool
         "spread_pct": spread_pct,
         "crossed": crossed,
         "agg": agg if live else None,
+        "book_lean": lean if live else None,
         "col_seq": col_seq,
         "venues_seen": book.venues() if live else [],
         "venues_note": venues_note,

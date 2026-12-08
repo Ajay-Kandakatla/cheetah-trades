@@ -1089,6 +1089,19 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-08 ~14:50 ET, verbatim (in the label); pick card "Book lean (microprice)". Spec booklean rev 2 (scratchpad
+  // booklean/spec.md). BE orderflow/depth.py book_lean_cell / book_lean_payload (Stoikov microprice from the best bid /
+  // ask sizes, one reading a second on his open books only, 60-slot ring in memory), served as `book_lean` in the book
+  // frame by depth_service.py. FE lib/depthLean.ts + DepthLean.tsx under the ladder's Spread / Imbalance row. Colour by
+  // sign only. Display only, 🔴 outside Gajjala, UNMEASURED. Pinned by scripts/contracts.mjs ("📖 Book lean
+  // (2026-12-08)"). PLACED directly above the 🌙 12-06 entry (newest on top): no NEW_FEATURES[n] pin moves. Docs
+  // docs/orderflow/book_lean.md, docs/orderflow/depth_book.md.
+  {
+    id: 'orderflow-book-lean-2026-12-08',
+    label: "📖 Book lean, second by second — you said: “reg the order flow can you implement a bullish vs bearish signal realtime sec on sec calculation based on ask vs spread.” and picked “Book lean (microprice)”. In the 📖 Book panel on the ⤢ chart, under Spread / Imbalance: a strip of the last 60 seconds. Each second compares the shares at the best bid with the shares at the best ask and places a fair price inside the spread — 🟢 when it sits nearer the ask (buyers lean), 🔴 nearer the bid (sellers lean), grey when the two sizes are equal. Bar height = how far that fair price sits from the middle of the spread. A crossed, locked or one-sided book, or a second with no update, shows blank with the reason — never a fake neutral. Only the top price on each side, from the exchanges your IBKR book shows; much of the volume trades off-exchange. For you only. Display only: no alert, push, gate or Enter verdict reads it. 🔴 Outside Gajjala's playbook. UNMEASURED. Not advice.",
+    addedAt: '2026-12-08',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-06, verbatim (in the label): "Over night trading is enabled in US from tonight.. So Massive must be
   // providing current date too for us.." · "I am talking about Gajjala's watch list" · "fix those bugs..". Spec
   // overnight_fix rev 2 (scratchpad overnight_fix/spec.md §4.5 main-session). BUG 1: backend sepa/quote_phase.py (phase /

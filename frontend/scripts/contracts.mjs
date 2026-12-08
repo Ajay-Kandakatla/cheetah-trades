@@ -22000,6 +22000,36 @@ const CONTRACTS = [
     },
   },
   {
+    name: '📖 Book lean (2026-12-08)',
+    file: 'src/components/DepthLean.tsx',
+    // Ajay 2026-12-08 ~14:50 ET, verbatim: "reg the order flow can you implement a bullish vs bearish signal realtime sec on
+    // sec calculation based on ask vs spread." Pick card: "Book lean (microprice)". Spec booklean rev 2. Server computes the
+    // per-second top-of-book microprice lean in depth.py (book_lean_cell / book_lean_payload), served as `book_lean` in
+    // the book frame; FE only draws. Colour by SIGN only (no band), blanks carry a reason, never a fake 0.5. Display only,
+    // 🔴 outside Gajjala, UNMEASURED.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const core = quiet('../backend/orderflow/depth.py');
+      for (const re of [/^BOOK_LEAN_TAG = "UNMEASURED"$/m, /^BOOK_LEAN_TEXT_BUY = "🟢 buyers lean"$/m, /^BOOK_LEAN_TEXT_SELL = "🔴 sellers lean"$/m,
+        /^BOOK_LEAN_HONESTY = \(/m, /^def book_lean_cell\(/m, /^def book_lean_payload\(/m]) {
+        if (!re.test(core)) errs.push(`depth.py lost ${re}`);
+      }
+      if (!/"book_lean"/.test(core)) errs.push('depth.py must serve the book_lean key in the book payload');
+      if (!src.includes('data-lean')) errs.push('DepthLean.tsx must mark its root with data-lean (not data-side)');
+      if (src.includes('data-side')) errs.push('DepthLean.tsx must not use data-side (that is the ladder\'s attribute)');
+      const lib = quiet('src/lib/depthLean.ts');
+      if (/[<>]=?\s*0\.5\b|\b0\.5\s*[<>]|===?\s*0\.5\b/.test(lib)) errs.push('lib/depthLean.ts must not compare against 0.5 — the side comes from the served mark only');
+      if (/\bbounce/i.test(src + lib)) errs.push('say "reversal", never "bounce"');
+      const ladder = quiet('src/components/DepthLadder.tsx');
+      if (!ladder.includes("import { DepthLean } from './DepthLean';")) errs.push('DepthLadder.tsx must draw the lean block');
+      for (const f of ['../docs/orderflow/book_lean.md', '../backend/tests/test_depth_lean_2026_12_08.py', '../backend/tests/test_depth_lean_pins_2026_12_08.py']) quiet(f);
+      const nf = quiet('src/lib/newFeatures.ts');
+      if (!nf.includes("id: 'orderflow-book-lean-2026-12-08'")) errs.push('newFeatures.ts must carry the orderflow-book-lean-2026-12-08 ✨');
+      return errs;
+    },
+  },
+  {
     name: '📖 IBKR order book (2026-11-29)',
     file: 'src/components/DepthBookSlot.tsx',
     // Ajay 2026-11-29, verbatim: "Do we have any live order book to render something like this" · "2" · "Let's do IBKR
@@ -22040,7 +22070,8 @@ const CONTRACTS = [
       if (!src.includes('{book?.banner ? <p className="depth-banner" data-testid="depth-banner">{book.banner}</p> : null}')) errs.push('DepthBookSlot must print the served banner (FAKE FEED) in the panel');
       // 4. no depth import in alerts / trading / push (backend + frontend); the patterns are proved to bite first
       const BE_RE = /orderflow\.depth|from\s+\.*orderflow\s+import\s+[^\n]*\bdepth|from\s+\.\s+import\s+[^\n]*\bdepth/;
-      const FE_RE = /['"][^'"]*\/(depthBook|depthHeat|useDepthBook|DepthBookSlot|DepthLadder|DepthHeatLayer)(\.tsx?)?['"]/;
+      // WIDENED 2026-12-08: + depthLean / DepthLean (the 📖 Book lean strip) — same fence, same no-import rule.
+      const FE_RE = /['"][^'"]*\/(depthBook|depthHeat|depthLean|useDepthBook|DepthBookSlot|DepthLadder|DepthHeatLayer|DepthLean)(\.tsx?)?['"]/;
       for (const [re, s] of [[BE_RE, 'from orderflow import depth_api\n'], [BE_RE, 'import orderflow.depth_service as S\n'],
         [BE_RE, 'from ..orderflow import depth\n'], [FE_RE, "import { x } from '../lib/depthBook';\n"], [FE_RE, "await import('./DepthLadder')\n"]]) {
         if (!re.test(s)) errs.push(`the no-depth-import pattern no longer bites on: ${s.trim()}`);

@@ -12,6 +12,8 @@ NEGATIVE cases are marked "N:".
 2026-12-07 (🧱 Order Flow tab, spec orderflow_tab rev 2, WP-D): `orderflow/depth_rank.py` joins the depth files (G1, G5,
 G6, G7 stdlib + `.depth`; the service may import it). FE: `lib/depthRank.ts` and `hooks/useDepthRank.ts` join the FE
 depth files; only `components/OrderFlowTab.tsx` reads them. Ajay allowed ONE rank, on the 🧱 tab only (his call Q1).
+2026-12-08 (📖 book lean, spec booklean rev 2, 4.3 step 1): `lib/depthLean.ts` and `components/DepthLean.tsx` join the FE
+depth files, so the G8 fence covers them (no alert / push / sort / 🚩 board file may import the lean).
 """
 from __future__ import annotations
 
@@ -49,7 +51,8 @@ DEPTH_MODS = ("orderflow.depth", "orderflow.depth_ibkr", "orderflow.depth_servic
 FE_RANK_FILES = ("lib/depthRank.ts", "hooks/useDepthRank.ts")       # 2026-12-07 🧱 tab
 FE_RANK_TAB = "components/OrderFlowTab.tsx"
 FE_DEPTH_FILES = ("lib/depthBook.ts", "lib/depthHeat.ts", "hooks/useDepthBook.ts", "components/DepthBookSlot.tsx",
-                  "components/DepthLadder.tsx", "components/DepthHeatLayer.tsx") + FE_RANK_FILES
+                  "components/DepthLadder.tsx", "components/DepthHeatLayer.tsx",
+                  "lib/depthLean.ts", "components/DepthLean.tsx") + FE_RANK_FILES
 FE_DEPTH_NAMES = frozenset(Path(p).stem for p in FE_DEPTH_FILES)
 FE_RANK_NAMES = frozenset(Path(p).stem for p in FE_RANK_FILES)
 FE_ALLOWED_IMPORTERS = frozenset({"components/PatternChart.tsx", "components/GgCardView.tsx",
@@ -698,7 +701,7 @@ def g8_offenders(files: Dict[str, str]) -> List[Tuple[str, str]]:
 
 
 def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
-    """G8: the eight FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard,
+    """G8: the ten FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard,
     OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
     GajjalaWatchTile and GajjalaBoard import none; no alert / sort / push / notif file imports them; no FE depth file
     and not OrderFlowTab carries an @gmail.com literal."""
@@ -718,6 +721,8 @@ def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
     ("components/NotifBell.tsx", "const m = await import('./DepthLadder');\n"),
     ("components/GajjalaWatchTile.tsx", "import type { DepthBookSlot } from './DepthBookSlot';\n"),
     ("components/GajjalaBoard.tsx", "import { depthLastPrice } from '../lib/depthBook';\n"),
+    ("components/AlertsPanel.tsx", "import { bookLean } from '../lib/depthLean';\n"),
+    ("components/GajjalaBoard.tsx", "import { DepthLean } from './DepthLean';\n"),
     ("components/SomethingElse.tsx", "export { DepthHeatLayer } from './DepthHeatLayer';\n"),
     ("components/SomethingElse.tsx", "import '../lib/depthBook.ts';\n"),
 ])
