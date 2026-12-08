@@ -185,7 +185,7 @@
  * audited tab.. Not using it". ONE `TV | House` switch (TvcTopSwitch kind "ggw") in the head right after the frames menu,
  * only while the board has rows; every tile and the ⤢ view follow it (no switch inside ⤢). It draws nothing unless the
  * PAGE's TvcScopeContext allows the TV-style chart. Display only. */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import {
@@ -274,7 +274,9 @@ const getJson = (path: string) =>
   fetch(`${API}${path}`, { credentials: 'include', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 
-export default function GajjalaWatchBoard() {
+/* 🚦 2026-12-07 (spec qqqflow §3.8): `headExtra` — a node the PAGE passes in (the owner-only QQQ flow chip), printed
+ * right after the feed-word span. Never imported here, so no Watch test starts its fetch; no prop → the head is unchanged. */
+export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode } = {}) {
   const [params, setParams] = useSearchParams();
   const focus = (params.get(GGW_FOCUS_PARAM) || '').trim().toUpperCase() || null;
   const phone = usePhone();
@@ -1064,6 +1066,7 @@ export default function GajjalaWatchBoard() {
         {/* 🔒 2026-11-22: the served Hard to borrow fault line (a stock threshold list could not be read); nothing otherwise. */}
         <GgHardToBorrowFault testid="ggw-htb-fault" className="ggw-line ggw-warn" inline />
         {feedWord ? <span className="ggw-line ggw-warn" data-testid="ggw-feed-word">{feedWord}</span> : null}
+        {headExtra ?? null}
         {org ? null : legend}
         {/* 👀 2026-11-27: the frames menu (phone too); a tick never re-GETs, never POSTs, never writes the link. */}
         {p.rows.length ? (

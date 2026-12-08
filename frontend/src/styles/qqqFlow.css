@@ -1,0 +1,41 @@
+/* 🚦 QQQ flow chip + overlay panel in the 👀 Watch head (2026-12-07, spec qqqflow rev 2 §3.8, WP fe-chip).
+ * `.qqf-*` only. Tones reuse the house colour variables (served `data-tone`: buy · sell · mixed · none · stale).
+ * The panel is an OVERLAY (absolute, under the chip) — the Watch grid never reflows. 430 px (the phone gotcha): the
+ * panel never exceeds the viewport (max-width calc(100vw - 16px)) and scrolls on its own; every text child wraps. */
+.qqf { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+
+.qqf-chip {
+  background: none; border: 1px solid var(--rule, #2a2f3a); border-radius: 6px; padding: 0.1rem 0.45rem;
+  cursor: pointer; text-align: left; font: inherit; font-size: 0.76rem; min-width: 0; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; color: var(--text-muted, #8595ad);
+}
+.qqf-chip[data-tone="buy"] { color: var(--positive, #22c55e); border-color: var(--positive, #22c55e); }
+.qqf-chip[data-tone="sell"] { color: var(--negative, #ef4444); border-color: var(--negative, #ef4444); }
+.qqf-chip[data-tone="mixed"] { color: var(--ink, #e7e7e7); }
+.qqf-chip[data-tone="none"] { color: var(--text-muted, #8595ad); }
+.qqf-chip[data-tone="stale"] { color: var(--warn, #e8a33d); border-color: var(--warn, #e8a33d); }
+.qqf-chip[aria-expanded="true"] { border-color: var(--accent, #c2ef50); }
+
+.qqf-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40;
+  width: min(64rem, calc(100vw - 16px)); max-width: calc(100vw - 16px); max-height: 70vh;
+  overflow: auto; box-sizing: border-box; padding: 8px 10px;
+  background: var(--bg-raised, #161b22); color: var(--ink, #e7e7e7);
+  border: 1px solid var(--rule, #2a2f3a); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 0.76rem; font-variant-numeric: tabular-nums;
+}
+.qqf-line { margin: 3px 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.qqf-basket { font-weight: 600; }
+.qqf-k { color: var(--text-muted, #8595ad); margin-right: 0.4rem; }
+.qqf-mover { margin-right: 0.6rem; }
+.qqf-gaps { color: var(--warn, #e8a33d); }
+.qqf-scroll { overflow-x: auto; max-width: 100%; margin: 4px 0; }
+.qqf-table { border-collapse: collapse; min-width: 0; }
+.qqf-table th, .qqf-table td { padding: 1px 6px; text-align: right; white-space: nowrap; }
+.qqf-table th:first-child { text-align: left; }
+.qqf-table thead th { color: var(--text-muted, #8595ad); font-weight: 500; border-bottom: 1px solid var(--rule, #2a2f3a); }
+.qqf-row--off { opacity: 0.6; }
+.qqf-state { color: var(--warn, #e8a33d); font-weight: 400; }
+.qqf-ledger { margin: 6px 0 0; padding-top: 4px; border-top: 1px solid var(--rule, #2a2f3a); }
+.qqf-info { margin: 6px 0 0; color: var(--text-muted, #8595ad); }
+.qqf-info > summary { cursor: pointer; list-style: none; }

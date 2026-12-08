@@ -217,7 +217,18 @@ def last_fetch_fault() -> Optional[str]:
     return getattr(_FETCH_FAULT, "why", None)
 
 
-def fetch_trades(symbol: str, day, *, max_429: Optional[int] = None) -> Optional[pd.DataFrame]:
+def last_fetch_failed() -> bool:
+    """True when this thread's last fetch_trades returned None because the pull FAILED (a rate-limit
+    abandon, a failed window, a missing key); False after a clean pull — including one that simply
+    held no prints. Reset at the top of every fetch_trades call. (🚦 2026-12-07, spec qqqflow §3.2:
+    fetch_trades returns None for both "failed" and "no prints"; the QQQ flow read must tell them
+    apart or a quiet bucket stalls its cursor / a failed pull reads as zero flow.)"""
+    return bool(getattr(_FETCH_FAULT, "failed", False))
+
+
+def fetch_trades(symbol: str, day, *, max_429: Optional[int] = None,
+                 start_hm: Optional[tuple] = None, end_hm: Optional[tuple] = None,
+                 edges=None) -> Optional[pd.DataFrame]:
     """All prints for one ET calendar day (04:00-20:00 ET), ascending.
 
     Returns DataFrame [ts_utc index, price, size, exchange, kind, exec_utc]
@@ -235,14 +246,20 @@ def fetch_trades(symbol: str, day, *, max_429: Optional[int] = None) -> Optional
     the (max_429 + 1)-th 429 of ONE time window (per window since 2026-10-18,
     DECISIONS14 D6) returns None and `last_fetch_fault()` answers
     "rate_limited" on this (the caller's) thread.
+
+    `start_hm` / `end_hm` / `edges` (🚦 2026-12-07, opt-in, orderflow/qqq_flow.py only): None keeps
+    04:00 / 20:00 and WINDOW_EDGES_ET read at call time; given, they go straight to `windows_for`
+    (one hop of the incremental read). `last_fetch_failed()` says whether a None was a failure.
     """
     from massive_keys import stocks_key
 
     _FETCH_FAULT.why = None
+    _FETCH_FAULT.failed = False
 
     key = stocks_key()
     if not key:
         log.error("MASSIVE_API_KEY_STOCKS missing — cannot fetch tape")
+        _FETCH_FAULT.failed = True
         return None
 
     # 2026-10-18 (DECISIONS14 D1/D4/D6/D7): the day is pulled as disjoint ET windows in
@@ -259,16 +276,20 @@ def fetch_trades(symbol: str, day, *, max_429: Optional[int] = None) -> Optional
         return df.drop(columns=[c for c in ("conditions", "correction") if c in df.columns])
 
     url = f"{BASE_URL}/v3/trades/{symbol.upper()}"
-    result = fetch_windowed(url, key, windows=windows_for(day, (4, 0), (20, 0)), limit=50000,
+    start_hm = (4, 0) if start_hm is None else start_hm
+    end_hm = (20, 0) if end_hm is None else end_hm
+    result = fetch_windowed(url, key, windows=windows_for(day, start_hm, end_hm, edges), limit=50000,
                             timeout=FETCH_TIMEOUT_SEC, pages_per_window=TRADE_PAGES_PER_WINDOW,
                             compact=compact, max_429=max_429, label=f"tape {symbol}", log=log)
     if result.fault == "rate_limited":
         log.warning("tape %s -> HTTP 429 past max_429=%s in a window: pull abandoned", symbol, max_429)
         _FETCH_FAULT.why = "rate_limited"
+        _FETCH_FAULT.failed = True
         return None
     if result.failed > 0:
         log.warning("tape %s -> %d of %d windows failed: pull abandoned",
                     symbol, result.failed, len(result.windows))
+        _FETCH_FAULT.failed = True
         return None
     truncated = result.truncated
 

@@ -61,6 +61,25 @@ def _tape_control(*, kinds, now, poll_ts, started, dry_run):
         return {"ran": False, "reason": "failed (%s)" % type(exc).__name__}
 
 
+def _qqq_flow(*, started, dry_run):
+    """🚦 orderflow/qqq_flow.py (Ajay 2026-12-07: "today is it going to be bullish toward to qqq or bearish? bake this
+    automation please"). Called by trade-flash-watch AFTER the tape_control block, in its own try, shaped like
+    _tape_control: a fault here never touches what ran before it. None when QF.RIDE_TRADE_FLASH is False; else
+    run_pass's result. Owner-only display read — nothing pushes on it. Never raises."""
+    try:
+        from orderflow import qqq_flow as QF
+    except Exception as exc:
+        log.warning("qqq_flow: import failed: %s", exc)
+        return {"ran": False, "reason": "import failed (%s)" % type(exc).__name__}
+    try:
+        if not QF.RIDE_TRADE_FLASH:
+            return None
+        return QF.run_pass(started=started, dry_run=dry_run)
+    except Exception as exc:
+        log.warning("qqq_flow failed: %s", exc)
+        return {"ran": False, "reason": "failed (%s)" % type(exc).__name__}
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="sepa.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -571,6 +590,19 @@ def main() -> int:
                     from observability import engine_heartbeat
                     from orderflow import tape_control as TC
                     engine_heartbeat.beat(TC.KIND)
+            except Exception:
+                pass
+        # 🚦 2026-12-07: the QQQ flow read AFTER tape_control, in its own try; it beats under its own name only
+        # when its pass ran (spec qqqflow §3.3). Display only — nothing pushes on it.
+        qf = _qqq_flow(started=tc_t0, dry_run=False)
+        if qf is not None:
+            if isinstance(r, dict):
+                r["qqq_flow"] = qf
+            try:
+                if isinstance(qf, dict) and qf.get("ran") is True:
+                    from observability import engine_heartbeat
+                    from orderflow import qqq_flow as QF
+                    engine_heartbeat.beat(QF.KIND)
             except Exception:
                 pass
         log.info("TRADE-FLASH watch: %s", r)

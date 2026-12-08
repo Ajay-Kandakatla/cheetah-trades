@@ -85,6 +85,7 @@ import GajjalaBoard from '../components/GajjalaBoard';
 import LukBoard from '../components/LukBoard';
 import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
+import QqqFlowChip from '../components/QqqFlowChip';   // 🚦 2026-12-07 (spec qqqflow §3.8): owner-only, Watch head
 import ReplaysBoard from '../components/ReplaysBoard';
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
@@ -1803,7 +1804,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            charts... Not the SEPA"). His own tickers on its own owner-only endpoint (GET /chart-maps/gajjala-watch),
            filled by the watch's minute loop; the page is wide on this tab only (3×3 on his 27-inch
            monitor). Must sit BEFORE the SupportLevels fallback below. */
-        <GajjalaWatchBoard />
+        <GajjalaWatchBoard headExtra={me?.is_primary_admin ? <QqqFlowChip /> : undefined} />
       ) : tab === 'gajjala_audited' ? (
         /* 🧪 Gajjala · Audited (Ajay 2026-11-01: "I would like you to create a
            new tab for Gajjals when you modifiy with audit of End of day.."

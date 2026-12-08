@@ -217,4 +217,11 @@ if __name__ == "__main__":
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
     r = resolve_pending()
     log.info("ORDERFLOW-LEDGER: %s", r)
+    # 🚦 2026-12-07 (spec qqqflow §3.6): the QQQ-flow ledger rides this job — its final pass, then its grade.
+    # Own try: a fault logs a warning and changes nothing; the exit code below stays the old ledger's.
+    try:
+        from . import qqq_flow_ledger
+        qqq_flow_ledger.nightly()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("QQQ-FLOW ledger rider failed: %s", exc)
     sys.exit(0 if r.get("ok") else 1)

@@ -22048,6 +22048,96 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🚦 QQQ flow read (2026-12-07)',
+    file: 'src/lib/qqqFlow.ts',
+    // Ajay 2026-12-07, verbatim: "Also can you tell where the order book is moving to? today is it going to be bullish
+    // toward to qqq or bearish? bake this automation please" · "But QQQ is based on tech you need to look at major AI and
+    // Chip and tech related to stocks to constitute that". Spec qqqflow rev 2 §4.5 (main-session). Pins: the FE key
+    // mirror QQQ_FLOW_KEYS == backend qqq_flow.PAYLOAD_KEYS (same order); the two route paths on both sides, owner-gated;
+    // SERVED WORDS ONLY (the FE prints chip.text verbatim and never spells a control word); owner-only mount through the
+    // page's headExtra (the board never imports the chip: 47 Watch test files render it); the ✨ entry. 🔴 outside GG.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tupleOf = (src, name) => {
+        const m = new RegExp(`^${name}\\s*=\\s*\\(([\\s\\S]*?)\\)\\s*$`, 'm').exec(src);
+        return m ? [...m[1].replace(/#[^\n]*/g, '').matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : [];
+      };
+      const arrOf = (src, name) => {
+        const m = new RegExp(`export const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`).exec(src);
+        return m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1]) : [];
+      };
+      // 1. the key mirror — same keys, same order (the parsers are proved to bite first)
+      if (tupleOf('PAYLOAD_KEYS = ("ok",\n    "kind")\n', 'PAYLOAD_KEYS').join() !== 'ok,kind') errs.push('the PAYLOAD_KEYS parser no longer bites');
+      if (arrOf("export const QQQ_FLOW_KEYS = [\n  'ok', 'kind',\n] as const;", 'QQQ_FLOW_KEYS').join() !== 'ok,kind') errs.push('the QQQ_FLOW_KEYS parser no longer bites');
+      const eng = quiet('../backend/orderflow/qqq_flow.py');
+      const be = tupleOf(eng, 'PAYLOAD_KEYS');
+      const fe = arrOf(lib, 'QQQ_FLOW_KEYS');
+      if (be.length < 20) errs.push(`backend qqq_flow.PAYLOAD_KEYS could not be read (${be.length} keys)`);
+      if (fe.join() !== be.join()) errs.push(`QQQ_FLOW_KEYS (FE) must equal qqq_flow.PAYLOAD_KEYS (BE), same order — FE [${fe.join(', ')}] vs BE [${be.join(', ')}]`);
+      // 2. the two paths, both sides, both owner-gated, nothing else routed there
+      const api = quiet('../backend/orderflow/qqq_flow_api.py');
+      const paths = { PATH_READ: 'QQQ_FLOW_READ_PATH', PATH_LEDGER: 'QQQ_FLOW_LEDGER_PATH' };
+      for (const [bk, fk] of Object.entries(paths)) {
+        const b = new RegExp(`^${bk} = "([^"]+)"$`, 'm').exec(api)?.[1];
+        const f = new RegExp(`export const ${fk} = '([^']+)';`).exec(lib)?.[1];
+        if (!b || !f || b !== f) errs.push(`${fk} (FE '${f}') must equal qqq_flow_api.${bk} (BE '${b}')`);
+        if (b && b.split('/').filter(Boolean).length !== 3) errs.push(`${bk} must keep three path segments so /orderflow/{symbol} cannot swallow it`);
+      }
+      const routes = (api.match(/^@router\.(get|post|put|delete|patch)\(/gm) || []).length;
+      const gets = (api.match(/^@router\.get\((PATH_READ|PATH_LEDGER)\)$/gm) || []).length;
+      const gated = (api.match(/Depends\(require_primary_admin\)/g) || []).length;
+      if (routes !== 2 || gets !== 2) errs.push(`qqq_flow_api.py must serve exactly the two GET routes (found ${routes} routes, ${gets} GETs)`);
+      if (gated !== 2) errs.push(`both QQQ flow routes must take Depends(require_primary_admin) (found ${gated})`);
+      if (!/include_router\(qqq_flow_router\)/.test(quiet('../backend/orderflow/api.py'))) errs.push('orderflow/api.py must include the qqq_flow router');
+      // 3. SERVED WORDS ONLY — the FE never spells or computes a control word
+      const chip = quiet('src/components/QqqFlowChip.tsx');
+      const hook = quiet('src/hooks/useQqqFlow.ts');
+      if (!/\{d\.chip\.text\}/.test(chip)) errs.push('QqqFlowChip must print the served chip.text verbatim');
+      if (!/data-tone=\{d\.chip\.tone\}/.test(chip)) errs.push('QqqFlowChip must paint by the served chip.tone');
+      const WORD_RE = /in control|['"`](buyers|sellers)['"`]/;
+      if (!WORD_RE.test("const w = 'buyers in control';") || !WORD_RE.test('x === "sellers"')) errs.push('the served-words pattern no longer bites');
+      for (const [f, t] of [['src/lib/qqqFlow.ts', lib], ['src/hooks/useQqqFlow.ts', hook], ['src/components/QqqFlowChip.tsx', chip]]) {
+        const code = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+        if (WORD_RE.test(code)) errs.push(`${f} spells a control word — the FE prints served words only`);
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(t)) errs.push(`${f} carries an e-mail address — never put the admin email in the bundle`);
+      }
+      // 4. owner-only mount through the page, never inside the board
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (page.split('<GajjalaWatchBoard headExtra={me?.is_primary_admin ? <QqqFlowChip /> : undefined} />').length !== 2) errs.push('ChartMaps.tsx must mount <GajjalaWatchBoard headExtra={me?.is_primary_admin ? <QqqFlowChip /> : undefined} /> exactly once');
+      const board = quiet('src/components/GajjalaWatchBoard.tsx');
+      if (/QqqFlowChip|useQqqFlow|lib\/qqqFlow/.test(board)) errs.push('GajjalaWatchBoard.tsx must never import the QQQ flow chip / hook / lib — the page passes it in as headExtra');
+      if (!/\{headExtra \?\? null\}/.test(board)) errs.push('GajjalaWatchBoard.tsx must render {headExtra ?? null} in the head');
+      if (!/const owner = user\?\.is_primary_admin === true;/.test(chip) || !/useQqqFlow\(owner\)/.test(chip)) errs.push('QqqFlowChip must fetch only for the primary admin (useQqqFlow(owner))');
+      // 5. the ✨ — his words verbatim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'orderflow-qqq-flow-read-2026-12-07';
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-07') errs.push(`the 🚦 ✨ addedAt must be 2026-12-07 (found ${lab[2]})`);
+        if (lab[3] !== '/chart-maps?tab=gajjala_watch') errs.push(`the 🚦 ✨ must route to /chart-maps?tab=gajjala_watch (found ${lab[3]})`);
+        for (const h of ['“Also can you tell where the order book is moving to? today is it going to be bullish toward to qqq or bearish? bake this automation please”',
+          '“But QQQ is based on tech you need to look at major AI and Chip and tech related to stocks to constitute that”']) {
+          if (!L.includes(h)) errs.push(`the 🚦 ✨ must quote him verbatim: ${h.slice(0, 50)}…`);
+        }
+        for (const w of ['for you only', 'UNMEASURED', 'Display only', 'Not advice']) if (!L.includes(w)) errs.push(`the 🚦 ✨ must say ${w}`);
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 🚦 ✨ must never say edge / bounce / signal');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 6. ship together
+      for (const f of ['../backend/orderflow/qqq_basket.py', '../backend/orderflow/qqq_flow_ledger.py',
+        '../backend/orderflow/data/qqq_holdings_snapshot.json', '../backend/tests/test_qqq_flow_guards_2026_12_07.py',
+        '../backend/tests/test_qqq_flow_rules_line_2026_12_07.py', '../backend/tests/test_qqq_flow_conftest_refuser_2026_12_07.py',
+        'src/lib/newFeatures.qqq_flow.test.ts', 'src/components/QqqFlowChip.test.tsx',
+        'src/hooks/useQqqFlow.test.ts', 'src/test/fixtures/qqqFlowRead.json', 'src/test/fixtures/qqqFlowLedger.json',
+        '../docs/orderflow/qqq_flow_read.md', '../docs/orderflow/qqq_flow_chip.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

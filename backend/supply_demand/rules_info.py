@@ -87,6 +87,12 @@ SECTION_KEYS = ("in_demand", "deep_demand", "alerts", "autopilot",
                 # moves a line on every board above, and every HIS CALL behind
                 # it is a one-constant flip the panel has to name.
                 "zone_pad",
+                # 🚦 QQQ FLOW (2026-12-07, spec qqqflow §4.5 / C15) — the owner-only
+                # index-weighted tape read on 👀 Watch. Its own section because it
+                # is UNMEASURED, display only, and graded forward on ONE primary
+                # cell named beforehand. BEFORE "long_term" so the long_term → luk
+                # → … → short_interest chain pins stay put.
+                "qqq_flow",
                 # 📅 LONG TERM (2026-11-12) — his saved list, re-read weekly from
                 # the other tabs' own data. Its own section because every list is
                 # UNMEASURED, nothing rings (the digest push is off) and every
@@ -867,6 +873,12 @@ def sections() -> dict:
     except Exception as exc:                                   # noqa: BLE001
         log.debug("rules_info: zone pad lines unavailable: %s", exc)
 
+    # ── 🚦 QQQ flow ────────────────────────────────────────
+    try:
+        out["qqq_flow"] = _qqq_flow_section()
+    except Exception as exc:                                   # noqa: BLE001
+        log.debug("rules_info: qqq flow section unavailable: %s", exc)
+
     # ── 📅 Long Term ───────────────────────────────────────
     try:
         out["long_term"] = _long_term_section()
@@ -955,6 +967,73 @@ def _tape_control_lines() -> list:
     except Exception as exc:                          # pragma: no cover - import shim
         log.warning("rules_info: tape_control line unavailable: %s", exc)
         return []
+
+
+def _qqq_flow_lines() -> list:
+    """🚦 QQQ flow (spec qqqflow §4.5 / C15; dated in docs/orderflow/qqq_flow_read.md). Ajay: "But QQQ is based on tech you need to look at major AI
+    and Chip and tech related to stocks to constitute that". The word rule, the tape scope, the block rule, the slots
+    and the primary cell, every number read from orderflow.qqq_flow / qqq_flow_ledger / qqq_basket / tape / quotes /
+    darkpool; no numeric literal and no date in this source (a test walks its AST). Owner-only, display only,
+    UNMEASURED — the lines never name a ringing kind. A broken import drops only these lines."""
+    try:
+        from orderflow import darkpool as DP
+        from orderflow import qqq_basket as QB
+        from orderflow import qqq_flow as QF
+        from orderflow import qqq_flow_ledger as QL
+        from orderflow import quotes as QT
+        from orderflow import tape as TP
+        buyers, sellers, mixed, *_ = QF.READ_WORDS
+        slot, arm, horizon = QL.PRIMARY_CELL
+        groups = " · ".join(QB.GROUP_LABELS[k] for k in QB.GROUP_SHOW)
+        horizon_words = {"close": "that day's close", "next_open": "the next session's open"}
+        arm_words = {"price": "%s vs its prior close" % QB.INDEX_SYMBOL, "vwap": "%s vs its VWAP" % QB.INDEX_SYMBOL}
+        return [
+            "%s QQQ flow (owner-only, on 👀 Watch): which side the tape is on across %s and its %d heaviest AI, chip "
+            "and tech holdings — %s — each weighted by its share of %s in Invesco's daily holdings file (GOOGL and "
+            "GOOG stay two lines). A holding on no tech roster is left out and named."
+            % (QF.MARK, QB.INDEX_SYMBOL, QB.BASKET_N, groups, QB.INDEX_SYMBOL),
+            "Tape = Massive trades + NBBO from %s ET, pulled in closed %d-minute buckets every %d min %s–%s ET on "
+            "trading days. %s–%s prints are sided at the bid / ask (below %g%% quote coverage the method reads "
+            "mixed); earlier and later prints by the tick rule. Auction crosses are never sided."
+            % (QF._hm_s(QF.TAPE_OPEN), QF.BUCKET_SEC // _HB_SEC_PER_MIN, QF.BUCKET_SEC // _HB_SEC_PER_MIN,
+               QF._hm_s(QF.RIDER_FIRST_HM), QF._hm_s(QF.RIDER_LAST_HM), QF._hm_s(QT.SESSION_START),
+               QF._hm_s(QT.SESSION_END), QT.MIN_USEFUL_COVERAGE_PCT),
+            "Word = the sign of the index-weighted delta (each name's delta as a share of its own volume × its %s "
+            "weight); the session and the last %d minutes must agree — %s / %s — else %s. No dead band: any non-zero "
+            "delta has a sign. %s's own tape is read beside it (agrees / disagrees). As of = the last finished pass."
+            % (QB.INDEX_SYMBOL, TP.LATE_WINDOW_MIN, buyers, sellers, mixed, QB.INDEX_SYMBOL),
+            "Blocks = prints of %s+ shares or $%s+ at any venue — shown in dollars, never read by the word."
+            % (format(DP.BLOCK_MIN_SHARES, ","), format(DP.BLOCK_MIN_DOLLARS, ",.0f")),
+            "Graded forward: the read is stored at %s ET and graded from %s's first minute bar after it existed, to "
+            "%s, beside %s price-only arms (%s). ONE cell was named primary beforehand: the %s %s read → %s. %d "
+            "cells are looked at, so a secondary one clearing its interval is expected by chance. Below %d graded "
+            "days a cell reads too few to judge. %s — display only: nothing gates, sorts, sizes or enters a lane on it."
+            % (" · ".join(QL.SLOTS), QB.INDEX_SYMBOL, " and ".join(horizon_words.get(h, h) for h in QL.HORIZONS),
+               len(QL.CONTROL_ARMS), " / ".join(arm_words.get(a, a) for a in QL.CONTROL_ARMS), slot, arm,
+               horizon_words.get(horizon, horizon), QL.N_CELLS, QL.MIN_GRADED, QF.LABEL),
+        ]
+    except Exception as exc:                          # pragma: no cover - import shim
+        log.warning("rules_info: qqq_flow lines unavailable: %s", exc)
+        return []
+
+
+def _qqq_flow_section() -> dict:
+    """🚦 QQQ flow — its own section (NOT appended to "alerts": test_tape_control_registry pins that list's length).
+    No lines (a broken import) → raises, and sections() leaves only this key out."""
+    lines = _qqq_flow_lines()
+    if not lines:
+        raise RuntimeError("qqq_flow lines unavailable")
+    from orderflow import qqq_basket as QB
+    from orderflow import qqq_flow as QF
+    return {
+        "title": "QQQ flow — %s and its %d heaviest tech holdings, index-weighted" % (QB.INDEX_SYMBOL, QB.BASKET_N),
+        "emoji": QF.MARK,
+        "picks": lines,
+        "stops": ["No stop, no target, no size: a read of the tape, not a trade."],
+        "alerts": [],
+        "note": "%s — order flow leads by seconds to about a minute; no study shows it calls the day. Owner-only, "
+                "display only; the IBKR book leg is off." % QF.LABEL,
+    }
 
 
 # ── 🎢 High Beta (2026-10-14) ──────────────────────────────────────────────

@@ -138,6 +138,27 @@ def _never_touch_a_real_database():
             os.environ[k] = v
 
 
+# 🚦 2026-12-07 — the QQQ basket's ONE Invesco outside-call seam (`orderflow.qqq_basket._http`, curl_cffi with a Chrome
+# TLS profile; spec qqqflow §4.5 main-session) ASSIGNED to a refuser for the whole session, the reg_sho pattern above,
+# in its OWN session fixture: `_never_touch_a_real_database` is sha256-pinned byte for byte
+# (tests/test_gajjala_wick_era_selftest_2026_12_01.py DB_GUARD_SHA256) and is never edited. No test may ever reach
+# Invesco: the conftest does NOT block sockets or curl_cffi, so this is the only thing between an unstubbed holdings
+# fetch and the live endpoint. Tests that want an answer install their own fake (monkeypatch.setattr(QB, "_http",
+# fake)); the real function stays readable on `__wrapped__`. Restored on teardown.
+@pytest.fixture(autouse=True, scope="session")
+def _never_touch_invesco():
+    import orderflow.qqq_basket as QBAS
+    prior_qb_http = QBAS._http
+
+    def _refuse_invesco(*a, **k):
+        raise RuntimeError("qqq_basket Invesco calls are disabled during tests (tests/conftest.py)")
+    _refuse_invesco.__wrapped__ = prior_qb_http
+    QBAS._http = _refuse_invesco
+    try:
+        yield
+    finally:
+        QBAS._http = prior_qb_http
+
 # ── 🕯 wick-era tests (2026-12-01, the body-close trigger; docs/gajjala/body_close_trigger_2026_12_01.md) ──────────────
 # The shipped break rule is GC.BREAK_ON = "body_close". A LEGACY test that pins wick-era BYTES (a golden, an intrabar
 # minute-order case, a served string) is listed — never edited — in tests/wick_era/<package key>.txt, one entry a line:

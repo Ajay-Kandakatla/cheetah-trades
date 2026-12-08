@@ -89,7 +89,9 @@ def _et_zone():
     return ZoneInfo("America/New_York")
 
 
-def fetch_quotes(symbol: str, day, max_pages: int = MAX_QUOTE_PAGES) -> Optional[pd.DataFrame]:
+def fetch_quotes(symbol: str, day, max_pages: int = MAX_QUOTE_PAGES, *,
+                 start_hm: Optional[tuple] = None, end_hm: Optional[tuple] = None,
+                 edges=None, max_429: Optional[int] = None) -> Optional[pd.DataFrame]:
     """Regular-session NBBO for one ET day, ascending.
 
     Returns [ts_utc index, bid, ask] with attrs['truncated'] and
@@ -111,6 +113,10 @@ def fetch_quotes(symbol: str, day, max_pages: int = MAX_QUOTE_PAGES) -> Optional
     every span edge comes from a valid quote, and a print during a locked
     market is classified against the prior VALID quote (standard Lee-Ready
     practice, what the serial code always did). — quote_rule_sides / retail.identify classify only inside it.
+
+    `start_hm` / `end_hm` / `edges` / `max_429` (🚦 2026-12-07, opt-in, orderflow/qqq_flow.py only): None keeps
+    SESSION_START / SESSION_END, WINDOW_EDGES_ET read at call time and the uncapped 429 retry; given, they go
+    straight to `windows_for` / `fetch_windowed` (one hop of the incremental read).
     """
     from massive_keys import stocks_key
 
@@ -119,7 +125,8 @@ def fetch_quotes(symbol: str, day, max_pages: int = MAX_QUOTE_PAGES) -> Optional
         log.error("MASSIVE_API_KEY_STOCKS missing — cannot fetch NBBO")
         return None
 
-    windows = windows_for(day, SESSION_START, SESSION_END)
+    windows = windows_for(day, SESSION_START if start_hm is None else start_hm,
+                          SESSION_END if end_hm is None else end_hm, edges)
     if not windows:
         return None
     pages_per_window = max(1, math.ceil(max_pages / len(windows)))
@@ -136,7 +143,7 @@ def fetch_quotes(symbol: str, day, max_pages: int = MAX_QUOTE_PAGES) -> Optional
 
     result = fetch_windowed(url, key, windows=windows, limit=QUOTE_PAGE_LIMIT,
                             timeout=FETCH_TIMEOUT_SEC, pages_per_window=pages_per_window,
-                            compact=compact, max_429=None, label=f"nbbo {symbol}", log=log)
+                            compact=compact, max_429=max_429, label=f"nbbo {symbol}", log=log)
     if result.failed:
         log.warning("nbbo %s -> %d of %d windows failed: kept what they held",
                     symbol, result.failed, len(result.windows))

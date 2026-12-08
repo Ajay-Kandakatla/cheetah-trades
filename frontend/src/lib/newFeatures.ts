@@ -3074,6 +3074,19 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  // Ajay 2026-12-07 17:2x / 17:4x ET, verbatim (in the label). Spec qqqflow rev 2 (scratchpad qqqflow/spec.md §4.5
+  // main-session). BE orderflow/qqq_basket.py (Invesco daily holdings → the 20-name basket), orderflow/qqq_flow.py (the
+  // 5-minute rider inside sepa.cli trade-flash-watch, the read), orderflow/qqq_flow_ledger.py (09:25 / 10:00 / 15:30
+  // rows graded on the 17:10 job), orderflow/qqq_flow_api.py (two owner-only GETs); FE lib/qqqFlow.ts,
+  // hooks/useQqqFlow.ts, components/QqqFlowChip.tsx passed into the 👀 head as `headExtra`. 🔴 outside GG. Display only,
+  // UNMEASURED. Pinned by scripts/contracts.mjs ("🚦 QQQ flow read (2026-12-07)"). Docs docs/orderflow/qqq_flow_*.md.
+  // Placed directly above the 🧾 news-fud entry: past every index pin, outside the 🧾 → ⇄ → ⇄ tail chain the ⇄ tests pin LAST.
+  {
+    id: 'orderflow-qqq-flow-read-2026-12-07',
+    label: "🚦 QQQ order flow on 👀 Watch — you said: “Also can you tell where the order book is moving to? today is it going to be bullish toward to qqq or bearish? bake this automation please” · “But QQQ is based on tech you need to look at major AI and Chip and tech related to stocks to constitute that”. One chip in the 👀 Watch head, for you only: buyers in control / sellers in control / mixed across QQQ's 20 heaviest AI, chip and tech holdings (about 60% of QQQ), each weighted by its share of QQQ in Invesco's daily holdings file, with QQQ's own tape beside it. Every 5 minutes from 09:02 ET the new prints are sided at the bid / ask (by the tick rule outside 09:30–16:00); the word needs the whole session and the last 30 minutes to agree. Tap it for the 🧠 platforms / 🔌 chips / 💻 other tech split, each name's buy $, sell $ and blocks, and any name the tape is behind on. The 09:25, 10:00 and 15:30 reads are kept and graded after the close against QQQ's own move, beside price alone; the 10:00 read → that day's close is the one that counts, and it says “too few to judge” until 20 days are in. The order book itself (IBKR depth) is not used — its licence forbids a scheduled pull. UNMEASURED: order flow leads by seconds to about a minute; no study shows it calls the day. Display only — nothing rings, gates, sorts or trades on it. Not advice.",
+    addedAt: '2026-12-07',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-04 03:30 ET, verbatim: "Push this to our app and share the link with me on the app.. I wanna check it out
   // the new time to time on the app". Spec newsfud_app (scratchpad newsfud_app/spec.md). BE chart_maps/news_fud.py
   // (Mongo news_fud_reports, stdin CLI ingest, GET /chart-maps/news/fud + /fud/{run_id}, primary owner only, stealth 404);
