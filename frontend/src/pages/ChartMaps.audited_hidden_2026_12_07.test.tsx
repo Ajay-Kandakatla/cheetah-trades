@@ -64,7 +64,7 @@ describe('🙈 the strip has no 🧪 Audited tab (2026-12-07)', () => {
     coOwner();
     const { container } = await mount(null);
     noAudited(container);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => !['gajjala_1m', 'gajjala_audited', 'gajjala_watch', 'replays'].includes(t)));
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => !['gajjala_1m', 'gajjala_audited', 'gajjala_watch', 'replays', 'order_flow'].includes(t)));   // 2026-12-07: 🧱 Order Flow is owner-only too (orderflow-tab spec §3.5)
   });
   it('while /auth/me loads: no Audited tab', async () => {
     loading();

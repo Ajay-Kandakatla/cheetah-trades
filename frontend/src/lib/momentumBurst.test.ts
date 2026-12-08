@@ -136,7 +136,7 @@ describe('BURST_EXEMPT — every non-board tab, with a written reason', () => {
   it('keys == the Chart Maps tabs that are not tile boards', () => {
     const nonBoard = CM_TABS.filter((t) => !isBoardTab(t)).sort();
     expect(Object.keys(BURST_EXEMPT).sort()).toEqual(nonBoard);
-    expect(nonBoard).toHaveLength(22);   // WIDENED 2026-11-17 +replays (🎬 videos in the served group order, replays spec §3.3 / §7 #2, his call); WIDENED 2026-11-15 +gajjala_watch (👀 his own tickers in his order, gajjala-watch spec §3.8); WIDENED 2026-11-12 +long_term (its saved list keeps its saved order, longterm spec §5.8); +gajjala 2026-10-13 (its own endpoint and sub-tabs); +gajjala_1m 2026-10-27 (BUILD_SPEC27 — its own endpoint); +gajjala_audited 2026-11-01 (its own endpoint); WIDENED 2026-11-01 +luk (🥇 Luk's — its own endpoint, luk spec §3.13)
+    expect(nonBoard).toHaveLength(23);   // WIDENED 2026-12-07 +order_flow (🧱 the served order-book rank orders it, orderflow-tab spec §3.4/§3.5); WIDENED 2026-11-17 +replays (🎬 videos in the served group order, replays spec §3.3 / §7 #2, his call); WIDENED 2026-11-15 +gajjala_watch (👀 his own tickers in his order, gajjala-watch spec §3.8); WIDENED 2026-11-12 +long_term (its saved list keeps its saved order, longterm spec §5.8); +gajjala 2026-10-13 (its own endpoint and sub-tabs); +gajjala_1m 2026-10-27 (BUILD_SPEC27 — its own endpoint); +gajjala_audited 2026-11-01 (its own endpoint); WIDENED 2026-11-01 +luk (🥇 Luk's — its own endpoint, luk spec §3.13)
   });
 
   it('NEGATIVE: no board tab is exempt — every tile board gets the pin', () => {
@@ -159,6 +159,13 @@ describe('BURST_EXEMPT — every non-board tab, with a written reason', () => {
     expect(BURST_EXEMPT.long_term).toBe('his saved list keeps its saved order \u2014 the \u26A1 burst is a daily-volume read');
     expect(isBoardTab('long_term')).toBe(false);
     expect(BURST_EXEMPT.longterm).toBeUndefined();
+  });
+
+  it('🧱 order_flow (2026-12-07, orderflow-tab spec §3.4/§3.5) is exempt with its served-rank reason — NEGATIVE: it is not a tile board', () => {
+    expect(BURST_EXEMPT.order_flow).toBe('the served order-book rank orders this tab (its own order selector); the ⚡ burst is a daily-volume read');
+    expect(isBoardTab('order_flow')).toBe(false);
+    expect(BURST_EXEMPT.orderflow).toBeUndefined();
+    expect(BURST_EXEMPT['order-flow']).toBeUndefined();
   });
 
   it('every reason is non-empty and none says "bounce"', () => {

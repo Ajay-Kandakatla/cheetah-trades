@@ -62,7 +62,7 @@ describe('⏹ the strip drops the 1-minute page (2026-11-18)', () => {
   it('NEGATIVE: a loaded co-owner loses the 1-minute tab AND the 👀 Watch — nothing else', async () => {
     coOwner();
     const { container } = await mount(null);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'gajjala_watch' && t !== 'replays'));   // 2026-11-18 rebase: 🎬 Replays is owner-only too; 2026-12-07: 🧪 hidden
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow'));   // 2026-11-18 rebase: 🎬 Replays is owner-only too; 2026-12-07: 🧪 hidden; 2026-12-07: 🧱 Order Flow owner-only too
   });
 });
 

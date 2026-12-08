@@ -126,7 +126,9 @@ describe('👀 tab registry', () => {
     expect(CM_TABS.indexOf('gajjala_watch')).toBe(CM_TABS.indexOf('gajjala_1m') + 1);
     // RE-PINNED 2026-11-18 — 🎬 replays between 👀 gajjala_watch and 🥇 luk (Ajay: "Can you put replays tab next to the Gajjala's please")
     expect(CM_TABS.indexOf('replays')).toBe(CM_TABS.indexOf('gajjala_watch') + 1);
-    expect(CM_TABS.indexOf('luk')).toBe(CM_TABS.indexOf('replays') + 1);
+    // RE-PINNED 2026-12-07 — 🧱 order_flow between 🎬 replays and 🥇 luk (Ajay Q11: "after Replays", orderflow-tab spec §7 #11)
+    expect(CM_TABS.indexOf('order_flow')).toBe(CM_TABS.indexOf('replays') + 1);
+    expect(CM_TABS.indexOf('luk')).toBe(CM_TABS.indexOf('order_flow') + 1);
     expect(parseTab('gajjala_watch')).toBe('gajjala_watch');
     expect(isBoardTab('gajjala_watch')).toBe(false);
     expect(BURST_EXEMPT.gajjala_watch).toBe('your own tickers in your order — never ranked');

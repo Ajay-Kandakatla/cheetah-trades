@@ -87,6 +87,7 @@ import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
 import QqqFlowChip from '../components/QqqFlowChip';   // 🚦 2026-12-07 (spec qqqflow §3.8): owner-only, Watch head
 import ReplaysBoard from '../components/ReplaysBoard';
+import OrderFlowTab from '../components/OrderFlowTab';   // 🧱 2026-12-07 (orderflow-tab spec §3.5): owner only
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -235,10 +236,13 @@ export function ChartMaps() {
   // strip (isRetiredTab) but rawTab / tab below still route its ?tab= deep link to its 🏁 history page.
   // 🙈 HIDDEN 2026-12-07 (Ajay: "hide the gajjals audited tab.. Not using it") — the same shape through a second list
   // (isHiddenTab): off the strip, ?tab=gajjala_audited still mounts its board; NOT retired (its server pass still runs).
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
+  // 🧱 Order Flow (2026-12-07, orderflow-tab spec §3.5) — the third owner-only tab, the same gate: hidden from a loaded
+  // non-owner, whose ?tab=order_flow lands on the first tab.
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
+    || (rawTab === 'order_flow' && !canWatch)
     ? parseTab(null) : rawTab;
   /* 📅 runners strip (2026-11-22): 🔥 hides on 🚩 for the owner (and while /auth/me loads); the strip needs a LOADED owner. */
   const hideHot = tab === 'gajjala' && (meLoading || !!me?.is_primary_admin);
@@ -1770,6 +1774,12 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            folder through a read-only mount. Must sit BEFORE the SupportLevels
            fallback below. */
         <ReplaysBoard />
+      ) : tab === 'order_flow' ? (
+        /* 🧱 Order Flow (Ajay 2026-12-07: "create a new tab for order flow for strategy to pick stock give me the top
+           list of 5 based on most monstrous order book"). The depth service's rank of the 👀 Watch names' books on its
+           own owner-only route (POST /orderflow/depth/rank); sampled only while this tab is open. 🔴 outside Gajjala,
+           UNMEASURED. Must sit BEFORE the SupportLevels fallback below. */
+        <OrderFlowTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

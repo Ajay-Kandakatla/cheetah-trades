@@ -16,7 +16,9 @@ describe('🥇 Luk\'s — tab slot', () => {
     // WIDENED 2026-11-15 — 👀 gajjala_watch sits between gajjala_1m and luk (gajjala-watch spec §3.8)
     // RE-PINNED 2026-11-18 — 🎬 replays between 👀 gajjala_watch and 🥇 luk (Ajay: "Can you put replays tab next to the Gajjala's please")
     expect(CM_TABS.indexOf('replays')).toBe(CM_TABS.indexOf('gajjala_watch') + 1);
-    expect(CM_TABS.indexOf('luk')).toBe(CM_TABS.indexOf('replays') + 1);
+    // RE-PINNED 2026-12-07 — 🧱 order_flow between 🎬 replays and 🥇 luk (Ajay Q11: "after Replays", orderflow-tab spec §7 #11)
+    expect(CM_TABS.indexOf('order_flow')).toBe(CM_TABS.indexOf('replays') + 1);
+    expect(CM_TABS.indexOf('luk')).toBe(CM_TABS.indexOf('order_flow') + 1);
     expect(CM_TABS.indexOf('gajjala_watch')).toBe(CM_TABS.indexOf('gajjala_1m') + 1);
     expect(CM_TABS.indexOf('doji_sweep')).toBe(CM_TABS.indexOf('luk') + 1);
     expect(parseTab('luk')).toBe('luk');

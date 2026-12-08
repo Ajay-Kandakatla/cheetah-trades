@@ -1135,9 +1135,13 @@ def test_c8_c9d_status_keys_and_values():
     assert list(st["sanity"].keys()) == ["row_rule", "shift_violations", "overwrite_violations", "diverged_s",
                                          "max_rows", "overflow", "anomalies", "last_at_et"]
     assert st["sanity"]["row_rule"] == D.ROW_RULE_SHIFT
-    assert list(st["tasks"].keys()) == ["provider", "ticker", "restarts", "tick_errors", "action_errors", "last_error"]
+    # 2026-12-07 (🧱 WP-A): the supervised rank sampler joins the tasks; every active name carries its role.
+    assert list(st["tasks"].keys()) == ["provider", "ticker", "sampler", "restarts", "tick_errors", "action_errors",
+                                        "last_error"]
     assert list(st["load"].keys()) == ["ops_per_s", "loop_lag_ms", "loop_lag_ms_max"]
-    assert list(st["symbols"][0].keys()) == ["symbol", "state", "rev", "seq", "col_seq", "since_et", "last_read_et"]
+    assert list(st["symbols"][0].keys()) == ["symbol", "state", "rev", "seq", "col_seq", "since_et", "last_read_et",
+                                             "role"]
+    assert st["symbols"][0]["role"] == "book"
     assert st["info"]["host"] == "test"
     assert "read_only" not in st                                      # N
     assert st["state"] == D.STATE_OK and st["conn"] == "up"

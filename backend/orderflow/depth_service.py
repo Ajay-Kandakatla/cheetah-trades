@@ -18,6 +18,16 @@ Spec sections 3.6 / 3.7. The critique fixes this file carries:
 - C9a the previous snapshot is dropped on every reset, re-subscribe, down period and missed second.
 - C9b both tasks supervised and restarted on the backoff; provider actions scheduled, never awaited in a callback.
 - C9c `load` = ops per second and the 1 Hz loop's own lag.
+
+🧱 Order Flow tab (spec orderflow_tab §3.2, WP-A, 2026-12-07). Ajay, verbatim: "create a new tab for order flow for
+strategy to pick stock give me the top list of 5 based on most monstrous order book". His calls 12-07: Q1 yes (ONE
+rank, 🧱 tab only), Q4 👀 Watch names only, Q6 = (a) the sampler NEVER takes a slot his 📖 books hold, Q7 it samples
+only while the tab holds a lease, Q9 not answered (nothing stored). 🔴 OUTSIDE Gajjala. UNMEASURED.
+- every active name has a role: "book" (his ⤢ open) or "sampler" (the tab's rotation). An interactive subscribe on a
+  sampler name promotes it and keeps its ring; an interactive subscribe evicts sampler names first (never into the
+  evicted map, `evicted: None`), then the LRU over book names.
+- `_sampler_loop` is supervised like the provider and the ticker, one step a second, NEVER from `tick_second` (G10).
+- `POST /rank` sets the lease, replaces the universe and answers `depth_rank.rank_payload`.
 """
 from __future__ import annotations
 
@@ -35,6 +45,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import Response
 
 from orderflow import depth as D
+from orderflow import depth_rank as R
 
 EVICTED_KEEP = 20          # names remembered in the evicted map (spec 3.6)
 DROPPED_KEEP = 20          # names remembered in the dropped map (spec 3.6)
@@ -54,8 +65,9 @@ class _Sym:
     """Everything the manager holds for one active symbol."""
 
     def __init__(self, symbol: str, num_rows: int, rule: str, shadow_rule: str, now: float,
-                 ref_price: Optional[float]) -> None:
+                 ref_price: Optional[float], role: str = R.ROLE_BOOK) -> None:
         self.symbol = symbol
+        self.role = role                            # "book" (his ⤢) | "sampler" (the 🧱 tab's rotation)
         self.book = D.Book(symbol, num_rows, rule)
         self.shadow = D.Book(symbol, num_rows, shadow_rule)
         self.ring: collections.deque = collections.deque(maxlen=D.HISTORY_MAX_S)
@@ -139,6 +151,16 @@ class DepthManager(D.DepthSink):
         self._actions: set = set()
         self._deferred: List[Tuple[Callable, tuple]] = []
         self._lock: Optional[Tuple[Any, asyncio.Lock]] = None
+
+        # 🧱 the rank sampler (spec orderflow_tab §3.2). Memory only: nothing is stored (Q9 not answered).
+        self._lease_until = 0.0
+        self._universe: List[str] = []
+        self._results: Dict[str, dict] = {}         # symbol -> the latest result (any pass)
+        self._completed: Optional[Dict[str, dict]] = None    # the frozen results of the latest COMPLETED pass
+        self._pass_id = 0
+        self._pass_started_at: Optional[float] = None
+        self._pass_done_at: Optional[float] = None
+        self._last_pass_s: Optional[float] = None
 
         self._bind_provider()
 
@@ -414,6 +436,9 @@ class DepthManager(D.DepthSink):
         if e is None:
             return
         self._spawn(self._unsubscribe_quiet, symbol)
+        if e.role == R.ROLE_SAMPLER:                # 309 / 200 on the sampler: words, skipped for the rest of this pass
+            self._record(symbol, e, self._clock(), state=state, text=f"{D.state_words(state, self.max_symbols)} ({ibt})")
+            return
         payload = D.book_payload(symbol, state=state, provider=self.provider.name, fake=bool(self.provider.fake),
                                  rev=self._mint(), num_rows=self.num_rows, ib_text=ibt, max_symbols=self.max_symbols)
         self._evicted.pop(symbol, None)
@@ -443,6 +468,7 @@ class DepthManager(D.DepthSink):
         async with self._subscribe_lock():
             now = self._clock()
             if sym in self._active:
+                self._active[sym].role = R.ROLE_BOOK        # 🧱 a sampler name he opens is promoted; its ring stays
                 self._active.move_to_end(sym)
                 self._active[sym].last_read = now
                 self._refresh(sym, now)
@@ -450,6 +476,11 @@ class DepthManager(D.DepthSink):
                         "book": self._payload(self._active[sym])}
             evicted = None
             while len(self._active) >= self.max_symbols:
+                samplers = [k for k, v in self._active.items() if v.role == R.ROLE_SAMPLER]
+                if samplers:                                # 🧱 the tab's names go first, silently (never in _evicted)
+                    await self.provider.unsubscribe(samplers[0])
+                    self._forget(samplers[0])
+                    continue
                 old = next(iter(self._active))
                 await self.provider.unsubscribe(old)        # cancel BEFORE request (IB answers 309 otherwise)
                 if self._forget(old) is None:
@@ -532,11 +563,12 @@ class DepthManager(D.DepthSink):
             conn = self._conn
         symbols = [{
             "symbol": e.symbol, "state": e.state, "rev": e.rev, "seq": e.book.seq, "col_seq": e.col_seq,
-            "since_et": D.et_stamp(e.since), "last_read_et": D.et_stamp(e.last_read),
+            "since_et": D.et_stamp(e.since), "last_read_et": D.et_stamp(e.last_read), "role": e.role,
         } for e in self._active.values()]
         sanity = dict(self._sanity)
         tasks = {"provider": "alive" if self._task_alive("provider") else "dead",
-                 "ticker": "alive" if self._task_alive("ticker") else "dead"}
+                 "ticker": "alive" if self._task_alive("ticker") else "dead",
+                 "sampler": "alive" if self._task_alive("sampler") else "dead"}
         tasks.update(self._tasks)
         return D.status_payload(
             provider=self.provider.name, fake=bool(self.provider.fake), conn=conn, state=state,
@@ -599,6 +631,175 @@ class DepthManager(D.DepthSink):
             if self._mono() - due > SKIP_AHEAD_S:
                 due = self._mono() + 1
 
+    # ── 🧱 the rank sampler (spec orderflow_tab §3.2) ──────────────────────────────────────────────────────────
+    def _books(self) -> List[str]:
+        return [k for k, v in self._active.items() if v.role == R.ROLE_BOOK]
+
+    def _samplers(self) -> List[str]:
+        return [k for k, v in self._active.items() if v.role == R.ROLE_SAMPLER]
+
+    def _leased(self, now: float) -> bool:
+        return now <= self._lease_until
+
+    def _stamped(self, sym: str) -> bool:
+        r = self._results.get(sym)
+        return r is not None and r.get("pass_id") == self._pass_id
+
+    def _pending(self) -> List[str]:
+        """Universe names this pass still needs: not one of his books, not stamped in the current pass."""
+        books = set(self._books())
+        return [s for s in self._universe if s not in books and not self._stamped(s)]
+
+    def _record(self, sym: str, e: _Sym, now: float, *, state: Optional[str] = None,
+                text: Optional[str] = None, cols: Optional[List[D.HeatCol]] = None) -> dict:
+        st = e.state if state is None else state
+        summary = None
+        if st == D.STATE_OK:
+            summary = R.summarise(list(e.ring) if cols is None else cols, dwell_s=R.RANK_DWELL_S)
+        res = R.make_result(sym, summary, pass_id=self._pass_id, sampled_at=now, yours=e.role == R.ROLE_BOOK,
+                            state=st, text=text if text is not None else e.text,
+                            venues_seen=e.book.venues(), sane=e.book.sane())
+        self._results[sym] = res
+        return res
+
+    async def _sample_start(self, sym: str) -> bool:
+        """One swap in: only into a FREE slot (max - active). A book slot is never taken (Q6 = a)."""
+        async with self._subscribe_lock():
+            now = self._clock()
+            if sym in self._active or len(self._active) >= self.max_symbols or not self._leased(now):
+                return False
+            e = _Sym(sym, self.num_rows, self.row_rule, self.shadow_rule, now, None, role=R.ROLE_SAMPLER)
+            self._active[sym] = e
+            self._refresh(sym, now)
+            try:
+                await self.provider.subscribe(sym, self.num_rows, None)
+            except Exception as ex:  # noqa: BLE001 — words on the row, never a crash
+                self._tasks["action_errors"] += 1
+                self._tasks["last_error"] = "sampler subscribe: " + _err_text(ex)
+                cur = self._active.get(sym)
+                if cur is not None and cur.role == R.ROLE_SAMPLER:
+                    self._forget(sym)
+                    self._record(sym, cur, now, state=D.STATE_ERROR, text=_err_text(ex))
+                return False
+            self._refresh(sym)
+            return True
+
+    async def _sample_stop(self, sym: str) -> None:
+        """One swap out, sampler names only: `_forget`, never the evicted map."""
+        async with self._subscribe_lock():
+            e = self._active.get(sym)
+            if e is None or e.role != R.ROLE_SAMPLER:
+                return
+            self._forget(sym)
+            try:
+                await self.provider.unsubscribe(sym)
+            except Exception as ex:  # noqa: BLE001
+                self._tasks["action_errors"] += 1
+                self._tasks["last_error"] = "sampler unsubscribe: " + _err_text(ex)
+
+    def _close_pass(self, now: float) -> None:
+        books = set(self._books())
+        for sym in self._universe:
+            if sym in books:                        # his book: its own ring's last dwell, no subscribe, yours
+                e = self._active[sym]
+                self._refresh(sym, now)
+                self._record(sym, e, now, cols=R.tail(list(e.ring), R.RANK_DWELL_S))
+        self._completed = {s: self._results[s] for s in self._universe if s in self._results}
+        self._pass_done_at = now
+        self._last_pass_s = round(now - self._pass_started_at, 1) if self._pass_started_at is not None else None
+        self._pass_id += 1
+        self._pass_started_at = now
+
+    async def sampler_step(self, now: Optional[float] = None) -> None:
+        """One step (spec §3.2 steps 1-6). Tests call it directly with a fake clock."""
+        now = self._clock() if now is None else now
+        if not self._leased(now):                   # 1. no lease: cancel every sampler name, keep the results
+            for sym in self._samplers():
+                await self._sample_stop(sym)
+            if self._pass_started_at is not None:   # drop the pass in progress: a resumed pass never mixes
+                self._pass_id += 1                  # samples taken before the lapse (spec §3.2, a pass apart)
+                self._pass_started_at = None        # `_completed` (the last closed pass) is kept
+            return
+        if self._conn_state() is not None:          # the feed is down: nothing finishes, nothing new starts
+            return
+        if self._pass_started_at is None:
+            self._pass_started_at = now
+        for sym in self._samplers():                # 2. finished samples
+            e = self._active.get(sym)
+            if e is None or e.role != R.ROLE_SAMPLER:
+                continue
+            self._refresh(sym, now)
+            first = next((c for c in e.ring if len(c.bp) and len(c.ap)), None)
+            if first is not None and now - first.t >= R.RANK_DWELL_S:
+                self._record(sym, e, now)
+            elif first is None and now - e.since >= R.RANK_DWELL_S:
+                self._record(sym, e, now, state=e.state if e.state != D.STATE_OK else D.STATE_WAITING)
+            else:
+                continue
+            await self._sample_stop(sym)
+        pending = self._pending()                   # 6. pass close
+        if self._universe and not pending and not self._samplers():
+            # early close only when a name ranked ok; a pass of only 309 / errors / waiting closes at most once
+            # per RANK_DWELL_S, so held slots never turn into a nonstop subscribe/cancel churn (spec §6)
+            ranked = any(self._stamped(s) and R._ranked(self._results.get(s)) for s in self._universe)
+            if ranked or now - self._pass_started_at >= R.RANK_DWELL_S:
+                self._close_pass(now)
+                pending = self._pending()
+        if self.max_symbols - len(self._books()) <= 0:
+            return                                  # 3/5. every slot holds his book: paused (RANK_NO_SLOT words)
+        idx = {s: i for i, s in enumerate(self._universe)}
+        cand = [s for s in pending if s not in self._active]
+        cand.sort(key=lambda s: (self._results[s]["sampled_at"] if s in self._results else -math.inf, idx[s]))
+        for sym in cand:                            # 4. fill the free slots, one swap at a time
+            if self.max_symbols - len(self._active) <= 0:
+                break
+            await self._sample_start(sym)
+
+    async def _sampler_loop(self) -> None:
+        while not self._stopping:
+            await self._sleep(D.HEAT_STEP_S)
+            try:
+                await self.sampler_step()
+            except Exception as ex:  # noqa: BLE001 — the loop goes on
+                self._tasks["action_errors"] += 1
+                self._tasks["last_error"] = "sampler: " + _err_text(ex)
+
+    def _rank_state(self, now: float) -> Tuple[str, Optional[str]]:
+        conn = self._conn_state()
+        if conn is not None:
+            state, text = conn
+            return state, text if text is not None else D.state_words(state, self.max_symbols)
+        if not self._leased(now):
+            return R.RANK_STATE_IDLE, R.RANK_IDLE
+        if self.max_symbols - len(self._books()) <= 0 and self._pending():
+            return R.RANK_STATE_NO_SLOT, R.no_slot_words(self.max_symbols)
+        if self._pass_done_at is None:
+            books = set(self._books())
+            names = len([s for s in self._universe if s not in books])
+            return D.STATE_OK, R.first_pass_words(names, self.max_symbols - len(books), R.RANK_DWELL_S)
+        return D.STATE_OK, None
+
+    def rank(self, symbols: List[str], by: Any = None) -> dict:
+        """POST /rank: holds the lease for RANK_LEASE_TTL_S, replaces the universe, answers the payload."""
+        now = self._clock()
+        self._lease_until = now + R.RANK_LEASE_TTL_S
+        uni: List[str] = []
+        for s in symbols:
+            if s not in uni:
+                uni.append(s)
+        self._universe = uni
+        return self.rank_payload(by, now)
+
+    def rank_payload(self, by: Any = None, now: Optional[float] = None) -> dict:
+        now = self._clock() if now is None else now
+        state, text = self._rank_state(now)
+        books = self._books()
+        return R.rank_payload(
+            self._results, by=R.pick_by(by), now=now, fake=bool(self.provider.fake), state=state, text=text,
+            universe=list(self._universe), books_open=books, sampler_slots=self.max_symbols - len(books),
+            max_symbols=self.max_symbols, pass_id=self._pass_id, pass_done_at=self._pass_done_at,
+            last_pass_s=self._last_pass_s, completed=self._completed)
+
     # ── supervision ────────────────────────────────────────────────────────────────────────────────────────────
     async def _supervise(self, name: str, factory: Callable[[], Any]) -> None:
         i = 0
@@ -632,6 +833,7 @@ class DepthManager(D.DepthSink):
         loop = asyncio.get_running_loop()
         self._sup["provider"] = loop.create_task(self._supervise("provider", lambda: self.provider.run(self)))
         self._sup["ticker"] = loop.create_task(self._supervise("ticker", self._tick_loop))
+        self._sup["sampler"] = loop.create_task(self._supervise("sampler", self._sampler_loop))
 
     async def stop(self) -> None:
         self._stopping = True
@@ -736,6 +938,24 @@ def build_app(manager: Optional[DepthManager] = None, environ=os.environ) -> Fas
         if if_rev is not None and if_rev == payload.get("rev"):
             return Response(status_code=204, headers=dict(D.JSON_HEADERS))
         return _json(payload)
+
+    @app.post("/rank")
+    async def rank(request: Request) -> Response:
+        raw = await request.body()
+        try:
+            body = json.loads(raw.decode("utf-8")) if raw else {}
+        except (ValueError, UnicodeDecodeError):
+            body = None
+        if not isinstance(body, dict) or not isinstance(body.get("symbols"), list):
+            return _json({"ok": False, "state": D.STATE_ERROR, "text": "bad body"}, 400)
+        raw_syms = body["symbols"]
+        if len(raw_syms) > D.MAX_SYMBOLS_HARD:      # a memory bound only
+            return _json({"ok": False, "state": D.STATE_ERROR,
+                          "text": f"too many symbols (max {D.MAX_SYMBOLS_HARD})"}, 400)
+        syms = [D.norm_symbol(x) for x in raw_syms]
+        if any(x is None for x in syms):
+            return _bad_symbol()
+        return _json(mgr.rank(syms, body.get("by")))
 
     @app.get("/history/{symbol}")
     async def history(symbol: str, since: Optional[str] = None, step: Optional[str] = None) -> Response:

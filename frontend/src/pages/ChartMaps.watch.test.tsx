@@ -68,7 +68,7 @@ describe('👀 the tab is the primary owner\'s', () => {
     coOwner();
     const { container, queryByTestId } = await mount('gajjala_watch');
     expect(tabKeys(container)).not.toContain('gajjala_watch');
-    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays'));   // WIDENED 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
+    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow'));   // WIDENED 2026-12-07 (🧱 order_flow owner-only, orderflow-tab spec §3.5) + 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
     expect(selected(container)).toBe(DEFAULT_TAB);
     expect(queryByTestId('ggw-stub')).toBeNull();
   });

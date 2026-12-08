@@ -1929,6 +1929,8 @@ const CONTRACTS = [
         gajjala_watch: 'src/components/GajjalaWatchBoard.tsx',
         // 2026-11-17: 🎬 Replays inserted — its own board (videos, not ticker rows); no house chips, exempt in writing (NO_CHIP).
         replays: 'src/components/ReplaysBoard.tsx',
+        // 2026-12-07: 🧱 Order Flow inserted — its own owner-only tab (OrderFlowTab: a depth rank of his own 👀 Watch names); no house chips, exempt in writing (NO_CHIP).
+        order_flow: 'src/components/OrderFlowTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1945,6 +1947,9 @@ const CONTRACTS = [
         gajjala_watch: /No house chips on this tab/,
         // 2026-11-17: 🎬 Replays — the cards are videos, not ticker rows (replays spec §7 #7).
         replays: /No house chips on this tab/,
+        // 2026-12-07: 🧱 Order Flow — a display-only depth rank (orderflow-tab spec §3.4/§3.5); its file says
+        // nothing on it reads or adds anything beyond the served rank. Chips on its rows instead = HIS CALL.
+        order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2540,6 +2545,8 @@ const CONTRACTS = [
         gajjala_watch: 'src/components/GajjalaWatchBoard.tsx',
         // 2026-11-17: 🎬 Replays inserted — its own board (videos, not ticker rows); no house chips, exempt in writing (NO_CHIP).
         replays: 'src/components/ReplaysBoard.tsx',
+        // 2026-12-07: 🧱 Order Flow inserted — its own owner-only tab (OrderFlowTab: a depth rank of his own 👀 Watch names); no house chips, exempt in writing (NO_CHIP).
+        order_flow: 'src/components/OrderFlowTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2551,6 +2558,9 @@ const CONTRACTS = [
         gajjala_watch: /No house chips on this tab/,
         // 2026-11-17: 🎬 Replays — the cards are videos, not ticker rows (replays spec §7 #7).
         replays: /No house chips on this tab/,
+        // 2026-12-07: 🧱 Order Flow — a display-only depth rank (orderflow-tab spec §3.4/§3.5); its file says
+        // nothing on it reads or adds anything beyond the served rank. Chips on its rows instead = HIS CALL.
+        order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2629,6 +2639,10 @@ const CONTRACTS = [
         //   replays (2026-11-17: 🎬 Replays inserted) — the served group order orders this board; nothing ranks the
         //           videos and there is no 🧨 read on a video card (replays spec §7 #5).
         replays: /served group order orders this board/,
+        //   order_flow (2026-12-07: 🧱 Order Flow inserted) — the SERVED depth rank orders this tab through its own served
+        //           order selector (`by_options`, orderflow-tab spec §3.4); a 🧨 ordering would re-rank a book read by a
+        //           daily S&D read; no 🧨 chip on its rows (NO_CHIP above).
+        order_flow: /the order selector \(the SERVED `by_options`\)/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -6281,7 +6295,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted right after the 1-minute page — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep (→ ema_frames).
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('luk') !== tabs.indexOf('replays') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1 || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'replays' must follow 'gajjala_watch', 'luk' must follow 'replays', 'doji_sweep' must follow 'luk' and 'ema_frames' must follow 'doji_sweep'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1 || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'replays' must follow 'gajjala_watch', 'order_flow' must follow 'replays', 'luk' must follow 'order_flow', 'doji_sweep' must follow 'luk' and 'ema_frames' must follow 'doji_sweep'");
       }
       if (!/&& t !== 'gajjala'/.test(src)) errs.push("isBoardTab must return false for 'gajjala' — it has its own endpoint");
       if (/\n  gajjala: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry gajjala (🎯 n/a, the 📉 / 🔻 precedent)');
@@ -7092,6 +7106,8 @@ const CONTRACTS = [
         gajjala_watch: 'src/components/GajjalaWatchBoard.tsx',
         // 2026-11-17: 🎬 Replays inserted — its own board (videos, not ticker rows); no house chips, exempt in writing (NO_CHIP).
         replays: 'src/components/ReplaysBoard.tsx',
+        // 2026-12-07: 🧱 Order Flow inserted — its own owner-only tab (OrderFlowTab: a depth rank of his own 👀 Watch names); no house chips, exempt in writing (NO_CHIP).
+        order_flow: 'src/components/OrderFlowTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7102,6 +7118,9 @@ const CONTRACTS = [
         gajjala_watch: /No house chips on this tab/,
         // 2026-11-17: 🎬 Replays — the cards are videos, not ticker rows (replays spec §7 #7).
         replays: /No house chips on this tab/,
+        // 2026-12-07: 🧱 Order Flow — a display-only depth rank (orderflow-tab spec §3.4/§3.5); its file says
+        // nothing on it reads or adds anything beyond the served rank. Chips on its rows instead = HIS CALL.
+        order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -8407,7 +8426,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — doji_sweep follows gajjala_1m, gajjala_1m follows gajjala.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m → doji_sweep.
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('luk') !== tabs.indexOf('replays') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'luk', 'luk' right after 'replays' (itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'luk', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         if (tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'ema_frames' must sit right after 'doji_sweep'");
       }
       if (/\n  doji_sweep: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry doji_sweep (🎯 n/a)');
@@ -13207,7 +13226,7 @@ const CONTRACTS = [
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m.
         if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1) errs.push("CM_TABS: 'gajjala_1m' must sit right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — luk right after gajjala_1m, doji_sweep right after luk.
-        if (tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('luk') !== tabs.indexOf('replays') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'replays' (itself right after 'gajjala_watch'), and 'doji_sweep' right after 'luk'");
+        if (tabs.indexOf('gajjala_watch') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_watch'), and 'doji_sweep' right after 'luk'");
       }
       if (!/&& t !== 'gajjala_1m'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_1m' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_1m'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_1m'");
@@ -14152,7 +14171,7 @@ const CONTRACTS = [
         if (tabs.filter((t) => t === 'gajjala_audited').length !== 1) errs.push("CM_TABS lists 'gajjala_audited' more than once");
         const at = (t) => tabs.indexOf(t);
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — the chain gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('gajjala_watch') !== at('gajjala_1m') + 1 || at('replays') !== at('gajjala_watch') + 1 || at('luk') !== at('replays') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep");
+        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('gajjala_watch') !== at('gajjala_1m') + 1 || at('replays') !== at('gajjala_watch') + 1 || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → order_flow → luk → doji_sweep");
       }
       if (!/&& t !== 'gajjala_audited'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_audited' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_audited'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_audited'");
@@ -14498,7 +14517,7 @@ const CONTRACTS = [
       else {
         if (tabs.filter((t) => t === 'luk').length !== 1) errs.push("CM_TABS lists 'luk' more than once");
         const at = (t) => tabs.indexOf(t);
-        if (at('gajjala_watch') !== at('gajjala_1m') + 1 || at('replays') !== at('gajjala_watch') + 1 || at('luk') !== at('replays') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: 'luk' must sit right after 'replays' (right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'doji_sweep'");
+        if (at('gajjala_watch') !== at('gajjala_1m') + 1 || at('replays') !== at('gajjala_watch') + 1 || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: 'luk' must sit right after 'order_flow' (right after 'replays', right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'doji_sweep'");
       }
       if (!/&& t !== 'luk'/.test(cm)) errs.push("isBoardTab must return false for 'luk' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'luk'/.test(cm)) errs.push("the CmTab union must carry 'luk'");
@@ -21984,7 +22003,10 @@ const CONTRACTS = [
       const api = quiet('../backend/orderflow/depth_api.py');
       const routes = (api.match(/^@router\.(get|post|put|delete|patch)\(/gm) || []).length;
       const gated = (api.match(/Depends\(require_primary_admin\)/g) || []).length;
-      if (routes !== 5) errs.push(`orderflow/depth_api.py must serve exactly the five depth routes (found ${routes})`);
+      // WIDENED 2026-12-07: five → SIX — the 🧱 Order Flow tab's POST /orderflow/depth/rank (orderflow-tab spec §3.3), owner-only like the five.
+      if (routes !== 6) errs.push(`orderflow/depth_api.py must serve exactly the six depth routes — the five + POST /orderflow/depth/rank (found ${routes})`);
+      if (!/^PATH_RANK = "\/orderflow\/depth\/rank"/m.test(api)) errs.push('depth_api.py must declare PATH_RANK = "/orderflow/depth/rank"');
+      if (!/^@router\.post\(PATH_RANK\)\n(?:async )?def \w+\([^)]*Depends\(require_primary_admin\)/m.test(api)) errs.push('depth_api.py must serve @router.post(PATH_RANK) behind Depends(require_primary_admin) (owner-only)');
       if (gated !== routes) errs.push(`every depth route must take Depends(require_primary_admin) (${gated} of ${routes})`);
       if (!/^from ollama_chat\.api import require_primary_admin$/m.test(api)) errs.push('depth_api.py must import the ONE owner gate require_primary_admin');
       if (!src.includes('useDepthBook(enabled && !off ? openSym : null, openLast)')) errs.push('DepthBookSlot: no depth request unless enabled (the owner flag passed down)');

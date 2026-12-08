@@ -1,9 +1,10 @@
-"""📖 Order book — five owner-only routes on the api (spec l2book §3.8, be-api, 2026-11-29).
+"""📖 Order book — six owner-only routes on the api (spec l2book §3.8, be-api, 2026-11-29; 🧱 rank 2026-12-07).
 
 Ajay 2026-11-29, verbatim: "Let's do IBKR with API please".
 
 🔴 OUTSIDE Gajjala's playbook (he reads volume bars, not the book) — Ajay chose it anyway.
-DISPLAY ONLY: no alert, no gate, no push, no sort reads anything here. UNMEASURED: no study says the book predicts
+DISPLAY ONLY: no alert, no gate, no push, no size reads anything here, and no sort except the 🧱 Order Flow tab's
+one rank (his call 2026-12-07; the service computes it, this module only passes its bytes through). UNMEASURED: no study says the book predicts
 price. READ-ONLY: this module only READS the depth service; nothing here can send an order.
 
 The api never holds the IB connection. A separate `depth` process (its own image, the compose service `depth`) owns it and keeps
@@ -15,6 +16,10 @@ the book; these routes forward to it over the compose network (`D.SERVICE_URL_DE
   * `GET  /orderflow/depth/{symbol}/book`       -> the full book payload
   * `GET  /orderflow/depth/{symbol}/history`    -> the heat columns, passed through as BYTES
   * `GET  /orderflow/depth/{symbol}/stream`     -> SSE: `book` frames (at most ~4 Hz) and a NAMED `hb` heartbeat (C3)
+  * `POST /orderflow/depth/rank`                -> 🧱 Order Flow tab (spec orderflow_tab §3.3, WP-B, 2026-12-07): the
+    request body goes to the service `POST /rank` as BYTES (it holds the tab's lease and replaces the universe), and
+    the service's answer comes back as BYTES. UNMEASURED, 🔴 outside Gajjala; nothing alerts, gates, pushes or sizes
+    on it. Service down -> `rank_down_payload()` words, never a 5xx.
 
 Licensing: exchange depth is non-display / personal — a second viewer is redistribution. Every route is PRIMARY OWNER
 ONLY through `require_primary_admin` (a DEPENDENCY: anyone else 404, no header 401, the service is never called), every
@@ -35,7 +40,7 @@ import logging
 import math
 import os
 import time
-from typing import AsyncIterator, Awaitable, Callable, Optional, Tuple
+from typing import AsyncIterator, Awaitable, Callable, Optional, Tuple, Union
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -54,6 +59,8 @@ PATH_SUBSCRIBE = "/orderflow/depth/{symbol}/subscribe"
 PATH_BOOK = "/orderflow/depth/{symbol}/book"
 PATH_HISTORY = "/orderflow/depth/{symbol}/history"
 PATH_STREAM = "/orderflow/depth/{symbol}/stream"
+PATH_RANK = "/orderflow/depth/rank"                # 🧱 Order Flow tab (2026-12-07); a POST, so never a GET symbol route
+RANK_PASS_STATUSES = (400, 422)                    # the service's own words about a bad body pass through as they are
 
 HB_FRAME = b"event: hb\ndata: {}\n\n"            # [C3] a NAMED event (D.STREAM_HB_EVENT), never an SSE comment
 CONNECTED_FRAME = b": connected\n\n"
@@ -80,9 +87,13 @@ async def svc_get(path: str, params: Optional[dict] = None) -> Tuple[int, bytes]
     return r.status_code, r.content
 
 
-async def svc_post(path: str, body: dict) -> Tuple[int, bytes]:
-    """The ONE outbound POST to the depth service."""
-    r = await _http().post(service_url() + path, json=body)
+async def svc_post(path: str, body: Union[dict, bytes]) -> Tuple[int, bytes]:
+    """The ONE outbound POST to the depth service. A dict goes as JSON; BYTES go as they are (the 🧱 rank body)."""
+    if isinstance(body, (bytes, bytearray)):
+        r = await _http().post(service_url() + path, content=bytes(body),
+                               headers={"Content-Type": "application/json"})
+    else:
+        r = await _http().post(service_url() + path, json=body)
     return r.status_code, r.content
 
 
@@ -217,6 +228,12 @@ def _looks_like_object(body: bytes) -> bool:
     return b.startswith(b"{") and b.endswith(b"}")
 
 
+def rank_down_payload() -> dict:
+    """What the 🧱 tab gets when the service cannot answer (spec orderflow_tab §3.3): words and empty lists."""
+    return {"state": D.STATE_SERVICE_DOWN, "text": D.state_words(D.STATE_SERVICE_DOWN), "rows": [], "rest": [],
+            "not_ranked": []}
+
+
 @router.get(PATH_STATUS)
 async def depth_status(email: str = Depends(require_primary_admin)):
     status = await _call_json(lambda: svc_get("/status"))
@@ -268,6 +285,26 @@ async def depth_history(symbol: str, since: Optional[str] = None, step: Optional
     return Response(content=body, media_type="application/json", headers=dict(D.JSON_HEADERS))
 
 
+@router.post(PATH_RANK)
+async def rank_route(request: Request, email: str = Depends(require_primary_admin)):
+    """🧱 Order Flow tab. The body ({symbols, by}) goes to the service as bytes; a 200 answer that is a strict JSON
+    object comes back byte for byte; a 400/422 object (the service's words about the body) keeps its status; anything
+    else — a transport failure, a 5xx, a 404 from an older service build, junk, NaN — is `rank_down_payload()`."""
+    try:
+        raw = await request.body()
+    except Exception:                            # noqa: BLE001 — an unreadable body is an empty one
+        raw = b""
+    try:
+        status, body = await svc_post("/rank", raw)
+    except Exception as e:                       # noqa: BLE001 — every failure is the same words for the owner
+        log.info("depth service unreachable: %s", type(e).__name__)
+        status, body = 0, b""
+    if (status == 200 or status in RANK_PASS_STATUSES) and parse_strict(body) is not None:
+        return Response(content=body, status_code=status, media_type="application/json",
+                        headers=dict(D.JSON_HEADERS))
+    return _json(rank_down_payload())
+
+
 @router.get(PATH_STREAM)
 async def depth_stream(symbol: str, request: Request, email: str = Depends(require_primary_admin)):
     sym = _sym_or_404(symbol)
@@ -280,5 +317,5 @@ async def depth_stream(symbol: str, request: Request, email: str = Depends(requi
     )
 
 
-__all__ = ["router", "PATH_STATUS", "PATH_SUBSCRIBE", "PATH_BOOK", "PATH_HISTORY", "PATH_STREAM",
-           "service_url", "svc_get", "svc_post", "parse_strict", "frame_key", "book_events"]
+__all__ = ["router", "PATH_STATUS", "PATH_SUBSCRIBE", "PATH_BOOK", "PATH_HISTORY", "PATH_STREAM", "PATH_RANK",
+           "service_url", "svc_get", "svc_post", "parse_strict", "frame_key", "book_events", "rank_down_payload"]

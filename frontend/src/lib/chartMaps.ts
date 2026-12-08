@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -172,6 +172,10 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // replays tab next to the Gajjala's please I cant find it in search either".
   // Owner only (ChartMaps.tsx hides it beside 👀 Watch for a loaded non-owner).
   'replays',
+  // 🧱 Order Flow (Ajay 2026-12-07: "create a new tab for order flow for strategy to pick stock give me the top list of
+  // 5 based on most monstrous order book"). IMMEDIATELY after 🎬 Replays — his call Q11 (orderflow-tab spec §7 #11).
+  // Owner only (ChartMaps.tsx hides it beside 👀 Watch for a loaded non-owner). 🔴 outside Gajjala. UNMEASURED.
+  'order_flow',
   // 🥇 Luk's (Ajay 2026-11-01: "look at other winners of US stocks champion
   // ship and pic the next best one like Gajjala. Implement their strategy
   // please if they have online resources." … "I need something like Gajjlala
@@ -402,6 +406,11 @@ export function isBoardTab(t: CmTab): boolean {
     // off his research folder through a read-only mount. Not a universe pass,
     // so the board loader and its controls are skipped and ReplaysBoard draws it.
     && t !== 'replays'
+    // 🧱 Order Flow (2026-12-07) — its own owner-only endpoint,
+    // POST /orderflow/depth/rank: the depth service's rank of the 👀 Watch
+    // names' books. Not a universe pass, so the board loader and its controls
+    // are skipped and OrderFlowTab draws it.
+    && t !== 'order_flow'
     // 👀 Gajjala's Watch (2026-11-15) — its own owner-only endpoint,
     // GET /chart-maps/gajjala-watch: his own tickers on 1- / 3- / 5-minute bars,
     // filled by the watch's minute loop. Not a universe pass, so the board
@@ -502,6 +511,14 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   replays: {
     label: '\u{1F3AC} Replays',
     blurb: '\u{1F3AC} The nightly replay videos of our \u{1F6A9} rings \u2014 A+ winners and losers, the biggest mover, the \u{1F3BE} Reversal Squeeze potentials \u2014 each from the 4 AM pre-market to 8 PM, served from the research folder on this machine. Ajay 2026-11-17: "Can you store the videos in to the app please" \u00B7 2026-11-16: "I only wanna see ones from 4 AM to 8 pm please". Shown to the account owner only. UNMEASURED \u2014 a replay is for your eyes, not a signal. Not advice.',
+  },
+  // 🧱 Order Flow (Ajay 2026-12-07, orderflow-tab spec §3.5). Every word and number on the BOARD is served by backend
+  // orderflow/depth_rank.py through POST /orderflow/depth/rank; this blurb carries his ask verbatim and no rule number.
+  // Label = depth_rank.RANK_TAB_LABEL (pinned by the depth guards). Owner only. 🔴 outside Gajjala. UNMEASURED. NO
+  // ENTERABLE_KIND entry (the replays / long_term precedent — that map is a cast).
+  order_flow: {
+    label: '\u{1F9F1} Order Flow',
+    blurb: 'Ajay 2026-12-07: "Research the best way others are using order flow and create a new tab for order flow for strategy to pick stock give me the top list of 5 based on most monstrous order book.. Looks for other traders who use this concept and how they use it and create the strategy" Owner only. \u{1F534} outside Gajjala. UNMEASURED. Not advice.',
   },
   // 👀 Gajjala's Watch (Ajay 2026-11-15, gajjala-watch spec §3.8). Every word and number on the BOARD is served by
   // backend chart_maps/gajjala_watch/payload.py; this blurb carries his ask verbatim and no rule number. Label =

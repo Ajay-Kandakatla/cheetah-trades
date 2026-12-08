@@ -147,4 +147,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   gajjala_watch: 'your own tickers in your order \u2014 never ranked',
   // 🎬 Replays (2026-11-17, replays spec §3.3): videos in the served group order; nothing ranks them.
   replays: 'videos in the served group order \u2014 never ranked',
+  // 🧱 Order Flow (2026-12-07, orderflow-tab spec §3.4/§3.5): the served depth rank orders it (its own served order selector).
+  order_flow: 'the served order-book rank orders this tab (its own order selector); the \u26A1 burst is a daily-volume read',
 };

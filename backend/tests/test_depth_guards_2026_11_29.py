@@ -8,6 +8,10 @@ C10: these guards run only once every other package is on disk, so each one firs
 everything fails here). Banned words are built by concatenation, so this file never carries them itself.
 Every guard is a pure function over source texts; the real tree and the planted snippets go through the same code.
 NEGATIVE cases are marked "N:".
+
+2026-12-07 (🧱 Order Flow tab, spec orderflow_tab rev 2, WP-D): `orderflow/depth_rank.py` joins the depth files (G1, G5,
+G6, G7 stdlib + `.depth`; the service may import it). FE: `lib/depthRank.ts` and `hooks/useDepthRank.ts` join the FE
+depth files; only `components/OrderFlowTab.tsx` reads them. Ajay allowed ONE rank, on the 🧱 tab only (his call Q1).
 """
 from __future__ import annotations
 
@@ -35,16 +39,24 @@ DEPTH_SERVICE_PY = "orderflow/depth_service.py"
 DEPTH_API_PY = "orderflow/depth_api.py"
 PROBE_PY = "scripts/depth_ib_async_probe.py"
 ORDERFLOW_API_PY = "orderflow/api.py"
-DEPTH_MODULE_FILES = (DEPTH_PY, DEPTH_IBKR_PY, DEPTH_SERVICE_PY, DEPTH_API_PY)
+DEPTH_RANK_PY = "orderflow/depth_rank.py"            # 2026-12-07 🧱 tab (his call Q1: ONE rank, this tab only)
+DEPTH_MODULE_FILES = (DEPTH_PY, DEPTH_IBKR_PY, DEPTH_SERVICE_PY, DEPTH_API_PY, DEPTH_RANK_PY)
 DEPTH_BACKEND_FILES = DEPTH_MODULE_FILES + (PROBE_PY,)
-DEPTH_MODS = ("orderflow.depth", "orderflow.depth_ibkr", "orderflow.depth_service", "orderflow.depth_api")
+DEPTH_MODS = ("orderflow.depth", "orderflow.depth_ibkr", "orderflow.depth_service", "orderflow.depth_api",
+              "orderflow.depth_rank")
 
 # The frontend depth files (relative to frontend/src/).
+FE_RANK_FILES = ("lib/depthRank.ts", "hooks/useDepthRank.ts")       # 2026-12-07 🧱 tab
+FE_RANK_TAB = "components/OrderFlowTab.tsx"
 FE_DEPTH_FILES = ("lib/depthBook.ts", "lib/depthHeat.ts", "hooks/useDepthBook.ts", "components/DepthBookSlot.tsx",
-                  "components/DepthLadder.tsx", "components/DepthHeatLayer.tsx")
+                  "components/DepthLadder.tsx", "components/DepthHeatLayer.tsx") + FE_RANK_FILES
 FE_DEPTH_NAMES = frozenset(Path(p).stem for p in FE_DEPTH_FILES)
+FE_RANK_NAMES = frozenset(Path(p).stem for p in FE_RANK_FILES)
 FE_ALLOWED_IMPORTERS = frozenset({"components/PatternChart.tsx", "components/GgCardView.tsx",
-                                  "components/GajjalaWatchBoard.tsx"}) | frozenset(FE_DEPTH_FILES)
+                                  "components/GajjalaWatchBoard.tsx", FE_RANK_TAB}) | frozenset(FE_DEPTH_FILES)
+# The rank is read by the 🧱 tab only (spec 3.4 "no alert, gate, push, size, lane or 🚩 board column reads this").
+FE_RANK_IMPORTERS = frozenset({FE_RANK_TAB}) | frozenset(FE_RANK_FILES)
+FE_NO_EMAIL_FILES = FE_DEPTH_FILES + (FE_RANK_TAB,)
 FE_NEVER_IMPORTERS = ("components/GajjalaWatchTile.tsx", "components/GajjalaBoard.tsx")
 
 SKIP_DIRS = {".venv", "tests", "__pycache__", "node_modules", ".git", ".pytest_cache", ".mypy_cache"}
@@ -70,6 +82,7 @@ SIDE_DOOR = ("/orderflow/" + "depth", "DEPTH_SERVICE" + "_URL", "depth" + ":8010
 CORE_STDLIB = frozenset({"__future__", "array", "asyncio", "collections", "datetime", "json", "math", "os", "random",
                          "re", "time", "typing", "zlib", "zoneinfo"})
 G7_BANNED_TOPS = frozenset({"trading", "push", "pymongo", "requests", "sepa", "live_feed", "live_hub"})
+SERVICE_SIBLINGS = frozenset({"depth", "depth_rank"})          # 2026-12-07: the service may import the rank module
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -125,7 +138,8 @@ def g1_offenders(files: Dict[str, str]) -> List[Tuple[str, str]]:
 
 
 def test_g1_no_order_word_anywhere_in_the_depth_backend_files():
-    """G1 (C8): no order-capable call is named anywhere (code, strings, comments) in the five backend files."""
+    """G1 (C8): no order-capable call is named anywhere (code, strings, comments) in the six backend files
+    (`depth_rank.py` joined 2026-12-07)."""
     assert g1_offenders(_depth_backend_sources()) == []
 
 
@@ -408,6 +422,37 @@ def test_negative_g5_relative_and_dynamic_forms(rel, line, mod):
     assert g5_offenders({rel: line}) == [(rel, mod)]
 
 
+# 2026-12-07 (🧱 tab, spec 4 WP-D): an alert / push / gate / size file importing the rank module bites, in any form.
+G5_RANK_READERS = ("sepa/new_alerts.py", "supply_demand/alert_gates.py", "push/x.py", "trading/gajjala_entry.py",
+                   "trading/gate_check.py", "trading/position_size.py", "chart_maps/gajjala/sizing.py", "live_hub.py",
+                   "main.py", "events/x.py")
+
+
+@pytest.mark.parametrize("rel", G5_RANK_READERS)
+@pytest.mark.parametrize("line", [
+    "from orderflow import depth_rank\n",
+    "from orderflow.depth_rank import order_key\n",
+    "import orderflow.depth_rank as R\n",
+    "def f():\n    from orderflow import depth as D, depth_rank as R\n",
+    "import importlib\nimportlib.import_module('orderflow.depth_rank')\n",
+    "import orderflow\nk = orderflow.depth_rank.order_key\n",
+])
+def test_negative_g5_an_alert_push_gate_or_size_file_importing_depth_rank_bites(rel, line):
+    """N: the rank feeds the 🧱 tab only — no alert, gate, push or size may read it (his call Q1, 2026-12-07)."""
+    assert (rel, "orderflow.depth_rank") in g5_offenders({rel: line})
+
+
+def test_negative_g5_orderflow_api_may_not_import_depth_rank():
+    """N: orderflow/api.py keeps its one allowance (depth_api); the rank module is not part of it."""
+    assert g5_offenders({ORDERFLOW_API_PY: "from .depth_rank import RANK_BY\n"}) == [
+        (ORDERFLOW_API_PY, "orderflow.depth_rank")]
+
+
+def test_g5_the_depth_files_may_import_depth_rank():
+    assert g5_offenders({DEPTH_SERVICE_PY: "from orderflow import depth_rank as R\n",
+                         DEPTH_RANK_PY: "from orderflow import depth as D\n"}) == []
+
+
 def test_g5_allows_the_two_lines_in_orderflow_api_and_the_depth_files_themselves():
     assert g5_offenders({ORDERFLOW_API_PY: "from .depth_api import router as depth_router\n"}) == []
     assert g5_offenders({DEPTH_SERVICE_PY: "from orderflow import depth as D\n",
@@ -499,6 +544,21 @@ def g7_violations(rel: str, src: str) -> List[str]:
             if (level == 0 and mod == "orderflow" and names == ("depth",)) or (level == 1 and not mod and
                                                                                names == ("depth",)):
                 continue
+            # 2026-12-07: the service may also import the rank module (spec 4 WP-D), and nothing else of ours.
+            if ((level == 0 and mod == "orderflow") or (level == 1 and not mod)) and names and \
+                    set(names) <= SERVICE_SIBLINGS:
+                continue
+            if (level == 0 and mod == "orderflow.depth_rank") or (level == 1 and mod == "depth_rank"):
+                continue
+            bad.append(f"{mod or names} (level {level})")
+        elif rel == DEPTH_RANK_PY:
+            # 2026-12-07: pure — stdlib + `.depth` only (spec 3.1).
+            if level == 0 and _is_stdlib(mod):
+                continue
+            if ((level == 0 and mod == "orderflow") or (level == 1 and not mod)) and names == ("depth",):
+                continue
+            if (level == 0 and mod == "orderflow.depth") or (level == 1 and mod == "depth"):
+                continue
             bad.append(f"{mod or names} (level {level})")
         elif rel == DEPTH_API_PY:
             if level == 0 and (_is_stdlib(mod) or head in ("fastapi", "httpx")):
@@ -526,7 +586,8 @@ def g7_violations(rel: str, src: str) -> List[str]:
 
 def test_g7_the_depth_files_import_nothing_beyond_their_lists():
     """G7: depth.py stdlib only (+ the lazy depth_ibkr inside make_provider); depth_ibkr stdlib + depth; the service
-    stdlib + fastapi + uvicorn + depth; the api stdlib + fastapi + httpx + the owner gate + SSE_HEADERS + depth.
+    stdlib + fastapi + uvicorn + depth + depth_rank; the api stdlib + fastapi + httpx + the owner gate + SSE_HEADERS +
+    depth; depth_rank (2026-12-07) stdlib + depth.
     None imports trading / push / pymongo / requests / sepa / live_feed / live_hub; none says ALPACA."""
     files = _depth_backend_sources()
     for rel in DEPTH_MODULE_FILES:
@@ -553,6 +614,24 @@ def test_g7_the_depth_files_import_nothing_beyond_their_lists():
     (DEPTH_API_PY, "import live_hub\n"),
     (DEPTH_API_PY, "from sepa.qoq import x\n"),
     (DEPTH_API_PY, "KEY = 'ALPACA_PAPER'\n"),
+    # 2026-12-07 — the rank module and who may import it
+    (DEPTH_API_PY, "from . import depth_rank\n"),
+    (DEPTH_API_PY, "from orderflow.depth_rank import RANK_BY\n"),
+    (DEPTH_PY, "from . import depth_rank\n"),
+    (DEPTH_IBKR_PY, "from orderflow import depth_rank\n"),
+    (DEPTH_SERVICE_PY, "from orderflow import depth_rank, depth_ibkr\n"),
+    (DEPTH_SERVICE_PY, "from . import depth_api\n"),
+    (DEPTH_RANK_PY, "import httpx\n"),
+    (DEPTH_RANK_PY, "from fastapi import FastAPI\n"),
+    (DEPTH_RANK_PY, "from . import depth_service\n"),
+    (DEPTH_RANK_PY, "from orderflow import depth_ibkr\n"),
+    (DEPTH_RANK_PY, "from orderflow import depth, depth_api\n"),
+    (DEPTH_RANK_PY, "import live_hub\n"),
+    (DEPTH_RANK_PY, "from chart_maps.gajjala import divergence\n"),
+    (DEPTH_RANK_PY, "from trading import gajjala_entry\n"),
+    (DEPTH_RANK_PY, "import pymongo\n"),
+    (DEPTH_RANK_PY, "import importlib\nimportlib.import_module('orderflow.depth')\n"),
+    (DEPTH_RANK_PY, "KEY = 'ALPACA_PAPER'\n"),
 ])
 def test_negative_g7_bites(rel, snippet):
     assert g7_violations(rel, snippet)
@@ -563,6 +642,14 @@ def test_g7_allows_the_listed_shapes():
                                    "    from .depth_ibkr import IbkrDepthProvider\n") == []
     assert g7_violations(DEPTH_API_PY, "import httpx\nfrom fastapi import APIRouter\nfrom . import depth as D\n"
                                        "from events.sse_headers import SSE_HEADERS\n") == []
+    # 2026-12-07
+    assert g7_violations(DEPTH_SERVICE_PY, "import uvicorn\nfrom orderflow import depth as D\n"
+                                           "from orderflow import depth_rank as R\n") == []
+    assert g7_violations(DEPTH_SERVICE_PY, "from . import depth, depth_rank\n") == []
+    assert g7_violations(DEPTH_RANK_PY, "from __future__ import annotations\nimport hashlib\nimport math\n"
+                                        "from datetime import datetime\nfrom typing import List, Optional\n"
+                                        "from zoneinfo import ZoneInfo\nfrom orderflow import depth as D\n") == []
+    assert g7_violations(DEPTH_RANK_PY, "from . import depth as D\nfrom .depth import HeatCol\n") == []
 
 
 # ── G8 frontend import fence ────────────────────────────────────────────────────────────────────────────────────
@@ -597,23 +684,30 @@ def g8_offenders(files: Dict[str, str]) -> List[Tuple[str, str]]:
         if rel in FE_NEVER_IMPORTERS:
             bad.append((rel, "must import no depth file: " + ",".join(sorted(got))))
             continue
+        rank = got & FE_RANK_NAMES                     # 2026-12-07: the rank is read by the 🧱 tab only
+        if rank and not _fe_is_test(rel) and rel not in FE_RANK_IMPORTERS:
+            bad.append((rel, "rank read outside the order-flow tab: " + ",".join(sorted(rank))))
+            continue
         if _fe_is_test(rel) or rel in FE_ALLOWED_IMPORTERS:
             continue
         bad.append((rel, "not an allowed importer: " + ",".join(sorted(got))))
-    for rel in FE_DEPTH_FILES:
+    for rel in FE_NO_EMAIL_FILES:
         if "@gmail.com" in files.get(rel, ""):
             bad.append((rel, "@gmail.com literal"))
     return bad
 
 
 def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
-    """G8: the six FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard and
-    tests; GajjalaWatchTile and GajjalaBoard import none; no alert / sort / push / notif file imports them; no FE
-    depth file carries an @gmail.com literal."""
+    """G8: the eight FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard,
+    OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
+    GajjalaWatchTile and GajjalaBoard import none; no alert / sort / push / notif file imports them; no FE depth file
+    and not OrderFlowTab carries an @gmail.com literal."""
     _require([FE_SRC / rel for rel in FE_DEPTH_FILES + tuple(sorted(FE_ALLOWED_IMPORTERS)) + FE_NEVER_IMPORTERS])
     files = _fe_sources()
     importers = {rel for rel, src in files.items() if fe_depth_imports(src) and not _fe_is_test(rel)}
     assert "components/PatternChart.tsx" in importers, "no vacuous pass: the scan sees the real wiring"
+    rank_readers = {rel for rel, src in files.items() if fe_depth_imports(src) & FE_RANK_NAMES and not _fe_is_test(rel)}
+    assert FE_RANK_TAB in rank_readers, "no vacuous pass: the tab reads the rank"
     assert g8_offenders(files) == []
 
 
@@ -633,6 +727,42 @@ def test_negative_g8_bites(rel, src):
 
 def test_negative_g8_gmail_literal_in_a_depth_file_fails():
     assert g8_offenders({"lib/depthBook.ts": "const OWNER = 'someone' + '@gmail.com';\n"})
+
+
+@pytest.mark.parametrize("rel,src", [
+    ("lib/depthAlertRank.ts", "import { parseDepthRank } from './depthRank';\n"),
+    ("hooks/usePushRank.ts", "import { useDepthRank } from './useDepthRank';\n"),
+    ("lib/sortByBook.ts", "import { fmtUsd } from './depthRank';\n"),
+    ("components/NotifBell.tsx", "const m = await import('../hooks/useDepthRank');\n"),
+    ("lib/gajjalaGates.ts", "import { parseDepthRank } from './depthRank';\n"),
+    ("lib/positionSize.ts", "import { DEPTH_RANK_PATH } from './depthRank';\n"),
+    ("components/GajjalaWatchBoard.tsx", "import { useDepthRank } from '../hooks/useDepthRank';\n"),
+    ("components/PatternChart.tsx", "import { parseDepthRank } from '../lib/depthRank';\n"),
+    ("components/GgCardView.tsx", "export { useDepthRank } from '../hooks/useDepthRank';\n"),
+    ("components/DepthBookSlot.tsx", "import '../lib/depthRank.ts';\n"),
+    ("components/GajjalaBoard.tsx", "import { parseDepthRank } from '../lib/depthRank';\n"),
+    ("components/GajjalaWatchTile.tsx", "import { useDepthRank } from '../hooks/useDepthRank';\n"),
+    ("pages/ChartMaps.tsx", "import { useDepthRank } from '../hooks/useDepthRank';\n"),
+])
+def test_negative_g8_the_rank_is_read_by_the_order_flow_tab_only(rel, src):
+    """N (2026-12-07): no alert / push / sort / notif / gate / size file, no 🚩 board or Watch file and not the page
+    may import the rank modules — only OrderFlowTab does (his call Q1: ONE rank, this tab only)."""
+    assert g8_offenders({rel: src})
+
+
+@pytest.mark.parametrize("rel", ["lib/depthRank.ts", "hooks/useDepthRank.ts", "components/OrderFlowTab.tsx"])
+def test_negative_g8_gmail_literal_in_a_rank_file_fails(rel):
+    assert g8_offenders({rel: "const OWNER = 'someone' + '@gmail.com';\n"})
+
+
+def test_g8_allows_the_rank_inside_its_fence():
+    ok = {"components/OrderFlowTab.tsx": "import { useDepthRank } from '../hooks/useDepthRank';\n"
+                                         "import { fmtUsd, fmtAge } from '../lib/depthRank';\n"
+                                         "import '../styles/orderFlow.css';\n",
+          "hooks/useDepthRank.ts": "import { parseDepthRank, DEPTH_RANK_PATH } from '../lib/depthRank';\n",
+          "components/OrderFlowTab.test.tsx": "import { parseDepthRank } from '../lib/depthRank';\n",
+          "pages/ChartMaps.tsx": "import OrderFlowTab from '../components/OrderFlowTab';\n"}
+    assert g8_offenders(ok) == []
 
 
 def test_g8_allows_tests_and_the_three_wired_files():

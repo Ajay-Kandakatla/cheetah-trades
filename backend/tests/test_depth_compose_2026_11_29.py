@@ -28,7 +28,9 @@ REQ_API = BACKEND / "requirements.txt"
 
 FORBIDDEN_ENV = ("ALPACA", "MASSIVE", "MONGO", "SECRET", "KEY", "TOKEN")
 DEPTH_ONLY_ENV_PREFIXES = ("DEPTH_PROVIDER", "DEPTH_IB_", "DEPTH_ROW_RULE")
-FOUR_FILES = ["orderflow/__init__.py", "orderflow/depth.py", "orderflow/depth_ibkr.py", "orderflow/depth_service.py"]
+# 2026-12-07 (🧱 Order Flow tab, WP-A): four -> five, depth_rank.py joins the image (the service imports it).
+FIVE_FILES = ["orderflow/__init__.py", "orderflow/depth.py", "orderflow/depth_ibkr.py", "orderflow/depth_rank.py",
+              "orderflow/depth_service.py"]
 
 
 def _text() -> str:
@@ -238,7 +240,7 @@ def check_dockerfile(text: str) -> None:
     assert len(src_copies) == 1, src_copies
     parts = src_copies[0].split()[1:]
     assert parts[-1] == "./orderflow/", parts
-    assert parts[:-1] == FOUR_FILES, parts
+    assert parts[:-1] == FIVE_FILES, parts
     assert [c for c in copies if "orderflow/" not in c] == ["COPY requirements-depth.txt ."]
     assert re.search(r"^EXPOSE\s+%d\s*$" % D.SERVICE_PORT, text, re.M)
     assert "orderflow.depth_service" in text
@@ -255,7 +257,7 @@ def _pins(path: Path) -> dict:
     return out
 
 
-def test_dockerfile_copies_exactly_the_four_files():
+def test_dockerfile_copies_exactly_the_five_files():
     check_dockerfile(DOCKERFILE.read_text())
 
 
@@ -270,11 +272,29 @@ def test_negative_copy_all_is_caught():
         check_dockerfile(DOCKERFILE.read_text() + "\nCOPY . .\n")
 
 
-def test_negative_a_fifth_file_is_caught():
+def test_negative_a_sixth_file_is_caught():
     text = DOCKERFILE.read_text().replace("orderflow/depth_service.py ./orderflow/",
                                           "orderflow/depth_service.py orderflow/tape.py ./orderflow/")
     with pytest.raises(AssertionError):
         check_dockerfile(text)
+
+
+def test_negative_the_old_four_file_line_is_caught():
+    """2026-12-07: the service imports depth_rank, so an image without it would not start."""
+    text = DOCKERFILE.read_text().replace("orderflow/depth_rank.py ", "")
+    with pytest.raises(AssertionError):
+        check_dockerfile(text)
+
+
+def test_every_orderflow_import_of_the_service_is_in_the_image():
+    """The service and the rank module import only image files (a missing COPY = a dead container)."""
+    import ast
+    for rel in ("orderflow/depth_service.py", "orderflow/depth_rank.py"):
+        tree = ast.parse((BACKEND / rel).read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module == "orderflow":
+                for a in node.names:
+                    assert f"orderflow/{a.name}.py" in FIVE_FILES, (rel, a.name)
 
 
 def test_negative_wrong_expose_is_caught():

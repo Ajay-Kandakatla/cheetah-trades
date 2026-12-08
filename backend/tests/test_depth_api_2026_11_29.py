@@ -715,7 +715,7 @@ def test_SOURCE_every_route_carries_the_owner_dependency():
     tree = ast.parse(SRC)
     routes = [f for f in tree.body if isinstance(f, ast.AsyncFunctionDef)
               and any(isinstance(d, ast.Call) and getattr(d.func, "attr", "") in ("get", "post") for d in f.decorator_list)]
-    assert len(routes) == 5
+    assert len(routes) == 6                                    # 2026-12-07: + POST PATH_RANK (🧱 tab, WP-B)
     for f in routes:
         deps = [d for d in f.args.defaults + f.args.kw_defaults
                 if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "Depends"
