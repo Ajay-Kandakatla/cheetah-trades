@@ -1140,6 +1140,17 @@ async def chart_maps_news():
     return JSONResponse(_scrub(await news_tab.build()))
 
 
+@router.get("/chart-maps/high-adr")
+async def chart_maps_high_adr(etfs: int = Query(0, ge=0, le=1)):
+    """📏 High ADR (Ajay 2026-12-07: "Can you create me a tab with high ADR next to Gajjala and gajjala watch.." ·
+    "Sort by highest ADR" · "Ignore the board cards"). ONE table read off the latest SEPA scan (high_adr_tab.served —
+    the shared scan dict, read-only; memoised per scan write): rows with adr_pct ≥ sepa.adr.ADR_LEADER_MIN, ADR desc.
+    `etfs=1` keeps the ETF rows (hidden and counted by default). No fetch, no write. Display only — UNMEASURED."""
+    from rotation.api import _scrub
+    from . import high_adr_tab
+    return JSONResponse(_scrub(await asyncio.to_thread(high_adr_tab.served, bool(etfs))))
+
+
 def _news_fud_reader(email) -> bool:
     """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
     .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =

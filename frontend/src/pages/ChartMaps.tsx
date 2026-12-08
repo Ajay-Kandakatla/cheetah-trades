@@ -88,6 +88,7 @@ import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
 import QqqFlowChip from '../components/QqqFlowChip';   // 🚦 2026-12-07 (spec qqqflow §3.8): owner-only, Watch head
 import ReplaysBoard from '../components/ReplaysBoard';
 import OrderFlowTab from '../components/OrderFlowTab';   // 🧱 2026-12-07 (orderflow-tab spec §3.5): owner only
+import HighAdrTab from '../components/HighAdrTab';
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -1780,6 +1781,11 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            own owner-only route (POST /orderflow/depth/rank); sampled only while this tab is open. 🔴 outside Gajjala,
            UNMEASURED. Must sit BEFORE the SupportLevels fallback below. */
         <OrderFlowTab />
+      ) : tab === 'high_adr' ? (
+        /* 📏 High ADR (Ajay 2026-12-07: "Can you create me a tab with high ADR next to Gajjala and gajjala watch.." ·
+           "Sort by highest ADR" · "Ignore the board cards"). One table off the latest SEPA scan on its own read-only
+           endpoint (GET /chart-maps/high-adr) — no tiles. Must sit BEFORE the SupportLevels fallback below. */
+        <HighAdrTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

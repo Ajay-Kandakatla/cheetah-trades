@@ -1,0 +1,32 @@
+{
+ "study": "high_adr_edge_2026_12_07",
+ "ask": "I need a new tab for high ADR., do they have a real edge?",
+ "verdict": "not shown",
+ "source": "eod-audits/research/2026-12-07_high_adr_edge (adr_edge_study.py, out/results.json, report.md, audit/)",
+ "first_date": "2021-12-01",
+ "last_date": "2026-10-09",
+ "n_dates": 59,
+ "n_rows": 186872,
+ "horizon_sessions": 21,
+ "adr_high": 4.0,
+ "floor_dvol": 2000000.0,
+ "gap_pp": -0.6916695575044582,
+ "gap_ci_block_pp": [
+  -1.9222021955655793,
+  1.120518340308322
+ ],
+ "gap_ci_cluster_pp": [
+  -0.9949310983176085,
+  -0.33744619584624147
+ ],
+ "beta_matched_gap_pp": -0.6876684052145123,
+ "beta_matched_ci_block_pp": [
+  -1.893156764861608,
+  0.7620155674673484
+ ],
+ "stop_close_high_pct": 51.00501792114696,
+ "stop_close_low_pct": 19.17487747818514,
+ "hit15_high_pct": 31.899641577060933,
+ "hit15_low_pct": 10.485647444545004,
+ "audit": "critic rebuild matched the gap exactly (-0.692); the lower median is mostly volatility drag, not an inverse edge"
+}

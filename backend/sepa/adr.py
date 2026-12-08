@@ -13,6 +13,15 @@ from __future__ import annotations
 from typing import Optional
 import pandas as pd
 
+# Named ADR% floors — the docstring above, as numbers. Read by the 📏 High ADR
+# Chart Maps tab (chart_maps/high_adr_tab.py, 2026-12-07). Neither gates a
+# trade or an alert; adr_pct and liquidity_check do not read them.
+#   ADR_LEADER_MIN   — "ADR ≥ 4% = tradeable": the SEPA signal drill's ≥4%
+#                      leader gate (adr_score in SignalDrillModal).
+#   ADR_MOMENTUM_MIN — "ADR ≥ 6% = momentum-ready".
+ADR_LEADER_MIN = 4.0
+ADR_MOMENTUM_MIN = 6.0
+
 
 def adr_pct(df: pd.DataFrame, period: int = 20) -> Optional[float]:
     """Return ADR% over `period` bars, or None if insufficient data."""

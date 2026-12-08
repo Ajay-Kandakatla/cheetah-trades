@@ -3074,6 +3074,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  // Ajay 2026-12-07, verbatim (in the label). BE chart_maps/high_adr_tab.py (latest SEPA scan, ADR >= sepa.adr.ADR_LEADER_MIN),
+  // GET /chart-maps/high-adr; FE components/HighAdrTab.tsx. 🟡 display only. MEASURED no edge (high_adr_tab.NOTE, pinned to
+  // backend/scripts/high_adr_measured.json). Docs docs/chart_maps/high_adr_tab.md. Placed directly above the 🧱 Order Flow entry.
+  {
+    id: 'high-adr-tab-2026-12-07',
+    label: "📏 High ADR tab — you said: “Can you create me a tab with high ADR next to Gajjala and gajjala watch..” and “Sort by highest ADR”. A new tab between 🚩 Gajjala's and 👀 Watch lists every name in the latest scan with ADR ≥ 4% (the same 20-day number as the SEPA drill), widest first, in one table — no cards. Tap any header to re-sort. ETFs are hidden by default (one tap shows them). You asked whether they pay off: measured over 59 months, no — they averaged about the same as the rest over the next month but closed −10% down 51% of the time vs 19%. Display only. Not advice.",
+    addedAt: '2026-12-07',
+    route: '/chart-maps?tab=high_adr',
+  },
   // Ajay 2026-12-07, verbatim (in the label). Spec 2026-12-07_orderflow_tab rev 2 (eod-audits/research). BE
   // orderflow/depth_rank.py + the sampler in orderflow/depth_service.py (POST /rank), api POST /orderflow/depth/rank
   // (owner-only); FE components/OrderFlowTab.tsx, lib/depthRank.ts, hooks/useDepthRank.ts. 🔴 outside GG. Display only,

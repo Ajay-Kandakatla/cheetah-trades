@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -159,6 +159,13 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // counts it from the first open. Label and slot are his call (BUILD_SPEC27
   // §7 #10).
   'gajjala_1m',
+  // 📏 High ADR (Ajay 2026-12-07: "Can you create me a tab with high ADR next
+  // to Gajjala and gajjala watch.." · "Sort by highest ADR" · "Ignore the board
+  // cards" · "I need a new tab for high ADR., do they have a real edge?").
+  // IMMEDIATELY before 👀 Gajjala's Watch, his slot. TABLE ONLY off the latest
+  // SEPA scan (GET /chart-maps/high-adr) — no tiles. MEASURED 2026-12-07 no edge (backend high_adr_tab.NOTE); was UNMEASURED until the edge
+  // study lands; tabUsageKey counts it from the first open.
+  'high_adr',
   // 👀 Gajjala's Watch (Ajay 2026-11-15: "I need dashboard to add tickers to
   // Gajjalas watch dashboard. I wanna be able to remove and add remove tickers
   // from the dashboard."). Right after 🚩 Gajjala's 1-min, before 🥇 Luk's —
@@ -415,7 +422,13 @@ export function isBoardTab(t: CmTab): boolean {
     // GET /chart-maps/gajjala-watch: his own tickers on 1- / 3- / 5-minute bars,
     // filled by the watch's minute loop. Not a universe pass, so the board
     // loader and its controls are skipped and GajjalaWatchBoard draws it.
-    && t !== 'gajjala_watch';
+    && t !== 'gajjala_watch'
+    // 📏 High ADR (2026-12-07) — its own read-only endpoint,
+    // GET /chart-maps/high-adr: one table off the latest SEPA scan's rows
+    // (ADR ≥ sepa.adr.ADR_LEADER_MIN). Not a universe pass and no tiles ("Ignore
+    // the board cards"), so the board loader and its controls are skipped and
+    // HighAdrTab draws it.
+    && t !== 'high_adr';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -523,6 +536,12 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   // 👀 Gajjala's Watch (Ajay 2026-11-15, gajjala-watch spec §3.8). Every word and number on the BOARD is served by
   // backend chart_maps/gajjala_watch/payload.py; this blurb carries his ask verbatim and no rule number. Label =
   // backend chart_maps/gajjala_watch/constants.TAB_LABEL (contracts). Owner only. UNMEASURED.
+  // 📏 High ADR (Ajay 2026-12-07). Every number on the TABLE is served by backend chart_maps/high_adr_tab.py; the
+  // floor is sepa.adr.ADR_LEADER_MIN. This blurb carries his asks verbatim and no rule number. MEASURED: no edge.
+  high_adr: {
+    label: '\u{1F4CF} High ADR',
+    blurb: '\u{1F4CF} The names in the latest SEPA scan with the widest average daily range (ADR, 20 days \u2014 the same number as the SEPA drill), widest first, in one table. Ajay 2026-12-07: "Can you create me a tab with high ADR next to Gajjala and gajjala watch.." \u00B7 "Sort by highest ADR" \u00B7 "Ignore the board cards". MEASURED 2026-12-07: no edge \u2014 high-ADR names averaged about the same as the rest over the next month but hit \u221210% far more often (the note under the header has the numbers). Not advice.',
+  },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",
     blurb: '\u{1F440} Your own tickers on 1-, 5- and 15-minute charts with a bold 9 and 21 EMA, every 9 / 21 cross marked. Ajay 2026-11-15: "I need dashboard to add tickers to Gajjalas watch dashboard. I wanna be able to remove and add remove tickers from the dashboard. When I add a ticker I need 1 min 3 min and 5 min charts... Not the SEPA and I need clear distinction or may be a brighter and thicker 21 EMA and 9 EMA, from the videos I notice that when ever 9 EMA crosses over 21 EMA on uptrend is where the bullish momentum started I need alerts on these from 1 min to I can be ready... I think the cross over is slow but once it picks up its very rapid.." Shown to the account owner only. UNMEASURED \u2014 a cross is information, not an entry. Not advice.',

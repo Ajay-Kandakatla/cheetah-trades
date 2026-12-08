@@ -149,4 +149,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   replays: 'videos in the served group order \u2014 never ranked',
   // 🧱 Order Flow (2026-12-07, orderflow-tab spec §3.4/§3.5): the served depth rank orders it (its own served order selector).
   order_flow: 'the served order-book rank orders this tab (its own order selector); the \u26A1 burst is a daily-volume read',
+  // 📏 High ADR (2026-12-07): a table only, no tiles ("Ignore the board cards"); his sort is ADR, widest first.
+  high_adr: 'a table only, sorted by ADR (his ask: "Sort by highest ADR") \u2014 no tiles to pin',
 };

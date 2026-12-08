@@ -121,9 +121,11 @@ describe('👀 look (HIS CALL #10)', () => {
 });
 
 describe('👀 tab registry', () => {
-  it('sits once, right after gajjala_1m and right before luk; not a tile board; exempt from ⚡ with his reason', () => {
+  it('sits once, right after high_adr (after gajjala_1m) and right before replays → luk; not a tile board; exempt from ⚡ with his reason', () => {
     expect(CM_TABS.filter((t) => t === 'gajjala_watch')).toHaveLength(1);
-    expect(CM_TABS.indexOf('gajjala_watch')).toBe(CM_TABS.indexOf('gajjala_1m') + 1);
+    // RE-PINNED 2026-12-07 — 📏 high_adr between gajjala_1m and 👀 gajjala_watch (Ajay: "Can you create me a tab with high ADR next to Gajjala and gajjala watch..")
+    expect(CM_TABS.indexOf('high_adr')).toBe(CM_TABS.indexOf('gajjala_1m') + 1);
+    expect(CM_TABS.indexOf('gajjala_watch')).toBe(CM_TABS.indexOf('high_adr') + 1);
     // RE-PINNED 2026-11-18 — 🎬 replays between 👀 gajjala_watch and 🥇 luk (Ajay: "Can you put replays tab next to the Gajjala's please")
     expect(CM_TABS.indexOf('replays')).toBe(CM_TABS.indexOf('gajjala_watch') + 1);
     // RE-PINNED 2026-12-07 — 🧱 order_flow between 🎬 replays and 🥇 luk (Ajay Q11: "after Replays", orderflow-tab spec §7 #11)

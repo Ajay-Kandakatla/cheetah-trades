@@ -1,0 +1,18 @@
+/* 📏 High ADR tab (2026-12-07) — components/HighAdrTab.tsx. One table; on a phone it scrolls sideways in its own box. */
+.ha-board { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.ha-head { font-size: 0.9rem; }
+.ha-note { font-size: 0.75rem; color: var(--ink-subtle, #94a3b8); margin: 0; }
+.ha-muted { color: var(--ink-subtle, #94a3b8); font-size: 0.78rem; }
+.ha-error { color: var(--negative, #ef4444); }
+.ha-link { background: none; border: 0; padding: 0; color: var(--accent, #3b82f6); cursor: pointer; font: inherit; }
+.ha-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ha-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.85rem; }
+.ha-table th, .ha-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); white-space: nowrap; }
+.ha-th { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.ha-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ha-sym { text-align: left; }
+.ha-adr { color: var(--ink, inherit); }
+.ha-adr-strong { color: var(--positive, #22c55e); font-weight: 700; }
+.ha-pos { color: var(--positive, #22c55e); }
+.ha-neg { color: var(--negative, #ef4444); }
+.ha-thin { color: var(--negative, #ef4444); font-size: 0.75rem; }
