@@ -3074,6 +3074,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  // Ajay 2026-12-07, verbatim (in the label). Spec 2026-12-07_orderflow_tab rev 2 (eod-audits/research). BE
+  // orderflow/depth_rank.py + the sampler in orderflow/depth_service.py (POST /rank), api POST /orderflow/depth/rank
+  // (owner-only); FE components/OrderFlowTab.tsx, lib/depthRank.ts, hooks/useDepthRank.ts. 🔴 outside GG. Display only,
+  // UNMEASURED. Docs docs/orderflow/depth_rank.md. Placed directly above the 📊 TV-profile entry, outside the tail chain.
+  {
+    id: 'orderflow-tab-2026-12-07',
+    label: "🧱 Order Flow tab — you said: “I am just finding an alternative way so we should be good just built it”. A new tab after 🎬 Replays ranks your 👀 Watch names by the visible IBKR order book: the biggest untouched wall in $ and how far it sits from the mid, plus total visible $ and the most one-sided book as other orders. It samples only while the tab is open and only on free book slots, so your open ⤢ books are never bumped; nothing is stored. Each row shows how old its sample is. Books are empty after 20:00 ET until 04:00 ET. Display only — nothing rings, gates or sorts elsewhere on it. UNMEASURED. Not advice.",
+    addedAt: '2026-12-07',
+    route: '/chart-maps?tab=order_flow',
+  },
   // Ajay 2026-12-07 ~23:30 ET, verbatim (in the label). Spec tvvp (scratchpad tvvp/spec.md). FE only: lib/tvcVProfile.ts +
   // components/tvcVProfilePrimitive.ts draw the SAME served 📊 block (ggwVpGeomOn, House geometry) on the TV chart, under
   // the candles, behind the same 📊 tick (ggw.vprofile). Display only, 🔴 outside GG, UNMEASURED. Pinned by
