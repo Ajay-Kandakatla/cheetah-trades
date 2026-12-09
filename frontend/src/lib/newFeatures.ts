@@ -1089,6 +1089,18 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-09 ~01:0x ET, verbatim (in the label), + his answers "Just display only and also add SOXL in to that list"
+  // and "Whole scan universe". Spec oversold rev 2 (scratchpad oversold/spec.md §4.5 main-session). BE sepa/rsi.py (the ONE
+  // Wilder engine), chart_maps/oversold_tab.py (WILDER_OVERSOLD / CONNORS_OVERSOLD / CONNORS_TREND_SMA, served with their
+  // sources), GET /chart-maps/oversold; FE components/OversoldTab.tsx. 🔴 outside GG, display only, UNMEASURED. Pinned by
+  // scripts/contracts.mjs ("🪫 Oversold tab (2026-12-09)"). PLACED directly above the 📖 12-08 entry (newest on top, past
+  // every index pin): no NEW_FEATURES[n] pin moves. Docs docs/chart_maps/oversold_tab_2026_12_09.md.
+  {
+    id: 'oversold-tab-2026-12-09',
+    label: "🪫 Oversold tab — you said: “can you create me an over sold tab based on RSI or some research bunch of people have been using that word even Pankaj I would like to know which ones are over sold look at Long term and Explosive and some good small caps you researched to be considered in for over sold tab” · “Just display only and also add SOXL in to that list” · “Whole scan universe”. A new tab right after 🎢 High Beta lists, in one table, every name that reads oversold on either of two published RSI rules on its closed daily bars — Wilder's RSI-14 under 30, or Connors & Alvarez's RSI-2 under 10 on a stock still above its 200-day average. It reads the whole scan universe (the small caps under the scan's liquidity floor included), every 📅 Long Term and 🚀 Explosive Growth name, and SOXL, which is always a row. Each row shows both RSI numbers, the rule it meets, its list, how far it sits from its 200-day average and a “thin” mark when it trades under the scan's dollar-volume floor; chips filter by list, by rule and Liquid only. Your lists come first, then the lowest RSI-14; tap a header to re-sort. A name whose bars are stale or show a price jump gets no tag and is named in the ⓘ fold, beside the two rule sources. ETFs are hidden by default (one tap shows them); the 📅 Long Term list shows only to the accounts that can open 📅 Long Term. 🔴 Outside Gajjala's playbook. Display only — no alert, push or order. UNMEASURED: neither rule was measured here. Not advice.",
+    addedAt: '2026-12-09',
+    route: '/chart-maps?tab=oversold',
+  },
   // Ajay 2026-12-08 ~14:50 ET, verbatim (in the label); pick card "Book lean (microprice)". Spec booklean rev 2 (scratchpad
   // booklean/spec.md). BE orderflow/depth.py book_lean_cell / book_lean_payload (Stoikov microprice from the best bid /
   // ask sizes, one reading a second on his open books only, 60-slot ring in memory), served as `book_lean` in the book

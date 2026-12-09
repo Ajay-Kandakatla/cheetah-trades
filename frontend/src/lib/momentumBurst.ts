@@ -151,4 +151,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   order_flow: 'the served order-book rank orders this tab (its own order selector); the \u26A1 burst is a daily-volume read',
   // 📏 High ADR (2026-12-07): a table only, no tiles ("Ignore the board cards"); his sort is ADR, widest first.
   high_adr: 'a table only, sorted by ADR (his ask: "Sort by highest ADR") \u2014 no tiles to pin',
+  // 🪫 Oversold (2026-12-09, oversold spec §3.4): a table only, in the served order — no tiles.
+  oversold: 'a table only, in the served order (your lists first, then the lowest RSI-14) \u2014 no tiles to pin',
 };

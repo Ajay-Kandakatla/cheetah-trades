@@ -242,6 +242,7 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-09-28 | 🔑 Key Levels (`key_levels`) | right after 📁 My holdings — no usage yet (his call, spec §7.5) |
 | 2026-09-29 | 🏔️ ATH (`ath`) | right after 🏎️ Dual Momentum — no usage yet (HIS CALL #10 in the ATH spec) |
 | 2026-09-30 | 🛡️ Resiliency (`resiliency`) | right after 🏔️ ATH — no usage yet (HIS CALL #16 in the resiliency spec) |
+| 2026-12-09 | 🪫 Oversold (`oversold`) | right after 🎢 High Beta, before 🚩 Gajjala's — no usage yet (HIS CALL #2 in the oversold spec; doc `docs/chart_maps/oversold_tab_2026_12_09.md`) |
 
 ### 🔑 Key Levels (2026-09-28)
 

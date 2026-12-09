@@ -1,0 +1,343 @@
+{
+ "status": "ready",
+ "tab": "oversold",
+ "label": "🪫 Oversold",
+ "session": "2026-12-09",
+ "expected_as_of": "2026-12-08",
+ "scan_as_of": "2026-12-08T16:32:00-05:00",
+ "scan_session": "2026-12-08",
+ "scan_ahead": false,
+ "stale_scan": false,
+ "rules": [
+  {
+   "key": "wilder",
+   "chip": "RSI-14 < 30",
+   "period": 14,
+   "below": 30.0,
+   "source": "J. Welles Wilder Jr., New Concepts in Technical Trading Systems (Trend Research, 1978); StockCharts ChartSchool, \"Relative Strength Index (RSI)\"",
+   "url": "https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/relative-strength-index-rsi"
+  },
+  {
+   "key": "connors",
+   "chip": "RSI-2 < 10 · above 200-day",
+   "period": 2,
+   "below": 10.0,
+   "trend_sma": 200,
+   "exit_sma": 5,
+   "source": "Larry Connors & Cesar Alvarez, Short Term Trading Strategies That Work (TradingMarkets); StockCharts ChartSchool, \"RSI(2)\"",
+   "url": "https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2"
+  }
+ ],
+ "cohorts": [
+  {
+   "key": "long_term",
+   "names": 1,
+   "read": 1,
+   "not_read": 0,
+   "listed": 1,
+   "as_of": "2026-11-12",
+   "state": "ready",
+   "reason": null
+  },
+  {
+   "key": "explosive",
+   "names": 1,
+   "read": 1,
+   "not_read": 0,
+   "listed": 1,
+   "as_of": "2026-12-06T21:00:00+00:00",
+   "state": "ready",
+   "reason": null
+  },
+  {
+   "key": "added",
+   "names": 1,
+   "read": 0,
+   "not_read": 1,
+   "listed": 1,
+   "as_of": null,
+   "state": "ready",
+   "reason": null
+  },
+  {
+   "key": "scan",
+   "names": 8,
+   "read": 4,
+   "not_read": 4,
+   "listed": 4,
+   "as_of": "2026-12-08T16:32:00-05:00",
+   "state": "ready",
+   "reason": null
+  }
+ ],
+ "counts": {
+  "universe": 8,
+  "read": 4,
+  "no_bars": 1,
+  "stale": 2,
+  "suspect": 1,
+  "short_200": 0,
+  "listed": 4,
+  "wilder": 2,
+  "connors": 1,
+  "both": 0,
+  "thin": 1,
+  "liquid": 2,
+  "hidden_etfs": 0,
+  "etfs_shown": 1,
+  "unread_unnamed": 0
+ },
+ "headline": "🔴 Outside Gajjala's playbook — display only. Nothing here has measured an edge.",
+ "lines": {
+  "playbook": "Gajjala's playbook has no RSI or oversold rule. Gajjala and Minervini trade strength; Minervini's stage rules (Trade Like a Stock Market Wizard, ch. 5) mark a Stage 4 decline as one to avoid — the Stage column is the scan's read.",
+  "definition": [
+   "RSI-14 < 30 — Wilder's oversold line (J. Welles Wilder, New Concepts in Technical Trading Systems, 1978): RSI over 14 daily closes with his smoothing, oversold below 30.",
+   "RSI-2 < 10 above the 200-day average — Connors & Alvarez's short-term pullback (Short Term Trading Strategies That Work): a 2-day RSI under 10 on a stock still above its 200-day average. Their rule exits on a close above the 5-day average and uses no stop; the same write-up warns that can mean outsized losses.",
+   "Closed daily bars only — today's unfinished bar is never read. Every row shows the date of its last bar."
+  ],
+  "measured": [
+   "MEASURED 2026-09-15 (24,922 reversal episodes at demand bands): the lowest fifth by RSI-14 reached +5% within 20 sessions +2.7 pp more often (95% CI +0.7 to +4.8); expectancy +0.09R (CI -0.04 to +0.22); stop-out rate -0.3 pp (CI -2.1 to +1.3). It failed the date-block placebo and the one-per-date-and-name check — no signal. That study's RSI used a simple average, not Wilder's smoothing.",
+   "MEASURED 2026-10-29 (short-term reversal: bottom tenth by 5-session return among the 500 most liquid, held 5 sessions, no stop): +0.277% a trade after costs (95% CI -1.190 to +1.767). Against the same names on random dates in the same month it did no better: -0.007 pp (CI -1.171 to +1.231), ahead of 44.9% of 1,000 placebo sets (95% needed) — NOT POSITIVE. 7,446 trades, 2026-03-20 to 2026-10-21."
+  ],
+  "unmeasured": "UNMEASURED: neither rule on this tab was measured as a rule here. RSI-14 < 30 across the universe was never run, and the RSI-2 rule is queued (Q08) — the 2-year price cache is too short for it.",
+  "pinned": "SOXL is listed whether or not it reads oversold — you asked for it (2026-12-09). It is a leveraged ETF: its swings are a multiple of its index's, so its RSI is not comparable to a stock's.",
+  "order": "Order: your lists first (📅 Long Term → 🚀 Explosive Growth → SOXL), then the lowest RSI-14. An order, not a ranking of which is better.",
+  "data": [
+   "4 of 8 names read on closes through 2026-12-08.",
+   "Not read, so never tagged: 2 whose bars end before 2026-12-08; 1 with a one-session close move of 5× or more in the last 252 sessions — the price layer's split / decimal-shift guard, and a real collapse can trip it too, so check the chart; 1 with no cached bars. They are named below.",
+   "thin = under the scan's liquidity floor ($20M a day over 50 sessions): 1 of the 4 listed."
+  ]
+ },
+ "measured": {
+  "explosive_rsi": {
+   "feature": "rsi14_pre",
+   "available": true,
+   "status": "no_signal",
+   "n_episodes": 24922,
+   "run_date": "2026-09-15",
+   "hold": 20,
+   "primary_outcome": "hit5",
+   "script": "backend/scripts/explosive_study.py",
+   "orientation": -1,
+   "label": "Q1",
+   "d_hit5": 2.695984591282874,
+   "ci": [
+    0.6732240739424377,
+    4.833778189974607
+   ],
+   "d_R": 0.08522471668100207,
+   "ci_R": [
+    -0.035316271785119716,
+    0.222523141537106
+   ],
+   "d_stop": -0.31789131941205584,
+   "ci_stop": [
+    -2.0526633848855957,
+    1.3302697120642166
+   ],
+   "conditions": {
+    "ci_excludes_0": true,
+    "one_per_date_symbol": false,
+    "outside_date_placebo": false,
+    "reweighted_sign": true,
+    "room_risk_kept": true,
+    "stop_not_raised": true
+   },
+   "verdict": "inert (CI>0 but fails: outside_date_placebo,one_per_date_symbol)"
+  },
+  "c5": {
+   "run_date": "2026-10-29",
+   "trial": "T01",
+   "verdict": "NOT POSITIVE",
+   "mean_net_pct": 0.277,
+   "ci_pct": [
+    -1.19,
+    1.767
+   ],
+   "placebo_diff_pp": -0.007,
+   "placebo_ci_pp": [
+    -1.171,
+    1.231
+   ],
+   "placebo_sets": 1000,
+   "placebo_beat_share_pct": 44.9,
+   "placebo_needed_pct": 95,
+   "stop": null,
+   "n_trades": 7446,
+   "entry_weeks": 31,
+   "window": [
+    "2026-03-20",
+    "2026-10-21"
+   ],
+   "universe_top_n": 500,
+   "r_lookback": 5,
+   "bins": 10,
+   "hold": 5,
+   "doc": "docs/studies/strategy_lab_2026_10_29.md",
+   "script": "backend/scripts/strategy_lab_2026_10_29.py"
+  },
+  "connors": {
+   "status": "unmeasured",
+   "queue": "Q08"
+  }
+ },
+ "rows": [
+  {
+   "symbol": "LTA",
+   "name": "LTA Inc",
+   "cohorts": [
+    "long_term",
+    "scan"
+   ],
+   "lt_lists": [
+    "🧭 Pankaj's long-term list"
+   ],
+   "pinned": false,
+   "is_etf": false,
+   "state": "ok",
+   "close": 7.1408,
+   "as_of": "2026-12-08",
+   "n_bars": 260,
+   "rsi14": 19.72,
+   "rsi2": 16.5,
+   "sma200": 23.1561,
+   "above_200": false,
+   "pct_vs_200": -69.16,
+   "chg_pct": -2.0,
+   "tags": [
+    "wilder"
+   ],
+   "liquid": false,
+   "avg_dollar_vol": 9258209.0,
+   "stage": 2,
+   "rs_rank": 50,
+   "sector": "Tech",
+   "in_scan": "row",
+   "scan_note": null
+  },
+  {
+   "symbol": "EXA",
+   "name": "EXA Inc",
+   "cohorts": [
+    "explosive",
+    "scan"
+   ],
+   "pinned": false,
+   "is_etf": false,
+   "state": "ok",
+   "close": 17.2229,
+   "as_of": "2026-12-08",
+   "n_bars": 260,
+   "rsi14": 24.72,
+   "rsi2": 20.87,
+   "sma200": 36.3738,
+   "above_200": false,
+   "pct_vs_200": -52.65,
+   "chg_pct": -1.5,
+   "tags": [
+    "wilder"
+   ],
+   "liquid": true,
+   "avg_dollar_vol": 20425578.0,
+   "stage": 2,
+   "rs_rank": 50,
+   "sector": "Tech",
+   "in_scan": "row",
+   "scan_note": null
+  },
+  {
+   "symbol": "SOXL",
+   "name": "SOXL Inc",
+   "cohorts": [
+    "added",
+    "scan"
+   ],
+   "pinned": true,
+   "is_etf": true,
+   "state": "stale",
+   "note": "last bar 2026-12-03",
+   "close": 140.1835,
+   "as_of": "2026-12-03",
+   "n_bars": 260,
+   "rsi14": null,
+   "rsi2": null,
+   "sma200": null,
+   "above_200": null,
+   "pct_vs_200": null,
+   "chg_pct": null,
+   "tags": [],
+   "liquid": null,
+   "avg_dollar_vol": null,
+   "stage": 2,
+   "rs_rank": 50,
+   "sector": "Tech",
+   "in_scan": "row",
+   "scan_note": null
+  },
+  {
+   "symbol": "SCA",
+   "name": "SCA Inc",
+   "cohorts": [
+    "scan"
+   ],
+   "pinned": false,
+   "is_etf": false,
+   "state": "ok",
+   "close": 209.0095,
+   "as_of": "2026-12-08",
+   "n_bars": 302,
+   "rsi14": 49.99,
+   "rsi2": 5.6,
+   "sma200": 142.1192,
+   "above_200": true,
+   "pct_vs_200": 47.07,
+   "chg_pct": -3.0,
+   "tags": [
+    "connors"
+   ],
+   "liquid": true,
+   "avg_dollar_vol": 198483381.0,
+   "stage": 2,
+   "rs_rank": 50,
+   "sector": "Tech",
+   "in_scan": "row",
+   "scan_note": null
+  }
+ ],
+ "unread": [
+  {
+   "symbol": "SOXL",
+   "cohorts": [
+    "added",
+    "scan"
+   ],
+   "state": "stale",
+   "reason": "last bar 2026-12-03"
+  },
+  {
+   "symbol": "NOBX",
+   "cohorts": [
+    "scan"
+   ],
+   "state": "no_bars",
+   "reason": "no bars"
+  },
+  {
+   "symbol": "OLDX",
+   "cohorts": [
+    "scan"
+   ],
+   "state": "stale",
+   "reason": "last bar 2026-12-03"
+  },
+  {
+   "symbol": "JMPX",
+   "cohorts": [
+    "scan"
+   ],
+   "state": "suspect",
+   "reason": "23.47 → 3.95 on 2026-10-05 (0.17× in one session)"
+  }
+ ],
+ "display_only": true
+}

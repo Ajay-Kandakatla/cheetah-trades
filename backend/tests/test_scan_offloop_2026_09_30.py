@@ -264,6 +264,16 @@ AUDITED_SHARED_CALLERS = {
     # {symbol: row} map off all_results and only `tile_metrics` (PURE) reads the
     # row; the metrics dict it returns is the one written to.
     "chart_maps/board.py": 1,
+    # 📏 High ADR (2026-12-07 audit): `build` copies the fields it serves into
+    # NEW row dicts and never writes to the payload or a row; the docstring
+    # mention counts as the 2nd hit. Pinned by test_high_adr_tab.py
+    # test_builder_does_not_mutate_input (deep-copy compare).
+    "chart_maps/high_adr_tab.py": 2,
+    # 📉 Oversold (2026-12-09 audit): `_scan_source` returns the shared parse;
+    # the builder only READS rows (stage / RS / cohort fields) into NEW entry
+    # dicts, and `view` works off that entry. Pinned by
+    # test_oversold_tab_2026_12_09.py test_20 (deep-copy compare).
+    "chart_maps/oversold_tab.py": 1,
 }
 
 

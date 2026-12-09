@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -139,6 +139,16 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // next re-cut moves it on the evidence. Label and slot are his call
   // (high_beta spec §7 #1).
   'high_beta',
+  // 🪫 Oversold (Ajay 2026-12-09: "can you create me an over sold tab based on
+  // RSI or some research bunch of people have been using that word even Pankaj
+  // I would like to know which ones are over sold look at Long term and
+  // Explosive and some good small caps you researched to be considered in for
+  // over sold tab" · "Just display only and also add SOXL in to that list" ·
+  // "Whole scan universe"). Right after 🎢 High Beta, before 🚩 Gajjala's —
+  // TABLE ONLY on its own read-only endpoint (GET /chart-maps/oversold), no
+  // tiles. Display only, no measured edge. Label and slot are his call
+  // (oversold spec §7 #1 / #2); tabUsageKey counts it from the first open.
+  'oversold',
   // 🚩 Gajjala's (Ajay 2026-10-13: "Now can you build a new tab and build sub
   // tabs for it with multiple strategies. Name the Tab Gajjala's"). Right
   // after 🔻 Down 10%+ today, before 〰️ 9 EMA · W/M — TAB ORDER IS EARNED;
@@ -428,7 +438,12 @@ export function isBoardTab(t: CmTab): boolean {
     // (ADR ≥ sepa.adr.ADR_LEADER_MIN). Not a universe pass and no tiles ("Ignore
     // the board cards"), so the board loader and its controls are skipped and
     // HighAdrTab draws it.
-    && t !== 'high_adr';
+    && t !== 'high_adr'
+    // 🪫 Oversold (2026-12-09) — its own read-only endpoint,
+    // GET /chart-maps/oversold: one table of the names that read oversold on a
+    // published RSI rule (backend chart_maps/oversold_tab.py). Not a tile board,
+    // so the board loader and its controls are skipped and OversoldTab draws it.
+    && t !== 'oversold';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -541,6 +556,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   high_adr: {
     label: '\u{1F4CF} High ADR',
     blurb: '\u{1F4CF} The names in the latest SEPA scan with the widest average daily range (ADR, 20 days \u2014 the same number as the SEPA drill), widest first, in one table. Ajay 2026-12-07: "Can you create me a tab with high ADR next to Gajjala and gajjala watch.." \u00B7 "Sort by highest ADR" \u00B7 "Ignore the board cards". MEASURED 2026-12-07: no edge \u2014 high-ADR names averaged about the same as the rest over the next month but hit \u221210% far more often (the note under the header has the numbers). Not advice.',
+  },
+  // 🪫 Oversold (Ajay 2026-12-09, oversold spec §3.4). Every rule, source and count on the TABLE is served by backend
+  // chart_maps/oversold_tab.py; this blurb carries his asks verbatim and no rule number. Label = backend
+  // oversold_tab.TAB_LABEL (contracts). Display only; no measured edge.
+  oversold: {
+    label: '\u{1FAAB} Oversold',
+    blurb: '\u{1FAAB} Names that read oversold on a published RSI rule, in one table \u2014 display only. Ajay 2026-12-09: "can you create me an over sold tab based on RSI or some research bunch of people have been using that word even Pankaj I would like to know which ones are over sold look at Long term and Explosive and some good small caps you researched to be considered in for over sold tab" \u00B7 "Just display only and also add SOXL in to that list" \u00B7 "Whole scan universe". The two rules, their sources and every count are served with the table. Outside Gajjala\u2019s playbook; no measured edge.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",

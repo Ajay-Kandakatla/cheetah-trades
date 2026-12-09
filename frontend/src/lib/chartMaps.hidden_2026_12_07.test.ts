@@ -20,7 +20,7 @@ describe('🙈 HIDDEN_CM_TABS / isHiddenTab', () => {
     for (const t of ['gajjala', 'gajjala_watch', 'gajjala_1m', 'luk'] as CmTab[]) expect(isHiddenTab(t)).toBe(false);
   });
   it('NEGATIVE: still routable — CM_TABS and GAJJALA_TABS keep gajjala_audited at the same index, its label unchanged', () => {
-    expect(CM_TABS.indexOf('gajjala_audited')).toBe(17);   // its index before 2026-12-07 (main 44bddb48)
+    expect(CM_TABS.indexOf('gajjala_audited')).toBe(18);   // 17 before 2026-12-09 (main 44bddb48); +1 for the 🪫 oversold tab inserted ahead of it
     expect(CM_TABS.indexOf('gajjala_audited')).toBe(CM_TABS.indexOf('gajjala') + 1);
     expect(GAJJALA_TABS).toEqual(['gajjala', 'gajjala_audited', 'gajjala_1m']);
     expect(TAB_META.gajjala_audited.label).toBe('\u{1F9EA} Gajjala · Audited');

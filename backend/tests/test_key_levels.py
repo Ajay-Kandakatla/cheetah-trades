@@ -750,7 +750,14 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # 🚫 SSR read (2026-11-23, WIDENED): ssr.py reuses KL.close_confirm_at for the
            # 16:05 / 13:05 closed-session clock of the uptick-rule day — display only,
            # no level, chip or tile read, never on a push or lane path
-           "short_interest/ssr.py"}
+           "short_interest/ssr.py",
+           # 📉 Oversold tab (2026-12-09, WIDENED): display only, reuses the session clock
+           # (ET / levels_session / ROLL_AT), closed_frame / _norm_index and prev_market_day
+           # for the read day — no level, chip or tile read, never on a push or lane path
+           "chart_maps/oversold_tab.py",
+           # 📉 its read-only probe (2026-12-09, WIDENED): KL.closed_frame only, to time the
+           # tab's frame read; never writes to the app, never sends
+           "scripts/oversold_tab_probe.py"}
 
 
 def test_import_guard_display_only():

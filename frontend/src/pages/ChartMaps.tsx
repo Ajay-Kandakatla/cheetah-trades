@@ -89,6 +89,7 @@ import QqqFlowChip from '../components/QqqFlowChip';   // 🚦 2026-12-07 (spec 
 import ReplaysBoard from '../components/ReplaysBoard';
 import OrderFlowTab from '../components/OrderFlowTab';   // 🧱 2026-12-07 (orderflow-tab spec §3.5): owner only
 import HighAdrTab from '../components/HighAdrTab';
+import OversoldTab from '../components/OversoldTab';   // 🪫 2026-12-09 (oversold spec §3.4): table only
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -139,7 +140,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow'];
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold'];
 import { GgHeadPageContext } from '../components/GgFold';
 import { partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -1411,7 +1412,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       {/* 🧨 / 🩳 house Rules and the 🎯 Enterable bar (built above) — gone from the whole Gajjala family
         * (2026-11-28, ggFamilyTab); every other tab keeps them here. */}
       {/* 2026-12-07: 📏 High ADR and 🧱 Order Flow drop them too — one table / one depth rank, no house chips on
-        * their rows (NO_CHIP in contracts), so the 🧨 / 🩳 / 🎯 Rules and the inert 🎯 box were clutter (Rule #5). */}
+        * their rows (NO_CHIP in contracts), so the 🧨 / 🩳 / 🎯 Rules and the inert 🎯 box were clutter (Rule #5).
+        * 2026-12-09: 🪫 Oversold joins them — one display-only table (oversold spec §3.4). */}
       {ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}
 
       {ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}
@@ -1791,6 +1793,11 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            "Sort by highest ADR" · "Ignore the board cards"). One table off the latest SEPA scan on its own read-only
            endpoint (GET /chart-maps/high-adr) — no tiles. Must sit BEFORE the SupportLevels fallback below. */
         <HighAdrTab />
+      ) : tab === 'oversold' ? (
+        /* 🪫 Oversold (Ajay 2026-12-09: "can you create me an over sold tab based on RSI …" · "Just display only and
+           also add SOXL in to that list" · "Whole scan universe"). One table on its own read-only endpoint
+           (GET /chart-maps/oversold) — no tiles, no house chips. Must sit BEFORE the SupportLevels fallback below. */
+        <OversoldTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

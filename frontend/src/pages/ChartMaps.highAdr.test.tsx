@@ -106,7 +106,9 @@ describe('📏 the page', () => {
     expect(container.querySelectorAll('.cm-rules').length).toBeGreaterThanOrEqual(2);
     expect(container.querySelector('.cm-enterable-bar')).not.toBeNull();
   });
-  it('NO_HOUSE_CONTROL_TABS is exactly high_adr + order_flow (never a board tab)', () => {
-    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow']);
+  // RE-PINNED 2026-12-09 — + 🪫 oversold (oversold spec §3.4 / §4.5): a table only, never a board tab
+  it('NO_HOUSE_CONTROL_TABS is exactly high_adr + order_flow + oversold (never a board tab)', () => {
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold']);
+    for (const t of NO_HOUSE_CONTROL_TABS) expect(isBoardTab(t as never)).toBe(false);
   });
 });

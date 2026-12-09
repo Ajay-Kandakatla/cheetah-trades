@@ -1151,6 +1151,23 @@ async def chart_maps_high_adr(etfs: int = Query(0, ge=0, le=1)):
     return JSONResponse(_scrub(await asyncio.to_thread(high_adr_tab.served, bool(etfs))))
 
 
+@router.get("/chart-maps/oversold")
+async def chart_maps_oversold(etfs: int = Query(0, ge=0, le=1), email: Optional[str] = Depends(maybe_current_user)):
+    """🪫 Oversold (Ajay 2026-12-09: "Just display only and also add SOXL in to that list" · "Whole scan universe").
+    ONE table off a memoised background build (oversold_tab.served): Wilder RSI-14 < 30 or Connors RSI-2 < 10 above the
+    200-day, on cached closed bars only — no fetch, no write. `etfs=1` keeps the ETF rows (hidden and counted by
+    default). Long Term marks only for the owner + the Long Term tab's shared viewers (a direct call with the Depends
+    OBJECT is served as public). Display only — UNMEASURED as rules."""
+    from rotation.api import _scrub
+    from long_term_list import api as LTA
+    from . import oversold_tab
+    e = email if isinstance(email, str) else ""
+    lt = bool(LTA._is_owner(e) or LTA._is_shared_viewer(e))
+    flag = bool(etfs) if isinstance(etfs, int) and not isinstance(etfs, bool) else False
+    return JSONResponse(_scrub(await asyncio.to_thread(
+        lambda: oversold_tab.served(include_etfs=flag, include_long_term=lt))))
+
+
 def _news_fud_reader(email) -> bool:
     """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
     .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =

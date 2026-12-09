@@ -111,23 +111,8 @@ log = logging.getLogger("market_stream")
 # ---------------------------------------------------------------------------
 def rsi_wilder(prices: list[float], period: int = 14) -> float | None:
     """Classic Wilder RSI. Returns None if we don't yet have `period+1` prices."""
-    if len(prices) < period + 1:
-        return None
-    gains, losses = 0.0, 0.0
-    for i in range(1, period + 1):
-        d = prices[i] - prices[i - 1]
-        gains += max(d, 0)
-        losses += max(-d, 0)
-    avg_gain = gains / period
-    avg_loss = losses / period
-    for i in range(period + 1, len(prices)):
-        d = prices[i] - prices[i - 1]
-        avg_gain = (avg_gain * (period - 1) + max(d, 0)) / period
-        avg_loss = (avg_loss * (period - 1) + max(-d, 0)) / period
-    if avg_loss == 0:
-        return 100.0
-    rs = avg_gain / avg_loss
-    return round(100 - (100 / (1 + rs)), 2)
+    from sepa.rsi import rsi_wilder as _engine   # the ONE Wilder engine (2026-12-09); lazy: this def is exec'd alone in tests
+    return _engine(prices, period)
 
 
 def vwap(prices: list[float], volumes: list[float]) -> float | None:

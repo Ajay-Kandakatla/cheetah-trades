@@ -1933,6 +1933,8 @@ const CONTRACTS = [
         order_flow: 'src/components/OrderFlowTab.tsx',
         // 2026-12-07: 📏 High ADR inserted — one table off the SEPA scan (HighAdrTab); no house chips, exempt in writing (NO_CHIP).
         high_adr: 'src/components/HighAdrTab.tsx',
+        // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
+        oversold: 'src/components/OversoldTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1954,6 +1956,8 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2553,6 +2557,8 @@ const CONTRACTS = [
         order_flow: 'src/components/OrderFlowTab.tsx',
         // 2026-12-07: 📏 High ADR inserted — one table off the SEPA scan (HighAdrTab); no house chips, exempt in writing (NO_CHIP).
         high_adr: 'src/components/HighAdrTab.tsx',
+        // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
+        oversold: 'src/components/OversoldTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2569,6 +2575,8 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2653,6 +2661,9 @@ const CONTRACTS = [
         order_flow: /the order selector \(the SERVED `by_options`\)/,
         //   high_adr (2026-12-07: 📏 High ADR inserted) — his "Sort by highest ADR" orders this table; no 🧨 chip.
         high_adr: /the ADR sort orders this table/,
+        //   oversold (2026-12-09: 🪫 Oversold inserted) — the served order (his lists first, then the lowest RSI-14) and the
+        //           RSI sort order this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
+        oversold: /the RSI sort orders this table/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -6300,7 +6311,9 @@ const CONTRACTS = [
       } else {
         if (tabs.filter((t) => t === 'gajjala').length !== 1) errs.push("CM_TABS lists 'gajjala' more than once");
         // 2026-10-14: 🎢 high_beta took the slot right after 🔻 (A13); 🚩 follows it.
-        if (tabs.indexOf('gajjala') !== tabs.indexOf('high_beta') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'high_beta'");
+        // RE-PINNED 2026-12-09: 🪫 oversold sits right after 🎢 high_beta (oversold spec §2); 🚩 follows it.
+        if (tabs.indexOf('oversold') !== tabs.indexOf('high_beta') + 1) errs.push("CM_TABS: 'oversold' must sit right after 'high_beta'");
+        if (tabs.indexOf('gajjala') !== tabs.indexOf('oversold') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'oversold' (RE-PINNED 2026-12-09; was right after 'high_beta')");
         // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 — 🕯️ took the slot between 🚩 and 〰️.
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
@@ -7120,6 +7133,8 @@ const CONTRACTS = [
         order_flow: 'src/components/OrderFlowTab.tsx',
         // 2026-12-07: 📏 High ADR inserted — one table off the SEPA scan (HighAdrTab); no house chips, exempt in writing (NO_CHIP).
         high_adr: 'src/components/HighAdrTab.tsx',
+        // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
+        oversold: 'src/components/OversoldTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7135,6 +7150,8 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -20781,7 +20798,8 @@ const CONTRACTS = [
       if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
       // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) — never a board tab');
+      /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -22026,6 +22044,59 @@ const CONTRACTS = [
       for (const f of ['../docs/orderflow/book_lean.md', '../backend/tests/test_depth_lean_2026_12_08.py', '../backend/tests/test_depth_lean_pins_2026_12_08.py']) quiet(f);
       const nf = quiet('src/lib/newFeatures.ts');
       if (!nf.includes("id: 'orderflow-book-lean-2026-12-08'")) errs.push('newFeatures.ts must carry the orderflow-book-lean-2026-12-08 ✨');
+      return errs;
+    },
+  },
+  {
+    name: '🪫 Oversold tab (2026-12-09)',
+    file: 'src/components/OversoldTab.tsx',
+    // Ajay 2026-12-09, verbatim: "can you create me an over sold tab based on RSI or some research bunch of people have been
+    // using that word even Pankaj I would like to know which ones are over sold look at Long term and Explosive and some good
+    // small caps you researched to be considered in for over sold tab" · "Just display only and also add SOXL in to that list"
+    // · "Whole scan universe". Spec oversold rev 2 §3.4 / §4.5. Every rule level, average length and count is SERVED by
+    // backend chart_maps/oversold_tab.py (WILDER_OVERSOLD / CONNORS_OVERSOLD / CONNORS_TREND_SMA); the TSX only formats,
+    // filters on served flags and sorts. Table only, not a board tab. Display only, 🔴 outside Gajjala, no measured edge.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const be = quiet('../backend/chart_maps/oversold_tab.py');
+      // 1. the label is the backend's TAB_LABEL, built from its MARK
+      const mark = /^MARK = "\\U([0-9A-Fa-f]{8})"/m.exec(be);
+      if (!mark) errs.push('oversold_tab.py must declare MARK = "\\U…" (one code point)');
+      if (!/^TAB_LABEL = f"\{MARK\} Oversold"$/m.test(be)) errs.push('oversold_tab.py must declare TAB_LABEL = f"{MARK} Oversold"');
+      if (!/^TAB_KEY = "oversold"$/m.test(be)) errs.push('oversold_tab.py must declare TAB_KEY = "oversold"');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const fe = /\n  oversold: \{\n    label: '([^']+)',/.exec(cm);
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (!fe) errs.push('lib/chartMaps.ts TAB_META must carry oversold: { label: … }');
+      else if (mark && unesc(fe[1]) !== `${String.fromCodePoint(parseInt(mark[1], 16))} Oversold`) errs.push(`TAB_META.oversold.label must equal the backend TAB_LABEL (${unesc(fe[1])})`);
+      // 2. not a board tab — its own read-only endpoint
+      if (!/&& t !== 'oversold'/.test(cm)) errs.push("isBoardTab must return false for 'oversold' — it has its own endpoint");
+      if (!/^API_PATH = "\/chart-maps\/oversold"$/m.test(be)) errs.push('oversold_tab.py must declare API_PATH = "/chart-maps/oversold"');
+      if (!src.includes("export const OVERSOLD_PATH = '/chart-maps/oversold';")) errs.push('OversoldTab.tsx must read OVERSOLD_PATH = /chart-maps/oversold');
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (!/tab === 'oversold' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<OversoldTab \/>/.test(page)) errs.push("ChartMaps.tsx must mount <OversoldTab /> on tab === 'oversold'");
+      // 3. the rule numbers live in the backend only — the component never types 30 / 10 / 200
+      for (const re of [/^WILDER_OVERSOLD = 30\.0\b/m, /^CONNORS_OVERSOLD = 10\.0\b/m, /^CONNORS_TREND_SMA = 200\b/m]) {
+        if (!re.test(be)) errs.push(`oversold_tab.py lost ${re}`);
+      }
+      const lit = /(?<![\w.$#-])(30|10|200)(?:\.0+)?(?![\w.%])/g;
+      const hits = [...src.matchAll(lit)].map((m) => m[0]);
+      if (hits.length) errs.push(`OversoldTab.tsx must never type a rule number (30 / 10 / 200) — found ${hits.join(', ')}; read them from the served rules`);
+      // 4. display only, and the words
+      if (/\bbounc/i.test(src) || /\bbounc/i.test(cm.split('\n  oversold: {')[1]?.split('\n  },')[0] || '')) errs.push('say "reversal", never the b-word');
+      if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(src)) errs.push('OversoldTab.tsx must carry no e-mail address');
+      if (/>\s*(Enter|Buy)\b/i.test(src)) errs.push('OversoldTab.tsx must offer no Enter / Buy control (display only)');
+      // 5. the ✨ — his first ask verbatim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const entry = /\{\s*id: 'oversold-tab-2026-12-09',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry) errs.push("newFeatures.ts must carry the oversold-tab-2026-12-09 ✨");
+      else {
+        if (!entry.includes("route: '/chart-maps?tab=oversold'")) errs.push('the 🪫 ✨ must route to /chart-maps?tab=oversold');
+        if (!entry.includes('can you create me an over sold tab based on RSI or some research bunch of people have been using that word even Pankaj I would like to know which ones are over sold look at Long term and Explosive and some good small caps you researched to be considered in for over sold tab')) errs.push('the 🪫 ✨ must quote his first ask verbatim');
+        if (/\bedge\b(?! —)|bounc/i.test(entry.replace(/no measured edge/g, ''))) errs.push('the 🪫 ✨ must never claim an edge or say the b-word');
+      }
+      for (const f of ['../backend/tests/test_oversold_tab_2026_12_09.py', '../backend/tests/fixtures/oversold_served_2026_12_09.json', 'src/components/OversoldTab.fixture.test.tsx']) quiet(f);
       return errs;
     },
   },
