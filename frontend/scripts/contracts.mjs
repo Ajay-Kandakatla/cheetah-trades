@@ -22005,10 +22005,10 @@ const CONTRACTS = [
       // 2026-12-07 [C6]: the 12-06 entry must not contradict the code — no per-card chip, no "all" button any more
       if (entry.includes('tap ⇄ TV')) errs.push('the 12-06 ✨ must no longer say "tap ⇄ TV" (the chip became the switch at the top on 12-07)');
       if (entry.includes('flips every card')) errs.push('the 12-06 ✨ must no longer say "all" flips every card (the toolbar has no all button since 12-07)');
-      // 7b. the 12-07 ✨ — listed once, LAST, both of his sentences verbatim, never "edge" / the b-word
+      // 7b. the 12-07 ✨ — listed once, second-to-last (the 12-09 ⏰ after it), both of his sentences verbatim, never "edge" / the b-word
       const ID2 = 'gajjala-tv-default-top-switch-2026-12-07';
       if (allIds.filter((x) => x === ID2).length !== 1) errs.push(`the ✨ '${ID2}' must be listed exactly once in NEW_FEATURES`);
-      else if (allIds.indexOf(ID2) !== allIds.length - 1) errs.push(`the ✨ '${ID2}' must sit at the end of NEW_FEATURES (past every index pin)`);
+      else if (allIds.indexOf(ID2) !== allIds.length - 2 || allIds[allIds.length - 1] !== 'gajjala-clock-strip-2026-12-09') errs.push(`the ✨ '${ID2}' must sit second-to-last in NEW_FEATURES (past every index pin), directly before the 12-09 ⏰ clock-strip entry`);
       const entry2 = /\{\s*id: 'gajjala-tv-default-top-switch-2026-12-07',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
       if (!entry2.includes('Can you default trading view on the top not the button on the chart itself the house button but on the top.')) errs.push('the 12-07 ✨ must quote him verbatim ("Can you default trading view on the top …")');
       if (!entry2.includes('Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it')) errs.push('the 12-07 ✨ must quote him verbatim ("Also make it available on all Gajjals tabs …")');
@@ -22250,7 +22250,9 @@ const CONTRACTS = [
       }
       // 4. owner-only mount through the page, never inside the board
       const page = quiet('src/pages/ChartMaps.tsx');
-      if (page.split('<GajjalaWatchBoard headExtra={me?.is_primary_admin ? <QqqFlowChip /> : undefined} />').length !== 2) errs.push('ChartMaps.tsx must mount <GajjalaWatchBoard headExtra={me?.is_primary_admin ? <QqqFlowChip /> : undefined} /> exactly once');
+      // 2026-12-09 (spec ggclock §3.6): the ⏰ clock strip joins the same headExtra; the 🚦 chip stays owner-only, first.
+      const MOUNT = '<GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />';
+      if (page.split(MOUNT).length !== 2) errs.push(`ChartMaps.tsx must mount ${MOUNT} exactly once (the 🚦 chip owner-only, before the ⏰ clock strip)`);
       const board = quiet('src/components/GajjalaWatchBoard.tsx');
       if (/QqqFlowChip|useQqqFlow|lib\/qqqFlow/.test(board)) errs.push('GajjalaWatchBoard.tsx must never import the QQQ flow chip / hook / lib — the page passes it in as headExtra');
       if (!/\{headExtra \?\? null\}/.test(board)) errs.push('GajjalaWatchBoard.tsx must render {headExtra ?? null} in the head');
@@ -22280,6 +22282,81 @@ const CONTRACTS = [
         'src/lib/newFeatures.qqq_flow.test.ts', 'src/components/QqqFlowChip.test.tsx',
         'src/hooks/useQqqFlow.test.ts', 'src/test/fixtures/qqqFlowRead.json', 'src/test/fixtures/qqqFlowLedger.json',
         '../docs/orderflow/qqq_flow_read.md', '../docs/orderflow/qqq_flow_chip.md']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '⏰ clock strip (2026-12-09)',
+    file: '../backend/chart_maps/gajjala/time_windows.py',
+    // Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add that some where on the page to show
+    // clock and may be like an indicator or tag to show our ideal time and percentage of winenrs". Spec ggclock rev 2 §4
+    // (main-session). Pins: the additive payload (next / quiet / cost_text / caveat_text, each through _safe); the share
+    // never prints without its clock share (C1: SHORT_TPL names the clock); no template says win rate; the component
+    // types no digit; the hook keeps TICK_MS = 30_000; the strip is not pinned (C4: no position: sticky); the ship-together
+    // files; the ✨ quotes him verbatim. Display only — not a rule, no rules_info line.
+    checks: (tw) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      // 1. the module defines the reused names and serves the additive keys through _safe
+      for (const n of ['SHORT_TPL', 'REST_SHORT_TPL', 'CAVEAT_TPL', 'WORDS', 'COST_STUDY_REPORT']) {
+        if (!new RegExp(`^${n} = `, 'm').test(tw)) errs.push(`time_windows.py must define ${n} at module level`);
+      }
+      if (!/^def _safe\(/m.test(tw)) errs.push('time_windows.py must define _safe (a failed additive key → None, the legacy payload untouched)');
+      for (const k of ['next', 'quiet', 'caveat_text']) {
+        if (!new RegExp(`"${k}": _safe\\("${k}",`).test(tw)) errs.push(`time_windows.build must serve "${k}" through _safe("${k}", …)`);
+      }
+      if (!/"cost_text": /.test(tw)) errs.push('time_windows.build must serve "cost_text"');
+      // 2. C1 — the share never prints without its clock share
+      const short = /^SHORT_TPL = "([^"\n]*)"/m.exec(tw)?.[1];
+      if (!short) errs.push('SHORT_TPL could not be read');
+      else {
+        if (!/of clock/.test(short)) errs.push(`SHORT_TPL must name the clock share (/of clock/) — found "${short}"`);
+        if ((short.match(/%s/g) || []).length !== 2) errs.push(`SHORT_TPL must take exactly two numbers (pct, clock_pct) — found "${short}"`);
+      }
+      if (!/^REST_SHORT_TPL = [^\n]*\bSHORT_TPL\b/m.test(tw)) errs.push('REST_SHORT_TPL must be built on SHORT_TPL (the rest span carries its clock share too)');
+      // 3. no template says win rate (each *_TPL assignment, through its continuation lines)
+      const BAD = /win rate|winners win|win %|winning %|ideal|always-on|bounc/i;
+      if (!BAD.test('a 33% win rate') || !BAD.test('the ideal time')) errs.push('the template-wording pattern no longer bites');
+      const tpls = [...tw.matchAll(/^([A-Z_]+_TPL) = ([\s\S]*?)(?=\n[^\s)])/gm)];
+      if (tpls.length < 8) errs.push(`time_windows.py templates could not be read (${tpls.length} *_TPL)`);
+      for (const [, n, v] of tpls) {
+        const code = v.replace(/#[^\n]*/g, '');
+        if (BAD.test(code)) errs.push(`${n} says ${code.match(BAD)[0]} — share of burst starts beside its share of the clock, never a win rate`);
+      }
+      // 4. the FE: no typed digit in the component, the hook's beat, the strip is not pinned
+      const comp = quiet('src/components/GgTimeWindow.tsx');
+      const compCode = comp.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+      if (!comp || /\d/.test(compCode)) errs.push('GgTimeWindow.tsx must type no digit (comments aside) — every number is served');
+      const hook = quiet('src/hooks/useGgTimeWindows.ts');
+      if (!/^export const TICK_MS = 30_000;/m.test(hook)) errs.push('useGgTimeWindows.ts must keep export const TICK_MS = 30_000;');
+      if (/now_at/.test(hook) || /now_at/.test(tw)) errs.push('no now_at — the server clock stamp is HIS CALL (C8)');
+      const css = quiet('src/styles/gajjala_time_window.css');
+      if (/position\s*:\s*sticky/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) errs.push('gajjala_time_window.css must not pin the strip (no position: sticky — C4, HIS CALL)');
+      // 5. the ✨ — his words verbatim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'gajjala-clock-strip-2026-12-09';
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-09') errs.push(`the ⏰ ✨ addedAt must be 2026-12-09 (found ${lab[2]})`);
+        if (lab[3] !== '/chart-maps?tab=gajjala') errs.push(`the ⏰ ✨ must route to /chart-maps?tab=gajjala (found ${lab[3]})`);
+        const HIS = '“we have done some ideal time for trading can you add that some where on the page to show clock and may be like an indicator or tag to show our ideal time and percentage of winenrs”';
+        if (!L.includes(HIS)) errs.push('the ⏰ ✨ must quote him verbatim (§0)');
+        for (const w of ['ET clock + time-window tag', 'share of burst starts beside its share of the clock, not a win rate', 'UNMEASURED', 'Display only']) {
+          if (!L.includes(w)) errs.push(`the ⏰ ✨ must say ${w}`);
+        }
+        if (/always-on/i.test(L) || /bounc/i.test(L)) errs.push('the ⏰ ✨ must never say always-on / bounce');
+      }
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      if (ids[ids.length - 1] !== ID) errs.push(`the ✨ '${ID}' must be APPENDED last (index 0 is pinned elsewhere)`);
+      // 6. ship together
+      for (const f of ['../docs/gajjala/time_window_glow_2026_11_24.md', '../docs/gajjala/clock_strip_2026_12_09.md',
+        'src/components/__fixtures__/gajjala_time_windows_2026_12_09.json', '../backend/scripts/gajjala_time_windows_fixture_2026_12_09.py',
+        '../backend/tests/test_gajjala_time_windows_clock_2026_12_09.py', 'src/lib/ggTimeWindows.test.ts',
+        'src/components/GgTimeWindow.real_payload_2026_12_09.test.tsx', 'src/pages/ChartMaps.clockStrip_2026_12_09.test.tsx',
+        'src/lib/newFeatures.clock_strip.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

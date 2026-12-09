@@ -62,11 +62,89 @@ How the route handles special days and errors:
   `styles/gajjala_time_window.css`.
 - **Where it shows:** mounted on `GajjalaBoard.tsx` beside the ⏳ first-15 line, on 🚩 GG5 and the 🧪 audited page only.
   It is never on the 1-minute page or on Luk.
-- **When it fetches:** once on mount and once when the ET date rolls over. It checks the ET clock locally every 30 s.
-- **Inside a window** (start ≤ now < end): it shows the served text and source line with a soft gold box-shadow pulse.
-  With `prefers-reduced-motion` it shows a static highlight with no animation.
-- **Outside a window** it shows nothing. That is the quieter option, and the page is dense.
+- **Behaviour since 2026-12-09** (when it fetches, what shows inside and outside a window, the clock, the fold): see
+  `docs/gajjala/clock_strip_2026_12_09.md`. The glow inside a window and its `prefers-reduced-motion` static highlight
+  are kept.
 - **On a phone (430 px)** the text wraps (min-width 0, max-width 100%, wrap-anywhere).
 - **Text:** the FE types no number or served word. A source guard test checks this.
+
+Display only: it is not a gate, a push, a record or a trade. UNMEASURED as a trade signal.
+
+## 2026-12-09 — additive keys for the ⏰ clock strip
+
+Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add that some where on the page to show
+clock and may be like an indicator or tag to show our ideal time and percentage of winenrs"
+
+The ten keys above and each window's five keys are unchanged. They are built first, exactly as before, and the new keys
+come after them. The frontend that reads them is described in `docs/gajjala/clock_strip_2026_12_09.md`.
+
+**New keys on each window** (today's and the next session's; one builder, `_window_extra`):
+
+| Key | ⏰ Burst window | ⏰ Second wave |
+|---|---|---|
+| `pct` / `clock_pct` / `multiple` | share of burst starts / share of the clock / ratio | same |
+| `short_text` (the row) | `SHORT_TPL`: "{pct}% of winners vs {clock_pct}% of clock" | same |
+| `clock_text` (the ⓘ fold) | `None`: its `text` already prints the clock share and multiple | `CLOCK_TPL` |
+| `start_at` / `end_at` | ISO instants in ET with the offset (`-05:00` in EST, `-04:00` in EDT) | same |
+| `quiet_text` | "⏳ GG no-trade to {first_end}" (the window that holds the open) | `None` |
+| `rest` | the part after GG's no-trade span: `start`, `end`, shares, `short_text`, `clock_text`, `start_at` | `None` |
+
+**New top-level keys:**
+
+| Key | ok payload | fault payload |
+|---|---|---|
+| `quiet` | GG's no-trade span after the open (`NO_TRADE_AFTER_OPEN_MIN` by name), with its shares and instants | `None` |
+| `next` | the next open session: `date`, `half_day`, decorated `windows`, `quiet` | `None` |
+| `day_text` | "closed today — {reason}" or "half day — closes {HH:MM} ET", else `None` | `None` |
+| `caveat_text` | the not-independent caveat | `None` |
+| `cost_text` | `COST_TEXT` | `None` |
+| `words` | `{"next", "in", "ends_in"}`, the words for the strip's pieces | same |
+
+There is no `now_at` key. Whether to serve a server clock is his call.
+
+**The spans** (from the shipped study file, sample `B_w40_universe`, 1,457 winner days, clock 09:30–20:00 = 630 min):
+
+| Span | Share of burst starts | Share of the clock | Multiple | Count |
+|---|---|---|---|---|
+| ⏰ Burst window 09:30–10:30 | 33.8% | 9.5% | 3.5× | 492 |
+| ⏳ GG no-trade 09:30–09:45 | 20.8% | 2.4% | 8.7× | 303 |
+| rest 09:45–10:30 | 13.0% | 7.1% | 1.8× | 189 |
+| ⏰ Second wave 15:00–17:00 | 22.7% | 19.0% | 1.2× | 331 |
+
+- **Formula.** `shares()` / `_span()` sum the file's 15-minute `burst_quarter_k` slots over a span. The clock share is
+  the study's own null, `null_pct = round(100 * (b - a) / 630, 1)`
+  (`backend/scripts/winner_time_of_day_2026_11_22.py:72`), with the 630 summed from the file's bucket labels. For the
+  Burst window it equals the file's `null_pct` (tested). The multiple uses the same formula as the Burst window's
+  existing multiple. The two parts of the Burst window re-add to the hour by count (303 + 189 = 492).
+- **Off the slot grid.** If `NO_TRADE_AFTER_OPEN_MIN` is not a multiple of 15, or the span reaches the end of the
+  Burst window, `rest` is `None` and the `quiet` share fields are `None`. The `quiet` span itself is still served.
+- **Half day.** The drop rule moved into `_split_half`, line for line, so today and the next session use one rule: a
+  window ending after the regular close is dropped, never cut short.
+- **Closed day.** `day_text` says so. There is never a NOW tag on a closed day, because the frontend reads `closed`.
+- **Next session.** Uses `catalysts.medical.reaction.next_market_day` / `is_market_day`, the same holiday table as
+  `closed_reason`. Its windows are fresh copies decorated for that date, so today's instants never leak into it. If
+  the next day is not a market day, `next` is `None`.
+- **`_safe`.** Every additive key is built through `_safe`. If it raises, that key is `None` and a warning is logged
+  ("time_windows: additive {key} failed"), so it can never turn a working payload into a fault. The study file is
+  still read once per process, and `numbers()` still runs once per request.
+- **Caveat, and why no error band is served.** The 1,457 days come from 413 names, so the days are not independent. The
+  file's intervals are per-day Wilson intervals, and no interval adjusted by name exists. A naive band beside a 1.2×
+  window would suggest a significance nobody measured. So the new spans serve no interval, and `caveat_text` says this
+  is UNMEASURED and that a multiple near 1× says little. When no kept window has a multiple (`shares()` failed),
+  the multiples sentence (`CAVEAT_MULT_TPL`) is dropped rather than printed with an empty list.
+- **The costs line, and why it carries no number.** `cost_text` points to
+  `eod-audits/research/2026-11-16_time_of_day/REPORT.md` (provisional, in-sample): no time of day cleared its rule, and
+  its 9/21 up-cross entries lost money after costs in every clock window. That study's numbers are in no repo file, so
+  the line cites the report by path and retypes none of them.
+- **The number is not a win rate.** It is the share of winner days whose biggest burst began in that window, shown
+  beside that window's share of the clock. "Winners" here means the study's winner days (high ≥ +40% over the prior
+  close, float ≤ 10M), not the +15% A+ winner.
+- **Fixture.** `backend/scripts/gajjala_time_windows_fixture_2026_12_09.py` writes
+  `frontend/src/components/__fixtures__/gajjala_time_windows_2026_12_09.json` from the real `build` for an open day, a
+  Friday, a Saturday, the eve of a half day, the half day, a holiday and the fault shape. A backend test pins the
+  fixture to `build`, and its failure message prints the regenerate command. The script refuses to run under
+  `CHEETAH_IGNORE_HOLIDAY`. The fixture goes stale when the study file, `HALF_DAYS`, the holiday table or
+  `GC.DIVERGENCE_IS` change. That calls for a regenerate, not a bug hunt.
+- **Tests:** `backend/tests/test_gajjala_time_windows_clock_2026_12_09.py`.
 
 Display only: it is not a gate, a push, a record or a trade. UNMEASURED as a trade signal.

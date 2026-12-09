@@ -1,23 +1,52 @@
 /* ⏰ 2026-11-24 — the time-window reminder (GgTimeWindow). A soft radiating gold glow while inside a served window;
  * prefers-reduced-motion → the same highlight, still. 📱 430 px: min-width 0 + max-width 100%, the long served strings
- * wrap anywhere (the dayRead.css / gajjala.css .gg-first15 shape). Information only: no red/green (not a verdict). */
+ * wrap anywhere (the dayRead.css / gajjala.css .gg-first15 shape). Information only: no red/green (not a verdict).
+ *
+ * ⏰ 2026-12-09 — the ET clock strip. The strip is neutral (hairline) outside a window; .gg-tw-on carries the gold.
+ * [C5] each tag piece is one no-wrap span (a wrap falls only BETWEEN pieces) and the countdown sits in a fixed-width
+ * box, so the per-second tick never changes the strip's width (the 👀 head re-fits its chart rows on a width change).
+ * 📱 ≤ 640 px (the 👀 phone break, no fitted rows there): a piece may wrap inside itself. Not pinned — no sticky. */
 .gg-tw {
   min-width: 0; max-width: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 0.15rem;
-  font-size: 0.82rem; padding: 0.35rem 0.6rem; border-radius: 6px;
-  border: 1px solid var(--gold, #c9a227);
+  font-size: 0.82rem; padding: 0.2rem 0.5rem; border-radius: 6px;
+  border: 1px solid var(--hairline, rgba(26, 26, 26, 0.12));
+}
+.gg-tw-on {
+  border-color: var(--gold, #c9a227);
   background: var(--gold-faint, rgba(184, 147, 90, 0.12));
   box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.35);
 }
+.gg-tw-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; min-width: 0; }
+.gg-tw-clock { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.gg-tw-local { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-subtle, #94a3b8); }
+.gg-tw-tag { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; min-width: 0; }
+.gg-tw-piece { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gg-tw-piece + .gg-tw-piece::before { content: '·'; margin-right: 0.5rem; opacity: 0.6; }
+.gg-tw-cd { display: inline-block; min-width: 7.5ch; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gg-tw-now { font-weight: 600; }
+.gg-tw-quiet { padding: 0 0.35rem; border: 1px solid var(--gold, #c9a227); border-radius: 4px; }
+.gg-tw-day { color: var(--ink-subtle, #94a3b8); }
+.gg-tw-fault { color: var(--warn, #b7791f); }
+.gg-tw .gg-fold-toggle { margin-left: auto; padding: 0 0.35rem; font-size: 0.76rem; }
+.gg-tw .gg-fold-body { gap: 0.2rem; padding-top: 0.15rem; }
 .gg-tw-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 600; }
 .gg-tw-src { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 0.72rem; color: var(--ink-subtle, #94a3b8); }
 .gg-tw-glow { animation: gg-tw-radiate 2.4s ease-in-out infinite; }
 .gg-tw-static { animation: none; box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.55); }
 
+/* 👀 Watch head (the page's headExtra slot): a flex item that shrinks; the open fold takes its own full row */
+.ggw-head .gg-tw { flex: 0 1 auto; font-size: 0.76rem; }
+.ggw-head .gg-tw.gg-tw-open { flex-basis: 100%; }
+
 @keyframes gg-tw-radiate {
   0%   { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.55); }
   60%  { box-shadow: 0 0 0 8px rgba(201, 162, 39, 0); }
   100% { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0); }
+}
+
+@media (max-width: 640px) {
+  .gg-tw-piece { white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

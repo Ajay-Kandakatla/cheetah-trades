@@ -18,6 +18,14 @@ study measured full sessions, and on a 13:00 close 15:00–17:00 is no longer "t
 `note` says so. A missing / corrupt file → `state: "fault"`, no windows, never a raise.
 
 Display only: no gate, no push, no record, no trade. Descriptive timing, not an entry rule. UNMEASURED as a trade signal.
+
+2026-12-09 — additive keys for the ⏰ clock strip (Ajay: "we have done some ideal time for trading can you add that some
+where on the page to show clock and may be like an indicator or tag to show our ideal time and percentage of winenrs").
+Every span serves its share of the burst starts beside its share of the clock and the multiple (`shares()` / `_span()`,
+the study script's own null formula); W1 serves the part after GG's no-trade span (`rest`); the payload serves ISO
+instants, GG's no-trade span (`quiet`), the next open session (`next`), a closed / half-day marker, the not-independent
+caveat and the costs line. The ten legacy keys are built first, exactly as before; every additive key goes through
+`_safe` (an exception → None + a log line), so an additive key can never turn a working payload into a fault.
 """
 from __future__ import annotations
 
@@ -49,6 +57,27 @@ TAIL = "Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not
 FAULT_TEXT = "⏰ time windows unavailable — the study file could not be read."
 _CLOCK_RE = re.compile(r"(\d{2}:\d{2})-(\d{2}:\d{2})")
 _STUDY_DATE_RE = re.compile(r"(\d{4})_(\d{2})_(\d{2})$")
+
+# ── 2026-12-09 additive wording (no study number, no digit of the study) ────────────────────────────────────────────
+QUIET_KEY = "no_trade_open"
+QUIET_LABEL = "⏳ GG no-trade"
+QUIET_UNTIL_TPL = "%s to %s"                                    # (QUIET_LABEL, first_end) — the NEXT-to-W1 piece
+SHORT_TPL = "%s%% of winners vs %s%% of clock"                 # (pct, clock_pct) — the ROW form
+REST_SHORT_TPL = "%s–%s: " + SHORT_TPL                          # (rest start, rest end, pct, clock_pct)
+CLOCK_TPL = "%s %s–%s ET: %s%% of the bursts began here on %s%% of the %s–%s clock — %s× its share."
+REST_CLOCK_TPL = ("After %s (%s–%s: %s%% of the bursts on %s%% of the clock), %s%% of the bursts began %s–%s on "
+                  "%s%% of the clock — %s× its share.")
+CAVEAT_TPL = ("Same names repeat: %s days come from %s names, so the days are not independent and no share here "
+              "has an error band adjusted for that (UNMEASURED).")
+CAVEAT_MULT_TPL = " The nearer a multiple is to 1×, the less it says: %s."
+WORDS = {"next": "next", "in": "in", "ends_in": "ends in"}
+CLOSED_DAY_TPL = "closed today — %s"
+HALF_DAY_TPL = "half day — closes %s ET"
+COST_STUDY_REPORT = "eod-audits/research/2026-11-16_time_of_day/REPORT.md"
+COST_TEXT = ("A busy clock is not a paying clock: the time-of-day study of our own trades (%s; provisional, in-sample) "
+             "found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every "
+             "clock window — morning, midday, afternoon and after hours." % COST_STUDY_REPORT)
+WINDOW_EXTRA = ("pct", "clock_pct", "multiple", "short_text", "clock_text", "start_at", "end_at", "quiet_text", "rest")
 
 
 # ── the file, read once ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -141,6 +170,7 @@ def numbers(data: dict) -> dict:
         "burst_window_min": s["burst_window_min"],
         "n_days": s["n_days"], "symbols": s["symbols"], "first_day": s["first_day"], "last_day": s["last_day"],
         "float_max_shares": s["float_max_shares"], "min_high_gain_pct": s["min_high_gain_pct"],
+        "clock_min": clock_min, "n_burst": n_burst,
     }
 
 
@@ -217,9 +247,134 @@ def _half_day_close(day: date) -> Optional[dtime]:
     return rth_close_time(day)
 
 
+def _split_half(windows: list, day: date) -> tuple:
+    """(kept, dropped, half_close_or_None) — a window ending after a half day's regular close is DROPPED, never cut."""
+    half = _half_day_close(day)
+    dropped = []
+    if half is not None:
+        dropped = [w for w in windows if _hm(w["end"]) > half.hour * 60 + half.minute]
+        windows = [w for w in windows if w not in dropped]
+    return windows, dropped, half
+
+
+# ── 2026-12-09 additive keys (each one through _safe — never able to break the legacy keys) ─────────────────────────
+def _safe(name: str, fn):
+    """fn(); on ANY exception → a log line and None."""
+    try:
+        return fn()
+    except Exception as exc:
+        log.warning("time_windows: additive %s failed: %s", name, type(exc).__name__)
+        return None
+
+
+def _at(day: date, hhmm: str) -> str:
+    """The ISO instant of an ET wall-clock time on `day` (the offset follows DST)."""
+    return datetime.combine(day, dtime(*divmod(_hm(hhmm), 60)), tzinfo=ET).isoformat()
+
+
+def _span(bq: dict, x: dict, start: str, end: str) -> dict:
+    """A span's share of the burst starts, its share of the clock (the study script's null formula) and the multiple."""
+    k = _slot_sum(bq, _hm(start), _hm(end))
+    minutes = _hm(end) - _hm(start)
+    return {"pct": _pct(k, x["n_burst"]),
+            "clock_pct": round(100.0 * minutes / x["clock_min"], 1),
+            "multiple": round((k / x["n_burst"]) / (minutes / x["clock_min"]), 1)}
+
+
+def shares(data: dict, x: dict) -> dict:
+    """{"w1", "w2", "first", "rest"} — first / rest only on the slot grid and when GG's span ends inside W1."""
+    bq = data[SAMPLE]["burst_quarter_k"]
+    out = {"w1": _span(bq, x, x["w1_start"], x["w1_end"]), "w2": _span(bq, x, x["w2_start"], x["w2_end"]),
+           "first": None, "rest": None}
+    if x["first_pct"] is not None and _hm(x["first_end"]) < _hm(x["w1_end"]):
+        out["first"] = _span(bq, x, x["open"], x["first_end"])
+        out["rest"] = _span(bq, x, x["first_end"], x["w1_end"])
+    return out
+
+
+def _window_extra(w: dict, x: dict, sh: Optional[dict], day: date) -> dict:
+    """The WINDOW_EXTRA keys for one window (shares None → share fields None, instants still served)."""
+    out = dict.fromkeys(WINDOW_EXTRA)
+    out["start_at"], out["end_at"] = _at(day, w["start"]), _at(day, w["end"])
+    span = sh.get({W1_KEY: "w1", W2_KEY: "w2"}[w["key"]]) if sh else None
+    if span:
+        out["pct"], out["clock_pct"], out["multiple"] = span["pct"], span["clock_pct"], span["multiple"]
+        out["short_text"] = SHORT_TPL % (span["pct"], span["clock_pct"])
+        if w["key"] == W2_KEY:
+            out["clock_text"] = CLOCK_TPL % (W2_LABEL, w["start"], w["end"], span["pct"], span["clock_pct"],
+                                             x["clock_start"], x["clock_end"], span["multiple"])
+    if _hm(w["start"]) <= _hm(x["open"]) < _hm(w["end"]):
+        out["quiet_text"] = QUIET_UNTIL_TPL % (QUIET_LABEL, x["first_end"])
+    rest, first = (sh.get("rest"), sh.get("first")) if sh else (None, None)
+    if w["key"] == W1_KEY and rest and first:
+        out["rest"] = {
+            "start": x["first_end"], "end": w["end"],
+            "pct": rest["pct"], "clock_pct": rest["clock_pct"], "multiple": rest["multiple"],
+            "short_text": REST_SHORT_TPL % (x["first_end"], w["end"], rest["pct"], rest["clock_pct"]),
+            "clock_text": REST_CLOCK_TPL % (QUIET_LABEL, x["open"], x["first_end"], first["pct"], first["clock_pct"],
+                                            rest["pct"], x["first_end"], w["end"], rest["clock_pct"], rest["multiple"]),
+            "start_at": _at(day, x["first_end"]),
+        }
+    return out
+
+
+def _quiet_for(x: dict, sh: Optional[dict], day: date) -> dict:
+    """GG's no-trade span after the open; its share fields are None off the slot grid (the span is still served)."""
+    f = sh.get("first") if sh else None
+    return {"key": QUIET_KEY, "start": x["open"], "end": x["first_end"], "label": QUIET_LABEL,
+            "pct": f["pct"] if f else None, "clock_pct": f["clock_pct"] if f else None,
+            "multiple": f["multiple"] if f else None,
+            "start_at": _at(day, x["open"]), "end_at": _at(day, x["first_end"])}
+
+
+def _next_block(x: dict, sh: Optional[dict], base: list, day: date) -> Optional[dict]:
+    """The next open session's windows (house calendar), decorated for THAT date; None if it is not a market day."""
+    from catalysts.medical.reaction import is_market_day, next_market_day
+    nd = next_market_day(day)
+    if not is_market_day(nd):
+        return None
+    kept, _dropped, nhalf = _split_half([dict(w) for w in base], nd)
+    windows = []
+    for w in kept:
+        w.update(_window_extra(w, x, sh, nd))
+        windows.append(w)
+    return {"date": nd.isoformat(), "half_day": nhalf is not None, "windows": windows, "quiet": _quiet_for(x, sh, nd)}
+
+
+def _day_text(reason: Optional[str], half: Optional[dtime]) -> Optional[str]:
+    if reason is not None:
+        return CLOSED_DAY_TPL % reason
+    if half is not None:
+        return HALF_DAY_TPL % half.strftime("%H:%M")
+    return None
+
+
+def _caveat_text(x: dict, windows: list) -> str:
+    """The multiples sentence is dropped when no kept window has a multiple (shares() failed), never left dangling."""
+    mults = ", ".join("%s %s×" % (w["label"], w["multiple"]) for w in windows if w.get("multiple") is not None)
+    return CAVEAT_TPL % (f"{x['n_days']:,}", f"{x['symbols']:,}") + (CAVEAT_MULT_TPL % mults if mults else "")
+
+
+def _extras(data: dict, x: dict, day: date, reason, half, base: list, kept: list) -> dict:
+    """Every additive key, each through _safe; decorates the kept windows in place. Never raises."""
+    sh = _safe("shares", lambda: shares(data, x))
+    for w in kept:
+        w.update(_safe("window", lambda w=w: _window_extra(w, x, sh, day)) or dict.fromkeys(WINDOW_EXTRA))
+    return {
+        "quiet": _safe("quiet", lambda: _quiet_for(x, sh, day)),
+        "next": _safe("next", lambda: _next_block(x, sh, base, day)),
+        "day_text": _safe("day_text", lambda: _day_text(reason, half)),
+        "caveat_text": _safe("caveat_text", lambda: _caveat_text(x, kept)),
+        "cost_text": COST_TEXT,
+        "words": dict(WORDS),
+    }
+
+
 def fault_payload(day: str, closed: bool, reason: Optional[str]) -> dict:
     return {"kind": KIND, "date": day, "closed": closed, "closed_reason": reason, "half_day": False,
-            "state": "fault", "windows": [], "note": None, "source_text": None, "fault_text": FAULT_TEXT}
+            "state": "fault", "windows": [], "note": None, "source_text": None, "fault_text": FAULT_TEXT,
+            "quiet": None, "next": None, "day_text": None, "caveat_text": None, "cost_text": None,
+            "words": dict(WORDS)}
 
 
 def build(now: Optional[datetime] = None, path: Optional[Path] = None) -> dict:
@@ -247,15 +402,15 @@ def build(now: Optional[datetime] = None, path: Optional[Path] = None) -> dict:
         log.warning("time_windows: study file malformed: %s", type(exc).__name__)
         return fault_payload(day.isoformat(), closed, reason)
     note = None
-    half = _half_day_close(day)
-    if half is not None:
-        dropped = [w for w in windows if _hm(w["end"]) > half.hour * 60 + half.minute]
-        windows = [w for w in windows if w not in dropped]
-        if dropped:
-            note = ("Half day — the regular session closes %s ET, so %s (measured on full sessions) %s not shown today."
-                    % (half.strftime("%H:%M"), " and ".join("%s %s–%s" % (w["label"], w["start"], w["end"])
-                                                            for w in dropped), "is" if len(dropped) == 1 else "are"))
-            src = src + " " + note
-    return {"kind": KIND, "date": day.isoformat(), "closed": closed, "closed_reason": reason,
-            "half_day": half is not None, "state": "ok", "windows": windows, "note": note, "source_text": src,
-            "fault_text": None}
+    base = [dict(w) for w in windows]                         # the next session's copies: before the drop, undecorated
+    windows, dropped, half = _split_half(windows, day)
+    if dropped:
+        note = ("Half day — the regular session closes %s ET, so %s (measured on full sessions) %s not shown today."
+                % (half.strftime("%H:%M"), " and ".join("%s %s–%s" % (w["label"], w["start"], w["end"])
+                                                        for w in dropped), "is" if len(dropped) == 1 else "are"))
+        src = src + " " + note
+    p = {"kind": KIND, "date": day.isoformat(), "closed": closed, "closed_reason": reason,
+         "half_day": half is not None, "state": "ok", "windows": windows, "note": note, "source_text": src,
+         "fault_text": None}
+    p.update(_extras(data, x, day, reason, half, base, windows))
+    return p

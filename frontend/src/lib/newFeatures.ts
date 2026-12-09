@@ -3182,6 +3182,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-07',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // Ajay 2026-12-09 ~01:20 ET, verbatim: "we have done some ideal time for trading can you add that some where on the page
+  // to show clock and may be like an indicator or tag to show our ideal time and percentage of winenrs". Spec ggclock rev 2
+  // (scratchpad ggclock/spec.md). Backend chart_maps/gajjala/time_windows.py (additive keys: next, quiet, rest, shares,
+  // day_text, caveat_text, cost_text, words); FE components/GgTimeWindow (+ hook useGgTimeWindows, lib ggTimeWindows),
+  // mounted on 🚩 and in the 👀 head (ChartMaps headExtra). Pinned by scripts/contracts.mjs ("⏰ clock strip (2026-12-09)").
+  // Docs docs/gajjala/clock_strip_2026_12_09.md, docs/gajjala/time_window_glow_2026_11_24.md. Display only. Placed LAST.
+  {
+    id: 'gajjala-clock-strip-2026-12-09',
+    label: "⏰ ET clock + time-window tag — you said: “we have done some ideal time for trading can you add that some where on the page to show clock and may be like an indicator or tag to show our ideal time and percentage of winenrs”. On 🚩 Gajjala's and in the 👀 Watch head: the ET clock (and your local time when it differs), then a tag — the next ⏰ window with its countdown, or the window you are in with time left, plus ⏳ GG no-trade for the first minutes after the open. Each tag carries the share of burst starts beside its share of the clock, not a win rate, both served by the shipped study (no number typed here). Closed days and half days say so. The ⓘ fold holds the full sentences, why the days are not independent, and the costs note. Descriptive timing from the shipped study — UNMEASURED as a trade signal. Display only — no alert, rule or list changed. Not advice.",
+    addedAt: '2026-12-09',
+    route: '/chart-maps?tab=gajjala',
+  },
 ];
 
 /** A feature stops highlighting this many days after it shipped. */

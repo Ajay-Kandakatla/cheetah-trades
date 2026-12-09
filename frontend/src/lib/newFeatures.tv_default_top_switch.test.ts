@@ -9,11 +9,12 @@ const ids = NEW_FEATURES.map((f) => f.id);
 const entry = () => NEW_FEATURES.find((f) => f.id === ID)!;
 
 describe('✨ ⇄ TV by default, one switch at the top', () => {
-  it('is listed once, dated 2026-12-07, routed to 👀 Watch, LAST — right after the 12-06 TV entry', () => {
+  it('is listed once, dated 2026-12-07, routed to 👀 Watch, second-to-last (the 12-09 ⏰ appended after it) — right after the 12-06 TV entry', () => {
     expect(ids.filter((x) => x === ID).length).toBe(1);
     expect(entry().addedAt).toBe('2026-12-07');
     expect(entry().route).toBe('/chart-maps?tab=gajjala_watch');
-    expect(ids.indexOf(ID)).toBe(ids.length - 1);
+    expect(ids.indexOf(ID)).toBe(ids.length - 2);
+    expect(ids[ids.length - 1]).toBe('gajjala-clock-strip-2026-12-09');
     expect(ids.indexOf(ID)).toBe(ids.indexOf('gajjala-tv-style-chart-2026-12-06') + 1);
   });
   it('quotes both of his sentences verbatim', () => {

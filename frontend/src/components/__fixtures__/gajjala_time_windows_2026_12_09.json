@@ -1,0 +1,782 @@
+{
+ "generated_by": "backend/scripts/gajjala_time_windows_fixture_2026_12_09.py",
+ "regen": "cd backend && .venv/bin/python scripts/gajjala_time_windows_fixture_2026_12_09.py",
+ "cases": {
+  "open_day": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-09",
+   "closed": false,
+   "closed_reason": null,
+   "half_day": false,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-09T09:30:00-05:00",
+     "end_at": "2026-12-09T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-09T09:45:00-05:00"
+     }
+    },
+    {
+     "key": "second_wave",
+     "start": "15:00",
+     "end": "17:00",
+     "label": "⏰ Second wave",
+     "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+     "pct": 22.7,
+     "clock_pct": 19.0,
+     "multiple": 1.2,
+     "short_text": "22.7% of winners vs 19.0% of clock",
+     "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+     "start_at": "2026-12-09T15:00:00-05:00",
+     "end_at": "2026-12-09T17:00:00-05:00",
+     "quiet_text": null,
+     "rest": null
+    }
+   ],
+   "note": null,
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-09T09:30:00-05:00",
+    "end_at": "2026-12-09T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-10",
+    "half_day": false,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-10T09:30:00-05:00",
+      "end_at": "2026-12-10T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-10T09:45:00-05:00"
+      }
+     },
+     {
+      "key": "second_wave",
+      "start": "15:00",
+      "end": "17:00",
+      "label": "⏰ Second wave",
+      "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+      "pct": 22.7,
+      "clock_pct": 19.0,
+      "multiple": 1.2,
+      "short_text": "22.7% of winners vs 19.0% of clock",
+      "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+      "start_at": "2026-12-10T15:00:00-05:00",
+      "end_at": "2026-12-10T17:00:00-05:00",
+      "quiet_text": null,
+      "rest": null
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-10T09:30:00-05:00",
+     "end_at": "2026-12-10T09:45:00-05:00"
+    }
+   },
+   "day_text": null,
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×, ⏰ Second wave 1.2×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "friday": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-11",
+   "closed": false,
+   "closed_reason": null,
+   "half_day": false,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-11T09:30:00-05:00",
+     "end_at": "2026-12-11T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-11T09:45:00-05:00"
+     }
+    },
+    {
+     "key": "second_wave",
+     "start": "15:00",
+     "end": "17:00",
+     "label": "⏰ Second wave",
+     "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+     "pct": 22.7,
+     "clock_pct": 19.0,
+     "multiple": 1.2,
+     "short_text": "22.7% of winners vs 19.0% of clock",
+     "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+     "start_at": "2026-12-11T15:00:00-05:00",
+     "end_at": "2026-12-11T17:00:00-05:00",
+     "quiet_text": null,
+     "rest": null
+    }
+   ],
+   "note": null,
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-11T09:30:00-05:00",
+    "end_at": "2026-12-11T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-14",
+    "half_day": false,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-14T09:30:00-05:00",
+      "end_at": "2026-12-14T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-14T09:45:00-05:00"
+      }
+     },
+     {
+      "key": "second_wave",
+      "start": "15:00",
+      "end": "17:00",
+      "label": "⏰ Second wave",
+      "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+      "pct": 22.7,
+      "clock_pct": 19.0,
+      "multiple": 1.2,
+      "short_text": "22.7% of winners vs 19.0% of clock",
+      "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+      "start_at": "2026-12-14T15:00:00-05:00",
+      "end_at": "2026-12-14T17:00:00-05:00",
+      "quiet_text": null,
+      "rest": null
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-14T09:30:00-05:00",
+     "end_at": "2026-12-14T09:45:00-05:00"
+    }
+   },
+   "day_text": null,
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×, ⏰ Second wave 1.2×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "saturday": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-12",
+   "closed": true,
+   "closed_reason": "weekend",
+   "half_day": false,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-12T09:30:00-05:00",
+     "end_at": "2026-12-12T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-12T09:45:00-05:00"
+     }
+    },
+    {
+     "key": "second_wave",
+     "start": "15:00",
+     "end": "17:00",
+     "label": "⏰ Second wave",
+     "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+     "pct": 22.7,
+     "clock_pct": 19.0,
+     "multiple": 1.2,
+     "short_text": "22.7% of winners vs 19.0% of clock",
+     "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+     "start_at": "2026-12-12T15:00:00-05:00",
+     "end_at": "2026-12-12T17:00:00-05:00",
+     "quiet_text": null,
+     "rest": null
+    }
+   ],
+   "note": null,
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-12T09:30:00-05:00",
+    "end_at": "2026-12-12T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-14",
+    "half_day": false,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-14T09:30:00-05:00",
+      "end_at": "2026-12-14T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-14T09:45:00-05:00"
+      }
+     },
+     {
+      "key": "second_wave",
+      "start": "15:00",
+      "end": "17:00",
+      "label": "⏰ Second wave",
+      "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+      "pct": 22.7,
+      "clock_pct": 19.0,
+      "multiple": 1.2,
+      "short_text": "22.7% of winners vs 19.0% of clock",
+      "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+      "start_at": "2026-12-14T15:00:00-05:00",
+      "end_at": "2026-12-14T17:00:00-05:00",
+      "quiet_text": null,
+      "rest": null
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-14T09:30:00-05:00",
+     "end_at": "2026-12-14T09:45:00-05:00"
+    }
+   },
+   "day_text": "closed today — weekend",
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×, ⏰ Second wave 1.2×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "eve_of_half_day": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-23",
+   "closed": false,
+   "closed_reason": null,
+   "half_day": false,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-23T09:30:00-05:00",
+     "end_at": "2026-12-23T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-23T09:45:00-05:00"
+     }
+    },
+    {
+     "key": "second_wave",
+     "start": "15:00",
+     "end": "17:00",
+     "label": "⏰ Second wave",
+     "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+     "pct": 22.7,
+     "clock_pct": 19.0,
+     "multiple": 1.2,
+     "short_text": "22.7% of winners vs 19.0% of clock",
+     "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+     "start_at": "2026-12-23T15:00:00-05:00",
+     "end_at": "2026-12-23T17:00:00-05:00",
+     "quiet_text": null,
+     "rest": null
+    }
+   ],
+   "note": null,
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-23T09:30:00-05:00",
+    "end_at": "2026-12-23T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-24",
+    "half_day": true,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-24T09:30:00-05:00",
+      "end_at": "2026-12-24T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-24T09:45:00-05:00"
+      }
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-24T09:30:00-05:00",
+     "end_at": "2026-12-24T09:45:00-05:00"
+    }
+   },
+   "day_text": null,
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×, ⏰ Second wave 1.2×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "half_day": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-24",
+   "closed": false,
+   "closed_reason": null,
+   "half_day": true,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-24T09:30:00-05:00",
+     "end_at": "2026-12-24T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-24T09:45:00-05:00"
+     }
+    }
+   ],
+   "note": "Half day — the regular session closes 13:00 ET, so ⏰ Second wave 15:00–17:00 (measured on full sessions) is not shown today.",
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice. Half day — the regular session closes 13:00 ET, so ⏰ Second wave 15:00–17:00 (measured on full sessions) is not shown today.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-24T09:30:00-05:00",
+    "end_at": "2026-12-24T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-28",
+    "half_day": false,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-28T09:30:00-05:00",
+      "end_at": "2026-12-28T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-28T09:45:00-05:00"
+      }
+     },
+     {
+      "key": "second_wave",
+      "start": "15:00",
+      "end": "17:00",
+      "label": "⏰ Second wave",
+      "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+      "pct": 22.7,
+      "clock_pct": 19.0,
+      "multiple": 1.2,
+      "short_text": "22.7% of winners vs 19.0% of clock",
+      "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+      "start_at": "2026-12-28T15:00:00-05:00",
+      "end_at": "2026-12-28T17:00:00-05:00",
+      "quiet_text": null,
+      "rest": null
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-28T09:30:00-05:00",
+     "end_at": "2026-12-28T09:45:00-05:00"
+    }
+   },
+   "day_text": "half day — closes 13:00 ET",
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "holiday": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-25",
+   "closed": true,
+   "closed_reason": "holiday 2026-12-25",
+   "half_day": false,
+   "state": "ok",
+   "windows": [
+    {
+     "key": "burst_window",
+     "start": "09:30",
+     "end": "10:30",
+     "label": "⏰ Burst window",
+     "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+     "pct": 33.8,
+     "clock_pct": 9.5,
+     "multiple": 3.5,
+     "short_text": "33.8% of winners vs 9.5% of clock",
+     "clock_text": null,
+     "start_at": "2026-12-25T09:30:00-05:00",
+     "end_at": "2026-12-25T10:30:00-05:00",
+     "quiet_text": "⏳ GG no-trade to 09:45",
+     "rest": {
+      "start": "09:45",
+      "end": "10:30",
+      "pct": 13.0,
+      "clock_pct": 7.1,
+      "multiple": 1.8,
+      "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+      "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+      "start_at": "2026-12-25T09:45:00-05:00"
+     }
+    },
+    {
+     "key": "second_wave",
+     "start": "15:00",
+     "end": "17:00",
+     "label": "⏰ Second wave",
+     "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+     "pct": 22.7,
+     "clock_pct": 19.0,
+     "multiple": 1.2,
+     "short_text": "22.7% of winners vs 19.0% of clock",
+     "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+     "start_at": "2026-12-25T15:00:00-05:00",
+     "end_at": "2026-12-25T17:00:00-05:00",
+     "quiet_text": null,
+     "rest": null
+    }
+   ],
+   "note": null,
+   "source_text": "Study 2026-11-22, winner days (09:30–20:00 high ≥ +40% over the prior close): 1,457 days / 413 names, float ≤ 10M shares, 2026-05-28 → 2026-11-16. Descriptive timing, not an entry rule. UNMEASURED as a trade signal. Not advice.",
+   "fault_text": null,
+   "quiet": {
+    "key": "no_trade_open",
+    "start": "09:30",
+    "end": "09:45",
+    "label": "⏳ GG no-trade",
+    "pct": 20.8,
+    "clock_pct": 2.4,
+    "multiple": 8.7,
+    "start_at": "2026-12-25T09:30:00-05:00",
+    "end_at": "2026-12-25T09:45:00-05:00"
+   },
+   "next": {
+    "date": "2026-12-28",
+    "half_day": false,
+    "windows": [
+     {
+      "key": "burst_window",
+      "start": "09:30",
+      "end": "10:30",
+      "label": "⏰ Burst window",
+      "text": "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× its 9.5% share of the 09:30–20:00 clock. 20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then.",
+      "pct": 33.8,
+      "clock_pct": 9.5,
+      "multiple": 3.5,
+      "short_text": "33.8% of winners vs 9.5% of clock",
+      "clock_text": null,
+      "start_at": "2026-12-28T09:30:00-05:00",
+      "end_at": "2026-12-28T10:30:00-05:00",
+      "quiet_text": "⏳ GG no-trade to 09:45",
+      "rest": {
+       "start": "09:45",
+       "end": "10:30",
+       "pct": 13.0,
+       "clock_pct": 7.1,
+       "multiple": 1.8,
+       "short_text": "09:45–10:30: 13.0% of winners vs 7.1% of clock",
+       "clock_text": "After ⏳ GG no-trade (09:30–09:45: 20.8% of the bursts on 2.4% of the clock), 13.0% of the bursts began 09:45–10:30 on 7.1% of the clock — 1.8× its share.",
+       "start_at": "2026-12-28T09:45:00-05:00"
+      }
+     },
+     {
+      "key": "second_wave",
+      "start": "15:00",
+      "end": "17:00",
+      "label": "⏰ Second wave",
+      "text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts started here (the close into after hours); 16:00–17:00 is the busiest hour for the day's high (15.0%). After hours as a whole (16:00–20:00) holds 39.0% of the day's highs on 38.1% of the clock — about its fair share. The 🧨 Divergence rule's after-hours entries LOST MONEY in its study (32 trades, −8.93% net per trade [−15.60, −3.13], 24 sessions 2026-10-13 → 2026-11-13).",
+      "pct": 22.7,
+      "clock_pct": 19.0,
+      "multiple": 1.2,
+      "short_text": "22.7% of winners vs 19.0% of clock",
+      "clock_text": "⏰ Second wave 15:00–17:00 ET: 22.7% of the bursts began here on 19.0% of the 09:30–20:00 clock — 1.2× its share.",
+      "start_at": "2026-12-28T15:00:00-05:00",
+      "end_at": "2026-12-28T17:00:00-05:00",
+      "quiet_text": null,
+      "rest": null
+     }
+    ],
+    "quiet": {
+     "key": "no_trade_open",
+     "start": "09:30",
+     "end": "09:45",
+     "label": "⏳ GG no-trade",
+     "pct": 20.8,
+     "clock_pct": 2.4,
+     "multiple": 8.7,
+     "start_at": "2026-12-28T09:30:00-05:00",
+     "end_at": "2026-12-28T09:45:00-05:00"
+    }
+   },
+   "day_text": "closed today — holiday 2026-12-25",
+   "caveat_text": "Same names repeat: 1,457 days come from 413 names, so the days are not independent and no share here has an error band adjusted for that (UNMEASURED). The nearer a multiple is to 1×, the less it says: ⏰ Burst window 3.5×, ⏰ Second wave 1.2×.",
+   "cost_text": "A busy clock is not a paying clock: the time-of-day study of our own trades (eod-audits/research/2026-11-16_time_of_day/REPORT.md; provisional, in-sample) found no time of day that cleared its rule, and its 9/21 up-cross entries lost money after costs in every clock window — morning, midday, afternoon and after hours.",
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  },
+  "fault": {
+   "kind": "gajjala_time_windows",
+   "date": "2026-12-09",
+   "closed": false,
+   "closed_reason": null,
+   "half_day": false,
+   "state": "fault",
+   "windows": [],
+   "note": null,
+   "source_text": null,
+   "fault_text": "⏰ time windows unavailable — the study file could not be read.",
+   "quiet": null,
+   "next": null,
+   "day_text": null,
+   "caveat_text": null,
+   "cost_text": null,
+   "words": {
+    "next": "next",
+    "in": "in",
+    "ends_in": "ends in"
+   }
+  }
+ }
+}
