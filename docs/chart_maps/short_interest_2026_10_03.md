@@ -158,6 +158,7 @@ read). **The repo crontab is not the live crontab**: installing them is HIS ops 
 | support, holdings, potus, ema_frames | wrapper head (the tile skips its copy via `OuterChip 'short'`) |
 | session, signals, hot_pullback, overnight, hot_sectors, bonde, growth, gnt, catalysts, patterns | their row chip |
 | 🚩 Gajjala's 📋 All strategies table (GG5 + 1-minute; 🧪 none) — 2026-11-16 | the last `si` column: the SERVED chip text per row (`all_table.attach_si` over ONE `read.si_map` per build), blank = no record (docs/gajjala/all_table_short_interest_2026_11_16.md) |
+| 🪫 Oversold table — 2026-12-09 | the last `Short interest` column: the SERVED chip text per listed row (`oversold_si.attach` over ONE chunked `high_si.si_blocks` read per build, never a fetch), blank = no record; plus the one-tap view "🩳 Oversold + SI ≥ 20% float" (docs/chart_maps/oversold_tab_2026_12_09.md) |
 | ticker page `/sepa/{SYM}` | header chip on every tab + `ShortInterestPanel` in the Smart Money tab |
 | news | **none** — no ticker rows on this tab |
 | IPO upcoming strip (not yet trading), SPY/QQQ index strip | **none** |
@@ -191,6 +192,10 @@ read). **The repo crontab is not the live crontab**: installing them is HIS ops 
 4. Bonde's 45-day stale label (`SI_STALE_DAYS`) left as is.
 5. No colour, threshold or squeeze band on the chip.
 6. No sort and no filter by short interest on any tab.
+   - **Amended 2026-12-09 (his ask: "Now sort by most over sold with high short interest." — "yes"):** the 🪫
+     Oversold view "🩳 Oversold + SI ≥ 20% float" is the first table filter / order on short interest outside
+     🚩 — names tagged oversold at or above `SI_HIGH_PCT` of the float, lowest RSI-14 first. Display only; the
+     default view and every other tab are unchanged (docs/chart_maps/oversold_tab_2026_12_09.md).
 7. **Ops:** install the two `warm-si` lines in the live host crontab, then one first populate run
    (`docker exec cheetah-market-app-cron-1 python -m short_interest.client warm-si`, ≤ 3 calls,
    ~5 s). Agents do not run either.

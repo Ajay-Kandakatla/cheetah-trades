@@ -27,6 +27,12 @@ build with an EMPTY seed. Writes to /out:
   expected set is the idempotent `create_index` of every Mongo helper the build reaches, e.g. `price_cache` via
   `sepa.prices._get_mongo` and `portfolio_holdings` via `growth.tracker._db` -> `portfolio.store`), refused connects.
 
+🩳 2026-12-09: the cold build's short-interest read is timed apart (`timings.si_read_s`; `compute_s` = cold - frames -
+si); `summary.si` = the build's si_meta state / today / cut and, per view, the si_view state, counts, settlements, next
+due day, past_due and the first 10 of its order; `warm_request_no_si_median_ms` / `payload_bytes.owner_no_si` = the
+SAME owner payload with `si`, `si_view` and `lines.short_interest` removed (a like-for-like encode cost). The SI read
+is Mongo finds only (the SI client's first connect adds two idempotent `create_index` calls, recorded no-ops here).
+
 Not a study: a count and a timing; no placebo applies. UNMEASURED.
 """
 from __future__ import annotations
@@ -52,7 +58,8 @@ WRITE_METHODS = ("insert_one", "insert_many", "update_one", "update_many", "repl
                  "delete_one", "delete_many", "find_one_and_update", "find_one_and_replace",
                  "find_one_and_delete", "bulk_write", "create_index", "create_indexes",
                  "drop", "drop_index", "drop_indexes", "rename")
-EQUAL_KEYS = ("rows", "counts", "cohorts", "unread", "headline", "lines")
+EQUAL_KEYS = ("rows", "counts", "cohorts", "unread", "headline", "lines", "si_view")
+SI_ORDER_HEAD = 10                  # how many of each si_view.order the summary prints — display, not a rule
 CLOSE_BANDS = (5.0, 1.0)            # a DESCRIPTION for his call #7 (spec §7) — not a rule of the tab
 WARM_CALLS = 20
 ATTEMPTED: list = []
@@ -138,13 +145,37 @@ def _view_counts(v: dict) -> dict:
     return out
 
 
+def _no_si(payload: dict) -> dict:
+    """The same payload with `si` (every row), `si_view` and `lines.short_interest` removed. Never mutates."""
+    out = {k: v for k, v in (payload or {}).items() if k != "si_view"}
+    if isinstance(out.get("rows"), list):
+        out["rows"] = [{k: v for k, v in r.items() if k != "si"} if isinstance(r, dict) else r for r in out["rows"]]
+    if isinstance(out.get("lines"), dict):
+        out["lines"] = {k: v for k, v in out["lines"].items() if k != "short_interest"}
+    return out
+
+
+def _si_summary(entry: dict, views: dict) -> dict:
+    meta = entry.get("si_meta") if isinstance(entry.get("si_meta"), dict) else {}
+    per = {}
+    for k, v in views.items():
+        siv = v.get("si_view") or {}
+        per[k] = {"state": siv.get("state"), "counts": siv.get("counts"), "settlements": siv.get("settlements"),
+                  "next_due_on": siv.get("next_due_on"), "past_due": siv.get("past_due"),
+                  "order_head": list(siv.get("order") or [])[:SI_ORDER_HEAD]}
+    return {"meta_state": meta.get("state"), "today": meta.get("today"), "cut_pct": meta.get("cut_pct"),
+            "views": per}
+
+
 def run(now: datetime, *, warm_calls: int = WARM_CALLS) -> tuple:
     """(summary, {"owner": payload, "public": payload}). Reads only; writes nothing (main() writes the files)."""
     from chart_maps import oversold_tab as OT
     from supply_demand import key_levels as KL
 
     frames_s = [0.0]
+    si_s = [0.0]
     real_frames = OT._frames_source
+    real_si = OT._si_source
 
     def _timed_frames(syms):
         t = time.perf_counter()
@@ -152,25 +183,39 @@ def run(now: datetime, *, warm_calls: int = WARM_CALLS) -> tuple:
             return real_frames(syms)
         finally:
             frames_s[0] += time.perf_counter() - t
+
+    def _timed_si(syms, today):
+        t = time.perf_counter()
+        try:
+            return real_si(syms, today)
+        finally:
+            si_s[0] += time.perf_counter() - t
     OT._frames_source = _timed_frames
+    OT._si_source = _timed_si
     try:
         t0 = time.perf_counter()
         got = OT.cached_or_warm(now=now, sync=True)
         cold = time.perf_counter() - t0
     finally:
         OT._frames_source = real_frames
+        OT._si_source = real_si
     entry = got["entry"]
     rss = _peak_rss_mb()
 
-    warm_lookup, warm_request = [], []
+    warm_lookup, warm_request, warm_no_si = [], [], []
     for _ in range(max(1, int(warm_calls))):
         t = time.perf_counter()
         got_w = OT.served(now=now, include_long_term=True)
         t_lookup = time.perf_counter()
         _json(got_w).encode("utf-8")                    # the route: JSONResponse(_scrub(served(...)))
         t_done = time.perf_counter()
+        bare = _no_si(got_w)
+        t_bare = time.perf_counter()
+        _json(bare).encode("utf-8")                     # like for like: the same payload without the 🩳 keys
+        t_bare_done = time.perf_counter()
         warm_lookup.append((t_lookup - t) * 1000.0)
         warm_request.append((t_done - t) * 1000.0)
+        warm_no_si.append(((t_lookup - t) + (t_bare_done - t_bare)) * 1000.0)
     owner = OT.served(now=now, include_long_term=True)
     public = OT.served(now=now)
 
@@ -210,13 +255,17 @@ def run(now: datetime, *, warm_calls: int = WARM_CALLS) -> tuple:
         "soxl_row": soxl[0] if soxl else None,
         "held": held, "price_jumps": jumps,
         "public_equals_empty_seed": bool(equal),
+        "si": _si_summary(entry, views),
         "timings": {"cold_build_s": round(cold, 2), "frames_read_s": round(frames_s[0], 2),
-                    "compute_s": round(cold - frames_s[0], 2),
+                    "si_read_s": round(si_s[0], 3),
+                    "compute_s": round(cold - frames_s[0] - si_s[0], 2),
                     "warm_request_median_ms": round(statistics.median(warm_request), 2),
+                    "warm_request_no_si_median_ms": round(statistics.median(warm_no_si), 2),
                     "warm_lookup_median_ms": round(statistics.median(warm_lookup), 2),
                     "warm_calls": len(warm_request)},
         "peak_rss_mb": rss,
-        "payload_bytes": {"owner": len(_json(owner).encode("utf-8")), "public": len(_json(public).encode("utf-8"))},
+        "payload_bytes": {"owner": len(_json(owner).encode("utf-8")), "public": len(_json(public).encode("utf-8")),
+                          "owner_no_si": len(_json(_no_si(owner)).encode("utf-8"))},
         "rows": {"owner": len(owner.get("rows") or []), "public": len(public.get("rows") or [])},
         "attempted_writes": sorted(set(ATTEMPTED)), "attempted_write_count": len(ATTEMPTED),
         "attempted_write_calls": dict(sorted(collections.Counter(ATTEMPTED).items())),
@@ -241,7 +290,7 @@ def main(argv=None) -> int:
     (OUT / "oversold_payload_owner.json").write_text(_json(payloads["owner"]), encoding="utf-8")
     (OUT / "oversold_payload_public.json").write_text(_json(payloads["public"]), encoding="utf-8")
     (OUT / "oversold_probe_summary.json").write_text(_json(summary), encoding="utf-8")
-    print(json.dumps({k: summary[k] for k in ("session", "expected_as_of", "views", "public_equals_empty_seed",
+    print(json.dumps({k: summary[k] for k in ("session", "expected_as_of", "views", "public_equals_empty_seed", "si",
                                               "timings", "peak_rss_mb", "payload_bytes", "attempted_write_calls",
                                               "attempted_non_index_writes", "refused_connects")},
                      default=str, indent=2))

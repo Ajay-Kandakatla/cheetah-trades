@@ -1,0 +1,2536 @@
+{
+ "_meta": {
+  "captured_at": {
+   "blocks": "2026-12-09 ~12:02 ET",
+   "rows": "2026-12-09T11:47:44-05:00"
+  },
+  "how": "rows: GET /chart-maps/oversold owner view, ETFs hidden (built_at above); blocks: short_interest.read.si_map over the listed names in the live api container with its own read-only Mongo handle (scratch planner_probe.py pattern) — blocks VERBATIM, frozen",
+  "si_high_pct": 20.0,
+  "today": "2026-12-09"
+ },
+ "blocks": {
+  "ABR": {
+   "avg_daily_volume": 9008316,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-11-25T22:40:00Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-10-22",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 20.3,
+      "published": 178095770,
+      "shares": 178095770,
+      "tier": "extreme",
+      "used": true
+     },
+     {
+      "as_of": "2026-11-12",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 20.49,
+      "published": 176478047,
+      "shares": 176478047,
+      "tier": "extreme",
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-10-22",
+      "date_kind": "read",
+      "float": 178095770,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 186558043
+     },
+     {
+      "as_of": "2026-10-22",
+      "date_kind": "read",
+      "float": 178095770,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 186558043
+     },
+     {
+      "as_of": "2026-10-23",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 184176631
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.009166709556798214,
+     "state": "compared",
+     "text": "float: Yahoo 178,095,770 (read 10/22) = 20.3% · Massive 176,478,047 (as of 11/12) = 20.5% · 1% apart. The % shown uses Yahoo's."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI EXTREME 20.3% float · 4.0d · 11/13",
+   "days_to_cover": 4.01,
+   "extreme": {
+    "basis": "si_doc_float",
+    "short": "🩳 SI EXTREME 20.3% float",
+    "text": "🩳 SI EXTREME 20.3% float · 4.0d · 11/13",
+    "title": "🩳 EXTREME short interest — 20.3% of the float is sold short at the FINRA settlement 2026-11-13 (published ~2026-11-24), at or above 20% of the float — the app's standard high-short-interest heuristic (SI_HIGH_PCT; not from any book, not one of GG's rules). 19.4% of shares outstanding (186.6M). That is at or above the 10% of shares outstanding that confirms the float (SI_EXTREME_MIN_PCT_SHARES_OUT). 4.01 days to cover — 36,158,213 shares short ÷ 9,008,316 average daily volume (the provider's window). Float basis: the float stored with this short-interest record at the last warm (178,095,770 shares, yfinance floatShares (shares_cache), as of 2026-10-22) — the card's own Float chip reads today's shares_cache row and can differ. Display only — the 2026-11-17 SI × cradle study under eod-audits/research was too small to call either way. A count of open short positions — not a forecast. Not advice."
+   },
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-10-22",
+   "float_check": "confirmed",
+   "float_shares": 178095770,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 20.3,
+   "pct_of_shares_out": 19.38,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 36742384,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "36,158,213 · -1.6% vs 2026-10-30 (36,742,384)"
+    },
+    {
+     "k": "% of float",
+     "v": "20.3% — float 178,095,770 (yfinance floatShares (shares_cache), as of 2026-10-22)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "19.4% — shares outstanding 186,558,043 (yfinance sharesOutstanding (shares_cache), as of 2026-10-22)"
+    },
+    {
+     "k": "Tier",
+     "v": "EXTREME (20% or more of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "confirmed — 19.4% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "4.01 — 36,158,213 shares short ÷ 9,008,316 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 186,558,043 (read 10/22) · Yahoo 186,558,043 (read 10/22) · SEC 10-Q cover 184,176,631 (as of 10/23)."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 178,095,770 (read 10/22) = 20.3% · Massive 176,478,047 (as of 11/12) = 20.5% · 1% apart. The % shown uses Yahoo's."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/25 17:40 ET · splits (Massive): read 11/25 17:40 ET · Yahoo shares outstanding: 186,558,043 as of 2026-10-22."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-10-22",
+   "shares_outstanding": 186558043,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -1.6,
+   "si_shares": 36158213,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "ABR",
+   "tier": "extreme",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 36,158,213 shares short (-1.6% vs 2026-10-30). 20.3% of float — float 178.1M, yfinance floatShares (shares_cache), as of 2026-10-22. 19.4% of shares outstanding — 186.6M, yfinance sharesOutstanding (shares_cache), as of 2026-10-22. Tier: EXTREME (20% or more of the float). Float check: confirmed — 19.4% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. 4.01 days to cover — 36,158,213 shares short ÷ 9,008,316 average daily volume (the provider's window). Float sources — float: Yahoo 178,095,770 (read 10/22) = 20.3% · Massive 176,478,047 (as of 11/12) = 20.5% · 1% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 11/25 17:40 ET · splits (Massive): read 11/25 17:40 ET · Yahoo shares outstanding: 186,558,043 as of 2026-10-22. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "BKKT": {
+   "avg_daily_volume": 1307901,
+   "chip": "🩳 SI EXTREME 24.1% float · 6.6d · 11/13",
+   "days_to_cover": 6.62,
+   "extreme": {
+    "basis": "si_doc_float",
+    "short": "🩳 SI EXTREME 24.1% float",
+    "text": "🩳 SI EXTREME 24.1% float · 6.6d · 11/13",
+    "title": "🩳 EXTREME short interest — 24.1% of the float is sold short at the FINRA settlement 2026-11-13 (published ~2026-11-24), at or above 20% of the float — the app's standard high-short-interest heuristic (SI_HIGH_PCT; not from any book, not one of GG's rules). 19.2% of shares outstanding (45.1M). That is at or above the 10% of shares outstanding that confirms the float (SI_EXTREME_MIN_PCT_SHARES_OUT). 6.62 days to cover — 8,656,627 shares short ÷ 1,307,901 average daily volume (the provider's window). Float basis: the float stored with this short-interest record at the last warm (35,931,175 shares, yfinance floatShares (shares_cache), as of 2026-09-14) — the card's own Float chip reads today's shares_cache row and can differ. Display only — the 2026-11-17 SI × cradle study under eod-audits/research was too small to call either way. A count of open short positions — not a forecast. Not advice."
+   },
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-14",
+   "float_check": "confirmed",
+   "float_shares": 35931175,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 24.09,
+   "pct_of_shares_out": 19.21,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 8257049,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "8,656,627 · +4.8% vs 2026-10-30 (8,257,049)"
+    },
+    {
+     "k": "% of float",
+     "v": "24.1% — float 35,931,175 (yfinance floatShares (shares_cache), as of 2026-09-14)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "19.2% — shares outstanding 45,069,458 (yfinance sharesOutstanding (shares_cache), as of 2026-09-14)"
+    },
+    {
+     "k": "Tier",
+     "v": "EXTREME (20% or more of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "confirmed — 19.2% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "6.62 — 8,656,627 shares short ÷ 1,307,901 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-14",
+   "shares_outstanding": 45069458,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 4.8,
+   "si_shares": 8656627,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "BKKT",
+   "tier": "extreme",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 8,656,627 shares short (+4.8% vs 2026-10-30). 24.1% of float — float 35.9M, yfinance floatShares (shares_cache), as of 2026-09-14. 19.2% of shares outstanding — 45.1M, yfinance sharesOutstanding (shares_cache), as of 2026-09-14. Tier: EXTREME (20% or more of the float). Float check: confirmed — 19.2% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. 6.62 days to cover — 8,656,627 shares short ÷ 1,307,901 average daily volume (the provider's window). A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "BKV": {
+   "avg_daily_volume": 1770267,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T09:01:15Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [
+     {
+      "copies": 0,
+      "filed": "2026-12-07",
+      "form": "424B2",
+      "items": "",
+      "kind": "prospectus",
+      "same_day": false
+     },
+     {
+      "copies": 0,
+      "filed": "2026-09-14",
+      "form": "8-K",
+      "items": "1.01,2.03,3.02,9.01",
+      "kind": "unregistered_sale",
+      "same_day": false
+     }
+    ],
+    "flags": [
+     {
+      "emoji": "⚠️",
+      "key": "float_updated",
+      "short": "⚠️ float updated",
+      "text": "⚠️ float updated — 30,136,802 (Yahoo 12/8) replaced 31,169,204 (9/9)"
+     },
+     {
+      "emoji": "📄",
+      "key": "filing",
+      "short": "📄 424B2 12/7 +1",
+      "text": "📄 2 dilution filings since 9/9: 424B2 12/7 · 8-K 3.02 9/14"
+     }
+    ],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-12-08",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 33.9,
+      "published": 30136802,
+      "shares": 30136802,
+      "tier": "high",
+      "used": true
+     },
+     {
+      "as_of": "2026-11-10",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 28.13,
+      "published": 36317611,
+      "shares": 36317611,
+      "tier": "high",
+      "used": false
+     }
+    ],
+    "float_update": {
+     "as_of": "2026-12-08",
+     "paired_shares": 106011321,
+     "pct": 33.9,
+     "replaced_asof": "2026-09-09",
+     "replaced_shares": 31169204,
+     "shares": 30136802,
+     "source": "yahoo",
+     "suspect": null
+    },
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-09-09",
+      "date_kind": "read",
+      "float": 31169204,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 109437830
+     },
+     {
+      "as_of": "2026-12-08",
+      "date_kind": "read",
+      "float": 30136802,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 106011321
+     },
+     {
+      "as_of": "2026-10-30",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 107991704
+     },
+     {
+      "as_of": "2026-12-08",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 107991704
+     },
+     {
+      "as_of": "2026-12-08",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 107991704
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.20509173468372666,
+     "state": "compared",
+     "text": "float: Yahoo 30,136,802 (read 12/8) = 33.9% · Massive 36,317,611 (as of 11/10) = 28.1% · 21% apart. The % shown uses Yahoo's. Massive's count is dated before the 📄 424B2 12/7 on file."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI High 33.9% float · float unconfirmed · 5.8d · 11/13 · ⚠️ float updated · 📄 424B2 12/7 +1",
+   "days_to_cover": 5.77,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-12-08",
+   "float_check": "unconfirmed",
+   "float_shares": 30136802,
+   "float_source": "yfinance floatShares (shares_cache, current row)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 33.9,
+   "pct_of_shares_out": 9.34,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 9361755,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "10,216,297 · +9.1% vs 2026-10-30 (9,361,755)"
+    },
+    {
+     "k": "% of float",
+     "v": "33.9% — float 30,136,802 (yfinance floatShares (shares_cache, current row), as of 2026-12-08)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "9.3% — shares outstanding 109,437,830 (yfinance sharesOutstanding (shares_cache), as of 2026-09-09)"
+    },
+    {
+     "k": "Tier",
+     "v": "High — 33.9% of the float, held below EXTREME until the float is confirmed. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "float unconfirmed — the float on file (30,136,802 shares, yfinance floatShares (shares_cache, current row), as of 2026-12-08) puts short interest at 33.9% of the float, but only 9.3% of all shares are short, under the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "5.77 — 10,216,297 shares short ÷ 1,770,267 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Float updated",
+     "v": "⚠️ float updated — 30,136,802 (Yahoo 12/8) replaced 31,169,204 (9/9)"
+    },
+    {
+     "k": "Dilution filing",
+     "v": "📄 2 dilution filings since 9/9: 424B2 12/7 · 8-K 3.02 9/14"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 109,437,830 (read 9/9) · Yahoo 106,011,321 (read 12/8) · SEC 10-Q cover 107,991,704 (as of 10/30) · Massive, this class 107,991,704 (read 12/8 — the provider gives no as-of) · Massive, all classes 107,991,704 (read 12/8 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 30,136,802 (read 12/8) = 33.9% · Massive 36,317,611 (as of 11/10) = 28.1% · 21% apart. The % shown uses Yahoo's. Massive's count is dated before the 📄 424B2 12/7 on file."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 04:01 ET · splits (Massive): read 12/9 04:01 ET · Yahoo shares outstanding: 106,011,321 as of 2026-12-08 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    },
+    {
+     "k": "Entry check",
+     "v": "checked 12/9 04:02 ET when it listed on 🚩 — re-read now: SEC share counts, filings and splits, the 6-K split-word search; held from an earlier read: the second float, splits back to the second float's date. Yahoo's float is not re-read by this check."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-09",
+   "shares_outstanding": 109437830,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 9.1,
+   "si_shares": 10216297,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "BKV",
+   "tier": "high",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 10,216,297 shares short (+9.1% vs 2026-10-30). 33.9% of float — float 30.1M, yfinance floatShares (shares_cache, current row), as of 2026-12-08. 9.3% of shares outstanding — 109.4M, yfinance sharesOutstanding (shares_cache), as of 2026-09-09. Tier: High — 33.9% of the float, held below EXTREME until the float is confirmed. Float check: float unconfirmed — the float on file (30,136,802 shares, yfinance floatShares (shares_cache, current row), as of 2026-12-08) puts short interest at 33.9% of the float, but only 9.3% of all shares are short, under the 10% of shares outstanding that EXTREME also needs. 5.77 days to cover — 10,216,297 shares short ÷ 1,770,267 average daily volume (the provider's window). ⚠️ float updated — 30,136,802 (Yahoo 12/8) replaced 31,169,204 (9/9). 📄 2 dilution filings since 9/9: 424B2 12/7 · 8-K 3.02 9/14. Float sources — float: Yahoo 30,136,802 (read 12/8) = 33.9% · Massive 36,317,611 (as of 11/10) = 28.1% · 21% apart. The % shown uses Yahoo's. Massive's count is dated before the 📄 424B2 12/7 on file. Share-count check: SEC cover count: read 12/9 04:01 ET · splits (Massive): read 12/9 04:01 ET · Yahoo shares outstanding: 106,011,321 as of 2026-12-08 · 6-K issuance search (SEC full-text): no 6-K filed in the window. Entry check: checked 12/9 04:02 ET when it listed on 🚩 — re-read now: SEC share counts, filings and splits, the 6-K split-word search; held from an earlier read: the second float, splits back to the second float's date. Yahoo's float is not re-read by this check. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "CLBK": {
+   "avg_daily_volume": 3304494,
+   "chip": "🩳 SI 19.4% shs out · 6.1d · 11/13",
+   "days_to_cover": 6.12,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-21",
+   "float_check": null,
+   "float_shares": 261784931,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": "float_exceeds_shares_out",
+   "headline_basis": "shares_out",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": null,
+   "pct_of_shares_out": 19.42,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 20081991,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "20,212,882 · +0.7% vs 2026-10-30 (20,081,991)"
+    },
+    {
+     "k": "% of float",
+     "v": "not read — no float on file"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "19.4% — shares outstanding 104,058,235 (yfinance sharesOutstanding (shares_cache), as of 2026-09-21)"
+    },
+    {
+     "k": "Tier",
+     "v": "not given — the tier words count the % of float, and no usable float is on file. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "6.12 — 20,212,882 shares short ÷ 3,304,494 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "⚠ Counts disagree",
+     "v": "⚠ The float on file (261.8M) is larger than shares outstanding (104.1M) — the two counts disagree, so the % shown is of shares outstanding."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-21",
+   "shares_outstanding": 104058235,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 0.7,
+   "si_shares": 20212882,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "CLBK",
+   "tier": null,
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 20,212,882 shares short (+0.7% vs 2026-10-30). % of float: not read (no float on file). 19.4% of shares outstanding — 104.1M, yfinance sharesOutstanding (shares_cache), as of 2026-09-21. Tier: not given — the tier words count the % of float, and no usable float is on file. 6.12 days to cover — 20,212,882 shares short ÷ 3,304,494 average daily volume (the provider's window). ⚠ The float on file (261.8M) is larger than shares outstanding (104.1M) — the two counts disagree, so the % shown is of shares outstanding. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "CSIQ": {
+   "avg_daily_volume": 2563389,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T15:01:12Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [
+     {
+      "emoji": "⚠️",
+      "key": "float_updated",
+      "short": "⚠️ float updated",
+      "text": "⚠️ float updated — 47,617,630 (Yahoo 12/9) replaced 43,620,387 (10/7)"
+     }
+    ],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 42.03,
+      "published": 47617630,
+      "shares": 47617630,
+      "tier": "extreme",
+      "used": true
+     },
+     {
+      "as_of": "2026-08-14",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 42.12,
+      "published": 47520935,
+      "shares": 47520935,
+      "tier": "extreme",
+      "used": false
+     }
+    ],
+    "float_update": {
+     "as_of": "2026-12-09",
+     "paired_shares": 67896749,
+     "pct": 42.03,
+     "replaced_asof": "2026-10-07",
+     "replaced_shares": 43620387,
+     "shares": 47617630,
+     "source": "yahoo",
+     "suspect": null
+    },
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-10-07",
+      "date_kind": "read",
+      "float": 43620387,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 67896749
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": 47617630,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 67896749
+     },
+     {
+      "as_of": "2025-12-31",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 20-F cover",
+      "shares": 67810136
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 67896749
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 67896749
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.0020347874047512704,
+     "state": "compared",
+     "text": "float: Yahoo 47,617,630 (read 12/9) = 42.0% · Massive 47,520,935 (as of 8/14) = 42.1% · under 1% apart. The % shown uses Yahoo's."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI EXTREME 42.0% float · 7.8d · 11/13 · ⚠️ float updated",
+   "days_to_cover": 7.81,
+   "extreme": {
+    "basis": "si_doc_float",
+    "short": "🩳 SI EXTREME 42.0% float · ⚠️ float updated",
+    "text": "🩳 SI EXTREME 42.0% float · 7.8d · 11/13 · ⚠️ float updated",
+    "title": "🩳 EXTREME short interest — 42.0% of the float is sold short at the FINRA settlement 2026-11-13 (published ~2026-11-24), at or above 20% of the float — the app's standard high-short-interest heuristic (SI_HIGH_PCT; not from any book, not one of GG's rules). 29.5% of shares outstanding (67.9M). That is at or above the 10% of shares outstanding that confirms the float (SI_EXTREME_MIN_PCT_SHARES_OUT). 7.81 days to cover — 20,015,617 shares short ÷ 2,563,389 average daily volume (the provider's window). Float basis: Yahoo's newer float (47,617,630 shares, yfinance floatShares (shares_cache, current row), as of 2026-12-09), which replaced the older float stored with this short-interest record. ⚠️ float updated — 47,617,630 (Yahoo 12/9) replaced 43,620,387 (10/7) Display only — the 2026-11-17 SI × cradle study under eod-audits/research was too small to call either way. A count of open short positions — not a forecast. Not advice."
+   },
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-12-09",
+   "float_check": "confirmed",
+   "float_shares": 47617630,
+   "float_source": "yfinance floatShares (shares_cache, current row)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 42.03,
+   "pct_of_shares_out": 29.48,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 19419829,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "20,015,617 · +3.1% vs 2026-10-30 (19,419,829)"
+    },
+    {
+     "k": "% of float",
+     "v": "42.0% — float 47,617,630 (yfinance floatShares (shares_cache, current row), as of 2026-12-09)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "29.5% — shares outstanding 67,896,749 (yfinance sharesOutstanding (shares_cache), as of 2026-10-07)"
+    },
+    {
+     "k": "Tier",
+     "v": "EXTREME (20% or more of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "confirmed — 29.5% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "7.81 — 20,015,617 shares short ÷ 2,563,389 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Float updated",
+     "v": "⚠️ float updated — 47,617,630 (Yahoo 12/9) replaced 43,620,387 (10/7)"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 67,896,749 (read 10/7) · Yahoo 67,896,749 (read 12/9) · SEC 20-F cover 67,810,136 (as of 12/31) · Massive, this class 67,896,749 (read 12/9 — the provider gives no as-of) · Massive, all classes 67,896,749 (read 12/9 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 47,617,630 (read 12/9) = 42.0% · Massive 47,520,935 (as of 8/14) = 42.1% · under 1% apart. The % shown uses Yahoo's."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 10:01 ET · splits (Massive): read 12/9 10:01 ET · Yahoo shares outstanding: 67,896,749 as of 2026-12-09 · 6-K issuance search (SEC full-text): read 12/9 10:01 ET."
+    },
+    {
+     "k": "Entry check",
+     "v": "checked 12/9 10:01 ET when it listed on 🚩 — re-read now: SEC share counts, filings and splits, the 6-K split-word search; held from an earlier read: the second float, splits back to the second float's date. Yahoo's float is not re-read by this check."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-10-07",
+   "shares_outstanding": 67896749,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 3.1,
+   "si_shares": 20015617,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "CSIQ",
+   "tier": "extreme",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 20,015,617 shares short (+3.1% vs 2026-10-30). 42.0% of float — float 47.6M, yfinance floatShares (shares_cache, current row), as of 2026-12-09. 29.5% of shares outstanding — 67.9M, yfinance sharesOutstanding (shares_cache), as of 2026-10-07. Tier: EXTREME (20% or more of the float). Float check: confirmed — 29.5% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. 7.81 days to cover — 20,015,617 shares short ÷ 2,563,389 average daily volume (the provider's window). ⚠️ float updated — 47,617,630 (Yahoo 12/9) replaced 43,620,387 (10/7). Float sources — float: Yahoo 47,617,630 (read 12/9) = 42.0% · Massive 47,520,935 (as of 8/14) = 42.1% · under 1% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 12/9 10:01 ET · splits (Massive): read 12/9 10:01 ET · Yahoo shares outstanding: 67,896,749 as of 2026-12-09 · 6-K issuance search (SEC full-text): read 12/9 10:01 ET. Entry check: checked 12/9 10:01 ET when it listed on 🚩 — re-read now: SEC share counts, filings and splits, the 6-K split-word search; held from an earlier read: the second float, splits back to the second float's date. Yahoo's float is not re-read by this check. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "CVI": {
+   "avg_daily_volume": 3716927,
+   "chip": "🩳 SI High 22.8% float · float unconfirmed · 1.8d · 11/13",
+   "days_to_cover": 1.8,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-10-27",
+   "float_check": "unconfirmed",
+   "float_shares": 29321760,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 22.78,
+   "pct_of_shares_out": 6.64,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 5478764,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "6,679,806 · +21.9% vs 2026-10-30 (5,478,764)"
+    },
+    {
+     "k": "% of float",
+     "v": "22.8% — float 29,321,760 (yfinance floatShares (shares_cache), as of 2026-10-27)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "6.6% — shares outstanding 100,530,599 (yfinance sharesOutstanding (shares_cache), as of 2026-10-27)"
+    },
+    {
+     "k": "Tier",
+     "v": "High — 22.8% of the float, held below EXTREME until the float is confirmed. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "float unconfirmed — the float on file (29,321,760 shares, yfinance floatShares (shares_cache), as of 2026-10-27) puts short interest at 22.8% of the float, but only 6.6% of all shares are short, under the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "1.80 — 6,679,806 shares short ÷ 3,716,927 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-10-27",
+   "shares_outstanding": 100530599,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 21.9,
+   "si_shares": 6679806,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "CVI",
+   "tier": "high",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 6,679,806 shares short (+21.9% vs 2026-10-30). 22.8% of float — float 29.3M, yfinance floatShares (shares_cache), as of 2026-10-27. 6.6% of shares outstanding — 100.5M, yfinance sharesOutstanding (shares_cache), as of 2026-10-27. Tier: High — 22.8% of the float, held below EXTREME until the float is confirmed. Float check: float unconfirmed — the float on file (29,321,760 shares, yfinance floatShares (shares_cache), as of 2026-10-27) puts short interest at 22.8% of the float, but only 6.6% of all shares are short, under the 10% of shares outstanding that EXTREME also needs. 1.80 days to cover — 6,679,806 shares short ÷ 3,716,927 average daily volume (the provider's window). A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "HHH": {
+   "avg_daily_volume": 795141,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T16:47:08Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-09-10",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 14.48,
+      "published": 30478969,
+      "shares": 30478969,
+      "tier": "high",
+      "used": true
+     },
+     {
+      "as_of": "2026-08-24",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 14.14,
+      "published": 31221333,
+      "shares": 31221333,
+      "tier": "high",
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-09-10",
+      "date_kind": "read",
+      "float": 30478969,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 59721036
+     },
+     {
+      "as_of": "2026-09-10",
+      "date_kind": "read",
+      "float": 30478969,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 59721036
+     },
+     {
+      "as_of": "2026-10-29",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 59716007
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 59716007
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 59716007
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.024356598151335174,
+     "state": "compared",
+     "text": "float: Yahoo 30,478,969 (read 9/10) = 14.5% · Massive 31,221,333 (as of 8/24) = 14.1% · 2% apart. The % shown uses Yahoo's."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI High 14.5% float · 5.6d · 11/13",
+   "days_to_cover": 5.55,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-10",
+   "float_check": null,
+   "float_shares": 30478969,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 14.48,
+   "pct_of_shares_out": 7.39,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 5557262,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "4,414,500 · -20.6% vs 2026-10-30 (5,557,262)"
+    },
+    {
+     "k": "% of float",
+     "v": "14.5% — float 30,478,969 (yfinance floatShares (shares_cache), as of 2026-09-10)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "7.4% — shares outstanding 59,721,036 (yfinance sharesOutstanding (shares_cache), as of 2026-09-10)"
+    },
+    {
+     "k": "Tier",
+     "v": "High (10% to under 20% of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "5.55 — 4,414,500 shares short ÷ 795,141 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 59,721,036 (read 9/10) · Yahoo 59,721,036 (read 9/10) · SEC 10-Q cover 59,716,007 (as of 10/29) · Massive, this class 59,716,007 (read 12/9 — the provider gives no as-of) · Massive, all classes 59,716,007 (read 12/9 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 30,478,969 (read 9/10) = 14.5% · Massive 31,221,333 (as of 8/24) = 14.1% · 2% apart. The % shown uses Yahoo's."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 11:47 ET · splits (Massive): read 12/9 11:47 ET · Yahoo shares outstanding: 59,721,036 as of 2026-09-10 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-10",
+   "shares_outstanding": 59721036,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -20.6,
+   "si_shares": 4414500,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "HHH",
+   "tier": "high",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 4,414,500 shares short (-20.6% vs 2026-10-30). 14.5% of float — float 30.5M, yfinance floatShares (shares_cache), as of 2026-09-10. 7.4% of shares outstanding — 59.7M, yfinance sharesOutstanding (shares_cache), as of 2026-09-10. Tier: High (10% to under 20% of the float). 5.55 days to cover — 4,414,500 shares short ÷ 795,141 average daily volume (the provider's window). Float sources — float: Yahoo 30,478,969 (read 9/10) = 14.5% · Massive 31,221,333 (as of 8/24) = 14.1% · 2% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 12/9 11:47 ET · splits (Massive): read 12/9 11:47 ET · Yahoo shares outstanding: 59,721,036 as of 2026-09-10 · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "HIMS": {
+   "avg_daily_volume": 21698304,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T16:46:52Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-09-01",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 24.45,
+      "published": 213682422,
+      "shares": 213682422,
+      "tier": "extreme",
+      "used": true
+     },
+     {
+      "as_of": "2026-08-31",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 25.64,
+      "published": 203814319,
+      "shares": 203814319,
+      "tier": "extreme",
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-09-01",
+      "date_kind": "read",
+      "float": 213682422,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 224935790
+     },
+     {
+      "as_of": "2026-09-01",
+      "date_kind": "read",
+      "float": 213682422,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 224935790
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 226034799
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 234412422
+     }
+    ],
+    "sources": {
+     "sec": "none",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.04841712323460445,
+     "state": "compared",
+     "text": "float: Yahoo 213,682,422 (read 9/1) = 24.4% · Massive 203,814,319 (as of 8/31) = 25.6% · 5% apart. The % shown uses Yahoo's."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI EXTREME 24.4% float · 2.4d · 11/13",
+   "days_to_cover": 2.41,
+   "extreme": {
+    "basis": "si_doc_float",
+    "short": "🩳 SI EXTREME 24.4% float",
+    "text": "🩳 SI EXTREME 24.4% float · 2.4d · 11/13",
+    "title": "🩳 EXTREME short interest — 24.4% of the float is sold short at the FINRA settlement 2026-11-13 (published ~2026-11-24), at or above 20% of the float — the app's standard high-short-interest heuristic (SI_HIGH_PCT; not from any book, not one of GG's rules). 23.2% of shares outstanding (224.9M). That is at or above the 10% of shares outstanding that confirms the float (SI_EXTREME_MIN_PCT_SHARES_OUT). 2.41 days to cover — 52,253,049 shares short ÷ 21,698,304 average daily volume (the provider's window). Float basis: the float stored with this short-interest record at the last warm (213,682,422 shares, yfinance floatShares (shares_cache), as of 2026-09-01) — the card's own Float chip reads today's shares_cache row and can differ. Display only — the 2026-11-17 SI × cradle study under eod-audits/research was too small to call either way. A count of open short positions — not a forecast. Not advice."
+   },
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-01",
+   "float_check": "confirmed",
+   "float_shares": 213682422,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 24.45,
+   "pct_of_shares_out": 23.23,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 51657110,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "52,253,049 · +1.2% vs 2026-10-30 (51,657,110)"
+    },
+    {
+     "k": "% of float",
+     "v": "24.4% — float 213,682,422 (yfinance floatShares (shares_cache), as of 2026-09-01)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "23.2% — shares outstanding 224,935,790 (yfinance sharesOutstanding (shares_cache), as of 2026-09-01)"
+    },
+    {
+     "k": "Tier",
+     "v": "EXTREME (20% or more of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "confirmed — 23.2% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "2.41 — 52,253,049 shares short ÷ 21,698,304 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 224,935,790 (read 9/1) · Yahoo 224,935,790 (read 9/1) · Massive, this class 226,034,799 (read 12/9 — the provider gives no as-of) · Massive, all classes 234,412,422 (read 12/9 — the provider gives no as-of) · SEC cover: none on file."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 213,682,422 (read 9/1) = 24.4% · Massive 203,814,319 (as of 8/31) = 25.6% · 5% apart. The % shown uses Yahoo's."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 11:46 ET — no cover count on file · splits (Massive): read 12/9 11:46 ET · Yahoo shares outstanding: 224,935,790 as of 2026-09-01 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    },
+    {
+     "k": "Entry check",
+     "v": "checked 12/9 11:52 ET when it listed on 👀 — held from an earlier read: SEC share counts, filings and splits, the second float, splits back to the second float's date, the 6-K split-word search. Yahoo's float is not re-read by this check."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-01",
+   "shares_outstanding": 224935790,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 1.2,
+   "si_shares": 52253049,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "HIMS",
+   "tier": "extreme",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 52,253,049 shares short (+1.2% vs 2026-10-30). 24.4% of float — float 213.7M, yfinance floatShares (shares_cache), as of 2026-09-01. 23.2% of shares outstanding — 224.9M, yfinance sharesOutstanding (shares_cache), as of 2026-09-01. Tier: EXTREME (20% or more of the float). Float check: confirmed — 23.2% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. 2.41 days to cover — 52,253,049 shares short ÷ 21,698,304 average daily volume (the provider's window). Float sources — float: Yahoo 213,682,422 (read 9/1) = 24.4% · Massive 203,814,319 (as of 8/31) = 25.6% · 5% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 12/9 11:46 ET — no cover count on file · splits (Massive): read 12/9 11:46 ET · Yahoo shares outstanding: 224,935,790 as of 2026-09-01 · 6-K issuance search (SEC full-text): no 6-K filed in the window. Entry check: checked 12/9 11:52 ET when it listed on 👀 — held from an earlier read: SEC share counts, filings and splits, the second float, splits back to the second float's date, the 6-K split-word search. Yahoo's float is not re-read by this check. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "HSDT": {
+   "avg_daily_volume": 762268,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T05:45:50Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-09-15",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": null,
+      "published": 44975230,
+      "shares": null,
+      "tier": null,
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-11-10",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 62886574
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 62886574
+     },
+     {
+      "as_of": "2026-12-09",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 62886574
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "not_read"
+    },
+    "sources_compared": {
+     "rel": null,
+     "state": "no_float",
+     "text": "No % of float is shown, so nothing is compared · Massive 44,975,230 (as of 9/15)."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI 4.0M sh · 5.3d · 11/13",
+   "days_to_cover": 5.27,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": null,
+   "float_check": null,
+   "float_shares": null,
+   "float_source": null,
+   "float_suspect": null,
+   "headline_basis": null,
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": null,
+   "pct_of_shares_out": null,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 3421270,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "4,020,153 · +17.5% vs 2026-10-30 (3,421,270)"
+    },
+    {
+     "k": "% of float",
+     "v": "not read — no float on file"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "not read — no shares outstanding on file"
+    },
+    {
+     "k": "Tier",
+     "v": "not given — the tier words count the % of float, and no usable float is on file. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "5.27 — 4,020,153 shares short ÷ 762,268 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "SEC 10-Q cover 62,886,574 (as of 11/10) · Massive, this class 62,886,574 (read 12/9 — the provider gives no as-of) · Massive, all classes 62,886,574 (read 12/9 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "No % of float is shown, so nothing is compared · Massive 44,975,230 (as of 9/15)."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 00:45 ET · splits (Massive): read 12/9 00:45 ET · Yahoo shares outstanding: not read · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": null,
+   "shares_outstanding": null,
+   "shares_source": null,
+   "si_change_pct": 17.5,
+   "si_shares": 4020153,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "HSDT",
+   "tier": null,
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 4,020,153 shares short (+17.5% vs 2026-10-30). % of float: not read (no float on file). % of shares outstanding: not read. Tier: not given — the tier words count the % of float, and no usable float is on file. 5.27 days to cover — 4,020,153 shares short ÷ 762,268 average daily volume (the provider's window). Float sources — No % of float is shown, so nothing is compared · Massive 44,975,230 (as of 9/15). Share-count check: SEC cover count: read 12/9 00:45 ET · splits (Massive): read 12/9 00:45 ET · Yahoo shares outstanding: not read · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "IMVT": {
+   "avg_daily_volume": 1636819,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-11-25T22:49:07Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [
+     {
+      "copies": 0,
+      "filed": "2026-11-09",
+      "form": "S-3ASR",
+      "items": "",
+      "kind": "registration",
+      "same_day": false
+     }
+    ],
+    "flags": [
+     {
+      "emoji": "📄",
+      "key": "filing",
+      "short": "📄 S-3ASR 11/9",
+      "text": "📄 dilution filing: S-3ASR 11/9"
+     },
+     {
+      "emoji": "⚠️",
+      "key": "sources_disagree",
+      "short": "⚠️ sources disagree",
+      "text": "⚠️ sources disagree — float: Yahoo 79,364,215 (read 7/31) = 21.5% · Massive 86,669,507 (as of 8/7) = 19.7% · 9% apart. The % shown uses Yahoo's. Both counts are dated before the 📄 S-3ASR 11/9 on file. Yahoo's float puts it at 20% or more of the float, Massive's at 10% to under 20%. The % and the word are not changed."
+     }
+    ],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-07-31",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 21.49,
+      "published": 79364215,
+      "shares": 79364215,
+      "tier": "high",
+      "used": true
+     },
+     {
+      "as_of": "2026-08-07",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 19.67,
+      "published": 86669507,
+      "shares": 86669507,
+      "tier": "high",
+      "used": false
+     }
+    ],
+    "growth": {
+     "from_asof": "2026-07-31",
+     "from_shares": 205308917,
+     "from_source": "yahoo",
+     "ratio": 1.008,
+     "to_asof": "2026-11-03",
+     "to_form": "10-Q",
+     "to_shares": 206947758,
+     "to_source": "sec"
+    },
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-07-31",
+      "date_kind": "read",
+      "float": 79364215,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 205308917
+     },
+     {
+      "as_of": "2026-07-31",
+      "date_kind": "read",
+      "float": 79364215,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 205308917
+     },
+     {
+      "as_of": "2026-11-03",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 206947758
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.0920476816913014,
+     "rung": true,
+     "state": "compared",
+     "text": "⚠️ sources disagree — float: Yahoo 79,364,215 (read 7/31) = 21.5% · Massive 86,669,507 (as of 8/7) = 19.7% · 9% apart. The % shown uses Yahoo's. Both counts are dated before the 📄 S-3ASR 11/9 on file. Yahoo's float puts it at 20% or more of the float, Massive's at 10% to under 20%. The % and the word are not changed."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI High 21.5% float · float unconfirmed · 10.4d · 11/13 · 📄 S-3ASR 11/9 · ⚠️ sources disagree",
+   "days_to_cover": 10.42,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-07-31",
+   "float_check": "unconfirmed",
+   "float_shares": 79364215,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 21.49,
+   "pct_of_shares_out": 8.31,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 18550107,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "17,051,592 · -8.1% vs 2026-10-30 (18,550,107)"
+    },
+    {
+     "k": "% of float",
+     "v": "21.5% — float 79,364,215 (yfinance floatShares (shares_cache), as of 2026-07-31)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "8.3% — shares outstanding 205,308,917 (yfinance sharesOutstanding (shares_cache), as of 2026-07-31)"
+    },
+    {
+     "k": "Tier",
+     "v": "High — 21.5% of the float, held below EXTREME until the float is confirmed. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "float unconfirmed — the float on file (79,364,215 shares, yfinance floatShares (shares_cache), as of 2026-07-31) puts short interest at 21.5% of the float, but only 8.3% of all shares are short, under the 10% of shares outstanding that EXTREME also needs."
+    },
+    {
+     "k": "Days to cover",
+     "v": "10.42 — 17,051,592 shares short ÷ 1,636,819 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Dilution filing",
+     "v": "📄 dilution filing: S-3ASR 11/9"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 205,308,917 (read 7/31) · Yahoo 205,308,917 (read 7/31) · SEC 10-Q cover 206,947,758 (as of 11/3)."
+    },
+    {
+     "k": "Float sources",
+     "v": "⚠️ sources disagree — float: Yahoo 79,364,215 (read 7/31) = 21.5% · Massive 86,669,507 (as of 8/7) = 19.7% · 9% apart. The % shown uses Yahoo's. Both counts are dated before the 📄 S-3ASR 11/9 on file. Yahoo's float puts it at 20% or more of the float, Massive's at 10% to under 20%. The % and the word are not changed."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/25 17:49 ET · splits (Massive): read 11/25 17:49 ET · Yahoo shares outstanding: 205,308,917 as of 2026-07-31."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-07-31",
+   "shares_outstanding": 205308917,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -8.1,
+   "si_shares": 17051592,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "IMVT",
+   "tier": "high",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 17,051,592 shares short (-8.1% vs 2026-10-30). 21.5% of float — float 79.4M, yfinance floatShares (shares_cache), as of 2026-07-31. 8.3% of shares outstanding — 205.3M, yfinance sharesOutstanding (shares_cache), as of 2026-07-31. Tier: High — 21.5% of the float, held below EXTREME until the float is confirmed. Float check: float unconfirmed — the float on file (79,364,215 shares, yfinance floatShares (shares_cache), as of 2026-07-31) puts short interest at 21.5% of the float, but only 8.3% of all shares are short, under the 10% of shares outstanding that EXTREME also needs. 10.42 days to cover — 17,051,592 shares short ÷ 1,636,819 average daily volume (the provider's window). 📄 dilution filing: S-3ASR 11/9. ⚠️ sources disagree — float: Yahoo 79,364,215 (read 7/31) = 21.5% · Massive 86,669,507 (as of 8/7) = 19.7% · 9% apart. The % shown uses Yahoo's. Both counts are dated before the 📄 S-3ASR 11/9 on file. Yahoo's float puts it at 20% or more of the float, Massive's at 10% to under 20%. The % and the word are not changed. Share-count check: SEC cover count: read 11/25 17:49 ET · splits (Massive): read 11/25 17:49 ET · Yahoo shares outstanding: 205,308,917 as of 2026-07-31. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "JXN": {
+   "avg_daily_volume": 718800,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-01T03:39:44Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [
+     {
+      "emoji": "⚠️",
+      "key": "sources_disagree",
+      "short": "⚠️ sources disagree",
+      "text": "⚠️ sources disagree — float: Yahoo 61,988,733 (read 9/21) = 4.9% · Massive 60,530,021 (as of 11/16) = 5.0% · 2% apart. The % shown uses Yahoo's. Yahoo's float puts it at under 5% of the float, Massive's at 5% to under 10%. The % and the word are not changed."
+     }
+    ],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-09-21",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 4.88,
+      "published": 61988733,
+      "shares": 61988733,
+      "tier": "low",
+      "used": true
+     },
+     {
+      "as_of": "2026-11-16",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 5.0,
+      "published": 60530021,
+      "shares": 60530021,
+      "tier": "moderate",
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-09-21",
+      "date_kind": "read",
+      "float": 61988733,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 67728744
+     },
+     {
+      "as_of": "2026-09-21",
+      "date_kind": "read",
+      "float": 61988733,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 67728744
+     },
+     {
+      "as_of": "2026-10-23",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 66059174
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 66059174
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 66059174
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.02409898387446452,
+     "rung": true,
+     "state": "compared",
+     "text": "⚠️ sources disagree — float: Yahoo 61,988,733 (read 9/21) = 4.9% · Massive 60,530,021 (as of 11/16) = 5.0% · 2% apart. The % shown uses Yahoo's. Yahoo's float puts it at under 5% of the float, Massive's at 5% to under 10%. The % and the word are not changed."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI Low 4.9% float · 4.2d · 11/13 · ⚠️ sources disagree",
+   "days_to_cover": 4.21,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-21",
+   "float_check": null,
+   "float_shares": 61988733,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 4.88,
+   "pct_of_shares_out": 4.47,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 3186048,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "3,027,028 · -5.0% vs 2026-10-30 (3,186,048)"
+    },
+    {
+     "k": "% of float",
+     "v": "4.9% — float 61,988,733 (yfinance floatShares (shares_cache), as of 2026-09-21)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "4.5% — shares outstanding 67,728,744 (yfinance sharesOutstanding (shares_cache), as of 2026-09-21)"
+    },
+    {
+     "k": "Tier",
+     "v": "Low (under 5% of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "4.21 — 3,027,028 shares short ÷ 718,800 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 67,728,744 (read 9/21) · Yahoo 67,728,744 (read 9/21) · SEC 10-Q cover 66,059,174 (as of 10/23) · Massive, this class 66,059,174 (read 11/30 — the provider gives no as-of) · Massive, all classes 66,059,174 (read 11/30 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "⚠️ sources disagree — float: Yahoo 61,988,733 (read 9/21) = 4.9% · Massive 60,530,021 (as of 11/16) = 5.0% · 2% apart. The % shown uses Yahoo's. Yahoo's float puts it at under 5% of the float, Massive's at 5% to under 10%. The % and the word are not changed."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/30 22:39 ET · splits (Massive): read 11/30 22:39 ET · Yahoo shares outstanding: 67,728,744 as of 2026-09-21 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-21",
+   "shares_outstanding": 67728744,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -5.0,
+   "si_shares": 3027028,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "JXN",
+   "tier": "low",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 3,027,028 shares short (-5.0% vs 2026-10-30). 4.9% of float — float 62.0M, yfinance floatShares (shares_cache), as of 2026-09-21. 4.5% of shares outstanding — 67.7M, yfinance sharesOutstanding (shares_cache), as of 2026-09-21. Tier: Low (under 5% of the float). 4.21 days to cover — 3,027,028 shares short ÷ 718,800 average daily volume (the provider's window). ⚠️ sources disagree — float: Yahoo 61,988,733 (read 9/21) = 4.9% · Massive 60,530,021 (as of 11/16) = 5.0% · 2% apart. The % shown uses Yahoo's. Yahoo's float puts it at under 5% of the float, Massive's at 5% to under 10%. The % and the word are not changed. Share-count check: SEC cover count: read 11/30 22:39 ET · splits (Massive): read 11/30 22:39 ET · Yahoo shares outstanding: 67,728,744 as of 2026-09-21 · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "NIC": {
+   "avg_daily_volume": 132917,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-01T03:39:49Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-08-12",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 5.49,
+      "published": 19784102,
+      "shares": 19784102,
+      "tier": "moderate",
+      "used": true
+     },
+     {
+      "as_of": "2026-11-10",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 5.93,
+      "published": 18329709,
+      "shares": 18329709,
+      "tier": "moderate",
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-08-12",
+      "date_kind": "read",
+      "float": 19784102,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 20957513
+     },
+     {
+      "as_of": "2026-08-12",
+      "date_kind": "read",
+      "float": 19784102,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 20957513
+     },
+     {
+      "as_of": "2026-10-29",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 20789055
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 20789055
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 20789055
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.07934621329776692,
+     "state": "compared",
+     "text": "float: Yahoo 19,784,102 (read 8/12) = 5.5% · Massive 18,329,709 (as of 11/10) = 5.9% · 8% apart. The % shown uses Yahoo's."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI Moderate 5.5% float · 8.2d · 11/13",
+   "days_to_cover": 8.17,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-08-12",
+   "float_check": null,
+   "float_shares": 19784102,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 5.49,
+   "pct_of_shares_out": 5.18,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 1121774,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "1,086,512 · -3.1% vs 2026-10-30 (1,121,774)"
+    },
+    {
+     "k": "% of float",
+     "v": "5.5% — float 19,784,102 (yfinance floatShares (shares_cache), as of 2026-08-12)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "5.2% — shares outstanding 20,957,513 (yfinance sharesOutstanding (shares_cache), as of 2026-08-12)"
+    },
+    {
+     "k": "Tier",
+     "v": "Moderate (5% to under 10% of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "8.17 — 1,086,512 shares short ÷ 132,917 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 20,957,513 (read 8/12) · Yahoo 20,957,513 (read 8/12) · SEC 10-Q cover 20,789,055 (as of 10/29) · Massive, this class 20,789,055 (read 11/30 — the provider gives no as-of) · Massive, all classes 20,789,055 (read 11/30 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "float: Yahoo 19,784,102 (read 8/12) = 5.5% · Massive 18,329,709 (as of 11/10) = 5.9% · 8% apart. The % shown uses Yahoo's."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/30 22:39 ET · splits (Massive): read 11/30 22:39 ET · Yahoo shares outstanding: 20,957,513 as of 2026-08-12 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-08-12",
+   "shares_outstanding": 20957513,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -3.1,
+   "si_shares": 1086512,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "NIC",
+   "tier": "moderate",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 1,086,512 shares short (-3.1% vs 2026-10-30). 5.5% of float — float 19.8M, yfinance floatShares (shares_cache), as of 2026-08-12. 5.2% of shares outstanding — 21.0M, yfinance sharesOutstanding (shares_cache), as of 2026-08-12. Tier: Moderate (5% to under 10% of the float). 8.17 days to cover — 1,086,512 shares short ÷ 132,917 average daily volume (the provider's window). Float sources — float: Yahoo 19,784,102 (read 8/12) = 5.5% · Massive 18,329,709 (as of 11/10) = 5.9% · 8% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 11/30 22:39 ET · splits (Massive): read 11/30 22:39 ET · Yahoo shares outstanding: 20,957,513 as of 2026-08-12 · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "SBET": {
+   "avg_daily_volume": 11404399,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-01T03:38:13Z",
+    "extreme_contest": {
+     "as_of": "2026-09-24",
+     "by": "any_dated",
+     "from": "extreme",
+     "mode": "flag",
+     "pct": 19.4,
+     "shares": 209490445,
+     "to": "extreme"
+    },
+    "fell": null,
+    "filings": [],
+    "flags": [
+     {
+      "emoji": "⚠️",
+      "key": "sources_disagree",
+      "short": "⚠️ sources disagree",
+      "text": "⚠️ sources disagree — float: Yahoo 190,116,270 (read 9/14) = 21.4% · Massive 209,490,445 (as of 9/24) = 19.4% · 10% apart. The % shown uses Yahoo's. Massive's float puts it under 20%, where EXTREME starts — the word is not changed."
+     }
+    ],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": "2026-09-14",
+      "date_kind": "read",
+      "key": "yahoo",
+      "label": "Yahoo",
+      "pct": 21.37,
+      "published": 190116270,
+      "shares": 190116270,
+      "tier": "extreme",
+      "used": true
+     },
+     {
+      "as_of": "2026-09-24",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": 19.4,
+      "published": 209490445,
+      "shares": 209490445,
+      "tier": "high",
+      "used": false
+     }
+    ],
+    "growth": {
+     "from_asof": "2026-09-14",
+     "from_shares": 217223604,
+     "from_source": "yahoo",
+     "ratio": 1.001,
+     "to_asof": "2026-11-03",
+     "to_form": "10-Q",
+     "to_shares": 217346200,
+     "to_source": "sec"
+    },
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-09-14",
+      "date_kind": "read",
+      "float": 190116270,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 217223604
+     },
+     {
+      "as_of": "2026-09-14",
+      "date_kind": "read",
+      "float": 190116270,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 217223604
+     },
+     {
+      "as_of": "2026-11-03",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 217346200
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 217346200
+     },
+     {
+      "as_of": "2026-11-30",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_weighted",
+      "label": "Massive ticker details, all classes converted",
+      "shares": 215285399
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": 0.10190698039678558,
+     "state": "contested",
+     "text": "⚠️ sources disagree — float: Yahoo 190,116,270 (read 9/14) = 21.4% · Massive 209,490,445 (as of 9/24) = 19.4% · 10% apart. The % shown uses Yahoo's. Massive's float puts it under 20%, where EXTREME starts — the word is not changed."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI EXTREME 21.4% float · 3.6d · 11/13 · ⚠️ sources disagree",
+   "days_to_cover": 3.56,
+   "extreme": {
+    "basis": "si_doc_float",
+    "short": "🩳 SI EXTREME 21.4% float · ⚠️ sources disagree",
+    "text": "🩳 SI EXTREME 21.4% float · 3.6d · 11/13 · ⚠️ sources disagree",
+    "title": "🩳 EXTREME short interest — 21.4% of the float is sold short at the FINRA settlement 2026-11-13 (published ~2026-11-24), at or above 20% of the float — the app's standard high-short-interest heuristic (SI_HIGH_PCT; not from any book, not one of GG's rules). 18.7% of shares outstanding (217.2M). That is at or above the 10% of shares outstanding that confirms the float (SI_EXTREME_MIN_PCT_SHARES_OUT). 3.56 days to cover — 40,634,345 shares short ÷ 11,404,399 average daily volume (the provider's window). Float basis: the float stored with this short-interest record at the last warm (190,116,270 shares, yfinance floatShares (shares_cache), as of 2026-09-14) — the card's own Float chip reads today's shares_cache row and can differ. ⚠️ sources disagree — float: Yahoo 190,116,270 (read 9/14) = 21.4% · Massive 209,490,445 (as of 9/24) = 19.4% · 10% apart. The % shown uses Yahoo's. Massive's float puts it under 20%, where EXTREME starts — the word is not changed. Display only — the 2026-11-17 SI × cradle study under eod-audits/research was too small to call either way. A count of open short positions — not a forecast. Not advice."
+   },
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-09-14",
+   "float_check": "confirmed",
+   "float_shares": 190116270,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 21.37,
+   "pct_of_shares_out": 18.71,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 39388673,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "40,634,345 · +3.2% vs 2026-10-30 (39,388,673)"
+    },
+    {
+     "k": "% of float",
+     "v": "21.4% — float 190,116,270 (yfinance floatShares (shares_cache), as of 2026-09-14)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "18.7% — shares outstanding 217,223,604 (yfinance sharesOutstanding (shares_cache), as of 2026-09-14)"
+    },
+    {
+     "k": "Tier",
+     "v": "EXTREME (20% or more of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Float check",
+     "v": "confirmed — 18.7% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. A second dated float disagrees — see Float sources."
+    },
+    {
+     "k": "Days to cover",
+     "v": "3.56 — 40,634,345 shares short ÷ 11,404,399 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 217,223,604 (read 9/14) · Yahoo 217,223,604 (read 9/14) · SEC 10-Q cover 217,346,200 (as of 11/3) · Massive, this class 217,346,200 (read 11/30 — the provider gives no as-of) · Massive, all classes 215,285,399 (read 11/30 — the provider gives no as-of)."
+    },
+    {
+     "k": "Float sources",
+     "v": "⚠️ sources disagree — float: Yahoo 190,116,270 (read 9/14) = 21.4% · Massive 209,490,445 (as of 9/24) = 19.4% · 10% apart. The % shown uses Yahoo's. Massive's float puts it under 20%, where EXTREME starts — the word is not changed."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/30 22:38 ET · splits (Massive): read 11/30 22:38 ET · Yahoo shares outstanding: 217,223,604 as of 2026-09-14 · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-09-14",
+   "shares_outstanding": 217223604,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": 3.2,
+   "si_shares": 40634345,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "SBET",
+   "tier": "extreme",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 40,634,345 shares short (+3.2% vs 2026-10-30). 21.4% of float — float 190.1M, yfinance floatShares (shares_cache), as of 2026-09-14. 18.7% of shares outstanding — 217.2M, yfinance sharesOutstanding (shares_cache), as of 2026-09-14. Tier: EXTREME (20% or more of the float). Float check: confirmed — 18.7% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. A second dated float disagrees — see Float sources. 3.56 days to cover — 40,634,345 shares short ÷ 11,404,399 average daily volume (the provider's window). ⚠️ sources disagree — float: Yahoo 190,116,270 (read 9/14) = 21.4% · Massive 209,490,445 (as of 9/24) = 19.4% · 10% apart. The % shown uses Yahoo's. Massive's float puts it under 20%, where EXTREME starts — the word is not changed. Share-count check: SEC cover count: read 11/30 22:38 ET · splits (Massive): read 11/30 22:38 ET · Yahoo shares outstanding: 217,223,604 as of 2026-09-14 · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "SNEX": {
+   "avg_daily_volume": 815870,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-11-25T19:27:35Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [
+     {
+      "emoji": "✂️",
+      "key": "split",
+      "short": "✂️ split 7/20",
+      "text": "✂️ 3-for-2 split 7/20 — the float on file dates from before it (first seen, 6/16) and short interest was counted after it (11/13), so no % of float is shown"
+     }
+    ],
+    "float_pct_on_file": 6.04,
+    "float_refused": "split",
+    "float_sources": [
+     {
+      "as_of": "2026-08-26",
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": null,
+      "published": 107035291,
+      "shares": null,
+      "tier": null,
+      "used": false
+     }
+    ],
+    "growth": {
+     "from_asof": "2026-06-16",
+     "from_shares": 79251496,
+     "from_source": "yahoo",
+     "ratio": 1.015,
+     "to_asof": "2026-08-04",
+     "to_form": "10-Q",
+     "to_shares": 80411157,
+     "to_source": "sec"
+    },
+    "issuances": [],
+    "refused_reasons": [
+     "split"
+    ],
+    "share_counts": [
+     {
+      "as_of": "2026-06-16",
+      "date_kind": "read",
+      "float": 69403705,
+      "key": "record",
+      "label": "Short-interest record",
+      "shares": 79251496
+     },
+     {
+      "as_of": "2026-06-16",
+      "date_kind": "read",
+      "float": 69403705,
+      "key": "yahoo",
+      "label": "Yahoo, current row",
+      "shares": 79251496
+     },
+     {
+      "as_of": "2026-08-04",
+      "date_kind": "as_of",
+      "float": null,
+      "key": "sec_cover",
+      "label": "SEC 10-Q cover",
+      "shares": 120616735
+     }
+    ],
+    "sources": {
+     "sec": "ok",
+     "splits": "ok",
+     "yahoo": "ok"
+    },
+    "sources_compared": {
+     "rel": null,
+     "state": "no_float",
+     "text": "No % of float is shown, so nothing is compared · Massive 107,035,291 (as of 8/26)."
+    },
+    "splits": [
+     {
+      "execution_date": "2026-07-20",
+      "split_from": 2,
+      "split_to": 3,
+      "when": "executed",
+      "words": "3-for-2 split"
+     }
+    ],
+    "status": "ok"
+   },
+   "chip": "🩳 SI 3.5% shs out · 5.1d · 11/13 · ✂️ split 7/20",
+   "days_to_cover": 5.14,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-06-16",
+   "float_check": null,
+   "float_shares": 69403705,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "shares_out",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": null,
+   "pct_of_shares_out": 3.48,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 3677522,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "4,193,413 · +14.0% vs 2026-10-30 (3,677,522)"
+    },
+    {
+     "k": "% of float",
+     "v": "not shown — 3-for-2 split 7/20 — the float on file dates from before it (first seen, 6/16) and short interest was counted after it (11/13), so no % of float is shown; the float on file (69,403,705, yfinance floatShares (shares_cache), as of 2026-06-16) would read 6.04%"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "3.5% — shares outstanding 120,616,735 (SEC 10-Q cover page (dei:EntityCommonStockSharesOutstanding), as of 2026-08-04)"
+    },
+    {
+     "k": "Tier",
+     "v": "not tiered — the float and the short-interest count sit on different sides of a split. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "5.14 — 4,193,413 shares short ÷ 815,870 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Split",
+     "v": "✂️ 3-for-2 split 7/20 — the float on file dates from before it (first seen, 6/16) and short interest was counted after it (11/13), so no % of float is shown"
+    },
+    {
+     "k": "Share counts",
+     "v": "short-interest record 79,251,496 (read 6/16) · Yahoo 79,251,496 (read 6/16) · SEC 10-Q cover 120,616,735 (as of 8/4)."
+    },
+    {
+     "k": "Float sources",
+     "v": "No % of float is shown, so nothing is compared · Massive 107,035,291 (as of 8/26)."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 11/25 14:27 ET · splits (Massive): read 11/25 14:27 ET · Yahoo shares outstanding: 79,251,496 as of 2026-06-16."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-08-04",
+   "shares_outstanding": 120616735,
+   "shares_source": "SEC 10-Q cover page (dei:EntityCommonStockSharesOutstanding)",
+   "si_change_pct": 14.0,
+   "si_shares": 4193413,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "SNEX",
+   "tier": null,
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 4,193,413 shares short (+14.0% vs 2026-10-30). % of float: not shown — 3-for-2 split 7/20 — the float on file dates from before it (first seen, 6/16) and short interest was counted after it (11/13), so no % of float is shown; the float on file (69,403,705, yfinance floatShares (shares_cache), as of 2026-06-16) would read 6.04%. 3.5% of shares outstanding — 120.6M, SEC 10-Q cover page (dei:EntityCommonStockSharesOutstanding), as of 2026-08-04. Tier: not tiered — the float and the short-interest count sit on different sides of a split. 5.14 days to cover — 4,193,413 shares short ÷ 815,870 average daily volume (the provider's window). ✂️ 3-for-2 split 7/20 — the float on file dates from before it (first seen, 6/16) and short interest was counted after it (11/13), so no % of float is shown. Float sources — No % of float is shown, so nothing is compared · Massive 107,035,291 (as of 8/26). Share-count check: SEC cover count: read 11/25 14:27 ET · splits (Massive): read 11/25 14:27 ET · Yahoo shares outstanding: 79,251,496 as of 2026-06-16. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "SOXL": {
+   "avg_daily_volume": 249846503,
+   "basis": {
+    "change": null,
+    "checked_at": "2026-12-09T16:48:01Z",
+    "extreme_contest": null,
+    "fell": null,
+    "filings": [],
+    "flags": [],
+    "float_pct_on_file": null,
+    "float_refused": null,
+    "float_sources": [
+     {
+      "as_of": null,
+      "date_kind": "as_of",
+      "key": "massive",
+      "label": "Massive",
+      "pct": null,
+      "published": null,
+      "shares": null,
+      "tier": null,
+      "used": false
+     }
+    ],
+    "growth": null,
+    "issuances": [],
+    "refused_reasons": [],
+    "share_counts": [
+     {
+      "as_of": "2026-12-04",
+      "date_kind": "read",
+      "float": null,
+      "key": "massive_class",
+      "label": "Massive ticker details, this share class",
+      "shares": 317800060
+     }
+    ],
+    "sources": {
+     "sec": "none",
+     "splits": "ok",
+     "yahoo": "not_read"
+    },
+    "sources_compared": {
+     "rel": null,
+     "state": "no_float",
+     "text": "No % of float is shown, so nothing is compared · Massive: none on file."
+    },
+    "splits": [],
+    "status": "ok"
+   },
+   "chip": "🩳 SI 49.5M sh · 0.2d · 11/13",
+   "days_to_cover": 1.0,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": null,
+   "float_check": null,
+   "float_shares": null,
+   "float_source": null,
+   "float_suspect": null,
+   "headline_basis": null,
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": null,
+   "pct_of_shares_out": null,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 22343470,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "49,486,674 · +121.5% vs 2026-10-30 (22,343,470)"
+    },
+    {
+     "k": "% of float",
+     "v": "not read — no float on file"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "not read — no shares outstanding on file"
+    },
+    {
+     "k": "Tier",
+     "v": "not given — the tier words count the % of float, and no usable float is on file. Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "0.20 — 49,486,674 shares short ÷ 249,846,503 average daily volume (the provider's window). FINRA's file shows 1.00 for any value at or under 1."
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    },
+    {
+     "k": "Share counts",
+     "v": "Massive, this class 317,800,060 (read 12/4 — the provider gives no as-of) · SEC cover: none on file."
+    },
+    {
+     "k": "Float sources",
+     "v": "No % of float is shown, so nothing is compared · Massive: none on file."
+    },
+    {
+     "k": "Share-count check",
+     "v": "SEC cover count: read 12/9 11:48 ET — no cover count on file · splits (Massive): read 12/9 11:48 ET · Yahoo shares outstanding: not read · 6-K issuance search (SEC full-text): no 6-K filed in the window."
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": null,
+   "shares_outstanding": null,
+   "shares_source": null,
+   "si_change_pct": 121.5,
+   "si_shares": 49486674,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "SOXL",
+   "tier": null,
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 49,486,674 shares short (+121.5% vs 2026-10-30). % of float: not read (no float on file). % of shares outstanding: not read. Tier: not given — the tier words count the % of float, and no usable float is on file. 0.20 days to cover — 49,486,674 shares short ÷ 249,846,503 average daily volume (the provider's window). FINRA's file shows 1.00 for any value at or under 1. Float sources — No % of float is shown, so nothing is compared · Massive: none on file. Share-count check: SEC cover count: read 12/9 11:48 ET — no cover count on file · splits (Massive): read 12/9 11:48 ET · Yahoo shares outstanding: not read · 6-K issuance search (SEC full-text): no 6-K filed in the window. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  },
+  "TFSL": {
+   "avg_daily_volume": 767917,
+   "chip": "🩳 SI High 19.9% float · 13.0d · 11/13",
+   "days_to_cover": 13.0,
+   "extreme": null,
+   "fetched_at": "2026-11-24T23:40:05Z",
+   "float_asof": "2026-07-31",
+   "float_check": null,
+   "float_shares": 50249407,
+   "float_source": "yfinance floatShares (shares_cache)",
+   "float_suspect": null,
+   "headline_basis": "float",
+   "next_due_on": "2026-12-11",
+   "next_settlement_date": "2026-11-30",
+   "pct_of_float": 19.86,
+   "pct_of_shares_out": 3.56,
+   "prev_settlement_date": "2026-10-30",
+   "prev_si_shares": 10448176,
+   "published_on": "2026-11-24",
+   "rows": [
+    {
+     "k": "Settlement",
+     "v": "2026-11-13 (FINRA; published ~2026-11-24)"
+    },
+    {
+     "k": "Shares short",
+     "v": "9,979,234 · -4.5% vs 2026-10-30 (10,448,176)"
+    },
+    {
+     "k": "% of float",
+     "v": "19.9% — float 50,249,407 (yfinance floatShares (shares_cache), as of 2026-07-31)"
+    },
+    {
+     "k": "% of shares outstanding",
+     "v": "3.6% — shares outstanding 280,432,141 (yfinance sharesOutstanding (shares_cache), as of 2026-07-31)"
+    },
+    {
+     "k": "Tier",
+     "v": "High (10% to under 20% of the float). Ladder: Low under 5%, Moderate 5% to under 10%, High 10% to under 20%, EXTREME 20% or more of the float with at least 10% of shares outstanding — a common market convention, not from any book, not one of GG's rules."
+    },
+    {
+     "k": "Days to cover",
+     "v": "13.00 — 9,979,234 shares short ÷ 767,917 average daily volume (the provider's window)"
+    },
+    {
+     "k": "Freshness",
+     "v": "current — next settlement 2026-11-30, due ~2026-12-11"
+    },
+    {
+     "k": "Source",
+     "v": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest"
+    }
+   ],
+   "settlement_date": "2026-11-13",
+   "shares_asof": "2026-07-31",
+   "shares_outstanding": 280432141,
+   "shares_source": "yfinance sharesOutstanding (shares_cache)",
+   "si_change_pct": -4.5,
+   "si_shares": 9979234,
+   "source": "FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest",
+   "stale": false,
+   "stale_reason": null,
+   "status": "ok",
+   "symbol": "TFSL",
+   "tier": "high",
+   "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 9,979,234 shares short (-4.5% vs 2026-10-30). 19.9% of float — float 50.2M, yfinance floatShares (shares_cache), as of 2026-07-31. 3.6% of shares outstanding — 280.4M, yfinance sharesOutstanding (shares_cache), as of 2026-07-31. Tier: High (10% to under 20% of the float). 13.00 days to cover — 9,979,234 shares short ÷ 767,917 average daily volume (the provider's window). A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+  }
+ },
+ "rows": {
+  "ABR": {
+   "rsi14": 19.7,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "BKKT": {
+   "rsi14": 22.49,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "BKV": {
+   "rsi14": 19.22,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "CLBK": {
+   "rsi14": 34.15,
+   "state": "ok",
+   "tags": [
+    "connors"
+   ]
+  },
+  "CSIQ": {
+   "rsi14": 21.86,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "CVI": {
+   "rsi14": 22.49,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "HHH": {
+   "rsi14": 46.05,
+   "state": "ok",
+   "tags": [
+    "connors"
+   ]
+  },
+  "HIMS": {
+   "rsi14": 28.04,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "HSDT": {
+   "rsi14": 25.93,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "IMVT": {
+   "rsi14": 57.1,
+   "state": "ok",
+   "tags": [
+    "connors"
+   ]
+  },
+  "JXN": {
+   "rsi14": 31.8,
+   "state": "ok",
+   "tags": [
+    "connors"
+   ]
+  },
+  "NIC": {
+   "rsi14": 29.84,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "SBET": {
+   "rsi14": 28.89,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "SNEX": {
+   "rsi14": 28.66,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  },
+  "SOXL": {
+   "rsi14": 37.14,
+   "state": "ok",
+   "tags": []
+  },
+  "TFSL": {
+   "rsi14": 29.66,
+   "state": "ok",
+   "tags": [
+    "wilder"
+   ]
+  }
+ }
+}

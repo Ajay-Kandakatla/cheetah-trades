@@ -19,7 +19,18 @@
  * Sort: the served order by default (his lists first, then the lowest RSI-14). A header tap sorts by that column (the
  * RSI columns start lowest first), a second tap flips it, a third tap returns to the served order. A missing value
  * sorts last both ways; ties go symbol A→Z. Client-side only.
- * No house chips on this tab — a table only; the RSI sort orders this table, so there is no 🧨 ordering toggle either.
+ * No house chips on this tab are mounted as components — a table only: the 🩳 Short interest column prints the SERVED
+ * chip text (the 📋 All strategies precedent), so the chip's own request path, which queues a share-count fetch, is never
+ * called; the RSI sort orders this table, so there is no 🧨 ordering toggle either.
+ *
+ * 🩳 Short interest (2026-12-09, his "Now sort by most over sold with high short interest." · "yes"). Each row carries
+ * the served `si` cell: the served mark, the house chip text verbatim, the served note and the house hover. No record →
+ * an EMPTY cell (never a zero, never a dash). One more chip group, shown only when the served `si_view` is ready: All /
+ * the served label. That view IS the served `si_view.order` — the FE types no cut, compares no %, reads no float flag.
+ * When it is on, ONE served counts-and-dates line sits under the chips; every sentence about it is a served
+ * `lines.short_interest` string inside the fold. An unread short-interest build shows the served fault outside the fold
+ * and no chip group. The header tap on the column sorts by the served `si.pct` (highest first). The view is not
+ * remembered: the tab always opens on the served default order.
  * Outside Gajjala's playbook. Display only — nothing here has measured an edge. Not advice. */
 import { useEffect, useMemo, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -62,6 +73,43 @@ export type OsRow = {
   sector?: string | null;
   in_scan?: 'row' | 'skipped' | 'no' | string;
   scan_note?: string | null;
+  si?: OsSi | null;
+};
+
+/** The served 🩳 cell of a row (backend chart_maps/oversold_si.py `ROW_KEYS`). Printed verbatim, never recomputed. */
+export type OsSi = {
+  state: 'ok' | 'stale' | 'no_float' | 'no_pct' | string;
+  pct: number | null;
+  headline_basis?: string | null;
+  high?: boolean;
+  unconfirmed?: boolean;
+  contested?: boolean;
+  checked?: boolean;
+  mark?: string | null;
+  tier?: string | null;
+  float_check?: string | null;
+  settlement_date?: string | null;
+  chip: string;
+  note?: string | null;
+  title?: string | null;
+};
+
+/** The served 🩳 view block (`si_view`). The FE reads `label`, `column`, `state`, `order`, `count_line`, `fault`. */
+export type OsSiView = {
+  key?: string;
+  label: string;
+  column?: string;
+  state: 'ready' | 'unread' | string;
+  cut_pct?: number;
+  order: string[];
+  counts?: Record<string, number>;
+  settlements?: string[];
+  next_settlement_date?: string | null;
+  next_due_on?: string | null;
+  past_due?: boolean;
+  due_line?: string;
+  count_line?: string;
+  fault?: string | null;
 };
 
 export type OsRule = {
@@ -126,9 +174,11 @@ export type OsPayload = {
   rows: OsRow[];
   unread?: OsUnread[];
   display_only?: boolean;
+  si_view?: OsSiView | null;
 };
 
-export type OsSortKey = 'symbol' | 'rsi14' | 'rsi2' | 'pct_vs_200' | 'close' | 'chg_pct' | 'avg_dollar_vol' | 'stage' | 'as_of';
+export type OsSortKey =
+  | 'symbol' | 'rsi14' | 'rsi2' | 'pct_vs_200' | 'close' | 'chg_pct' | 'avg_dollar_vol' | 'stage' | 'as_of' | 'si_pct';
 export type OsSort = { key: OsSortKey; dir: 'asc' | 'desc' };
 export type OsFilter = { cohort: string; rule: string; liquidOnly: boolean };
 export const OS_ALL = 'all';
@@ -154,11 +204,69 @@ export function osFilterRows(rows: OsRow[], f: OsFilter): OsRow[] {
   });
 }
 
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const strOrNull = (v: unknown): string | null => (str(v) ? v : null);
+
+export type OsSiCell = {
+  text: string; note: string | null; mark: string | null; title: string | null; state: string | null; tier: string | null;
+};
+
+/** The 🩳 cell to print: null unless an object whose `chip` is a non-empty string (→ an EMPTY cell). Every string is
+ *  the served one, verbatim; a non-string `note` / `mark` / `title` / `tier` / `state` → null. */
+export function osSiCell(si: unknown): OsSiCell | null {
+  if (!isObj(si) || !str(si.chip)) return null;
+  return {
+    text: si.chip, note: strOrNull(si.note), mark: strOrNull(si.mark), title: strOrNull(si.title),
+    state: strOrNull(si.state), tier: strOrNull(si.tier),
+  };
+}
+
+/** The served `si.pct` when it is a finite number, else null (the header sort's value; never typed, never derived). */
+export function osSiPct(r: OsRow): number | null {
+  const si: unknown = r?.si;
+  if (!isObj(si)) return null;
+  return fin(si.pct) ? si.pct : null;
+}
+
+/** The served `si_view`, or null unless an object with a non-empty string `label` and an array `order`. `order`
+ *  keeps strings only; the input is never mutated. */
+export function osSiView(v: unknown): OsSiView | null {
+  if (!isObj(v) || !str(v.label) || !Array.isArray(v.order)) return null;
+  return {
+    ...(v as unknown as OsSiView),
+    label: v.label,
+    column: str(v.column) ? v.column : undefined,
+    state: str(v.state) ? v.state : 'unread',
+    order: (v.order as unknown[]).filter(str),
+    count_line: str(v.count_line) ? v.count_line : undefined,
+    fault: str(v.fault) ? v.fault : null,
+  };
+}
+
+/** The rows the served view names, in the served `order`, each once; a symbol that is not a row is skipped. It
+ *  compares no number and reads no flag — the server decided membership and order. */
+export function osSiViewRows(rows: OsRow[], view: OsSiView | null): OsRow[] {
+  if (!view || !Array.isArray(rows)) return [];
+  const bySym = new Map<string, OsRow>();
+  for (const r of rows) if (r && str(r.symbol) && !bySym.has(r.symbol)) bySym.set(r.symbol, r);
+  const out: OsRow[] = [];
+  const seen = new Set<string>();
+  for (const s of arr<unknown>(view.order)) {
+    if (!str(s) || seen.has(s)) continue;
+    const r = bySym.get(s);
+    if (!r) continue;
+    seen.add(s);
+    out.push(r);
+  }
+  return out;
+}
+
 /** Sort a copy. `null` = the served order, untouched. Missing values LAST both ways; ties symbol A→Z. */
 export function osSortRows(rows: OsRow[], sort: OsSort | null): OsRow[] {
   if (!sort) return rows.slice();
   const sign = sort.dir === 'asc' ? 1 : -1;
   const val = (r: OsRow): number | string | null => {
+    if (sort.key === 'si_pct') return osSiPct(r);
     if (DERIVED.has(sort.key) && !isRead(r)) return null;
     const v = r[sort.key];
     if (sort.key === 'symbol' || sort.key === 'as_of') return str(v) ? v : null;
@@ -259,6 +367,7 @@ export default function OversoldTab() {
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
   const [sort, setSort] = useState<OsSort | null>(null);
   const [filter, setFilter] = useState<OsFilter>(OS_DEFAULT_FILTER);
+  const [siOn, setSiOn] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -295,7 +404,14 @@ export default function OversoldTab() {
   const p = load.phase === 'loaded' ? load.p : null;
   const rules = useMemo(() => arr<OsRule>(p?.rules).filter((r) => r && str(r.key) && str(r.chip)), [p]);
   const ruleChip = useMemo(() => new Map(rules.map((r) => [r.key, r.chip])), [rules]);
-  const rows = useMemo(() => (p ? osSortRows(osFilterRows(p.rows, filter), sort) : []), [p, filter, sort]);
+  const siv = useMemo(() => osSiView(p?.si_view), [p]);
+  const siReady = siv !== null && siv.state === 'ready';
+  const siViewOn = siOn && siReady;
+  const rows = useMemo(() => {
+    if (!p) return [];
+    const base = siViewOn ? osSiViewRows(p.rows, siv) : p.rows;
+    return osSortRows(osFilterRows(base, filter), sort);
+  }, [p, filter, sort, siViewOn, siv]);
 
   if (load.phase === 'loading') {
     return <div className="os-board" data-state="loading"><p className="os-muted">Loading the Oversold table…</p></div>;
@@ -347,7 +463,9 @@ export default function OversoldTab() {
     { key: 'avg_dollar_vol', label: '$ vol 50d', sort: 'avg_dollar_vol', cls: 'os-num' },
     { key: 'stage', label: 'Stage', sort: 'stage', cls: 'os-num' },
     { key: 'as_of', label: 'As of', sort: 'as_of', cls: 'os-num' },
+    { key: 'si', label: siv?.column ?? 'Short interest', sort: 'si_pct', cls: 'os-si-head' },
   ];
+  const siFault = siv !== null && !siReady && str(siv.fault) ? siv.fault : null;
   const chip = (on: boolean, testId: string, label: string, onClick: () => void) => (
     <button key={testId} type="button" className={`os-chip${on ? ' os-chip-on' : ''}`} aria-pressed={on}
             data-testid={testId} onClick={onClick}>{label}</button>
@@ -427,7 +545,16 @@ export default function OversoldTab() {
           {chip(!filter.liquidOnly, 'os-chip-liq-all', 'All', () => setFilter((f) => ({ ...f, liquidOnly: false })))}
           {chip(filter.liquidOnly, 'os-chip-liq-liquid', 'Liquid only', () => setFilter((f) => ({ ...f, liquidOnly: true })))}
         </div>
+        {siReady ? (
+          <div className="os-chip-group" role="group" aria-label="Short interest">
+            {chip(!siViewOn, 'os-chip-si-all', 'All', () => setSiOn(false))}
+            {chip(siViewOn, 'os-chip-si-high', siv.label, () => setSiOn(true))}
+          </div>
+        ) : null}
       </div>
+
+      {siViewOn && str(siv.count_line) ? <p className="os-si-line" data-testid="os-si-line">{siv.count_line}</p> : null}
+      {siFault ? <p className="os-notice os-si-fault" data-testid="os-si-fault">{siFault}</p> : null}
 
       <div className="os-table-wrap">
         <table className="os-table">
@@ -456,6 +583,7 @@ export default function OversoldTab() {
               const chg = read && fin(r.chg_pct) ? r.chg_pct : null;
               const marks = arr<string>(r.cohorts).map((k) => COHORT_MARK[k]).filter(Boolean);
               const lists = arr<string>(r.lt_lists).filter(str);
+              const si = osSiCell(r.si);
               return (
                 <tr key={r.symbol} data-testid={`os-row-${r.symbol}`} data-state={read ? 'ok' : r.state}>
                   <td className="os-sym">
@@ -490,6 +618,17 @@ export default function OversoldTab() {
                   </td>
                   <td className="os-num" title={str(r.scan_note) ? r.scan_note : undefined}>{int(r.stage)}</td>
                   <td className="os-num">{osMonthDay(r.as_of) ?? '—'}</td>
+                  <td className={si ? `os-si${si.state ? ` os-si-${si.state}` : ''}` : 'os-si'} data-testid={`os-si-${r.symbol}`}
+                      data-si-state={si?.state ?? undefined} data-si-tier={si?.tier ?? undefined}
+                      title={si?.title ?? undefined}>
+                    {si ? (
+                      <>
+                        {si.mark ? <span className="os-si-mark" data-testid={`os-si-mark-${r.symbol}`}>{si.mark}</span> : null}
+                        {si.text}
+                        {si.note ? <>{' · '}<span className="os-si-note" data-testid={`os-si-note-${r.symbol}`}>{si.note}</span></> : null}
+                      </>
+                    ) : null}
+                  </td>
                 </tr>
               );
             })}

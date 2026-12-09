@@ -1157,7 +1157,9 @@ async def chart_maps_oversold(etfs: int = Query(0, ge=0, le=1), email: Optional[
     ONE table off a memoised background build (oversold_tab.served): Wilder RSI-14 < 30 or Connors RSI-2 < 10 above the
     200-day, on cached closed bars only — no fetch, no write. `etfs=1` keeps the ETF rows (hidden and counted by
     default). Long Term marks only for the owner + the Long Term tab's shared viewers (a direct call with the Depends
-    OBJECT is served as public). Display only — UNMEASURED as rules."""
+    OBJECT is served as public). Display only — UNMEASURED as rules. 🩳 2026-12-09: each row carries the house
+    short-interest cell (`si`) and the payload an `si_view` (Oversold + SI at or above SI_HIGH_PCT of float) — one
+    chunked Mongo read per build, never a fetch."""
     from rotation.api import _scrub
     from long_term_list import api as LTA
     from . import oversold_tab

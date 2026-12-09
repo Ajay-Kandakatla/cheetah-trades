@@ -16,7 +16,7 @@
   padding: 0.1rem 0.55rem; font: inherit; font-size: 0.78rem; cursor: pointer; color: inherit; }
 .os-chip-on { border-color: var(--accent, #3b82f6); color: var(--accent, #3b82f6); font-weight: 600; }
 .os-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.os-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.85rem; }
+.os-table { border-collapse: collapse; width: 100%; min-width: 1040px; font-size: 0.85rem; }
 .os-table th, .os-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); white-space: nowrap; }
 .os-th { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
 .os-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -27,3 +27,12 @@
 .os-pos { color: var(--positive, #22c55e); }
 .os-neg { color: var(--negative, #ef4444); }
 .os-thin { color: var(--negative, #ef4444); font-size: 0.75rem; }
+/* 🩳 Short interest column (2026-12-09): the served chip text, wrapped in a bounded cell; neutral tone (no colour by
+ * value). stale / no usable float / no % on file read muted. The count line wraps on a phone. */
+.os-table td.os-si { text-align: left; white-space: normal; min-width: 16rem; max-width: 26rem; font-size: 0.78rem; line-height: 1.3; }
+.os-table th.os-si-head { text-align: left; }
+.os-si-mark { margin-right: 0.25rem; }
+.os-si-note { color: var(--ink-subtle, #94a3b8); }
+.os-si-stale, .os-si-no_float, .os-si-no_pct { color: var(--ink-subtle, #94a3b8); }
+.os-si-line { margin: 0; font-size: 0.8rem; white-space: normal; overflow-wrap: anywhere; }
+.os-si-fault { white-space: normal; overflow-wrap: anywhere; }

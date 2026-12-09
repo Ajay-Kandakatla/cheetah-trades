@@ -106,6 +106,13 @@
    "4 of 8 names read on closes through 2026-12-08.",
    "Not read, so never tagged: 2 whose bars end before 2026-12-08; 1 with a one-session close move of 5× or more in the last 252 sessions — the price layer's split / decimal-shift guard, and a real collapse can trip it too, so check the chart; 1 with no cached bars. They are named below.",
    "thin = under the scan's liquidity floor ($20M a day over 50 sessions): 1 of the 4 listed."
+  ],
+  "short_interest": [
+   "🩳 Short interest is FINRA's count of open short positions at its latest published settlement (2026-11-13); FINRA publishes it 7 business days after that date, so the number is always days to weeks old. A count on that date, not a forecast. The next settlement (2026-11-30) is due in this app by 2026-12-11.",
+   "Published studies find heavily shorted stocks do a little worse on average across many names — an effect that shrank after it was published — and say nothing about what one stock will do (docs/chart_maps/short_interest_2026_10_03.md). On this app's universe it is UNMEASURED.",
+   "“🩳 Oversold + SI ≥ 20% float” keeps the names tagged oversold on this tab whose short interest is at or above 20% of the float — the app's high-short-interest line (SI_HIGH_PCT; a market convention, not from any book, not one of Gajjala's rules). The 🩳 chip's own word High starts at a lower line, so a row can read High and not be in this view. Order: lowest RSI-14 first, a tie goes to the higher short %. Left out and counted: a listed name that is not tagged oversold, no record, a stale read, no usable float (none on file, refused or suspect — the chip then shows % of shares outstanding, which this view does not compare) and no % on file.",
+   "A % of float is only as good as the float on file. Kept and marked ⚠: a float the house check could not confirm, and a float a second dated source disagrees with. “share count not checked” on a kept row: the house share-count check (newer share counts, splits, dilution filings) has not run for that name — this tab reads what is on file and never starts that check.",
+   "🔴 Outside Gajjala's playbook — it has no RSI rule and no short-interest rule. Display only — this view gates nothing, pushes nothing, sizes nothing and enters no lane. An oversold RSI paired with high short interest was never measured here. Not advice."
   ]
  },
  "measured": {
@@ -213,7 +220,23 @@
    "rs_rank": 50,
    "sector": "Tech",
    "in_scan": "row",
-   "scan_note": null
+   "scan_note": null,
+   "si": {
+    "state": "ok",
+    "pct": 20.3,
+    "headline_basis": "float",
+    "high": true,
+    "unconfirmed": false,
+    "contested": false,
+    "checked": true,
+    "mark": null,
+    "tier": "extreme",
+    "float_check": "confirmed",
+    "settlement_date": "2026-11-13",
+    "chip": "🩳 SI EXTREME 20.3% float · 4.0d · 11/13",
+    "note": null,
+    "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 36,158,213 shares short (-1.6% vs 2026-10-30). 20.3% of float — float 178.1M, yfinance floatShares (shares_cache), as of 2026-10-22. 19.4% of shares outstanding — 186.6M, yfinance sharesOutstanding (shares_cache), as of 2026-10-22. Tier: EXTREME (20% or more of the float). Float check: confirmed — 19.4% of shares outstanding is short, at least the 10% of shares outstanding that EXTREME also needs. 4.01 days to cover — 36,158,213 shares short ÷ 9,008,316 average daily volume (the provider's window). Float sources — float: Yahoo 178,095,770 (read 10/22) = 20.3% · Massive 176,478,047 (as of 11/12) = 20.5% · 1% apart. The % shown uses Yahoo's. Share-count check: SEC cover count: read 11/25 17:40 ET · splits (Massive): read 11/25 17:40 ET · Yahoo shares outstanding: 186,558,043 as of 2026-10-22. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+   }
   },
   {
    "symbol": "EXA",
@@ -243,7 +266,23 @@
    "rs_rank": 50,
    "sector": "Tech",
    "in_scan": "row",
-   "scan_note": null
+   "scan_note": null,
+   "si": {
+    "state": "ok",
+    "pct": 22.78,
+    "headline_basis": "float",
+    "high": true,
+    "unconfirmed": true,
+    "contested": false,
+    "checked": false,
+    "mark": "⚠",
+    "tier": "high",
+    "float_check": "unconfirmed",
+    "settlement_date": "2026-11-13",
+    "chip": "🩳 SI High 22.8% float · float unconfirmed · 1.8d · 11/13",
+    "note": "share count not checked",
+    "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 6,679,806 shares short (+21.9% vs 2026-10-30). 22.8% of float — float 29.3M, yfinance floatShares (shares_cache), as of 2026-10-27. 6.6% of shares outstanding — 100.5M, yfinance sharesOutstanding (shares_cache), as of 2026-10-27. Tier: High — 22.8% of the float, held below EXTREME until the float is confirmed. Float check: float unconfirmed — the float on file (29,321,760 shares, yfinance floatShares (shares_cache), as of 2026-10-27) puts short interest at 22.8% of the float, but only 6.6% of all shares are short, under the 10% of shares outstanding that EXTREME also needs. 1.80 days to cover — 6,679,806 shares short ÷ 3,716,927 average daily volume (the provider's window). A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+   }
   },
   {
    "symbol": "SOXL",
@@ -272,7 +311,8 @@
    "rs_rank": 50,
    "sector": "Tech",
    "in_scan": "row",
-   "scan_note": null
+   "scan_note": null,
+   "si": null
   },
   {
    "symbol": "SCA",
@@ -301,7 +341,23 @@
    "rs_rank": 50,
    "sector": "Tech",
    "in_scan": "row",
-   "scan_note": null
+   "scan_note": null,
+   "si": {
+    "state": "no_float",
+    "pct": null,
+    "headline_basis": "shares_out",
+    "high": false,
+    "unconfirmed": false,
+    "contested": false,
+    "checked": false,
+    "mark": null,
+    "tier": null,
+    "float_check": null,
+    "settlement_date": "2026-11-13",
+    "chip": "🩳 SI 19.4% shs out · 6.1d · 11/13",
+    "note": "no usable float",
+    "title": "🩳 Short interest — FINRA settlement 2026-11-13 (published ~2026-11-24). 20,212,882 shares short (+0.7% vs 2026-10-30). % of float: not read (no float on file). 19.4% of shares outstanding — 104.1M, yfinance sharesOutstanding (shares_cache), as of 2026-09-21. Tier: not given — the tier words count the % of float, and no usable float is on file. 6.12 days to cover — 20,212,882 shares short ÷ 3,304,494 average daily volume (the provider's window). ⚠ The float on file (261.8M) is larger than shares outstanding (104.1M) — the two counts disagree, so the % shown is of shares outstanding. A count of open short positions — not a forecast. Source: FINRA short interest (Rule 4560) via Massive /stocks/v1/short-interest. Not advice."
+   }
   }
  ],
  "unread": [
@@ -339,5 +395,38 @@
    "reason": "23.47 → 3.95 on 2026-10-05 (0.17× in one session)"
   }
  ],
+ "si_view": {
+  "key": "oversold_high_si",
+  "label": "🩳 Oversold + SI ≥ 20% float",
+  "column": "Short interest",
+  "state": "ready",
+  "cut_pct": 20.0,
+  "order": [
+   "LTA",
+   "EXA"
+  ],
+  "counts": {
+   "listed": 4,
+   "kept": 2,
+   "kept_unconfirmed": 1,
+   "kept_contested": 0,
+   "kept_unchecked": 1,
+   "under": 0,
+   "not_oversold": 1,
+   "no_record": 0,
+   "stale": 0,
+   "no_float": 1,
+   "no_pct": 0
+  },
+  "settlements": [
+   "2026-11-13"
+  ],
+  "next_settlement_date": "2026-11-30",
+  "next_due_on": "2026-12-11",
+  "past_due": false,
+  "due_line": " The next settlement (2026-11-30) is due in this app by 2026-12-11.",
+  "count_line": "2 of 4 listed names at or above 20% of float short · ⚠ 1 float unconfirmed · 1 share count not checked · left out: 0 under 20% · 1 not tagged oversold · 1 no usable float · FINRA settlement 2026-11-13",
+  "fault": null
+ },
  "display_only": true
 }

@@ -1089,6 +1089,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-09, verbatim (in the label), then "yes" to an SI column plus an oversold + high SI view on 🪫 Oversold.
+  // Spec ossi rev 2 (scratchpad ossi/spec.md §4 main-session). BE chart_maps/oversold_si.py (the cut is
+  // short_interest.client SI_HIGH_PCT, read by name; the cell is the house chip text, served), wired in
+  // chart_maps/oversold_tab.py as row `si` + payload `si_view`; FE components/OversoldTab.tsx draws the served cell, the
+  // served label and the served order only. The tap's words below are quoted from the served si_view.label (probe run
+  // 2026-12-09, owner view). 🔴 outside GG, display only, UNMEASURED. Pinned by scripts/contracts.mjs ("🩳 Short interest on
+  // 🪫 Oversold (2026-12-09)"). PLACED directly above the 🪫 12-09 tab entry, which stays directly above the 📖 12-08
+  // entry: no NEW_FEATURES[n] pin moves. Docs docs/chart_maps/oversold_tab_2026_12_09.md.
+  {
+    id: 'oversold-short-interest-2026-12-09',
+    label: "🩳 Short interest on 🪫 Oversold — you said: “Now sort by most over sold with high short interest.” and then “yes”. Every row of the 🪫 Oversold table now ends with a Short interest column: the same 🩳 chip words as every card — % of float short, days to cover and the FINRA settlement date — with the card's hover. One tap, 🩳 Oversold + SI ≥ 20% float, shows only the names tagged oversold whose short interest is at or above the app's high-short-interest line, most oversold first (lowest RSI-14; a tie goes to the higher short %); All brings the full table back. A name with no record, a stale read or no usable float is left out and counted on one line under the chips; a float that is not confirmed or whose sources disagree is kept and marked ⚠, and a name whose share count was never checked is kept and noted. 🔴 Outside Gajjala's playbook. Display only — no alert, push or order. UNMEASURED: oversold together with high short interest was never measured here. Not advice.",
+    addedAt: '2026-12-09',
+    route: '/chart-maps?tab=oversold',
+  },
   // Ajay 2026-12-09 ~01:0x ET, verbatim (in the label), + his answers "Just display only and also add SOXL in to that list"
   // and "Whole scan universe". Spec oversold rev 2 (scratchpad oversold/spec.md §4.5 main-session). BE sepa/rsi.py (the ONE
   // Wilder engine), chart_maps/oversold_tab.py (WILDER_OVERSOLD / CONNORS_OVERSOLD / CONNORS_TREND_SMA, served with their

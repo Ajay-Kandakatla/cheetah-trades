@@ -523,7 +523,10 @@ describe('▦ unchanged around it', () => {
     expect(tileOf(c, X)).toBeNull();                                             // the write never answered: still gone
   });
 
-  it('9. the link: any page= → every tile shown and page= gone after the first write — NEGATIVE: no scroll; per and show still written', async () => {
+  /* 8 mounts in one test (4 page= values × 2): alone it passes well under 5 s, but in the full 861-file run it hit the
+   * 5000 ms default and its still-running body broke tests 10-13 after it. The siblings' house value (20000, on the
+   * describe in GajjalaWatchBoard.auto / .htb / .newpot / .runroster) is reused on this one test only (2026-12-09). */
+  it('9. the link: any page= → every tile shown and page= gone after the first write — NEGATIVE: no scroll; per and show still written', { timeout: 20000 }, async () => {
     for (const pg of ['abc', '999', '-1', '3']) {
       stubAll();
       const c = await mount({ url: `/chart-maps?tab=gajjala_watch&per=4&page=${pg}` });

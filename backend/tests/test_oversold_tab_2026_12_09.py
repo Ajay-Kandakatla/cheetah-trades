@@ -32,6 +32,7 @@ from supply_demand import mood as MD
 BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parent
 FIXTURE = BACKEND / "tests" / "fixtures" / "oversold_served_2026_12_09.json"
+SI_BLOCKS = BACKEND / "tests" / "fixtures" / "oversold_si_blocks_2026_12_09.json"
 SESSION = date(2026, 12, 9)
 PREV = date(2026, 12, 8)
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=KL.ET)
@@ -87,7 +88,16 @@ def _seed(cats):
 EMPTY_SEED = {"categories": []}
 
 
-def _build(scan=None, frames=None, seed=None, growth=None, etfs=(), session=SESSION, calls=None):
+def _frozen(sym, **over):
+    """A deep COPY of one frozen live 🩳 block (tests/fixtures/oversold_si_blocks_2026_12_09.json), fields overridden."""
+    b = copy.deepcopy(json.loads(SI_BLOCKS.read_text(encoding="utf-8"))["blocks"][sym])
+    b.update(over)
+    return b
+
+
+def _build(scan=None, frames=None, seed=None, growth=None, etfs=(), session=SESSION, calls=None, si=None,
+           today=SESSION):
+    """`si` = the 🩳 blocks the injected reader answers (a dict, a callable, or None = an UNREAD read — the default)."""
     frames = frames or {}
 
     def _ff(syms):
@@ -96,7 +106,8 @@ def _build(scan=None, frames=None, seed=None, growth=None, etfs=(), session=SESS
         return {s: frames[s] for s in syms if s in frames}
     return OT.build(session, scan_fn=lambda: scan, frames_fn=_ff,
                     seed_fn=(seed if callable(seed) else (lambda: seed if seed is not None else EMPTY_SEED)),
-                    growth_fn=lambda: growth or {"rows": [], "built_at": None}, etf_fn=lambda: set(etfs))
+                    growth_fn=lambda: growth or {"rows": [], "built_at": None}, etf_fn=lambda: set(etfs),
+                    si_fn=(si if callable(si) else (lambda syms, today: si)), today=today)
 
 
 def _syms(v):
@@ -365,7 +376,7 @@ def _privacy_inputs():
     return seed, frames, scan, growth
 
 
-SERVED_KEYS = ("rows", "counts", "cohorts", "unread", "headline", "lines")
+SERVED_KEYS = ("rows", "counts", "cohorts", "unread", "headline", "lines", "si_view")
 
 
 def test_12a_NEGATIVE_public_view_carries_no_long_term():
@@ -505,11 +516,12 @@ def test_14_order_lists_first_then_lowest_rsi_none_last_ties_a_to_z():
 # ---------------------------------------------------------------------------
 # 15. memo
 # ---------------------------------------------------------------------------
-def _patch_sources(monkeypatch, scan, frames, calls=None, seed=EMPTY_SEED):
+def _patch_sources(monkeypatch, scan, frames, calls=None, seed=EMPTY_SEED, si=None):
     def _ff(syms):
         if calls is not None:
             calls.append(list(syms))
         return {s: frames[s] for s in syms if s in frames}
+    monkeypatch.setattr(OT, "_si_source", si if callable(si) else (lambda syms, today: si))
     monkeypatch.setattr(OT, "_scan_source", lambda: scan)
     monkeypatch.setattr(OT, "_frames_source", _ff)
     monkeypatch.setattr(OT, "_seed_source", lambda: seed)
@@ -801,7 +813,9 @@ def _fixture_view():
               "OLDX": _frame(fall(), end=end_stale), "QUIET": _frame(rise())}
     scan = _scan(["LTA", "EXA", "SCA", "JMPX", "OLDX", "NOBX", "QUIET", _srow("SOXL", etf=True)])
     growth = {"rows": [{"symbol": "EXA"}], "built_at": "2026-12-06T21:00:00+00:00"}
-    entry = _build(scan, frames, seed=seed, growth=growth)
+    # 🩳 FROZEN live blocks under the fixture's own symbols (never SR.si_block here); SOXL gets no block
+    si = {"LTA": _frozen("ABR"), "EXA": _frozen("CVI"), "SCA": _frozen("CLBK")}
+    entry = _build(scan, frames, seed=seed, growth=growth, si=si)
     return json.loads(json.dumps(OT.view(entry, include_etfs=False, include_long_term=True), allow_nan=False))
 
 
@@ -981,3 +995,276 @@ def test_refix_explosive_cohort_block_carries_the_offset_in_the_view():
                        growth={"rows": [{"symbol": "EXP"}], "built_at": datetime(2026, 12, 7, 21, 5)}))
     ex = [c for c in v["cohorts"] if c["key"] == "explosive"][0]
     assert ex["as_of"] == "2026-12-07T21:05:00+00:00"
+
+
+# ---------------------------------------------------------------------------
+# 🩳 short interest (spec ossi rev 2, 2026-12-09) — T1-T9. Blocks are FROZEN live dicts (copies); the real
+# SR.si_block checks live in tests/test_oversold_si_2026_12_09.py.
+# ---------------------------------------------------------------------------
+from chart_maps import oversold_si as OSI                       # noqa: E402
+
+NEWER = "2026-11-28"
+
+
+def _si_inputs():
+    """The privacy inputs + a frozen block per listed name; LTONLY (Long Term only) on a NEWER settlement."""
+    seed, frames, scan, growth = _privacy_inputs()
+    si = {"LOWX": _frozen("ABR"), "AAA": _frozen("BKKT"), "BBB": _frozen("TFSL"), "LTEX": _frozen("HIMS"),
+          "LTETF": _frozen("CVI"), "SOXL": _frozen("SOXL"),
+          "LTONLY": _frozen("CSIQ", settlement_date=NEWER, next_settlement_date="2026-12-15",
+                            next_due_on="2026-12-24")}
+    return seed, frames, scan, growth, si
+
+
+def test_T1_one_si_read_per_build_listed_symbols_only():
+    seed, frames, scan, growth, si = _si_inputs()
+    asked = []
+
+    def _rd(syms, today):
+        asked.append((list(syms), today))
+        return si
+    entry = _build(scan, frames, seed=seed, growth=growth, si=_rd)
+    assert len(asked) == 1 and asked[0][1] == SESSION
+    assert asked[0][0] == [r["symbol"] for r in entry["rows"]]
+    assert set(asked[0][0]) == {"LOWX", "LTETF", "LTONLY", "LTEX", "BBB", "SOXL"}
+    # NEGATIVE: a universe name with no tag (AAA, QUIET) and a held name (LTJ jumped, LTNB no bars) are never asked
+    assert "AAA" not in asked[0][0] and "AAA" in si
+    asked.clear()
+    _build(_scan(["A", "QUIET"]), {"A": _frame(fall()), "QUIET": _frame(rise())}, si=_rd)
+    assert asked[0][0] == ["SOXL", "A"] and "QUIET" not in asked[0][0]
+    asked.clear()
+    _build(scan, frames, seed=seed, growth=growth, si=_rd)
+    assert not ({"LTJ", "LTNB"} & set(asked[0][0]))
+
+
+def test_T2_default_view_unchanged_by_the_si_read():
+    seed, frames, scan, growth, si = _si_inputs()
+    for kw in ({}, {"include_long_term": True}, {"include_etfs": True}, {"include_long_term": True, "include_etfs": True}):
+        a = OT.view(_build(scan, frames, seed=seed, growth=growth, si=si), **kw)
+        b = OT.view(_build(scan, frames, seed=seed, growth=growth), **kw)          # the SI read failed (default)
+        assert _syms(a) == _syms(b), kw
+        for k in ("counts", "cohorts", "unread", "headline"):
+            assert a[k] == b[k], (kw, k)
+        assert [{k: v for k, v in r.items() if k != "si"} for r in a["rows"]] == \
+               [{k: v for k, v in r.items() if k != "si"} for r in b["rows"]]
+        assert {k: v for k, v in a["lines"].items() if k != "short_interest"} == b["lines"]
+        assert "short_interest" in a["lines"] and "short_interest" not in b["lines"]
+        assert a["si_view"]["state"] == "ready" and b["si_view"]["state"] == "unread"
+    assert OT.COUNT_KEYS == ("universe", "read", "no_bars", "stale", "suspect", "short_200", "listed", "wilder",
+                             "connors", "both", "thin", "liquid", "hidden_etfs", "etfs_shown", "unread_unnamed")
+
+
+def test_T3_si_view_per_view_and_public_equals_the_empty_seed_build():
+    seed, frames, scan, growth, si = _si_inputs()
+    entry = _build(scan, frames, seed=seed, growth=growth, si=si)
+    empty = _build(scan, frames, seed=EMPTY_SEED, growth=growth, si=si)
+    for etfs in (False, True):
+        pub, pe = OT.view(entry, include_etfs=etfs), OT.view(empty, include_etfs=etfs)
+        for k in SERVED_KEYS:
+            assert pub[k] == pe[k], (etfs, k)
+        own = OT.view(entry, include_etfs=etfs, include_long_term=True)
+        # NEGATIVE: the Long-Term-only name is never in a public order or anywhere in the public JSON
+        assert "LTONLY" in own["si_view"]["order"] and "LTONLY" not in pub["si_view"]["order"]
+        assert "LTONLY" not in json.dumps(pub, ensure_ascii=False)
+        # NEGATIVE [C5]: its NEWER settlement moves the owner view only
+        assert NEWER in own["si_view"]["settlements"] and NEWER not in pub["si_view"]["settlements"]
+        assert own["si_view"]["next_due_on"] == "2026-12-24" and pub["si_view"]["next_due_on"] == "2026-12-11"
+        for k in ("settlements", "next_settlement_date", "next_due_on", "past_due", "due_line"):
+            assert pub["si_view"][k] == pe["si_view"][k], k
+        assert pub["lines"]["short_interest"] == pe["lines"]["short_interest"]
+        assert NEWER not in json.dumps(pub["lines"], ensure_ascii=False)
+        # [C4] the pinned SOXL row is not_oversold in every view
+        for v in (pub, own):
+            assert "SOXL" in _syms(v) and "SOXL" not in v["si_view"]["order"]
+            assert OSI.bucket([r for r in v["rows"] if r["symbol"] == "SOXL"][0]) == "not_oversold"
+            c = v["si_view"]["counts"]
+            assert sum(c[b] for b in OSI.BUCKETS) == c["listed"] == len(v["rows"])
+    shown = OT.view(entry, include_etfs=True)
+    hidden = OT.view(entry)
+    assert "LTETF" in shown["si_view"]["order"] and "LTETF" not in hidden["si_view"]["order"]
+
+
+def test_T3b_NEGATIVE_blocks_for_long_term_only_names_only_read_unread_in_public():
+    seed, frames, scan, growth, _ = _si_inputs()
+    only = {"LTONLY": _frozen("CSIQ")}
+    entry = _build(scan, frames, seed=seed, growth=growth, si=only)
+    empty = _build(scan, frames, seed=EMPTY_SEED, growth=growth, si=only)
+    pub, pe = OT.view(entry), OT.view(empty)
+    assert pub["si_view"]["state"] == pe["si_view"]["state"] == "unread"
+    assert pub["si_view"] == pe["si_view"] and pub["si_view"]["order"] == [] and pub["si_view"]["fault"]
+    assert "short_interest" not in pub["lines"]
+    own = OT.view(entry, include_long_term=True)
+    assert own["si_view"]["state"] == "ready" and own["si_view"]["order"] == ["LTONLY"]
+
+
+@pytest.mark.parametrize("bad", ["raise", "none", "empty", "list"])
+def test_T4_NEGATIVE_failed_si_read_serves_the_tab_blank_and_unread(monkeypatch, bad):
+    def _rd(syms, today):
+        if bad == "raise":
+            raise RuntimeError("mongo down")
+        return {"none": None, "empty": {}, "list": [1]}[bad]
+    _patch_sources(monkeypatch, _scan(["A", "B"]), {"A": _frame(fall()), "B": _frame(fall(dn=0.98))}, si=_rd)
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: target())
+    p = OT.served(now=NOW)
+    assert p["status"] == "ready" and set(_syms(p)) == {"SOXL", "A", "B"}
+    assert all(r["si"] is None for r in p["rows"])
+    sv = p["si_view"]
+    assert sv["state"] == "unread" and sv["order"] == [] and isinstance(sv["fault"], str) and sv["fault"]
+    assert "short_interest" not in p["lines"]
+    assert len(OT._memo) == 1 and OSI.unread(list(OT._memo.values())[0]["si_meta"])
+    json.dumps(p, allow_nan=False)
+
+
+def test_T5_route_scrubs_a_nan_block_and_serves_si_view(monkeypatch):
+    seed, frames, scan, growth, si = _si_inputs()
+    si["BBB"] = _frozen("BKKT", pct_of_float=float("nan"), days_to_cover=float("inf"),
+                        pct_of_shares_out=float("-inf"))
+    _patch_sources(monkeypatch, scan, frames, seed=seed, si=si)
+    monkeypatch.setattr(OT, "_growth_source", lambda: growth)
+    monkeypatch.setattr(OT, "session_for", lambda now: SESSION)
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: target())
+    r = _client().get("/chart-maps/oversold")
+    assert r.status_code == 200 and "NaN" not in r.text and "Infinity" not in r.text
+    body = r.json()
+    assert body["si_view"]["state"] == "ready" and "BBB" not in body["si_view"]["order"]
+    bbb = [x for x in body["rows"] if x["symbol"] == "BBB"][0]
+    assert bbb["si"]["state"] == "no_pct" and bbb["si"]["pct"] is None and bbb["si"]["note"] == OSI.WORD_NO_PCT
+
+
+def test_T6_memo_one_si_read_and_the_unread_retry(monkeypatch):
+    reads = []
+    state = {"si": None}
+
+    def _rd(syms, today):
+        reads.append(list(syms))
+        return state["si"]
+    _patch_sources(monkeypatch, _scan(["A"]), {"A": _frame(fall())}, si=_rd)
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    spawned = []
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: (spawned.append(name), target()))
+    state["si"] = {"A": _frozen("ABR")}
+    OT.served(now=NOW)
+    OT.served(now=NOW)
+    assert len(reads) == 1 and len(spawned) == 1
+    key = list(OT._memo)[0]
+    # a READY entry past FAIL_RETRY_SEC spawns nothing
+    OT._memo[key]["built_ts"] = OT.time.time() - (OT.FAIL_RETRY_SEC + 1)
+    OT.served(now=NOW)
+    assert len(spawned) == 1 and len(reads) == 1
+
+
+def test_T6b_NEGATIVE_an_unread_si_entry_retries_at_fail_retry_sec(monkeypatch):
+    state = {"si": None}
+    reads = []
+
+    def _rd(syms, today):
+        reads.append(1)
+        return state["si"]
+    _patch_sources(monkeypatch, _scan(["A"]), {"A": _frame(fall())}, si=_rd)
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    OT.cached_or_warm(now=NOW, sync=True)
+    key = list(OT._memo)[0]
+    assert OSI.unread(OT._memo[key]["si_meta"])
+    assert OT._ttl(OT._memo[key]) == OT.FAIL_RETRY_SEC
+    pending = []
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: pending.append(target))
+    OT._memo[key]["built_ts"] = OT.time.time() - (OT.FAIL_RETRY_SEC - 1)
+    p = OT.served(now=NOW)
+    assert pending == [] and p["si_view"]["state"] == "unread"
+    OT._memo[key]["built_ts"] = OT.time.time() - (OT.FAIL_RETRY_SEC + 1)
+    held = [OT.served(now=NOW) for _ in range(3)]
+    assert len(pending) == 1 and all(h["status"] == "ready" and h["si_view"]["state"] == "unread" for h in held)
+    state["si"] = {"A": _frozen("ABR")}
+    pending[0]()
+    fresh = OT.served(now=NOW)
+    assert fresh["si_view"]["state"] == "ready" and fresh["si_view"]["order"] == ["A"]
+    assert OT._ttl(OT._memo[key]) == OT.MEMO_TTL_SEC and len(reads) == 2
+
+
+def test_T6c_NEGATIVE_an_entry_with_no_si_meta_keeps_the_hour():
+    assert OT._ttl({"built_ts": 1}) == OT.MEMO_TTL_SEC
+    assert OT._ttl({"si_meta": None}) == OT.MEMO_TTL_SEC
+    assert OT._ttl({"si_meta": {"state": "ready"}}) == OT.MEMO_TTL_SEC
+    assert OT._ttl({"si_meta": {"state": "unread"}}) == OT.FAIL_RETRY_SEC
+    v = OT.view({"session_iso": SESSION.isoformat(), "scan_meta": {}, "cohort_meta": {}, "reads": [], "held": [],
+                 "rows": [{"symbol": "A", "cohorts": ("scan",), "rsi14": 10.0, "is_etf": False, "pinned": False,
+                           "tags": ["wilder"], "liquid": True, "state": "ok"}]})
+    assert v["si_view"]["state"] == "unread" and "si" not in v["rows"][0]
+
+
+def test_T7_warming_and_error_payloads_carry_no_si_view(monkeypatch):
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: None)
+    w = OT.served(now=NOW)
+    assert w["status"] == "warming" and w["si_view"] is None and "short_interest" not in w["lines"]
+    monkeypatch.setattr(OT, "_warming", set())
+
+    def _boom(session, **k):
+        raise RuntimeError("frames down")
+    monkeypatch.setattr(OT, "build", _boom)
+    monkeypatch.setattr(OT, "_spawn", lambda target, name: target())
+    e = OT.served(now=NOW)
+    assert e["status"] == "error" and e["si_view"] is None and "short_interest" not in e["lines"]
+
+
+def test_T8_words_free_of_banned_terms_with_frozen_blocks():
+    seed, frames, scan, growth, si = _si_inputs()
+    entry = _build(scan, frames, seed=seed, growth=growth, si=si)
+    words = list(HB.FORBIDDEN_WORDS) + [BANNED]
+    for p in (OT.view(entry), OT.view(entry, include_long_term=True, include_etfs=True)):
+        assert p["si_view"]["state"] == "ready" and len(p["lines"]["short_interest"]) == 5
+        served = [s for s in _strings({k: v for k, v in p.items() if k != "rows"})]
+        for s in served:
+            low = s.lower()
+            assert not any(w in low for w in words), s
+            assert not re.search(r"\bbuy\b", low), s
+            assert "squeez" not in low, s
+
+
+def test_T8b_regenerated_fixture_holds_every_si_case():
+    got = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    by = {r["symbol"]: r for r in got["rows"]}
+    assert all("si" in r for r in got["rows"])
+    assert by["LTA"]["si"]["high"] and by["LTA"]["si"]["mark"] is None and by["LTA"]["si"]["note"] is None
+    exa = by["EXA"]["si"]
+    assert exa["high"] and exa["mark"] == OSI.MARK_FLOAT and exa["unconfirmed"]
+    assert exa["note"] == OSI.WORD_NOT_CHECKED
+    assert by["SCA"]["si"]["state"] == "no_float" and by["SCA"]["si"]["note"] == OSI.WORD_NO_FLOAT
+    assert by["SOXL"]["si"] is None and OSI.bucket(by["SOXL"]) == "not_oversold"
+    sv = got["si_view"]
+    assert sv["state"] == "ready" and sv["order"] == ["LTA", "EXA"] and "SOXL" not in sv["order"]
+    assert len(got["lines"]["short_interest"]) == 5
+    assert sum(sv["counts"][b] for b in OSI.BUCKETS) == sv["counts"]["listed"] == len(got["rows"])
+
+
+def test_T9_probe_reports_the_si_read(monkeypatch):
+    mod = _load_probe()
+    assert "si_view" in mod.EQUAL_KEYS and set(SERVED_KEYS) <= set(mod.EQUAL_KEYS)
+    seed, frames, scan, growth, si = _si_inputs()
+    _patch_sources(monkeypatch, scan, frames, seed=seed, si=si)
+    monkeypatch.setattr(OT, "_growth_source", lambda: growth)
+    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    summary, payloads = mod.run(NOW, warm_calls=3)
+    t = summary["timings"]
+    assert t["si_read_s"] >= 0 and t["warm_request_no_si_median_ms"] >= 0
+    assert t["compute_s"] <= t["cold_build_s"]
+    s = summary["si"]
+    assert s["meta_state"] == "ready" and s["cut_pct"] == OSI.cut() and s["today"]
+    assert set(s["views"]) == {"owner_etfs_hidden", "owner_etfs_shown", "public"}
+    assert s["views"]["public"]["state"] == "ready" and "LTONLY" not in s["views"]["public"]["order_head"]
+    assert "LTONLY" in s["views"]["owner_etfs_hidden"]["order_head"]
+    assert summary["public_equals_empty_seed"] is True
+    pb = summary["payload_bytes"]
+    assert 0 < pb["owner_no_si"] < pb["owner"]
+    bare = mod._no_si(payloads["owner"])
+    assert "si_view" not in bare and "short_interest" not in bare["lines"] and all("si" not in r for r in bare["rows"])
+    assert "si_view" in payloads["owner"]                                   # never mutated
+
+
+def test_T9b_NEGATIVE_probe_with_an_unread_si_read_reports_unread(monkeypatch):
+    mod = _load_probe()
+    summary, _ = _probe_run(monkeypatch, mod, warm_calls=2)               # _patch_sources default: si unread
+    assert summary["si"]["meta_state"] == "unread"
+    assert all(v["state"] == "unread" and v["order_head"] == [] for v in summary["si"]["views"].values())

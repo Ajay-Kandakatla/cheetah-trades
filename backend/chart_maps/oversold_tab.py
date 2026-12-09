@@ -24,6 +24,13 @@ THE MEMO: ONE background build per (session, scan generation), stale-while-reval
 board" match is on the SESSION (k[0]) — this key is a 2-tuple. Reads cached bars only (prices.bulk_cached_frames —
 a find, never a fetch). WRITES NOTHING. Display only — nothing here gates, pushes, sizes or enters a lane.
 UNMEASURED as rules (see measured_block).
+
+🩳 SHORT INTEREST (2026-12-09, his "yes" to an SI column plus an "oversold + high SI" view): each LISTED row carries the
+house 🩳 cell (chart_maps.oversold_si — the served chip text verbatim, classified on % of FLOAT) and every view an
+`si_view` (the names tagged oversold at or above SIC.SI_HIGH_PCT, lowest RSI-14 first) plus five fold lines. ONE
+chunked short-interest read per build (the house reader, Mongo finds only — never a fetch, never a write); a read
+that cannot be proved reads "unread" and the entry then expires at FAIL_RETRY_SEC. The default rows, order, counts
+and columns are untouched. Display only; UNMEASURED as a pairing.
 """
 from __future__ import annotations
 
@@ -38,6 +45,7 @@ from datetime import date, datetime, timezone
 from typing import Optional
 
 from chart_maps import fallen_tab as FAL
+from chart_maps import oversold_si as OSI
 from sepa import adr as ADR
 from sepa import rsi as RSI
 from supply_demand import key_levels as KL
@@ -306,6 +314,10 @@ def _etf_source() -> set:
     return FAL._static_etfs()
 
 
+def _si_source(symbols, today) -> Optional[dict]:
+    return OSI.read(symbols, today=today)
+
+
 def scan_universe(payload) -> tuple:
     """(rows_by_sym, skipped {SYM: reason}, meta {generated_at}). Reads the shared scan dict; never mutates it."""
     rows: dict = {}
@@ -358,7 +370,8 @@ def explosive_cohort(growth_fn=None) -> dict:
 # ---------------------------------------------------------------------------
 # the build (no count, no order, no unread — those are per view)
 # ---------------------------------------------------------------------------
-def build(session: date, *, scan_fn=None, frames_fn=None, seed_fn=None, growth_fn=None, etf_fn=None) -> dict:
+def build(session: date, *, scan_fn=None, frames_fn=None, seed_fn=None, growth_fn=None, etf_fn=None, si_fn=None,
+          today: Optional[date] = None) -> dict:
     scan = (scan_fn or _scan_source)()
     rows_by_sym, skipped, scan_meta = scan_universe(scan)
     lt = long_term_cohort(seed_fn)
@@ -427,6 +440,14 @@ def build(session: date, *, scan_fn=None, frames_fn=None, seed_fn=None, growth_f
         del frames
     if union and n_frames == 0:
         raise RuntimeError(f"no cached bars for any of {len(union):,} names")
+    # 🩳 ONE short-interest read for the LISTED rows only; an SI failure never fails the build
+    today = today or datetime.now(KL.ET).date()
+    try:
+        blocks = (si_fn or _si_source)([r["symbol"] for r in rows], today)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("oversold tab: short-interest read failed: %s", type(exc).__name__)
+        blocks = None
+    si_meta = OSI.attach(rows, blocks if isinstance(blocks, dict) else None, today=today)
 
     gen = _et_dt(scan_meta.get("generated_at"))
     now_ts = time.time()
@@ -440,7 +461,7 @@ def build(session: date, *, scan_fn=None, frames_fn=None, seed_fn=None, growth_f
                             "scan": {"state": "ready" if isinstance(scan, dict) else "unreadable",
                                      "reason": None if isinstance(scan, dict) else "no scan on file",
                                      "as_of": gen.isoformat() if gen else None}},
-            "reads": reads, "rows": rows, "held": held, "_views": {}}
+            "reads": reads, "rows": rows, "held": held, "si_meta": si_meta, "_views": {}}
 
 
 # ---------------------------------------------------------------------------
@@ -569,11 +590,14 @@ def data_lines(counts: dict, *, expected_as_of: str, scan_ahead: bool, scan_as_o
 
 
 def lines_block(counts: dict, *, include_long_term: bool, expected_as_of: str, scan_ahead: bool,
-                scan_as_of: Optional[str]) -> dict:
-    return {"playbook": PLAYBOOK_LINE, "definition": list(DEFINITION_LINES),
-            "measured": [explosive_line(), c5_line()], "unmeasured": UNMEASURED_LINE, "pinned": PINNED_LINE,
-            "order": order_line(include_long_term),
-            "data": data_lines(counts, expected_as_of=expected_as_of, scan_ahead=scan_ahead, scan_as_of=scan_as_of)}
+                scan_as_of: Optional[str], si_lines=None) -> dict:
+    out = {"playbook": PLAYBOOK_LINE, "definition": list(DEFINITION_LINES),
+           "measured": [explosive_line(), c5_line()], "unmeasured": UNMEASURED_LINE, "pinned": PINNED_LINE,
+           "order": order_line(include_long_term),
+           "data": data_lines(counts, expected_as_of=expected_as_of, scan_ahead=scan_ahead, scan_as_of=scan_as_of)}
+    if isinstance(si_lines, list) and si_lines:
+        out["short_interest"] = list(si_lines)
+    return out
 
 
 COUNT_KEYS = ("universe", "read", "no_bars", "stale", "suspect", "short_200", "listed", "wilder", "connors", "both",
@@ -697,11 +721,14 @@ def view(entry: dict, *, include_etfs: bool = False, include_long_term: bool = F
                         "listed": sum(1 for r in kept if c in r["cohorts"]), "as_of": meta.get("as_of"),
                         "state": meta.get("state"), "reason": meta.get("reason")})
     sf = _scan_fields(entry)
+    # 7. 🩳 short interest — derived from THIS view's rows (never the whole build's)
+    siv = OSI.view_block(kept, entry.get("si_meta"))
     out = {"status": "ready", "tab": TAB_KEY, "label": TAB_LABEL, **sf, "stale_scan": False,
            "rules": rules_block(), "cohorts": cohorts, "counts": counts, "headline": HEADLINE,
            "lines": lines_block(counts, include_long_term=lt, expected_as_of=sf["expected_as_of"],
-                                scan_ahead=sf["scan_ahead"], scan_as_of=sf["scan_as_of"]),
-           "measured": measured_block(), "rows": kept, "unread": unread, "display_only": True}
+                                scan_ahead=sf["scan_ahead"], scan_as_of=sf["scan_as_of"],
+                                si_lines=OSI.fold_lines(siv, rsi_period=WILDER_PERIOD)),
+           "measured": measured_block(), "rows": kept, "unread": unread, "si_view": siv, "display_only": True}
     views[vk] = out
     return out
 
@@ -748,13 +775,18 @@ def _warm(key: tuple, session: date) -> None:
     _spawn(_work, f"oversold-tab-{key[0]}")
 
 
+def _ttl(entry: dict) -> float:
+    """Freshness of a held entry: an entry whose 🩳 read is unread retries at FAIL_RETRY_SEC, else MEMO_TTL_SEC."""
+    return FAIL_RETRY_SEC if OSI.unread(entry.get("si_meta")) else MEMO_TTL_SEC
+
+
 def cached_or_warm(*, now: datetime, sync: bool = False) -> dict:
     """{"state": "ready"|"warming"|"error", "entry", "reason", "stale_scan"}. An older session is never served."""
     session = session_for(now)
     key = (session.isoformat(), FAL._scan_key())
     with _lock:
         entry = _memo.get(key)
-    if entry is not None and (time.time() - float(entry.get("built_ts") or 0)) < MEMO_TTL_SEC:
+    if entry is not None and (time.time() - float(entry.get("built_ts") or 0)) < _ttl(entry):
         return {"state": "ready", "entry": entry, "reason": None, "stale_scan": False}
     if sync:
         try:
@@ -809,7 +841,7 @@ def served(*, now: Optional[datetime] = None, include_etfs: bool = False, includ
            "counts": _zero_counts(), "headline": HEADLINE,
            "lines": {**lines_block(_zero_counts(), include_long_term=bool(include_long_term),
                                    expected_as_of=expected, scan_ahead=False, scan_as_of=None), "data": []},
-           "measured": measured_block(), "rows": [], "unread": [], "display_only": True}
+           "measured": measured_block(), "rows": [], "unread": [], "si_view": None, "display_only": True}
     if got["state"] == "warming":
         out["retry_sec"] = WARM_RETRY_SEC
     else:

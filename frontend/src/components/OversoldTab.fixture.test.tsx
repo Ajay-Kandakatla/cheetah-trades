@@ -10,9 +10,16 @@
  * NEGATIVES: the pinned row the backend could not read prints its served note and "—" for every derived number (never a
  * stale RSI); no thin mark on a liquid true / null row; no scan stamp when scan_ahead is false; no "ETFs hidden" when the
  * served count is 0; no NaN / undefined / null / Infinity; no banned word; no enter / buy control; a row that drifts off
- * the served shape (the tags key renamed) loses its rule chips — the drift is visible here, not silent. */
+ * the served shape (the tags key renamed) loses its rule chips — the drift is visible here, not silent.
+ *
+ * 🩳 (2026-12-09, oversold SI spec WP join) Ajay: "Now sort by most over sold with high short interest." Every row's
+ * Short interest cell is the served mark + chip + note; a row with no served `si` prints an EMPTY cell (never a 0); the
+ * fixture's `si_view` is ready with every served key; tapping the served label draws exactly `si_view.order` and prints
+ * the served count line. Equality pin: the order is RE-DERIVED here from the fixture rows (the backend's bucket +
+ * order_key, re-implemented) and must equal `si_view.order`; the re-derived buckets equal the served counts and sum to
+ * `listed`. NEGATIVES: a row whose `si` key is renamed goes blank (drift visible); no NaN / undefined / null text. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import OversoldTab, { OVERSOLD_PATH, osLineStrings, osMonthDay, type OsPayload, type OsRow } from './OversoldTab';
 import { TAB_META } from '../lib/chartMaps';
@@ -222,5 +229,168 @@ describe('🪫 Oversold × the served fixture — both sides agree on the shape'
     delete row.tags;
     const { r } = await mount(drifted);
     expect(r.getByTestId(`os-rule-${tagged.symbol}`).textContent).toBe('—');
+  });
+});
+
+/* ---------------------------------------------------------------------------------------------------------------- 🩳 */
+
+const SI_VIEW_KEYS = ['key', 'label', 'column', 'state', 'cut_pct', 'order', 'counts', 'settlements',
+  'next_settlement_date', 'next_due_on', 'past_due', 'due_line', 'count_line', 'fault'];
+const SI_BUCKETS = ['kept', 'under', 'not_oversold', 'no_record', 'stale', 'no_float', 'no_pct'] as const;
+const SI_COUNT_KEYS = ['listed', ...SI_BUCKETS, 'kept_unconfirmed', 'kept_contested', 'kept_unchecked'];
+const SI_ROW_KEYS = ['state', 'pct', 'headline_basis', 'high', 'unconfirmed', 'contested', 'checked', 'mark', 'tier',
+  'float_check', 'settlement_date', 'chip', 'note', 'title'];
+
+const isDict = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+const finNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/* The backend's bucket(), re-implemented: the row gate (bars read AND a tag), then the served si state. */
+function siBucket(row: any): (typeof SI_BUCKETS)[number] {
+  if (!(isDict(row) && row.state === 'ok' && Array.isArray(row.tags) && row.tags.length > 0)) return 'not_oversold';
+  const si = row.si;
+  if (!isDict(si)) return 'no_record';
+  if (si.state === 'stale' || si.state === 'no_float' || si.state === 'no_pct') return si.state;
+  if (si.state === 'ok') return si.high === true ? 'kept' : 'under';
+  return 'no_record';
+}
+/* The backend's order_key(), re-implemented: RSI-14 ascending, a tie to the higher short %, then A→Z; no RSI-14 last. */
+function siReorder(rows: any[]): string[] {
+  const key = (r: any): [number, number, number, string] => {
+    const rsi = finNum(r.rsi14);
+    return [rsi === null ? 1 : 0, rsi ?? 0, -(finNum(r.si?.pct) ?? 0), String(r.symbol ?? '')];
+  };
+  return rows.filter((r) => siBucket(r) === 'kept').sort((a, b) => {
+    const ka = key(a); const kb = key(b);
+    for (let i = 0; i < 3; i++) if (ka[i] !== kb[i]) return (ka[i] as number) - (kb[i] as number);
+    return ka[3] < kb[3] ? -1 : ka[3] > kb[3] ? 1 : 0;
+  }).map((r) => r.symbol);
+}
+/* The text the 🩳 cell must print for a served si dict: mark + chip + (" · " + note); null → empty. */
+const siWant = (si: any): string => (isDict(si) && typeof si.chip === 'string' && si.chip
+  ? `${typeof si.mark === 'string' ? si.mark : ''}${si.chip}${typeof si.note === 'string' && si.note ? ` · ${si.note}` : ''}`
+  : '');
+const NO_JUNK = /\bNaN\b|\bundefined\b|\bnull\b|Infinity/;
+
+describe('🩳 Oversold × the served fixture — the Short interest column and the served view', () => {
+  it('the fixture carries a ready si_view with every served key, and every row carries si (a dict of the served keys, or null)', async () => {
+    const p = await loadFixture();
+    const v: any = p.si_view;
+    expect(isDict(v)).toBe(true);
+    for (const k of SI_VIEW_KEYS) expect(v, `si_view key ${k}`).toHaveProperty(k);
+    for (const k of SI_COUNT_KEYS) expect(v.counts, `si_view.counts key ${k}`).toHaveProperty(k);
+    expect(v.state).toBe('ready');
+    expect(v.fault).toBeNull();
+    expect(typeof v.label).toBe('string');
+    expect(v.label.length).toBeGreaterThan(0);
+    expect(typeof v.count_line).toBe('string');
+    expect(v.count_line.length).toBeGreaterThan(0);
+    expect(Array.isArray(v.order)).toBe(true);
+    expect(v.order.length).toBeGreaterThan(0);
+    for (const row of p.rows) {
+      expect(row, `${row.symbol} key si`).toHaveProperty('si');
+      const si = (row as any).si;
+      if (si !== null) {
+        expect(isDict(si), `${row.symbol} si is a dict`).toBe(true);
+        for (const k of SI_ROW_KEYS) expect(si, `${row.symbol} si key ${k}`).toHaveProperty(k);
+      }
+    }
+    // the fixture exercises a null cell, a marked + noted kept row, and a no-float row
+    expect(p.rows.some((x: any) => x.si === null)).toBe(true);
+    expect(p.rows.some((x: any) => isDict(x.si) && x.si.mark && x.si.note)).toBe(true);
+    expect(p.rows.some((x: any) => isDict(x.si) && x.si.state === 'no_float')).toBe(true);
+  });
+
+  it('equality pin: the order RE-DERIVED from the fixture rows equals si_view.order; the buckets equal counts and sum to listed', async () => {
+    const p = await loadFixture();
+    const v: any = p.si_view;
+    expect(siReorder(p.rows)).toEqual(v.order);
+    const c = v.counts;
+    expect(c.listed).toBe(p.rows.length);
+    const got: Record<string, number> = Object.fromEntries(SI_BUCKETS.map((b) => [b, 0]));
+    for (const row of p.rows) got[siBucket(row)] += 1;
+    for (const b of SI_BUCKETS) expect(c[b], `bucket ${b}`).toBe(got[b]);
+    expect(SI_BUCKETS.reduce((n, b) => n + c[b], 0)).toBe(c.listed);
+    expect(v.order.length).toBe(c.kept);
+    for (const k of ['kept_unconfirmed', 'kept_contested', 'kept_unchecked']) {
+      expect(c[k]).toBeGreaterThanOrEqual(0);
+      expect(c[k]).toBeLessThanOrEqual(c.kept);
+    }
+    const kept = p.rows.filter((x: any) => siBucket(x) === 'kept');
+    expect(c.kept_unconfirmed).toBe(kept.filter((x: any) => x.si.unconfirmed === true).length);
+    expect(c.kept_contested).toBe(kept.filter((x: any) => x.si.contested === true).length);
+    expect(c.kept_unchecked).toBe(kept.filter((x: any) => x.si.checked !== true).length);
+  });
+
+  it('every row\'s Short interest cell is its served mark + chip + note; the null-si row is EMPTY (no 0, no %, no dash)', async () => {
+    const p = await loadFixture();
+    const { r } = await mount(p);
+    expect(r.getByTestId('os-th-si').textContent).toContain((p.si_view as any).column);
+    for (const row of p.rows as any[]) {
+      const td = r.getByTestId(`os-si-${row.symbol}`);
+      expect(td.textContent, `${row.symbol} si cell`).toBe(siWant(row.si));
+      if (isDict(row.si)) {
+        expect(td.getAttribute('title')).toBe(row.si.title);
+        expect(td.getAttribute('data-si-state')).toBe(row.si.state);
+        if (row.si.mark) expect(r.getByTestId(`os-si-mark-${row.symbol}`).textContent).toBe(row.si.mark);
+        else expect(r.queryByTestId(`os-si-mark-${row.symbol}`)).toBeNull();
+        if (row.si.note) expect(r.getByTestId(`os-si-note-${row.symbol}`).textContent).toBe(row.si.note);
+        else expect(r.queryByTestId(`os-si-note-${row.symbol}`)).toBeNull();
+      } else {
+        expect(td.textContent).toBe('');
+        expect(td.childElementCount).toBe(0);
+        expect(td.hasAttribute('data-si-state')).toBe(false);
+        expect(td.hasAttribute('title')).toBe(false);
+      }
+    }
+  });
+
+  it('tapping the served label draws exactly si_view.order and prints the served count line; the pinned SOXL row is not in it', async () => {
+    const p = await loadFixture();
+    const v: any = p.si_view;
+    const { r } = await mount(p);
+    expect(order(r.container)).toEqual(p.rows.map((x) => x.symbol));
+    expect(r.queryByTestId('os-si-line')).toBeNull();
+    const high = r.getByTestId('os-chip-si-high');
+    expect(high.textContent).toBe(v.label);
+    fireEvent.click(high);
+    await waitFor(() => expect(order(r.container)).toEqual(v.order));
+    expect(r.getByTestId('os-si-line').textContent).toBe(v.count_line);
+    expect(r.getByTestId('os-note').contains(r.getByTestId('os-si-line'))).toBe(false);
+    const soxl = p.rows.find((x) => x.symbol === 'SOXL') as OsRow;
+    expect(soxl.pinned).toBe(true);
+    expect(v.order).not.toContain('SOXL');
+    expect(r.queryByTestId('os-row-SOXL')).toBeNull();
+    fireEvent.click(r.getByTestId('os-chip-si-all'));
+    await waitFor(() => expect(order(r.container)).toEqual(p.rows.map((x) => x.symbol)));
+    expect(r.queryByTestId('os-si-line')).toBeNull();
+  });
+
+  it('NEGATIVE: a row whose si key is renamed goes blank — the drift is visible; the other cells are unchanged', async () => {
+    const p = await loadFixture();
+    const target = (p.rows as any[]).find((x) => isDict(x.si) && x.si.chip)!;
+    expect(target).toBeTruthy();
+    const drifted = JSON.parse(JSON.stringify(p));
+    const row = drifted.rows.find((x: any) => x.symbol === target.symbol);
+    row.si_block = row.si;
+    delete row.si;
+    const { r } = await mount(drifted);
+    const td = r.getByTestId(`os-si-${target.symbol}`);
+    expect(td.textContent).toBe('');
+    expect(td.textContent).not.toContain(target.si.chip);
+    expect(td.hasAttribute('data-si-state')).toBe(false);
+    for (const other of (p.rows as any[]).filter((x) => x.symbol !== target.symbol)) {
+      expect(r.getByTestId(`os-si-${other.symbol}`).textContent).toBe(siWant(other.si));
+    }
+  });
+
+  it('NEGATIVE: no NaN / undefined / null / Infinity in any Short interest cell, the view, or the count line', async () => {
+    const p = await loadFixture();
+    const { r } = await mount(p);
+    for (const row of p.rows) expect(r.getByTestId(`os-si-${row.symbol}`).textContent || '').not.toMatch(NO_JUNK);
+    fireEvent.click(r.getByTestId('os-chip-si-high'));
+    await waitFor(() => expect(r.getByTestId('os-si-line')).toBeTruthy());
+    expect(r.container.textContent || '').not.toMatch(NO_JUNK);
+    expect(r.getByTestId('os-si-line').textContent || '').not.toMatch(NO_JUNK);
+    expect(r.container.textContent || '').not.toMatch(BANNED_RE);
   });
 });

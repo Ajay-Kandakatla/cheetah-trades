@@ -1956,7 +1956,9 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
-        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Since 2026-12-09 (his "yes",
+        // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
+        // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
@@ -2575,7 +2577,9 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
-        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Since 2026-12-09 (his "yes",
+        // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
+        // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
@@ -2663,6 +2667,7 @@ const CONTRACTS = [
         high_adr: /the ADR sort orders this table/,
         //   oversold (2026-12-09: 🪫 Oversold inserted) — the served order (his lists first, then the lowest RSI-14) and the
         //           RSI sort order this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
+        //           2026-12-09 (spec ossi): the 🩳 tap draws the SERVED si_view.order — still no 🧨 ordering toggle.
         oversold: /the RSI sort orders this table/,
       };
       for (const t of nonBoard) {
@@ -7150,7 +7155,9 @@ const CONTRACTS = [
         order_flow: /Display only: no alert,\s*\*?\s*gate, push, size, lane or/,
         // 2026-12-07: 📏 High ADR — a table only, his "Ignore the board cards". Chips on its rows instead = HIS CALL.
         high_adr: /No house chips on this tab/,
-        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Chips on its rows instead = HIS CALL.
+        // 2026-12-09: 🪫 Oversold — a table only, his "Just display only" (oversold spec §3.4). Since 2026-12-09 (his "yes",
+        // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
+        // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
@@ -22097,6 +22104,50 @@ const CONTRACTS = [
         if (/\bedge\b(?! —)|bounc/i.test(entry.replace(/no measured edge/g, ''))) errs.push('the 🪫 ✨ must never claim an edge or say the b-word');
       }
       for (const f of ['../backend/tests/test_oversold_tab_2026_12_09.py', '../backend/tests/fixtures/oversold_served_2026_12_09.json', 'src/components/OversoldTab.fixture.test.tsx']) quiet(f);
+      return errs;
+    },
+  },
+  {
+    name: '🩳 Short interest on 🪫 Oversold (2026-12-09)',
+    file: 'src/components/OversoldTab.tsx',
+    // Ajay 2026-12-09, verbatim: "Now sort by most over sold with high short interest." then "yes" to an SI column plus an
+    // oversold + high SI view. Spec ossi rev 2 §3 / §4 main-session. The cut is short_interest.client SI_HIGH_PCT, read by
+    // NAME in backend chart_maps/oversold_si.py; the cell, the view label and the view order are SERVED; the TSX types no
+    // cut, compares no %, never mounts the chip component nor calls its hook (that path queues a share-count fetch).
+    // Display only, 🔴 outside Gajjala, UNMEASURED.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      // 1. the cut lives in the SI client only; oversold_si.py reads it by name and never types it
+      const be = quiet('../backend/chart_maps/oversold_si.py');
+      if (!/^from short_interest import client as SIC$/m.test(be)) errs.push('oversold_si.py must import short_interest.client as SIC');
+      if (!/^(?!\s*#)[^`"'\n]*\bSIC\.SI_HIGH_PCT\b/m.test(be)) errs.push('oversold_si.py must read the cut as SIC.SI_HIGH_PCT in code (a docstring or comment does not count)');
+      const bare20 = /(?<![\w.$#-])20(?:\.0+)?(?![\w.])/g;
+      const beHits = [...be.matchAll(bare20)].map((m) => m[0]);
+      if (beHits.length) errs.push(`oversold_si.py must never type the cut (20) — found ${beHits.join(', ')}; read SIC.SI_HIGH_PCT`);
+      // 2. the component: no typed cut, no SI arithmetic field, neither chip identifier (comments included)
+      const feHits = [...src.matchAll(bare20)].map((m) => m[0]);
+      if (feHits.length) errs.push(`OversoldTab.tsx must never type the cut (20) — found ${feHits.join(', ')}; draw the served label`);
+      for (const w of ['ShortInterestChip', 'useShortInterest', 'lib/shortInterest', 'pct_of_float', 'days_to_cover']) {
+        if (src.includes(w)) errs.push(`OversoldTab.tsx must not contain ${w} — the 🩳 cell prints the served chip text only`);
+      }
+      if (!src.includes('si_view')) errs.push('OversoldTab.tsx must read the served si_view');
+      // 3. the tests and the blocks fixture exist
+      for (const f of ['../backend/tests/test_oversold_si_2026_12_09.py', '../backend/tests/fixtures/oversold_si_blocks_2026_12_09.json',
+        'src/components/OversoldTab.si.test.tsx', 'src/lib/newFeatures.oversold_si.test.ts']) quiet(f);
+      // 4. the ✨ — his line verbatim, the SERVED view label word for word
+      const nf = quiet('src/lib/newFeatures.ts');
+      const entry = /\{\s*id: 'oversold-short-interest-2026-12-09',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts must carry the oversold-short-interest-2026-12-09 ✨');
+      else {
+        if (!entry.includes("route: '/chart-maps?tab=oversold'")) errs.push('the 🩳 Oversold ✨ must route to /chart-maps?tab=oversold');
+        if (!entry.includes('Now sort by most over sold with high short interest.')) errs.push('the 🩳 Oversold ✨ must quote his line verbatim');
+        let label = '';
+        try { label = JSON.parse(quiet('../backend/tests/fixtures/oversold_served_2026_12_09.json'))?.si_view?.label || ''; } catch { errs.push('oversold served fixture is not JSON'); }
+        if (!label) errs.push('the served fixture must carry si_view.label');
+        else if (!entry.includes(label)) errs.push(`the 🩳 Oversold ✨ must quote the served view label word for word (${label})`);
+        if (/\bedges?\b|bounc|squeez|\bsignals?\b/i.test(entry)) errs.push('the 🩳 Oversold ✨ must never say edge / signal / squeeze / the b-word');
+      }
       return errs;
     },
   },
