@@ -22008,7 +22008,7 @@ const CONTRACTS = [
       // 7b. the 12-07 ✨ — listed once, second-to-last (the 12-09 ⏰ after it), both of his sentences verbatim, never "edge" / the b-word
       const ID2 = 'gajjala-tv-default-top-switch-2026-12-07';
       if (allIds.filter((x) => x === ID2).length !== 1) errs.push(`the ✨ '${ID2}' must be listed exactly once in NEW_FEATURES`);
-      else if (allIds.indexOf(ID2) !== allIds.length - 2 || allIds[allIds.length - 1] !== 'gajjala-clock-strip-2026-12-09') errs.push(`the ✨ '${ID2}' must sit second-to-last in NEW_FEATURES (past every index pin), directly before the 12-09 ⏰ clock-strip entry`);
+      else if (allIds.indexOf(ID2) !== allIds.length - 3 || allIds[allIds.length - 2] !== 'gajjala-clock-strip-2026-12-09') errs.push(`the ✨ '${ID2}' must sit third-to-last in NEW_FEATURES (past every index pin), directly before the 12-09 ⏰ clock-strip entry`);
       const entry2 = /\{\s*id: 'gajjala-tv-default-top-switch-2026-12-07',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
       if (!entry2.includes('Can you default trading view on the top not the button on the chart itself the house button but on the top.')) errs.push('the 12-07 ✨ must quote him verbatim ("Can you default trading view on the top …")');
       if (!entry2.includes('Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it')) errs.push('the 12-07 ✨ must quote him verbatim ("Also make it available on all Gajjals tabs …")');
@@ -22350,7 +22350,7 @@ const CONTRACTS = [
       }
       const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
       if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
-      if (ids[ids.length - 1] !== ID) errs.push(`the ✨ '${ID}' must be APPENDED last (index 0 is pinned elsewhere)`);
+      if (ids[ids.length - 2] !== ID || ids[ids.length - 1] !== 'watch-allrules-broken-leave-2026-12-09') errs.push(`the ✨ '${ID}' must sit second-to-last, directly before the 12-09 ✅ cleanup entry (index 0 is pinned elsewhere)`);
       // 6. ship together
       for (const f of ['../docs/gajjala/time_window_glow_2026_11_24.md', '../docs/gajjala/clock_strip_2026_12_09.md',
         'src/components/__fixtures__/gajjala_time_windows_2026_12_09.json', '../backend/scripts/gajjala_time_windows_fixture_2026_12_09.py',

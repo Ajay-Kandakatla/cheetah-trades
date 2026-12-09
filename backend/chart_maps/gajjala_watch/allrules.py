@@ -14,9 +14,26 @@ auto step's `aplus_now`; no extra floor).
 
 KEPT. Uncapped (no 👤 / 🎯 / 🤖 seat is ever taken or evicted) and multi-session: an entry stays while its
 `last_met_session` is inside `keep_window` — the last C.RULES_KEEP_SESSIONS market sessions, today included
-(`context.history_window(next_market_day(session), N)`, the ledger's own "5d"). ↩️ / ✖️ never remove it. It leaves when
-it ages out ("aged"), when its name joins his 🚫 list ("not_eligible", C.AUTO_NOT_ELIGIBLE_REMOVES) or on his ×
-("dismissed", `dismiss`).
+(`context.history_window(next_market_day(session), N)`, the ledger's own "5d"). It leaves when it ages out ("aged"),
+when its name joins his 🚫 list ("not_eligible", C.AUTO_NOT_ELIGIBLE_REMOVES) or on his × ("dismissed", `dismiss`).
+
+RULES BROKEN (2026-12-09, spec rulesbroke rev 2 §3.2–§3.5 — Ajay, verbatim: "Also can you clean up the all rules met
+ones the break the rules"; his two answers the same day, verbatim: G0 "Next morning", G1 "Leave Watch entirely").
+A ✅ name STAYS ALL DAY on any session it met the rules, whatever that day's later reads say, so he can track it. Only
+from the NEXT session on (`_judged`: its last_met_session strictly EARLIER than the current session) is a ✅ entry of
+kind C.RULES_BROKEN_KINDS judged, every minute, by the name's NEWEST STORED BOARD READ inside the window (the read docs,
+`auto._read_docs`: today's when it has one, else the newest older session's — `rule_reads`) — so the cleanup lands at
+the next session's first in-window step (04:00 ET), or later that day once a read shows it broken. It still meets when
+any GC.SETUPS read of that doc is trigger armed (potential.potential_kind) or an all-rules-met break
+(entry_marks.BREAK_STATES), and the read is not an ADDED ⛔🔒 read. When none is (`rules_broken`) it leaves Watch
+("rules_broken", ONE record per name and session); with C.RULES_BROKEN_TO_SISSR False (G1) none goes back to ⛔🩳🔒 (the
+kept switch, True, would send one whose ⛔🩳🔒 stamp is inside the window back there in place). A qualifier record of an
+EARLIER session (the once-per-session back-fill of the previous one) of such a name is skipped before the add loop (no
+add, no write, no repeated record); a record of TODAY's session is never skipped as broken. Unknown (no read, an
+unreadable read, a failed add test) never removes; a name no longer read keeps its last read. ⛔🩳🔒 entries are never
+judged here. The 🧠 tracker reads are unchanged — the tracker does not judge. A board read fault stops the step
+("boards_unreadable", no write). A printed stop is a removal from the next session once the board reads it (↩️ / ✖️
+no longer keep it past that day).
 
 HIS ×. Every × he made blocks that (symbol, session) pair: the rules doc's own `dismissed` pairs ∪ the 🤖 doc's
 `dismissed` of ITS session (auto.dismiss runs on EVERY DELETE, so it is the record of his × — [C1]). The 🤖 doc as read
@@ -433,7 +450,137 @@ def _earliest_stamp(stamps) -> Optional[dict]:
     return dict(copy.deepcopy(best[1]), first_at=best[0]) if best is not None else None
 
 
-def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=()) -> tuple:
+# ── rules broken (2026-12-09, spec rulesbroke §3.2) ───────────────────────────────────────────────────────────────
+def _readable(r) -> bool:
+    return isinstance(r, dict) and isinstance(r.get("state"), str) and bool(r["state"])
+
+
+def read_meets(rdoc) -> Optional[bool]:
+    """ONE board read doc (`setups` = {setup: read}). True = some GC.SETUPS read is trigger armed
+    (PT.potential_kind(read) == GC.POTENTIAL_KINDS[0]) or an all-rules-met break (read state in
+    entry_marks.BREAK_STATES), and the doc is not an ADDED ⛔🔒 read (si_ssr_names.is_add → False; the add test raising
+    → None). False = at least one readable read (a dict with a non-empty str state) and none meets. None = UNKNOWN: not
+    a dict, no `setups` dict, no readable read. None never removes."""
+    setups = rdoc.get("setups") if isinstance(rdoc, dict) else None
+    if not isinstance(setups, dict):
+        return None
+    from chart_maps.gajjala import entry_marks as EM           # lazy: keeps the loop child's import graph
+    seen = met = False
+    for s in GC.SETUPS:
+        r = setups.get(s)
+        if not _readable(r):
+            continue
+        seen = True
+        if PT.potential_kind(r) == GC.POTENTIAL_KINDS[0] or r["state"] in EM.BREAK_STATES:
+            met = True
+    if not seen:
+        return None
+    if not met:
+        return False
+    try:
+        add = bool(_ssn().is_add(rdoc))
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gajjala watch ✅: the add test failed on a board read: %s", type(exc).__name__)
+        return None                                             # unknown — never removes (never the fail-closed add test)
+    return not add
+
+
+def _read_words(docs) -> list:
+    """The house words of the reads (setup emoji + PT.state_word), de-duplicated; the no-setup word only when alone."""
+    none = PT.state_word(None, None)
+    words: list = []
+    for d in docs:
+        setups = d.get("setups") if isinstance(d, dict) and isinstance(d.get("setups"), dict) else {}
+        for s in GC.SETUPS:
+            r = setups.get(s)
+            if not _readable(r):
+                continue
+            w = PT.state_word(r["state"], PT.potential_kind(r))
+            if w == none:
+                continue
+            w = f"{PT._setup_meta(s)[0]} {w}"
+            if w not in words:
+                words.append(w)
+    return words or [none]
+
+
+def rule_reads(rdocs_by_iso) -> dict:
+    """{FOLD: {"session": iso, "meets": Optional[bool], "words": [str]}} — per name the NEWEST session key of
+    `rdocs_by_iso` ({iso: {read source: read docs}}) that holds ANY read doc of it, across auto.read_sources(). The
+    newest session wins even when its verdict is None (an older readable read is NOT used). Across that session's docs:
+    one True → True; else one None → None; else False."""
+    out: dict = {}
+    if not isinstance(rdocs_by_iso, dict):
+        return out
+    for s in sorted((x for x in rdocs_by_iso if isinstance(x, str)), reverse=True):
+        per = rdocs_by_iso.get(s) if isinstance(rdocs_by_iso.get(s), dict) else {}
+        here: dict = {}
+        for key in AUTO.read_sources():
+            for d in per.get(key) or []:
+                sym = AUTO._up(d.get("symbol")) if isinstance(d, dict) else ""
+                if sym:
+                    here.setdefault(CO.fold(sym), []).append(d)
+        for k, docs in here.items():
+            if k in out:
+                continue
+            vs = [read_meets(d) for d in docs]
+            meets = True if any(v is True for v in vs) else (None if any(v is None for v in vs) else False)
+            out[k] = {"session": s, "meets": meets, "words": _read_words(docs)}
+    return out
+
+
+def _judged(since, iso) -> bool:
+    """THE day boundary of the rules-broken judgement — HIS CALL G0, Ajay 2026-12-09, verbatim: "Next morning". A ✅
+    name stays ALL DAY on any session it met the rules; evidence of session `since` (an entry's last_met_session, a
+    record's session) is judged only when `since` is a str STRICTLY EARLIER than the current session `iso` (ISO date
+    strings compare in date order). Today's evidence is never judged; anything unreadable is never judged."""
+    return isinstance(since, str) and isinstance(iso, str) and since < iso
+
+
+def rules_broken(fold, since, reads) -> Optional[dict]:
+    """The name's verdict dict when its newest board read says it no longer meets the rules, else None. `since` = the
+    session the caller's evidence is of (an entry's last_met_session, a record's session). None when: `reads` is not a
+    dict, no verdict for the fold, `meets` is not False, `since` is not a str, or the read's session is OLDER than
+    `since`."""
+    rd = reads.get(fold) if isinstance(reads, dict) else None
+    if not isinstance(rd, dict) or rd.get("meets") is not False:
+        return None
+    s = rd.get("session")
+    if not isinstance(since, str) or not isinstance(s, str) or s < since:
+        return None
+    return rd
+
+
+def _broken_text(rd) -> str:
+    return C.RULES_BROKEN_TEXT.format(md=rd["session"][5:], words=C.RULES_BROKEN_SEP.join(rd.get("words") or []))
+
+
+def _in_win(st, win) -> Optional[tuple]:
+    """(session, first_at UTC) of a stamp whose session is inside `win` with a readable `first_at`; None otherwise."""
+    if not isinstance(st, dict):
+        return None
+    s = st.get("session")
+    t = _u(st.get("first_at"))
+    return (s, t) if isinstance(s, str) and s in win and t is not None else None
+
+
+def _to_sissr(e, win, fresh=None) -> bool:
+    """A rules-broken ✅ entry goes back to ⛔🩳🔒 IN PLACE when C.RULES_BROKEN_TO_SISSR is on and its stamp's session
+    is inside `win` with a readable `first_at`: kind si_ssr, met times / sessions = the stamp's; every other key
+    untouched. When the stored (EARLIEST) stamp is outside `win`, `fresh` — the in-window stamp of THIS step's si_ssr
+    record of the name — gives the met times instead; the stored stamp is kept. False (nothing changed) otherwise."""
+    if not C.RULES_BROKEN_TO_SISSR:
+        return False
+    st = _in_win(e.get(PT.SI_SSR_TAG_KEY), win) or _in_win(fresh, win)
+    if st is None:
+        return False
+    s, t = st
+    e.update(kind=C.RULES_KINDS[2], first_met_at=t, last_met_at=t, first_met_session=s, last_met_session=s,
+             sessions=[s])
+    return True
+
+
+def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=(), reads=None) -> tuple:
     win = _window_isos(iso)
     entries = _entries(doc)
     dismissed = _pairs_list(doc, "dismissed")
@@ -450,6 +597,10 @@ def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=()) -> tupl
             skipped[r["skip"]] += 1
             continue
         k = r["fold"]
+        if (r["kind"] in C.RULES_BROKEN_KINDS and _judged(r["session"], iso)               # G0: an earlier session only
+                and rules_broken(k, r["session"], reads) is not None):
+            skipped[C.RULES_SKIPPED_KEYS[5]] += 1                  # rules_broken — before 🚫 on purpose (§3.4)
+            continue
         if k in mk:
             skipped[C.RULES_SKIPPED_KEYS[0]] += 1
             continue
@@ -461,6 +612,8 @@ def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=()) -> tupl
             ne_by.setdefault(k, [r["symbol"], set()])[1].add(r["kind"])
             continue
         survivors.setdefault(k, []).append(r)
+    fresh = {k: _earliest_stamp([r.get("si_ssr") for r in rs if r["kind"] == C.RULES_KINDS[2]
+                                 and _in_win(r.get("si_ssr"), win) is not None]) for k, rs in survivors.items()}
     ne = [v[0] for v in ne_by.values() if v[1] - {C.RULES_KINDS[2]}]           # ✅ 🚫 (an armed / A+ record)
     ne_ss = [v[0] for v in ne_by.values() if not (v[1] - {C.RULES_KINDS[2]})]  # ⛔🩳🔒 🚫 (si_ssr records only) [C5]
     by = {CO.fold(e["symbol"]): e for e in entries}
@@ -522,6 +675,11 @@ def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=()) -> tupl
         if k in bk and C.AUTO_NOT_ELIGIBLE_REMOVES:
             gone.append(_removed_rec(e["symbol"], now, iso, C.RULES_REASONS[2], GT.BROKER_FLAG_TEXT))
             continue
+        rd = (rules_broken(k, e.get("last_met_session"), reads)                         # G0: met today → stays all day
+              if e.get("kind") in C.RULES_BROKEN_KINDS and _judged(e.get("last_met_session"), iso) else None)
+        if rd is not None and not _to_sissr(e, win, fresh.get(k)):            # a demoted entry falls through, kept as ⛔🩳🔒
+            gone.append(_removed_rec(e["symbol"], now, iso, C.RULES_REASONS[3], _broken_text(rd)))
+            continue
         kept.append(e)
     entries = kept
     added = [s for s in added if CO.fold(s) in {CO.fold(e["symbol"]) for e in entries}]
@@ -532,6 +690,9 @@ def _compute(doc, now, iso, recs, manual, bk, auto_prior, backfilled=()) -> tupl
             if isinstance(s, str) and s.strip() and (CO.fold(s), ps) not in have:
                 have.add((CO.fold(s), ps))
                 dismissed.append({"symbol": CO.house(s), "session": ps, "at": now, "via": "auto"})
+    again = {(CO.fold(r["symbol"]), r.get("session")) for r in gone if r.get("reason") == C.RULES_REASONS[3]}
+    removed = [r for r in removed if not (r.get("reason") == C.RULES_REASONS[3]       # ONE rules_broken record per
+                                          and (CO.fold(r["symbol"]), r.get("session")) in again)]   # (name, session)
     removed = [r for r in removed + gone if r.get("session") in win]
     dismissed = [r for r in dismissed if r.get("session") in win]
     res = {"symbols": [CO.house(e["symbol"]) for e in entries], "added": added,
@@ -585,9 +746,22 @@ def step(now, session, *, db=None, manual: list, dry: bool = False, stores: Opti
     recs = qualifiers(isos, stores=stores, tdocs_by_iso=tdocs_by_iso, aplus=aplus, auto_prior=prior)
     if recs is None:
         return _early(C.RULES_STEP_REASONS[3], syms0, backfilled)
+    need = {CO.fold(e["symbol"]) for e in entries_in_window(doc, iso) if e.get("kind") in C.RULES_BROKEN_KINDS}
+    need |= {r["fold"] for r in recs if r["kind"] in C.RULES_BROKEN_KINDS}
+    rdocs: dict = {}
+    for s in sorted(win, reverse=True):                        # today first; an older session only while a judged
+        if not need:                                           # name has no read yet — nothing to judge, no read
+            break
+        per = {k: AUTO._read_docs((stores or {}).get(k), s) for k in AUTO.read_sources()}
+        if any(v is None for v in per.values()):               # a board read fault: nothing judged, nothing written
+            return _early(C.RULES_STEP_REASONS[3], syms0, backfilled)
+        rdocs[s] = per
+        need -= {CO.fold(AUTO._up(d.get("symbol"))) for v in per.values() for d in v
+                 if isinstance(d, dict) and AUTO._up(d.get("symbol"))}
+    reads = rule_reads(rdocs)
     res: dict = {}
     for _ in range(_CAS_TRIES):
-        res, new = _compute(doc, now, iso, recs, manual, bk, prior, backfilled)
+        res, new = _compute(doc, now, iso, recs, manual, bk, prior, backfilled, reads=reads)
         res["backfilled"] = list(backfilled)
         if dry:
             res["writes"] = new
@@ -665,6 +839,9 @@ def rules_line() -> str:
     before = [C.SECTION_WORDS[k] for k in keys[:keys.index("rules")]] if "rules" in keys else []
     after = (", ".join(before[:-1]) + " and " + before[-1] if len(before) > 1 else "".join(before))
     mode = push_mode()
+    armed = PT.KIND_LABEL[GC.POTENTIAL_KINDS[0]]
+    back = (f"; a name stamped for {C.SECTION_WORDS[C.SISSR_KEY]} inside the window goes back there instead of leaving"
+            if C.RULES_BROKEN_TO_SISSR else "")
     broker = ""
     if C.AUTO_SKIP_NOT_ELIGIBLE:
         broker = f"; a name on your {GT.BROKER_FLAG_ICON} list is never added" + (
@@ -673,11 +850,14 @@ def rules_line() -> str:
             f"trigger armed (only the break missing) with that session's volume at or over {C.RULES_MIN_VOLUME:,} "
             f"shares (GG's K11 floor) — and every {AUTO._words().APLUS_TEXT}, newest first, with no cap"
             + (f", shown after {after}" if after else "")
-            + f"; it stays until {C.RULES_KEEP_SESSIONS} sessions (today included) pass without it meeting them again, "
-            f"or your × (which holds for that session); ↩️ / ✖️ never remove it; your own names are never added"
+            + f"; it stays all day on any session it meets them, and from the next session it leaves once its newest "
+            f"board read is no longer {armed} or {AUTO._words().APLUS_TEXT} (a name no longer read keeps its last "
+            f"read){back}; it also leaves once {C.RULES_KEEP_SESSIONS} sessions (today included) pass without it "
+            f"meeting them again, or on your × (which holds for that session); your own names are never added"
             + broker
             + f"; this list never rings (mode {mode}) — the board's pushes are unchanged. UNMEASURED.")
 
 
 __all__ = ["first_armed_at", "last_armed_at", "keep_window", "read_doc", "entries_in_window", "current_symbols",
-           "blocked", "qualifiers", "step", "dismiss", "rules_line", "push_mode"]
+           "blocked", "qualifiers", "step", "dismiss", "rules_line", "push_mode", "read_meets", "rule_reads",
+           "rules_broken"]

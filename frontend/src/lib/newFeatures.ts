@@ -3194,6 +3194,12 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-09',
     route: '/chart-maps?tab=gajjala',
   },
+  {
+    id: 'watch-allrules-broken-leave-2026-12-09',
+    label: "✅ All rules met cleans itself — you said: “clean up the all rules met ones the break the rules”, then picked “Next morning” and “Leave Watch entirely”. A name stays in 👀 Watch's ✅ section all day on any day it meets all of Gajjala's rules. From the next session it leaves as soon as the board's latest read of it no longer meets them (not trigger armed / A+): partial, invalid, no setup, building or stopped. It does not move to ⛔🩳🔒. If it arms again it comes back. A name with no read stays; a read fault removes nothing. The 5-session limit and your × still apply. Display only — no alert, push, gate or trade changed. Not advice.",
+    addedAt: '2026-12-09',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
 ];
 
 /** A feature stops highlighting this many days after it shipped. */

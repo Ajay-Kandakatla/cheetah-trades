@@ -154,3 +154,14 @@ listed for `GC.STAY_LISTED_SESSIONS` sessions, so a heavy SSR day could put hund
 Ajay's number, so `si_ssr_names.ADD_ON` ships `False`: eligible off-list names are counted as `queued` and not read.
 GG's own listed names keep every tag (⛔ / 🔒 / 🩳), the 🩳 mention in every 🧠 title, and the 👀 Watch stamp. Turning
 adds on = `ADD_ON = True` plus his cap. Pinned by `tests/test_gajjala_si_ssr_adds_off_2026_11_25.py`.
+
+## 2026-12-09 — a ✅ name that breaks the rules leaves Watch (it does not come back to ⛔🩳🔒)
+
+Ajay: "Also can you clean up the all rules met ones the break the rules"; his answers the same day, verbatim: G0 "Next
+morning", G1 "Leave Watch entirely". A ✅ All rules met name stays all day on any session it met the rules; from the next
+session, once its newest board read is no longer trigger armed or A+, it **leaves Watch** (reason `rules_broken`) —
+even when it carries a ⛔🩳🔒 stamp inside the window. `C.RULES_BROKEN_TO_SISSR = False` (the switch and its code stay;
+True would send such a name back to ⛔🩳🔒). The ⛔🩳🔒 list itself is not judged, and its hint is unchanged (it never
+said a broken ✅ name comes back). 2026-12-09 11:59 ET: 30 ✅ names last met before today leave at the first step after
+the deploy; by today's reads so far 35 leave 12-10 04:00 ET and 1 stays (CHWY). Details:
+`docs/gajjala/watch_all_rules_2026_11_24.md` (2026-12-09 section). UNMEASURED.

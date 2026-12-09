@@ -381,6 +381,8 @@ def _check_golden(path, out):
     return gold
 
 
+# RE-PINNED 2026-12-09 (spec rulesbroke, his G0 "Next morning") — the golden's ✅ section `hint` line only: it stays all
+# day on a session it met the rules and leaves from the next session (C.SECTION_HINTS["rules"]); no behaviour pin changed.
 def test_golden_all_rules_board():
     out = PL.build(FRI_IN, db=_golden_db())
     gold = _check_golden(GOLD, out)
@@ -390,6 +392,8 @@ def test_golden_all_rules_board():
     assert [r["symbol"] for r in gold["rows"]].count("MMM") == 1
 
 
+# RE-PINNED 2026-12-09 (spec rulesbroke, his G0 "Next morning") — the golden's ✅ section `hint` line only: it stays all
+# day on a session it met the rules and leaves from the next session (C.SECTION_HINTS["rules"]); no behaviour pin changed.
 def test_golden_90_rows_rules_are_the_tail():
     out = PL.build(FRI_IN, db=_golden_db90())
     gold = _check_golden(GOLD90, out)

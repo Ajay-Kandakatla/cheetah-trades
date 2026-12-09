@@ -10,9 +10,10 @@ const ids = NEW_FEATURES.map((f) => f.id);
 const entry = () => NEW_FEATURES.find((f) => f.id === ID)!;
 
 describe('✨ ⏰ clock strip', () => {
-  it('is listed once, LAST, dated 2026-12-09, routed to 🚩 Gajjala, recent on the day', () => {
+  it('is listed once, second-to-last (the 12-09 ✅ cleanup appended after it), dated 2026-12-09, routed to 🚩 Gajjala, recent on the day', () => {
     expect(ids.filter((x) => x === ID).length).toBe(1);
-    expect(ids[ids.length - 1]).toBe(ID);
+    expect(ids[ids.length - 2]).toBe(ID);
+    expect(ids[ids.length - 1]).toBe('watch-allrules-broken-leave-2026-12-09');
     expect(entry().addedAt).toBe('2026-12-09');
     expect(entry().route).toBe('/chart-maps?tab=gajjala');
     expect(isRecent(entry().addedAt, new Date('2026-12-09T12:00:00'))).toBe(true);

@@ -38,8 +38,8 @@ describe('✨ 🚦 QQQ order flow on 👀 Watch', () => {
     expect(l).not.toContain('"');
   });
   it('NEGATIVE: the ⇄ tail chain is untouched — the 12-07 TV entry stays last of the chain (the 12-09 ⏰ appended after it), ids stay unique', () => {
-    expect(ids[ids.length - 2]).toBe('gajjala-tv-default-top-switch-2026-12-07');
-    expect(ids[ids.length - 1]).toBe('gajjala-clock-strip-2026-12-09');
+    expect(ids[ids.length - 3]).toBe('gajjala-tv-default-top-switch-2026-12-07');
+    expect(ids[ids.length - 2]).toBe('gajjala-clock-strip-2026-12-09');
     expect(ids.indexOf('gajjala-tv-style-chart-2026-12-06')).toBe(ids.indexOf('chart-maps-news-fud-2026-12-04') + 1);
     expect(new Set(ids).size).toBe(ids.length);
   });

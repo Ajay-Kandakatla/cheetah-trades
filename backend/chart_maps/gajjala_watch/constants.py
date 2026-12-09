@@ -144,9 +144,13 @@ SECTION_HINTS = {
     # ✅ 2026-11-24 (spec watchall §3.1 [C9]) — MINE, HIS CALL #11. Formatted by sections.sections_block with boards=,
     # floor= (C.RULES_MIN_VOLUME), keep= (C.RULES_KEEP_SESSIONS) and not_seated= (RULES_NOT_SEATED or "").
     "rules": ("Every name that met all of Gajjala's rules on the {boards} board (trigger armed — only the break missing "
-              "— with the day's volume at or over {floor:,}) and every 🎯 A+, newest first. It stays until {keep} "
-              "sessions pass without it meeting them again, or your ×. This list never rings; the board's pushes are "
-              "unchanged. UNMEASURED.{not_seated}"),
+              "— with the day's volume at or over {floor:,}) and every 🎯 A+, newest first. It stays all day on any session "
+              "it meets them. From the next session it leaves once its newest read is no longer trigger armed or A+; "
+              "it also leaves once {keep} sessions pass without it meeting them again, or on your ×. "
+              "This list never rings; the board's pushes are unchanged. UNMEASURED.{not_seated}"),
+    # 2026-12-09 (spec rulesbroke §3.1) — ONE sentence replaced: "It stays until {keep} sessions pass without it
+    # meeting them again, or your ×." → the stay / leave sentence above (Ajay: "clean up the all rules met ones the
+    # break the rules"; HIS CALL G0 answered 2026-12-09: "Next morning" — a name stays all day on a session it met them).
     # ⛔🩳🔒 2026-11-24 (spec sissr §3.6) — MINE, HIS CALL #9; ⓘ fold only. Formatted by sections.sections_block with
     # floor= (C.RULES_MIN_VOLUME), keep= (C.RULES_KEEP_SESSIONS) and not_seated= (SISSR_NOT_SEATED or "").
     "sissr": ("Every name tagged 🩳 High SI, ⛔ SSR or 🔒 past its Reg SHO close-out at the pass where it first became "
@@ -239,10 +243,23 @@ RULES_KINDS = ("armed", "aplus",                  # "armed" == GC.POTENTIAL_KIND
 RULES_TRACKER_FIELDS = {"symbol": 1, "setup": 1, "date": 1, "first_seen": 1, "state_path": 1, "last.at": 1,
                         "last.session_volume": 1,  # the ONE projected 🧠 tracker find per store per session read
                         "si_ssr": 1, "si_ssr_add": 1}   # ⛔🩳🔒 2026-11-24 — the stamp + the insert-only add marker
-RULES_REASONS = ("aged", "dismissed", "not_eligible")             # stored removal reasons — APPEND only
+RULES_REASONS = ("aged", "dismissed", "not_eligible",             # stored removal reasons — APPEND only
+                 "rules_broken")                  # 2026-12-09 — APPENDED: the newest board read no longer meets the rules
 RULES_STEP_REASONS = ("off", "closed", "list_unreadable", "boards_unreadable", "broker_unreadable",
                       "auto_unreadable", "write_failed")
-RULES_SKIPPED_KEYS = ("yours", "dismissed", "not_eligible", "under_floor", "volume_unknown")
+RULES_SKIPPED_KEYS = ("yours", "dismissed", "not_eligible", "under_floor", "volume_unknown",
+                      "rules_broken")             # 2026-12-09 — APPENDED: a qualifier record of a rules-broken name
+# ── ✅ a name leaves when it breaks the rules (2026-12-09, spec rulesbroke rev 2 §3.1) ── Ajay 2026-12-09, verbatim:
+# "Also can you clean up the all rules met ones the break the rules". Judged by the name's newest stored board read in
+# the keep window (allrules.rule_reads) — only from the session AFTER it last met them (HIS CALL G0 answered 2026-12-09,
+# verbatim: "Next morning"; allrules._judged). Display / tracking only — never a push. UNMEASURED.
+RULES_BROKEN_KINDS = (RULES_KINDS[0], RULES_KINDS[1])   # the ✅ kinds the rule judges; RULES_KINDS[2] (⛔🩳🔒) NEVER
+RULES_BROKEN_TO_SISSR = False                     # HIS CALL G1 answered 2026-12-09, verbatim: "Leave Watch entirely" — a
+                                                  # rules-broken ✅ entry leaves ("rules_broken"); none goes back to
+                                                  # ⛔🩳🔒. True (kept switch) = one whose ⛔🩳🔒 stamp is inside the window
+                                                  # goes back to ⛔🩳🔒 in place (allrules._to_sissr)
+RULES_BROKEN_TEXT = "no longer meets Gajjala's rules — newest board read {md}: {words}"   # stored removal text (not served)
+RULES_BROKEN_SEP = " · "
 RULES_OUT_KEYS = ("n", "added", "removed", "skipped", "reason", "not_eligible", "backfilled",
                   "not_eligible_sissr")            # ⛔🩳🔒 2026-11-24 — the 🚫 names that would have sat in "sissr" (APPENDED)   # the state doc's `rules` block
 RULES_TAG = "✅"

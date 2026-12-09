@@ -483,6 +483,8 @@ def test_NEGATIVE_sissr_not_seated_from_another_session_or_junk_is_zero():
     assert PL.rules_board("unreadable", 3, 0, 4, 1)["sissr_n"] == 0
 
 
+# RE-PINNED 2026-12-09 (spec rulesbroke, his G0 "Next morning") — the golden's ✅ section `hint` line only: it stays all
+# day on a session it met the rules and leaves from the next session (C.SECTION_HINTS["rules"]); no behaviour pin changed.
 def test_golden_sissr_board(pay):
     out = PL.build(FRI_IN, db=_ss_db())
     if GOLD_WRITE:

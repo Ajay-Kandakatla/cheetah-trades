@@ -531,7 +531,7 @@
    "key": "rules",
    "title": "✅ All rules met",
    "text": "✅ All rules met · 1",
-   "hint": "Every name that met all of Gajjala's rules on the 🚩 5-min, 🚩 1-min and 🧪 board (trigger armed — only the break missing — with the day's volume at or over 1,000,000) and every 🎯 A+, newest first. It stays until 5 sessions pass without it meeting them again, or your ×. This list never rings; the board's pushes are unchanged. UNMEASURED. 1 more met them but are on your 🚫 list — not seated.",
+   "hint": "Every name that met all of Gajjala's rules on the 🚩 5-min, 🚩 1-min and 🧪 board (trigger armed — only the break missing — with the day's volume at or over 1,000,000) and every 🎯 A+, newest first. It stays all day on any session it meets them. From the next session it leaves once its newest read is no longer trigger armed or A+; it also leaves once 5 sessions pass without it meeting them again, or on your ×. This list never rings; the board's pushes are unchanged. UNMEASURED. 1 more met them but are on your 🚫 list — not seated.",
    "n": 1,
    "symbols": [
     "RON"

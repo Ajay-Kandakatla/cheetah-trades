@@ -202,8 +202,22 @@ def test_the_block_is_APPENDED_no_existing_line_edited_and_sections_untouched():
     assert "EODPOT_" not in head and "EODPOT_" in CONST.read_text()
     ns: dict = {}
     exec(compile(head, "head_constants", "exec"), ns)                      # noqa: S102 — our own file at HEAD
-    for name in ("SECTION_KEYS", "SECTION_WORDS", "SECTION_HINTS", "SECTIONS_FOLDED_DEFAULT"):
+    # RE-PINNED 2026-12-09 (spec rulesbroke) — SECTION_HINTS["rules"] differs from the base by ONE replaced sentence
+    # (a ✅ name leaves when its newest read breaks the rules); every other key and section constant equals the base.
+    # RE-PINNED 2026-12-09 again (his G0 "Next morning") — the replacement now says it stays all day on a session it
+    # met them and leaves from the next session.
+    for name in ("SECTION_KEYS", "SECTION_WORDS", "SECTIONS_FOLDED_DEFAULT"):
         assert getattr(C, name) == ns[name], name
+    base = ns["SECTION_HINTS"]
+    old = "It stays until {keep} sessions pass without it meeting them again, or your ×."
+    new = ("It stays all day on any session it meets them. From the next session it leaves once its newest read is no "
+           "longer trigger armed or A+; it also leaves once {keep} sessions pass without it meeting them again, or on "
+           "your ×.")
+    assert set(C.SECTION_HINTS) == set(base)
+    for k in base:
+        if k != "rules":
+            assert C.SECTION_HINTS[k] == base[k], k
+    assert old in base["rules"] and C.SECTION_HINTS["rules"] == base["rules"].replace(old, new)
     assert "eodpot" not in C.SECTION_KEYS
 
 
