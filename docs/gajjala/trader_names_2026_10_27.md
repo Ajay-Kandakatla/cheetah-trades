@@ -76,7 +76,7 @@ Skip line (`strip.trader_skip_text`): `📌 not on the list: ` + `SYM — reason
 | not_dated_session | no print dated today yet |
 | no_prev_close | no prior regular close on file |
 | type_out | not common stock or an ADR (your instrument rule) |
-| out_of_band | outside GG's $0.10–$100 band |
+| out_of_band | outside GG's $0.10–$100 band (since 2026-12-10: $0.50 — docs/gajjala/scan_floor_50c_2026_12_10.md) |
 | over_cap | past the 10-name cap a pass |
 
 Every row that names a symbol (tiles, 🧠 / 🎯 rows, 📈 track rows, 👀 watch, 🌙 recap, 🏁 rows) carries
@@ -94,7 +94,7 @@ The counts legend's last row (verbatim, generated from `tab.count_legend()`; kee
 
 > 📌 Trader names (your call — “Add them to Gajjals, they are pretty good”): the names algo888 posted in the last 2
 > market sessions (today included), newest first, at most 10 a pass, join this list without GG's change and volume
-> floors — inside GG's $0.10–$100 band and your instrument rule, never OTC; the pass re-reads his posts every 15
+> floors — inside GG's $0.10–$100 band (since 2026-12-10: $0.50 — docs/gajjala/scan_floor_50c_2026_12_10.md) and your instrument rule, never OTC; the pass re-reads his posts every 15
 > minutes. A 📌 tag on every card, row and push; GG's rules decide every read, and no push rings on one until today's
 > volume clears GG's 1M floor. The window, the cap and the re-read are Cheetah defaults (yours, not GG's).
 

@@ -108,7 +108,7 @@ def test_answered_placeholders_are_well_formed():
 
 def test_decisions_round_a_b_c_values():
     """Ajay's binding answers, by value (DECISIONS.md 'ROUND A/B/C ANSWERS')."""
-    assert GC.SCAN_MIN_PRICE == 0.10 and GC.SCAN_MAX_PRICE == 100.0
+    assert GC.SCAN_MIN_PRICE == 0.50 and GC.SCAN_MAX_PRICE == 100.0
     assert GC.SCAN_INSTRUMENT_TYPES == frozenset({"CS", "ADRC"}) and GC.SCAN_INCLUDE_OTC is False
     assert GC.SCAN_UNKNOWN_TYPE_POLICY == "list" and GC.SCAN_UNKNOWN_TYPE_LABEL == "type unknown"
     assert GC.GAJJALA_PUSH_MODE == "live" and GC.GAJJALA_PUSH_MODE in GC.PUSH_MODES  # WIDENED 2026-10-16: Ajay flipped the A+ kind live ("you alert me when that happens")

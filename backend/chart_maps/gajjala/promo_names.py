@@ -152,11 +152,14 @@ def _text(n: dict) -> Optional[str]:
 
 def listed_today(scan_docs) -> set:
     """PURE. The 🎪 adds already LISTED today: the session's `gajjala_scan` docs whose `last.source` is "promo" (an
-    earlier pass wrote them; scanner.listed_symbols keeps them listed whatever this pass reads). Each holds a cap slot."""
+    earlier pass wrote them; scanner.listed_symbols keeps them listed whatever this pass reads). Each holds a cap slot.
+    A doc whose stored price is outside GG's band (scanner.stored_in_band, 2026-12-10) is NOT kept: listed_symbols has
+    dropped it, so it holds no slot and runs the add check like any name (under the floor → counted "out_of_band")."""
+    from . import scanner as SC
     out = set()
     for d in scan_docs or []:
         last = d.get("last") if isinstance(d, dict) else None
-        if isinstance(last, dict) and last.get("source") == SOURCE and d.get("symbol"):
+        if isinstance(last, dict) and last.get("source") == SOURCE and d.get("symbol") and SC.stored_in_band(d):
             out.add(str(d["symbol"]).upper())
     return out
 

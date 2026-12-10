@@ -267,7 +267,7 @@ def test_knob_table_and_rules_panel_agree_on_the_k10_band_and_the_price_floor():
     panel = _panel_text()
     band = "top %g%% of the day's range" % (GC.K10_CLOSE_TOP_FRAC * 100)
     price = "$%.2f–$%g" % (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE)
-    assert band == "top 30% of the day's range" and price == "$0.10–$100"
+    assert band == "top 30% of the day's range" and price == "$0.50–$100"
     assert band in k["K10"] and band in panel
     assert price in k["Scanner"] and price in panel
     assert "top 0.3" not in k["K10"] and "$0.1–" not in k["Scanner"]          # NEGATIVE: the old renderings
@@ -275,12 +275,12 @@ def test_knob_table_and_rules_panel_agree_on_the_k10_band_and_the_price_floor():
 
 def test_the_two_surfaces_move_together_with_the_constants(monkeypatch):
     monkeypatch.setattr(GC, "K10_CLOSE_TOP_FRAC", 0.25)
-    monkeypatch.setattr(GC, "SCAN_MIN_PRICE", 0.5)
+    monkeypatch.setattr(GC, "SCAN_MIN_PRICE", 0.75)
     k = {r["key"]: r["text"] for r in PB.knobs()}
     panel = _panel_text()
-    for frag in ("top 25% of the day's range", "$0.50–$100"):
+    for frag in ("top 25% of the day's range", "$0.75–$100"):
         assert frag in k["K10"] + k["Scanner"] and frag in panel, frag
-    assert "top 30%" not in k["K10"] and "$0.10" not in k["Scanner"]          # NEGATIVE: nothing cached
+    assert "top 30%" not in k["K10"] and "$0.50" not in k["Scanner"]          # NEGATIVE: nothing cached
 
 
 def test_a_none_fraction_renders_waiting_never_none(monkeypatch):

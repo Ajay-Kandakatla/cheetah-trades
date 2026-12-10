@@ -52,7 +52,7 @@ def post(*tags, at_=POST_AT, pid="st1", text="his post"):
 def worked_rows(**extra):
     """§3.3 worked example (S 2026-10-13, 10:41 ET): GPUS a GG qualifier, MXCT under both floors, TQQQ an ETF, BIGC
     over the band, STALE printed last session, NOPE absent."""
-    rows = {"GPUS": snap_row(0.19, 0.15, vol=40_000_000), "MXCT": snap_row(2.10, 2.00, vol=300_000),
+    rows = {"GPUS": snap_row(0.76, 0.60, vol=40_000_000), "MXCT": snap_row(2.10, 2.00, vol=300_000),
             "TQQQ": snap_row(80.0, 79.0), "BIGC": snap_row(150.0, 140.0),
             "STALE": snap_row(1.0, 0.9, when=at(10, 40, d=PREV))}
     rows.update(extra)
@@ -203,16 +203,16 @@ def test_an_unknown_type_follows_his_instrument_rule(monkeypatch):
 
 
 def test_NEGATIVE_a_qualifier_is_tagged_never_duplicated():
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
     assert [x["symbol"] for x in q] == ["GPUS"]
-    res = TN.resolve([_name("GPUS")], {"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, S, TYPES, q)
+    res = TN.resolve([_name("GPUS")], {"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, S, TYPES, q)
     assert res == {"added": [], "tagged": ["GPUS"], "skips": []}
     assert q[0]["trader"] == KEY and q[0]["trader_text"] == f"{GC.TRADER_TAG} algo888"
     assert "source" not in q[0]                                          # a GG qualifier is never a 📌 add
 
 
 def test_the_added_row_equals_the_row_scan_rows_builds():
-    rows = {"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}
+    rows = {"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}
     gg = SC.scan_rows(rows, NOW, S, types=TYPES)["qualifiers"][0]
     (mine,) = TN.resolve([_name("GPUS")], rows, S, TYPES, [])["added"]
     assert {k: v for k, v in mine.items() if k not in ("source", "trader", "trader_text")} == gg
@@ -481,7 +481,7 @@ def test_strip_serves_the_trader_line_and_skip_line():
                                 "2026-10-27; GG's rules decide every read and every A+, and no push rings on one "
                                 f"until today's volume clears GG's {GC.SCAN_MIN_VOLUME // 1_000_000}M floor")
     assert s["trader_skip_text"] == (
-        f"{GC.TRADER_TAG} not on the list: BIGC — outside GG's $0.10–$100 band; NOPE — not in today's market snapshot "
+        f"{GC.TRADER_TAG} not on the list: BIGC — outside GG's ${GC.SCAN_MIN_PRICE:.2f}–${GC.SCAN_MAX_PRICE:g} band; NOPE — not in today's market snapshot "
         "(OTC, or no trade yet); STALE — no print dated today yet; TQQQ — not common stock or an ADR (your instrument "
         "rule)")                                                         # one post: the names in symbol order
 
@@ -699,7 +699,7 @@ def test_new_constants_are_tagged_mine():
             GC.TRADER_FETCH_TIMEOUT_SEC, GC.TRADER_TAG) == (2, 10, 1, 5.0, "📌")
     assert not set(names) & set(GC.CHEETAH_DEFAULTS)                     # NEGATIVE: never on the ℹ️ defaults tuple
     # NEGATIVE: GG's scanner numbers are untouched
-    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE, GC.SCAN_MIN_VOLUME, GC.SCAN_MIN_CHANGE_PCT) == (0.10, 100.0,
+    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE, GC.SCAN_MIN_VOLUME, GC.SCAN_MIN_CHANGE_PCT) == (0.50, 100.0,
                                                                                                 1_000_000, 25.0)
 
 
@@ -757,7 +757,7 @@ def test_trim_block_keeps_listed_names_and_leaves_a_skipped_or_failed_block_alon
 
 def test_NEGATIVE_a_raising_resolve_never_tags_gg_rows(monkeypatch):
     """F6: the tag lands on GG's row only after resolve finished — a raise mid-walk leaves his rows as he built them."""
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
     real, calls = TN.text_for, []
 
     def boom(key):

@@ -1,4 +1,4 @@
-"""Review fixes (2026-10-13) on the tab's own strip: the price floor prints as money ($0.10, as the playbook knob table
+"""Review fixes (2026-10-13) on the tab's own strip: the price floor prints as money ($0.50 since Ajay 2026-12-10, as the playbook knob table
 does) and the not-quiet line cites the same timestamp as SA_QUIET_BEST_PCT (S8 44:37). Positive + NEGATIVE cases."""
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ NOT_QUIET = {"runners_100": 1, "runners_80": 2, "best_change_pct": 120.0, "best_
 
 def test_empty_strip_prints_the_price_floor_as_money():
     t = GT.strip_text(EMPTY)
-    assert "$%.2f–" % GC.SCAN_MIN_PRICE in t and "$0.10–$100" in t
+    assert "$%.2f–" % GC.SCAN_MIN_PRICE in t and "$0.50–$100" in t
     assert "$0.1–" not in t                                            # NEGATIVE: the %g spelling is gone
 
 
 def test_empty_strip_floor_follows_the_constant(monkeypatch):
-    monkeypatch.setattr(GC, "SCAN_MIN_PRICE", 0.5)
+    monkeypatch.setattr(GC, "SCAN_MIN_PRICE", 0.75)
     t = GT.strip_text(EMPTY)
-    assert "$0.50–" in t and "$0.10" not in t                          # NEGATIVE: never a retyped floor
+    assert "$0.75–" in t and "$0.50" not in t                          # NEGATIVE: never a retyped floor
 
 
 def test_not_quiet_line_cites_the_constants_timestamp():

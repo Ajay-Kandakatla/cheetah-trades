@@ -18,6 +18,10 @@ The key-for-key diff against the wick golden is pinned here too: every differing
 a string under a word field the spec names (§3.9 words + the 🏁 fold's rule_text, §3.5) — anything else is a BUG. The
 diff is recorded in docs/gajjala/body_close_trigger_2026_12_01.md. The wick golden stays untouched and wick-era listed;
 the two together pin both modes. A moved byte here is a BUG, never a regen.
+
+Dated regens: 2026-12-10 — Ajay "Gajjalas has a minium of 50c limit" (SCAN_MIN_PRICE 0.10 → 0.50): the body BOARD
+regenerated (`GG_WRITE_GOLDEN=1`), 17113 leaves, 6 changed — the Scanner knob text, its provenance and U2's
+contradicted text, live and shadow; nothing else (docs/gajjala/scan_floor_50c_2026_12_10.md).
 """
 from __future__ import annotations
 

@@ -12877,7 +12877,7 @@ const CONTRACTS = [
       if (gc && !/^TRADER_REFRESH_SEC = PASS_CADENCE_SEC \* 3\b/m.test(gc)) errs.push('TRADER_REFRESH_SEC must stay derived: PASS_CADENCE_SEC * 3');
       const cd = (/^CHEETAH_DEFAULTS = \(([\s\S]*?)\)/m.exec(gc) || [])[1] || '';
       if (gc && /TRADER_/.test(cd)) errs.push('a TRADER_* constant joined CHEETAH_DEFAULTS — the rules clause says "Cheetah defaults" itself (§3.3)');
-      for (const [n, v] of [['SCAN_MIN_PRICE', '0.10'], ['SCAN_MAX_PRICE', '100.0'], ['SCAN_MIN_VOLUME', '1_000_000'],
+      for (const [n, v] of [['SCAN_MIN_PRICE', '0.50'], ['SCAN_MAX_PRICE', '100.0'], ['SCAN_MIN_VOLUME', '1_000_000'],
         ['SCAN_MIN_CHANGE_PCT', '25.0'], ['SCAN_INCLUDE_OTC', 'False'], ['SCAN_INSTRUMENT_TYPES', 'frozenset({"CS", "ADRC"})'],
         ['SCAN_UNKNOWN_TYPE_POLICY', '"list"']]) {
         if (gc && !gc.split('\n').some((l) => l.startsWith(`${n} = ${v} `) || l === `${n} = ${v}`)) errs.push(`GG's ${n} must stay ${v} — never changed by this build`);

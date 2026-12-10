@@ -16,7 +16,7 @@ Binding order used: DECISIONS "ROUND A/B/C ANSWERS" > FIRST_HAND (his words) > B
 |---|---|---|
 | S8 | IBD Northern Virginia webinar, `CI7mNvEQyms` (FIRST_HAND Part 1) | his words, timestamps |
 | S9 | TraderLion podcast, `10pHBNVi4Jc` (FIRST_HAND Part 2; 1:54:46–2:02:40 is HERE, not S8) | his words, timestamps |
-| S11 | his X posts | 0.25% start risk, red closes, "mostly pass", $0.10 floor, decay |
+| S11 | his X posts | 0.25% start risk, red closes, "mostly pass", $0.10 floor (since 2026-12-10: $0.50 — docs/gajjala/scan_floor_50c_2026_12_10.md), decay |
 | S1 | the substack link Ajay gave — a THIRD-PARTY write-up | nothing is taken from it; its claims that his own words contradict are listed |
 | S1–S18 | the verified set (`backend/chart_maps/gajjala/verified_rules.json`, WP7) | the 📓 sources table + "Contradicted / not used" |
 
@@ -142,7 +142,7 @@ minutes; 🧱 psych (Cheetah default band); chips-never-rules. Alerts: the SHADO
 - **Quiet line** built from `SA_QUIET_BEST_PCT` ("best runner under 40%"), his S8 44:37 words kept as a quoted aside; the
   09:30 open is `daytrading.data.ET_RTH_OPEN`, imported, never retyped.
 - **Knob table = ℹ️ panel**: K10 renders "top 30% of the day's range" (`K10_CLOSE_TOP_FRAC` × 100, "%g%%") and the scanner
-  floor "$0.10" ("%.2f"), exactly as `rules_info` prints them; a test holds the two surfaces together.
+  floor "$0.10" (since 2026-12-10: $0.50 — docs/gajjala/scan_floor_50c_2026_12_10.md) ("%.2f"), exactly as `rules_info` prints them; a test holds the two surfaces together.
 - **Counts**: a read held by an unanswered placeholder (or carrying an "awaiting" reason) counts in `awaiting_answer`,
   never also in `none`.
 - **Badge**: from the last pass (`PASS_CLOSE_ET`) to midnight on a session day the label is "today" and the badge "closed"

@@ -1026,7 +1026,7 @@
       ],
       "status": "contradicted",
       "status_label": "sources disagree",
-      "text": "Price FLOOR: $0.50 in every source dated on or before 2024-01-17; on 2024-02-01 he lowered it to $0.10. — the two videos say 50 cents; his later post says $0.10 — DECISIONS 2026-10-13 uses his latest, $0.10",
+      "text": "Price FLOOR: $0.50 in every source dated on or before 2024-01-17; on 2024-02-01 he lowered it to $0.10. — the two videos say 50 cents; his later post says $0.10 — your call 2026-12-10: 50 cents (DECISIONS 2026-10-13 had used $0.10)",
       "topic": "Universe / scanner",
       "verbatim": false
      },
@@ -1213,8 +1213,8 @@
     "knobs": [
      {
       "key": "Scanner",
-      "text": "price $0.10–$100, 1,000,000+ shares today, up 25%+ on the prior regular close; common stock + ADRs",
-      "value": "GG (floor: his X post 2024-02-01); types: Ajay 2026-10-13"
+      "text": "price $0.50–$100, 1,000,000+ shares today, up 25%+ on the prior regular close; common stock + ADRs",
+      "value": "GG (floor: S8 19:12, your call 2026-12-10); types: Ajay 2026-10-13"
      },
      {
       "key": "Stays listed",

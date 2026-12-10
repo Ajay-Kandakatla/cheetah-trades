@@ -538,7 +538,7 @@ def test_the_ten_reworded_knobs_exact():
 
 def test_NEGATIVE_the_untouched_knobs_are_byte_identical():
     want = {
-        "Scanner": "price $0.10–$100, 1,000,000+ shares today, up 25%+ on the prior regular close; common stock + ADRs",
+        "Scanner": "price $0.50–$100, 1,000,000+ shares today, up 25%+ on the prior regular close; common stock + ADRs",
         "Stays listed": "2 sessions after it last qualified",
         "K4": "Bull Flag 1–5 bars · Kiss & Fly ≤ 9 · Fade base 6–24 · VCP ≥ 2 contractions",
         "K9": "premarket 1,000,000+ shares; yesterday's after-hours movers up 10%+",

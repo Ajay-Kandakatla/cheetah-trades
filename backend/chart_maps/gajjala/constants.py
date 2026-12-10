@@ -14,8 +14,8 @@ import datetime as _dt                                    # 🏁 the ledger's fi
 
 from orderflow.signals import EMA_FAST, EMA_SLOW          # 9 / 21 — GG S8 25:36, S9 24:42 (one definition)
 
-# scanner — GG S8 19:12–19:51, S9 22:10 (verbatim), Ajay's round-A floor
-SCAN_MIN_PRICE = 0.10                    # GG X 1753094531757838340 (2024-02-01) "brought the scanner to show me 0.1$ and above" — his latest; 0.50 in S8 19:12 (Ajay round A)
+# scanner — GG S8 19:12–19:51, S9 22:10 (verbatim); the floor is Ajay's 2026-12-10 call
+SCAN_MIN_PRICE = 0.50                    # GG S8 19:12 "anything from 50 cents to $100" — Ajay 2026-12-10 "Gajjalas has a minium of 50c limit"; supersedes GG X 1753094531757838340 (2024-02-01) "0.1$ and above" (DECISIONS 2026-10-13, round A)
 SCAN_MAX_PRICE = 100.0                   # GG S8 19:12 "anything from 50 cents to $100"
 SCAN_MIN_VOLUME = 1_000_000              # GG S8 19:12 + S8 1:32:02 "minimum 1 million"
 SCAN_MIN_CHANGE_PCT = 25.0               # GG S8 19:51 "at least minimum 25% change" vs the previous day

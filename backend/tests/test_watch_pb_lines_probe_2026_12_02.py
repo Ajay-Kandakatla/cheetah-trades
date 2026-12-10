@@ -45,7 +45,7 @@ from tests.test_gajjala_store import FakeColl, fake_store
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs" / "gajjala" / "watch_pullback_lines_2026_12_02.md"
 PROBE_SRC = Path(P.__file__).read_text(encoding="utf-8")
-GG_GOLDEN_SHA16 = "4c08b1ec59c6825f"                    # spec §1.0 / §5.1: GG's golden, recorded at 1a03893f
+GG_GOLDEN_SHA16 = "1abfee7b0fe574cd"                    # spec §1.0 / §5.1: GG's golden (was 4c08b1ec… at 1a03893f; 2026-12-10 regen, SCAN_MIN_PRICE 0.50 — one band string)
 SEVEN = [s for s, _r, _l in GP.fixture_names()]
 
 

@@ -283,16 +283,28 @@ def _window(session) -> list:
     return out
 
 
+def stored_in_band(doc) -> bool:
+    """A stored `gajjala_scan` doc's last qualifying price (`last.price`, the price THE band check above read) is inside
+    GG's GC.SCAN_MIN_PRICE–GC.SCAN_MAX_PRICE band. No stored price → True: unknown is not under the floor. Ajay
+    2026-12-10 06:45 ET "remove all the stocks that are below .50 cents from our list" — a doc written under an older,
+    lower floor leaves the list on the next pass instead of aging out over STAY_LISTED_SESSIONS."""
+    last = doc.get("last") if isinstance(doc, dict) else None
+    price = _f(last.get("price")) if isinstance(last, dict) else None
+    return price is None or GC.SCAN_MIN_PRICE <= price <= GC.SCAN_MAX_PRICE
+
+
 def listed_symbols(store, session) -> dict:
     """{SYM: {since, last_qualified, day_n, of}} — qualified on S or on one of the STAY_LISTED_SESSIONS market days
-    before it. `day_n` = 1 on a day it qualified, rising each session it has not (day `of` = the last day listed)."""
+    before it. `day_n` = 1 on a day it qualified, rising each session it has not (day `of` = the last day listed).
+    A doc whose stored price is outside GG's band (stored_in_band, 2026-12-10) is skipped — 📌 / 🎪 / ⛔🔒 adds and the
+    👀 Watch 🤖 seats follow this set, so they leave with it."""
     win = _window(session)
     pos = {w.isoformat(): i for i, w in enumerate(win)}
     seen: dict = {}
     for doc in store.scan_docs(win):
         d = doc.get("date")
         sym = doc.get("symbol")
-        if d in pos and sym:
+        if d in pos and sym and stored_in_band(doc):
             seen.setdefault(sym, set()).add(d)
     out = {}
     for sym, days in seen.items():
@@ -387,4 +399,4 @@ def k10_names(result: dict) -> list:
 
 
 __all__ = ["pass_tape_session", "type_verdict", "build_row", "scan_rows", "hold_out_splits", "record_scan", "commit_ah_carry",
-           "listed_symbols", "graveyard_today", "fetch_type_map", "ensure_type_map", "row_type", "k10_names"]
+           "stored_in_band", "listed_symbols", "graveyard_today", "fetch_type_map", "ensure_type_map", "row_type", "k10_names"]

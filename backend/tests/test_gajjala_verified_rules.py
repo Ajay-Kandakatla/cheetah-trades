@@ -222,6 +222,9 @@ def test_scanner_floor_is_contradicted_and_names_his_latest(doc):
     assert u2["status"] == "contradicted" and u2["his_call"] is True
     assert "1753094531757838340" in {ref.get("post_id") for ref in u2["sources"]}
     assert "0.1$ and above" in u2["quotes"][0]
+    # Ajay 2026-12-10: the floor is now his call, 50 cents — the contradiction stays recorded
+    assert "2026-12-10" in u2["contradiction"] and "50 cents" in u2["contradiction"]
+    assert u2["numbers"].startswith("$0.50")
 
 
 def test_risk_line_says_his_own_starting_risk(doc):

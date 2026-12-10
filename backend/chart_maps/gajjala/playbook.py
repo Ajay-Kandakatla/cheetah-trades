@@ -444,7 +444,7 @@ def knobs() -> list:
     rows = [
         ("Scanner", "price $%s–$%s, %s+ shares today, up %s%%+ on the prior regular close; common stock + ADRs"
          % (_v("SCAN_MIN_PRICE", "%.2f"), _v("SCAN_MAX_PRICE"), _n("SCAN_MIN_VOLUME"), _v("SCAN_MIN_CHANGE_PCT")),
-         "GG (floor: his X post 2024-02-01); types: " + AJAY),
+         "GG (floor: S8 19:12, your call 2026-12-10); types: " + AJAY),
         ("Stays listed", "%s sessions after it last qualified" % _v("STAY_LISTED_SESSIONS", "%d"), CHEETAH_DEFAULT),
         ("K1", "big green bar (his demand bar): close ≥ open +%s%%, range ≥ %s× the prior %s bars' average"
          % (_v("K1_BODY_GAIN_PCT"), _v("K1_RANGE_MULT"), _v("K1_RANGE_LOOKBACK", "%d")), AJAY),

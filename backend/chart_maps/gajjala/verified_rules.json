@@ -300,7 +300,7 @@
     {
      "id": "U2",
      "rule": "Price FLOOR: $0.50 in every source dated on or before 2024-01-17; on 2024-02-01 he lowered it to $0.10.",
-     "numbers": "$0.10 (his latest, 2024-02-01)",
+     "numbers": "$0.50 (your call, 2026-12-10)",
      "status": "contradicted",
      "status_raw": "CX†",
      "his_call": true,
@@ -336,7 +336,7 @@
        "post_id": "1753094531757838340"
       }
      ],
-     "contradiction": "the two videos say 50 cents; his later post says $0.10 — DECISIONS 2026-10-13 uses his latest, $0.10",
+     "contradiction": "the two videos say 50 cents; his later post says $0.10 — your call 2026-12-10: 50 cents (DECISIONS 2026-10-13 had used $0.10)",
      "used_by": [
       "SCAN_MIN_PRICE"
      ]

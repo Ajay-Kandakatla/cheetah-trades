@@ -652,8 +652,8 @@ posts; a trailing `# GG <ts>` that `test_gajjala_verified_rules.py` ties to `ver
   moved. UNMEASURED. Doc `docs/gajjala/all_strategies_table_2026_11_13.md`; contracts "📋 All strategies table (2026-11-13)".
   Charts are closed 5-minute bars (the Fade reads 15-minute first) resampled from the 1-minute cache, with the 9/21 EMA
   (`EMA_FAST` 9 / `EMA_SLOW` 21, imported from `orderflow.signals` — GG S8 25:36, S9 24:42).
-- **Scanner** (one whole-market Massive snapshot per pass): `SCAN_MIN_PRICE` 0.10 (GG X 2024-02-01, his latest — Ajay
-  round A) to `SCAN_MAX_PRICE` 100.0 (GG S8 19:12), `SCAN_MIN_VOLUME` 1,000,000 (GG S8 19:12), `SCAN_MIN_CHANGE_PCT` 25.0
+- **Scanner** (one whole-market Massive snapshot per pass): `SCAN_MIN_PRICE` 0.50 (GG S8 19:12 "50 cents to $100"; GG X 2024-02-01
+  said $0.10 — his call 2026-12-10, 50 cents; names already listed under it leave on the next pass) to `SCAN_MAX_PRICE` 100.0 (GG S8 19:12), `SCAN_MIN_VOLUME` 1,000,000 (GG S8 19:12), `SCAN_MIN_CHANGE_PCT` 25.0
   vs the prior close (GG S8 19:51); `SCAN_INSTRUMENT_TYPES` CS + ADRC, `SCAN_INCLUDE_OTC` False,
   `SCAN_UNKNOWN_TYPE_POLICY` "list" ("type unknown") — Ajay; `STAY_LISTED_SESSIONS` 2 (Cheetah default);
   `NO_TRADE_AFTER_OPEN_MIN` 15 (GG S8 14:41). Strip: `SA_BIG_RUNNER_PCT` 100 / `SA_RUNNER_PCT` 80 / `SA_QUIET_BEST_PCT` 40

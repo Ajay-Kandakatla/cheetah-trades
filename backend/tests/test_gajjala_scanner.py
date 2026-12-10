@@ -1,7 +1,7 @@
 """chart_maps/gajjala/scanner.py — his scanner over the whole-market snapshot (spec §3.1.1–3.1.3, DECISIONS round A).
 
 Every edge fixture is built with the scanner's OWN expression (`prev * (1 + pct / 100)`), never a decimal literal near
-the edge. The numbers come from constants.py by name; the round-A floor ($0.10) and instrument set (CS + ADRC,
+the edge. The numbers come from constants.py by name; the floor ($0.50, Ajay 2026-12-10) and instrument set (CS + ADRC,
 unknown listed as "type unknown") are pinned here as well.
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ def qsyms(res):
 
 # ── the three numbers ─────────────────────────────────────────────────────────────────────────────────────────
 def test_constants_are_his_numbers_and_the_round_a_floor():
-    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE) == (0.10, 100.0)
+    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE) == (0.50, 100.0)
     assert GC.SCAN_MIN_VOLUME == 1_000_000 and GC.SCAN_MIN_CHANGE_PCT == 25.0
 
 

@@ -158,6 +158,10 @@ wording only; every other entry is the BOARD golden alone):
   shadow/sent_potential/0/0/1 (the payloads the injected senders were handed; GGA is a Bull Flag). Every `writes` leaf
   byte-identical — the flag is added at the send call, never in compose, so the shadow claim's `would_push` keeps its
   bytes. sha1 a3fd897e… → c9822f65…. BOARD byte-identical. RECIPE unchanged (docs/gajjala/loud_mac_alerts_2026_11_30.md).
+  2026-12-10 — Ajay "Gajjalas has a minium of 50c limit" (GG S8 19:12; SCAN_MIN_PRICE 0.10 → 0.50): BOARD ONLY
+  regenerated (`GG_WRITE_GOLDEN=1`). 17113 leaves before and after; 6 changed, all strings: the Scanner knob text
+  "$0.10–$100" → "$0.50–$100" and its provenance, and U2's contradicted text, in live and shadow. WRITES byte-identical
+  (docs/gajjala/scan_floor_50c_2026_12_10.md).
 """
 from __future__ import annotations
 

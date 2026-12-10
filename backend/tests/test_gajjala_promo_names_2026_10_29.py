@@ -90,7 +90,7 @@ def worked_rows(**extra):
     """S 2026-10-13, 10:41 ET: GPUS GG's qualifier; MXCT a 📌 add (300k, +5%); LOWC (+5%) and HIGH (+20%) under GG's
     floors; BIGC over the band; STALE printed last session; YDAY tagged only yesterday; NOPE absent; ZZZ GG's own
     qualifier, untagged."""
-    rows = {"GPUS": snap_row(0.19, 0.15, vol=40_000_000), "MXCT": snap_row(2.10, 2.00, vol=300_000),
+    rows = {"GPUS": snap_row(0.76, 0.60, vol=40_000_000), "MXCT": snap_row(2.10, 2.00, vol=300_000),
             "LOWC": snap_row(2.10, 2.00, vol=300_000), "HIGH": snap_row(4.80, 4.00, vol=500_000),
             "BIGC": snap_row(150.0, 140.0), "STALE": snap_row(1.0, 0.9, when=at(10, 40, d=PREV)),
             "YDAY": snap_row(3.0, 2.9), "ZZZ": snap_row(1.3, 1.0)}
@@ -130,7 +130,7 @@ def test_the_constants_are_mine_and_the_cap_is_a_cheetah_default():
         ln for ln in src if ln.startswith("PROMO_NAMES_MAX = ")][0]
     assert "PROMO_NAMES_MAX" in GC.CHEETAH_DEFAULTS and "PROMO_TAG" not in GC.CHEETAH_DEFAULTS
     # NEGATIVE: GG's scanner numbers and the 📌 numbers are untouched
-    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE, GC.SCAN_MIN_VOLUME, GC.SCAN_MIN_CHANGE_PCT) == (0.10, 100.0,
+    assert (GC.SCAN_MIN_PRICE, GC.SCAN_MAX_PRICE, GC.SCAN_MIN_VOLUME, GC.SCAN_MIN_CHANGE_PCT) == (0.50, 100.0,
                                                                                                 1_000_000, 25.0)
     assert (GC.TRADER_NAMES_MAX, GC.TRADER_NAMES_FRESH_SESSIONS, GC.NO_TRADE_AFTER_OPEN_MIN, GC.PASS_CADENCE_SEC) == (
         10, 2, 15, 300)
@@ -241,11 +241,11 @@ def test_order_by_todays_change_and_the_cap_counts_over_cap(monkeypatch):
 
 def test_NEGATIVE_a_listed_name_is_tagged_never_added_and_never_counts_against_the_cap(monkeypatch):
     monkeypatch.setattr(GC, "PROMO_NAMES_MAX", 1)
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
     trader_add = dict(TN.candidate_row("MXCT", {"MXCT": snap_row(2.1, 2.0, vol=300_000)}, S.isoformat(), TYPES)[0],
                       source="trader", trader=KEY, trader_text=f"{GC.TRADER_TAG} algo888")
     quals = q + [trader_add]
-    rows = {"GPUS": snap_row(0.19, 0.15, vol=40_000_000), "MXCT": snap_row(2.1, 2.0, vol=300_000),
+    rows = {"GPUS": snap_row(0.76, 0.60, vol=40_000_000), "MXCT": snap_row(2.1, 2.0, vol=300_000),
             "LOWC": snap_row(2.1, 2.0, vol=300_000)}
     res = PN.resolve(_names("GPUS", "MXCT", "LOWC"), rows, S, TYPES, quals)
     assert res["tagged"] == ["GPUS", "MXCT"] and [r["symbol"] for r in res["added"]] == ["LOWC"]
@@ -257,7 +257,7 @@ def test_NEGATIVE_a_listed_name_is_tagged_never_added_and_never_counts_against_t
 
 
 def test_NEGATIVE_a_raising_walk_never_tags_listed_rows(monkeypatch):
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
     monkeypatch.setattr(TN, "candidate_row", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     with pytest.raises(RuntimeError):
         PN.resolve(_names("GPUS", "LOWC"), {"LOWC": snap_row(2.1, 2.0)}, S, TYPES, q)
@@ -618,7 +618,7 @@ def test_strip_serves_the_promo_line_and_the_counted_skip_line():
         "the Promo circuit's first tags read INVERTED in this app's study — a watchlist for GG's rules, not an edge; "
         "UNMEASURED on his setups; GG's rules decide every read and every A+, and " + TN.FLOOR_CLAUSE)
     assert s["promo_skip_text"] == ("🎪 not on the list: 1 not in today's market snapshot; 1 no print dated today yet; "
-                                    "1 outside GG's $0.10–$100 band")
+                                    f"1 outside GG's ${GC.SCAN_MIN_PRICE:.2f}–${GC.SCAN_MAX_PRICE:g} band")
     assert s["trader_text"] and s["trader_text"].startswith(GC.TRADER_TAG)   # the 📌 line is untouched
 
 
@@ -817,8 +817,8 @@ def test_NEGATIVE_a_kept_name_that_fails_the_recheck_is_kept_never_a_skip_or_ove
 
 def test_a_kept_name_now_on_gg_s_own_list_frees_its_slot(monkeypatch):
     monkeypatch.setattr(GC, "PROMO_NAMES_MAX", 1)
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
-    rows = {"GPUS": snap_row(0.19, 0.15, vol=40_000_000), "LOWC": snap_row(2.1, 2.0, vol=300_000)}
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    rows = {"GPUS": snap_row(0.76, 0.60, vol=40_000_000), "LOWC": snap_row(2.1, 2.0, vol=300_000)}
     res = PN.resolve(_names("GPUS", "LOWC"), rows, S, TYPES, q, kept={"GPUS"})
     assert res["tagged"] == ["GPUS"] and [r["symbol"] for r in res["added"]] == ["LOWC"] and res["skips"] == {}
     # NEGATIVE: with no kept set the per-session rule changes nothing for a first pass
@@ -868,8 +868,8 @@ def test_NEGATIVE_a_listed_name_off_this_pass_s_rows_is_kept_and_takes_no_slot(m
     # a kept (today's 🎪 add) name in the listed set still holds its slot; a qualifier is still tagged
     res = PN.resolve(_names("HIGH", "NEWC"), rows, S, types, [], kept={"HIGH"}, listed={"HIGH"})
     assert [r["symbol"] for r in res["added"]] == ["HIGH"] and res["skips"] == {"over_cap": ["NEWC"]}
-    q = SC.scan_rows({"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
-    res = PN.resolve(_names("GPUS"), {"GPUS": snap_row(0.19, 0.15, vol=40_000_000)}, S, TYPES, q, listed={"GPUS"})
+    q = SC.scan_rows({"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, NOW, S, types=TYPES)["qualifiers"]
+    res = PN.resolve(_names("GPUS"), {"GPUS": snap_row(0.76, 0.60, vol=40_000_000)}, S, TYPES, q, listed={"GPUS"})
     assert res["tagged"] == ["GPUS"] and res["kept"] == [] and q[0]["promo"] is True
 
 
