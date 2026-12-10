@@ -1,0 +1,198 @@
+{
+ "study": "bnf_25dma_quick_2026_12_09",
+ "verdict": "lead",
+ "run_date": "2026-12-09",
+ "ask": "can you back test this strategey",
+ "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+ "script": "backend/scripts/bnf_25dma_quick_study.py",
+ "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+ "universe_n": 2096,
+ "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+ "frames_read": null,
+ "eligible_names": null,
+ "suspect_skipped_n": null,
+ "suspect_skipped": null,
+ "end": null,
+ "years_max": 2,
+ "cost_pct": 0.2,
+ "max_hold_sessions": 20,
+ "min_rows": 60,
+ "variants_looked_at": 5,
+ "survivorship": true,
+ "out_of_sample": false,
+ "primary": {
+  "dev_pct": 20,
+  "vol_mult": 2.0,
+  "wick_pct": 50,
+  "n": 238,
+  "names": 205,
+  "weeks": 73,
+  "avg_pct": 3.06,
+  "ci_pct": [
+   0.9,
+   5.73
+  ],
+  "median_pct": -3.81,
+  "won_pct": 34,
+  "target_pct": 29,
+  "stop_pct": 63,
+  "time_pct": 8,
+  "r": 0.31,
+  "held_days": 7.4
+ },
+ "placebo_no_candle": {
+  "n": 5714,
+  "avg_pct": 0.65,
+  "ci_pct": [
+   -0.41,
+   1.81
+  ],
+  "median_pct": -2.07,
+  "won_pct": 16,
+  "stop_pct": 84
+ },
+ "placebo_matched_stop": {
+  "n": 4246,
+  "avg_pct": 1.26,
+  "ci_pct": [
+   -0.56,
+   3.3
+  ],
+  "median_pct": -4.49,
+  "won_pct": 31,
+  "stop_pct": 66
+ },
+ "diff_vs_matched_pct": 1.94,
+ "diff_vs_matched_ci_pct": [
+  0.25,
+  3.9
+ ],
+ "diff_placebo_avg_pct": 1.12,
+ "diff_vs_printed_placebo_pct": 1.8,
+ "diff_single_draw": true,
+ "minus_top": [
+  {
+   "k": 5,
+   "n": 233,
+   "avg_pct": 1.76,
+   "ci_pct": [
+    -0.12,
+    4.21
+   ]
+  },
+  {
+   "k": 10,
+   "n": 228,
+   "avg_pct": 0.9,
+   "ci_pct": [
+    -0.63,
+    2.77
+   ]
+  }
+ ],
+ "halves": [
+  {
+   "half": "first",
+   "n": 119,
+   "avg_pct": 3.37,
+   "ci_pct": [
+    0.55,
+    7.59
+   ]
+  },
+  {
+   "half": "second",
+   "n": 119,
+   "avg_pct": 2.74,
+   "ci_pct": [
+    -0.55,
+    6.34
+   ]
+  }
+ ],
+ "depth_ladder": [
+  {
+   "dev_pct": 15,
+   "n": 442,
+   "avg_pct": 1.8,
+   "ci_pct": [
+    0.42,
+    3.47
+   ],
+   "placebo_n": 12403,
+   "placebo_avg_pct": 0.31,
+   "placebo_ci_pct": [
+    -0.51,
+    1.15
+   ]
+  },
+  {
+   "dev_pct": 20,
+   "n": 238,
+   "avg_pct": 3.06,
+   "ci_pct": [
+    0.9,
+    5.73
+   ],
+   "placebo_n": 5714,
+   "placebo_avg_pct": 0.65,
+   "placebo_ci_pct": [
+    -0.41,
+    1.81
+   ]
+  },
+  {
+   "dev_pct": 25,
+   "n": 123,
+   "avg_pct": 4.23,
+   "ci_pct": [
+    1.27,
+    7.91
+   ],
+   "placebo_n": 2653,
+   "placebo_avg_pct": 0.93,
+   "placebo_ci_pct": [
+    -0.49,
+    2.47
+   ]
+  },
+  {
+   "dev_pct": 30,
+   "n": 60,
+   "avg_pct": 8.22,
+   "ci_pct": [
+    2.94,
+    14.1
+   ],
+   "placebo_n": 1202,
+   "placebo_avg_pct": 1.77,
+   "placebo_ci_pct": [
+    -0.02,
+    3.83
+   ]
+  }
+ ],
+ "loose": {
+  "vol_mult": 1.5,
+  "wick_pct": 40,
+  "n": 652,
+  "avg_pct": 0.91,
+  "ci_pct": [
+   -0.62,
+   2.65
+  ],
+  "placebo_avg_pct": 0.68,
+  "placebo_ci_pct": [
+   -0.44,
+   1.92
+  ]
+ },
+ "stop_distance_pct": {
+  "median": 6.1,
+  "p25": 4.4,
+  "p75": 9.3
+ },
+ "path_check": null,
+ "multi_seed": null,
+ "multi_seed_clean": null
+}

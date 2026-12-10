@@ -274,6 +274,11 @@ AUDITED_SHARED_CALLERS = {
     # dicts, and `view` works off that entry. Pinned by
     # test_oversold_tab_2026_12_09.py test_20 (deep-copy compare).
     "chart_maps/oversold_tab.py": 1,
+    # 🇯🇵 BNF dip (2026-12-10 audit): `_scan_source` returns the shared parse;
+    # `build` reads rows into NEW row dicts through `OT.scan_universe` and never
+    # writes to the payload or a row; pinned by test_bnf_dip_2026_12_10.py T12
+    # (deep-copy compare); the study script reads it through `BT._scan_source`.
+    "chart_maps/bnf_dip_tab.py": 1,
 }
 
 

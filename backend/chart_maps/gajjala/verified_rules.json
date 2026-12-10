@@ -436,7 +436,8 @@
       }
      ],
      "used_by": [
-      "SCAN_MIN_VOLUME"
+      "SCAN_MIN_VOLUME",
+      "K11_MIN_SESSION_VOLUME"
      ]
     },
     {

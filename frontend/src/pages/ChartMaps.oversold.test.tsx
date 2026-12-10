@@ -53,10 +53,12 @@ const tabKeys = (c: HTMLElement) => Array.from(c.querySelectorAll('.cm-tabs > a'
 const boardCalls = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => /\/chart-maps\?/.test(u));
 
 describe('🪫 the registry', () => {
-  it('sits once, right after high_beta, with gajjala right after it', () => {
+  // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip now sits between 🪫 and 🚩 (bnftab spec §3.C.2); 🚩 no longer directly follows 🪫
+  it('sits once, right after high_beta, with bnf_dip right after it and gajjala right after that', () => {
     expect(CM_TABS.filter((t) => t === 'oversold')).toHaveLength(1);
     expect(CM_TABS.indexOf('oversold')).toBe(CM_TABS.indexOf('high_beta') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('oversold') + 1);
+    expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
     expect(parseTab('oversold')).toBe('oversold');
   });
   it('NEGATIVE: not a tile board; not a Gajjala page; the ⚡ pin is exempt with a reason', () => {
@@ -117,8 +119,9 @@ describe('🪫 the page', () => {
     const { queryByTestId } = await mount('high_beta');
     expect(queryByTestId('os-stub')).toBeNull();
   });
-  it('NO_HOUSE_CONTROL_TABS carries oversold beside high_adr and order_flow (never a board tab)', () => {
-    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold']);
+  // RE-PINNED 2026-12-10 — + 🇯🇵 bnf_dip after oversold (bnftab spec §3.C.2)
+  it('NO_HOUSE_CONTROL_TABS carries oversold beside high_adr and order_flow, then bnf_dip (never a board tab)', () => {
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip']);
     for (const t of NO_HOUSE_CONTROL_TABS) expect(isBoardTab(t as never)).toBe(false);
   });
 });

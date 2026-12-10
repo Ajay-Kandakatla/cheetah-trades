@@ -1170,6 +1170,16 @@ async def chart_maps_oversold(etfs: int = Query(0, ge=0, le=1), email: Optional[
         lambda: oversold_tab.served(include_etfs=flag, include_long_term=lt))))
 
 
+@router.get("/chart-maps/bnf-dip")
+async def chart_maps_bnf_dip():
+    """🇯🇵 BNF 25-day dip (Ajay 2026-12-10: "Creat a new tab for BNF's strategy"). 🔴 Outside Gajjala. ONE table off a
+    memoised background build (bnf_dip_tab.served) on cached closed bars only — no fetch, no write. Display only: LEAD,
+    not proven; never pushes, never gates."""
+    from rotation.api import _scrub
+    from . import bnf_dip_tab
+    return JSONResponse(_scrub(await asyncio.to_thread(bnf_dip_tab.served)))
+
+
 def _news_fud_reader(email) -> bool:
     """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
     .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =

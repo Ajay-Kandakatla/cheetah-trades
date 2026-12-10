@@ -1,0 +1,663 @@
+{
+ "status": "ready",
+ "tab": "bnf_dip",
+ "label": "🇯🇵 BNF 25-day dip",
+ "session": "2026-12-10",
+ "expected_as_of": "2026-12-09",
+ "built_at": "2026-12-10T06:00:00-05:00",
+ "stale_scan": false,
+ "scan_as_of": "2026-12-09T16:32:00-05:00",
+ "display_only": true,
+ "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+ "thresholds": {
+  "sma_n": 25,
+  "dev_min_pct": 20.0,
+  "vol_n": 20,
+  "vol_mult": 2.0,
+  "wick_min_pct": 50.0,
+  "min_bars": 45
+ },
+ "sections": [
+  {
+   "key": "signal",
+   "label": "✅ Signal candle",
+   "count": 2,
+   "empty": "No signal candle on the 2026-12-09 close."
+  },
+  {
+   "key": "watch",
+   "label": "👀 20%+ under — no signal candle on this close",
+   "count": 4,
+   "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+  }
+ ],
+ "counts": {
+  "universe": 11,
+  "read": 7,
+  "no_bars": 1,
+  "short": 1,
+  "stale": 1,
+  "suspect": 1,
+  "signal": 2,
+  "watch": 4,
+  "thin": 1,
+  "gappy": 1,
+  "gappy_listed": 1,
+  "unread_unnamed": 0
+ },
+ "lines": {
+  "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+  "rules": [
+   "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+   "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+   "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+   "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+   "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+   "Display only — no alert, no lane, no order."
+  ],
+  "measured": [
+   "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+   "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+   "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+   "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+   "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+   "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+   "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+   "RE-RUN 2026-12-10, bars through 2026-12-09: 1,990 names read, 1,901 with 60+ usable sessions; 241 trades, +2.47% a trade (95% CI +0.31 to +4.88, by week).",
+   "The candle's share over 20 random draws: +1.41% a trade on average, from +0.87% to +1.99%; 11 of 20 draws clear zero on their own interval. On the 231 trades that exit on consecutive sessions only: +1.07% on average, from +0.52% to +1.63%; 4 of 20 draws clear zero.",
+   "3 of the 241 trades exit across a missing session — the fill there is unknown. Without them: 231 trades, +1.83% (CI -0.22 to +3.91, spans zero). 7 more could not be checked (before 2025-01-01)."
+  ],
+  "data": [
+   "7 of 11 scan names read on closes through 2026-12-09.",
+   "Not read, so never listed: 1 with no cached bars; 1 with under 45 sessions; 1 whose bars end before 2026-12-09; 1 with a one-session close move of 5× or more in the last 252 sessions — the price layer's split guard; a real collapse can trip it too, so check the chart.",
+   "1 of the names read have no bar on at least one of their last 45 sessions. A hole in the last 25 stretches the 25-day average back past 25 sessions; an older hole leaves it untouched. 1 of them are listed, marked “gap”.",
+   "thin = under the scan's liquidity floor: 1 of the 6 listed."
+  ],
+  "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+  "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+ },
+ "measured": {
+  "study": "bnf_25dma_quick_2026_12_09",
+  "verdict": "lead",
+  "run_date": "2026-12-09",
+  "ask": "can you back test this strategey",
+  "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+  "script": "backend/scripts/bnf_25dma_quick_study.py",
+  "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+  "universe_n": 2096,
+  "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+  "frames_read": null,
+  "eligible_names": null,
+  "suspect_skipped_n": null,
+  "suspect_skipped": null,
+  "end": null,
+  "years_max": 2,
+  "cost_pct": 0.2,
+  "max_hold_sessions": 20,
+  "min_rows": 60,
+  "variants_looked_at": 5,
+  "survivorship": true,
+  "out_of_sample": false,
+  "primary": {
+   "dev_pct": 20,
+   "vol_mult": 2.0,
+   "wick_pct": 50,
+   "n": 238,
+   "names": 205,
+   "weeks": 73,
+   "avg_pct": 3.06,
+   "ci_pct": [
+    0.9,
+    5.73
+   ],
+   "median_pct": -3.81,
+   "won_pct": 34,
+   "target_pct": 29,
+   "stop_pct": 63,
+   "time_pct": 8,
+   "r": 0.31,
+   "held_days": 7.4
+  },
+  "placebo_no_candle": {
+   "n": 5714,
+   "avg_pct": 0.65,
+   "ci_pct": [
+    -0.41,
+    1.81
+   ],
+   "median_pct": -2.07,
+   "won_pct": 16,
+   "stop_pct": 84
+  },
+  "placebo_matched_stop": {
+   "n": 4246,
+   "avg_pct": 1.26,
+   "ci_pct": [
+    -0.56,
+    3.3
+   ],
+   "median_pct": -4.49,
+   "won_pct": 31,
+   "stop_pct": 66
+  },
+  "diff_vs_matched_pct": 1.94,
+  "diff_vs_matched_ci_pct": [
+   0.25,
+   3.9
+  ],
+  "diff_placebo_avg_pct": 1.12,
+  "diff_vs_printed_placebo_pct": 1.8,
+  "diff_single_draw": true,
+  "minus_top": [
+   {
+    "k": 5,
+    "n": 233,
+    "avg_pct": 1.76,
+    "ci_pct": [
+     -0.12,
+     4.21
+    ]
+   },
+   {
+    "k": 10,
+    "n": 228,
+    "avg_pct": 0.9,
+    "ci_pct": [
+     -0.63,
+     2.77
+    ]
+   }
+  ],
+  "halves": [
+   {
+    "half": "first",
+    "n": 119,
+    "avg_pct": 3.37,
+    "ci_pct": [
+     0.55,
+     7.59
+    ]
+   },
+   {
+    "half": "second",
+    "n": 119,
+    "avg_pct": 2.74,
+    "ci_pct": [
+     -0.55,
+     6.34
+    ]
+   }
+  ],
+  "depth_ladder": [
+   {
+    "dev_pct": 15,
+    "n": 442,
+    "avg_pct": 1.8,
+    "ci_pct": [
+     0.42,
+     3.47
+    ],
+    "placebo_n": 12403,
+    "placebo_avg_pct": 0.31,
+    "placebo_ci_pct": [
+     -0.51,
+     1.15
+    ]
+   },
+   {
+    "dev_pct": 20,
+    "n": 238,
+    "avg_pct": 3.06,
+    "ci_pct": [
+     0.9,
+     5.73
+    ],
+    "placebo_n": 5714,
+    "placebo_avg_pct": 0.65,
+    "placebo_ci_pct": [
+     -0.41,
+     1.81
+    ]
+   },
+   {
+    "dev_pct": 25,
+    "n": 123,
+    "avg_pct": 4.23,
+    "ci_pct": [
+     1.27,
+     7.91
+    ],
+    "placebo_n": 2653,
+    "placebo_avg_pct": 0.93,
+    "placebo_ci_pct": [
+     -0.49,
+     2.47
+    ]
+   },
+   {
+    "dev_pct": 30,
+    "n": 60,
+    "avg_pct": 8.22,
+    "ci_pct": [
+     2.94,
+     14.1
+    ],
+    "placebo_n": 1202,
+    "placebo_avg_pct": 1.77,
+    "placebo_ci_pct": [
+     -0.02,
+     3.83
+    ]
+   }
+  ],
+  "loose": {
+   "vol_mult": 1.5,
+   "wick_pct": 40,
+   "n": 652,
+   "avg_pct": 0.91,
+   "ci_pct": [
+    -0.62,
+    2.65
+   ],
+   "placebo_avg_pct": 0.68,
+   "placebo_ci_pct": [
+    -0.44,
+    1.92
+   ]
+  },
+  "stop_distance_pct": {
+   "median": 6.1,
+   "p25": 4.4,
+   "p75": 9.3
+  },
+  "path_check": null,
+  "multi_seed": null,
+  "multi_seed_clean": null
+ },
+ "rerun": {
+  "study": "bnf_25dma_quick_rerun",
+  "verdict": null,
+  "run_date": "2026-12-10",
+  "ask": null,
+  "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+  "script": "backend/scripts/bnf_25dma_quick_study.py",
+  "results": null,
+  "universe_n": 2001,
+  "universe_source": "the dump",
+  "frames_read": 1990,
+  "eligible_names": 1901,
+  "suspect_skipped_n": null,
+  "suspect_skipped": null,
+  "end": "2026-12-09",
+  "years_max": null,
+  "cost_pct": 0.2,
+  "max_hold_sessions": 20,
+  "min_rows": 60,
+  "variants_looked_at": 5,
+  "survivorship": true,
+  "out_of_sample": false,
+  "primary": {
+   "dev_pct": 20,
+   "vol_mult": 2.0,
+   "wick_pct": 50,
+   "n": 241,
+   "names": 205,
+   "weeks": 73,
+   "avg_pct": 2.47,
+   "ci_pct": [
+    0.31,
+    4.88
+   ],
+   "median_pct": -3.81,
+   "won_pct": 34,
+   "target_pct": 29,
+   "stop_pct": 63,
+   "time_pct": 8,
+   "r": 0.31,
+   "held_days": 7.4
+  },
+  "placebo_no_candle": {
+   "n": 5714,
+   "avg_pct": 0.65,
+   "ci_pct": [
+    -0.41,
+    1.81
+   ],
+   "median_pct": -2.07,
+   "won_pct": 16,
+   "stop_pct": 84
+  },
+  "placebo_matched_stop": {
+   "n": 4246,
+   "avg_pct": 1.26,
+   "ci_pct": [
+    -0.56,
+    3.3
+   ],
+   "median_pct": -4.49,
+   "won_pct": 31,
+   "stop_pct": 66
+  },
+  "diff_vs_matched_pct": 1.94,
+  "diff_vs_matched_ci_pct": [
+   0.25,
+   3.9
+  ],
+  "diff_placebo_avg_pct": 1.12,
+  "diff_vs_printed_placebo_pct": 1.8,
+  "diff_single_draw": false,
+  "minus_top": [
+   {
+    "k": 5,
+    "n": 233,
+    "avg_pct": 1.76,
+    "ci_pct": [
+     -0.12,
+     4.21
+    ]
+   },
+   {
+    "k": 10,
+    "n": 228,
+    "avg_pct": 0.9,
+    "ci_pct": [
+     -0.63,
+     2.77
+    ]
+   }
+  ],
+  "halves": [
+   {
+    "half": "first",
+    "n": 119,
+    "avg_pct": 3.37,
+    "ci_pct": [
+     0.55,
+     7.59
+    ]
+   },
+   {
+    "half": "second",
+    "n": 119,
+    "avg_pct": 2.74,
+    "ci_pct": [
+     -0.55,
+     6.34
+    ]
+   }
+  ],
+  "depth_ladder": [
+   {
+    "dev_pct": 15,
+    "n": 442,
+    "avg_pct": 1.8,
+    "ci_pct": [
+     0.42,
+     3.47
+    ],
+    "placebo_n": 12403,
+    "placebo_avg_pct": 0.31,
+    "placebo_ci_pct": [
+     -0.51,
+     1.15
+    ]
+   },
+   {
+    "dev_pct": 20,
+    "n": 238,
+    "avg_pct": 3.06,
+    "ci_pct": [
+     0.9,
+     5.73
+    ],
+    "placebo_n": 5714,
+    "placebo_avg_pct": 0.65,
+    "placebo_ci_pct": [
+     -0.41,
+     1.81
+    ]
+   },
+   {
+    "dev_pct": 25,
+    "n": 123,
+    "avg_pct": 4.23,
+    "ci_pct": [
+     1.27,
+     7.91
+    ],
+    "placebo_n": 2653,
+    "placebo_avg_pct": 0.93,
+    "placebo_ci_pct": [
+     -0.49,
+     2.47
+    ]
+   },
+   {
+    "dev_pct": 30,
+    "n": 60,
+    "avg_pct": 8.22,
+    "ci_pct": [
+     2.94,
+     14.1
+    ],
+    "placebo_n": 1202,
+    "placebo_avg_pct": 1.77,
+    "placebo_ci_pct": [
+     -0.02,
+     3.83
+    ]
+   }
+  ],
+  "loose": {
+   "vol_mult": 1.5,
+   "wick_pct": 40,
+   "n": 652,
+   "avg_pct": 0.91,
+   "ci_pct": [
+    -0.62,
+    2.65
+   ],
+   "placebo_avg_pct": 0.68,
+   "placebo_ci_pct": [
+    -0.44,
+    1.92
+   ]
+  },
+  "stop_distance_pct": {
+   "median": 6.1,
+   "p25": 4.4,
+   "p75": 9.3
+  },
+  "path_check": {
+   "crosses_hole_n": 3,
+   "unchecked_n": 7,
+   "calendar_from": "2025-01-01",
+   "clean": {
+    "n": 231,
+    "avg_pct": 1.83,
+    "ci_pct": [
+     -0.22,
+     3.91
+    ]
+   },
+   "trades": [
+    [
+     "REPL",
+     "2026-07-29",
+     110.1
+    ],
+    [
+     "CAPR",
+     "2025-06-23",
+     46.9
+    ],
+    [
+     "ZZZ",
+     "2025-03-03",
+     4.0
+    ]
+   ]
+  },
+  "multi_seed": {
+   "seeds": 20,
+   "first_seed": 9,
+   "diff_mean_pct": 1.41,
+   "diff_min_pct": 0.87,
+   "diff_max_pct": 1.99,
+   "above_zero": 11
+  },
+  "multi_seed_clean": {
+   "seeds": 20,
+   "first_seed": 9,
+   "n": 231,
+   "diff_mean_pct": 1.07,
+   "diff_min_pct": 0.52,
+   "diff_max_pct": 1.63,
+   "above_zero": 4
+  }
+ },
+ "rows": [
+  {
+   "symbol": "SIGA",
+   "name": "SIGA Inc",
+   "is_etf": false,
+   "section": "signal",
+   "as_of": "2026-12-09",
+   "close": 68.1201,
+   "sma25": 98.7248,
+   "dev_pct": -31.0,
+   "vol_x": 3.0,
+   "wick_pct": 70.0,
+   "entry": 68.1201,
+   "stop": 63.3517,
+   "target": 98.7248,
+   "risk_pct": 7.0,
+   "reward_pct": 44.93,
+   "reward_risk": 6.42,
+   "liquid": true,
+   "missing_sessions": 0
+  },
+  {
+   "symbol": "SIGE",
+   "name": "BNF ETF Trust",
+   "is_etf": true,
+   "section": "signal",
+   "as_of": "2026-12-09",
+   "close": 75.2475,
+   "sma25": 99.0099,
+   "dev_pct": -24.0,
+   "vol_x": 3.0,
+   "wick_pct": 80.0,
+   "entry": 75.2475,
+   "stop": 69.2277,
+   "target": 99.0099,
+   "risk_pct": 8.0,
+   "reward_pct": 31.58,
+   "reward_risk": 3.95,
+   "liquid": true,
+   "missing_sessions": 0
+  },
+  {
+   "symbol": "WDEEP",
+   "name": "WDEEP Inc",
+   "is_etf": false,
+   "section": "watch",
+   "as_of": "2026-12-09",
+   "close": 57.0025,
+   "sma25": 98.2801,
+   "dev_pct": -42.0,
+   "vol_x": 1.2,
+   "wick_pct": 70.0,
+   "entry": null,
+   "stop": null,
+   "target": null,
+   "risk_pct": null,
+   "reward_pct": null,
+   "reward_risk": null,
+   "liquid": true,
+   "missing_sessions": 0
+  },
+  {
+   "symbol": "WTHIN",
+   "name": "WTHIN Inc",
+   "is_etf": false,
+   "section": "watch",
+   "as_of": "2026-12-09",
+   "close": 72.1879,
+   "sma25": 98.8875,
+   "dev_pct": -27.0,
+   "vol_x": 3.0,
+   "wick_pct": 10.0,
+   "entry": null,
+   "stop": null,
+   "target": null,
+   "risk_pct": null,
+   "reward_pct": null,
+   "reward_risk": null,
+   "liquid": false,
+   "missing_sessions": 0
+  },
+  {
+   "symbol": "WGAP",
+   "name": "WGAP Inc",
+   "is_etf": false,
+   "section": "watch",
+   "as_of": "2026-12-09",
+   "close": 76.2691,
+   "sma25": 99.0508,
+   "dev_pct": -23.0,
+   "vol_x": 1.0,
+   "wick_pct": 70.0,
+   "entry": null,
+   "stop": null,
+   "target": null,
+   "risk_pct": null,
+   "reward_pct": null,
+   "reward_risk": null,
+   "liquid": true,
+   "missing_sessions": 1
+  },
+  {
+   "symbol": "WMID",
+   "name": "WMID Inc",
+   "is_etf": false,
+   "section": "watch",
+   "as_of": "2026-12-09",
+   "close": 78.3147,
+   "sma25": 99.1326,
+   "dev_pct": -21.0,
+   "vol_x": 0.9,
+   "wick_pct": 70.0,
+   "entry": null,
+   "stop": null,
+   "target": null,
+   "risk_pct": null,
+   "reward_pct": null,
+   "reward_risk": null,
+   "liquid": true,
+   "missing_sessions": 0
+  }
+ ],
+ "unread": [
+  {
+   "symbol": "NOBX",
+   "state": "no_bars",
+   "reason": "no bars"
+  },
+  {
+   "symbol": "TINY",
+   "state": "short",
+   "reason": "12 sessions — 45 needed"
+  },
+  {
+   "symbol": "OLDX",
+   "state": "stale",
+   "reason": "last bar 2026-12-08"
+  },
+  {
+   "symbol": "JMPX",
+   "state": "suspect",
+   "reason": "100.00 → 600.00 on 2026-11-25 (6.00× in one session)"
+  }
+ ]
+}

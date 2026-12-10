@@ -1,0 +1,20 @@
+/* 🇯🇵 BNF dip tab (2026-12-10, bnftab spec §3.C.1) — components/BnfDipTab.tsx. Two served sections, one table each;
+ * on a phone each table scrolls sideways in its own box. Marks (ETF / thin / gap / own date) read muted. */
+.bd-board { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.bd-head { font-size: 0.9rem; }
+.bd-muted { color: var(--ink-subtle, #94a3b8); font-size: 0.78rem; }
+.bd-error { color: var(--negative, #ef4444); }
+.bd-notice { margin: 0; font-size: 0.8rem; color: var(--gold, #c9a227); }
+.bd-line { margin: 0.25rem 0; font-size: 0.78rem; white-space: normal; overflow-wrap: anywhere; }
+.bd-unread { margin-top: 0.4rem; font-size: 0.78rem; }
+.bd-unread-group { margin: 0.2rem 0; }
+.bd-unread-head { font-weight: 600; }
+.bd-unread ul { margin: 0.1rem 0 0.2rem 1rem; padding: 0; }
+.bd-section { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.bd-section-head { margin: 0.4rem 0 0; font-size: 0.92rem; font-weight: 600; }
+.bd-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bd-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.85rem; }
+.bd-table th, .bd-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); white-space: nowrap; }
+.bd-table th { font-weight: 600; text-align: left; }
+.bd-table th.bd-num, .bd-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-sym { text-align: left; }

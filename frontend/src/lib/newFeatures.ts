@@ -1089,6 +1089,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-09, verbatim: "can you back test this strategey" (the quick study, a LEAD) · 2026-12-10: "Creat a new tab
+  // for BNF's strategy" (relayed by the workflow task text — HIS CALL #1 of spec bnftab). Spec bnftab rev 2 §3.B / §3.C /
+  // §4.4. BE chart_maps/bnf_dip.py (the ONE detector — the study script reads it too) + chart_maps/bnf_dip_tab.py
+  // (closed bars only, served rules / thresholds / measured lines), GET /chart-maps/bnf-dip; FE components/BnfDipTab.tsx.
+  // 🔴 outside GG, display only, no push / gate / lane. A LEAD, not proven — no measured figure is typed here (they are
+  // served from backend/scripts/bnf_25dma_measured.json). Pinned by scripts/contracts.mjs ("🇯🇵 BNF 25-day dip tab
+  // (2026-12-10)"). PLACED directly above the 🩳 Oversold 12-09 entry (the floor entry landed separately, c6450bee). Docs
+  // docs/chart_maps/bnf_dip_tab_2026_12_10.md.
+  {
+    id: 'bnf-dip-tab-2026-12-10',
+    label: "🇯🇵 BNF 25-day dip tab — you said: “can you back test this strategey” · “Creat a new tab for BNF's strategy”. A new tab right after 🪫 Oversold lists, in one table, the names closing far under their 25-day average: ✅ the ones that also printed BNF's heavy-volume, long-lower-wick day on the last close (signal close, the day's low as the stop, the average as the target, risk, reward and reward/risk), then 👀 the ones still far under with no such day on that close — deepest under the average first. Closed daily bars only, with the as-of date. Every rule and number sits in the tab's ⓘ fold, served — the volume and wick cuts are Cheetah defaults, not BNF's, and your call. The quick test is a LEAD, not proven: most trades lose, a few big winners carry it, and the universe is today's names only. Outside Gajjala's playbook. Display only — no alert, no lane, no order. Not advice.",
+    addedAt: '2026-12-10',
+    route: '/chart-maps?tab=bnf_dip',
+  },
   // Ajay 2026-12-09, verbatim (in the label), then "yes" to an SI column plus an oversold + high SI view on 🪫 Oversold.
   // Spec ossi rev 2 (scratchpad ossi/spec.md §4 main-session). BE chart_maps/oversold_si.py (the cut is
   // short_interest.client SI_HIGH_PCT, read by name; the cell is the house chip text, served), wired in

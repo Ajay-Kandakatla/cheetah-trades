@@ -1935,6 +1935,8 @@ const CONTRACTS = [
         high_adr: 'src/components/HighAdrTab.tsx',
         // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
         oversold: 'src/components/OversoldTab.tsx',
+        // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
+        bnf_dip: 'src/components/BnfDipTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1960,6 +1962,8 @@ const CONTRACTS = [
         // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
         // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
+        // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
+        bnf_dip: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2561,6 +2565,8 @@ const CONTRACTS = [
         high_adr: 'src/components/HighAdrTab.tsx',
         // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
         oversold: 'src/components/OversoldTab.tsx',
+        // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
+        bnf_dip: 'src/components/BnfDipTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2581,6 +2587,8 @@ const CONTRACTS = [
         // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
         // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
+        // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
+        bnf_dip: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2669,6 +2677,9 @@ const CONTRACTS = [
         //           RSI sort order this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
         //           2026-12-09 (spec ossi): the 🩳 tap draws the SERVED si_view.order — still no 🧨 ordering toggle.
         oversold: /the RSI sort orders this table/,
+        //   bnf_dip (2026-12-10: 🇯🇵 BNF 25-day dip inserted) — the SERVED deviation order (signal rows first, deepest under the
+        //           average first) orders this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
+        bnf_dip: /the served deviation order orders this table/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -6318,7 +6329,9 @@ const CONTRACTS = [
         // 2026-10-14: 🎢 high_beta took the slot right after 🔻 (A13); 🚩 follows it.
         // RE-PINNED 2026-12-09: 🪫 oversold sits right after 🎢 high_beta (oversold spec §2); 🚩 follows it.
         if (tabs.indexOf('oversold') !== tabs.indexOf('high_beta') + 1) errs.push("CM_TABS: 'oversold' must sit right after 'high_beta'");
-        if (tabs.indexOf('gajjala') !== tabs.indexOf('oversold') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'oversold' (RE-PINNED 2026-12-09; was right after 'high_beta')");
+        // RE-PINNED 2026-12-10: 🇯🇵 bnf_dip sits right after 🪫 oversold (bnftab spec §3.C.2; slot = HIS CALL #15); 🚩 follows it.
+        if (tabs.indexOf('bnf_dip') !== tabs.indexOf('oversold') + 1) errs.push("CM_TABS: 'bnf_dip' must sit right after 'oversold' (2026-12-10)");
+        if (tabs.indexOf('gajjala') !== tabs.indexOf('bnf_dip') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'bnf_dip' (RE-PINNED 2026-12-10; was right after 'oversold', before that 'high_beta')");
         // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 — 🕯️ took the slot between 🚩 and 〰️.
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
@@ -7140,6 +7153,8 @@ const CONTRACTS = [
         high_adr: 'src/components/HighAdrTab.tsx',
         // 2026-12-09: 🪫 Oversold inserted — one table of the names that read oversold on a published RSI rule (OversoldTab); no house chips, exempt in writing (NO_CHIP).
         oversold: 'src/components/OversoldTab.tsx',
+        // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
+        bnf_dip: 'src/components/BnfDipTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7159,6 +7174,8 @@ const CONTRACTS = [
         // spec ossi) its 🩳 Short interest column prints the SERVED chip text (the 📋 All strategies precedent); no chip
         // component is mounted, so the chip's own request path (share-count fetch) is never called. Mounting the chip = HIS CALL.
         oversold: /No house chips on this tab/,
+        // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
+        bnf_dip: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -20805,8 +20822,8 @@ const CONTRACTS = [
       if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
       // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
-      /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) — never a board tab');
+      /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -22147,6 +22164,87 @@ const CONTRACTS = [
         if (!label) errs.push('the served fixture must carry si_view.label');
         else if (!entry.includes(label)) errs.push(`the 🩳 Oversold ✨ must quote the served view label word for word (${label})`);
         if (/\bedges?\b|bounc|squeez|\bsignals?\b/i.test(entry)) errs.push('the 🩳 Oversold ✨ must never say edge / signal / squeeze / the b-word');
+      }
+      return errs;
+    },
+  },
+  {
+    name: '🇯🇵 BNF 25-day dip tab (2026-12-10)',
+    file: 'src/components/BnfDipTab.tsx',
+    // Ajay 2026-12-09, verbatim: "can you back test this strategey" · 2026-12-10: "Creat a new tab for BNF's strategy".
+    // Spec bnftab rev 2 §3.B / §3.C / §4.4. The detector is backend chart_maps/bnf_dip.py (ONE engine — the study script
+    // reads it too); every rule, threshold, count and measured line is SERVED by chart_maps/bnf_dip_tab.py; the TSX only
+    // formats and draws the served order. Table only, not a board tab. Display only, 🔴 outside Gajjala, a LEAD, not
+    // proven. The tab cannot ship on the 12-09 single draw alone: the re-run json (many draws + missing-session check,
+    // spec §5 step 3) must be in the tree.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const be = quiet('../backend/chart_maps/bnf_dip_tab.py');
+      const bd = quiet('../backend/chart_maps/bnf_dip.py');
+      // 1. the label is the backend's TAB_LABEL: MARK (two code points) + " BNF " + BD.SMA_N + "-day dip"
+      const mark = /^MARK = "((?:\\U[0-9A-Fa-f]{8}){2})"/m.exec(be);
+      if (!mark) errs.push('bnf_dip_tab.py must declare MARK = "\\U…\\U…" (two code points, a flag)');
+      if (!/^TAB_LABEL = f"\{MARK\} BNF \{BD\.SMA_N\}-day dip"$/m.test(be)) errs.push('bnf_dip_tab.py must declare TAB_LABEL = f"{MARK} BNF {BD.SMA_N}-day dip"');
+      if (!/^TAB_KEY = "bnf_dip"$/m.test(be)) errs.push('bnf_dip_tab.py must declare TAB_KEY = "bnf_dip"');
+      if (!/^API_PATH = "\/chart-maps\/bnf-dip"$/m.test(be)) errs.push('bnf_dip_tab.py must declare API_PATH = "/chart-maps/bnf-dip"');
+      const sma = /^SMA_N = (\d+)\b/m.exec(bd);
+      if (!sma) errs.push('bnf_dip.py lost SMA_N = <n>');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const fe = /\n  bnf_dip: \{\n    label: '([^']+)',/.exec(cm);
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (!fe) errs.push('lib/chartMaps.ts TAB_META must carry bnf_dip: { label: … }');
+      else if (mark && sma) {
+        const flag = mark[1].match(/[0-9A-Fa-f]{8}/g).map((h) => String.fromCodePoint(parseInt(h, 16))).join('');
+        if (unesc(fe[1]) !== `${flag} BNF ${sma[1]}-day dip`) errs.push(`TAB_META.bnf_dip.label must equal the backend TAB_LABEL (${unesc(fe[1])})`);
+      }
+      // 2. not a board tab — its own read-only endpoint, mounted on the page
+      if (!/&& t !== 'bnf_dip'/.test(cm)) errs.push("isBoardTab must return false for 'bnf_dip' — it has its own endpoint");
+      if (!src.includes("export const BNF_DIP_PATH = '/chart-maps/bnf-dip';")) errs.push('BnfDipTab.tsx must read BNF_DIP_PATH = /chart-maps/bnf-dip');
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (!/tab === 'bnf_dip' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<BnfDipTab \/>/.test(page)) errs.push("ChartMaps.tsx must mount <BnfDipTab /> on tab === 'bnf_dip'");
+      // 3. the cuts that are MINE say so on their own line (BNF's are SMA_N / DEV_MIN_PCT)
+      for (const n of ['VOL_N', 'VOL_MULT', 'WICK_MIN_FRAC']) {
+        const line = (new RegExp(`^${n} = [^\\n]*`, 'm').exec(bd) || [])[0];
+        if (!line) errs.push(`bnf_dip.py lost ${n}`);
+        else if (!/Cheetah default/.test(line)) errs.push(`bnf_dip.py ${n} must be tagged "Cheetah default" (MINE, not BNF's — HIS CALL)`);
+      }
+      // 4. display only, the words, the column name
+      const meta = cm.split('\n  bnf_dip: {')[1]?.split('\n  },')[0] || '';
+      if (/\bbounc/i.test(src) || /\bbounc/i.test(meta) || /\bbounc/i.test(be) || /\bbounc/i.test(bd)) errs.push('say "reversal", never the b-word');
+      if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(src)) errs.push('BnfDipTab.tsx must carry no e-mail address');
+      if (/>\s*(Enter|Buy)\b/i.test(src)) errs.push('BnfDipTab.tsx must offer no Enter / Buy control (display only)');
+      if (!src.includes('Signal close')) errs.push('BnfDipTab.tsx must head the bought-at column "Signal close"');
+      if (/>\s*Entry\s*</.test(src) || /label: 'Entry'/.test(src)) errs.push('BnfDipTab.tsx must never head a column "Entry" (the payload key stays entry)');
+      // 5. the ✨ — his ask verbatim, the route, no edge claim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const entry = /\{\s*id: 'bnf-dip-tab-2026-12-10',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts must carry the bnf-dip-tab-2026-12-10 ✨');
+      else {
+        if (!entry.includes("route: '/chart-maps?tab=bnf_dip'")) errs.push('the 🇯🇵 ✨ must route to /chart-maps?tab=bnf_dip');
+        if (!entry.includes("Creat a new tab for BNF's strategy")) errs.push('the 🇯🇵 ✨ must quote his ask verbatim');
+        if (!/LEAD, not proven/.test(entry)) errs.push('the 🇯🇵 ✨ must say LEAD, not proven');
+        if (/\bedges?\b|bounc/i.test(entry)) errs.push('the 🇯🇵 ✨ must never claim an edge or say the b-word');
+      }
+      // 6. the tests and fixtures exist
+      for (const f of ['../backend/tests/test_bnf_dip_2026_12_10.py', '../backend/tests/test_bnf_25dma_quick_study_2026_12_10.py',
+        '../backend/tests/fixtures/bnf_dip_served_2026_12_10.json', 'src/components/BnfDipTab.fixture.test.tsx']) quiet(f);
+      // 7. the measured json (the 12-09 run, verdict "lead") AND the re-run json (many draws + path check) are in the tree
+      try {
+        const m = JSON.parse(quiet('../backend/scripts/bnf_25dma_measured.json') || 'null');
+        if (!m || m.verdict !== 'lead') errs.push('backend/scripts/bnf_25dma_measured.json must exist with verdict "lead"');
+      } catch { errs.push('backend/scripts/bnf_25dma_measured.json is not JSON'); }
+      if (!exists('../backend/scripts/bnf_25dma_rerun.json')) {
+        errs.push('backend/scripts/bnf_25dma_rerun.json is missing — the tab cannot ship on the 12-09 single draw alone (bnftab spec §5 step 3: the re-run, after 16:00 ET)');
+      } else {
+        try {
+          const r = JSON.parse(read('../backend/scripts/bnf_25dma_rerun.json'));
+          const obj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
+          if (!obj(r?.multi_seed)) errs.push('bnf_25dma_rerun.json must hold a multi_seed object (the many-draw comparison)');
+          // 2026-12-10 re-run audit: the many-draw block on the clean trades too (no exit across a missing session) — the tab prints it next to the full one.
+          if (!obj(r?.multi_seed_clean)) errs.push('bnf_25dma_rerun.json must hold a multi_seed_clean object (the many-draw comparison on the clean trades only)');
+          if (!obj(r?.path_check)) errs.push('bnf_25dma_rerun.json must hold a path_check object (the missing-session check)');
+        } catch { errs.push('backend/scripts/bnf_25dma_rerun.json is not JSON'); }
       }
       return errs;
     },

@@ -243,6 +243,16 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-09-29 | 🏔️ ATH (`ath`) | right after 🏎️ Dual Momentum — no usage yet (HIS CALL #10 in the ATH spec) |
 | 2026-09-30 | 🛡️ Resiliency (`resiliency`) | right after 🏔️ ATH — no usage yet (HIS CALL #16 in the resiliency spec) |
 | 2026-12-09 | 🪫 Oversold (`oversold`) | right after 🎢 High Beta, before 🚩 Gajjala's — no usage yet (HIS CALL #2 in the oversold spec; doc `docs/chart_maps/oversold_tab_2026_12_09.md`) |
+| 2026-12-10 | 🇯🇵 BNF 25-day dip (`bnf_dip`) | right after 🪫 Oversold, before 🚩 Gajjala's (🚩 moves one slot right) — no usage yet (HIS CALL #15 in the bnftab spec; doc `docs/chart_maps/bnf_dip_tab_2026_12_10.md`) |
+
+**2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
+tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
+follows it. 🔴 Outside Gajjala's playbook — it joins none of the Gajjala tab groups, is not hidden, and is no tile
+board (`isBoardTab` false, ⚡ exempt, no 🧨 / 🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). One table on its own
+read-only endpoint (`GET /chart-maps/bnf-dip`, `frontend/src/components/BnfDipTab.tsx`); every rule, number and line is
+served. A LEAD, not proven. Its slot is not earned yet: `tabUsageKey` counts it from the first open, and the next
+re-cut moves it on that evidence. Pins: `chartMaps.test.ts`, `chartMaps.hidden_2026_12_07.test.ts` (🧪 index 19),
+`momentumBurst.test.ts` (26 non-board tabs), `pages/ChartMaps.bnfDip.test.tsx`.
 
 ### 🔑 Key Levels (2026-09-28)
 

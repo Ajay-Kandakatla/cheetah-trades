@@ -757,7 +757,11 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            "chart_maps/oversold_tab.py",
            # 📉 its read-only probe (2026-12-09, WIDENED): KL.closed_frame only, to time the
            # tab's frame read; never writes to the app, never sends
-           "scripts/oversold_tab_probe.py"}
+           "scripts/oversold_tab_probe.py",
+           # 🇯🇵 BNF dip tab (2026-12-10, WIDENED): display only, reuses the session clock
+           # (ET / ROLL_AT), closed_frame / _norm_index and prev_market_day for the read day and
+           # the missing-session count — no level, chip or tile read, never on a push or lane path
+           "chart_maps/bnf_dip_tab.py"}
 
 
 def test_import_guard_display_only():

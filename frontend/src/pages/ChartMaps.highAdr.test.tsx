@@ -107,8 +107,9 @@ describe('📏 the page', () => {
     expect(container.querySelector('.cm-enterable-bar')).not.toBeNull();
   });
   // RE-PINNED 2026-12-09 — + 🪫 oversold (oversold spec §3.4 / §4.5): a table only, never a board tab
-  it('NO_HOUSE_CONTROL_TABS is exactly high_adr + order_flow + oversold (never a board tab)', () => {
-    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold']);
+  // RE-PINNED 2026-12-10 — + 🇯🇵 bnf_dip (bnftab spec §3.C.2 / §4.3): a table only, never a board tab
+  it('NO_HOUSE_CONTROL_TABS is exactly high_adr + order_flow + oversold + bnf_dip (never a board tab)', () => {
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip']);
     for (const t of NO_HOUSE_CONTROL_TABS) expect(isBoardTab(t as never)).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -149,6 +149,13 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // tiles. Display only, no measured edge. Label and slot are his call
   // (oversold spec §7 #1 / #2); tabUsageKey counts it from the first open.
   'oversold',
+  // 🇯🇵 BNF 25-day dip (Ajay 2026-12-09: "can you back test this strategey" ·
+  // 2026-12-10: "Creat a new tab for BNF's strategy"). Right after 🪫 Oversold,
+  // before 🚩 Gajjala's — 🔴 OUTSIDE GG: TABLE ONLY on its own read-only
+  // endpoint (GET /chart-maps/bnf-dip), no tiles, no push, no gate, no lane.
+  // A LEAD, not proven. Label and slot are his call (bnftab spec HIS CALL #15);
+  // tabUsageKey counts it from the first open.
+  'bnf_dip',
   // 🚩 Gajjala's (Ajay 2026-10-13: "Now can you build a new tab and build sub
   // tabs for it with multiple strategies. Name the Tab Gajjala's"). Right
   // after 🔻 Down 10%+ today, before 〰️ 9 EMA · W/M — TAB ORDER IS EARNED;
@@ -443,7 +450,12 @@ export function isBoardTab(t: CmTab): boolean {
     // GET /chart-maps/oversold: one table of the names that read oversold on a
     // published RSI rule (backend chart_maps/oversold_tab.py). Not a tile board,
     // so the board loader and its controls are skipped and OversoldTab draws it.
-    && t !== 'oversold';
+    && t !== 'oversold'
+    // 🇯🇵 BNF 25-day dip (2026-12-10) — its own read-only endpoint,
+    // GET /chart-maps/bnf-dip: one table of the scan names on the served dip
+    // rule (backend chart_maps/bnf_dip_tab.py). Not a tile board, so the
+    // board loader and its controls are skipped and BnfDipTab draws it.
+    && t !== 'bnf_dip';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -563,6 +575,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   oversold: {
     label: '\u{1FAAB} Oversold',
     blurb: '\u{1FAAB} Names that read oversold on a published RSI rule, in one table \u2014 display only. Ajay 2026-12-09: "can you create me an over sold tab based on RSI or some research bunch of people have been using that word even Pankaj I would like to know which ones are over sold look at Long term and Explosive and some good small caps you researched to be considered in for over sold tab" \u00B7 "Just display only and also add SOXL in to that list" \u00B7 "Whole scan universe". The two rules, their sources and every count are served with the table. Outside Gajjala\u2019s playbook; no measured edge.',
+  },
+  // 🇯🇵 BNF 25-day dip (Ajay 2026-12-09 / 2026-12-10, bnftab spec §3.C.2). Every rule, number and count on the TABLE
+  // is served by backend chart_maps/bnf_dip_tab.py; this blurb carries his asks verbatim and no rule number. Label =
+  // backend bnf_dip_tab.TAB_LABEL (contracts). 🔴 outside GG; display only; a LEAD, not proven.
+  bnf_dip: {
+    label: '\u{1F1EF}\u{1F1F5} BNF 25-day dip',
+    blurb: '\u{1F1EF}\u{1F1F5} BNF\u2019s dip-under-the-average setup, in one table \u2014 a LEAD, not proven. Ajay 2026-12-09: "can you back test this strategey" \u00B7 2026-12-10: "Creat a new tab for BNF\'s strategy". Every rule and number is served. Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",

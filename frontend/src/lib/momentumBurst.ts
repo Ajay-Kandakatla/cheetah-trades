@@ -153,4 +153,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   high_adr: 'a table only, sorted by ADR (his ask: "Sort by highest ADR") \u2014 no tiles to pin',
   // 🪫 Oversold (2026-12-09, oversold spec §3.4): a table only, in the served order — no tiles.
   oversold: 'a table only, in the served order (your lists first, then the lowest RSI-14) \u2014 no tiles to pin',
+  // 🇯🇵 BNF 25-day dip (2026-12-10, bnftab spec §3.C.2): a table only, in the served order — no tiles.
+  bnf_dip: 'a table only, in the served order (deepest under the average first) \u2014 no tiles to pin',
 };
