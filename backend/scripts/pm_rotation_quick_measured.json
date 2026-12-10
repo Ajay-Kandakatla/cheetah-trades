@@ -1,12 +1,12 @@
 {
  "study": "pm_rotation_quick_2026_12_10",
  "script": "backend/scripts/pm_rotation_quick_2026_12_10.py",
- "built_at": "2026-12-10T13:36:42Z",
+ "built_at": "2026-12-10T14:09:20Z",
  "window": {
   "from": "2026-10-15",
   "to": "2026-12-08"
  },
- "population": "graded alerts",
+ "population": "alerts with a trigger (win15, by_cut, dip); graded alerts only (trade)",
  "pm_basis": "before_alert",
  "float_basis": "today",
  "cut_pct": 25.0,
@@ -21,7 +21,7 @@
   "n_lo": 644,
   "names_hi": 159,
   "names_lo": 379,
-  "placebo_p": 0.0005
+  "placebo_p": 0.0285
  },
  "by_cut": {
   "12.5": {
@@ -32,7 +32,7 @@
    "ci_hi": 17.0,
    "n_hi": 428,
    "n_lo": 582,
-   "placebo_p": 0.0005
+   "placebo_p": 0.0185
   },
   "50": {
    "hi_rate": 32.2,
@@ -42,7 +42,7 @@
    "ci_hi": 19.1,
    "n_hi": 314,
    "n_lo": 696,
-   "placebo_p": 0.0005
+   "placebo_p": 0.0175
   }
  },
  "trade": {
@@ -72,7 +72,7 @@
   "diff": 6.8,
   "ci_lo": -4.6,
   "ci_hi": 20.1,
-  "placebo_p": 0.3508
+  "placebo_p": 0.3583
  },
  "pct_quantiles": {
   "p50": 5.9,
@@ -84,7 +84,7 @@
  "seed": 8,
  "n_boot": 2000,
  "n_perm": 2000,
- "placebo": "label shuffle over the rows, two-sided, (k + 1) / (N + 1)",
+ "placebo": "name-level label shuffle (names permuted within equal-row-count strata), two-sided, (k + 1) / (N + 1)",
  "notes": [
   "Trade line = premarket counted BEFORE the alert (the winpm2 basis, the same as the win15 line): 46.2% won, -0.08R, n 301.",
   "The quick README's 46.7% / -0.07R was hand-pooled across pm.py's two WHOLE-premarket buckets (25-100% and >= 100% of float) — a different basis; superseded by the line above (main session 2026-12-10).",

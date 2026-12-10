@@ -666,3 +666,17 @@ def test_negative_pm_without_a_basis_label_is_dropped(install):
     install({"X": _doc("X", "10:00", pm=pm)}, live_pass())
     row = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]
     assert "pm" not in row and row["pm_why"] == "no premarket volume"
+
+
+def test_NEGATIVE_after_the_close_a_short_cursor_is_never_catching_up(install, monkeypatch):
+    """Review 2026-12-10: outside the live window the child never runs, so nothing is catching up (spec §2.8, C4).
+    A short cursor with an ok read carries no note; with no ok read the reason is never 'catching up'."""
+    row = SV.row_of(_doc("X", "19:40", read=_read("19:40", 50.0, 10, 5, 0)), live=False,
+                    now=et(2026, 12, 12, 10, 0), target="20:00", testing={})
+    assert row["tape"]["notes"] == [] and row["tape"]["final"] is False
+    bare = SV.row_of(_doc("Y", "19:40", read=None), live=False, now=et(2026, 12, 12, 10, 0), target="20:00",
+                     testing={})
+    assert not str(bare.get("tape_why", "")).startswith("catching up")
+    live_row = SV.row_of(_doc("Z", "19:40", read=None), live=True, now=et(2026, 12, 10, 19, 50), target="20:00",
+                         testing={})
+    assert live_row["tape_why"] == "catching up — read through 19:40"

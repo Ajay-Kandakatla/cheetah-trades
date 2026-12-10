@@ -22533,6 +22533,36 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🏷 GG tape + premarket tags (2026-12-10)',
+    file: '../backend/chart_maps/gg_tags/constants.py',
+    // Ajay 2026-12-10, verbatim: "Yes please dd these love it" · "May be add tags". Spec tapetags §4 main-session. Pins:
+    // every tape tag stays "🧪 being tested" until the frozen study's measured json exists; the FE chunk equals the
+    // served max (short_interest MAP_MAX_SYMBOLS); the conftest assigns the switch "off" in its own fixture; the FE lib
+    // carries no sort / filter export; the ✨ quotes him. INFO ONLY — never a gate, sort, push or lane input.
+    checks: (c) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      if (!/^TESTING = frozenset\(TAPE_KEYS\)/m.test(c) && !exists('../backend/scripts/tape_winners_measured.json'))
+        errs.push('TESTING must stay frozenset(TAPE_KEYS) until backend/scripts/tape_winners_measured.json exists');
+      if (!/^TESTING_TEXT = "🧪 being tested"/m.test(c)) errs.push('TESTING_TEXT must stay "🧪 being tested"');
+      const sir = quiet('../backend/short_interest/read.py');
+      const m = sir.match(/^MAP_MAX_SYMBOLS\s*=\s*(\d+)/m);
+      const hook = quiet('src/hooks/useGgTapeTags.ts');
+      const ch = hook.match(/export const GG_TAPE_CHUNK = (\d+);/);
+      if (!m || !ch || m[1] !== ch[1]) errs.push('GG_TAPE_CHUNK must equal backend short_interest MAP_MAX_SYMBOLS');
+      const conf = quiet('../backend/tests/conftest.py');
+      if (!/def _gg_tape_tags_off\(\):[\s\S]{0,400}os\.environ\[GT\.ENV_SWITCH\] = "off"/.test(conf))
+        errs.push('conftest must assign GT.ENV_SWITCH = "off" in its own _gg_tape_tags_off fixture');
+      const lib = quiet('src/lib/ggTapeTags.ts');
+      if (/export (const|function) \w*(sort|Sort|filter|Filter|compare|Compare)/.test(lib)) errs.push('ggTapeTags.ts must export no sort / filter / comparator');
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'gg-tape-pm-tags-2026-12-10'");
+      if (at < 0) errs.push("the ✨ 'gg-tape-pm-tags-2026-12-10' must exist");
+      else if (!nf.slice(at, at + 1200).includes('love it')) errs.push('the ✨ must quote him verbatim');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

@@ -107,7 +107,7 @@ def test_acceptance_gate_catches_a_mismatch_negative():
 
 def test_json_population_fields_and_the_trade_basis_note():
     js = _js()
-    assert js["population"] == "graded alerts"
+    assert js["population"] == "alerts with a trigger (win15, by_cut, dip); graded alerts only (trade)"   # review 2026-12-10
     assert js["pm_basis"] == "before_alert"
     assert js["float_basis"] == "today"
     assert js["cut_pct"] == Q.CUT_PCT and js["win_pct"] == Q.WIN_PCT
@@ -142,9 +142,26 @@ def test_placebo_is_null_on_shuffled_labels_negative():
     rng = np.random.default_rng(1)
     ok = list(rng.integers(0, 2, 400).astype(float))
     hi = list(rng.integers(0, 2, 400).astype(bool))
-    assert Q._placebo_p(ok, hi, 3, 500) > 0.05
+    syms = [f"S{i}" for i in range(400)]                  # one row per name → the name-level shuffle = a row shuffle
+    assert Q._placebo_p(syms, ok, hi, 3, 500) > 0.05
     ok2 = [1.0 if h else 0.0 for h in hi]                 # labels = outcome → the placebo never matches it
-    assert Q._placebo_p(ok2, hi, 3, 500) == pytest.approx(1 / 501, abs=1e-4)
+    assert Q._placebo_p(syms, ok2, hi, 3, 500) == pytest.approx(1 / 501, abs=1e-4)
+
+
+def test_NEGATIVE_placebo_keeps_name_clustering_review_2026_12_10():
+    """Review 2026-12-10: 20 names × 20 rows, label and outcome both constant WITHIN a name and unrelated across names.
+    The row shuffle treats 400 rows as 400 independent draws and reads near the floor; the name-level shuffle sees only
+    20 independent names and must read an order of magnitude weaker."""
+    rng = np.random.default_rng(5)
+    name_hi = rng.integers(0, 2, 20).astype(bool)
+    name_ok = rng.integers(0, 2, 20).astype(float)
+    syms, ok, hi = [], [], []
+    for i in range(20):
+        for _ in range(20):
+            syms.append(f"N{i}"); ok.append(name_ok[i]); hi.append(bool(name_hi[i]))
+    p_rows = Q._placebo_p([f"R{j}" for j in range(len(ok))], ok, hi, 3, 500)
+    p_names = Q._placebo_p(syms, ok, hi, 3, 500)
+    assert p_rows <= 2 / 501 and p_names >= 10 * p_rows
 
 
 # ── the port (rows_from_dump) on a tiny synthetic dump ───────────────────────────────────────────────────────────────

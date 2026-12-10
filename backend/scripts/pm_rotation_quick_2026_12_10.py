@@ -48,7 +48,7 @@ PM_CLOSE = dtime(9, 30)
 SEED = 8                    # winpm2.py's bootstrap seed (reproduces its name-clustered CI); placebo / dip / by_cut seeds
                             # are SEED + a fixed offset each (_SEEDS)
 N_BOOT = 2000               # winpm2.py / pm.py's bootstrap count
-N_PERM = 2000               # MINE — label-shuffle placebo draws (two-sided, (k + 1) / (N + 1))
+N_PERM = 2000               # MINE — name-level label-shuffle placebo draws (two-sided, (k + 1) / (N + 1))
 _SEEDS = {"win15_boot": 0, "win15_perm": 1, "dip_boot": 2, "dip_perm": 3, "cut_lo_boot": 4, "cut_lo_perm": 5,
           "cut_hi_boot": 6, "cut_hi_perm": 7}
 
@@ -226,16 +226,31 @@ def _boot_diff(syms, ok, hi, seed, n_boot):
     return _r1(100 * lo), _r1(100 * hi_)
 
 
-def _placebo_p(ok, hi, seed, n_perm):
-    """Label-shuffle placebo: the hi / lo labels permuted over the rows; two-sided p = (k + 1) / (N + 1), k = draws with
-    |diff| ≥ the observed |diff|."""
+def _placebo_p(syms, ok, hi, seed, n_perm):
+    """Name-level placebo (review 2026-12-10: a row shuffle ignored that one name gives many rows, so its p was far too
+    small). Each draw hands every name the hi / lo label vector of another name with the SAME number of rows (names
+    permuted within equal-row-count strata), so the clustering the bootstrap CI respects is kept. Two-sided
+    p = (k + 1) / (N + 1), k = draws with |diff| ≥ the observed |diff|."""
     ok = np.asarray(ok, dtype=float)
     hi = np.asarray(hi, dtype=bool)
     obs = abs(ok[hi].mean() - ok[~hi].mean())
+    rows_of: dict = {}
+    for i, s in enumerate(syms):
+        rows_of.setdefault(s, []).append(i)
+    strata: dict = {}
+    for s in sorted(rows_of):
+        strata.setdefault(len(rows_of[s]), []).append(s)
     rng = np.random.default_rng(seed)
     k = 0
     for _ in range(n_perm):
-        h = rng.permutation(hi)
+        h = np.empty_like(hi)
+        for size in sorted(strata):
+            names = strata[size]
+            donors = rng.permutation(len(names))
+            for s, d in zip(names, donors):
+                h[rows_of[s]] = hi[rows_of[names[d]]]
+        if h.all() or not h.any():
+            continue
         if abs(ok[h].mean() - ok[~h].mean()) >= obs - 1e-12:
             k += 1
     return round((k + 1) / (n_perm + 1), 4)
@@ -258,7 +273,7 @@ def _rate_block(syms, ok, hi, seed, n_boot, n_perm, boot_key, perm_key, *, names
     if names:
         out["names_hi"] = len({s for s, h in zip(syms, hi) if h})
         out["names_lo"] = len({s for s, h in zip(syms, hi) if not h})
-    out["placebo_p"] = _placebo_p(ok, hi, seed + _SEEDS[perm_key], n_perm)
+    out["placebo_p"] = _placebo_p(syms, ok, hi, seed + _SEEDS[perm_key], n_perm)
     return out
 
 
@@ -300,14 +315,14 @@ def measure(win_rows, dip_rows, trade_rows, seed=SEED, n_boot=N_BOOT, n_perm=N_P
     sf_hi, sf_lo = np.mean([r["stopped_first"] for r in w_hi]), np.mean([r["stopped_first"] for r in w_lo])
     d_ci_lo, d_ci_hi = _boot_diff(d_syms, d_ok, d_hi, seed + _SEEDS["dip_boot"], n_boot)
     dip = {"all": _dip_stats(w), "hi": _dip_stats(w_hi), "lo": _dip_stats(w_lo), "diff": _r1(100 * (sf_hi - sf_lo)),
-           "ci_lo": d_ci_lo, "ci_hi": d_ci_hi, "placebo_p": _placebo_p(d_ok, d_hi, seed + _SEEDS["dip_perm"], n_perm)}
+           "ci_lo": d_ci_lo, "ci_hi": d_ci_hi, "placebo_p": _placebo_p(d_syms, d_ok, d_hi, seed + _SEEDS["dip_perm"], n_perm)}
 
     pct = np.asarray([100 * r["pmf"] for r in win_rows if r.get("pmf") is not None], dtype=float)
     q = np.percentile(pct, [50, 75, 90, 99])
     dates = sorted(r["date"] for r in win_rows)
     return {
         "window": {"from": dates[0], "to": dates[-1]},
-        "population": "graded alerts",
+        "population": "alerts with a trigger (win15, by_cut, dip); graded alerts only (trade)",
         "pm_basis": "before_alert",
         "float_basis": "today",
         "cut_pct": cut_pct,
@@ -321,7 +336,7 @@ def measure(win_rows, dip_rows, trade_rows, seed=SEED, n_boot=N_BOOT, n_perm=N_P
         "seed": seed,
         "n_boot": n_boot,
         "n_perm": n_perm,
-        "placebo": "label shuffle over the rows, two-sided, (k + 1) / (N + 1)",
+        "placebo": "name-level label shuffle (names permuted within equal-row-count strata), two-sided, (k + 1) / (N + 1)",
     }
 
 

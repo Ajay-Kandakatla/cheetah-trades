@@ -399,7 +399,7 @@ CHILD = PY + " -m short_interest.entry_check --child"
 
 def test_the_watchdog_counts_the_entry_check_child_as_detached():
     assert ("-m", "short_interest.entry_check", "--child") in wd.CRON_DETACHED_CHILD_ARGS
-    assert len(wd.CRON_DETACHED_CHILD_ARGS) == 5
+    assert len(wd.CRON_DETACHED_CHILD_ARGS) == 6   # RE-PINNED 2026-12-10: + 🏷 the tape-tags child
     assert wd.cron_detached_child(CHILD) is True
     busy, detached = wd.cron_split_procs(["docker-init", "supercronic /etc/crontab", CHILD])
     assert busy == [] and detached == [CHILD]

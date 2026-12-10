@@ -309,8 +309,10 @@ def row_of(doc: dict, *, live: bool, now: datetime, target: Optional[str], testi
     failed = WHY_FAILED.format(why=fails.get("last_why") or "error") if n_fail > 0 else None
     cursor = doc.get("cursor")
     cur_m, tgt_m = _cursor_m(cursor), _cursor_m(target)
+    # Review 2026-12-10: "catching up" only while the child can still catch up (inside the live window). After the
+    # close / on a closed day the read is final (spec §2.8, C4) — the fold's own "Read through HH:MM ET" says how far.
     behind = (WHY_BEHIND.format(cursor=qf._hm_s(cur_m))
-              if cur_m is not None and tgt_m is not None and cur_m < tgt_m else None)
+              if live and cur_m is not None and tgt_m is not None and cur_m < tgt_m else None)
 
     if read.get("state") == "ok":
         notes = []

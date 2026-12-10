@@ -2811,6 +2811,13 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-10',
     route: '/chart-maps?tab=gajjala',
   },
+  // Ajay 2026-12-10, verbatim, after the five tape reads being studied: "Yes please dd these love it" · "May be add tags".
+  // Spec tapetags (scratchpad) — info only; every tape tag says 🧪 being tested until the frozen tape study lands.
+  {
+    id: 'gg-tape-pm-tags-2026-12-10',
+    label: '🏷 Tape tags on 🚩 cards and 👀 Watch tiles — you said: “Yes please dd these love it” · “May be add tags”. Two chips show: 🅿️ premarket volume as % of float, and ⚖️ buyers vs sellers. Tap ⓘ on a 🚩 card, or open ⋯ on a 👀 Watch tile, for the rest: ⚡ bursts, 🧱 block prints, 🌑 off-exchange share, 🛒 retail prints — each with the time it was read. Every tape tag says 🧪 being tested until the tape study reports. Info only: it changes no list, sort, alert or trade.',
+    addedAt: '2026-12-10', route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-09-16, verbatim: "Can you create a SPY demand and supply zone
   // please for me? and also QQQ supply and demand zone and keep them always in
   // the in demand zone page. I need everything calculation overnight."

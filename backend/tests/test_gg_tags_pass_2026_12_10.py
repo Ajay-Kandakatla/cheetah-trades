@@ -813,3 +813,19 @@ def test_ensure_never_resets_an_existing_doc():
 
 def test_tile_states_order_is_the_board_order():
     assert tab.TILE_STATES[0] == "aplus"                        # the names order test leans on it
+
+
+def test_NEGATIVE_an_empty_float_answer_is_a_read_fault_and_every_old_block_stays():
+    """Review 2026-12-10: float_read.section is fail-soft ({} on a fault). {} for a non-empty list must never unset the
+    blocks and write "no float on file" for every name."""
+    db = FakeDB()
+    rd = Readers(watch=["AAA", "BBB"], floats={})
+    for s in ("AAA", "BBB"):
+        db[C.COLL].docs[ST.key(SISO, s)] = {"_id": ST.key(SISO, s), "symbol": s, "session": SISO, "cursor": "10:00",
+                                            "carry": None, "b": {}, "bursts": [], "fails": {"n": 0},
+                                            "pm": {"pct": 40.0, "src": "pass"}}
+    out = R.run_pass(et(10, 5), db=db, deps=deps_of(rd, FakeTR(), FakePM(pass_vols={"AAA": 1, "BBB": 1})))
+    for s in ("AAA", "BBB"):
+        d = tdoc(db, s)
+        assert d["pm"] == {"pct": 40.0, "src": "pass"} and "pm_why" not in d
+    assert out["pm"] == {"tagged": 0, "no_float": 0, "float_suspect": 0, "no_volume": 0}

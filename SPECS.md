@@ -1086,6 +1086,26 @@ posts; a trailing `# GG <ts>` that `test_gajjala_verified_rules.py` ties to `ver
   Display only — no push, gate, rule, sort or track record. Docs `docs/gajjala/tv_style_chart_2026_12_06.md`,
   `docs/gajjala/tv_style_chart_backend_2026_12_06.md` (HIS CALLs #1–#14); contract "⇄ TV-style chart (2026-12-06)"; ✨
   `gajjala-tv-style-chart-2026-12-06`. UNMEASURED. Not advice.
+- **🏷 Tape + premarket tags — 🚩 cards + 👀 Watch tiles (2026-12-10)** — Ajay, verbatim, on the five tape reads: "Yes
+  please dd these love it" · "May be add tags". INFO ONLY: never a filter, sort, gate, push, alert, lane or Auto-Pilot
+  input (guards G1–G8). Six tags in `C.KEYS` order — 🅿️ premarket volume vs float · ⚖️ buyers vs sellers · ⚡ bursts ·
+  🧱 block prints · 🌑 off-exchange share · 🛒 retail prints; 🅿️ + ⚖️ (`C.VISIBLE`) outside, the rest in the ⓘ fold /
+  ⋯ drawer, ONE of each per card / tile in every layout; no shake-out tag. Package `backend/chart_maps/gg_tags/`: a
+  DETACHED child (`python -m chart_maps.gg_tags.runner --child`) spawned at the END of the 🚩 cron pass reads trades
+  only, **tick rule** (`tape_control.RULE_WORD`), in hops ≤ `QF.HOP_MAX_MIN` per name, each ONE compare-and-set, with the
+  house engines (`tape.fetch_trades` / `split_by_kind` / `find_bursts` per 5-minute bucket, `qqq_flow.side_and_sum` +
+  `_sym_row` + `_control`, `darkpool.split_venues` + the block rule, `retail.identify`); ⚖️'s late window is the 🚦
+  5-minute-bucket twin, NOT the Tape tab's last-print window. 🅿️ = no fetch: the pass's stored `pm_levels`, else the
+  👀 tile's stored premarket bars, over the float the card shows. Free-only GG5 lease (`ST.LEASE_ON_DEMAND`), no hop
+  starts after `C.START_BY_SEC`, cap `C.MAX_NAMES`, switch `GG_TAPE_TAGS` ("off" in the test session). Served by
+  `GET /chart-maps/gajjala/tape-tags?symbols=` (owner only, never a fetch); board payloads and goldens untouched. Stale
+  only inside today's 04:00–20:05 ET window; after it the read is "final". Every tape tag says "🧪 being tested"
+  (`C.TESTING`) until the frozen study `wf_b4077748-d51` writes `scripts/tape_winners_measured.json`. 🅿️ ⓘ lines are
+  formatted from `scripts/pm_rotation_quick_measured.json` (alerted names, premarket BEFORE the alert, today's float:
+  31.1% vs 19.4% reach +15%, but GG's +1R trade 46.2% won, −0.08R — no edge; the README's 46.7 / −0.07 was hand-pooled
+  on another basis). Per-pass cost PENDING (measured after 16:00 ET). Doc `docs/gajjala/tape_tags_2026_12_10.md`
+  (MINE labels, HIS CALLs #1–#19); contract "🏷 GG tape + premarket tags (2026-12-10)"; ✨ `gg-tape-pm-tags-2026-12-10`.
+  UNMEASURED as a signal. Not advice.
 
 ### Chart Maps — 🏁 Gajjala's Track record — `chart_maps/gajjala/ledger.py` (2026-10-16)
 Every Gajjala alert that rang, graded win or loss. Ajay, 2026-10-16: *"also can you track all Gajjals stocks and keep a

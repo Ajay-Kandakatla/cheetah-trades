@@ -277,6 +277,11 @@ def _pm_step(db, st, names, flags, session, is_today, now, now_et, deps: Deps) -
     except Exception as exc:                                    # noqa: BLE001
         log.warning("gg tape tags: pm inputs unavailable: %s", type(exc).__name__)
         return counts
+    if not floats:
+        # Review 2026-12-10: the float read is fail-soft ({} on a fault, one log line). An empty answer for a non-empty
+        # list is a read fault, not "no float on file" — every name keeps its old block this pass.
+        log.warning("gg tape tags: pm skipped — the float read answered nothing for %d names", len(names))
+        return counts
     vols = {}
     for s in names:
         try:
