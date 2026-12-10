@@ -1,0 +1,27 @@
+/* 🏷 GG tape + premarket tags (2026-12-10, spec tapetags §3.7, WP fe-tags). Chips ride .cm-badge / .ggw-chip sizing.
+ * Every new box: min-width 0 + max-width 100%; text wraps (white-space normal, overflow-wrap anywhere); nothing
+ * fixed-width. The fold is a normal-flow block that sets no height of any kind and no rule on the Watch tile, its
+ * charts or its frames: an open fold grows its card's row, the chart keeps its floor. */
+.gg-tt { min-width: 0; max-width: 100%; }
+.gg-tt--head { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.45rem; min-width: 0; max-width: 100%; }
+.gg-tt--card { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.35rem; vertical-align: middle; min-width: 0; max-width: 100%; }
+.gg-tt--drawer { min-width: 0; max-width: 100%; }
+.gg-tt-chip { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.gg-tt-chip.gg-tt--buy { color: var(--positive, #22c55e); }
+.gg-tt-chip.gg-tt--sell { color: var(--negative, #ef4444); }
+.gg-tt-chip.gg-tt--stale { opacity: 0.6; border-style: dashed; }
+.gg-tt-info {
+  min-width: 0; max-width: 100%; padding: 0 0.3rem; font-size: 0.75rem; line-height: 1.2; cursor: pointer;
+  color: var(--text-muted, #8595ad); background: transparent; border: 1px solid var(--rule, #2a2f3a); border-radius: 999px;
+}
+.gg-tt-info[aria-expanded="true"] { color: var(--accent, #c2ef50); border-color: var(--accent, #c2ef50); }
+.gg-tt-fold {
+  display: flex; flex-wrap: wrap; flex: 1 1 100%; gap: 0.2rem 0.45rem; min-width: 0; max-width: 100%;
+  margin: 2px 0; white-space: normal; overflow-wrap: anywhere;
+}
+.gg-tt-chips { display: flex; flex-wrap: wrap; gap: 0.25rem 0.45rem; flex: 1 1 100%; min-width: 0; max-width: 100%; }
+.gg-tt-item { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+.gg-tt-line {
+  flex: 1 1 100%; margin: 0; min-width: 0; max-width: 100%; font-size: 0.72rem; line-height: 1.35;
+  color: var(--text-muted, #8595ad); white-space: normal; overflow-wrap: anywhere;
+}

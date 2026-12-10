@@ -1,0 +1,573 @@
+{
+ "live": {
+  "state": "ok",
+  "session": "2026-12-10",
+  "live": true,
+  "served_at_et": "10:07",
+  "max_symbols": 200,
+  "ttl_sec": 300,
+  "stale_after_sec": 600,
+  "rule": "tick rule",
+  "pass": {
+   "at_et": "10:06",
+   "target_et": "10:00",
+   "names": 97,
+   "behind": 3,
+   "faults": 1,
+   "wall_s": 11.2,
+   "busy_at_et": null
+  },
+  "legend": [
+   {
+    "key": "pm",
+    "glyph": "🅿️",
+    "name": "Premarket volume vs float",
+    "testing": false,
+    "note": null
+   },
+   {
+    "key": "buyers",
+    "glyph": "⚖️",
+    "name": "Buyers vs sellers",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "bursts",
+    "glyph": "⚡",
+    "name": "Bursts",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "blocks",
+    "glyph": "🧱",
+    "name": "Block prints",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "dark",
+    "glyph": "🌑",
+    "name": "Off-exchange share",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "retail",
+    "glyph": "🛒",
+    "name": "Retail prints",
+    "testing": true,
+    "note": "🧪 being tested"
+   }
+  ],
+  "rows": {
+   "CODX": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 40%",
+     "pct": 40.2,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 40% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 40% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape": {
+     "as_of_et": "10:00",
+     "read_at": 1796914890,
+     "n": 24640,
+     "stale": false,
+     "final": false,
+     "notes": [],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 46%",
+       "value": 46.2,
+       "tone": "sell",
+       "testing": true,
+       "title": "Buyers 46% · sellers 54% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 46% · sellers 54% of sided shares",
+        "SELLERS IN CONTROL",
+        "session −152,400 sh (−6.3% of volume) · last 30 min −12,100 sh",
+        "Session -152,400 sh · last 30 min -12,100 sh — 5-minute buckets through 10:00 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "bursts",
+       "text": "⚡ 3",
+       "value": 3.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "3 bursts today: 2 buy · 1 sell · 🧪 being tested",
+       "lines": [
+        "3 bursts today: 2 buy · 1 sell",
+        "Last 09:52:10 ET — buy $284,200",
+        "A burst = 10 s, ≥ $250,000, ≥ 75% one side, ≥ 15 prints; up to 10 per 5 min",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "blocks",
+       "text": "🧱 12",
+       "value": 12.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "12 block prints (≥ 10,000 sh or ≥ $200,000) · 🧪 being tested",
+       "lines": [
+        "12 block prints (≥ 10,000 sh or ≥ $200,000)",
+        "Bought $412,000 · sold $380,500 · unsided $96,000",
+        "At $2.41 a 10,000-share print is $24,100",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 58%",
+       "value": 58.2,
+       "tone": "flat",
+       "testing": true,
+       "title": "58.2% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "58.2% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "retail",
+       "text": "🛒 9%",
+       "value": 9.1,
+       "tone": "flat",
+       "testing": true,
+       "title": "9.1% of volume = sub-penny off-exchange prints (2,140 prints) · 🧪 being tested",
+       "lines": [
+        "9.1% of volume = sub-penny off-exchange prints (2,140 prints)",
+        "Unsigned — no quotes pulled",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   },
+   "PMONLY": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 6.6%",
+     "pct": 6.6,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 6.6% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 6.6% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape_why": "no prints yet"
+   },
+   "TAPEONLY": {
+    "pm_why": "no float on file",
+    "tape": {
+     "as_of_et": "10:00",
+     "read_at": 1796914890,
+     "n": 24640,
+     "stale": false,
+     "final": false,
+     "notes": [],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 61%",
+       "value": 61.0,
+       "tone": "buy",
+       "testing": true,
+       "title": "Buyers 61% · sellers 39% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 61% · sellers 39% of sided shares",
+        "BUYERS IN CONTROL",
+        "session +220,500 sh (+9.1% of volume) · last 30 min +8,000 sh",
+        "Session +220,500 sh · last 30 min +8,000 sh — 5-minute buckets through 10:00 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 58%",
+       "value": 58.2,
+       "tone": "flat",
+       "testing": true,
+       "title": "58.2% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "58.2% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   },
+   "STALE": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 12%",
+     "pct": 12.0,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 12% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 12% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape": {
+     "as_of_et": "09:55",
+     "read_at": 1796914560,
+     "n": 24640,
+     "stale": true,
+     "final": false,
+     "notes": [
+      "catching up — read through 09:55"
+     ],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 52%",
+       "value": 52.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "Buyers 52% · sellers 48% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 52% · sellers 48% of sided shares",
+        "buyers for the session · sellers in the last 30 min — turning",
+        "session +4,000 sh (+0.2% of volume) · last 30 min −900 sh",
+        "Session +4,000 sh · last 30 min -900 sh — 5-minute buckets through 09:55 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 58%",
+       "value": 58.2,
+       "tone": "flat",
+       "testing": true,
+       "title": "58.2% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "58.2% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   },
+   "PENNY": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ ×2.5",
+     "pct": 250.0,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = ×2.5 of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = ×2.5 of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape": {
+     "as_of_et": "10:00",
+     "read_at": 1796914890,
+     "n": 24640,
+     "stale": false,
+     "final": false,
+     "notes": [
+      "🛒 not read under $1 — sub-penny prices are ordinary quotes there"
+     ],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 49%",
+       "value": 49.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "Buyers 49% · sellers 51% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 49% · sellers 51% of sided shares",
+        "sellers for the session · buyers in the last 30 min — turning",
+        "session −31,000 sh (−1.3% of volume) · last 30 min +2,200 sh",
+        "Session -31,000 sh · last 30 min +2,200 sh — 5-minute buckets through 10:00 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "blocks",
+       "text": "🧱 2.8K",
+       "value": 2775.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "2,775 block prints (≥ 10,000 sh or ≥ $200,000) · 🧪 being tested",
+       "lines": [
+        "2,775 block prints (≥ 10,000 sh or ≥ $200,000)",
+        "Bought $1,204,000 · sold $1,188,000 · unsided $7,000",
+        "At $0.62 a 10,000-share print is $6,200",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 68%",
+       "value": 67.9,
+       "tone": "flat",
+       "testing": true,
+       "title": "67.9% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "67.9% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   },
+   "CATCH": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 3.1%",
+     "pct": 3.1,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 3.1% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 3.1% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape_why": "catching up — read through 07:30"
+   },
+   "FAILED": {
+    "pm_why": "no premarket volume",
+    "tape_why": "read failed — rate_limited"
+   },
+   "THIN": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ <0.1%",
+     "pct": 0.04,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = <0.1% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = <0.1% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape_why": "thin tape — 12 prints"
+   }
+  }
+ },
+ "after_close": {
+  "state": "ok",
+  "session": "2026-12-10",
+  "live": false,
+  "served_at_et": "21:00",
+  "max_symbols": 200,
+  "ttl_sec": 300,
+  "stale_after_sec": 600,
+  "rule": "tick rule",
+  "pass": {
+   "at_et": "20:01",
+   "target_et": "20:00",
+   "names": 97,
+   "behind": 1,
+   "faults": 1,
+   "wall_s": 11.2,
+   "busy_at_et": null
+  },
+  "legend": [
+   {
+    "key": "pm",
+    "glyph": "🅿️",
+    "name": "Premarket volume vs float",
+    "testing": false,
+    "note": null
+   },
+   {
+    "key": "buyers",
+    "glyph": "⚖️",
+    "name": "Buyers vs sellers",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "bursts",
+    "glyph": "⚡",
+    "name": "Bursts",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "blocks",
+    "glyph": "🧱",
+    "name": "Block prints",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "dark",
+    "glyph": "🌑",
+    "name": "Off-exchange share",
+    "testing": true,
+    "note": "🧪 being tested"
+   },
+   {
+    "key": "retail",
+    "glyph": "🛒",
+    "name": "Retail prints",
+    "testing": true,
+    "note": "🧪 being tested"
+   }
+  ],
+  "rows": {
+   "CODX": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 40%",
+     "pct": 40.2,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 40% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 40% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape": {
+     "as_of_et": "20:00",
+     "read_at": 1796950860,
+     "n": 24640,
+     "stale": false,
+     "final": true,
+     "notes": [],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 48%",
+       "value": 47.9,
+       "tone": "flat",
+       "testing": true,
+       "title": "Buyers 48% · sellers 52% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 48% · sellers 52% of sided shares",
+        "sellers for the session · buyers in the last 30 min — turning",
+        "session −98,000 sh (−4.1% of volume) · last 30 min +1,500 sh",
+        "Session -98,000 sh · last 30 min +1,500 sh — 5-minute buckets through 20:00 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 61%",
+       "value": 61.0,
+       "tone": "flat",
+       "testing": true,
+       "title": "61.0% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "61.0% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   },
+   "LATE": {
+    "pm": {
+     "key": "pm",
+     "text": "🅿️ 14%",
+     "pct": 14.0,
+     "of": "float",
+     "final": true,
+     "as_of_et": "10:06",
+     "title": "Premarket volume 1.2M = 14% of float (Float 3.0M)",
+     "lines": [
+      "Premarket volume 1.2M = 14% of float (Float 3.0M)",
+      "Premarket 04:00–09:30 ET, final",
+      "MEASURED LINE ONE (test fake)",
+      "MEASURED LINE TWO (test fake)"
+     ]
+    },
+    "tape": {
+     "as_of_et": "19:40",
+     "read_at": 1796949660,
+     "n": 24640,
+     "stale": false,
+     "final": false,
+     "notes": [
+      "catching up — read through 19:40"
+     ],
+     "tags": [
+      {
+       "key": "buyers",
+       "text": "⚖️ 55%",
+       "value": 55.0,
+       "tone": "buy",
+       "testing": true,
+       "title": "Buyers 55% · sellers 45% of sided shares · 🧪 being tested",
+       "lines": [
+        "Buyers 55% · sellers 45% of sided shares",
+        "BUYERS IN CONTROL",
+        "session +12,000 sh (+0.5% of volume) · last 30 min +600 sh",
+        "Session +12,000 sh · last 30 min +600 sh — 5-minute buckets through 19:40 ET (the 🚦 QQQ-flow window, not the Tape tab's)",
+        "Sides by the tick rule (the Tape tab's quote-rule read can differ).",
+        "🧪 being tested — no measured read yet"
+       ]
+      },
+      {
+       "key": "dark",
+       "text": "🌑 44%",
+       "value": 44.4,
+       "tone": "flat",
+       "testing": true,
+       "title": "44.4% of volume printed off-exchange · 🧪 being tested",
+       "lines": [
+        "44.4% of volume printed off-exchange",
+        "Dark pools and retail wholesalers — the tape can't split them",
+        "🧪 being tested — no measured read yet"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

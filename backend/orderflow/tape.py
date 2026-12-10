@@ -247,7 +247,7 @@ def fetch_trades(symbol: str, day, *, max_429: Optional[int] = None,
     DECISIONS14 D6) returns None and `last_fetch_fault()` answers
     "rate_limited" on this (the caller's) thread.
 
-    `start_hm` / `end_hm` / `edges` (🚦 2026-12-07, opt-in, orderflow/qqq_flow.py only): None keeps
+    `start_hm` / `end_hm` / `edges` (🚦 2026-12-07, opt-in, orderflow/qqq_flow.py and chart_maps/gg_tags/tape_read.py only): None keeps
     04:00 / 20:00 and WINDOW_EDGES_ET read at call time; given, they go straight to `windows_for`
     (one hop of the incremental read). `last_fetch_failed()` says whether a None was a failure.
     """

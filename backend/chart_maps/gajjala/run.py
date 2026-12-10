@@ -1097,6 +1097,21 @@ def _spawn_bar_close() -> None:
         log.warning("gajjala bar-close: spawn step failed: %s", type(exc).__name__)
 
 
+
+def _spawn_tape_tags() -> None:
+    """🏷 tape + premarket tags (2026-12-10, spec tapetags §3.4): at the END of the CRON pass, SPAWN the tags child
+    DETACHED (the run_1m rule — never in-process). Fenced: one log line, never raises, never changes the exit code.
+    Not on --dry-run / --now / --on-demand / --symbols."""
+    try:
+        from chart_maps.gg_tags import runner as TT
+        if not TT.enabled():
+            log.info("gg tape tags: off — not spawned")
+            return
+        log.info("gg tape tags: %s", "spawned" if TT.spawn() else "spawn failed")
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gg tape tags: spawn step failed: %s", type(exc).__name__)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="chart_maps.gajjala.run", description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="record every write and send; touch nothing")
@@ -1151,6 +1166,7 @@ def main(argv=None) -> int:
                 _spawn_1m()                                     # 🚩 1-minute page (2026-10-27): the cron path only
                 _spawn_luk()                                    # 🥇 Luk's (2026-11-01): the same cron-only rule
                 _spawn_bar_close()                              # ⏱ bar close + settle (2026-11-09): the same rule
+                _spawn_tape_tags()                              # 🏷 tape + premarket tags (2026-12-10): the same rule
     if args.json:
         print(json.dumps(out, default=str))
     elif args.on_demand:

@@ -217,6 +217,7 @@ import { GrowthChip } from './GrowthChip';
 import { ShortInterestChip } from './ShortInterestChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
+import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
 import { GgTraderChip } from './GgTraderChip';
 import { GgPotAll, GgPotAllNotes, ggPotAllRows } from './GgPotAll';
 import { GgShortInterestLabel } from './GgShortInterestLabel';
@@ -1180,6 +1181,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
                     {t.gajjala?.setup !== 'reversal_squeeze' ? <GgSsrChip symbol={t.symbol} testid={`gg-ssr-${t.symbol}`} lead /> : null}
                     {' '}<ExplosiveChip read={row?.explosive} study={room.payload?.explosive_study} />
                     {' '}<EnterableChip read={row?.enterable} />
+                    <GgTapeTags symbol={t.symbol} form="card" testid={`gg-tt-${t.symbol}`} />
                     <GgTraderChip text={t.trader_text} testid={`gg-trader-tile-${t.symbol}`}
                                   promoText={t.promo_text} promoTestid={`gg-promo-tile-${t.symbol}`} />
                     <GgBrokerChip text={t.broker_text} testid={`gg-broker-tile-${t.symbol}`} />

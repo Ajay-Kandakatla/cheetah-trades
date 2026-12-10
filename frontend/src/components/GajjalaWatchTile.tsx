@@ -125,6 +125,7 @@ import { GgHardToBorrowChip } from './GgHardToBorrow';
 import { GgSsrChip } from './GgSsr';
 import { GgwBrokerChip, GgwFloatChip, GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
 import { GgwDrawer, GgwGgLikeChip, GgwLevelsLine, GgwProvLine, GgwSetupChip } from './GajjalaWatchCompact';
+import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
 import { GgwGgEntryLine } from './GgwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { GgwPendingPanel, ggwPendingPanelShown } from './GajjalaWatchPending';
 import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
@@ -355,6 +356,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
              data-testid={onUnstretch ? `ggw-stretch-tile-${row.symbol}` : `ggw-tile-${row.symbol}`} data-state={row.state}
              hidden={offPage || undefined}>
       {tags && !compact ? <GgwTagsRow row={row} room={tags.room} study={tags.study} /> : null}
+      {tags && !compact ? <GgTapeTags symbol={row.symbol} form="card" testid={`ggw-tt-${row.symbol}`} /> : null}
       <div className="ggw-tile-head">
         <b className="ggw-sym">{row.symbol}</b>
         {extra ?? null}
@@ -374,6 +376,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
         {compact ? <GgwGgLikeChip row={row} /> : null}
         {compact ? <GgwFloatChip row={row} /> : null}
         {compact ? <GgwBrokerChip row={row} /> : null}
+        {compact ? <GgTapeTags symbol={row.symbol} form="head" testid={`ggw-tt-${row.symbol}`} /> : null}
         {/* 🤖 the served auto chip (watch-auto 2026-11-17) — its text verbatim; hover = the served added / volume /
             leaving words. A row without `auto` (his, a 🚩 card) draws nothing here. Compact: behind ⋯. */}
         {row.auto && !compact ? (

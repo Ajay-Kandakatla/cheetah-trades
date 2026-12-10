@@ -795,6 +795,8 @@ from chart_maps.gajjala.accountability_api import router as gajjala_my_trades_ro
 app.include_router(gajjala_my_trades_router)
 from chart_maps.gajjala.loud_api import router as gajjala_loud_router  # noqa: E402  🔊 loud Mac alerts feed (2026-11-30), owner-only
 app.include_router(gajjala_loud_router)
+from chart_maps.gg_tags.api import router as gg_tape_tags_router  # noqa: E402  🏷 tape + premarket tags (2026-12-10), owner-only
+app.include_router(gg_tape_tags_router)
 from chart_maps.replays.api import router as replays_router  # noqa: E402  🎬 Replays (2026-11-17), owner-only
 app.include_router(replays_router)
 

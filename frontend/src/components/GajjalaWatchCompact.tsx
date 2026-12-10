@@ -51,6 +51,7 @@ import { ggwGgEntryOf, GgwGgEntryChip, GgwGgEntryRows } from './GgwGgEntry';
 import { GgLikeChip, GgLikeList } from './GgLike';
 import { GgwPbDrawerRows } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
+import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
 import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
 
 /** The served setup chip of an organised row; nothing when none is served. */
@@ -140,6 +141,7 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
   return (
     <div className="ggw-drawer" id={domId} data-testid={`ggw-drawer-${sym}`} hidden={!open || undefined}>
       {tags ? <GgwTagsRow row={row} room={tags.room} study={tags.study} omitFloat omitBroker /> : null}
+      <GgTapeTags symbol={sym} form="drawer" testid={`ggw-tt-drawer-${sym}`} />
       {like ? (
         <div className="ggw-drawer-row ggw-gglike" data-testid={`ggw-gglike-${sym}`} data-setup={like.setup}>
           <GgLikeList like={like.like} sym={sym} />

@@ -64,7 +64,9 @@ function Probe() {
 }
 const mount = (q = 'tab=gajjala') => render(
   <MemoryRouter initialEntries={[`/chart-maps?${q}`]}><GajjalaBoard /><Probe /></MemoryRouter>);
-const gajjalaUrls = (spy: any) => spy.mock.calls.map((c: any[]) => String(c[0])).filter((u: string) => u.includes('/chart-maps/gajjala'));
+// 🏷 2026-12-10 (spec tapetags §4 fe-tags): the 🏷 tags' own GET (/chart-maps/gajjala/tape-tags) is not a board fetch.
+const gajjalaUrls = (spy: any) => spy.mock.calls.map((c: any[]) => String(c[0]))
+  .filter((u: string) => u.includes('/chart-maps/gajjala') && !u.includes('/chart-maps/gajjala/tape-tags'));
 
 describe('GajjalaBoard', () => {
   beforeEach(() => { chartProps.length = 0; roomSyms.length = 0; trackFeature.mockClear(); });

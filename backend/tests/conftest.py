@@ -234,3 +234,20 @@ def _wick_era_node(request, monkeypatch):
         from chart_maps.gajjala import constants as GC
         monkeypatch.setattr(GC, "BREAK_ON", GC.BREAK_MODES[0])
     yield
+
+
+# 🏷 2026-12-10 — the tape-tags child's switch (chart_maps/gg_tags/constants.py ENV_SWITCH) ASSIGNED "off" for the whole
+# session, the Luk pattern, in its OWN session fixture: `_never_touch_a_real_database` is sha256-pinned and never edited.
+# An unguarded RUN.main([]) test would otherwise spawn a REAL detached `chart_maps.gg_tags.runner --child`. Tests that
+# exercise it monkeypatch.setenv it on themselves. Restored on teardown.
+@pytest.fixture(autouse=True, scope="session")
+def _gg_tape_tags_off():
+    import os
+    from chart_maps.gg_tags import constants as GT
+    prior = os.environ.get(GT.ENV_SWITCH)
+    os.environ[GT.ENV_SWITCH] = "off"
+    yield
+    if prior is None:
+        os.environ.pop(GT.ENV_SWITCH, None)
+    else:
+        os.environ[GT.ENV_SWITCH] = prior

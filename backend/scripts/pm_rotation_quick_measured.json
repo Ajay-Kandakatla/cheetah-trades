@@ -1,0 +1,94 @@
+{
+ "study": "pm_rotation_quick_2026_12_10",
+ "script": "backend/scripts/pm_rotation_quick_2026_12_10.py",
+ "built_at": "2026-12-10T13:36:42Z",
+ "window": {
+  "from": "2026-10-15",
+  "to": "2026-12-08"
+ },
+ "population": "graded alerts",
+ "pm_basis": "before_alert",
+ "float_basis": "today",
+ "cut_pct": 25.0,
+ "win_pct": 15.0,
+ "win15": {
+  "hi_rate": 31.1,
+  "lo_rate": 19.4,
+  "diff": 11.7,
+  "ci_lo": 5.7,
+  "ci_hi": 17.5,
+  "n_hi": 366,
+  "n_lo": 644,
+  "names_hi": 159,
+  "names_lo": 379,
+  "placebo_p": 0.0005
+ },
+ "by_cut": {
+  "12.5": {
+   "hi_rate": 30.4,
+   "lo_rate": 18.7,
+   "diff": 11.6,
+   "ci_lo": 6.4,
+   "ci_hi": 17.0,
+   "n_hi": 428,
+   "n_lo": 582,
+   "placebo_p": 0.0005
+  },
+  "50": {
+   "hi_rate": 32.2,
+   "lo_rate": 19.8,
+   "diff": 12.3,
+   "ci_lo": 5.7,
+   "ci_hi": 19.1,
+   "n_hi": 314,
+   "n_lo": 696,
+   "placebo_p": 0.0005
+  }
+ },
+ "trade": {
+  "won_pct": 46.2,
+  "mean_r": -0.08,
+  "n": 301
+ },
+ "dip": {
+  "all": {
+   "stop_first_pct": 44.7,
+   "median_dip_pct": -4.1,
+   "n": 237,
+   "names": 150
+  },
+  "hi": {
+   "stop_first_pct": 48.2,
+   "median_dip_pct": -5.9,
+   "n": 110,
+   "names": 72
+  },
+  "lo": {
+   "stop_first_pct": 41.4,
+   "median_dip_pct": -2.7,
+   "n": 116,
+   "names": 93
+  },
+  "diff": 6.8,
+  "ci_lo": -4.6,
+  "ci_hi": 20.1,
+  "placebo_p": 0.3508
+ },
+ "pct_quantiles": {
+  "p50": 5.9,
+  "p75": 123.1,
+  "p90": 2296.1,
+  "p99": 192334.9
+ },
+ "share_ge_100": 26.5,
+ "seed": 8,
+ "n_boot": 2000,
+ "n_perm": 2000,
+ "placebo": "label shuffle over the rows, two-sided, (k + 1) / (N + 1)",
+ "notes": [
+  "Trade line = premarket counted BEFORE the alert (the winpm2 basis, the same as the win15 line): 46.2% won, -0.08R, n 301.",
+  "The quick README's 46.7% / -0.07R was hand-pooled across pm.py's two WHOLE-premarket buckets (25-100% and >= 100% of float) — a different basis; superseded by the line above (main session 2026-12-10).",
+  "Inputs: the scratchpad macdq/dump.pkl + floats.pkl (spec §1.6), NOT the stale eod-audits winpm_rows.csv.",
+  "by_cut = the two neighbour cuts (cut / 2, cut * 2) — robustness only: never on a chip, never a gate."
+ ]
+}
