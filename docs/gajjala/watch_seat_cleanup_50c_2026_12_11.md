@@ -182,4 +182,19 @@ Tests: `backend/tests/test_gajjala_watch_seat_floor_cleanup_2026_12_11.py`.
 
 ## Run log
 
-(The main session fills this after `--apply`: time, command, exit code, names dropped per doc.)
+**2026-12-11 04:09 ET — applied once, Ajay's pick "Clear all 35 now".**
+
+- Dry run first (04:09 ET, session 2026-12-11, window 2026-11-25 … 2026-12-11): out of band 33. That is 2 fewer than the 35 on 12-10, because the window rolled forward a day: AMOD and MTEN left on their own. No name was added, so the list to clear was a subset of the one he approved.
+- Command: `docker exec -i -w /app cheetah-market-app-api-1 python - --apply --keep AIFC < backend/scripts/gajjala_watch_seat_floor_cleanup.py`. Exit 0.
+- Removed 33 entries covering 31 names. All three docs landed (`landed True`):
+
+| Doc | Removed | Names |
+|---|---|---|
+| rules | 5 | INV AUID ZCMD IHRT UAVS |
+| eod | 0 | — |
+| runners | 28 | INV YOUL ZNB TPST JDZG LOOP BGL RETO GELS INTZ PWCM YRD GIPR HDRN REFR SLGB ZEO AUID MVST POLA QCLS PLAG FFAI WFF CISO ZBAO DCX OBAI |
+
+- Kept: AIFC (`--keep`, reverse split). Held: FAMI (close on file $2.25 is in band). AUID and GIPR lost only their automatic entries. His own 👤 tiles stay.
+- Not cleared, by design: 8 names that a latest-close rule would also drop (AIAI CIRC DAIC GNS NAK SRFM SXTC VRAX). The tool reads the scanner price (reading A).
+- Dry run after: CLEAR 0 · HELD 1 (FAMI) · KEPT 1 (AIFC). Seats went from rules 19 / runners 128 to rules 14 / runners 100.
+- The PREIMAGE of every removed entry is saved for a restore at `eod-audits/research/2026-12-11_watch_seat_cleanup_50c_apply.txt`.
