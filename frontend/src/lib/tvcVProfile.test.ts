@@ -14,7 +14,10 @@ import { tvcCssHex, tvcLevelAutoscale, type TvcAutoscale, type TvcLevel } from '
 import {
   TVC_VP_MARK_FONT_PX, TVC_VP_MARK_INSET, TVC_VP_POC_ALPHA, TVC_VP_POC_DASH, TVC_VP_POC_HEX, TVC_VP_POC_ROW_W,
   TVC_VP_VA_ALPHA, TVC_VP_VA_DASH, TVC_VP_VA_HEX, tvcVpAutoscale, tvcVpGeom, tvcVpRange, tvcVpScale, type TvcPriceApi,
+  TVC_VP_ROOM, tvcVpFirstGap, tvcVpLiveGap, tvcVpPassGap, type TvcVpPass,
 } from './tvcVProfile';
+import { GGW_VP_WIDTH_FRAC } from './ggwVProfile';
+import { tvcInitialRange } from './tvcBars';
 
 async function readRepo(rel: string): Promise<string> {
   const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
@@ -205,5 +208,119 @@ describe('constants — pinned to the House component, hexes derived', () => {
     expect(OWN_SRC).not.toMatch(/bounc/i);
     expect(OWN_SRC).not.toMatch(/@gmail|@[a-z0-9-]+\.(com|dev)/i);
     expect(OWN_SRC).not.toMatch(/logicalToCoordinate|timeScale\(/);
+  });
+});
+
+/* ── 📊 room for the profile (2026-12-10, spec tvvp2 rev 2 §3.1 / §4 WP-A) ──
+ * Ajay 2026-12-10: "also can you add back volume profile to watch list please"
+ * The check values of §3.1, the first-view rule (smallest whole gap), the live gap of the first view's own span == the
+ * first gap, the pass chooser's order. NEGATIVES: room off / junk span / junk frac / junk served → served unchanged; the
+ * defect the wait prevents (waiting null → 38); no 0.3 literal and no delta / order-flow / b-word in the added code. */
+describe('📊 room — tvcVpFirstGap / tvcVpLiveGap / tvcVpPassGap (12-10 tvvp2)', () => {
+  const first = (n: number, served = 12) => tvcVpFirstGap(served, true, tvcInitialRange(n, n, 0));
+  const pass = (o: Partial<TvcVpPass>): TvcVpPass => ({
+    served: 12, room: true, fresh: false, zeroGap: tvcInitialRange(232, 232, 0), waiting: null, visible: null, ...o,
+  });
+
+  it('the §3.1 check values (served 12)', () => {
+    expect(first(232)).toBe(100);
+    expect(first(30)).toBe(14);
+    expect(tvcVpLiveGap(12, true, { from: -0.5, to: 331 })).toBe(100);
+    expect(tvcVpLiveGap(12, true, { from: 107, to: 231 })).toBe(38);
+    expect(tvcVpLiveGap(12, true, { from: 10, to: 30 })).toBe(12);
+    expect(tvcVpLiveGap(12, true, { from: 0, to: 99 })).toBe(30);
+  });
+
+  it('first-view rule: the smallest whole gap with gap ≥ frac × (c0 + gap); the live gap of that view == the first gap', () => {
+    const f = GGW_VP_WIDTH_FRAC;
+    for (const n of [1, 2, 30, 126, 232, 288, 1000]) {
+      const z = tvcInitialRange(n, n, 0)!;
+      const c0 = z.to - z.from + 1;
+      const g = tvcVpFirstGap(0, true, z);
+      expect(g, `n ${n}`).toBeGreaterThanOrEqual(f * (c0 + g));
+      expect(g - 1, `n ${n}`).toBeLessThan(f * (c0 + g - 1));
+      const v = tvcInitialRange(n, n, g)!;
+      expect(tvcVpLiveGap(0, true, v), `n ${n}`).toBe(g);
+      expect(first(n), `n ${n}`).toBe(Math.max(12, g));
+    }
+  });
+
+  it('default frac is GGW_VP_WIDTH_FRAC (another argument → the answer follows); TVC_VP_ROOM is on', () => {
+    const z = tvcInitialRange(232, 232, 0);
+    expect(tvcVpFirstGap(12, true, z)).toBe(tvcVpFirstGap(12, true, z, GGW_VP_WIDTH_FRAC));
+    expect(tvcVpFirstGap(12, true, z, 0.5)).toBe(233);                       // ceil(0.5 × 232.5 / 0.5)
+    expect(tvcVpLiveGap(12, true, { from: 0, to: 99 }, 0.5)).toBe(50);
+    expect(tvcVpPassGap(pass({ fresh: true }), 0.5)).toBe(233);
+    expect(TVC_VP_ROOM).toBe(true);
+  });
+
+  it('NEGATIVE — room off / null span / NaN or Infinity bound / to < from → servedGap unchanged', () => {
+    const z = tvcInitialRange(232, 232, 0);
+    expect(tvcVpFirstGap(12, false, z)).toBe(12);
+    expect(tvcVpLiveGap(12, false, { from: 0, to: 99 })).toBe(12);
+    expect(tvcVpFirstGap(12, true, null)).toBe(12);
+    expect(tvcVpLiveGap(12, true, null)).toBe(12);
+    for (const bad of [{ from: NaN, to: 99 }, { from: 0, to: NaN }, { from: -Infinity, to: 99 }, { from: 0, to: Infinity }, { from: 99, to: 0 }]) {
+      expect(tvcVpFirstGap(12, true, bad), JSON.stringify(bad)).toBe(12);
+      expect(tvcVpLiveGap(12, true, bad), JSON.stringify(bad)).toBe(12);
+    }
+  });
+
+  it('NEGATIVE — frac 0 / 1 / −1 / NaN → servedGap; servedGap NaN → NaN back (unchanged); never below servedGap', () => {
+    const z = tvcInitialRange(232, 232, 0);
+    for (const fr of [0, 1, -1, NaN, Infinity]) {
+      expect(tvcVpFirstGap(12, true, z, fr), String(fr)).toBe(12);
+      expect(tvcVpLiveGap(12, true, { from: 0, to: 99 }, fr), String(fr)).toBe(12);
+    }
+    expect(tvcVpFirstGap(NaN, true, z)).toBeNaN();
+    expect(tvcVpLiveGap(NaN, true, { from: 0, to: 99 })).toBeNaN();
+    expect(tvcVpFirstGap(500, true, tvcInitialRange(30, 30, 0))).toBe(500);
+    expect(tvcVpLiveGap(500, true, { from: 0, to: 5 })).toBe(500);
+    expect(tvcVpFirstGap(Infinity, true, z)).toBe(Infinity);
+  });
+
+  it('tvcVpPassGap: fresh → the first gap whatever waiting / visible say; a held wait wins over the live span', () => {
+    expect(tvcVpPassGap(pass({ fresh: true }))).toBe(100);
+    expect(tvcVpPassGap(pass({ fresh: true, waiting: 7, visible: { from: 107, to: 231 } }))).toBe(100);
+    expect(tvcVpPassGap(pass({ fresh: true, waiting: 500, visible: { from: 0, to: 99 } }))).toBe(100);
+    expect(tvcVpPassGap(pass({ waiting: 100, visible: { from: 107, to: 231 } }))).toBe(100);
+    expect(tvcVpPassGap(pass({ visible: { from: 0, to: 99 } }))).toBe(30);
+  });
+
+  it('NEGATIVE — tvcVpPassGap: no wait → the live gap 38 (the defect the wait prevents)', () => {
+    expect(tvcVpPassGap(pass({ waiting: null, visible: { from: 107, to: 231 } }))).toBe(38);
+  });
+
+  it('NEGATIVE — tvcVpPassGap: room off → served for every combination', () => {
+    for (const fresh of [true, false]) {
+      for (const waiting of [null, 100, NaN]) {
+        for (const visible of [null, { from: 107, to: 231 }, { from: -0.5, to: 331 }]) {
+          expect(tvcVpPassGap(pass({ room: false, fresh, waiting, visible })), JSON.stringify({ fresh, waiting, visible })).toBe(12);
+        }
+      }
+    }
+    expect(tvcVpPassGap(pass({ room: false, served: NaN, fresh: true }))).toBeNaN();
+  });
+
+  it('NEGATIVE — tvcVpPassGap: waiting NaN / Infinity / below served → ignored (live gap)', () => {
+    for (const waiting of [NaN, Infinity, -Infinity, 11, 0]) {
+      expect(tvcVpPassGap(pass({ waiting, visible: { from: 107, to: 231 } })), String(waiting)).toBe(38);
+    }
+    expect(tvcVpPassGap(pass({ waiting: 12, visible: { from: 107, to: 231 } }))).toBe(12);    // == served is a held gap
+  });
+
+  it('NEGATIVE — tvcVpPassGap: not fresh, no wait, visible null → served, never the first gap', () => {
+    expect(tvcVpPassGap(pass({ visible: null }))).toBe(12);
+    expect(tvcVpPassGap(pass({ visible: null }))).not.toBe(tvcVpFirstGap(12, true, tvcInitialRange(232, 232, 0)));
+  });
+
+  it('NEGATIVE source pins: the added code holds no 0.3 literal and no delta / order-flow / b-word', () => {
+    const at = OWN_SRC.indexOf('room for the profile (2026-12-10');
+    expect(at).toBeGreaterThan(0);
+    const added = OWN_SRC.slice(at);
+    expect(OWN_SRC).not.toMatch(/(^|[^\d.])0?\.3(?!\d)/m);
+    expect(added).not.toMatch(/delta|order-?flow|bounc/i);
+    expect(added).toMatch(/GGW_VP_WIDTH_FRAC/);
+    expect(OWN_SRC).toMatch(/import \{[^}]*GGW_VP_WIDTH_FRAC[^}]*\} from '\.\/ggwVProfile'/);
   });
 });

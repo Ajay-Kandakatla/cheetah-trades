@@ -10,7 +10,7 @@
  * autoscale BEFORE the levels rule, as House folds it into barDomain before the lines.
  * Display only, 🔴 outside Gajjala's playbook, UNMEASURED: no alert, gate, sort, seat or push reads it. */
 import {
-  GGW_VP_MARK_BOTTOM, GGW_VP_MARK_TOP, GGW_VP_POC_COLOR, GGW_VP_VA_COLOR, ggwVpGeomOn, ggwVpPriceRange,
+  GGW_VP_MARK_BOTTOM, GGW_VP_MARK_TOP, GGW_VP_POC_COLOR, GGW_VP_VA_COLOR, GGW_VP_WIDTH_FRAC, ggwVpGeomOn, ggwVpPriceRange,
   type GgwVpGeom, type GgwVpScale, type GgwVProfile,
 } from './ggwVProfile';
 import { tvcCssHex, type TvcAutoscale } from './tvcLevels';
@@ -85,4 +85,68 @@ export function tvcVpAutoscale(
   const maxValue = Math.max(pr.maxValue, range.hi);
   if (minValue === pr.minValue && maxValue === pr.maxValue) return base;
   return { ...base, priceRange: { minValue, maxValue } };
+}
+
+/* ── 📊 room for the profile (2026-12-10, spec tvvp2 rev 2 §3.1) ─────────────────────────────────────────────────────
+ * Ajay 2026-12-10: "also can you add back volume profile to watch list please"
+ * While a profile is drawn the chart's right gap grows to the profile block's width (GGW_VP_WIDTH_FRAC of the pane), so
+ * the last candle stops where the block starts — the place the House chart gives it. Logical (bar index) units only;
+ * the gap is never below the served one. Display only, 🔴 outside Gajjala's playbook, UNMEASURED. */
+
+/** DRAWING — MINE, HIS CALL #1 (spec tvvp2): false = the 12-07 view. */
+export const TVC_VP_ROOM = true;
+/** A logical span of the chart (bar index units, the half-bar edge included). */
+export type TvcSpan = { from: number; to: number };
+
+/** Float noise only (GGW_VP_WIDTH_FRAC × 100 lands a hair above 30 in IEEE doubles): a value this close to a whole number IS it. */
+const CEIL_NOISE = 1e-9;
+function ceilWhole(x: number): number {
+  const r = Math.round(x);
+  return Math.abs(x - r) <= CEIL_NOISE * Math.max(1, Math.abs(x)) ? r : Math.ceil(x);
+}
+/** Bars across a span (to − from + 1); null for a null span, a non-finite bound or to < from. */
+function spanBars(s: TvcSpan | null | undefined): number | null {
+  if (!s || !fin(s.from) || !fin(s.to) || s.to < s.from) return null;
+  return s.to - s.from + 1;
+}
+const fracOk = (frac: number) => fin(frac) && frac > 0 && frac < 1;
+
+/** First view. `zeroGap` = tvcInitialRange(n, viewBars, 0). Bars across the pane c0 = to − from + 1.
+ *  Smallest whole g with g ≥ frac × (c0 + g): ceil(frac × c0 / (1 − frac)). Returns max(servedGap, g).
+ *  servedGap itself when: room false, span null / non-finite / to < from, frac outside (0, 1), servedGap not finite. */
+export function tvcVpFirstGap(
+  servedGap: number, room: boolean, zeroGap: TvcSpan | null, frac: number = GGW_VP_WIDTH_FRAC,
+): number {
+  if (!room || !fin(servedGap) || !fracOk(frac)) return servedGap;
+  const c0 = spanBars(zeroGap);
+  if (c0 === null) return servedGap;
+  return Math.max(servedGap, ceilWhole((frac * c0) / (1 - frac)));
+}
+
+/** A later bar list. `visible` = the visible span the chart answered (gap included). g = ceil(frac × (to − from + 1)).
+ *  Returns max(servedGap, g); servedGap itself on the same junk cases as tvcVpFirstGap. */
+export function tvcVpLiveGap(
+  servedGap: number, room: boolean, visible: TvcSpan | null, frac: number = GGW_VP_WIDTH_FRAC,
+): number {
+  if (!room || !fin(servedGap) || !fracOk(frac)) return servedGap;
+  const c = spanBars(visible);
+  if (c === null) return servedGap;
+  return Math.max(servedGap, ceilWhole(frac * c));
+}
+
+/** One candles pass, as the chart sees it. */
+export type TvcVpPass = {
+  served: number; room: boolean; fresh: boolean;
+  zeroGap: TvcSpan | null;      // tvcInitialRange(n, viewBars, 0)
+  waiting: number | null;       // the gap of a first view the engine has not drawn yet
+  visible: TvcSpan | null;      // what the chart answered at the top of the pass
+};
+/** The right gap of ONE candles pass — the only chooser the chart calls. In order: no room → served; fresh → the first
+ *  gap; a held first-view gap (finite, ≥ served) → it; else the live gap (an unknown span → served, never the first gap
+ *  at an unknown bar width). */
+export function tvcVpPassGap(a: TvcVpPass, frac: number = GGW_VP_WIDTH_FRAC): number {
+  if (!a.room) return a.served;
+  if (a.fresh) return tvcVpFirstGap(a.served, true, a.zeroGap, frac);
+  if (fin(a.waiting) && fin(a.served) && a.waiting >= a.served) return a.waiting;
+  return tvcVpLiveGap(a.served, true, a.visible, frac);
 }

@@ -1089,6 +1089,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-10, verbatim (in the label): "also can you add back volume profile to watch list please". Spec tvvp2 rev 2
+  // (scratchpad tvvp2/spec.md §3.4, §4 main-session). Nothing was removed: the 📊 block was drawn on the TV chart behind
+  // the candles (12-bar right gap). FE lib/tvcVProfile.ts TVC_VP_ROOM + tvcVpFirstGap / tvcVpLiveGap / tvcVpPassGap
+  // (width = GGW_VP_WIDTH_FRAC, by name) and components/TvcChart.tsx (rightOffset from tvcVpPassGap, resize lock on only
+  // with the room, first view held until the engine's frame). G0 read in his Chrome 2026-12-11: TV, 📊 on (key absent).
+  // 🔴 outside GG, display only, UNMEASURED. Pinned by scripts/contracts.mjs ("⇄ TV-style chart (2026-12-06)" §8).
+  // PLACED directly above the 🔄 BNF scan-now 12-10 entry (newest on top, past every index pin): no NEW_FEATURES[n] pin moves.
+  // Docs docs/gajjala/tv_volume_profile_2026_12_07.md ("2026-12-10 — room for the profile").
+  {
+    id: 'tv-volume-profile-room-2026-12-10',
+    label: '📊 Volume profile has its own room on the TV chart — “also can you add back volume profile to watch list please”. While the 📊 tick is on, the TV chart keeps empty room right of the last candle, as wide as the profile, so the green and red rows, the gold POC line and the value-area lines no longer sit behind the candles — the place the House chart gives them. Same 📊 profile, same tick; untick 📊 for full-width candles. Display only: no alert, rule or push changed. 🔴 Outside Gajjala’s playbook. UNMEASURED. Not advice.',
+    addedAt: '2026-12-10',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // Ajay 2026-12-10, verbatim (in the label). Spec bnfscan (scratchpad bnfscan/spec.md). BE chart_maps/bnf_dip_scan.py
   // (SCAN_LABEL, owner-only `scan` block on GET /chart-maps/bnf-dip, POST /chart-maps/bnf-dip/scan); FE BnfDipTab.tsx
   // draws only the served block. Reads closed daily bars only (his-call (a)); no provider fetch, no alert, no order.

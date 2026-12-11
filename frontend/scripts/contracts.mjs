@@ -22038,6 +22038,21 @@ const CONTRACTS = [
       if (!entry2.includes('Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it')) errs.push('the 12-07 ✨ must quote him verbatim ("Also make it available on all Gajjals tabs …")');
       if (/\bedge\b|bounc/i.test(entry2)) errs.push('the 12-07 ✨ must never say "edge" or the b-word');
       if (!/addedAt: '2026-12-07'/.test(entry2)) errs.push("the 12-07 ✨ must be dated addedAt: '2026-12-07'");
+
+      // 8. 📊 room for the profile on the TV chart (2026-12-10, spec tvvp2 rev 2 §4 main-session). Ajay: "also can you add
+      //    back volume profile to watch list please". ONE gap chooser in the lib; the chart calls it and locks the view on resize.
+      for (const f of ['src/lib/newFeatures.tv_vprofile_room.test.ts', 'scripts/tvvp-room-probe.mjs',
+        'scripts/tvvp_room_probe/entry.tsx', 'scripts/tvvp_room_probe/engine.ts'])
+        if (!exists(f)) errs.push(`${f} must exist`);
+      const vpLib = tsCode(quiet('src/lib/tvcVProfile.ts'));
+      for (const re of [/^export const TVC_VP_ROOM\b/m, /^export function tvcVpFirstGap\(/m, /^export function tvcVpLiveGap\(/m, /^export function tvcVpPassGap\(/m])
+        if (!re.test(vpLib)) errs.push(`lib/tvcVProfile.ts must export ${re.source.replace(/^\^export (const|function) /, '').replace(/\\b|\\\(/g, '')}`);
+      const tvcChart = tsCode(quiet('src/components/TvcChart.tsx'));
+      if (!/\btvcVpPassGap\(/.test(tvcChart)) errs.push('TvcChart.tsx must choose the right gap with tvcVpPassGap( (the lib\'s ONE chooser)');
+      if (!/\blockVisibleTimeRangeOnResize\b/.test(tvcChart)) errs.push('TvcChart.tsx must carry lockVisibleTimeRangeOnResize (the room survives an in-place resize)');
+      if (!/\bTVC_VP_ROOM &&/.test(tvcChart)) errs.push('TvcChart.tsx must read TVC_VP_ROOM && (the one switch)');
+      if (/from '\.\.\/lib\/ggwVProfile'/.test(tvcChart)) errs.push('TvcChart.tsx must not import ../lib/ggwVProfile (its only door is lib/tvcVProfile)');
+      if (allIds.filter((x) => x === 'tv-volume-profile-room-2026-12-10').length !== 1) errs.push("the ✨ 'tv-volume-profile-room-2026-12-10' must be listed exactly once in NEW_FEATURES");
       return errs;
     },
   },

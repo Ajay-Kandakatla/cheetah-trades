@@ -75,7 +75,7 @@ import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
 import { TvcVProfilePrimitive } from './tvcVProfilePrimitive';
 import { parseGgwVProfile, type GgwVProfile } from '../lib/ggwVProfile';
-import { tvcVpAutoscale, tvcVpRange } from '../lib/tvcVProfile';
+import { tvcVpAutoscale, tvcVpFirstGap, tvcVpLiveGap, tvcVpRange } from '../lib/tvcVProfile';
 import { resetTvcBarsCacheForTests } from '../hooks/useTvcBars';
 import { resetTvcStoreForTests, TVC_DRAW_KEY, TVC_IND_KEY, TVC_TF_KEY } from '../lib/tvcStore';
 import { TVC_IND_START, TVC_SUB_MIN_BOX_PX, tvcPaneLayout } from '../lib/tvcIndicators';
@@ -1198,5 +1198,248 @@ describe('TvcChart — 📊 volume profile 12-07', () => {
     const src: string = fs.readFileSync(`${(globalThis as any).process?.cwd?.() || '.'}/src/components/TvcChart.tsx`, 'utf8');
     expect(src).not.toMatch(/PROFILE_BUCKETS|VALUE_AREA_PCT|ggwVpGeom|from '\.\.\/lib\/ggwVProfile'/);
     expect(src).not.toMatch(/bounc/i);
+  });
+});
+
+/* 📊 2026-12-10 (spec tvvp2 rev 2 §3.2 / §4 WP-A) — Ajay: "also can you add back volume profile to watch list please"
+ * While a profile is drawn the right gap is the lib's tvcVpPassGap (the block's width), the time scale locks its bars
+ * through a resize, and a first view set with the room is held until the engine's next frame (the frame clock is a
+ * manual queue here — timers are faked). NEGATIVES: no profile / a zero-volume block → 12, lock off, no frame asked;
+ * onRange never ends the wait; unmount cancels it; no frame clock → the live gap; an equal new profile object → nothing. */
+describe('TvcChart — 📊 room for the profile 12-10', () => {
+  let rafQ = new Map<number, FrameRequestCallback>();
+  let rafSeq = 0;
+  const raf = vi.fn((cb: FrameRequestCallback) => { rafSeq += 1; rafQ.set(rafSeq, cb); return rafSeq; });
+  const caf = vi.fn((id: number) => { rafQ.delete(id); });
+  const runFrames = async () => {
+    await act(async () => {
+      const cbs = Array.from(rafQ.values());
+      rafQ.clear();
+      for (const cb of cbs) cb(0);
+    });
+    await flush();
+  };
+  const tsOpts = () => chart().applyOptions.mock.calls.map((c: any) => c[0].timeScale).filter(Boolean);
+  const ranges = () => chart().ts.setVisibleLogicalRange.mock.calls.map((c: any) => c[0]);
+  const nextRead = async () => { await act(async () => { vi.advanceTimersByTime(60_000); }); await flush(); };
+  const FIRST30 = tvcVpFirstGap(12, true, tvcInitialRange(30, 30, 0));
+  const ZERO = () => VPB({ rows: [[2.5, 3, 0, 0], [3, 3.5, 0, 0], [3.5, 4, 0, 0], [4, 4.5, 0, 0]], buy: 0, sell: 0 });
+  const rr = (r: any, vprofile: GgwVProfile | null, big = false) =>
+    r.rerender(<TvcChart symbol="MU" visible big={big} tick={null} onHouse={r.onHouse} vprofile={vprofile} />);
+
+  beforeEach(() => {
+    rafQ = new Map();
+    rafSeq = 0;
+    raf.mockClear();
+    caf.mockClear();
+    vi.stubGlobal('requestAnimationFrame', raf);
+    vi.stubGlobal('cancelAnimationFrame', caf);
+  });
+
+  it('a profile on 30 bars: rightOffset 14 (== tvcVpFirstGap), the resize lock on, the first view with 14, ONE frame asked', async () => {
+    expect(FIRST30).toBe(14);
+    await mount({ vprofile: VPB() });
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 14, lockVisibleTimeRangeOnResize: true, shiftVisibleRangeOnNewBar: true });
+    expect(ranges()).toEqual([tvcInitialRange(30, 30, 14)]);
+    expect(raf).toHaveBeenCalledTimes(1);
+  });
+
+  it('[C2] a second list BEFORE the frame keeps 14 with no new range call and no second frame; after the frame the live gap (30 of {0, 99})', async () => {
+    live = [{ json: pay() }, { json: pay({ n: 31 }) }, { json: pay({ n: 32 }) }];
+    await mount({ vprofile: VPB() });
+    const nR = ranges().length;
+    const nO = tsOpts().length;
+    await nextRead();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(31);
+    expect(tsOpts().length).toBeGreaterThan(nO);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 14, lockVisibleTimeRangeOnResize: true });
+    expect(ranges()).toHaveLength(nR);
+    expect(raf).toHaveBeenCalledTimes(1);
+    await runFrames();
+    chart().ts.getVisibleLogicalRange.mockReturnValue({ from: 0, to: 99 });
+    await nextRead();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(32);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: tvcVpLiveGap(12, true, { from: 0, to: 99 }), lockVisibleTimeRangeOnResize: true });
+    expect(tsOpts().at(-1).rightOffset).toBe(30);
+    expect(ranges()).toHaveLength(nR);
+  });
+
+  it('[C2] NEGATIVE — onRange during the wait does NOT end it (the next list still sends 14)', async () => {
+    live = [{ json: pay() }, { json: pay({ n: 31 }) }];
+    await mount({ vprofile: VPB() });
+    chart().ts.getVisibleLogicalRange.mockReturnValue({ from: 107, to: 231 });   // the stale read (live gap 38)
+    await act(async () => { chart().ts.rangeFn({ from: 0, to: 20 }); chart().ts.rangeFn({ from: 1, to: 31 }); });
+    await flush();
+    await nextRead();
+    expect(tsOpts().at(-1).rightOffset).toBe(14);
+    expect(caf).not.toHaveBeenCalled();
+  });
+
+  it('[C2] NEGATIVE — unmount during the wait cancels that frame; the stale callback throws nothing', async () => {
+    const r = await mount({ vprofile: VPB() });
+    const id = raf.mock.results[0].value;
+    const cb = raf.mock.calls[0][0] as FrameRequestCallback;
+    r.unmount();
+    expect(caf).toHaveBeenCalledWith(id);
+    expect(() => cb(0)).not.toThrow();
+  });
+
+  it('[C2] NEGATIVE — no frame clock: mounts, the first view is set, the second list sends the live gap; nothing throws', async () => {
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    live = [{ json: pay() }, { json: pay({ n: 31 }) }];
+    await mount({ vprofile: VPB() });
+    expect(ranges()).toEqual([tvcInitialRange(30, 30, 14)]);
+    chart().ts.getVisibleLogicalRange.mockReturnValue({ from: 0, to: 99 });
+    await nextRead();
+    expect(tsOpts().at(-1).rightOffset).toBe(30);
+    expect(caf).not.toHaveBeenCalled();
+  });
+
+  it('[C1] NEGATIVE — no profile: every time-scale call has rightOffset 12 and the lock off; tvcInitialRange(n, n, 12); NO frame asked', async () => {
+    live = [{ json: pay() }, { json: pay({ n: 31 }) }];
+    await mount();
+    await nextRead();
+    const all = tsOpts();
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    for (const o of all) expect(o).toMatchObject({ rightOffset: 12, lockVisibleTimeRangeOnResize: false });
+    expect(ranges()).toEqual([tvcInitialRange(30, 30, 12)]);
+    expect(raf).not.toHaveBeenCalled();
+  });
+
+  it('[C1] 📊 unticked: the first view again with 12, the lock off, the open wait cancelled, the primitive holds null', async () => {
+    const r = await mount({ vprofile: VPB() });
+    const id = raf.mock.results[0].value;
+    const nR = ranges().length;
+    rr(r, null);
+    await flush();
+    expect(ranges().slice(nR)).toEqual([tvcInitialRange(30, 30, 12)]);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 12, lockVisibleTimeRangeOnResize: false });
+    expect(caf).toHaveBeenCalledWith(id);
+    expect(raf).toHaveBeenCalledTimes(1);
+    expect(vpPrim().data.vprofile).toBeNull();
+  });
+
+  it('📊 ticked (null → profile): the first view with the room, exactly one range call, one frame', async () => {
+    const r = await mount({ vprofile: null });
+    const nR = ranges().length;
+    expect(raf).not.toHaveBeenCalled();
+    rr(r, VPB());
+    await flush();
+    expect(ranges().slice(nR)).toEqual([tvcInitialRange(30, 30, 14)]);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 14, lockVisibleTimeRangeOnResize: true });
+    expect(raf).toHaveBeenCalledTimes(1);
+  });
+
+  it('[C6d] profile → null → profile: exactly two more range calls (12, then the room); one more render with the same profile → none', async () => {
+    const vp = VPB();
+    const r = await mount({ vprofile: vp });
+    await runFrames();
+    const nR = ranges().length;
+    rr(r, null);
+    await flush();
+    rr(r, vp);
+    await flush();
+    expect(ranges().slice(nR)).toEqual([tvcInitialRange(30, 30, 12), tvcInitialRange(30, 30, 14)]);
+    rr(r, vp, true);
+    await flush();
+    expect(ranges()).toHaveLength(nR + 2);
+  });
+
+  it('a frame switch with a profile → the new frame\'s first view with the room; a prepend → tvcKeepRange, unchanged', async () => {
+    const D0 = Date.UTC(2026, 5, 1) / 1000;
+    const x = Array.from({ length: 126 }, (_, k) => D0 + k * 86400);
+    const c = x.map((_, k) => 50 + k * 0.1);
+    const day = { ...pay(), tf: '1D', bar_sec: 86400, view_bars: 126, tick_until: null,
+      bars: { t: x, x, o: c, h: c.map((v) => v + 1), l: c.map((v) => v - 1), c, v: c.map(() => 1000), s: c.map(() => null) } };
+    (globalThis as any).fetch = vi.fn((url: string) => {
+      const j = url.includes('before=') ? pay({ from: -10, n: 11, refresh: 0 }) : url.includes('tf=1D') ? day : pay();
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j) } as Response);
+    });
+    await mount({ vprofile: VPB() });
+    await runFrames();
+    fireEvent.pointerDown(canvas());
+    const nR = ranges().length;
+    await act(async () => { chart().ts.rangeFn({ from: 0, to: 20 }); });
+    await flush();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(40);
+    expect(ranges().slice(nR)).toEqual([tvcKeepRange({ from: 10, to: 30 }, 10)]);
+    expect(raf).toHaveBeenCalledTimes(1);
+    const nR2 = ranges().length;
+    fireEvent.click(screen.getByTestId('tvc-tf'));
+    await flush();
+    fireEvent.click(screen.getByTestId('tvc-tf-1D'));
+    await flush();
+    const g = tvcVpFirstGap(12, true, tvcInitialRange(126, 126, 0));
+    expect(g).toBe(55);
+    expect(ranges().slice(nR2)).toEqual([tvcInitialRange(126, 126, g)]);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: g, lockVisibleTimeRangeOnResize: true });
+    expect(raf).toHaveBeenCalledTimes(2);
+  });
+
+  it('NEGATIVE — a zero-volume block (no stretch range): rightOffset 12, the lock off, no frame asked', async () => {
+    await mount({ vprofile: ZERO() });
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 12, lockVisibleTimeRangeOnResize: false });
+    expect(ranges()).toEqual([tvcInitialRange(30, 30, 12)]);
+    expect(raf).not.toHaveBeenCalled();
+  });
+
+  it('NEGATIVE — a board re-render with a NEW equal profile object: no range call, no new frame (keyed on the boolean)', async () => {
+    const r = await mount({ vprofile: VPB() });
+    const nR = ranges().length;
+    const nO = tsOpts().length;
+    rr(r, VPB());
+    await flush();
+    expect(ranges()).toHaveLength(nR);
+    expect(tsOpts()).toHaveLength(nO);
+    expect(raf).toHaveBeenCalledTimes(1);
+  });
+
+  it('[C6a] an empty first answer, then bars, WITH a profile → the first view set once, with the room', async () => {
+    live = [{ json: pay({ n: 0 }) }, { json: pay() }];
+    await mount({ vprofile: VPB() });
+    expect(ranges()).toEqual([]);
+    await nextRead();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(30);
+    expect(ranges()).toEqual([tvcInitialRange(30, 30, 14)]);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 14, lockVisibleTimeRangeOnResize: true });
+  });
+
+  it('[C6a] NEGATIVE — the same WITHOUT a profile → no range call (today)', async () => {
+    live = [{ json: pay({ n: 0 }) }, { json: pay() }];
+    await mount();
+    await nextRead();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(30);
+    expect(ranges()).toEqual([]);
+    expect(raf).not.toHaveBeenCalled();
+  });
+
+  it('[C6a] NEGATIVE — empty answer with a profile, 📊 unticked while empty, then bars → no range call (the no-profile path)', async () => {
+    live = [{ json: pay({ n: 0 }) }, { json: pay() }];
+    const r = await mount({ vprofile: VPB() });
+    rr(r, null);
+    await flush();
+    await nextRead();
+    expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(30);
+    expect(ranges()).toEqual([]);
+    expect(tsOpts().at(-1)).toMatchObject({ rightOffset: 12, lockVisibleTimeRangeOnResize: false });
+    expect(raf).not.toHaveBeenCalled();
+  });
+
+  it('the primitive still holds the same profile object; the stretch provider is unchanged', async () => {
+    const vp = VPB();
+    await mount({ vprofile: vp });
+    expect(vpPrim().data.vprofile).toBe(vp);
+    expect(lastProvider()(() => ({ priceRange: { minValue: 3, maxValue: 4 } })).priceRange).toEqual({ minValue: 2.5, maxValue: 4.5 });
+  });
+
+  it('NEGATIVE source pin: TvcChart.tsx reads TVC_VP_ROOM &&, calls tvcVpPassGap(, imports nothing from lib/ggwVProfile', async () => {
+    const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+    const fs: any = mod?.default || mod;
+    const src: string = fs.readFileSync(`${(globalThis as any).process?.cwd?.() || '.'}/src/components/TvcChart.tsx`, 'utf8');
+    expect(src).toContain('TVC_VP_ROOM &&');
+    expect(src).toContain('tvcVpPassGap(');
+    expect(src).toContain('lockVisibleTimeRangeOnResize: vpRoom');
+    expect(src).not.toMatch(/from '\.\.\/lib\/ggwVProfile'/);
+    expect(src).not.toMatch(/0\.3\b/);
   });
 });

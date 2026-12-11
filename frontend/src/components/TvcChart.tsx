@@ -32,7 +32,13 @@
  * the 👀 Watch row's SERVED 📊 profile (`vprofile`, handed down by the Watch tile through the board's 📊 tick — never
  * re-binned) is drawn by TvcVProfilePrimitive under the candles at the pane's right edge; while it is on, the price
  * scale stretches to the whole profile FIRST (tvcVpAutoscale, the House rule), then the levels rule. Display only,
- * 🔴 outside Gajjala's playbook, UNMEASURED. */
+ * 🔴 outside Gajjala's playbook, UNMEASURED.
+ *
+ * Ajay 2026-12-10: "also can you add back volume profile to watch list please" (spec tvvp2 rev 2 §3.2): while a profile
+ * is drawn (TVC_VP_ROOM && a stretch range) the right gap grows to the profile block's width (tvcVpPassGap, the lib's ONE
+ * chooser), so the last candle stops where the block starts; the time scale keeps the same bars through a resize
+ * (lockVisibleTimeRangeOnResize, on only with the room); a first view set with the room is held until the engine's next
+ * frame so a second bar list inside that wait keeps its gap. No profile → today's 12-bar gap, no lock, no frame asked. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
@@ -57,7 +63,7 @@ import {
 } from '../lib/tvcDrawings';
 import { useTvcDrawings, useTvcIndicators, useTvcTf } from '../lib/tvcStore';
 import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
-import { tvcVpAutoscale, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
+import { TVC_VP_ROOM, tvcVpAutoscale, tvcVpPassGap, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
 import { useTvcBars } from '../hooks/useTvcBars';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
@@ -212,6 +218,25 @@ export default function TvcChart(p: {
   const basisRef = useRef(basis);
   basisRef.current = basis;
 
+  /* 📊 the served profile (12-07 tvvp) and its room (12-10 tvvp2 §3.2) — read here, above the candles effect. */
+  const vp = p.vprofile ?? null;
+  const vpRange = useMemo(() => tvcVpRange(vp), [vp]);
+  const vpKey = vpRange ? `${vpRange.lo}|${vpRange.hi}` : '';
+  const vpRoom = TVC_VP_ROOM && vpRange !== null;
+  const roomRef = useRef(false);                                        // room state of the last pass that had a payload
+  const waitRef = useRef<{ gap: number; raf: number } | null>(null);   // a first view set with the room; the engine's frame has not run
+  const dropWait = () => {
+    const w = waitRef.current;
+    waitRef.current = null;
+    if (w && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(w.raf);
+  };
+  const holdWait = (gap: number) => {
+    if (typeof requestAnimationFrame !== 'function') return;           // no frame clock → never held
+    const w = { gap, raf: 0 };
+    waitRef.current = w;
+    w.raf = requestAnimationFrame(() => { if (waitRef.current === w) waitRef.current = null; });
+  };
+
   /* ── the chart: ONE per mounted component ── */
   useEffect(() => {
     const el = elRef.current;
@@ -347,6 +372,8 @@ export default function TvcChart(p: {
       lvlRef.current = null;
       vpRef.current = null;
       seriesRef.current = new Map();
+      dropWait();
+      roomRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -397,8 +424,22 @@ export default function TvcChart(p: {
     const firstDraw = drawnKeyRef.current !== key;
     const prevFirst = firstTRef.current;
     const before = firstDraw ? null : ts.getVisibleLogicalRange();
+    /* 📊 12-10 [tvvp2]: the right gap of this pass — the lib's one chooser (room / first view / held wait / live span). */
+    const roomFlip = !firstDraw && roomRef.current !== vpRoom;
+    roomRef.current = vpRoom;                 // EVERY pass that has a payload, the no-bars pass too [C6a]
+    const dropped = !firstDraw && prevFirst !== null && bars.length > 0 && bars[0].t > prevFirst;   // a reset dropped the scroll-back
+    const fresh = firstDraw || dropped || roomFlip || (vpRoom && prevFirst === null);
+    const gap = tvcVpPassGap({
+      served: pl.right_gap_bars, room: vpRoom, fresh,
+      zeroGap: tvcInitialRange(bars.length, pl.view_bars, 0),
+      waiting: waitRef.current ? waitRef.current.gap : null,
+      visible: before ? { from: before.from, to: before.to } : null,
+    });
     chart.applyOptions({
-      timeScale: { timeVisible: tf !== '1D', secondsVisible: false, rightOffset: pl.right_gap_bars, shiftVisibleRangeOnNewBar: true },
+      timeScale: {
+        timeVisible: tf !== '1D', secondsVisible: false, rightOffset: gap, shiftVisibleRangeOnNewBar: true,
+        lockVisibleTimeRangeOnResize: vpRoom,
+      },
     });
     candles.setData(bars.map((b, i) => ({ time: times[i] as Time, open: b.o, high: b.h, low: b.l, close: b.c })) as CandlestickData<Time>[]);
     lastTimeRef.current = times.length ? times[times.length - 1] : null;
@@ -406,17 +447,18 @@ export default function TvcChart(p: {
     firstTRef.current = bars.length ? bars[0].t : null;
     if (!bars.length) { drawnKeyRef.current = key; return; }
     const prepended = !firstDraw && st.added > 0 && prevFirst !== null && bars[0].t < prevFirst;
-    const dropped = !firstDraw && prevFirst !== null && bars[0].t > prevFirst;      // a reset dropped the scroll-back
-    if (firstDraw || dropped) {
-      const r = tvcInitialRange(bars.length, pl.view_bars, pl.right_gap_bars);
+    if (fresh) {
+      const r = tvcInitialRange(bars.length, pl.view_bars, gap);
       if (r) ts.setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
+      dropWait();
+      if (r && vpRoom) holdWait(gap);        // [C2] held until the engine's next frame
     } else if (prepended) {
       const k = tvcKeepRange(before ? { from: before.from, to: before.to } : null, st.added);
       if (k) ts.setVisibleLogicalRange({ from: k.from as Logical, to: k.to as Logical });
     }
     drawnKeyRef.current = key;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, pl, times]);
+  }, [bars, pl, times, vpRoom]);
 
   /* ── indicators: series created / removed as the list changes; an edit updates in place ── */
   useEffect(() => {
@@ -498,10 +540,8 @@ export default function TvcChart(p: {
   const levelsKey = JSON.stringify(levels);
   const priceBottom = layout.price.bottom;
   /* 📊 12-07 [tvvp]: the served profile's range is folded in FIRST (stretch to fit, House barDomain(bars + vp bar, …,
-   *    lines)), so the levels' nearness guard sees the stretched range. No profile → tvcVpAutoscale hands base back. */
-  const vp = p.vprofile ?? null;
-  const vpRange = useMemo(() => tvcVpRange(vp), [vp]);
-  const vpKey = vpRange ? `${vpRange.lo}|${vpRange.hi}` : '';
+   *    lines)), so the levels' nearness guard sees the stretched range. No profile → tvcVpAutoscale hands base back.
+   *    (vp / vpRange / vpKey are read above the candles effect — 12-10 tvvp2.) */
   useEffect(() => {
     const candles = candlesRef.current, prim = lvlRef.current;
     if (!candles || !prim) return;
