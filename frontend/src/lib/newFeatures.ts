@@ -2807,9 +2807,18 @@ export const NEW_FEATURES: NewFeature[] = [
   // 50 cents to $100" (supersedes the X-post $0.10 pick of 2026-10-13). Doc docs/gajjala/scan_floor_50c_2026_12_10.md.
   {
     id: 'gajjala-scan-floor-50c-2026-12-10',
-    label: '💲 Gajjala’s list now starts at 50¢ — you said: “follow Gajjals for 50 c rule”. Nothing under $0.50 qualifies any more (GG: “anything from 50 cents to $100”), and names already listed under 50¢ left on the next pass — 🧠 list, 📌 / 🎪 / ⛔🔒 adds and 👀 Watch auto seats. Your own Watch adds and the EOD / runner / A+ / ✅ seats keep their own rules.',
+    label: '💲 Gajjala’s list now starts at 50¢ — you said: “follow Gajjals for 50 c rule”. Nothing under $0.50 qualifies any more (GG: “anything from 50 cents to $100”), and names already listed under 50¢ left on the next pass — 🧠 list, 📌 / 🎪 / ⛔🔒 adds and 👀 Watch auto seats. Your own Watch adds keep their tile; the EOD / runner / A+ / ✅ seats under 50¢ were cleared once on 12-11 (see the next entry).',
     addedAt: '2026-12-10',
     route: '/chart-maps?tab=gajjala',
+  },
+  // Ajay 2026-12-10 pick "Yes, 50¢ everywhere" and 2026-12-11 pick "Clear all 35 now". Spec seat50 rev 2. One-time tool
+  // backend/scripts/gajjala_watch_seat_floor_cleanup.py (reading A: the scanner's stored price; --keep AIFC). No engine,
+  // payload or frontend change. Doc docs/gajjala/watch_seat_cleanup_50c_2026_12_11.md. PLACED directly after the floor entry.
+  {
+    id: 'gajjala-watch-seats-50c-2026-12-11',
+    label: '💲 50¢ on every 👀 Watch seat — you picked “50¢ everywhere” and then “Clear all 35 now”. The automatic Watch seats whose scanner price was under $0.50 — the EOD, runner, A+ and ✅ seats included — were cleared once on 12-11. MTEN and FAMI stay because their newer price is above 50¢, and AIFC stays because of its reverse split. Your own adds keep their tile. No new automatic seat can start under 50¢. Display only — no alert, no order.',
+    addedAt: '2026-12-11',
+    route: '/chart-maps?tab=gajjala_watch',
   },
   // Ajay 2026-12-10, verbatim, after the five tape reads being studied: "Yes please dd these love it" · "May be add tags".
   // Spec tapetags (scratchpad) — info only; every tape tag says 🧪 being tested until the frozen tape study lands.
