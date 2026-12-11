@@ -18,3 +18,26 @@
 .bd-table th { font-weight: 600; text-align: left; }
 .bd-table th.bd-num, .bd-num { text-align: right; font-variant-numeric: tabular-nums; }
 .bd-sym { text-align: left; }
+/* 🔄 the scan button (2026-12-10, bnfscan spec §3.4). Ajay: "Can you give me a scan button on BNF page please". One
+ * served button at the right end of the count row (the .gg-rescan look, own class); it wraps whole on a phone. Dimmed
+ * while the POST is out or its re-read chain runs, with a slow pulse (none under reduced motion). The served result line
+ * sits under the row: failed in the negative colour, stalled in the .bd-notice gold, an unchanged table muted. */
+.bd-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.bd-headrow .bd-head { min-width: 0; }
+.bd-scan {
+  font: inherit; font-size: 0.84rem; font-weight: 600; padding: 0.3rem 0.8rem; cursor: pointer; color: #fff;
+  background: var(--accent-blue, #3b82f6); border: 1px solid transparent; border-radius: 6px; margin-left: auto;
+  white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.bd-scan:hover:not(:disabled), .bd-scan:focus-visible { filter: brightness(1.12); }
+.bd-scan:disabled { opacity: 0.55; cursor: progress; }
+.bd-scan[data-scanning="true"] { animation: bd-scan-pulse 1.6s ease-in-out infinite; }
+.bd-scan[aria-busy="true"] { animation: bd-scan-pulse 0.9s ease-in-out infinite; }
+@keyframes bd-scan-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) {
+  .bd-scan[aria-busy="true"], .bd-scan[data-scanning="true"] { animation: none; }
+}
+.bd-scan-line { margin: 0; font-size: 0.8rem; white-space: normal; overflow-wrap: anywhere; }
+.bd-scan-line[data-state="failed"], .bd-scan-line[data-state="fault"] { color: var(--negative, #ef4444); }
+.bd-scan-line[data-state="stalled"] { color: var(--gold, #c9a227); }
+.bd-scan-line[data-change="same"] { color: var(--ink-subtle, #94a3b8); }

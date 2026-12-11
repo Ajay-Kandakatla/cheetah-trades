@@ -22169,6 +22169,30 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🔄 BNF scan now (2026-12-10)',
+    file: 'src/components/BnfDipTab.tsx',
+    // Ajay 2026-12-10, verbatim: "Can you give me a scan button on BNF page please". The button's label and words are
+    // SERVED (backend chart_maps/bnf_dip_scan.py); the TSX draws the served block only and never types the label.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const be = quiet('../backend/chart_maps/bnf_dip_scan.py');
+      const api = quiet('../backend/chart_maps/api.py');
+      const nf = quiet('src/lib/newFeatures.ts');
+      if (!/^SCAN_LABEL = "\\U0001F504 scan now"/m.test(be)) errs.push('bnf_dip_scan.py must declare SCAN_LABEL = "\\U0001F504 scan now"');
+      if (!api.includes('@router.post("/chart-maps/bnf-dip/scan")')) errs.push('api.py must expose POST /chart-maps/bnf-dip/scan');
+      if (src.includes('scan now')) errs.push('BnfDipTab.tsx must not type the button label — draw the served scan.label');
+      if (!src.includes('/chart-maps/bnf-dip/scan')) errs.push('BnfDipTab.tsx must POST /chart-maps/bnf-dip/scan');
+      const a = nf.indexOf("id: 'bnf-scan-now-2026-12-10'"), b = nf.indexOf("id: 'bnf-dip-tab-2026-12-10'");
+      if (a < 0) errs.push('newFeatures.ts lost the 🔄 BNF scan now entry');
+      else if (!(a < b)) errs.push('the 🔄 BNF scan now ✨ must sit above the 🇯🇵 tab entry');
+      else if (nf.slice(a, b).split("id: '").length !== 2) errs.push('the 🔄 BNF scan now ✨ must sit DIRECTLY above the 🇯🇵 tab entry');
+      if (a >= 0 && !nf.slice(a, b).includes('Can you give me a scan button on BNF page please')) errs.push('the 🔄 ✨ must quote his line verbatim');
+      if (a >= 0 && /bounc/i.test(nf.slice(a, b))) errs.push('the 🔄 ✨ must never say the b-word');
+      return errs;
+    },
+  },
+  {
     name: '🇯🇵 BNF 25-day dip tab (2026-12-10)',
     file: 'src/components/BnfDipTab.tsx',
     // Ajay 2026-12-09, verbatim: "can you back test this strategey" · 2026-12-10: "Creat a new tab for BNF's strategy".

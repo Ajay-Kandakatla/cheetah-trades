@@ -63,6 +63,7 @@ NO_BARS_TEXT = OT.NO_BARS_TEXT
 _memo: dict = {}                # (session_iso, scan_key) -> entry; ONE entry held after any store
 _warming: set = set()
 _failures: dict = {}            # key -> (ts, reason)
+_warm_started: dict = {}        # key -> time.time() of the build in flight; cleared with `_warming` (🔄 2026-12-10)
 _lock = threading.Lock()
 
 # ---------------------------------------------------------------------------
@@ -524,12 +525,71 @@ def view(entry: dict) -> dict:
     built_ts = OT._num(entry.get("built_ts"))
     return {"status": "ready", "tab": TAB_KEY, "label": TAB_LABEL, "session": entry["session_iso"],
             "expected_as_of": expected,
-            "built_at": (datetime.fromtimestamp(built_ts, tz=KL.ET).isoformat(timespec="seconds")
-                         if built_ts else None),
+            "built_at": stamp_iso(built_ts),
             "stale_scan": False, "scan_as_of": sm.get("as_of"), "display_only": True, "headline": HEADLINE,
             "thresholds": thresholds(), "sections": sections_block(counts, expected), "counts": counts,
             "lines": lines_block(counts, expected_as_of=expected, measured=measured, rerun=rerun),
             "measured": measured, "rerun": rerun, "rows": rows, "unread": named}
+
+
+# ---------------------------------------------------------------------------
+# 🔄 scan now (2026-12-10) — clock / word helpers the button's module (chart_maps.bnf_dip_scan) reads
+# ---------------------------------------------------------------------------
+def stamp_iso(ts) -> Optional[str]:
+    """The ET iso (seconds) `view()` prints as built_at — view() calls this, so the bytes are the same."""
+    v = OT._num(ts)
+    return datetime.fromtimestamp(v, tz=KL.ET).isoformat(timespec="seconds") if v else None
+
+
+def when_text(ts, *, now: datetime) -> Optional[str]:
+    """HH:MM:SS ET when the stamp is on now's ET day, else YYYY-MM-DD HH:MM:SS ET; None for no stamp."""
+    v = OT._num(ts)
+    if not v:
+        return None
+    at = datetime.fromtimestamp(v, tz=KL.ET)
+    if at.date() == now.astimezone(KL.ET).date():
+        return f"{at:%H:%M:%S} ET"
+    return f"{at:%Y-%m-%d %H:%M:%S} ET"
+
+
+def roll_text() -> str:
+    return f"{KL.ROLL_AT:%H:%M} ET"
+
+
+def reads_text(*, now: datetime) -> str:
+    """What a build at `now` reads: the closes through the prior market day of the session; on a market day before the
+    roll (now's ET date == the session) today's bar is named as not read."""
+    session = OT.session_for(now)
+    out = f"closes through {KL.prev_market_day(session).isoformat()}"
+    if now.astimezone(KL.ET).date() == session:
+        out += f" — today's bar ({session.isoformat()}) is not read until {roll_text()}"
+    return out
+
+
+def closed_bars_line() -> str:
+    return (f"Closed bars only. On a market day before {roll_text()} a build reads closes through the prior market "
+            f"day — today's bar is not read, also after the closing bell. From {roll_text()} it reads today's close.")
+
+
+def _row_sig(row) -> str:
+    return json.dumps(row, sort_keys=True, default=str)
+
+
+def _delta(prev: Optional[dict], entry: dict) -> Optional[dict]:
+    """PURE. What `entry` changed against `prev` (the build it replaces, same session). None when there is no prev.
+    Two rows are equal when their sorted json dumps are equal — a NaN field reads equal to itself."""
+    if prev is None:
+        return None
+    old = {r.get("symbol"): _row_sig(r) for r in (prev.get("rows") or [])}
+    new = {r.get("symbol"): _row_sig(r) for r in (entry.get("rows") or [])}
+    held_old = {(h.get("symbol"), h.get("state")) for h in (prev.get("held") or [])}
+    held_new = {(h.get("symbol"), h.get("state")) for h in (entry.get("held") or [])}
+    return {"prev_built_ts": prev.get("built_ts"), "same_scan": prev.get("scan_key") == entry.get("scan_key"),
+            "rows": len(entry.get("rows") or []),
+            "added": sorted(str(s) for s in new.keys() - old.keys()),
+            "removed": sorted(str(s) for s in old.keys() - new.keys()),
+            "changed": sorted(str(s) for s in new.keys() & old.keys() if new[s] != old[s]),
+            "held_changed": len(held_old ^ held_new)}
 
 
 # ---------------------------------------------------------------------------
@@ -539,12 +599,23 @@ def _spawn(target, name: str) -> None:
     threading.Thread(target=target, name=name, daemon=True).start()
 
 
-def _store(key: tuple, entry: dict) -> bool:
-    """Under `_lock`. A late older-session build is dropped; otherwise every other key is evicted (one entry held)."""
+def _store(key: tuple, entry: dict, *, current_scan=None) -> bool:
+    """Under `_lock`. A late older-session build is dropped; a late build of an older scan is dropped when the memo
+    already holds the current scan's build (`current_scan` given — the background worker only); otherwise every other
+    key is evicted (one entry held). The stored entry carries `delta` against the build it replaces (same session)."""
     newest = max((k[0] for k in _memo), default=key[0])
     if key[0] < newest:
         log.info("bnf dip tab: dropped a late %s build (memo holds %s)", key[0], newest)
         return False
+    if current_scan is not None and key[1] != current_scan and (key[0], current_scan) in _memo:
+        log.info("bnf dip tab: dropped a late build of an older scan (memo holds the current one)")
+        return False
+    prev = max((v for k, v in _memo.items() if k[0] == key[0]),
+               key=lambda v: float(v.get("built_ts") or 0), default=None)
+    try:
+        entry["delta"] = _delta(prev, entry)                    # None = nothing to compare with (same session)
+    except Exception:                                           # noqa: BLE001 — a delta fault never drops a build
+        entry.pop("delta", None)                                # absent = unknown: the line then carries no clause
     for k in [k for k in _memo if k != key]:
         _memo.pop(k, None)
     _memo[key] = entry
@@ -552,13 +623,22 @@ def _store(key: tuple, entry: dict) -> bool:
     return True
 
 
-def _warm(key: tuple, session: date) -> None:
+def _warm(key: tuple, session: date) -> bool:
+    """ONE background build per key. True = started, False = one is already in flight (joined)."""
     def _work():
+        t0 = time.time()
         try:
             entry = build(session)
             entry["scan_key"] = key[1]
+            try:
+                current = FAL._scan_key()
+            except Exception:                                   # noqa: BLE001
+                current = None
             with _lock:
-                _store(key, entry)
+                stored = _store(key, entry, current_scan=current)
+            if stored:
+                log.info("bnf dip tab: built %s in %.1f s (%d names, %d rows)", key[0], time.time() - t0,
+                         len(entry.get("reads") or []), len(entry.get("rows") or []))
         except Exception as exc:                                # noqa: BLE001
             log.warning("bnf dip tab: build failed for %s: %s", key[0], type(exc).__name__)
             with _lock:
@@ -566,12 +646,45 @@ def _warm(key: tuple, session: date) -> None:
         finally:
             with _lock:
                 _warming.discard(key)
+                _warm_started.pop(key, None)
 
     with _lock:
         if key in _warming:
-            return
+            return False
         _warming.add(key)
+        _warm_started[key] = time.time()
     _spawn(_work, f"bnf-dip-tab-{key[0]}")
+    return True
+
+
+def scan_state(*, now: Optional[datetime] = None) -> dict:
+    """A read-only snapshot for the 🔄 button; starts nothing. `running` = ANY build of the current session is in flight;
+    `held` = an entry of the current session is in the memo (any scan); built_ts / delta / failed_* = the CURRENT key's;
+    `delta_known` = the current key's entry carries a `delta` (None there = nothing to compare with)."""
+    now = now or datetime.now(KL.ET)
+    session = OT.session_for(now)
+    key = (session.isoformat(), FAL._scan_key())
+    with _lock:
+        running = [k for k in _warming if k[0] == key[0]]
+        started = [float(_warm_started[k]) for k in running if k in _warm_started]
+        held = any(k[0] == key[0] for k in _memo)
+        entry = _memo.get(key)
+        failed = _failures.get(key)
+    return {"session": key[0], "expected_as_of": KL.prev_market_day(session).isoformat(),
+            "reads": reads_text(now=now), "running": bool(running), "started_ts": min(started) if started else None,
+            "held": held, "built_ts": OT._num(entry.get("built_ts")) if entry is not None else None,
+            "delta": entry.get("delta") if entry is not None else None,
+            "delta_known": bool(entry is not None and "delta" in entry),
+            "failed_ts": float(failed[0]) if failed is not None else None,
+            "failed_reason": (failed[1] or "unknown") if failed is not None else None}
+
+
+def rebuild(*, now: Optional[datetime] = None) -> bool:
+    """The 🔄 tap: ONE background build of the CURRENT key through `_warm` (skips MEMO_TTL_SEC and the failure back-off —
+    those stay the GET's). True = started, False = joined the one in flight."""
+    now = now or datetime.now(KL.ET)
+    session = OT.session_for(now)
+    return _warm((session.isoformat(), FAL._scan_key()), session)
 
 
 def cached_or_warm(*, now: datetime, sync: bool = False) -> dict:

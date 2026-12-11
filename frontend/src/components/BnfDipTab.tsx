@@ -5,7 +5,7 @@
  *
  * TABLE ONLY — no tiles, no cards. ONE read-only GET (GET /chart-maps/bnf-dip, backend chart_maps/bnf_dip_tab.py) on
  * mount. While the server is still building (`status: 'warming'`) it is asked again after the SERVED `retry_sec`, at
- * most BD_WARM_TRIES times; a `ready` answer is never polled.
+ * most BD_WARM_TRIES times; a `ready` answer is never polled (only the chain after a scan tap re-reads it).
  * Every rule, number, count, sentence and source is served: the section labels and their empty sentences, the column
  * thresholds (`thresholds.*`), the head counts, the headline and every fold line. The FE types no rule number — it only
  * formats served values and lays the served sections out in the served order.
@@ -18,16 +18,27 @@
  * No house chips on this tab — a table only; no 🧨 ordering toggle either: the served deviation order orders this table
  * (deepest under the average first inside each section). No client sort, no chips, no Enter control.
  * "Signal close" is the price the measured trade was bought at — it has passed; the payload key stays `entry`.
- * Not advice. */
+ * Not advice.
+ *
+ * 🔄 The scan button (2026-12-10, bnfscan spec §3.4). Ajay: "Can you give me a scan button on BNF page please".
+ * Propless, no user hook: the button exists only when a payload carried a `scan` block with a label (the server serves
+ * that block to the house owners only). The block is STICKY for this mount — a payload without one never takes the
+ * button or the result line away. A tap sends ONE ref-guarded POST to BNF_DIP_SCAN_PATH; every answer prints its served
+ * `text` on the result line (role=status, outside the fold). A `started` / `waiting` answer re-reads the same GET after
+ * the served `poll_sec` until the served block state stops saying `scanning` (E1), or BD_WARM_TRIES re-reads have
+ * passed (E2 — the served `stalled` sentence). A chain that ends on the warming screen hands back to the warming poll.
+ * The FE types no scan sentence and no number: every word on the line, the hover and the fold is served. */
 import { API } from '../lib/apiBase';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { TickerLink } from './TickerLink';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
 import '../styles/bnfDip.css';
 
 export const BNF_DIP_PATH = '/chart-maps/bnf-dip';
-/** Most re-GETs while the server builds the table (each after the served `retry_sec`). */
+/** The owner-only POST behind the scan button (backend chart_maps/bnf_dip_scan.py). */
+export const BNF_DIP_SCAN_PATH = '/chart-maps/bnf-dip/scan';
+/** Most re-GETs while the server builds the table (each after the served `retry_sec`); also the scan chain's cap. */
 export const BD_WARM_TRIES = 24;
 
 export type BdRow = {
@@ -100,6 +111,55 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The served scan block (GET `scan`, spec §3.2 BLOCK_KEYS). Every string is served; the FE only lays it out. */
+export type BdScan = {
+  label: string; title: string | null; state: string | null; text: string | null;
+  change: string | null; fold: string[]; fault: string | null; stalled: string | null;
+};
+
+const strOrNull = (v: unknown): string | null => (str(v) ? v : null);
+
+/** The scan block, or null unless an object carrying a non-empty string `label`. */
+export function bdScan(v: unknown): BdScan | null {
+  if (!isObj(v) || !str(v.label)) return null;
+  return {
+    label: v.label,
+    title: strOrNull(v.title),
+    state: strOrNull(v.state),
+    text: strOrNull(v.text),
+    change: strOrNull(v.change),
+    fold: arr<unknown>(v.fold).filter(str),
+    fault: strOrNull(v.fault),
+    stalled: strOrNull(v.stalled),
+  };
+}
+
+/** The POST's answer (spec §3.2 RESPONSE_KEYS). */
+export type BdScanAnswer = {
+  state: string; text: string | null; change: string | null; builtAt: string | null; pollSec: number | null;
+};
+
+/** The two answer states whose served `poll_sec` starts a re-read chain. */
+const SCAN_CHAIN_STATES: ReadonlySet<string> = new Set(['started', 'waiting']);
+
+/** The answer, or null unless an object with a non-empty string `state`. `pollSec` only when finite and over zero AND the
+ * state is started / waiting. */
+export function bdScanAnswer(v: unknown): BdScanAnswer | null {
+  if (!isObj(v) || !str(v.state)) return null;
+  const poll = v.poll_sec;
+  return {
+    state: v.state,
+    text: strOrNull(v.text),
+    change: strOrNull(v.change),
+    builtAt: strOrNull(v.built_at),
+    pollSec: fin(poll) && poll > 0 && SCAN_CHAIN_STATES.has(v.state) ? poll : null,
+  };
+}
+
+/** The result line under the head row: served text, a state key and the served change kind. */
+type BdLine = { text: string | null; state: string | null; change: string | null };
+type Timer = ReturnType<typeof setTimeout>;
 
 const DASH = '—';
 const int = (v: unknown): string => (fin(v) ? Math.round(v).toLocaleString('en-US') : DASH);
@@ -183,38 +243,214 @@ type Col = { key: string; label: string; cls?: string; title?: string };
 
 export default function BnfDipTab() {
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
+  const [scan, setScan] = useState<BdScan | null>(null);
+  const [line, setLine] = useState<BdLine | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [chaining, setChaining] = useState(false);
+  /* `life` moves on mount and on unmount: an answer that comes back to an older life is dropped. */
+  const life = useRef(0);
+  const scanRef = useRef<BdScan | null>(null);
+  const lineRef = useRef<BdLine | null>(null);
+  const postingRef = useRef(false);
+  const chainRef = useRef(false);
+  const chainTimer = useRef<Timer | null>(null);
+  const warmTimer = useRef<Timer | null>(null);
+  const warmTries = useRef(0);
+  /* `warmGen` moves when a chain starts or a one-off re-read is sent: a warming re-read already out is then dropped. */
+  const warmGen = useRef(0);
+  const onWarming = useRef(false);
+  const warmSec = useRef<number | null>(null);
+  const shownBuiltAt = useRef<string | null>(null);
+
+  const clearTimer = (t: MutableRefObject<Timer | null>) => {
+    if (t.current !== null) { clearTimeout(t.current); t.current = null; }
+  };
+  const putLine = (l: BdLine) => { lineRef.current = l; setLine(l); };
+
+  /** ONE GET of the table; null on a failed fetch, a non-ok status, no JSON or an unknown shape. */
+  const getPayload = async (): Promise<Record<string, unknown> | null> => {
+    try {
+      const r = await fetch(`${API}${BNF_DIP_PATH}`, { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) return null;
+      const j: unknown = await r.json();
+      const ok = isObj(j) && (j.status === 'ready' || j.status === 'warming' || j.status === 'error');
+      return ok ? (j as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /** The ONE apply path (mount GET, warming poll, scan chain): a valid block replaces the sticky one, a payload without
+   * one keeps it; a ready / error payload replaces the screen. A warming payload only records its served retry_sec —
+   * the caller sets the warming screen. Returns this payload's valid block, else null. */
+  const take = (j: Record<string, unknown>): BdScan | null => {
+    const b = bdScan(j.scan);
+    if (b) { scanRef.current = b; setScan(b); }
+    if (j.status === 'warming') {
+      onWarming.current = true;
+      warmSec.current = fin(j.retry_sec) && j.retry_sec > 0 ? j.retry_sec : null;
+      shownBuiltAt.current = null;
+    } else {
+      onWarming.current = false;
+      warmSec.current = null;
+      shownBuiltAt.current = str(j.built_at) ? j.built_at : null;
+      setLoad({ phase: 'loaded', p: { ...(j as unknown as BdPayload), rows: arr<BdRow>(j.rows) } });
+    }
+    return b;
+  };
+
+  /** The warming poll: the next re-GET after the served retry_sec, at most BD_WARM_TRIES; else "Still building…". */
+  const warmNext = () => {
+    const sec = warmSec.current;
+    if (sec !== null && warmTries.current < BD_WARM_TRIES) {
+      warmTries.current += 1;
+      setLoad({ phase: 'warming', exhausted: false });
+      warmTimer.current = setTimeout(warmGet, sec * 1000);
+    } else {
+      setLoad({ phase: 'warming', exhausted: true });
+    }
+  };
+  const warmGet = () => {
+    warmTimer.current = null;
+    const me = life.current;
+    const gen = warmGen.current;
+    void getPayload().then((j) => {
+      if (me !== life.current || gen !== warmGen.current) return;
+      if (!j) { setLoad({ phase: 'failed' }); return; }
+      take(j);
+      if (onWarming.current) warmNext();
+    });
+  };
+  /** One re-GET (a `reused` answer naming a newer build): a failure changes nothing on screen, except that on the
+   * warming screen it hands back to the warming poll (the timer this cleared) — never a dead "Building…". */
+  const onceGet = () => {
+    clearTimer(warmTimer);
+    warmGen.current += 1;
+    const me = life.current;
+    const gen = warmGen.current;
+    void getPayload().then((j) => {
+      if (me !== life.current || gen !== warmGen.current) return;
+      if (!j) {
+        if (onWarming.current) { warmTries.current = 0; warmNext(); }
+        return;
+      }
+      take(j);
+      if (onWarming.current) { warmTries.current = 0; warmNext(); }
+    });
+  };
+
+  /** Chain end (E1 / E2): the button comes back, no chain timer is left; on the warming screen the warming poll takes
+   * over with its try count back at zero. */
+  const endChain = (l: BdLine) => {
+    chainRef.current = false;
+    clearTimer(chainTimer);
+    setChaining(false);
+    putLine(l);
+    if (onWarming.current) { warmTries.current = 0; warmNext(); }
+  };
+  const startChain = (pollSec: number) => {
+    clearTimer(warmTimer);
+    warmGen.current += 1;
+    chainRef.current = true;
+    setChaining(true);
+    const me = life.current;
+    let tries = 0;
+    const tick = () => {
+      chainTimer.current = null;
+      void getPayload().then((j) => {
+        if (me !== life.current || !chainRef.current) return;
+        const b = j ? take(j) : null;
+        if (j && onWarming.current) setLoad({ phase: 'warming', exhausted: false });
+        tries += 1;
+        const sticky = scanRef.current;
+        if (b && b.state !== 'scanning') {
+          endChain({ text: b.text ?? sticky?.fault ?? lineRef.current?.text ?? null, state: b.state, change: b.change });
+          return;
+        }
+        if (tries >= BD_WARM_TRIES) {
+          endChain({ text: sticky?.stalled ?? sticky?.fault ?? lineRef.current?.text ?? null, state: 'stalled', change: null });
+          return;
+        }
+        chainTimer.current = setTimeout(tick, pollSec * 1000);
+      });
+    };
+    chainTimer.current = setTimeout(tick, pollSec * 1000);
+  };
+
+  /** The tap: ONE POST (a second tap while it is out or while its chain runs sends nothing). Never silent. */
+  const tap = async () => {
+    if (postingRef.current || chainRef.current) return;
+    postingRef.current = true;
+    setPosting(true);
+    const me = life.current;
+    let ans: BdScanAnswer | null = null;
+    let detail: string | null = null;
+    try {
+      const r = await fetch(`${API}${BNF_DIP_SCAN_PATH}`, { method: 'POST', credentials: 'include', cache: 'no-store' });
+      let body: unknown = null;
+      try { body = await r.json(); } catch { body = null; }
+      if (r.ok) {
+        ans = bdScanAnswer(body);
+      } else {
+        const d = isObj(body) ? body.detail : null;
+        detail = r.status !== 404 && str(d) && d.trim() ? d : null;
+      }
+    } catch {
+      ans = null;
+    } finally {
+      postingRef.current = false;
+      if (me === life.current) setPosting(false);
+    }
+    if (me !== life.current) return;
+    const fault = scanRef.current?.fault ?? null;
+    if (!ans) { putLine({ text: detail ?? fault, state: 'fault', change: null }); return; }
+    putLine({ text: ans.text ?? fault, state: ans.state, change: ans.change });
+    if (ans.pollSec !== null) { startChain(ans.pollSec); return; }
+    if (ans.state === 'reused' && ans.builtAt !== null && ans.builtAt !== shownBuiltAt.current) onceGet();
+  };
 
   useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let tries = 0;
-    const get = () => {
-      fetch(`${API}${BNF_DIP_PATH}`, { credentials: 'include', cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((j) => {
-          if (!alive) return;
-          const ok = j && typeof j === 'object'
-            && (j.status === 'ready' || j.status === 'warming' || j.status === 'error');
-          if (!ok) { setLoad({ phase: 'failed' }); return; }
-          if (j.status === 'warming') {
-            const sec = fin(j.retry_sec) && j.retry_sec > 0 ? j.retry_sec : null;
-            if (sec !== null && tries < BD_WARM_TRIES) {
-              tries += 1;
-              setLoad({ phase: 'warming', exhausted: false });
-              timer = setTimeout(get, sec * 1000);
-            } else {
-              setLoad({ phase: 'warming', exhausted: true });
-            }
-            return;
-          }
-          setLoad({ phase: 'loaded', p: { ...j, rows: arr<BdRow>(j.rows) } });
-        })
-        .catch(() => { if (alive) setLoad({ phase: 'failed' }); });
-    };
+    life.current += 1;
+    const me = life.current;
     setLoad({ phase: 'loading' });
-    get();
-    return () => { alive = false; if (timer) clearTimeout(timer); };
+    void getPayload().then((j) => {
+      if (me !== life.current) return;
+      if (!j) { setLoad({ phase: 'failed' }); return; }
+      take(j);
+      if (onWarming.current) warmNext();
+    });
+    return () => {
+      life.current += 1;
+      chainRef.current = false;
+      clearTimer(chainTimer);
+      clearTimer(warmTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* The head-row button and the result line (both outside the fold). */
+  const hover = chaining
+    ? (line?.text ?? undefined)
+    : ([scan?.text, scan?.title].filter(str).join(' — ') || undefined);
+  const scanButton = scan ? (
+    <button type="button" className="bd-scan" data-testid="bd-scan" disabled={posting || chaining}
+            aria-busy={posting ? 'true' : undefined} data-scanning={chaining ? 'true' : undefined}
+            title={hover} onClick={() => void tap()}>
+      {scan.label}
+    </button>
+  ) : null;
+  const scanLine = line && str(line.text) ? (
+    <p className="bd-scan-line" role="status" data-testid="bd-scan-line" data-state={line.state ?? undefined}
+       data-change={str(line.change) ? line.change : undefined}>
+      {line.text}
+    </p>
+  ) : null;
+  const scanRow = scan ? (
+    <>
+      <div className="bd-headrow" data-testid="bd-headrow">{scanButton}</div>
+      {scanLine}
+    </>
+  ) : null;
 
   if (load.phase === 'loading') {
     return <div className="bd-board" data-state="loading"><p className="bd-muted">Loading the BNF dip table…</p></div>;
@@ -222,6 +458,7 @@ export default function BnfDipTab() {
   if (load.phase === 'warming') {
     return (
       <div className="bd-board" data-state="warming">
+        {scanRow}
         <p className="bd-muted" data-testid="bd-warming">
           {load.exhausted ? 'Still building the BNF dip table — reopen the tab in a minute.' : 'Building the BNF dip table…'}
         </p>
@@ -235,6 +472,7 @@ export default function BnfDipTab() {
   if (p.status === 'error') {
     return (
       <div className="bd-board" data-state="error">
+        {scanRow}
         <p className="bd-error" data-testid="bd-error">
           Could not build the BNF dip table.{str(p.reason) ? ` ${p.reason}` : ''}
         </p>
@@ -310,6 +548,7 @@ export default function BnfDipTab() {
       <StudyNote id="bnf-dip-note" testId="bd-note" className="bd-note" headline={str(p.headline) ? p.headline : ''}>
         <div data-testid="bd-fold">
           {lineGroups.map((l, i) => <p key={i} className="bd-line" data-line={l.key}>{l.text}</p>)}
+          {scan ? scan.fold.map((t, i) => <p key={`scan-${i}`} className="bd-line" data-line="scan">{t}</p>) : null}
           {sourceUrl ? (
             <p className="bd-line" data-testid="bd-source">
               Source: <a href={sourceUrl} target="_blank" rel="noopener noreferrer">the video</a>
@@ -336,12 +575,16 @@ export default function BnfDipTab() {
         </div>
       </StudyNote>
 
-      <div className="bd-head" data-testid="bd-head">
-        <span>✅ {int(c.signal)}</span>
-        <span> · 👀 {int(c.watch)}</span>
-        {through ? <span> · closes through {through}</span> : null}
-        {notRead > 0 ? <span data-testid="bd-not-read"> · {int(notRead)} not read</span> : null}
+      <div className="bd-headrow" data-testid="bd-headrow">
+        <div className="bd-head" data-testid="bd-head">
+          <span>✅ {int(c.signal)}</span>
+          <span> · 👀 {int(c.watch)}</span>
+          {through ? <span> · closes through {through}</span> : null}
+          {notRead > 0 ? <span data-testid="bd-not-read"> · {int(notRead)} not read</span> : null}
+        </div>
+        {scanButton}
       </div>
+      {scanLine}
 
       {sections.map((s) => {
         const mine = rows.filter((r) => r.section === s.key);

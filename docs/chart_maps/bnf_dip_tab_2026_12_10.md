@@ -205,10 +205,121 @@ min, max, above_zero; crosses_hole_n with the names; the clean-path line._
 - **#24** The R/R column reads large on every row by construction — kept, with the measured rates on its header; or drop
   it?
 
+## 🔄 Scan now (2026-12-10)
+
+Ajay 2026-12-10, verbatim: **"Can you give me a scan button on BNF page please"**. Spec `bnfscan` rev 2. 🔴 outside
+Gajjala; a display control on the tab — no rule, gate, threshold, push or lane is read or changed.
+
+**What a tap does.** Owner-only `POST /chart-maps/bnf-dip/scan` (`auth.is_admin_email`, stealth 404 for anyone else)
+answers at once and starts — or joins — ONE background build of the tab's CURRENT memo key `(session, scan)` through the
+tab's own `_warm` (`bnf_dip_tab.rebuild`), skipping only `MEMO_TTL_SEC`. The build is the same one a GET starts: the
+latest scan's names, ONE cached read per `FRAMES_CHUNK` (a find, never a fetch), `KL.closed_frame` per name. No
+provider call, no write, no alert, no order. The GET serves the owner a `scan` block (`bnf_dip_scan.block`); everyone
+else gets `bnf_dip_tab.served` byte for byte.
+
+**What a tap can and cannot change.** Closed bars only, unchanged: on a market day before `KL.ROLL_AT` (20:00 ET) a
+build reads closes through the prior market day — today's bar is not read, also after the closing bell; from 20:00 ET it
+reads today's close. Inside one (session, scan) key a rebuild reads the same names and the same closed bars (§1.4 of
+the spec: two builds byte-identical). Rows move only when a build was owed anyway — a new scan, the 20:00 roll, or a
+corrected cached bar. The button is a re-read and a reload, not a live scan; every result line says what the build
+changed against the one before it (`no change — the same N rows as the build at …` when nothing moved). Whether he
+wants more (today's forming bar, the close from the bell, live prices) is HIS CALL #1 below.
+
+**States.** POST (`RESPONSE_KEYS` = state, text, change, built_at, expected_as_of, poll_sec), in order: any build of the
+session in flight → `waiting` (joins, starts none); the key's newest event a failure under the reuse window →
+`refused`; a build under the reuse window → `reused`; else `rebuild()` → `started` (`waiting` if another tap won the
+race); anything raising → `refused`. `poll_sec` = `BT.WARM_RETRY_SEC` on started / waiting. Block (`BLOCK_KEYS` =
+label, title, state, text, change, built_at, started_at, fold, fault, stalled): `scanning` while any build of the
+session runs, `failed` when the key's newest event is a failure, else `idle`. `change` ∈ `first` / `same` / `moved`
+(None when no build of the current key is held, or its build-to-build delta could not be computed). Reuse window =
+`GC.ON_DEMAND_REUSE_SEC` (his 🚩 K4 number), read only in `bnf_dip_scan.reuse_sec()`; age equal to it starts.
+
+**Words** (all built at call time in `chart_maps/bnf_dip_scan.py`; `{reads}` = `closes through {expected}` + ` — today's
+bar ({session}) is not read until 20:00 ET` on a market day before the roll):
+
+| id | where | text |
+|---|---|---|
+| W1 | POST started | `🔄 scanning… started {when} — {reads}.` (+ ` The table stays as it is until the build lands.` when a table is held) |
+| W2 | POST waiting | `🔄 a build started {when} is still running — this tap joined it ({reads}).` |
+| W3 | POST reused | `🔄 built {when} — {age} s ago, reused (a build under {reuse} s old is not re-run) · {reads} · {change}` |
+| W4 | POST refused | `🔄 the build at {when} failed — {reason}. Not re-run yet: a tap under {reuse} s after a build is not re-run.` |
+| W5 | POST refused | `🔄 the scan could not start — the table shows the last build` |
+| W6 | block scanning | `🔄 scanning… started {when} — {reads}` |
+| W7 | block failed | `🔄 the build at {when} failed — {reason}.` (+ ` The table shows the build before it.`) |
+| W8 | block idle | `🔄 built {when} · {reads} · {change}` (nothing built for the key: `🔄 no build yet`) |
+| W9 | block title | `Re-read the cached closed daily bars of every scan name and rebuild this table — {reads}. No fetch, no alert, no order. A build under {reuse} s old is not re-run.` |
+| W10 | block fault | `🔄 the scan request got no answer — the table shows the last build` |
+| W11 | block stalled | `🔄 no finished build was seen — this page stopped checking. Tap again to check.` |
+
+Change clause: C0 `first build for these closes — nothing to compare with` · C1 `no change — the same {rows} as the build
+at {prev}` · C2 `{a} in, {r} out, {c} changed` (or `the same {rows}`) + ` · {h} not-read changed` + ` — against the build
+at {prev}`; ` (the scan before)` after `{prev}` when the build it replaced read the previous scan. Five fold lines
+(`bnf_dip_scan.fold_lines`): what a tap reads, `closed_bars_line()`, "usually says no change", one build per scan at a
+time, and when the table is rebuilt without a tap (opened after a new scan, after the roll, or once its build is over
+`MEMO_TTL_SEC` minutes old — an open page never refreshes on its own).
+
+**Memo additions in `bnf_dip_tab.py`** (view / cached_or_warm / served output unchanged): `_warm` returns True started /
+False joined and records `_warm_started`; the worker logs `bnf dip tab: built … in … s (N names, M rows)` ONLY for a
+stored build; `_store(…, current_scan=)` drops a late build of an older scan when the memo already holds the current
+scan's build, and stamps `entry["delta"]` (PURE `_delta`, NaN-safe; a delta fault leaves the key absent and never drops
+the build); `scan_state` is a read-only snapshot; `stamp_iso`, `when_text`, `roll_text`, `reads_text`,
+`closed_bars_line` are the clock / word helpers.
+
+**Measured for the spec** (counts and timings, not a study). Planner probe 2026-12-10 23:4x ET, throwaway container,
+`--cpus 2 --memory 3g`, three `BT.build` in a row:
+
+| | build 1 | build 2 | build 3 |
+|---|---|---|---|
+| wall | 8.20 s | 7.72 s | 7.62 s |
+| — frames (5 finds of `FRAMES_CHUNK`) | 2.47 s | 2.38 s | 2.36 s |
+| — compute | 5.73 s | 5.34 s | 5.26 s |
+| names / rows | 2,094 / 44 | same | same |
+| peak RSS, whole fresh process | 416.6 MB | 417.6 MB | 417.6 MB |
+
+Critic's run 23:56 ET, same kind of container, ONE run, off-hours, NOT beside live load:
+
+| | idle | beside one build in a thread |
+|---|---|---|
+| two builds in a row: `rows`, `reads`, `held` | — | byte-identical (44 rows, 2,094 names) |
+| event-loop lag p99 / max | 3.0 / 3.5 ms | 8.5 / 39.3 ms |
+| GET path p50 / max | 3.3 / 4.9 ms | 8.7 / 40.2 ms |
+| build wall | — | 7.2–8.0 s |
+
+**Bound.** At most one build per tap = 5 Mongo finds + ≈ 5.3 s of pandas in one daemon thread (≈ 8 s wall). A tap never
+starts a build while ANY build of the session runs; no forced build under the reuse window after any build; owner-only.
+Residual, not bounded here: a scan written while a build runs lets the next GET (the page's own poll included) start the
+new key's build beside it — today's GET path, unchanged. What the button removes: the POST stacking a build, and a late
+older-scan build evicting the current entry (the third build). One uvicorn worker today; with more, the single-flight
+and the delta become per worker.
+
+**Probe recipe** (throwaway container only, `--cpus 2`, tree `:ro`, never 09:30–16:00 ET — the script refuses):
+
+```bash
+docker run --rm --cpus 2 --memory 3g --network cheetah-market-app_default -e MONGO_URL=mongodb://mongo:27017 -e MONGO_DB=cheetah -e TZ=America/New_York -e SEPA_UNIVERSE_MODE=full -e PYTHONPATH=/app -e PYTHONDONTWRITEBYTECODE=1 -v <tree>/backend:/app:ro -v cheetah-market-app_cheetah-scans:/root/.cheetah:ro -v <outdir>:/out -w /out cheetah-api:latest python -u /app/scripts/bnf_dip_scan_probe.py --lag
+```
+
+It prints and writes `bnf_scan_probe_summary.json` (started → reused → a forced second build's change kind — `same`
+inside one scan —, build timings, rows dated the session (want 0), `lag.idle` / `lag.beside_build`),
+`bnf_scan_served_owner.json` and `bnf_scan_answers.json`. The probe's numbers on the branch: _to be filled by the main
+session_.
+
+**HIS CALL (spec bnfscan §7).** #1 what the button reads — built as (a) closed bars only; (b) today's forming bar from
+the price cache, (c) today's close from the bell, (d) live prices on a tap each change a semantic and need a re-plan ·
+#2 the reuse window is a Gajjala constant (`GC.ON_DEMAND_REUSE_SEC`) imported by `bnf_dip_scan.py`, an outside-Gajjala
+module — T11 forbids that import in `bnf_dip_tab.py` and the sibling file side-steps the pin (🥇 Luk reads the same
+constant); the no-import alternative is `FAL.FAIL_RETRY_SEC` (5 minutes) · #3 owners only (co-owners included) ·
+#4 label "🔄 scan now" (or "🔄 Scan" / "🔄 re-read") · #5 no refusal in RTH or on closed days · #6 a tap retries a failed
+build after the reuse window · #7 no scan on open · #8 the result line only after a tap; counts, not names · #9 the same
+button on 🪫 Oversold / 📉 Down 40%+ — not built.
+
+Tests: `backend/tests/test_bnf_dip_scan_2026_12_10.py` (S1–S19 + the probe's `run()` on synthetic sources); fixture
+`backend/tests/fixtures/bnf_dip_scan_2026_12_10.json` (`get.*` / `post.*` on a frozen clock; rewrite with
+`BNF_SCAN_FIXTURE_WRITE=1`).
+
 ## Files
 
 `backend/chart_maps/bnf_dip.py` · `backend/chart_maps/bnf_dip_tab.py` · route in `backend/chart_maps/api.py` ·
-`backend/scripts/bnf_25dma_quick_study.py` · `backend/scripts/bnf_25dma_quick_results_2026_12_09.txt` ·
+`backend/chart_maps/bnf_dip_scan.py` (🔄 scan now) · `backend/scripts/bnf_dip_scan_probe.py` · `backend/scripts/bnf_25dma_quick_study.py` · `backend/scripts/bnf_25dma_quick_results_2026_12_09.txt` ·
 `backend/scripts/bnf_25dma_measured.json` · tests `backend/tests/test_bnf_dip_2026_12_10.py`,
 `backend/tests/test_bnf_25dma_quick_study_2026_12_10.py` · fixture `backend/tests/fixtures/bnf_dip_served_2026_12_10.json`
 (rewrite with `BNF_FIXTURE_WRITE=1`) · guards widened in `backend/tests/test_key_levels.py` (`ALLOWED`) and

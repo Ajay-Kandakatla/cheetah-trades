@@ -143,6 +143,7 @@ def _fresh_memo(monkeypatch):
     monkeypatch.setattr(BT, "_memo", {})
     monkeypatch.setattr(BT, "_warming", set())
     monkeypatch.setattr(BT, "_failures", {})
+    monkeypatch.setattr(BT, "_warm_started", {})
     monkeypatch.setattr(BT, "RERUN_FILE", BACKEND / "tests" / "fixtures" / "no_such_bnf_rerun.json")
 
 
@@ -481,6 +482,11 @@ def _client():
 
 
 def test_T7_route(monkeypatch):
+    class _FrozenNow(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW.astimezone(tz) if tz is not None else NOW
+    monkeypatch.setattr(BT, "datetime", _FrozenNow)
     _patch_sources(monkeypatch, _scan(["A"]), {"A": _dip_frame()})
     monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
     monkeypatch.setattr(BT, "_spawn", lambda target, name: target())

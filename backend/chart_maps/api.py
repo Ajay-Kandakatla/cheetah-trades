@@ -4,7 +4,9 @@ Read-only by construction with TWO exceptions: POST /chart-maps/gajjala/scan
 (owner-only, 2026-10-15) starts one Gajjala pass in a SUBPROCESS and answers at
 once — no GET here ever starts a scan (POST /chart-maps/gajjala-1m/scan, the
 1-minute page's, 2026-10-27, and POST /chart-maps/luk/scan, 🥇 Luk's owner scan
-now, 2026-11-11, the same); and the owner's 🚫 broker list (POST /
+now, 2026-11-11, the same; POST /chart-maps/bnf-dip/scan, 🇯🇵 BNF's owner scan now,
+2026-12-10, starts the tab's own in-process build of cached closed bars — no write);
+and the owner's 🚫 broker list (POST /
 DELETE /chart-maps/gajjala/broker-flags — one gajjala_state doc, 2026-10-17,
 DECISIONS12 D5), the primary admin's own edit and nobody else's. The demand tab warms in the background
 and answers `warming: true` immediately, so a page load cannot sit behind a
@@ -1171,13 +1173,32 @@ async def chart_maps_oversold(etfs: int = Query(0, ge=0, le=1), email: Optional[
 
 
 @router.get("/chart-maps/bnf-dip")
-async def chart_maps_bnf_dip():
+async def chart_maps_bnf_dip(email: Optional[str] = Depends(maybe_current_user)):
     """🇯🇵 BNF 25-day dip (Ajay 2026-12-10: "Creat a new tab for BNF's strategy"). 🔴 Outside Gajjala. ONE table off a
     memoised background build (bnf_dip_tab.served) on cached closed bars only — no fetch, no write. Display only: LEAD,
-    not proven; never pushes, never gates."""
+    not proven; never pushes, never gates. 🔄 2026-12-10: a house owner (auth.is_admin_email) also gets the `scan`
+    block (bnf_dip_scan.block — the button's label, state and words); anyone else, and a direct call with the Depends
+    OBJECT, gets bnf_dip_tab.served byte for byte."""
+    from auth import is_admin_email                                  # lazy: tests monkeypatch auth.is_admin_email
     from rotation.api import _scrub
-    from . import bnf_dip_tab
-    return JSONResponse(_scrub(await asyncio.to_thread(bnf_dip_tab.served)))
+    from . import bnf_dip_scan
+    owner = bool(is_admin_email(email if isinstance(email, str) else ""))
+    return JSONResponse(_scrub(await asyncio.to_thread(lambda: bnf_dip_scan.served(owner=owner))))
+
+
+@router.post("/chart-maps/bnf-dip/scan")
+async def chart_maps_bnf_dip_scan(email: str = Depends(current_user_email)):
+    """🔄 Scan now on 🇯🇵 BNF (Ajay 2026-12-10, verbatim: "Can you give me a scan button on BNF page please").
+    OWNER-ONLY — a house owner (auth.is_admin_email, the 🚩 scan-now gate); anyone else gets the stealth 404. Answers at
+    once (bnf_dip_scan.request: started | waiting | reused | refused); a build, when one starts, is the tab's own ONE
+    background build of its current memo key (cached closed bars only — no fetch, no write, no alert, no order). A
+    direct call (the `Depends` OBJECT as `email`) is a non-owner → 404, never a crash."""
+    from auth import is_admin_email                                  # lazy: tests monkeypatch auth.is_admin_email
+    if not is_admin_email(email if isinstance(email, str) else ""):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import bnf_dip_scan
+    return JSONResponse(_scrub(await asyncio.to_thread(bnf_dip_scan.request)))
 
 
 def _news_fud_reader(email) -> bool:

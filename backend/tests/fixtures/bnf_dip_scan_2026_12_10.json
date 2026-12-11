@@ -1,0 +1,2100 @@
+{
+ "get": {
+  "warming": {
+   "status": "warming",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": null,
+   "stale_scan": false,
+   "scan_as_of": null,
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 0,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 0,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 0,
+    "read": 0,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 0,
+    "watch": 0,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [],
+   "unread": [],
+   "retry_sec": 5,
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "scanning",
+    "text": "🔄 scanning… started 11:00:00 ET — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET",
+    "change": null,
+    "built_at": null,
+    "started_at": "2026-12-10T11:00:00-05:00",
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  },
+  "idle_first": {
+   "status": "ready",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": "2026-12-10T11:00:00-05:00",
+   "stale_scan": false,
+   "scan_as_of": "2026-12-09T16:32:00-05:00",
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 2,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 1,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 4,
+    "read": 4,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 2,
+    "watch": 1,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [
+     "4 of 4 scan names read on closes through 2026-12-09."
+    ],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [
+    {
+     "symbol": "A",
+     "name": "A Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 69.1358,
+     "sma25": 98.7654,
+     "dev_pct": -30.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 69.1358,
+     "stop": 64.2963,
+     "target": 98.7654,
+     "risk_pct": 7.0,
+     "reward_pct": 42.86,
+     "reward_risk": 6.12,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "C",
+     "name": "C Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 74.2268,
+     "sma25": 98.9691,
+     "dev_pct": -25.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 74.2268,
+     "stop": 69.0309,
+     "target": 98.9691,
+     "risk_pct": 7.0,
+     "reward_pct": 33.33,
+     "reward_risk": 4.76,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "B",
+     "name": "B Inc",
+     "is_etf": false,
+     "section": "watch",
+     "as_of": "2026-12-09",
+     "close": 64.0657,
+     "sma25": 98.5626,
+     "dev_pct": -35.0,
+     "vol_x": 1.0,
+     "wick_pct": 70.0,
+     "entry": null,
+     "stop": null,
+     "target": null,
+     "risk_pct": null,
+     "reward_pct": null,
+     "reward_risk": null,
+     "liquid": true,
+     "missing_sessions": 0
+    }
+   ],
+   "unread": [],
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "idle",
+    "text": "🔄 built 11:00:00 ET · closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET · first build for these closes — nothing to compare with",
+    "change": "first",
+    "built_at": "2026-12-10T11:00:00-05:00",
+    "started_at": null,
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  },
+  "scanning": {
+   "status": "ready",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": "2026-12-10T11:00:00-05:00",
+   "stale_scan": false,
+   "scan_as_of": "2026-12-09T16:32:00-05:00",
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 2,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 1,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 4,
+    "read": 4,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 2,
+    "watch": 1,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [
+     "4 of 4 scan names read on closes through 2026-12-09."
+    ],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [
+    {
+     "symbol": "A",
+     "name": "A Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 69.1358,
+     "sma25": 98.7654,
+     "dev_pct": -30.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 69.1358,
+     "stop": 64.2963,
+     "target": 98.7654,
+     "risk_pct": 7.0,
+     "reward_pct": 42.86,
+     "reward_risk": 6.12,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "C",
+     "name": "C Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 74.2268,
+     "sma25": 98.9691,
+     "dev_pct": -25.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 74.2268,
+     "stop": 69.0309,
+     "target": 98.9691,
+     "risk_pct": 7.0,
+     "reward_pct": 33.33,
+     "reward_risk": 4.76,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "B",
+     "name": "B Inc",
+     "is_etf": false,
+     "section": "watch",
+     "as_of": "2026-12-09",
+     "close": 64.0657,
+     "sma25": 98.5626,
+     "dev_pct": -35.0,
+     "vol_x": 1.0,
+     "wick_pct": 70.0,
+     "entry": null,
+     "stop": null,
+     "target": null,
+     "risk_pct": null,
+     "reward_pct": null,
+     "reward_risk": null,
+     "liquid": true,
+     "missing_sessions": 0
+    }
+   ],
+   "unread": [],
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "scanning",
+    "text": "🔄 scanning… started 11:02:00 ET — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET",
+    "change": "first",
+    "built_at": "2026-12-10T11:00:00-05:00",
+    "started_at": "2026-12-10T11:02:00-05:00",
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  },
+  "idle_same": {
+   "status": "ready",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": "2026-12-10T11:02:00-05:00",
+   "stale_scan": false,
+   "scan_as_of": "2026-12-09T16:32:00-05:00",
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 2,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 1,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 4,
+    "read": 4,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 2,
+    "watch": 1,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [
+     "4 of 4 scan names read on closes through 2026-12-09."
+    ],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [
+    {
+     "symbol": "A",
+     "name": "A Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 69.1358,
+     "sma25": 98.7654,
+     "dev_pct": -30.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 69.1358,
+     "stop": 64.2963,
+     "target": 98.7654,
+     "risk_pct": 7.0,
+     "reward_pct": 42.86,
+     "reward_risk": 6.12,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "C",
+     "name": "C Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 74.2268,
+     "sma25": 98.9691,
+     "dev_pct": -25.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 74.2268,
+     "stop": 69.0309,
+     "target": 98.9691,
+     "risk_pct": 7.0,
+     "reward_pct": 33.33,
+     "reward_risk": 4.76,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "B",
+     "name": "B Inc",
+     "is_etf": false,
+     "section": "watch",
+     "as_of": "2026-12-09",
+     "close": 64.0657,
+     "sma25": 98.5626,
+     "dev_pct": -35.0,
+     "vol_x": 1.0,
+     "wick_pct": 70.0,
+     "entry": null,
+     "stop": null,
+     "target": null,
+     "risk_pct": null,
+     "reward_pct": null,
+     "reward_risk": null,
+     "liquid": true,
+     "missing_sessions": 0
+    }
+   ],
+   "unread": [],
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "idle",
+    "text": "🔄 built 11:02:00 ET · closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET · no change — the same 3 rows as the build at 11:00:00 ET",
+    "change": "same",
+    "built_at": "2026-12-10T11:02:00-05:00",
+    "started_at": null,
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  },
+  "idle_moved": {
+   "status": "ready",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": "2026-12-10T11:04:10-05:00",
+   "stale_scan": false,
+   "scan_as_of": "2026-12-09T16:32:00-05:00",
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 3,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 0,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 4,
+    "read": 4,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 3,
+    "watch": 0,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [
+     "4 of 4 scan names read on closes through 2026-12-09."
+    ],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [
+    {
+     "symbol": "D",
+     "name": "D Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 59.0164,
+     "sma25": 98.3607,
+     "dev_pct": -40.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 59.0164,
+     "stop": 54.8852,
+     "target": 98.3607,
+     "risk_pct": 7.0,
+     "reward_pct": 66.67,
+     "reward_risk": 9.52,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "A",
+     "name": "A Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 69.1358,
+     "sma25": 98.7654,
+     "dev_pct": -30.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 69.1358,
+     "stop": 64.2963,
+     "target": 98.7654,
+     "risk_pct": 7.0,
+     "reward_pct": 42.86,
+     "reward_risk": 6.12,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "C",
+     "name": "C Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 72.1879,
+     "sma25": 98.8875,
+     "dev_pct": -27.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 72.1879,
+     "stop": 67.1347,
+     "target": 98.8875,
+     "risk_pct": 7.0,
+     "reward_pct": 36.99,
+     "reward_risk": 5.28,
+     "liquid": true,
+     "missing_sessions": 0
+    }
+   ],
+   "unread": [],
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "idle",
+    "text": "🔄 built 11:04:10 ET · closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET · 1 in, 1 out, 1 changed — against the build at 11:02:00 ET",
+    "change": "moved",
+    "built_at": "2026-12-10T11:04:10-05:00",
+    "started_at": null,
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  },
+  "failed": {
+   "status": "ready",
+   "tab": "bnf_dip",
+   "label": "🇯🇵 BNF 25-day dip",
+   "session": "2026-12-10",
+   "expected_as_of": "2026-12-09",
+   "built_at": "2026-12-10T11:04:10-05:00",
+   "stale_scan": false,
+   "scan_as_of": "2026-12-09T16:32:00-05:00",
+   "display_only": true,
+   "headline": "🔴 Outside Gajjala — LEAD, not proven.",
+   "thresholds": {
+    "sma_n": 25,
+    "dev_min_pct": 20.0,
+    "vol_n": 20,
+    "vol_mult": 2.0,
+    "wick_min_pct": 50.0,
+    "min_bars": 45
+   },
+   "sections": [
+    {
+     "key": "signal",
+     "label": "✅ Signal candle",
+     "count": 3,
+     "empty": "No signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "watch",
+     "label": "👀 20%+ under — no signal candle on this close",
+     "count": 0,
+     "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    }
+   ],
+   "counts": {
+    "universe": 4,
+    "read": 4,
+    "no_bars": 0,
+    "short": 0,
+    "stale": 0,
+    "suspect": 0,
+    "signal": 3,
+    "watch": 0,
+    "thin": 0,
+    "gappy": 0,
+    "gappy_listed": 0,
+    "unread_unnamed": 0
+   },
+   "lines": {
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "rules": [
+     "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
+     "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
+     "3. The measured trade: buy that day's close. Stop = that day's low. Target = the 25-day average; it moves every day — shown as of that close.",
+     "Closed daily bars only. A signal shows here from 20:00 ET that evening and through the next session. “Signal close” is the price the trade was measured at — it has passed; a later entry was not measured.",
+     "The table lists every signal day. The measured trades are one open position per name — a signal inside an open trade was not counted — and a name under 👀 may have printed its signal candle on an earlier close.",
+     "Display only — no alert, no lane, no order."
+    ],
+    "measured": [
+     "MEASURED 2026-12-09 — quick run on that day's scan names (2,096 by its notes; the names actually read were not saved), up to 2 years of daily bars: 238 trades, +3.06% a trade after 0.2% cost (95% CI +0.90 to +5.73, by week). Median -3.8%. 34% won, 63% hit the stop.",
+     "The candle's share — against the same dip with no signal candle and the same stop width: +1.80% and +1.94% a trade on two random draws of that comparison. One draw each, so no interval is shown.",
+     "Without its best trades: 5 out +1.76% (CI -0.12 to +4.21, spans zero) · 10 out +0.90% (CI -0.63 to +2.77, spans zero).",
+     "By half of the dates: first +3.37% (CI +0.55 to +7.59) · second +2.74% (CI -0.55 to +6.34, spans zero).",
+     "By depth under the average, signal candle vs the same dip with none: 15% +1.80% vs +0.31% · 20% +3.06% vs +0.65% · 25% +4.23% vs +0.93% · 30% +8.22% vs +1.77%. A deeper dip sits farther from its target, so both rise.",
+     "Looser candle (1.5× volume, 40% wick): +0.91% (CI -0.62 to +2.65) against +0.68% for the same dip with no candle.",
+     "5 variants were looked at. No delisted names, no out-of-sample split — a frozen study is still owed.",
+     "The re-run (many-draw comparison, missing-session check) has not been run."
+    ],
+    "data": [
+     "4 of 4 scan names read on closes through 2026-12-09."
+    ],
+    "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
+    "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+   },
+   "measured": {
+    "study": "bnf_25dma_quick_2026_12_09",
+    "verdict": "lead",
+    "run_date": "2026-12-09",
+    "ask": "can you back test this strategey",
+    "source_video": "https://www.youtube.com/watch?v=H82q1Dk1IjI",
+    "script": "backend/scripts/bnf_25dma_quick_study.py",
+    "results": "backend/scripts/bnf_25dma_quick_results_2026_12_09.txt",
+    "universe_n": 2096,
+    "universe_source": "README — the frames read and the names with 60+ usable sessions were not saved",
+    "frames_read": null,
+    "eligible_names": null,
+    "suspect_skipped_n": null,
+    "suspect_skipped": null,
+    "end": null,
+    "years_max": 2,
+    "cost_pct": 0.2,
+    "max_hold_sessions": 20,
+    "min_rows": 60,
+    "variants_looked_at": 5,
+    "survivorship": true,
+    "out_of_sample": false,
+    "primary": {
+     "dev_pct": 20,
+     "vol_mult": 2.0,
+     "wick_pct": 50,
+     "n": 238,
+     "names": 205,
+     "weeks": 73,
+     "avg_pct": 3.06,
+     "ci_pct": [
+      0.9,
+      5.73
+     ],
+     "median_pct": -3.81,
+     "won_pct": 34,
+     "target_pct": 29,
+     "stop_pct": 63,
+     "time_pct": 8,
+     "r": 0.31,
+     "held_days": 7.4
+    },
+    "placebo_no_candle": {
+     "n": 5714,
+     "avg_pct": 0.65,
+     "ci_pct": [
+      -0.41,
+      1.81
+     ],
+     "median_pct": -2.07,
+     "won_pct": 16,
+     "stop_pct": 84
+    },
+    "placebo_matched_stop": {
+     "n": 4246,
+     "avg_pct": 1.26,
+     "ci_pct": [
+      -0.56,
+      3.3
+     ],
+     "median_pct": -4.49,
+     "won_pct": 31,
+     "stop_pct": 66
+    },
+    "diff_vs_matched_pct": 1.94,
+    "diff_vs_matched_ci_pct": [
+     0.25,
+     3.9
+    ],
+    "diff_placebo_avg_pct": 1.12,
+    "diff_vs_printed_placebo_pct": 1.8,
+    "diff_single_draw": true,
+    "minus_top": [
+     {
+      "k": 5,
+      "n": 233,
+      "avg_pct": 1.76,
+      "ci_pct": [
+       -0.12,
+       4.21
+      ]
+     },
+     {
+      "k": 10,
+      "n": 228,
+      "avg_pct": 0.9,
+      "ci_pct": [
+       -0.63,
+       2.77
+      ]
+     }
+    ],
+    "halves": [
+     {
+      "half": "first",
+      "n": 119,
+      "avg_pct": 3.37,
+      "ci_pct": [
+       0.55,
+       7.59
+      ]
+     },
+     {
+      "half": "second",
+      "n": 119,
+      "avg_pct": 2.74,
+      "ci_pct": [
+       -0.55,
+       6.34
+      ]
+     }
+    ],
+    "depth_ladder": [
+     {
+      "dev_pct": 15,
+      "n": 442,
+      "avg_pct": 1.8,
+      "ci_pct": [
+       0.42,
+       3.47
+      ],
+      "placebo_n": 12403,
+      "placebo_avg_pct": 0.31,
+      "placebo_ci_pct": [
+       -0.51,
+       1.15
+      ]
+     },
+     {
+      "dev_pct": 20,
+      "n": 238,
+      "avg_pct": 3.06,
+      "ci_pct": [
+       0.9,
+       5.73
+      ],
+      "placebo_n": 5714,
+      "placebo_avg_pct": 0.65,
+      "placebo_ci_pct": [
+       -0.41,
+       1.81
+      ]
+     },
+     {
+      "dev_pct": 25,
+      "n": 123,
+      "avg_pct": 4.23,
+      "ci_pct": [
+       1.27,
+       7.91
+      ],
+      "placebo_n": 2653,
+      "placebo_avg_pct": 0.93,
+      "placebo_ci_pct": [
+       -0.49,
+       2.47
+      ]
+     },
+     {
+      "dev_pct": 30,
+      "n": 60,
+      "avg_pct": 8.22,
+      "ci_pct": [
+       2.94,
+       14.1
+      ],
+      "placebo_n": 1202,
+      "placebo_avg_pct": 1.77,
+      "placebo_ci_pct": [
+       -0.02,
+       3.83
+      ]
+     }
+    ],
+    "loose": {
+     "vol_mult": 1.5,
+     "wick_pct": 40,
+     "n": 652,
+     "avg_pct": 0.91,
+     "ci_pct": [
+      -0.62,
+      2.65
+     ],
+     "placebo_avg_pct": 0.68,
+     "placebo_ci_pct": [
+      -0.44,
+      1.92
+     ]
+    },
+    "stop_distance_pct": {
+     "median": 6.1,
+     "p25": 4.4,
+     "p75": 9.3
+    },
+    "path_check": null,
+    "multi_seed": null,
+    "multi_seed_clean": null
+   },
+   "rerun": null,
+   "rows": [
+    {
+     "symbol": "D",
+     "name": "D Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 59.0164,
+     "sma25": 98.3607,
+     "dev_pct": -40.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 59.0164,
+     "stop": 54.8852,
+     "target": 98.3607,
+     "risk_pct": 7.0,
+     "reward_pct": 66.67,
+     "reward_risk": 9.52,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "A",
+     "name": "A Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 69.1358,
+     "sma25": 98.7654,
+     "dev_pct": -30.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 69.1358,
+     "stop": 64.2963,
+     "target": 98.7654,
+     "risk_pct": 7.0,
+     "reward_pct": 42.86,
+     "reward_risk": 6.12,
+     "liquid": true,
+     "missing_sessions": 0
+    },
+    {
+     "symbol": "C",
+     "name": "C Inc",
+     "is_etf": false,
+     "section": "signal",
+     "as_of": "2026-12-09",
+     "close": 72.1879,
+     "sma25": 98.8875,
+     "dev_pct": -27.0,
+     "vol_x": 3.0,
+     "wick_pct": 70.0,
+     "entry": 72.1879,
+     "stop": 67.1347,
+     "target": 98.8875,
+     "risk_pct": 7.0,
+     "reward_pct": 36.99,
+     "reward_risk": 5.28,
+     "liquid": true,
+     "missing_sessions": 0
+    }
+   ],
+   "unread": [],
+   "scan": {
+    "label": "🔄 scan now",
+    "title": "Re-read the cached closed daily bars of every scan name and rebuild this table — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. No fetch, no alert, no order. A build under 60 s old is not re-run.",
+    "state": "failed",
+    "text": "🔄 the build at 11:06:10 ET failed — frames down. The table shows the build before it.",
+    "change": "moved",
+    "built_at": "2026-12-10T11:04:10-05:00",
+    "started_at": null,
+    "fold": [
+     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
+     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
+     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+    ],
+    "fault": "🔄 the scan request got no answer — the table shows the last build",
+    "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
+   }
+  }
+ },
+ "post": {
+  "started": {
+   "state": "started",
+   "text": "🔄 scanning… started 11:02:00 ET — closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET. The table stays as it is until the build lands.",
+   "change": null,
+   "built_at": "2026-12-10T11:00:00-05:00",
+   "expected_as_of": "2026-12-09",
+   "poll_sec": 5
+  },
+  "waiting": {
+   "state": "waiting",
+   "text": "🔄 a build started 11:02:00 ET is still running — this tap joined it (closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET).",
+   "change": null,
+   "built_at": "2026-12-10T11:00:00-05:00",
+   "expected_as_of": "2026-12-09",
+   "poll_sec": 5
+  },
+  "reused": {
+   "state": "reused",
+   "text": "🔄 built 11:02:00 ET — 10 s ago, reused (a build under 60 s old is not re-run) · closes through 2026-12-09 — today's bar (2026-12-10) is not read until 20:00 ET · no change — the same 3 rows as the build at 11:00:00 ET",
+   "change": "same",
+   "built_at": "2026-12-10T11:02:00-05:00",
+   "expected_as_of": "2026-12-09",
+   "poll_sec": null
+  },
+  "refused": {
+   "state": "refused",
+   "text": "🔄 the build at 11:06:10 ET failed — frames down. Not re-run yet: a tap under 60 s after a build is not re-run.",
+   "change": null,
+   "built_at": "2026-12-10T11:04:10-05:00",
+   "expected_as_of": "2026-12-09",
+   "poll_sec": null
+  }
+ }
+}

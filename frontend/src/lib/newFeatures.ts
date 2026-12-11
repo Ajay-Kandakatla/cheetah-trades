@@ -1089,6 +1089,16 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-10, verbatim (in the label). Spec bnfscan (scratchpad bnfscan/spec.md). BE chart_maps/bnf_dip_scan.py
+  // (SCAN_LABEL, owner-only `scan` block on GET /chart-maps/bnf-dip, POST /chart-maps/bnf-dip/scan); FE BnfDipTab.tsx
+  // draws only the served block. Reads closed daily bars only (his-call (a)); no provider fetch, no alert, no order.
+  // Pinned by scripts/contracts.mjs ("🔄 BNF scan now (2026-12-10)"). PLACED directly above the 🇯🇵 tab entry.
+  {
+    id: 'bnf-scan-now-2026-12-10',
+    label: "🔄 Scan now on 🇯🇵 BNF — you said: “Can you give me a scan button on BNF page please”. The 🇯🇵 BNF 25-day dip tab now has a 🔄 scan now button: one tap re-reads the closed daily bars of every name in the latest scan and rebuilds the table, then a line says when it was built and what changed (how many names came in or left). Between two scans the bars are the same, so it usually says “no change” — rows move after a new scan or the evening roll. A tap while a build runs joins it; a build under a minute old is not re-run. Closed bars only — no live price, no alert, no order. Not advice.",
+    addedAt: '2026-12-10',
+    route: '/chart-maps?tab=bnf_dip',
+  },
   // Ajay 2026-12-09, verbatim: "can you back test this strategey" (the quick study, a LEAD) · 2026-12-10: "Creat a new tab
   // for BNF's strategy" (relayed by the workflow task text — HIS CALL #1 of spec bnftab). Spec bnftab rev 2 §3.B / §3.C /
   // §4.4. BE chart_maps/bnf_dip.py (the ONE detector — the study script reads it too) + chart_maps/bnf_dip_tab.py
