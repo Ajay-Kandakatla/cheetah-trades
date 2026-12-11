@@ -141,7 +141,7 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
   return (
     <div className="ggw-drawer" id={domId} data-testid={`ggw-drawer-${sym}`} hidden={!open || undefined}>
       {tags ? <GgwTagsRow row={row} room={tags.room} study={tags.study} omitFloat omitBroker /> : null}
-      <GgTapeTags symbol={sym} form="drawer" testid={`ggw-tt-drawer-${sym}`} />
+      <GgTapeTags symbol={sym} form="drawer" testid={`ggw-tt-drawer-${sym}`} open={open} />
       {like ? (
         <div className="ggw-drawer-row ggw-gglike" data-testid={`ggw-gglike-${sym}`} data-setup={like.setup}>
           <GgLikeList like={like.like} sym={sym} />

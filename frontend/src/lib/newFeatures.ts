@@ -2815,7 +2815,7 @@ export const NEW_FEATURES: NewFeature[] = [
   // Spec tapetags (scratchpad) — info only; every tape tag says 🧪 being tested until the frozen tape study lands.
   {
     id: 'gg-tape-pm-tags-2026-12-10',
-    label: '🏷 Tape tags on 🚩 cards and 👀 Watch tiles — you said: “Yes please dd these love it” · “May be add tags”. Two chips show: 🅿️ premarket volume as % of float, and ⚖️ buyers vs sellers. Tap ⓘ on a 🚩 card, or open ⋯ on a 👀 Watch tile, for the rest: ⚡ bursts, 🧱 block prints, 🌑 off-exchange share, 🛒 retail prints — each with the time it was read. Every tape tag says 🧪 being tested until the tape study reports. Info only: it changes no list, sort, alert or trade.',
+    label: '🏷 Tape tags on 🚩 cards and 👀 Watch tiles — you said: “Yes please dd these love it” · “May be add tags”. Your pick: “🅿️ now, tape on tap”. 🅿️ premarket volume as % of float shows on every 🚩 card and 👀 Watch tile. Tap ⓘ on a 🚩 card, or ⋯ on a 👀 Watch tile, and the tape is read for that ONE name then: ⚖️ buyers vs sellers, ⚡ bursts, 🧱 block prints, 🌑 off-exchange share, 🛒 retail prints — with the time it was read. A failed read says so and never shows a zero. Every tape tag says 🧪 being tested until the tape study reports. Info only: it changes no list, sort, alert or trade.',
     addedAt: '2026-12-10', route: '/chart-maps?tab=gajjala',
   },
   // Ajay 2026-09-16, verbatim: "Can you create a SPY demand and supply zone

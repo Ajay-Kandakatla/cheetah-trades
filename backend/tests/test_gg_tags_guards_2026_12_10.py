@@ -1,4 +1,5 @@
-"""🏷 GG tape + premarket tags — the fences (spec tapetags §4 be-serve guards G1–G8, 2026-12-10).
+"""🏷 GG tape + premarket tags — the fences (spec tapetags §4 be-serve guards G1–G8; tapetap rev 2 be-on-tap G6 + G9,
+2026-12-10).
 
 Ajay 2026-12-10, on the five tape reads: "Yes please dd these love it", then "May be add tags".
 
@@ -11,10 +12,14 @@ INFO ONLY: never a filter, sort, gate, push, alert, lane or Auto-Pilot input. Th
   G3  the package imports nothing from trading, push, notifications, orderflow.depth*, or an alert / lane module;
   G4  each collection name appears only in gg_tags/constants.py;
   G5  tab.py, scanner.py, gajjala_watch/payload.py, gajjala_watch/auto.py never mention gg_tags / tape_tags;
-  G6  frontend: GgTapeTags / useGgTapeTags imported only by the three mounts and the component; JSX tag only; no email;
+  G6  frontend: GgTapeTags / useGgTapeTags / useGgTapeRead imported only by the three mounts and the component (the
+      read hook by the component ONLY); JSX tag only; no email;
   G7  a tape key leaves C.TESTING only when every one of its study feature ids has words in MEASURED_TAPE;
   G8  tests/conftest.py ASSIGNS the switch "off" in a session fixture and restores it (read, never edited);
-  + the FE fixture has the key shape of the BE golden.
+  G9  runner.py (the 🅿️ pass) never imports tape_read, on_tap or orderflow; on_tap.py never imports
+      chart_maps.gg_tags.store, portfolio, pymongo or anything from orderflow (its one store import is
+      chart_maps.gajjala_watch.store, for `normalize`);
+  + the FE fixtures have the key shape of the BE goldens (the batched one AND the on-tap read one, eight cases).
 
 Every guard has a planted NEGATIVE that must bite (in memory, never on disk).
 """
@@ -37,6 +42,9 @@ FRONTEND_SRC = BACKEND.parent / "frontend" / "src"
 CONFTEST = BACKEND / "tests" / "conftest.py"
 GOLDEN = BACKEND / "tests" / "fixtures" / "gg_tags" / "tape_tags_payload_2026_12_10.json"
 FE_FIXTURE = FRONTEND_SRC / "components" / "__fixtures__" / "gg_tape_tags_2026_12_10.json"
+READ_GOLDEN = BACKEND / "tests" / "fixtures" / "gg_tags" / "tape_read_2026_12_10.json"
+FE_READ_FIXTURE = FRONTEND_SRC / "components" / "__fixtures__" / "gg_tape_read_2026_12_10.json"
+READ_CASES = ("ok", "penny", "final", "thin", "none", "failed", "truncated", "busy")
 
 PKG = "chart_maps.gg_tags"
 PKG_DIR = "chart_maps/gg_tags/"
@@ -340,10 +348,13 @@ def test_g5_negative_a_planted_mention_bites(rel):
 
 
 # ── G6 frontend ──────────────────────────────────────────────────────────────────────────────────────────────────────
-FE_IMPORT = re.compile(r"""(?:import|from)\s*[^;]*?['"]([^'"]*(?:GgTapeTags|useGgTapeTags))['"]""")
+FE_IMPORT = re.compile(r"""(?:import|from)\s*[^;]*?['"]([^'"]*(?:GgTapeTags|useGgTapeTags|useGgTapeRead))['"]""")
+FE_READ_IMPORT = re.compile(r"""(?:import|from)\s*[^;]*?['"]([^'"]*useGgTapeRead)['"]""")
 FE_MOUNTS = ("components/GajjalaBoard.tsx", "components/GajjalaWatchTile.tsx", "components/GajjalaWatchCompact.tsx")
 FE_ALLOWED_IMPORTERS = FE_MOUNTS + ("components/GgTapeTags.tsx",)
-FE_NEW = ("lib/ggTapeTags.ts", "hooks/useGgTapeTags.ts", "components/GgTapeTags.tsx", "styles/ggTapeTags.css")
+FE_READ_IMPORTERS = ("components/GgTapeTags.tsx",)
+FE_NEW = ("lib/ggTapeTags.ts", "hooks/useGgTapeTags.ts", "hooks/useGgTapeRead.ts", "components/GgTapeTags.tsx",
+          "styles/ggTapeTags.css")
 TEST_FILE = re.compile(r"\.test\.(ts|tsx|js|jsx)$")
 
 
@@ -364,6 +375,13 @@ def fe_importer_offenders(files: Dict[str, str]) -> List[str]:
     return [rel for rel, src in sorted(files.items())
             if not TEST_FILE.search(rel) and not rel.startswith("test/") and rel not in FE_ALLOWED_IMPORTERS
             and FE_IMPORT.search(src)]
+
+
+def fe_read_importer_offenders(files: Dict[str, str]) -> List[str]:
+    """The on-tap read hook is imported by the component ONLY — a mount reading the tape itself bites."""
+    return [rel for rel, src in sorted(files.items())
+            if not TEST_FILE.search(rel) and not rel.startswith("test/") and rel not in FE_READ_IMPORTERS
+            and FE_READ_IMPORT.search(src)]
 
 
 def fe_use_offenders(files: Dict[str, str]) -> List[str]:
@@ -391,6 +409,30 @@ def test_g6_component_and_hook_are_imported_only_by_the_mounts_and_the_component
     if "components/GgTapeTags.tsx" not in files:
         pytest.skip("the component lands with fe-tags")
     assert fe_importer_offenders(files) == []
+
+
+def test_g6_the_read_hook_is_imported_only_by_the_component():
+    files = _fe_sources()
+    if "hooks/useGgTapeRead.ts" not in files:
+        pytest.skip("the read hook lands with fe-tags")
+    assert fe_read_importer_offenders(files) == []
+    assert FE_READ_IMPORT.search(files.get("components/GgTapeTags.tsx", "")), "no vacuous pass"
+
+
+@pytest.mark.parametrize("rel,src", [
+    ("components/GajjalaWatchCompact.tsx", "import { useGgTapeRead } from '../hooks/useGgTapeRead'\n"),
+    ("components/GajjalaBoard.tsx", "import {\n  useGgTapeRead,\n} from '../hooks/useGgTapeRead';\n"),
+    ("pages/Other.tsx", "import { useGgTapeRead } from '../hooks/useGgTapeRead'\n"),
+])
+def test_g6_negative_a_planted_read_hook_importer_bites(rel, src):
+    assert fe_read_importer_offenders({rel: src}) == [rel]
+    assert fe_importer_offenders({rel: src}) == ([] if rel in FE_MOUNTS else [rel])
+
+
+def test_g6_the_component_importing_the_read_hook_stays_quiet():
+    src = "import { useGgTapeRead } from '../hooks/useGgTapeRead';\n"
+    assert fe_read_importer_offenders({"components/GgTapeTags.tsx": src}) == []
+    assert fe_read_importer_offenders({"components/GgTapeTags.test.tsx": src}) == []
 
 
 def test_g6_mount_files_use_it_only_as_a_jsx_tag():
@@ -603,15 +645,104 @@ def test_fe_fixture_has_the_key_shape_of_the_golden():
     assert shape_diff(fe, be) == []
 
 
-def test_fe_parity_negative_a_planted_key_drift_bites():
+def test_fe_parity_negative_a_planted_batched_drift_bites():
     be = json.loads(GOLDEN.read_text(encoding="utf-8"))["live"]
     fe = json.loads(json.dumps(be))
     assert shape_diff(fe, be) == []
-    fe["rows"]["CODX"]["tape"]["tags"][0].pop("tone")
     fe["rows"]["CODX"]["pm"]["extra"] = 1
     fe["pass"].pop("busy_at_et")
+    fe["rows"]["CODX"]["tape"] = {"tags": []}
     got = shape_diff(fe, be)
-    assert any("tone" in s for s in got) and any("extra" in s for s in got) and any("busy_at_et" in s for s in got)
+    assert any("extra" in s for s in got) and any("busy_at_et" in s for s in got) and any(".tape" in s for s in got)
+
+
+def test_fe_read_fixture_has_the_key_shape_of_the_read_golden():
+    if not FE_READ_FIXTURE.exists():
+        pytest.skip("the FE read fixture lands with fe-tags")
+    fe = json.loads(FE_READ_FIXTURE.read_text(encoding="utf-8"))
+    be = json.loads(READ_GOLDEN.read_text(encoding="utf-8"))
+    assert tuple(be) == READ_CASES and set(fe) == set(READ_CASES)
+    assert {c: shape_diff(fe[c], be[c]) for c in READ_CASES} == {c: [] for c in READ_CASES}
+
+
+def test_fe_parity_negative_a_planted_read_drift_bites():
+    be = json.loads(READ_GOLDEN.read_text(encoding="utf-8"))
+    assert tuple(be) == READ_CASES
+    fe = json.loads(json.dumps(be))
+    assert all(shape_diff(fe[c], be[c]) == [] for c in READ_CASES)
+    fe["ok"]["tape"]["tags"][0].pop("tone")
+    fe["ok"]["tape"]["stale"] = False
+    fe["failed"].pop("why")
+    fe["busy"]["tape"] = {"tags": []}
+    assert any("tone" in s for s in shape_diff(fe["ok"], be["ok"]))
+    assert any("stale" in s for s in shape_diff(fe["ok"], be["ok"]))
+    assert any("why" in s for s in shape_diff(fe["failed"], be["failed"]))
+    assert any("tape" in s for s in shape_diff(fe["busy"], be["busy"]))
     fe2 = json.loads(json.dumps(be))
-    fe2["rows"]["CODX"]["tape"]["tags"].reverse()
-    assert any(".tags" in s for s in shape_diff(fe2, be))
+    fe2["ok"]["tape"]["tags"].reverse()
+    assert any(".tags" in s for s in shape_diff(fe2["ok"], be["ok"]))
+
+
+# ── G9 the 🅿️ pass reads no tape; on_tap reaches no store, Mongo or orderflow ──────────────────────────────────────
+RUNNER_REL = "chart_maps/gg_tags/runner.py"
+ON_TAP_REL = "chart_maps/gg_tags/on_tap.py"
+
+
+def runner_offenders(src: str) -> List[str]:
+    out = []
+    for m in sorted(module_imports(RUNNER_REL, src)):
+        if m.split(".")[0] == "orderflow" or m in (M("tape_read"), M("on_tap")) \
+                or m.startswith((M("tape_read") + ".", M("on_tap") + ".")):
+            out.append(m)
+    return out
+
+
+def on_tap_offenders(src: str) -> List[str]:
+    out = []
+    for m in sorted(module_imports(ON_TAP_REL, src)):
+        top = m.split(".")[0]
+        if top in ("orderflow", "portfolio", "pymongo") or m == M("store") or m.startswith(M("store") + "."):
+            out.append(m)
+    return out
+
+
+def test_g9_runner_imports_no_tape_reader():
+    src = (BACKEND / RUNNER_REL).read_text(encoding="utf-8")
+    assert runner_offenders(src) == []
+
+
+def test_g9_on_tap_imports_no_store_mongo_or_orderflow():
+    src = (BACKEND / ON_TAP_REL).read_text(encoding="utf-8")
+    assert on_tap_offenders(src) == []
+    assert "chart_maps.gajjala_watch.store" in module_imports(ON_TAP_REL, src), "no vacuous pass: normalize's store"
+
+
+@pytest.mark.parametrize("src", [
+    "from orderflow import tape as TP\n",
+    "import orderflow.qqq_flow as QF\n",
+    "def f():\n    from . import tape_read\n",
+    "from chart_maps.gg_tags import on_tap\n",
+    "import importlib\nm = importlib.import_module('chart_maps.gg_tags.tape_read')\n",
+])
+def test_g9_negative_a_planted_runner_import_bites(src):
+    assert runner_offenders(src)
+
+
+@pytest.mark.parametrize("src", [
+    "from orderflow import tape as TP\n",
+    "def f():\n    from orderflow.massive_pages import x\n",
+    "from chart_maps.gg_tags import store\n",
+    "def f():\n    from . import store\n",
+    "from .store import served\n",
+    "from portfolio.store import _get_db\n",
+    "import pymongo\n",
+])
+def test_g9_negative_a_planted_on_tap_import_bites(src):
+    assert on_tap_offenders(src)
+
+
+def test_g9_the_watch_store_and_the_siblings_stay_quiet():
+    src = ("from chart_maps.gajjala_watch import store as WST\nfrom chart_maps.gg_tags import serve as SV\n"
+           "from chart_maps.gg_tags import constants as C\nfrom chart_maps.gajjala_watch import constants as WC\n")
+    assert on_tap_offenders(src) == []
+    assert runner_offenders("from . import store, pm\nfrom chart_maps.gajjala import tab\n") == []

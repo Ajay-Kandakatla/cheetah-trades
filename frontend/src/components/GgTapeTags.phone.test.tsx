@@ -5,7 +5,9 @@
  * carries min-width: 0 + max-width: 100%; text wraps; nothing fixed-width. [C11] the CSS sets NO height / min-height /
  * max-height and touches no `.ggw-tile`, `.ggw-charts` or `.ggw-frame` selector — an open fold grows its card's row and
  * the chart keeps its floor. Each matcher bites a planted bad stylesheet in memory. The b-word (built by parts) is in
- * none of the new files. */
+ * none of the new files.
+ * Rev 2 (spec tapetap §3.7): the matchers cover `.gg-tt-read` ("Read tape") and `.gg-tt-loading` ("reading the tape…");
+ * the b-word and e-mail guards cover useGgTapeRead.ts, its test and the read fixture. */
 import { describe, expect, it } from 'vitest';
 
 async function readSource(rel: string): Promise<string> {
@@ -19,6 +21,7 @@ const NEW_FILES = [
   'src/lib/ggTapeTags.ts', 'src/hooks/useGgTapeTags.ts', 'src/components/GgTapeTags.tsx', CSS,
   'src/components/__fixtures__/gg_tape_tags_2026_12_10.json', 'src/components/GgTapeTags.test.tsx',
   'src/components/GgTapeTags.mounts.test.tsx', 'src/components/GgTapeTags.phone.test.tsx', 'src/hooks/useGgTapeTags.test.ts',
+  'src/hooks/useGgTapeRead.ts', 'src/hooks/useGgTapeRead.test.ts', 'src/components/__fixtures__/gg_tape_read_2026_12_10.json',
 ];
 
 type Rule = { sel: string; decl: string };
@@ -31,7 +34,7 @@ function rules(src: string): Rule[] {
   return out;
 }
 /** A box rule = one that sets display, flex or padding/margin (a layout box), or names a new gg-tt box class. */
-const BOX = /^\.gg-tt(--head|--card|--drawer|-fold|-chips|-item|-line|-chip|-info)?$/;
+const BOX = /^\.gg-tt(--head|--card|--drawer|-fold|-chips|-item|-line|-chip|-info|-read|-loading)?$/;
 function boxProblems(src: string): string[] {
   const bad: string[] = [];
   for (const r of rules(src)) {
@@ -65,8 +68,20 @@ function fixedWidth(src: string): string[] {
 describe('📱 🏷 the new stylesheet at 430 px', () => {
   it('every new box carries min-width: 0 and max-width: 100%', async () => {
     const src = await readSource(CSS);
-    expect(rules(src).filter((r) => r.sel.split(',').some((s) => BOX.test(s.trim()))).length).toBeGreaterThanOrEqual(8);
+    expect(rules(src).filter((r) => r.sel.split(',').some((s) => BOX.test(s.trim()))).length).toBeGreaterThanOrEqual(10);
     expect(boxProblems(src)).toEqual([]);
+  });
+  it('rev 2: the "Read tape" button and the "reading the tape…" line each have their own box rule', async () => {
+    const src = await readSource(CSS);
+    for (const sel of ['.gg-tt-read', '.gg-tt-loading']) expect(rules(src).some((r) => r.sel === sel), sel).toBe(true);
+  });
+  it('NEGATIVE a planted .gg-tt-read / .gg-tt-loading without the box rules fails the matcher', () => {
+    expect(boxProblems('.gg-tt-read { padding: 0; max-width: 100%; }')).toEqual(['.gg-tt-read: no min-width 0']);
+    expect(boxProblems('.gg-tt-loading { min-width: 0; }')).toEqual(['.gg-tt-loading: no max-width 100%']);
+  });
+  it('NEGATIVE a planted height on the new boxes fails the matcher', () => {
+    expect(heightProblems('.gg-tt-read { height: 1.5rem; }')).toHaveLength(1);
+    expect(heightProblems('.gg-tt-loading { min-height: 1rem; }')).toHaveLength(1);
   });
   it('NEGATIVE a planted box without min-width 0 fails the matcher', () => {
     expect(boxProblems('.gg-tt-fold { display: flex; max-width: 100%; }')).toEqual(['.gg-tt-fold: no min-width 0']);

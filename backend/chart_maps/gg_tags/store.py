@@ -1,14 +1,12 @@
-"""🏷 GG tape + premarket tags — the stored state (spec tapetags §3.4, package be-pass, 2026-12-10). INFO ONLY.
+"""🏷 GG premarket tag — the stored state (spec tapetap §3.3, package be-pass, 2026-12-10). INFO ONLY.
 
 Collections (names in constants.py, MINE):
-  gajjala_tape_tags        _id "{date}|{SYM}" (ST.key)   one doc per (session, symbol): the hop state (cursor, carry,
-                           fails, b, bursts — engine state, NEVER served) + the small served read / pm block. TTL on `at`.
+  gajjala_tape_tags        _id "{date}|{SYM}" (ST.key)   one doc per (session, symbol): the 🅿️ block (pm / pm_why /
+                           pm_at) + on_board / watch. NO tape state — the tape tags are read on tap. TTL on `at`.
   gajjala_tape_tags_state  _id "lease"                   the child's lease (chart_maps.gajjala.store's claim, free-only)
                            _id C.PASS_DOC_ID ("latest")  the last CLAIMED pass's counts + busy_at / busy_n (note_busy).
 
-Every hop is ONE compare-and-set on `cursor` (the 🚦 qqq_flow.apply_hop shape): a bucket is written only by the hop that
-moves the cursor past it, so nothing is ever counted twice. `read` / `read_at` move ONLY with the hop that reaches the
-pass target. `MemColl` / `DryDB` are the dict-backed collections of `runner --dry-run` (writes NOTHING real).
+`MemColl` / `DryDB` are the dict-backed collections of `runner --dry-run` (writes NOTHING real).
 """
 from __future__ import annotations
 
@@ -18,16 +16,13 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from chart_maps.gajjala import store as ST
-from orderflow import qqq_flow as QF
-from orderflow import tape as TP
 
 from . import constants as C
 
 log = logging.getLogger("chart_maps.gg_tags.store")
 
 _DAY_SEC = 86400
-SERVED_FIELDS = {"symbol": 1, "read": 1, "read_at": 1, "cursor": 1, "fails": 1, "pm": 1, "pm_why": 1, "pm_at": 1}
-LOAD_FIELDS = {"symbol": 1, "cursor": 1, "carry": 1, "fails": 1, "b": 1, "bursts": 1, "read": 1, "read_at": 1}
+SERVED_FIELDS = {"symbol": 1, "pm": 1, "pm_why": 1, "pm_at": 1}
 TILE_FIELDS = {"symbol": 1, "session": 1, "loaded_at": 1, "frames.1m.bars.t": 1, "frames.1m.bars.v": 1,
                "frames.1m.bars.s": 1}
 
@@ -42,10 +37,6 @@ def _sym(s) -> str:
     return str(s or "").upper()
 
 
-def _matched(res) -> int:
-    return int(getattr(res, "matched_count", 0) or 0)
-
-
 # ── indexes / docs ────────────────────────────────────────────────────────────────────────────────────────────────
 def ensure_indexes(db) -> None:
     """Idempotent: TTL C.TTL_DAYS on `at`, and {session: 1}. Never raises (one log line)."""
@@ -58,57 +49,12 @@ def ensure_indexes(db) -> None:
 
 
 def ensure(db, session_iso: str, sym: str, now) -> None:
-    """The name's doc of the session at cursor QF.TAPE_OPEN when absent ($setOnInsert — an existing doc is untouched)."""
+    """The name's doc of the session when absent ($setOnInsert — an existing doc is untouched). No tape state."""
     now = _utc(now)
     db[C.COLL].update_one(
         {"_id": ST.key(session_iso, sym)},
-        {"$setOnInsert": {"session": session_iso, "symbol": _sym(sym), "created_at": now, "updated_at": now, "at": now,
-                          "cursor": QF._hm_s(QF.TAPE_OPEN), "carry": None, "b": {}, "bursts": [],
-                          "fails": {"n": 0, "last_at": None, "last_why": None}}},
+        {"$setOnInsert": {"session": session_iso, "symbol": _sym(sym), "created_at": now, "updated_at": now, "at": now}},
         upsert=True)
-
-
-def load(db, session_iso: str, names) -> dict:
-    """{SYM: doc} — ONE `_id $in` find WITH `b` (the hop state). RAISES on a fault (the caller reads nothing)."""
-    ids = [ST.key(session_iso, s) for s in names]
-    if not ids:
-        return {}
-    out: dict = {}
-    for d in db[C.COLL].find({"_id": {"$in": ids}}, dict(LOAD_FIELDS)):
-        if isinstance(d, dict) and isinstance(d.get("symbol"), str):
-            out[_sym(d["symbol"])] = d
-    return out
-
-
-def apply_hop(db, session_iso: str, sym: str, old_cursor: str, new_cursor: str, rows: dict, carry, bursts: list,
-              read: Optional[dict], now) -> bool:
-    """ONE compare-and-set `update_one({_id, cursor: old_cursor})`: $set cursor / carry / b.<HHMM> (the whole row) /
-    updated_at / at / fails.n 0 (+ read / read_at ONLY when `read` is not None), $push bursts {$each, $slice:
-    −TP.BURSTS_MAX}. False = lost (another child moved the cursor — the hop is dropped, never counted twice) or the
-    store failed (one log line). Every hop starts and ends on a 5-minute edge."""
-    now = _utc(now)
-    sets: dict = {"cursor": QF._hm_s(new_cursor), "carry": carry, "updated_at": now, "at": now, "fails.n": 0}
-    for k, row in (rows or {}).items():
-        sets[f"b.{k}"] = row
-    if read is not None:
-        sets["read"] = read
-        sets["read_at"] = now
-    upd = {"$set": sets, "$push": {"bursts": {"$each": list(bursts or []), "$slice": -TP.BURSTS_MAX}}}
-    try:
-        res = db[C.COLL].update_one({"_id": ST.key(session_iso, sym), "cursor": QF._hm_s(old_cursor)}, upd)
-        return _matched(res) == 1
-    except Exception as exc:                                    # noqa: BLE001
-        log.warning("gg tape tags: apply %s failed: %s", sym, type(exc).__name__)
-        return False
-
-
-def note_fail(db, session_iso: str, sym: str, why: str, now) -> None:
-    """$inc fails.n, $set fails.last_at / last_why (QF.mark_fail, qqq_flow.py:485). Never raises."""
-    try:
-        db[C.COLL].update_one({"_id": ST.key(session_iso, sym)},
-                              {"$inc": {"fails.n": 1}, "$set": {"fails.last_at": _utc(now), "fails.last_why": str(why)}})
-    except Exception as exc:                                    # noqa: BLE001
-        log.warning("gg tape tags: note_fail %s failed: %s", sym, type(exc).__name__)
 
 
 def note_busy(db, now) -> None:
@@ -150,7 +96,8 @@ def read_pass(db) -> Optional[dict]:
 
 
 def served(db, session_iso: str, names) -> dict:
-    """{SYM: doc} projected to SERVED_FIELDS — never `b`, `carry` or `bursts`. ONE find. RAISES on a fault."""
+    """{SYM: doc} projected to `_id` + SERVED_FIELDS only (an old doc's `read` / hop state never leaks). ONE find.
+    RAISES on a fault."""
     ids = [ST.key(session_iso, s) for s in names or []]
     if not ids:
         return {}
@@ -304,18 +251,6 @@ class MemColl:
             elif op == "$unset":
                 for k in fields:
                     _unset_path(doc, k)
-            elif op == "$push":
-                for k, spec in fields.items():
-                    cur, _ = _get(doc, k)
-                    arr = list(cur or [])
-                    if isinstance(spec, dict) and "$each" in spec:
-                        arr.extend(copy.deepcopy(list(spec["$each"])))
-                        sl = spec.get("$slice")
-                        if isinstance(sl, int):
-                            arr = arr[sl:] if sl < 0 else arr[:sl]
-                    else:
-                        arr.append(copy.deepcopy(spec))
-                    _set_path(doc, k, arr)
             else:
                 raise NotImplementedError(op)
 

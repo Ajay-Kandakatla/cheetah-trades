@@ -1,13 +1,17 @@
-"""🏷 GG tape + premarket tags — the stored read, served (spec tapetags §3.6, package be-serve, 2026-12-10).
+"""🏷 GG tape + premarket tags — words and bodies (spec tapetap rev 2 §3.4, package be-on-tap, 2026-12-10).
 
-Ajay 2026-12-10, on the five tape reads: "Yes please dd these love it", then "May be add tags".
+Ajay 2026-12-10, on the five tape reads: "Yes please dd these love it", then "May be add tags". His pick 2026-12-10:
+"🅿️ now, tape on tap".
 
-INFO ONLY — never a filter, sort, gate, push, alert, lane or Auto-Pilot input. `payload` makes ONE `store.served` find and
-ONE `store.read_pass` read, NEVER a fetch, and formats the words: every chip text, hover title and ⓘ line below is built
-here from the numbers the cron child stored (gg_tags/runner.py) and the house words it passed through verbatim
-(QF._control / QF.read_word). Every non-finite number drops its tag; the whole body goes through `rotation.api._scrub`.
+INFO ONLY — never a filter, sort, gate, push, alert, lane or Auto-Pilot input. Two bodies are built here:
+  * `payload` (the batched GET) — 🅿️ ONLY: ONE `store.served` find and ONE `store.read_pass` read, NEVER a fetch, and
+    never the on-tap module. A row is the 🅿️ block or its reason; a doc that still holds an old tape read serves none.
+  * `read_body` (the on-tap GET, built by on_tap.py) — ONE name's tape tags from a read made on tap, or `unread` with
+    the served reason (failed › thin › no prints › busy). A failed pull never becomes a tag.
+Every chip text, hover title and ⓘ line is built here from the numbers (QF._control / QF.read_word words passed
+through verbatim). Every non-finite number drops its tag; each body goes through `rotation.api._scrub`.
 
-Engine names are reused, never retyped: the 🚦 QQQ-flow names (bucket size, the tape end, the read words) are read off
+Engine names are reused, never retyped: the 🚦 QQQ-flow names (bucket size, the read words) are read off
 `tape_read.QF` — the ONE file of this package inside the qqq_flow import fence (spec §3.5 / §7.12).
 """
 from __future__ import annotations
@@ -37,10 +41,11 @@ TESTING_LINE = C.TESTING_TEXT + " — no measured read yet"
 TESTING_SUFFIX = " · " + C.TESTING_TEXT
 RETAIL_NOTE = "🛒 not read under $1 — sub-penny prices are ordinary quotes there"
 WHY_FAILED = "read failed — {why}"
-WHY_BEHIND = "catching up — read through {cursor}"
 WHY_THIN = "thin tape — {n} prints"
 WHY_NONE = "no prints yet"
-NOTE_FAILED = "last read failed — {why}"
+WHY_BUSY = "another tape read is running — open again in a moment"   # MINE · HIS CALL 23
+STATE_BUSY = "busy"                         # the on-tap outcome when another name is being read (on_tap.py)
+READ_STATES = ("ok", "unread")              # the on-tap body's `read`
 
 
 def _sib(name: str):
@@ -283,63 +288,59 @@ def _pm_block(pm: dict) -> Optional[dict]:
             "title": head, "lines": lines}
 
 
-# ── one row ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-def _cursor_m(cursor) -> Optional[int]:
-    try:
-        return _qf()._min(cursor) if cursor else None
-    except Exception:                                           # noqa: BLE001
-        return None
-
-
-def row_of(doc: dict, *, live: bool, now: datetime, target: Optional[str], testing: dict) -> dict:
-    """One symbol's served row from its stored doc (store.served projection)."""
-    qf = _qf()
-    row: dict = {}
+# ── one row (🅿️ only) ───────────────────────────────────────────────────────────────────────────────────────────────
+def row_of(doc: dict) -> dict:
+    """🅿️ only: {"pm": _pm_block(...)} or {"pm_why": PM_WHY[...]} (PM_WHY_DEFAULT when neither is stored). Nothing of
+    the tape — the tape is read on tap (`read_body`); an old stored `read` / `cursor` / `fails` is never served."""
     pm = doc.get("pm") if isinstance(doc.get("pm"), dict) else None
     blk = _pm_block(pm) if pm else None
     if blk:
-        row["pm"] = blk
-    else:
-        why = doc.get("pm_why") if doc.get("pm_why") in PM_WHY else PM_WHY_DEFAULT
-        row["pm_why"] = PM_WHY[why]
+        return {"pm": blk}
+    why = doc.get("pm_why") if doc.get("pm_why") in PM_WHY else PM_WHY_DEFAULT
+    return {"pm_why": PM_WHY[why]}
 
-    read = doc.get("read") if isinstance(doc.get("read"), dict) else {}
-    fails = doc.get("fails") if isinstance(doc.get("fails"), dict) else {}
-    n_fail = _num(fails.get("n")) or 0
-    failed = WHY_FAILED.format(why=fails.get("last_why") or "error") if n_fail > 0 else None
-    cursor = doc.get("cursor")
-    cur_m, tgt_m = _cursor_m(cursor), _cursor_m(target)
-    # Review 2026-12-10: "catching up" only while the child can still catch up (inside the live window). After the
-    # close / on a closed day the read is final (spec §2.8, C4) — the fold's own "Read through HH:MM ET" says how far.
-    behind = (WHY_BEHIND.format(cursor=qf._hm_s(cur_m))
-              if live and cur_m is not None and tgt_m is not None and cur_m < tgt_m else None)
 
-    if read.get("state") == "ok":
-        notes = []
-        if failed:
-            notes.append(NOTE_FAILED.format(why=fails.get("last_why") or "error"))
-        if behind:
-            notes.append(behind)
-        if read.get("retail_pct") is None and read.get("retail_why") == "under_1":
-            notes.append(RETAIL_NOTE)
-        read_at = _epoch(doc.get("read_at"))
-        stale = bool(live and read_at is not None and now.timestamp() - read_at > C.STALE_SEC)
-        final = bool((not live) and cur_m is not None and cur_m == qf._min(qf.TAPE_END_HM))
-        n = _num(read.get("n"))
-        row["tape"] = {"as_of_et": read.get("as_of") if isinstance(read.get("as_of"), str) else None,
-                       "read_at": read_at, "n": int(n) if n is not None else None,
-                       "stale": stale, "final": final, "notes": notes, "tags": tag_rows(read, testing)}
+# ── one on-tap read ──────────────────────────────────────────────────────────────────────────────────────────────────
+def tape_block(read: dict, *, read_at, final: bool) -> dict:
+    """The served tape of an ok read: exactly six keys. NO "stale" [C7]: a kept read lives one QF.BUCKET_SEC bucket and
+    C.STALE_SEC is two of them (F26), so a served flag could never be true — the page ages the read it HOLDS from
+    read_at + stale_after_sec + live."""
+    n = _num(read.get("n"))
+    notes = [RETAIL_NOTE] if (read.get("retail_pct") is None and read.get("retail_why") == "under_1") else []
+    return {"as_of_et": read.get("as_of") if isinstance(read.get("as_of"), str) else None,
+            "read_at": _epoch(read_at), "n": int(n) if n is not None else None, "final": bool(final),
+            "notes": notes, "tags": tag_rows(read, {k: _testing_of(k) for k in C.TAPE_KEYS})}
+
+
+def unread_why(outcome: dict) -> str:
+    """The ONE served reason of an outcome that is not an ok read: failed › thin › no prints › busy; anything else is
+    a failed read ("error") — never a zero, never a tag."""
+    o = outcome if isinstance(outcome, dict) else {}
+    st = o.get("state")
+    if st == "failed":
+        why = o.get("why")
+        return WHY_FAILED.format(why=why if isinstance(why, str) and why.strip() else "error")
+    if st == "thin":
+        return WHY_THIN.format(n=int(_num(o.get("n")) or 0))
+    if st == "no_prints":
+        return WHY_NONE
+    if st == STATE_BUSY:
+        return WHY_BUSY
+    return WHY_FAILED.format(why="error")
+
+
+def read_body(sym, session_iso, *, live, now, outcome, read_at=None, final=False, cached=False) -> dict:
+    """The owner's on-tap body (not yet scrubbed). outcome["state"] == "ok" → read "ok" + "tape"; else read "unread" +
+    "why" and NO "tape" key. `session` rides in both (the page draws a held read only in its own session) [C2]."""
+    now = _utc(now) or datetime.now(timezone.utc)
+    body = {"state": "ok", "symbol": sym, "session": session_iso, "live": bool(live),
+            "served_at_et": now.astimezone(ET).strftime("%H:%M"), "stale_after_sec": C.STALE_SEC, "rule": C.RULE}
+    if isinstance(outcome, dict) and outcome.get("state") == "ok":
+        body.update({"read": READ_STATES[0], "cached": bool(cached),
+                     "tape": tape_block(outcome, read_at=read_at, final=final)})
     else:
-        if failed:
-            why = failed
-        elif behind:
-            why = behind
-        elif read.get("state") == "thin":
-            why = WHY_THIN.format(n=int(_num(read.get("n")) or 0))
-        else:
-            why = WHY_NONE
-        row["tape_why"] = why
-    return row
+        body.update({"read": READ_STATES[1], "cached": bool(cached), "why": unread_why(outcome)})
+    return body
 
 
 # ── the payload ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -353,17 +354,13 @@ def _legend(testing: dict) -> list:
 
 
 def _pass_block(p: Optional[dict]) -> Optional[dict]:
+    """The 🅿️ pass doc, served: {"at_et", "names", "wall_s", "busy_at_et"} (no tape counters — the pass reads no tape)."""
     if not isinstance(p, dict):
         return None
     names = p.get("names")
     names = len(names) if isinstance(names, (list, tuple)) else (int(_num(names)) if _num(names) is not None else None)
-    faults = p.get("faults")
-    nf = (sum(int(_num(v) or 0) for v in faults.values()) if isinstance(faults, dict)
-          else (int(_num(faults)) if _num(faults) is not None else None))
-    behind = _num(p.get("behind"))
     wall = _num(p.get("wall_s"))
-    return {"at_et": _et_hm(p.get("at")), "target_et": p.get("target") if isinstance(p.get("target"), str) else None,
-            "names": names, "behind": int(behind) if behind is not None else None, "faults": nf,
+    return {"at_et": _et_hm(p.get("at")), "names": names,
             "wall_s": round(wall, 1) if wall is not None else None, "busy_at_et": _et_hm(p.get("busy_at"))}
 
 
@@ -380,8 +377,8 @@ def _db():
 
 
 def payload(symbols, now=None, db=None) -> dict:
-    """The served body. Never raises: switch off → state "off"; any fault → state "error" with the exception's type
-    name. ONE `store.served` + ONE `store.read_pass`; nothing is fetched."""
+    """The batched body (🅿️ only). Never raises: switch off → state "off"; any fault → state "error" with the
+    exception's type name. ONE `store.served` + ONE `store.read_pass`; nothing is fetched, on_tap is never imported."""
     from rotation.api import _scrub
     try:
         if not _sib("runner").enabled():
@@ -403,18 +400,15 @@ def payload(symbols, now=None, db=None) -> dict:
             pass_doc = ST.read_pass(d)
             from chart_maps.gajjala_watch import colls as CO
             by_fold = {CO.fold(k): v for k, v in got.items() if isinstance(v, dict)}
-            target = None
-            if isinstance(pass_doc, dict) and str(pass_doc.get("session") or "") == session_iso:
-                target = pass_doc.get("target") if isinstance(pass_doc.get("target"), str) else None
             for sym in names:
                 doc = by_fold.get(CO.fold(sym))
                 if doc is None:
                     continue
-                rows[sym] = row_of(doc, live=bool(live), now=now, target=target, testing=testing)
+                rows[sym] = row_of(doc)
         body = {"state": "ok", "session": session_iso, "live": bool(live),
                 "served_at_et": now.astimezone(ET).strftime("%H:%M"),
-                "max_symbols": C.MAX_SYMBOLS, "ttl_sec": C.CADENCE_SEC, "stale_after_sec": C.STALE_SEC,
-                "rule": C.RULE, "pass": _pass_block(pass_doc), "legend": _legend(testing), "rows": rows}
+                "max_symbols": C.MAX_SYMBOLS, "ttl_sec": C.CADENCE_SEC,
+                "pass": _pass_block(pass_doc), "legend": _legend(testing), "rows": rows}
         return _scrub(body)
     except Exception as exc:                                    # noqa: BLE001 — never a 500
         log.warning("gg tape tags: payload failed: %s", type(exc).__name__)

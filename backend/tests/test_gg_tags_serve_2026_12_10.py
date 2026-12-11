@@ -1,13 +1,17 @@
-"""🏷 GG tape + premarket tags — serve.py + api.py (spec tapetags §3.6, package be-serve, 2026-12-10).
+"""🏷 GG tape + premarket tags — serve.py + api.py (spec tapetags §3.6; tapetap rev 2 §3.4, package be-on-tap,
+2026-12-10).
 
-Ajay 2026-12-10, on the five tape reads: "Yes please dd these love it", then "May be add tags".
+Ajay 2026-12-10, on the five tape reads: "Yes please dd these love it", then "May be add tags". His pick 2026-12-10:
+"🅿️ now, tape on tap" — the batched body is 🅿️ ONLY; the tape tags are built by `read_body` / `tape_block` from a read
+made on tap (on_tap.py, tested in test_gg_tags_on_tap_2026_12_10.py).
 
 The store (be-pass) and the 🅿️ words (be-pm) are FAKED through their §3 signatures (sys.modules); `runner.enabled` and
 `tape_read.QF` are the real ones when they are on the branch, else a stub of the same one line. conftest ASSIGNS the
 switch "off" for the session, so this file sets it "on" itself (autouse). Nothing here reads Mongo or fetches.
 
-Golden: tests/fixtures/gg_tags/tape_tags_payload_2026_12_10.json — rewrite it ONLY on purpose with
-GG_TAGS_GOLDEN_WRITE=1.
+Golden: tests/fixtures/gg_tags/tape_tags_payload_2026_12_10.json (🅿️ only, the same eight symbols) — rewrite it ONLY
+on purpose with GG_TAGS_GOLDEN_WRITE=1. The stored docs below still hold old tape state (read / cursor / fails) on
+purpose: none of it may reach a served row.
 """
 from __future__ import annotations
 
@@ -220,7 +224,7 @@ def strings(o) -> list:
     return list(SV.iter_strings(o))
 
 
-# ── golden ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── golden (🅿️ only) ────────────────────────────────────────────────────────────────────────────────────────────────
 def test_golden_payload(install):
     got = build_golden(install)
     if os.environ.get("GG_TAGS_GOLDEN_WRITE") == "1":
@@ -229,36 +233,45 @@ def test_golden_payload(install):
     assert json.loads(json.dumps(got, allow_nan=False)) == json.loads(GOLDEN.read_text(encoding="utf-8"))
 
 
+def test_golden_holds_the_eight_symbols_pm_only():
+    g = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert list(g["live"]["rows"]) == LIVE_SYMS.split(",")
+    for p in g.values():
+        for row in p["rows"].values():
+            assert set(row) in ({"pm"}, {"pm_why"})
+
+
 def test_payload_top_keys_exact_and_values(install):
     install(live_docs(), live_pass())
     p = SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)
-    assert list(p) == ["state", "session", "live", "served_at_et", "max_symbols", "ttl_sec", "stale_after_sec",
-                       "rule", "pass", "legend", "rows"]
+    assert list(p) == ["state", "session", "live", "served_at_et", "max_symbols", "ttl_sec", "pass", "legend", "rows"]
     assert p["state"] == "ok" and p["session"] == "2026-12-10" and p["live"] is True and p["served_at_et"] == "10:07"
-    assert p["max_symbols"] == C.MAX_SYMBOLS and p["ttl_sec"] == C.CADENCE_SEC and p["stale_after_sec"] == C.STALE_SEC
-    assert p["rule"] == C.RULE == "tick rule"
-    assert p["pass"] == {"at_et": "10:06", "target_et": "10:00", "names": 97, "behind": 3, "faults": 1,
-                         "wall_s": 11.2, "busy_at_et": None}
+    assert p["max_symbols"] == C.MAX_SYMBOLS and p["ttl_sec"] == C.CADENCE_SEC
+    assert p["pass"] == {"at_et": "10:06", "names": 97, "wall_s": 11.2, "busy_at_et": None}
     assert [x["key"] for x in p["legend"]] == list(C.KEYS)
     assert p["legend"][0] == {"key": "pm", "glyph": "🅿️", "name": "Premarket volume vs float", "testing": False,
                               "note": None}
     assert all(x["testing"] and x["note"] == C.TESTING_TEXT for x in p["legend"][1:])
 
 
-def test_all_six_row(install):
+def test_negative_removed_top_and_pass_keys_are_gone(install):
+    """`stale_after_sec` / `rule` left the batched body; the pass block carries no tape counter, even from a pass doc
+    that still holds target / behind / faults."""
+    install(live_docs(), live_pass())
+    p = SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)
+    assert not {"stale_after_sec", "rule"} & set(p)
+    assert not {"target_et", "behind", "faults"} & set(p["pass"])
+    assert set(live_pass()) >= {"target", "behind", "faults"}          # the premise: the stored doc still holds them
+
+
+def test_pm_row(install):
     install(live_docs(), live_pass())
     row = SV.payload("CODX", now=NOW_LIVE, db=DB)["rows"]["CODX"]
-    assert set(row) == {"pm", "tape"}
+    assert set(row) == {"pm"}
     assert row["pm"]["text"] == "🅿️ 40%" and row["pm"]["of"] == "float" and row["pm"]["final"] is True
     assert row["pm"]["lines"][:2] == ["Premarket volume 1.2M = 40% of float (Float 3.0M)",
                                       "Premarket 04:00–09:30 ET, final"]
     assert row["pm"]["lines"][2:] == MEASURED
-    tags = row["tape"]["tags"]
-    assert [t["key"] for t in tags] == ["buyers", "bursts", "blocks", "dark", "retail"]
-    assert [t["text"] for t in tags] == ["⚖️ 46%", "⚡ 3", "🧱 12", "🌑 58%", "🛒 9%"]
-    assert tags[0]["tone"] == "sell" and tags[1]["tone"] == "flat"
-    assert row["tape"]["as_of_et"] == "10:00" and row["tape"]["n"] == 24640 and row["tape"]["notes"] == []
-    assert row["tape"]["stale"] is False and row["tape"]["final"] is False
 
 
 def test_pm_text_while_premarket_is_live(install):
@@ -269,11 +282,32 @@ def test_pm_text_while_premarket_is_live(install):
     assert row["pm"]["lines"][1] == "Premarket so far, as of 08:01 ET"
 
 
-# ── NEGATIVES: the key only when met ─────────────────────────────────────────────────────────────────────────────────
+# ── NEGATIVES: a batched row is 🅿️ only ──────────────────────────────────────────────────────────────────────────────
+def test_negative_a_batched_row_never_carries_tape_even_from_an_old_doc(install):
+    docs = live_docs()
+    assert all("cursor" in d and "fails" in d for d in docs.values()) and "read" in docs["CODX"]
+    install(docs, live_pass())
+    p = SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)
+    assert list(p["rows"]) == LIVE_SYMS.split(",")
+    for sym, row in p["rows"].items():
+        assert set(row) in ({"pm"}, {"pm_why"}), sym
+        assert "tape" not in row and "tape_why" not in row
+    words = strings(p)
+    assert not [s for s in words if s.startswith(("read failed", "catching up", "thin tape", "no prints yet",
+                                                  "last read failed"))]
+    assert not [s for s in strings(p["rows"]) if s.startswith(("⚖️", "⚡", "🧱", "🌑", "🛒"))]
+
+
+def test_negative_row_of_takes_the_doc_only():
+    import inspect
+    assert list(inspect.signature(SV.row_of).parameters) == ["doc"]
+    assert not hasattr(SV, "WHY_BEHIND") and not hasattr(SV, "NOTE_FAILED") and not hasattr(SV, "_cursor_m")
+
+
 def test_negative_no_float_no_pm_key_reason_and_no_zero_percent(install):
     install(live_docs(), live_pass())
     row = SV.payload("TAPEONLY", now=NOW_LIVE, db=DB)["rows"]["TAPEONLY"]
-    assert "pm" not in row and row["pm_why"] == "no float on file"
+    assert row == {"pm_why": "no float on file"}
     assert not any("0%" in s for s in strings(row))
 
 
@@ -285,134 +319,296 @@ def test_pm_why_words(install, why, text):
     assert SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["pm_why"] == text
 
 
-def test_negative_no_prints_no_tape_key_and_no_seller_word(install):
+def test_negative_unknown_pm_why_is_the_default(install):
+    install({"X": _doc("X", "10:00", pm_why="junk")}, live_pass())
+    assert SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"] == {"pm_why": "no premarket volume"}
+
+
+def test_negative_payload_never_imports_on_tap(install, monkeypatch):
+    import ast
+    tree = ast.parse(Path(SV.__file__).read_text(encoding="utf-8"))
+    named = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            named.add(n.module or "")
+            named.update(a.name for a in n.names)
+        elif isinstance(n, ast.Import):
+            named.update(a.name for a in n.names)
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.strip() == "on_tap":
+            named.add("on_tap")
+    assert not [m for m in named if "on_tap" in m]
+    monkeypatch.delitem(sys.modules, PKG + "on_tap", raising=False)
     install(live_docs(), live_pass())
-    row = SV.payload("PMONLY", now=NOW_LIVE, db=DB)["rows"]["PMONLY"]
-    assert "tape" not in row and row["tape_why"] == "no prints yet"
-    assert not any(re.search("sell", s, re.I) for s in strings(row))
+    assert SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)["state"] == "ok"
+    assert PKG + "on_tap" not in sys.modules
 
 
-# ── stale / final [C4] ───────────────────────────────────────────────────────────────────────────────────────────────
-def test_stale_when_live_and_older_than_stale_sec(install):
-    install(live_docs(), live_pass())
-    row = SV.payload("STALE", now=NOW_LIVE, db=DB)["rows"]["STALE"]
-    assert row["tape"]["stale"] is True and row["tape"]["as_of_et"] == "09:55"
-    assert row["tape"]["notes"] == ["catching up — read through 09:55"]
-
-
-def test_exactly_stale_sec_is_not_stale_one_more_second_is(install):
-    read_at = et(2026, 12, 10, 10, 0)
-    docs = {"X": _doc("X", "10:00", read=_read("10:00", 50.0, 1, 1, 0), read_at=read_at)}
+# ── NaN never served (the batched 🅿️) ────────────────────────────────────────────────────────────────────────────────
+def test_negative_non_finite_pm_is_dropped_with_the_reason(install):
+    docs = live_docs()
+    docs["CODX"]["pm"]["pct"] = float("nan")
+    docs["PMONLY"]["pm"]["volume"] = float("inf")
     install(docs, live_pass())
-    at = datetime.fromtimestamp(read_at.timestamp() + C.STALE_SEC, timezone.utc)
-    assert SV.payload("X", now=at, db=DB)["rows"]["X"]["tape"]["stale"] is False
-    install(docs, live_pass())
-    at1 = datetime.fromtimestamp(read_at.timestamp() + C.STALE_SEC + 1, timezone.utc)
-    assert SV.payload("X", now=at1, db=DB)["rows"]["X"]["tape"]["stale"] is True
+    p = SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)
+    assert p["rows"]["CODX"] == {"pm_why": "no premarket volume"}
+    assert p["rows"]["PMONLY"] == {"pm_why": "no premarket volume"}
+    json.dumps(p, allow_nan=False)
 
 
-AGE = re.compile(r"(^|\s|·)\d+m(\s|$)")
+# ── the on-tap body: read_body / tape_block (the tag tests, moved off the batched row) ──────────────────────────────
+READ_AT = et(2026, 12, 10, 10, 6, 30)
 
 
-def test_negative_saturday_reads_friday_as_final_with_no_age(install):
-    docs = {"X": _doc("X", "20:00", read=_read("20:00", 50.0, 10, 5, 0), read_at=et(2026, 12, 11, 20, 1))}
-    p = live_pass()
-    p.update({"session": "2026-12-11", "target": "20:00", "at": et(2026, 12, 11, 20, 1)})
-    install(docs, p)
-    out = SV.payload("X", now=et(2026, 12, 12, 10, 0), db=DB)
-    assert out["session"] == "2026-12-11" and out["live"] is False
-    tape = out["rows"]["X"]["tape"]
-    assert tape["stale"] is False and tape["final"] is True and tape["as_of_et"] == "20:00"
-    assert not any(AGE.search(s) for s in strings(out))
+def ok_body(read, *, live=True, now=NOW_LIVE, final=False, cached=False, sym="CODX") -> dict:
+    return SV.read_body(sym, "2026-12-10", live=live, now=now, outcome=read, read_at=READ_AT, final=final,
+                        cached=cached)
 
 
-def test_negative_friday_evening_cursor_1940_is_not_final(install):
-    docs = {"X": _doc("X", "19:40", read=_read("19:40", 50.0, 10, 5, 0), read_at=et(2026, 12, 11, 19, 41))}
-    p = live_pass()
-    p.update({"session": "2026-12-11", "target": "19:40", "at": et(2026, 12, 11, 19, 41)})
-    install(docs, p)
-    out = SV.payload("X", now=et(2026, 12, 11, 21, 0), db=DB)
-    assert out["live"] is False
-    tape = out["rows"]["X"]["tape"]
-    assert tape["final"] is False and tape["stale"] is False and tape["as_of_et"] == "19:40"
+def codx_read() -> dict:
+    return live_docs()["CODX"]["read"]
 
 
-def test_live_is_never_final_even_at_the_tape_end(install):
-    docs = {"X": _doc("X", "20:00", read=_read("20:00", 50.0, 10, 5, 0), read_at=et(2026, 12, 10, 20, 1))}
-    install(docs, close_pass())
-    out = SV.payload("X", now=et(2026, 12, 10, 20, 3), db=DB)
-    assert out["live"] is True and out["rows"]["X"]["tape"]["final"] is False
+def test_read_body_ok_exact_keys_and_tags(install):
+    b = ok_body(codx_read())
+    assert list(b) == ["state", "symbol", "session", "live", "served_at_et", "stale_after_sec", "rule", "read",
+                       "cached", "tape"]
+    assert b["state"] == "ok" and b["symbol"] == "CODX" and b["session"] == "2026-12-10" and b["live"] is True
+    assert b["served_at_et"] == "10:07" and b["stale_after_sec"] == C.STALE_SEC and b["rule"] == C.RULE == "tick rule"
+    assert b["read"] == "ok" and b["cached"] is False
+    tape = b["tape"]
+    assert list(tape) == ["as_of_et", "read_at", "n", "final", "notes", "tags"]
+    assert tape["as_of_et"] == "10:00" and tape["n"] == 24640 and tape["notes"] == [] and tape["final"] is False
+    assert tape["read_at"] == int(READ_AT.timestamp())
+    tags = tape["tags"]
+    assert [t["key"] for t in tags] == ["buyers", "bursts", "blocks", "dark", "retail"]
+    assert [t["text"] for t in tags] == ["⚖️ 46%", "⚡ 3", "🧱 12", "🌑 58%", "🛒 9%"]
+    assert tags[0]["tone"] == "sell" and tags[1]["tone"] == "flat"
+    json.dumps(b, allow_nan=False)
 
 
-# ── tape_why precedence [C9] ─────────────────────────────────────────────────────────────────────────────────────────
-@pytest.mark.parametrize("fails,cursor,read,want", [
-    ({"n": 2, "last_why": "truncated"}, "07:30", {"state": "thin", "n": 9}, "read failed — truncated"),
-    ({"n": 1, "last_why": "rate_limited"}, "10:00", None, "read failed — rate_limited"),
-    ({"n": 0, "last_why": "truncated"}, "07:30", {"state": "thin", "n": 9}, "catching up — read through 07:30"),
-    ({"n": 0}, "07:30", None, "catching up — read through 07:30"),
-    ({"n": 0}, "10:00", {"state": "thin", "n": 9}, "thin tape — 9 prints"),
-    ({"n": 0, "last_why": "error"}, "10:00", {"state": "no_prints"}, "no prints yet"),
-    ({"n": 0}, "10:00", None, "no prints yet"),
+def test_tape_block_has_exactly_six_keys_and_no_stale(install):
+    for final in (False, True):
+        blk = SV.tape_block(codx_read(), read_at=READ_AT, final=final)
+        assert set(blk) == {"as_of_et", "read_at", "n", "final", "notes", "tags"}
+        assert "stale" not in blk and blk["final"] is final
+
+
+@pytest.mark.parametrize("outcome,want", [
+    ({"state": "failed", "why": "error"}, "read failed — error"),
+    ({"state": "failed", "why": "rate_limited"}, "read failed — rate_limited"),
+    ({"state": "failed", "why": "truncated"}, "read failed — truncated"),
+    ({"state": "failed", "why": "bad"}, "read failed — bad"),
+    ({"state": "failed"}, "read failed — error"),
+    ({"state": "failed", "why": "  "}, "read failed — error"),
+    ({"state": "thin", "n": 12}, "thin tape — 12 prints"),
+    ({"state": "no_prints"}, "no prints yet"),
+    ({"state": "busy"}, "another tape read is running — open again in a moment"),
+    ({"state": "behind"}, "read failed — error"),
+    ({}, "read failed — error"),
+    (None, "read failed — error"),
 ])
-def test_tape_why_exactly_one_reason_first_match_wins(install, fails, cursor, read, want):
-    install({"X": _doc("X", cursor, read=read, fails=fails, pm=_pm(30.0))}, live_pass())
-    row = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]
-    assert "tape" not in row and row["tape_why"] == want
-    whys = [s for s in strings(row) if s.startswith(("read failed", "catching up", "thin tape", "no prints yet"))]
-    assert whys == [want]
+def test_unread_why_exactly_one_reason(install, outcome, want):
+    assert SV.unread_why(outcome) == want
+    b = SV.read_body("X", "2026-12-10", live=True, now=NOW_LIVE, outcome=outcome)
+    assert b["read"] == "unread" and b["why"] == want and "tape" not in b
+    assert list(b) == ["state", "symbol", "session", "live", "served_at_et", "stale_after_sec", "rule", "read",
+                       "cached", "why"]
+    assert not any("0%" in s for s in strings(b))
 
 
-def test_ok_read_with_a_later_failure_keeps_the_tape_and_notes_it(install):
-    d = _doc("X", "09:30", read=_read("09:30", 50.0, 10, 5, 0), fails={"n": 1, "last_why": "rate_limited"})
-    install({"X": d}, live_pass())
-    tape = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["tape"]
-    assert tape["notes"] == ["last read failed — rate_limited", "catching up — read through 09:30"]
-    assert tape["tags"]
+def test_negative_a_failed_read_never_names_a_side_or_a_zero(install):
+    b = SV.read_body("X", "2026-12-10", live=True, now=NOW_LIVE, outcome={"state": "failed", "why": "error"})
+    words = strings(b)
+    assert not [s for s in words if re.search("buyer|seller|no prints|0%", s, re.I)]
+    rw = SV._qf().READ_WORDS
+    assert not [s for s in words if s in rw]
 
 
-def test_negative_recovered_name_shows_no_failure_word(install):
-    d = _doc("X", "10:00", read=_read("10:00", 50.0, 10, 5, 0), fails={"n": 0, "last_why": "truncated"})
-    install({"X": d}, live_pass())
-    row = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]
-    assert row["tape"]["notes"] == []
-    assert not any("fail" in s or "truncated" in s for s in strings(row))
+def test_negative_no_prints_names_no_seller_word(install):
+    b = SV.read_body("X", "2026-12-10", live=True, now=NOW_LIVE, outcome={"state": "no_prints"})
+    assert b["why"] == "no prints yet" and "tape" not in b
+    assert not any(re.search("sell", s, re.I) for s in strings(b))
 
 
-def test_negative_pass_doc_of_another_session_is_not_a_target(install):
-    p = live_pass()
-    p["session"] = "2026-12-09"
-    install({"X": _doc("X", "07:30")}, p)
-    assert SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["tape_why"] == "no prints yet"
+def test_cached_and_final_ride_through(install):
+    b = ok_body(codx_read(), live=False, now=et(2026, 12, 10, 21, 0), final=True, cached=True)
+    assert b["cached"] is True and b["live"] is False and b["tape"]["final"] is True
+    u = SV.read_body("X", "2026-12-10", live=True, now=NOW_LIVE, outcome={"state": "failed", "why": "truncated"},
+                     cached=True)
+    assert u["cached"] is True and u["why"] == "read failed — truncated"
 
 
-# ── NaN never served ─────────────────────────────────────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("field,val,gone", [
     ("buy_share", float("nan"), "buyers"), ("dark_pct", float("inf"), "dark"),
     ("retail_pct", float("-inf"), "retail"), ("delta_sh", float("nan"), "buyers"),
 ])
 def test_negative_non_finite_drops_that_tag_only(install, field, val, gone):
-    docs = live_docs()
-    docs["CODX"]["read"][field] = val
-    install(docs, live_pass())
-    p = SV.payload("CODX", now=NOW_LIVE, db=DB)
-    keys = [t["key"] for t in p["rows"]["CODX"]["tape"]["tags"]]
+    read = codx_read()
+    read[field] = val
+    b = _scrub(ok_body(read))
+    keys = [t["key"] for t in b["tape"]["tags"]]
     assert gone not in keys and len(keys) == 4
-    json.dumps(p, allow_nan=False)
+    json.dumps(b, allow_nan=False)
 
 
-def test_negative_non_finite_in_blocks_bursts_and_pm(install):
-    docs = live_docs()
-    docs["CODX"]["read"]["blocks"]["buy_usd"] = float("nan")
-    docs["CODX"]["read"]["bursts"]["buy"] = float("inf")
-    docs["CODX"]["pm"]["pct"] = float("nan")
-    docs["CODX"]["read"]["n"] = float("nan")
-    install(docs, live_pass())
+def test_negative_non_finite_in_blocks_bursts_and_n(install):
+    read = codx_read()
+    read["blocks"]["buy_usd"] = float("nan")
+    read["bursts"]["buy"] = float("inf")
+    read["n"] = float("nan")
+    b = _scrub(ok_body(read))
+    assert [t["key"] for t in b["tape"]["tags"]] == ["buyers", "dark", "retail"]
+    assert b["tape"]["n"] is None
+    json.dumps(b, allow_nan=False)
+
+
+def _scrub(o):
+    from rotation.api import _scrub as scrub
+    return scrub(o)
+
+
+def test_negative_zero_bursts_zero_blocks_no_rows(install):
+    read = _read("10:00", 61.0, 220_500, 8_000, 0, dark_pct=58.2)
+    assert [t["key"] for t in ok_body(read)["tape"]["tags"]] == ["buyers", "dark"]
+
+
+def test_negative_under_one_dollar_no_retail_tag_and_the_note(install):
+    read = live_docs()["PENNY"]["read"]
+    tape = ok_body(read, sym="PENNY")["tape"]
+    assert [t["key"] for t in tape["tags"]] == ["buyers", "blocks", "dark"]
+    assert tape["notes"] == ["🛒 not read under $1 — sub-penny prices are ordinary quotes there"]
+    assert tape["tags"][1]["text"] == "🧱 2.8K"
+
+
+def test_negative_zero_sided_shares_no_buyers_tag(install):
+    read = _read("10:00", None, 0, 0, 2, dark_pct=40.0)
+    assert [t["key"] for t in ok_body(read)["tape"]["tags"]] == ["dark"]
+
+
+def test_tag_order_is_the_served_order(install):
+    for read in (codx_read(), live_docs()["PENNY"]["read"], live_docs()["TAPEONLY"]["read"]):
+        keys = [t["key"] for t in ok_body(read)["tape"]["tags"]]
+        assert keys == [k for k in C.KEYS if k in keys]
+
+
+@pytest.mark.parametrize("buy,sell,tone", [(3, 0, "buy"), (0, 2, "sell"), (1, 1, "flat")])
+def test_bursts_tone_only_when_all_one_side(buy, sell, tone, install):
+    install({}, None)
+    read = _read("10:00", 50.0, 1, 1, 2, bursts={"buy": buy, "sell": sell, "last": None})
+    t = [x for x in SV.tag_rows(read) if x["key"] == "bursts"][0]
+    assert t["tone"] == tone and t["text"] == f"⚡ {buy + sell}"
+
+
+@pytest.mark.parametrize("i,tone", [(0, "buy"), (1, "sell"), (2, "flat"), (3, "flat"), (4, "flat")])
+def test_buyers_tone_from_the_house_word(i, tone, install):
+    install({}, None)
+    t = SV.tag_rows(_read("10:00", 50.0, 1, 1, i))[0]
+    assert t["key"] == "buyers" and t["tone"] == tone
+
+
+def test_buyer_and_seller_shares_always_sum_to_100(install):
+    install({}, None)
+    for b in (0.4, 46.5, 53.5, 99.6, 50.0):
+        head = SV.tag_rows(_read("10:00", b, 1, 1, 2))[0]["lines"][0]
+        nums = [int(x) for x in re.findall(r"(\d+)%", head)]
+        assert sum(nums) == 100, head
+
+
+# ── testing flag ─────────────────────────────────────────────────────────────────────────────────────────────────────
+def test_every_tape_tag_is_testing_with_the_last_line(install):
+    for read in (codx_read(), live_docs()["PENNY"]["read"]):
+        for t in ok_body(read)["tape"]["tags"]:
+            assert t["key"] in C.TESTING and t["testing"] is True
+            assert t["lines"][-1] == "🧪 being tested — no measured read yet"
+            assert t["title"].endswith(" · 🧪 being tested")
+
+
+def test_verdict_text_is_none_while_testing():
+    assert all(SV.verdict_text(k) is None for k in C.TAPE_KEYS)
+
+
+def test_negative_a_key_out_of_testing_with_no_measured_file_raises_and_stays_testing(install, monkeypatch, tmp_path):
+    monkeypatch.setattr(C, "TESTING", frozenset(set(C.TAPE_KEYS) - {"dark"}))
+    monkeypatch.setattr(SV, "BACKEND", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        SV.verdict_text("dark")
+    dark = [t for t in ok_body(codx_read())["tape"]["tags"] if t["key"] == "dark"][0]
+    assert dark["testing"] is True and dark["lines"][-1] == SV.TESTING_LINE
+    install(live_docs(), live_pass())
     p = SV.payload("CODX", now=NOW_LIVE, db=DB)
-    row = p["rows"]["CODX"]
-    assert [t["key"] for t in row["tape"]["tags"]] == ["buyers", "dark", "retail"]
+    assert [x for x in p["legend"] if x["key"] == "dark"][0]["testing"] is True
+
+
+def test_a_key_out_of_testing_with_its_words_prints_the_verdict(install, monkeypatch, tmp_path):
+    monkeypatch.setattr(C, "TESTING", frozenset(set(C.TAPE_KEYS) - {"dark"}))
+    monkeypatch.setattr(SV, "BACKEND", tmp_path)
+    words = {fid: {o: "NULL" for o in C.STUDY_OUTCOMES} for fid in C.STUDY_FEATURES["dark"]}
+    (tmp_path / C.MEASURED_TAPE).parent.mkdir(parents=True)
+    (tmp_path / C.MEASURED_TAPE).write_text(json.dumps({"words": words}), encoding="utf-8")
+    v = SV.verdict_text("dark")
+    assert v.startswith(f"Measured ({C.STUDY_ID}): ") and "trf_share_D: win15 NULL" in v
+    dark = [t for t in ok_body(codx_read())["tape"]["tags"] if t["key"] == "dark"][0]
+    assert dark["testing"] is False and dark["lines"][-1] == v and C.TESTING_TEXT not in dark["title"]
+    del words["trf_share_H"]
+    (tmp_path / C.MEASURED_TAPE).write_text(json.dumps({"words": words}), encoding="utf-8")
+    with pytest.raises(KeyError):
+        SV.verdict_text("dark")
+
+
+# ── wording ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+def _all(install) -> list:
+    g = build_golden(install)
+    bodies = [ok_body(codx_read()), ok_body(live_docs()["PENNY"]["read"], sym="PENNY")]
+    bodies += [SV.read_body("X", "2026-12-10", live=True, now=NOW_LIVE, outcome=o)
+               for o in ({"state": "failed", "why": "error"}, {"state": "thin", "n": 3}, {"state": "no_prints"},
+                         {"state": "busy"})]
+    return strings(g) + strings(bodies)
+
+
+def test_negative_the_b_word_is_in_no_served_string(install):
+    assert not [s for s in _all(install) if BWORD.search(s)]
+
+
+def test_negative_no_tape_check_and_no_check_3(install):
+    assert not [s for s in _all(install) if "Tape check" in s or "check 3" in s.lower()]
+    assert not [s for s in _all(install) if "✓" in s or "✗" in s]
+
+
+def test_tick_rule_in_the_buyers_lines(install):
+    t = ok_body(codx_read())["tape"]["tags"][0]
+    assert t["key"] == "buyers" and any("tick rule" in s for s in t["lines"])
+    assert C.RULE_NOTE in t["lines"]
+    assert any(s.startswith("Session -152,400 sh · last 30 min -12,100 sh — 5-minute buckets through 10:00 ET")
+               for s in t["lines"])
+
+
+def test_bursts_rule_line_ends_with_the_named_numbers(install):
+    from orderflow import qqq_flow as QF
+    t = [x for x in ok_body(codx_read())["tape"]["tags"] if x["key"] == "bursts"][0]
+    rule = t["lines"][-2]
+    assert rule.endswith(f"up to {TP.BURSTS_MAX} per {QF.BUCKET_SEC // 60} min")
+    assert rule.startswith(f"A burst = {TP.BURST_WINDOW_SEC} s, ≥ ${TP.BURST_MIN_DOLLARS:,.0f}")
+    assert t["lines"][1] == "Last 09:52:10 ET — buy $284,200"
+
+
+def test_negative_nothing_measured_predicts_it_in_no_pm_line(install):
+    g = build_golden(install)
+    pm_lines = [s for p in g.values() for r in p["rows"].values() for s in (r.get("pm") or {}).get("lines", [])]
+    assert pm_lines and not [s for s in pm_lines if "Nothing measured predicts it" in s]
+
+
+def test_pm_text_edges_through_the_served_chip(install):
+    for pct, text in [(0.04, "🅿️ <0.1%"), (6.6, "🅿️ 6.6%"), (40.2, "🅿️ 40%"), (250.0, "🅿️ ×2.5")]:
+        install({"X": _doc("X", "10:00", pm=_pm(pct))}, live_pass())
+        assert SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["pm"]["text"] == text
+
+
+def test_negative_pm_without_a_basis_label_is_dropped(install):
+    pm = _pm(30.0)
+    pm["of"] = None
+    install({"X": _doc("X", "10:00", pm=pm)}, live_pass())
+    row = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]
     assert "pm" not in row and row["pm_why"] == "no premarket volume"
-    assert row["tape"]["n"] is None
-    json.dumps(p, allow_nan=False)
 
 
 # ── owner gate ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -454,9 +650,11 @@ def test_negative_a_direct_call_with_the_depends_object_is_owner_only(install, o
     assert st.calls == []
 
 
-def test_the_route_is_the_one_path():
+def test_the_routes_are_the_two_paths():
     from chart_maps.gg_tags import api as API
-    assert [getattr(r, "path", None) for r in API.router.routes] == ["/chart-maps/gajjala/tape-tags"]
+    assert [getattr(r, "path", None) for r in API.router.routes] == ["/chart-maps/gajjala/tape-tags",
+                                                                     "/chart-maps/gajjala/tape-tags/read"]
+    assert API.PATH_READ == API.PATH + "/read"
 
 
 # ── switch / faults ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -516,167 +714,3 @@ def test_negative_empty_symbols_is_no_rows_and_no_store_read(install, sym):
     st = install(live_docs(), live_pass())
     p = SV.payload(sym, now=NOW_LIVE, db=DB)
     assert p["state"] == "ok" and p["rows"] == {} and st.calls == []
-
-
-# ── which tags exist ─────────────────────────────────────────────────────────────────────────────────────────────────
-def test_negative_zero_bursts_zero_blocks_no_rows(install):
-    install(live_docs(), live_pass())
-    keys = [t["key"] for t in SV.payload("TAPEONLY", now=NOW_LIVE, db=DB)["rows"]["TAPEONLY"]["tape"]["tags"]]
-    assert keys == ["buyers", "dark"]
-
-
-def test_negative_under_one_dollar_no_retail_tag_and_the_note(install):
-    install(live_docs(), live_pass())
-    tape = SV.payload("PENNY", now=NOW_LIVE, db=DB)["rows"]["PENNY"]["tape"]
-    assert [t["key"] for t in tape["tags"]] == ["buyers", "blocks", "dark"]
-    assert tape["notes"] == ["🛒 not read under $1 — sub-penny prices are ordinary quotes there"]
-    assert tape["tags"][1]["text"] == "🧱 2.8K"
-
-
-def test_negative_zero_sided_shares_no_buyers_tag(install):
-    docs = {"X": _doc("X", "10:00", read=_read("10:00", None, 0, 0, 2, dark_pct=40.0))}
-    install(docs, live_pass())
-    keys = [t["key"] for t in SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["tape"]["tags"]]
-    assert keys == ["dark"]
-
-
-def test_tag_order_is_the_served_order(install):
-    install(live_docs(), live_pass())
-    for row in SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)["rows"].values():
-        keys = [t["key"] for t in (row.get("tape") or {}).get("tags", [])]
-        assert keys == [k for k in C.KEYS if k in keys]
-
-
-@pytest.mark.parametrize("buy,sell,tone", [(3, 0, "buy"), (0, 2, "sell"), (1, 1, "flat")])
-def test_bursts_tone_only_when_all_one_side(buy, sell, tone, install):
-    install({}, None)
-    read = _read("10:00", 50.0, 1, 1, 2, bursts={"buy": buy, "sell": sell, "last": None})
-    t = [x for x in SV.tag_rows(read) if x["key"] == "bursts"][0]
-    assert t["tone"] == tone and t["text"] == f"⚡ {buy + sell}"
-
-
-@pytest.mark.parametrize("i,tone", [(0, "buy"), (1, "sell"), (2, "flat"), (3, "flat"), (4, "flat")])
-def test_buyers_tone_from_the_house_word(i, tone, install):
-    install({}, None)
-    t = SV.tag_rows(_read("10:00", 50.0, 1, 1, i))[0]
-    assert t["key"] == "buyers" and t["tone"] == tone
-
-
-def test_buyer_and_seller_shares_always_sum_to_100(install):
-    install({}, None)
-    for b in (0.4, 46.5, 53.5, 99.6, 50.0):
-        head = SV.tag_rows(_read("10:00", b, 1, 1, 2))[0]["lines"][0]
-        nums = [int(x) for x in re.findall(r"(\d+)%", head)]
-        assert sum(nums) == 100, head
-
-
-# ── testing flag ─────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_every_tape_tag_is_testing_with_the_last_line(install):
-    install(live_docs(), live_pass())
-    for row in SV.payload(LIVE_SYMS, now=NOW_LIVE, db=DB)["rows"].values():
-        for t in (row.get("tape") or {}).get("tags", []):
-            assert t["key"] in C.TESTING and t["testing"] is True
-            assert t["lines"][-1] == "🧪 being tested — no measured read yet"
-            assert t["title"].endswith(" · 🧪 being tested")
-
-
-def test_verdict_text_is_none_while_testing():
-    assert all(SV.verdict_text(k) is None for k in C.TAPE_KEYS)
-
-
-def test_negative_a_key_out_of_testing_with_no_measured_file_raises_and_stays_testing(install, monkeypatch, tmp_path):
-    monkeypatch.setattr(C, "TESTING", frozenset(set(C.TAPE_KEYS) - {"dark"}))
-    monkeypatch.setattr(SV, "BACKEND", tmp_path)
-    with pytest.raises(FileNotFoundError):
-        SV.verdict_text("dark")
-    install(live_docs(), live_pass())
-    p = SV.payload("CODX", now=NOW_LIVE, db=DB)
-    dark = [t for t in p["rows"]["CODX"]["tape"]["tags"] if t["key"] == "dark"][0]
-    assert dark["testing"] is True and dark["lines"][-1] == SV.TESTING_LINE
-    assert [x for x in p["legend"] if x["key"] == "dark"][0]["testing"] is True
-
-
-def test_a_key_out_of_testing_with_its_words_prints_the_verdict(install, monkeypatch, tmp_path):
-    monkeypatch.setattr(C, "TESTING", frozenset(set(C.TAPE_KEYS) - {"dark"}))
-    monkeypatch.setattr(SV, "BACKEND", tmp_path)
-    words = {fid: {o: "NULL" for o in C.STUDY_OUTCOMES} for fid in C.STUDY_FEATURES["dark"]}
-    (tmp_path / C.MEASURED_TAPE).parent.mkdir(parents=True)
-    (tmp_path / C.MEASURED_TAPE).write_text(json.dumps({"words": words}), encoding="utf-8")
-    v = SV.verdict_text("dark")
-    assert v.startswith(f"Measured ({C.STUDY_ID}): ") and "trf_share_D: win15 NULL" in v
-    install(live_docs(), live_pass())
-    dark = [t for t in SV.payload("CODX", now=NOW_LIVE, db=DB)["rows"]["CODX"]["tape"]["tags"]
-            if t["key"] == "dark"][0]
-    assert dark["testing"] is False and dark["lines"][-1] == v and C.TESTING_TEXT not in dark["title"]
-    del words["trf_share_H"]
-    (tmp_path / C.MEASURED_TAPE).write_text(json.dumps({"words": words}), encoding="utf-8")
-    with pytest.raises(KeyError):
-        SV.verdict_text("dark")
-
-
-# ── wording ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-def _all(install) -> list:
-    g = build_golden(install)
-    return strings(g)
-
-
-def test_negative_the_b_word_is_in_no_served_string(install):
-    assert not [s for s in _all(install) if BWORD.search(s)]
-
-
-def test_negative_no_tape_check_and_no_check_3(install):
-    assert not [s for s in _all(install) if "Tape check" in s or "check 3" in s.lower()]
-    assert not [s for s in _all(install) if "✓" in s or "✗" in s]
-
-
-def test_tick_rule_in_the_buyers_lines(install):
-    install(live_docs(), live_pass())
-    t = SV.payload("CODX", now=NOW_LIVE, db=DB)["rows"]["CODX"]["tape"]["tags"][0]
-    assert t["key"] == "buyers" and any("tick rule" in s for s in t["lines"])
-    assert C.RULE_NOTE in t["lines"]
-    assert any(s.startswith("Session -152,400 sh · last 30 min -12,100 sh — 5-minute buckets through 10:00 ET")
-               for s in t["lines"])
-
-
-def test_bursts_rule_line_ends_with_the_named_numbers(install):
-    from orderflow import qqq_flow as QF
-    install(live_docs(), live_pass())
-    t = [x for x in SV.payload("CODX", now=NOW_LIVE, db=DB)["rows"]["CODX"]["tape"]["tags"] if x["key"] == "bursts"][0]
-    rule = t["lines"][-2]
-    assert rule.endswith(f"up to {TP.BURSTS_MAX} per {QF.BUCKET_SEC // 60} min")
-    assert rule.startswith(f"A burst = {TP.BURST_WINDOW_SEC} s, ≥ ${TP.BURST_MIN_DOLLARS:,.0f}")
-    assert t["lines"][1] == "Last 09:52:10 ET — buy $284,200"
-
-
-def test_negative_nothing_measured_predicts_it_in_no_pm_line(install):
-    g = build_golden(install)
-    pm_lines = [s for p in g.values() for r in p["rows"].values() for s in (r.get("pm") or {}).get("lines", [])]
-    assert pm_lines and not [s for s in pm_lines if "Nothing measured predicts it" in s]
-
-
-def test_pm_text_edges_through_the_served_chip(install):
-    for pct, text in [(0.04, "🅿️ <0.1%"), (6.6, "🅿️ 6.6%"), (40.2, "🅿️ 40%"), (250.0, "🅿️ ×2.5")]:
-        install({"X": _doc("X", "10:00", pm=_pm(pct))}, live_pass())
-        assert SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]["pm"]["text"] == text
-
-
-def test_negative_pm_without_a_basis_label_is_dropped(install):
-    pm = _pm(30.0)
-    pm["of"] = None
-    install({"X": _doc("X", "10:00", pm=pm)}, live_pass())
-    row = SV.payload("X", now=NOW_LIVE, db=DB)["rows"]["X"]
-    assert "pm" not in row and row["pm_why"] == "no premarket volume"
-
-
-def test_NEGATIVE_after_the_close_a_short_cursor_is_never_catching_up(install, monkeypatch):
-    """Review 2026-12-10: outside the live window the child never runs, so nothing is catching up (spec §2.8, C4).
-    A short cursor with an ok read carries no note; with no ok read the reason is never 'catching up'."""
-    row = SV.row_of(_doc("X", "19:40", read=_read("19:40", 50.0, 10, 5, 0)), live=False,
-                    now=et(2026, 12, 12, 10, 0), target="20:00", testing={})
-    assert row["tape"]["notes"] == [] and row["tape"]["final"] is False
-    bare = SV.row_of(_doc("Y", "19:40", read=None), live=False, now=et(2026, 12, 12, 10, 0), target="20:00",
-                     testing={})
-    assert not str(bare.get("tape_why", "")).startswith("catching up")
-    live_row = SV.row_of(_doc("Z", "19:40", read=None), live=True, now=et(2026, 12, 10, 19, 50), target="20:00",
-                         testing={})
-    assert live_row["tape_why"] == "catching up — read through 19:40"

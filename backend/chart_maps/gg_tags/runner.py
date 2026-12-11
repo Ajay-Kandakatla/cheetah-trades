@@ -1,20 +1,17 @@
-"""🏷 GG tape + premarket tags — the cron child (spec tapetags §3.4, package be-pass, 2026-12-10). INFO ONLY: nothing here
-is a filter, sort, gate, push, alert, lane or Auto-Pilot input; it writes its own two collections and nothing else.
+"""🏷 GG premarket tag — the cron child (spec tapetap §3.3, package be-pass, 2026-12-10). INFO ONLY: nothing here is a
+filter, sort, gate, push, alert, lane or Auto-Pilot input; it writes its own two collections and nothing else.
 
 Spawned DETACHED at the END of the 🚩 cron pass (`python -m chart_maps.gg_tags.runner --child`, C.ARGV_CHILD — the
 run_1m rule, never in-process). One pass:
   1. switch off → "off"; outside run.in_window → "closed"; session = tab.session_for(now).
-  2. the GG5 lease over C.COLL_STATE with ST.LEASE_ON_DEMAND — the FREE-ONLY claim (no 240 s cron gap) [C8];
+  2. the GG5 lease over C.COLL_STATE with ST.LEASE_ON_DEMAND — the FREE-ONLY claim (no 240 s cron gap);
      held → note_busy + "busy". Released with the claim's token in `finally`.
   3. names: his 👀 Watch names (run_rules.watch_names order) → the 🚩 carded names not already listed, by
      (tab.TILE_STATES index of the best carded state, symbol); cut at C.MAX_NAMES; store.ensure for each.
   4. 🅿️ step, NO fetch: the stored pass pm_levels, else the Watch tile's stored 1-minute bars, over the float the card
      shows (gajjala_watch.float_read.section) → pm.block → store.set_pm.
-  5. tape step: ROUNDS of hops ≤ QF.HOP_MAX_MIN from each name's cursor toward the pass target, workers() at a time,
-     one hop in flight per name, each hop ONE compare-and-set (store.apply_hop); `read` only on the hop that reaches
-     the target; a fault leaves the name at its last APPLIED hop; no hop STARTS after C.START_BY_SEC [C7].
-  6. store.write_pass on every claimed run. State "degraded" when names > 0, no hop advanced and every name ended the
-     pass on a fault (cost probe 2026-12-10); `errors` splits faults.error by class (refused / ssl / timeout / other).
+Then store.write_pass (PASS_KEYS) on every claimed run. The child NEVER pulls tape: the tape tags are read on tap for one
+name (on_tap.py) — his pick 2026-12-10 "🅿️ now, tape on tap", after the measured refusals (docs/gajjala/tape_tags).
 `--dry-run`: the package's two collections in memory (store.DryDB), every other read real and read-only; writes NOTHING.
 """
 from __future__ import annotations
@@ -24,19 +21,14 @@ import json
 import logging
 import math
 import os
-import socket
-import ssl
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
 from chart_maps.gajjala import store as ST
-from orderflow import qqq_flow as QF
-from orderflow import tape as TP
 
 from . import constants as C
 from . import store
@@ -45,12 +37,8 @@ log = logging.getLogger("chart_maps.gg_tags.runner")
 ET = ZoneInfo("America/New_York")
 
 PROC_NAME = "gg tape tags"
-FAULT_KEYS = ("rate_limited", "truncated", "error", "bad", "lost")
 PM_KEYS = ("tagged", "no_float", "float_suspect", "no_volume")
-ERROR_KEYS = ("refused", "ssl", "timeout", "other")       # faults.error split by exception class (cost probe 2026-12-10)
-PASS_KEYS = ("_id", "at", "session", "target", "state", "names", "capped", "hops", "rounds", "retried", "prints",
-             "behind", "faults", "errors", "pm", "wall_s", "pull_s", "sum_s", "max_hop_s", "max_rss_mb")
-ENV_WORKERS = "GG_TAPE_TAGS_WORKERS"      # MEASUREMENT ONLY: an int 1..C.WORKERS LOWERS the hops in flight; else C.WORKERS
+PASS_KEYS = ("_id", "at", "session", "state", "names", "capped", "pm", "wall_s", "max_rss_mb")
 
 
 # ── dependencies (real by default; tests and --dry-run swap them) ─────────────────────────────────────────────────────
@@ -73,11 +61,6 @@ def _pass_doc(st):
     return st.latest_cron_pass()
 
 
-def _tr():
-    from . import tape_read
-    return tape_read
-
-
 def _pm():
     from . import pm
     return pm
@@ -85,7 +68,6 @@ def _pm():
 
 @dataclass
 class Deps:
-    fetch: Optional[Callable] = None          # None → tape_read.pull's own default (TP.fetch_trades at call time)
     clock: Callable = time.monotonic
     carded: Callable = store.carded_today     # (st, session) → [read doc]
     watch_names: Callable = _watch_names      # (db, now) → [SYM]
@@ -93,7 +75,6 @@ class Deps:
     floats: Callable = _floats                # (names, session, now, tags_by) → {SYM: float block}
     pass_doc: Callable = _pass_doc            # (st) → the 🚩 latest cron pass doc | None
     tiles: Callable = store.tiles_for         # (db, names) → {SYM: tile doc}
-    tr: object = None                         # None → chart_maps.gg_tags.tape_read (tests fake it here)
     pm: object = None                         # None → chart_maps.gg_tags.pm (tests fake it here)
 
 
@@ -157,48 +138,6 @@ def _max_rss_mb() -> float:
         return 0.0
 
 
-def workers() -> int:
-    """Hops in flight this pass: C.WORKERS, or ENV_WORKERS when it is an int in [1, C.WORKERS] (it can only LOWER).
-    Anything else (unset, blank, not an int, < 1, > C.WORKERS) → C.WORKERS. Read at pass start."""
-    cap = max(1, int(C.WORKERS))
-    raw = os.environ.get(ENV_WORKERS)
-    if raw is None:
-        return cap
-    try:
-        n = int(str(raw).strip())
-    except ValueError:
-        return cap
-    return n if 1 <= n <= cap else cap
-
-
-def _chain(exc, depth: int = 8) -> list:
-    """exc and what it wraps (__cause__, __context__, urllib3 `.reason`, exception args), de-duplicated, bounded."""
-    out, todo = [], [exc]
-    while todo and len(out) < depth:
-        e = todo.pop(0)
-        if not isinstance(e, BaseException) or any(e is o for o in out):
-            continue
-        out.append(e)
-        todo += [e.__cause__, e.__context__, getattr(e, "reason", None)]
-        todo += [a for a in getattr(e, "args", ()) if isinstance(a, BaseException)]
-    return out
-
-
-def err_class(exc) -> str:
-    """ERROR_KEYS word for a failed pull's exception, read from the CLASS (never the message) of exc and what it wraps:
-    "refused" (a ConnectionRefusedError anywhere in the chain — checked first: urllib3's NewConnectionError subclasses
-    ConnectTimeoutError) → "ssl" (ssl.SSLError, SSL EOF included, or a class named SSL*) → "timeout" (TimeoutError /
-    socket.timeout, or a class whose own name holds "Timeout") → "other". None / not an exception → "other"."""
-    chain = _chain(exc) if isinstance(exc, BaseException) else []
-    if any(isinstance(e, ConnectionRefusedError) for e in chain):
-        return "refused"
-    if any(isinstance(e, ssl.SSLError) or type(e).__name__.startswith("SSL") for e in chain):
-        return "ssl"
-    if any(isinstance(e, (TimeoutError, socket.timeout)) or "Timeout" in type(e).__name__ for e in chain):
-        return "timeout"
-    return "other"
-
-
 def _best_state_index(doc) -> int:
     from chart_maps.gajjala import tab
     from chart_maps.gajjala_watch import tags as WT
@@ -240,7 +179,7 @@ def names_for(db, st, session, now, deps: Deps) -> tuple:
 
 # ── the pass ─────────────────────────────────────────────────────────────────────────────────────────────────────
 def run_pass(now=None, *, db=None, deps=None, dry=False, symbols=None) -> dict:
-    """One child pass (spec §3.4 steps 1–6). Returns the pass doc on a claimed run, else {"state": off|closed|busy|
+    """One child pass (module docstring steps 1–4 + the pass doc). Returns the pass doc on a claimed run, else {"state": off|closed|busy|
     no_db}."""
     deps = deps or _default_deps()
     if not enabled():
@@ -270,7 +209,6 @@ def run_pass(now=None, *, db=None, deps=None, dry=False, symbols=None) -> dict:
 
 
 def _claimed(db, now, session, is_today, deps: Deps, symbols, t0: float) -> dict:
-    TR = deps.tr or _tr()
     siso = session.isoformat()[:10]
     now_et = now.astimezone(ET)
     st = _store()
@@ -295,18 +233,10 @@ def _claimed(db, now, session, is_today, deps: Deps, symbols, t0: float) -> dict
 
     pm_counts = _pm_step(db, st, names, flags, session, is_today, now, now_et, deps)
 
-    out = {"_id": C.PASS_DOC_ID, "at": now, "session": siso, "target": None, "state": "ok", "names": len(names),
-           "capped": n_cut, "hops": 0, "rounds": 0, "retried": 0, "prints": 0, "behind": 0,
-           "faults": {k: 0 for k in FAULT_KEYS}, "errors": {k: 0 for k in ERROR_KEYS}, "pm": pm_counts,
-           "wall_s": 0.0, "pull_s": 0.0, "sum_s": 0.0, "max_hop_s": 0.0, "max_rss_mb": 0.0}
-    target = int(TR.target_m(now_et))
-    out["target"] = QF._hm_s(target)
-    _tape_step(db, siso, session, names, target, deps, TR, t0, now, out, n_workers=workers())
-    out["wall_s"] = _r(deps.clock() - t0)
-    out["max_rss_mb"] = _max_rss_mb()
+    out = {"_id": C.PASS_DOC_ID, "at": now, "session": siso, "state": "ok", "names": len(names), "capped": n_cut,
+           "pm": pm_counts, "wall_s": _r(deps.clock() - t0), "max_rss_mb": _max_rss_mb()}
     store.write_pass(db, out)
-    log.info("gg tape tags: %s — %d names, %d hops, %d behind, %.1f s", out["state"], out["names"], out["hops"],
-             out["behind"], out["wall_s"])
+    log.info("gg tape tags: ok — %d names, %d 🅿️, %.1f s", out["names"], pm_counts.get("tagged", 0), out["wall_s"])
     return out
 
 
@@ -358,112 +288,6 @@ def _pm_step(db, st, names, flags, session, is_today, now, now_et, deps: Deps) -
     return counts
 
 
-def _tape_step(db, siso, session, names, target: int, deps: Deps, TR, t0: float, now, out: dict, *,
-               n_workers: Optional[int] = None) -> None:
-    try:
-        docs = store.load(db, siso, names)
-    except Exception as exc:                                    # noqa: BLE001
-        log.warning("gg tape tags: load failed: %s", type(exc).__name__)
-        out["state"], out["behind"] = "error", len(names)
-        return
-    pend: dict = {}
-    for s in names:
-        d = docs.get(str(s).upper())
-        if d is None:
-            continue
-        pend[s] = {"cursor_m": QF._min(d.get("cursor") or QF.TAPE_OPEN), "carry": d.get("carry"),
-                   "fine": (d.get("fails") or {}).get("last_why") == "truncated",
-                   "b": dict(d.get("b") or {}), "bursts": list(d.get("bursts") or [])}
-
-    def hop(sym: str, p: dict) -> dict:
-        if deps.clock() - t0 > C.START_BY_SEC:
-            return {"budget": True}
-        start = p["cursor_m"]
-        end = min(target, start + QF.HOP_MAX_MIN)
-        h0 = deps.clock()
-        try:
-            res = TR.pull(sym, session, start, end, fine=p["fine"], fetch=deps.fetch) or {}
-        except Exception as exc:                                # noqa: BLE001 — pull never raises; fenced anyway
-            res = {"ok": False, "why": "error", "err": err_class(exc)}
-            log.warning("gg tape tags: pull %s raised %s", sym, type(exc).__name__)
-        h1 = deps.clock()
-        r = {"pull_s": h1 - h0, "sum_s": 0.0, "retried": bool(res.get("retried"))}
-        if not res.get("ok"):
-            why = res.get("why") or "error"
-            store.note_fail(db, siso, sym, why, now)
-            # The house fetch (tape.fetch_trades → massive_pages._pull_window) swallows the exception into a window
-            # status, so a failed pull that RETURNED carries no class → "other".
-            return dict(r, fault=why if why in FAULT_KEYS else "error", err=res.get("err") or "other", hop_s=h1 - h0)
-        trades = res.get("trades")
-        try:
-            rows, carry, bursts = TR.sum_hop(trades, p["carry"], session)
-        except ValueError:
-            store.note_fail(db, siso, sym, "bad", now)
-            return dict(r, fault="bad", sum_s=deps.clock() - h1, hop_s=deps.clock() - h0)
-        except Exception as exc:                                # noqa: BLE001
-            log.warning("gg tape tags: sum %s raised %s", sym, type(exc).__name__)
-            store.note_fail(db, siso, sym, "error", now)
-            return dict(r, fault="error", err=err_class(exc), sum_s=deps.clock() - h1, hop_s=deps.clock() - h0)
-        h2 = deps.clock()
-        merged = {"b": {**p["b"], **(rows or {})}, "cursor": QF._hm_s(end),
-                  "bursts": (p["bursts"] + list(bursts or []))[-TP.BURSTS_MAX:]}
-        read = None
-        if end == target:
-            try:
-                read = TR.read_of(sym, merged, end)
-            except Exception as exc:                            # noqa: BLE001
-                log.warning("gg tape tags: read %s raised %s", sym, type(exc).__name__)
-                store.note_fail(db, siso, sym, "error", now)
-                return dict(r, fault="error", err=err_class(exc), sum_s=h2 - h1, hop_s=deps.clock() - h0)
-        if not store.apply_hop(db, siso, sym, QF._hm_s(start), QF._hm_s(end), rows or {}, carry, list(bursts or []),
-                               read, now):
-            return dict(r, fault="lost", sum_s=h2 - h1, hop_s=deps.clock() - h0)
-        return dict(r, ok=True, end=end, carry=carry, merged=merged, sum_s=h2 - h1, hop_s=deps.clock() - h0,
-                    prints=0 if trades is None else int(len(trades)))
-
-    active = [s for s in names if s in pend and pend[s]["cursor_m"] < target]
-    stopped = False
-    faulted: set = set()
-    advanced = 0
-    with ThreadPoolExecutor(max_workers=max(1, int(n_workers if n_workers is not None else C.WORKERS))) as ex:
-        while active and not stopped:
-            futs = [(s, ex.submit(hop, s, pend[s])) for s in active]
-            nxt, started = [], 0
-            for s, f in futs:
-                r = f.result()
-                if r.get("budget"):
-                    stopped = True
-                    continue
-                started += 1
-                out["hops"] += 1
-                out["retried"] += 1 if r.get("retried") else 0
-                out["pull_s"] += r.get("pull_s") or 0.0
-                out["sum_s"] += r.get("sum_s") or 0.0
-                out["max_hop_s"] = max(out["max_hop_s"], r.get("hop_s") or 0.0)
-                if r.get("fault"):
-                    out["faults"][r["fault"]] += 1
-                    if r["fault"] == "error":
-                        err = r.get("err")
-                        out["errors"][err if err in ERROR_KEYS else "other"] += 1
-                    faulted.add(s)
-                    continue
-                advanced += 1
-                out["prints"] += r.get("prints") or 0
-                p = pend[s]
-                p["cursor_m"], p["carry"] = r["end"], r["carry"]
-                p["b"], p["bursts"] = r["merged"]["b"], r["merged"]["bursts"]
-                if p["cursor_m"] < target:
-                    nxt.append(s)
-            out["rounds"] += 1 if started else 0
-            active = nxt
-    out["behind"] = sum(1 for s in names if s not in pend or pend[s]["cursor_m"] < target)
-    if stopped:
-        out["state"] = "budget"
-    elif names and advanced == 0 and all(s in faulted for s in names):
-        out["state"] = "degraded"
-    out["pull_s"], out["sum_s"], out["max_hop_s"] = _r(out["pull_s"]), _r(out["sum_s"]), _r(out["max_hop_s"])
-
-
 # ── CLI ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _parse_now(s: Optional[str]) -> Optional[datetime]:
     if not s:
@@ -499,8 +323,8 @@ def main(argv=None) -> int:
             if a.json:
                 print(json.dumps(res, default=str, sort_keys=True))
             else:
-                print(f"pass {i + 1}: {res.get('state')} names {res.get('names')} hops {res.get('hops')} "
-                      f"behind {res.get('behind')} wall {res.get('wall_s')} s")
+                print(f"pass {i + 1}: {res.get('state')} names {res.get('names')} "
+                      f"🅿️ {(res.get('pm') or {}).get('tagged')} wall {res.get('wall_s')} s")
         return 0
     except Exception as exc:                                    # noqa: BLE001
         log.warning("gg tape tags: pass failed: %s", type(exc).__name__)

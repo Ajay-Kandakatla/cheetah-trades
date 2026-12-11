@@ -1087,25 +1087,38 @@ posts; a trailing `# GG <ts>` that `test_gajjala_verified_rules.py` ties to `ver
   `docs/gajjala/tv_style_chart_backend_2026_12_06.md` (HIS CALLs #1–#14); contract "⇄ TV-style chart (2026-12-06)"; ✨
   `gajjala-tv-style-chart-2026-12-06`. UNMEASURED. Not advice.
 - **🏷 Tape + premarket tags — 🚩 cards + 👀 Watch tiles (2026-12-10)** — Ajay, verbatim, on the five tape reads: "Yes
-  please dd these love it" · "May be add tags". INFO ONLY: never a filter, sort, gate, push, alert, lane or Auto-Pilot
-  input (guards G1–G8). Six tags in `C.KEYS` order — 🅿️ premarket volume vs float · ⚖️ buyers vs sellers · ⚡ bursts ·
-  🧱 block prints · 🌑 off-exchange share · 🛒 retail prints; 🅿️ + ⚖️ (`C.VISIBLE`) outside, the rest in the ⓘ fold /
-  ⋯ drawer, ONE of each per card / tile in every layout; no shake-out tag. Package `backend/chart_maps/gg_tags/`: a
-  DETACHED child (`python -m chart_maps.gg_tags.runner --child`) spawned at the END of the 🚩 cron pass reads trades
-  only, **tick rule** (`tape_control.RULE_WORD`), in hops ≤ `QF.HOP_MAX_MIN` per name, each ONE compare-and-set, with the
-  house engines (`tape.fetch_trades` / `split_by_kind` / `find_bursts` per 5-minute bucket, `qqq_flow.side_and_sum` +
-  `_sym_row` + `_control`, `darkpool.split_venues` + the block rule, `retail.identify`); ⚖️'s late window is the 🚦
-  5-minute-bucket twin, NOT the Tape tab's last-print window. 🅿️ = no fetch: the pass's stored `pm_levels`, else the
-  👀 tile's stored premarket bars, over the float the card shows. Free-only GG5 lease (`ST.LEASE_ON_DEMAND`), no hop
-  starts after `C.START_BY_SEC`, cap `C.MAX_NAMES`, switch `GG_TAPE_TAGS` ("off" in the test session). Served by
-  `GET /chart-maps/gajjala/tape-tags?symbols=` (owner only, never a fetch); board payloads and goldens untouched. Stale
-  only inside today's 04:00–20:05 ET window; after it the read is "final". Every tape tag says "🧪 being tested"
-  (`C.TESTING`) until the frozen study `wf_b4077748-d51` writes `scripts/tape_winners_measured.json`. 🅿️ ⓘ lines are
-  formatted from `scripts/pm_rotation_quick_measured.json` (alerted names, premarket BEFORE the alert, today's float:
-  31.1% vs 19.4% reach +15%, but GG's +1R trade 46.2% won, −0.08R — no edge; the README's 46.7 / −0.07 was hand-pooled
-  on another basis). Per-pass cost PENDING (measured after 16:00 ET). Doc `docs/gajjala/tape_tags_2026_12_10.md`
-  (MINE labels, HIS CALLs #1–#19); contract "🏷 GG tape + premarket tags (2026-12-10)"; ✨ `gg-tape-pm-tags-2026-12-10`.
-  UNMEASURED as a signal. Not advice.
+  please dd these love it" · "May be add tags"; his pick 2026-12-10 23:35 ET: **"🅿️ now, tape on tap"** (not picked:
+  "🅿️ now, tape on Watch only" · "🅿️ only"). INFO ONLY: never a filter, sort, gate, push, alert, lane or Auto-Pilot
+  input (guards G1–G9). Six tags in `C.KEYS` order — 🅿️ premarket volume vs float · ⚖️ buyers vs sellers · ⚡ bursts ·
+  🧱 block prints · 🌑 off-exchange share · 🛒 retail prints. **🅿️ is the only chip outside** (`C.VISIBLE = ("pm",)`) on
+  every 🚩 card and 👀 Watch tile; no shake-out tag. **The cron pass is 🅿️ only and never pulls tape**: a DETACHED child
+  (`python -m chart_maps.gg_tags.runner --child`) spawned at the END of the 🚩 cron pass, no fetch — the pass's stored
+  `pm_levels`, else the 👀 tile's stored premarket bars, over the float the card shows; free-only GG5 lease
+  (`ST.LEASE_ON_DEMAND`), cap `C.MAX_NAMES`, switch `GG_TAPE_TAGS` ("off" in the test session). The hop / round /
+  behind machinery is deleted (it stays in git at 876dd665). **Tape on tap**: the five tape tags (⚖️ ⚡ 🧱 🌑 🛒) are
+  read for ONE name only when he opens its ⓘ (🚩 card, 👀 tile) or ⋯ (👀 compact tile); the ⤢ view reads on one tap of
+  "Read tape". Route `GET /chart-maps/gajjala/tape-tags/read?symbol=SYM` (owner only, `asyncio.to_thread`, no Mongo,
+  no write; `gg_tags/on_tap.py`): ONE whole-day `tape.fetch_trades` (the Tape tab's windows, trades only, **tick rule**)
+  summed in `QF.HOP_MAX_MIN` slices by `tape_read.sum_hop` → `read_of` → the served tag rows with the 🧪 line. **One
+  ON-TAP name at a time** (a mutex, no number): a second request for the same name waits `WAIT_SEC =
+  WC.RUNCHART_WAIT_SEC` and answers that read's outcome, any other name is answered busy at once; the Tape tab scan
+  and the cron's tape readers (tape control, burst kinds, 🚦) are NOT behind this gate. Cache key = (session, 5-minute
+  target, symbol); kept: ok / thin / no prints / truncated; never kept: error, rate limited, bad, busy. Only a
+  listed-ticker shape is read (`gajjala_watch.store.normalize`), else `bad_symbol`. A failed read says "read failed"
+  and never shows a zero; a read from another session is never drawn. The batched `GET
+  /chart-maps/gajjala/tape-tags?symbols=` still serves 🅿️ (never a fetch); board payloads untouched. Every tape tag
+  says "🧪 being tested" (`C.TESTING`) until the frozen study `wf_b4077748-d51` writes `scripts/tape_winners_measured.json`.
+  🅿️ ⓘ lines come from `scripts/pm_rotation_quick_measured.json` (31.1% vs 19.4% reach +15%, but GG's +1R trade 46.2%
+  won, −0.08R — no edge). **Why the pass is 🅿️ only (measured 12-10, throwaway container):** run A (32 connections in
+  flight) — every name faulted every pass, 1,693 `Errno 111` lines; run B (one name in flight) — passes 1–2 hit the
+  budget (203 s, 200 s) with all 73 names behind and 4 / 0 faulted, 4,486,107 prints, then 714 `Errno 111` lines about
+  7 minutes in. **Cause of the refusals NOT isolated**: the same refusals hit the live cron at 11:02 and the live api at
+  16:55 with no tape pass running. Measured 12-11 01:08–01:09 ET (throwaway container): a 🅿️-only pass 0.10 s / 0.03 s,
+  78 names, 64 🅿️, 0 HTTP calls; one on-tap read (LAES, 12-10 final) 195,328 prints in 3.7 s, process peak 297 MB, worst
+  loop lag 44 ms, the second call cached, 0 refused lines in the live cron and api. Doc
+  `docs/gajjala/tape_tags_2026_12_10.md` (MINE labels, HIS CALLs #1–#37: #20 one gate shared with the Tape tab scan,
+  #34 megacaps on tap, #37 the "why" he was given); contract "🏷 GG tape + premarket tags (2026-12-10)"; ✨
+  `gg-tape-pm-tags-2026-12-10`. UNMEASURED as a signal. Not advice.
 
 ### Chart Maps — 🏁 Gajjala's Track record — `chart_maps/gajjala/ledger.py` (2026-10-16)
 Every Gajjala alert that rang, graded win or loss. Ajay, 2026-10-16: *"also can you track all Gajjals stocks and keep a

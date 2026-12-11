@@ -22560,6 +22560,22 @@ const CONTRACTS = [
       const at = nf.indexOf("id: 'gg-tape-pm-tags-2026-12-10'");
       if (at < 0) errs.push("the ✨ 'gg-tape-pm-tags-2026-12-10' must exist");
       else if (!nf.slice(at, at + 1200).includes('love it')) errs.push('the ✨ must quote him verbatim');
+      if (at >= 0 && !nf.slice(at, at + 1200).includes('tape on tap')) errs.push('the ✨ must carry his pick “tape on tap”');
+      // his pick 2026-12-10 "🅿️ now, tape on tap": the cron pass never pulls tape; tape is read for one name on tap
+      const run = quiet('../backend/chart_maps/gg_tags/runner.py');
+      for (const bad of ['tape_read', 'fetch_trades', 'ThreadPoolExecutor', '_tape_step', 'from orderflow'])
+        if (run.includes(bad)) errs.push(`gg_tags/runner.py must not hold ${bad} (the pass is 🅿️ only)`);
+      if (!/^VISIBLE = \("pm",\)/m.test(c)) errs.push('constants.py must declare VISIBLE = ("pm",)');
+      if (!lib.includes("GG_TAPE_VISIBLE: ReadonlyArray<string> = ['pm']")) errs.push("ggTapeTags.ts GG_TAPE_VISIBLE must be ['pm']");
+      const api = quiet('../backend/chart_maps/gg_tags/api.py');
+      const ap = api.match(/^PATH = "([^"]+)"/m);
+      const fp = lib.match(/export const GG_TAPE_READ_PATH = '([^']+)'/);
+      if (!ap || !fp || fp[1] !== ap[1] + '/read') errs.push('GG_TAPE_READ_PATH must equal api.py PATH + "/read"');
+      const rh = quiet('src/hooks/useGgTapeRead.ts');
+      if (/setInterval\(|setTimeout\(/.test(rh)) errs.push('useGgTapeRead.ts must hold no timer (on tap only, no retry)');
+      const ot = quiet('../backend/chart_maps/gg_tags/on_tap.py');
+      if (!/^WAIT_SEC = WC\.RUNCHART_WAIT_SEC/m.test(ot)) errs.push('on_tap.py must hold WAIT_SEC = WC.RUNCHART_WAIT_SEC');
+      if (!ot.includes('.normalize(')) errs.push('on_tap.py must normalize the symbol before any read');
       return errs;
     },
   },

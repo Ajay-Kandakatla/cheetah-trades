@@ -47,11 +47,9 @@ ALLOWED: Dict[str, frozenset] = {
     "sepa/cli.py": frozenset({QF}),
     "scripts/qqq_flow_ledger_report.py": ALL,
     "supply_demand/rules_info.py": frozenset({QF, QL, QB}),      # constants for the rules line (§4.5); never the api
-    # 🏷 2026-12-10 (spec tapetags §3.5 / §7.12): the GG tape-tags child reuses the 🚦 hop engine read-only — the
-    # hop math (tape_read), the cursor compare-and-set + fail marks (store) and the bucket size / window (runner).
+    # 🏷 2026-12-10 (spec tapetap §4 item 3): the GG tape tags reuse the 🚦 5-minute summariser read-only, on tap
+    # only — the cron pass is 🅿️ only and pulls no tape, so tape_read.py is the one gg_tags file importing it.
     "chart_maps/gg_tags/tape_read.py": frozenset({QF}),
-    "chart_maps/gg_tags/store.py": frozenset({QF}),
-    "chart_maps/gg_tags/runner.py": frozenset({QF}),
 }
 COLLECTIONS = {"qqq_flow_state": "orderflow/qqq_flow.py", "qqq_flow_reads": "orderflow/qqq_flow_ledger.py",
                "qqq_flow_basket": "orderflow/qqq_basket.py"}

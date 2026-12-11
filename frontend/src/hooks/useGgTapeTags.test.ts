@@ -1,5 +1,6 @@
 /* 🏷 useGgTapeTags — one GET per commit, chunks of 200, entry life from the served ttl_sec, the owner_only / off latch
- * (2026-12-10, spec tapetags §3.7, WP fe-tags). Ajay 2026-12-10: "May be add tags". Fetch stubbed; Date faked only. */
+ * (2026-12-10, spec tapetags §3.7, WP fe-tags). Ajay 2026-12-10: "May be add tags". Fetch stubbed; Date faked only.
+ * Rev 2 (spec tapetap §3.7 [C2]): the hit carries the batched `session`; no session served / a failed batch → null. */
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,9 +27,11 @@ function stub() {
 const symsOf = (url: string) => (new URL(url, 'http://x').searchParams.get('symbols') || '').split(',');
 
 const seen: Record<string, unknown> = {};
+const sess: Record<string, string | null> = {};
 function Probe({ sym }: { sym: string }) {
   const hit = useGgTapeTags(sym);
   seen[sym] = hit.row;
+  sess[sym] = hit.session;
   return null;
 }
 const many = (syms: string[]) => createElement(Fragment, null, ...syms.map((s) => createElement(Probe, { key: s, sym: s })));
@@ -41,6 +44,7 @@ beforeEach(() => {
   body = () => clone(RAW);
   hold = null;
   for (const k of Object.keys(seen)) delete seen[k];
+  for (const k of Object.keys(sess)) delete sess[k];
   stub();
 });
 afterEach(() => {
@@ -171,5 +175,49 @@ describe('🏷 useGgTapeTags', () => {
     await settle();
     expect(seen.ZZZZ).toBeNull();
     expect((seen.CODX as any).pm.text).toBe('🅿️ 40%');
+  });
+
+  it('[C2] the hit carries the batched session; the row is 🅿️ only (no tape keys)', async () => {
+    render(many(['CODX', 'TAPEONLY']));
+    await waitFor(() => expect(calls.length).toBe(1));
+    await settle();
+    expect(sess.CODX).toBe('2026-12-10');
+    expect(sess.TAPEONLY).toBe('2026-12-10');
+    expect(Object.keys(seen.CODX as object).sort()).toEqual(['pm', 'pm_why']);
+    expect((seen.TAPEONLY as any).pm_why).toBe('no float on file');
+  });
+
+  it('NEGATIVE [C2] a payload without session → session null (the row still reads)', async () => {
+    body = () => { const p = clone(RAW); delete p.session; return p; };
+    render(many(['CODX']));
+    await waitFor(() => expect(calls.length).toBe(1));
+    await settle();
+    expect(seen.CODX).not.toBeNull();
+    expect(sess.CODX).toBeNull();
+  });
+
+  it('NEGATIVE [C2] a failed batch → row null AND session null', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (u: RequestInfo | URL) => {
+      calls.push(String(u));
+      return { ok: false, status: 500, json: async () => clone(RAW) } as unknown as Response;
+    }));
+    render(many(['CODX']));
+    await waitFor(() => expect(calls.length).toBe(1));
+    await settle();
+    expect(seen.CODX).toBeNull();
+    expect(sess.CODX).toBeNull();
+  });
+
+  it('NEGATIVE a stray tape / tape_why on a batched row is not read into the row', async () => {
+    body = () => {
+      const p = clone(RAW);
+      p.rows.CODX.tape = { as_of_et: '10:00', read_at: 1, n: 1, final: false, notes: [], tags: [] };
+      p.rows.CODX.tape_why = 'no prints yet';
+      return p;
+    };
+    render(many(['CODX']));
+    await waitFor(() => expect(calls.length).toBe(1));
+    await settle();
+    expect(Object.keys(seen.CODX as object).sort()).toEqual(['pm', 'pm_why']);
   });
 });

@@ -9,7 +9,9 @@
  * - An entry's life = Math.min(GG_TAPE_TTL_MS, the served ttl_sec · 1000).
  * - Fail quiet: a failed GET, a body that is not JSON, or an odd shape → no rows (that entry lives GG_TAPE_TTL_MS).
  * - LATCH: a served state `owner_only` or `off` → nothing is asked again for the page life; every tag reads null.
- * Display only — no timer, no sort, no filter. */
+ * Display only — no timer, no sort, no filter.
+ * Rev 2 (spec tapetap §3.7 [C2]): the row is 🅿️ only, and the hit carries the batched payload's `session` — the
+ * on-tap read (useGgTapeRead) is drawn only while its own session equals this one. */
 import { useEffect, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { GG_TAPE_PATH, parseGgTapeTags, type GgTapeRow } from '../lib/ggTapeTags';
@@ -18,9 +20,9 @@ import { GG_TAPE_PATH, parseGgTapeTags, type GgTapeRow } from '../lib/ggTapeTags
 export const GG_TAPE_CHUNK = 200;
 export const GG_TAPE_TTL_MS = 300000;
 
-type Entry = { at: number; lifeMs: number; row: GgTapeRow | null; live: boolean; staleAfterSec: number | null };
+type Entry = { at: number; lifeMs: number; row: GgTapeRow | null; session: string | null };
 
-export type GgTapeHit = { row: GgTapeRow | null; live: boolean; staleAfterSec: number | null };
+export type GgTapeHit = { row: GgTapeRow | null; session: string | null };
 
 const cache = new Map<string, Entry>();
 const pending = new Set<string>();
@@ -70,14 +72,13 @@ function fetchChunk(symbols: string[]) {
       const now = Date.now();
       const lifeMs = lifeOf(p.payload.ttl_sec);
       for (const s of symbols) {
-        cache.set(s, { at: now, lifeMs, row: p.payload.rows[s] ?? null, live: p.payload.live,
-                       staleAfterSec: p.payload.stale_after_sec });
+        cache.set(s, { at: now, lifeMs, row: p.payload.rows[s] ?? null, session: p.payload.session });
       }
     })
     .catch(() => {
       if (mine !== gen) return;
       const now = Date.now();
-      for (const s of symbols) cache.set(s, { at: now, lifeMs: GG_TAPE_TTL_MS, row: null, live: false, staleAfterSec: null });
+      for (const s of symbols) cache.set(s, { at: now, lifeMs: GG_TAPE_TTL_MS, row: null, session: null });
     })
     .finally(() => {
       if (mine !== gen) return;
@@ -117,9 +118,10 @@ function useTick() {
   }, []);
 }
 
-const NONE: GgTapeHit = { row: null, live: false, staleAfterSec: null };
+const NONE: GgTapeHit = { row: null, session: null };
 
-/** The served tags of one symbol; `row` null = nothing to draw (loading, not served, failed, or latched off). */
+/** The served 🅿️ row of one symbol + the batched session; `row` null = nothing to draw (loading, not served, failed,
+ *  or latched off), and then `session` is null too. */
 export function useGgTapeTags(symbol: string): GgTapeHit {
   const sym = (symbol || '').trim().toUpperCase();
   useTick();
@@ -144,5 +146,5 @@ export function useGgTapeTags(symbol: string): GgTapeHit {
   if (latched || !sym) return NONE;
   const hit = cache.get(sym);
   if (!hit || !hit.row) return NONE;
-  return { row: hit.row, live: hit.live, staleAfterSec: hit.staleAfterSec };
+  return { row: hit.row, session: hit.session };
 }

@@ -25,3 +25,12 @@
   flex: 1 1 100%; margin: 0; min-width: 0; max-width: 100%; font-size: 0.72rem; line-height: 1.35;
   color: var(--text-muted, #8595ad); white-space: normal; overflow-wrap: anywhere;
 }
+/* Rev 2 (spec tapetap §3.7): the tape is read on tap — the "Read tape" button (the ⓘ look) and the "reading the tape…"
+ * line. Same box rules: min-width 0, max-width 100%, no height of any kind. */
+.gg-tt-read {
+  min-width: 0; max-width: 100%; padding: 0 0.45rem; font-size: 0.72rem; line-height: 1.2; cursor: pointer;
+  white-space: normal; overflow-wrap: anywhere;
+  color: var(--text-muted, #8595ad); background: transparent; border: 1px solid var(--rule, #2a2f3a); border-radius: 999px;
+}
+.gg-tt-read:hover { color: var(--accent, #c2ef50); border-color: var(--accent, #c2ef50); }
+.gg-tt-loading { min-width: 0; max-width: 100%; font-style: italic; }

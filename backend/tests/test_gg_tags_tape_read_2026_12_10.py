@@ -1,9 +1,10 @@
-"""🏷 GG tape tags — the pure hop + read math (spec tapetags rev 2 §3.2 / §4 be-tape-read, 2026-12-10).
+"""🏷 GG tape tags — the whole-day pull, slice sums + read (spec tapetap rev 2 §3.2 / §4 be-tape-read, 2026-12-10).
 
-Ajay 2026-12-10: "Yes please dd these love it" — then "May be add tags".
+Ajay 2026-12-10: "Yes please dd these love it" — then "May be add tags"; his pick: "🅿️ now, tape on tap".
 
-Hermetic: an autouse fixture REPLACES `tape.fetch_trades` and `quotes.fetch_quotes` with refusers that raise a
-BaseException (no `except Exception` can swallow a live call); every pull test hands in its own fake reader.
+Hermetic: an autouse fixture REPLACES `tape.fetch_trades`, `quotes.fetch_quotes` and `requests.get` with refusers that
+raise a BaseException (no `except Exception` can swallow a live call); every pull test hands in its own fake reader,
+except P7, which runs the REAL `tape.fetch_trades` over a `requests.get` that refuses the connection.
 Synthetic frames carry flow, busted, summary, non-flow, auction, TRF and sub-penny prints. NEGATIVES marked.
 """
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import logging
 import math
 import random
 from datetime import date, datetime
@@ -19,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pytest
+import requests
 
 from chart_maps.gg_tags import constants as C
 from chart_maps.gg_tags import tape_read as TR
@@ -31,6 +34,8 @@ from orderflow import tape as TP
 ET = ZoneInfo("America/New_York")
 DAY = date(2026, 12, 9)            # a Wednesday, market day
 SRC = Path(TR.__file__).read_text()
+REAL_FETCH = TP.fetch_trades       # captured before any autouse refuser — P7 puts it back on purpose
+LOGGER = "chart_maps.gg_tags.tape_read"
 
 
 class Refused(BaseException):
@@ -45,8 +50,10 @@ def _refuser(name):
 
 @pytest.fixture(autouse=True)
 def _refuse(monkeypatch):
+    monkeypatch.setenv(C.ENV_SWITCH, "on")
     monkeypatch.setattr(TP, "fetch_trades", _refuser("tape.fetch_trades"))
     monkeypatch.setattr(Q, "fetch_quotes", _refuser("quotes.fetch_quotes"))
+    monkeypatch.setattr(requests, "get", _refuser("requests.get"))
 
 
 # ── synthetic tapes ──────────────────────────────────────────────────────────
@@ -285,13 +292,15 @@ def test_late_window_is_the_bucket_twin_not_the_tape_tab():
     assert not any("check" in str(k).lower() for k in read)
 
 
-# ── pull: parity with QF.pull_hop's trades half [C7] ─────────────────────────
+# ── pull_day: ONE whole-day pull of the Tape tab's own fetch (P1-P7) ─────────
 class Reader:
+    """A fake `tape.fetch_trades`: records every call's kwargs; sets the failed / fault answer of the call."""
+
     def __init__(self, mode, frame=None):
         self.mode, self.frame, self.calls, self.failed, self.fault = mode, frame, [], False, None
 
-    def __call__(self, symbol, day, *, max_429=None, start_hm=None, end_hm=None, edges=None):
-        self.calls.append((symbol, day, max_429, tuple(start_hm), tuple(end_hm), tuple(edges or ())))
+    def __call__(self, symbol, day, **kwargs):
+        self.calls.append((symbol, day, dict(kwargs)))
         self.failed, self.fault = False, None
         if self.mode == "raise":
             raise RuntimeError("boom")
@@ -304,12 +313,8 @@ class Reader:
         if self.mode == "none_clean":
             return None
         part = self.frame.copy()
-        fine = len(edges or ()) == QF._min(end_hm) - QF._min(start_hm) - 1
-        part.attrs["truncated"] = self.mode == "always" or (self.mode == "coarse" and not fine)
+        part.attrs["truncated"] = self.mode == "truncated"
         return part
-
-
-PULL_MODES = ("clean", "none_failed", "none_clean", "coarse", "always", "raise")
 
 
 def _hook(monkeypatch, reader):
@@ -317,86 +322,278 @@ def _hook(monkeypatch, reader):
     monkeypatch.setattr(TP, "last_fetch_fault", lambda: reader.fault)
 
 
-@pytest.mark.parametrize("fine", (False, True))
-@pytest.mark.parametrize("mode", PULL_MODES)
-def test_pull_parity_with_qqq_flow_pull_hop(monkeypatch, mode, fine):
-    small = tframe([(et(7, 1), 3.0, 100), (et(7, 2), 3.01, 100)])
-    ours = Reader(mode, small)
-    _hook(monkeypatch, ours)
-    got = TR.pull("ZZZ", DAY, 7 * 60, 7 * 60 + 30, fine=fine, fetch=ours)
-
-    theirs = Reader(mode, small)
-    monkeypatch.setattr(TP, "fetch_trades", theirs)
-    _hook(monkeypatch, theirs)
-    want = QF.pull_hop("ZZZ", DAY, (7, 0), (7, 30), fine=fine)       # premarket: QF pulls no NBBO
-
-    assert set(got) == {"ok", "why", "trades", "retried"}
-    assert (got["ok"], got["why"], got["retried"]) == (want["ok"], want["why"], want["retried"])
-    assert (got["trades"] is None) == (want["trades"] is None)
-    if got["trades"] is not None:
-        assert got["trades"].equals(want["trades"])
-    assert ours.calls == theirs.calls
-    assert ours.calls[0][2] == C.MAX_429
-    edges = ours.calls[0][5]
-    assert edges == (QF.minute_edges(420, 450) if fine else QF.bucket_edges(420, 450))
-
-
-@pytest.mark.parametrize("mode,fine,ok,why,retried,n_calls", (
-    ("clean", False, True, None, False, 1),
-    ("none_failed", False, False, "rate_limited", False, 1),
-    ("none_clean", False, True, None, False, 1),
-    ("coarse", False, True, None, True, 2),
-    ("always", False, False, "truncated", True, 2),
-    ("always", True, False, "truncated", False, 1),                 # truncated on a fine pull: NO retry
-    ("coarse", True, True, None, False, 1),
-    ("raise", False, False, "error", False, 1),
-))
-def test_pull_cases(monkeypatch, mode, fine, ok, why, retried, n_calls):
-    r = Reader(mode, tframe([(et(7, 1), 3.0, 100)]))
+def _fake(monkeypatch, mode, frame=None):
+    r = Reader(mode, frame)
     _hook(monkeypatch, r)
-    got = TR.pull("ZZZ", DAY, 420, 450, fine=fine, fetch=r)
-    assert (got["ok"], got["why"], got["retried"], len(r.calls)) == (ok, why, retried, n_calls)
-    if retried:
-        assert r.calls[0][5] == QF.bucket_edges(420, 450) and r.calls[1][5] == QF.minute_edges(420, 450)
-    if not ok:
-        assert got["trades"] is None
+    return r
 
 
-def test_pull_failed_without_a_fault_word_is_error(monkeypatch):
-    """None + failed with no fault word → "error" (spec FAULTS; QF says "fetch_failed" there)."""
-    r = Reader("none_failed_nofault")
-    _hook(monkeypatch, r)
-    got = TR.pull("ZZZ", DAY, 420, 450, fetch=r)
-    assert got == {"ok": False, "why": "error", "trades": None, "retried": False}
-    assert got["why"] in TR.FAULTS
+SMALL = [(et(7, 1), 3.0, 100), (et(7, 2), 3.01, 100)]
 
 
-def test_pull_longer_than_hop_max_raises_before_any_fetch(monkeypatch):
-    """NEGATIVE [C7]: never a long pull — ValueError, ZERO reader calls. Exactly HOP_MAX_MIN → one call."""
-    r = Reader("clean", tframe([(et(10, 1), 3.0, 100)]))
-    _hook(monkeypatch, r)
-    with pytest.raises(ValueError):
-        TR.pull("ZZZ", DAY, 600, 600 + QF.HOP_MAX_MIN + 1, fetch=r)
-    with pytest.raises(ValueError):
-        TR.pull("ZZZ", DAY, 4 * 60, 20 * 60, fetch=r)
+@pytest.mark.parametrize("end", (4 * 60 + 5, 10 * 60 + 25, 20 * 60))
+def test_P1_pull_day_is_one_reader_call_with_end_hm_only(monkeypatch, end):
+    """P1 NEGATIVE: ONE reader call, kwargs exactly {max_429, end_hm} — a `start_hm` or `edges` kwarg fails here
+    (the Tape tab's own day windows must apply)."""
+    r = _fake(monkeypatch, "clean", tframe(SMALL))
+    got = TR.pull_day("ZZZ", DAY, end, fetch=r)
+    assert set(got) == {"ok", "why", "trades"}
+    assert got["ok"] is True and got["why"] is None and got["trades"].equals(r.frame)
+    assert len(r.calls) == 1
+    sym, day, kwargs = r.calls[0]
+    assert (sym, day) == ("ZZZ", DAY) and type(day) is date
+    assert kwargs == {"max_429": C.MAX_429, "end_hm": QF._hm(end)}
+    assert "start_hm" not in kwargs and "edges" not in kwargs
+
+
+def test_P1_day_given_as_iso_string_or_datetime_reaches_the_reader_as_a_date(monkeypatch):
+    r = _fake(monkeypatch, "clean", tframe(SMALL))
+    TR.pull_day("ZZZ", DAY.isoformat(), 600, fetch=r)
+    TR.pull_day("ZZZ", datetime(2026, 12, 9, 15, 0, tzinfo=ET), "10:00", fetch=r)
+    assert [c[1] for c in r.calls] == [DAY, DAY]
+    assert [c[2]["end_hm"] for c in r.calls] == [(10, 0), (10, 0)]
+
+
+def test_P2_failed_none_is_never_ok(monkeypatch):
+    """P2 NEGATIVE: None + the failed flag → ok False, why "error" (no fault word) or the fault word itself."""
+    r = _fake(monkeypatch, "none_failed_nofault")
+    assert TR.pull_day("ZZZ", DAY, 600, fetch=r) == {"ok": False, "why": "error", "trades": None}
+    r = _fake(monkeypatch, "none_failed")
+    assert TR.pull_day("ZZZ", DAY, 600, fetch=r) == {"ok": False, "why": "rate_limited", "trades": None}
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "failed", "why": "rate_limited"}
+    r = _fake(monkeypatch, "none_failed_nofault")
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "failed", "why": TR.FAULTS[2]}
+
+
+def test_P3_clean_none_is_ok_with_no_trades(monkeypatch):
+    """P3: None WITHOUT the flag → ok True, trades None. NEGATIVE: the same None WITH the flag is never ok."""
+    r = _fake(monkeypatch, "none_clean")
+    assert TR.pull_day("ZZZ", DAY, 600, fetch=r) == {"ok": True, "why": None, "trades": None}
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "no_prints"}
+    r.mode = "none_failed_nofault"
+    assert TR.pull_day("ZZZ", DAY, 600, fetch=r)["ok"] is False
+
+
+def test_P4_truncated_frame_fails_with_no_second_pull(monkeypatch):
+    """P4 NEGATIVE [C4]: a truncated frame → ok False "truncated", ONE reader call (no finer re-pull), never a partial
+    read; read_day → EXACTLY {"state": "failed", "why": FAULTS[1]} — on_tap._keeps keys its kept-read rule on it."""
+    r = _fake(monkeypatch, "truncated", tframe(SMALL))
+    assert TR.pull_day("ZZZ", DAY, 600, fetch=r) == {"ok": False, "why": "truncated", "trades": None}
+    assert len(r.calls) == 1
+    got = TR.read_day("ZZZ", DAY, 600, fetch=r)
+    assert got == {"state": "failed", "why": TR.FAULTS[1]}
+    assert TR.FAULTS[1] == "truncated"
+    assert len(r.calls) == 2                                           # one per read_day / pull_day, never two each
+
+
+def test_P5_reader_exception_is_error_with_one_log_line(monkeypatch, caplog):
+    """P5 NEGATIVE: an Exception in the reader → ok False "error" + ONE log line naming the type; never raises."""
+    r = _fake(monkeypatch, "raise")
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        got = TR.pull_day("ZZZ", DAY, 600, fetch=r)
+    assert got == {"ok": False, "why": "error", "trades": None}
+    lines = [x for x in caplog.records if x.name == LOGGER]
+    assert len(lines) == 1 and "RuntimeError" in lines[0].getMessage()
+    assert "boom" not in lines[0].getMessage()
+
+
+def test_P5_bad_day_or_end_never_raises(monkeypatch):
+    """NEGATIVE: a day that is not a date / an end that is not a time → failed "error", no reader call, no raise."""
+    r = _fake(monkeypatch, "clean", tframe(SMALL))
+    assert TR.pull_day("ZZZ", "not-a-date", 600, fetch=r)["why"] == "error"
+    assert TR.pull_day("ZZZ", DAY, "xx:yy", fetch=r)["why"] == "error"
+    assert TR.read_day("ZZZ", "not-a-date", 600, fetch=r) == {"state": "failed", "why": "error"}
     assert r.calls == []
-    got = TR.pull("ZZZ", DAY, 600, 600 + QF.HOP_MAX_MIN, fetch=r)
-    assert got["ok"] and len(r.calls) == 1
-    assert r.calls[0][3:5] == ((10, 0), (10, QF.HOP_MAX_MIN))
 
 
-def test_pull_default_reader_is_tape_fetch_trades_read_at_call_time(monkeypatch):
-    r = Reader("clean", tframe([(et(7, 1), 3.0, 100)]))
-    _hook(monkeypatch, r)
-    monkeypatch.setattr(TP, "fetch_trades", r)
-    got = TR.pull("ZZZ", DAY, 420, 425)
-    assert got["ok"] and len(r.calls) == 1 and r.calls[0][5] == ()
-
-
-def test_pull_refused_reader_is_never_swallowed():
-    """NEGATIVE: the autouse refuser (a BaseException) escapes `except Exception` — no silent live call."""
+def test_P5_base_exception_refuser_passes_through():
+    """P5 NEGATIVE: the autouse refuser (a BaseException) escapes `except Exception` — no silent live call."""
     with pytest.raises(Refused):
-        TR.pull("ZZZ", DAY, 420, 425)
+        TR.pull_day("ZZZ", DAY, 600)
+    with pytest.raises(Refused):
+        TR.read_day("ZZZ", DAY, 600)
+
+
+def test_P6_default_reader_is_tape_fetch_trades_read_at_call_time(monkeypatch):
+    """P6: no `fetch` → TP.fetch_trades looked up when pull_day runs (a later monkeypatch is seen)."""
+    r = _fake(monkeypatch, "clean", tframe(SMALL))
+    monkeypatch.setattr(TP, "fetch_trades", r)
+    got = TR.pull_day("ZZZ", DAY, 600)
+    assert got["ok"] and len(r.calls) == 1
+    assert r.calls[0][2] == {"max_429": C.MAX_429, "end_hm": (10, 0)}
+
+
+def test_P7_real_fetch_over_a_refused_connection_is_failed_error_never_no_prints(monkeypatch):
+    """P7 NEGATIVE: the REAL tape.fetch_trades over a requests.get that refuses the connection (Errno 111) →
+    pull_day ok False "error"; read_day {"state": "failed", "why": "error"} — never no_prints, no buy_share."""
+    import massive_keys
+
+    calls = []
+
+    def refused(*a, **k):
+        calls.append(a[0] if a else k.get("url"))
+        raise requests.ConnectionError(ConnectionRefusedError(111, "Connection refused"))
+
+    monkeypatch.setattr(TP, "fetch_trades", REAL_FETCH)
+    monkeypatch.setattr(massive_keys, "stocks_key", lambda: "k")
+    monkeypatch.setattr(requests, "get", refused)
+
+    got = TR.pull_day("ZZZ", DAY, 20 * 60)
+    assert got == {"ok": False, "why": "error", "trades": None}
+    assert calls and all("/v3/trades/ZZZ" in str(u) for u in calls)
+    n = len(calls)
+    read = TR.read_day("ZZZ", DAY, 20 * 60)
+    assert read == {"state": "failed", "why": "error"}
+    assert read["state"] != "no_prints" and "buy_share" not in read
+    assert len(calls) > n
+
+
+# ── sum_day: QF.HOP_MAX_MIN slices through sum_hop, identical rows (S1-S4) ────
+def test_S1_sum_day_rows_identical_to_one_sum_hop_and_every_cut(frame, cuts):
+    rows, bursts = TR.sum_day(frame, DAY, 20 * 60)
+    whole_rows, _, whole_bursts = TR.sum_hop(frame, None, DAY)
+    assert len(rows) > 150
+    assert set(rows) == set(whole_rows) == set(cuts["5"]["b"]) == set(cuts["30"]["b"])
+    for k, row in whole_rows.items():
+        assert rows[k] == row, k
+        assert cuts["5"]["b"][k] == row and cuts["30"]["b"][k] == row, k
+    assert len(whole_bursts) > TP.BURSTS_MAX
+    assert bursts == whole_bursts[-TP.BURSTS_MAX:] == cuts["whole"]["bursts"]
+    assert [(b["date_et"], b["time_et"]) for b in bursts] == sorted((b["date_et"], b["time_et"]) for b in bursts)
+
+
+def test_S1_empty_and_none_frames():
+    assert TR.sum_day(None, DAY, 600) == ({}, [])
+    assert TR.sum_day(tframe([]), DAY, 600) == ({}, [])
+
+
+def test_S2_sum_hop_called_once_per_non_empty_slice_never_wider_than_hop_max(monkeypatch, frame):
+    """S2 (spy): one sum_hop call per non-empty slice, no slice wider than QF.HOP_MAX_MIN, the carry chained."""
+    real = TR.sum_hop
+    seen = []
+
+    def spy(trades, carry, day):
+        seen.append((trades, carry))
+        out = real(trades, carry, day)
+        seen[-1] = (trades, carry, out[1])
+        return out
+
+    monkeypatch.setattr(TR, "sum_hop", spy)
+    sparse = tframe([(et(4, 10), 3.0, 100), (et(9, 31), 3.1, 100), (et(9, 59, 59), 3.2, 100), (et(15, 0), 3.0, 100)])
+    TR.sum_day(sparse, DAY, 20 * 60)
+    assert len(seen) == 3                                               # 04:00-04:30, 09:30-10:00, 15:00-15:30
+    seen.clear()
+    TR.sum_day(frame, DAY, 20 * 60)
+    span = (20 * 60 - QF._min(QF.TAPE_OPEN)) // QF.HOP_MAX_MIN
+    assert len(seen) == span
+    prev = None
+    for trades, carry, new_carry in seen:
+        idx = trades.index.tz_convert(ET)
+        mins = idx.hour * 60 + idx.minute
+        lo = (mins.min() - QF._min(QF.TAPE_OPEN)) // QF.HOP_MAX_MIN * QF.HOP_MAX_MIN + QF._min(QF.TAPE_OPEN)
+        assert mins.max() < lo + QF.HOP_MAX_MIN
+        assert carry == prev
+        prev = new_carry
+
+
+def test_S3_a_print_at_or_after_end_reaches_no_row():
+    """S3 NEGATIVE: prints at 10:00:00 and later never reach a row for end 10:00; 09:59:59 does."""
+    f = tframe([(et(9, 55) + pd.Timedelta(seconds=i), 5.0 + 0.01 * (i % 3), 100) for i in range(299)]
+               + [(et(10, 0), 9.0, 50_000), (et(10, 7), 9.5, 50_000), (et(19, 59), 9.9, 50_000)])
+    rows, _ = TR.sum_day(f, DAY, 600)
+    assert set(rows) == {"0955"}
+    assert rows == TR.sum_hop(cut(f, 4 * 60, 600), None, DAY)[0]
+    assert all(r.get("lo", 0) < 9.0 for r in rows.values())
+    assert TR.sum_day(f, DAY, 4 * 60) == ({}, [])
+
+
+def test_S4_non_finite_price_raises_and_read_day_is_failed_bad(monkeypatch):
+    """S4 NEGATIVE: a NaN price → sum_day raises ValueError; read_day answers failed "bad", never raises."""
+    f = tframe([(et(9, 31) + pd.Timedelta(seconds=i), 5.0, 100) for i in range(5)])
+    f.loc[f.index[2], "price"] = float("nan")
+    with pytest.raises(ValueError):
+        TR.sum_day(f, DAY, 600)
+    r = _fake(monkeypatch, "clean", f)
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "failed", "why": TR.FAULTS[3]}
+
+
+# ── read_day: never raises; failed / ok / thin / no_prints (R1-R4) ───────────
+def test_R1_read_day_equals_read_of_over_the_whole_frame_sum(monkeypatch, frame):
+    r = _fake(monkeypatch, "clean", frame)
+    got = TR.read_day("ZZZ", DAY, 20 * 60, fetch=r)
+    rows, _, bursts = TR.sum_hop(frame, None, DAY)
+    want = TR.read_of("ZZZ", {"b": rows, "cursor": "20:00", "bursts": bursts[-TP.BURSTS_MAX:]}, 20 * 60)
+    assert got == want
+    assert got["state"] == "ok" and got["as_of"] == "20:00"
+    assert got["bursts"]["last"] == bursts[-1]
+    assert len(r.calls) == 1
+    json.dumps(got, allow_nan=False)
+    assert got["state"] in TR.DAY_STATES
+
+
+def test_R1_read_day_mid_day_reads_only_prints_before_end(monkeypatch, frame):
+    r = _fake(monkeypatch, "clean", frame)
+    got = TR.read_day("ZZZ", DAY, 600, fetch=r)
+    rows, _, bursts = TR.sum_hop(cut(frame, 4 * 60, 600), None, DAY)
+    assert got == TR.read_of("ZZZ", {"b": rows, "cursor": "10:00", "bursts": bursts[-TP.BURSTS_MAX:]}, 600)
+    assert got["as_of"] == "10:00"
+
+
+def test_R2_thin_and_no_prints_pass_through(monkeypatch):
+    """R2: thin → {"state": "thin", "n"}; no prints → {"state": "no_prints"} with NO side word."""
+    few = tframe([(et(9, 31) + pd.Timedelta(seconds=i), 5.0 + 0.01 * (i % 2), 100) for i in range(C.MIN_PRINTS - 1)])
+    r = _fake(monkeypatch, "clean", few)
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "thin", "n": C.MIN_PRINTS - 1}
+    auction_only = tframe([(et(9, 30), 5.0, 10_000, "auction_open")])
+    for reader in (_fake(monkeypatch, "none_clean"), _fake(monkeypatch, "clean", auction_only)):
+        got = TR.read_day("ZZZ", DAY, 600, fetch=reader)
+        assert got == {"state": "no_prints"}
+        assert "word" not in got and "buy_share" not in got
+        assert not any(w in json.dumps(got) for w in ("buyers", "sellers", "0%"))
+
+
+def test_R3_sum_hop_raising_is_failed_error_with_one_log_line(monkeypatch, caplog, frame):
+    """R3 NEGATIVE: sum_hop raising RuntimeError → read_day failed "error" + ONE log line; it does not raise."""
+    def boom(*a, **k):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(TR, "sum_hop", boom)
+    r = _fake(monkeypatch, "clean", frame)
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        got = TR.read_day("ZZZ", DAY, 600, fetch=r)
+    assert got == {"state": "failed", "why": TR.FAULTS[2]}
+    lines = [x for x in caplog.records if x.name == LOGGER]
+    assert len(lines) == 1 and "RuntimeError" in lines[0].getMessage()
+
+
+def test_R3_read_of_raising_or_answering_behind_bad_is_failed(monkeypatch, frame):
+    """NEGATIVE: read_of raising → failed "error"; read_of answering behind / bad → failed "bad" (never served)."""
+    r = _fake(monkeypatch, "clean", frame)
+
+    def raising(*a, **k):
+        raise KeyError("x")
+
+    monkeypatch.setattr(TR, "read_of", raising)
+    assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "failed", "why": "error"}
+    for st in (TR.STATES[1], TR.STATES[4]):
+        monkeypatch.setattr(TR, "read_of", lambda *a, _st=st, **k: {"state": _st, "behind_s": None})
+        assert TR.read_day("ZZZ", DAY, 600, fetch=r) == {"state": "failed", "why": TR.FAULTS[3]}
+
+
+def test_R4_source_has_no_hop_pull_and_hop_max_only_inside_sum_day():
+    """R4 NEGATIVE: no `def pull(`; HOP_MAX_MIN appears only inside sum_day; no start_hm / edges reach a reader."""
+    assert "def pull(" not in SRC
+    assert not hasattr(TR, "pull")
+    inside = inspect.getsource(TR.sum_day)
+    assert SRC.count("HOP_MAX_MIN") == inside.count("HOP_MAX_MIN") >= 1
+    kws = {k.arg for n in ast.walk(ast.parse(SRC)) if isinstance(n, ast.Call) for k in n.keywords}
+    assert "end_hm" in kws and "max_429" in kws
+    assert not kws & {"start_hm", "edges", "fine"}, kws
+    for name in ("minute_edges", "bucket_edges", "retried"):
+        assert name not in SRC, name
+    assert TR.DAY_STATES == ("ok", "no_prints", "thin", "failed")
+    for n in ("ET", "TAPE_OPEN", "HOP_MAX_MIN", "_hm", "_min", "_hm_s", "_as_date"):
+        assert hasattr(QF, n), n
 
 
 # ── read states ──────────────────────────────────────────────────────────────
@@ -541,4 +738,5 @@ def test_source_holds_no_retyped_engine_numbers():
     body = SRC.split('"""', 2)[2]
     for lit in ("250_000", "250000", "10_000", "200_000", "BURSTS_MAX = ", "= 30", "0.75", "= 50"):
         assert lit not in body, lit
-    assert inspect.signature(TR.pull).parameters["fetch"].default is None
+    assert inspect.signature(TR.pull_day).parameters["fetch"].default is None
+    assert inspect.signature(TR.read_day).parameters["fetch"].default is None
