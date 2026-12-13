@@ -1089,6 +1089,19 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-13, verbatim (in the label; relayed by the workflow task text — qulla spec HIS CALL #1). Spec qulla rev 2
+  // (scratchpad qulla/spec.md §3, §4 M1). BE chart_maps/qulla_rules.py (his numbers, one source), qulla_setup.py (the pure
+  // detector + the one rank), qulla_store.py, qulla_scan.py (the only writer: nightly + ep-pre + ep-pace cron passes),
+  // qulla_tab.py (GET /chart-maps/qullamaggie, read-only); FE components/QullamaggieTab.tsx. 🔴 outside GG, display only,
+  // NOT MEASURED (the frozen study, docs/research/qullamaggie_2026_12_13_prereg.md, has not run). Pinned by
+  // scripts/contracts.mjs ("🇸🇪 Qullamaggie tab (2026-12-13)"). PLACED directly above the 📊 12-10 entry (newest on top,
+  // past every index pin): no NEW_FEATURES[n] pin moves. Docs docs/chart_maps/qullamaggie_tab_2026_12_13.md.
+  {
+    id: 'qullamaggie-tab-2026-12-13',
+    label: "🇸🇪 Qullamaggie tab — you said: “Once done can you implement Quallmaggies strategy please” · “I need his setup with scanners and watch list and find stocks like he does and find other pages where his strategies are mentioned”. A new tab right after 🇯🇵 BNF shows his scans — the top 1-, 3- and 6-month gainers, the morning EP gappers and the 5-day gainer and loser lists — and a watchlist of the names in his breakout shape, each on a daily chart with his 10 / 20 / 50-day lines and his plan on the card. His rules and the pages where he explains them sit behind ⓘ. Outside Gajjala's playbook. NOT MEASURED yet. Display only — no alert, no lane, no order. Not advice.",
+    addedAt: '2026-12-13',
+    route: '/chart-maps?tab=qullamaggie',
+  },
   // Ajay 2026-12-10, verbatim (in the label): "also can you add back volume profile to watch list please". Spec tvvp2 rev 2
   // (scratchpad tvvp2/spec.md §3.4, §4 main-session). Nothing was removed: the 📊 block was drawn on the TV chart behind
   // the candles (12-bar right gap). FE lib/tvcVProfile.ts TVC_VP_ROOM + tvcVpFirstGap / tvcVpLiveGap / tvcVpPassGap

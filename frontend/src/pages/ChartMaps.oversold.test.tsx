@@ -58,7 +58,9 @@ describe('🪫 the registry', () => {
     expect(CM_TABS.filter((t) => t === 'oversold')).toHaveLength(1);
     expect(CM_TABS.indexOf('oversold')).toBe(CM_TABS.indexOf('high_beta') + 1);
     expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    // RE-PINNED 2026-12-13: + 🇸🇪 qullamaggie (qulla spec §3.8) — 🇸🇪 between 🇯🇵 and 🚩
+    expect(CM_TABS.indexOf('qullamaggie')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('qullamaggie') + 1);
     expect(parseTab('oversold')).toBe('oversold');
   });
   it('NEGATIVE: not a tile board; not a Gajjala page; the ⚡ pin is exempt with a reason', () => {
@@ -121,7 +123,8 @@ describe('🪫 the page', () => {
   });
   // RE-PINNED 2026-12-10 — + 🇯🇵 bnf_dip after oversold (bnftab spec §3.C.2)
   it('NO_HOUSE_CONTROL_TABS carries oversold beside high_adr and order_flow, then bnf_dip (never a board tab)', () => {
-    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip']);
+    // RE-PINNED 2026-12-13: + 🇸🇪 qullamaggie (qulla spec §3.8)
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'qullamaggie']);
     for (const t of NO_HOUSE_CONTROL_TABS) expect(isBoardTab(t as never)).toBe(false);
   });
 });

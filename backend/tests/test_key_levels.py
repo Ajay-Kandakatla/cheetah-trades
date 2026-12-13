@@ -761,7 +761,17 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # 🇯🇵 BNF dip tab (2026-12-10, WIDENED): display only, reuses the session clock
            # (ET / ROLL_AT), closed_frame / _norm_index and prev_market_day for the read day and
            # the missing-session count — no level, chip or tile read, never on a push or lane path
-           "chart_maps/bnf_dip_tab.py"}
+           "chart_maps/bnf_dip_tab.py",
+           # 🇸🇪 Qullamaggie daily store (2026-12-13, WIDENED): display only, reuses prev_market_day for the
+           # session window and ET for the fetch date — no level, chip or tile read, never on a push or lane path
+           "chart_maps/qulla_store.py",
+           # 🇸🇪 Qullamaggie cron writer (2026-12-13, WIDENED): display only, reuses the session clock
+           # (ET / levels_session / ROLL_AT / _is_market_day), prev_market_day and _norm_index for the as-of read —
+           # no level, chip or tile read, never on a push or lane path
+           "chart_maps/qulla_scan.py",
+           # 🇸🇪 Qullamaggie tab (2026-12-13, WIDENED): display only, reuses the session clock to pick the as-of
+           # doc — no level, chip or tile read, never on a push or lane path
+           "chart_maps/qulla_tab.py"}
 
 
 def test_import_guard_display_only():

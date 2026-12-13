@@ -1937,6 +1937,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-13: 🇸🇪 Qullamaggie inserted (qulla spec §3.8) — his lists, EP and 5-day tables + watchlist cards (QullamaggieTab); exempt in writing (NO_CHIP).
+        qullamaggie: 'src/components/QullamaggieTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1964,6 +1966,10 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-13: 🇸🇪 Qullamaggie — 🔴 outside GG, display only (qulla spec §3.8). The TSX mounts no chip of its own: its
+        // watchlist cards are the SERVED tiles drawn by <PatternChart tile={tile}>, and PatternChart carries the house
+        // chips (pinned above); its list / EP / 5-day TABLE rows carry none. Chips on the table rows = HIS CALL.
+        qullamaggie: /<PatternChart tile=\{tile\}/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2567,6 +2573,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-13: 🇸🇪 Qullamaggie inserted (qulla spec §3.8) — his lists, EP and 5-day tables + watchlist cards (QullamaggieTab); exempt in writing (NO_CHIP).
+        qullamaggie: 'src/components/QullamaggieTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2589,6 +2597,10 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-13: 🇸🇪 Qullamaggie — 🔴 outside GG, display only (qulla spec §3.8). The TSX mounts no chip of its own: its
+        // watchlist cards are the SERVED tiles drawn by <PatternChart tile={tile}>, and PatternChart carries the house
+        // chips (pinned above); its list / EP / 5-day TABLE rows carry none. Chips on the table rows = HIS CALL.
+        qullamaggie: /<PatternChart tile=\{tile\}/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2680,6 +2692,9 @@ const CONTRACTS = [
         //   bnf_dip (2026-12-10: 🇯🇵 BNF 25-day dip inserted) — the SERVED deviation order (signal rows first, deepest under the
         //           average first) orders this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
         bnf_dip: /the served deviation order orders this table/,
+        //   qullamaggie (2026-12-13: 🇸🇪 Qullamaggie inserted) — the SERVED order (his ranks, his watchlist order) lays out every
+        //           card and table, no client sort (qulla spec §3.8); a 🧨 ordering would re-rank his scans; no 🧨 toggle.
+        qullamaggie: /this tab only lays out what is served, in the served order \(no client sort\)/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -6331,7 +6346,9 @@ const CONTRACTS = [
         if (tabs.indexOf('oversold') !== tabs.indexOf('high_beta') + 1) errs.push("CM_TABS: 'oversold' must sit right after 'high_beta'");
         // RE-PINNED 2026-12-10: 🇯🇵 bnf_dip sits right after 🪫 oversold (bnftab spec §3.C.2; slot = HIS CALL #15); 🚩 follows it.
         if (tabs.indexOf('bnf_dip') !== tabs.indexOf('oversold') + 1) errs.push("CM_TABS: 'bnf_dip' must sit right after 'oversold' (2026-12-10)");
-        if (tabs.indexOf('gajjala') !== tabs.indexOf('bnf_dip') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'bnf_dip' (RE-PINNED 2026-12-10; was right after 'oversold', before that 'high_beta')");
+        // RE-PINNED 2026-12-13: 🇸🇪 qullamaggie sits right after 🇯🇵 bnf_dip (qulla spec §3.8; slot = HIS CALL #2); 🚩 follows it.
+        if (tabs.indexOf('qullamaggie') !== tabs.indexOf('bnf_dip') + 1) errs.push("CM_TABS: 'qullamaggie' must sit right after 'bnf_dip' (2026-12-13)");
+        if (tabs.indexOf('gajjala') !== tabs.indexOf('qullamaggie') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'qullamaggie' (RE-PINNED 2026-12-13; was right after 'bnf_dip', before that 'oversold', before that 'high_beta')");
         // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 — 🕯️ took the slot between 🚩 and 〰️.
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
@@ -7155,6 +7172,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-13: 🇸🇪 Qullamaggie inserted (qulla spec §3.8) — his lists, EP and 5-day tables + watchlist cards (QullamaggieTab); exempt in writing (NO_CHIP).
+        qullamaggie: 'src/components/QullamaggieTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7176,6 +7195,10 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-13: 🇸🇪 Qullamaggie — 🔴 outside GG, display only (qulla spec §3.8). The TSX mounts no chip of its own: its
+        // watchlist cards are the SERVED tiles drawn by <PatternChart tile={tile}>, and PatternChart carries the house
+        // chips (pinned above); its list / EP / 5-day TABLE rows carry none. Chips on the table rows = HIS CALL.
+        qullamaggie: /<PatternChart tile=\{tile\}/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -20822,8 +20845,9 @@ const CONTRACTS = [
       if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
       // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
-      /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) — never a board tab');
+      /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2)
+       * · RE-PINNED 2026-12-13: + 🇸🇪 qullamaggie (qulla spec §3.8) — was ['high_adr', 'order_flow', 'oversold', 'bnf_dip'] */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'qullamaggie'\];/.test(src)) errs.push("ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + qullamaggie (RE-PINNED 2026-12-13; was ['high_adr', 'order_flow', 'oversold', 'bnf_dip']) — never a board tab");
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -22285,6 +22309,107 @@ const CONTRACTS = [
           if (!obj(r?.path_check)) errs.push('bnf_25dma_rerun.json must hold a path_check object (the missing-session check)');
         } catch { errs.push('backend/scripts/bnf_25dma_rerun.json is not JSON'); }
       }
+      return errs;
+    },
+  },
+  {
+    name: '🇸🇪 Qullamaggie tab (2026-12-13)',
+    file: 'src/components/QullamaggieTab.tsx',
+    // Ajay 2026-12-13, verbatim (relayed by the workflow task text — qulla spec HIS CALL #1): "https://www.youtube.com/watch?v=HcvYyQx2rfQ
+    // Once done can you implement Quallmaggies strategy please" · "I need his setup with scanners and watch list and find
+    // stocks like he does and find other pages where his strategies are mentioned". Spec qulla rev 2 §3.8 / §4 M2. Every
+    // number lives in backend chart_maps/qulla_rules.py (one source); every rule, count, line, tag, source and tile is SERVED
+    // by chart_maps/qulla_tab.py on ONE read-only GET; the TSX lays it out in the served order and types no threshold.
+    // Not a board tab. Display only, 🔴 outside Gajjala, NOT MEASURED until the frozen study runs.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const strip = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+      const code = strip(src);
+      const qr = quiet('../backend/chart_maps/qulla_rules.py');
+      const qt = quiet('../backend/chart_maps/qulla_tab.py');
+      const api = quiet('../backend/chart_maps/api.py');
+      const lib = quiet('src/lib/qullamaggie.ts');
+      const libCode = strip(lib);
+      // 1. the label is the backend's TAB_LABEL: MARK (two code points, a flag) + " Qullamaggie"; qulla_tab re-exports it
+      const mark = /^MARK = "((?:\\U[0-9A-Fa-f]{8}){2})"/m.exec(qr);
+      if (!mark) errs.push('qulla_rules.py must declare MARK = "\\U…\\U…" (two code points, a flag)');
+      if (!/^TAB_LABEL = f"\{MARK\} Qullamaggie"$/m.test(qr)) errs.push('qulla_rules.py must declare TAB_LABEL = f"{MARK} Qullamaggie"');
+      if (!/^TAB_KEY = "qullamaggie"$/m.test(qr)) errs.push('qulla_rules.py must declare TAB_KEY = "qullamaggie"');
+      if (!/^API_PATH = "\/chart-maps\/qullamaggie"$/m.test(qr)) errs.push('qulla_rules.py must declare API_PATH = "/chart-maps/qullamaggie"');
+      if (!/^TAB_LABEL = QR\.TAB_LABEL$/m.test(qt) || !/^API_PATH = QR\.API_PATH$/m.test(qt)) errs.push('qulla_tab.py must re-export QR.TAB_LABEL / QR.API_PATH by name, never retype them');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const fe = /\n  qullamaggie: \{\n    label: '([^']+)',/.exec(cm);
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (!fe) errs.push('lib/chartMaps.ts TAB_META must carry qullamaggie: { label: … }');
+      else if (mark) {
+        const flag = mark[1].match(/[0-9A-Fa-f]{8}/g).map((h) => String.fromCodePoint(parseInt(h, 16))).join('');
+        if (unesc(fe[1]) !== `${flag} Qullamaggie`) errs.push(`TAB_META.qullamaggie.label must equal the backend TAB_LABEL (${unesc(fe[1])})`);
+      }
+      const meta = cm.split('\n  qullamaggie: {')[1]?.split('\n  },')[0] || '';
+      // 2. his asks verbatim — in the TSX header and the tab blurb
+      for (const ask of ['Once done can you implement Quallmaggies strategy please',
+        'I need his setup with scanners and watch list and find stocks like he does and find other pages where his strategies are mentioned']) {
+        if (!src.replace(/\s*\n\s*\*\s*/g, ' ').includes(ask)) errs.push(`QullamaggieTab.tsx must quote his ask verbatim: "${ask}"`);
+        if (!meta.includes(ask)) errs.push(`TAB_META.qullamaggie.blurb must quote his ask verbatim: "${ask}"`);
+      }
+      // 3. not a board tab — its own GET-only, read-only endpoint, mounted on the page before the fallback
+      if (!/&& t !== 'qullamaggie'/.test(cm)) errs.push("isBoardTab must return false for 'qullamaggie' — it has its own endpoint");
+      if (!lib.includes("export const QL_PATH = '/chart-maps/qullamaggie';")) errs.push('lib/qullamaggie.ts must export QL_PATH = /chart-maps/qullamaggie');
+      if (!/@router\.get\("\/chart-maps\/qullamaggie"\)/.test(api)) errs.push('chart_maps/api.py must serve GET /chart-maps/qullamaggie');
+      if (/@router\.(post|put|patch|delete)\("\/chart-maps\/qullamaggie/.test(api)) errs.push('/chart-maps/qullamaggie is GET-only — no write route');
+      const page = quiet('src/pages/ChartMaps.tsx');
+      const mount = page.search(/tab === 'qullamaggie' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<QullamaggieTab \/>/);
+      if (mount < 0) errs.push("ChartMaps.tsx must mount <QullamaggieTab /> on tab === 'qullamaggie'");
+      const fallback = page.indexOf('<SupportLevels');
+      if (mount >= 0 && fallback >= 0 && fallback < mount) errs.push('ChartMaps.tsx mounts <QullamaggieTab /> AFTER the SupportLevels fallback — it would never render');
+      // 4. ONE fetch on mount, of QL_PATH, no method, never polled
+      const fetches = code.match(/\bfetch\(/g) || [];
+      if (fetches.length !== 1) errs.push(`QullamaggieTab.tsx must make exactly ONE fetch (found ${fetches.length})`);
+      if (!/fetch\(`\$\{API\}\$\{QL_PATH\}`/.test(code)) errs.push('QullamaggieTab.tsx must fetch `${API}${QL_PATH}`');
+      if (/\bmethod\s*:/.test(code)) errs.push('QullamaggieTab.tsx must only GET (no method:)');
+      if (/\bset(Interval|Timeout)\(/.test(code)) errs.push('QullamaggieTab.tsx must never poll (no setInterval / setTimeout)');
+      // 5. the ⓘ fold is a StudyNote; the tiles are the SERVED tiles straight into PatternChart (his three lines always draw)
+      if (!/import \{ StudyNote \} from '\.\/StudyNote';/.test(src) || !/<StudyNote\s/.test(code)) errs.push('QullamaggieTab.tsx must fold its lines in a <StudyNote>');
+      if (!/<PatternChart tile=\{tile\}/.test(code)) errs.push('QullamaggieTab.tsx must feed <PatternChart tile={tile}> the served tile');
+      if (/\bfilterTile\b/.test(code)) errs.push('QullamaggieTab.tsx must never filterTile a served tile (his 10 / 20 / 50 SMA always draw)');
+      // 6. no typed threshold number: the TSX code holds no number but 0 / 1; the lib types none of his named floors
+      const lit = /(?<![\w.$#-])\d[\d_]*(?:\.\d+)?(?![\w%])/g;
+      const tsxNums = [...code.matchAll(lit)].map((m) => m[0]).filter((n) => !/^[01]$/.test(n));
+      if (tsxNums.length) errs.push(`QullamaggieTab.tsx must type no threshold number — found ${tsxNums.join(', ')}; read them from the served thresholds`);
+      const libNums = new Set([...libCode.matchAll(lit)].map((m) => Number(m[0].replace(/_/g, ''))));
+      for (const n of ['DVOL_MIN', 'ADR_MIN_PCT', 'LIST_CAP', 'EP_GAP_MIN_PCT', 'EP_PACE_MIN', 'LEG_MIN_PCT', 'BASE_DVOL_MIN', 'BASE_SHARES_MIN', 'PARA_CAP_SPLIT']) {
+        const m = new RegExp(`^${n} = ([\\d_.]+)\\b`, 'm').exec(qr);
+        if (!m) { errs.push(`qulla_rules.py lost ${n} = <n>`); continue; }
+        if (libNums.has(Number(m[1].replace(/_/g, '')))) errs.push(`lib/qullamaggie.ts types ${n} (${m[1]}) — read it from the served thresholds`);
+      }
+      // 7. display only, the words
+      if ([src, lib, meta, qt, qr].some((x) => /\bbounc/i.test(x))) errs.push('say "reversal", never the b-word');
+      if (/[★☆]/.test(code) || /[★☆]/.test(libCode)) errs.push('no ★ on the tab — his ★ is his own rating, never ours');
+      if (/>\s*(Enter|Buy|Trade|Order)\b/i.test(code)) errs.push('QullamaggieTab.tsx must offer no Enter / Buy / Trade / Order control (display only)');
+      if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(src)) errs.push('QullamaggieTab.tsx must carry no e-mail address');
+      // 8. ⚡ exempt in writing (no board to pin)
+      const mb = quiet('src/lib/momentumBurst.ts');
+      const be = /export const BURST_EXEMPT: Record<string, string> = \{([\s\S]*?)\n\};/.exec(mb);
+      if (!be || !/^\s*qullamaggie: 'served tiles and tables in the served order (\\u2014|—) no board to pin',$/m.test(be[1])) errs.push("momentumBurst.BURST_EXEMPT must carry qullamaggie: 'served tiles and tables in the served order — no board to pin'");
+      // 9. the ✨ — his asks verbatim, the route, NOT MEASURED, no edge claim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const entry = /\{\s*id: 'qullamaggie-tab-2026-12-13',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts must carry the qullamaggie-tab-2026-12-13 ✨');
+      else {
+        if (!entry.includes("route: '/chart-maps?tab=qullamaggie'")) errs.push('the 🇸🇪 ✨ must route to /chart-maps?tab=qullamaggie');
+        if (!entry.includes('Once done can you implement Quallmaggies strategy please')) errs.push('the 🇸🇪 ✨ must quote his ask verbatim');
+        if (!entry.includes('I need his setup with scanners and watch list and find stocks like he does and find other pages where his strategies are mentioned')) errs.push('the 🇸🇪 ✨ must quote his second ask verbatim');
+        if (!/NOT MEASURED/.test(entry)) errs.push('the 🇸🇪 ✨ must say NOT MEASURED');
+        if (!/Outside Gajjala/.test(entry)) errs.push('the 🇸🇪 ✨ must say Outside Gajjala');
+        if (/\bedges?\b|bounc/i.test(entry)) errs.push('the 🇸🇪 ✨ must never claim an edge or say the b-word');
+      }
+      // 10. the tests and the fixture exist
+      for (const f of ['../backend/tests/test_qulla_setup_2026_12_13.py', '../backend/tests/test_qulla_store_2026_12_13.py',
+        '../backend/tests/test_qulla_scan_2026_12_13.py', '../backend/tests/test_qulla_tab_2026_12_13.py',
+        '../backend/tests/test_qullamaggie_study_2026_12_13.py', '../backend/tests/fixtures/qulla_served_2026_12_13.json',
+        'src/components/QullamaggieTab.test.tsx', 'src/components/QullamaggieTab.fixture.test.tsx',
+        'src/pages/ChartMaps.qullamaggie.test.tsx', 'src/lib/qullamaggie.test.ts']) quiet(f);
       return errs;
     },
   },

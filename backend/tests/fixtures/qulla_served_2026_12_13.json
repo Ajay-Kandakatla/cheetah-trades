@@ -1,0 +1,5673 @@
+{
+ "as_of": "2026-12-11",
+ "built_at": "2026-12-11T21:06:00-05:00",
+ "built_under": {
+  "ADR_MIN_PCT": 5.0,
+  "ADR_N": 20,
+  "BASE_ADR_MIN": 2.2,
+  "BASE_DVOL_MIN": 1500000,
+  "BASE_MAX": 42,
+  "BASE_MIN": 10,
+  "BASE_PRICE_MIN": 1.0,
+  "BASE_SHARES_MIN": 40000,
+  "DVOL_MIN": 10000000,
+  "DVOL_N": 20,
+  "EARNINGS_SKIP_DAYS": 3,
+  "EP_ADV_N": 20,
+  "EP_GAP_MIN_PCT": 10.0,
+  "EP_PACE_MIN": 20,
+  "EP_PRIOR_LOOKBACK": 90,
+  "EVENT_DEDUP_SESSIONS": 10,
+  "EXTENDED_ADR_MULT": 1.0,
+  "GAIN_LOOKBACKS": [
+   [
+    "g1",
+    "1-month",
+    22
+   ],
+   [
+    "g3",
+    "3-month",
+    67
+   ],
+   [
+    "g6",
+    "6-month",
+    126
+   ]
+  ],
+  "HIGHER_LOWS_MIN": 2,
+  "LEG_MAX_SESSIONS": 20,
+  "LEG_MIN_PCT": 30.0,
+  "LIST_CAP": 50,
+  "LOOKBACK_SESSIONS": 67,
+  "MARKET_FAST": 10,
+  "MARKET_SLOW": 20,
+  "MARKET_SYMBOL": "QQQ",
+  "P5_N": 5,
+  "PARA_CAP_SPLIT": 2000000000,
+  "PARA_LARGE_MIN_PCT": 50.0,
+  "PARA_LONG_DROP_PCT": 50.0,
+  "PARA_SMALL_MIN_PCT": 300.0,
+  "PARA_STREAK_MIN": 3,
+  "PARTIAL_DAYS": [
+   3,
+   5
+  ],
+  "PARTIAL_FRACS": [
+   "1/3",
+   "1/2"
+  ],
+  "PRICE_MIN": 1.0,
+  "RISK_PCT_WORDS": [
+   0.3,
+   0.5
+  ],
+  "RULES_TOTAL": 5,
+  "RULE_KEYS": [
+   "leg",
+   "base",
+   "higher_lows",
+   "tightening",
+   "surfing"
+  ],
+  "SETUP_MIN_BARS": 88,
+  "SHORT_MIN_BARS": 23,
+  "SLOPE_BARS": 1,
+  "STOP_ADR_MULT_BREAKOUT": 1.0,
+  "STOP_ADR_MULT_EP": 1.5,
+  "STORE_TYPES": [
+   "CS",
+   "ADRC"
+  ],
+  "SURF_ADR_MULT": 1.0,
+  "SWING_WINDOW": 3,
+  "TIGHT_THIRDS": 3,
+  "TILE_CAP": 50,
+  "TILE_KEEP": 10,
+  "TILE_MA_SPECS": [
+   [
+    "sma10",
+    "10 SMA",
+    10,
+    "sma"
+   ],
+   [
+    "sma20",
+    "20 SMA",
+    20,
+    "sma"
+   ],
+   [
+    "sma50",
+    "50 SMA",
+    50,
+    "sma"
+   ]
+  ],
+  "TOP_PCT": 2.0,
+  "TRAIL_SMAS": [
+   10,
+   20
+  ],
+  "VOL_DRY_RATIO": 0.5,
+  "VOL_DRY_SESSIONS": 5
+ },
+ "counts": {
+  "read": 245,
+  "short": 1,
+  "stale": 0,
+  "suspect": 0,
+  "type_unknown": 3,
+  "universe": 246
+ },
+ "display_only": true,
+ "ep": {
+  "all_gappers": 8,
+  "built_at": "2026-12-11T21:06:00-05:00",
+  "count": 2,
+  "date": "2026-12-11",
+  "empty": "No gapper of 10%+ with a premarket print cleared the list on 2026-12-11.",
+  "filtered": {
+   "no_bars": 1,
+   "no_print": 3,
+   "price": 1,
+   "type": 1
+  },
+  "pass": "pace",
+  "rows": [
+   {
+    "adr_pct": 8.33,
+    "adv_shares": 2000000.0,
+    "catalyst": null,
+    "catalyst_count": 0,
+    "dollar_vol": 22214520.0,
+    "earnings_today": null,
+    "full_by": false,
+    "g3_pct": 26.93761853866401,
+    "g6_pct": null,
+    "gap_pct": 50.0,
+    "last": 15.0,
+    "last_trade_et": "08:10",
+    "name": null,
+    "pace_minutes": 20,
+    "pace_x": 0.3,
+    "plan": [
+     {
+      "tag": "STATED",
+      "text": "Buy the break of the first 1-minute candle's high.",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "STATED",
+      "text": "Stop = the day's low; skip if it is more than 12.50% under your entry (under $13.13 at $15.00).",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "STATED",
+      "text": "He wants its whole average day (2,000,000 shares) traded in the first 20 minutes. First 20 minutes: 0.30× of it.",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "ENGINEERING",
+      "text": "Catalyst: nothing on file (our cache only — not the same as no news).",
+      "url": null
+     }
+    ],
+    "pm_shares": 500000.0,
+    "pm_vol_x": 0.25,
+    "prev_close": 10.0,
+    "prior_gaps": [],
+    "sales_read": "not on file",
+    "sales_yoy_pct": null,
+    "stop_cap_pct": 12.495000000000001,
+    "stop_floor": 13.12575,
+    "symbol": "GAPC"
+   },
+   {
+    "adr_pct": 8.33,
+    "adv_shares": 2000000.0,
+    "catalyst": {
+     "date": "2026-12-11",
+     "kind": "news",
+     "text": "GAPA wins a deal",
+     "url": "https://example.com/a"
+    },
+    "catalyst_count": 1,
+    "dollar_vol": 22214520.0,
+    "earnings_today": true,
+    "full_by": false,
+    "g3_pct": 26.93761853866401,
+    "g6_pct": null,
+    "gap_pct": 10.0,
+    "last": 11.0,
+    "last_trade_et": "08:10",
+    "name": "Gap A Corp",
+    "pace_minutes": 20,
+    "pace_x": 0.3,
+    "plan": [
+     {
+      "tag": "STATED",
+      "text": "Buy the break of the first 1-minute candle's high.",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "STATED",
+      "text": "Stop = the day's low; skip if it is more than 12.50% under your entry (under $9.63 at $11.00).",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "STATED",
+      "text": "He wants its whole average day (2,000,000 shares) traded in the first 20 minutes. First 20 minutes: 0.30× of it.",
+      "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+     },
+     {
+      "tag": "ENGINEERING",
+      "text": "Catalyst on file: GAPA wins a deal",
+      "url": null
+     }
+    ],
+    "pm_shares": 500000.0,
+    "pm_vol_x": 0.25,
+    "prev_close": 10.0,
+    "prior_gaps": [],
+    "sales_read": "comparable",
+    "sales_yoy_pct": 40.0,
+    "stop_cap_pct": 12.495000000000001,
+    "stop_floor": 9.62555,
+    "symbol": "GAPA"
+   }
+  ]
+ },
+ "ep_date": "2026-12-11",
+ "ep_empty": null,
+ "ep_pass": "pace",
+ "expected_as_of": "2026-12-11",
+ "headline": "🔴 Outside Gajjala — NOT MEASURED yet. Display only.",
+ "label": "🇸🇪 Qullamaggie",
+ "lines": {
+  "data": [
+   "Ranked across 245 US common stocks and ADRs (every age, our daily store) — his TC2000 ranks his own list.",
+   "245 of 246 names read on closes through 2026-12-11.",
+   "Not read, so never listed: 1 with under 23 sessions.",
+   "3 names the type map does not know were left out of the store.",
+   "Store: 140 sessions, 2026-05-26 → 2026-12-11.",
+   "Company names from the house scan of 2026-12-11T16:31:00-05:00."
+  ],
+  "display_only": "Display only — no alert, no lane, no order.",
+  "honesty": "His rules, from his own pages; numbers we had to fill in are marked ours. His fortune is self-reported. Outside backtests found a small edge before costs — one only after loosening his stop. He loses on most trades. Not a Gajjala rule. Not advice.",
+  "measured": [
+   "NOT MEASURED — the frozen study (docs/research/qullamaggie_2026_12_13_prereg.md) has not been run. Nothing on this tab is a measured edge."
+  ],
+  "rules": [
+   {
+    "tag": "STATED-T",
+    "text": "Gainer scans: the close against the lowest low of the last 22 / 67 / 126 sessions, ranked across the universe; the top 2% are listed (HIS PICK 2026-12-13: top 2%).",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "At most 50 names a scan — over that he tightens the floors; this tab shows them all and says so.",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "Dollar volume at least $10M a day (HIS PICK 2026-12-13: viewer range $10–20M / 5–6%, lower edge); averaged over 20 sessions (ours — he gives no window).",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "ADR at least 5% (HIS PICK 2026-12-13: viewer range $10–20M / 5–6%, lower edge). ADR% = 100 × (the average of high ÷ low over 20 sessions − 1), today included.",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "SECONDARY",
+    "text": "Price at least $1; the rank is taken before this floor.",
+    "url": "https://www.youtube.com/watch?v=reco7iZfv3Q"
+   },
+   {
+    "tag": "STATED",
+    "text": "Prior move: at least 30% up, its peak inside the last 67 sessions, made in 20 sessions or fewer (that length is ours).",
+    "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+   },
+   {
+    "tag": "STATED",
+    "text": "Base: 10 to 42 sessions since that peak.",
+    "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+   },
+   {
+    "tag": "INFERRED",
+    "text": "Higher lows: at least 2 rising swing lows in the base (3-bar swings — ours).",
+    "url": null
+   },
+   {
+    "tag": "INFERRED",
+    "text": "Tightening: the last 1/3 of the base ranges less than the first 1/3 (ours).",
+    "url": null
+   },
+   {
+    "tag": "INFERRED",
+    "text": "Surfing: the close within 1× ADR of a rising 10- or 20-day average (ours).",
+    "url": null
+   },
+   {
+    "tag": "INFERRED",
+    "text": "Must-haves: the prior move and the base. Shown as rules met n/5 — a count, not his own star rating.",
+    "url": null
+   },
+   {
+    "tag": "VENDOR",
+    "text": "Volume dry-up: the last 5 sessions at most 0.5× the 5 before — a vendor's rule, shown, never rated.",
+    "url": "https://deepvue.com/?p=13177"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "Skip: within about 3 days of earnings.",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "Skip: up more than 1× its ADR on the day.",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED-T",
+    "text": "Market: QQQ 10-day above 20-day, both rising — a banner, never a filter.",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "tag": "STATED",
+    "text": "EP: a gap of 10% or more with its whole average day traded in the first 20 minutes (the average over 20 sessions is ours); stop cap 1.5× ADR.",
+    "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+   },
+   {
+    "tag": "SECONDARY",
+    "text": "5-day lists: price at least $1, 40,000 shares, $1.5M dollar volume, ADR at least 2.2%.",
+    "url": "https://www.youtube.com/watch?v=reco7iZfv3Q"
+   },
+   {
+    "tag": "STATED",
+    "text": "Parabolic: 3+ up days in a row; large caps +50% or more, small caps +300% or more (the $2B split is ours).",
+    "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+   },
+   {
+    "tag": "STATED",
+    "text": "Long side: a name down 50% or more in a few days — his parabolic reversal.",
+    "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+   },
+   {
+    "tag": "ENGINEERING",
+    "text": "Display only — no alert, no lane, no order.",
+    "url": null
+   }
+  ],
+  "sources": [
+   {
+    "key": "timeless_setups",
+    "kind": "PRIMARY",
+    "label": "My 3 timeless setups — Kullamägi, 2021-01-08 (upd. 2021-04-28)",
+    "reliability": "Highest; canonical rule text",
+    "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+   },
+   {
+    "key": "ep_post",
+    "kind": "PRIMARY",
+    "label": "How to master a setup: Episodic Pivots — Kullamägi, 2021-11-02",
+    "reliability": "Highest for EPs",
+    "url": "https://qullamaggie.com/how-to-master-a-setup-episodic-pivots/"
+   },
+   {
+    "key": "faq",
+    "kind": "PRIMARY",
+    "label": "FAQ — Kullamägi, c.2021",
+    "reliability": "High; 2021-era figures",
+    "url": "https://qullamaggie.com/faq/"
+   },
+   {
+    "key": "about",
+    "kind": "PRIMARY",
+    "label": "About and Tweetstorms — Kullamägi",
+    "reliability": "High; mindset, few rules",
+    "url": "https://qullamaggie.com/about/"
+   },
+   {
+    "key": "twitch_clips",
+    "kind": "PRIMARY",
+    "label": "Twitch \"Momentum Scan\" and \"EP scan\" clips — Kullamägi",
+    "reliability": "High; not transcribed",
+    "url": "https://www.twitch.tv/qullamaggie/clip/BumblingNiceCobraBloodTrail-Vn7f9ZUtm_upkthy"
+   },
+   {
+    "key": "how_i_scan",
+    "kind": "PRIMARY",
+    "label": "\"How I Scan For Stocks\" stream, via an AI summary",
+    "reliability": "Numbers via summarizer only",
+    "url": "https://www.youtube.com/watch?v=reco7iZfv3Q"
+   },
+   {
+    "key": "sts_playlist",
+    "kind": "PRIMARY",
+    "label": "\"Swing Trading School\" playlist, via auto-caption transcript",
+    "reliability": "Good but garbled; source video unidentified",
+    "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+   },
+   {
+    "key": "setup_videos",
+    "kind": "PRIMARY",
+    "label": "Setup and method videos — Kullamägi",
+    "reliability": "Not reviewed",
+    "url": "https://youtu.be/RTnsckC6Vyw"
+   },
+   {
+    "key": "archives",
+    "kind": "PRIMARY",
+    "label": "Twitch, YouTube and X archives — Kullamägi",
+    "reliability": "Raw, unindexed",
+    "url": "https://www.twitch.tv/qullamaggie"
+   },
+   {
+    "key": "cwt212",
+    "kind": "PRIMARY",
+    "label": "Chat With Traders ep. 212 (2021-02-26) with third-party notes",
+    "reliability": "Good; paraphrase except timestamped quotes",
+    "url": "https://chatwithtraders.com/212"
+   },
+   {
+    "key": "stream_notes",
+    "kind": "SECONDARY",
+    "label": "Trading Resource Hub and Retail Traders Repository stream notes",
+    "reliability": "Medium",
+    "url": "https://tradingresourcehub.substack.com/t/qullamaggie-stream-notes"
+   },
+   {
+    "key": "market_wizards",
+    "kind": "SECONDARY",
+    "label": "Market Wizards: The Next Generation (Schwager & Coyle, 2026), read second-hand",
+    "reliability": "Strongest outside check on his numbers",
+    "url": "https://completetradersedge.com/kristjan-kullamagi-qullamaggie/"
+   },
+   {
+    "key": "base_report",
+    "kind": "SECONDARY",
+    "label": "base.report breakout study (2023-04-02)",
+    "reliability": "Useful; survivorship, no costs",
+    "url": "https://base.report/studies/systematic-backtesting-analysis-breakout-setups"
+   },
+   {
+    "key": "stonks",
+    "kind": "SECONDARY",
+    "label": "Stonks Capital parts 1-3 (Niv Goren, 2025)",
+    "reliability": "Useful; under-specified, no costs",
+    "url": "https://stonkscapital.substack.com/p/systemizing-kullamagis-parabolic"
+   },
+   {
+    "key": "deepvue",
+    "kind": "VENDOR",
+    "label": "Deepvue \"Find Stocks Like Qullamaggie\" (2025-07-25)",
+    "reliability": "Vendor's own thresholds",
+    "url": "https://deepvue.com/?p=13177"
+   },
+   {
+    "key": "community_code",
+    "kind": "VENDOR",
+    "label": "Chartmill EP screen and TradingView scripts (community and vendors)",
+    "reliability": "Adaptations, not his code (his FAQ links the ADR script)",
+    "url": "https://chartmill.com/documentation/stock-screener/technical-analysis-trading-strategies/494-Mastering-the-Qullamaggie-Episodic-Pivot-Setup-A-Flexible-Stock-Screening-Approach"
+   },
+   {
+    "key": "writeups",
+    "kind": "SECONDARY",
+    "label": "Third-party write-ups (FinancialWisdomTV, RTR, pedma7 and others)",
+    "reliability": "Orientation only; several invent floors",
+    "url": "https://www.financialwisdomtv.com/post/qullamaggie-breakout-setup-case-study-what-the-top-100-winning-stocks-reveal"
+   }
+  ]
+ },
+ "lists": [
+  {
+   "candidates": 5,
+   "cap": 50,
+   "count": 4,
+   "empty": "No name in the top 2% on the 2026-12-11 close cleared the floors (price $1, $10M dollar volume, ADR 5%).",
+   "filtered": {
+    "adr": 0,
+    "dollar_vol": 0,
+    "price": 1,
+    "unknown": 0
+   },
+   "key": "g1",
+   "label": "1-month gainers",
+   "lookback": 22,
+   "over_cap": false,
+   "over_cap_line": null,
+   "ranked": 245,
+   "rows": [
+    {
+     "adr_pct": 8.33,
+     "close": 36.12968336234644,
+     "dollar_vol": 64092657.0,
+     "gain_pct": 36.62403879310152,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.59183673469387,
+     "rules_met": 2,
+     "symbol": "RUN1"
+    },
+    {
+     "adr_pct": 8.33,
+     "close": 26.2458862561995,
+     "dollar_vol": 46978943.0,
+     "gain_pct": 33.81953903430859,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.18367346938776,
+     "rules_met": 2,
+     "symbol": "RUN0"
+    },
+    {
+     "adr_pct": 7.21,
+     "close": 14.047124,
+     "dollar_vol": 27616964.0,
+     "gain_pct": 10.308450865726403,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": "Set A Inc",
+     "rank_pct": 98.77551020408163,
+     "rules_met": 5,
+     "symbol": "SETA"
+    },
+    {
+     "adr_pct": 6.6,
+     "close": 14.047124,
+     "dollar_vol": 27647211.0,
+     "gain_pct": 9.0702947845805,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": null,
+     "rank_pct": 98.36734693877551,
+     "rules_met": 4,
+     "symbol": "SETB"
+    }
+   ],
+   "top_pct": 2.0
+  },
+  {
+   "candidates": 5,
+   "cap": 50,
+   "count": 4,
+   "empty": "No name in the top 2% on the 2026-12-11 close cleared the floors (price $1, $10M dollar volume, ADR 5%).",
+   "filtered": {
+    "adr": 0,
+    "dollar_vol": 0,
+    "price": 1,
+    "unknown": 0
+   },
+   "key": "g3",
+   "label": "3-month gainers",
+   "lookback": 67,
+   "over_cap": false,
+   "over_cap_line": null,
+   "ranked": 245,
+   "rows": [
+    {
+     "adr_pct": 8.33,
+     "close": 36.12968336234644,
+     "dollar_vol": 64092657.0,
+     "gain_pct": 144.31614139433026,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.59183673469387,
+     "rules_met": 2,
+     "symbol": "RUN1"
+    },
+    {
+     "adr_pct": 8.33,
+     "close": 26.2458862561995,
+     "dollar_vol": 46978943.0,
+     "gain_pct": 128.8983131638081,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.18367346938776,
+     "rules_met": 2,
+     "symbol": "RUN0"
+    },
+    {
+     "adr_pct": 7.21,
+     "close": 14.047124,
+     "dollar_vol": 27616964.0,
+     "gain_pct": 43.33799999999999,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": "Set A Inc",
+     "rank_pct": 98.57142857142858,
+     "rules_met": 5,
+     "symbol": "SETA"
+    },
+    {
+     "adr_pct": 6.6,
+     "close": 14.047124,
+     "dollar_vol": 27647211.0,
+     "gain_pct": 43.33799999999999,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": null,
+     "rank_pct": 98.57142857142858,
+     "rules_met": 4,
+     "symbol": "SETB"
+    }
+   ],
+   "top_pct": 2.0
+  },
+  {
+   "candidates": 5,
+   "cap": 50,
+   "count": 4,
+   "empty": "No name in the top 2% on the 2026-12-11 close cleared the floors (price $1, $10M dollar volume, ADR 5%).",
+   "filtered": {
+    "adr": 0,
+    "dollar_vol": 0,
+    "price": 1,
+    "unknown": 0
+   },
+   "key": "g6",
+   "label": "6-month gainers",
+   "lookback": 126,
+   "over_cap": false,
+   "over_cap_line": null,
+   "ranked": 245,
+   "rows": [
+    {
+     "adr_pct": 8.33,
+     "close": 36.12968336234644,
+     "dollar_vol": 64092657.0,
+     "gain_pct": 423.49126208106827,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.59183673469387,
+     "rules_met": 2,
+     "symbol": "RUN1"
+    },
+    {
+     "adr_pct": 8.33,
+     "close": 26.2458862561995,
+     "dollar_vol": 46978943.0,
+     "gain_pct": 362.69289425712475,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": false,
+     "name": null,
+     "rank_pct": 99.18367346938776,
+     "rules_met": 2,
+     "symbol": "RUN0"
+    },
+    {
+     "adr_pct": 7.21,
+     "close": 14.047124,
+     "dollar_vol": 27616964.0,
+     "gain_pct": 43.33799999999999,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": "Set A Inc",
+     "rank_pct": 98.57142857142858,
+     "rules_met": 5,
+     "symbol": "SETA"
+    },
+    {
+     "adr_pct": 6.6,
+     "close": 14.047124,
+     "dollar_vol": 27647211.0,
+     "gain_pct": 43.33799999999999,
+     "in_lists": [
+      "g1",
+      "g3",
+      "g6"
+     ],
+     "must": true,
+     "name": null,
+     "rank_pct": 98.57142857142858,
+     "rules_met": 4,
+     "symbol": "SETB"
+    }
+   ],
+   "top_pct": 2.0
+  }
+ ],
+ "market": {
+  "above": true,
+  "as_of": "2026-12-11",
+  "close": 528.0478566636855,
+  "line": "QQQ 10-day above 20-day, both rising — his momentum market.",
+  "momentum": true,
+  "rising_fast": true,
+  "rising_slow": true,
+  "sma_fast": 523.3300690876043,
+  "sma_slow": 518.1538771506353,
+  "symbol": "QQQ",
+  "tag": "STATED-T"
+ },
+ "p5": {
+  "gainers": {
+   "cap_unknown": 49,
+   "count": 50,
+   "empty": "No name cleared the 5-day floors on the 2026-12-11 close (price $1, 40000 shares, $1.5M dollar volume, ADR 2.2%).",
+   "filtered": {
+    "adr": 0,
+    "dollar_vol": 0,
+    "price": 1,
+    "shares": 0,
+    "unknown": 0
+   },
+   "label": "5-day gainers — his parabolic short list. This app does not short.",
+   "rows": [
+    {
+     "cap": null,
+     "close": 36.12968336234644,
+     "drop_met": null,
+     "g5_pct": 6.671211317629244,
+     "name": null,
+     "size_met": null,
+     "streak": 139,
+     "streak_move_pct": 502.1613893724407,
+     "symbol": "RUN1",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": 3000000000.0,
+     "close": 26.2458862561995,
+     "drop_met": null,
+     "g5_pct": 6.145738392883193,
+     "name": null,
+     "size_met": true,
+     "streak": 139,
+     "streak_move_pct": 424.91772512399007,
+     "symbol": "RUN0",
+     "tags": [
+      "streak",
+      "size_met"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 14.047124,
+     "drop_met": null,
+     "g5_pct": 2.4130589070262554,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": 6.8888888888889,
+     "symbol": "SETB",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 12.069932699184175,
+     "drop_met": null,
+     "g5_pct": 0.8795209620362066,
+     "name": null,
+     "size_met": null,
+     "streak": 5,
+     "streak_move_pct": 0.8795209620362066,
+     "symbol": "F042",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 14.047124,
+     "drop_met": null,
+     "g5_pct": 0.8033531260915217,
+     "name": "Set A Inc",
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": 1.7989417989418,
+     "symbol": "SETA",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 34.13217570710772,
+     "drop_met": null,
+     "g5_pct": 0.7173988965289757,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": 0.36523364572216277,
+     "symbol": "F104",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 43.0994235889007,
+     "drop_met": null,
+     "g5_pct": 0.7075927675301408,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.3634971485994454,
+     "symbol": "F113",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 26.066373029424355,
+     "drop_met": null,
+     "g5_pct": 0.6658636116519734,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": 0.6641583866030976,
+     "symbol": "F016",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 17.054931241177204,
+     "drop_met": null,
+     "g5_pct": 0.6490463118892009,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.3514652258698403,
+     "symbol": "F087",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 12.039506314427662,
+     "drop_met": null,
+     "g5_pct": 0.6454626447429668,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.5601843347422975,
+     "symbol": "F082",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 16.001135750024673,
+     "drop_met": null,
+     "g5_pct": 0.5883355724531247,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.1221182774385321,
+     "symbol": "F206",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 48.238776437268,
+     "drop_met": null,
+     "g5_pct": 0.5806827787609103,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 1.003790722826925,
+     "symbol": "F158",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 44.16126658196714,
+     "drop_met": null,
+     "g5_pct": 0.569371043055833,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.42332194239234067,
+     "symbol": "F034",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 25.052856282071406,
+     "drop_met": null,
+     "g5_pct": 0.5688665147230543,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.4855277207663766,
+     "symbol": "F055",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 19.046762739454962,
+     "drop_met": null,
+     "g5_pct": 0.5669374946516648,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.5862463572494647,
+     "symbol": "F169",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 25.022833205309087,
+     "drop_met": null,
+     "g5_pct": 0.5558540053993477,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.27818058888482433,
+     "symbol": "F215",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 44.07060809114017,
+     "drop_met": null,
+     "g5_pct": 0.5372986546373193,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.18586495454842034,
+     "symbol": "F114",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 49.089848587252284,
+     "drop_met": null,
+     "g5_pct": 0.5350457046542134,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": 0.2935834143722449,
+     "symbol": "F159",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 17.010395290986832,
+     "drop_met": null,
+     "g5_pct": 0.5239248505096494,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.20193012007651,
+     "symbol": "F167",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 27.10852169377623,
+     "drop_met": null,
+     "g5_pct": 0.5115497294524207,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.4278897740441767,
+     "symbol": "F177",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 25.091796587705158,
+     "drop_met": null,
+     "g5_pct": 0.5071198096266549,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.3630881109004225,
+     "symbol": "F015",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 31.0638754430984,
+     "drop_met": null,
+     "g5_pct": 0.48767428772542587,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.4710565844392667,
+     "symbol": "F141",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 43.12835111655513,
+     "drop_met": null,
+     "g5_pct": 0.43753470923644233,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.3574485784879178,
+     "symbol": "F033",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 10.027964169263996,
+     "drop_met": null,
+     "g5_pct": 0.4294340248192974,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.25078537866594086,
+     "symbol": "F120",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 10.019827467172549,
+     "drop_met": null,
+     "g5_pct": 0.4274833554886337,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.37446695741354397,
+     "symbol": "F040",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 38.02372801522743,
+     "drop_met": null,
+     "g5_pct": 0.42121626114752786,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.2535557071743799,
+     "symbol": "F028",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 34.09945821879414,
+     "drop_met": null,
+     "g5_pct": 0.40766561371068377,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.5607481456946894,
+     "symbol": "F024",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 37.983230163642936,
+     "drop_met": null,
+     "g5_pct": 0.4043586028553703,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.33186969832336155,
+     "symbol": "F108",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 32.119160821136866,
+     "drop_met": null,
+     "g5_pct": 0.39970662583059813,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.6527478978655799,
+     "symbol": "F102",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 33.10966785883588,
+     "drop_met": null,
+     "g5_pct": 0.3974721588741348,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": 0.5919579838981726,
+     "symbol": "F223",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 12.025308570362077,
+     "drop_met": null,
+     "g5_pct": 0.387216052682926,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.4648529028451476,
+     "symbol": "F122",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 34.082141686313484,
+     "drop_met": null,
+     "g5_pct": 0.37958615066127077,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.34094557426704863,
+     "symbol": "F144",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 32.08380954679045,
+     "drop_met": null,
+     "g5_pct": 0.3473511155910769,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.007522092027534288,
+     "symbol": "F142",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 32.95851179282427,
+     "drop_met": null,
+     "g5_pct": 0.3297887333217453,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.29706746750826074,
+     "symbol": "F063",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 16.991519914983026,
+     "drop_met": null,
+     "g5_pct": 0.32639216151204575,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.1126447214872428,
+     "symbol": "F047",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 36.02233844862924,
+     "drop_met": null,
+     "g5_pct": 0.30971021966084145,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.19361314728369994,
+     "symbol": "F106",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 23.966660801250846,
+     "drop_met": null,
+     "g5_pct": 0.3073760113607493,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.20400153525547138,
+     "symbol": "F134",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 14.010930884941814,
+     "drop_met": null,
+     "g5_pct": 0.3034207975246561,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.19711970979665594,
+     "symbol": "F124",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 31.08179070685626,
+     "drop_met": null,
+     "g5_pct": 0.29804776436368474,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.38678411182389016,
+     "symbol": "F221",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 15.041199695600538,
+     "drop_met": null,
+     "g5_pct": 0.29135303121139433,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.252119124013217,
+     "symbol": "F045",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 45.063863776233916,
+     "drop_met": null,
+     "g5_pct": 0.276048861140632,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.5893070504821019,
+     "symbol": "F035",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 20.03118878490345,
+     "drop_met": null,
+     "g5_pct": 0.2738552250639792,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.22933397448752224,
+     "symbol": "F090",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 30.052784559632975,
+     "drop_met": null,
+     "g5_pct": 0.2653010757827756,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.24915710451833828,
+     "symbol": "F140",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 11.003957521910904,
+     "drop_met": null,
+     "g5_pct": 0.26466502327715524,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.2526434562953872,
+     "symbol": "F081",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 28.067809185954047,
+     "drop_met": null,
+     "g5_pct": 0.26220627882882486,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.0009776468330446875,
+     "symbol": "F018",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 34.000196831982194,
+     "drop_met": null,
+     "g5_pct": 0.2575171485711847,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.08341878868851627,
+     "symbol": "F184",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 27.062949312525006,
+     "drop_met": null,
+     "g5_pct": 0.2513962321706975,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.09937111194786574,
+     "symbol": "F057",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 10.024573674384067,
+     "drop_met": null,
+     "g5_pct": 0.24852659387584186,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.7222140364592899,
+     "symbol": "F000",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 37.05016575437092,
+     "drop_met": null,
+     "g5_pct": 0.24360255050404067,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": 0.14393547588251732,
+     "symbol": "F067",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 15.013553358847329,
+     "drop_met": null,
+     "g5_pct": 0.2431397328095386,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": -0.41303604616268474,
+     "symbol": "F125",
+     "tags": []
+    }
+   ]
+  },
+  "losers": {
+   "cap_unknown": 50,
+   "count": 50,
+   "empty": "No name cleared the 5-day floors on the 2026-12-11 close (price $1, 40000 shares, $1.5M dollar volume, ADR 2.2%).",
+   "filtered": {
+    "adr": 0,
+    "dollar_vol": 0,
+    "price": 1,
+    "shares": 0,
+    "unknown": 0
+   },
+   "label": "5-day losers — his parabolic reversal list.",
+   "rows": [
+    {
+     "cap": null,
+     "close": 21.885313986380623,
+     "drop_met": false,
+     "g5_pct": -0.700460944795056,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.5702715424134919,
+     "symbol": "F092",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 20.93647252280627,
+     "drop_met": false,
+     "g5_pct": -0.6411267496169604,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.3649819854787739,
+     "symbol": "F051",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 34.883108697026906,
+     "drop_met": false,
+     "g5_pct": -0.5993766077268647,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.19400706229218967,
+     "symbol": "F145",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 23.89970970852893,
+     "drop_met": false,
+     "g5_pct": -0.5832847332562952,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.41792450605947495,
+     "symbol": "F174",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 36.89712560622616,
+     "drop_met": false,
+     "g5_pct": -0.583070135387076,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.46104710487477885,
+     "symbol": "F107",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 10.95964117290961,
+     "drop_met": false,
+     "g5_pct": -0.5694345388539745,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.07143968632010722,
+     "symbol": "F161",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 38.90514563376353,
+     "drop_met": false,
+     "g5_pct": -0.5252373776427066,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.37180369298288607,
+     "symbol": "F149",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 21.930663701707452,
+     "drop_met": false,
+     "g5_pct": -0.5246302585034668,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.5493783164189914,
+     "symbol": "F212",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 25.946328263961167,
+     "drop_met": false,
+     "g5_pct": -0.5036687812995155,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.27636322066995067,
+     "symbol": "F136",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 14.982481453376481,
+     "drop_met": false,
+     "g5_pct": -0.4826781214308129,
+     "name": null,
+     "size_met": null,
+     "streak": 5,
+     "streak_move_pct": -0.4826781214308129,
+     "symbol": "F205",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 41.91849352712133,
+     "drop_met": false,
+     "g5_pct": -0.44997122067935713,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.2638997360926876,
+     "symbol": "F112",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 42.0088896770373,
+     "drop_met": false,
+     "g5_pct": -0.4460299120171318,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.006253272107326069,
+     "symbol": "F032",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 16.966844821025525,
+     "drop_met": false,
+     "g5_pct": -0.4437515909774592,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.16310922291479235,
+     "symbol": "F007",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 12.981761116215331,
+     "drop_met": false,
+     "g5_pct": -0.43996434045353583,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.23700234824876043,
+     "symbol": "F003",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 38.899867076640064,
+     "drop_met": false,
+     "g5_pct": -0.4300467510050421,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.3185421045662884,
+     "symbol": "F029",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 14.941351289239256,
+     "drop_met": false,
+     "g5_pct": -0.4288770581533874,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.5488168472179145,
+     "symbol": "F085",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 13.989727455918327,
+     "drop_met": false,
+     "g5_pct": -0.41352547063477907,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.07271024105526269,
+     "symbol": "F164",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 39.93391446692553,
+     "drop_met": false,
+     "g5_pct": -0.40859498720235976,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.37726692221182745,
+     "symbol": "F110",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 18.96193543495373,
+     "drop_met": false,
+     "g5_pct": -0.3864613694404828,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.3831305341595703,
+     "symbol": "F009",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 27.874853537885375,
+     "drop_met": false,
+     "g5_pct": -0.37388924330931106,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.45924983965829336,
+     "symbol": "F218",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 10.985155761819891,
+     "drop_met": false,
+     "g5_pct": -0.35157419147388014,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.24055103077968987,
+     "symbol": "F201",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 38.88302133164228,
+     "drop_met": false,
+     "g5_pct": -0.34975935387769885,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.23074070104173172,
+     "symbol": "F189",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 48.93116909385826,
+     "drop_met": false,
+     "g5_pct": -0.34225301959945886,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.13999793846949382,
+     "symbol": "F239",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 14.04978676452974,
+     "drop_met": false,
+     "g5_pct": -0.3347329624470152,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.5328228294475768,
+     "symbol": "F044",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 44.942680886825144,
+     "drop_met": false,
+     "g5_pct": -0.3346470704597371,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.17318211757904045,
+     "symbol": "F155",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 46.0116164051041,
+     "drop_met": false,
+     "g5_pct": -0.3345890686307418,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.1053317531717557,
+     "symbol": "F076",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 46.00948475410481,
+     "drop_met": false,
+     "g5_pct": -0.32616924048951557,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.025795009868678775,
+     "symbol": "F156",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 46.903666694606954,
+     "drop_met": false,
+     "g5_pct": -0.32527021110837495,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.30846622396712986,
+     "symbol": "F117",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 42.91778421309349,
+     "drop_met": false,
+     "g5_pct": -0.3116336862573288,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.10294032784403662,
+     "symbol": "F073",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 47.77955350783872,
+     "drop_met": false,
+     "g5_pct": -0.3099249649113345,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.47184208018342666,
+     "symbol": "F238",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 35.97435929722583,
+     "drop_met": false,
+     "g5_pct": -0.30916834593878173,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.1433399425086468,
+     "symbol": "F226",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 31.953315491923743,
+     "drop_met": false,
+     "g5_pct": -0.30548301318802373,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.38623665762194115,
+     "symbol": "F182",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 24.926745053309336,
+     "drop_met": false,
+     "g5_pct": -0.29720951633041004,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.6876804509518109,
+     "symbol": "F175",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 11.977532108324692,
+     "drop_met": false,
+     "g5_pct": -0.2971003463669186,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.2873692330245592,
+     "symbol": "F002",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 12.972571436288673,
+     "drop_met": false,
+     "g5_pct": -0.2949972605991835,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.21896228583406785,
+     "symbol": "F163",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 42.884318327005765,
+     "drop_met": false,
+     "g5_pct": -0.2938764211351641,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.03851018115657023,
+     "symbol": "F233",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 22.9845857459426,
+     "drop_met": false,
+     "g5_pct": -0.29164259089640154,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.010012919545121512,
+     "symbol": "F133",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 14.972426289734754,
+     "drop_met": false,
+     "g5_pct": -0.28115146321823214,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.32535153318019594,
+     "symbol": "F005",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 37.935379486757796,
+     "drop_met": false,
+     "g5_pct": -0.27964679641394596,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.09708665493237678,
+     "symbol": "F148",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 45.93257284672941,
+     "drop_met": false,
+     "g5_pct": -0.2663110743763797,
+     "name": null,
+     "size_met": null,
+     "streak": 3,
+     "streak_move_pct": -0.4545701698718374,
+     "symbol": "F116",
+     "tags": [
+      "streak"
+     ]
+    },
+    {
+     "cap": null,
+     "close": 12.98610844278376,
+     "drop_met": false,
+     "g5_pct": -0.2627730828687391,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.17419372573789227,
+     "symbol": "F203",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 9.996062832876309,
+     "drop_met": false,
+     "g5_pct": -0.2598854788552485,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.1008756431370994,
+     "symbol": "F080",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 23.98045569713885,
+     "drop_met": false,
+     "g5_pct": -0.25828514736766506,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.09218637047490041,
+     "symbol": "F214",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 17.97234763779195,
+     "drop_met": false,
+     "g5_pct": -0.25787512069657126,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.14187767273474705,
+     "symbol": "F168",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 26.956733545549614,
+     "drop_met": false,
+     "g5_pct": -0.25340475592483536,
+     "name": null,
+     "size_met": null,
+     "streak": 2,
+     "streak_move_pct": -0.4762038793808099,
+     "symbol": "F217",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 43.894510498381976,
+     "drop_met": false,
+     "g5_pct": -0.2528331194077249,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.2890993051587021,
+     "symbol": "F194",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 34.91723555337304,
+     "drop_met": false,
+     "g5_pct": -0.2440176475669409,
+     "name": null,
+     "size_met": null,
+     "streak": 0,
+     "streak_move_pct": 0.25034472207550174,
+     "symbol": "F105",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 42.031774364083425,
+     "drop_met": false,
+     "g5_pct": -0.24131429875290378,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.007327048867200592,
+     "symbol": "F072",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 37.90420072608423,
+     "drop_met": false,
+     "g5_pct": -0.23749121249742045,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.47386264243532983,
+     "symbol": "F068",
+     "tags": []
+    },
+    {
+     "cap": null,
+     "close": 22.9361752222674,
+     "drop_met": false,
+     "g5_pct": -0.23692556315935143,
+     "name": null,
+     "size_met": null,
+     "streak": 1,
+     "streak_move_pct": -0.3729960119299047,
+     "symbol": "F013",
+     "tags": []
+    }
+   ]
+  }
+ },
+ "stale": false,
+ "status": "ready",
+ "store": {
+  "from": "2026-05-26",
+  "missing": [],
+  "sessions": 140,
+  "splits_complete": true,
+  "to": "2026-12-11",
+  "types_complete": true
+ },
+ "tab": "qullamaggie",
+ "thresholds": {
+  "ADR_MIN_PCT": 5.0,
+  "ADR_N": 20,
+  "BASE_ADR_MIN": 2.2,
+  "BASE_DVOL_MIN": 1500000,
+  "BASE_MAX": 42,
+  "BASE_MIN": 10,
+  "BASE_PRICE_MIN": 1.0,
+  "BASE_SHARES_MIN": 40000,
+  "DVOL_MIN": 10000000,
+  "DVOL_N": 20,
+  "EARNINGS_SKIP_DAYS": 3,
+  "EP_ADV_N": 20,
+  "EP_GAP_MIN_PCT": 10.0,
+  "EP_PACE_MIN": 20,
+  "EP_PRIOR_LOOKBACK": 90,
+  "EVENT_DEDUP_SESSIONS": 10,
+  "EXTENDED_ADR_MULT": 1.0,
+  "GAIN_LOOKBACKS": [
+   [
+    "g1",
+    "1-month",
+    22
+   ],
+   [
+    "g3",
+    "3-month",
+    67
+   ],
+   [
+    "g6",
+    "6-month",
+    126
+   ]
+  ],
+  "HIGHER_LOWS_MIN": 2,
+  "LEG_MAX_SESSIONS": 20,
+  "LEG_MIN_PCT": 30.0,
+  "LIST_CAP": 50,
+  "LOOKBACK_SESSIONS": 67,
+  "MARKET_FAST": 10,
+  "MARKET_SLOW": 20,
+  "MARKET_SYMBOL": "QQQ",
+  "P5_N": 5,
+  "PARA_CAP_SPLIT": 2000000000,
+  "PARA_LARGE_MIN_PCT": 50.0,
+  "PARA_LONG_DROP_PCT": 50.0,
+  "PARA_SMALL_MIN_PCT": 300.0,
+  "PARA_STREAK_MIN": 3,
+  "PARTIAL_DAYS": [
+   3,
+   5
+  ],
+  "PARTIAL_FRACS": [
+   "1/3",
+   "1/2"
+  ],
+  "PRICE_MIN": 1.0,
+  "RISK_PCT_WORDS": [
+   0.3,
+   0.5
+  ],
+  "RULES_TOTAL": 5,
+  "RULE_KEYS": [
+   "leg",
+   "base",
+   "higher_lows",
+   "tightening",
+   "surfing"
+  ],
+  "SETUP_MIN_BARS": 88,
+  "SHORT_MIN_BARS": 23,
+  "SLOPE_BARS": 1,
+  "STOP_ADR_MULT_BREAKOUT": 1.0,
+  "STOP_ADR_MULT_EP": 1.5,
+  "STORE_TYPES": [
+   "CS",
+   "ADRC"
+  ],
+  "SURF_ADR_MULT": 1.0,
+  "SWING_WINDOW": 3,
+  "TIGHT_THIRDS": 3,
+  "TILE_CAP": 50,
+  "TILE_KEEP": 10,
+  "TILE_MA_SPECS": [
+   [
+    "sma10",
+    "10 SMA",
+    10,
+    "sma"
+   ],
+   [
+    "sma20",
+    "20 SMA",
+    20,
+    "sma"
+   ],
+   [
+    "sma50",
+    "50 SMA",
+    50,
+    "sma"
+   ]
+  ],
+  "TOP_PCT": 2.0,
+  "TRAIL_SMAS": [
+   10,
+   20
+  ],
+  "VOL_DRY_RATIO": 0.5,
+  "VOL_DRY_SESSIONS": 5
+ },
+ "unread": [
+  {
+   "reason": "10 sessions — 23 needed",
+   "state": "short",
+   "symbol": "SHRT"
+  }
+ ],
+ "verdict": null,
+ "watchlist": {
+  "count": 2,
+  "empty": "No listed name has both must-haves (a 30%+ prior move and a 10–42-session base) on the 2026-12-11 close.",
+  "rows": [
+   {
+    "adr_pct": 7.21,
+    "as_of": "2026-12-11",
+    "base_low": 12.7344042,
+    "ceiling": 15.0599216404,
+    "close": 14.047124,
+    "depth_pct": 12.790000000000001,
+    "earnings": {
+     "date": "2026-12-15",
+     "days_to": 1,
+     "soon": true
+    },
+    "flags": [
+     "earnings_soon"
+    ],
+    "in_lists": [
+     "g1",
+     "g3",
+     "g6"
+    ],
+    "name": "Set A Inc",
+    "pivot": 14.602,
+    "plan": [
+     {
+      "tag": "STATED",
+      "text": "Buy the break of the opening-range high — the first 1-minute, 5-minute or 60-minute candle (his 60-minute candle is 9:30–10:00). Base high $14.60.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "SECONDARY",
+      "text": "Gap over the base high → the 1-minute high from 9:31; a break in the first 5 minutes → the 5-minute high from 9:35; 9:35–10:00 → the 9:30–9:59 high from 10:00; later → the base high as it trades through.",
+      "url": "https://chatwithtraders.com/212"
+     },
+     {
+      "tag": "STATED-T",
+      "text": "No entry above $15.06 — up more than one ADR (7.21%) on the day.",
+      "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+     },
+     {
+      "tag": "STATED",
+      "text": "Stop = the day's low. If the low is more than 7.21% under your entry — under $13.55 on a $14.60 entry — skip the trade.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED-T",
+      "text": "Earnings 2026-12-15 (1 days after the next session opens) — he never buys within about 3 days of earnings.",
+      "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+     },
+     {
+      "tag": "STATED",
+      "text": "After 3–5 days sell 1/3 to 1/2 into strength; stop to breakeven.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED",
+      "text": "The rest: out on the first daily close under the 10-day (his advice for beginners) or the 20-day — now $13.87 / $13.81.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED",
+      "text": "He risks 0.3–0.5% of the account on most trades. This app sizes nothing.",
+      "url": "https://qullamaggie.com/faq/"
+     }
+    ],
+    "rules": {
+     "base": {
+      "ok": true,
+      "sessions": 20,
+      "start": "2026-11-12",
+      "tag": "STATED",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     "higher_lows": {
+      "lows": [
+       [
+        "2026-11-18",
+        12.7344042
+       ],
+       [
+        "2026-11-30",
+        13.118655830000002
+       ]
+      ],
+      "n": 2,
+      "ok": true,
+      "tag": "INFERRED",
+      "url": null
+     },
+     "leg": {
+      "low": 9.8,
+      "move_pct": 49.0,
+      "ok": true,
+      "peak": "2026-11-12",
+      "sessions": 12,
+      "start": "2026-10-27",
+      "tag": "STATED",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     "surfing": {
+      "dist_pct": 1.2844809433564919,
+      "ma": "10",
+      "ok": true,
+      "tag": "INFERRED",
+      "url": null
+     },
+     "tightening": {
+      "first_pct": 8.94690748007402,
+      "last_pct": 4.495216424973014,
+      "ok": true,
+      "tag": "INFERRED",
+      "url": null
+     }
+    },
+    "rules_met": 5,
+    "sma10": 13.8689796,
+    "sma20": 13.808482144927535,
+    "sma50": 12.094055867245233,
+    "stop_floor": 13.5491958,
+    "symbol": "SETA",
+    "vol_dry": {
+     "met": false,
+     "ratio": 1.0,
+     "tag": "VENDOR"
+    }
+   },
+   {
+    "adr_pct": 6.6,
+    "as_of": "2026-12-11",
+    "base_low": 12.878964,
+    "ceiling": 14.974234184,
+    "close": 14.047124,
+    "depth_pct": 11.799999999999999,
+    "earnings": null,
+    "flags": [],
+    "in_lists": [
+     "g1",
+     "g3",
+     "g6"
+    ],
+    "name": null,
+    "pivot": 14.602,
+    "plan": [
+     {
+      "tag": "STATED",
+      "text": "Buy the break of the opening-range high — the first 1-minute, 5-minute or 60-minute candle (his 60-minute candle is 9:30–10:00). Base high $14.60.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "SECONDARY",
+      "text": "Gap over the base high → the 1-minute high from 9:31; a break in the first 5 minutes → the 5-minute high from 9:35; 9:35–10:00 → the 9:30–9:59 high from 10:00; later → the base high as it trades through.",
+      "url": "https://chatwithtraders.com/212"
+     },
+     {
+      "tag": "STATED-T",
+      "text": "No entry above $14.97 — up more than one ADR (6.60%) on the day.",
+      "url": "https://www.youtube.com/playlist?list=PLV4rgdMPi5CgtRwngmf79U2G5LA066LNa"
+     },
+     {
+      "tag": "STATED",
+      "text": "Stop = the day's low. If the low is more than 6.60% under your entry — under $13.64 on a $14.60 entry — skip the trade.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED",
+      "text": "After 3–5 days sell 1/3 to 1/2 into strength; stop to breakeven.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED",
+      "text": "The rest: out on the first daily close under the 10-day (his advice for beginners) or the 20-day — now $13.67 / $13.82.",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     {
+      "tag": "STATED",
+      "text": "He risks 0.3–0.5% of the account on most trades. This app sizes nothing.",
+      "url": "https://qullamaggie.com/faq/"
+     }
+    ],
+    "rules": {
+     "base": {
+      "ok": true,
+      "sessions": 20,
+      "start": "2026-11-12",
+      "tag": "STATED",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     "higher_lows": {
+      "lows": [
+       [
+        "2026-11-30",
+        13.104564900000002
+       ],
+       [
+        "2026-12-08",
+        12.878964
+       ]
+      ],
+      "n": 2,
+      "ok": false,
+      "tag": "INFERRED",
+      "url": null
+     },
+     "leg": {
+      "low": 9.8,
+      "move_pct": 49.0,
+      "ok": true,
+      "peak": "2026-11-12",
+      "sessions": 12,
+      "start": "2026-10-27",
+      "tag": "STATED",
+      "url": "https://qullamaggie.com/my-3-timeless-setups-that-have-made-me-tens-of-millions/"
+     },
+     "surfing": {
+      "dist_pct": 2.7667984189723382,
+      "ma": "10",
+      "ok": true,
+      "tag": "INFERRED",
+      "url": null
+     },
+     "tightening": {
+      "first_pct": 7.324137249770341,
+      "last_pct": 4.495216424973014,
+      "ok": true,
+      "tag": "INFERRED",
+      "url": null
+     }
+    },
+    "rules_met": 4,
+    "sma10": 13.6689322,
+    "sma20": 13.823605644927536,
+    "sma50": 12.100105267245233,
+    "stop_floor": 13.638268,
+    "symbol": "SETB",
+    "vol_dry": {
+     "met": false,
+     "ratio": 1.0,
+     "tag": "VENDOR"
+    }
+   }
+  ],
+  "rules_total": 5,
+  "tile_cap": 50,
+  "tiles": [
+   {
+    "bands": [
+     {
+      "hi": 14.602,
+      "kind": "base",
+      "label": "base 20d",
+      "lo": 12.7344042
+     }
+    ],
+    "bars": [
+     {
+      "c": 10.9798,
+      "h": 11.1994,
+      "l": 10.7602,
+      "o": 10.9899,
+      "t": "2026-06-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9697,
+      "h": 11.1891,
+      "l": 10.7503,
+      "o": 10.9798,
+      "t": "2026-06-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9596,
+      "h": 11.1788,
+      "l": 10.7404,
+      "o": 10.9697,
+      "t": "2026-06-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9495,
+      "h": 11.1685,
+      "l": 10.7305,
+      "o": 10.9596,
+      "t": "2026-06-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9394,
+      "h": 11.1582,
+      "l": 10.7206,
+      "o": 10.9495,
+      "t": "2026-06-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9293,
+      "h": 11.1479,
+      "l": 10.7107,
+      "o": 10.9394,
+      "t": "2026-06-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9192,
+      "h": 11.1376,
+      "l": 10.7008,
+      "o": 10.9293,
+      "t": "2026-06-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9091,
+      "h": 11.1273,
+      "l": 10.6909,
+      "o": 10.9192,
+      "t": "2026-06-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.899,
+      "h": 11.117,
+      "l": 10.681,
+      "o": 10.9091,
+      "t": "2026-06-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8889,
+      "h": 11.1067,
+      "l": 10.6711,
+      "o": 10.899,
+      "t": "2026-06-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8788,
+      "h": 11.0964,
+      "l": 10.6612,
+      "o": 10.8889,
+      "t": "2026-06-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8687,
+      "h": 11.0861,
+      "l": 10.6513,
+      "o": 10.8788,
+      "t": "2026-06-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8586,
+      "h": 11.0758,
+      "l": 10.6414,
+      "o": 10.8687,
+      "t": "2026-06-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8485,
+      "h": 11.0655,
+      "l": 10.6315,
+      "o": 10.8586,
+      "t": "2026-06-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8384,
+      "h": 11.0552,
+      "l": 10.6216,
+      "o": 10.8485,
+      "t": "2026-06-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8283,
+      "h": 11.0448,
+      "l": 10.6117,
+      "o": 10.8384,
+      "t": "2026-07-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8182,
+      "h": 11.0345,
+      "l": 10.6018,
+      "o": 10.8283,
+      "t": "2026-07-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8081,
+      "h": 11.0242,
+      "l": 10.5919,
+      "o": 10.8182,
+      "t": "2026-07-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.798,
+      "h": 11.0139,
+      "l": 10.582,
+      "o": 10.8081,
+      "t": "2026-07-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7879,
+      "h": 11.0036,
+      "l": 10.5721,
+      "o": 10.798,
+      "t": "2026-07-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7778,
+      "h": 10.9933,
+      "l": 10.5622,
+      "o": 10.7879,
+      "t": "2026-07-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7677,
+      "h": 10.983,
+      "l": 10.5523,
+      "o": 10.7778,
+      "t": "2026-07-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7576,
+      "h": 10.9727,
+      "l": 10.5424,
+      "o": 10.7677,
+      "t": "2026-07-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7475,
+      "h": 10.9624,
+      "l": 10.5325,
+      "o": 10.7576,
+      "t": "2026-07-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7374,
+      "h": 10.9521,
+      "l": 10.5226,
+      "o": 10.7475,
+      "t": "2026-07-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7273,
+      "h": 10.9418,
+      "l": 10.5127,
+      "o": 10.7374,
+      "t": "2026-07-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7172,
+      "h": 10.9315,
+      "l": 10.5028,
+      "o": 10.7273,
+      "t": "2026-07-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7071,
+      "h": 10.9212,
+      "l": 10.4929,
+      "o": 10.7172,
+      "t": "2026-07-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.697,
+      "h": 10.9109,
+      "l": 10.483,
+      "o": 10.7071,
+      "t": "2026-07-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6869,
+      "h": 10.9006,
+      "l": 10.4731,
+      "o": 10.697,
+      "t": "2026-07-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6768,
+      "h": 10.8903,
+      "l": 10.4632,
+      "o": 10.6869,
+      "t": "2026-07-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6667,
+      "h": 10.88,
+      "l": 10.4533,
+      "o": 10.6768,
+      "t": "2026-07-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6566,
+      "h": 10.8697,
+      "l": 10.4434,
+      "o": 10.6667,
+      "t": "2026-07-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6465,
+      "h": 10.8594,
+      "l": 10.4335,
+      "o": 10.6566,
+      "t": "2026-07-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6364,
+      "h": 10.8491,
+      "l": 10.4236,
+      "o": 10.6465,
+      "t": "2026-07-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6263,
+      "h": 10.8388,
+      "l": 10.4137,
+      "o": 10.6364,
+      "t": "2026-07-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6162,
+      "h": 10.8285,
+      "l": 10.4038,
+      "o": 10.6263,
+      "t": "2026-07-31",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6061,
+      "h": 10.8182,
+      "l": 10.3939,
+      "o": 10.6162,
+      "t": "2026-08-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.596,
+      "h": 10.8079,
+      "l": 10.384,
+      "o": 10.6061,
+      "t": "2026-08-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5859,
+      "h": 10.7976,
+      "l": 10.3741,
+      "o": 10.596,
+      "t": "2026-08-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5758,
+      "h": 10.7873,
+      "l": 10.3642,
+      "o": 10.5859,
+      "t": "2026-08-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5657,
+      "h": 10.777,
+      "l": 10.3543,
+      "o": 10.5758,
+      "t": "2026-08-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5556,
+      "h": 10.7667,
+      "l": 10.3444,
+      "o": 10.5657,
+      "t": "2026-08-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5455,
+      "h": 10.7564,
+      "l": 10.3345,
+      "o": 10.5556,
+      "t": "2026-08-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5354,
+      "h": 10.7461,
+      "l": 10.3246,
+      "o": 10.5455,
+      "t": "2026-08-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5253,
+      "h": 10.7358,
+      "l": 10.3147,
+      "o": 10.5354,
+      "t": "2026-08-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5152,
+      "h": 10.7255,
+      "l": 10.3048,
+      "o": 10.5253,
+      "t": "2026-08-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5051,
+      "h": 10.7152,
+      "l": 10.2949,
+      "o": 10.5152,
+      "t": "2026-08-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4949,
+      "h": 10.7048,
+      "l": 10.2851,
+      "o": 10.5051,
+      "t": "2026-08-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4848,
+      "h": 10.6945,
+      "l": 10.2752,
+      "o": 10.4949,
+      "t": "2026-08-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4747,
+      "h": 10.6842,
+      "l": 10.2653,
+      "o": 10.4848,
+      "t": "2026-08-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4646,
+      "h": 10.6739,
+      "l": 10.2554,
+      "o": 10.4747,
+      "t": "2026-08-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4545,
+      "h": 10.6636,
+      "l": 10.2455,
+      "o": 10.4646,
+      "t": "2026-08-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4444,
+      "h": 10.6533,
+      "l": 10.2356,
+      "o": 10.4545,
+      "t": "2026-08-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4343,
+      "h": 10.643,
+      "l": 10.2257,
+      "o": 10.4444,
+      "t": "2026-08-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4242,
+      "h": 10.6327,
+      "l": 10.2158,
+      "o": 10.4343,
+      "t": "2026-08-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4141,
+      "h": 10.6224,
+      "l": 10.2059,
+      "o": 10.4242,
+      "t": "2026-08-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.404,
+      "h": 10.6121,
+      "l": 10.196,
+      "o": 10.4141,
+      "t": "2026-08-31",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3939,
+      "h": 10.6018,
+      "l": 10.1861,
+      "o": 10.404,
+      "t": "2026-09-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3838,
+      "h": 10.5915,
+      "l": 10.1762,
+      "o": 10.3939,
+      "t": "2026-09-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3737,
+      "h": 10.5812,
+      "l": 10.1663,
+      "o": 10.3838,
+      "t": "2026-09-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3636,
+      "h": 10.5709,
+      "l": 10.1564,
+      "o": 10.3737,
+      "t": "2026-09-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3535,
+      "h": 10.5606,
+      "l": 10.1465,
+      "o": 10.3636,
+      "t": "2026-09-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3434,
+      "h": 10.5503,
+      "l": 10.1366,
+      "o": 10.3535,
+      "t": "2026-09-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3333,
+      "h": 10.54,
+      "l": 10.1267,
+      "o": 10.3434,
+      "t": "2026-09-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3232,
+      "h": 10.5297,
+      "l": 10.1168,
+      "o": 10.3333,
+      "t": "2026-09-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3131,
+      "h": 10.5194,
+      "l": 10.1069,
+      "o": 10.3232,
+      "t": "2026-09-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.303,
+      "h": 10.5091,
+      "l": 10.097,
+      "o": 10.3131,
+      "t": "2026-09-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2929,
+      "h": 10.4988,
+      "l": 10.0871,
+      "o": 10.303,
+      "t": "2026-09-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2828,
+      "h": 10.4885,
+      "l": 10.0772,
+      "o": 10.2929,
+      "t": "2026-09-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2727,
+      "h": 10.4782,
+      "l": 10.0673,
+      "o": 10.2828,
+      "t": "2026-09-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2626,
+      "h": 10.4679,
+      "l": 10.0574,
+      "o": 10.2727,
+      "t": "2026-09-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2525,
+      "h": 10.4576,
+      "l": 10.0475,
+      "o": 10.2626,
+      "t": "2026-09-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2424,
+      "h": 10.4473,
+      "l": 10.0376,
+      "o": 10.2525,
+      "t": "2026-09-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2323,
+      "h": 10.437,
+      "l": 10.0277,
+      "o": 10.2424,
+      "t": "2026-09-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2222,
+      "h": 10.4267,
+      "l": 10.0178,
+      "o": 10.2323,
+      "t": "2026-09-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2121,
+      "h": 10.4164,
+      "l": 10.0079,
+      "o": 10.2222,
+      "t": "2026-09-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.202,
+      "h": 10.4061,
+      "l": 9.998,
+      "o": 10.2121,
+      "t": "2026-09-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1919,
+      "h": 10.3958,
+      "l": 9.9881,
+      "o": 10.202,
+      "t": "2026-09-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1818,
+      "h": 10.3855,
+      "l": 9.9782,
+      "o": 10.1919,
+      "t": "2026-10-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1717,
+      "h": 10.3752,
+      "l": 9.9683,
+      "o": 10.1818,
+      "t": "2026-10-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1616,
+      "h": 10.3648,
+      "l": 9.9584,
+      "o": 10.1717,
+      "t": "2026-10-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1515,
+      "h": 10.3545,
+      "l": 9.9485,
+      "o": 10.1616,
+      "t": "2026-10-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1414,
+      "h": 10.3442,
+      "l": 9.9386,
+      "o": 10.1515,
+      "t": "2026-10-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1313,
+      "h": 10.3339,
+      "l": 9.9287,
+      "o": 10.1414,
+      "t": "2026-10-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1212,
+      "h": 10.3236,
+      "l": 9.9188,
+      "o": 10.1313,
+      "t": "2026-10-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1111,
+      "h": 10.3133,
+      "l": 9.9089,
+      "o": 10.1212,
+      "t": "2026-10-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.101,
+      "h": 10.303,
+      "l": 9.899,
+      "o": 10.1111,
+      "t": "2026-10-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0909,
+      "h": 10.2927,
+      "l": 9.8891,
+      "o": 10.101,
+      "t": "2026-10-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0808,
+      "h": 10.2824,
+      "l": 9.8792,
+      "o": 10.0909,
+      "t": "2026-10-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0707,
+      "h": 10.2721,
+      "l": 9.8693,
+      "o": 10.0808,
+      "t": "2026-10-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0606,
+      "h": 10.2618,
+      "l": 9.8594,
+      "o": 10.0707,
+      "t": "2026-10-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0505,
+      "h": 10.2515,
+      "l": 9.8495,
+      "o": 10.0606,
+      "t": "2026-10-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0404,
+      "h": 10.2412,
+      "l": 9.8396,
+      "o": 10.0505,
+      "t": "2026-10-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0303,
+      "h": 10.2309,
+      "l": 9.8297,
+      "o": 10.0404,
+      "t": "2026-10-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0202,
+      "h": 10.2206,
+      "l": 9.8198,
+      "o": 10.0303,
+      "t": "2026-10-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0101,
+      "h": 10.2103,
+      "l": 9.8099,
+      "o": 10.0202,
+      "t": "2026-10-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0,
+      "h": 10.2,
+      "l": 9.8,
+      "o": 10.0101,
+      "t": "2026-10-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3083,
+      "h": 10.5145,
+      "l": 10.1021,
+      "o": 10.0,
+      "t": "2026-10-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6261,
+      "h": 10.8386,
+      "l": 10.4136,
+      "o": 10.3083,
+      "t": "2026-10-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9537,
+      "h": 11.1728,
+      "l": 10.7346,
+      "o": 10.6261,
+      "t": "2026-10-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.2914,
+      "h": 11.5173,
+      "l": 11.0656,
+      "o": 10.9537,
+      "t": "2026-11-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.6395,
+      "h": 11.8723,
+      "l": 11.4067,
+      "o": 11.2914,
+      "t": "2026-11-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.9984,
+      "h": 12.2384,
+      "l": 11.7584,
+      "o": 11.6395,
+      "t": "2026-11-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 12.3683,
+      "h": 12.6157,
+      "l": 12.1209,
+      "o": 11.9984,
+      "t": "2026-11-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 12.7496,
+      "h": 13.0046,
+      "l": 12.4946,
+      "o": 12.3683,
+      "t": "2026-11-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.1427,
+      "h": 13.4055,
+      "l": 12.8798,
+      "o": 12.7496,
+      "t": "2026-11-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.5479,
+      "h": 13.8188,
+      "l": 13.2769,
+      "o": 13.1427,
+      "t": "2026-11-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9656,
+      "h": 14.2449,
+      "l": 13.6863,
+      "o": 13.5479,
+      "t": "2026-11-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.3961,
+      "h": 14.602,
+      "l": 14.1082,
+      "o": 13.9656,
+      "t": "2026-11-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.1483,
+      "h": 14.456,
+      "l": 13.4408,
+      "o": 14.3961,
+      "t": "2026-11-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9004,
+      "h": 14.456,
+      "l": 13.2054,
+      "o": 14.1483,
+      "t": "2026-11-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.6525,
+      "h": 14.3351,
+      "l": 12.9699,
+      "o": 13.9004,
+      "t": "2026-11-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.4046,
+      "h": 14.0749,
+      "l": 12.7344,
+      "o": 13.6525,
+      "t": "2026-11-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.5465,
+      "h": 14.2238,
+      "l": 12.8692,
+      "o": 13.4046,
+      "t": "2026-11-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.6883,
+      "h": 14.3727,
+      "l": 13.0039,
+      "o": 13.5465,
+      "t": "2026-11-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.8302,
+      "h": 14.456,
+      "l": 13.1387,
+      "o": 13.6883,
+      "t": "2026-11-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.8573,
+      "h": 14.3423,
+      "l": 13.3723,
+      "o": 13.8302,
+      "t": "2026-11-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7697,
+      "h": 14.2516,
+      "l": 13.2877,
+      "o": 13.8573,
+      "t": "2026-11-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.6821,
+      "h": 14.1609,
+      "l": 13.2032,
+      "o": 13.7697,
+      "t": "2026-11-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.5945,
+      "h": 14.0703,
+      "l": 13.1187,
+      "o": 13.6821,
+      "t": "2026-11-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7307,
+      "h": 14.2113,
+      "l": 13.2502,
+      "o": 13.5945,
+      "t": "2026-12-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.867,
+      "h": 14.3524,
+      "l": 13.3817,
+      "o": 13.7307,
+      "t": "2026-12-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.0033,
+      "h": 14.456,
+      "l": 13.5132,
+      "o": 13.867,
+      "t": "2026-12-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9352,
+      "h": 14.2139,
+      "l": 13.6565,
+      "o": 14.0033,
+      "t": "2026-12-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.867,
+      "h": 14.1444,
+      "l": 13.5897,
+      "o": 13.9352,
+      "t": "2026-12-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7989,
+      "h": 14.0749,
+      "l": 13.5229,
+      "o": 13.867,
+      "t": "2026-12-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.8816,
+      "h": 14.1593,
+      "l": 13.604,
+      "o": 13.7989,
+      "t": "2026-12-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9644,
+      "h": 14.2437,
+      "l": 13.6851,
+      "o": 13.8816,
+      "t": "2026-12-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.0471,
+      "h": 14.3281,
+      "l": 13.7662,
+      "o": 13.9644,
+      "t": "2026-12-11",
+      "v": 2000000.0
+     }
+    ],
+    "curves": [
+     {
+      "label": "10 SMA",
+      "tone": "sma10",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.954545454545455,
+       10.944444444444445,
+       10.934343434343434,
+       10.924242424242426,
+       10.914141414141415,
+       10.904040404040405,
+       10.893939393939394,
+       10.883838383838384,
+       10.873737373737374,
+       10.863636363636363,
+       10.853535353535353,
+       10.843434343434343,
+       10.833333333333334,
+       10.823232323232324,
+       10.813131313131313,
+       10.803030303030303,
+       10.792929292929292,
+       10.782828282828282,
+       10.772727272727272,
+       10.762626262626263,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323232,
+       10.722222222222223,
+       10.712121212121213,
+       10.702020202020202,
+       10.691919191919192,
+       10.681818181818182,
+       10.671717171717173,
+       10.661616161616163,
+       10.65151515151515,
+       10.641414141414142,
+       10.631313131313131,
+       10.621212121212121,
+       10.61111111111111,
+       10.6010101010101,
+       10.590909090909092,
+       10.58080808080808,
+       10.57070707070707,
+       10.560606060606059,
+       10.550505050505052,
+       10.540404040404042,
+       10.530303030303031,
+       10.52020202020202,
+       10.51010101010101,
+       10.5,
+       10.48989898989899,
+       10.479797979797981,
+       10.46969696969697,
+       10.45959595959596,
+       10.449494949494952,
+       10.43939393939394,
+       10.429292929292929,
+       10.419191919191919,
+       10.40909090909091,
+       10.3989898989899,
+       10.38888888888889,
+       10.378787878787879,
+       10.368686868686869,
+       10.358585858585858,
+       10.34848484848485,
+       10.338383838383837,
+       10.328282828282827,
+       10.318181818181818,
+       10.308080808080806,
+       10.297979797979798,
+       10.287878787878787,
+       10.277777777777779,
+       10.267676767676766,
+       10.257575757575758,
+       10.24747474747475,
+       10.237373737373737,
+       10.227272727272728,
+       10.217171717171716,
+       10.207070707070708,
+       10.196969696969697,
+       10.186868686868687,
+       10.176767676767676,
+       10.166666666666668,
+       10.156565656565657,
+       10.146464646464647,
+       10.136363636363637,
+       10.126262626262626,
+       10.116161616161616,
+       10.106060606060606,
+       10.095959595959595,
+       10.085858585858585,
+       10.075757575757576,
+       10.065656565656566,
+       10.055555555555555,
+       10.045454545454547,
+       10.067193899007387,
+       10.12172412130876,
+       10.210025021775063,
+       10.33310661760434,
+       10.492010065090126,
+       10.687808619647935,
+       10.921608625439635,
+       11.194550535508165,
+       11.507809963363323,
+       11.862598766988176,
+       12.228325802611845,
+       12.60532829879971,
+       12.924782736190235,
+       13.185679097585378,
+       13.386976226691598,
+       13.527600868093383,
+       13.645418959271385,
+       13.739290047182653,
+       13.808038518317392,
+       13.83897951469254,
+       13.819390816425122,
+       13.747984689855073,
+       13.692604844927535,
+       13.675641014975847,
+       13.697093200000001,
+       13.7569614,
+       13.795830533333335,
+       13.8137006,
+       13.8105716,
+       13.813005266666668,
+       13.832474600000001,
+       13.8689796
+      ]
+     },
+     {
+      "label": "20 SMA",
+      "tone": "sma20",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.904040404040405,
+       10.893939393939394,
+       10.883838383838384,
+       10.873737373737374,
+       10.863636363636363,
+       10.853535353535353,
+       10.843434343434343,
+       10.833333333333334,
+       10.823232323232324,
+       10.813131313131313,
+       10.803030303030303,
+       10.792929292929294,
+       10.782828282828282,
+       10.772727272727272,
+       10.762626262626263,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323234,
+       10.722222222222221,
+       10.712121212121211,
+       10.702020202020202,
+       10.691919191919192,
+       10.681818181818183,
+       10.671717171717171,
+       10.66161616161616,
+       10.651515151515152,
+       10.641414141414142,
+       10.631313131313131,
+       10.621212121212121,
+       10.61111111111111,
+       10.6010101010101,
+       10.59090909090909,
+       10.58080808080808,
+       10.570707070707071,
+       10.560606060606059,
+       10.55050505050505,
+       10.54040404040404,
+       10.53030303030303,
+       10.52020202020202,
+       10.51010101010101,
+       10.5,
+       10.48989898989899,
+       10.47979797979798,
+       10.46969696969697,
+       10.45959595959596,
+       10.44949494949495,
+       10.439393939393941,
+       10.429292929292929,
+       10.41919191919192,
+       10.40909090909091,
+       10.3989898989899,
+       10.38888888888889,
+       10.378787878787879,
+       10.368686868686869,
+       10.358585858585858,
+       10.348484848484848,
+       10.33838383838384,
+       10.328282828282827,
+       10.318181818181817,
+       10.308080808080808,
+       10.297979797979798,
+       10.287878787878789,
+       10.277777777777777,
+       10.267676767676766,
+       10.257575757575758,
+       10.247474747474747,
+       10.237373737373739,
+       10.227272727272728,
+       10.217171717171718,
+       10.207070707070706,
+       10.196969696969697,
+       10.186868686868687,
+       10.176767676767676,
+       10.166666666666668,
+       10.156565656565657,
+       10.146464646464647,
+       10.136363636363637,
+       10.126262626262626,
+       10.116161616161616,
+       10.106060606060606,
+       10.095959595959595,
+       10.101778767685511,
+       10.123993373785694,
+       10.16309331896834,
+       10.219583611832473,
+       10.29398483052486,
+       10.38683360275326,
+       10.498683100598605,
+       10.630103550582366,
+       10.78168275945944,
+       10.954026656221362,
+       11.147759850809615,
+       11.363526210054236,
+       11.567403878982649,
+       11.75939285759486,
+       11.939493145890863,
+       12.10770474387066,
+       12.28351379235551,
+       12.466920291345408,
+       12.657924240840357,
+       12.850789140840357,
+       13.023858309518483,
+       13.176656494327393,
+       13.308693790558886,
+       13.430660056280612,
+       13.5420347133458,
+       13.642281134046693,
+       13.720624746302358,
+       13.776495323591325,
+       13.809305059158698,
+       13.825992390679602,
+       13.825932708212559,
+       13.808482144927535
+      ]
+     },
+     {
+      "label": "50 SMA",
+      "tone": "sma50",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323234,
+       10.722222222222221,
+       10.712121212121211,
+       10.7020202020202,
+       10.691919191919192,
+       10.681818181818182,
+       10.671717171717171,
+       10.66161616161616,
+       10.651515151515152,
+       10.64141414141414,
+       10.631313131313131,
+       10.62121212121212,
+       10.61111111111111,
+       10.601010101010102,
+       10.590909090909092,
+       10.580808080808081,
+       10.57070707070707,
+       10.56060606060606,
+       10.55050505050505,
+       10.54040404040404,
+       10.53030303030303,
+       10.52020202020202,
+       10.510101010101009,
+       10.5,
+       10.489898989898991,
+       10.47979797979798,
+       10.46969696969697,
+       10.459595959595958,
+       10.44949494949495,
+       10.43939393939394,
+       10.42929292929293,
+       10.419191919191919,
+       10.40909090909091,
+       10.398989898989898,
+       10.38888888888889,
+       10.37878787878788,
+       10.368686868686869,
+       10.35858585858586,
+       10.348484848484848,
+       10.33838383838384,
+       10.328282828282829,
+       10.318181818181818,
+       10.308080808080808,
+       10.297979797979798,
+       10.287878787878787,
+       10.277777777777779,
+       10.267676767676766,
+       10.257575757575758,
+       10.247474747474746,
+       10.243741810104506,
+       10.246567046483975,
+       10.256146418496428,
+       10.272681929581474,
+       10.296381810997822,
+       10.327460713828577,
+       10.36613990690611,
+       10.412647480839007,
+       10.467218558329229,
+       10.530095510973393,
+       10.601528182748089,
+       10.681774120385333,
+       10.75726458189609,
+       10.827999567280367,
+       10.893979076538164,
+       10.955203109669476,
+       11.01946612300281,
+       11.086768116538165,
+       11.157109090275537,
+       11.22819444421493,
+       11.297729578356346,
+       11.36571449269978,
+       11.432149187245233,
+       11.501511608659376,
+       11.573801756942203,
+       11.649019632093719,
+       11.72307667411392,
+       11.79597288300281,
+       11.867708258760386,
+       11.941300548053313,
+       12.016749750881598,
+       12.094055867245233
+      ]
+     }
+    ],
+    "href": "/sepa/SETA?tab=supply",
+    "lines": [
+     {
+      "label": "PIVOT",
+      "price": 14.602,
+      "tone": "buy"
+     },
+     {
+      "label": "1 ADR",
+      "price": 13.5491958,
+      "tone": "stop"
+     }
+    ],
+    "markers": [],
+    "name": "Set A Inc",
+    "stats": [
+     {
+      "k": "Rules met",
+      "v": "5/5"
+     },
+     {
+      "k": "ADR",
+      "v": "7.21%"
+     },
+     {
+      "k": "Leg",
+      "v": "+49%"
+     },
+     {
+      "k": "Base",
+      "v": "20d"
+     },
+     {
+      "k": "$Vol",
+      "v": "$27.6M"
+     }
+    ],
+    "symbol": "SETA",
+    "vol_avg": {
+     "label": "50-bar avg volume",
+     "period": 50,
+     "values": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0
+     ]
+    },
+    "why": "+49% in 12d · base 20d · 2 higher lows · ranges tightening · on the 10-day"
+   },
+   {
+    "bands": [
+     {
+      "hi": 14.602,
+      "kind": "base",
+      "label": "base 20d",
+      "lo": 12.878964
+     }
+    ],
+    "bars": [
+     {
+      "c": 10.9798,
+      "h": 11.1994,
+      "l": 10.7602,
+      "o": 10.9899,
+      "t": "2026-06-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9697,
+      "h": 11.1891,
+      "l": 10.7503,
+      "o": 10.9798,
+      "t": "2026-06-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9596,
+      "h": 11.1788,
+      "l": 10.7404,
+      "o": 10.9697,
+      "t": "2026-06-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9495,
+      "h": 11.1685,
+      "l": 10.7305,
+      "o": 10.9596,
+      "t": "2026-06-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9394,
+      "h": 11.1582,
+      "l": 10.7206,
+      "o": 10.9495,
+      "t": "2026-06-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9293,
+      "h": 11.1479,
+      "l": 10.7107,
+      "o": 10.9394,
+      "t": "2026-06-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9192,
+      "h": 11.1376,
+      "l": 10.7008,
+      "o": 10.9293,
+      "t": "2026-06-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9091,
+      "h": 11.1273,
+      "l": 10.6909,
+      "o": 10.9192,
+      "t": "2026-06-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.899,
+      "h": 11.117,
+      "l": 10.681,
+      "o": 10.9091,
+      "t": "2026-06-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8889,
+      "h": 11.1067,
+      "l": 10.6711,
+      "o": 10.899,
+      "t": "2026-06-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8788,
+      "h": 11.0964,
+      "l": 10.6612,
+      "o": 10.8889,
+      "t": "2026-06-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8687,
+      "h": 11.0861,
+      "l": 10.6513,
+      "o": 10.8788,
+      "t": "2026-06-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8586,
+      "h": 11.0758,
+      "l": 10.6414,
+      "o": 10.8687,
+      "t": "2026-06-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8485,
+      "h": 11.0655,
+      "l": 10.6315,
+      "o": 10.8586,
+      "t": "2026-06-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8384,
+      "h": 11.0552,
+      "l": 10.6216,
+      "o": 10.8485,
+      "t": "2026-06-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8283,
+      "h": 11.0448,
+      "l": 10.6117,
+      "o": 10.8384,
+      "t": "2026-07-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8182,
+      "h": 11.0345,
+      "l": 10.6018,
+      "o": 10.8283,
+      "t": "2026-07-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.8081,
+      "h": 11.0242,
+      "l": 10.5919,
+      "o": 10.8182,
+      "t": "2026-07-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.798,
+      "h": 11.0139,
+      "l": 10.582,
+      "o": 10.8081,
+      "t": "2026-07-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7879,
+      "h": 11.0036,
+      "l": 10.5721,
+      "o": 10.798,
+      "t": "2026-07-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7778,
+      "h": 10.9933,
+      "l": 10.5622,
+      "o": 10.7879,
+      "t": "2026-07-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7677,
+      "h": 10.983,
+      "l": 10.5523,
+      "o": 10.7778,
+      "t": "2026-07-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7576,
+      "h": 10.9727,
+      "l": 10.5424,
+      "o": 10.7677,
+      "t": "2026-07-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7475,
+      "h": 10.9624,
+      "l": 10.5325,
+      "o": 10.7576,
+      "t": "2026-07-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7374,
+      "h": 10.9521,
+      "l": 10.5226,
+      "o": 10.7475,
+      "t": "2026-07-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7273,
+      "h": 10.9418,
+      "l": 10.5127,
+      "o": 10.7374,
+      "t": "2026-07-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7172,
+      "h": 10.9315,
+      "l": 10.5028,
+      "o": 10.7273,
+      "t": "2026-07-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.7071,
+      "h": 10.9212,
+      "l": 10.4929,
+      "o": 10.7172,
+      "t": "2026-07-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.697,
+      "h": 10.9109,
+      "l": 10.483,
+      "o": 10.7071,
+      "t": "2026-07-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6869,
+      "h": 10.9006,
+      "l": 10.4731,
+      "o": 10.697,
+      "t": "2026-07-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6768,
+      "h": 10.8903,
+      "l": 10.4632,
+      "o": 10.6869,
+      "t": "2026-07-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6667,
+      "h": 10.88,
+      "l": 10.4533,
+      "o": 10.6768,
+      "t": "2026-07-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6566,
+      "h": 10.8697,
+      "l": 10.4434,
+      "o": 10.6667,
+      "t": "2026-07-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6465,
+      "h": 10.8594,
+      "l": 10.4335,
+      "o": 10.6566,
+      "t": "2026-07-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6364,
+      "h": 10.8491,
+      "l": 10.4236,
+      "o": 10.6465,
+      "t": "2026-07-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6263,
+      "h": 10.8388,
+      "l": 10.4137,
+      "o": 10.6364,
+      "t": "2026-07-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6162,
+      "h": 10.8285,
+      "l": 10.4038,
+      "o": 10.6263,
+      "t": "2026-07-31",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6061,
+      "h": 10.8182,
+      "l": 10.3939,
+      "o": 10.6162,
+      "t": "2026-08-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.596,
+      "h": 10.8079,
+      "l": 10.384,
+      "o": 10.6061,
+      "t": "2026-08-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5859,
+      "h": 10.7976,
+      "l": 10.3741,
+      "o": 10.596,
+      "t": "2026-08-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5758,
+      "h": 10.7873,
+      "l": 10.3642,
+      "o": 10.5859,
+      "t": "2026-08-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5657,
+      "h": 10.777,
+      "l": 10.3543,
+      "o": 10.5758,
+      "t": "2026-08-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5556,
+      "h": 10.7667,
+      "l": 10.3444,
+      "o": 10.5657,
+      "t": "2026-08-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5455,
+      "h": 10.7564,
+      "l": 10.3345,
+      "o": 10.5556,
+      "t": "2026-08-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5354,
+      "h": 10.7461,
+      "l": 10.3246,
+      "o": 10.5455,
+      "t": "2026-08-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5253,
+      "h": 10.7358,
+      "l": 10.3147,
+      "o": 10.5354,
+      "t": "2026-08-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5152,
+      "h": 10.7255,
+      "l": 10.3048,
+      "o": 10.5253,
+      "t": "2026-08-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.5051,
+      "h": 10.7152,
+      "l": 10.2949,
+      "o": 10.5152,
+      "t": "2026-08-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4949,
+      "h": 10.7048,
+      "l": 10.2851,
+      "o": 10.5051,
+      "t": "2026-08-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4848,
+      "h": 10.6945,
+      "l": 10.2752,
+      "o": 10.4949,
+      "t": "2026-08-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4747,
+      "h": 10.6842,
+      "l": 10.2653,
+      "o": 10.4848,
+      "t": "2026-08-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4646,
+      "h": 10.6739,
+      "l": 10.2554,
+      "o": 10.4747,
+      "t": "2026-08-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4545,
+      "h": 10.6636,
+      "l": 10.2455,
+      "o": 10.4646,
+      "t": "2026-08-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4444,
+      "h": 10.6533,
+      "l": 10.2356,
+      "o": 10.4545,
+      "t": "2026-08-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4343,
+      "h": 10.643,
+      "l": 10.2257,
+      "o": 10.4444,
+      "t": "2026-08-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4242,
+      "h": 10.6327,
+      "l": 10.2158,
+      "o": 10.4343,
+      "t": "2026-08-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.4141,
+      "h": 10.6224,
+      "l": 10.2059,
+      "o": 10.4242,
+      "t": "2026-08-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.404,
+      "h": 10.6121,
+      "l": 10.196,
+      "o": 10.4141,
+      "t": "2026-08-31",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3939,
+      "h": 10.6018,
+      "l": 10.1861,
+      "o": 10.404,
+      "t": "2026-09-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3838,
+      "h": 10.5915,
+      "l": 10.1762,
+      "o": 10.3939,
+      "t": "2026-09-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3737,
+      "h": 10.5812,
+      "l": 10.1663,
+      "o": 10.3838,
+      "t": "2026-09-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3636,
+      "h": 10.5709,
+      "l": 10.1564,
+      "o": 10.3737,
+      "t": "2026-09-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3535,
+      "h": 10.5606,
+      "l": 10.1465,
+      "o": 10.3636,
+      "t": "2026-09-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3434,
+      "h": 10.5503,
+      "l": 10.1366,
+      "o": 10.3535,
+      "t": "2026-09-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3333,
+      "h": 10.54,
+      "l": 10.1267,
+      "o": 10.3434,
+      "t": "2026-09-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3232,
+      "h": 10.5297,
+      "l": 10.1168,
+      "o": 10.3333,
+      "t": "2026-09-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3131,
+      "h": 10.5194,
+      "l": 10.1069,
+      "o": 10.3232,
+      "t": "2026-09-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.303,
+      "h": 10.5091,
+      "l": 10.097,
+      "o": 10.3131,
+      "t": "2026-09-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2929,
+      "h": 10.4988,
+      "l": 10.0871,
+      "o": 10.303,
+      "t": "2026-09-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2828,
+      "h": 10.4885,
+      "l": 10.0772,
+      "o": 10.2929,
+      "t": "2026-09-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2727,
+      "h": 10.4782,
+      "l": 10.0673,
+      "o": 10.2828,
+      "t": "2026-09-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2626,
+      "h": 10.4679,
+      "l": 10.0574,
+      "o": 10.2727,
+      "t": "2026-09-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2525,
+      "h": 10.4576,
+      "l": 10.0475,
+      "o": 10.2626,
+      "t": "2026-09-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2424,
+      "h": 10.4473,
+      "l": 10.0376,
+      "o": 10.2525,
+      "t": "2026-09-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2323,
+      "h": 10.437,
+      "l": 10.0277,
+      "o": 10.2424,
+      "t": "2026-09-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2222,
+      "h": 10.4267,
+      "l": 10.0178,
+      "o": 10.2323,
+      "t": "2026-09-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.2121,
+      "h": 10.4164,
+      "l": 10.0079,
+      "o": 10.2222,
+      "t": "2026-09-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.202,
+      "h": 10.4061,
+      "l": 9.998,
+      "o": 10.2121,
+      "t": "2026-09-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1919,
+      "h": 10.3958,
+      "l": 9.9881,
+      "o": 10.202,
+      "t": "2026-09-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1818,
+      "h": 10.3855,
+      "l": 9.9782,
+      "o": 10.1919,
+      "t": "2026-10-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1717,
+      "h": 10.3752,
+      "l": 9.9683,
+      "o": 10.1818,
+      "t": "2026-10-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1616,
+      "h": 10.3648,
+      "l": 9.9584,
+      "o": 10.1717,
+      "t": "2026-10-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1515,
+      "h": 10.3545,
+      "l": 9.9485,
+      "o": 10.1616,
+      "t": "2026-10-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1414,
+      "h": 10.3442,
+      "l": 9.9386,
+      "o": 10.1515,
+      "t": "2026-10-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1313,
+      "h": 10.3339,
+      "l": 9.9287,
+      "o": 10.1414,
+      "t": "2026-10-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1212,
+      "h": 10.3236,
+      "l": 9.9188,
+      "o": 10.1313,
+      "t": "2026-10-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.1111,
+      "h": 10.3133,
+      "l": 9.9089,
+      "o": 10.1212,
+      "t": "2026-10-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.101,
+      "h": 10.303,
+      "l": 9.899,
+      "o": 10.1111,
+      "t": "2026-10-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0909,
+      "h": 10.2927,
+      "l": 9.8891,
+      "o": 10.101,
+      "t": "2026-10-14",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0808,
+      "h": 10.2824,
+      "l": 9.8792,
+      "o": 10.0909,
+      "t": "2026-10-15",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0707,
+      "h": 10.2721,
+      "l": 9.8693,
+      "o": 10.0808,
+      "t": "2026-10-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0606,
+      "h": 10.2618,
+      "l": 9.8594,
+      "o": 10.0707,
+      "t": "2026-10-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0505,
+      "h": 10.2515,
+      "l": 9.8495,
+      "o": 10.0606,
+      "t": "2026-10-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0404,
+      "h": 10.2412,
+      "l": 9.8396,
+      "o": 10.0505,
+      "t": "2026-10-21",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0303,
+      "h": 10.2309,
+      "l": 9.8297,
+      "o": 10.0404,
+      "t": "2026-10-22",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0202,
+      "h": 10.2206,
+      "l": 9.8198,
+      "o": 10.0303,
+      "t": "2026-10-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0101,
+      "h": 10.2103,
+      "l": 9.8099,
+      "o": 10.0202,
+      "t": "2026-10-26",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.0,
+      "h": 10.2,
+      "l": 9.8,
+      "o": 10.0101,
+      "t": "2026-10-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.3083,
+      "h": 10.5145,
+      "l": 10.1021,
+      "o": 10.0,
+      "t": "2026-10-28",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.6261,
+      "h": 10.8386,
+      "l": 10.4136,
+      "o": 10.3083,
+      "t": "2026-10-29",
+      "v": 2000000.0
+     },
+     {
+      "c": 10.9537,
+      "h": 11.1728,
+      "l": 10.7346,
+      "o": 10.6261,
+      "t": "2026-10-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.2914,
+      "h": 11.5173,
+      "l": 11.0656,
+      "o": 10.9537,
+      "t": "2026-11-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.6395,
+      "h": 11.8723,
+      "l": 11.4067,
+      "o": 11.2914,
+      "t": "2026-11-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 11.9984,
+      "h": 12.2384,
+      "l": 11.7584,
+      "o": 11.6395,
+      "t": "2026-11-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 12.3683,
+      "h": 12.6157,
+      "l": 12.1209,
+      "o": 11.9984,
+      "t": "2026-11-05",
+      "v": 2000000.0
+     },
+     {
+      "c": 12.7496,
+      "h": 13.0046,
+      "l": 12.4946,
+      "o": 12.3683,
+      "t": "2026-11-06",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.1427,
+      "h": 13.4055,
+      "l": 12.8798,
+      "o": 12.7496,
+      "t": "2026-11-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.5479,
+      "h": 13.8188,
+      "l": 13.2769,
+      "o": 13.1427,
+      "t": "2026-11-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9656,
+      "h": 14.2449,
+      "l": 13.6863,
+      "o": 13.5479,
+      "t": "2026-11-11",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.3961,
+      "h": 14.602,
+      "l": 14.1082,
+      "o": 13.9656,
+      "t": "2026-11-12",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.3016,
+      "h": 14.456,
+      "l": 13.5865,
+      "o": 14.3961,
+      "t": "2026-11-13",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.207,
+      "h": 14.456,
+      "l": 13.4967,
+      "o": 14.3016,
+      "t": "2026-11-16",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.1125,
+      "h": 14.456,
+      "l": 13.4069,
+      "o": 14.207,
+      "t": "2026-11-17",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.0179,
+      "h": 14.456,
+      "l": 13.317,
+      "o": 14.1125,
+      "t": "2026-11-18",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9845,
+      "h": 14.456,
+      "l": 13.2853,
+      "o": 14.0179,
+      "t": "2026-11-19",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9512,
+      "h": 14.456,
+      "l": 13.2536,
+      "o": 13.9845,
+      "t": "2026-11-20",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.9178,
+      "h": 14.456,
+      "l": 13.2219,
+      "o": 13.9512,
+      "t": "2026-11-23",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.8552,
+      "h": 14.3401,
+      "l": 13.3703,
+      "o": 13.9178,
+      "t": "2026-11-24",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7634,
+      "h": 14.2451,
+      "l": 13.2817,
+      "o": 13.8552,
+      "t": "2026-11-25",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.6716,
+      "h": 14.1502,
+      "l": 13.1931,
+      "o": 13.7634,
+      "t": "2026-11-27",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.5799,
+      "h": 14.0552,
+      "l": 13.1046,
+      "o": 13.6716,
+      "t": "2026-11-30",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.721,
+      "h": 14.2012,
+      "l": 13.2408,
+      "o": 13.5799,
+      "t": "2026-12-01",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.8622,
+      "h": 14.3473,
+      "l": 13.377,
+      "o": 13.721,
+      "t": "2026-12-02",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.0033,
+      "h": 14.456,
+      "l": 13.5132,
+      "o": 13.8622,
+      "t": "2026-12-03",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7161,
+      "h": 13.9905,
+      "l": 13.4418,
+      "o": 14.0033,
+      "t": "2026-12-04",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.429,
+      "h": 13.6976,
+      "l": 13.1604,
+      "o": 13.7161,
+      "t": "2026-12-07",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.1418,
+      "h": 13.4046,
+      "l": 12.879,
+      "o": 13.429,
+      "t": "2026-12-08",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.4436,
+      "h": 13.7124,
+      "l": 13.1747,
+      "o": 13.1418,
+      "t": "2026-12-09",
+      "v": 2000000.0
+     },
+     {
+      "c": 13.7453,
+      "h": 14.0203,
+      "l": 13.4704,
+      "o": 13.4436,
+      "t": "2026-12-10",
+      "v": 2000000.0
+     },
+     {
+      "c": 14.0471,
+      "h": 14.3281,
+      "l": 13.7662,
+      "o": 13.7453,
+      "t": "2026-12-11",
+      "v": 2000000.0
+     }
+    ],
+    "curves": [
+     {
+      "label": "10 SMA",
+      "tone": "sma10",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.954545454545455,
+       10.944444444444445,
+       10.934343434343434,
+       10.924242424242426,
+       10.914141414141415,
+       10.904040404040405,
+       10.893939393939394,
+       10.883838383838384,
+       10.873737373737374,
+       10.863636363636363,
+       10.853535353535353,
+       10.843434343434343,
+       10.833333333333334,
+       10.823232323232324,
+       10.813131313131313,
+       10.803030303030303,
+       10.792929292929292,
+       10.782828282828282,
+       10.772727272727272,
+       10.762626262626263,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323232,
+       10.722222222222223,
+       10.712121212121213,
+       10.702020202020202,
+       10.691919191919192,
+       10.681818181818182,
+       10.671717171717173,
+       10.661616161616163,
+       10.65151515151515,
+       10.641414141414142,
+       10.631313131313131,
+       10.621212121212121,
+       10.61111111111111,
+       10.6010101010101,
+       10.590909090909092,
+       10.58080808080808,
+       10.57070707070707,
+       10.560606060606059,
+       10.550505050505052,
+       10.540404040404042,
+       10.530303030303031,
+       10.52020202020202,
+       10.51010101010101,
+       10.5,
+       10.48989898989899,
+       10.479797979797981,
+       10.46969696969697,
+       10.45959595959596,
+       10.449494949494952,
+       10.43939393939394,
+       10.429292929292929,
+       10.419191919191919,
+       10.40909090909091,
+       10.3989898989899,
+       10.38888888888889,
+       10.378787878787879,
+       10.368686868686869,
+       10.358585858585858,
+       10.34848484848485,
+       10.338383838383837,
+       10.328282828282827,
+       10.318181818181818,
+       10.308080808080806,
+       10.297979797979798,
+       10.287878787878787,
+       10.277777777777779,
+       10.267676767676766,
+       10.257575757575758,
+       10.24747474747475,
+       10.237373737373737,
+       10.227272727272728,
+       10.217171717171716,
+       10.207070707070708,
+       10.196969696969697,
+       10.186868686868687,
+       10.176767676767676,
+       10.166666666666668,
+       10.156565656565657,
+       10.146464646464647,
+       10.136363636363637,
+       10.126262626262626,
+       10.116161616161616,
+       10.106060606060606,
+       10.095959595959595,
+       10.085858585858585,
+       10.075757575757576,
+       10.065656565656566,
+       10.055555555555555,
+       10.045454545454547,
+       10.067193899007387,
+       10.12172412130876,
+       10.210025021775063,
+       10.33310661760434,
+       10.492010065090126,
+       10.687808619647935,
+       10.921608625439635,
+       11.194550535508165,
+       11.507809963363323,
+       11.862598766988176,
+       12.228325802611845,
+       12.60532829879971,
+       12.940114836190237,
+       13.231675397585377,
+       13.478968826691599,
+       13.680921868093384,
+       13.842545959271382,
+       13.962700647182652,
+       14.040210318317392,
+       14.070942714692539,
+       14.050728216425123,
+       13.978279089855073,
+       13.906106944927538,
+       13.85750544830918,
+       13.832474600000001,
+       13.8310144,
+       13.804174533333335,
+       13.751955,
+       13.6743558,
+       13.63319206666667,
+       13.6313842,
+       13.6689322
+      ]
+     },
+     {
+      "label": "20 SMA",
+      "tone": "sma20",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.904040404040405,
+       10.893939393939394,
+       10.883838383838384,
+       10.873737373737374,
+       10.863636363636363,
+       10.853535353535353,
+       10.843434343434343,
+       10.833333333333334,
+       10.823232323232324,
+       10.813131313131313,
+       10.803030303030303,
+       10.792929292929294,
+       10.782828282828282,
+       10.772727272727272,
+       10.762626262626263,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323234,
+       10.722222222222221,
+       10.712121212121211,
+       10.702020202020202,
+       10.691919191919192,
+       10.681818181818183,
+       10.671717171717171,
+       10.66161616161616,
+       10.651515151515152,
+       10.641414141414142,
+       10.631313131313131,
+       10.621212121212121,
+       10.61111111111111,
+       10.6010101010101,
+       10.59090909090909,
+       10.58080808080808,
+       10.570707070707071,
+       10.560606060606059,
+       10.55050505050505,
+       10.54040404040404,
+       10.53030303030303,
+       10.52020202020202,
+       10.51010101010101,
+       10.5,
+       10.48989898989899,
+       10.47979797979798,
+       10.46969696969697,
+       10.45959595959596,
+       10.44949494949495,
+       10.439393939393941,
+       10.429292929292929,
+       10.41919191919192,
+       10.40909090909091,
+       10.3989898989899,
+       10.38888888888889,
+       10.378787878787879,
+       10.368686868686869,
+       10.358585858585858,
+       10.348484848484848,
+       10.33838383838384,
+       10.328282828282827,
+       10.318181818181817,
+       10.308080808080808,
+       10.297979797979798,
+       10.287878787878789,
+       10.277777777777777,
+       10.267676767676766,
+       10.257575757575758,
+       10.247474747474747,
+       10.237373737373739,
+       10.227272727272728,
+       10.217171717171718,
+       10.207070707070706,
+       10.196969696969697,
+       10.186868686868687,
+       10.176767676767676,
+       10.166666666666668,
+       10.156565656565657,
+       10.146464646464647,
+       10.136363636363637,
+       10.126262626262626,
+       10.116161616161616,
+       10.106060606060606,
+       10.095959595959595,
+       10.101778767685511,
+       10.123993373785694,
+       10.16309331896834,
+       10.219583611832473,
+       10.29398483052486,
+       10.38683360275326,
+       10.498683100598605,
+       10.630103550582366,
+       10.78168275945944,
+       10.954026656221362,
+       11.147759850809615,
+       11.363526210054236,
+       11.57506992898265,
+       11.782391007594859,
+       11.985489445890863,
+       12.184365243870662,
+       12.38207729235551,
+       12.578625591345409,
+       12.774010140840357,
+       12.966770740840357,
+       13.139527009518483,
+       13.29180369432739,
+       13.423110890558885,
+       13.544590422947277,
+       13.655721713345802,
+       13.755968134046691,
+       13.82336024630236,
+       13.857327823591325,
+       13.857283059158695,
+       13.852067390679604,
+       13.84105620821256,
+       13.823605644927536
+      ]
+     },
+     {
+      "label": "50 SMA",
+      "tone": "sma50",
+      "values": [
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       10.752525252525253,
+       10.742424242424242,
+       10.732323232323234,
+       10.722222222222221,
+       10.712121212121211,
+       10.7020202020202,
+       10.691919191919192,
+       10.681818181818182,
+       10.671717171717171,
+       10.66161616161616,
+       10.651515151515152,
+       10.64141414141414,
+       10.631313131313131,
+       10.62121212121212,
+       10.61111111111111,
+       10.601010101010102,
+       10.590909090909092,
+       10.580808080808081,
+       10.57070707070707,
+       10.56060606060606,
+       10.55050505050505,
+       10.54040404040404,
+       10.53030303030303,
+       10.52020202020202,
+       10.510101010101009,
+       10.5,
+       10.489898989898991,
+       10.47979797979798,
+       10.46969696969697,
+       10.459595959595958,
+       10.44949494949495,
+       10.43939393939394,
+       10.42929292929293,
+       10.419191919191919,
+       10.40909090909091,
+       10.398989898989898,
+       10.38888888888889,
+       10.37878787878788,
+       10.368686868686869,
+       10.35858585858586,
+       10.348484848484848,
+       10.33838383838384,
+       10.328282828282829,
+       10.318181818181818,
+       10.308080808080808,
+       10.297979797979798,
+       10.287878787878787,
+       10.277777777777779,
+       10.267676767676766,
+       10.257575757575758,
+       10.247474747474746,
+       10.243741810104506,
+       10.246567046483975,
+       10.256146418496428,
+       10.272681929581474,
+       10.296381810997822,
+       10.327460713828577,
+       10.36613990690611,
+       10.412647480839007,
+       10.467218558329229,
+       10.530095510973393,
+       10.601528182748089,
+       10.681774120385333,
+       10.760331001896091,
+       10.837198827280368,
+       10.912377596538162,
+       10.985867309669475,
+       11.05889152300281,
+       11.131450236538164,
+       11.203543450275538,
+       11.274587084214932,
+       11.343997058356347,
+       11.41177337269978,
+       11.477916027245232,
+       11.54708375532604,
+       11.619276556942202,
+       11.694494432093718,
+       11.76417087411392,
+       11.82830588300281,
+       11.886899458760386,
+       11.951730548053314,
+       12.0227991508816,
+       12.100105267245233
+      ]
+     }
+    ],
+    "href": "/sepa/SETB?tab=supply",
+    "lines": [
+     {
+      "label": "PIVOT",
+      "price": 14.602,
+      "tone": "buy"
+     },
+     {
+      "label": "1 ADR",
+      "price": 13.638268,
+      "tone": "stop"
+     }
+    ],
+    "markers": [],
+    "name": null,
+    "stats": [
+     {
+      "k": "Rules met",
+      "v": "4/5"
+     },
+     {
+      "k": "ADR",
+      "v": "6.60%"
+     },
+     {
+      "k": "Leg",
+      "v": "+49%"
+     },
+     {
+      "k": "Base",
+      "v": "20d"
+     },
+     {
+      "k": "$Vol",
+      "v": "$27.6M"
+     }
+    ],
+    "symbol": "SETB",
+    "vol_avg": {
+     "label": "50-bar avg volume",
+     "period": 50,
+     "values": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0,
+      2000000.0
+     ]
+    },
+    "why": "+49% in 12d · base 20d · 2 higher lows · ranges tightening · on the 10-day"
+   }
+  ]
+ }
+}

@@ -1266,6 +1266,24 @@
 # 20:15 ET — float (shares_cache, 7-day) + 30-session halt-history backfill + 🎾 squeeze-history warm.
 15     20    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.gajjala.nightly
 
+# ── 🇸🇪 Qullamaggie tab (chart_maps/qulla_scan.py, 2026-12-13, qulla spec §3.11) ──
+# Ajay 2026-12-13: "I need his setup with scanners and watch list and find stocks
+# like he does and find other pages where his strategies are mentioned".
+# 🔴 Outside Gajjala; display only — no push, no lane, no order. The ONLY writer of
+# the tab's docs; GET /chart-maps/qullamaggie only reads them.
+# 21:05 ET nightly — after KL.ROLL_AT (20:00; the pass refuses before it), after the
+#   20:15 GG nightly above and the 20:30 research guard. The first night also seeds
+#   the daily store (~179 grouped calls, outside RTH).
+# 09:20 ET ep-pre — the premarket ≥ 10% gapper list (his "big gappers" check, before
+#   the open). 10:00 ET ep-pace — the opening-pace read (covers a pace window up to
+#   30 min; light work inside RTH — HIS CALL #26).
+# THIS FILE IS NOT THE LIVE CRONTAB — installing it is HIS step (HIS CALL #31: the
+# host file is bind-mounted; a deploy does not ship these lines, and the image must
+# carry chart_maps.qulla_scan BEFORE the host crontab names it).
+5      21    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.qulla_scan nightly
+20     9     *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.qulla_scan ep-pre
+0      10    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.qulla_scan ep-pace
+
 # ── 🌙 Overnight session read (overnight/scan.py, 2026-10-19) ─────────────────
 # Ajay 2026-10-19: "Can you do an over night scan for all the stocks they are all
 # growing over night". Blue Ocean session 20:00–04:00 ET, the evening before each

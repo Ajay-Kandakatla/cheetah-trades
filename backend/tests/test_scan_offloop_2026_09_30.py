@@ -279,6 +279,10 @@ AUDITED_SHARED_CALLERS = {
     # writes to the payload or a row; pinned by test_bnf_dip_2026_12_10.py T12
     # (deep-copy compare); the study script reads it through `BT._scan_source`.
     "chart_maps/bnf_dip_tab.py": 1,
+    # 🇸🇪 Qullamaggie (2026-12-13 audit): the nightly cron writer's `_scan_source` returns the shared parse;
+    # `build_nightly` / `ep_pre` read it through `OT.scan_universe` for `name` and `fundamentals` only (never the rank
+    # universe) and never write to the payload or a row. qulla_tab.py never names it.
+    "chart_maps/qulla_scan.py": 1,
 }
 
 

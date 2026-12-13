@@ -1201,6 +1201,16 @@ async def chart_maps_bnf_dip_scan(email: str = Depends(current_user_email)):
     return JSONResponse(_scrub(await asyncio.to_thread(bnf_dip_scan.request)))
 
 
+@router.get("/chart-maps/qullamaggie")
+async def chart_maps_qullamaggie():
+    """🇸🇪 Qullamaggie (Ajay 2026-12-13: "I need his setup with scanners and watch list and find stocks like he does and
+    find other pages where his strategies are mentioned"). 🔴 Outside Gajjala. Reads the nightly + EP docs
+    (qulla_tab.served) — no fetch, no write. Display only."""
+    from rotation.api import _scrub
+    from . import qulla_tab
+    return JSONResponse(_scrub(await asyncio.to_thread(qulla_tab.served)))
+
+
 def _news_fud_reader(email) -> bool:
     """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
     .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =

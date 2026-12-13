@@ -155,4 +155,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   oversold: 'a table only, in the served order (your lists first, then the lowest RSI-14) \u2014 no tiles to pin',
   // 🇯🇵 BNF 25-day dip (2026-12-10, bnftab spec §3.C.2): a table only, in the served order — no tiles.
   bnf_dip: 'a table only, in the served order (deepest under the average first) \u2014 no tiles to pin',
+  // \ud83c\uddf8\ud83c\uddea Qullamaggie (2026-12-13, qulla spec \u00a73.8): served tiles and tables in the served order \u2014 not a tile board.
+  qullamaggie: 'served tiles and tables in the served order \u2014 no board to pin',
 };

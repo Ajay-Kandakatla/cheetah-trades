@@ -837,22 +837,24 @@ def _cluster_sums(vals, keys) -> tuple:
     return uniq, s, n
 
 
-def cluster_ci(vals, keys, *, draws: int = BOOT_DRAWS, seed: int = BOOT_SEED) -> Optional[list]:
-    """95% percentile CI of the MEAN, resampling whole clusters with replacement. < MIN_CLUSTERS → None."""
+def cluster_ci(vals, keys, *, draws: int = BOOT_DRAWS, seed: int = BOOT_SEED, ci_pct=CI_PCT) -> Optional[list]:
+    """95% percentile CI of the MEAN, resampling whole clusters with replacement. < MIN_CLUSTERS → None.
+    `ci_pct` (2026-12-13, qulla study family interval): the percentile pair; the default is CI_PCT (byte-identical)."""
     uniq, s, n = _cluster_sums(vals, keys)
     if len(uniq) < MIN_CLUSTERS:
         return None
     rng = np.random.default_rng(seed)
     pick = rng.integers(0, len(uniq), size=(draws, len(uniq)))
     means = s[pick].sum(axis=1) / n[pick].sum(axis=1)
-    lo, hi = np.percentile(means, CI_PCT)
+    lo, hi = np.percentile(means, ci_pct)
     return [float(lo), float(hi)]
 
 
 def cluster_delta_ci(ev_vals, ev_keys, pl_vals, pl_keys, *, draws: int = BOOT_DRAWS,
-                     seed: int = BOOT_SEED) -> Optional[list]:
+                     seed: int = BOOT_SEED, ci_pct=CI_PCT) -> Optional[list]:
     """95% CI of mean(event) − mean(placebo), resampling clusters from the UNION of both sides' keys (a date carries
-    its events and its placebo draws together). Either side under MIN_CLUSTERS clusters → None."""
+    its events and its placebo draws together). Either side under MIN_CLUSTERS clusters → None.
+    `ci_pct` (2026-12-13, qulla study family interval): the percentile pair; the default is CI_PCT (byte-identical)."""
     if len(set(ev_keys)) < MIN_CLUSTERS or len(set(pl_keys)) < MIN_CLUSTERS:
         return None
     uniq = sorted(set(ev_keys) | set(pl_keys))
@@ -871,7 +873,7 @@ def cluster_delta_ci(ev_vals, ev_keys, pl_vals, pl_keys, *, draws: int = BOOT_DR
     if not ok.any():
         return None
     delta = es[pick].sum(axis=1)[ok] / e_n[ok] - ps[pick].sum(axis=1)[ok] / p_n[ok]
-    lo, hi = np.percentile(delta, CI_PCT)
+    lo, hi = np.percentile(delta, ci_pct)
     return [float(lo), float(hi)]
 
 

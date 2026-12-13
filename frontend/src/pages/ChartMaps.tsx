@@ -92,6 +92,7 @@ import OrderFlowTab from '../components/OrderFlowTab';   // 🧱 2026-12-07 (ord
 import HighAdrTab from '../components/HighAdrTab';
 import OversoldTab from '../components/OversoldTab';   // 🪫 2026-12-09 (oversold spec §3.4): table only
 import BnfDipTab from '../components/BnfDipTab';   // 🇯🇵 2026-12-10 (bnftab spec §3.C): table only, 🔴 outside GG
+import QullamaggieTab from '../components/QullamaggieTab';   // 🇸🇪 2026-12-13 (qulla spec §3.8): served tiles + tables, 🔴 outside GG
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -142,7 +143,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip'];
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'qullamaggie'];
 import { GgHeadPageContext } from '../components/GgFold';
 import { partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -1806,6 +1807,13 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            BNF's strategy"). One table on its own read-only endpoint (GET /chart-maps/bnf-dip) — no tiles, no house
            chips, no push. 🔴 outside GG; a LEAD, not proven. Must sit BEFORE the SupportLevels fallback below. */
         <BnfDipTab />
+      ) : tab === 'qullamaggie' ? (
+        /* 🇸🇪 Qullamaggie (Ajay 2026-12-13: "Once done can you implement Quallmaggies strategy please" · "I need his
+           setup with scanners and watch list and find stocks like he does and find other pages where his strategies
+           are mentioned"). His lists, watchlist tiles and plan text on its own read-only endpoint
+           (GET /chart-maps/qullamaggie) — no house chips, no push. 🔴 outside GG. Must sit BEFORE the SupportLevels
+           fallback below. */
+        <QullamaggieTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

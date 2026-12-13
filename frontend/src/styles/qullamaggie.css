@@ -1,0 +1,63 @@
+/* 🇸🇪 Qullamaggie tab (2026-12-13, qulla spec §3.8) — components/QullamaggieTab.tsx. Landing: one head row (served
+ * headline chip, market line green in his momentum state / amber otherwise, as-of, stale chip), the ⓘ fold, the section
+ * switch. Watchlist = a card grid of served tiles; lists / EP / 5-day = tables that scroll sideways in their own
+ * `.ql-scroll` box on a phone (430 px). */
+.ql-board { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.ql-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; font-size: 0.86rem; }
+.ql-headline {
+  font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; white-space: normal; overflow-wrap: anywhere;
+  background: var(--surface-2, rgba(148, 163, 184, 0.14)); border: 1px solid var(--hairline, rgba(148, 163, 184, 0.3));
+}
+.ql-market { padding: 0.15rem 0.55rem; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+.ql-market[data-tone="go"] { color: var(--positive, #22c55e); border: 1px solid var(--positive, #22c55e); }
+.ql-market[data-tone="wait"] { color: var(--cm-amberlt, #f59e0b); border: 1px solid var(--cm-amberlt, #f59e0b); }
+.ql-asof { color: var(--ink-subtle, #94a3b8); }
+.ql-stale { color: var(--gold, #c9a227); font-weight: 600; font-size: 0.78rem; }
+.ql-muted { color: var(--ink-subtle, #94a3b8); font-size: 0.78rem; margin: 0; }
+.ql-error { color: var(--negative, #ef4444); }
+.ql-notice { margin: 0; font-size: 0.8rem; color: var(--gold, #c9a227); }
+.ql-line { margin: 0.25rem 0; font-size: 0.78rem; white-space: normal; overflow-wrap: anywhere; }
+.ql-rules, .ql-sources ul, .ql-plan ul { margin: 0.2rem 0 0.3rem 1rem; padding: 0; font-size: 0.78rem; }
+.ql-tagged { margin: 0.15rem 0; overflow-wrap: anywhere; }
+.ql-tag {
+  display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 0 0.3rem; border-radius: 4px;
+  border: 1px solid var(--hairline, rgba(148, 163, 184, 0.4)); color: var(--ink-subtle, #94a3b8);
+}
+.ql-src { font-size: 0.72rem; }
+.ql-switch { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ql-sec {
+  font: inherit; font-size: 0.82rem; padding: 0.2rem 0.6rem; border-radius: 6px; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid var(--hairline, rgba(148, 163, 184, 0.4));
+}
+.ql-sec.on { background: var(--accent-blue, #3b82f6); color: #fff; border-color: transparent; }
+.ql-section { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ql-section-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
+.ql-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.6rem; min-width: 0; }
+.ql-card {
+  display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.4rem;
+  border: 1px solid var(--hairline, rgba(148, 163, 184, 0.3)); border-radius: 8px;
+}
+.ql-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; font-size: 0.88rem; }
+.ql-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
+.ql-met { margin-left: auto; font-size: 0.78rem; font-weight: 600; }
+.ql-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; font-size: 0.74rem; }
+.ql-rule, .ql-flag { padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid var(--hairline, rgba(148, 163, 184, 0.4)); }
+.ql-rule[data-ok="yes"] { color: var(--positive, #22c55e); }
+.ql-rule[data-ok="no"] { color: var(--negative, #ef4444); }
+.ql-rule[data-ok="unknown"] { color: var(--ink-subtle, #94a3b8); }
+.ql-flag { color: var(--gold, #c9a227); margin-right: 0.2rem; }
+.ql-plan { font-size: 0.78rem; }
+.ql-plan summary { cursor: pointer; }
+.ql-plan summary::-webkit-details-marker { display: none; }
+.ql-plan summary { list-style: none; }
+.ql-scroll { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ql-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.84rem; }
+.ql-table th, .ql-table td {
+  padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); white-space: nowrap;
+}
+.ql-table th { font-weight: 600; text-align: left; }
+.ql-table th.ql-num, .ql-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ql-cat { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .ql-grid { grid-template-columns: 1fr; }
+}

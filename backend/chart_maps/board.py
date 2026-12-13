@@ -161,8 +161,12 @@ MA_SPECS: tuple[tuple[str, str, int, str], ...] = (
 )
 
 
-def _ma_series(df, *, stamp=None) -> Optional[dict]:
+def _ma_series(df, *, stamp=None, specs=None) -> Optional[dict]:
     """`{"dates": [...], "<tone>": [value|None, ...]}` for MA_SPECS, or None.
+
+    `specs` (🇸🇪 Qullamaggie, 2026-12-13): the (tone, label, period, kind) rows to compute; None = MA_SPECS (the
+    default path is byte-identical). Only chart_maps.qulla_scan passes it — his 10/20/50 SMA ride his tab's tiles only,
+    never the global ledger above.
 
     COMPUTED ON THE FRAME IT IS HANDED, AND THAT MUST BE THE FULL ONE. A 200
     SMA on a tile that only SHOWS 120 bars is still the true 200-bar average:
@@ -205,7 +209,8 @@ def _ma_series(df, *, stamp=None) -> Optional[dict]:
     n = int(len(close))
     _stamp = stamp or _row_date
     out: dict = {"dates": [_stamp(ts) for ts in df.index]}
-    for tone, _label, period, kind in MA_SPECS:
+    specs = MA_SPECS if specs is None else tuple(specs)
+    for tone, _label, period, kind in specs:
         if n < period:
             # Not enough closes for this period to exist at all. An all-None
             # column, which the caller omits: a 200 SMA cannot exist on a
@@ -223,7 +228,7 @@ def _ma_series(df, *, stamp=None) -> Optional[dict]:
     return out
 
 
-def _ma_curves(tile: dict, df, *, stamp=None) -> None:
+def _ma_curves(tile: dict, df, *, stamp=None, specs=None) -> None:
     """Draw the three moving averages as CURVES on one tile, in place.
 
     A `line` in this payload is ONE price and renders horizontally by
@@ -254,11 +259,12 @@ def _ma_curves(tile: dict, df, *, stamp=None) -> None:
         _vol_avg(tile, df, stamp=stamp)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("chart-maps: volume average failed: %s", exc)
+    specs = MA_SPECS if specs is None else tuple(specs)     # 🇸🇪 2026-12-13: None = the house three, unchanged
     have = {(c or {}).get("tone") for c in (tile.get("curves") or [])}
-    if any(tone in have for tone, _l, _p, _k in MA_SPECS):
+    if any(tone in have for tone, _l, _p, _k in specs):
         return          # already on this tile
     try:
-        ser = _ma_series(df, stamp=stamp)
+        ser = _ma_series(df, stamp=stamp, specs=specs)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("chart-maps: moving-average series failed: %s", exc)
         return
@@ -266,7 +272,7 @@ def _ma_curves(tile: dict, df, *, stamp=None) -> None:
         return
     by_date = {d: i for i, d in enumerate(ser.get("dates") or [])}
     curves = []
-    for tone, label, _period, _kind in MA_SPECS:
+    for tone, label, _period, _kind in specs:
         col = ser.get(tone) or []
         vals = [(col[by_date[str(b.get("t"))]]
                  if str(b.get("t")) in by_date else None) for b in bars]

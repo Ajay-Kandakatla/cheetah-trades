@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'qullamaggie' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -156,6 +156,14 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // A LEAD, not proven. Label and slot are his call (bnftab spec HIS CALL #15);
   // tabUsageKey counts it from the first open.
   'bnf_dip',
+  // 🇸🇪 Qullamaggie (Ajay 2026-12-13: "Once done can you implement Quallmaggies
+  // strategy please" · "I need his setup with scanners and watch list and find
+  // stocks like he does and find other pages where his strategies are
+  // mentioned"). Right after 🇯🇵 BNF, before 🚩 Gajjala's (qulla spec HIS CALL
+  // #2) — 🔴 OUTSIDE GG: its own read-only endpoint (GET
+  // /chart-maps/qullamaggie) serving the nightly lists, the watchlist tiles and
+  // his plan text. Display only — no push, no gate, no lane, no order.
+  'qullamaggie',
   // 🚩 Gajjala's (Ajay 2026-10-13: "Now can you build a new tab and build sub
   // tabs for it with multiple strategies. Name the Tab Gajjala's"). Right
   // after 🔻 Down 10%+ today, before 〰️ 9 EMA · W/M — TAB ORDER IS EARNED;
@@ -455,7 +463,12 @@ export function isBoardTab(t: CmTab): boolean {
     // GET /chart-maps/bnf-dip: one table of the scan names on the served dip
     // rule (backend chart_maps/bnf_dip_tab.py). Not a tile board, so the
     // board loader and its controls are skipped and BnfDipTab draws it.
-    && t !== 'bnf_dip';
+    && t !== 'bnf_dip'
+    // 🇸🇪 Qullamaggie (2026-12-13) — its own read-only endpoint,
+    // GET /chart-maps/qullamaggie: the nightly cron doc (backend
+    // chart_maps/qulla_tab.py) with its own served tiles. Not a universe pass,
+    // so the board loader and its controls are skipped and QullamaggieTab draws it.
+    && t !== 'qullamaggie';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -582,6 +595,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   bnf_dip: {
     label: '\u{1F1EF}\u{1F1F5} BNF 25-day dip',
     blurb: '\u{1F1EF}\u{1F1F5} BNF\u2019s dip-under-the-average setup, in one table \u2014 a LEAD, not proven. Ajay 2026-12-09: "can you back test this strategey" \u00B7 2026-12-10: "Creat a new tab for BNF\'s strategy". Every rule and number is served. Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
+  // 🇸🇪 Qullamaggie (Ajay 2026-12-13, qulla spec §3.8). Every rule, number, count and source on the TAB is served by
+  // backend chart_maps/qulla_tab.py; this blurb carries his asks verbatim and no rule number. Label = backend
+  // qulla_rules.TAB_LABEL (B7). 🔴 outside GG; display only.
+  qullamaggie: {
+    label: '\u{1F1F8}\u{1F1EA} Qullamaggie',
+    blurb: '\u{1F1F8}\u{1F1EA} Qullamaggie\u2019s scanners, a watchlist of his breakout setup with his plan on each card, his episodic-pivot gappers and his short-term gainer and loser lists. Ajay 2026-12-13: "Once done can you implement Quallmaggies strategy please" \u00B7 "I need his setup with scanners and watch list and find stocks like he does and find other pages where his strategies are mentioned". Every rule, number and source is served. Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",
@@ -866,6 +886,10 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   // SEPA gate both read the 200-day SMA, so the drawn line is the same number
   // as the gate that put the name on the board.
   | 'ema9' | 'sma20' | 'sma200'
+  // 🇸🇪 Qullamaggie (2026-12-13, qulla spec §3.8): his 10- and 50-day SMAs ride ONLY his watchlist tiles, served by
+  // chart_maps/qulla_scan (board._ma_curves specs=qulla_rules.TILE_MA_SPECS) — never the global ledger, which carries
+  // Ajay's three MAs and no 10 / 50 (lib/chartOverlays.ts). Tab-scoped tones, like 🚩's ema21.
+  | 'sma10' | 'sma50'
   // 🚩 Gajjala's tab (2026-10-13): his 21 EMA (GG S8 25:36 "this is the 9 EMA,
   // this is the 21 EMA"). It rides ONLY his 5-/15-minute tiles, served by
   // chart_maps/gajjala — never the global ledger, which carries Ajay's three
@@ -3018,6 +3042,8 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   ema9: 1, sma20: 1, sma200: 1,
   // 🚩 his 21 EMA (2026-10-13) yields like the other MAs.
   ema21: 1,
+  // 🇸🇪 his 10 / 50 SMA (2026-12-13) yield like the other MAs.
+  sma10: 1, sma50: 1,
   // His own numbers on his own chart are never dropped for a study label.
   cost: 3, ownstop: 3,
   // 🔑 Key levels (2026-09-25) sit at 1 with the MAs: a key label yields to
@@ -3460,6 +3486,10 @@ export function toneColor(tone: CmLineTone): string {
   if (tone === 'sma200') return 'var(--gold, #c9a227)';
   // 🚩 Gajjala's 21 EMA: PURPLE like the replay videos (2026-11-15, his word) — was amber, which read as the videos' 9.
   if (tone === 'ema21') return EMA_BOLD.ema21.color;
+  // 🇸🇪 Qullamaggie's tiles (2026-12-13, HIS CALL #32): 10 SMA sky (the info blue), 50 SMA amber — existing variables,
+  // no new hex; the 20 SMA keeps its mint above. Never the grid grey.
+  if (tone === 'sma10') return 'var(--info, #38bdf8)';
+  if (tone === 'sma50') return 'var(--cm-amberlt, #f59e0b)';
   // 🔑 Key levels (2026-09-25): the bright fuchsia he asked for ("give it a
   // brigh color"), the same token its checkbox swatch shows. Broken or not,
   // one colour — the dash is what says "through it".
