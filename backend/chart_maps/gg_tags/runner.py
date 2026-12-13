@@ -7,7 +7,8 @@ run_1m rule, never in-process). One pass:
   2. the GG5 lease over C.COLL_STATE with ST.LEASE_ON_DEMAND — the FREE-ONLY claim (no 240 s cron gap);
      held → note_busy + "busy". Released with the claim's token in `finally`.
   3. names: his 👀 Watch names (run_rules.watch_names order) → the 🚩 carded names not already listed, by
-     (tab.TILE_STATES index of the best carded state, symbol); cut at C.MAX_NAMES; store.ensure for each.
+     (tab.TILE_STATES index of the best carded state, symbol) → the 🩳-listed read names A–Z → the past-A+ names with a
+     read that session A–Z (2026-12-13, spec ptag §3.2); cut at C.MAX_NAMES; store.ensure for each.
   4. 🅿️ step, NO fetch: the stored pass pm_levels, else the Watch tile's stored 1-minute bars, over the float the card
      shows (gajjala_watch.float_read.section) → pm.block → store.set_pm.
 Then store.write_pass (PASS_KEYS) on every claimed run. The child NEVER pulls tape: the tape tags are read on tap for one
@@ -66,6 +67,16 @@ def _pm():
     return pm
 
 
+def _aplus_names(session) -> set:
+    """{SYM} with a 🚩 A+ ring in runseat.keep_window(session) — the SAME two calls the 🅰️ page's members make:
+    RS.aplus_rings(RS.keep_window(session), stores=RT._default_stores()). Imported at call time. RAISES.
+    Ajay 2026-12-13: "Add P tag to SI and Past A+ too.." (spec ptag rev 2 §3.2)."""
+    from chart_maps.gajjala_watch import runseat as RS
+    from chart_maps.gajjala_watch import runtrack as RT
+    rings = RS.aplus_rings(RS.keep_window(session), stores=RT._default_stores())
+    return {h for h in (_house(r.get("symbol")) for r in rings or [] if isinstance(r, dict)) if h}
+
+
 @dataclass
 class Deps:
     clock: Callable = time.monotonic
@@ -76,6 +87,8 @@ class Deps:
     pass_doc: Callable = _pass_doc            # (st) → the 🚩 latest cron pass doc | None
     tiles: Callable = store.tiles_for         # (db, names) → {SYM: tile doc}
     pm: object = None                         # None → chart_maps.gg_tags.pm (tests fake it here)
+    listed: Callable = store.listed_today     # (st, session) → [{"symbol", "hsi"}] — 2026-12-13 🩳 + 🅰️ names
+    aplus: Callable = _aplus_names            # (session) → {SYM} with a 🚩 A+ ring in the 📅 window — 2026-12-13
 
 
 def _default_deps() -> Deps:
@@ -147,10 +160,35 @@ def _best_state_index(doc) -> int:
     return min(idx) if idx else len(tab.TILE_STATES)
 
 
+def _listed_names(st, session, deps: Deps) -> list:
+    """The two lists added 2026-12-13 (spec ptag rev 2 §3.2) — Ajay: "Add P tag to SI and Past A+ too..":
+    the 🩳-listed read names (stored `ctx.si_ssr.hsi_text`) A–Z, then the past-A+ names WITH a read doc that session
+    A–Z. NOT every read name. `deps.listed` raising → [] + ONE log line and `deps.aplus` is never called; `deps.listed`
+    answering nothing → `deps.aplus` is never called; `deps.aplus` raising → the 🩳 names only + ONE log line."""
+    try:
+        docs = [d for d in (deps.listed(st, session) or []) if isinstance(d, dict)]
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gg tape tags: listed names unavailable: %s", type(exc).__name__)
+        return []
+    if not docs:
+        return []
+    hsi = sorted({h for h in (_house(d.get("symbol")) for d in docs if d.get("hsi") is True) if h})
+    read_keys = {_fold(h) for h in (_house(d.get("symbol")) for d in docs) if h}
+    try:
+        ap = deps.aplus(session) or set()
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gg tape tags: past A+ names unavailable: %s", type(exc).__name__)
+        return hsi
+    aplus = sorted({h for h in (_house(s) for s in ap) if h and _fold(h) in read_keys})
+    return hsi + aplus
+
+
 def names_for(db, st, session, now, deps: Deps) -> tuple:
     """(ordered names, n_cut, flags {SYM: {"on_board", "watch"}}). Watch names first (watch_names order), then the 🚩
-    carded names not already listed by (best carded state's TILE_STATES index, symbol); de-duplicated on colls.fold;
-    cut at C.MAX_NAMES. A reader fault → the other list only + ONE log line."""
+    carded names not already listed by (best carded state's TILE_STATES index, symbol), then the 🩳-listed read names
+    A–Z, then the past-A+ names with a read that session A–Z (`_listed_names`, 2026-12-13); de-duplicated on
+    colls.fold; cut at C.MAX_NAMES (an added name is always cut before a Watch / carded one). A reader fault → the other
+    lists only + ONE log line."""
     try:
         watch = [w for w in (_house(s) for s in (deps.watch_names(db, now) or [])) if w]
     except Exception as exc:                                    # noqa: BLE001
@@ -164,9 +202,10 @@ def names_for(db, st, session, now, deps: Deps) -> tuple:
     carded = sorted(((_best_state_index(d), _house(d.get("symbol"))) for d in docs if _house(d.get("symbol"))))
     carded_keys = {_fold(s) for _i, s in carded}
     watch_keys = {_fold(s) for s in watch}
+    added = _listed_names(st, session, deps)
     names: list = []
     seen: set = set()
-    for s in watch + [s for _i, s in carded]:
+    for s in watch + [s for _i, s in carded] + added:
         k = _fold(s)
         if k and k not in seen:
             seen.add(k)

@@ -300,7 +300,10 @@ def test_negative_a_batched_row_never_carries_tape_even_from_an_old_doc(install)
 
 def test_negative_row_of_takes_the_doc_only():
     import inspect
-    assert list(inspect.signature(SV.row_of).parameters) == ["doc"]
+    # Re-pinned 2026-12-13 (spec ptag rev 2 §3.2 `row_of(doc, count=None)`) — Ajay: "Give a # to Ptag to if its was
+    # more than one for a stocks..". Still the doc only: `count` is the served #, never a tape input; default None.
+    assert list(inspect.signature(SV.row_of).parameters) == ["doc", "count"]
+    assert inspect.signature(SV.row_of).parameters["count"].default is None
     assert not hasattr(SV, "WHY_BEHIND") and not hasattr(SV, "NOTE_FAILED") and not hasattr(SV, "_cursor_m")
 
 

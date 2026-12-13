@@ -152,6 +152,12 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
   // either". Both tabs are owner-only on the page; a non-owner following the row lands on the first tab (the page's own rule).
   { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_watch', label: "Chart Maps ▸ 👀 Gajjala's Watch",
     keywords: ['watch', 'gajjala watch', "gajjala's watch", 'watch list', 'watchlist', 'gg', 'one minute', '1 minute', 'dashboard'] },
+  // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §4.6) — Ajay: "Can you add an A+ page in Gajjalas like SI.." · "Next to
+  // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Owner-only on the page like 👀 / 🎬
+  // (the 11-18 "I cant find it in search" precedent); a non-owner following the row lands on the first tab.
+  { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_aplus', label: "Chart Maps ▸ 🅰️ Gajjala's A+",
+    keywords: ['past a plus', 'past aplus', 'past a+', 'a plus page', 'aplus page', 'gajjala a plus', "gajjala's a plus",
+      'a plus names', 'previous day activity', 'gajjala', 'gg'] },
   { parent: 'chart-maps', to: '/chart-maps?tab=replays', label: 'Chart Maps ▸ 🎬 Replays',
     keywords: ['replays', 'replay', 'videos', 'video', 'winners', 'losers', 'recordings', 'movies', 'gajjala', 'gg', 'eod'] },
   { parent: 'sepa',       to: '/sepa?tab=supply',            label: 'SEPA ▸ Supply / Demand',    keywords: ['zones', 'supply', 'demand', 'in demand', 'levels'] },

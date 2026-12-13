@@ -11,7 +11,7 @@
  * served frames. The ONE FE sentence is GGC_FETCH_FAILED (the request itself failed — there is no payload to serve one).
  * UNMEASURED — a chart view is information, not an entry. */
 import type { CmBand } from './chartMaps';
-import { GG_HIGH_SI_SUB, type GgTile } from './gajjala';
+import { GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB, type GgTile } from './gajjala';
 import {
   GGW_LAYOUT_DEFAULT, ggwClampPage, ggwPageOf, parseFrame, parseGgwLayout, parseRowLevels, type GgwFrame, type GgwLayout,
   type GgwLevels, type GgwRow,
@@ -185,7 +185,9 @@ export function ggcShown(symbols: ReadonlyArray<string>, page: number, size: num
  * view for # of cards..". The card Watch layout offers 'All' (every card on one page, nothing paged) on these subs only, and
  * opens on it. Each such sub remembers its OWN pick (ggcSubLayoutKey); every other sub keeps GGC_LAYOUT_KEY. Display only —
  * no rule, gate, order or count changes. UNMEASURED. */
-export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB];
+/* 🅰️ 2026-12-13 (spec ptag §3.3) — Ajay: "Can you add an A+ page in Gajjalas like SI.." The past-A+ page opens on All too,
+ * its own pick under ggc.layout.past_aplus. */
+export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB];
 export const GGC_ALL = 'all' as const;
 export type GgcPick = GgwLayout | typeof GGC_ALL;
 /** All's grid shape — the 9 pick's 3 columns + fitted row height; a taller card grows its row. MINE, HIS CALL 4. */

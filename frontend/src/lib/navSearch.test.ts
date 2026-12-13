@@ -499,3 +499,27 @@ describe('🎬 Replays + 👀 Watch in ⌘K (2026-11-18 — Ajay: "I cant find i
     expect(without.find((e) => e.to === '/chart-maps?tab=gajjala_watch')).toBeUndefined();
   });
 });
+
+describe('🅰️ Gajjala\'s A+ in ⌘K (2026-12-13 — Ajay: "Can you add an A+ page in Gajjalas like SI..")', () => {
+  const APLUS = '/chart-maps?tab=gajjala_aplus';
+  it('"past a plus", "past aplus" and "a plus page" find the 🅰️ tab first; "gajjala a plus" lists it', () => {
+    expect(searchNav(index, 'past a plus')[0].to).toBe(APLUS);
+    expect(searchNav(index, 'past aplus')[0].to).toBe(APLUS);
+    expect(searchNav(index, 'a plus page')[0].to).toBe(APLUS);
+    expect(searchNav(index, 'gajjala a plus').map((e) => e.to)).toContain(APLUS);
+  });
+  it('one row only, no sub= on it (the 🚩 tab can never show the page by URL); the 🚩 tab row is unchanged', () => {
+    expect(EXTRA_ENTRIES.filter((e) => e.to === APLUS)).toHaveLength(1);
+    expect(APLUS).not.toMatch(/[?&]sub=/);
+    expect(GAJJALA_ENTRIES.some((e) => e.to.includes('past_aplus') || e.to.includes('gajjala_aplus'))).toBe(false);
+  });
+  it('NEGATIVE: rides on chart-maps — a menu without Chart Maps never lists it', () => {
+    const without = buildIndex({ ...MENU, primary: MENU.primary.filter((m) => m.feature !== 'chart-maps') }, subgroupOf);
+    expect(without.find((e) => e.to === APLUS)).toBeUndefined();
+  });
+  it('NEGATIVE: "replays" and "gajjala watch" still find their own tabs (no row was displaced)', () => {
+    expect(searchNav(index, 'replays')[0].to).toBe('/chart-maps?tab=replays');
+    expect(searchNav(index, 'gajjala watch').map((e) => e.to)).toContain('/chart-maps?tab=gajjala_watch');
+    expect(searchNav(index, 'past a plus')[0].to).not.toBe('/chart-maps?tab=gajjala');
+  });
+});

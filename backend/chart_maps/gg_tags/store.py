@@ -25,6 +25,10 @@ _DAY_SEC = 86400
 SERVED_FIELDS = {"symbol": 1, "pm": 1, "pm_why": 1, "pm_at": 1}
 TILE_FIELDS = {"symbol": 1, "session": 1, "loaded_at": 1, "frames.1m.bars.t": 1, "frames.1m.bars.v": 1,
                "frames.1m.bars.s": 1}
+# 🅿️ on 🩳 + 🅰️ + the # (spec ptag rev 2 §3.2, package be-ptag, 2026-12-13). Ajay 2026-12-13: "Add P tag to SI and
+# Past A+ too.. Give a # to Ptag to if its was more than one for a stocks.."
+LISTED_FIELDS = {"symbol": 1, "ctx.si_ssr.hsi_text": 1}
+HISTORY_FIELDS = {"symbol": 1, "session": 1, "pm.pct": 1, "pm.volume": 1, "pm.of": 1}
 
 
 def _utc(now: Optional[datetime]) -> datetime:
@@ -118,6 +122,54 @@ def carded_today(st, session) -> list:
     iso = session.isoformat()[:10] if hasattr(session, "isoformat") else str(session)[:10]
     return [d for d in c.find({"date": iso}, dict(WT.TAGS_READ_FIELDS))
             if isinstance(d, dict) and isinstance(d.get("symbol"), str) and WT.on_board(d)]
+
+
+def listed_today(st, session) -> list:
+    """Every GG5 read doc of the session, projected to LISTED_FIELDS — ONE find {"date": iso} →
+    [{"symbol": SYM, "hsi": bool}] (hsi = the STORED 🩳 words `ctx.si_ssr.hsi_text` are a non-empty string; no second 🩳
+    evaluation here). RAISES on no handle / a fault."""
+    c = st.coll(ST.READS) if st is not None else None
+    if c is None:
+        raise LookupError("no reads handle")
+    iso = session.isoformat()[:10] if hasattr(session, "isoformat") else str(session)[:10]
+    out = []
+    for d in c.find({"date": iso}, dict(LISTED_FIELDS)):
+        if not isinstance(d, dict) or not isinstance(d.get("symbol"), str) or not d["symbol"].strip():
+            continue
+        ctx = d.get("ctx") if isinstance(d.get("ctx"), dict) else {}
+        si = ctx.get("si_ssr") if isinstance(ctx.get("si_ssr"), dict) else {}
+        t = si.get("hsi_text")
+        out.append({"symbol": _sym(d["symbol"].strip()), "hsi": isinstance(t, str) and bool(t.strip())})
+    return out
+
+
+def pm_history(db, isos, names) -> dict:
+    """{SYM: {session_iso: pm dict}} of `names` over `isos` — ONE find {"_id": {"$in": [ST.key(i, s) …]}} projected to
+    HISTORY_FIELDS; a doc with no dict `pm` (a `pm_why`-only doc) is skipped. No ids → {} and NO find. RAISES on a
+    fault."""
+    ids = [ST.key(i, s) for i in (isos or []) for s in (names or [])]
+    if not ids:
+        return {}
+    out: dict = {}
+    for d in db[C.COLL].find({"_id": {"$in": ids}}, dict(HISTORY_FIELDS)):
+        if not isinstance(d, dict) or not isinstance(d.get("pm"), dict) or not isinstance(d.get("symbol"), str):
+            continue
+        sess = d.get("session") if isinstance(d.get("session"), str) else str(d.get("_id") or "").split("|")[0]
+        if not sess:
+            continue
+        out.setdefault(_sym(d["symbol"]), {})[sess[:10]] = d["pm"]
+    return out
+
+
+def sessions_on_file(db, isos) -> list:
+    """The sessions of `isos` with at least one stored tag doc, sorted — ONE
+    db[C.COLL].distinct("session", {"session": {"$in": isos}}) (the session_1 index). No isos → [] and no read.
+    RAISES on a fault."""
+    want = sorted({str(i)[:10] for i in (isos or [])})
+    if not want:
+        return []
+    got = db[C.COLL].distinct("session", {"session": {"$in": want}})
+    return sorted({v for v in (got or []) if isinstance(v, str) and v in want})
 
 
 def tiles_for(db, names) -> dict:
@@ -220,8 +272,8 @@ class _Res:
 
 
 class MemColl:
-    """A dict-backed collection: find / find_one / update_one / replace_one / find_one_and_update / create_index — the
-    operators this package and the GG5 lease use."""
+    """A dict-backed collection: find / find_one / distinct / update_one / replace_one / find_one_and_update /
+    create_index — the operators this package and the GG5 lease use."""
 
     def __init__(self):
         self.docs: dict = {}
@@ -284,6 +336,17 @@ class MemColl:
             self._apply(new, upd, True)
             self.docs[new["_id"]] = new
         return None
+
+    def distinct(self, key, q=None) -> list:
+        """The distinct values of `key` over the docs matching `q`, first seen first (2026-12-13, spec ptag F5)."""
+        out: list = []
+        for d in list(self.docs.values()):
+            if not match(d, q or {}):
+                continue
+            v, present = _get(d, key)
+            if present and v not in out:
+                out.append(copy.deepcopy(v))
+        return out
 
     def create_index(self, spec, **kw):
         self.indexes.append((tuple(spec), kw))

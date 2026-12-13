@@ -58,6 +58,10 @@ ALLOWED: Dict[str, frozenset] = {
     "chart_maps/gajjala/run.py": frozenset({M("runner")}),
     "main.py": frozenset({M("api")}),
     "tests/conftest.py": frozenset({M("constants")}),
+    # 2026-12-13 (spec ptag rev 2 F2 / C1) — the 🅰️ page prints each name's STORED 🅿️ over the window through ONE seam,
+    # serve.page_history, imported lazily in one function. Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like
+    # SI.. Add P tag to SI and Past A+ too..". serve ONLY — store / runner / pm still bite.
+    "chart_maps/gajjala/past_aplus.py": frozenset({M("serve")}),
 }
 COLLECTIONS = (C.COLL, C.COLL_STATE)
 COLL_RE = re.compile(r"\b(" + "|".join(re.escape(c) for c in sorted(COLLECTIONS, key=len, reverse=True)) + r")\b")
@@ -187,6 +191,13 @@ def test_g1_conftest_imports_the_constants():
     ("chart_maps/gajjala/run.py", "from chart_maps.gg_tags import serve\n", M("serve")),   # run.py: the runner only
     ("main.py", "from chart_maps.gg_tags import runner\n", M("runner")),                   # main.py: the api only
     ("tests/conftest.py", "from chart_maps.gg_tags import store\n", M("store")),         # conftest: constants only
+    # 2026-12-13: past_aplus.py may import serve only — store / runner / pm still bite; tab.py importing serve still bites
+    ("chart_maps/gajjala/past_aplus.py", "def f():\n    from chart_maps.gg_tags import store\n", M("store")),
+    ("chart_maps/gajjala/past_aplus.py", "from chart_maps.gg_tags import runner\n", M("runner")),
+    ("chart_maps/gajjala/past_aplus.py", "def f():\n    from ..gg_tags import pm\n", M("pm")),
+    ("chart_maps/gajjala/past_aplus.py", "import importlib\nm = importlib.import_module('chart_maps.gg_tags.store')\n",
+     M("store")),
+    ("chart_maps/gajjala/high_si.py", "def f():\n    from chart_maps.gg_tags import serve\n", M("serve")),
 ])
 def test_g1_negative_planted_importers_are_flagged(rel, src, mod):
     assert importer_offenders({rel: src}) == [(rel, mod)]
@@ -205,6 +216,11 @@ def test_g1_allowed_forms_stay_quiet():
     assert importer_offenders({"chart_maps/gg_tags/runner.py": "from . import store, pm\n"}) == []
     assert importer_offenders({"tests/test_x.py": "from chart_maps.gg_tags import serve\n"}) == []
     assert importer_offenders({"trading/x.py": "import chart_maps\nr = chart_maps.gajjala.tab\n"}) == []
+    # 2026-12-13 (spec ptag rev 2 F2): the 🅰️ page's ONE lazy seam import stays quiet
+    assert importer_offenders({"chart_maps/gajjala/past_aplus.py":
+                               "def _ptags_default(session, names):\n"
+                               "    from chart_maps.gg_tags import serve as TG\n"
+                               "    return TG.page_history(session, names)\n"}) == []
 
 
 # ── G2 alert / push / lane paths ─────────────────────────────────────────────────────────────────────────────────────

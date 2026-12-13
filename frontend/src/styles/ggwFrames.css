@@ -55,6 +55,11 @@
   }
   .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .ggw-sym,
   .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .ggw-actions { flex-shrink: 0; overflow: visible; }
+  /* 🅿️ 2026-12-13: the tag's chip sits inside a wrapper span (.gg-tt--head), so the one-line rule above reached the wrapper
+     and never the chip — the squeezed chip broke after every character. The wrapper joins SYM and the actions (it never
+     shrinks): the chip and its "#n" stay whole, the other chips give way first. */
+  .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .gg-tt--head { flex-shrink: 0; flex-wrap: nowrap; overflow: visible; }
+  .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .gg-tt--head > .gg-tt-chip { white-space: nowrap; overflow-wrap: normal; }
 }
 /* With a mouse: 🚫 mark · ▶ Rules · TV ↗ · Yahoo ↗ show on tile hover or keyboard focus; ⋯ ⤢ ✕ always show. */
 @media (min-width: 641px) and (hover: hover) {

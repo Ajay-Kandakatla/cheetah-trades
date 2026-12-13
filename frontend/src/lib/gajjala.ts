@@ -100,7 +100,10 @@ import type { DayRead } from './dayRead';
 import type { GgPocBlock } from './ggPoc';
 
 export type GgSetup = 'bull_flag' | 'kiss_fly' | 'horizontal_fade' | 'intraday_vcp' | 'reversal_squeeze';
-export type GgSub = 'all_strategies' | GgSetup | 'divergence' | 'diverging' | 'high_si' | 'poc' | 'premarket' | 'postmarket' | 'playbook' | 'potential' | 'track_record';
+export type GgSub = 'all_strategies' | GgSetup | 'divergence' | 'diverging' | 'high_si' | 'poc' | 'premarket' | 'postmarket' | 'playbook' | 'potential' | 'track_record'
+  /* 🅰️ 2026-12-13 (spec ptag §3.3): the past-A+ page's sub — OFF the 🚩 strip (never in GG_SUBS / SUB_KEYS, so parseGgSub
+   * still lands it on the default sub); only the 🅰️ tab asks for it, through GajjalaBoard's lockSub. */
+  | 'past_aplus';
 export type GgTf = '1m' | '5m' | '15m';
 export type GgState = 'aplus' | 'triggered' | 'stopped' | 'forming' | 'partial' | 'invalid' | 'none';
 
@@ -172,6 +175,9 @@ export const GG_DIVERGING_SUB: GgSub = 'diverging';
 export const GG_HIGH_SI_SUB: GgSub = 'high_si';
 /** 🎯 the POC tracker sub (== backend constants.POC_SUB, 2026-11-28) — the ONE FE spelling. GG5 only. */
 export const GG_POC_SUB: GgSub = 'poc';
+/** 🅰️ the past-A+ page's sub (== backend constants.PAST_APLUS_SUB, 2026-12-13) — the ONE FE spelling. GG5 only, OFF the strip:
+ *  not in GG_SUBS, so `?tab=gajjala&sub=past_aplus` still resolves to the default sub (the 🅰️ tab locks the board to it). */
+export const GG_PAST_APLUS_SUB: GgSub = 'past_aplus';
 
 /** The five setup subs (== backend constants.SETUPS, test-pinned) — the only
  *  subs that carry a 🧠 strip (☀️ / 🌙 / 📓 / 🧠 never do, BUILD_SPEC4 §3.9 (c)). */
@@ -785,6 +791,22 @@ export type GgDivergingBlock = {
   n?: number | null; n_read?: number | null; faults_text?: string | null; empty_text?: string | null;
   chartless?: GgDivergenceChartless[] | null;
 };
+/** 🅰️ one row of the past-A+ list under the cards (past_aplus QUIET_KEYS, 2026-12-13): a name with no chart this session or
+ *  past the card cut. `text` = the name's own pill + activity words; `ptag_text` = the owner's served 🅿️ sentence (null for
+ *  anyone else); `why` ∈ "no_chart" | "over_limit" | "card_fault". Every field served; the FE composes none. */
+export type GgPastAplusQuiet = {
+  symbol?: string | null; href?: string | null; text?: string | null; ptag_text?: string | null; why?: string | null;
+};
+/** 🅰️ the past-A+ page block (past_aplus BLOCK_KEYS, 2026-12-13, spec ptag §3.1) — every line served and printed as handed;
+ *  the cards come as ordinary served tiles (the house card path). Display only. UNMEASURED. */
+export type GgPastAplusBlock = {
+  title?: string | null; window_text?: string | null; day_text?: string | null; counts_text?: string | null;
+  order_note?: string | null; rule_label?: string | null; rule_text?: string | null; shown_text?: string | null;
+  notes_fault_text?: string | null; ptag_note?: string | null; empty_text?: string | null; quiet_summary?: string | null;
+  quiet_open?: boolean | null; quiet?: GgPastAplusQuiet[] | null;
+  n?: number | null; n_cards?: number | null; n_over?: number | null; day?: string | null;
+  window_from?: string | null; window_to?: string | null;
+};
 /** 🩳 the High SI panel (high_si.block, 2026-11-23) — his scanner's names with short interest High / EXTREME on BOTH float
  *  reads and a float at or under the 🎾 cap. Every line is served and printed as handed (the push sentence too — the panel
  *  knows nothing of the push mode). The listed names come as ordinary served tiles (the house card path). UNMEASURED. */
@@ -1064,6 +1086,9 @@ export type GgBoard = {
   /** 🎯 2026-11-28: the POC tracker block (si_poc_tab.block) — the GG5 poc sub only; null when the record could not be
    *  read (the served `empty_note` says so), absent elsewhere and on an older API. */
   poc?: GgPocBlock | null;
+  /** 🅰️ 2026-12-13: the past-A+ block (past_aplus.block) — the GG5 past_aplus sub only; null when the A+ list could not be
+   *  read (the served `empty_note` says so), absent elsewhere and on an older API. */
+  past_aplus?: GgPastAplusBlock | null;
   /** 🚫 the owner's list block (tab.broker_block) — the primary owner only; null for anyone else, absent on an older API. */
   broker_flags?: GgBrokerFlags | null;
   /** 🚫 the served graveyard tag line (present iff graveyard_text) — owner only; null when no graveyard name is listed. */

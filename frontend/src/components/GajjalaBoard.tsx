@@ -269,6 +269,8 @@ import { GgDivergingPanel, GgDivergingState } from './GgDiverging';
 import { GgHighSiPanel, GgHighSiState } from './GgHighSi';
 import { GgPocPanel } from './GgPoc';   // 🎯 2026-11-28 (spec sipoc §3.6)
 import { GG_POC_SUB } from '../lib/gajjala';
+import { GG_PAST_APLUS_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3)
+import { GgPastAplusPanel, GgPastAplusState } from './GgPastAplus';
 import { GgFoldBody, GgFoldToggle, GgHeadPageContext, GgSubFoldContext } from './GgFold';
 import { GG_FOLD_HEADER, ggFoldScanAnswer, ggFoldSubKey, useGgFold } from '../lib/ggFold';
 import { GgTimeWindow } from './GgTimeWindow';
@@ -289,7 +291,14 @@ const COUNT_WORDS: ReadonlyArray<[string, string]> = [
   ['listed', 'listed'],
 ];
 
-export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVariantKey } = {}) {
+/** 🅰️ 2026-12-13 (spec ptag §3.3) — the A+ page's words when the API answers another sub (an older API): no card is drawn. */
+export const GG_LOCK_UNSERVED_TEXT = 'This page is not served yet';
+
+/* 🅰️ 2026-12-13 (spec ptag §3.3) — Ajay: "Can you add an A+ page in Gajjalas like SI.." · "Next to Gajjala's watch gajjala
+ * A+ and need to sort it by activity again on previous day..". `lockSub` pins the board to ONE off-strip sub (the 🅰️ tab's
+ * past_aplus): the GET carries it, the sub strip is not drawn, the served sub is never written back to the URL, and a board
+ * served for any other sub (an older API) draws no card. Absent → the 🚩 board exactly as before. */
+export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant?: GgVariantKey; lockSub?: GgSub } = {}) {
   /* 🚩 2026-10-27: the page this board draws — its endpoint base only (ggVariant.ts); an unknown key is 🚩 Gajjala's. */
   const vkey = ggVariantKey(variant);
   const base = GG_VARIANT_BASE[vkey];
@@ -299,7 +308,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   const location = useLocation();
   const carryQ = sanitizeSourceQuery(location.search);
   const backTarget = carryQ ? `/chart-maps?${carryQ}` : '/chart-maps';
-  const urlSub = parseGgSub(params.get(GG_SUB_PARAM));
+  const urlSub = lockSub ?? parseGgSub(params.get(GG_SUB_PARAM));
   const focus = parseFocus(params.get(FOCUS_PARAM));
   const sort = (params.get(GG_SORT_PARAM) || '').trim() || null;
   const span = (params.get(GG_SPAN_PARAM) || '').trim() || null;
@@ -362,7 +371,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
         // The SERVED sub is authoritative: an absent `sub` (a `focus` deep
         // link) or an unknown one is written back with `replace`.
         const served = parseGgSub(b?.sub);
-        if (served && served !== params.get(GG_SUB_PARAM)) {
+        if (!lockSub && served && served !== params.get(GG_SUB_PARAM)) {   // 🅰️ a locked board never writes sub=
           const next = new URLSearchParams(params);
           next.set(GG_SUB_PARAM, served);
           const nextKey = ggQuery({ sub: served, tf, focus, sort: sortForGet(served), span });
@@ -577,7 +586,10 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   const brokerEditable = brokerBlock?.editable === true;
   const brokerFault = typeof brokerBlock?.fault_text === 'string' && brokerBlock.fault_text.trim() ? brokerBlock.fault_text : null;
 
-  const activeSub: GgSub | null = parseGgSub(board?.sub) ?? urlSub;
+  const activeSub: GgSub | null = lockSub ?? (parseGgSub(board?.sub) ?? urlSub);
+  /* 🅰️ the unserved guard: a locked board answered for another sub (an older API answers the default sub) draws no card —
+   * Bull Flag cards must never show under the 🅰️ tab. */
+  const unserved = !!lockSub && !!board && board.sub !== lockSub;
   useEffect(() => {
     if (activeSub) trackFeature(`chart-maps:tab:${vkey}:${activeSub}`);
   }, [activeSub, vkey]);
@@ -586,8 +598,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
   // cards either (its rows are GgAllTable's; the price cell prints the served pass text, so the 30-s live poll is OFF there).
   const onTable = activeSub === GG_TABLE_SUB;
   const tiles = useMemo<GgTile[]>(
-    () => (activeSub === 'playbook' || activeSub === 'track_record' || activeSub === GG_TABLE_SUB ? [] : activeSub === GG_POC_SUB ? [] : (board?.tiles || [])),   // 🎯 2026-11-28 its cards are the panel's own
-    [board, activeSub]);
+    () => (unserved ? [] : activeSub === 'playbook' || activeSub === 'track_record' || activeSub === GG_TABLE_SUB ? [] : activeSub === GG_POC_SUB ? [] : (board?.tiles || [])),   // 🎯 2026-11-28 its cards are the panel's own; 🅰️ unserved → none
+    [board, activeSub, unserved]);
   const shownSymbols = useMemo(() => tiles.map((t) => t.symbol), [tiles]);
   /* ONE room POST (useBounceRoom) for every name on screen — the 🧨 / 🎯 chips read that
    * one map (the EmaFramesBoard precedent; a per-tile fetch is the 2026-09-21
@@ -854,6 +866,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           {/* (3b) 🩳 2026-11-23: the served High SI panel above the cards — the high_si sub only (the bar-size toggle stays:
               the cards draw the 5m or the 15m frame). */}
           {activeSub === GG_HIGH_SI_SUB ? <GgHighSiPanel block={board.high_si ?? null} /> : null}
+          {/* (3b) 🅰️ 2026-12-13: the served past-A+ panel — the past_aplus sub only, inside the sub's ⓘ fold like 🩳. */}
+          {activeSub === GG_PAST_APLUS_SUB && !unserved ? <GgPastAplusPanel block={board.past_aplus ?? null} /> : null}
           {/* (3b) 🧠 2026-11-24 (potall §3.3): the served title / order / rule / as-of words of the 🧠-from-every-tab list —
               the 🧠 sub only, and only when a fold holds them (subKey), so none of them is ever on the landing. */}
           {activeSub === 'potential' && subKey ? <GgPotAllNotes block={board.all_potentials ?? null} /> : null}
@@ -976,7 +990,8 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           the 🧪 audited page only (never the 1-min page or Luk). */}
       <GgTimeWindow enabled={vkey === 'gajjala' || vkey === 'gajjala_audited'} />
 
-      {/* (3) the sub strip — the Catalysts markup. */}
+      {/* (3) the sub strip — the Catalysts markup. 🅰️ 2026-12-13: not drawn on a locked board. */}
+      {lockSub ? null : (
       <div className="cat-tabs gg-subs" role="tablist" aria-label="Gajjala setups">
         {subs.map((s) => (
           <button key={s.key} type="button" role="tab" aria-selected={s.key === activeSub}
@@ -989,6 +1004,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
           </button>
         ))}
       </div>
+      )}
 
       {/* (3b) 🎯 the served A+ line — every sub, so on 🧠 Potential it leads the 📈 Track. */}
       {board?.enterable ? <AplusBanner block={board.enterable} /> : null}
@@ -1002,6 +1018,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
       {subKey && cardSub ? null : subNotes}
 
       {err ? <div className="cm-note cm-note-err" data-testid="gg-error">Gajjala board: {err}</div> : null}
+      {!err && unserved ? <div className="cm-note cm-note-err" data-testid="gg-error">{GG_LOCK_UNSERVED_TEXT}</div> : null}
 
       {activeSub === 'playbook' ? (
         <PlaybookPanel pb={board?.playbook ?? null} />
@@ -1039,7 +1056,7 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
         {/* 🧪 2026-11-01: the served audited-vs-original block (audited_tab.compare_block); absent elsewhere. */}
         <GgAuditedCompare block={board?.audited_compare} />
         </>
-      ) : board ? (
+      ) : board && !unserved ? (
         <>
           {/* (3b) / (4) the 🧨 / 🌱 / 🩳 panel + the counts — subPanels; on 🚩 they print in the fold body under the controls. */}
           {subKey ? null : subPanels}
@@ -1251,6 +1268,11 @@ export default function GajjalaBoard({ variant = 'gajjala' }: { variant?: GgVari
               today — the served rows, UNDER the 🧠 cards and ABOVE 📈 Track; absent / null block → nothing (today's DOM). */}
           {activeSub === 'potential' && board.all_potentials ? (
             <GgPotAll block={board.all_potentials} search={location.search} back={backTarget} />
+          ) : null}
+          {/* (6a) 🅰️ 2026-12-13 (spec ptag §3.3): the past-A+ names with no card this session (or past the card cut) — ONE
+              served list UNDER the cards (the GgPotAll pattern), open only when the server says so; absent block → nothing. */}
+          {activeSub === GG_PAST_APLUS_SUB ? (
+            <GgPastAplusState block={board.past_aplus ?? null} search={location.search} back={backTarget} />
           ) : null}
           {/* (6b) 🧠 sub: the 📈 Track and the 👀 watch line BELOW the live tiles — Ajay 2026-10-18, on a screenshot of
               this sub ("this view is confusing are there 2 potential here?" → "Oh I think we should bring them to the top

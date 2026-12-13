@@ -94,8 +94,38 @@ def test_only_gajjala_run_py_names_the_watch():
     # 🔊 loud.py (the loud Mac alert feed, delivery only) reads the 🧠 tracker docs through the ONE projected reader
     # (gajjala_watch.auto._tracker_docs) and the Watch tab key (constants WC.TAB, the A+ url) — pinned by
     # test_NEGATIVE_loud_names_the_watch_only_for_the_tracker_reader_and_the_tab_key. Widened; nothing else may join.
+    # 🅰️ 2026-12-13 (spec ptag §1.3, WP be-page; refix): past_aplus.py (the 🅰️ Gajjala's A+ page — Ajay "Can you add
+    # an A+ page in Gajjalas like SI..") reads gajjala_watch.constants (keep window, A+ seat %, chip words), runners
+    # (pct_show, runner_day), runseat (aplus_rings — the ONE A+ ring reader) and runtrack (the stores + notes reader).
+    # Display only. Pinned by test_NEGATIVE_past_aplus_names_the_watch_only_for_constants_runners_runseat_runtrack.
+    # Widened; nothing else may join.
     assert hits == ["accountability_api.py", "alerts.py", "card_frames.py", "gg_like_track.py", "high_si.py",
-                    "high_si_cross.py", "live_events.py", "loud.py", "nightly.py", "run.py", "si_track.py", "tab.py"]
+                    "high_si_cross.py", "live_events.py", "loud.py", "nightly.py", "past_aplus.py", "run.py",
+                    "si_track.py", "tab.py"]
+
+
+def test_NEGATIVE_past_aplus_names_the_watch_only_for_constants_runners_runseat_runtrack():
+    # 🅰️ 2026-12-13 (spec ptag, WP be-page refix): never the Watch's switch, store, loop, colls, build, payload, auto,
+    # newpot or cross engine; never the nightly writer. Every attribute read off the four modules is pinned exactly.
+    mods, reads = _watch_imports_and_wc_reads("past_aplus.py")
+    assert mods == ["chart_maps.gajjala_watch.constants", "chart_maps.gajjala_watch.runners",
+                    "chart_maps.gajjala_watch.runseat", "chart_maps.gajjala_watch.runtrack"]
+    assert reads == ["RUNNERS_KEEP_SESSIONS", "RUNNERS_SEAT_APLUS_PCT", "RUNNERS_SEAT_CHIP_APLUS"]
+    src = (GG_DIR / "past_aplus.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+
+    def _reads(alias):
+        return sorted({n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+                       and isinstance(n.value, ast.Name) and n.value.id == alias})
+
+    assert _reads("RN") == ["pct_show", "runner_day"]
+    assert _reads("RS") == ["_as_date", "_dayword", "_px", "aplus_rings", "keep_window"]
+    assert _reads("RT") == ["_default_stores", "_notes"]
+    for banned in ("gajjala_watch import colls", "gajjala_watch import loop", "gajjala_watch import build",
+                   "gajjala_watch import payload", "gajjala_watch import store", "gajjala_watch import newpot",
+                   "gajjala_watch import auto", "gajjala_watch.cross_alerts", "RT.nightly", "ENV_ENABLED",
+                   "_popen", "spawn_child", "spawn_loop", "WCO."):
+        assert banned not in src, banned
 
 
 # PIN MOVED 2026-11-30 (loudmac: the send line wraps the payload in LOUD.sticky — adds 2 lines, no gate change)

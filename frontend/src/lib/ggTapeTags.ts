@@ -44,6 +44,10 @@ export type GgTapePm = {
   as_of_et: string | null;
   title: string | null;
   lines: string[];
+  /** 🅿️ # (2026-12-13, spec ptag §3.4): the served count of sessions the chip printed — a served integer >= 2, else
+   *  null. The served `text` already carries "#n"; the FE joins nothing. */
+  count: number | null;
+  count_text: string | null;
 };
 
 export type GgTapeRead = {
@@ -81,14 +85,19 @@ export type GgTapeReadParsed =
   | { kind: 'latch'; state: string }
   | { kind: 'bad' };
 
-/** One chip on screen: the pm block or a tape tag, in the served order. */
-export type GgTapeChip = { key: string; text: string; title: string | null; tone: GgTapeTone; tape: boolean };
+/** One chip on screen: the pm block or a tape tag, in the served order. `count` only on a 🅿️ chip with a served # (≥ 2). */
+export type GgTapeChip = { key: string; text: string; title: string | null; tone: GgTapeTone; tape: boolean; count?: number };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const str = (x: unknown): string | null => (typeof x === 'string' && x.trim() !== '' ? x : null);
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const strs = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => str(s) != null) : []);
 const tone = (x: unknown): GgTapeTone => (x === 'buy' || x === 'sell' ? x : 'flat');
+/** == backend gg_tags/serve.py COUNT_FROM (his "more than one", 2026-12-13): the server sends `count` only from here. */
+const PM_COUNT_FROM = 2;
+/** A served whole number >= PM_COUNT_FROM, else null — 1, 0, 2.5, "3", NaN, Infinity → null. */
+const count = (x: unknown): number | null =>
+  (typeof x === 'number' && Number.isInteger(x) && x >= PM_COUNT_FROM ? x : null);
 
 function readTag(t: unknown): GgTapeTag | null {
   if (!isObj(t)) return null;
@@ -103,7 +112,7 @@ function readPm(p: unknown): GgTapePm | null {
   const text = str(p.text);
   if (!text) return null;
   return { key: 'pm', text, pct: num(p.pct), of: str(p.of), final: p.final === true, as_of_et: str(p.as_of_et),
-           title: str(p.title), lines: strs(p.lines) };
+           title: str(p.title), lines: strs(p.lines), count: count(p.count), count_text: str(p.count_text) };
 }
 
 function readTape(t: unknown): GgTapeRead | null {
@@ -167,10 +176,13 @@ export function ggTapeAgeText(readAt: number | null, nowSec: number, staleAfterS
   return `${Math.floor(age / 60)}m`;
 }
 
-/** The 🅿️ chip of a batched row, or null (no row / no served pm). */
+/** The 🅿️ chip of a batched row, or null (no row / no served pm). The text is the SERVED text verbatim (its "#n"
+ *  included); no served title → the title is the text (2026-12-13); `count` rides along only when served (≥ 2). */
 export function ggTapePmChip(row: GgTapeRow | null): GgTapeChip | null {
   if (!row?.pm) return null;
-  return { key: 'pm', text: row.pm.text, title: row.pm.title, tone: 'flat', tape: false };
+  const chip: GgTapeChip = { key: 'pm', text: row.pm.text, title: row.pm.title ?? row.pm.text, tone: 'flat', tape: false };
+  if (row.pm.count != null) chip.count = row.pm.count;
+  return chip;
 }
 
 /** The tape chips of ONE on-tap read, in the served order; null read → []. */

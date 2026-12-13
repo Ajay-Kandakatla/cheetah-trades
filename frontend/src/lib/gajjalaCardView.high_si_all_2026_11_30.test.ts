@@ -3,7 +3,7 @@ import {
   GGC_ALL, GGC_ALL_SHAPE, GGC_ALL_SUBS, GGC_LAYOUT_KEY, ggcGridTiles, ggcSubLayoutKey, parseGgcSubPick, readGgcSubPick,
   saveGgcSubPick,
 } from './gajjalaCardView';
-import { GG_HIGH_SI_SUB } from './gajjala';
+import { GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB } from './gajjala';
 import { GGW_LAYOUTS } from './gajjalaWatch';
 
 /* 🩳 2026-11-30 (spec sisort §3.2 / §4 WP fe-all, test 1) — Ajay, verbatim: "Can you show all cards on SI tab please by
@@ -28,8 +28,11 @@ const blocked = () => ({
 afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 
 describe('🩳 All pick — constants', () => {
-  it('GGC_ALL_SUBS is exactly [GG_HIGH_SI_SUB]; the key is ggc.layout.high_si; All draws the 9 pick\'s shape', () => {
-    expect(GGC_ALL_SUBS).toEqual([GG_HIGH_SI_SUB]);
+  /* RE-PINNED 2026-12-13 (spec ptag §3.3 / §4.3) — Ajay: "Can you add an A+ page in Gajjalas like SI..": the 🅰️ past-A+
+   * page opens on All like 🩳, so the list is the two subs (🩳 first, unchanged). */
+  it('GGC_ALL_SUBS is exactly [GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB]; the key is ggc.layout.high_si; All draws the 9 pick\'s shape', () => {
+    expect(GGC_ALL_SUBS).toEqual([GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB]);
+    expect(ggcSubLayoutKey(GG_PAST_APLUS_SUB)).toBe('ggc.layout.past_aplus');
     expect(ggcSubLayoutKey('high_si')).toBe('ggc.layout.high_si');
     expect(ggcSubLayoutKey(GG_HIGH_SI_SUB)).toBe(`${GGC_LAYOUT_KEY}.${GG_HIGH_SI_SUB}`);
     expect(GGC_ALL).toBe('all');

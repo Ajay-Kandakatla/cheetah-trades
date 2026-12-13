@@ -1921,6 +1921,8 @@ const CONTRACTS = [
         gajjala_1m: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🧪 Gajjala · Audited inserted — the same board component, variant="gajjala_audited".
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
+        gajjala_aplus: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -2551,6 +2553,8 @@ const CONTRACTS = [
         gajjala_1m: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🧪 Gajjala · Audited inserted — the same board component, variant="gajjala_audited".
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
+        gajjala_aplus: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -2655,6 +2659,9 @@ const CONTRACTS = [
         gajjala_1m: /his setup state orders this board/,
         //   gajjala_audited (2026-11-01: 🧪 Gajjala · Audited inserted) — the same board component and the same reason.
         gajjala_audited: /his setup state orders this board/,
+        //   gajjala_aplus (2026-12-13: 🅰️ Gajjala's A+ inserted) — the same board component; the SERVED previous-session
+        //           activity order (his "sort it by activity again on previous day") orders it — a 🧨 ordering would re-rank it.
+        gajjala_aplus: /his setup state orders this board/,
         //   luk (2026-11-01: 🥇 Luk's tab inserted) — his setup state (A+ → triggered → forming → listed → stopped)
         //           orders this board in the SERVED order; the 🧨 read is a chip on each card, never an ordering.
         luk: /his setup state orders this board/,
@@ -6336,7 +6343,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted right after the 1-minute page — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep (→ ema_frames).
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1 || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'replays' must follow 'gajjala_watch', 'order_flow' must follow 'replays', 'luk' must follow 'order_flow', 'doji_sweep' must follow 'luk' and 'ema_frames' must follow 'doji_sweep'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1 || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'gajjala_aplus' must follow 'gajjala_watch', 'replays' must follow 'gajjala_aplus', 'order_flow' must follow 'replays', 'luk' must follow 'order_flow', 'doji_sweep' must follow 'luk' and 'ema_frames' must follow 'doji_sweep'");
       }
       if (!/&& t !== 'gajjala'/.test(src)) errs.push("isBoardTab must return false for 'gajjala' — it has its own endpoint");
       if (/\n  gajjala: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry gajjala (🎯 n/a, the 📉 / 🔻 precedent)');
@@ -7139,6 +7146,8 @@ const CONTRACTS = [
         gajjala_1m: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🧪 Gajjala · Audited inserted — the same board component, variant="gajjala_audited".
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
+        gajjala_aplus: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -8481,7 +8490,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — doji_sweep follows gajjala_1m, gajjala_1m follows gajjala.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m → doji_sweep.
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'luk', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'luk', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         if (tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'ema_frames' must sit right after 'doji_sweep'");
       }
       if (/\n  doji_sweep: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry doji_sweep (🎯 n/a)');
@@ -13281,7 +13290,7 @@ const CONTRACTS = [
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m.
         if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1) errs.push("CM_TABS: 'gajjala_1m' must sit right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — luk right after gajjala_1m, doji_sweep right after luk.
-        if (tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_watch'), and 'doji_sweep' right after 'luk'");
+        if (tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), and 'doji_sweep' right after 'luk'");
       }
       if (!/&& t !== 'gajjala_1m'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_1m' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_1m'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_1m'");
@@ -14226,7 +14235,7 @@ const CONTRACTS = [
         if (tabs.filter((t) => t === 'gajjala_audited').length !== 1) errs.push("CM_TABS lists 'gajjala_audited' more than once");
         const at = (t) => tabs.indexOf(t);
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — the chain gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('replays') !== at('gajjala_watch') + 1 || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → order_flow → luk → doji_sweep");
+        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → gajjala_aplus → replays → order_flow → luk → doji_sweep");
       }
       if (!/&& t !== 'gajjala_audited'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_audited' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_audited'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_audited'");
@@ -14572,7 +14581,7 @@ const CONTRACTS = [
       else {
         if (tabs.filter((t) => t === 'luk').length !== 1) errs.push("CM_TABS lists 'luk' more than once");
         const at = (t) => tabs.indexOf(t);
-        if (at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('replays') !== at('gajjala_watch') + 1 || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: 'luk' must sit right after 'order_flow' (right after 'replays', right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'doji_sweep'");
+        if (at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: 'luk' must sit right after 'order_flow' (right after 'replays', right after 'gajjala_aplus', right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'doji_sweep'");
       }
       if (!/&& t !== 'luk'/.test(cm)) errs.push("isBoardTab must return false for 'luk' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'luk'/.test(cm)) errs.push("the CmTab union must carry 'luk'");
@@ -17723,7 +17732,7 @@ const CONTRACTS = [
       if (!tabs) return ['CM_TABS declaration not found'];
       if (tabs.filter((t) => t === 'replays').length !== 1) errs.push("CM_TABS must list 'replays' exactly once");
       // RE-PINNED 2026-11-18 — his slot call: "Can you put replays tab next to the Gajjala's please I cant find it in search either".
-      if (tabs.indexOf('replays') !== tabs.indexOf('gajjala_watch') + 1) errs.push("'replays' must sit right after 'gajjala_watch' in CM_TABS (his 2026-11-18 slot)");
+      if (tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */) errs.push("'replays' must sit right after 'gajjala_aplus', itself right after 'gajjala_watch', in CM_TABS (his 2026-11-18 slot; 🅰️ A+ between since 2026-12-13, ptag spec §7 #2)");
       { const nav = read('src/lib/navSearch.ts');
         if (!nav.includes("to: '/chart-maps?tab=replays'")) errs.push("navSearch must carry the 🎬 Replays row (he could not find it in search, 2026-11-18)"); }
       if (tabs.indexOf('long_term') !== tabs.indexOf('growth') + 1) errs.push("'long_term' must still sit right after 'growth' in CM_TABS");
@@ -20816,7 +20825,9 @@ const CONTRACTS = [
       const ID = 'gajjala-tabs-no-house-controls-2026-11-28';
       // 1. the family, defined once
       const cm = quiet('src/lib/chartMaps.ts');
-      if (!/export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = \[\.\.\.GAJJALA_TABS, 'gajjala_watch', 'replays'\];/.test(cm)) errs.push("lib/chartMaps.ts must export GG_FAMILY_TABS = [...GAJJALA_TABS, 'gajjala_watch', 'replays']");
+      // RE-PINNED 2026-12-13 — 🅰️ Gajjala's A+ (GG_APLUS_TAB = 'gajjala_aplus') joins the family right after 👀 Watch (ptag spec §3.3 / §4.6).
+      if (!/export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = \[\.\.\.GAJJALA_TABS, 'gajjala_watch', GG_APLUS_TAB, 'replays'\];/.test(cm)) errs.push("lib/chartMaps.ts must export GG_FAMILY_TABS = [...GAJJALA_TABS, 'gajjala_watch', GG_APLUS_TAB, 'replays']");
+      if (!/export const GG_APLUS_TAB: CmTab = 'gajjala_aplus';/.test(cm)) errs.push("lib/chartMaps.ts must export GG_APLUS_TAB: CmTab = 'gajjala_aplus'");
       if (!/export const GAJJALA_TABS: ReadonlyArray<CmTab> = \['gajjala', 'gajjala_audited', 'gajjala_1m'\];/.test(cm)) errs.push('lib/chartMaps.ts GAJJALA_TABS (the border rule) must stay the three 🚩 pages');
       if (/GG_FAMILY_TABS[^\n]*'luk'/.test(cm)) errs.push('GG_FAMILY_TABS must not carry luk');
       if ((src.match(/'gajjala_watch' \|\| tab === 'replays'|tab === 'replays' \|\| tab === 'gajjala_watch'/g) || []).length) errs.push('ChartMaps.tsx must reach the family through isGgFamilyTab, never a second hand-typed list');
@@ -21390,7 +21401,9 @@ const CONTRACTS = [
       const count = (s, n) => s.split(n).length - 1;
       // 1. FE — the All pick is offered for the 🩳 sub only
       const libC = tsCode(lib);
-      if (!libC.includes('export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB];')) errs.push('gajjalaCardView.ts: GGC_ALL_SUBS must be exactly [GG_HIGH_SI_SUB] — All is offered on 🩳 only');
+      // RE-PINNED 2026-12-13 — 🅰️ the A+ page opens on All like 🩳 (Ajay: "Can you add an A+ page in Gajjalas like SI..", ptag spec §3.3); 🩳 first, nothing else.
+      if (!libC.includes('export const GGC_ALL_SUBS: ReadonlyArray<string> = [GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB];')) errs.push('gajjalaCardView.ts: GGC_ALL_SUBS must be exactly [GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB] — All is offered on 🩳 and 🅰️ only');
+      if (!/export const GG_PAST_APLUS_SUB(: \w+)? = 'past_aplus';/.test(quiet('src/lib/gajjala.ts'))) errs.push("gajjala.ts: GG_PAST_APLUS_SUB must be 'past_aplus'");
       if (!/export const ggcSubLayoutKey = \(sub: string\): string => `\$\{GGC_LAYOUT_KEY\}\.\$\{sub\}`;/.test(libC)) errs.push('gajjalaCardView.ts: ggcSubLayoutKey must be `${GGC_LAYOUT_KEY}.${sub}` (🩳 keeps its OWN pick)');
       if (!/export const GG_HIGH_SI_SUB: GgSub = 'high_si';/.test(quiet('src/lib/gajjala.ts'))) errs.push("gajjala.ts: GG_HIGH_SI_SUB must stay 'high_si'");
       const hook = tsCode(quiet('src/hooks/useGgCardWatch.ts'));
@@ -22591,6 +22604,76 @@ const CONTRACTS = [
       const ot = quiet('../backend/chart_maps/gg_tags/on_tap.py');
       if (!/^WAIT_SEC = WC\.RUNCHART_WAIT_SEC/m.test(ot)) errs.push('on_tap.py must hold WAIT_SEC = WC.RUNCHART_WAIT_SEC');
       if (!ot.includes('.normalize(')) errs.push('on_tap.py must normalize the symbol before any read');
+      return errs;
+    },
+  },
+  {
+    name: '🅰️ A+ page + 🅿️ # (2026-12-13)',
+    file: '../backend/chart_maps/gajjala/past_aplus.py',
+    // Ajay 2026-12-13, verbatim: "Can you add an A+ page in Gajjalas like SI.." · "Add P tag to SI and Past A+ too.." ·
+    // "Give a # to Ptag to if its was more than one for a stocks.." · asked which list: "Next to Gajjala's watch gajjala A+
+    // and need to sort it by activity again on previous day..". Spec ptag rev 2 §4.6 main-session. Pins: the sub is OFF the
+    // 🚩 strip on both sides (GC.SUBS / GG_SUBS never carry it, so ?tab=gajjala&sub=past_aplus stays the default sub); the
+    // tab mounts the SAME GajjalaBoard locked to it, keyed, owner only; the A+ members come from the ONE window + ring reader
+    // on both the page and the 🅿️ cron child; 🅿️ is read only for the owner and after the order (never a sort key); the
+    // one tags import of the page is serve, lazily; the count is "#n" from 2 (his "more than one"), never "×"; the FE types
+    // no 🅿️ word on the page; the ✨ pair quotes him; the ⌘K row exists. DISPLAY ONLY, UNMEASURED.
+    checks: (pa) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // 1. the sub — off the strip, one spelling per side
+      const gc = quiet('../backend/chart_maps/gajjala/constants.py');
+      if (!/^PAST_APLUS_SUB = "past_aplus"/m.test(gc)) errs.push('constants.py must declare PAST_APLUS_SUB = "past_aplus"');
+      const subs = (gc.match(/^SUBS = \(([\s\S]*?)\)\)\n/m) || [, ''])[1];
+      if (!subs || subs.includes('past_aplus')) errs.push('constants.SUBS must never carry past_aplus (the 🚩 strip and four goldens)');
+      const gj = quiet('src/lib/gajjala.ts');
+      const ggSubs = (gj.match(/export const GG_SUBS[^=]*= \[([\s\S]*?)\n\];/) || [, ''])[1];
+      if (!ggSubs || ggSubs.includes('past_aplus')) errs.push('gajjala.ts GG_SUBS must never carry past_aplus');
+      if (!/export const GG_PAST_APLUS_SUB: GgSub = 'past_aplus';/.test(gj)) errs.push("gajjala.ts must export GG_PAST_APLUS_SUB: GgSub = 'past_aplus'");
+      // 2. the tab — the same board, locked, keyed, owner only
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (!page.includes('<GajjalaBoard key="gajjala_aplus" variant="gajjala" lockSub={GG_PAST_APLUS_SUB} />')) errs.push('ChartMaps.tsx must mount <GajjalaBoard key="gajjala_aplus" variant="gajjala" lockSub={GG_PAST_APLUS_SUB} />');
+      if (!page.includes(".filter((t) => t !== 'gajjala_aplus')")) errs.push('ChartMaps.tsx must hide the 🅰️ tab from a loaded non-owner');
+      if (!page.includes("(rawTab === 'gajjala_aplus' && !canWatch)")) errs.push("ChartMaps.tsx: a non-owner's ?tab=gajjala_aplus must land on the first tab");
+      const cm = quiet('src/lib/chartMaps.ts');
+      if (!/export const GAJJALA_TABS: ReadonlyArray<CmTab> = \['gajjala', 'gajjala_audited', 'gajjala_1m'\];/.test(cm)) errs.push('GAJJALA_TABS must stay the three (the 🅰️ tab has its own border rule)');
+      if (!/if \(from !== t && \(from === GG_APLUS_TAB \|\| t === GG_APLUS_TAB\)\) \{/.test(cm)) errs.push('tabSearch must drop GAJJALA_OWN_PARAMS crossing into or out of GG_APLUS_TAB');
+      const mb = quiet('src/lib/momentumBurst.ts');
+      if (!/^\s*gajjala_aplus: '/m.test(mb)) errs.push('momentumBurst.ts BURST_EXEMPT must carry gajjala_aplus with its written reason');
+      // 3. one window + one ring reader for the page and the 🅿️ cron child
+      if (!/return RS\.keep_window\(session\)/.test(pa)) errs.push('past_aplus.window must be runseat.keep_window');
+      if (!/RS\.aplus_rings\(/.test(pa)) errs.push('past_aplus.members must read runseat.aplus_rings');
+      const run = quiet('../backend/chart_maps/gg_tags/runner.py');
+      if (!/RS\.aplus_rings\(RS\.keep_window\(session\), stores=RT\._default_stores\(\)\)/.test(run)) errs.push('gg_tags/runner._aplus_names must make the SAME two calls as past_aplus.members');
+      // 4. 🅿️ on the page: owner only, after the order, serve only, lazily
+      const imp = pa.match(/^[ \t]*(from chart_maps\.gg_tags\b|import chart_maps\.gg_tags\b|from chart_maps import gg_tags\b).*$/gm) || [];
+      if (imp.length !== 1 || imp[0] !== '    from chart_maps.gg_tags import serve as TG') errs.push('past_aplus.py may import chart_maps.gg_tags.serve ONLY, once, indented inside _ptags_default (never at module load)');
+      if (!/if owner is True:/.test(pa)) errs.push('past_aplus.block must read 🅿️ only when owner is True');
+      const ok = pa.indexOf('def order_key(');
+      const pw = pa.indexOf('def ptag_words(');
+      if (ok < 0 || pw < 0 || /ptag|page_history|_ptags_default/.test(pa.slice(ok, pa.indexOf('\ndef ', ok + 5)))) errs.push('past_aplus.order_key must never see a 🅿️ name (🅿️ never orders)');
+      const rule = (pa.match(/^RULE_TEXT = \(([\s\S]*?)\)\s*(#|$)/m) || [, ''])[1];
+      if (!rule || rule.includes('🅿')) errs.push('past_aplus.RULE_TEXT (served to every viewer) must carry no 🅿️ word');
+      const tab = quiet('../backend/chart_maps/gajjala/tab.py');
+      if (/gg_tags|tape_tags/.test(tab)) errs.push('tab.py must never hold the words gg_tags / tape_tags (G5)');
+      // 5. the # — from 2, "#n", never "×"
+      const sv = quiet('../backend/chart_maps/gg_tags/serve.py');
+      if (!/^COUNT_FROM = 2\b/m.test(sv)) errs.push('serve.COUNT_FROM must be 2 (his "more than one")');
+      if (!/^COUNT_TEXT = "#\{n\}"/m.test(sv)) errs.push('serve.COUNT_TEXT must be "#{n}" ("×" is the float multiple)');
+      // 6. FE — the page composes no 🅿️ word; the chip lib stays sort-free
+      const gpa = tsCode(quiet('src/components/GgPastAplus.tsx'));
+      if (gpa.includes('🅿') || /GgTapeTags/.test(gpa)) errs.push('GgPastAplus.tsx must type no 🅿️ word and not import GgTapeTags');
+      if (/b[o]unc/i.test(gpa)) errs.push('GgPastAplus.tsx must never say the b-word');
+      // 7. ✨ pair + ⌘K row
+      const nf = quiet('src/lib/newFeatures.ts');
+      for (const [id, words] of [['gajjala-aplus-page-2026-12-13', 'Can you add an A+ page in Gajjalas like SI..'],
+        ['gg-ptag-si-aplus-count-2026-12-13', 'Give a # to Ptag to if its was more than one for a stocks..']]) {
+        const at = nf.indexOf(`id: '${id}'`);
+        if (at < 0) errs.push(`the ✨ '${id}' must exist`);
+        else if (!nf.slice(at, at + 2000).includes(words)) errs.push(`the ✨ '${id}' must quote him verbatim`);
+      }
+      if (!quiet('src/lib/navSearch.ts').includes("to: '/chart-maps?tab=gajjala_aplus'")) errs.push('navSearch.ts must carry a ⌘K row for the 🅰️ tab');
       return errs;
     },
   },

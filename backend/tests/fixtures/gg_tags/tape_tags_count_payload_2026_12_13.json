@@ -1,0 +1,232 @@
+{
+ "state": "ok",
+ "session": "2026-12-11",
+ "live": true,
+ "served_at_et": "10:07",
+ "max_symbols": 200,
+ "ttl_sec": 300,
+ "pass": {
+  "at_et": "10:05",
+  "names": 118,
+  "wall_s": 3.2,
+  "busy_at_et": null
+ },
+ "legend": [
+  {
+   "key": "pm",
+   "glyph": "🅿️",
+   "name": "Premarket volume vs float",
+   "testing": false,
+   "note": null
+  },
+  {
+   "key": "buyers",
+   "glyph": "⚖️",
+   "name": "Buyers vs sellers",
+   "testing": true,
+   "note": "🧪 being tested"
+  },
+  {
+   "key": "bursts",
+   "glyph": "⚡",
+   "name": "Bursts",
+   "testing": true,
+   "note": "🧪 being tested"
+  },
+  {
+   "key": "blocks",
+   "glyph": "🧱",
+   "name": "Block prints",
+   "testing": true,
+   "note": "🧪 being tested"
+  },
+  {
+   "key": "dark",
+   "glyph": "🌑",
+   "name": "Off-exchange share",
+   "testing": true,
+   "note": "🧪 being tested"
+  },
+  {
+   "key": "retail",
+   "glyph": "🛒",
+   "name": "Retail prints",
+   "testing": true,
+   "note": "🧪 being tested"
+  }
+ ],
+ "rows": {
+  "CABO": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ 0.3% #3",
+    "pct": 0.26,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = 0.3% of float (Float 3.0M) · 🅿️ printed on 3 of the 7 sessions on file: Fri 12-04 1.1%, Tue 12-08 3.4%, Fri 12-11 0.3%; 0 of the 3 at or over the ⓘ's 25% cut",
+    "lines": [
+     "Premarket volume 1.2M = 0.3% of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study.",
+     "🅿️ printed on 3 of the 7 sessions on file: Fri 12-04 1.1%, Tue 12-08 3.4%, Fri 12-11 0.3%; 0 of the 3 at or over the ⓘ's 25% cut. # counts every session the chip printed a number, whatever its size. No float on file, a float that looks wrong or no premarket volume: not counted. Looked at: the last 10 sessions. 🧪 being tested — the count is not measured."
+    ],
+    "count": 3,
+    "count_text": "#3",
+    "count_of": 7,
+    "count_over": 0,
+    "sessions": [
+     {
+      "date": "2026-12-04",
+      "text": "1.1%"
+     },
+     {
+      "date": "2026-12-08",
+      "text": "3.4%"
+     },
+     {
+      "date": "2026-12-11",
+      "text": "0.3%"
+     }
+    ]
+   }
+  },
+  "AEHL": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ 42% #2",
+    "pct": 42.0,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = 42% of float (Float 3.0M) · 🅿️ printed on 2 of the 7 sessions on file: Wed 12-09 ×1.2, Fri 12-11 42%; 2 of the 2 at or over the ⓘ's 25% cut",
+    "lines": [
+     "Premarket volume 1.2M = 42% of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study.",
+     "🅿️ printed on 2 of the 7 sessions on file: Wed 12-09 ×1.2, Fri 12-11 42%; 2 of the 2 at or over the ⓘ's 25% cut. # counts every session the chip printed a number, whatever its size. No float on file, a float that looks wrong or no premarket volume: not counted. Looked at: the last 10 sessions. 🧪 being tested — the count is not measured."
+    ],
+    "count": 2,
+    "count_text": "#2",
+    "count_of": 7,
+    "count_over": 2,
+    "sessions": [
+     {
+      "date": "2026-12-09",
+      "text": "×1.2"
+     },
+     {
+      "date": "2026-12-11",
+      "text": "42%"
+     }
+    ]
+   }
+  },
+  "FEIM": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ 12%",
+    "pct": 12.0,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = 12% of float (Float 3.0M)",
+    "lines": [
+     "Premarket volume 1.2M = 12% of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study."
+    ]
+   }
+  },
+  "WHYONLY": {
+   "pm_why": "no float on file"
+  },
+  "BADPAST": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ 30%",
+    "pct": 30.0,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = 30% of float (Float 3.0M)",
+    "lines": [
+     "Premarket volume 1.2M = 30% of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study."
+    ]
+   }
+  },
+  "OLDONE": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ 5.0%",
+    "pct": 5.0,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = 5.0% of float (Float 3.0M)",
+    "lines": [
+     "Premarket volume 1.2M = 5.0% of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study."
+    ]
+   }
+  },
+  "XPAST": {
+   "pm": {
+    "key": "pm",
+    "text": "🅿️ ×1.2 #2",
+    "pct": 120.0,
+    "of": "float",
+    "final": true,
+    "as_of_et": "09:29",
+    "title": "Premarket volume 1.2M = ×1.2 of float (Float 3.0M) · 🅿️ printed on 2 of the 7 sessions on file: Tue 12-01 8.0%, Fri 12-11 ×1.2; 1 of the 2 at or over the ⓘ's 25% cut",
+    "lines": [
+     "Premarket volume 1.2M = ×1.2 of float (Float 3.0M)",
+     "Premarket 04:00–09:30 ET, final",
+     "Of alerted names, premarket volume BEFORE the alert ≥ 25% of float: 31.1% of name-days reached +15% from the trigger vs 19.4% under (+11.7 pts, CI +5.7 to +17.5, placebo p 0.0285; 366 vs 644 name-days, 2026-10-15 → 2026-12-08).",
+     "Same names on GG's +1R trade: 46.2% won, -0.08R — no edge.",
+     "Read: a bigger range both ways — ≥ 25% winners dipped -5.9% (median) under the trigger before the peak vs -2.7% under 25%.",
+     "Of the +15% winners 44.7% hit GG's stop before the peak; ≥ 25%: 48.2% vs 41.4% (+6.8 pts, CI -4.6 to +20.1, placebo p 0.3583).",
+     "Quick read on alerted names, today's float, premarket counted before the alert; this chip counts the whole premarket on every carded / Watch name. Not the frozen study.",
+     "🅿️ printed on 2 of the 7 sessions on file: Tue 12-01 8.0%, Fri 12-11 ×1.2; 1 of the 2 at or over the ⓘ's 25% cut. # counts every session the chip printed a number, whatever its size. No float on file, a float that looks wrong or no premarket volume: not counted. Looked at: the last 10 sessions. 🧪 being tested — the count is not measured."
+    ],
+    "count": 2,
+    "count_text": "#2",
+    "count_of": 7,
+    "count_over": 1,
+    "sessions": [
+     {
+      "date": "2026-12-01",
+      "text": "8.0%"
+     },
+     {
+      "date": "2026-12-11",
+      "text": "×1.2"
+     }
+    ]
+   }
+  }
+ }
+}

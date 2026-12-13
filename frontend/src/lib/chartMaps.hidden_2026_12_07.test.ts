@@ -35,12 +35,15 @@ describe('🙈 HIDDEN_CM_TABS / isHiddenTab', () => {
 describe('⇄ isTvcTab', () => {
   it('true for 🚩 Gajjala\'s, 🧪 Audited (hidden, still routable) and 👀 Watch', () => {
     for (const t of ['gajjala', 'gajjala_audited', 'gajjala_watch']) expect(isTvcTab(t)).toBe(true);
+    expect(isTvcTab('gajjala_aplus')).toBe(true);   // 2026-12-13 🅰️ the A+ page (a GajjalaBoard page)
   });
   it('NEGATIVE: false for the retired 1-min page, 🥇 Luk, 🎬 Replays and empty values', () => {
     for (const t of ['gajjala_1m', 'luk', 'replays', null, undefined, '']) expect(isTvcTab(t)).toBe(false);
   });
   it('NEGATIVE: false for every other CM_TABS entry, and junk strings', () => {
-    const on = new Set(['gajjala', 'gajjala_audited', 'gajjala_watch']);
+    // RE-PINNED 2026-12-13 — 🅰️ gajjala_aplus is the 🚩 GajjalaBoard locked to one sub (ptag spec §3.3: in GG_WIDE_TABS),
+    // so its cards may draw the TV-style chart like 🚩's. Nothing else joins.
+    const on = new Set(['gajjala', 'gajjala_audited', 'gajjala_watch', 'gajjala_aplus']);
     for (const t of CM_TABS) expect(isTvcTab(t)).toBe(on.has(t));
     expect(CM_TABS.filter((t) => isTvcTab(t)).sort()).toEqual([...on].sort());
     for (const t of ['GAJJALA', 'gajjala ', 'gajjala_watch_x', 'not_a_tab']) expect(isTvcTab(t)).toBe(false);

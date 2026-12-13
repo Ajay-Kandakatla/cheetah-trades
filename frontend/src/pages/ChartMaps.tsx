@@ -48,7 +48,7 @@ import {
   ICT_SOURCE, ictParamRows, ictSource, parseBias, parseMicro,
   type CmBoard, type CmTab, type CmTile,
   splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab, isGgWideTab,
-  isHiddenTab, isTvcTab,
+  isHiddenTab, isTvcTab, GG_APLUS_TAB,
 } from '../lib/chartMaps';
 import { TvcScopeContext } from '../lib/tvcStore';
 // The room floor's TWO states come from the one shared list (2026-09-17) — the
@@ -82,6 +82,7 @@ import EmaFramesBoard from '../components/EmaFramesBoard';
 import PotusBoard from '../components/PotusBoard';
 import NewsTabBoard from '../components/NewsTabBoard';
 import GajjalaBoard from '../components/GajjalaBoard';
+import { GG_PAST_APLUS_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3): the A+ page's locked sub
 import LukBoard from '../components/LukBoard';
 import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
@@ -245,14 +246,19 @@ export function ChartMaps() {
   // (isHiddenTab): off the strip, ?tab=gajjala_audited still mounts its board; NOT retired (its server pass still runs).
   // 🧱 Order Flow (2026-12-07, orderflow-tab spec §3.5) — the third owner-only tab, the same gate: hidden from a loaded
   // non-owner, whose ?tab=order_flow lands on the first tab.
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
+  // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3) — the fourth owner-only tab, the same gate (appended: the chain above is
+  // contract-pinned): hidden from a loaded non-owner, whose ?tab=gajjala_aplus lands on the first tab.
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
     || (rawTab === 'order_flow' && !canWatch)
+    || (rawTab === 'gajjala_aplus' && !canWatch)
     ? parseTab(null) : rawTab;
   /* 📅 runners strip (2026-11-22): 🔥 hides on 🚩 for the owner (and while /auth/me loads); the strip needs a LOADED owner. */
-  const hideHot = tab === 'gajjala' && (meLoading || !!me?.is_primary_admin);
+  /* 🅰️ 2026-12-13 (ptag refix): the A+ page lands like 🚩 — 🔥 hidden for the owner (standing "no explanations on
+   * landing" rule); the 📅 runners strip below stays 🚩 only. */
+  const hideHot = (tab === 'gajjala' || tab === GG_APLUS_TAB) && (meLoading || !!me?.is_primary_admin);
   const showRunners = tab === 'gajjala' && !meLoading && !!me?.is_primary_admin;
   /* 📅 2026-11-26 (spec watchrun §3.5): the continuous-chart host also rides 👀 Watch for the loaded primary owner (a 📅
    * Runners roster name opens it there); the strip itself stays 🚩 only. */
@@ -1188,8 +1194,10 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    * it always did. Spec ggclean §3.4.
    * 2026-11-28 (Ajay: "remove these enterable and rules things from Gajjalas"): on the whole Gajjala family
    * (ggFamilyTab — 🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays) the ℹ️ Rules pair and the 🎯 bar are not
-   * drawn at all, so 🚩's ⓘ fold now carries the blurb alone. 🥇 Luk and every other tab are unchanged. */
-  const ggHeadTab = tab === 'gajjala';
+   * drawn at all, so 🚩's ⓘ fold now carries the blurb alone. 🥇 Luk and every other tab are unchanged.
+   * 🅰️ 2026-12-13 (ptag refix, "an A+ page in Gajjalas like SI"): the A+ page is the 🚩 board locked to one sub, so its
+   * blurb rides the same ⓘ header fold instead of printing above the board. */
+  const ggHeadTab = tab === 'gajjala' || tab === GG_APLUS_TAB;
 
   /* The blurb FOLDS to its first sentence (Ajay 2026-09-20, on the Bonde
    * tab's wall of text: "Collapse all of this info"). Same ▸ fold as every
@@ -1841,6 +1849,13 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            filled by the watch's minute loop; the page is wide on this tab only (3×3 on his 27-inch
            monitor). Must sit BEFORE the SupportLevels fallback below. */
         <GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />
+      ) : tab === 'gajjala_aplus' ? (
+        /* 🅰️ Gajjala's A+ (Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." · "Next to Gajjala's watch
+           gajjala A+ and need to sort it by activity again on previous day.."). The SAME 🚩 board locked to the off-strip
+           past_aplus sub of GET /chart-maps/gajjala (no sub strip, no sub= in the URL). The KEY is load-bearing: without it
+           React REUSES the 🚩 board (same component type, same slot). Owner only (the tab filter above). Must sit BEFORE
+           the SupportLevels fallback below. */
+        <GajjalaBoard key="gajjala_aplus" variant="gajjala" lockSub={GG_PAST_APLUS_SUB} />
       ) : tab === 'gajjala_audited' ? (
         /* 🧪 Gajjala · Audited (Ajay 2026-11-01: "I would like you to create a
            new tab for Gajjals when you modifiy with audit of End of day.."

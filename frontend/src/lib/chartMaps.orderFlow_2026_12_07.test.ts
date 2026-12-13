@@ -56,7 +56,9 @@ describe('🧱 the registry', () => {
   it('order_flow sits once, right after replays; replays is still right after gajjala_watch', () => {
     expect(CM_TABS.filter((t) => t === 'order_flow')).toHaveLength(1);
     expect(CM_TABS.indexOf('order_flow')).toBe(CM_TABS.indexOf('replays') + 1);
-    expect(CM_TABS.indexOf('replays')).toBe(CM_TABS.indexOf('gajjala_watch') + 1);
+    // RE-PINNED 2026-12-13 — 🅰️ gajjala_aplus between 👀 gajjala_watch and 🎬 replays (Ajay: "Next to Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..", ptag spec §7 #2)
+    expect(CM_TABS.indexOf('gajjala_aplus')).toBe(CM_TABS.indexOf('gajjala_watch') + 1);
+    expect(CM_TABS.indexOf('replays')).toBe(CM_TABS.indexOf('gajjala_aplus') + 1);
   });
 
   it('the label is depth_rank.RANK_TAB_LABEL; the blurb carries his ask and the four labels', () => {

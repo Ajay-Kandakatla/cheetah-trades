@@ -111,8 +111,9 @@ afterEach(() => {
 });
 
 describe('GG_FAMILY_TABS — defined once', () => {
-  it('is the three 🚩 board pages + 👀 Watch + 🎬 Replays; isGgFamilyTab agrees', () => {
-    expect(GG_FAMILY_TABS).toEqual(['gajjala', 'gajjala_audited', 'gajjala_1m', 'gajjala_watch', 'replays']);
+  it('is the three 🚩 board pages + 👀 Watch + 🅰️ A+ + 🎬 Replays; isGgFamilyTab agrees', () => {
+    // RE-PINNED 2026-12-13 — 🅰️ gajjala_aplus joins the family right after 👀 Watch (ptag spec §3.3: the 🚩 board locked to one sub; no house ⓘ Rules / 🎯 Enterable)
+    expect(GG_FAMILY_TABS).toEqual(['gajjala', 'gajjala_audited', 'gajjala_1m', 'gajjala_watch', 'gajjala_aplus', 'replays']);
     for (const t of GG_FAMILY_TABS) expect(isGgFamilyTab(t)).toBe(true);
   });
   it('NEGATIVE: luk / zones / null / unknown are not in it; GAJJALA_TABS (the border rule) is unchanged', () => {

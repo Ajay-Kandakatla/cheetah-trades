@@ -305,9 +305,12 @@ class Clock:
 
 
 def deps_of(rd: Readers, pm=None, clock=None, real_pm=False) -> R.Deps:
+    # 2026-12-13 (spec ptag rev 2 §4.2, Ajay: "Add P tag to SI and Past A+ too..") — the two new readers are faked
+    # empty here so no 12-10 test reads a real store; the 🩳 / 🅰️ lists are tested in test_gg_tags_count_2026_12_13.py.
     return R.Deps(clock=clock or Clock(), carded=rd.carded, watch_names=rd.watch_names, tags=rd.tags,
                   floats=rd.floats, pass_doc=rd.pass_doc, tiles=rd.tiles,
-                  pm=None if real_pm else (pm or FakePM()))
+                  pm=None if real_pm else (pm or FakePM()),
+                  listed=lambda st, s: [], aplus=lambda s: set())
 
 
 def card(sym, state="triggered"):
@@ -462,8 +465,9 @@ def test_N4_NEGATIVE_removed_names_raise():
         R.Deps(fetch=lambda *a, **k: None)
     with pytest.raises(TypeError):
         R.Deps(tr=object())
+    # Re-pinned 2026-12-13 (spec ptag rev 2 F3) — + listed / aplus, Ajay: "Add P tag to SI and Past A+ too..".
     assert {f.name for f in dataclasses.fields(R.Deps)} == {"clock", "carded", "watch_names", "tags", "floats",
-                                                           "pass_doc", "tiles", "pm"}
+                                                           "pass_doc", "tiles", "pm", "listed", "aplus"}
     for name in ("load", "apply_hop", "note_fail", "LOAD_FIELDS"):
         assert not hasattr(S, name), name
     for name in ("START_BY_SEC", "WORKERS"):

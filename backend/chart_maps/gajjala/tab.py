@@ -1920,6 +1920,8 @@ def resolve_sub(sub: str, focus: str, *, store, session: date, reads_by: dict, l
         return GC.DEFAULT_SUB, "default"
     if s in GC.GG5_ONLY_SUBS and s != GC.TABLE_SUB and not V.is_gg5(V.of(v)):   # 🧨 / 🌱 2026-11-18 (+ 🩳 2026-11-23) — GG5 only; 1-minute / 🧪 fail open
         return GC.DEFAULT_SUB, "default"
+    if s == GC.PAST_APLUS_SUB:                                     # 🅰️ 2026-12-13 — off the strip; GG5 only, fails open elsewhere
+        return (s, "param") if V.is_gg5(V.of(v)) else (GC.DEFAULT_SUB, "default")
     if s:
         return (s, "param") if s in SUB_KEYS else (GC.DEFAULT_SUB, "default")
     sym = (focus or "").strip().upper()
@@ -2981,6 +2983,14 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
                     is_today=is_today, in_window=in_window, reads_by=reads_by, v=v, default=None)
         out["poc"] = blk
         out["empty_note"] = None if blk else PCT.FAULT_TEXT
+    elif sub_k == GC.PAST_APLUS_SUB:                # 🅰️ 2026-12-13 — GG5 only (resolve_sub fails open elsewhere); display only
+        from chart_maps.gajjala import past_aplus as PA
+        blk = _soft("past aplus", PA.block, st, session=session, now=now, is_today=is_today, in_window=in_window,
+                    tf=tf_k, reads_by=reads_by, scan_row=_row, sess=sess, halts_by=halts_by, listed=listed,
+                    pass_at=pass_at, v=v, owner=owner, default=None)
+        out["past_aplus"] = blk
+        out["tiles"] = broker_bottom((blk or {}).pop("_tiles", []), order_flags)     # the block already cut at TILE_LIMIT_MAX
+        out["empty_note"] = blk.get("empty_text") if blk else PA.FAULT_TEXT
     elif sub_k == GC.LEDGER_SUB:
         LG = _ledger()
         span_s = span if isinstance(span, str) else ""

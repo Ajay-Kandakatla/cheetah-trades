@@ -1089,6 +1089,34 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-13, verbatim (in the label): "Can you add an A+ page in Gajjalas like SI.." · asked which list, "Next to
+  // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Spec ptag rev 2 (scratchpad
+  // ptag/build/spec.md §3.1, §3.3, §4.6 main-session). BE chart_maps/gajjala/past_aplus.py — the off-strip GG5 sub
+  // `past_aplus` of the ONE board engine tab.build (members = runseat.aplus_rings over runseat.keep_window, i.e.
+  // WC.RUNNERS_KEEP_SESSIONS; order = the stored GG5 read of runners.runner_day: RVOL, then the day's gain); FE tab
+  // `gajjala_aplus` (lib/chartMaps GG_APLUS_TAB) right after 👀 Watch, GajjalaBoard locked to the sub, GgPastAplus.tsx.
+  // Owner only. Display only, UNMEASURED. Pinned by scripts/contracts.mjs ("A+ page + P tag # (2026-12-13)").
+  // PLACED directly above the 🅿️ # entry, both above the 📊 12-10 entry (newest on top, past every index pin).
+  // Docs docs/gajjala/past_aplus_page_2026_12_13.md, past_aplus_page_frontend_2026_12_13.md.
+  {
+    id: 'gajjala-aplus-page-2026-12-13',
+    label: "🅰️ Gajjala's A+ — you said: “Can you add an A+ page in Gajjalas like SI..” · “Next to Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..”. A new tab right after 👀 Gajjala's Watch lists every name with a 🚩 A+ alert in the last 10 market sessions (the 📅 runners window), winners and non-winners alike, as his 🚩 cards — All cards by default, like 🩳 SI. Most active on the previous session first: relative volume, then that day's gain; a name with no read that day goes last, newest A+ first, and 🚫 names last. The pill shows how far the newest A+ ran from its trigger, and every A+ in the window is its own row on the card. A name with no chart this session is a line in one list under the cards, never dropped. How the page is read sits in the ⓘ fold. Shown to you only. A list only — no alert, no gate, no lane, no order. UNMEASURED. Not advice.",
+    addedAt: '2026-12-13',
+    route: '/chart-maps?tab=gajjala_aplus',
+  },
+  // Ajay 2026-12-13, verbatim (in the label): "Add P tag to SI and Past A+ too.." · "Give a # to Ptag to if its was more
+  // than one for a stocks.. I notcied CABO was on our list for quite sometime I entered and exited that trade butit made
+  // good money at the end". Spec ptag rev 2 §3.2, §3.4, §4.6. BE chart_maps/gg_tags/runner.py (names: + the 🩳-listed
+  // read names + the past-A+ names with a read; no new fetch), gg_tags/serve.py (COUNT_FROM = 2, his "more than one";
+  // COUNT_TEXT "#n" — "×" is taken by "🅿️ ×1.2"; page_history for the 🅰️ page); FE GgTapeTags draws the served text.
+  // His "check if our P tag has any good results" is the separate frozen study (wf_afc8ce09-b7b) — nothing here measures.
+  // INFO ONLY, owner only. Docs docs/gajjala/ptag_count_si_aplus_2026_12_13.md, ptag_count_frontend_2026_12_13.md.
+  {
+    id: 'gg-ptag-si-aplus-count-2026-12-13',
+    label: "🅿️ on 🩳 SI and 🅰️ A+ names, with a # when it repeats — you said: “Add P tag to SI and Past A+ too..” · “Give a # to Ptag to if its was more than one for a stocks.. I notcied CABO was on our list for quite sometime I entered and exited that trade butit made good money at the end”. The 🅿️ premarket volume as % of float chip now also reaches the 🩳 High SI names and the 🅰️ A+ names that have a read that session — nothing new is fetched. When a name printed 🅿️ on more than one session of the last 10, the chip adds the count, like “🅿️ 42% #3”, and its title names each day and how many of them reached the ⓘ's cut. The # counts every session the chip printed a number, whatever its size, and only sessions on file: 🅿️ storage began on 12-11, so no # shows until a name prints on a second session. On the 🅰️ A+ page each name says the 🅿️ of each of its A+ days, or “not on file” for a day before storage began. Shown to you only. Info only: it changes no list, sort, alert or trade. UNMEASURED — whether 🅿️ has good results is a separate study, still running. Not advice.",
+    addedAt: '2026-12-13',
+    route: '/chart-maps?tab=gajjala_aplus',
+  },
   // Ajay 2026-12-10, verbatim (in the label): "also can you add back volume profile to watch list please". Spec tvvp2 rev 2
   // (scratchpad tvvp2/spec.md §3.4, §4 main-session). Nothing was removed: the 📊 block was drawn on the TV chart behind
   // the candles (12-bar right gap). FE lib/tvcVProfile.ts TVC_VP_ROOM + tvcVpFirstGap / tvcVpLiveGap / tvcVpPassGap

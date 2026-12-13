@@ -12,7 +12,9 @@
  *   card   — a 🚩 card / 👀 non-compact tile: 🅿️ + one ⓘ button; opening it asks for the tape and shows the fold inline.
  * The fold: the 🅿️ lines (or its reason) · "reading the tape…" while asked · the read (same session only [C2]): the tape
  * chips in the served order, every line, the notes, the as-of line · the served reason when not read · "Read tape".
- * Nothing to print → null (no empty box). */
+ * Nothing to print → null (no empty box).
+ * 🅿️ # (2026-12-13, spec ptag §3.4): the 🅿️ chip carries `data-gg-tt-count` when a count is served (≥ 2); its text stays
+ * the served text ("🅿️ 42% #3") and the fold prints the served count line as the last served line — nothing joined here. */
 import { useEffect, useRef, useState } from 'react';
 import { useGgTapeTags } from '../hooks/useGgTapeTags';
 import { useGgTapeRead, type GgTapeReadHit } from '../hooks/useGgTapeRead';
@@ -33,7 +35,8 @@ function Chip({ c, stale, testid, base }: { c: GgTapeChip; stale: Stale; testid:
                c.tape && stale.on ? 'gg-tt--stale' : ''].filter(Boolean).join(' ');
   const text = c.tape && stale.on && stale.age ? `${c.text} · ${stale.age}` : c.text;
   return (
-    <span className={cls} title={c.title ?? undefined} data-gg-tt-key={c.key} data-testid={`${testid}-chip-${c.key}`}>
+    <span className={cls} title={c.title ?? undefined} data-gg-tt-key={c.key} data-gg-tt-count={c.count ?? undefined}
+          data-testid={`${testid}-chip-${c.key}`}>
       {text}
     </span>
   );

@@ -47,6 +47,32 @@ WHY_BUSY = "another tape read is running — open again in a moment"   # MINE ·
 STATE_BUSY = "busy"                         # the on-tap outcome when another name is being read (on_tap.py)
 READ_STATES = ("ok", "unread")              # the on-tap body's `read`
 
+# ── 🅿️ # and the page history (spec ptag rev 2 §3.2, package be-ptag, 2026-12-13) ──────────────────────────────────
+# Ajay 2026-12-13: "Give a # to Ptag to if its was more than one for a stocks.. I notcied CABO was on our list for quite
+# sometime I entered and exited that trade butit made good money at the end". Display only — never a sort / filter /
+# gate / push. Counted at serve time from the stored docs of the 📅 window (runseat.keep_window — the runners' own
+# WC.RUNNERS_KEEP_SESSIONS); every session the chip PRINTED counts (the 🅿️ study's n_any); the denominator is the
+# window sessions ON FILE, never the window length.
+COUNT_FROM = 2                                # his "more than one" (2026-12-13) — == the 🅿️ study's REPEAT_MIN
+COUNT_TEXT = "#{n}"                           # MINE — "×" is taken: the chip prints "🅿️ ×1.2" for 1.2× float
+COUNT_DAY = "{date} {text}"                   # runseat._dayword(day) + that day's chip words without the glyph
+COUNT_DAYS_JOIN = ", "                        # MINE
+COUNT_HEAD = C.GLYPH["pm"] + " {count}printed on {n} of the {ms} on file: {days}"   # count "" (chip) | "#3 — " (page)
+COUNT_SESSIONS_ONE = "1 session"
+COUNT_SESSIONS = "{m} sessions"
+COUNT_OVER = "; {k} of the {n} at or over the ⓘ's {cut}% cut"    # cut = pm.measured()["cut_pct"]; dropped when none
+COUNT_LINE = ("{head}{over}. # counts every session the chip printed a number, whatever its size. No float on file, a "
+              "float that looks wrong or no premarket volume: not counted. Looked at: the last {keep} sessions. "
+              + C.TESTING_TEXT + " — the count is not measured.")
+PAGE_NONE = "no " + C.GLYPH["pm"] + " on the {ms} on file"
+PAGE_SINCE = (C.GLYPH["pm"] + " is on file for {m} of the last {keep} sessions (since {first}) — an A+ day before that "
+              "shows \"not on file\".")
+PAGE_UNFILED = C.GLYPH["pm"] + " is not on file for any of the last {keep} sessions."
+PAGE_FAULT = C.GLYPH["pm"] + " could not be read this time — the names, dates and order are right."
+PAGE_KEYS = ("state", "keep", "on_file", "note", "by")
+PAGE_ROW_KEYS = ("days", "count", "count_text", "summary")
+COUNT_KEYS = ("count", "count_text", "count_of", "count_over", "sessions")   # served on the 🅿️ block ONLY when # shows
+
 
 def _sib(name: str):
     """A sibling module of this package, imported at call time (the api never imports the cron child at load; tests
@@ -258,20 +284,40 @@ def tag_rows(read: dict, testing: Optional[dict] = None) -> list:
 
 
 # ── 🅿️ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def _pm_block(pm: dict) -> Optional[dict]:
-    """The served 🅿️ from the stored block (gg_tags/pm.py `block`); None when its numbers are missing / non-finite."""
+def _printable(pm) -> Optional[tuple]:
+    """(pct, volume, of) when the chip prints: pct and volume finite and > 0 and `of` a non-empty word — else None. THE
+    one print test: `_pm_block` prints with it and the # counts with it (2026-12-13)."""
+    if not isinstance(pm, dict):
+        return None
+    pct, vol, of = _num(pm.get("pct")), _num(pm.get("volume")), pm.get("of")
+    if pct is None or vol is None or pct <= 0 or vol <= 0 or not isinstance(of, str) or not of.strip():
+        return None
+    return pct, vol, of
+
+
+def day_text(pm) -> Optional[str]:
+    """That session's chip words without the glyph ("38%", "×1.2", "0.3%") when it printed; else None."""
+    p = _printable(pm)
+    if p is None:
+        return None
+    return _sib("pm").pm_text(p[0]).replace(C.GLYPH["pm"], "", 1).strip()
+
+
+def _pm_block(pm: dict, count: Optional[dict] = None) -> Optional[dict]:
+    """The served 🅿️ from the stored block (gg_tags/pm.py `block`); None when its numbers are missing / non-finite.
+    `count` (count_of's answer) adds the # ONLY when it has a count_text (n >= COUNT_FROM): text "🅿️ 42% #3", the title
+    gains the count head, the count line goes LAST, and the COUNT_KEYS appear. count None / under COUNT_FROM → every byte
+    as before 2026-12-13."""
     PM = _sib("pm")
     from daytrading import data as DD
     try:
-        pct, vol = _need(pm.get("pct")), _need(pm.get("volume"))
-        if pct <= 0 or vol <= 0:
+        p = _printable(pm)
+        if p is None:
             return None
+        pct, vol, of = p
         text = PM.pm_text(pct)
         pct_words = text.replace(C.GLYPH["pm"], "", 1).strip()
         final = pm.get("final") is True
-        of = pm.get("of")
-        if not isinstance(of, str) or not of.strip():
-            raise ValueError("no_basis")
         ft = pm.get("float_text")
         head = f"Premarket volume {_compact(vol)} = {pct_words} of {of}" + (f" ({ft})" if ft else "")
         as_of = _et_hm(pm.get("as_of"))
@@ -284,16 +330,159 @@ def _pm_block(pm: dict) -> Optional[dict]:
     except Exception as exc:                                    # noqa: BLE001
         log.warning("gg tape tags: pm block dropped: %s", type(exc).__name__)
         return None
-    return {"key": "pm", "text": text, "pct": round(pct, 2), "of": of, "final": final, "as_of_et": as_of,
-            "title": head, "lines": lines}
+    out = {"key": "pm", "text": text, "pct": round(pct, 2), "of": of, "final": final, "as_of_et": as_of,
+           "title": head, "lines": lines}
+    if isinstance(count, dict) and count.get("count_text"):
+        out["text"] = f"{text} {count['count_text']}"
+        out["title"] = f"{head} · {count['head']}{count['over_text']}"
+        out["lines"] = lines + [count["line"]]
+        out.update({"count": count["n"], "count_text": count["count_text"], "count_of": count["m"],
+                    "count_over": count["over"], "sessions": [dict(x) for x in count["sessions"]]})
+    return out
+
+
+# ── 🅿️ # — the count over the 📅 window (2026-12-13) ────────────────────────────────────────────────────────────────
+def _rs():
+    from chart_maps.gajjala_watch import runseat as RS             # call time — nothing new at module load
+    return RS
+
+
+def window_isos(session) -> list:
+    """[d.isoformat() for d in runseat.keep_window(session)] — the 📅 runners window, today included, oldest first."""
+    return [d.isoformat() for d in _rs().keep_window(session)]
+
+
+def _dayword(iso: str) -> str:
+    from datetime import date
+    return _rs()._dayword(date.fromisoformat(iso[:10]))
+
+
+def _cut() -> Optional[float]:
+    """The ⓘ's measured cut, by name: pm.measured()["cut_pct"] when finite and > 0; else None (the clause drops)."""
+    try:
+        v = _num((_sib("pm").measured() or {}).get("cut_pct"))
+    except Exception as exc:                                    # noqa: BLE001
+        log.info("gg tape tags: no measured cut (%s)", type(exc).__name__)
+        return None
+    return v if v is not None and v > 0 else None
+
+
+def _ms(m: int) -> str:
+    return COUNT_SESSIONS_ONE if m == 1 else COUNT_SESSIONS.format(m=m)
+
+
+def _head(prefix: str, rows: list, m: int) -> str:
+    days = COUNT_DAYS_JOIN.join(COUNT_DAY.format(date=_dayword(r["date"]), text=r["text"]) for r in rows)
+    return COUNT_HEAD.format(count=prefix, n=len(rows), ms=_ms(m), days=days)
+
+
+def history(db, isos, names, *, today=None) -> dict:
+    """{"on_file": [iso…], "days": {SYM: [{"date", "text", "pct"} … oldest first]}} — `days` holds ONLY the sessions
+    the chip printed (`_printable`). ONE store.pm_history over `isos` minus `today` (the caller holds today's doc) + ONE
+    store.sessions_on_file over ALL of `isos`. RAISES."""
+    ST = _sib("store")
+    isos = [str(i)[:10] for i in (isos or [])]
+    want = set(isos)
+    syms = []
+    for s in names or []:
+        if isinstance(s, str) and s.strip() and s.strip().upper() not in syms:
+            syms.append(s.strip().upper())
+    past = [i for i in isos if i != today]
+    got = ST.pm_history(db, past, syms) if (past and syms) else {}
+    on_file = sorted(i for i in (ST.sessions_on_file(db, isos) if isos else []) if i in want)
+    days: dict = {}
+    for s in syms:
+        per = got.get(s) if isinstance(got, dict) and isinstance(got.get(s), dict) else {}
+        rows = []
+        for iso in sorted(per):
+            if iso not in want or iso == today:
+                continue
+            t = day_text(per[iso])
+            if t:
+                rows.append({"date": iso, "text": t, "pct": round(_printable(per[iso])[0], 2)})
+        days[s] = rows
+    return {"on_file": on_file, "days": days}
+
+
+def count_of(days, on_file, keep) -> Optional[dict]:
+    """One name's count from its `history` days (+ today's own entry, appended by the caller). None when it is empty.
+    {"n", "m", "over", "count_text" ("#n" | None under COUNT_FROM), "head", "over_text", "line", "sessions"}.
+    m = the sessions on file (a printed session is on file by construction); `over` = how many reached the ⓘ's
+    measured cut (None when the file has no cut)."""
+    rows = sorted((r for r in (days or []) if isinstance(r, dict) and isinstance(r.get("text"), str) and r["text"]
+                   and isinstance(r.get("date"), str)), key=lambda r: r["date"])
+    if not rows:
+        return None
+    n = len(rows)
+    m = len(set(on_file or []) | {r["date"] for r in rows})
+    cut = _cut()
+    k = None
+    over_text = ""
+    if cut is not None:
+        # The rows' pct (2 decimals), NOT the printed day words: 24.6 prints "25%" and is under a 25 cut. Left as the
+        # spec's pct >= cut on purpose (review 2026-12-13, HIS CALL: compare the printed words instead).
+        k = sum(1 for r in rows if _num(r.get("pct")) is not None and _num(r.get("pct")) >= cut)
+        over_text = COUNT_OVER.format(k=k, n=n, cut=_sib("pm")._g(cut))
+    head = _head("", rows, m)
+    return {"n": n, "m": m, "over": k, "count_text": COUNT_TEXT.format(n=n) if n >= COUNT_FROM else None,
+            "head": head, "over_text": over_text, "line": COUNT_LINE.format(head=head, over=over_text, keep=keep),
+            "sessions": [{"date": r["date"], "text": r["text"]} for r in rows]}
+
+
+def _keep_default() -> int:
+    from chart_maps.gajjala_watch import constants as WC
+    return int(WC.RUNNERS_KEEP_SESSIONS)
+
+
+def page_history(session, names, db=None) -> dict:
+    """The stored 🅿️ of `names` over runseat.keep_window(session), in words — for a page that prints PAST days (the 🅰️
+    page, spec ptag rev 2 §3.0 — the ONE seam). NEVER raises. Reads: ONE store.pm_history find + ONE
+    store.sessions_on_file distinct. Nothing is fetched.
+    {"state": "ok" | "off" | "error", "keep": len(window), "on_file": [iso…], "note": PAGE_SINCE / PAGE_UNFILED /
+     PAGE_FAULT | None, "by": {SYM: {"days": {iso: "38%"}, "count", "count_text", "summary"}}}
+    state "ok" → EVERY asked name is a key of `by` (count 0 included). "off" / "error" → by == {}."""
+    keep = _keep_default()
+    try:
+        if not _sib("runner").enabled():
+            return {"state": "off", "keep": keep, "on_file": [], "note": None, "by": {}}
+        isos = window_isos(session)
+        keep = len(isos)
+        asked = []
+        for s in names or []:
+            if isinstance(s, str) and s.strip() and s.strip() not in asked:
+                asked.append(s.strip())
+        h = history(db if db is not None else _db(), isos, asked)
+        on_file = list(h["on_file"])
+        by: dict = {}
+        for s in asked:
+            rows = h["days"].get(s.upper()) or []
+            c = count_of(rows, on_file, keep)
+            if c is None:
+                by[s] = {"days": {}, "count": 0, "count_text": None,
+                         "summary": PAGE_NONE.format(ms=_ms(len(on_file))) if on_file else None}
+                continue
+            prefix = (c["count_text"] + " — ") if c["count_text"] else ""
+            by[s] = {"days": {r["date"]: r["text"] for r in c["sessions"]}, "count": c["n"],
+                     "count_text": c["count_text"], "summary": _head(prefix, c["sessions"], c["m"]) + c["over_text"]}
+        if not on_file:
+            note = PAGE_UNFILED.format(keep=keep)
+        elif len(on_file) < keep:
+            note = PAGE_SINCE.format(m=len(on_file), keep=keep, first=_dayword(on_file[0]))
+        else:
+            note = None
+        return {"state": "ok", "keep": keep, "on_file": on_file, "note": note, "by": by}
+    except Exception as exc:                                    # noqa: BLE001 — never raises
+        log.warning("gg tape tags: page history failed: %s", type(exc).__name__)
+        return {"state": "error", "keep": keep, "on_file": [], "note": PAGE_FAULT, "by": {}}
 
 
 # ── one row (🅿️ only) ───────────────────────────────────────────────────────────────────────────────────────────────
-def row_of(doc: dict) -> dict:
+def row_of(doc: dict, count: Optional[dict] = None) -> dict:
     """🅿️ only: {"pm": _pm_block(...)} or {"pm_why": PM_WHY[...]} (PM_WHY_DEFAULT when neither is stored). Nothing of
-    the tape — the tape is read on tap (`read_body`); an old stored `read` / `cursor` / `fails` is never served."""
+    the tape — the tape is read on tap (`read_body`); an old stored `read` / `cursor` / `fails` is never served.
+    `count` → the # on the block (see `_pm_block`); never on a `pm_why` row."""
     pm = doc.get("pm") if isinstance(doc.get("pm"), dict) else None
-    blk = _pm_block(pm) if pm else None
+    blk = _pm_block(pm, count) if pm else None
     if blk:
         return {"pm": blk}
     why = doc.get("pm_why") if doc.get("pm_why") in PM_WHY else PM_WHY_DEFAULT
@@ -376,9 +565,31 @@ def _db():
     return db
 
 
+def _counts(db, session, session_iso: str, docs: dict) -> dict:
+    """{SYM: count_of(...)} for the names whose chip prints TODAY (2026-12-13). No name prints → {} and NO read. Else
+    ONE history find + ONE distinct, whatever the number of names. A fault → {} + ONE log line (rows served without
+    the #)."""
+    today = {s: d.get("pm") for s, d in docs.items() if _printable(d.get("pm"))}
+    if not today:
+        return {}
+    try:
+        isos = window_isos(session)
+        h = history(db, isos, list(today), today=session_iso)
+        out = {}
+        for s, pm in today.items():
+            mine = list(h["days"].get(s.upper()) or [])
+            mine.append({"date": session_iso, "text": day_text(pm), "pct": round(_printable(pm)[0], 2)})
+            out[s] = count_of(mine, h["on_file"], len(isos))
+        return out
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("gg tape tags: pm count unavailable: %s", type(exc).__name__)
+        return {}
+
+
 def payload(symbols, now=None, db=None) -> dict:
     """The batched body (🅿️ only). Never raises: switch off → state "off"; any fault → state "error" with the
-    exception's type name. ONE `store.served` + ONE `store.read_pass`; nothing is fetched, on_tap is never imported."""
+    exception's type name. ONE `store.served` + ONE `store.read_pass` (+ ONE history find + ONE distinct when a chip
+    prints, for the # — 2026-12-13); nothing is fetched, on_tap is never imported."""
     from rotation.api import _scrub
     try:
         if not _sib("runner").enabled():
@@ -400,11 +611,10 @@ def payload(symbols, now=None, db=None) -> dict:
             pass_doc = ST.read_pass(d)
             from chart_maps.gajjala_watch import colls as CO
             by_fold = {CO.fold(k): v for k, v in got.items() if isinstance(v, dict)}
-            for sym in names:
-                doc = by_fold.get(CO.fold(sym))
-                if doc is None:
-                    continue
-                rows[sym] = row_of(doc)
+            docs = {sym: by_fold[CO.fold(sym)] for sym in names if by_fold.get(CO.fold(sym)) is not None}
+            counts = _counts(d, session, session_iso, docs)
+            for sym, doc in docs.items():
+                rows[sym] = row_of(doc, counts.get(sym))
         body = {"state": "ok", "session": session_iso, "live": bool(live),
                 "served_at_et": now.astimezone(ET).strftime("%H:%M"),
                 "max_symbols": C.MAX_SYMBOLS, "ttl_sec": C.CADENCE_SEC,

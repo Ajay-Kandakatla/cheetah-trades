@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -190,6 +190,11 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // (pages/ChartMaps filters it for a loaded non-owner). Label and slot are his
   // call (gajjala-watch spec §7 #9).
   'gajjala_watch',
+  // 🅰️ Gajjala's A+ (Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." — asked which list, "Next to Gajjala's
+  // watch gajjala A+ and need to sort it by activity again on previous day.."). IMMEDIATELY after 👀 Gajjala's Watch, before
+  // 🎬 Replays — his slot (ptag spec §7 #2). Owner only (pages/ChartMaps filters it for a loaded non-owner). The SAME
+  // GajjalaBoard locked to the off-strip `past_aplus` sub; not a universe pass (isBoardTab).
+  'gajjala_aplus',
   // 🎬 Replays (Ajay 2026-11-17: "Can you store the videos in to the app
   // please"). MOVED 2026-11-18 from after 📅 Long Term to IMMEDIATELY after
   // 👀 Gajjala's Watch, the end of the Gajjala group — Ajay: "Can you put
@@ -440,6 +445,9 @@ export function isBoardTab(t: CmTab): boolean {
     // filled by the watch's minute loop. Not a universe pass, so the board
     // loader and its controls are skipped and GajjalaWatchBoard draws it.
     && t !== 'gajjala_watch'
+    // 🅰️ Gajjala's A+ (2026-12-13) — its own board: GajjalaBoard locked to the past_aplus sub of
+    // GET /chart-maps/gajjala. Not a universe pass, so the board loader and its controls are skipped.
+    && t !== 'gajjala_aplus'
     // 📏 High ADR (2026-12-07) — its own read-only endpoint,
     // GET /chart-maps/high-adr: one table off the latest SEPA scan's rows
     // (ADR ≥ sepa.adr.ADR_LEADER_MIN). Not a universe pass and no tiles ("Ignore
@@ -586,6 +594,11 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",
     blurb: '\u{1F440} Your own tickers on 1-, 5- and 15-minute charts with a bold 9 and 21 EMA, every 9 / 21 cross marked. Ajay 2026-11-15: "I need dashboard to add tickers to Gajjalas watch dashboard. I wanna be able to remove and add remove tickers from the dashboard. When I add a ticker I need 1 min 3 min and 5 min charts... Not the SEPA and I need clear distinction or may be a brighter and thicker 21 EMA and 9 EMA, from the videos I notice that when ever 9 EMA crosses over 21 EMA on uptrend is where the bullish momentum started I need alerts on these from 1 min to I can be ready... I think the cross over is slow but once it picks up its very rapid.." Shown to the account owner only. UNMEASURED \u2014 a cross is information, not an entry. Not advice.',
+  },
+  // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3): his asks verbatim, no rule number (every number on the page is served).
+  gajjala_aplus: {
+    label: "\u{1F170}\uFE0F Gajjala's A+",
+    blurb: '\u{1F170}\uFE0F Every name with a \u{1F6A9} A+ alert in the \u{1F4C5} runners window, as his \u{1F6A9} cards, most active on the previous session first. Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." \u00B7 "Next to Gajjala\'s watch gajjala A+ and need to sort it by activity again on previous day..". A list only \u2014 no alert, no gate, no lane. Shown to the account owner only. UNMEASURED.',
   },
   luk: {
     label: '\u{1F947} Luk\'s',
@@ -2090,6 +2103,12 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   // something else on every other board — the 🚩 border rule, its own constant
   // (LUK_OWN_PARAMS; GAJJALA_TABS stays the three 🚩 pages): dropped crossing
   // into or out of `luk`, kept on a click on the tab it is already on.
+  // 🅰️ Gajjala's A+ (2026-12-13) draws GajjalaBoard locked to its own sub; `tf` / `sort` / a stray `sub` carried across mean
+  // something else on either side — the 🚩 border rule, its own constant (GG_APLUS_TAB; GAJJALA_TABS stays the three):
+  // dropped crossing into or out of the tab, kept on a click on the tab it is already on.
+  if (from !== t && (from === GG_APLUS_TAB || t === GG_APLUS_TAB)) {
+    for (const k of GAJJALA_OWN_PARAMS) next.delete(k);
+  }
   if (from !== t && (from === LUK_TAB || t === LUK_TAB)) {
     for (const k of LUK_OWN_PARAMS) next.delete(k);
   }
@@ -2139,19 +2158,23 @@ export const GAJJALA_OWN_PARAMS: ReadonlyArray<string> = [GG_SUB_PARAM, GG_TF_PA
  *  1-min — one component, one border rule (tabSearch). 2026-11-01: 🧪 Gajjala ·
  *  Audited joins, in CM_TABS order. */
 export const GAJJALA_TABS: ReadonlyArray<CmTab> = ['gajjala', 'gajjala_audited', 'gajjala_1m'];
+/** 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3) — Ajay: "Next to Gajjala's watch gajjala A+ and need to sort it by activity
+ *  again on previous day..". GajjalaBoard locked to the off-strip past_aplus sub. NOT in GAJJALA_TABS (five tests pin the
+ *  three); it joins GG_FAMILY_TABS / GG_WIDE_TABS and has its own border rule in tabSearch. */
+export const GG_APLUS_TAB: CmTab = 'gajjala_aplus';
 /** 🚩 The whole Gajjala family on the page (Ajay 2026-11-28, on the 🎬 Replays head: "remove these enterable and
  *  rules things from Gajjalas"): the three GajjalaBoard pages above + 👀 Watch + 🎬 Replays (his replays and the 📚
  *  Playbook learning). DISPLAY ONLY: on these tabs the page draws neither the house ℹ️ Rules pair (🧨 explosive +
  *  🩳 short interest) nor the 🎯 Enterable bar, and the 🎯 filter is inert there (never hides a row) whatever
  *  `?show=` says — the stored choice is left alone for every other tab. GAJJALA_TABS stays the three border-rule
  *  pages; 🥇 Luk is NOT in the family. */
-export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = [...GAJJALA_TABS, 'gajjala_watch', 'replays'];
+export const GG_FAMILY_TABS: ReadonlyArray<CmTab> = [...GAJJALA_TABS, 'gajjala_watch', GG_APLUS_TAB, 'replays'];
 export const isGgFamilyTab = (t: string | null | undefined): boolean =>
   !!t && (GG_FAMILY_TABS as ReadonlyArray<string>).includes(t);
 /** 🖥 The tabs whose page drops the 1500px cap (Ajay 2026-11-29, on 🚩 Bull Flag on his new wide monitor: "so much free space
  *  is left of the Watch list is good but not this"): 👀 Watch (since 2026-11-15) + the three GajjalaBoard pages. 🎬 Replays
  *  keeps the capped page (its pinned negative). Layout only. */
-export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS];
+export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS, GG_APLUS_TAB];   // 🅰️ 2026-12-13: the A+ page is a GajjalaBoard page
 export const isGgWideTab = (t: string | null | undefined): boolean =>
   !!t && (GG_WIDE_TABS as ReadonlyArray<string>).includes(t);
 /** ⇄ 2026-12-07 — the tabs whose cards may draw the TV-style chart: every Gajjala page that is not retired
