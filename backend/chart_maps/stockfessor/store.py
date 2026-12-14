@@ -2,8 +2,10 @@
 
 Three collections of its own (names MINE):
   stockfessor_days   _id "{session}|{SYM}" (ST.key)  one doc per (day-2 session, runner): the nightly row, the day-1 facts,
-                     the hold readings, `qualifies`, the read, both walks, the tile and the shadow ring. TTL on
-                     `updated_at`, SFR.SF_DAYS_TTL_DAYS (an older 🏁 row carries no 🎓 — Q15).
+                     the hold readings, `qualifies`, the float + `float_state` (2026-12-14 float filter: "ok" = the
+                     filter's read answered, "fault" = it raised — run.FLOAT_STATES), the read, both walks, the tile
+                     and the shadow ring. TTL on `updated_at`, SFR.SF_DAYS_TTL_DAYS (an older 🏁 row carries no
+                     🎓 — Q15).
   stockfessor_pass   one doc per non-dry pass that held the lease (PASS_KEYS) — the board's read state [D5]. TTL on `at`,
                      the same SFR.SF_DAYS_TTL_DAYS.
   stockfessor_state  the lease doc only — ST.GajjalaStore(colls={ST.STATE: db[COLL_STATE]}) + ST.LEASE_ON_DEMAND (the
@@ -26,8 +28,8 @@ log = logging.getLogger("chart_maps.stockfessor.store")
 COLL_DAYS = "stockfessor_days"
 COLL_PASS = "stockfessor_pass"
 COLL_STATE = "stockfessor_state"
-DAY_KEYS = ("_id", "session", "symbol", "day1", "run", "facts", "holds", "qualifies", "float", "split", "why", "read",
-            "walks", "spx", "tile", "ring", "updated_at", "v")
+DAY_KEYS = ("_id", "session", "symbol", "day1", "run", "facts", "holds", "qualifies", "float", "float_state", "split",
+            "why", "read", "walks", "spx", "tile", "ring", "updated_at", "v")
 PASS_KEYS = ("_id", "at", "session", "day1", "state", "n_runners", "n_held", "names", "over_limit", "facts", "bars",
              "states", "graded", "faults", "wall_s")
 PASS_STATES = ("ok", "no_list", "list_fault", "budget_cut")       # APPEND only [D5, rev 5]

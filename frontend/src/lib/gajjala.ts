@@ -828,7 +828,7 @@ export const GG_SF_TRACK_KEYS = ['head_text', 'summary_text', 'rows', 'empty_tex
 export const GG_SF_TRACK_ROW_KEYS = ['date', 'symbol', 'in_text', 'out_text', 'result_text', 'metric_text', 'seen_text'] as const;
 export type GgSfReadState = typeof GG_SF_READ_STATES[number];
 /** 🎓 one quiet row (board.QUIET_KEYS): a runner with no card — `why` ∈ not_held | split | split_unchecked | no_facts |
- *  bars_disagree | no_bars | over_limit | card_fault; `text` = the served words. */
+ *  bars_disagree | no_bars | over_limit | card_fault | float_over (2026-12-14); `text` = the served words. */
 export type GgStockfessorQuiet = { [K in typeof GG_SF_QUIET_KEYS[number]]?: string | null };
 /** 🎓 one 🏁 row (board.TRACK_ROW_KEYS) — served words only, no % (C9). */
 export type GgStockfessorTrackRow = { [K in typeof GG_SF_TRACK_ROW_KEYS[number]]?: string | null };

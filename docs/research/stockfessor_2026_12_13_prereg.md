@@ -6,6 +6,15 @@ Spec: stockfessor rev 5 §3.10 + §1.5 (WP-8 `sf-study`). Script: `backend/scrip
 `backend/tests/test_stockfessor_study.py` (synthetic, outcome-blind). Paper only — the tab stays **UNMEASURED** and
 shadow; nothing here pushes, trades, seats or writes Mongo.
 
+**2026-12-14 — `rules.py` / `setup.py` changed after the render (float filter, his word:
+"Yes make it hard filter please").** The frozen run (freeze 12-14 02:31 CST, outcomes + render 02:48 CST = 03:48 ET) is reproducible from commit
+`8d051283` — its `rules.py` / `setup.py` / `ledger.py` / `nightly.py` hash to the four sha256 in `freeze.json` — and its
+artefacts are filed in `eod-audits/research/2026-12-14_stockfessor/` (`study_out/`: `freeze.json`, `outcomes.json`,
+`results.md`, …; `critic/`: the float split's inputs). From this tree `outcomes` / `render` refuse (sha mismatch) — by
+design; a re-render runs from a worktree at `8d051283`. What moved: `SF_FLOAT_MAX` re-tagged as a hard filter (same value,
+his S3 lead first) and `setup.float_ok` (the screen + the one comparison, called by `checks`). The study never applied the
+float (see "Not computed" below), so no unit, arm or outcome of the frozen run depends on the change.
+
 ## The ask (Ajay 2026-12-13, verbatim)
 
 > "Can you build this guys setup please.. call it stock fessor" · "Ok for stock fessor do not go by Gajjala just list

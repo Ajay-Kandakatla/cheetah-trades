@@ -22822,6 +22822,51 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🎓 Stock Fessor float filter (2026-12-14)',
+    file: '../backend/chart_maps/stockfessor/run.py',
+    // Ajay 2026-12-14, verbatim: "stockfessor has one more rule to chceck if its a low float stock did we add that" ·
+    // "Yes make it hard filter please". Spec sf_float rev 2 §4 main-session step 4. Pins: the pass's verdict word and the
+    // day doc's float_state (run.py), the STRICT reader and its source rule (facts.py — float_read.blocks + is_stale, never
+    // the fail-soft section; only Yahoo's FLOAT figure reads "at or over"), the quiet reason appended last (board.py), the
+    // fold words (words.py), the closed day-doc key set (store.py), the tag code untouched (tagging.py — the tag follows
+    // `qualifies`), and the cap typed ONCE — rules.SF_FLOAT_MAX with his S3 lead first. Shadow only.
+    checks: (run) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const SF = '../backend/chart_maps/stockfessor';
+      // 1. the pass — run.py
+      if (!/^FLOAT_OVER_WHY = "float_over"/m.test(run)) errs.push('run.py must define FLOAT_OVER_WHY = "float_over"');
+      if (!/^FLOAT_STATES = \("ok", "fault"\)/m.test(run)) errs.push('run.py must define FLOAT_STATES = ("ok", "fault") (APPEND only)');
+      // 2. the reader — facts.py
+      const facts = quiet(`${SF}/facts.py`);
+      if (!/^FLOAT_SRC = "float"/m.test(facts)) errs.push('facts.py must define FLOAT_SRC = "float" — only a FLOAT figure reads "at or over"');
+      if (!facts.includes('FR.blocks(')) errs.push('facts.py must read the float through float_read.blocks( (STRICT — a fault raises)');
+      if (!facts.includes('FR.is_stale(')) errs.push('facts.py must screen an expired row through float_read.is_stale(');
+      if (facts.includes('.section(')) errs.push('facts.py must never call float_read.section( — fail-soft: a fault would read as "no float on file"');
+      // 3. the served side — board.py / words.py
+      const board = quiet(`${SF}/board.py`);
+      const qw = (board.match(/^QUIET_WHYS = \(([\s\S]*?)\)/m) || [, ''])[1];
+      const whys = [...qw.matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
+      if (!whys.length || whys[whys.length - 1] !== 'float_over') errs.push(`board.py QUIET_WHYS must end with "float_over" (APPEND only — read by position); now [${whys}]`);
+      const words = quiet(`${SF}/words.py`);
+      if (!/^\s*"float_over": "/m.test(words)) errs.push('words.py QUIET_WORDS must carry the "float_over" key');
+      for (const w of ['his S3 3:40', 'Ajay 12-14: hard filter']) if (!words.includes(w)) errs.push(`words.py rule_text must say "${w}"`);
+      // 4. the store — the closed day-doc key set
+      const store = quiet(`${SF}/store.py`);
+      const dk = (store.match(/^DAY_KEYS = \(([\s\S]*?)\)/m) || [, ''])[1];
+      if (!dk.includes('"float_state"')) errs.push('store.py DAY_KEYS must carry "float_state" — write_day refuses a key outside it');
+      // 5. the tag code is untouched — the tag follows `qualifies`
+      if (/float/i.test(quiet(`${SF}/tagging.py`))) errs.push('tagging.py must carry no float — the 🎓 tag follows qualifies, no tag code changed');
+      // 6. the cap typed ONCE — rules.SF_FLOAT_MAX, his S3 lead first (words._stated_sources parses it)
+      const srcs = { 'run.py': run, 'facts.py': facts, 'board.py': board, 'words.py': words,
+        'scripts/stockfessor_float_split.py': quiet('../backend/scripts/stockfessor_float_split.py') };
+      for (const [f, src] of Object.entries(srcs)) if (/20_000_000|20000000/.test(src)) errs.push(`${f} must not type the cap — read rules.SF_FLOAT_MAX`);
+      const rules = quiet(`${SF}/rules.py`);
+      if (!/^SF_FLOAT_MAX = 20_000_000\s+# SF S3 uxs0K5urmoc \[3:40\] "float under 20 million"/m.test(rules)) errs.push('rules.py must still read SF_FLOAT_MAX = 20_000_000 with its S3 lead tag FIRST');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

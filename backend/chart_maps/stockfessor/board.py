@@ -7,7 +7,8 @@ candle" · SF T [2:15] "the break of yesterday's high" · SF T [5:45] "Don't buy
 INJECTED readers (`days=` / `last=` default lazily to store.days_for / store.last_pass) — nothing is fetched.
 
 Cards = the runners of the previous session's nightly list that held ½ under SFR.SF_HOLD_RULE (HIS 2026-12-13 Q2), no
-split, the daily frame agreeing with the nightly bar (`qualifies`). Everything else is ONE quiet list under the cards —
+split, the daily frame agreeing with the nightly bar, a float not at or over his cap — the pass's float filter, 2026-12-14
+(`qualifies`). Everything else is ONE quiet list under the cards —
 never dropped. Order (−run_pct, SYM) — the 📅 strip's key; tab.broker_bottom runs after it at the build branch. Cards cut
 at GC.TILE_LIMIT_MAX. Card lines TRIGGER + STOP only [D10]. The 🏁 = counts only, never a % or a win count [C9].
 UNMEASURED. Not advice.
@@ -34,7 +35,9 @@ BLOCK_KEYS = ("title", "day_text", "counts_text", "honesty_text", "rule_label", 
               "unread_text", "off_text", "no_list_text")                  # rev 5: + no_list_text
 READ_STATES = ("ok", "unread", "fault", "off", "no_list")                 # APPEND only [D5, rev 5]
 QUIET_KEYS = ("symbol", "href", "text", "why")
-QUIET_WHYS = ("not_held", "split", "split_unchecked", "no_facts", "bars_disagree", "no_bars", "over_limit", "card_fault")
+QUIET_WHYS = ("not_held", "split", "split_unchecked", "no_facts", "bars_disagree", "no_bars", "over_limit", "card_fault",
+              "float_over")              # APPEND only — read by position; [8] = the pass's float filter verdict (Ajay 2026-12-14)
+FLOAT_READ = "ok"                       # the day doc's float_state when the filter's read answered — == run.FLOAT_OK (this file may not import run; pinned equal by the integration test)
 TRACK_KEYS = ("head_text", "summary_text", "rows", "empty_text", "span_text", "rule_text")
 TRACK_ROW_KEYS = ("date", "symbol", "in_text", "out_text", "result_text", "metric_text", "seen_text")   # no % [C9]
 
@@ -69,7 +72,8 @@ V_EXIT_WORDS = "⅔ into the spike · out by {to}"
 V_LEG = "{why} {px} {t}"
 V_METRIC_YES, V_METRIC_NO, V_METRIC_OPEN = "yes {t}", "no {t}", "open"
 V_METRIC_FLAT = "neither by the close"   # MINE 2026-12-14 — ledger "flat": session over, neither mark hit
-V_FLOAT = "{f} · his under {cap} (S3)"
+V_FLOAT = "{f} · his under {cap} (S3) · filter"
+V_FLOAT_UNKNOWN = "float unknown — his under {cap} not checked"
 V_CAP = "+{g}% · his {s3}% (S3) · {s8}% unless hot (S8) · {t}% (this video) · skip over {skip}"
 V_PRICE = "${p} · his ${lo}–${hi} (S11)"
 V_SPX = "SPY {x}% · he sits out under −{dn}% (S8)"
@@ -95,7 +99,10 @@ TR_SEEN = "rang {t} · not sent"
 def _fin(x) -> Optional[float]:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         return None
-    v = float(x)
+    try:
+        v = float(x)
+    except OverflowError:   # an int past float range (10**400) — not a figure; never raises
+        return None
     return v if math.isfinite(v) else None
 
 
@@ -321,10 +328,22 @@ def _metric_value(w: dict, yes: str, no: str, open_: str) -> str:
     return open_
 
 
+def float_read(doc) -> Optional[float]:
+    """The figure the FILTER read for this doc: the stored `float` when float_state == FLOAT_READ and it is an int / float
+    (never a bool), finite and > 0; else None — not checked (nothing on file, a suspect or expired figure, shares
+    outstanding at or over the cap, a read fault, or a doc stored before the filter). Never raises."""
+    if not isinstance(doc, dict) or doc.get("float_state") != FLOAT_READ:
+        return None
+    v = _fin(doc.get("float"))
+    return v if v is not None and v > 0 else None
+
+
 def _his_other_rows(doc: dict, rd: dict) -> list:
-    """His other videos — each row's `ok` True / False / None (setup.checks), the source in the value. Never a gate."""
+    """His other videos — each row's `ok` True / False / None (setup.checks), the source in the value. The Float row
+    shows the figure the pass's float filter read (float_read) — the filter itself is the pass's verdict (`why`
+    float_over, a quiet row); the other rows never change the state."""
     d = _day1(doc)
-    fl = _fin(doc.get("float"))
+    fl = float_read(doc)
     spx = _spx_pct(doc)
     price = _fin(rd.get("entry_px"))
     if price is None:
@@ -344,7 +363,8 @@ def _his_other_rows(doc: dict, rd: dict) -> list:
     lo, hi = SFR.SF_PRICE_BAND
     return [
         {"key": "float", "label": C_FLOAT, "need": "", "ok": ck.get("float_ok"),
-         "value": V_FLOAT.format(f=_compact(fl), cap=_compact(SFR.SF_FLOAT_MAX))},
+         "value": (V_FLOAT.format(f=_compact(fl), cap=_compact(SFR.SF_FLOAT_MAX)) if fl is not None
+                   else V_FLOAT_UNKNOWN.format(cap=_compact(SFR.SF_FLOAT_MAX)))},
         {"key": "cap", "label": C_CAP, "need": "", "ok": ck.get("cap_t_ok"),
          "value": V_CAP.format(g=_pct(ck.get("up_pct", rd.get("gain_pct"))), s3=_n(SFR.SF_UP_AT_ENTRY_S3_PCT),
                                s8=_n(SFR.SF_UP_AT_ENTRY_S8_PCT), t=_n(SFR.SF_MAX_DAY_GAIN_PCT), skip=_px(skip))},
@@ -367,8 +387,7 @@ def _hm(x) -> str:
 
 
 def _compact(x) -> str:
-    from chart_maps.gajjala import tab as GT
-    return GT._compact(x) or DASH
+    return W._compact(x)                                            # the house share formatter, through words
 
 
 def card(doc: dict, *, v) -> Optional[dict]:
@@ -485,7 +504,7 @@ def block(st=None, *, session, now, is_today, in_window, tf, v, owner=False, day
                 why, t_cut = QUIET_WHYS[6], True
             elif why is None:
                 why = QUIET_WHYS[5]
-        word = W.QUIET_WORDS[why].format(n=lim if why == QUIET_WHYS[6] and t_cut else SFR.SF_MAX_NAMES)
+        word = W.quiet_words(why, doc, n=lim if why == QUIET_WHYS[6] and t_cut else None)
         text = (QUIET_TEXT_HELD.format(word=word, run=run_text(doc), held=held_text(doc)) if why == QUIET_WHYS[0]
                 else QUIET_TEXT.format(word=word, run=run_text(doc)))
         quiet.append({"symbol": sym, "href": GT.chart_href(sym, SFR.SF_FRAME, v), "text": text, "why": why})
@@ -552,7 +571,8 @@ def track(session, *, span_sessions=SFR.SF_TRACK_SPAN_SESSIONS, rule=None, days=
     """🏁 — every 🎓 reclaim with an entry over the last `span_sessions` market sessions from SFR.SF_RECORD_FROM, graded
     by `rule`'s stored walk (default SFR.SF_EXIT_RULE, read at call time — flipping it moves the counts without a
     re-grade). COUNTS only: triggered · stopped (a FINAL walk with a stop leg) · still open (a walk not final). A
-    session's unreadable docs are skipped. Never a % or a win count [C9]."""
+    session's unreadable docs are skipped; a doc the pass's float filter set `float_over` is skipped (2026-12-14). Never a
+    % or a win count [C9]."""
     rule = rule or SFR.SF_EXIT_RULE
     frm = _record_from()
     rd_days = days or _default_days
@@ -568,6 +588,8 @@ def track(session, *, span_sessions=SFR.SF_TRACK_SPAN_SESSIONS, rule=None, days=
             w = _walk(doc, rule)
             if r.get("state") != "triggered" or _fin(r.get("entry_px")) is None or not w:
                 continue
+            if doc.get("why") == QUIET_WHYS[8]:                     # the pass's float filter verdict — never a 🏁 row
+                continue
             rows.append(_track_row(doc, w))
     n = len(rows)
     s_n = sum(1 for r in rows if r["result_text"] == TR_RESULT_STOP)
@@ -580,4 +602,4 @@ def track(session, *, span_sessions=SFR.SF_TRACK_SPAN_SESSIONS, rule=None, days=
 
 
 __all__ = ["BLOCK_KEYS", "READ_STATES", "QUIET_KEYS", "QUIET_WHYS", "TRACK_KEYS", "TRACK_ROW_KEYS", "STATE", "block",
-           "card", "track", "order_key", "held", "quiet_why", "criteria", "lines"]
+           "card", "track", "order_key", "held", "quiet_why", "criteria", "lines", "float_read", "FLOAT_READ"]

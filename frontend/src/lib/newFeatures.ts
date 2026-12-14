@@ -1089,6 +1089,21 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-14 ~03:45 ET, verbatim (in the label): "stockfessor has one more rule to chceck if its a low float stock did
+  // we add that" · asked whether float under the cap becomes a hard filter that also governs the 🎓 tag: "Yes make it hard
+  // filter please". Spec sf_float rev 2 (scratchpad sf_float/spec.md §3, §4 main-session step 3). BE
+  // chart_maps/stockfessor/run.py (_float_step: FLOAT_OVER_WHY "float_over" → qualifies False, the ONE comparison
+  // setup.float_ok over rules.SF_FLOAT_MAX — his S3 [3:40] "float under 20 million"), facts.py (float_read.blocks, strict;
+  // FLOAT_SRC — only a FLOAT figure reads "at or over"), board.py / words.py (the quiet float_over row, the Float row
+  // words). No FE source change: the quiet row is served text. Unknown keeps the card (his call 7.1). Shadow only. Pinned
+  // by scripts/contracts.mjs ("🎓 Stock Fessor float filter (2026-12-14)"). PLACED directly above the 🎓 12-13 entry.
+  // Docs docs/stockfessor/stockfessor_tab_2026_12_13.md, rules_2026_12_13.md, pass_2026_12_13.md ("2026-12-14").
+  {
+    id: 'stockfessor-float-filter-2026-12-14',
+    label: "🎓 Stock Fessor — his float rule is now a hard filter. You asked: “stockfessor has one more rule to chceck if its a low float stock did we add that” — it was only a shown check on the card — then: “Yes make it hard filter please”. His rule, from his other video (S3): “float under 20 million”. A runner whose float on file is at or over it is no longer a card: it is listed under the cards with its float, gets no 🏁 track record row and no 🎓 Stock Fessor label on A+ cards and rows; a float not on file keeps its card and is checked again on every pass. Only a float figure filters a name — a shares-outstanding figure only shows the float is under. The figure is the one on file, not realtime. On Gajjala’s surfaces only the 🎓 label moves — no list, sort, alert or seat changed. Shadow only — nothing rings your phone. Not advice.",
+    addedAt: '2026-12-14',
+    route: '/chart-maps?tab=stockfessor',
+  },
   // Ajay 2026-12-13, verbatim (in the label): the YouTube link + "Can you build this guys setup please.. call it stock fessor…"
   // · "Ok for stock fessor do not go by Gajjala just list list any runners…" · "Look at his setup as a standalone but tag the
   // card with Stockfessor or something in A+ for me to distinguish". Spec stockfessor rev 5 (scratchpad stockfessor/spec.md

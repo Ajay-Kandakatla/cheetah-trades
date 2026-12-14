@@ -48,6 +48,7 @@ QUIET_WORDS = {
     "no_bars": "🎓 no 5-min bars yet",
     "over_limit": "🎓 past the {n}-name limit — not read this pass",
     "card_fault": "🎓 card could not be built",
+    "float_over": "🎓 float {f} — his under {cap} (S3)",       # Ajay 2026-12-14: "Yes make it hard filter please" — APPEND only
 }
 READ_STATE_WORDS = {                                           # {day} = the day the board fills in (session / day 1)
     "unread": "🎓 not read yet for {day} — the 5-minute pass has not run.",
@@ -104,6 +105,16 @@ def _hhmm(v) -> str:
     return t.astimezone(_ET).strftime(_HM)
 
 
+def _compact(x) -> str:
+    """A share count the house way (`gajjala.tab._compact`, imported lazily — one formatter per concept: one decimal and
+    a K / M / B suffix); None / unreadable → "—"."""
+    v = _fin(x)
+    if v is None:
+        return _DASH
+    from chart_maps.gajjala.tab import _compact as tab_compact
+    return tab_compact(v) or _DASH
+
+
 def _money(x) -> str:
     """A dollar floor in plain words: under a dollar → cents ("50¢"), else "$" + the house price."""
     v = _fin(x)
@@ -142,6 +153,14 @@ def _walk_tail(doc: dict) -> str:
     return TRIGGERED_SOLD.format(rest=SFR.SF_REST_EXIT_ET)
 
 
+def quiet_words(why: str, doc=None, *, n=None) -> str:
+    """QUIET_WORDS[why] with its fields filled: n = the name limit (default SFR.SF_MAX_NAMES, read at call time), f = the
+    doc's stored float, cap = SFR.SF_FLOAT_MAX — both through the house share formatter (a missing float → "—")."""
+    d = doc if isinstance(doc, dict) else {}
+    return QUIET_WORDS[why].format(n=SFR.SF_MAX_NAMES if n is None else n, f=_compact(d.get("float")),
+                                   cap=_compact(SFR.SF_FLOAT_MAX))
+
+
 def state_label(doc: dict) -> str:
     """The 🎓 words for one day doc: its read state's label (from doc["read"]), else its quiet reason (doc["why"]);
     never raises on a partial doc (→ QUIET_WORDS["no_facts"])."""
@@ -156,7 +175,7 @@ def state_label(doc: dict) -> str:
             return text + _walk_tail(doc) if st == SU.TRIGGERED else text
         why = doc.get("why")
         if why in QUIET_WORDS:
-            return QUIET_WORDS[why].format(n=SFR.SF_MAX_NAMES)
+            return quiet_words(why, doc)
         return QUIET_WORDS["no_facts"]
     except Exception:                                           # noqa: BLE001 — a label never breaks a page
         return QUIET_WORDS["no_facts"]
@@ -171,7 +190,8 @@ def tag_words(doc: dict) -> dict:
 def honesty_text() -> str:
     return (f"Shadow — nothing rings your phone. Every US stock that ran +{_num(SFR.SF_RAN_MIN_PCT)}% in REGULAR hours "
             f"yesterday on our own nightly list ({_money(SFR.SF_LIST_MIN_PRICE)} floor). A run made only after hours "
-            f"or only premarket is not seen. His win rate is his own log. UNMEASURED.")
+            f"or only premarket is not seen. The float is the figure on file — not realtime. "
+            f"His win rate is his own log. UNMEASURED.")
 
 
 def rule_text() -> str:
@@ -180,6 +200,8 @@ def rule_text() -> str:
     return (f"Day 1: ran +{_num(SFR.SF_RAN_MIN_PCT)}% over the prior close in regular hours (the 📅 rule, Ajay 11-22) "
             f"and held {_frac(SFR.SF_HOLD_FRACTION)} its candle — the close at or over the open→high middle "
             f"(his T 0:30, his pick 12-13 Q2). "
+            f"Float under {_compact(SFR.SF_FLOAT_MAX)} only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger "
+            f"float is listed under the cards, never a card; a float not on file is not checked and keeps its card. "
             f"Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it "
             f"(his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); "
             f"in at the next minute's open, {SFR.SF_WINDOW_FROM_ET.strftime(_HM)}–{SFR.SF_WINDOW_TO_ET} only, "

@@ -71,8 +71,10 @@ SF_WINDOW_TO_ET = "10:30"                  # SF S10 YnKROIdjPfM (no stamp) "Othe
 SF_MAX_DAY_GAIN_PCT = 100.0                # SF T [9:45] "I try not to buy tickers up more than 100% uh on the day" · HIS 2026-12-13 Q5 (default kept)
 SF_TRIES_PER_NAME = 1                      # MINE (7B) — SF S9 "red on the same ticker twice in a row … stop" would allow 2
 
+# his float filter — a HARD FILTER on the live tab; the study never applied it (no float history by date)
+SF_FLOAT_MAX = 20_000_000                  # SF S3 uxs0K5urmoc [3:40] "float under 20 million" · Ajay 2026-12-14: "Yes make it hard filter please"
+
 # his other videos — SHOWN with the source, never a gate (HIS 2026-12-13 Q8 default kept)
-SF_FLOAT_MAX = 20_000_000                  # SF S3 uxs0K5urmoc [3:40] "float under 20 million"
 SF_UP_AT_ENTRY_S3_PCT = 20.0               # SF S3 uxs0K5urmoc [3:40] "up under 20% at entry"
 SF_UP_AT_ENTRY_S8_PCT = 50.0               # SF S8 g0JkPEgB7Z4 (no stamp) "up more than 50% unless we're in a hot market"
 SF_SPX_DOWN_PCT = 0.5                      # SF S8 g0JkPEgB7Z4 (no stamp) "down more than half a percent"

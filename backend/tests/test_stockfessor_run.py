@@ -87,7 +87,7 @@ class Calls:
     """Counting readers for run.Deps. `minutes` / `daily` refuse day 1 of the cohort (no day-1 minute load ever)."""
 
     def __init__(self, rows, *, day1=D1, list_ok=True, list_doc="auto", split=None, split_raises=None,
-                 daily_override=None, minutes_raise=None, spy=True):
+                 daily_override=None, minutes_raise=None, spy=True, floats=None, float_raises=None):
         self.rows, self.day1 = rows, day1
         self.list_ok = list_ok
         self.list_doc = {"complete": True, "rows": rows} if list_doc == "auto" else list_doc
@@ -95,6 +95,10 @@ class Calls:
         self.daily_override = daily_override or {}
         self.minutes_raise = minutes_raise
         self.spy = spy
+        self.floats = floats or {}          # per-symbol reading: {"shares", "src"} | None | anything (the raw answer)
+        self.float_raises = float_raises
+        self.float_answer = "auto"          # the WHOLE answer when not "auto" (a non-dict → a batch fault)
+        self.float_names: list = []         # the `names` of every float_for call
         self.n = {"list_for": 0, "build_list": 0, "split": 0, "daily": 0, "minutes": 0, "float": 0, "spy_daily": 0,
                   "spy_minutes": 0}
         self.minute_calls: list = []
@@ -165,8 +169,15 @@ class Calls:
         return None
 
     def float_for(self, names, session, now):
+        """2026-12-14 shape (sf_float WP-A): {SYM: {"shares", "src"} | None}. DEFAULT: a Yahoo FLOAT figure for every
+        name (YSXT's 9,412,574 — under SFR.SF_FLOAT_MAX), so the once-per-session pin keeps its meaning."""
         self.n["float"] += 1
-        return {s: (9412574.0 if s == "YSXT" else None) for s in names}
+        self.float_names.append(list(names))
+        if self.float_raises is not None:
+            raise self.float_raises
+        if self.float_answer != "auto":
+            return self.float_answer
+        return {s: self.floats.get(s, {"shares": 9412574, "src": "float"}) for s in names}
 
     def fetches(self) -> int:
         return sum(v for k, v in self.n.items() if k not in ("list_for", "build_list"))
@@ -362,10 +373,14 @@ def test_cohort_12_10_cards_and_quiet():
 
 
 def test_facts_once_per_session():
+    """Re-pinned 2026-12-14 (sf_float WP-A test 18, [C4]): the default fake answers a FLOAT figure under the cap for
+    every name, so the filter holds a figure for each and asks nothing on the 2nd pass. An UNKNOWN float is asked
+    every pass — test_float_unknown_asked_every_pass_no_write."""
     db = FakeDB()
     c = Calls(_rows("2026-12-10"))
     R.run_pass(et(10, 15), db=db, deps=c.deps())
     d0, s0, f0 = c.n["daily"], c.n["split"], c.n["float"]
+    assert f0 == 1                                                                # ONE batch read for the 13 names
     R.run_pass(et(10, 20), db=db, deps=c.deps())
     assert c.n["daily"] == d0 and c.n["split"] == s0 and c.n["float"] == f0      # NEG: zero on the 2nd pass
     assert len({s for s, _k in c.daily_calls}) == len(c.daily_calls)
@@ -598,3 +613,353 @@ def test_dry_deps_use_read_only_minute_loaders(monkeypatch):
     assert deps.minutes is R._dry_minutes
     got = deps.minutes("YSXT", D2, include_premarket=True)
     assert got is not None and calls == [("cache", "YSXT", D2), ("fetch", "YSXT", D2)]
+
+
+# ── 2026-12-14 float filter (sf_float WP-A) ─────────────────────────────────────────────────────────────────────
+# Ajay 2026-12-14: "stockfessor has one more rule to chceck if its a low float stock did we add that" → "Yes make it
+# hard filter please". His S3 [3:40] "float under 20 million" = SFR.SF_FLOAT_MAX, compared ONLY through setup.checks.
+CAP = SFR.SF_FLOAT_MAX
+FACTS_SRC = Path(R.SFF.__file__).read_text(encoding="utf-8")
+
+
+def FL(shares, src="float"):
+    return {"shares": shares, "src": src}
+
+
+def _invariant(db) -> None:
+    """Test 14: no stored doc is qualifying with an answered read whose figure fails the comparison."""
+    for d in _days(db).values():
+        if d.get("qualifies") is True and d.get("float_state") == R.FLOAT_OK:
+            assert R._float_ok(d.get("float")) is not False, d["symbol"]
+
+
+def _go(c, db, when, **kw) -> dict:
+    out = R.run_pass(when, db=db, deps=c.deps(), **kw)
+    _invariant(db)
+    return out
+
+
+def _day_writes(db, sym, session="2026-12-11") -> int:
+    return sum(1 for q, _u in db[S.COLL_DAYS].updates if q.get("_id") == f"{session}|{sym}")
+
+
+def _two_rows():
+    return [r for r in _rows("2026-12-10") if r["symbol"] in ("YSXT", "CNEY")]
+
+
+def test_float_constants():
+    assert R.FLOAT_OVER_WHY == "float_over"
+    assert R.FLOAT_STATES == ("ok", "fault") and (R.FLOAT_OK, R.FLOAT_FAULT) == R.FLOAT_STATES
+    assert R.SFF.FLOAT_SRC == "float"
+    blank = R._blank_day("2026-12-11", D1, {"symbol": "ysxt"}, et(10, 0))
+    assert set(blank) <= set(S.DAY_KEYS) and blank["float_state"] is None
+    assert set(R._new_pass(et(10, 0), D2)["facts"]) == {"new", "daily", "split", "float", "float_over", "float_unknown"}
+
+
+def test_float_just_under_the_cap_keeps_the_card():                               # 1
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": FL(CAP - 1)})
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is True and d["why"] is None and d["float_state"] == "ok" and d["float"] == CAP - 1
+    assert c.n["minutes"] == 1 and d["read"]["state"] == "triggered"
+    assert out["facts"]["float"] == 1 and out["facts"]["float_over"] == 0 and out["facts"]["float_unknown"] == 0
+
+
+def test_float_at_the_cap_is_filtered():                                          # 2 NEG boundary
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": FL(CAP)})
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is False and d["why"] == "float_over" and d["read"] is None
+    assert d["float"] == CAP and d["float_state"] == "ok"
+    assert c.n["minutes"] == 0 and c.n["spy_minutes"] == 0 and "ring" not in d    # no minute read, no ring
+    assert out["facts"]["float_over"] == 1 and out["names"] == 0 and out["states"] == {}
+    assert _day_writes(db, "YSXT") == 1                                           # written ONCE, already quiet
+
+
+def test_float_over_is_final_for_the_session():                                   # 3 NEG
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": FL(45_000_000)})
+    _go(c, db, et(10, 15))
+    assert _days(db)["2026-12-11|YSXT"]["why"] == "float_over"
+    n_float, n_daily, writes = c.n["float"], c.n["daily"], _day_writes(db, "YSXT")
+    c.floats = {}                                                                 # a later answer would be under …
+    out = _go(c, db, et(10, 20))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert c.n["float"] == n_float and c.n["minutes"] == 0 and c.n["daily"] == n_daily   # … never asked again
+    assert d["why"] == "float_over" and d["qualifies"] is False and _day_writes(db, "YSXT") == writes
+    assert out["facts"]["float"] == 0
+
+
+def test_float_unknown_asked_every_pass_no_write():                               # 4 [C4]
+    db = FakeDB()
+    c = Calls(_two_rows(), floats={"YSXT": None})
+    order = [r["symbol"] for r in _two_rows()]
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is True and d["float"] is None and d["float_state"] == "ok"
+    assert out["facts"]["float_unknown"] == 1 and out["facts"]["float"] == 2
+    assert ("YSXT", D2) in c.minute_calls and d["read"]["state"] == "triggered"  # the card stays — minutes read
+    stamp, writes = d["updated_at"], _day_writes(db, "YSXT")
+    out2 = _go(c, db, et(10, 50))
+    assert c.float_names == [order, ["YSXT"]]                                     # asked AGAIN, only the unknown name
+    assert out2["facts"]["float_unknown"] == 1 and out2["facts"]["float"] == 1
+    assert _day_writes(db, "YSXT") == writes and _days(db)["2026-12-11|YSXT"]["updated_at"] == stamp   # NEG: no write
+    c.floats = {"YSXT": FL(45_000_000)}
+    _go(c, db, et(10, 55))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["why"] == "float_over" and d["qualifies"] is False and d["float"] == 45_000_000
+    assert d["read"]["state"] == "triggered" and d["walks"]                       # its stored read kept
+    assert c.float_names == [order, ["YSXT"], ["YSXT"]]                           # NEG: CNEY (9.4M) never asked again
+    assert _days(db)["2026-12-11|CNEY"]["qualifies"] is True
+
+
+@pytest.mark.parametrize("src", ["shares_out_yf", "shares_out_massive", None])
+def test_shares_out_over_the_cap_keeps_the_card(src):                             # 5 [C3] NEG
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": FL(26_705_175, src)})
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is True and d["why"] is None and d["float"] is None and d["float_state"] == "ok"
+    assert out["facts"]["float_unknown"] == 1 and out["facts"]["float_over"] == 0
+    assert d["read"]["state"] == "triggered"
+    _go(c, db, et(10, 50))
+    assert c.float_names == [["YSXT"], ["YSXT"]]                                  # unknown → asked again
+
+
+def test_shares_out_under_the_cap_proves_under():                                 # 5
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": FL(2_197_626, "shares_out_yf")})
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is True and d["float"] == 2_197_626 and d["float_state"] == "ok"
+    assert out["facts"]["float_unknown"] == 0
+    _go(c, db, et(10, 50))
+    assert c.n["float"] == 1                                                      # a figure on file → not asked again
+
+
+def test_float_batch_fault_keeps_every_card_and_retries(caplog):                  # 6 NEG
+    caplog.set_level(logging.DEBUG)
+    db = FakeDB()
+    c = Calls(_two_rows(), float_raises=RuntimeError(f"https://query2.finance.yahoo.com/x?apiKey={SECRET}"))
+    order = [r["symbol"] for r in _two_rows()]
+    out = _go(c, db, et(10, 45))
+    for s in order:
+        d = _days(db)[f"2026-12-11|{s}"]
+        assert d["qualifies"] is True and d["float_state"] == "fault" and d["why"] != "float_over"
+    assert out["faults"].count("float:RuntimeError") == 1
+    assert not any(f.startswith("pass:") for f in out["faults"])
+    assert _days(db)["2026-12-11|YSXT"]["read"]["state"] == "triggered"          # the minute read still ran
+    assert out["facts"]["float_over"] == 0 and out["facts"]["float_unknown"] == 0
+    blob = caplog.text + json.dumps(out, default=str) + json.dumps(_passes(db), default=str)
+    assert SECRET not in blob and "apiKey" not in blob and "yahoo" not in blob
+    c.float_raises = None
+    c.floats = {s: FL(45_000_000) for s in order}
+    _go(c, db, et(10, 50))
+    assert c.float_names == [order, order]                                        # asked again, exactly those names
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["why"] == "float_over" and d["qualifies"] is False and d["float_state"] == "ok"
+    assert d["read"]["state"] == "triggered"                                      # its stored read kept
+
+
+@pytest.mark.parametrize("answer", [None, [("YSXT", 9412574)], "x"])
+def test_float_non_dict_answer_is_a_batch_fault(answer):                          # 7 NEG
+    db = FakeDB()
+    c = Calls(_ysxt_rows())
+    c.float_answer = answer
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["qualifies"] is True and d["float_state"] == "fault"                 # never "all unknown"
+    assert "float:TypeError" in out["faults"] and out["facts"]["float_unknown"] == 0
+    c.float_answer = "auto"
+    _go(c, db, et(10, 50))
+    assert c.float_names == [["YSXT"], ["YSXT"]]                                  # retried
+    assert _days(db)["2026-12-11|YSXT"]["float_state"] == "ok"
+
+
+def test_float_per_name_fault_decides_the_others(monkeypatch, caplog):            # 8 [C7]
+    # step R 2026-12-14: THE comparison moved into setup.float_ok (run._float_ok calls it; setup.checks calls it too) —
+    # the seam that raises for ONE figure moved with it (was setup.checks).
+    caplog.set_level(logging.DEBUG)
+    real = setup.float_ok
+    bad = 12_345_678
+
+    def float_ok(shares):
+        if shares == bad:
+            raise RuntimeError(f"apiKey={SECRET}")
+        return real(shares)
+    monkeypatch.setattr(setup, "float_ok", float_ok)
+    db = FakeDB()
+    c = Calls(_two_rows(), floats={"CNEY": FL(bad)})
+    out = _go(c, db, et(10, 45))
+    cney, ysxt = _days(db)["2026-12-11|CNEY"], _days(db)["2026-12-11|YSXT"]
+    assert cney["float_state"] == "fault" and cney["qualifies"] is True and cney["float"] is None
+    assert ysxt["float_state"] == "ok" and ysxt["float"] == 9412574 and ysxt["qualifies"] is True
+    assert "float:CNEY:RuntimeError" in out["faults"]
+    assert not any(f.startswith("pass:") for f in out["faults"])
+    assert ("YSXT", D2) in c.minute_calls and ("CNEY", D2) in c.minute_calls       # minute reads still run
+    assert _day_writes(db, "CNEY") >= 1 and _day_writes(db, "YSXT") >= 1          # the day docs are written
+    assert SECRET not in caplog.text and SECRET not in json.dumps(out, default=str)
+
+
+def test_float_bare_number_answer_faults_that_name():                             # 8 NEG the old shape
+    db = FakeDB()
+    c = Calls(_ysxt_rows(), floats={"YSXT": 45_000_000.0})
+    out = _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert d["float_state"] == "fault" and d["qualifies"] is True and d["why"] != "float_over"   # never a figure
+    assert "float:YSXT:TypeError" in out["faults"]
+
+
+def test_only_qualifying_names_are_asked():                                       # 9
+    def bad_daily():
+        df = _ysxt_daily()
+        df.loc[df.index[-1], "high"] = 4.10
+        return df
+    db = FakeDB()
+    c = Calls(_rows("2026-12-10"), split={"CNEY": [{"execution_date": "2026-12-11", "split_from": 1, "split_to": 10}]},
+              daily_override={"YSXT": bad_daily})
+    _go(c, db, et(10, 15))
+    q = [r["symbol"] for r in _rows("2026-12-10") if _days(db)[f"2026-12-11|{r['symbol']}"]["qualifies"] is True]
+    assert len(c.float_names) == 1 and c.float_names[0] == q
+    for s in ("PDC", "ICCM", "VNDA", "RANI", "CNEY", "YSXT"):                     # NEG not held / split / bars_disagree
+        assert s not in c.float_names[0]
+    db2 = FakeDB()
+    not_held = [r for r in _rows("2026-12-11") if r["symbol"] in ("YSXT", "NXL", "XHG")]
+    c2 = Calls(not_held, day1=D2)
+    out = R.run_pass(et(10, 15, MON), db=db2, deps=c2.deps())
+    assert c2.n["float"] == 0 and out["facts"]["float"] == 0                     # NEG: no qualifying name → no read
+
+
+@pytest.mark.parametrize("answer,expect", [
+    ("over", "float_over"), ("none", "unknown"), ("raise", "fault")])
+def test_doc_stored_before_the_filter_is_asked(answer, expect):                  # 10 [C6]
+    db = FakeDB()
+    c = Calls(_ysxt_rows())
+    _go(c, db, et(10, 45))
+    stored = _days(db)["2026-12-11|YSXT"]
+    stored.pop("float_state")
+    stored["float"] = 45_000_000.0                                                # a raw stored figure, never judged
+    if answer == "over":
+        c.floats = {"YSXT": FL(45_000_000)}
+    elif answer == "none":
+        c.floats = {"YSXT": None}
+    else:
+        c.float_raises = RuntimeError("boom")
+    _go(c, db, et(10, 50))
+    assert c.float_names[-1] == ["YSXT"]
+    d = _days(db)["2026-12-11|YSXT"]
+    if expect == "float_over":
+        assert d["why"] == "float_over" and d["qualifies"] is False and d["float_state"] == "ok"
+    elif expect == "unknown":
+        assert d["float"] is None and d["qualifies"] is True and d["float_state"] == "ok"   # NEG: the stored number dies
+    else:
+        assert d["float"] == 45_000_000.0 and d["float_state"] == "fault" and d["qualifies"] is True
+
+
+def test_doc_stored_before_the_filter_under_the_cap():                            # 10
+    db = FakeDB()
+    c = Calls(_ysxt_rows())
+    _go(c, db, et(10, 45))
+    _days(db)["2026-12-11|YSXT"].pop("float_state")
+    _go(c, db, et(10, 50))
+    d = _days(db)["2026-12-11|YSXT"]
+    assert c.n["float"] == 2 and d["float_state"] == "ok" and d["float"] == 9412574 and d["qualifies"] is True
+
+
+def test_ysxt_golden_unchanged_by_the_filter():                                   # 11
+    db = FakeDB()
+    c = Calls(_ysxt_rows())
+    _go(c, db, et(10, 45))
+    d = _days(db)["2026-12-11|YSXT"]
+    rd = d["read"]
+    assert d["float"] == 9412574 and d["float_state"] == "ok" and d["qualifies"] is True
+    assert rd["push_t"] == "2026-12-11 09:35" and rd["fail_t"] == "2026-12-11 09:40"
+    assert rd["reclaim_t"] == "2026-12-11 10:05"
+    assert rd["entry_t"] == "2026-12-11T15:09:00+00:00" and rd["entry_px"] == 5.24
+    rings = [u for _q, u in db[S.COLL_DAYS].updates if "ring" in (u.get("$set") or {})]
+    assert len(rings) == 1 and d["ring"]["entry_px"] == 5.24
+
+
+def test_dry_pass_applies_the_filter_in_memory(monkeypatch, capsys):             # 12
+    db = FakeDB(read_only=True)
+    c = Calls(_two_rows(), floats={"YSXT": FL(45_000_000), "CNEY": None})
+    out = R.run_pass(et(10, 45), db=db, deps=c.deps(), dry=True)
+    assert out["facts"]["float_over"] == 1 and out["facts"]["float_unknown"] == 1 and out["facts"]["float"] == 2
+    assert c.minute_calls == [("CNEY", D2)] and db.writes() == 0                  # NEG: YSXT never read, nothing written
+    c2 = Calls(_two_rows(), floats={"YSXT": FL(45_000_000), "CNEY": None})
+    monkeypatch.setattr(R, "_real_db", lambda: db)
+    monkeypatch.setattr(R, "_dry_deps", lambda: c2.deps())
+    assert R.main(["--dry-run", "--now", "2026-12-11T10:45:00-05:00"]) == 0
+    text = capsys.readouterr().out
+    assert "  YSXT: quiet float_over · float 45000000" in text
+    assert "float asked 2 · over 1 · unknown 1" in text
+    assert "YSXT: triggered" not in text and "YSXT: None" not in text            # NEG: no read line for it
+    assert db.writes() == 0
+
+
+def test_float_ok_is_the_setup_checks_line(monkeypatch):                          # 13
+    # step R 2026-12-14: the screen + THE comparison live in setup.float_ok; setup.checks' Float row and run._float_ok
+    # both call it — so the raw checks line no longer answers True for 0, −1 and "9" (it did before step R).
+    for x in (1, 0.5, 2_197_626, CAP - 1, CAP - 0.5, CAP, CAP + 1, float(CAP), 45_000_000, 1e12):
+        raw = setup.checks(None, None, float_shares=x, spx_pct=None, price=None)["float_ok"]
+        assert R._float_ok(x) is raw is setup.float_ok(x) and raw in (True, False), x
+    for x in (0, -1, "9"):
+        assert setup.checks(None, None, float_shares=x, spx_pct=None, price=None)["float_ok"] is None   # NEG the card row …
+        assert R._float_ok(x) is None and setup.float_ok(x) is None, x          # NEG … and the filter refuse it
+    for x in (float("nan"), float("inf"), -float("inf"), True, False, None, "x", [1], {"shares": 1}, 10 ** 400):
+        assert R._float_ok(x) is None and R._figure(x) is None, x                 # NEG
+        assert setup.checks(None, None, float_shares=x, spx_pct=None, price=None)["float_ok"] is None, x
+    assert R._float_ok(CAP - 1) is True and R._float_ok(CAP) is False
+    monkeypatch.setattr(SFR, "SF_FLOAT_MAX", 15_000_000)                         # the cap is read at call time
+    assert R._float_ok(15_000_000 - 1) is True and R._float_ok(15_000_000) is False
+
+
+def test_needs_float_grid_never_compares(monkeypatch):                           # 13
+    monkeypatch.setattr(setup, "checks", lambda *a, **k: (_ for _ in ()).throw(Refused("compared")))
+    monkeypatch.setattr(setup, "float_ok", lambda *a, **k: (_ for _ in ()).throw(Refused("compared")))
+    q = {"qualifies": True}
+    grid = [
+        (dict(q, float=9412574, float_state="ok"), False),                        # a FLOAT figure under the cap
+        ({"qualifies": False, "why": "float_over", "float": 45e6, "float_state": "ok"}, False),   # at or over — final
+        (dict(q, float=2_197_626, float_state="ok"), False),                      # shares out under the cap
+        (dict(q, float=None, float_state="ok"), True),                            # shares out at or over → unknown
+        (dict(q, float=None, float_state="ok"), True),                            # nothing on file / suspect / expired
+        (dict(q, float=9412574, float_state="fault"), True),                      # the read raised
+        (dict(q, float=45e6), True),                                              # stored before the filter
+        (dict(q, float=None, float_state=None), True),                            # new this pass
+        (dict(q, float=0, float_state="ok"), True),                               # NEG: 0 is no figure
+        (dict(q, float=True, float_state="ok"), True),                            # NEG: a bool is no figure
+        ({"qualifies": False, "why": "not_held"}, False),
+        ({"qualifies": "yes", "float": None}, False),                             # NEG: qualifies must be True
+        (None, False), ("YSXT", False),
+    ]
+    for doc, want in grid:
+        assert R._needs_float(doc) is want, doc
+
+
+def test_filter_invariant_sweep():                                               # 14
+    db = FakeDB()
+    floats = {"YSXT": FL(45_000_000), "CNEY": FL(CAP), "TOPP": FL(CAP - 1), "JUNS": None,
+              "AURE": FL(30_000_000, "shares_out_yf"), "YDKG": FL(1_000_000, "shares_out_massive"), "JZ": 7}
+    c = Calls(_rows("2026-12-10"), floats=floats)
+    out = _go(c, db, et(10, 15))
+    assert out["facts"]["float_over"] == 2 and out["facts"]["float_unknown"] == 2
+    assert {d["symbol"] for d in _days(db).values() if d.get("why") == "float_over"} == {"YSXT", "CNEY"}
+    c.floats = {}
+    _go(c, db, et(10, 20))
+    _go(c, db, et(10, 25))
+    for d in _days(db).values():
+        if d.get("why") == "float_over":
+            assert d["qualifies"] is False and R._float_ok(d["float"]) is False
+
+
+def test_float_source_guards():                                                   # 15 NEG
+    for src in (RUN_SRC, FACTS_SRC):
+        for bad in ("20_000_000", "20000000", '"20M"'):
+            assert bad not in src, bad
+    assert ".section(" not in FACTS_SRC
+    body = RUN_SRC.split("def _float_ok", 1)[1].split("\ndef ", 1)[0]
+    assert "setup.float_ok(" in body and "SF_FLOAT_MAX" not in body.split('"""', 2)[2]   # THE comparison, never retyped
+    assert "< SFR.SF_FLOAT_MAX" not in RUN_SRC and ">= SFR.SF_FLOAT_MAX" not in RUN_SRC

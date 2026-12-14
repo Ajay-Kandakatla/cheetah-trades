@@ -1,7 +1,7 @@
 """🎓 Stock Fessor — facts.py (SPEC stockfessor rev 5 §3.4 `facts.py`, WP-3 sf-pass, 2026-12-13).
 
 The day-1 facts read ONCE per (session, SYM): a split check over (day 1, day 2], the closed daily frame → setup.day1_from
-(no day-1 minute load at all — rev 5: the held / day-1 numbers are the NIGHTLY bar's), the float (display only) and SPY
+(no day-1 minute load at all — rev 5: the held / day-1 numbers are the NIGHTLY bar's), the float (since 2026-12-14 the float filter's STRICT input — a fault raises) and SPY
 (display only — S8 shown, never a gate). Every reader is injected and counted; nothing touches the network or Mongo.
 NEGATIVES marked NEG.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -111,15 +111,123 @@ def test_facts_source_never_loads_minutes_of_day1():
     assert "load_intraday" not in body and "minutes" not in body                  # NEG
 
 
-# ── float_for ───────────────────────────────────────────────────────────────────────────────────────────────────
-def test_float_for_shares_only_and_fault_soft():
-    sec = Counter(ret={"YSXT": {"shares": 9412574.0, "text": "Float 9.4M"}, "CABO": {"shares": None}})
-    got = F.float_for(["YSXT", "CABO", "AXG"], D2, NOW, section=sec)
-    assert got == {"YSXT": 9412574.0, "CABO": None, "AXG": None}
-    assert len(sec.calls) == 1
-    assert F.float_for(["YSXT"], D2, NOW, section=Counter(raises=RuntimeError("x"))) == {"YSXT": None}   # NEG
+# ── float_for — the float filter's STRICT input (2026-12-14, sf_float WP-A test 16) ────────────────────────────────
+def _no_stale(block, now):
+    return False
+
+
+def _yf_block(fl, so, status, age_days, now):
+    """A block built the way float_read.blocks builds a CACHE read: FR.served(tab._float_chip(CX._yf_read(row, status,
+    now)), "cache", now) — the row's `as_of` (epoch s) `age_days` before `now`."""
+    from chart_maps.gajjala import context as CX
+    from chart_maps.gajjala import tab
+    from chart_maps.gajjala_watch import float_read as FR
+    row = {"float_shares": fl, "shares_outstanding": so, "as_of": (now - timedelta(days=age_days)).timestamp()}
+    return FR.served(tab._float_chip(CX._yf_read(row, status, now)), "cache", now)
+
+
+def test_float_for_answer_shape_every_name_a_key():
+    rd = Counter(ret={"YSXT": {"shares": 9412574.0, "src": "float", "suspect": False},
+                      "APUS": {"shares": 2197626, "src": "shares_out_yf", "suspect": False},
+                      "CABO": {"shares": None, "src": None}, "ZERO": {"shares": 0, "src": "float"},
+                      "NEGV": {"shares": -5, "src": "float"}, "LIST": [1, 2]})
+    got = F.float_for(["YSXT", "apus", "CABO", "ZERO", "NEGV", "LIST", "AXG"], D2, NOW, blocks=rd, stale=_no_stale)
+    assert got == {"YSXT": {"shares": 9412574, "src": "float"}, "APUS": {"shares": 2197626, "src": "shares_out_yf"},
+                   "CABO": None, "ZERO": None, "NEGV": None, "LIST": None, "AXG": None}   # NEG: ≤ 0 / missing / non-dict
+    assert isinstance(got["YSXT"]["shares"], int)
+    assert len(rd.calls) == 1 and rd.calls[0][0][0] == ["YSXT", "APUS", "CABO", "ZERO", "NEGV", "LIST", "AXG"]
+
+
+def test_float_for_no_names_no_read():
     empty = Counter(ret={})
-    assert F.float_for([], D2, NOW, section=empty) == {} and empty.calls == []    # NEG: no names → no read
+    assert F.float_for([], D2, NOW, blocks=empty) == {} and empty.calls == []     # NEG: no names → no read
+    assert F.float_for(None, D2, NOW, blocks=empty) == {} and empty.calls == []
+
+
+def test_float_for_fault_raises_type_name_only(caplog):
+    caplog.set_level(logging.DEBUG)
+    boom = Counter(raises=RuntimeError(f"https://query2.finance.yahoo.com?apiKey={SECRET}"))
+    with pytest.raises(RuntimeError):
+        F.float_for(["YSXT"], D2, NOW, blocks=boom)                               # NEG: never swallowed into None
+    assert "RuntimeError" in caplog.text
+    assert SECRET not in caplog.text and "apiKey" not in caplog.text and "yahoo" not in caplog.text
+    with pytest.raises(TypeError):
+        F.float_for(["YSXT"], D2, NOW, blocks=Counter(ret=None), stale=_no_stale)  # NEG: a non-dict answer
+    with pytest.raises(TypeError):
+        F.float_for(["YSXT"], D2, NOW, blocks=Counter(ret=[("YSXT", 1)]), stale=_no_stale)
+    bad_stale = Counter(raises=ValueError("x"))
+    with pytest.raises(ValueError):                                               # NEG: a raising `stale` RAISES
+        F.float_for(["YSXT"], D2, NOW, blocks=Counter(ret={"YSXT": {"shares": 9e6, "src": "float"}}), stale=bad_stale)
+
+
+def test_float_for_suspect_follows_the_house_policy(monkeypatch):
+    from chart_maps.gajjala import constants as GC
+    blk = {"YSXT": {"shares": 30_000_000, "src": "float", "suspect": "float_exceeds_shares"}}
+    assert GC.FLOAT_SUSPECT_POLICY == "ineligible"
+    assert F.float_for(["YSXT"], D2, NOW, blocks=Counter(ret=blk), stale=_no_stale) == {"YSXT": None}   # NEG
+    monkeypatch.setattr(GC, "FLOAT_SUSPECT_POLICY", "shares_out")
+    assert F.float_for(["YSXT"], D2, NOW, blocks=Counter(ret=blk), stale=_no_stale) == \
+        {"YSXT": {"shares": 30_000_000, "src": "float"}}
+
+
+def test_float_for_stale_served_row_is_unknown_C5():
+    now = datetime(2026, 12, 14, 9, 0, tzinfo=ET)
+    old = _yf_block(45_000_000, 60_000_000, "stale_served", 9, now)
+    assert old["src"] == "float" and old["shares"] == 45_000_000                  # the raw block reads a figure …
+    assert F.float_for(["ZSQR"], D2, now, blocks=Counter(ret={"ZSQR": old})) == {"ZSQR": None}   # NEG … the default `stale` says unknown
+    fresh = _yf_block(45_000_000, 60_000_000, "cached", 2, now)
+    assert F.float_for(["ZSQR"], D2, now, blocks=Counter(ret={"ZSQR": fresh})) == \
+        {"ZSQR": {"shares": 45_000_000, "src": "float"}}
+    naive = now.astimezone(timezone.utc).replace(tzinfo=None)
+    with pytest.raises(TypeError):                                                # NEG: a naive now RAISES, never "not stale"
+        F.float_for(["ZSQR"], D2, naive, blocks=Counter(ret={"ZSQR": fresh}))
+
+
+def test_float_for_src_passes_through_unjudged_C3():
+    from chart_maps.gajjala_watch import float_read as FR
+    now = datetime(2026, 12, 14, 9, 0, tzinfo=ET)
+    fl_row = _yf_block(9_412_574, 26_705_175, "cached", 1, now)
+    so_row = _yf_block(None, 26_705_175, "cached", 1, now)
+    got = F.float_for(["A", "B"], D2, now, blocks=Counter(ret={"A": fl_row, "B": so_row}))
+    assert got == {"A": {"shares": 9_412_574, "src": "float"}, "B": {"shares": 26_705_175, "src": "shares_out_yf"}}
+    assert F.FLOAT_SRC == "float" and F.FLOAT_SRC in FR.FLOAT_SOURCE_WORDS
+
+
+def test_float_for_default_reader_is_the_strict_blocks(monkeypatch):
+    from chart_maps.gajjala_watch import float_read as FR
+    seen = []
+
+    def fake_blocks(names, session, now, tags_by=None, *, st, lookup):
+        seen.append((list(names), tags_by, st, lookup))
+        return {}
+    st, lk = object(), object()
+    monkeypatch.setattr(FR, "blocks", fake_blocks)
+    monkeypatch.setattr(FR, "_store", lambda: st)
+    monkeypatch.setattr(FR, "_status_lookup", lambda: lk)
+    assert F.float_for(["ysxt"], D2, NOW) == {"YSXT": None}
+    assert seen == [(["YSXT"], None, st, lk)]
+
+
+def test_float_for_default_reader_raises_where_section_would_not(monkeypatch):
+    from chart_maps.gajjala_watch import float_read as FR
+
+    class NoHandle:
+        @staticmethod
+        def coll(_name):
+            return None
+    monkeypatch.setattr(FR, "_store", lambda: NoHandle())
+    monkeypatch.setattr(FR, "_status_lookup", lambda: (lambda *a, **k: (None, "miss")))
+    assert FR.section(["YSXT"], D2, NOW) == {}                                    # the fail-soft wrapper answers {}
+    with pytest.raises(LookupError):
+        F.float_for(["YSXT"], D2, NOW)                                            # NEG: the filter's reader RAISES
+
+
+def test_facts_source_never_calls_section():
+    src = Path(F.__file__).read_text(encoding="utf-8")
+    assert ".section(" not in src and "float_read.section" not in src            # NEG
+    assert "blocks(" in src and "is_stale(" in src
+    for bad in ("20_000_000", "20000000", '"20M"'):
+        assert bad not in src, bad                                                # NEG: the cap is SFR.SF_FLOAT_MAX by name
 
 
 # ── spx_for ─────────────────────────────────────────────────────────────────────────────────────────────────────

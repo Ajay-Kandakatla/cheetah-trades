@@ -6,7 +6,9 @@ Every reader is a house engine reused by name, injected so tests count calls:
                 text is never logged — type name only)
   facts_for     prices.closed_daily_frame(sym, now=, period="2y", use_cache=False) → setup.day1_from — NO minute load of
                 day 1 at all; the held / day-1 numbers are the NIGHTLY bar's (rev 5)
-  float_for     gajjala_watch.float_read.section — display only (never a gate, never a network call)
+  float_for     gajjala_watch.float_read.blocks — the STRICT stored read (never a network call) + float_read.is_stale →
+                {SYM: {"shares", "src"} | None}; the float filter's input (2026-12-14, run._float_step). A fault RAISES —
+                never read as "no float on file"
   spx_for       SFR.SF_SPX_SYMBOL's prior close + its regular-hours minutes of the session — display only (S8 shown, never
                 a gate)
 """
@@ -75,25 +77,51 @@ def facts_for(sym, session: date, now, row: dict, *, daily=prices.closed_daily_f
     return setup.day1_from(df, session, row)
 
 
-def float_for(names, session: date, now, *, section=None) -> dict:
-    """{SYM: float shares | None} through gajjala_watch.float_read.section (stored reads only — display, never a gate).
-    A fault → every name None (one log line)."""
+FLOAT_SRC = "float"     # context._yf_read's `src` for Yahoo's FLOAT figure (a key of float_read.FLOAT_SOURCE_WORDS) — the ONLY source that can read "at or over": shares outstanding is an upper bound on the float [C3]
+
+
+def _float_blocks(names, session, now) -> dict:
+    """gajjala_watch.float_read.blocks — the STRICT core of `section` (stored reads only). RAISES on a fault."""
+    from chart_maps.gajjala_watch import float_read as FR
+    return FR.blocks(names, session, now, None, st=FR._store(), lookup=FR._status_lookup())
+
+
+def _float_stale(block, now) -> bool:
+    """gajjala_watch.float_read.is_stale(block, now) — a Yahoo read whose own as_of is at least the cache TTL old (an
+    expired row served under a 429 marker) [C5]. `now` must be aware (the pass's is); a naive one raises → a fault."""
+    from chart_maps.gajjala_watch import float_read as FR
+    return bool(FR.is_stale(block, now))
+
+
+def float_for(names, session: date, now, *, blocks=None, stale=None) -> dict:
+    """{SYM: {"shares": int, "src": str | None} | None} — the float filter's input; every name asked is a key.
+    None = unknown: no block on file, a non-dict block, tab._float_shares_of(block) None (a suspect float under
+    GC.FLOAT_SUSPECT_POLICY "ineligible", shares ≤ 0, no number), or a stale block. STRICT: a fault in `blocks` or
+    `stale` RAISES (one log line, the TYPE NAME only) — never swallowed into None; a non-dict answer raises TypeError.
+    No names → {} and NO read. `src` is passed through unjudged — the comparison and the source rule live in
+    run._float_step only."""
     names = [str(s).upper() for s in names or [] if isinstance(s, str) and s.strip()]
-    out = {s: None for s in names}
     if not names:
-        return out
+        return {}
+    read = blocks if blocks is not None else _float_blocks
+    is_stale = stale if stale is not None else _float_stale
     try:
-        if section is None:
-            from chart_maps.gajjala_watch import float_read
-            section = float_read.section
-        blocks = section(names, session, now) or {}
-    except Exception as exc:                                    # noqa: BLE001
-        log.warning("stockfessor: float read failed: %s", type(exc).__name__)
+        from chart_maps.gajjala import tab
+        got = read(names, session, now)
+        if not isinstance(got, dict):
+            raise TypeError("float blocks answer is not a dict")
+        out: dict = {}
+        for s in names:
+            b = got.get(s)
+            shares = tab._float_shares_of(b) if isinstance(b, dict) else None
+            if shares is None or is_stale(b, now):
+                out[s] = None
+                continue
+            out[s] = {"shares": shares, "src": b.get("src")}
         return out
-    for s in names:
-        b = blocks.get(s) if isinstance(blocks, dict) else None
-        out[s] = _num(b.get("shares")) if isinstance(b, dict) else None
-    return out
+    except Exception as exc:
+        log.warning("stockfessor: float read failed: %s", type(exc).__name__)
+        raise
 
 
 def spx_for(session: date, now, *, minutes=data.load_intraday, daily=prices.closed_daily_frame) -> Optional[dict]:

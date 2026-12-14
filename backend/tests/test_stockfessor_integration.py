@@ -30,7 +30,9 @@ import pytest
 
 from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala_watch import constants as WC
+from chart_maps.gajjala_watch import float_read as FR
 from chart_maps.stockfessor import board as B
+from chart_maps.stockfessor import facts as SFF
 from chart_maps.stockfessor import nightly as N
 from chart_maps.stockfessor import rules as SFR
 from chart_maps.stockfessor import run as R
@@ -50,6 +52,25 @@ CRONTAB = BACKEND / "crontab"
 D0, D1, D2, MON = date(2026, 12, 9), date(2026, 12, 10), date(2026, 12, 11), date(2026, 12, 14)
 NOT_HELD_12_10 = {"PDC", "ICCM", "VNDA", "RANI"}           # spec §1.4: 13 of the 17 12-10 runners held open→high
 HELD_12_11 = {"CABO", "AIIO", "ZSQR", "PASW", "GVH", "PMEC", "XTLB", "SFIX", "FISN", "AUC"}   # spec §1.4 / §5.5
+FLOAT_OVER_12_11 = {"ZSQR", "SFIX", "FISN", "AUC"}         # spec sf_float §1.3: the held 12-11 names whose float is ≥ 20M
+CACHE_ROWS = FIX / "float_split_cache_rows_2026_12_14.json"   # WP-D's byte copy of the critic's read-only shares_cache find
+
+
+def _stored_floats() -> dict:
+    """Stored reads 2026-12-14 (spec sf_float §1.3 — one read-only shares_cache find, 04:00 ET; the rows of
+    CACHE_ROWS, never retyped) in float_for's answer shape: a Yahoo FLOAT figure → {"shares", "src": "float"}; shares
+    outstanding only → {"shares", "src": "shares_out_yf"}. A name with no row (most 12-10 names: the find covered the
+    study's names) answers None = unknown — the card is kept."""
+    out = {}
+    for sym, row in json.loads(CACHE_ROWS.read_text(encoding="utf-8"))["rows"].items():
+        if row.get("float_shares"):
+            out[sym] = {"shares": row["float_shares"], "src": SFF.FLOAT_SRC}
+        elif row.get("shares_outstanding"):
+            out[sym] = {"shares": row["shares_outstanding"], "src": "shares_out_yf"}
+    return out
+
+
+STORED_FLOATS = _stored_floats()
 
 
 def et(h, m, day=D2) -> datetime:
@@ -104,10 +125,13 @@ def _synth_daily(row: dict, day1: date, n: int = 260) -> pd.DataFrame:
 
 
 class Edge:
-    """The ONLY fakes: the list store read, the split / daily / minute / float readers. Counts every call."""
+    """The ONLY fakes: the list store read, the split / daily / minute / float readers. Counts every call.
+    float_for answers the stored reads 2026-12-14 (STORED_FLOATS) unless `floats` overrides them per name."""
 
-    def __init__(self, rows: list, day1: date):
+    def __init__(self, rows: list, day1: date, floats: dict | None = None):
         self.rows, self.day1 = rows, day1
+        self.floats = STORED_FLOATS if floats is None else floats
+        self.float_names: list = []
         self.n = {"list_for": 0, "build_list": 0, "split": 0, "daily": 0, "minutes": 0}
         self.minute_calls: list = []
 
@@ -146,14 +170,14 @@ class Edge:
             return _ysxt_minutes()
         return None                                            # SYNTHETIC gap: no other name has minute bars here
 
-    @staticmethod
-    def float_for(names, session, now):
-        return {s: None for s in names}
+    def float_for(self, names, session, now):
+        self.float_names.append(list(names))
+        return {s: self.floats.get(s) for s in names}
 
 
-def _pass(day1: date, now: datetime, *, dry: bool, db=None):
+def _pass(day1: date, now: datetime, *, dry: bool, db=None, floats: dict | None = None):
     rows = _runners(day1)
-    edge = Edge(rows, day1)
+    edge = Edge(rows, day1, floats)
     db = db if db is not None else FakeDB()
     sink: list = []
     if dry:
@@ -271,23 +295,29 @@ def _qual(db):
     return read, calls
 
 
-def test_tag_board_on_the_real_aplus_golden_cabo_and_sfix_never_axg(mon_db):
+def test_tag_board_on_the_real_aplus_golden_cabo_only_sfix_float_over_never_axg(mon_db):
+    """Ajay 2026-12-14 "Yes make it hard filter please": SFIX (a held 12-11 runner, stored float 110.6M) is
+    `qualifies False` / `why float_over` → NOT tagged; CABO (4.5M) keeps its tag. Through the REAL store.qualifying."""
     golden = json.loads(APLUS_GOLDEN.read_text(encoding="utf-8"))
     out = copy.deepcopy(golden)
     assert out["session"]["date"] == MON.isoformat() and out["sub"] == GC.PAST_APLUS_SUB
-    q = {d["symbol"]: d["qualifies"] for d in S.days_for(MON, db=mon_db)}
-    assert q["CABO"] is True and q["SFIX"] is True and q["ELPW"] is False             # the daily bar decides
+    by = {d["symbol"]: d for d in S.days_for(MON, db=mon_db)}
+    assert by["CABO"]["qualifies"] is True and by["ELPW"]["qualifies"] is False       # the daily bar decides
+    assert by["SFIX"]["qualifies"] is False and by["SFIX"]["why"] == R.FLOAT_OVER_WHY   # NEG: his float filter
+    assert by["SFIX"]["float"] == STORED_FLOATS["SFIX"]["shares"] and by["SFIX"]["float_state"] == R.FLOAT_OK
+    assert by["CABO"]["float"] == STORED_FLOATS["CABO"]["shares"] and by["CABO"]["float_state"] == R.FLOAT_OK
     read, calls = _qual(mon_db)
     n = TG.tag_board(out, MON.isoformat(), GC.PAST_APLUS_SUB, read=read)
-    assert n >= 2 and len(calls) == 1                                                 # ONE read
+    assert n >= 1 and len(calls) == 1                                                 # ONE read
     tagged = {t["symbol"] for t in out["tiles"] if "sf_text" in t}
-    assert tagged == {"CABO", "SFIX"}
+    assert tagged == {"CABO"}
     for t in out["tiles"]:
         if t["symbol"] in tagged:
             assert t["sf_text"] == SFR.SF_TAG_TEXT and t["sf_title"].startswith("🎓")
-    for t in out["tiles"]:                                                            # NEG: AXG / ELPW never
-        if t["symbol"] in ("AXG", "ELPW"):
+    for t in out["tiles"]:                                                            # NEG: SFIX / AXG / ELPW never
+        if t["symbol"] in ("SFIX", "AXG", "ELPW"):
             assert "sf_text" not in t and "sf_title" not in t
+    assert "SFIX" in {t["symbol"] for t in golden["tiles"]}                          # SFIX IS on the A+ golden
 
 
 def test_NEG_tag_board_changes_only_the_tag_keys_and_never_the_order(mon_db):
@@ -325,10 +355,105 @@ def test_tag_watch_on_watch_rows_aplus_only(mon_db):
             {"symbol": "ZSQR", "auto": {"why": "potential"}}]
     before = copy.deepcopy(rows)
     read, calls = _qual(mon_db)
-    assert TG.tag_watch(rows, MON.isoformat(), read=read) == 2
-    assert [r["symbol"] for r in rows if "sf_text" in r] == ["CABO", "SFIX"]
+    assert TG.tag_watch(rows, MON.isoformat(), read=read) == 1
+    assert [r["symbol"] for r in rows if "sf_text" in r] == ["CABO"]                  # NEG: SFIX float_over — no tag
     assert sorted(calls[0]) == sorted([(MON.isoformat(), "CABO"), (MON.isoformat(), "SFIX"), (MON.isoformat(), "AXG")])
     assert [{k: v for k, v in r.items() if k not in TG.TAG_KEYS} for r in rows] == before   # NEG: nothing else moved
+
+
+# ── 4b. his float filter end to end (spec sf_float main-session step 2; Ajay 2026-12-14 "Yes make it hard filter please")
+def _mon_block(db):
+    return B.block(None, session=MON, now=et(10, 46, MON), is_today=True, in_window=True, tf="5m", v=None,
+                   days=lambda s: S.days_for(s, db=db), last=lambda s: S.last_pass(s, db=db))
+
+
+def test_monday_block_lists_the_four_float_over_names_quiet_never_as_cards():
+    """The Monday 12-14 pass over the 12-11 runners with the stored reads. Held names UNDER the cap stay in the card
+    path (a minute read is made — they serve `no_bars` here only because the fixture is a SYNTHETIC gap: no minute
+    bars for non-YSXT names); the four at or over are quiet `float_over` rows with NO minute read."""
+    _out, mon_db, edge, _rows, _ = _pass(D2, et(10, 45, MON), dry=False)
+    blk = _mon_block(mon_db)
+    tiles = blk.pop("_tiles")
+    quiet = {q["symbol"]: q for q in blk["quiet"]}
+    assert {s for s, q in quiet.items() if q["why"] == R.FLOAT_OVER_WHY} == FLOAT_OVER_12_11
+    for sym, figure in (("ZSQR", "51.7M"), ("SFIX", "110.6M"), ("FISN", "31.9M"), ("AUC", "21.8M")):   # spec §1.3
+        assert quiet[sym]["text"].startswith(f"🎓 float {figure} — his under 20.0M (S3)"), quiet[sym]["text"]
+    assert not {t["symbol"] for t in tiles} & FLOAT_OVER_12_11                       # NEG: never a card
+    loaded = {s for s, _d in edge.minute_calls}
+    assert not loaded & FLOAT_OVER_12_11                                              # NEG: no minute read for them
+    assert loaded >= HELD_12_11 - FLOAT_OVER_12_11                                   # the under-cap names are read
+    assert quiet["CABO"]["why"] == "no_bars"                                         # 4.5M — SYNTHETIC gap only
+    assert len(tiles) + len(blk["quiet"]) == 18 and blk["n_held"] == len(HELD_12_11)   # title still counts held names
+    assert edge.float_names == [sorted(HELD_12_11, key=[r["symbol"] for r in _rows].index)]   # ONE read, list order
+    days = {d["symbol"]: d for d in S.days_for(MON, db=mon_db)}
+    for sym in FLOAT_OVER_12_11:
+        assert days[sym]["qualifies"] is False and days[sym].get("read") is None and not days[sym].get("ring")
+    ok, pas = S.last_pass(MON, db=mon_db)
+    assert ok and pas["facts"]["float_over"] == len(FLOAT_OVER_12_11)
+    assert not any(str(f).startswith("float:") for f in pas["faults"])                # NEG: no fault on stored reads
+
+
+def test_shares_out_26_7m_keeps_its_card_and_its_tag():                            # [C3]
+    """YSXT's own shape (float 9.4M, shares out 26,705,175): shares outstanding is an UPPER bound on the float, so a
+    shares-out figure at or over the cap proves nothing — unknown, the card AND the 🎓 tag stay."""
+    ysxt_out = json.loads(CACHE_ROWS.read_text(encoding="utf-8"))["rows"]["YSXT"]["shares_outstanding"]
+    assert ysxt_out == 26_705_175 and ysxt_out >= SFR.SF_FLOAT_MAX                    # spec §1.3 (26.7M)
+    floats = dict(STORED_FLOATS, CABO={"shares": ysxt_out, "src": "shares_out_yf"})
+    _out, db, edge, _rows, _ = _pass(D2, et(10, 45, MON), dry=False, floats=floats)
+    cabo = {d["symbol"]: d for d in S.days_for(MON, db=db)}["CABO"]
+    assert cabo["qualifies"] is True and cabo.get("why") != R.FLOAT_OVER_WHY
+    assert cabo["float"] is None and cabo["float_state"] == R.FLOAT_OK              # unknown — asked again next pass
+    assert ("CABO", MON) in edge.minute_calls                                       # still in the card path
+    blk = _mon_block(db)
+    blk.pop("_tiles")
+    assert {q["symbol"]: q["why"] for q in blk["quiet"]}["CABO"] == "no_bars"        # SYNTHETIC gap, never float_over
+    golden = json.loads(APLUS_GOLDEN.read_text(encoding="utf-8"))
+    out = copy.deepcopy(golden)
+    read, _ = _qual(db)
+    TG.tag_board(out, MON.isoformat(), GC.PAST_APLUS_SUB, read=read)
+    assert "CABO" in {t["symbol"] for t in out["tiles"] if "sf_text" in t}
+    rows = [{"symbol": "CABO", "aplus": {"state": "aplus"}}]
+    assert TG.tag_watch(rows, MON.isoformat(), read=read) == 1 and "sf_text" in rows[0]
+    edge.floats = STORED_FLOATS
+    R.run_pass(et(10, 50, MON), db=db, deps=edge.deps())
+    assert "CABO" in edge.float_names[-1]                                             # an unknown is asked again
+    assert {d["symbol"]: d for d in S.days_for(MON, db=db)}["CABO"]["float"] == STORED_FLOATS["CABO"]["shares"]
+
+
+def test_NEG_shares_out_over_the_cap_is_never_float_over_even_for_the_four():
+    floats = {s: ({"shares": v["shares"], "src": "shares_out_yf"} if s in FLOAT_OVER_12_11 else v)
+              for s, v in STORED_FLOATS.items()}
+    _out, db, *_ = _pass(D2, et(10, 45, MON), dry=False, floats=floats)
+    days = {d["symbol"]: d for d in S.days_for(MON, db=db)}
+    assert all(days[s]["qualifies"] is True and days[s]["float"] is None for s in FLOAT_OVER_12_11)
+
+
+def test_NEG_unknown_floats_keep_every_card_and_tag():
+    """A float not on file keeps its card: with every name unknown, SFIX is a card and carries the 🎓 tag."""
+    _out, db, edge, _rows, _ = _pass(D2, et(10, 45, MON), dry=False, floats={})
+    docs = S.days_for(MON, db=db)
+    assert all(d["qualifies"] is True for d in docs if d["symbol"] in HELD_12_11)
+    assert len([d for d in docs if d["symbol"] in HELD_12_11]) == len(HELD_12_11)
+    assert not any(d.get("why") == R.FLOAT_OVER_WHY for d in docs)
+    golden = json.loads(APLUS_GOLDEN.read_text(encoding="utf-8"))
+    out = copy.deepcopy(golden)
+    read, _ = _qual(db)
+    TG.tag_board(out, MON.isoformat(), GC.PAST_APLUS_SUB, read=read)
+    assert {t["symbol"] for t in out["tiles"] if "sf_text" in t} == {"CABO", "SFIX"}
+
+
+def test_float_cross_pins_between_the_pass_the_board_the_words_and_the_reader():
+    assert R.FLOAT_OVER_WHY == B.QUIET_WHYS[8] and R.FLOAT_OVER_WHY in W.QUIET_WORDS
+    assert R.FLOAT_OK == B.FLOAT_READ
+    assert SFF.FLOAT_SRC in FR.FLOAT_SOURCE_WORDS
+    cap = SFR.SF_FLOAT_MAX
+    grid = (1, 0.5, 41_870, 2_197_626, 9_412_574, cap - 1, cap, cap + 1, float(cap), 45_000_000, 110_555_431, 1e12,
+            0, 0.0, -1, -0.5, "9", "x", float("nan"), float("inf"), -float("inf"), True, False, None, [1],
+            {"shares": 1})
+    for x in grid:
+        assert (B.float_read({"float": x, "float_state": R.FLOAT_OK}) is None) == (R._float_ok(x) is None), x
+        assert B.float_read({"float": x, "float_state": R.FLOAT_FAULT}) is None, x   # NEG: a fault is no reading
+        assert B.float_read({"float": x}) is None, x                                 # NEG: stored before the filter
 
 
 # ── 5. the crontab lines (REPO only — HIS install) ────────────────────────────────────────────────────────────────

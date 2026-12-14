@@ -12,7 +12,14 @@ One pass:
      no day doc, no fetch.
   3. per runner, list order: no stored facts this session → setup.holds_bar(row); not held → a `not_held` day doc (no
      fetch); held → facts.splits_since (fault → split_unchecked, retried; split → final `split`) → facts.facts_for (why →
-     that quiet reason; "no_daily" retried). Stored ONCE: run, facts, holds, float, qualifies = held, no split, a Day1.
+     that quiet reason; "no_daily" retried). Stored ONCE: run, facts, holds, qualifies = held, no split, a Day1.
+  3b. his float filter (Ajay 2026-12-14: "Yes make it hard filter please"; his S3 [3:40] "float under 20 million") —
+     BEFORE any minute read, EVERY pass: ONE Deps.float_for read (stored reads only) for every qualifying name the
+     filter holds no figure for. A Yahoo FLOAT figure at or over SFR.SF_FLOAT_MAX → qualifies False, why `float_over`
+     (final for the session: no minute read, no trigger, no ring). A figure under the cap (float, or shares out — the
+     float is never above it) keeps the card and is not asked again. UNKNOWN (nothing on file, a suspect or expired
+     figure, shares out at or over the cap) keeps the card and is asked again next pass. A read FAULT (the batch, or one
+     name) disqualifies nobody: `float:{Type}` / `float:{SYM}:{Type}` in faults, float_state "fault", asked again.
   4. qualifying, not final → cut at SFR.SF_MAX_NAMES (the rest `over_limit`) → ONE minute load each → GB.build_frames
      (5m) → setup.read → triggered with an entry → ledger.walks on the SAME minute list; ONE SPY read per pass (zero when
      no name loads) — display only.
@@ -58,6 +65,9 @@ log = logging.getLogger("chart_maps.stockfessor.run")
 ET = ZoneInfo("America/New_York")
 
 RETRY_WHY = ("split_unchecked",)                  # facts read again next pass (§3.4: a split fault; + a "no_daily" day 1)
+FLOAT_OVER_WHY = "float_over"            # Ajay 2026-12-14: "Yes make it hard filter please" — a float FIGURE at or over SFR.SF_FLOAT_MAX (his S3 [3:40] "float under 20 million"); FINAL for the session
+FLOAT_STATES = ("ok", "fault")           # the day doc's `float_state` — APPEND only. ok: the filter's read answered for this name (a figure, or unknown). fault: the read raised — asked again next pass
+FLOAT_OK, FLOAT_FAULT = FLOAT_STATES
 QUIET_OF_DAY1_WHY = {"no_daily": "no_facts", "as_of": "no_facts", "bars_disagree": "bars_disagree"}
 
 
@@ -104,7 +114,7 @@ class Deps:
     split_fetch: Callable = drop10_tab.fetch_splits_strict  # (sym, since_iso) → [split] — RAISES on a fault
     daily: Callable = prices.closed_daily_frame            # (sym, now=, period=, use_cache=) → DataFrame | None
     minutes: Callable = dt_data.load_intraday              # (sym, day, include_premarket=) → DataFrame | None
-    float_for: Callable = SFF.float_for                    # (names, session, now) → {SYM: shares | None} — display only
+    float_for: Callable = SFF.float_for                    # (names, session, now) → {SYM: {"shares", "src"} | None}; RAISES on a fault — the float filter's input
 
 
 def _dry_deps() -> Deps:
@@ -248,7 +258,7 @@ def _spx_block(spx: Optional[dict], ref: Optional[datetime]) -> Optional[dict]:
 def _blank_day(siso: str, day1: date, row: dict, now: datetime) -> dict:
     sym = str(row.get("symbol") or "").upper()
     return {"_id": store.day_id(siso, sym), "session": siso, "symbol": sym, "day1": _iso(day1), "run": _jsonable(row),
-            "facts": None, "holds": None, "qualifies": False, "float": None, "split": None, "why": None, "read": None,
+            "facts": None, "holds": None, "qualifies": False, "float": None, "float_state": None, "split": None, "why": None, "read": None,
             "walks": None, "spx": None, "tile": None, "updated_at": now, "v": SFR.SF_VERSION}
 
 
@@ -308,7 +318,8 @@ def _new_pass(now: datetime, session: date) -> dict:
     siso = _iso(session)
     return {"_id": f"{siso}|{now.astimezone(ET).strftime('%H:%M:%S')}", "at": now, "session": siso,
             "day1": _iso(KL.prev_market_day(session)), "state": PASS_OK, "n_runners": 0, "n_held": 0, "names": 0,
-            "over_limit": 0, "facts": {"new": 0, "daily": 0, "split": 0}, "bars": {"loaded": 0, "no_bars": 0, "failed": 0},
+            "over_limit": 0, "facts": {"new": 0, "daily": 0, "split": 0, "float": 0, "float_over": 0, "float_unknown": 0},
+            "bars": {"loaded": 0, "no_bars": 0, "failed": 0},
             "states": {}, "graded": 0, "faults": [], "wall_s": 0.0}
 
 
@@ -359,7 +370,6 @@ def _claimed(db, now, session, deps: Deps, symbols, t0, out: dict, *, dry: bool,
     write = (lambda d: None) if dry else (lambda d: store.write_day(db, d))
 
     # 3. facts — once per (session, SYM)
-    fresh_held: list = []
     for row in rows:
         sym = row["symbol"].upper()
         doc = docs.get(sym)
@@ -372,16 +382,12 @@ def _claimed(db, now, session, deps: Deps, symbols, t0, out: dict, *, dry: bool,
             log.warning("stockfessor: facts %s failed: %s", sym, type(exc).__name__)
             continue
         docs[sym] = doc
-        if doc.get("qualifies"):
-            fresh_held.append(sym)
-    if fresh_held:
-        try:
-            fl = deps.float_for(fresh_held, session, now) or {}
-        except Exception as exc:                                # noqa: BLE001
-            out["faults"].append(f"float:{type(exc).__name__}")
-            fl = {}
-        for sym in fresh_held:
-            docs[sym]["float"] = fl.get(sym) if isinstance(fl, dict) else None
+    # 3b. his float filter — ONE read for every qualifying name the filter holds no figure for, list order
+    need = list(dict.fromkeys(r["symbol"].upper() for r in rows if _needs_float(docs.get(r["symbol"].upper()))))
+    if need:
+        _float_step(need, docs, session, now, deps, out)
+        if sink is not None:
+            sink.extend(docs[s] for s in need if docs[s].get("why") == FLOAT_OVER_WHY)
     for row in rows:
         sym = row["symbol"].upper()
         d = docs.get(sym)
@@ -438,6 +444,82 @@ def _needs_facts(doc) -> bool:
         return True
     f = doc.get("facts") if isinstance(doc.get("facts"), dict) else {}
     return doc.get("why") == QUIET_OF_DAY1_WHY[setup.DAY1_WHY[0]] and f.get("why") == setup.DAY1_WHY[0]
+
+
+def _figure(x) -> Optional[float]:
+    """A share count the filter can read: an int / float (never a bool), finite and > 0 → float(x); else None.
+    No comparison here — it cannot raise. The ONE screen is setup._float_figure (step R, 2026-12-14)."""
+    return setup._float_figure(x)
+
+
+def _float_ok(shares) -> Optional[bool]:
+    """True under SFR.SF_FLOAT_MAX · False at or over · None when _figure(shares) is None. THE comparison is
+    setup.float_ok (the screen + the one line; setup.checks' Float row calls the same function) — never retyped."""
+    return setup.float_ok(shares)
+
+
+def _needs_float(doc) -> bool:
+    """A qualifying doc the filter holds no figure for: a dict, qualifies is True, and NOT (float_state == FLOAT_OK and
+    _figure(doc.get("float")) is not None). So: new this pass · a fault last pass · an unknown reading (asked again
+    every pass — stored reads only, ONE batch) [C4] · a doc stored before the filter. Never calls the comparison."""
+    if not isinstance(doc, dict) or doc.get("qualifies") is not True:
+        return False
+    return not (doc.get("float_state") == FLOAT_OK and _figure(doc.get("float")) is not None)
+
+
+def _float_fault(names, docs, now, out, exc, *, sym=None) -> None:
+    """A fault is not a reading: out["faults"] gains f"float:{Type}" (the batch) or f"float:{SYM}:{Type}" (one name) —
+    each string at most once a pass; ONE log.warning with the TYPE NAME only; each name whose float_state is not already
+    FLOAT_FAULT gets {"float_state": FLOAT_FAULT, "updated_at": now, "_dirty": True}. float / qualifies / why untouched."""
+    kind = type(exc).__name__
+    tag = f"float:{sym}:{kind}" if sym else f"float:{kind}"
+    if tag not in out["faults"]:
+        out["faults"].append(tag)
+    if sym:
+        log.warning("stockfessor: float read %s failed: %s", sym, kind)
+    else:
+        log.warning("stockfessor: float read failed: %s", kind)
+    for s in names:
+        d = docs.get(s)
+        if isinstance(d, dict) and d.get("float_state") != FLOAT_FAULT:
+            d.update({"float_state": FLOAT_FAULT, "updated_at": now, "_dirty": True})
+
+
+def _float_step(need: list, docs: dict, session, now, deps: Deps, out: dict) -> None:
+    """Step 3b (module docstring): ONE deps.float_for read of `need`, then each name decided in its OWN try [C7].
+    Only a FLOAT-source figure can read "at or over" [C3]; an ANSWERED reading always replaces the stored float, by
+    None too [C6]; a doc is written only when something changed — an unknown name is asked every pass [C4]."""
+    out["facts"]["float"] += len(need)
+    try:
+        fl = deps.float_for(list(need), session, now)
+        if not isinstance(fl, dict):
+            raise TypeError("float answer is not a dict")
+    except Exception as exc:                                    # noqa: BLE001
+        _float_fault(need, docs, now, out, exc)
+        return
+    for sym in need:
+        d = docs[sym]
+        try:
+            got = fl.get(sym)
+            if got is None:
+                shares, src = None, None
+            elif isinstance(got, dict):
+                shares, src = got.get("shares"), got.get("src")
+            else:
+                raise TypeError("float reading is not a dict")
+            ok = _float_ok(shares)
+            if ok is False and src != SFF.FLOAT_SRC:
+                ok = None                                       # shares outstanding at or over the cap proves nothing
+            new = shares if ok is not None else None
+            if d.get("float") != new or d.get("float_state") != FLOAT_OK or ok is False:
+                d.update({"float": new, "float_state": FLOAT_OK, "updated_at": now, "_dirty": True})
+            if ok is None:
+                out["facts"]["float_unknown"] += 1
+            elif ok is False:
+                d.update({"why": FLOAT_OVER_WHY, "qualifies": False})
+                out["facts"]["float_over"] += 1
+        except Exception as exc:                                # noqa: BLE001
+            _float_fault([sym], docs, now, out, exc, sym=sym)
 
 
 def _write_soft(write, d: dict, out: dict) -> None:
@@ -600,9 +682,14 @@ def main(argv=None) -> int:
         if a.json:
             print(json.dumps(res, default=str, sort_keys=True))
         else:
+            ff = res.get("facts") or {}
             print(f"{res.get('state')} · day 1 {res.get('day1')} · runners {res.get('n_runners')} · held "
-                  f"{res.get('n_held')} · read {res.get('names')} · states {res.get('states')} · wall {res.get('wall_s')} s")
+                  f"{res.get('n_held')} · read {res.get('names')} · states {res.get('states')} · wall {res.get('wall_s')} s"
+                  f" · float asked {ff.get('float')} · over {ff.get('float_over')} · unknown {ff.get('float_unknown')}")
         for d in sink:
+            if d.get("why") == FLOAT_OVER_WHY:
+                print(f"  {d.get('symbol')}: quiet {FLOAT_OVER_WHY} · float {d.get('float')}")
+                continue
             rd = d.get("read") or {}
             print(f"  {d.get('symbol')}: {rd.get('state')} · reclaim {rd.get('reclaim_t')} · in {rd.get('entry_px')} "
                   f"at {rd.get('entry_t')} · gain {rd.get('gain_pct')}")

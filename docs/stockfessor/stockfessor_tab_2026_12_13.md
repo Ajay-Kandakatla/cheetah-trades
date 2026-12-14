@@ -70,3 +70,65 @@ Read-only check 2026-12-13 22:40 ET (throwaway `verify-sf`, branch code mounted 
 Q12 own crontab line (vs GG's pass spawning it) · Q13 a gap-and-fade counts as a runner · Q14 GG's scanner numbers kept ·
 Q15 🏁 tag date = each row's own date · Q16 what counts as A+ per surface · Q17 outside the GG family · Q18 21:10 + 04:02
 nightly, pass :03/:08 … 04:03–16:05. Deploy and the crontab install are his word.
+
+## 2026-12-14 — float under 20M is a HARD FILTER (spec sf_float rev 2)
+
+Ajay 2026-12-14 ~03:45 ET: "stockfessor has one more rule to chceck if its a low float stock did we add that" — it was a
+shown check only (the card's Float row, ✓/✗, never a gate) — then: "Yes make it hard filter please". His rule:
+SF S3 uxs0K5urmoc [3:40] "float under 20 million" = `rules.SF_FLOAT_MAX`. Shadow only. On GG surfaces only the 🎓 label
+moves — no GG gate, sort, seat or push.
+
+- **The pass decides** (`run._float_step`, step 3b — before any minute read, ONE stored-reads batch per pass through the
+  strict `facts.float_for` → `float_read.blocks`). A Yahoo FLOAT figure at or over the cap → `qualifies False` + `why
+  "float_over"` (final for the session): no minute read, no trigger, no ring, no 🏁 row, no 🎓 tag. Under the cap (a float
+  figure, or shares outstanding — the float is never bigger) → the card stays. Everything else is unknown — nothing on
+  file, a suspect figure, a row older than the cache TTL, shares outstanding at or over the cap — and **a float not on
+  file keeps its card** and its tag, asked again next pass. A read fault disqualifies nobody (`faults` `float:…`, asked
+  again). The day doc carries `float_state` (`ok` / `fault`). Details: `docs/stockfessor/pass_2026_12_13.md`.
+- **The served side reads the verdict** (`board.py`, `words.py`): the quiet row "🎓 float 51.7M — his under 20.0M (S3) ·
+  …" (`why float_over`, `QUIET_WHYS[8]`); the card's Float row "… · his under 20.0M (S3) · filter" or "float unknown — his
+  under 20.0M not checked"; the 🏁 skips a `float_over` doc; the ⓘ fold names the filter. The tag follows `qualifies` —
+  no tag code changed. Details: `docs/stockfessor/rules_2026_12_13.md`, `board_tags_2026_12_13.md`.
+- **The one comparison** — step R, on his word: `setup.float_ok(shares)` (a share-count screen + `< SFR.SF_FLOAT_MAX`),
+  called by `setup.checks` (the Float row) and by `run._float_ok` (the filter). `rules.py`: `SF_FLOAT_MAX` re-tagged
+  under its own header "his float filter — a HARD FILTER on the live tab; the study never applied it (no float history by
+  date)", his S3 lead kept FIRST (`words._stated_sources` parses it). The study rendered 12-14 03:48 ET; its frozen run
+  re-runs from commit `8d051283` and its artefacts are filed in `eod-audits/research/2026-12-14_stockfessor/` (prereg
+  dated line).
+- **The data on hand** — `docs/research/stockfessor_float_split_2026_12_14.md` (re-run:
+  `backend/scripts/stockfessor_float_split.py`). It is a lookahead sensitivity, no verdict; the filter is his rule.
+
+| File | What (12-14) |
+|---|---|
+| `backend/tests/test_stockfessor_integration.py` | `Edge.float_for` answers the stored reads 2026-12-14 (the rows of `float_split_cache_rows_2026_12_14.json`, never retyped): SFIX `qualifies False`, NOT tagged on the real 🅰️ golden — CABO only; `tag_watch` tags CABO only; the Monday block lists ZSQR 51.7M / SFIX 110.6M / FISN 31.9M / AUC 21.8M with `why float_over`, no minute read for them; [C3] a held name answered as shares out 26.7M keeps its card path and its tag; NEG all-unknown keeps every card and tag; cross pins `R.FLOAT_OVER_WHY == B.QUIET_WHYS[8]` ∈ `W.QUIET_WORDS`, `R.FLOAT_OK == B.FLOAT_READ`, `SFF.FLOAT_SRC` ∈ `float_read.FLOAT_SOURCE_WORDS`, `B.float_read` None ⇔ `R._float_ok` None on a grid |
+| `backend/tests/test_stockfessor_float_rule_2026_12_14.py` | step R: `setup.float_ok` boundary + NEG grid, `checks` / the pass call it, the comparison typed once, the re-tag, the prereg line, NEG the study freeze not loosened |
+| `frontend/src/lib/newFeatures.ts` | ✨ `stockfessor-float-filter-2026-12-14`, directly above `stockfessor-tab-2026-12-13` (test `newFeatures.stockfessorFloat.test.ts`) |
+| `frontend/scripts/contracts.mjs` | block "🎓 Stock Fessor float filter (2026-12-14)" |
+| `frontend/src/lib/gajjala.ts` | comment only — `float_over` in the quiet-row reason list (no FE code enumerates reasons) |
+| `frontend/src/components/__fixtures__/stockfessor_board_2026_12_13.json` | byte copy of the regenerated backend golden |
+
+The live tab shows none of it until the deploy AND his crontab install (no pass doc exists yet) — deploy first, crontab
+after, so no doc is ever stored without the filter.
+
+### HIS CALL (spec sf_float §7 — defaults shipped as listed; none decided for him)
+
+1. **Unknown float keeps the card and the 🎓 tag** (default). The other reading: unknown = no card — what GG's own K8 float
+   gate does. On the data on hand (lookahead) the "no figure" names did worst (19 trades), mostly old names with no row today.
+2. **Suspect float** (figure on file larger than shares out) reads as unknown → keeps the card.
+3. **Shares outstanding only proves "under"**: shares out at or over 20M with no float on file = unknown, card kept. The
+   other reading: count it as the float — that would have filtered YSXT had Yahoo's float field been empty.
+4. **An unknown float is asked again every pass** (stored reads only). The other reading: read once per session.
+5. **A row older than 7 days is unknown** even when Yahoo's 429 marker serves it. The other reading: floats move rarely — trust it.
+6. **A name already triggered** when a late figure answers at or over 20M leaves the cards, the 🏁 and the tag. The other
+   reading: the float is settled at the entry and the row stays.
+7. **Which float source wins** (Yahoo's figure on file vs Massive / SEC) — open since 12-02; this filter inherits it.
+8. **A hard cut at exactly 20M on Yahoo's figure**: 6 of the 124 study rows sit within 10% of it (AUC 21.8M is filtered
+   today); 7 rows carry a float under 5% of shares out (AIIO 41.9K vs 8.9M) and pass. No tolerance band is built.
+9. **Landing title unchanged** ("k of n runners held ½" — still counts held names, over-20M ones included).
+10. **The word "filter" on the card's Float row** and the fold sentence wording.
+11. ~~Re-tag `rules.py` / `setup.py` now or after the study's outcome doc is filed~~ — **DONE 2026-12-14 on his word**
+    ("Yes make it hard filter please"), after the study rendered (step R above).
+12. **The study's verdict on the tab** — the served "UNMEASURED" word and the outcome doc are still owed from the study
+    itself; not touched here.
+13. **Keep the filter at all, given the split** — built because he asked; the split is filed so he can weigh it.
+14. **Deploy and the crontab install** — his word; deploy first, crontab after.

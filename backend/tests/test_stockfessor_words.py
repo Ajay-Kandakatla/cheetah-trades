@@ -18,7 +18,8 @@ from chart_maps.stockfessor import rules as SFR
 from chart_maps.stockfessor import setup as SU
 from chart_maps.stockfessor import words as SW
 
-QUIET = ("not_held", "split", "split_unchecked", "no_facts", "bars_disagree", "no_bars", "over_limit", "card_fault")
+QUIET = ("not_held", "split", "split_unchecked", "no_facts", "bars_disagree", "no_bars", "over_limit", "card_fault",
+         "float_over")                                          # 2026-12-14: + the float filter, appended last
 READ_STATES = ("unread", "fault", "off", "no_list", "empty")
 
 FULL_READ = {"state": None, "level": 4.6, "holds": {}, "half_px": {}, "w52": True, "round": 5.0, "skip_px": 6.68,

@@ -27,3 +27,21 @@ nothing. Never raises, never reorders, drops, caps, gates, seats or pushes; the 
 
 Tests: `backend/tests/test_stockfessor_board.py`, `backend/tests/test_stockfessor_tagging.py`; golden
 `backend/tests/fixtures/stockfessor/stockfessor_board_golden.json` (synthetic docs; regen with `SF_BOARD_GOLDEN_REGEN=1`).
+
+**2026-12-14 — float filter, served** (spec sf_float rev 2 §3.4–3.5, WP-B; Ajay: "Yes make it hard filter please").
+The pass decides; `board.py` reads its verdict only.
+- Quiet reason `float_over` = `QUIET_WHYS[8]` (appended — the list is read by position). A held name whose FLOAT figure
+  is at or over `SF_FLOAT_MAX` arrives with `why "float_over"` + `qualifies False` and is ONE quiet row, never a card:
+  "🎓 float 51.7M — his under 20.0M (S3) · Fri +88.6% (regular hours)" (`words.quiet_words`). "Not held" still wins
+  first. `n_held` and the title still count it (held ½); the card count does not.
+- Float row on a card: `float_read(doc)` = the stored `float` only when `float_state == FLOAT_READ` ("ok", == the pass's
+  `FLOAT_OK`) and the figure is finite > 0; it feeds `setup.checks`, which calls `setup.float_ok` (THE comparison since step R 12-14). With a figure:
+  "{f} · his under 20.0M (S3) · filter" ✓. Without one it reads "float unknown — his under 20.0M not checked", no mark —
+  nothing on file, a suspect or expired figure, shares outstanding at or over the cap, a read fault (`float_state
+  "fault"`), or a doc stored before the filter (no `float_state`; never judged on its raw stored figure, never a ✗).
+- 🏁 `track()` skips a doc whose `why` is `float_over` — a name that triggered while its float was unknown and later
+  answered at or over the cap leaves the 🏁 (its stored read, walks and ring stay on the doc).
+- The tag follows `qualifies` — no tag code changed (`tagging.py` untouched).
+
+Tests: `backend/tests/test_stockfessor_board.py` (`*_2026_12_14`), `backend/tests/test_stockfessor_words.py` (QUIET pin);
+golden regenerated (+ ZSQR `float_over` quiet row, "· filter" and "not checked" Float rows).

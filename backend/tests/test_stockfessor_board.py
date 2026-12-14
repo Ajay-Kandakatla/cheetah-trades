@@ -85,10 +85,11 @@ def leg(why, t, px, frac):
 
 
 def day_doc(session, row, *, why=None, qualifies=True, read=None, walks=None, tile="bars", ring=None, w52=None,
-            day1=FRI, flt=None, spx=None):
+            day1=FRI, flt=None, flt_state="ok", spx=None):
     return {"_id": f"{session.isoformat()}|{row['symbol']}", "session": session.isoformat(), "symbol": row["symbol"],
             "day1": day1.isoformat(), "run": row, "facts": facts_of(row, day1, w52=w52) if qualifies else None,
-            "holds": SU.holds_bar(row), "qualifies": qualifies, "float": flt, "split": None, "why": why, "read": read,
+            "holds": SU.holds_bar(row), "qualifies": qualifies, "float": flt, "float_state": flt_state, "split": None,
+            "why": why, "read": read,
             "walks": walks, "spx": spx, "tile": ({"bars": bars(session), "curves": [], "vol_avg": None}
                                                  if tile == "bars" else tile),
             "ring": ring, "updated_at": NOW, "v": SFR.SF_VERSION}
@@ -102,6 +103,7 @@ NXL = run_row("NXL", 1.00, 3.00, 0.95, 1.50, 1.20, 150.0)        # open→high �
 SPLT = run_row("SPLT", 2.00, 3.00, 1.95, 2.90, 2.00, 50.0)
 BDIS = run_row("BDIS", 1.50, 2.40, 1.45, 2.30, 1.60, 50.0)
 OLDR = run_row("OLDR", 1.00, 2.00, 0.95, 1.90, 1.30, 53.8)
+ZSQR = run_row("ZSQR", 2.00, 4.00, 1.95, 3.60, 2.00, 88.6)      # held ½; the pass's float filter set it float_over
 
 
 def ysxt_doc():
@@ -130,7 +132,16 @@ def docs_mon():
         day_doc(MON, SPLT, why="split", qualifies=False, tile=None),
         day_doc(MON, HOVR, read=read_of(HOVR, "held_over", push_t="2026-12-14 09:40")),
         day_doc(MON, BDIS, why="bars_disagree", qualifies=False, tile=None),
+        zsqr_doc(),
     ]
+
+
+def zsqr_doc(flt=45_000_000.0):
+    """The pass's float filter verdict (2026-12-14): a FLOAT figure at or over the cap → qualifies False, why float_over,
+    never a minute read (no read, no tile); its day-1 facts were read."""
+    d = day_doc(MON, ZSQR, why="float_over", qualifies=False, tile=None, flt=flt)
+    d["facts"] = facts_of(ZSQR)
+    return d
 
 
 def oldr_doc():
@@ -211,10 +222,10 @@ def test_block_key_set_exact_in_every_read_state(monkeypatch):
 def test_cards_held_qualifying_names_quiet_the_rest_never_dropped():
     b = blk()
     assert [t["symbol"] for t in b["_tiles"]] == ["YSXT", "FPSH", "NOPS", "HOVR"]       # (−run_pct, SYM)
-    assert [(q["symbol"], q["why"]) for q in b["quiet"]] == [("NXL", "not_held"), ("BDIS", "bars_disagree"),
-                                                            ("SPLT", "split")]
-    assert b["n"] == 7 and b["n_cards"] == 4 and b["n_held"] == 6
-    assert b["title"] == "🎓 Day 2 · 6 of 7 Fri runners held ½"
+    assert [(q["symbol"], q["why"]) for q in b["quiet"]] == [("NXL", "not_held"), ("ZSQR", "float_over"),
+                                                            ("BDIS", "bars_disagree"), ("SPLT", "split")]
+    assert b["n"] == 8 and b["n_cards"] == 4 and b["n_held"] == 7                       # n_held counts ZSQR (held ½)
+    assert b["title"] == "🎓 Day 2 · 7 of 8 Fri runners held ½"
     assert b["empty_text"] is None and b["fault_text"] is None and b["unread_text"] is None
     for q in b["quiet"]:
         assert tuple(q) == B.QUIET_KEYS and q["href"] == GT.chart_href(q["symbol"], "5m", None)
@@ -446,8 +457,8 @@ def test_fold_words_are_words_py_engines():
     b = blk()
     assert b["honesty_text"] == W.honesty_text() and b["rule_text"] == W.rule_text()
     assert b["sources_text"] == W.sources_text() and b["day_text"] == "Day 1 Fri · day 2 Mon"
-    assert b["counts_text"] == "4 cards · 3 in the list under the cards"
-    assert b["quiet_summary"] == "3 more names — not a card"
+    assert b["counts_text"] == "4 cards · 4 in the list under the cards"
+    assert b["quiet_summary"] == "4 more names — not a card"
 
 
 def test_NEGATIVE_no_reversal_trap_word_and_no_buy_word_on_any_served_word(monkeypatch):
@@ -491,7 +502,7 @@ def test_golden_matches(monkeypatch):
     ok = want["ok"]
     assert {t["symbol"]: t["gajjala"]["stockfessor"]["read"]["state"] for t in ok["tiles"]} == {
         "YSXT": "triggered", "FPSH": "first_push", "NOPS": "no_push", "HOVR": "held_over"}
-    assert {q["why"] for q in ok["block"]["quiet"]} == {"not_held", "split", "bars_disagree"}
+    assert {q["why"] for q in ok["block"]["quiet"]} == {"not_held", "split", "bars_disagree", "float_over"}
     assert len(ok["block"]["track"]["rows"]) == 2
 
 
@@ -505,3 +516,144 @@ def test_metric_open_and_unknown_stay_open_2026_12_14():
     from chart_maps.stockfessor import board as B
     for m in ("open", None, "weird"):
         assert B._metric_value({"metric": m}, B.V_METRIC_YES, B.V_METRIC_NO, B.V_METRIC_OPEN) == B.V_METRIC_OPEN
+
+
+# ── 2026-12-14 — his float filter, served (spec sf_float rev 2 §3.4–3.5, WP-B) ─────────────────────────────────────
+# Ajay 2026-12-14: "Yes make it hard filter please". The PASS decides (why float_over + qualifies False); the board only
+# reads that verdict. These tests import neither run, facts nor store.
+CAP_TX = W._compact(SFR.SF_FLOAT_MAX)
+
+
+def _float_row(tile) -> dict:
+    return {c["key"]: c for c in tile["gajjala"]["criteria"]}["float"]
+
+
+def _one(doc, n=1):
+    return blk(days=Days({MON.isoformat(): [doc], FRI.isoformat(): []}), last=last_ok(n))
+
+
+def test_float_words_quiet_template_rule_and_honesty_2026_12_14(monkeypatch):
+    assert tuple(W.QUIET_WORDS)[-1] == "float_over" and CAP_TX == "20.0M"
+    assert W.quiet_words("float_over", {"float": 45_000_000}) == "🎓 float 45.0M — his under 20.0M (S3)"
+    assert W.state_label({"why": "float_over", "float": 45e6}) == W.quiet_words("float_over", {"float": 45e6})
+    assert W.quiet_words("over_limit", n=7) == "🎓 past the 7-name limit — not read this pass"
+    assert W.quiet_words("over_limit") == f"🎓 past the {SFR.SF_MAX_NAMES}-name limit — not read this pass"
+    for bad in (None, {}, {"float": None}, {"float": "x"}, {"float": float("nan")}, {"float": True}, "junk"):
+        assert W.quiet_words("float_over", bad) == "🎓 float — — his under 20.0M (S3)"          # NEG: never raises
+    r = W.rule_text()
+    for want in ("Float under 20.0M only", "his S3 3:40", "Ajay 12-14: hard filter", "never a card",
+                 "a float not on file is not checked and keeps its card"):
+        assert want in r and r.index(want) < r.index("His exit: ") and r.index(want) < r.index("Day 2:"), want
+    assert r.index("Day 1:") < r.index("Float under")
+    assert "not realtime" in W.honesty_text()
+    assert W.honesty_text().index("not realtime") < W.honesty_text().index("His win rate is his own log.")
+    monkeypatch.setattr(SFR, "SF_FLOAT_MAX", 15_000_000)                                # NEG: built, never typed
+    assert "Float under 15.0M only" in W.rule_text() and "20.0M" not in W.rule_text()
+    assert W.quiet_words("float_over", {"float": 45e6}) == "🎓 float 45.0M — his under 15.0M (S3)"
+
+
+def test_float_over_doc_is_a_quiet_row_never_a_card_2026_12_14():
+    b = _one(zsqr_doc())
+    assert b["_tiles"] == [] and [(q["symbol"], q["why"]) for q in b["quiet"]] == [("ZSQR", "float_over")]
+    assert b["quiet"][0]["text"] == "🎓 float 45.0M — his under 20.0M (S3) · Fri +88.6% (regular hours)"
+    assert b["n_held"] == 1 and b["quiet_summary"] == "1 name — none is a card"
+    at = _one(zsqr_doc(flt=float(SFR.SF_FLOAT_MAX)))                                    # NEG: exactly at the cap
+    assert at["_tiles"] == [] and at["quiet"][0]["why"] == "float_over"
+    assert at["quiet"][0]["text"].startswith("🎓 float 20.0M — his under 20.0M (S3)")
+
+
+def test_float_row_reads_the_filters_figure_only_2026_12_14():
+    def card_of(**kw):
+        d = day_doc(MON, FPSH, read=read_of(FPSH, "waiting"), **kw)
+        b = _one(d)
+        assert [t["symbol"] for t in b["_tiles"]] == ["FPSH"] and b["quiet"] == [], kw     # always a card
+        return _float_row(b["_tiles"][0])
+    under = card_of(flt=19_999_999.0)
+    assert under["ok"] is True and under["value"].endswith(" · his under 20.0M (S3) · filter")
+    unknown = card_of(flt=None)
+    assert unknown["ok"] is None and unknown["value"] == "float unknown — his under 20.0M not checked"
+    fault = card_of(flt=9_412_574.0, flt_state="fault")                                 # NEG: a read fault
+    assert fault["ok"] is None and fault["value"] == B.V_FLOAT_UNKNOWN.format(cap=CAP_TX)
+    for k in ("ok", "value", "key", "label", "need"):
+        assert under[k] is not None
+    assert under["label"] == B.C_FLOAT and under["need"] == ""
+
+
+def test_NEGATIVE_doc_stored_before_the_filter_reads_not_checked_never_a_cross_2026_12_14():
+    d = day_doc(MON, FPSH, read=read_of(FPSH, "waiting"), flt=45_000_000.0)
+    del d["float_state"]                                                                # stored before the filter
+    b = _one(d)
+    assert [t["symbol"] for t in b["_tiles"]] == ["FPSH"] and b["quiet"] == []          # never a quiet row
+    row = _float_row(b["_tiles"][0])
+    assert row["ok"] is None and row["ok"] is not False                                 # never ✗ on a raw figure
+    assert row["value"] == "float unknown — his under 20.0M not checked" and "45.0M" not in row["value"]
+
+
+def test_NEGATIVE_float_over_doc_with_a_triggered_read_is_no_card_and_no_track_row_2026_12_14():
+    y = ysxt_doc()
+    y.update(why="float_over", qualifies=False, float=45_000_000.0)                     # triggered, then a late figure
+    b = _one(y)
+    assert b["_tiles"] == [] and [q["why"] for q in b["quiet"]] == ["float_over"]
+    assert b["track"]["rows"] == [] and b["track"]["head_text"] == "🏁 0 triggered · 0 stopped · 0 still open"
+    tr = B.track(MON, days=Days({MON.isoformat(): [y], FRI.isoformat(): [oldr_doc()]}))
+    assert [r["symbol"] for r in tr["rows"]] == ["OLDR"] and tr["head_text"] == "🏁 1 triggered · 1 stopped · 0 still open"
+    y2 = dict(y, why=None)                                                              # the skip reads the verdict
+    tr2 = B.track(MON, days=Days({MON.isoformat(): [y2], FRI.isoformat(): []}))
+    assert [r["symbol"] for r in tr2["rows"]] == ["YSXT"] and tr2["head_text"].startswith("🏁 1 triggered")
+
+
+def test_float_over_order_and_positional_whys_2026_12_14():
+    assert B.QUIET_WHYS[:8] == ("not_held", "split", "split_unchecked", "no_facts", "bars_disagree", "no_bars",
+                                "over_limit", "card_fault")
+    assert B.QUIET_WHYS[8] == "float_over" and len(B.QUIET_WHYS) == 9
+    assert set(B.QUIET_WHYS) == set(W.QUIET_WORDS) and B.FLOAT_READ == "ok"
+    nh = day_doc(MON, NXL, why="float_over", qualifies=False, tile=None, flt=45_000_000.0)
+    assert B.quiet_why(nh) == "not_held"                                                # NEG: the hold reason wins
+    sp = day_doc(MON, SPLT, why="split", qualifies=False, tile=None, flt=45_000_000.0)
+    assert B.quiet_why(sp) == "split"                                                   # a split doc untouched
+    assert B.quiet_why(zsqr_doc()) == "float_over"
+    q = {x["symbol"]: x for x in blk()["quiet"]}
+    assert q["NXL"]["why"] == "not_held" and q["SPLT"]["why"] == "split" and q["ZSQR"]["why"] == "float_over"
+
+
+@pytest.mark.parametrize("x", [0, 0.0, -1, -1.0, float("nan"), float("inf"), float("-inf"), True, False, "x", "9",
+                               None, [], {}])
+def test_NEGATIVE_float_read_grid_never_a_figure_2026_12_14(x):
+    assert B.float_read({"float": x, "float_state": B.FLOAT_READ}) is None
+
+
+def test_float_read_needs_the_filters_state_and_cards_never_read_a_cross_2026_12_14():
+    assert B.float_read({"float": 9_412_574, "float_state": "ok"}) == 9_412_574.0
+    assert B.float_read({"float": 45_000_000.0, "float_state": "ok"}) == 45_000_000.0
+    for st in (None, "fault", "OK", "", 1):                                             # NEG: any figure, no ok state
+        assert B.float_read({"float": 9_412_574, "float_state": st}) is None
+    assert B.float_read({"float": 9_412_574}) is None
+    for bad in (None, [], "x", 3):
+        assert B.float_read(bad) is None
+    tiles = blk()["_tiles"]
+    rows = [_float_row(t) for t in tiles]
+    assert rows and all(r["ok"] is not False for r in rows)
+    assert any(r["value"].endswith(" · filter") for r in rows)
+    assert any(r["value"] == B.V_FLOAT_UNKNOWN.format(cap=CAP_TX) for r in rows)
+    for src in (SRC, Path(W.__file__).read_text(encoding="utf-8")):                    # NEG: the cap is never typed
+        assert "20_000_000" not in src and "20000000" not in src and '"20M"' not in src
+
+
+def test_golden_carries_the_float_filter_2026_12_14():
+    want = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert set(want) == {"ok", "ok_empty", "unread", "fault", "off", "no_list"}
+    ok = want["ok"]
+    z = [q for q in ok["block"]["quiet"] if q["why"] == "float_over"]
+    assert [q["symbol"] for q in z] == ["ZSQR"] and z[0]["text"].startswith("🎓 float 45.0M — his under 20.0M (S3)")
+    vals = [_float_row(t)["value"] for t in ok["tiles"]]
+    assert "float unknown — his under 20.0M not checked" in vals
+    assert any(v.endswith(" · filter") for v in vals)
+    assert "ZSQR" not in {t["symbol"] for t in ok["tiles"]}
+    assert "ZSQR" not in {r["symbol"] for r in ok["block"]["track"]["rows"]}
+    assert "Float under 20.0M only" in ok["block"]["rule_text"] and "not realtime" in ok["block"]["honesty_text"]
+
+
+def test_float_read_never_raises_on_an_int_past_float_range_2026_12_14():
+    from chart_maps.stockfessor import board as B
+    assert B.float_read({"float": 10**400, "float_state": B.FLOAT_READ}) is None
+    assert B.float_read({"float": 9_412_574, "float_state": B.FLOAT_READ}) == 9_412_574.0

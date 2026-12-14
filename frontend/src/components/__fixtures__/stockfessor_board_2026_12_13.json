@@ -6,7 +6,7 @@
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": null,
    "fault_text": "🎓 could not be read this time — the next re-read tries again.",
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
    "n": 0,
    "n_cards": 0,
    "n_held": 0,
@@ -16,7 +16,7 @@
    "quiet_summary": null,
    "read_state": "fault",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
    "title": null,
@@ -58,7 +58,7 @@
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": null,
    "fault_text": null,
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
    "n": 0,
    "n_cards": 0,
    "n_held": 0,
@@ -68,7 +68,7 @@
    "quiet_summary": null,
    "read_state": "no_list",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
    "title": null,
@@ -110,7 +110,7 @@
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": null,
    "fault_text": null,
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
    "n": 0,
    "n_cards": 0,
    "n_held": 0,
@@ -120,7 +120,7 @@
    "quiet_summary": null,
    "read_state": "off",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
    "title": null,
@@ -131,15 +131,15 @@
  },
  "ok": {
   "block": {
-   "counts_text": "4 cards · 3 in the list under the cards",
+   "counts_text": "4 cards · 4 in the list under the cards",
    "day1": "2026-12-11",
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": null,
    "fault_text": null,
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
-   "n": 7,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
+   "n": 8,
    "n_cards": 4,
-   "n_held": 6,
+   "n_held": 7,
    "no_list_text": null,
    "off_text": null,
    "quiet": [
@@ -148,6 +148,12 @@
      "symbol": "NXL",
      "text": "🎓 didn't hold ½ · Fri +150% (regular hours) · close 1.50 · ½ open→high 2.00 · ½ low→high 1.98 · ½ high 1.50",
      "why": "not_held"
+    },
+    {
+     "href": "/sepa/ZSQR?tab=supply&tf=5m_today",
+     "symbol": "ZSQR",
+     "text": "🎓 float 45.0M — his under 20.0M (S3) · Fri +88.6% (regular hours)",
+     "why": "float_over"
     },
     {
      "href": "/sepa/BDIS?tab=supply&tf=5m_today",
@@ -162,13 +168,13 @@
      "why": "split"
     }
    ],
-   "quiet_summary": "3 more names — not a card",
+   "quiet_summary": "4 more names — not a card",
    "read_state": "ok",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
-   "title": "🎓 Day 2 · 6 of 7 Fri runners held ½",
+   "title": "🎓 Day 2 · 7 of 8 Fri runners held ½",
    "track": {
     "empty_text": null,
     "head_text": "🏁 2 triggered · 1 stopped · 0 still open",
@@ -394,7 +400,7 @@
        "label": "Float",
        "need": "",
        "ok": true,
-       "value": "4.2M · his under 20.0M (S3)"
+       "value": "4.2M · his under 20.0M (S3) · filter"
       },
       {
        "key": "cap",
@@ -749,7 +755,7 @@
        "label": "Float",
        "need": "",
        "ok": null,
-       "value": "— · his under 20.0M (S3)"
+       "value": "float unknown — his under 20.0M not checked"
       },
       {
        "key": "cap",
@@ -1037,7 +1043,7 @@
        "label": "Float",
        "need": "",
        "ok": null,
-       "value": "— · his under 20.0M (S3)"
+       "value": "float unknown — his under 20.0M not checked"
       },
       {
        "key": "cap",
@@ -1325,7 +1331,7 @@
        "label": "Float",
        "need": "",
        "ok": null,
-       "value": "— · his under 20.0M (S3)"
+       "value": "float unknown — his under 20.0M not checked"
       },
       {
        "key": "cap",
@@ -1448,7 +1454,7 @@
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": "No runner on Fri.",
    "fault_text": null,
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
    "n": 0,
    "n_cards": 0,
    "n_held": 0,
@@ -1458,7 +1464,7 @@
    "quiet_summary": null,
    "read_state": "ok",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
    "title": "🎓 Day 2 · 0 of 0 Fri runners held ½",
@@ -1481,7 +1487,7 @@
    "day_text": "Day 1 Fri · day 2 Mon",
    "empty_text": null,
    "fault_text": null,
-   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. The float is the figure on file — not realtime. His win rate is his own log. UNMEASURED.",
    "n": 0,
    "n_cards": 0,
    "n_held": 0,
@@ -1491,7 +1497,7 @@
    "quiet_summary": null,
    "read_state": "unread",
    "rule_label": "ⓘ his setup",
-   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Float under 20.0M only — a filter (his S3 3:40; Ajay 12-14: hard filter): a bigger float is listed under the cards, never a card; a float not on file is not checked and keeps its card. Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
    "session": "2026-12-14",
    "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
    "title": null,

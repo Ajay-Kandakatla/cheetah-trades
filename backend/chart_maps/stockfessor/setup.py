@@ -158,16 +158,38 @@ def _gain(entry_px, c):
     return (LG._D(entry_px) / LG._D(c) - 1) * 100
 
 
+def _float_figure(x) -> Optional[float]:
+    """A share count the float filter can read: an int / float (never a bool), finite and > 0 → float(x); else None.
+    No comparison here — it cannot raise."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    try:
+        f = float(x)
+    except (OverflowError, TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) and f > 0 else None
+
+
+def float_ok(shares) -> Optional[bool]:
+    """His float filter (SF S3 [3:40] "float under 20 million"; Ajay 2026-12-14: "Yes make it hard filter please"):
+    True under SFR.SF_FLOAT_MAX · False at or over · None when `shares` is no share count (None, a bool, a string, 0 or
+    less, NaN, inf). THE one comparison — `checks` (the card's Float row) and run._float_ok (the pass's filter) both
+    call it. The screen is load-bearing: without it 0, −1 and "9" would read as under the cap. Never read by read()."""
+    fig = _float_figure(shares)
+    return None if fig is None else fig < SFR.SF_FLOAT_MAX
+
+
 def checks(d: Day1, rd: dict, *, float_shares, spx_pct, price) -> dict:
-    """Display only — his other videos' numbers, each True / False / None (input missing). NEVER read by read();
-    up_pct == rd["gain_pct"] — the gain AT ENTRY, None before one [D7]."""
+    """His other videos' numbers, each True / False / None (input missing). NEVER read by read(). `float_ok` is
+    float_ok(float_shares) — his float filter (a HARD FILTER since Ajay 2026-12-14: the pass applies it, run._float_step;
+    here it is the card's Float row). The other rows are shown only, never a gate. up_pct == rd["gain_pct"] — the gain
+    AT ENTRY, None before one [D7]."""
     rd = rd if isinstance(rd, dict) else {}
     up = _fin(rd.get("gain_pct"))
-    fl = _fin(float_shares)
     spx = _fin(spx_pct)
     px = _fin(price)
     lo, hi = SFR.SF_PRICE_BAND
-    return {"float_ok": None if fl is None else fl < SFR.SF_FLOAT_MAX,
+    return {"float_ok": float_ok(float_shares),
             "up_pct": up,
             "cap_s3_ok": None if up is None else up < SFR.SF_UP_AT_ENTRY_S3_PCT,
             "cap_s8_ok": None if up is None else up <= SFR.SF_UP_AT_ENTRY_S8_PCT,

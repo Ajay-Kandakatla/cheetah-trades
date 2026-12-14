@@ -214,8 +214,9 @@ def _day(session, sym, **kw):
 # ── names / keys ────────────────────────────────────────────────────────────────────────────────────────────────
 def test_names_and_key_tuples_exact():
     assert (S.COLL_DAYS, S.COLL_PASS, S.COLL_STATE) == ("stockfessor_days", "stockfessor_pass", "stockfessor_state")
-    assert S.DAY_KEYS == ("_id", "session", "symbol", "day1", "run", "facts", "holds", "qualifies", "float", "split",
-                          "why", "read", "walks", "spx", "tile", "ring", "updated_at", "v")
+    assert S.DAY_KEYS == ("_id", "session", "symbol", "day1", "run", "facts", "holds", "qualifies", "float",
+                          "float_state", "split", "why", "read", "walks", "spx", "tile", "ring", "updated_at", "v")
+    #                     ^ 2026-12-14 float filter (sf_float WP-A): `float_state` right after `float`
     assert S.PASS_KEYS == ("_id", "at", "session", "day1", "state", "n_runners", "n_held", "names", "over_limit",
                            "facts", "bars", "states", "graded", "faults", "wall_s")
     assert S.PASS_STATES == ("ok", "no_list", "list_fault", "budget_cut")
@@ -368,3 +369,26 @@ def test_store_source_has_no_push_or_gg_cohort_reads():
     src = open(S.__file__, encoding="utf-8").read()
     for bad in ("push", "notifications", "gajjala_scan", "gajjala_reads", "read_day", "ran_of", "runseat"):
         assert bad not in src.replace("SF_PUSH_MODE", ""), bad                    # NEG
+
+
+# ── 2026-12-14 float filter (sf_float WP-A test 17) ─────────────────────────────────────────────────────────────
+def test_float_state_key_written_and_qual_fields_unchanged():
+    assert S.DAY_KEYS[S.DAY_KEYS.index("float") + 1] == "float_state"
+    assert S.QUAL_FIELDS == ("session", "symbol", "qualifies", "read", "facts.pdh")  # NEG: the tag read is unchanged
+    db = FakeDB()
+    S.write_day(db, _day(SISO, "CABO", qualifies=True, float=4_500_000, float_state="ok"))
+    got = db[S.COLL_DAYS].docs[S.day_id(SISO, "CABO")]
+    assert got["float_state"] == "ok" and got["float"] == 4_500_000
+    with pytest.raises(ValueError):
+        S.write_day(db, _day(SISO, "CABO", float_status="ok"))                   # NEG: still refuses a foreign key
+    assert db.writes() == 1
+
+
+def test_qualifying_never_hands_back_a_float_over_doc():
+    db = FakeDB()
+    c = db[S.COLL_DAYS]
+    c.docs[S.day_id(SISO, "CABO")] = _day(SISO, "CABO", qualifies=True, float=4_500_000, float_state="ok")
+    c.docs[S.day_id(SISO, "SFIX")] = _day(SISO, "SFIX", qualifies=False, why="float_over", float=110_600_000,
+                                          float_state="ok", read={"state": "triggered"})
+    got = S.qualifying([(SISO, "CABO"), (SISO, "SFIX")], db=db)
+    assert set(got) == {(SISO, "CABO")}                                           # NEG: float_over → no 🎓 tag
