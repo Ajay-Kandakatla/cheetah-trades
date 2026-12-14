@@ -5,7 +5,12 @@
  * ⏰ 2026-12-09 — the ET clock strip. The strip is neutral (hairline) outside a window; .gg-tw-on carries the gold.
  * [C5] each tag piece is one no-wrap span (a wrap falls only BETWEEN pieces) and the countdown sits in a fixed-width
  * box, so the per-second tick never changes the strip's width (the 👀 head re-fits its chart rows on a width change).
- * 📱 ≤ 640 px (the 👀 phone break, no fitted rows there): a piece may wrap inside itself. Not pinned — no sticky. */
+ * 📱 ≤ 640 px (the 👀 phone break, no fitted rows there): a piece may wrap inside itself. Not pinned — no sticky.
+ *
+ * ⏰ 2026-12-13 — the NOW lead. "no window" (.gg-tw-none) is muted with the day marker's token; in a window the lead
+ * keeps .gg-tw-now weight + the .gg-tw-on gold glow. The share piece (the one long, static piece) may wrap inside
+ * itself at any width; every other piece stays no-wrap and the countdown box stays fixed-width, so the tick still
+ * cannot change the strip's width. */
 .gg-tw {
   min-width: 0; max-width: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 0.15rem;
@@ -22,11 +27,13 @@
 .gg-tw-local { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-subtle, #94a3b8); }
 .gg-tw-tag { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; min-width: 0; }
 .gg-tw-piece { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gg-tw-piece[data-piece="share"] { white-space: normal; overflow-wrap: anywhere; }
 .gg-tw-piece + .gg-tw-piece::before { content: '·'; margin-right: 0.5rem; opacity: 0.6; }
 .gg-tw-cd { display: inline-block; min-width: 7.5ch; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gg-tw-now { font-weight: 600; }
 .gg-tw-quiet { padding: 0 0.35rem; border: 1px solid var(--gold, #c9a227); border-radius: 4px; }
 .gg-tw-day { color: var(--ink-subtle, #94a3b8); }
+.gg-tw-none { color: var(--ink-subtle, #94a3b8); }
 .gg-tw-fault { color: var(--warn, #b7791f); }
 .gg-tw .gg-fold-toggle { margin-left: auto; padding: 0 0.35rem; font-size: 0.76rem; }
 .gg-tw .gg-fold-body { gap: 0.2rem; padding-top: 0.15rem; }

@@ -22492,14 +22492,16 @@ const CONTRACTS = [
     // Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add that some where on the page to show
     // clock and may be like an indicator or tag to show our ideal time and percentage of winenrs". Spec ggclock rev 2 §4
     // (main-session). Pins: the additive payload (next / quiet / cost_text / caveat_text, each through _safe); the share
-    // never prints without its clock share (C1: SHORT_TPL names the clock); no template says win rate; the component
-    // types no digit; the hook keeps TICK_MS = 30_000; the strip is not pinned (C4: no position: sticky); the ship-together
-    // files; the ✨ quotes him verbatim. Display only — not a rule, no rules_info line.
+    // never prints without its MULTIPLE (re-pinned 2026-12-13, spec twin §4 main-session, Ajay: "I need to know which
+    // winder we are in.. I don't understand 33% vs 9.5" — SHORT_TPL carries "× the average pace"; the clock share lives
+    // in the ⓘ fold via BASE_TPL); no template says win rate; the served words carry the NOW lead ("now" / "none") and
+    // the FE types neither; the component types no digit; the hook keeps TICK_MS = 30_000; the strip is not pinned (C4:
+    // no position: sticky); the ship-together files; the ✨ quotes him verbatim. Display only — not a rule, no rules_info line.
     checks: (tw) => {
       const errs = [];
       const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
       // 1. the module defines the reused names and serves the additive keys through _safe
-      for (const n of ['SHORT_TPL', 'REST_SHORT_TPL', 'CAVEAT_TPL', 'WORDS', 'COST_STUDY_REPORT']) {
+      for (const n of ['SHORT_TPL', 'REST_SHORT_TPL', 'BASE_TPL', 'PACE_TPL', 'CLOCK_TPL', 'REST_CLOCK_TPL', 'CAVEAT_TPL', 'WORDS', 'COST_STUDY_REPORT']) {
         if (!new RegExp(`^${n} = `, 'm').test(tw)) errs.push(`time_windows.py must define ${n} at module level`);
       }
       if (!/^def _safe\(/m.test(tw)) errs.push('time_windows.py must define _safe (a failed additive key → None, the legacy payload untouched)');
@@ -22507,14 +22509,26 @@ const CONTRACTS = [
         if (!new RegExp(`"${k}": _safe\\("${k}",`).test(tw)) errs.push(`time_windows.build must serve "${k}" through _safe("${k}", …)`);
       }
       if (!/"cost_text": /.test(tw)) errs.push('time_windows.build must serve "cost_text"');
-      // 2. C1 — the share never prints without its clock share
+      // 2. the share never prints without its multiple ("× the average pace"); the clock share lives in the fold (BASE_TPL)
       const short = /^SHORT_TPL = "([^"\n]*)"/m.exec(tw)?.[1];
-      if (!short) errs.push('SHORT_TPL could not be read');
+      if (!short) errs.push('SHORT_TPL could not be read (a one-line double-quoted literal)');
       else {
-        if (!/of clock/.test(short)) errs.push(`SHORT_TPL must name the clock share (/of clock/) — found "${short}"`);
-        if ((short.match(/%s/g) || []).length !== 2) errs.push(`SHORT_TPL must take exactly two numbers (pct, clock_pct) — found "${short}"`);
+        for (const w of ['×', 'average pace']) if (!short.includes(w)) errs.push(`SHORT_TPL must carry "${w}" (the multiple beside the share) — found "${short}"`);
+        const SHORT_BAD = /of clock|\bvs\b|\bnormal\b|\bhere\b/i;
+        if (SHORT_BAD.test(short)) errs.push(`SHORT_TPL must never say ${short.match(SHORT_BAD)[0]} (the clock share is in the ⓘ, the pace is against an even spread) — found "${short}"`);
+        if ((short.match(/%s/g) || []).length !== 4) errs.push(`SHORT_TPL must take exactly four values (pct, start, end, multiple) — found "${short}"`);
       }
-      if (!/^REST_SHORT_TPL = [^\n]*\bSHORT_TPL\b/m.test(tw)) errs.push('REST_SHORT_TPL must be built on SHORT_TPL (the rest span carries its clock share too)');
+      const SHORT_BAD_BITES = /of clock|\bvs\b|\bnormal\b|\bhere\b/i;
+      if (!SHORT_BAD_BITES.test('33.8% of winners vs 9.5% of clock') || SHORT_BAD_BITES.test('where the average pace')) errs.push('the SHORT_TPL wording pattern no longer bites (or bites inside a word)');
+      if (!/^REST_SHORT_TPL = [^\n]*\bSHORT_TPL\b/m.test(tw)) errs.push('REST_SHORT_TPL must be built on SHORT_TPL (the rest span carries its multiple too)');
+      if (!/^PACE_TPL = "[^"\n]*average pace[^"\n]*"/m.test(tw)) errs.push('PACE_TPL must be a one-line literal carrying "average pace"');
+      if (!/^BASE_TPL = "[^"\n]*clock[^"\n]*"/m.test(tw)) errs.push('BASE_TPL must be a one-line literal naming the clock (the clock share, in the ⓘ fold)');
+      for (const n of ['CLOCK_TPL', 'REST_CLOCK_TPL']) {
+        const line = new RegExp(`^${n} = ([^\n]*)`, 'm').exec(tw)?.[1] || '';
+        if (!/\bSHORT_TPL\b/.test(line) || !/\bBASE_TPL\b/.test(line)) errs.push(`${n} must be built on SHORT_TPL + BASE_TPL (the fold line carries the multiple and the clock share)`);
+      }
+      const words = /^WORDS = (\{[^\n]*\})/m.exec(tw)?.[1] || '';
+      for (const k of ['now', 'none']) if (!new RegExp(`"${k}": "[^"]+"`).test(words)) errs.push(`WORDS must serve a non-blank "${k}" (the NOW lead is served, never typed)`);
       // 3. no template says win rate (each *_TPL assignment, through its continuation lines)
       const BAD = /win rate|winners win|win %|winning %|ideal|always-on|bounc/i;
       if (!BAD.test('a 33% win rate') || !BAD.test('the ideal time')) errs.push('the template-wording pattern no longer bites');
@@ -22522,7 +22536,7 @@ const CONTRACTS = [
       if (tpls.length < 8) errs.push(`time_windows.py templates could not be read (${tpls.length} *_TPL)`);
       for (const [, n, v] of tpls) {
         const code = v.replace(/#[^\n]*/g, '');
-        if (BAD.test(code)) errs.push(`${n} says ${code.match(BAD)[0]} — share of burst starts beside its share of the clock, never a win rate`);
+        if (BAD.test(code)) errs.push(`${n} says ${code.match(BAD)[0]} — share of burst starts beside its multiple of the average pace, never a win rate`);
       }
       // 4. the FE: no typed digit in the component, the hook's beat, the strip is not pinned
       const comp = quiet('src/components/GgTimeWindow.tsx');
@@ -22531,6 +22545,10 @@ const CONTRACTS = [
       const hook = quiet('src/hooks/useGgTimeWindows.ts');
       if (!/^export const TICK_MS = 30_000;/m.test(hook)) errs.push('useGgTimeWindows.ts must keep export const TICK_MS = 30_000;');
       if (/now_at/.test(hook) || /now_at/.test(tw)) errs.push('no now_at — the server clock stamp is HIS CALL (C8)');
+      const libCode = quiet('src/lib/ggTimeWindows.ts').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+      for (const [f, code] of [['ggTimeWindows.ts', libCode], ['GgTimeWindow.tsx', compCode]]) {
+        if (/NOW:/.test(code) || /no window/.test(code)) errs.push(`${f} must type neither "NOW:" nor "no window" (comments aside) — WORDS.now / WORDS.none are served`);
+      }
       const css = quiet('src/styles/gajjala_time_window.css');
       if (/position\s*:\s*sticky/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) errs.push('gajjala_time_window.css must not pin the strip (no position: sticky — C4, HIS CALL)');
       // 5. the ✨ — his words verbatim
@@ -22552,8 +22570,20 @@ const CONTRACTS = [
       const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
       if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
       if (ids[ids.length - 2] !== ID || ids[ids.length - 1] !== 'watch-allrules-broken-leave-2026-12-09') errs.push(`the ✨ '${ID}' must sit second-to-last, directly before the 12-09 ✅ cleanup entry (index 0 is pinned elsewhere)`);
+      // 5b. the 12-13 NOW / plain-words ✨ — his words verbatim
+      const ID2 = 'gajjala-clock-now-plain-2026-12-13';
+      const lab2 = new RegExp(`id: '${ID2}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab2) errs.push(`the ✨ '${ID2}' entry (label + addedAt + route) is missing`);
+      else {
+        if (lab2[2] !== '2026-12-13') errs.push(`the ⏰ NOW ✨ addedAt must be 2026-12-13 (found ${lab2[2]})`);
+        if (lab2[3] !== '/chart-maps?tab=gajjala') errs.push(`the ⏰ NOW ✨ must route to /chart-maps?tab=gajjala (found ${lab2[3]})`);
+        if (!lab2[1].includes("“I need to know which winder we are in.. I don't understand 33% vs 9.5”")) errs.push('the ⏰ NOW ✨ must quote him verbatim');
+        if (!lab2[1].includes('UNMEASURED') || /bounc/i.test(lab2[1])) errs.push('the ⏰ NOW ✨ must say UNMEASURED and never bounce');
+      }
+      if (ids.filter((x) => x === ID2).length !== 1) errs.push(`the ✨ '${ID2}' must be listed exactly once`);
       // 6. ship together
-      for (const f of ['../docs/gajjala/time_window_glow_2026_11_24.md', '../docs/gajjala/clock_strip_2026_12_09.md',
+      for (const f of ['../backend/tests/test_gajjala_time_windows_now_plain_2026_12_13.py', 'src/lib/newFeatures.clock_now_plain.test.ts',
+        '../docs/gajjala/time_window_glow_2026_11_24.md', '../docs/gajjala/clock_strip_2026_12_09.md',
         'src/components/__fixtures__/gajjala_time_windows_2026_12_09.json', '../backend/scripts/gajjala_time_windows_fixture_2026_12_09.py',
         '../backend/tests/test_gajjala_time_windows_clock_2026_12_09.py', 'src/lib/ggTimeWindows.test.ts',
         'src/components/GgTimeWindow.real_payload_2026_12_09.test.tsx', 'src/pages/ChartMaps.clockStrip_2026_12_09.test.tsx',

@@ -1,18 +1,22 @@
 /**
- * ⏰ Time-window glow (2026-11-24) + ⏰ ET clock strip (2026-12-09) — the served block of
- * GET /chart-maps/gajjala/time-windows (backend chart_maps/gajjala/time_windows.py) and the pure reads on it.
+ * ⏰ Time-window glow (2026-11-24) + ⏰ ET clock strip (2026-12-09) + NOW lead and plain share words (2026-12-13) — the
+ * served block of GET /chart-maps/gajjala/time-windows (backend chart_maps/gajjala/time_windows.py) and the pure reads on it.
  *
  * Ajay 2026-11-24, verbatim: "We did some research yesterday about highest price action time 33% was after hours can
  * you add a reminder of that somwhere for me like radiating when we enter those timings".
  * Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add that some where on the page to show
  * clock and may be like an indicator or tag to show our ideal time and percentage of winenrs".
+ * Ajay 2026-12-13, verbatim: "I need to know which winder we are in.. I don't understand 33% vs 9.5".
  *
- * The FE types no window, no number and no word: start / end / label / text / short_text / quiet_text / words /
- * day_text / caveat_text / cost_text / source_text / the ISO instants are SERVED. The only typed display strings are
- * GG_CLOCK_TZ_LABEL and the countdown's unit letters. A piece whose served part is missing or blank is DROPPED — no
- * fallback word. The share on a tag is the share of winner days whose biggest burst BEGAN in that window, beside the
- * window's share of the clock — not a win rate. Descriptive timing, not an entry rule — display only.
- * Every additive field is OPTIONAL: the live api serves the 2026-11-24 shape until the deploy.
+ * The FE types no window, no number and no word: start / end / label / text / short_text / quiet_text / words (incl.
+ * the 2026-12-13 `now` and `none`) / day_text / caveat_text / cost_text / source_text / the ISO instants are SERVED. The
+ * only typed display strings are GG_CLOCK_TZ_LABEL, GG_RANGE_SEP and the countdown's unit letters. A piece whose served
+ * part is missing or blank is DROPPED — no fallback word. The share on a tag is the share of winner days whose biggest
+ * burst BEGAN in that span, with the served multiple of the average pace — not a win rate; the span's share of the
+ * clock lives in the ⓘ fold. Descriptive timing, not an entry rule — display only.
+ * nowRead is the one "where is now" read: in a window / in GG's no-trade quarter / in no window — and null (no NOW tag)
+ * whenever it cannot be known (stale date, fault, a closed flag that is not served, any served window spanOf cannot read).
+ * Every additive field is OPTIONAL: the live api serves the older shapes until the deploy.
  * Countdown and NEXT pick are pure epoch compares on served instants (no ET wall-clock math, DST-safe).
  */
 import { dateKeyET } from './marketSession';
@@ -20,7 +24,8 @@ import { dateKeyET } from './marketSession';
 export const GG_TIME_WINDOWS_PATH = '/chart-maps/gajjala/time-windows';
 export const GG_TIME_WINDOWS_KIND = 'gajjala_time_windows';
 export const GG_CLOCK_TZ = 'America/New_York';
-export const GG_CLOCK_TZ_LABEL = 'ET';              // the one typed display word (he is in Central: the clock must say ET)
+export const GG_CLOCK_TZ_LABEL = 'ET';              // a typed display word (he is in Central: the clock must say ET)
+export const GG_RANGE_SEP = '–';                    // the typed range dash between a served start and a served end
 export const GG_TW_FOLD_KEY = 'time_windows';       // storage key gg-fold:time_windows (lib/ggFold)
 
 export interface GgTimeRest {
@@ -74,9 +79,15 @@ export interface GgTimeWords {
   next?: string;
   in?: string;
   ends_in?: string;
+  now?: string;
+  none?: string;
 }
 
 export type GgTwPiece = { kind: 'head' | 'cd' | 'share' | 'quiet'; text: string; cd?: string };
+export type GgTwNowRead =
+  | { kind: 'window'; w: GgTimeWindow; q: null }
+  | { kind: 'quiet'; w: GgTimeWindow; q: GgTimeQuiet }
+  | { kind: 'none'; w: null; q: null };
 export type GgTwFoldLine = { kind: 'text' | 'clock' | 'caveat' | 'cost' | 'src'; text: string };
 
 export interface GgTimeWindows {
@@ -185,15 +196,22 @@ function liveToday(block: GgTimeWindows | null | undefined, now: Date): boolean 
   return !!block && block.closed === false && block.state === 'ok' && block.date === dateKeyET(now);
 }
 
+/** [start, end] minutes of a served window the "now" reads can use (HH:MM start + end, non-blank text), else null —
+ * the ONE shape check (activeWindow and nowRead). */
+function spanOf(w: GgTimeWindow | null | undefined): [number, number] | null {
+  const a = hhmmMinutes(w?.start);
+  const b = hhmmMinutes(w?.end);
+  if (a == null || b == null || !w || typeof w.text !== 'string' || !w.text.trim()) return null;
+  return [a, b];
+}
+
 /** The served window `now` sits in (start ≤ now < end, ET), or null — never on a closed day, a fault, or a stale date. */
 export function activeWindow(block: GgTimeWindows | null | undefined, now: Date): GgTimeWindow | null {
   if (!block || !liveToday(block, now) || !Array.isArray(block.windows)) return null;
   const t = etMinutes(now);
   for (const w of block.windows) {
-    const a = hhmmMinutes(w?.start);
-    const b = hhmmMinutes(w?.end);
-    if (a == null || b == null || typeof w.text !== 'string' || !w.text.trim()) continue;
-    if (a <= t && t < b) return w;
+    const span = spanOf(w);
+    if (span && span[0] <= t && t < span[1]) return w;
   }
   return null;
 }
@@ -208,6 +226,22 @@ export function quietActive(block: GgTimeWindows | null | undefined, now: Date):
   if (a == null || b == null) return null;
   const t = etMinutes(now);
   return a <= t && t < b ? q : null;
+}
+
+/** Where `now` sits on TODAY's served block: in a window (`quiet` while GG's no-trade span is on too), or in none of them;
+ * null when it cannot be known — no block, not ok, another ET date, a closed flag that is not a boolean, no windows, or
+ * any served window spanOf cannot read. Nothing but the existing reads. */
+export function nowRead(block: GgTimeWindows | null | undefined, now: Date): GgTwNowRead | null {
+  if (!block || block.state !== 'ok' || block.date !== dateKeyET(now)) return null;
+  const w = activeWindow(block, now);
+  if (w) {
+    const q = quietActive(block, now);
+    return q ? { kind: 'quiet', w, q } : { kind: 'window', w, q: null };
+  }
+  if (typeof block.closed !== 'boolean') return null;
+  const ws: unknown = block.windows;
+  if (!Array.isArray(ws) || !ws.length || !ws.every((x) => spanOf(x) !== null)) return null;
+  return { kind: 'none', w: null, q: null };
 }
 
 /** The next served window whose start instant is still ahead (today's when the block is today's open day, then the
@@ -249,32 +283,55 @@ function cdPiece(word: unknown, endAt: unknown, now: Date): GgTwPiece | null {
 
 const keep = (xs: (GgTwPiece | null)[]): GgTwPiece[] => xs.filter((x): x is GgTwPiece => x !== null);
 
-/** The NOW tag: label · share · "ends in" countdown. */
+/** "<start>–<end> ET" from the served strings, printed as served; no end → "<start> ET"; blank start → null. */
+export function rangeText(w: { start?: unknown; end?: unknown } | null | undefined): string | null {
+  const start = served(w?.start);
+  if (start == null) return null;
+  const end = served(w?.end);
+  return `${start}${end ? `${GG_RANGE_SEP}${end}` : ''} ${GG_CLOCK_TZ_LABEL}`;
+}
+
+const words1 = (xs: (string | null)[]): string => xs.filter(Boolean).join(' ');
+
+/** The NOW tag in a window: "<now> <label> <range>" · "ends in" countdown · share. No label → no head. */
 export function nowPieces(w: GgTimeWindow, words: GgTimeWords | null | undefined, now: Date): GgTwPiece[] {
-  const head = served(w?.label);
+  const label = served(w?.label);
   const share = sharePiece(w, now);
   return keep([
-    head ? { kind: 'head', text: head } : null,
-    share ? { kind: 'share', text: share } : null,
+    label ? { kind: 'head', text: words1([served(words?.now), label, rangeText(w)]) } : null,
     cdPiece(words?.ends_in, w?.end_at, now),
+    share ? { kind: 'share', text: share } : null,
   ]);
 }
 
-/** The ⏳ tag: label · "ends in" countdown — no share on the row. */
-export function quietPieces(q: GgTimeQuiet, words: GgTimeWords | null | undefined, now: Date): GgTwPiece[] {
-  const head = served(q?.label);
-  return keep([head ? { kind: 'head', text: head } : null, cdPiece(words?.ends_in, q?.end_at, now)]);
+/** The NOW tag in GG's no-trade quarter: "<now> <label>" only — no range, no countdown, no share. */
+export function quietNowPieces(w: GgTimeWindow, words: GgTimeWords | null | undefined): GgTwPiece[] {
+  const label = served(w?.label);
+  return label ? [{ kind: 'head', text: words1([served(words?.now), label]) }] : [];
 }
 
-/** The NEXT tag: "next <label> [weekday] <start> ET" · "in" countdown · share · the served ⏳ note. */
+/** The ⏳ chip: the window's served quiet_text alone; without it, the served quiet label · "ends in" countdown; neither → []. */
+export function quietPieces(w: GgTimeWindow, q: GgTimeQuiet, words: GgTimeWords | null | undefined, now: Date): GgTwPiece[] {
+  const note = served(w?.quiet_text);
+  if (note) return [{ kind: 'quiet', text: note }];
+  const head = served(q?.label);
+  if (!head) return [];
+  return keep([{ kind: 'head', text: head }, cdPiece(words?.ends_in, q?.end_at, now)]);
+}
+
+/** The NOW tag outside every window: "<now> <none>" — nothing without the served `none` word. */
+export function nonePieces(words: GgTimeWords | null | undefined): GgTwPiece[] {
+  const none = served(words?.none);
+  return none ? [{ kind: 'head', text: words1([served(words?.now), none]) }] : [];
+}
+
+/** The NEXT tag: "<next> <label> [weekday] <range>" · "in" countdown · share · the served ⏳ note. */
 export function nextPieces(nx: { w: GgTimeWindow; at: number; otherDay: boolean }, words: GgTimeWords | null | undefined,
   now: Date): GgTwPiece[] {
   const { w, at, otherDay } = nx;
   const label = served(w?.label);
-  const start = served(w?.start);
-  const head = label && start
-    ? [served(words?.next), label, otherDay ? weekdayET(at) : null, start, GG_CLOCK_TZ_LABEL].filter(Boolean).join(' ')
-    : null;
+  const range = rangeText(w);
+  const head = label && range ? words1([served(words?.next), label, otherDay ? weekdayET(at) : null, range]) : null;
   const inWord = served(words?.in);
   const share = sharePiece(w, now);
   const quiet = served(w?.quiet_text);

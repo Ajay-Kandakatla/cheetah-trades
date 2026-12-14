@@ -124,8 +124,10 @@ def test_the_windows_and_sentences():
     assert (w1["key"], w1["start"], w1["end"], w1["label"]) == ("burst_window", "09:30", "10:30", "⏰ Burst window")
     assert (w2["key"], w2["start"], w2["end"], w2["label"]) == ("second_wave", "15:00", "17:00", "⏰ Second wave")
     for frag in ("33.8%", "30-minute burst", "3.5×", "9.5%", "09:30–20:00", "20.8%", "09:30–09:45",
-                 f"GG's first {GC.NO_TRADE_AFTER_OPEN_MIN} minutes"):
+                 f"GG's first {GC.NO_TRADE_AFTER_OPEN_MIN} minutes", "the average pace",
+                 TW.BASE_TPL % ("09:30", "10:30", 9.5, "09:30", "20:00")):       # 2026-12-13 plain words
         assert frag in w1["text"], frag
+    assert "its 9.5% share" not in w1["text"]                                   # NEGATIVE: the 12-09 wording is gone
     ah = GC.DIVERGENCE_IS["ah"]
     for frag in ("22.7%", "16:00–17:00 is the busiest hour", "15.0%", "39.0%", "38.1%", "about its fair share",
                  "🧨 Divergence", ah["word"], f"{ah['trades']} trades", "−8.93%", "[−15.60, −3.13]",

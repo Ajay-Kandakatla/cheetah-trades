@@ -128,19 +128,23 @@ def test_served_on_the_row_and_in_the_fold():
     _d, x, _sh_ = _sh()
     p = TW.build(WED)
     w1, w2 = _w(p, TW.W1_KEY), _w(p, TW.W2_KEY)
-    assert w2["short_text"] == TW.SHORT_TPL % (w2["pct"], w2["clock_pct"])
-    assert f"{w2['pct']}%" in w2["short_text"] and f"{w2['clock_pct']}%" in w2["short_text"]
+    assert w2["short_text"] == TW.SHORT_TPL % (w2["pct"], w2["start"], w2["end"], w2["multiple"])
+    # 2026-12-13: the row holds the pct, its own span and the multiple — NOT the clock share (that is in the fold)
+    for frag in (f"{w2['pct']}%", f"{w2['start']}–{w2['end']}", f"{w2['multiple']}×"):
+        assert frag in w2["short_text"], frag
+    assert f"{w2['clock_pct']}%" not in w2["short_text"]
     for frag in (f"{w2['pct']}%", f"{w2['clock_pct']}%", f"{w2['multiple']}×", x["clock_start"]):
         assert frag in w2["clock_text"], frag
     assert w1["clock_text"] is None and str(x["w1_clock_pct"]) in w1["text"]
-    assert w1["short_text"] == TW.SHORT_TPL % (w1["pct"], w1["clock_pct"])
+    assert w1["short_text"] == TW.SHORT_TPL % (w1["pct"], w1["start"], w1["end"], w1["multiple"])
 
 
-def test_NEGATIVE_a_share_without_its_clock_share_cannot_be_built():
+def test_NEGATIVE_a_share_without_its_multiple_cannot_be_built():
+    """2026-12-13: the row's share never prints without its MULTIPLE (the clock share moved to the fold)."""
     d, x, sh = _sh()
     with pytest.raises(TypeError):
-        TW.SHORT_TPL % (sh["w2"]["pct"],)
-    broken = dict(sh, w2={"pct": sh["w2"]["pct"], "multiple": sh["w2"]["multiple"]})
+        TW.SHORT_TPL % (sh["w2"]["pct"], x["w2_start"], x["w2_end"])
+    broken = dict(sh, w2={"pct": sh["w2"]["pct"], "clock_pct": sh["w2"]["clock_pct"]})
     w2 = {"key": TW.W2_KEY, "start": x["w2_start"], "end": x["w2_end"], "label": TW.W2_LABEL, "text": ""}
     with pytest.raises(KeyError):
         TW._window_extra(w2, x, broken, WED.date())
@@ -154,10 +158,11 @@ def test_w1_rest_and_quiet_text():
     r = w1["rest"]
     assert (r["start"], r["end"]) == (x["first_end"], x["w1_end"])
     assert r["start_at"] == p["quiet"]["end_at"]
-    assert r["short_text"] == TW.REST_SHORT_TPL % (x["first_end"], x["w1_end"], r["pct"], r["clock_pct"])
-    for frag in (f"{sh['first']['pct']}%", f"{sh['first']['clock_pct']}%", f"{r['pct']}%", f"{r['clock_pct']}%",
-                 f"{r['multiple']}×"):
+    assert r["short_text"] == TW.REST_SHORT_TPL % (r["pct"], x["first_end"], x["w1_end"], r["multiple"])
+    for frag in (f"{sh['first']['pct']}%", f"{sh['first']['multiple']}×", f"{r['pct']}%", f"{r['clock_pct']}%",
+                 f"{r['multiple']}×", x["clock_start"], x["clock_end"]):
         assert frag in r["clock_text"], frag
+    assert f"{sh['first']['clock_pct']}%" not in r["clock_text"]          # 2026-12-13: first clock share no longer
     assert w1["quiet_text"] == TW.QUIET_UNTIL_TPL % (TW.QUIET_LABEL, x["first_end"])
     assert w2["rest"] is None and w2["quiet_text"] is None
     q = p["quiet"]
@@ -180,7 +185,7 @@ def test_NEGATIVE_off_the_slot_grid_drops_rest_and_quiet_shares_only(monkeypatch
     assert (p["quiet"]["pct"], p["quiet"]["clock_pct"], p["quiet"]["multiple"]) == (None, None, None)
     assert p["quiet"]["end"] == "09:50" and p["quiet"]["start_at"] and p["quiet"]["end_at"]
     assert w1["quiet_text"].endswith("09:50")
-    assert w1["short_text"] == TW.SHORT_TPL % (w1["pct"], w1["clock_pct"])
+    assert w1["short_text"] == TW.SHORT_TPL % (w1["pct"], w1["start"], w1["end"], w1["multiple"])
 
 
 def test_NEGATIVE_no_trade_span_covering_the_hour_has_no_rest(monkeypatch):
@@ -291,6 +296,10 @@ def test_NEGATIVE_a_raising_additive_helper_is_none_and_logged(monkeypatch, capl
         for w in p["windows"]:
             assert all(w[k] is None for k in _SHARE_FIELDS) and w["start_at"] and w["end_at"]
         assert p["quiet"]["pct"] is None and p["quiet"]["start_at"]
+        assert p["windows"][0]["quiet_text"] == good["windows"][0]["quiet_text"] is not None      # [twin C3] intact
+    if target == "_window_extra":
+        assert p["windows"][0]["quiet_text"] is None                                             # [twin C3]
+        assert p["quiet"]["label"] == good["quiet"]["label"] and p["quiet"]["end_at"] == good["quiet"]["end_at"]
     assert any("additive" in r.getMessage() and "failed" in r.getMessage() for r in caplog.records)
 
 

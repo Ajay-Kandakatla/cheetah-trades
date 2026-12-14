@@ -26,6 +26,16 @@ the study script's own null formula); W1 serves the part after GG's no-trade spa
 instants, GG's no-trade span (`quiet`), the next open session (`next`), a closed / half-day marker, the not-independent
 caveat and the costs line. The ten legacy keys are built first, exactly as before; every additive key goes through
 `_safe` (an exception → None + a log line), so an additive key can never turn a working payload into a fault.
+
+2026-12-13 — plain share words (Ajay, verbatim: "I need to know which winder we are in.. I don't understand 33% vs 9.5").
+The row no longer sets a share beside its clock share: every span reads "<pct>% of winners start their biggest move
+<start>–<end> — <multiple>× the average pace" (SHORT_TPL, ending with PACE_TPL), from the SAME served `pct` and
+`multiple` (the multiple is the served one, from the unrounded counts — never the two printed percentages divided).
+"The average pace" = an even spread of the burst starts over the WHOLE tracked clock (the window itself and after
+hours included), not a typical hour. The clock share moves to the fold, in one base line (BASE_TPL). `_clock_pct()` is
+the ONE clock-share formula: `_span` calls it, and W1's fold sentence computes its base share from the clock it prints
+(never the file's stored null share). `words` gains "NOW:" and "no window" (the FE types no served word). Wording only:
+no number, no rule, no gate changed; no payload key added or removed.
 """
 from __future__ import annotations
 
@@ -58,19 +68,20 @@ FAULT_TEXT = "⏰ time windows unavailable — the study file could not be read.
 _CLOCK_RE = re.compile(r"(\d{2}:\d{2})-(\d{2}:\d{2})")
 _STUDY_DATE_RE = re.compile(r"(\d{4})_(\d{2})_(\d{2})$")
 
-# ── 2026-12-09 additive wording (no study number, no digit of the study) ────────────────────────────────────────────
+# ── 2026-12-09 additive wording, plain words 2026-12-13 (no study number, no digit of the study) ────────────────────
 QUIET_KEY = "no_trade_open"
 QUIET_LABEL = "⏳ GG no-trade"
-QUIET_UNTIL_TPL = "%s to %s"                                    # (QUIET_LABEL, first_end) — the NEXT-to-W1 piece
-SHORT_TPL = "%s%% of winners vs %s%% of clock"                 # (pct, clock_pct) — the ROW form
-REST_SHORT_TPL = "%s–%s: " + SHORT_TPL                          # (rest start, rest end, pct, clock_pct)
-CLOCK_TPL = "%s %s–%s ET: %s%% of the bursts began here on %s%% of the %s–%s clock — %s× its share."
-REST_CLOCK_TPL = ("After %s (%s–%s: %s%% of the bursts on %s%% of the clock), %s%% of the bursts began %s–%s on "
-                  "%s%% of the clock — %s× its share.")
+PACE_TPL = "%s× the average pace"                                # (multiple) — against an even spread over the clock
+QUIET_UNTIL_TPL = "%s until %s"                                 # (QUIET_LABEL, first_end) — the NEXT-to-W1 piece
+SHORT_TPL = "%s%% of winners start their biggest move %s–%s — %s× the average pace"   # (pct, start, end, multiple)
+REST_SHORT_TPL = SHORT_TPL                                      # the rest span names its own range — no prefix
+BASE_TPL = "%s–%s is %s%% of the %s–%s clock we track — the share an even spread would put there."   # fold only
+CLOCK_TPL = "%s: " + SHORT_TPL + ". " + BASE_TPL                # the W2 fold line — (label, 4 row args, 5 base args)
+REST_CLOCK_TPL = "After %s (%s–%s: %s%%, " + PACE_TPL + "): " + SHORT_TPL + ". " + BASE_TPL   # 14 args
 CAVEAT_TPL = ("Same names repeat: %s days come from %s names, so the days are not independent and no share here "
               "has an error band adjusted for that (UNMEASURED).")
 CAVEAT_MULT_TPL = " The nearer a multiple is to 1×, the less it says: %s."
-WORDS = {"next": "next", "in": "in", "ends_in": "ends in"}
+WORDS = {"next": "next", "in": "in", "ends_in": "ends in", "now": "NOW:", "none": "no window"}
 CLOSED_DAY_TPL = "closed today — %s"
 HALF_DAY_TPL = "half day — closes %s ET"
 COST_STUDY_REPORT = "eod-audits/research/2026-11-16_time_of_day/REPORT.md"
@@ -121,6 +132,11 @@ def _pct(k: int, n: int) -> float:
     if not isinstance(n, int) or n <= 0:
         raise ValueError("empty sample")
     return round(100.0 * k / n, 1)
+
+
+def _clock_pct(minutes: int, clock_min: int) -> float:
+    """A span's share of the tracked clock (the study script's null formula) — the ONE place it is computed."""
+    return round(100.0 * minutes / clock_min, 1)
 
 
 def _slot_sum(quarter_k: dict, start: int, end: int) -> int:
@@ -182,10 +198,12 @@ def _open_hhmm() -> str:
 
 # ── the served sentences ─────────────────────────────────────────────────────────────────────────────────────────────
 def _w1_text(x: dict) -> str:
-    t = ("%s %s–%s ET: %s%% of the winners' biggest %d-minute burst started in this hour — %s× its %s%% share of the "
-         "%s–%s clock."
+    """W1's fold sentence; its base share is COMPUTED from the clock it prints (never the file's stored null share)."""
+    base = _clock_pct(_hm(x["w1_end"]) - _hm(x["w1_start"]), x["clock_min"])
+    t = (("%s %s–%s ET: %s%% of the winners' biggest %d-minute burst started in this hour — " + PACE_TPL + ". "
+          + BASE_TPL)
          % (W1_LABEL, x["w1_start"], x["w1_end"], x["w1_burst_pct"], x["burst_window_min"], x["w1_multiple"],
-            x["w1_clock_pct"], x["clock_start"], x["clock_end"]))
+            x["w1_start"], x["w1_end"], base, x["clock_start"], x["clock_end"]))
     if x["first_pct"] is not None:
         t += (" %s%% started %s–%s, inside GG's first %d minutes — he takes no trades then."
               % (x["first_pct"], x["open"], x["first_end"], x["first_n"]))
@@ -277,7 +295,7 @@ def _span(bq: dict, x: dict, start: str, end: str) -> dict:
     k = _slot_sum(bq, _hm(start), _hm(end))
     minutes = _hm(end) - _hm(start)
     return {"pct": _pct(k, x["n_burst"]),
-            "clock_pct": round(100.0 * minutes / x["clock_min"], 1),
+            "clock_pct": _clock_pct(minutes, x["clock_min"]),
             "multiple": round((k / x["n_burst"]) / (minutes / x["clock_min"]), 1)}
 
 
@@ -299,10 +317,10 @@ def _window_extra(w: dict, x: dict, sh: Optional[dict], day: date) -> dict:
     span = sh.get({W1_KEY: "w1", W2_KEY: "w2"}[w["key"]]) if sh else None
     if span:
         out["pct"], out["clock_pct"], out["multiple"] = span["pct"], span["clock_pct"], span["multiple"]
-        out["short_text"] = SHORT_TPL % (span["pct"], span["clock_pct"])
+        out["short_text"] = SHORT_TPL % (span["pct"], w["start"], w["end"], span["multiple"])
         if w["key"] == W2_KEY:
-            out["clock_text"] = CLOCK_TPL % (W2_LABEL, w["start"], w["end"], span["pct"], span["clock_pct"],
-                                             x["clock_start"], x["clock_end"], span["multiple"])
+            out["clock_text"] = CLOCK_TPL % (W2_LABEL, span["pct"], w["start"], w["end"], span["multiple"],
+                                             w["start"], w["end"], span["clock_pct"], x["clock_start"], x["clock_end"])
     if _hm(w["start"]) <= _hm(x["open"]) < _hm(w["end"]):
         out["quiet_text"] = QUIET_UNTIL_TPL % (QUIET_LABEL, x["first_end"])
     rest, first = (sh.get("rest"), sh.get("first")) if sh else (None, None)
@@ -310,9 +328,11 @@ def _window_extra(w: dict, x: dict, sh: Optional[dict], day: date) -> dict:
         out["rest"] = {
             "start": x["first_end"], "end": w["end"],
             "pct": rest["pct"], "clock_pct": rest["clock_pct"], "multiple": rest["multiple"],
-            "short_text": REST_SHORT_TPL % (x["first_end"], w["end"], rest["pct"], rest["clock_pct"]),
-            "clock_text": REST_CLOCK_TPL % (QUIET_LABEL, x["open"], x["first_end"], first["pct"], first["clock_pct"],
-                                            rest["pct"], x["first_end"], w["end"], rest["clock_pct"], rest["multiple"]),
+            "short_text": REST_SHORT_TPL % (rest["pct"], x["first_end"], w["end"], rest["multiple"]),
+            "clock_text": REST_CLOCK_TPL % (QUIET_LABEL, x["open"], x["first_end"], first["pct"], first["multiple"],
+                                            rest["pct"], x["first_end"], w["end"], rest["multiple"],
+                                            x["first_end"], w["end"], rest["clock_pct"], x["clock_start"],
+                                            x["clock_end"]),
             "start_at": _at(day, x["first_end"]),
         }
     return out

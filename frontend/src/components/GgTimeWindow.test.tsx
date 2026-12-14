@@ -1,16 +1,20 @@
 /**
- * ⏰ GgTimeWindow — the 2026-11-24 glow + the 2026-12-09 ET clock strip.
+ * ⏰ GgTimeWindow — the 2026-11-24 glow + the 2026-12-09 ET clock strip + the 2026-12-13 NOW lead.
  * Ajay 2026-11-24, verbatim: "can you add a reminder of that somwhere for me like radiating when we enter those timings".
  * Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add that some where on the page to show
  * clock and may be like an indicator or tag to show our ideal time and percentage of winenrs".
+ * Ajay 2026-12-13, verbatim: "I need to know which winder we are in.. I don't understand 33% vs 9.5".
  *
- * The strip no longer hides outside a window: ET clock + NOW / ⏳ / NEXT tags built from SERVED pieces, a fixed-width
- * countdown, every sentence in the ⓘ fold. Nothing renders without a served block of the right kind; a failed refetch
+ * The strip leads with NOW in every state it can know: the window it is in (served now word · label · range · ends-in
+ * countdown · share), that window + GG's served ⏳ chip, or the served "no window" words (muted) — then the day marker,
+ * then NEXT with the window's range. Unknown (stale date, fault, an unreadable served window) → no NOW lead at all.
+ * Every sentence sits in the ⓘ fold. Nothing renders without a served block of the right kind; a failed refetch
  * keeps the previous block and the existing 30 s tick retries (reject / non-ok / unparseable only — never on a parsed
  * wrong-shape body). [C3 refix] a parsed block of another ET date (server clock behind at midnight) shows as stale
- * AND re-GETs on the same beat until the served date matches. The fixture is a HAND copy of the served shape with SENTINEL words (NEXTW / INW / ENDSW, L1 / L2 /
- * QL, SHORT1 / SHORT2 / REST1 / QNOTE, CLOCK2 / RESTCLOCK / CAVEAT / COST) so a typed word cannot pass. Fake timers fake
- * setTimeout too (the 1 s tick is aligned with one setTimeout): no waitFor / findBy here — flush() + act.
+ * AND re-GETs on the same beat until the served date matches. The fixture is a HAND copy of the served shape with
+ * SENTINEL words (NEXTW / INW / ENDSW / NOWW / NONEW, L1 / L2 / QL, SHORT1 / SHORT2 / REST1 / QNOTE, CLOCK2 / RESTCLOCK /
+ * CAVEAT / COST) so a typed word cannot pass. Fake timers fake setTimeout too (the 1 s tick is aligned with one
+ * setTimeout): no waitFor / findBy here — flush() + act.
  * 📱 rules are CSS source guards (jsdom has no layout).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -33,7 +37,8 @@ const W1_TEXT = 'W1 SERVED TEXT — test words';
 const W2_TEXT = 'W2 SERVED TEXT — test words';
 const SRC = 'SOURCE LINE — test words';
 const FOLD_SENTINELS = [W1_TEXT, W2_TEXT, SRC, 'CLOCK2', 'RESTCLOCK', 'CAVEAT', 'COST'];
-const WORDS = { next: 'NEXTW', in: 'INW', ends_in: 'ENDSW' };
+const WORDS = { next: 'NEXTW', in: 'INW', ends_in: 'ENDSW', now: 'NOWW', none: 'NONEW' };
+const TYPED_WORD = /NOWW|NONEW|\bnow\b|no window|\bnext\b|ends in/i;
 const CD_RE = /^\d\d[dhm] \d\d[hms]$/;
 const WORDING_RE = /win rate|winners win|win %|ideal|always-on/i;
 
@@ -105,6 +110,9 @@ const pieces = (testid: string) => {
 };
 const rowText = () => (document.querySelector('.gg-tw-row') as HTMLElement).textContent || '';
 const clockText = () => screen.getByTestId('gg-clock-et').textContent;
+/** The row's tag test ids in DOM order (clocks, NOW lead, day marker, NEXT, fault, ⓘ). */
+const rowOrder = () => Array.from((document.querySelector('.gg-tw-row') as HTMLElement).children)
+  .map((n) => n.getAttribute('data-testid') || '');
 function expectRowClean() {
   const row = rowText();
   for (const s of FOLD_SENTINELS) expect(row).not.toContain(s);
@@ -141,18 +149,21 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     expect(el).toHaveAttribute('data-window', 'burst_window');
     expect(el).not.toHaveClass('gg-tw-glow');
     expect(el).not.toHaveClass('gg-tw-on');
-    expect(pieces('gg-clock-next')).toEqual(['NEXTW L1 09:30 ET', 'INW 01h 12m', 'SHORT1', 'QNOTE']);
+    expect(el).toHaveAttribute('data-now', 'none');
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(pieces('gg-clock-next')).toEqual(['NEXTW L1 09:30–10:30 ET', 'INW 01h 12m', 'SHORT1', 'QNOTE']);
     expect(clockText()).toBe('08:18:00 ET');
     expectRowClean();
   });
 
   it('12:00 → NEXT to the Second wave; no ⏳ piece on W2', async () => {
     await mountAt('12:00');
-    expect(pieces('gg-clock-next')).toEqual(['NEXTW L2 15:00 ET', 'INW 03h 00m', 'SHORT2']);
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(pieces('gg-clock-next')).toEqual(['NEXTW L2 15:00–17:00 ET', 'INW 03h 00m', 'SHORT2']);
     expectRowClean();
   });
 
-  it('09:35 → NOW Burst window + the ⏳ GG no-trade tag; glowing; one GET', async () => {
+  it('09:35 → NOW Burst window (now word · label only) + the served ⏳ note, no countdown node; glowing; one GET', async () => {
     await mountAt('09:35');
     const el = screen.getByTestId('gg-time-window');
     expect(el).toHaveAttribute('data-state', 'now');
@@ -160,8 +171,12 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     expect(el).toHaveClass('gg-tw-glow');
     expect(el).toHaveClass('gg-tw-on');
     expect(el).toHaveAttribute('data-motion', 'glow');
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'SHORT1', 'ENDSW 55m 00s']);
-    expect(pieces('gg-clock-quiet')).toEqual(['QL', 'ENDSW 10m 00s']);
+    expect(el).toHaveAttribute('data-now', 'quiet');
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1']);
+    expect(pieces('gg-clock-quiet')).toEqual(['QNOTE']);
+    expect(screen.queryByTestId('gg-tw-cd')).toBeNull();
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(rowText()).not.toContain('SHORT1');
     const q = screen.getByTestId('gg-clock-quiet');
     expect(q.className).not.toMatch(/glow/);
     expect(q.querySelector('[data-piece="share"]')).toBeNull();
@@ -171,21 +186,25 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     expectRowClean();
   });
 
-  it('[C2] 09:50 → the NOW tag prints the REST share, never the whole-hour share; no ⏳ tag', async () => {
+  it('[C2] 09:50 → the NOW tag prints the range, the countdown and the REST share, never the whole-hour share; no ⏳ tag', async () => {
     await mountAt('09:50');
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'REST1', 'ENDSW 40m 00s']);
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'window');
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1 09:30–10:30 ET', 'ENDSW 40m 00s', 'REST1']);
     expect(rowText()).not.toContain('SHORT1');
     expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
     expectRowClean();
   });
 
-  it('[C2] the tick swaps SHORT1 → REST1 between 09:44:59 and 09:45:00 with no GET', async () => {
+  it('[C2] the tick flips quiet → window between 09:44:59 and 09:45:00 (REST1 appears) with no GET', async () => {
     await mountAt('09:44:59');
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'SHORT1', 'ENDSW 45m 01s']);
-    expect(screen.getByTestId('gg-clock-quiet')).toBeInTheDocument();
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'quiet');
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1']);
+    expect(pieces('gg-clock-quiet')).toEqual(['QNOTE']);
     await advance(CLOCK_TICK_MS);
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'REST1', 'ENDSW 45m 00s']);
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'window');
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1 09:30–10:30 ET', 'ENDSW 45m 00s', 'REST1']);
     expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
+    expect(screen.getByTestId('gg-time-window')).toHaveClass('gg-tw-glow');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -193,18 +212,18 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     const off = clone(BLOCK);
     off.windows[0].rest = null;
     const r = await mountAt('09:50', off);
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'SHORT1', 'ENDSW 40m 00s']);
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1 09:30–10:30 ET', 'ENDSW 40m 00s', 'SHORT1']);
     r.unmount();
     const bad = clone(BLOCK);
     bad.windows[0].rest!.start_at = 'garbage';
     await mountAt('09:50', bad);
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'SHORT1', 'ENDSW 40m 00s']);
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1 09:30–10:30 ET', 'ENDSW 40m 00s', 'SHORT1']);
   });
 
-  it('[C1] 15:30 → NOW Second wave: label · share · countdown', async () => {
+  it('[C1] 15:30 → NOW Second wave: now word · label · range · countdown · share', async () => {
     await mountAt('15:30');
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-window', 'second_wave');
-    expect(pieces('gg-clock-now')).toEqual(['L2', 'SHORT2', 'ENDSW 01h 30m']);
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L2 15:00–17:00 ET', 'ENDSW 01h 30m', 'SHORT2']);
     expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
     expectRowClean();
   });
@@ -212,14 +231,15 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
   it('17:30 → NEXT is the served next session (its weekday in the head)', async () => {
     await mountAt('17:30');
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'next');
-    expect(pieces('gg-clock-next')).toEqual(['NEXTW L1 Wed 09:30 ET', 'INW 16h 00m', 'SHORT1', 'QNOTE']);
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(pieces('gg-clock-next')).toEqual(['NEXTW L1 Wed 09:30–10:30 ET', 'INW 16h 00m', 'SHORT1', 'QNOTE']);
     expectRowClean();
   });
 
   it('Friday 17:30 with a Monday next → "INW 02d 16h" and Mon in the head', async () => {
     await mountAt('17:30', makeBlock('2026-12-11', '2026-12-14'), {}, '2026-12-11');
     const p = pieces('gg-clock-next');
-    expect(p[0]).toBe('NEXTW L1 Mon 09:30 ET');
+    expect(p[0]).toBe('NEXTW L1 Mon 09:30–10:30 ET');
     expect(p[1]).toBe('INW 02d 16h');
     expectRowClean();
   });
@@ -233,7 +253,12 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     expect(el).not.toHaveClass('gg-tw-glow');
     expect(el).not.toHaveClass('gg-tw-static');
     expect(el).not.toHaveAttribute('data-motion');
-    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L1 Wed 09:30 ET');
+    expect(el).toHaveAttribute('data-now', 'none');
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(rowOrder().filter((t) => t.startsWith('gg-clock-') && t !== 'gg-clock-et' && t !== 'gg-clock-local'))
+      .toEqual(['gg-clock-none', 'gg-clock-day', 'gg-clock-next', 'gg-clock-fold-toggle']);
+    expect(rowText()).not.toContain('L2');
+    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L1 Wed 09:30–10:30 ET');
   });
 
   it('NEGATIVE half-day block at 15:30: no NOW tag; the visible row never carries L2', async () => {
@@ -243,6 +268,8 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     half.day_text = 'HALFTXT';
     await mountAt('15:30', half);
     expect(screen.queryByTestId('gg-clock-now')).toBeNull();
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(screen.getByTestId('gg-time-window')).not.toHaveClass('gg-tw-glow');
     expect(screen.getByTestId('gg-clock-day')).toHaveTextContent('HALFTXT');
     expect(rowText()).not.toContain('L2');
   });
@@ -253,6 +280,11 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     const el = screen.getByTestId('gg-time-window');
     expect(el).toHaveAttribute('data-state', 'fault');
     expect(screen.getByTestId('gg-clock-fault')).toHaveTextContent('FAULTW');
+    expect(screen.queryByTestId('gg-clock-now')).toBeNull();
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
+    expect(el).not.toHaveAttribute('data-now');
+    expect(rowText()).not.toMatch(/NOWW|NONEW/);
     expect(clockText()).toBe('09:45:00 ET');
     expect(screen.queryByTestId('gg-clock-fold-toggle')).toBeNull();
     expect(screen.queryByTestId('gg-clock-fold')).toBeNull();
@@ -266,8 +298,10 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     expect(clockText()).toBe('09:45:00 ET');
     expect(screen.queryByTestId('gg-clock-day')).toBeNull();
     expect(screen.queryByTestId('gg-clock-now')).toBeNull();
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(el).not.toHaveAttribute('data-now');
     expect(el).not.toHaveClass('gg-tw-glow');
-    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L2 15:00 ET');
+    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L2 15:00–17:00 ET');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await advance(TICK_MS);                          // [C3 refix] a stale date re-GETs on the 30 s beat
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -278,6 +312,106 @@ describe('GgTimeWindow — the clock strip states (served pieces only)', () => {
     await mountAt('09:45', { ...stale, next: null });
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'idle');
     expect(screen.queryByTestId('gg-clock-next')).toBeNull();
+  });
+});
+
+describe('GgTimeWindow — 2026-12-13 the NOW lead in every knowable state', () => {
+  const lead = () => rowOrder().filter((t) => ['gg-clock-now', 'gg-clock-quiet', 'gg-clock-none', 'gg-clock-day',
+    'gg-clock-next', 'gg-clock-fault'].includes(t));
+  it.each([
+    ['08:18', 'none', ['gg-clock-none', 'gg-clock-next'], false],
+    ['09:35', 'quiet', ['gg-clock-now', 'gg-clock-quiet'], true],
+    ['09:50', 'window', ['gg-clock-now'], true],
+    ['12:00', 'none', ['gg-clock-none', 'gg-clock-next'], false],
+    ['15:30', 'window', ['gg-clock-now'], true],
+    ['17:30', 'none', ['gg-clock-none', 'gg-clock-next'], false],
+  ] as [string, string, string[], boolean][])('%s → data-now %s, tags %j in that order, glow %s', async (t, kind, tags, glow) => {
+    await mountAt(t);
+    const el = screen.getByTestId('gg-time-window');
+    expect(el).toHaveAttribute('data-now', kind);
+    expect(lead()).toEqual(tags);
+    expect(el.classList.contains('gg-tw-glow')).toBe(glow);
+    expect(el.classList.contains('gg-tw-on')).toBe(glow);
+    expectRowClean();
+  });
+  it('the none tag is muted (gg-tw-none), never the NOW weight, and reads only the served words', async () => {
+    await mountAt('12:00');
+    const tag = screen.getByTestId('gg-clock-none');
+    expect(tag).toHaveClass('gg-tw-tag', 'gg-tw-none');
+    expect(tag).not.toHaveClass('gg-tw-now');
+    expect(tag.textContent).toBe('NOWW NONEW');
+    expect(screen.queryByTestId('gg-clock-now')).toBeNull();
+  });
+  it('a closed day with its served marker: the NOW lead sits BEFORE the day marker, which sits before NEXT', async () => {
+    await mountAt('12:00', { ...clone(BLOCK), closed: true, closed_reason: 'weekend', day_text: 'DAYTXT' });
+    expect(lead()).toEqual(['gg-clock-none', 'gg-clock-day', 'gg-clock-next']);
+  });
+  it('[C3] 09:35 with no served quiet_text → today\'s chip: the quiet label · a countdown node', async () => {
+    const b = clone(BLOCK);
+    b.windows[0].quiet_text = null;
+    await mountAt('09:35', b);
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1']);
+    expect(pieces('gg-clock-quiet')).toEqual(['QL', 'ENDSW 10m 00s']);
+    expect(screen.getAllByTestId('gg-tw-cd').map((n) => n.textContent)).toEqual(['10m 00s']);
+  });
+  it('[C3] NEGATIVE: quiet_text and the quiet label both blank → no ⏳ chip; the NOW lead stays', async () => {
+    const b = clone(BLOCK);
+    b.windows[0].quiet_text = '  ';
+    b.quiet!.label = '';
+    await mountAt('09:35', b);
+    expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1']);
+  });
+  it('NEGATIVE closed weekend and half-day 15:30: the none tag + the served day marker, never L2, no glow', async () => {
+    const r = await mountAt('15:30', { ...clone(BLOCK), closed: true, closed_reason: 'weekend', day_text: 'DAYTXT' });
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
+    expect(screen.getByTestId('gg-clock-day')).toHaveTextContent('DAYTXT');
+    expect(screen.queryByTestId('gg-clock-now')).toBeNull();
+    expect(rowText()).not.toContain('L2');
+    expect(screen.getByTestId('gg-time-window')).not.toHaveClass('gg-tw-glow');
+    r.unmount();
+    const half = clone(BLOCK);
+    half.half_day = true;
+    half.windows = [half.windows[0]];
+    half.day_text = 'HALFTXT';
+    await mountAt('15:30', half);
+    expect(lead()).toEqual(['gg-clock-none', 'gg-clock-day', 'gg-clock-next']);
+    expect(rowText()).not.toContain('L2');
+  });
+  it('[C4] NEGATIVE: one unreadable served window → no none tag at 12:00; the readable window still leads at 09:50', async () => {
+    const b = clone(BLOCK);
+    b.windows[1].text = '  ';
+    const r = await mountAt('12:00', b);
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(screen.getByTestId('gg-time-window')).not.toHaveAttribute('data-now');
+    expect(rowText()).not.toMatch(/NONEW/);
+    r.unmount();
+    const r2 = await mountAt('09:50', b);
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L1 09:30–10:30 ET', 'ENDSW 40m 00s', 'REST1']);
+    r2.unmount();
+    const bad = clone(BLOCK);
+    bad.windows[0].start = '9:30';
+    const r3 = await mountAt('12:00', bad);
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    r3.unmount();
+    await mountAt('12:00', { ...clone(BLOCK), windows: [] });
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+  });
+  it('NEGATIVE: words {now} only → no none tag (never the now word alone); words {none} only → the none word alone', async () => {
+    const r = await mountAt('12:00', { ...clone(BLOCK), words: { now: 'NOWW' } });
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(rowText()).not.toContain('NOWW');
+    r.unmount();
+    await mountAt('12:00', { ...clone(BLOCK), words: { none: 'NONEW' } });
+    expect(pieces('gg-clock-none')).toEqual(['NONEW']);
+  });
+  it('NEGATIVE: words {} → the row names none of the sentinels and types no word, in every state', async () => {
+    for (const t of ['08:18', '09:35', '09:50', '12:00', '15:30', '17:30']) {
+      const r = await mountAt(t, { ...clone(BLOCK), words: {} });
+      expect(rowText(), t).not.toMatch(TYPED_WORD);
+      expect(screen.queryByTestId('gg-clock-none'), t).toBeNull();
+      r.unmount();
+    }
   });
 });
 
@@ -299,8 +433,13 @@ describe('GgTimeWindow — the ticks', () => {
     await mountAt('14:59:59');
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'next');
     expect(pieces('gg-clock-next')[1]).toBe('INW 00m 01s');
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'none');
+    expect(pieces('gg-clock-none')).toEqual(['NOWW NONEW']);
     await advance(CLOCK_TICK_MS);
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'now');
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'window');
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(pieces('gg-clock-now')).toEqual(['NOWW L2 15:00–17:00 ET', 'ENDSW 02h 00m', 'SHORT2']);
     expect(screen.getByTestId('gg-time-window')).toHaveClass('gg-tw-glow');
     await act(async () => { vi.setSystemTime(et('16:59:59')); });
     await advance(CLOCK_TICK_MS);
@@ -341,7 +480,7 @@ describe('GgTimeWindow — the ticks', () => {
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'now');
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-window', 'burst_window');
     expect(screen.getByTestId('gg-time-window')).toHaveClass('gg-tw-glow');
-    expect(pieces('gg-clock-now')[0]).toBe('L1');
+    expect(pieces('gg-clock-now')[0]).toBe('NOWW L1');
     expect(screen.queryByTestId('gg-clock-next')).toBeNull();
     await advance(4 * TICK_MS);
     expect(fetchMock).toHaveBeenCalledTimes(5);      // the matching date stops the GETs
@@ -517,9 +656,9 @@ describe('GgTimeWindow — NEGATIVES: nothing renders on a first load without a 
 });
 
 describe('GgTimeWindow — NEGATIVES: old payload, missing words, garbage instants', () => {
-  it('old payload inside W1: the NOW tag is the single piece L1, no countdown, no throw', async () => {
+  it('old payload inside W1: the NOW tag is the single piece "L1 <range> ET", no countdown, no now word, no throw', async () => {
     await mountAt('09:35', OLD);
-    expect(pieces('gg-clock-now')).toEqual(['L1']);
+    expect(pieces('gg-clock-now')).toEqual(['L1 09:30–10:30 ET']);
     expect(screen.queryByTestId('gg-tw-cd')).toBeNull();
     expect(screen.queryByTestId('gg-clock-quiet')).toBeNull();
     expect(screen.getByTestId('gg-time-window')).toHaveClass('gg-tw-glow');
@@ -529,25 +668,35 @@ describe('GgTimeWindow — NEGATIVES: old payload, missing words, garbage instan
     await mountAt('12:00', OLD);
     expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-state', 'idle');
     expect(screen.queryByTestId('gg-clock-next')).toBeNull();
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(rowText()).not.toMatch(TYPED_WORD);
     expect(clockText()).toBe('12:00:00 ET');
   });
 
   it('words: {} → no countdown piece and no typed word', async () => {
     const r = await mountAt('09:35', { ...clone(BLOCK), words: {} });
-    expect(pieces('gg-clock-now')).toEqual(['L1', 'SHORT1']);
-    expect(pieces('gg-clock-quiet')).toEqual(['QL']);
+    expect(pieces('gg-clock-now')).toEqual(['L1']);
+    expect(pieces('gg-clock-quiet')).toEqual(['QNOTE']);
     expect(screen.queryByTestId('gg-tw-cd')).toBeNull();
+    expect(rowText()).not.toMatch(TYPED_WORD);
     r.unmount();
+    const r2 = await mountAt('09:50', { ...clone(BLOCK), words: {} });
+    expect(pieces('gg-clock-now')).toEqual(['L1 09:30–10:30 ET', 'REST1']);
+    expect(rowText()).not.toMatch(TYPED_WORD);
+    r2.unmount();
     await mountAt('12:00', { ...clone(BLOCK), words: {} });
-    expect(pieces('gg-clock-next')).toEqual(['L2 15:00 ET', 'SHORT2']);
+    expect(screen.getByTestId('gg-time-window')).toHaveAttribute('data-now', 'none');
+    expect(screen.queryByTestId('gg-clock-none')).toBeNull();
+    expect(pieces('gg-clock-next')).toEqual(['L2 15:00–17:00 ET', 'SHORT2']);
     expect(rowText()).not.toMatch(/\bnext\b|\bends in\b|\bin\b/i);
+    expect(rowText()).not.toMatch(TYPED_WORD);
   });
 
   it('start_at garbage is skipped by the NEXT pick', async () => {
     const b = clone(BLOCK);
     b.windows[1].start_at = 'garbage';
     await mountAt('12:00', b);
-    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L1 Wed 09:30 ET');
+    expect(pieces('gg-clock-next')[0]).toBe('NEXTW L1 Wed 09:30–10:30 ET');
   });
 });
 
@@ -569,7 +718,7 @@ describe('source guards — the FE types no digit, window or served word', () =>
   const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
   const SERVED = [/Burst window/i, /Second wave/i, /Not advice/i, /UNMEASURED/, /bounce/i, /ajaykandakatla/i,
     /\d{2}:\d{2}/, /33\.8|22\.7|20\.8|39\.0|38\.1|15\.0/, /\d+(\.\d+)?\s*%/, /win rate|ideal|always-on/i,
-    /of winners|of clock|no-trade|ends in/i];
+    /of winners|of clock|no-trade|ends in/i, /NOW:/, /no window|average pace|biggest move|even spread|until/i];
   const hits = (src: string) => SERVED.filter((r) => r.test(strip(src))).map(String);
 
   it('GgTimeWindow.tsx contains no digit at all (comments aside) and no position: sticky / now_at', async () => {
@@ -596,6 +745,12 @@ describe('source guards — the FE types no digit, window or served word', () =>
     expect(hits("<span>⏰ Burst window 09:30 — 33.8% · Not advice</span>").length).toBeGreaterThanOrEqual(4);
     expect(hits("const s = '33.8%';").length).toBeGreaterThanOrEqual(1);
     expect(hits("const w = 'ends in';")).toEqual([String(/of winners|of clock|no-trade|ends in/i)]);
+    expect(hits("const w = 'NOW:';")).toEqual([String(/NOW:/)]);
+    expect(hits("const w = 'no window';")).toEqual([String(/no window|average pace|biggest move|even spread|until/i)]);
+    for (const w of ['average pace', 'biggest move', 'even spread', 'until']) expect(hits(`const w = '${w}';`).length).toBe(1);
+    expect(hits('export function nowRead(block: B, now: Date) { return now; }')).toEqual([]);
+    expect(hits('const w = { now: s };')).toEqual([]);
+    expect(hits('/* NOW: no window until */ const a = b;')).toEqual([]);
     expect(strip('<b>3</b>')).toMatch(/\d/);
   });
   it('mounted on the 🚩 board for GG5 + 🧪 audited only', async () => {
@@ -635,6 +790,27 @@ describe('gajjala_time_window.css — glow, reduced motion, no-wrap pieces, fixe
     return has(cd, 'display', 'inline-block') && !!cd && /(^|;|\s)min-width\s*:\s*[\d.]+ch\s*(;|$)/.test(cd)
       && has(cd, 'font-variant-numeric', 'tabular-nums') && has(rule(src, '.gg-tw-clock'), 'font-variant-numeric', 'tabular-nums');
   };
+
+  const noneOk = (src: string) => /(^|;|\s)color\s*:\s*var\(--ink-subtle\b/.test(rule(src, '.gg-tw-none') ?? '');
+  const shareWrapOk = (src: string) => {
+    const d = rule(src, '.gg-tw-piece[data-piece="share"]');
+    return has(d, 'white-space', 'normal') && has(d, 'overflow-wrap', 'anywhere');
+  };
+
+  it('2026-12-13: .gg-tw-none is muted (--ink-subtle, like the day marker); the share piece may wrap; other pieces stay no-wrap', async () => {
+    const src = await readSource('src/styles/gajjala_time_window.css');
+    expect(noneOk(src)).toBe(true);
+    expect(shareWrapOk(src)).toBe(true);
+    expect(has(rule(src, '.gg-tw-piece'), 'white-space', 'nowrap')).toBe(true);
+    expect(src).not.toMatch(/position\s*:\s*sticky/);
+  });
+  it('2026-12-13 NEGATIVE: a CSS without the muted none rule or the share wrap rule fails', () => {
+    expect(noneOk('.gg-tw-day { color: var(--ink-subtle, #94a3b8); }\n')).toBe(false);
+    expect(noneOk('.gg-tw-none { font-weight: 600; }\n')).toBe(false);
+    expect(noneOk('.gg-tw-none { color: var(--gold); }\n')).toBe(false);
+    expect(shareWrapOk('.gg-tw-piece { white-space: nowrap; }\n')).toBe(false);
+    expect(shareWrapOk('.gg-tw-piece[data-piece="share"] { white-space: nowrap; }\n')).toBe(false);
+  });
 
   it('the shipped CSS: wrap rules, reduced motion, no-wrap pieces (wrap ≤ 640 px), fixed countdown box, no sticky', async () => {
     const src = await readSource('src/styles/gajjala_time_window.css');

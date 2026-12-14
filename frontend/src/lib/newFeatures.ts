@@ -1089,6 +1089,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-13, verbatim (in the label), looking at the strip's 33.8% vs 9.5% row: "I need to know which winder we
+  // are in.. I don't understand 33% vs 9.5". Spec twin (scratchpad twin/spec.md §3, §4 main-session). BE
+  // chart_maps/gajjala/time_windows.py (SHORT_TPL = share + PACE_TPL "× the average pace"; BASE_TPL the clock share in
+  // the ⓘ; WORDS now / none; QUIET_UNTIL_TPL); FE lib/ggTimeWindows (nowRead + the NOW lead) + components/GgTimeWindow.
+  // REPLACES the 12-09 row wording (share beside its clock share); the 12-09 entry below stays byte-equal (pinned
+  // history). "average pace" = an even spread over the WHOLE tracked clock, not a typical hour. No number changed.
+  // PLACED directly above the 🅰️ 12-13 entry (newest on top, past every index pin). Display only, UNMEASURED.
+  // Docs docs/gajjala/clock_strip_2026_12_09.md, time_window_glow_2026_11_24.md ("2026-12-13 — NOW lead + plain share words").
+  {
+    id: 'gajjala-clock-now-plain-2026-12-13',
+    label: "⏰ The clock strip now says which window you are in — you said: “I need to know which winder we are in.. I don't understand 33% vs 9.5”. On 🚩 Gajjala's and in the 👀 Watch head the tag leads with NOW: the window you are in with its hours and time left, ⏳ GG no-trade until the first minutes after the open are over, or no window — between windows, after the close and on closed days — then the next window with its hours and countdown. When the day's read is stale or a window cannot be read, no NOW tag shows: never a guessed no window. The share is plain words now: the share of winners that start their biggest move in those hours, then how many times the average pace that is — the average pace being an even spread over the whole ET clock we track, the window and after hours included, not a typical hour. This replaces the 12-09 row wording (a share beside its share of the clock): the clock share moved into the ⓘ fold. Every word and number is served by the shipped study, none typed in this note, and no number changed. Display only — no alert, rule or list changed. UNMEASURED as a trade signal. Not advice.",
+    addedAt: '2026-12-13',
+    route: '/chart-maps?tab=gajjala',
+  },
   // Ajay 2026-12-13, verbatim (in the label): "Can you add an A+ page in Gajjalas like SI.." · asked which list, "Next to
   // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Spec ptag rev 2 (scratchpad
   // ptag/build/spec.md §3.1, §3.3, §4.6 main-session). BE chart_maps/gajjala/past_aplus.py — the off-strip GG5 sub

@@ -4,8 +4,9 @@ Ajay 2026-12-09, verbatim: "we have done some ideal time for trading can you add
 clock and may be like an indicator or tag to show our ideal time and percentage of winenrs".
 
 DETERMINISTIC: the REAL `chart_maps.gajjala.time_windows.build` for fixed ET days (an open day, a Friday, a Saturday,
-the eve of a half day, the half day, a holiday) plus the fault shape (a study file that does not exist). The payload
-depends on the ET date only, never on the time of day. No network, no Mongo.
+the eve of a half day, the half day, a holiday, and — 2026-12-13 — the Friday before the spring DST switch, whose next
+session is on the other offset) plus the fault shape (a study file that does not exist). The payload depends on the ET
+date only, never on the time of day. No network, no Mongo.
 
 Refuses to run under the holiday override (`market_hours.gate.override_active()`): that env lifts `closed_reason` but not
 the next-session calendar, so the fixture would pin a payload no real day serves.
@@ -39,6 +40,7 @@ CASES = {
     "eve_of_half_day": datetime(2026, 12, 23, 12, 0, tzinfo=ET),
     "half_day": datetime(2026, 12, 24, 12, 0, tzinfo=ET),
     "holiday": datetime(2026, 12, 25, 12, 0, tzinfo=ET),
+    "dst_friday": datetime(2027, 3, 12, 12, 0, tzinfo=ET),
 }
 FAULT_CASE = "fault"
 FAULT_AT = CASES["open_day"]

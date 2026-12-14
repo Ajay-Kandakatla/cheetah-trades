@@ -83,11 +83,11 @@ come after them. The frontend that reads them is described in `docs/gajjala/cloc
 | Key | ⏰ Burst window | ⏰ Second wave |
 |---|---|---|
 | `pct` / `clock_pct` / `multiple` | share of burst starts / share of the clock / ratio | same |
-| `short_text` (the row) | `SHORT_TPL`: "{pct}% of winners vs {clock_pct}% of clock" | same |
-| `clock_text` (the ⓘ fold) | `None`: its `text` already prints the clock share and multiple | `CLOCK_TPL` |
+| `short_text` (the row) | `SHORT_TPL` (since 2026-12-13): "33.8% of winners start their biggest move 09:30–10:30 — 3.5× the average pace" | "22.7% of winners start their biggest move 15:00–17:00 — 1.2× the average pace" |
+| `clock_text` (the ⓘ fold) | `None`: its `text` already prints the clock share and multiple | `CLOCK_TPL` (since 2026-12-13): "⏰ Second wave: 22.7% of winners start their biggest move 15:00–17:00 — 1.2× the average pace. 15:00–17:00 is 19.0% of the 09:30–20:00 clock we track — the share an even spread would put there." |
 | `start_at` / `end_at` | ISO instants in ET with the offset (`-05:00` in EST, `-04:00` in EDT) | same |
-| `quiet_text` | "⏳ GG no-trade to {first_end}" (the window that holds the open) | `None` |
-| `rest` | the part after GG's no-trade span: `start`, `end`, shares, `short_text`, `clock_text`, `start_at` | `None` |
+| `quiet_text` | `QUIET_UNTIL_TPL` (since 2026-12-13): "⏳ GG no-trade until 09:45" (the window that holds the open; was "⏳ GG no-trade to {first_end}") | `None` |
+| `rest` | the part after GG's no-trade span: `start`, `end`, shares, `short_text`, `clock_text`, `start_at`. Since 2026-12-13 `rest.short_text` = "13.0% of winners start their biggest move 09:45–10:30 — 1.8× the average pace" and `rest.clock_text` = "After ⏳ GG no-trade (09:30–09:45: 20.8%, 8.7× the average pace): 13.0% of winners start their biggest move 09:45–10:30 — 1.8× the average pace. 09:45–10:30 is 7.1% of the 09:30–20:00 clock we track — the share an even spread would put there." | `None` |
 
 **New top-level keys:**
 
@@ -98,7 +98,7 @@ come after them. The frontend that reads them is described in `docs/gajjala/cloc
 | `day_text` | "closed today — {reason}" or "half day — closes {HH:MM} ET", else `None` | `None` |
 | `caveat_text` | the not-independent caveat | `None` |
 | `cost_text` | `COST_TEXT` | `None` |
-| `words` | `{"next", "in", "ends_in"}`, the words for the strip's pieces | same |
+| `words` | `{"next", "in", "ends_in"}`, the words for the strip's pieces; since 2026-12-13 also `"now": "NOW:"` and `"none": "no window"` | same |
 
 There is no `now_at` key. Whether to serve a server clock is his call.
 
@@ -137,7 +137,7 @@ There is no `now_at` key. Whether to serve a server clock is his call.
   its 9/21 up-cross entries lost money after costs in every clock window. That study's numbers are in no repo file, so
   the line cites the report by path and retypes none of them.
 - **The number is not a win rate.** It is the share of winner days whose biggest burst began in that window, shown
-  beside that window's share of the clock. "Winners" here means the study's winner days (high ≥ +40% over the prior
+  beside that window's share of the clock (since 2026-12-13: beside its multiple, the clock share in the ⓘ fold). "Winners" here means the study's winner days (high ≥ +40% over the prior
   close, float ≤ 10M), not the +15% A+ winner.
 - **Fixture.** `backend/scripts/gajjala_time_windows_fixture_2026_12_09.py` writes
   `frontend/src/components/__fixtures__/gajjala_time_windows_2026_12_09.json` from the real `build` for an open day, a
@@ -146,5 +146,39 @@ There is no `now_at` key. Whether to serve a server clock is his call.
   `CHEETAH_IGNORE_HOLIDAY`. The fixture goes stale when the study file, `HALF_DAYS`, the holiday table or
   `GC.DIVERGENCE_IS` change. That calls for a regenerate, not a bug hunt.
 - **Tests:** `backend/tests/test_gajjala_time_windows_clock_2026_12_09.py`.
+
+Display only: it is not a gate, a push, a record or a trade. UNMEASURED as a trade signal.
+
+## 2026-12-13 — NOW lead + plain share words
+
+Ajay 2026-12-13, looking at the strip `⏰ Burst window Mon 09:30 ET · in 12h 19m · 33.8% of winners vs 9.5% of clock ·
+⏳ GG no-trade to 09:45`, verbatim:
+
+> I need to know which winder we are in.. I don't understand 33% vs 9.5
+
+Wording only. Same file, same sample, same numbers; no number changed, no key added or removed (`pct`, `clock_pct`,
+`multiple` are still served per span). The strip's NOW lead is described in `docs/gajjala/clock_strip_2026_12_09.md`.
+
+- **Templates** in `chart_maps/gajjala/time_windows.py`: `PACE_TPL` ("%s× the average pace"), `SHORT_TPL` (the row:
+  share, the span's own range, the multiple; ends with `PACE_TPL`), `REST_SHORT_TPL = SHORT_TPL`, `BASE_TPL` (fold
+  only: "<start>–<end> is <clock share>% of the <clock start>–<clock end> clock we track — the share an even spread
+  would put there."), `CLOCK_TPL` / `REST_CLOCK_TPL` built on `SHORT_TPL` + `BASE_TPL`, `QUIET_UNTIL_TPL` ("%s until
+  %s"). The new key strings are in the table above.
+- **`words`** gains `now` ("NOW:") and `none` ("no window"), also on the fault payload. Still no `now_at` key.
+- **W1 `text` (the ⓘ sentence) has a new tail.** It now ends "— 3.5× the average pace." followed by the base line:
+  "⏰ Burst window 09:30–10:30 ET: 33.8% of the winners' biggest 30-minute burst started in this hour — 3.5× the
+  average pace. 09:30–10:30 is 9.5% of the 09:30–20:00 clock we track — the share an even spread would put there.
+  20.8% started 09:30–09:45, inside GG's first 15 minutes — he takes no trades then." (was "… 3.5× its 9.5% share of
+  the 09:30–20:00 clock"). The GG first-minutes clause is unchanged.
+- **What "the average pace" means.** The multiple = the span's rate of burst starts ÷ the average rate of an even
+  spread over the WHOLE 09:30–20:00 clock we track — the window itself and after hours included. It is not "vs a
+  typical hour", "vs the other hours" or "vs a regular-session hour"; each of those is a different number, and none is
+  served.
+- **The multiple printed is the served one: 3.5×**, from the unrounded counts (492 / 1,457 over 60 / 630 min). It is
+  not 33.8 ÷ 9.5 (= 3.6 from the two rounded percentages). Nothing divides the printed percentages.
+- **W1's base share is computed from the printed clock.** One helper, `_clock_pct(minutes, clock_min)`, is called by
+  `_span` and by `_w1_text` (from `w1_start` / `w1_end` / `clock_min`); W1 `text` no longer prints the file's stored
+  `null_pct`. On the shipped file the two are equal (9.5, tested). `numbers()` is unchanged (`w1_clock_pct` stays).
+- **`quiet_text`** is built where it was, independent of the shares: a failing `shares()` still serves it.
 
 Display only: it is not a gate, a push, a record or a trade. UNMEASURED as a trade signal.
