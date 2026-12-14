@@ -58,7 +58,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from catalysts.medical.reaction import next_market_day  # noqa: E402
+from catalysts.medical.reaction import is_market_day, next_market_day, prev_market_day  # noqa: E402
 from chart_maps.gajjala import bars as GB  # noqa: E402
 from chart_maps.gajjala import break_rule as BR  # noqa: E402
 from chart_maps.gajjala import constants as GC  # noqa: E402
@@ -68,7 +68,6 @@ from chart_maps.stockfessor import nightly as N  # noqa: E402
 from chart_maps.stockfessor import rules as SFR  # noqa: E402
 from chart_maps.stockfessor import setup as SU  # noqa: E402
 from scripts.doji_sweep_study import ALPHA, CI_PCT, ci_from_boot, holm, p_from_boot  # noqa: E402
-from supply_demand import key_levels as KL  # noqa: E402
 
 log = logging.getLogger("scripts.stockfessor_study")
 ET = ZoneInfo("America/New_York")
@@ -163,7 +162,7 @@ def require(out: Path, stage: str) -> None:
 def market_days(start: date, end: date) -> list:
     out, d = [], start
     while d <= end:
-        if KL._is_market_day(d):
+        if is_market_day(d):
             out.append(d)
         d += timedelta(days=1)
     return out
@@ -352,7 +351,7 @@ def _band(c: float) -> str:
 def nominate_day(cache: Cache, day1: date, types: dict, *, dated_types: bool = True) -> tuple:
     """(units, counts | None) for ONE day 1 — THREE grouped reads → nightly.runners_of. None counts = a grouped read
     failed (the day is skipped and counted)."""
-    prev = KL.prev_market_day(day1)
+    prev = prev_market_day(day1)
     adj = cache.grouped(day1, True)
     adj_prev = cache.grouped(prev, True)
     raw = cache.grouped(day1, False)

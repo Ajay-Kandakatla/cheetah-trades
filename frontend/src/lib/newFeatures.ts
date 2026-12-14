@@ -1211,12 +1211,13 @@ export const NEW_FEATURES: NewFeature[] = [
     route: '/chart-maps?tab=oversold',
   },
   // Ajay 2026-12-08 ~14:50 ET, verbatim (in the label); pick card "Book lean (microprice)". Spec booklean rev 2 (scratchpad
-  // booklean/spec.md). BE orderflow/depth.py book_lean_cell / book_lean_payload (Stoikov microprice from the best bid /
-  // ask sizes, one reading a second on his open books only, 60-slot ring in memory), served as `book_lean` in the book
-  // frame by depth_service.py. FE lib/depthLean.ts + DepthLean.tsx under the ladder's Spread / Imbalance row. Colour by
-  // sign only. Display only, 🔴 outside Gajjala, UNMEASURED. Pinned by scripts/contracts.mjs ("📖 Book lean
+  // booklean/spec.md). BE orderflow/depth.py, the lean cell + payload helpers (Stoikov microprice from the best bid /
+  // ask sizes, one reading a second on his open books only, 60-slot ring in memory), served as the lean field in the
+  // book frame by depth_service.py. FE: the lean lib + its component under the ladder's Spread / Imbalance row (the
+  // five files tests/test_depth_lean_pins_2026_12_08.py FE_LEAN_ALLOWED names; this file must not name them, L2).
+  // Colour by sign only. Display only, 🔴 outside Gajjala, UNMEASURED. Pinned by scripts/contracts.mjs ("📖 Book lean
   // (2026-12-08)"). PLACED directly above the 🌙 12-06 entry (newest on top): no NEW_FEATURES[n] pin moves. Docs
-  // docs/orderflow/book_lean.md, docs/orderflow/depth_book.md.
+  // docs/orderflow/ (the book-lean doc + depth_book.md).
   {
     id: 'orderflow-book-lean-2026-12-08',
     label: "📖 Book lean, second by second — you said: “reg the order flow can you implement a bullish vs bearish signal realtime sec on sec calculation based on ask vs spread.” and picked “Book lean (microprice)”. In the 📖 Book panel on the ⤢ chart, under Spread / Imbalance: a strip of the last 60 seconds. Each second compares the shares at the best bid with the shares at the best ask and places a fair price inside the spread — 🟢 when it sits nearer the ask (buyers lean), 🔴 nearer the bid (sellers lean), grey when the two sizes are equal. Bar height = how far that fair price sits from the middle of the spread. A crossed, locked or one-sided book, or a second with no update, shows blank with the reason — never a fake neutral. Only the top price on each side, from the exchanges your IBKR book shows; much of the volume trades off-exchange. For you only. Display only: no alert, push, gate or Enter verdict reads it. 🔴 Outside Gajjala's playbook. UNMEASURED. Not advice.",

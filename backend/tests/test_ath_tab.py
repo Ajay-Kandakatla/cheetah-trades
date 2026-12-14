@@ -250,7 +250,10 @@ def test_02f_NEGATIVE_the_daily_frame_alone_never_proves_all_time():
     assert rd2["label"].startswith("High since ") and rd2["refetch"] == "missing"
     # ... and so does one whose doc is 'empty' (the provider had no monthly bars)
     empty = {**_young_doc("NEWX", df, DAYS[-100][:8] + "01"), "status": "empty"}
-    rd3 = ATH.closed_read("NEWX", df, empty, DAYS[-100], SESSION)
+    # PINNED 2026-12-14: the fixed clock (an hour after the doc's fetch). On the wall clock the 'empty' doc's
+    # MISS_TTL_SEC has long run out, needs_fetch says retry_empty and the state reads 'pending' (pinned in
+    # tests/test_backend_suite_refix_2026_12_14.py).
+    rd3 = ATH.closed_read("NEWX", df, empty, DAYS[-100], SESSION, now_ts=NOW.timestamp())
     assert rd3["doc_state"] == "empty" and not rd3["proven"]
 
 

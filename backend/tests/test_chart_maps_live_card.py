@@ -369,13 +369,17 @@ def test_negative_c2_one_symbol_fault_is_omitted_with_a_word(monkeypatch):
             raise KeyError("epoch")
         return real(frame, sym, snap)
     monkeypatch.setattr(LC, "card_bar", flaky)
+    # PINNED 2026-12-14: the route's clock is the RTH golden's. On the wall clock between 20:00 and 04:00 ET the
+    # session is 'closed' and the footer honestly claims no "live ·" (pinned in test_backend_suite_refix_2026_12_14.py).
+    real_compose = LC.compose
+    monkeypatch.setattr(LC, "compose", lambda syms, **kw: real_compose(syms, now=_at(2026, 9, 3, 14, 0, 30), **kw))
     r = _client().post("/chart-maps/live", json={"symbols": ["XLAB", "NVDA"]})
     assert r.status_code == 200
     j = r.json()
     assert list(j["quotes"]) == ["NVDA"] and j["fault"] is None
     assert j["missing"] == ["XLAB"]
     assert j["faults"] == {"XLAB": LC.SYMBOL_FAULT_TEXT}
-    assert j["footer"]["live"] and j["footer"]["live"].startswith("live · ")
+    assert j["footer"]["live"] == "live · 14:00:30 ET"
 
 
 def test_negative_c2_every_symbol_fault_claims_no_live_footer(monkeypatch):

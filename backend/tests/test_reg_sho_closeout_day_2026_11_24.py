@@ -964,6 +964,11 @@ def test_NEGATIVE_through_the_route_a_raising_history_still_serves_items(monkeyp
     def boom(*a, **k):
         raise RuntimeError("synthetic")
     monkeypatch.setattr(RS, "load_history", boom)
+    # PINNED 2026-12-14: the route reads at the golden NOW. On the wall clock the 11-20 list is more than
+    # RS_BEHIND_GRACE_BDAYS behind, so the chip carries the " · stale" tail LAST (pinned in
+    # tests/test_backend_suite_refix_2026_12_14.py).
+    real_payload = RS.payload
+    monkeypatch.setattr(RS, "payload", lambda *a, **k: real_payload(*a, **{**k, "now": NOW}))
     j = _route_client().get("/short-interest/reg-sho?check=AKAN").json()
     assert j != RS.fault_payload() and j["items"]["AKAN"]["chip"].endswith("· day count unknown")
     assert j["closeout"]["ok"] is False
