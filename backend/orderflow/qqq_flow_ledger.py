@@ -451,7 +451,9 @@ def _daily_bar(symbol: str, d: date) -> Optional[dict]:
         return None
     idx = pd.DatetimeIndex(bars.index)
     idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
-    days = [ts.to_pydatetime().astimezone(ET).date() for ts in idx]
+    # a day agg is dated by its UTC calendar date: Massive stamps it 05:00 UTC (00:00 ET) through 2026-12-04 and
+    # 02:00 UTC (Sun 21:00 ET, the overnight open) from 2026-12-07; an ET conversion dated the new stamp a day early
+    days = [ts.date() for ts in idx]
     pos = days.index(d) if d in days else len(days) - 1
     r = bars.iloc[pos]
     return {"day": days[pos].isoformat(), "open": _num(r.get("open")), "close": _num(r.get("close"))}

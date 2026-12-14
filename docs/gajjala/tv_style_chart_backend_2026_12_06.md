@@ -103,7 +103,7 @@ TradingView library and the dormant UDF routes are not used.
 | Splits listed | ABTS 2026-12-07 22→1 · CIGL 2026-12-07 15→1 |
 | `adjusted=true` already applies them the evening before | ABTS Fri 19:55 close 1.672 = 0.076 × 22; CIGL Fri 19:35 6.30 = 0.42 × 15 |
 | Native 5/15/60-min bars | clock-aligned, stamped at bucket START; 60-min buckets = clock hours 04:00 … 19:00 |
-| A daily bar's `t` | 00:00 ET of the session date |
+| A daily bar's `t` | 00:00 ET of the session date (through 12-04; from the 12-07 bar it is 02:00 UTC = 21:00 ET the evening before — see 2026-12-13 below) |
 | Volume | fractional (MU 5m 8924.64) |
 | House minute cache | ABTS / CIGL 2026-12-03 cached on the OLD share count (not touched here — HIS CALL #11) |
 | Cost per fetch (pass 1) | 5m × 2 sessions 86 ms / 23 KB · 15m × 10 sessions 142 ms / 62 KB · 1m × 2 sessions 149 ms / 109 KB · 1D × 2y 136 ms / 54 KB · 60m 89–346 ms |
@@ -130,3 +130,14 @@ reads behind one browser read are DERIVED from this module, never counted (see
 `backend/tests/test_daytrading_fetch_agg_2026_12_06.py`, `backend/tests/test_tvc_bars_2026_12_06.py`,
 `backend/tests/test_tvc_bars_api_2026_12_06.py`. Three mutation checks were run by hand (flip the adjusted comparison;
 hand `basis_of` the frame's window; drop the "not 🌙" test in `view_cut`) — each turned its test red.
+
+## 2026-12-13 — 1D bars dated by the stamp's UTC date
+
+Massive moved a day aggregate's `t` at the 12-07 bar: through Fri 12-04 it was 05:00 UTC (00:00 ET); from Mon 12-07 it
+is 02:00 UTC (Sun 21:00 ET, the overnight open of the trade date). `columns` took the ET date of that stamp, so every
+1D bar from 12-07 was drawn one day early (Monday at Sunday) and a weekday chart showed a "not printed yet" note for a
+bar that had printed. The 1D `x` is now midnight of the stamp's UTC date, which is the trade date under both stamps
+(and in daylight time: 04:00 / 01:00 UTC). `t` stays the provider START. The intraday frames (1m / 5m / 15m / 1h) are
+unchanged: `x` is still the ET wall clock of the START, so a 02:00 UTC 🌙 bar stays at Sun 21:00. Display only; no rule,
+gate or threshold changed. Tests: `backend/tests/test_day_bar_utc_date_tvc_2026_12_13.py` (two hand mutation checks —
+revert to the ET date; date intraday by UTC — each turned it red).

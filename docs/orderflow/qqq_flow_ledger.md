@@ -57,6 +57,14 @@ in time and a replay's entry time is assumed).
   13:15 on a half day); `next_open` no sooner than 09:30 + 900 s (09:45) of the next market day. Before that a horizon
   stays `pending` whatever the provider returns. A bar dated another day, or a missing bar, stays `pending` (Rule #7).
   How soon after the bell the daily bar is final is UNMEASURED (§5.4 step 6 re-reads it the next morning).
+- **2026-12-13 — a daily bar is dated by its UTC calendar date** (`_daily_bar`). Massive moved the day-agg `t`
+  stamp at the 12-07 bar: through 12-04 it was 05:00 UTC (00:00 ET), from 12-07 it is 02:00 UTC (Sun 21:00 ET, the
+  open of its overnight session); the OHLC is unchanged (RTH). The UTC date is the trade date under both stamps; the
+  old ET conversion dated every bar from 12-07 a day early, so the `bar.day != want` check above kept `close` and
+  `next_open` pending for every row from 12-07 on. The check itself is unchanged: a weekend or other-day bar still
+  stays `pending`. Pending rows 12-08..12-11 grade on the next `resolve_pending` (no Mongo backfill); their stored
+  `qqq.prev_close` stays None (written at slot time), so the `price` control arm has no call on those 12 rows.
+  Tests: `test_day_bar_utc_date_qqq_2026_12_13.py`.
 - **States**: `pending` · `graded` · `late` (the read arrived at or after the bell — the `close` horizon is counted,
   never graded; `next_open` still grades) · `no_entry` (the day's minute bars hold no bar at or after `available_at`).
   A failed minute fetch leaves the row `pending`.

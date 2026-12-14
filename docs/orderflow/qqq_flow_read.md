@@ -47,6 +47,11 @@ rider in `backend/sepa/cli.py` (`_qqq_flow`). Basket and weights: `docs/orderflo
    every bucket behind a cursor is immutable.
 6. **Prev close** (`ensure_prev_close`): one adjusted daily bar of `prev_market_day(day)` per symbol per day; set
    only when the bar IS that day (Rule #7); skipped past the deadline.
+   **2026-12-13:** the bar is dated by its UTC calendar date, not its ET date. Massive's day-agg stamp moved from
+   05:00 UTC (00:00 ET) to 02:00 UTC (Sun 21:00 ET) at the 12-07 bar; the ET date of the new stamp is the day before,
+   so `prev_close` was never set on the 12-08..12-11 docs. The Rule #7 check is unchanged (another day or a weekend
+   bar is never used). Only the live pass day is filled; past docs are not backfilled. Tests:
+   `test_day_bar_utc_date_qqq_2026_12_13.py`.
 7. **Marker** (`finish_pass`): the LAST state write — `{target, started_at, finished_at, n_symbols, behind, failed}`.
    Inserted when absent; otherwise moved only when the stored target is `<=` this target, so a slow older pass never
    moves it backward.

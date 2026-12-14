@@ -509,8 +509,9 @@ def ensure_prev_close(day, symbol, *, source="live") -> None:
         return
     rows = []
     for ts, c in zip(df.index, df["close"]):
-        t = ts.tz_localize("UTC") if getattr(ts, "tzinfo", None) is None else ts
-        bd = t.tz_convert(ET).date()
+        # UTC calendar date = the trade date under both Massive day stamps (05:00 UTC to 12-04, 02:00 UTC from 12-07)
+        t = ts.tz_localize("UTC") if getattr(ts, "tzinfo", None) is None else ts.tz_convert("UTC")
+        bd = t.date()
         if bd < d:
             rows.append((bd, c))
     if not rows:

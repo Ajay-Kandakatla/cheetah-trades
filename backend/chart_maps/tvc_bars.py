@@ -248,8 +248,13 @@ def _empty_cols() -> dict:
 
 def columns(raw, tf: str, *, hi_sec: Optional[int] = None) -> dict:
     """{"bars": {t, x, o, h, l, c, v, s lists}, "dropped": int} — runchart.clean, then t = the bar START (epoch s),
-    x = the ET wall clock of the START as-if-UTC (1D: that date's midnight); a bar whose x does not rise is dropped and
-    counted; prices PX_DP, volume VOL_DP; s = session_code (1D: None)."""
+    x = the ET wall clock of the START as-if-UTC (1D: midnight of the stamp's UTC date); a bar whose x does not rise is
+    dropped and counted; prices PX_DP, volume VOL_DP; s = session_code (1D: None).
+
+    1D date (fix 2026-12-13): Massive moved a day bar's `t` at the 12-07 bar from 05:00 UTC (00:00 ET) to 02:00 UTC
+    (21:00 ET the evening BEFORE, the overnight open of the trade date). The ET date of the new stamp is the day before,
+    so every 1D bar from 12-07 was drawn one day early (Monday at Sunday). The UTC date is the trade date under both
+    stamps; intraday frames keep the ET wall clock unchanged."""
     import pandas as pd
     from chart_maps.gajjala_watch import runchart as RC
     tf = tf_of(tf)
@@ -268,7 +273,7 @@ def columns(raw, tf: str, *, hi_sec: Optional[int] = None) -> dict:
     ts = [int(v) for v in ((idx - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1))]
     starts = idx.tz_convert("America/New_York")
     if tf == "1D":
-        xs = [_xsec(s.date(), datetime.min.time()) for s in starts]
+        xs = [_xsec(d, datetime.min.time()) for d in idx.date]     # 2026-12-13: the UTC date of the stamp (docstring)
     else:
         xs = RC.chart_x(starts)
     o, h, l, c = (df[k].tolist() for k in ("open", "high", "low", "close"))
