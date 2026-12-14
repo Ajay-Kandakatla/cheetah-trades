@@ -49,3 +49,39 @@ pushes.
 
 The tab itself (`chartMaps.ts`, `ChartMaps.tsx` mount `lockSub={GG_STOCKFESSOR_SUB}`, `navSearch.ts`), the ✨ entry, the
 contracts block, and the golden render test through the real served payload.
+
+## 2026-12-14 — no GG chrome on the 🎓 tab (live defect)
+
+Seen in Ajay's Chrome on 2026-12-14 at 03:33 ET (`/chart-maps?tab=stockfessor`, main 8d051283): the 🎓 tab is
+GajjalaBoard locked to the `stockfessor` sub, so it drew all of the 🚩 tab's GG chrome. 🎓 is outside GG: its own nightly
+whole-market list, shadow only, it rings nothing. The STANDING landing-declutter rule also applies. 🥇 Luk has its own
+component (`LukBoard`), so there was nothing to copy from it. Instead, `GajjalaBoard.tsx` now has one const,
+`const isSf = lockSub === GG_STOCKFESSOR_SUB`, and every GG-only block is gated on `!isSf`. The 🚩 tab and the other locked or
+variant boards (🅰️, 1-min, 🧪, 👀) read `isSf === false`, so they are unchanged.
+
+**Hidden on 🎓:**
+- GG's quiet-day strip line (`strip.text`, tab.strip_text). The served `stockfessor.quiet_summary` is a different field.
+- The 📌 algo888 lines.
+- The GG pass chip: session badge, label and as-of.
+- The 🚫 Fidelity editor. The board treats `broker_flags` as absent, which also removes the per-card 🚫 toggle and the
+  🚫 section header.
+- 🌫️ Day read.
+- 🧾 My trades vs GG: the button, the sentence and the footer. This is the GG journal, and no `/my-trades` GET is made on 🎓.
+- The 🔄 scan button. It POSTs GG's own pass (GG_SCAN_PATH). 🎓 runs from its own crontab line with no gajjala/run.py hook,
+  so the button never acts on 🎓. The owner's on-open POST is also skipped on 🎓, along with its answer line ("market closed —
+  no scan on open…"), the refused and error lines, and the served scan note.
+- The 📲 / 🧠 / ⚡ push lines and the 💧 line.
+- The ⏳ first-15 line and the ⏰ clock strip.
+- The 🎯 A+ line.
+- GG's ℹ️ Rules (`rules_section` is always "gajjala"). 🎓's rule is the panel's own ⓘ fold.
+
+**Kept on 🎓:**
+- The served 🎓 title and the 🎓 WHY blurb in the ⓘ header fold.
+- GgStockfessorPanel: the read-state line, ⓘ his setup and 🏁.
+- The 5m / 15m toggle, the 🎓 cards and the served note.
+- The 📺 Video view and 👀 Watch layout toggles. They are display-only and act on the 🎓 cards.
+- The card live stamp in the folded strip.
+
+Tests are in `frontend/src/components/GajjalaBoard.stockfessor_chrome.test.tsx`. For each hidden block there are two
+checks: it is absent on 🎓, and it is still present on 🚩 (the negative). There is also a check that 🎓 makes no scan POST and
+no journal GET, while 🚩 makes one of each. The keep-list is pinned as well.

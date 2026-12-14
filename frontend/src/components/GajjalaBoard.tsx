@@ -305,6 +305,12 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
   /* 🚩 2026-10-27: the page this board draws — its endpoint base only (ggVariant.ts); an unknown key is 🚩 Gajjala's. */
   const vkey = ggVariantKey(variant);
   const base = GG_VARIANT_BASE[vkey];
+  /* 🎓 2026-12-14 (live defect, Ajay's Chrome 03:33 ET): the 🎓 Stock Fessor page is this board locked to its own sub, but 🎓 is
+   * OUTSIDE GG (its own nightly whole-market list, shadow, rings nothing) — so none of GG's own chrome draws on it: the quiet /
+   * 📌 trader / pass strip words, the 🚫 broker editor, 🌫️ Day read, 🧾 My trades vs GG, the GG 🔄 scan (it POSTs GG's pass,
+   * never 🎓's — 🎓 runs on its own cron) and its answer lines, the 📲 / 🧠 / ⚡ / 💧 push lines, the ⏳ / ⏰ clock, the 🎯 A+
+   * line and GG's ℹ️ Rules. Every other board (🚩, 🅰️, 1-min, 🧪, 👀) reads false here and is untouched. */
+  const isSf = lockSub === GG_STOCKFESSOR_SUB;
   const [params, setParams] = useSearchParams();
   /* The back-to-tab glue of PatternChart.tsx:235-236 (Ajay 2026-08-25: "back button do not take me to the same place
    * in these tabs") — a bar-less ☀️ / 🌙 tile links the same way a charted tile does, state + ?from/from_q. */
@@ -538,7 +544,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
     arm(plan.firstMs);
   };
   useEffect(() => {
-    if (!isOwner || scanAsked.current) return;
+    if (!isOwner || isSf || scanAsked.current) return;   // 🎓 never POSTs GG's scan on open
     scanAsked.current = true;
     scanOnOpen.current = true;
     void startScan();
@@ -585,7 +591,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
     }
   };
   /* The gate is the SERVED block — never isOwner: the server serves it to the primary owner only. */
-  const brokerBlock: GgBrokerFlags | null = board?.broker_flags && typeof board.broker_flags === 'object' ? board.broker_flags : null;
+  const brokerBlock: GgBrokerFlags | null = !isSf && board?.broker_flags && typeof board.broker_flags === 'object' ? board.broker_flags : null;   // 🎓 no 🚫 editor, no 🧾
   const brokerEditable = brokerBlock?.editable === true;
   const brokerFault = typeof brokerBlock?.fault_text === 'string' && brokerBlock.fault_text.trim() ? brokerBlock.fault_text : null;
 
@@ -901,7 +907,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           MyDayLine section's own, `display: contents`; its text portals into segment B). */}
       {foldOn ? (
         <div className="gg-actions" data-testid="gg-actions">
-          {rescanEl}
+          {isSf ? null : rescanEl}
           {brokerBlock ? <MyDayLine date={myDayDate(board?.session?.date ?? null)} priceOf={myPriceOf} textTo={myDaySlot} /> : null}
           <GgFoldToggle k={headKey} testid="gg-head-toggle" controls="gg-head-body" />
         </div>
@@ -911,16 +917,16 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       {headPage}
       {/* (1) situational-awareness strip — his read of the day (S8 43:39). */}
       <div className="gg-strip" data-testid="gg-strip" role="status">
-        {strip?.text ? <span className="gg-strip-text" data-testid="gg-strip-text">{strip.text}</span> : null}
-        {servedText(strip?.trader_text) ? (
+        {!isSf && strip?.text ? <span className="gg-strip-text" data-testid="gg-strip-text">{strip.text}</span> : null}
+        {!isSf && servedText(strip?.trader_text) ? (
           <span className="gg-strip-text gg-strip-trader" data-testid="gg-strip-trader">{strip?.trader_text}</span>
         ) : null}
-        {servedText(strip?.trader_skip_text) ? (
+        {!isSf && servedText(strip?.trader_skip_text) ? (
           <span className="gg-muted gg-strip-trader-skip" data-testid="gg-strip-trader-skip">{strip?.trader_skip_text}</span>
         ) : null}
-        {session?.badge ? <span className="cm-badge cm-badge-muted" data-testid="gg-session-badge">{session.badge}</span> : null}
-        {session?.label ? <span className="gg-muted">{session.label}</span> : null}
-        {asOfServed ? <span className="gg-muted" data-testid="gg-as-of">{asOfServed}</span>
+        {!isSf && session?.badge ? <span className="cm-badge cm-badge-muted" data-testid="gg-session-badge">{session.badge}</span> : null}
+        {!isSf && session?.label ? <span className="gg-muted" data-testid="gg-session-label">{session.label}</span> : null}
+        {isSf ? null : asOfServed ? <span className="gg-muted" data-testid="gg-as-of">{asOfServed}</span>
           : pass?.as_of_et ? <span className="gg-muted" data-testid="gg-as-of">as of {pass.as_of_et}</span> : null}
         {/* 2026-10-21 critic fix: the window closed → nothing polls, so no "live" stamp is left behind */}
         {inWindow && cardLive.footer ? <span className="gg-muted" data-testid="gg-live-footer">{cardLive.footer}</span> : null}
@@ -934,12 +940,12 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                           err={brokerErr} onWrite={brokerWrite} />
       ) : null}
       </GgFoldBody>
-      {pass?.stale ? (
+      {!isSf && pass?.stale ? (   /* 🎓 2026-12-14: GG's pass stamp, not 🎓's — the 🎓 panel carries its own read state */
         <div className="cm-note cm-note-err" data-testid="gg-stale">
           {pass.stale_text || `stale · last pass ${pass.as_of_et ?? '—'}`}
         </div>
       ) : null}
-      {pass?.warming ? (
+      {!isSf && pass?.warming ? (
         <div className="cm-note" data-testid="gg-warming">
           {pass.warming_text || 'warming · no pass this session yet'}
         </div>
@@ -947,20 +953,20 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       {/* segment B: 🌫️ Day read, the 🧾 sentence's slot, and [C1] the answer to the scan ON OPEN. */}
       <GgFoldBody k={headKey} testid="gg-head-body-b">
       {/* 🌫️ 2026-11-15: the served day read (owner only, information only) — after stale/warming, before the scan lines. */}
-      <DayReadLine block={board?.day_read ?? null} />
+      {isSf ? null : <DayReadLine block={board?.day_read ?? null} />}
       {/* 🧾 2026-11-23: My trades vs GG (owner only, words only) — right under 🌫️ Day read, 🚩 5-minute page only; the gate
           is the SERVED owner block `broker_flags` (never isOwner). Never on 🧪 Audited or the 1-minute page. 2026-11-24: on
           🚩 the component mounts in the action row; its sentence lands in this slot (a portal). */}
-      {foldOn ? <div ref={setMyDaySlot} data-testid="gg-my-day-slot" /> : null}
-      {autoFold ? scanAnswerEl : null}
+      {foldOn && !isSf ? <div ref={setMyDaySlot} data-testid="gg-my-day-slot" /> : null}
+      {autoFold && !isSf ? scanAnswerEl : null}
       </GgFoldBody>
       {/* the answer to HIS 🔄 tap (and every answer on the variants): visible, in place. */}
-      {autoFold ? null : scanAnswerEl}
-      {scanResp?.state === 'refused' && scanResp.text ? (
+      {autoFold || isSf ? null : scanAnswerEl}
+      {!isSf && scanResp?.state === 'refused' && scanResp.text ? (
         <div className="cm-note cm-note-err" data-testid="gg-scan-refused">{scanResp.text}</div>
       ) : null}
-      {scanErr ? <div className="cm-note cm-note-err" role="status" data-testid="gg-scan-err">{scanErr}</div> : null}
-      {scan?.note ? <div className="cm-note" data-testid="gg-scan-note">{scan.note}</div> : null}
+      {!isSf && scanErr ? <div className="cm-note cm-note-err" role="status" data-testid="gg-scan-err">{scanErr}</div> : null}
+      {!isSf && scan?.note ? <div className="cm-note" data-testid="gg-scan-note">{scan.note}</div> : null}
       {/* [C4] the 🚫 strip is folded: its served fault and a failed write's served detail print here — two nodes —
           while the fold is closed (open, the strip shows them; never twice on screen). */}
       {foldOn && !head.open && brokerBlock && brokerFault ? (
@@ -971,29 +977,29 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       ) : null}
       {/* segment C: the 📲 / 🧠 / ⚡ / 💧 push lines. */}
       <GgFoldBody k={headKey} testid="gg-head-body-c">
-      {board?.push?.text ? <div className="cm-note" data-testid="gg-push">{board.push.text}</div> : null}
-      {board?.push_potential?.text ? (
+      {!isSf && board?.push?.text ? <div className="cm-note" data-testid="gg-push">{board.push.text}</div> : null}
+      {!isSf && board?.push_potential?.text ? (
         <div className="cm-note gg-push-potential" data-testid="gg-push-potential">{board.push_potential.text}</div>
       ) : null}
       {/* ⚡ 2026-11-11: the served break-push line (break_watch.status().text), verbatim, under the 🧠 push line. */}
-      {typeof board?.push_break?.text === 'string' && board.push_break.text.trim() ? (
+      {!isSf && typeof board?.push_break?.text === 'string' && board.push_break.text.trim() ? (
         <div className="cm-note gg-push-potential gg-push-break" data-testid="gg-push-break">{board.push_break.text}</div>
       ) : null}
       {/* 💧 2026-11-24 (voldry spec §3.9): the served Volume-dried count line (vol_dried.count_block().text, via tab.push_vol_dried_block), verbatim, right
           after ⚡ — inside the ⓘ fold, never on the landing. */}
-      {typeof board?.push_vol_dried?.text === 'string' && board.push_vol_dried.text.trim() ? (
+      {!isSf && typeof board?.push_vol_dried?.text === 'string' && board.push_vol_dried.text.trim() ? (
         <div className="cm-note gg-push-potential gg-push-vol-dried" data-testid="gg-push-vol-dried">{board.push_vol_dried.text}</div>
       ) : null}
       </GgFoldBody>
 
       {/* (2) ⏳ his first 15 minutes (S8 14:41). */}
-      {session?.first15 && session.first15_text ? (
+      {!isSf && session?.first15 && session.first15_text ? (
         <div className="gg-first15" data-testid="gg-first15">{session.first15_text}</div>
       ) : null}
 
       {/* (2b) ⏰ 2026-11-24: the served time-window reminder — glows only inside a window (nothing otherwise); 🚩 GG5 and
           the 🧪 audited page only (never the 1-min page or Luk). */}
-      <GgTimeWindow enabled={vkey === 'gajjala' || vkey === 'gajjala_audited'} />
+      {isSf ? null : <GgTimeWindow enabled={vkey === 'gajjala' || vkey === 'gajjala_audited'} />}
 
       {/* (3) the sub strip — the Catalysts markup. 🅰️ 2026-12-13: not drawn on a locked board. */}
       {lockSub ? null : (
@@ -1012,7 +1018,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       )}
 
       {/* (3b) 🎯 the served A+ line — every sub, so on 🧠 Potential it leads the 📈 Track. */}
-      {board?.enterable ? <AplusBanner block={board.enterable} /> : null}
+      {!isSf && board?.enterable ? <AplusBanner block={board.enterable} /> : null}
       {/* (3c) 🧪 2026-11-01: A+ held by the audit — listed, never hidden (audited_tab.held_block); absent elsewhere. */}
       <GgAuditedHeld block={board?.held} />
       {/* 🧹 2026-11-24 (ggclean §3.5): the sub's own fold key for everything below (null on the variants). */}
@@ -1068,7 +1074,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           {/* 🎓 2026-12-13 (spec stockfessor §3.6 / §3.8): the served panel — the 🎓 locked board only (never ?sub=stockfessor on
               the 🚩 tab). The served title is the one landing line; the read-state line under it; everything else in closed
               folds. */}
-          {lockSub === GG_STOCKFESSOR_SUB ? (
+          {isSf ? (
             <GgStockfessorPanel block={board.stockfessor ?? null} search={location.search} back={backTarget} />
           ) : null}
           {(board.awaiting || []).map((a) => (
@@ -1164,7 +1170,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
               aside — an unread / no_list read never shows "No runner"; a null block (a read fault) keeps gg-empty (the fault
               words in the served empty_note). */}
           {!tiles.length && board.empty_note && !(activeSub === 'potential' && ggPotAllRows(board.all_potentials).length)
-            && !(lockSub === GG_STOCKFESSOR_SUB && !!board.stockfessor && typeof board.stockfessor === 'object') ? (
+            && !(isSf && !!board.stockfessor && typeof board.stockfessor === 'object') ? (
             <div className="cm-note" data-testid="gg-empty">{board.empty_note}</div>
           ) : null}
           {/* 💋 2026-11-11: the served toggle chip and, while it is ON, the served count line — the 💋 sub only. */}
@@ -1304,10 +1310,12 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       </GgSubFoldContext.Provider>
 
 
-      {/* (7) the ℹ️ rules and the served UNMEASURED note. */}
+      {/* (7) the ℹ️ rules and the served UNMEASURED note. 🎓 2026-12-14: GG's ℹ️ Rules never on 🎓 (its rule is the panel's ⓘ fold). */}
+      {isSf ? null : (
       <div className="cm-rules">
         <RulesInfo section={board?.rules_section || 'gajjala'} />
       </div>
+      )}
       {board?.note ? <div className="cm-note" data-testid="gg-note">{board.note}</div> : null}
     </div>
     </GgVariantContext.Provider>
