@@ -32,6 +32,7 @@ import bisect
 import hashlib
 import json
 import math
+import os
 import pickle
 import sys
 import time
@@ -112,7 +113,7 @@ SENS_DVOL_FLOOR = SF.MIN_DOLLAR_VOL    # HIS CALL 1's other house floor ($20M, t
                                        # sensitivity line only; the design default FLOOR_DVOL carries the run
 MNST_PRINT = "MNST"                    # audit 12-12 D6: left as the rules leave it (out by E5), printed only
 GPA_TOP_N = 20                         # the GP/A outlier list printed by stage panel (DINO 1.48); caps nothing
-FEATS_VERSION = 2                      # feats.pkl is recomputed when the feature columns change
+FEATS_VERSION = 3                      # feats.pkl is recomputed when the feature columns change (3: first-filed swap 12-12)
 ARMS = ("qlv", "q", "lv", "lv_g", "lvw")
 ARM_UNIVERSE = {"qlv": "g", "q": "g", "lv_g": "g", "lv": "w", "lvw": "w"}
 REF_ETFS = ("RSP", "IWB", "IWM", "USMV", "SPLV", "QUAL")
@@ -1201,6 +1202,350 @@ def asfiled_audit(panel: dict, g_ever: list, *, fetch=None, n: int = ASFILED_SAM
             "vx_later_examples": later}
 
 
+# ── first-filed swap (Ajay 12-12, his pick "Use first-filed") ──────────────────────────────────────
+FIRSTFILED_FORMS = ("10-K", "10-Q", "20-F", "40-F")     # the ask: original forms; "<form>/A" is an amendment
+GP_REV_TAGS = ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet")  # the ask's order
+GP_COST_TAGS = ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold")                     # the ask's order
+FF_SRC_ASSETS = ("vx_firstfiled", "swapped_to_firstfiled", "vx_no_sec_fact", "vx_unverifiable", "vx_ff_ambiguous")
+FF_SRC_GP = ("vx_firstfiled", "swapped_to_firstfiled", "vx_no_sec_fact", "gp_unverifiable", "vx_ff_ambiguous")
+FF_SRC = tuple(dict.fromkeys(FF_SRC_ASSETS + FF_SRC_GP))
+GP_COV = ("gp_checked", "gp_swapped", "gp_unverifiable", "gp_no_sec_fact")
+GP_UNVERIFIABLE_WHY = ("no_match", "filed_after_vx")    # vX equals no derivation · no fact filed by the vX date
+
+
+def _amendment(form) -> bool:
+    return str(form).endswith("/A")
+
+
+def _ff_form(form) -> bool:
+    f = str(form)
+    return (f[:-2] if f.endswith("/A") else f) in FIRSTFILED_FORMS
+
+
+def period_facts(facts: list, end: str, start=None, *, duration: bool = False) -> list:
+    """[(filed, is_amendment, form, val)] of one period (the end; the start too for a duration), the forms of
+    FIRSTFILED_FORMS and their amendments, filed on or after the period end (the audit's vX rule), earliest
+    first and an original before an amendment of the same day."""
+    out = [(str(filed), _amendment(form), str(form), float(val)) for s_, e, filed, form, val in facts or []
+           if e == end and (not duration or s_ == start) and _ff_form(form) and str(filed) >= end]
+    return sorted(out, key=lambda x: (x[0], x[1]))
+
+
+def filed_by(pf: list, fd: str) -> list:
+    """The facts of `pf` filed on or before the vX filing date `fd` — the only ones vX can have read (12-13
+    audit: a fact sec.gov first shows in a LATER filing is a restated / reclassified comparative, never the
+    original filing's number). Sorted input -> a sorted prefix."""
+    return [x for x in pf if x[0] <= fd]
+
+
+def first_filed(pf: list) -> Optional[dict]:
+    """The earliest-filed fact of `period_facts` output: {"val", "filed", "form", "tied": [vals of the same
+    first slot]}; an amendment wins only when it is the first filing of the number. None when no fact."""
+    if not pf:
+        return None
+    slot = [x for x in pf if (x[0], x[1]) == (pf[0][0], pf[0][1])]
+    return {"val": pf[0][3], "filed": pf[0][0], "form": pf[0][2], "tied": [x[3] for x in slot]}
+
+
+def _ff_decide(vx_val, ff: Optional[dict]) -> str:
+    if ff is None:
+        return "vx_no_sec_fact"
+    if any(_eq(vx_val, v) for v in ff["tied"]):
+        return "vx_firstfiled"
+    if not all(_eq(v, ff["tied"][0]) for v in ff["tied"]):
+        return "vx_ff_ambiguous"                         # two first facts disagree: vX kept, printed
+    return "swapped_to_firstfiled"
+
+
+def _tag_facts(facts: dict, tags: tuple, end: str, start) -> list:
+    """[(filed, is_amendment, tag_index, tag, val)] of the period over EVERY tag of `tags`: earliest filing first,
+    an original before an amendment, then the ask's tag order (filing date beats tag order — 12-13 audit)."""
+    out = [(filed, am, i, t, val) for i, t in enumerate(tags)
+           for filed, am, _form, val in period_facts(facts.get(t), end, start, duration=True)]
+    return sorted(out, key=lambda x: (x[0], x[1], x[2]))
+
+
+def gp_derivation(gp_vx, facts: dict, end: str, start, fd: Optional[str] = None) -> dict:
+    """GP checked as revenues minus cost, for a period whose GrossProfit fact (if any) was not filed by the vX
+    date `fd`. Each side is the earliest-filed fact over ALL its tags (GP_REV_TAGS, GP_COST_TAGS; the ask's
+    order breaks a same-filing tie) among those filed on or before `fd` (None = no date bound).
+    "gp_checked": vX equals a difference of the two first filing slots. "gp_swapped": vX equals only some other
+    difference (any filing date, a later one included) -> replaced by the first-filed difference, dated the
+    later of its two filings (<= fd). "gp_unverifiable" (vX kept, printed): vX equals no difference (why
+    "no_match"), or both sides have facts but none filed by `fd` (why "filed_after_vx"). "gp_no_sec_fact": a
+    side has no fact at all."""
+    ra, ca = _tag_facts(facts, GP_REV_TAGS, end, start), _tag_facts(facts, GP_COST_TAGS, end, start)
+    if not ra or not ca:
+        return {"cov": "gp_no_sec_fact", "rev_tag": ra[0][3] if ra else None, "cost_tag": ca[0][3] if ca else None}
+    if fd is not None and (ra[0][0] > fd or ca[0][0] > fd):      # sorted: the first fact is the earliest
+        return {"cov": "gp_unverifiable", "why": "filed_after_vx", "rev_tag": ra[0][3], "cost_tag": ca[0][3]}
+    r0, c0 = ra[0], ca[0]
+    d0 = r0[4] - c0[4]
+    out = {"rev_tag": r0[3], "cost_tag": c0[3], "derived": d0, "filed": max(r0[0], c0[0]),
+           "rev_filed": r0[0], "cost_filed": c0[0]}
+    ri = [i for i, x in enumerate(ra) if x[:2] == r0[:2]]           # the first filing slot of each side
+    ci = [j for j, x in enumerate(ca) if x[:2] == c0[:2]]
+    if any(_eq(gp_vx, ra[i][4] - ca[j][4]) for i in ri for j in ci):
+        return {**out, "cov": "gp_checked"}
+    if any(_eq(gp_vx, ra[i][4] - ca[j][4]) for i in range(len(ra)) for j in range(len(ca))
+           if not (i in ri and j in ci)):
+        return {**out, "cov": "gp_swapped"}
+    return {**out, "cov": "gp_unverifiable", "why": "no_match"}
+
+
+def swap_fy_row(row: tuple, facts: dict) -> tuple:
+    """(new_row, provenance) for one vX FY row (fd, end, start, gp, gp_src, assets). Only facts filed on or before
+    the vX filing date `fd` can replace a vX value (12-13 audit: AZZ 2013, MARA 2022). Assets: vX differs
+    (`_eq`) from the earliest such fact -> swapped to it; sec.gov has facts but none by `fd` ->
+    "vx_unverifiable", vX kept. Gross profit: the GrossProfit fact the same way; when it has none by `fd`, the
+    revenues - cost check of `gp_derivation`. A swapped value's date is its first filing (<= fd); the row is
+    available when its last value is (the max of the value dates; an unswapped value keeps the vX date)."""
+    fd, end, start, gp, gsrc, assets = row
+    prov = {"fd_vx": fd, "assets_vx": assets, "gp_vx": gp, "gp": None, "gp_cov": None}
+    pfa = period_facts(facts.get("Assets"), end)
+    ffa = first_filed(filed_by(pfa, fd))
+    if ffa is not None:
+        prov["assets"] = _ff_decide(assets, ffa)
+        prov["assets_ff"] = [ffa["val"], ffa["filed"], ffa["form"]]
+    else:
+        prov["assets"] = "vx_unverifiable" if pfa else "vx_no_sec_fact"
+        if pfa:
+            f0 = first_filed(pfa)
+            prov["assets_ff"] = [f0["val"], f0["filed"], f0["form"]]
+    a_date = fd
+    if prov["assets"] == "swapped_to_firstfiled":
+        assets, a_date = ffa["val"], ffa["filed"]
+    dates = [a_date]
+    if gp is not None:
+        pfg = period_facts(facts.get("GrossProfit"), end, start, duration=True)
+        ffg = first_filed(filed_by(pfg, fd))
+        g_date = fd
+        if ffg is not None:
+            prov["gp"] = _ff_decide(gp, ffg)
+            prov["gp_ff"] = [ffg["val"], ffg["filed"], ffg["form"]]
+            if prov["gp"] == "swapped_to_firstfiled":
+                gp, g_date = ffg["val"], ffg["filed"]
+        else:
+            prov["gp_tag_after_vx"] = bool(pfg)
+            dv = gp_derivation(gp, facts, end, start, fd)
+            if dv["cov"] == "gp_no_sec_fact" and pfg:
+                dv = {**dv, "cov": "gp_unverifiable", "why": "filed_after_vx"}
+            prov["gp_cov"] = dv["cov"]
+            prov["gp_why"] = dv.get("why")
+            prov["gp"] = {"gp_checked": "vx_firstfiled", "gp_swapped": "swapped_to_firstfiled",
+                          "gp_unverifiable": "gp_unverifiable", "gp_no_sec_fact": "vx_no_sec_fact"}[dv["cov"]]
+            if "derived" in dv:
+                prov["gp_ff"] = [dv["derived"], dv["filed"], f"{dv['rev_tag']}-{dv['cost_tag']}"]
+            if dv["cov"] == "gp_swapped":
+                gp, g_date = dv["derived"], dv["filed"]
+        dates.append(g_date)
+    new_fd = max(dates)
+    return (new_fd, end, start, gp, gsrc, assets), prov
+
+
+def fetch_facts(cik: str, fy_rows: list, fetch) -> Optional[dict]:
+    """{concept: facts} for one CIK: Assets and GrossProfit always; EVERY revenue tag, then every cost tag, only
+    when a vX gross profit has no GrossProfit fact filed by its vX date (the earliest fact over all tags is
+    needed, so no tag is skipped); cost only when a revenue fact exists for such a period. None when a read
+    failed (re-run resumes)."""
+    facts = {}
+    for c in ("Assets", "GrossProfit"):
+        facts[c] = fetch(cik, c)
+        if facts[c] is None:
+            return None
+    need = {(r[1], r[2]) for r in fy_rows if r[3] is not None
+            and not filed_by(period_facts(facts["GrossProfit"], r[1], r[2], duration=True), r[0])}
+    if not need:
+        return facts
+    for t in GP_REV_TAGS:
+        facts[t] = fetch(cik, t)
+        if facts[t] is None:
+            return None
+    if not any(_tag_facts(facts, GP_REV_TAGS, e, s) for e, s in need):
+        return facts                                      # cost is asked only where a revenue fact exists
+    for t in GP_COST_TAGS:
+        facts[t] = fetch(cik, t)
+        if facts[t] is None:
+            return None
+    return facts
+
+
+def _ticker_of(ent: dict) -> Optional[str]:
+    cl = ent.get("claims") or []
+    return cl[-1][1][0] if cl and cl[-1][1] else None
+
+
+def firstfiled_swap(fund: dict, ciks: list, *, fetch, log=None) -> dict:
+    """Swap every FY row of `ciks` in `fund` (in place) to its first-filed values. The vX rows are kept once
+    in ent["fy_vx"] and are always the input (a re-run never swaps a swapped row); ent["fy_src"] is the
+    provenance aligned with the new, re-sorted ent["fy"]. A SecStop ends the pass (stopped); a failed read
+    leaves that CIK as vX (unread) — the stage is complete only with neither."""
+    cnt = {"assets": defaultdict(int), "gross_profit": defaultdict(int), "gp_cov": defaultdict(int),
+           "gp_why": defaultdict(int), "dates": defaultdict(int)}
+    swaps, unverif, a_unverif, unread, stopped, done, tag_after = [], [], [], [], None, 0, 0
+    for k, cik in enumerate(ciks):
+        ent = fund.get(cik)
+        if ent is None:
+            continue
+        vx_rows = ent.get("fy_vx") if ent.get("fy_vx") is not None else list(ent.get("fy") or [])
+        try:
+            facts = fetch_facts(cik, vx_rows, fetch)
+        except QD.SecStop as exc:
+            stopped = str(exc)
+            break
+        if facts is None:
+            unread.append(cik)
+            continue
+        pairs = [swap_fy_row(r, facts) for r in vx_rows]
+        pairs.sort(key=lambda x: (x[0][0], x[0][1]))
+        ent["fy_vx"] = vx_rows
+        ent["fy"] = [r for r, _ in pairs]
+        ent["fy_src"] = [pv for _, pv in pairs]
+        for r, pv in pairs:
+            cnt["assets"][pv["assets"]] += 1
+            cnt["dates"]["later" if r[0] > pv["fd_vx"] else "earlier" if r[0] < pv["fd_vx"] else "same"] += 1
+            if pv["gp"] is not None:
+                cnt["gross_profit"][pv["gp"]] += 1
+            if pv["gp_cov"] is not None:
+                cnt["gp_cov"][pv["gp_cov"]] += 1
+            if pv.get("gp_why"):
+                cnt["gp_why"][pv["gp_why"]] += 1
+            tag_after += bool(pv.get("gp_tag_after_vx"))
+            base = {"cik": cik, "ticker": _ticker_of(ent), "name": ent.get("name"), "end": r[1],
+                    "fd_vx": pv["fd_vx"], "fd_new": r[0]}
+            if pv["assets"] == "swapped_to_firstfiled":
+                swaps.append({**base, "concept": "Assets", "vx": pv["assets_vx"], "first_filed": pv["assets_ff"]})
+            if pv["assets"] == "vx_unverifiable":
+                a_unverif.append({**base, "vx": pv["assets_vx"], "first_sec_fact": pv.get("assets_ff")})
+            if pv["gp"] == "swapped_to_firstfiled":
+                swaps.append({**base, "concept": "GrossProfit", "vx": pv["gp_vx"], "first_filed": pv["gp_ff"],
+                              "via": "derived" if pv["gp_cov"] == "gp_swapped" else "tag"})
+            if pv["gp_cov"] == "gp_unverifiable":
+                unverif.append({**base, "vx": pv["gp_vx"], "why": pv.get("gp_why"),
+                                "derived_first_filed": pv.get("gp_ff")})
+        done += 1
+        if log is not None and (k + 1) % 100 == 0:
+            log(f"firstfiled {k + 1}/{len(ciks)}")
+    return {"ciks": len(ciks), "ciks_read": done, "unread": unread, "stopped": stopped,
+            "complete": stopped is None and not unread and done == len([c for c in ciks if c in fund]),
+            "rows": int(sum(cnt["assets"].values())),
+            "assets": {k: int(cnt["assets"].get(k, 0)) for k in FF_SRC_ASSETS},
+            "gross_profit": {"rows": int(sum(cnt["gross_profit"].values())),
+                             **{k: int(cnt["gross_profit"].get(k, 0)) for k in FF_SRC_GP}},
+            "gp_cov": {k: int(cnt["gp_cov"].get(k, 0)) for k in GP_COV},
+            "gp_unverifiable_why": {k: int(cnt["gp_why"].get(k, 0)) for k in GP_UNVERIFIABLE_WHY},
+            "gp_tag_only_after_vx": int(tag_after),
+            "row_dates": {k: int(cnt["dates"].get(k, 0)) for k in ("same", "earlier", "later")},
+            "swaps": swaps, "gp_unverifiable_rows": unverif, "assets_unverifiable_rows": a_unverif}
+
+
+FF_LISTS = ("swaps", "gp_unverifiable_rows", "assets_unverifiable_rows")    # firstfiled.json only, never meta
+
+
+def wg_ever(feats) -> list:
+    """Every CIK in W or G at one formation or more (G is inside W)."""
+    s = set()
+    for ft in (feats.values() if isinstance(feats, dict) else feats):
+        s |= set(ft.index[ft["in_w"] | ft["in_g"]])
+    return sorted(s)
+
+
+def firstfiled_wg_diff(panel: dict, feats_vx, feats, forms: list, *, top: int = 10) -> dict:
+    """W and G rows (company x formation) the swap moved: in on the vX rows (`feats_vx`) and out on the swapped
+    rows (`feats`) = lost, the reverse = gained. Each lost row by what `fy_asof` reads at that formation on
+    fy vs fy_vx: "no_fy_row", "older_fy_row" (an older period end), "same_fy_row" (same end, swapped values),
+    "newer_fy_row". `top` = the companies losing the most G rows, printed (a count, not a cut)."""
+    days = panel["days"]
+    c: dict = defaultdict(int)
+    by_cik: dict = defaultdict(int)
+    fa = [feats_vx[f] for f in forms] if isinstance(feats_vx, dict) else list(feats_vx)
+    fb = [feats[f] for f in forms] if isinstance(feats, dict) else list(feats)
+    for f, a, b in zip(forms, fa, fb):
+        for col, tag in (("in_w", "w"), ("in_g", "g")):
+            sa, sb = set(a.index[a[col]]), set(b.index[b[col]])
+            c[f"{tag}_gained"] += len(sb - sa)
+            for cik in sa - sb:
+                c[f"{tag}_lost"] += 1
+                ent = panel["fund"].get(cik) or {}
+                vx = ent.get("fy_vx") if ent.get("fy_vx") is not None else ent.get("fy")
+                r_vx, r = fy_asof(vx, days[f]), fy_asof(ent.get("fy"), days[f])
+                k = ("no_fy_row" if r is None or r_vx is None else "older_fy_row" if r[1] < r_vx[1]
+                     else "newer_fy_row" if r[1] > r_vx[1] else "same_fy_row")
+                c[f"{tag}_lost_{k}"] += 1
+                if tag == "g":
+                    by_cik[cik] += 1
+    keys = [f"{t}_{x}" for t in ("w", "g") for x in ("lost", "gained", "lost_no_fy_row", "lost_older_fy_row",
+                                                       "lost_same_fy_row", "lost_newer_fy_row")]
+    worst = sorted(by_cik.items(), key=lambda x: (-x[1], x[0]))[:top]
+    return {**{k: int(c.get(k, 0)) for k in keys}, "ciks_losing_g": len(by_cik),
+            "top_g_lost": [{"cik": k, "ticker": _ticker_of(panel["fund"].get(k) or {}), "g_rows": int(v)}
+                           for k, v in worst]}
+
+
+def firstfiled_g_shares(panel: dict, feats, forms: list, feats_vx=None) -> dict:
+    """Over every G row (a company at a formation): the provenance of the FY row it read — swapped per concept,
+    the GP coverage classes, and the share of G rows of each; "no_provenance" = a G row of a CIK the swap
+    never read (must be 0). With `feats_vx` (the features on the vX rows) also "wg_diff", the W / G rows the
+    swap moved (`firstfiled_wg_diff`)."""
+    days = panel["days"]
+    c = defaultdict(int)
+    n = 0
+    fts = [feats[f] for f in forms] if isinstance(feats, dict) else list(feats)
+    for f, ft in zip(forms, fts):
+        for cik in ft.index[ft["in_g"]]:
+            ent = panel["fund"].get(cik) or {}
+            fy = ent.get("fy") or []
+            best = fy_asof(fy, days[f])
+            n += 1
+            src = ent.get("fy_src")
+            if best is None or src is None:
+                c["no_provenance"] += 1
+                continue
+            pv = src[next(i for i, r in enumerate(fy) if r is best)]
+            c["assets_" + pv["assets"]] += 1
+            c["gp_" + str(pv["gp"])] += 1
+            c[pv["gp_cov"] or "gp_tag_fact"] += 1
+    keys = (("assets_swapped_to_firstfiled", "assets_vx_unverifiable", "gp_swapped_to_firstfiled") + GP_COV
+            + ("gp_tag_fact", "no_provenance"))
+    out = {"g_rows": n, **{k: {"n": int(c.get(k, 0)), "share": round(c.get(k, 0) / n, 4) if n else None}
+                           for k in keys}}
+    if feats_vx is not None:
+        out["wg_diff"] = firstfiled_wg_diff(panel, feats_vx, feats, forms)
+    return out
+
+
+def firstfiled_lines(ff: Optional[dict]) -> list:
+    """The first-filed counts as printed beside the as-filed stage and the run gate's stop lines."""
+    if not ff:
+        return ["first-filed: no swap on record (stage firstfiled)"]
+    g = ff.get("g_shares") or {}
+
+    def sh(k):
+        x = g.get(k) or {}
+        return f"{x.get('n')} ({x.get('share')} of {g.get('g_rows')} G rows)" if x else "n/a"
+    a, gp, cov = ff.get("assets") or {}, ff.get("gross_profit") or {}, ff.get("gp_cov") or {}
+    why, rd = ff.get("gp_unverifiable_why") or {}, ff.get("row_dates") or {}
+    out = [f"first-filed: rows swapped Assets {a.get('swapped_to_firstfiled')} · GrossProfit "
+           f"{gp.get('swapped_to_firstfiled')} (of {ff.get('rows')} FY rows, {ff.get('ciks_read')}/{ff.get('ciks')} CIKs, "
+           f"complete {ff.get('complete')}) · Assets unverifiable (no SEC fact by the vX date, vX kept) "
+           f"{a.get('vx_unverifiable')}",
+           f"first-filed GP coverage: gp_checked {cov.get('gp_checked')} · gp_swapped {cov.get('gp_swapped')} · "
+           f"gp_unverifiable {cov.get('gp_unverifiable')} (no_match {why.get('no_match')}, filed_after_vx "
+           f"{why.get('filed_after_vx')}) · gp_no_sec_fact {cov.get('gp_no_sec_fact')} (FY rows)",
+           f"first-filed row dates vs vX: same {rd.get('same')} · earlier {rd.get('earlier')} · later {rd.get('later')}",
+           f"first-filed share of G rows: gp_checked {sh('gp_checked')} · gp_swapped {sh('gp_swapped')} · "
+           f"gp_unverifiable {sh('gp_unverifiable')} · gp_no_sec_fact {sh('gp_no_sec_fact')} · "
+           f"Assets swapped {sh('assets_swapped_to_firstfiled')} · GP swapped {sh('gp_swapped_to_firstfiled')}"]
+    d = g.get("wg_diff")
+    if d:
+        out.append(f"first-filed W/G rows moved (vX rows -> swapped rows): W lost {d.get('w_lost')} gained "
+                   f"{d.get('w_gained')} · G lost {d.get('g_lost')} gained {d.get('g_gained')} across "
+                   f"{d.get('ciks_losing_g')} companies · G lost by FY row read: older {d.get('g_lost_older_fy_row')}"
+                   f" · none {d.get('g_lost_no_fy_row')} · same {d.get('g_lost_same_fy_row')} · newer "
+                   f"{d.get('g_lost_newer_fy_row')}")
+    return out
+
+
 # ── today's list ─────────────────────────────────────────────────────────────────────────────────
 def today_list(panel: dict, *, as_of: str, fetch_v1=QD.fetch_v1_annual, top_n: int = TODAY_TOP_N) -> dict:
     """Universe G at the as_of close, ranked by qlv. v1 is asked only for a CIK whose newest vX FY end
@@ -2166,7 +2511,7 @@ def panel_sanity(panel: dict, feats: Optional[list] = None, forms: Optional[list
 
 
 # ── CLI ──────────────────────────────────────────────────────────────────────────────────────────
-STAGES = ("fund", "fetch", "panel", "asfiled", "spread", "today", "run")
+STAGES = ("fund", "fetch", "panel", "firstfiled", "asfiled", "spread", "today", "run")
 
 
 def parse_args(argv=None):
@@ -2228,17 +2573,92 @@ def _feats_cached(out: Path, panel: dict, forms: list) -> dict:
     return feats
 
 
+def _refused(a, msg: str) -> None:
+    """Every REFUSED line carries the --prereg-commit it was asked under (12-12)."""
+    print(f"REFUSED: {msg} [prereg-commit {(a.prereg_commit or '').strip() or 'none'}]", file=sys.stderr, flush=True)
+
+
+def _write_feats(out: Path, forms: list, feats: dict) -> None:
+    pp = out / "panel.pkl"
+    stamp = [pp.stat().st_size, int(pp.stat().st_mtime)] if pp.exists() else None
+    with open(out / "feats.pkl.tmp", "wb") as fh:
+        pickle.dump({"stamp": stamp, "forms": forms, "feats": feats, "version": FEATS_VERSION, "rules": feats_rules()},
+                    fh, protocol=4)
+    os.replace(out / "feats.pkl.tmp", out / "feats.pkl")
+
+
+def _write_pickle(p: Path, obj) -> None:
+    tmp = p.with_name(p.name + ".tmp")
+    with open(tmp, "wb") as fh:
+        pickle.dump(obj, fh, protocol=4)
+    os.replace(tmp, p)
+
+
+FF_ENT_KEYS = ("fy", "fy_vx", "fy_src")
+
+
+def stage_firstfiled(out: Path, panel: dict, *, fetch=None, log=print) -> dict:
+    """Swap the FY rows of every CIK in W or G at any formation to their first-filed values (sec.gov
+    companyconcept, cached under out/sec_cache, resumable); repeat while the rebuilt features bring a CIK
+    into W or G the swap has not read. Complete -> fund.pkl and panel.pkl carry the swap (meta "firstfiled")
+    and feats.pkl is rebuilt; incomplete -> nothing but firstfiled.json is written."""
+    t0 = time.time()
+    stats: dict = {}
+    cache = out / QD.SEC_CACHE
+    fetch = fetch or (lambda cik, c: QD.sec_concept_cached(cik, c, cache, stats=stats))
+    res = _load_pickle(out / "fund.pkl")
+    forms = _forms_for(panel)
+    swapped_before = False
+    for fund in (res["fund"], panel["fund"]):                  # a re-run starts from the vX rows everywhere
+        for ent in fund.values():
+            if ent.get("fy_vx") is not None:
+                ent["fy"] = list(ent["fy_vx"])
+                ent.pop("fy_src", None)
+                swapped_before = True
+    feats_vx = compute_feats(panel, forms) if swapped_before else _feats_cached(out, panel, forms)
+    feats = feats_vx
+    ciks: list = []
+    rounds = 0
+    while True:
+        rounds += 1
+        ciks = sorted(set(ciks) | set(wg_ever(feats)))
+        summ = firstfiled_swap(res["fund"], ciks, fetch=fetch, log=log)
+        if not summ["complete"]:
+            break
+        for cik in ciks:
+            if cik in panel["fund"] and cik in res["fund"]:
+                for k in FF_ENT_KEYS:
+                    panel["fund"][cik][k] = res["fund"][cik][k]
+        feats = compute_feats(panel, forms)
+        if not (set(wg_ever(feats)) - set(ciks)):
+            break
+    summ.update(rounds=rounds, requests=int(stats.get("requests", 0)), cache_hits=int(stats.get("cache_hits", 0)),
+                seconds=round(time.time() - t0, 1), utc=datetime.utcnow().isoformat(timespec="seconds"))
+    if summ["complete"]:
+        summ["g_shares"] = firstfiled_g_shares(panel, feats, forms, feats_vx=feats_vx)
+        meta = {k: v for k, v in summ.items() if k not in FF_LISTS}
+        res["firstfiled"] = meta
+        panel["meta"]["firstfiled"] = meta
+        _write_pickle(out / "fund.pkl", res)
+        _write_pickle(out / "panel.pkl", panel)
+        _write_feats(out, forms, feats)
+    (out / "firstfiled.json").write_text(json.dumps(summ, indent=1, default=str))
+    return summ
+
+
 def main(argv=None, *, now: Optional[datetime] = None) -> int:
     a = parse_args(argv)
+    if a.stage == "run":
+        print(f"prereg-commit: {(a.prereg_commit or '').strip() or 'none'}", flush=True)
     now_et = (now or _now_et()).astimezone(ET)
     if GS.refused_window(now_et) and not a.force_window:
-        print(f"REFUSED: {now_et:%a %H:%M} ET is inside RTH; pass --force-window to override.", file=sys.stderr)
+        _refused(a, f"{now_et:%a %H:%M} ET is inside RTH; pass --force-window to override.")
         return 2
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     today = now_et.date().isoformat()
     if a.as_of and a.as_of >= today:
-        print(f"REFUSED: as_of {a.as_of} is not a closed day before {today} ET.", file=sys.stderr)
+        _refused(a, f"as_of {a.as_of} is not a closed day before {today} ET.")
         return 2
     t0 = time.time()
     if a.stage == "fund":
@@ -2251,7 +2671,7 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         return 0
     if a.stage == "fetch":
         if not a.as_of:
-            print("REFUSED: fetch needs --as-of", file=sys.stderr)
+            _refused(a, "fetch needs --as-of")
             return 2
         res = _load_pickle(out / "fund.pkl")
         ident = QD.fetch_all(res["fund"], out, end=a.as_of, limit=a.limit)
@@ -2259,7 +2679,7 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         return 0
     if a.stage == "panel":
         if not a.as_of:
-            print("REFUSED: panel needs --as-of", file=sys.stderr)
+            _refused(a, "panel needs --as-of")
             return 2
         res = _load_pickle(out / "fund.pkl")
         fund = res["fund"]
@@ -2269,9 +2689,9 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
                 e["names"] = nm.get(c) or ([e["name"]] if e.get("name") else [])
         panel = QD.build_panel(out, fund, as_of=a.as_of, write=False, ref_get=QD.http_get)
         panel["meta"]["manifest"] = res["manifest"]
+        panel["meta"]["firstfiled"] = res.get("firstfiled")   # the swap rides in fund.pkl (stage firstfiled)
         with open(out / "panel.pkl.tmp", "wb") as fh:
             pickle.dump(panel, fh, protocol=4)
-        import os
         os.replace(out / "panel.pkl.tmp", out / "panel.pkl")
         forms = _forms_for(panel)
         feats = _feats_cached(out, panel, forms)
@@ -2281,13 +2701,33 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         return 0
     panel = _load_pickle(out / "panel.pkl")
     smoke = a.limit is not None or panel["meta"].get("limit") is not None
+    if a.stage == "firstfiled":
+        summ = stage_firstfiled(out, panel)
+        print(json.dumps({k: v for k, v in summ.items() if k not in FF_LISTS}, default=str),
+              flush=True)
+        if not summ["complete"]:
+            _refused(a, f"first-filed swap incomplete — stopped {summ['stopped']}, unread {len(summ['unread'])} CIKs; "
+                        "re-run the stage (the cache resumes it)")
+            return 3
+        _done(out, "firstfiled", t0, rows=summ["rows"], requests=summ["requests"], cache_hits=summ["cache_hits"])
+        return 0
     if a.stage == "asfiled":
+        ffm = panel["meta"].get("firstfiled")
+        if not smoke and not (ffm and ffm.get("complete")):
+            _refused(a, "asfiled reads the first-filed fundamentals — run stage firstfiled first")
+            return 2
         forms = _forms_for(panel)
         feats = _feats_cached(out, panel, forms)
         g_ever = sorted(set().union(*[set(ft.index[ft["in_g"]]) for ft in feats.values()])) if feats else []
-        res = asfiled_audit(panel, g_ever, n=ASFILED_SAMPLE_N)
+        cache = out / QD.SEC_CACHE
+        res = asfiled_audit(panel, g_ever, n=ASFILED_SAMPLE_N,
+                            fetch=lambda cik, c: QD.sec_concept_cached(cik, c, cache))
+        if ffm:
+            res["firstfiled"] = {**ffm, "g_shares": {**firstfiled_g_shares(panel, feats, forms),
+                                                     "wg_diff": (ffm.get("g_shares") or {}).get("wg_diff")}}
         (out / "asfiled.json").write_text(json.dumps(res, indent=1, default=str))
         print(json.dumps({k: res[k] for k in ("ciks", "assets", "gross_profit", "stopped")}), flush=True)
+        print("\n".join(firstfiled_lines(res.get("firstfiled"))), flush=True)
         _done(out, "asfiled", t0, rows=res["ciks"], vx_later=len(res["vx_later_examples"]))
         return 0
     if a.stage == "spread":
@@ -2304,7 +2744,7 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         if not smoke:
             why = today_gate(panel, as_of)
             if why:
-                print("REFUSED: today's prerequisites — " + "; ".join(why), file=sys.stderr)
+                _refused(a, "today's prerequisites — " + "; ".join(why))
                 return 2
         res = today_list(panel, as_of=as_of)
         (out / "today.json").write_text(json.dumps(_r(res), indent=1))
@@ -2312,14 +2752,16 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         return 0
     # run
     if not smoke and not (a.prereg_commit or "").strip():
-        print("REFUSED: run needs --prereg-commit (commit the prereg first).", file=sys.stderr)
+        _refused(a, "run needs --prereg-commit (commit the prereg first).")
         return 2
     forms = _forms_for(panel)
     feats = _feats_cached(out, panel, forms)
     if not smoke:
         why = run_gate(out, panel, [feats[f] for f in forms], forms)
         if why:
-            print("REFUSED: run's prerequisites — " + "; ".join(why), file=sys.stderr)
+            _refused(a, "run's prerequisites — " + "; ".join(why))
+            asf_ = json.loads((out / "asfiled.json").read_text()) if (out / "asfiled.json").exists() else {}
+            print("\n".join(firstfiled_lines(asf_.get("firstfiled"))), file=sys.stderr, flush=True)
             return 2
     rq = json.loads((out / "spread_requests.json").read_text()) if (out / "spread_requests.json").exists() else []
     smp = {}
@@ -2337,7 +2779,7 @@ def main(argv=None, *, now: Optional[datetime] = None) -> int:
         table = zero_table()
         table["smoke_no_spread_stage"] = True
     else:
-        print("REFUSED: run needs the spread stage first.", file=sys.stderr)
+        _refused(a, "run needs the spread stage first.")
         return 2
     body = run_study(panel, feats_by_f=feats, forms=forms, table=table, baskets_n=a.baskets, draws=a.draws,
                      smoke=smoke)

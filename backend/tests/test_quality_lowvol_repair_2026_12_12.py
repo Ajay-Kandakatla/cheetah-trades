@@ -294,3 +294,196 @@ def test_NEG_variants_counter_skips_empty_splits_and_the_date_half():
     assert QS.variants_looked_at(a) == base
     a["survivorship"]["gap_neutral"]["ew_w"] = {}
     assert QS.variants_looked_at(a) == base + 1
+
+
+# ── 12-12 his pick "Use first-filed": the swap, GP coverage, the prereg commit on every REFUSED line ──
+def _fa(end, filed, val, form="10-K", start=None):
+    return (start, end, filed, form, val)
+
+
+ROW = ("2017-03-02", "2016-12-31", "2016-01-01", None, None, 101.0)          # an Assets-only vX FY row
+
+
+def test_firstfiled_swap_picks_the_earliest_filed_fact_and_moves_the_date():
+    facts = {"Assets": [_fa("2016-12-31", "2018-03-01", 101.0), _fa("2016-12-31", "2017-03-01", 100.0)]}
+    new, pv = QS.swap_fy_row(ROW, facts)
+    assert pv["assets"] == "swapped_to_firstfiled" and new[5] == 100.0
+    assert new[0] == "2017-03-01" and pv["fd_vx"] == "2017-03-02" and pv["assets_ff"] == [100.0, "2017-03-01", "10-K"]
+    late = ("2016-06-01",) + ROW[1:]                     # NEG: every SEC fact filed after vX's own filing (12-13 audit)
+    new, pv = QS.swap_fy_row(late, facts)
+    assert new == late and pv["assets"] == "vx_unverifiable" and pv["assets_ff"] == [100.0, "2017-03-01", "10-K"]
+
+
+@pytest.mark.parametrize("facts,want", [
+    ([_fa("2016-12-31", "2017-03-01", 100.0), _fa("2016-12-31", "2017-06-01", 101.0, "10-K/A")], 100.0),
+    ([_fa("2016-12-31", "2017-03-01", 101.0, "10-K/A"), _fa("2016-12-31", "2017-03-01", 100.0)], 100.0),
+    ([_fa("2016-12-31", "2017-03-01", 100.0, "10-K/A"), _fa("2016-12-31", "2018-03-01", 101.0)], 100.0),
+    ([_fa("2016-12-31", "2017-02-01", 101.0, "8-K"), _fa("2016-12-31", "2017-03-01", 100.0, "20-F")], 100.0),
+])
+def test_NEG_a_later_amendment_or_another_form_never_wins(facts, want):
+    new, pv = QS.swap_fy_row(ROW, {"Assets": facts})
+    assert new[5] == want and pv["assets"] == "swapped_to_firstfiled"
+
+
+def test_NEG_a_vx_value_equal_to_first_filed_is_untouched():
+    facts = {"Assets": [_fa("2016-12-31", "2017-03-01", 101.0 * (1 + 1e-12)), _fa("2016-12-31", "2018-03-01", 99.0)]}
+    new, pv = QS.swap_fy_row(ROW, facts)
+    assert new == ROW and pv["assets"] == "vx_firstfiled"
+    new, pv = QS.swap_fy_row(ROW, {"Assets": []})                                # NEG: no SEC fact -> vX kept
+    assert new == ROW and pv["assets"] == "vx_no_sec_fact"
+    early = {"Assets": [_fa("2016-12-31", "2016-12-01", 50.0)]}                  # NEG: stamped before the period end
+    assert QS.swap_fy_row(ROW, early)[1]["assets"] == "vx_no_sec_fact"
+
+
+def test_a_row_is_available_when_its_last_value_is():
+    row = ("2017-03-02", "2016-12-31", "2016-01-01", 40.0, "tag", 101.0)
+    facts = {"Assets": [_fa("2016-12-31", "2017-02-20", 100.0)],
+             "GrossProfit": [_fa("2016-12-31", "2017-02-20", 40.0, start="2016-01-01")]}
+    new, pv = QS.swap_fy_row(row, facts)
+    assert pv["assets"] == "swapped_to_firstfiled" and pv["gp"] == "vx_firstfiled"
+    assert new[0] == "2017-03-02"                                                # the unswapped GP keeps the vX date
+    facts["GrossProfit"] = [_fa("2016-12-31", "2017-02-25", 41.0, start="2016-01-01")]
+    new, pv = QS.swap_fy_row(row, facts)
+    assert new[0] == "2017-02-25" and new[3] == 41.0 and pv["gp"] == "swapped_to_firstfiled"
+
+
+def _gp_row(gp):
+    return ("2017-03-02", "2016-12-31", "2016-01-01", gp, "tag", 100.0)
+
+
+def _rc(tag_r="Revenues", tag_c="CostOfRevenue"):
+    s = "2016-01-01"
+    return {"Assets": [_fa("2016-12-31", "2017-03-01", 100.0)], "GrossProfit": [],
+            tag_r: [_fa("2016-12-31", "2017-03-01", 500.0, start=s), _fa("2016-12-31", "2018-03-01", 520.0, start=s),
+                    _fa("2016-12-31", "2016-03-01", 1.0, start=s),                          # before the end: never
+                    _fa("2016-12-31", "2017-02-01", 999.0, start="2016-07-01")],            # another duration, filed first: never
+            tag_c: [_fa("2016-12-31", "2017-03-01", 300.0, start=s), _fa("2016-12-31", "2018-03-01", 310.0, start=s)]}
+
+
+def test_derived_gp_uses_only_the_same_period_earliest_facts():
+    new, pv = QS.swap_fy_row(_gp_row(200.0), _rc())
+    assert pv["gp_cov"] == "gp_checked" and pv["gp"] == "vx_firstfiled" and new[3] == 200.0
+    assert pv["gp_ff"] == [200.0, "2017-03-01", "Revenues-CostOfRevenue"]
+    new, pv = QS.swap_fy_row(_gp_row(210.0), _rc())                              # 520 - 310: a later derivation
+    assert pv["gp_cov"] == "gp_swapped" and new[3] == 200.0 and new[0] == "2017-03-02"
+    f = _rc("RevenueFromContractWithCustomerExcludingAssessedTax", "CostOfGoodsSold")    # the next tags, in order
+    f["SalesRevenueNet"] = [_fa("2016-12-31", "2017-03-01", 400.0, start="2016-01-01")]  # same filing: tag order breaks the tie
+    new, pv = QS.swap_fy_row(_gp_row(200.0), f)
+    assert pv["gp_cov"] == "gp_checked" and pv["gp_ff"][2] == "RevenueFromContractWithCustomerExcludingAssessedTax-CostOfGoodsSold"
+
+
+def test_NEG_a_missing_cost_tag_derives_nothing():
+    f = _rc()
+    del f["CostOfRevenue"]
+    new, pv = QS.swap_fy_row(_gp_row(210.0), f)
+    assert pv["gp_cov"] == "gp_no_sec_fact" and pv["gp"] == "vx_no_sec_fact" and new[3] == 210.0
+    assert QS.gp_derivation(210.0, {"CostOfRevenue": f["Revenues"]}, "2016-12-31", "2016-01-01")["cov"] == "gp_no_sec_fact"
+
+
+def test_NEG_gp_unverifiable_is_counted_never_excluded():
+    fund = {"0000000001": {"name": "X", "claims": [("2017-03-01", ("XX",))], "fy": [_gp_row(123.0)]}}
+    summ = QS.firstfiled_swap(fund, ["0000000001"], fetch=lambda cik, c: _rc().get(c, []))
+    assert summ["gp_cov"]["gp_unverifiable"] == 1 and summ["gross_profit"]["gp_unverifiable"] == 1
+    assert fund["0000000001"]["fy"][0][3] == 123.0                               # still there, still vX
+    assert summ["gp_unverifiable_rows"][0]["ticker"] == "XX" and summ["complete"]
+
+
+def test_firstfiled_swap_reads_the_vx_rows_on_a_rerun_and_asks_rev_cost_only_where_needed():
+    asked = []
+    facts = {"Assets": [_fa("2016-12-31", "2017-03-01", 100.0)],
+             "GrossProfit": [_fa("2016-12-31", "2017-03-01", 40.0, start="2016-01-01")]}
+    fund = {"1": {"fy": [("2017-03-02", "2016-12-31", "2016-01-01", 41.0, "tag", 101.0)]}}
+    fetch = lambda cik, c: asked.append(c) or facts.get(c, [])
+    QS.firstfiled_swap(fund, ["1"], fetch=fetch)
+    assert asked == ["Assets", "GrossProfit"]                                    # NEG: GP fact found -> no rev / cost read
+    assert fund["1"]["fy"][0][3:] == (40.0, "tag", 100.0) and fund["1"]["fy_vx"][0][5] == 101.0
+    summ = QS.firstfiled_swap(fund, ["1"], fetch=fetch)                           # a re-run swaps the vX rows again
+    assert summ["assets"]["swapped_to_firstfiled"] == 1 and fund["1"]["fy_src"][0]["assets_vx"] == 101.0
+    asked.clear()
+    QS.firstfiled_swap({"1": {"fy": [_gp_row(200.0)]}}, ["1"], fetch=lambda cik, c: asked.append(c) or {})
+    assert asked == ["Assets", "GrossProfit"] + list(QS.GP_REV_TAGS)              # NEG: no revenue -> cost never asked
+
+
+def test_NEG_a_sec_stop_or_a_failed_read_leaves_the_swap_incomplete():
+    fund = {"1": {"fy": [ROW]}, "2": {"fy": [ROW]}}
+    summ = QS.firstfiled_swap(fund, ["1", "2"], fetch=lambda cik, c: None if cik == "1" else [])
+    assert summ["unread"] == ["1"] and not summ["complete"] and "fy_src" not in fund["1"]
+
+    def stop(cik, c):
+        raise QD.SecStop("sec.gov 429")
+    summ = QS.firstfiled_swap({"1": {"fy": [ROW]}}, ["1"], fetch=stop)
+    assert summ["stopped"] == "sec.gov 429" and not summ["complete"]
+
+
+def _ff_fetch(cik, concept):
+    if concept == "Assets":
+        return [_fa(f"{y}-12-31", f"{y + 1}-02-01", 999.0) for y in range(2008, 2014)]
+    return []
+
+
+def test_stage_firstfiled_writes_the_swap_and_asfiled_reads_it(tmp_path, monkeypatch, capsys):
+    p = make_panel(n=12, seed=6)
+    (tmp_path / "panel.pkl").write_bytes(pickle.dumps(p))
+    (tmp_path / "fund.pkl").write_bytes(pickle.dumps({"fund": copy.deepcopy(p["fund"]), "manifest": {}}))
+    assert QS.main(["--stage", "asfiled", "--out", str(tmp_path), "--prereg-commit", "abc123"], now=NIGHT) == 2
+    err = capsys.readouterr().err                                                 # NEG: no swap -> no audit
+    assert "REFUSED: asfiled reads the first-filed" in err and "[prereg-commit abc123]" in err
+    monkeypatch.setattr(QD, "sec_concept_cached", lambda cik, c, cache, **k: _ff_fetch(cik, c))
+    assert QS.main(["--stage", "firstfiled", "--out", str(tmp_path)], now=NIGHT) == 0
+    fund = QS._load_pickle(tmp_path / "fund.pkl")
+    pn = QS._load_pickle(tmp_path / "panel.pkl")
+    c = p["cik"][0]
+    assert fund["firstfiled"]["complete"] and pn["meta"]["firstfiled"]["assets"]["swapped_to_firstfiled"] > 0
+    assert pn["fund"][c]["fy"][0][5] == 999.0 and pn["fund"][c]["fy"][0][0] == "2009-03-01"   # vX GP keeps its date
+    assert QS._load_pickle(tmp_path / "feats.pkl")["version"] == QS.FEATS_VERSION
+    assert QS.main(["--stage", "asfiled", "--out", str(tmp_path)], now=NIGHT) == 0
+    out = capsys.readouterr().out
+    asf = json.loads((tmp_path / "asfiled.json").read_text())
+    assert asf["assets"]["vx_later"] == 0 and asf["firstfiled"]["g_shares"]["g_rows"] > 0
+    assert asf["firstfiled"]["g_shares"]["no_provenance"]["n"] == 0
+    assert asf["firstfiled"]["g_shares"]["assets_swapped_to_firstfiled"]["share"] == 1.0
+    assert "first-filed share of G rows" in out and "gp_unverifiable" in out
+
+
+def test_NEG_an_incomplete_swap_writes_nothing_but_its_report(tmp_path, monkeypatch, capsys):
+    p = make_panel(n=12, seed=6)
+    (tmp_path / "panel.pkl").write_bytes(pickle.dumps(p))
+    (tmp_path / "fund.pkl").write_bytes(pickle.dumps({"fund": copy.deepcopy(p["fund"]), "manifest": {}}))
+    before = (tmp_path / "fund.pkl").read_bytes()
+    monkeypatch.setattr(QD, "sec_concept_cached", lambda cik, c, cache, **k: None)
+    assert QS.main(["--stage", "firstfiled", "--out", str(tmp_path), "--prereg-commit", "ff00"], now=NIGHT) == 3
+    assert "[prereg-commit ff00]" in capsys.readouterr().err
+    assert (tmp_path / "fund.pkl").read_bytes() == before and not (tmp_path / "firstfiled.done").exists()
+    assert json.loads((tmp_path / "firstfiled.json").read_text())["unread"]
+
+
+def test_every_refused_line_carries_the_prereg_commit(tmp_path, capsys):
+    p = make_panel(n=12, seed=6)
+    _ready(tmp_path, p, asf={"vx_later_examples": [{"cik": "1"}], "stopped": None, "ciks": 3, "sampled": 3,
+                             "firstfiled": {"assets": {"swapped_to_firstfiled": 7}, "gp_cov": {"gp_unverifiable": 2}}})
+    assert QS.main(RUN + ["--out", str(tmp_path)], now=NIGHT) == 2
+    cap = capsys.readouterr()
+    assert cap.out.splitlines()[0] == "prereg-commit: abc123"                     # the top of run.log
+    lines = [x for x in cap.err.splitlines() if x.startswith("REFUSED")]
+    assert lines and all(x.endswith("[prereg-commit abc123]") for x in lines)
+    assert "rows swapped Assets 7" in cap.err and "gp_unverifiable 2" in cap.err
+    assert QS.main(["--stage", "fetch", "--out", str(tmp_path)], now=NIGHT) == 2  # NEG: no commit -> says none
+    assert "[prereg-commit none]" in capsys.readouterr().err
+    src = (BACKEND / "scripts" / "quality_lowvol_study.py").read_text()
+    assert src.count('print("REFUSED') == 0 and src.count("print(f\"REFUSED") == 1   # only _refused prints one
+
+
+def test_NEG_feats_cached_under_the_old_version_is_rebuilt(tmp_path, monkeypatch):
+    assert QS.FEATS_VERSION == 3
+    p = make_panel(n=12, seed=6)
+    forms = QS._forms_for(p)[:2]
+    (tmp_path / "panel.pkl").write_bytes(b"panel")
+    QS._feats_cached(tmp_path, p, forms)
+    d = QS._load_pickle(tmp_path / "feats.pkl")
+    d["version"] = 2
+    (tmp_path / "feats.pkl").write_bytes(pickle.dumps(d))
+    calls = []
+    real = QS.compute_feats
+    monkeypatch.setattr(QS, "compute_feats", lambda *a, **k: calls.append(1) or real(*a, **k))
+    QS._feats_cached(tmp_path, p, forms)
+    assert calls == [1]

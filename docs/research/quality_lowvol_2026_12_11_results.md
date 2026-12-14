@@ -1,6 +1,15 @@
 # Quality + low-vol long-only study — RESULTS (2026-12-12)
 
-**Status: NOT RUN — REFUSED AT THE RUN GATE. No numbers to report.**
+**Status: SUPERSEDED by the amended prereg — a re-run is pending. Still no numbers to report.** Ajay picked
+"Use first-filed" (option (b) below, plus a revenues − cost check of gross profit). The prereg now carries
+"Amendment 2026-12-12, before any outcome"; the first-filed swap has run and the as-filed audit re-ran with
+`vx_later` 0 for Assets and gross profit. The `spread`, `today` and `run` stages have not been re-run, so no
+outcome exists yet. 12-13: the swap was fixed after a critic pass (only a fact filed on or before the vX filing date
+can replace a value) and re-run; the as-filed audit again shows `vx_later` 0 for Assets and gross profit (prereg
+amendment, "Panel facts after the swap"). Everything below is the 12-12 record of the refused run, kept as written (its "not edited"
+line about the prereg was true on 12-12).
+
+**12-12 status: NOT RUN — REFUSED AT THE RUN GATE. No numbers to report.**
 
 The pre-registration is `docs/research/quality_lowvol_2026_12_11_prereg.md` (commit `0515b1a2c330`) and is not
 edited. The artifact this page was meant to copy from, `backend/scripts/quality_lowvol_measured.json`, **does not

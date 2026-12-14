@@ -1277,13 +1277,54 @@ def sec_concept(cik: str, concept: str, *, get=None, clock=None, sleep=None) -> 
         return []
     if st != 200:
         return None
+    return concept_facts(j)
+
+
+def concept_facts(j: dict) -> list:
+    """[(start | None, end, filed, form, val)] in USD of one companyconcept answer."""
     out = []
-    for x in ((j.get("units") or {}).get("USD") or []):
+    for x in (((j or {}).get("units") or {}).get("USD") or []):
         try:
             out.append((x.get("start"), str(x["end"]), str(x["filed"]), str(x.get("form") or ""), float(x["val"])))
         except (KeyError, TypeError, ValueError):
             continue
     return out
+
+
+SEC_CACHE = "sec_cache"
+
+
+def _sec_cache_path(cache_dir, cik: str, concept: str) -> Path:
+    return Path(cache_dir) / str(cik).zfill(10) / f"{concept}.json.gz"
+
+
+def sec_concept_cached(cik: str, concept: str, cache_dir, *, get=None, clock=None, sleep=None,
+                       stats: Optional[dict] = None) -> Optional[list]:
+    """`sec_concept` behind an on-disk cache (`<cache_dir>/<cik10>/<concept>.json.gz`, the raw answer): a cached
+    200 or 404 is never asked again (re-runs are free, the stage resumes); a failure (None) is not cached.
+    stats counts "requests" (sec.gov asked) and "cache_hits"."""
+    stats = stats if stats is not None else {}
+    p = _sec_cache_path(cache_dir, cik, concept)
+    if p.exists():
+        stats["cache_hits"] = stats.get("cache_hits", 0) + 1
+        d = json.loads(gzip.decompress(p.read_bytes()))
+        return [] if d.get("status") == 404 else concept_facts(d.get("body"))
+    raw: dict = {}
+    base = get or _sec_requests_get
+
+    def keep(url, headers):
+        st, j = base(url, headers=headers)
+        raw["status"], raw["body"] = st, j
+        return st, j
+    stats["requests"] = stats.get("requests", 0) + 1
+    res = sec_concept(cik, concept, get=keep, clock=clock, sleep=sleep)
+    if raw.get("status") in (200, 404):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_bytes(gzip.compress(json.dumps({"status": raw["status"],
+                                                   "body": raw["body"] if raw["status"] == 200 else None}).encode()))
+        os.replace(tmp, p)
+    return res
 
 
 # ── v1 (today's list only) ───────────────────────────────────────────────────────────────────────

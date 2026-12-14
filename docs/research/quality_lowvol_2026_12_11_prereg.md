@@ -1,8 +1,12 @@
-# Quality + low-vol long-only study — PRE-REGISTRATION (2026-12-11, data treatments fixed 2026-12-12)
+# Quality + low-vol long-only study — PRE-REGISTRATION (2026-12-11, data treatments fixed 2026-12-12, amended 2026-12-12 before any outcome)
 
-**Status: PRE-REGISTERED, NOT RUN.** This file is committed BEFORE the outcome run (stage `run`). Its commit
-hash goes into the run as `--prereg-commit <hash>` and into the artifact. Any change to a rule below after
-that commit needs a new prereg file and a new commit; the run made on it is labelled post-hoc (see "Re-runs").
+**Status: PRE-REGISTERED, NOT RUN. The first run (12-12) was REFUSED by the pre-registered as-filed stop before
+any outcome; this file was then amended — see "Amendment 2026-12-12, before any outcome" at the end.** This file
+is committed BEFORE the outcome run (stage `run`). Its commit hash goes into the run as `--prereg-commit <hash>`
+and into the artifact. Any change to a rule below after that commit needs a new prereg file and a new commit; a
+run made on it is labelled post-hoc when `runs.jsonl` already holds an earlier run (see "Re-runs"). The 12-12
+amendment is written into this file, not a new one, and no earlier run line exists — so this file's amendment
+section, not the label, is the record that a gate tripped first.
 
 Scripts: `backend/scripts/quality_lowvol_data.py` (QD, every byte of I/O) and
 `backend/scripts/quality_lowvol_study.py` (QS, arithmetic + CLI) · artifact:
@@ -145,7 +149,11 @@ the market.
 | glitch day | ≥ 5x one-day move | `prices._SCALE_GLITCH_RATIO`, `prices._is_scale_glitch` (`prices.py:604-607`) |
 | join | `prices.splice_history` (adjacent sessions, boundary jump ≤ 1.35) | `prices.py:396` |
 | transport | retry statuses / attempts / backoff | `MF.MAX_ATTEMPTS`, `MF.RETRY_STATUSES`, `MF.BACKOFF_SEC` (`sepa/massive_fundamentals.py:298-301`) |
-| SEC reads | generic User-Agent; pacing `ASFILED_PACE_SEC = 4 × SB.SB_SEC_MIN_INTERVAL_SEC` | `SB.SB_HTTP_HEADERS`, `SB.SB_SEC_MIN_INTERVAL_SEC` (`short_interest/share_basis.py:67,72`); own in-process pacer (no Mongo) |
+| SEC reads | generic User-Agent; pacing `ASFILED_PACE_SEC = 4 × SB.SB_SEC_MIN_INTERVAL_SEC` (2.0 s); raw answers cached under `<out>/sec_cache/` (`QD.SEC_CACHE`, `QD.sec_concept_cached`; a 200 or 404 is never asked again) | `SB.SB_HTTP_HEADERS`, `SB.SB_SEC_MIN_INTERVAL_SEC` (`short_interest/share_basis.py:67,72`); own in-process pacer (no Mongo); cache added by the 12-12 amendment |
+| `FIRSTFILED_FORMS` | ("10-K", "10-Q", "20-F", "40-F") and their "/A" amendments | amendment 12-12 (Ajay's "use first-filed"); the form list is the build ask's |
+| `GP_REV_TAGS` / `GP_COST_TAGS` | ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet") / ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"); the earliest-filed fact over all tags, the order only breaks a same-filing tie (12-13; was "first tag with the period wins") | amendment 12-12 (Ajay's "check gross profit via revenues minus cost"); the order is the build ask's |
+| value equality `_eq` | 1e-9 relative — an equality test, no size tolerance (as-filed audit and first-filed swap alike) | `quality_lowvol_study.py`; unchanged by the amendment |
+| `FEATS_VERSION` | 3 (was 2) — cache stamp only: `feats.pkl` rebuilt from the swapped rows | amendment 12-12 |
 | NBBO validity | drop zero / locked / crossed | `orderflow/quotes.py:141` |
 | RTH refusal | `refused_window` | `scripts/gajjala_study.py:291` |
 | `ENTER_TOP` / `KEEP_TOP` | 0.20 / 0.40 | **the ask** — a design choice, in neither paper |
@@ -188,8 +196,8 @@ by-company half (CIK integer parity).
 
 | # | Rule | Applies to | Source |
 |---|---|---|---|
-| E1 | a dated FY row with `filing_date <= days[f]`; the latest `end_date`; no older than `FY_MAX_AGE_MONTHS`; `assets > 0` in USD | W, G | ask (PIT) · analyst (18) |
-| E2 | gross profit = tagged `gross_profit`, else `revenues − cost_of_revenue`; USD; dropped when above revenues | **G only** | Novy-Marx fn 2 · logical bound |
+| E1 | a dated FY row with `filing_date <= days[f]`; the latest `end_date`; no older than `FY_MAX_AGE_MONTHS`; `assets > 0` in USD. Since the 12-12 amendment the row's values are first-filed, only from SEC facts filed on or before the vX filing date (12-13 fix), and its `filing_date` is the latest of its value dates: a swapped value's first filing (never after the vX date), the vX date for an unswapped one — so a row whose every value is swapped can date EARLIER than vX, never later (HIS CALL, amendment 12-13 note) | W, G | ask (PIT) · analyst (18) · amendment 12-12 |
+| E2 | gross profit = tagged `gross_profit`, else `revenues − cost_of_revenue`; USD; dropped when above revenues (tested on the vX value when `fund.pkl` is built; a swapped value is not re-tested). Since 12-12 a value SEC first filed differently is replaced by the first-filed one | **G only** | Novy-Marx fn 2 · logical bound · amendment 12-12 |
 | E3 | SIC first digit not "6" (latest SIC on a row filed ≤ days[f]) | W, G | Novy-Marx §2.1 (HIS CALL 5 for W) |
 | E4 | a primary chain with a bar on `f` (`f + 1` is never read) | W, G | tradable on the ranking day |
 | E11 | the company's only chains with a bar on `f` are name-mismatched (see "Data treatments") | W, G | audit 12-12 defect 2 — `EXCLUDE_NAME_MISMATCH` |
@@ -353,7 +361,8 @@ arm's OWN universe baseline) with CI; `sharpe_minus_spy` with CI; `turnover_pct_
 ## Today's sanity list (not a backtest input)
 
 Formation at `as_of` (2026-12-11 close), universe G, the `qlv` rank; prices, σ, cap, floors as above. GP/A from
-the vX snapshot (as filed, ≤ 2026-09-28). Only for a CIK whose newest vX FY end is ≤ `V1_STALE_END`:
+the panel's FY rows (vX, ≤ 2026-09-28; first-filed values for the CIKs the 12-12 swap read — the swap's set is W ∪ G
+over the formations, not the as_of row). Only for a CIK whose newest vX FY end is ≤ `V1_STALE_END`:
 `QD.fetch_v1_annual` (v1 latest filing) is used when its period end is newer (`gpa_src = "v1 latest filing"`,
 else `"vX as filed"`), BEFORE rule E1; `FinancialsUnavailable` keeps the vX row. Top `TODAY_TOP_N` by combo
 rank with symbol, rank, gpa, gpa_src, fy_end, filed, σ, rank_q, rank_lv, cap, dollar volume. Takeover pins are
@@ -374,11 +383,14 @@ Counts are from the re-run panel stage (`/Users/ajay/clinet-test/data/quality_lo
 | **Name-mismatch exclusion (E11).** A chain whose reference name (read at the stretch's last bar, re-read at its first bar when it still disagrees) agrees with NO name the CIK filed under in vX is never that company's (YHOO → FieldPoint, ARRY → PhotoMedex). The matcher is lenient on purpose (`names_agree`: distinctive words, abbreviations, one-letter edits at ≥ `NAME_EDIT_MIN_LEN`, initials, prefixes ≥ `NAME_TOKEN_MIN`; legal and generic word lists `NAME_LEGAL`, `NAME_GENERIC`): only a clean disagreement excludes. | `EXCLUDE_NAME_MISMATCH = True` (`quality_lowvol_study.py`); matcher in `quality_lowvol_data.py` | excluded; a company with no other chain that day is E11 | 546 chains / 229 companies flagged (all listed in the panel log); excluded as E11: 1,136 company-months / 49 companies | none run; residual false mismatches are known (AABA vs YAHOO — a rename the vX data never carried) and listed. `run_gate` refuses while a mismatched chain is a W primary chain. |
 | **MNST.** HANS → MNST 2012: the panel sanity line reads `pr` on 2012-01-09 as NaN (design expected +0.57%) — a FAIL of that line (cause: CIK 0000865752 candidates = [MNST] only; HANS bars never fetched (candidate gap)), left as the rules leave it: MNST is out by E5 at 7 formations (2012-06-29 → 2012-12-31), first in W 2013-01-31. | `MNST_PRINT = "MNST"` (printed only) | no special case | 7 formations out | none — no rule is written for one name |
 | **Dollar-volume floor sensitivity.** HIS CALL 1's other house floor. The run keeps `FLOOR_DVOL` = $5M. | `SENS_DVOL_FLOOR = SF.MIN_DOLLAR_VOL` ($20M) | $5M carries the run | W/G mean eligible at $20M: 2012 598/497 … 2026 1,230/897 (at $5M: 942/786 … 1,504/1,066) | `sensitivity.dvol_floor_min_dollar_vol`: every arm at $20M, never the verdict |
+| **First-filed values (amendment 12-12, Ajay's pick, not a default).** Every FY Assets and gross-profit value of a CIK in W or G at any formation is checked against its first SEC filing made on or before the vX filing date (12-13 fix); a value that differs (`_eq`) is replaced by that first-filed one; a value sec.gov first shows only after the vX date is kept (unverifiable); gross profit with no GrossProfit fact filed by the vX date is checked as revenues minus cost (earliest filing over all tags). Rule in full in the amendment. | `FIRSTFILED_FORMS`, `GP_REV_TAGS`, `GP_COST_TAGS` (`quality_lowvol_study.py`); stage `firstfiled` | swap on | FY rows swapped (12-13 re-run): Assets 20 of 30,515, gross profit 8 of 22,880 (4 via revenues − cost); unverifiable kept as vX: Assets 14, gross profit 656; row dates moved: 0 later, 0 earlier; W/G rows lost or gained vs the vX rows: 0 / 0 (the 12-12 rule lost 788 G and 782 W rows across 69 companies through E1's date, a selection on restating firms — MTW, SPXC, TAL, DRI, AZZ); G rows reading a swapped value: Assets 187, gross profit 83 of 172,153 | none run (no sensitivity on the vX values) |
 | **GP/A outliers — printed, never capped.** The top `GPA_TOP_N` GP/A values in G are printed; nothing is capped, winsorised or dropped (Q is a rank, so an outlier moves only its own rank). HRC Hill-Rom 317,677 (2021-11-30) is a units error in the vX row and stays uncapped; DINO 1.48 is below the 20th value (1.66) and so is not on the list. | `GPA_TOP_N = 20` | capped nowhere | HRC is the one absurd value on the list | none |
 
 Also fixed by the 12-12 fix step: the run gate (`run_gate`) refuses a non-smoke `run` unless the as-filed audit
 read every sampled CIK with no `vx_later` row, today's list is on disk for the panel's `as_of`, the panel ends on
-`as_of`, and `suspect_gate` passes on every formation AND the as_of row.
+`as_of`, and `suspect_gate` passes on every formation AND the as_of row. Since the 12-12 amendment, stage `asfiled`
+(non-smoke) refuses unless the first-filed swap is on record and complete, and the as-filed audit reads the
+swapped rows.
 
 Other panel facts read before the run: usable CIKs 10,282 · with a chain 6,327 · stretches by evidence ref
 24,638 / listing 7 / vx_claim 8 · unassigned 10,368 · ambiguous 0 · missing 1,906 · unmapped usable CIKs 3,955
@@ -389,7 +401,7 @@ TMUS in `rename_breaks` · AAPL `vol` 2012-06-29 = 15,051,433 · ABT 2013-01-02 
 
 A known handoff cut on the wrong day; `vx_claim` or unassigned a large share of assigned stretches; any
 `vx_later` row in the as-filed audit (a restated value would be a look-ahead); `ew_w` uncorrelated with IWB; any
-`run_gate` reason.
+`run_gate` reason. (The `vx_later` stop tripped on 12-12 and is unchanged by the amendment.)
 
 ## Re-runs — the post-hoc label rule
 
@@ -420,6 +432,12 @@ flip · an unfilled buy stays cash · a forced exit pays the tier of its cap tha
 at 1 / `prices.SPLICE_MAX_JUMP_RATIO` for the spin-off bound · `ASFILED_SAMPLE_N 150` · the post-hoc label.
 12-12: `OTC_HANDOFF_AS_DELIST True` · `EXCLUDE_SHARE_SUSPECT True` with `SHARE_SUSPECT_MIN_TURNOVER 1e-4` ·
 `EXCLUDE_NAME_MISMATCH True` with the matcher word lists · GP/A capped nowhere · MNST no special case.
+Amendment 12-12 (before any outcome): first-filed values, Ajay's pick. Choices made in building it, not Ajay's
+words: a row dates from its last value (the latest of a swapped value's first filing — never after the vX date
+since 12-13 — and the vX date of an unswapped one; it can move earlier) · Assets matched on the period end, gross profit on start + end, not on SEC's fiscal-period field
+· two disagreeing earliest facts keep vX (`vx_ff_ambiguous`) · a derivation vX equals none of keeps vX
+(`gp_unverifiable`) · the swap covers W ∪ G over the formations · no new stop in `run_gate` for an unswapped
+panel (only `asfiled` refuses one).
 Reused, not typed: `KL.YEAR_BARS`, `RES.VOL_AVG_BARS`, `SF.MIN_SHARE_PRICE`, `SF.MIN_CAP_USD`,
 `SF.THIN_DOLLAR_VOL`, `SF.MIN_DOLLAR_VOL` (sensitivity), `prices.SPLICE_MAX_GAP_DAYS`,
 `prices.SPLICE_MAX_JUMP_RATIO`, `prices._SCALE_GLITCH_RATIO`, `MF.MAX_ATTEMPTS` / `RETRY_STATUSES` /
@@ -428,7 +446,12 @@ The ask's numbers: 252 · top 20% in · out below top 40% · 95th percentile.
 
 ## Known limits (stated in the artifact)
 
-- As-filed fundamentals come from the vX snapshot (newest filing 2026-09-28); "as filed" is checked on a sample.
+- As-filed fundamentals come from the vX snapshot (newest filing 2026-09-28), with every Assets and gross-profit
+  value of a W/G company swapped to its SEC first-filed value where they differ (amendment 12-12); the as-filed
+  audit re-checks a sample. Only a fact filed on or before the vX filing date can replace a value (12-13). Gross
+  profit is unconfirmed on 8.1% of G rows (no SEC fact either way) and unverifiable on 2.9% (kept as vX: vX
+  equals no derivation, or sec.gov's first fact came after the vX filing); Assets unverifiable on 0.04%. The
+  swap moves no W or G row (12-13 `wg_diff` 0 / 0). Diluted shares and SIC are not swapped.
 - Quality and the combo run only on gross-profit filers; utilities, airlines, telecom, oil and gas mostly absent.
 - Spin-offs without a split-shaped record show a loss the holder did not take; bounded, never corrected.
 - A company that re-registers under a new CIK is out until it has its own annual report and 252 returns.
@@ -447,7 +470,9 @@ The ask's numbers: 252 · top 20% in · out below top 40% · 95th percentile.
    sensitivity); large caps only; lower floors.
 2. **Quintile and buffer.** In at the top 20%, out below the top 40% — his numbers, in neither paper.
 3. **What "low volatility" means.** 252-day daily σ carries the verdict; the paper's 3-year weekly runs as `lvw`.
-4. **When a filing counts.** From its filing date (his rule); the paper waits until June of the next year.
+4. **When a filing counts.** From its filing date (his rule; a value swapped to first-filed dates from that
+   first filing, which is never after the vX filing date; the row dates from its latest value, so it can move
+   earlier, never later — amendments 12-12 / 12-13); the paper waits until June of the next year.
    Annual reports older than 18 months dropped.
 5. **Financials out** (SIC 6xxx) of BOTH universes; alternative: back into W only.
 6. **Equal weight** vs cap weight.
@@ -474,3 +499,154 @@ The ask's numbers: 252 · top 20% in · out below top 40% · 95th percentile.
 24. **The 12-12 data treatments**: OTC handoff as delisting, share-suspect exclusion (and the 1e-4 turnover
     bound), name-mismatch exclusion, MNST left as the rules leave it, GP/A uncapped (HRC) — each default above,
     each other side shown as a sensitivity.
+
+## Amendment 2026-12-12, before any outcome
+
+**The first run was refused by a pre-registered stop.** Stage `run`, 2026-12-12 04:23:01 ET (`run.start`), on
+the scripts of prereg commit `0515b1a2c330`, stopped at `run_gate` on the stop "any `vx_later` row in the
+as-filed audit (a restated value would be a look-ahead)". The whole of `run.log`:
+
+`REFUSED: run's prerequisites — as-filed audit has 3 vx_later rows`
+
+The three rows (`asfiled.json` of that run, kept as `asfiled.json.pre_firstfiled`; first-filed values from
+`firstfiled.json`):
+
+| CIK | company | concept | period end | vX filing date | vX value | first-filed value |
+|---|---|---|---|---|---|---|
+| 0000049754 | Dine Brands (DIN) | Assets | 2016-12-31 | 2017-03-01 | 2,278,600,000 | 2,278,583,000 |
+| 0000049754 | Dine Brands (DIN) | Assets | 2018-12-31 | 2019-02-21 | 1,774,700,000 | 1,774,680,000 |
+| 0001050825 | Steelcase (SCS) | Assets | 2015-02-27 | 2015-04-16 | 1,719,600,000 | 1,721,800,000 |
+
+The same audit had gross profit `vx_later` 0, but 473 of its 1,392 gross-profit rows were `no_sec_fact`
+(companies such as PFE and MRK file no GrossProfit fact) and were never checked.
+
+**No outcome was computed.** The refusal came before `run_study`. `runs.jsonl`, `quality_lowvol_measured.json`
+and the results txt do not exist in `/Users/ajay/clinet-test/data/quality_lowvol_2026-12-11/` (checked 12-13).
+No return, alpha, CI, basket percentile or OOS number exists.
+
+**Ajay's choice (12-12, his pick "Use first-filed").** Wherever vX holds a value that was later corrected, use
+the value as first filed with the SEC; and check gross profit for companies that file no GrossProfit fact, as
+revenues minus cost of revenue. No new tolerance or threshold.
+
+**The rule as implemented** (`backend/scripts/quality_lowvol_study.py`: stage `firstfiled` → `stage_firstfiled`
+→ `firstfiled_swap` → `fetch_facts`, `swap_fy_row`; SEC reads `QD.sec_concept_cached` in
+`quality_lowvol_data.py`):
+
+1. **Companies.** Every CIK in W or G at one formation or more (`wg_ever` over the 171 formations of
+   `_forms_for`), repeated while the rebuilt features bring in a CIK not yet read. It ran 1 round: 3,138 CIKs.
+   The as_of row (today's list) is not a formation; a CIK in G only at as_of is not swapped.
+2. **Source.** sec.gov `companyconcept` (`QD.SEC_CONCEPT_FMT`, us-gaap) for `Assets` and `GrossProfit`; the
+   revenue and cost tags only for periods with no GrossProfit fact filed by the vX date (12-13). Generic `SB.SB_HTTP_HEADERS`; one request
+   per `QD.ASFILED_PACE_SEC` (= 4 × `SB.SB_SEC_MIN_INTERVAL_SEC` = 2.0 s). Raw answers cached under
+   `<out>/sec_cache/` (`QD.SEC_CACHE`); a 200 or 404 is never asked again. A 403 / 429 (`QD.SecStop`) ends the
+   pass; a failed read leaves the CIK `unread`; the stage is `complete` only with neither, and only a complete
+   stage writes `fund.pkl`, `panel.pkl` and `feats.pkl`. A re-run starts every company from its vX rows
+   (`fy_vx`) and rebuilds the vX features first (12-13), so a company the previous swap pushed out of W/G is
+   read again.
+3. **Facts of a period** (`period_facts`). Forms in `FIRSTFILED_FORMS = ("10-K", "10-Q", "20-F", "40-F")` and
+   their "/A" amendments; filed on or after the period end; Assets matched on the period end, gross profit on
+   start and end; earliest filing first, an original before an amendment of the same day.
+4. **First-filed** (`first_filed`, `filed_by`). The earliest of those facts **filed on or before the vX filing
+   date** (12-13 fix — a fact sec.gov first shows in a later filing is a restated or reclassified comparative,
+   not the number of the filing vX read: AZZ FY2013, MARA 2022); an amendment counts only when it is the first
+   filing of the number.
+5. **Decision** (`_ff_decide`, equality `_eq` = 1e-9 relative, no size tolerance). vX equals a first-filed
+   fact → `vx_firstfiled`, kept. No fact → `vx_no_sec_fact`, vX kept. The earliest facts disagree with each
+   other → `vx_ff_ambiguous`, vX kept and printed. Otherwise → `swapped_to_firstfiled`: the value is replaced
+   by the first-filed one. Assets with SEC facts but none filed by the vX date → `vx_unverifiable`, vX kept
+   and listed (`assets_unverifiable_rows` in `firstfiled.json`).
+6. **Gross profit with no GrossProfit fact filed by the vX date** (`gp_derivation`). Revenues minus cost, each
+   side the earliest-filed fact over EVERY tag of `GP_REV_TAGS = ("Revenues",
+   "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet")` / `GP_COST_TAGS =
+   ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold")` — filing date first, the ask's tag
+   order only breaks a same-filing tie (12-13 fix; before it the first tag in order won even when filed years
+   later). Either side's earliest fact filed after the vX date → `gp_unverifiable` (why `filed_after_vx`), vX
+   kept. vX equals a difference of the two first filings → `gp_checked`, kept. vX equals only some other
+   difference (a later-filed one included) → `gp_swapped`, replaced by the first-filed difference, dated the
+   later of its two filings. vX equals no difference → `gp_unverifiable` (why `no_match`), vX kept. A side
+   with no fact at all → `gp_no_sec_fact`, vX kept, unless a GrossProfit fact exists filed after the vX date
+   (then `gp_unverifiable`, `filed_after_vx`). Every revenue tag is read, and every cost tag where a revenue
+   fact exists (`fetch_facts`).
+7. **Date** (`swap_fy_row`). A row becomes available when its last value does: the latest of a swapped value's
+   first-filed date (never after the vX date, rule 4) and the vX `filing_date` of any unswapped value. E1's
+   `filing_date <= days[f]` reads this date. It never moves later; a row whose every value is swapped can move
+   earlier (the 12-12 text said "never moves earlier", which the code never did — corrected 12-13; whether to
+   pin the date to vX instead is HIS CALL, see the 12-13 note).
+8. **Not swapped.** Diluted shares (market cap), SIC, revenues and non-FY rows stay vX. E2's "dropped when above
+   revenues" was tested on the vX value when `fund.pkl` was built and is not re-tested on a swapped value.
+9. **Storage.** The vX rows are kept in `fund[cik]["fy_vx"]` and are always the swap's input (a re-run never
+   swaps a swapped row); per-row provenance in `fy_src`; the counts in `meta["firstfiled"]` of `fund.pkl` and
+   `panel.pkl`; `feats.pkl` rebuilt (`FEATS_VERSION` 2 → 3). Copies from before: `fund.pkl.pre_firstfiled`,
+   `asfiled.json.pre_firstfiled`.
+10. **Gates.** Stage `asfiled` (non-smoke) refuses unless the swap is on record and complete, and prints the swap
+    counts; `run_gate` prints them after its REFUSED line. Every REFUSED line now ends `[prereg-commit X]`; the
+    `run` stage's first stdout line is `prereg-commit: X`.
+
+**Panel facts after the swap — not outcomes (re-measured 12-13 after the critic fixes; the 12-12/13 first
+swap's numbers are kept in `firstfiled.json.pre_fix6` / `asfiled.json.pre_fix6`).** `firstfiled.json`: pass 1
+(2069 sec.gov requests) read 3,136 of 3,138 CIKs (2 unread, ReadTimeout) and refused as incomplete (kept as
+`firstfiled.json.fix6_pass1`); the resume (2026-12-13 14:48:15 ET, 3 requests, 12,771 cache hits) read 3,138
+of 3,138, unread 0, stopped null, complete true, 1 round.
+
+| FY rows | rows | swapped to first-filed | vX = first-filed | no SEC fact | unverifiable (vX kept) | `vx_ff_ambiguous` |
+|---|---|---|---|---|---|---|
+| Assets | 30,515 | 20 | 30,454 | 27 | 14 (`vx_unverifiable`) | 0 |
+| Gross profit | 22,880 | 8 (4 GrossProfit fact, 4 revenues − cost) | 20,378 | 1,838 | 656 (`gp_unverifiable`) | 0 |
+
+Gross-profit rows checked as revenues − cost (no GrossProfit fact filed by the vX date): `gp_checked` 4,990 ·
+`gp_swapped` 4 · `gp_unverifiable` 656 (`no_match` 313, `filed_after_vx` 343) · `gp_no_sec_fact` 1,838. 274 of
+those rows have a GrossProfit fact that sec.gov first shows AFTER the vX filing (the AZZ / MARA shape); the 12-12
+rule swapped such rows to it. Of the 343 `filed_after_vx` rows, 191 equal the later SEC value and 148 do not
+(kept as vX); 4 have the SEC filing within one day of the vX date and all 4 equal it.
+
+Row dates: 30,515 same as vX, 0 earlier, 0 later (every swap target is filed on or before the vX date, and no
+row had every value swapped to an earlier filing).
+
+W / G rows the swap moved (`wg_diff`, features on the vX rows vs the swapped rows, company × formation): **W lost
+0, gained 0 · G lost 0, gained 0** (12-12 rule: G lost 788 and W lost 782 across 69 companies, all through E1's
+date; the 12-12 G row count was 171,365, now 172,153 = the vX count).
+
+Of the 172,153 G rows, by the FY row each reads: checked against a GrossProfit fact 113,624 (66.00%) · checked as
+revenues − cost 39,570 (22.99%) · swapped via revenues − cost 53 (0.03%) · unverifiable 4,946 (2.87%) · no SEC
+fact either way 13,960 (8.11%) · no provenance 0. Reading a swapped value: Assets 187 (0.11%), gross profit 83
+(0.05%); reading an unverifiable Assets value 71 (0.04%).
+
+The 28 swaps: Assets 20 (19 from a 10-K, 1 from a 10-Q — Mama's Creations 2012, $2 from a pre-merger shell 10-Q
+filed 2013-01-23, before vX's 2013-04-16, so the 12-13 rule does not catch it; it is in no G row) · gross profit
+from a GrossProfit fact 4 (FELE 2016 and 2017, BIG 2012, RIOT 2015) · via revenues − cost 4 (SWK 2012, S (FY end
+2017-03-31), TDS 2016, TDY 2011 — the CIK 0001094285 case: vX −600.8M equals only a 2014 derivation; the original
+filing's 1,941.9M − 1,290.7M = 651.2M, now in place, dated 2012-02-29). The three refused rows (DIN 2016, DIN
+2018, SCS FY2015) are swapped, dates unchanged. AZZ FY2013 now keeps vX 164,172,561 (`gp_checked` on the
+original 10-K's SalesRevenueNet − CostOfGoodsSold) and MARA 2022 keeps vX −33,673,000 (`gp_checked`).
+
+The 14 unverifiable Assets rows: 11 equal the first SEC value, which sec.gov dates after vX (MOG.A, AOS 2014,
+KLAC, CCF, FCEL by one day; CLX, SENEA, AOS 2024, COV, KURA, BALY where the 10-K carries no Assets fact and the
+first is a later 10-Q); 3 differ and the first SEC fact is a later 10-Q comparative (DIOD 2011, CYRX 2019, PSDO
+2018 — the 12-12 rule swapped these to it).
+
+The as-filed audit re-ran on the swapped panel (`asfiled.json`, 2026-12-13 14:53:12 ET): 150 of 150 sampled
+CIKs, stopped null; Assets 1,544 rows, `vx_later` 0, `vx_neither` 0, `unchanged_neq` 1, `no_sec_fact` 5; gross
+profit 1,392 rows, `vx_later` 0, `vx_neither` 0, `unchanged_neq` 12, `no_sec_fact` 473, `derived_not_checked` 0;
+`vx_later_examples` empty. The sample is again the 12-12 one (G is back to its vX membership). `unchanged_neq`
+rows are vX values every 10-K fact agrees against — kept because no fact was filed by the vX date; they are not a
+stop. The audit's own gross-profit check is still against the GrossProfit fact only (10-K forms); its 473
+`no_sec_fact` rows are covered by the swap's revenues − cost classes above, not by the audit.
+
+**Unchanged.** The `vx_later` hard stop ("Stops before the run"; `run_gate` refuses while `vx_later_examples`
+is not empty), with the same `_eq`; `audit_rows` and `classify_row`. No floor, arm, rank, split, cost, basket or
+verdict rule changed.
+
+**The next run's label.** `runs.jsonl` does not exist, so the next `run` will write `kind = "first"` (rule
+"Re-runs"). That label alone will not show that a gate tripped before it: this amendment is that record. The run
+passes the commit that carries this amendment as `--prereg-commit`.
+
+**Open for Ajay (critic fixes 12-13); the rule above stands until he changes it, and a change is a further
+amendment made before any outcome.** (a) Date of a fully swapped row: the code dates a row from its latest
+value, so a row whose every value is swapped to a filing before the vX date would move EARLIER; the 12-12 text
+said it never moves earlier. The doc now states the code; the alternative is to pin the date to vX. On this panel
+0 rows move earlier, so the pick changes no number today. (b) Sub-line COGS outliers `gp_checked` cannot catch
+(vX built from the same tag pair): MUSA 2013 GP 16.2B (GP/A 8.61), CHRW (4.18) — leave or treat. (c) A
+pre-merger shell 10-Q filed before vX (Mama's Creations 2012 Assets $2): first-filed by the rule, in no G row.
+(d) vX dates one day before sec.gov's filing date on 5 Assets rows (values equal): labelled `vx_unverifiable`,
+values unchanged; no one-day allowance was added (it would be a new tolerance). (e) `today.json` and the
+`spread` stage files on disk were built 12-12, before the swap.

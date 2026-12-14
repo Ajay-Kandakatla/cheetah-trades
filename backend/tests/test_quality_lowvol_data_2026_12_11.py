@@ -623,3 +623,26 @@ def test_build_panel_carries_both_otc_treatments(tmp_path):
     assert p["end_kind"] == ["delisted"] and p["end_kind_alt"] == ["handoff_end"]
     assert p["otc_handoff"].tolist() == [True] and not p["survivor"][0]
     assert p["meta"]["otc_handoff_as_delist"] is True and set(p) >= set(QD.PANEL_KEYS)
+
+
+def test_NEG_sec_concept_cached_keeps_200_and_404_never_a_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(QD, "_SEC_LAST", [None])
+    seen, t = [], [0.0]
+    ans = {"Assets": (200, {"units": {"USD": [{"end": "2019-12-31", "filed": "2020-02-01", "form": "10-K", "val": 5}]}}),
+           "GrossProfit": (404, {}), "Revenues": (500, {})}
+
+    def get(url, headers):
+        seen.append(url)
+        assert headers is SB.SB_HTTP_HEADERS
+        return ans[url.rsplit("/", 1)[1][:-5]]
+    kw = dict(get=get, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s))
+    st = {}
+    for _ in range(2):
+        assert QD.sec_concept_cached("7", "Assets", tmp_path, stats=st, **kw) == [(None, "2019-12-31", "2020-02-01", "10-K", 5.0)]
+        assert QD.sec_concept_cached("7", "GrossProfit", tmp_path, stats=st, **kw) == []
+        assert QD.sec_concept_cached("7", "Revenues", tmp_path, stats=st, **kw) is None
+    assert st == {"requests": 4, "cache_hits": 2} and len(seen) == 4             # a 500 is asked again; 200 / 404 never
+    assert (tmp_path / "0000000007" / "Assets.json.gz").exists() and not (tmp_path / "0000000007" / "Revenues.json.gz").exists()
+    with pytest.raises(QD.SecStop):
+        QD.sec_concept_cached("8", "Assets", tmp_path, get=lambda u, headers: (403, {}), clock=kw["clock"], sleep=kw["sleep"])
+    assert not (tmp_path / "0000000008").exists()
