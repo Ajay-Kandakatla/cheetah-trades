@@ -1,0 +1,1529 @@
+{
+ "fault": {
+  "block": {
+   "counts_text": null,
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": null,
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 0,
+   "n_cards": 0,
+   "n_held": 0,
+   "no_list_text": null,
+   "off_text": null,
+   "quiet": [],
+   "quiet_summary": null,
+   "read_state": "fault",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": null,
+   "track": {
+    "empty_text": null,
+    "head_text": "🏁 2 triggered · 1 stopped · 0 still open",
+    "rows": [
+     {
+      "date": "2026-12-14",
+      "in_text": "in 5.24 10:06",
+      "metric_text": "yes 10:30",
+      "out_text": "p10 5.76 10:12 · p20 6.29 10:20 · rest 7.64 10:30",
+      "result_text": "sold by 10:30",
+      "seen_text": "rang 10:06 · not sent",
+      "symbol": "YSXT"
+     },
+     {
+      "date": "2026-12-11",
+      "in_text": "in 1.90 09:56",
+      "metric_text": "no 10:25",
+      "out_text": "stop 1.75 10:25",
+      "result_text": "stopped",
+      "seen_text": null,
+      "symbol": "OLDR"
+     }
+    ],
+    "rule_text": "graded by his S3 partials · the rest out by 10:30",
+    "span_text": "last 5 sessions",
+    "summary_text": "Shadow — counts only, never a win count."
+   },
+   "unread_text": null
+  },
+  "tiles": []
+ },
+ "no_list": {
+  "block": {
+   "counts_text": null,
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": null,
+   "fault_text": null,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 0,
+   "n_cards": 0,
+   "n_held": 0,
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run.",
+   "off_text": null,
+   "quiet": [],
+   "quiet_summary": null,
+   "read_state": "no_list",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": null,
+   "track": {
+    "empty_text": null,
+    "head_text": "🏁 2 triggered · 1 stopped · 0 still open",
+    "rows": [
+     {
+      "date": "2026-12-14",
+      "in_text": "in 5.24 10:06",
+      "metric_text": "yes 10:30",
+      "out_text": "p10 5.76 10:12 · p20 6.29 10:20 · rest 7.64 10:30",
+      "result_text": "sold by 10:30",
+      "seen_text": "rang 10:06 · not sent",
+      "symbol": "YSXT"
+     },
+     {
+      "date": "2026-12-11",
+      "in_text": "in 1.90 09:56",
+      "metric_text": "no 10:25",
+      "out_text": "stop 1.75 10:25",
+      "result_text": "stopped",
+      "seen_text": null,
+      "symbol": "OLDR"
+     }
+    ],
+    "rule_text": "graded by his S3 partials · the rest out by 10:30",
+    "span_text": "last 5 sessions",
+    "summary_text": "Shadow — counts only, never a win count."
+   },
+   "unread_text": null
+  },
+  "tiles": []
+ },
+ "off": {
+  "block": {
+   "counts_text": null,
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": null,
+   "fault_text": null,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 0,
+   "n_cards": 0,
+   "n_held": 0,
+   "no_list_text": null,
+   "off_text": "🎓 switched off.",
+   "quiet": [],
+   "quiet_summary": null,
+   "read_state": "off",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": null,
+   "track": null,
+   "unread_text": null
+  },
+  "tiles": []
+ },
+ "ok": {
+  "block": {
+   "counts_text": "4 cards · 3 in the list under the cards",
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": null,
+   "fault_text": null,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 7,
+   "n_cards": 4,
+   "n_held": 6,
+   "no_list_text": null,
+   "off_text": null,
+   "quiet": [
+    {
+     "href": "/sepa/NXL?tab=supply&tf=5m_today",
+     "symbol": "NXL",
+     "text": "🎓 didn't hold ½ · Fri +150% (regular hours) · close 1.50 · ½ open→high 2.00 · ½ low→high 1.98 · ½ high 1.50",
+     "why": "not_held"
+    },
+    {
+     "href": "/sepa/BDIS?tab=supply&tf=5m_today",
+     "symbol": "BDIS",
+     "text": "🎓 day-1 bars disagree — not read · Fri +50% (regular hours)",
+     "why": "bars_disagree"
+    },
+    {
+     "href": "/sepa/SPLT?tab=supply&tf=5m_today",
+     "symbol": "SPLT",
+     "text": "🎓 split — not read · Fri +50% (regular hours)",
+     "why": "split"
+    }
+   ],
+   "quiet_summary": "3 more names — not a card",
+   "read_state": "ok",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": "🎓 Day 2 · 6 of 7 Fri runners held ½",
+   "track": {
+    "empty_text": null,
+    "head_text": "🏁 2 triggered · 1 stopped · 0 still open",
+    "rows": [
+     {
+      "date": "2026-12-14",
+      "in_text": "in 5.24 10:06",
+      "metric_text": "yes 10:30",
+      "out_text": "p10 5.76 10:12 · p20 6.29 10:20 · rest 7.64 10:30",
+      "result_text": "sold by 10:30",
+      "seen_text": "rang 10:06 · not sent",
+      "symbol": "YSXT"
+     },
+     {
+      "date": "2026-12-11",
+      "in_text": "in 1.90 09:56",
+      "metric_text": "no 10:25",
+      "out_text": "stop 1.75 10:25",
+      "result_text": "stopped",
+      "seen_text": null,
+      "symbol": "OLDR"
+     }
+    ],
+    "rule_text": "graded by his S3 partials · the rest out by 10:30",
+    "span_text": "last 5 sessions",
+    "summary_text": "Shadow — counts only, never a win count."
+   },
+   "unread_text": null
+  },
+  "tiles": [
+   {
+    "axis": {
+     "frame_min": 5,
+     "from_et": "04:00",
+     "shade": [
+      {
+       "from_slot": 0,
+       "kind": "pre",
+       "to_slot": 66
+      }
+     ],
+     "slots": 144,
+     "start_epoch": 1797238800.0,
+     "ticks": [
+      {
+       "label": "04:00",
+       "slot": 0
+      },
+      {
+       "label": "05:00",
+       "slot": 12
+      },
+      {
+       "label": "06:00",
+       "slot": 24
+      },
+      {
+       "label": "07:00",
+       "slot": 36
+      },
+      {
+       "label": "08:00",
+       "slot": 48
+      },
+      {
+       "label": "09:00",
+       "slot": 60
+      },
+      {
+       "label": "10:00",
+       "slot": 72
+      },
+      {
+       "label": "11:00",
+       "slot": 84
+      },
+      {
+       "label": "12:00",
+       "slot": 96
+      },
+      {
+       "label": "13:00",
+       "slot": 108
+      },
+      {
+       "label": "14:00",
+       "slot": 120
+      },
+      {
+       "label": "15:00",
+       "slot": 132
+      },
+      {
+       "label": "16:00",
+       "slot": 144
+      }
+     ],
+     "to_et": "16:00",
+     "x": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ]
+    },
+    "badges": [],
+    "bands": [],
+    "bars": [
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:35",
+      "v": 1000.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:40",
+      "v": 1001.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:45",
+      "v": 1002.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:50",
+      "v": 1003.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:55",
+      "v": 1004.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 10:00",
+      "v": 1005.0
+     }
+    ],
+    "curves": [],
+    "ema_blink": null,
+    "gajjala": {
+     "chips": {},
+     "criteria": [
+      {
+       "key": "run",
+       "label": "Day 1",
+       "need": "",
+       "ok": null,
+       "value": "Fri +768.1% (regular hours)"
+      },
+      {
+       "key": "held",
+       "label": "Held ½",
+       "need": "",
+       "ok": true,
+       "value": "close 3.34 · ½ open→high 2.60 · ½ low→high 2.58 · ½ high 2.30"
+      },
+      {
+       "key": "level",
+       "label": "Yesterday's high",
+       "need": "",
+       "ok": null,
+       "value": "4.60 · 52-wk high (regular hours)"
+      },
+      {
+       "key": "round",
+       "label": "Round",
+       "need": "",
+       "ok": null,
+       "value": "$5.00 · +8.7% above"
+      },
+      {
+       "key": "push",
+       "label": "First push",
+       "need": "",
+       "ok": null,
+       "value": "over 4.60 09:35 · to 4.97 · failed 09:40"
+      },
+      {
+       "key": "entry",
+       "label": "Reclaim",
+       "need": "",
+       "ok": null,
+       "value": "10:05 · in 5.24 · +56.9% on the day"
+      },
+      {
+       "key": "exit",
+       "label": "His exit",
+       "need": "",
+       "ok": null,
+       "value": "p10 5.76 10:12 · p20 6.29 10:20 · rest 7.64 10:30 · ⅔ into the spike · out by 10:30"
+      },
+      {
+       "key": "metric",
+       "label": "+20% before −8%",
+       "need": "",
+       "ok": null,
+       "value": "yes 10:30"
+      },
+      {
+       "key": "float",
+       "label": "Float",
+       "need": "",
+       "ok": true,
+       "value": "4.2M · his under 20.0M (S3)"
+      },
+      {
+       "key": "cap",
+       "label": "Up at entry",
+       "need": "",
+       "ok": true,
+       "value": "+56.9% · his 20% (S3) · 50% unless hot (S8) · 100% (this video) · skip over 6.68"
+      },
+      {
+       "key": "price",
+       "label": "Price",
+       "need": "",
+       "ok": true,
+       "value": "$5.24 · his $1–$20 (S11)"
+      },
+      {
+       "key": "spx",
+       "label": "S&P",
+       "need": "",
+       "ok": true,
+       "value": "SPY 0.2% · he sits out under −0.5% (S8)"
+      },
+      {
+       "key": "window",
+       "label": "His window",
+       "need": "",
+       "ok": null,
+       "value": "07:00–10:30 (S10) · 09:30–10:30 here"
+      }
+     ],
+     "listed": null,
+     "missed": [],
+     "plan_text": null,
+     "setup": "stockfessor",
+     "state": "stockfessor",
+     "state_label": "🎓 ▲ reclaim 10:05 · in 5.24 · sold by 10:30",
+     "stockfessor": {
+      "facts": {
+       "c": 3.34,
+       "day1": "2026-12-11",
+       "h": 4.6,
+       "l": 0.5599,
+       "n_daily": 300,
+       "o": 0.59,
+       "pdh": 4.6,
+       "prev_close": 0.5299,
+       "run_pct": 768.1,
+       "w52_high": 4.6,
+       "w52_set_on": "2026-12-11"
+      },
+      "holds": {
+       "half_high": true,
+       "mid_range": true,
+       "open_high": true
+      },
+      "read": {
+       "day1_gain_pct": 768.1,
+       "entry_px": 5.24,
+       "entry_t": "2026-12-14T15:06:00+00:00",
+       "fail_t": "2026-12-14 09:40",
+       "gain_pct": 56.886,
+       "half_px": {
+        "half_high": 2.3,
+        "mid_range": 2.57995,
+        "open_high": 2.595
+       },
+       "holds": {
+        "half_high": true,
+        "mid_range": true,
+        "open_high": true
+       },
+       "level": 4.6,
+       "push_high": 4.9699,
+       "push_t": "2026-12-14 09:35",
+       "reclaim_t": "2026-12-14 10:05",
+       "round": 5.0,
+       "skip_px": 6.68,
+       "state": "triggered",
+       "w52": true
+      },
+      "ring": {
+       "at_utc": "2026-12-14T15:06:31",
+       "entry_px": 5.24,
+       "entry_t": "2026-12-14T15:06:00+00:00",
+       "gain_pct": 56.886,
+       "hold_rule": "open_high",
+       "key": "SHADOW:SF:2026-12-14|YSXT|day2",
+       "late_seen": false,
+       "level": 4.6,
+       "reclaim_t": "2026-12-14 10:05"
+      },
+      "run": {
+       "c": 3.34,
+       "h": 4.6,
+       "l": 0.5599,
+       "o": 0.59,
+       "prev_close": 0.5299,
+       "run_pct": 768.1,
+       "symbol": "YSXT",
+       "type": "CS",
+       "v": 5000000.0
+      },
+      "walks": {
+       "s3_partials": {
+        "best_pct": null,
+        "final": true,
+        "legs": [
+         {
+          "frac": 0.3333333333333333,
+          "px": 5.764,
+          "t": "2026-12-14T15:12:00+00:00",
+          "why": "p10"
+         },
+         {
+          "frac": 0.4,
+          "px": 6.288,
+          "t": "2026-12-14T15:20:00+00:00",
+          "why": "p20"
+         },
+         {
+          "frac": 0.2666666666666667,
+          "px": 7.64,
+          "t": "2026-12-14T15:30:00+00:00",
+          "why": "rest"
+         }
+        ],
+        "metric": "win",
+        "metric_t": "2026-12-14T15:30:00+00:00",
+        "pct": null,
+        "r": null,
+        "rule": "s3_partials",
+        "stop_px": 4.8208,
+        "through_t": null
+       },
+       "video_out_by": {
+        "best_pct": null,
+        "final": true,
+        "legs": [
+         {
+          "frac": 1.0,
+          "px": 7.64,
+          "t": "2026-12-14T15:30:00+00:00",
+          "why": "rest"
+         }
+        ],
+        "metric": "win",
+        "metric_t": "2026-12-14T15:30:00+00:00",
+        "pct": null,
+        "r": null,
+        "rule": "video_out_by",
+        "stop_px": 4.8208,
+        "through_t": null
+       }
+      }
+     },
+     "unjudged": []
+    },
+    "href": "/sepa/YSXT?tab=supply&tf=5m_today",
+    "lines": [
+     {
+      "label": "TRIGGER 4.60 · 52-wk (regular hours)",
+      "price": 4.6,
+      "text": "4.60",
+      "tone": "buy"
+     },
+     {
+      "label": "STOP 4.82",
+      "price": 4.8208,
+      "text": "4.82",
+      "tone": "stop"
+     }
+    ],
+    "markers": [],
+    "name": null,
+    "stats": [],
+    "symbol": "YSXT",
+    "tf": "5m",
+    "vol_avg": null,
+    "why": ""
+   },
+   {
+    "axis": {
+     "frame_min": 5,
+     "from_et": "04:00",
+     "shade": [
+      {
+       "from_slot": 0,
+       "kind": "pre",
+       "to_slot": 66
+      }
+     ],
+     "slots": 144,
+     "start_epoch": 1797238800.0,
+     "ticks": [
+      {
+       "label": "04:00",
+       "slot": 0
+      },
+      {
+       "label": "05:00",
+       "slot": 12
+      },
+      {
+       "label": "06:00",
+       "slot": 24
+      },
+      {
+       "label": "07:00",
+       "slot": 36
+      },
+      {
+       "label": "08:00",
+       "slot": 48
+      },
+      {
+       "label": "09:00",
+       "slot": 60
+      },
+      {
+       "label": "10:00",
+       "slot": 72
+      },
+      {
+       "label": "11:00",
+       "slot": 84
+      },
+      {
+       "label": "12:00",
+       "slot": 96
+      },
+      {
+       "label": "13:00",
+       "slot": 108
+      },
+      {
+       "label": "14:00",
+       "slot": 120
+      },
+      {
+       "label": "15:00",
+       "slot": 132
+      },
+      {
+       "label": "16:00",
+       "slot": 144
+      }
+     ],
+     "to_et": "16:00",
+     "x": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ]
+    },
+    "badges": [],
+    "bands": [],
+    "bars": [
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:35",
+      "v": 1000.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:40",
+      "v": 1001.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:45",
+      "v": 1002.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:50",
+      "v": 1003.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:55",
+      "v": 1004.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 10:00",
+      "v": 1005.0
+     }
+    ],
+    "curves": [],
+    "ema_blink": null,
+    "gajjala": {
+     "chips": {},
+     "criteria": [
+      {
+       "key": "run",
+       "label": "Day 1",
+       "need": "",
+       "ok": null,
+       "value": "Fri +100% (regular hours)"
+      },
+      {
+       "key": "held",
+       "label": "Held ½",
+       "need": "",
+       "ok": true,
+       "value": "close 3.50 · ½ open→high 3.00 · ½ low→high 2.95 · ½ high 2.00"
+      },
+      {
+       "key": "level",
+       "label": "Yesterday's high",
+       "need": "",
+       "ok": null,
+       "value": "4.00 · no 52-wk read"
+      },
+      {
+       "key": "round",
+       "label": "Round",
+       "need": "",
+       "ok": null,
+       "value": "$4.00 · +0% above"
+      },
+      {
+       "key": "push",
+       "label": "First push",
+       "need": "",
+       "ok": null,
+       "value": "over 4.00 09:35 · still going"
+      },
+      {
+       "key": "float",
+       "label": "Float",
+       "need": "",
+       "ok": null,
+       "value": "— · his under 20.0M (S3)"
+      },
+      {
+       "key": "cap",
+       "label": "Up at entry",
+       "need": "",
+       "ok": null,
+       "value": "+—% · his 20% (S3) · 50% unless hot (S8) · 100% (this video) · skip over 7.00"
+      },
+      {
+       "key": "price",
+       "label": "Price",
+       "need": "",
+       "ok": true,
+       "value": "$3.50 · his $1–$20 (S11)"
+      },
+      {
+       "key": "spx",
+       "label": "S&P",
+       "need": "",
+       "ok": null,
+       "value": "SPY —% · he sits out under −0.5% (S8)"
+      },
+      {
+       "key": "window",
+       "label": "His window",
+       "need": "",
+       "ok": null,
+       "value": "07:00–10:30 (S10) · 09:30–10:30 here"
+      }
+     ],
+     "listed": null,
+     "missed": [],
+     "plan_text": null,
+     "setup": "stockfessor",
+     "state": "stockfessor",
+     "state_label": "🎓 first push over 4.00 09:35 — skip",
+     "stockfessor": {
+      "facts": {
+       "c": 3.5,
+       "day1": "2026-12-11",
+       "h": 4.0,
+       "l": 1.9,
+       "n_daily": 300,
+       "o": 2.0,
+       "pdh": 4.0,
+       "prev_close": 2.0,
+       "run_pct": 100.0,
+       "w52_high": null,
+       "w52_set_on": null
+      },
+      "holds": {
+       "half_high": true,
+       "mid_range": true,
+       "open_high": true
+      },
+      "read": {
+       "day1_gain_pct": 100.0,
+       "entry_px": null,
+       "entry_t": null,
+       "fail_t": null,
+       "gain_pct": null,
+       "half_px": {
+        "half_high": 2.0,
+        "mid_range": 2.95,
+        "open_high": 3.0
+       },
+       "holds": {
+        "half_high": true,
+        "mid_range": true,
+        "open_high": true
+       },
+       "level": 4.0,
+       "push_high": null,
+       "push_t": "2026-12-14 09:35",
+       "reclaim_t": null,
+       "round": 4.0,
+       "skip_px": 7.0,
+       "state": "first_push",
+       "w52": null
+      },
+      "ring": null,
+      "run": {
+       "c": 3.5,
+       "h": 4.0,
+       "l": 1.9,
+       "o": 2.0,
+       "prev_close": 2.0,
+       "run_pct": 100.0,
+       "symbol": "FPSH",
+       "type": "CS",
+       "v": 5000000.0
+      },
+      "walks": {}
+     },
+     "unjudged": []
+    },
+    "href": "/sepa/FPSH?tab=supply&tf=5m_today",
+    "lines": [
+     {
+      "label": "TRIGGER 4.00",
+      "price": 4.0,
+      "text": "4.00",
+      "tone": "buy"
+     }
+    ],
+    "markers": [],
+    "name": null,
+    "stats": [],
+    "symbol": "FPSH",
+    "tf": "5m",
+    "vol_avg": null,
+    "why": ""
+   },
+   {
+    "axis": {
+     "frame_min": 5,
+     "from_et": "04:00",
+     "shade": [
+      {
+       "from_slot": 0,
+       "kind": "pre",
+       "to_slot": 66
+      }
+     ],
+     "slots": 144,
+     "start_epoch": 1797238800.0,
+     "ticks": [
+      {
+       "label": "04:00",
+       "slot": 0
+      },
+      {
+       "label": "05:00",
+       "slot": 12
+      },
+      {
+       "label": "06:00",
+       "slot": 24
+      },
+      {
+       "label": "07:00",
+       "slot": 36
+      },
+      {
+       "label": "08:00",
+       "slot": 48
+      },
+      {
+       "label": "09:00",
+       "slot": 60
+      },
+      {
+       "label": "10:00",
+       "slot": 72
+      },
+      {
+       "label": "11:00",
+       "slot": 84
+      },
+      {
+       "label": "12:00",
+       "slot": 96
+      },
+      {
+       "label": "13:00",
+       "slot": 108
+      },
+      {
+       "label": "14:00",
+       "slot": 120
+      },
+      {
+       "label": "15:00",
+       "slot": 132
+      },
+      {
+       "label": "16:00",
+       "slot": 144
+      }
+     ],
+     "to_et": "16:00",
+     "x": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ]
+    },
+    "badges": [],
+    "bands": [],
+    "bars": [
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:35",
+      "v": 1000.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:40",
+      "v": 1001.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:45",
+      "v": 1002.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:50",
+      "v": 1003.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:55",
+      "v": 1004.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 10:00",
+      "v": 1005.0
+     }
+    ],
+    "curves": [],
+    "ema_blink": null,
+    "gajjala": {
+     "chips": {},
+     "criteria": [
+      {
+       "key": "run",
+       "label": "Day 1",
+       "need": "",
+       "ok": null,
+       "value": "Fri +50% (regular hours)"
+      },
+      {
+       "key": "held",
+       "label": "Held ½",
+       "need": "",
+       "ok": true,
+       "value": "close 2.00 · ½ open→high 1.60 · ½ low→high 1.58 · ½ high 1.05"
+      },
+      {
+       "key": "level",
+       "label": "Yesterday's high",
+       "need": "",
+       "ok": null,
+       "value": "2.10 · no 52-wk read"
+      },
+      {
+       "key": "round",
+       "label": "Round",
+       "need": "",
+       "ok": null,
+       "value": "$3.00 · +42.9% above"
+      },
+      {
+       "key": "push",
+       "label": "First push",
+       "need": "",
+       "ok": null,
+       "value": "never over 2.10 by 10:30"
+      },
+      {
+       "key": "float",
+       "label": "Float",
+       "need": "",
+       "ok": null,
+       "value": "— · his under 20.0M (S3)"
+      },
+      {
+       "key": "cap",
+       "label": "Up at entry",
+       "need": "",
+       "ok": null,
+       "value": "+—% · his 20% (S3) · 50% unless hot (S8) · 100% (this video) · skip over 4.00"
+      },
+      {
+       "key": "price",
+       "label": "Price",
+       "need": "",
+       "ok": true,
+       "value": "$2.00 · his $1–$20 (S11)"
+      },
+      {
+       "key": "spx",
+       "label": "S&P",
+       "need": "",
+       "ok": null,
+       "value": "SPY —% · he sits out under −0.5% (S8)"
+      },
+      {
+       "key": "window",
+       "label": "His window",
+       "need": "",
+       "ok": null,
+       "value": "07:00–10:30 (S10) · 09:30–10:30 here"
+      }
+     ],
+     "listed": null,
+     "missed": [],
+     "plan_text": null,
+     "setup": "stockfessor",
+     "state": "stockfessor",
+     "state_label": "🎓 never over 2.10 by 10:30",
+     "stockfessor": {
+      "facts": {
+       "c": 2.0,
+       "day1": "2026-12-11",
+       "h": 2.1,
+       "l": 1.05,
+       "n_daily": 300,
+       "o": 1.1,
+       "pdh": 2.1,
+       "prev_close": 1.4,
+       "run_pct": 50.0,
+       "w52_high": null,
+       "w52_set_on": null
+      },
+      "holds": {
+       "half_high": true,
+       "mid_range": true,
+       "open_high": true
+      },
+      "read": {
+       "day1_gain_pct": 50.0,
+       "entry_px": null,
+       "entry_t": null,
+       "fail_t": null,
+       "gain_pct": null,
+       "half_px": {
+        "half_high": 1.05,
+        "mid_range": 1.575,
+        "open_high": 1.6
+       },
+       "holds": {
+        "half_high": true,
+        "mid_range": true,
+        "open_high": true
+       },
+       "level": 2.1,
+       "push_high": null,
+       "push_t": null,
+       "reclaim_t": null,
+       "round": 3.0,
+       "skip_px": 4.0,
+       "state": "no_push",
+       "w52": null
+      },
+      "ring": null,
+      "run": {
+       "c": 2.0,
+       "h": 2.1,
+       "l": 1.05,
+       "o": 1.1,
+       "prev_close": 1.4,
+       "run_pct": 50.0,
+       "symbol": "NOPS",
+       "type": "CS",
+       "v": 5000000.0
+      },
+      "walks": {}
+     },
+     "unjudged": []
+    },
+    "href": "/sepa/NOPS?tab=supply&tf=5m_today",
+    "lines": [
+     {
+      "label": "TRIGGER 2.10",
+      "price": 2.1,
+      "text": "2.10",
+      "tone": "buy"
+     }
+    ],
+    "markers": [],
+    "name": null,
+    "stats": [],
+    "symbol": "NOPS",
+    "tf": "5m",
+    "vol_avg": null,
+    "why": ""
+   },
+   {
+    "axis": {
+     "frame_min": 5,
+     "from_et": "04:00",
+     "shade": [
+      {
+       "from_slot": 0,
+       "kind": "pre",
+       "to_slot": 66
+      }
+     ],
+     "slots": 144,
+     "start_epoch": 1797238800.0,
+     "ticks": [
+      {
+       "label": "04:00",
+       "slot": 0
+      },
+      {
+       "label": "05:00",
+       "slot": 12
+      },
+      {
+       "label": "06:00",
+       "slot": 24
+      },
+      {
+       "label": "07:00",
+       "slot": 36
+      },
+      {
+       "label": "08:00",
+       "slot": 48
+      },
+      {
+       "label": "09:00",
+       "slot": 60
+      },
+      {
+       "label": "10:00",
+       "slot": 72
+      },
+      {
+       "label": "11:00",
+       "slot": 84
+      },
+      {
+       "label": "12:00",
+       "slot": 96
+      },
+      {
+       "label": "13:00",
+       "slot": 108
+      },
+      {
+       "label": "14:00",
+       "slot": 120
+      },
+      {
+       "label": "15:00",
+       "slot": 132
+      },
+      {
+       "label": "16:00",
+       "slot": 144
+      }
+     ],
+     "to_et": "16:00",
+     "x": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ]
+    },
+    "badges": [],
+    "bands": [],
+    "bars": [
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:35",
+      "v": 1000.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:40",
+      "v": 1001.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:45",
+      "v": 1002.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:50",
+      "v": 1003.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 09:55",
+      "v": 1004.0
+     },
+     {
+      "c": 4.1,
+      "h": 4.2,
+      "l": 3.9,
+      "o": 4.0,
+      "t": "2026-12-14 10:00",
+      "v": 1005.0
+     }
+    ],
+    "curves": [],
+    "ema_blink": null,
+    "gajjala": {
+     "chips": {},
+     "criteria": [
+      {
+       "key": "run",
+       "label": "Day 1",
+       "need": "",
+       "ok": null,
+       "value": "Fri +42.1% (regular hours)"
+      },
+      {
+       "key": "held",
+       "label": "Held ½",
+       "need": "",
+       "ok": true,
+       "value": "close 5.00 · ½ open→high 4.20 · ½ low→high 4.18 · ½ high 2.70"
+      },
+      {
+       "key": "level",
+       "label": "Yesterday's high",
+       "need": "",
+       "ok": null,
+       "value": "5.40 · no 52-wk read"
+      },
+      {
+       "key": "round",
+       "label": "Round",
+       "need": "",
+       "ok": null,
+       "value": "$6.00 · +11.1% above"
+      },
+      {
+       "key": "push",
+       "label": "First push",
+       "need": "",
+       "ok": null,
+       "value": "over 5.40 09:40 · still going"
+      },
+      {
+       "key": "float",
+       "label": "Float",
+       "need": "",
+       "ok": null,
+       "value": "— · his under 20.0M (S3)"
+      },
+      {
+       "key": "cap",
+       "label": "Up at entry",
+       "need": "",
+       "ok": null,
+       "value": "+—% · his 20% (S3) · 50% unless hot (S8) · 100% (this video) · skip over 10.00"
+      },
+      {
+       "key": "price",
+       "label": "Price",
+       "need": "",
+       "ok": true,
+       "value": "$5.00 · his $1–$20 (S11)"
+      },
+      {
+       "key": "spx",
+       "label": "S&P",
+       "need": "",
+       "ok": null,
+       "value": "SPY —% · he sits out under −0.5% (S8)"
+      },
+      {
+       "key": "window",
+       "label": "His window",
+       "need": "",
+       "ok": null,
+       "value": "07:00–10:30 (S10) · 09:30–10:30 here"
+      }
+     ],
+     "listed": null,
+     "missed": [],
+     "plan_text": null,
+     "setup": "stockfessor",
+     "state": "stockfessor",
+     "state_label": "🎓 first push never failed by 10:30 — no entry",
+     "stockfessor": {
+      "facts": {
+       "c": 5.0,
+       "day1": "2026-12-11",
+       "h": 5.4,
+       "l": 2.95,
+       "n_daily": 300,
+       "o": 3.0,
+       "pdh": 5.4,
+       "prev_close": 3.8,
+       "run_pct": 42.1,
+       "w52_high": null,
+       "w52_set_on": null
+      },
+      "holds": {
+       "half_high": true,
+       "mid_range": true,
+       "open_high": true
+      },
+      "read": {
+       "day1_gain_pct": 42.1,
+       "entry_px": null,
+       "entry_t": null,
+       "fail_t": null,
+       "gain_pct": null,
+       "half_px": {
+        "half_high": 2.7,
+        "mid_range": 4.175,
+        "open_high": 4.2
+       },
+       "holds": {
+        "half_high": true,
+        "mid_range": true,
+        "open_high": true
+       },
+       "level": 5.4,
+       "push_high": null,
+       "push_t": "2026-12-14 09:40",
+       "reclaim_t": null,
+       "round": 6.0,
+       "skip_px": 10.0,
+       "state": "held_over",
+       "w52": null
+      },
+      "ring": null,
+      "run": {
+       "c": 5.0,
+       "h": 5.4,
+       "l": 2.95,
+       "o": 3.0,
+       "prev_close": 3.8,
+       "run_pct": 42.1,
+       "symbol": "HOVR",
+       "type": "CS",
+       "v": 5000000.0
+      },
+      "walks": {}
+     },
+     "unjudged": []
+    },
+    "href": "/sepa/HOVR?tab=supply&tf=5m_today",
+    "lines": [
+     {
+      "label": "TRIGGER 5.40",
+      "price": 5.4,
+      "text": "5.40",
+      "tone": "buy"
+     }
+    ],
+    "markers": [],
+    "name": null,
+    "stats": [],
+    "symbol": "HOVR",
+    "tf": "5m",
+    "vol_avg": null,
+    "why": ""
+   }
+  ]
+ },
+ "ok_empty": {
+  "block": {
+   "counts_text": "0 cards · 0 in the list under the cards",
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": "No runner on Fri.",
+   "fault_text": null,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 0,
+   "n_cards": 0,
+   "n_held": 0,
+   "no_list_text": null,
+   "off_text": null,
+   "quiet": [],
+   "quiet_summary": null,
+   "read_state": "ok",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": "🎓 Day 2 · 0 of 0 Fri runners held ½",
+   "track": {
+    "empty_text": "No 🎓 reclaim in the last 5 sessions.",
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "rows": [],
+    "rule_text": "graded by his S3 partials · the rest out by 10:30",
+    "span_text": "last 5 sessions",
+    "summary_text": "Shadow — counts only, never a win count."
+   },
+   "unread_text": null
+  },
+  "tiles": []
+ },
+ "unread": {
+  "block": {
+   "counts_text": null,
+   "day1": "2026-12-11",
+   "day_text": "Day 1 Fri · day 2 Mon",
+   "empty_text": null,
+   "fault_text": null,
+   "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His win rate is his own log. UNMEASURED.",
+   "n": 0,
+   "n_cards": 0,
+   "n_held": 0,
+   "no_list_text": null,
+   "off_text": null,
+   "quiet": [],
+   "quiet_summary": null,
+   "read_state": "unread",
+   "rule_label": "ⓘ his setup",
+   "rule_text": "Day 1: ran +40% over the prior close in regular hours (the 📅 rule, Ajay 11-22) and held ½ its candle — the close at or over the open→high middle (his T 0:30, his pick 12-13 Q2). Day 2: the first push over yesterday's high has to fail — a red 5-min close back at or under it (his T 6:00, his pick Q4). Then a 5-min body close over yesterday's high is the reclaim (Ajay 12-01); in at the next minute's open, 09:30–10:30 only, never up over +100% on the day (his T 9:45). His exit: sell ⅓ at +10%, 40% at +20%, the rest out by 10:30 (his S3, T 9:00); stop 8% under the entry (the top of his S9 range). His research race: +20% before −8% (T 2:30), shown only.",
+   "session": "2026-12-14",
+   "sources_text": "His words, video UuibHWRfdOw (T = captions m:ss, D = his description) and his other videos (S# by id):\nSF T [0:30] “held at least a a half of his candle”\nSF T [2:15] “the break of yesterday's high”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”\nSF T [9:45] “I try not to buy tickers up more than 100% uh on the day”\nSF S3 uxs0K5urmoc [9:56] “sell a third at +10%, sell 40% at +20%, and let the rest run”\nSF T [9:00] “take profits into strength, sell by 10:30”\nSF T [2:30] “to hit uh plus 20% or more”\nSF T [2:30] “before it hit um uh minus eight”\nSF S3 uxs0K5urmoc [3:40] “float under 20 million”\nSF S3 uxs0K5urmoc [3:40] “up under 20% at entry”\nSF S8 g0JkPEgB7Z4 (no stamp) “up more than 50% unless we're in a hot market”\nSF S8 g0JkPEgB7Z4 (no stamp) “down more than half a percent”\nSF S11 izmFguohUNo (no stamp) “between $1 and $20”\nSF S10 YnKROIdjPfM (no stamp) “Otherwise 7:00 to 10:30”",
+   "title": null,
+   "track": {
+    "empty_text": null,
+    "head_text": "🏁 2 triggered · 1 stopped · 0 still open",
+    "rows": [
+     {
+      "date": "2026-12-14",
+      "in_text": "in 5.24 10:06",
+      "metric_text": "yes 10:30",
+      "out_text": "p10 5.76 10:12 · p20 6.29 10:20 · rest 7.64 10:30",
+      "result_text": "sold by 10:30",
+      "seen_text": "rang 10:06 · not sent",
+      "symbol": "YSXT"
+     },
+     {
+      "date": "2026-12-11",
+      "in_text": "in 1.90 09:56",
+      "metric_text": "no 10:25",
+      "out_text": "stop 1.75 10:25",
+      "result_text": "stopped",
+      "seen_text": null,
+      "symbol": "OLDR"
+     }
+    ],
+    "rule_text": "graded by his S3 partials · the rest out by 10:30",
+    "span_text": "last 5 sessions",
+    "summary_text": "Shadow — counts only, never a win count."
+   },
+   "unread_text": "🎓 not read yet for Mon — the 5-minute pass has not run."
+  },
+  "tiles": []
+ }
+}

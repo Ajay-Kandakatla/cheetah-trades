@@ -47,6 +47,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GgEntryMiniTape } from './GgEntryTape';
 import { GgTraderChip, servedChip } from './GgTraderChip';
+import { GgSfChip } from './GgSfChip';
 import { GgNewMark } from './GgEntryMarks';
 import { ggHref, type GgTableBlock, type GgTableName, type GgTableRow, type GgTableTrailStep } from '../lib/gajjala';
 import type { CardLiveAnswer } from '../lib/cardLive';
@@ -158,6 +159,8 @@ function SymCell({ row, search, back }: { row: GgTableRow; search: string; back:
       {servedChip(row.broker_text, 'gg-broker', `gg-broker-all-${rid(row)}`)}
       <GgTraderChip text={row.trader_text} testid={`gg-trader-all-${rid(row)}`}
                     promoText={row.promo_text} promoTestid={`gg-promo-all-${rid(row)}`} />
+      {/* 🎓 2026-12-13 (stockfessor §3.8): the served Stock Fessor tag; no served key → nothing (a label, never a sort key). */}
+      <GgSfChip row={row} testid={`gg-sf-all-${rid(row)}`} />
       <GgNewMark mark={row.new_mark} sym={`all-${rid(row)}`} />
       <GgWatchButton symbol={row.symbol} />
     </td>

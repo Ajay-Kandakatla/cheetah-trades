@@ -1266,6 +1266,26 @@
 # 20:15 ET — float (shares_cache, 7-day) + 30-session halt-history backfill + 🎾 squeeze-history warm.
 15     20    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.gajjala.nightly
 
+# ── 🎓 Stock Fessor (chart_maps/stockfessor/, 2026-12-13) ───────────────────────
+# Ajay 2026-12-13: "Ok for stock fessor do not go by Gajjala just list list any
+# runners based on his starategy that kept 50% of the highs or something.." — his
+# pick Q1 "Own nightly list": our own whole-market runner list, so a 🚩 pause never
+# stops 🎓 (Q12 default: its own lines, not spawned by chart_maps.gajjala.run).
+# 21:10 ET builds day 1's list (nightly.SF_LIST_FROM_ET 20:00 has passed): two
+# grouped-daily calls + GG's type map; 04:02 ET is the catch-up (a complete doc
+# means zero fetches). The day-2 pass runs every 5 minutes at :03 / :08 / …,
+# two minutes after 🚩's 1-56/5, and refuses outside 04:00–16:05 ET
+# (rules.SF_PASS_OPEN_ET / SF_PASS_CLOSE_ET); its step is rules.SF_PASS_CADENCE_SEC
+# (tests/test_stockfessor_integration.py pins "/5" x 60 == it). SHADOW only —
+# nothing is sent (rules.SF_PUSH_MODE). UNMEASURED.
+#
+# THIS FILE IS NOT THE LIVE CRONTAB — installing it is HIS step (the host file is
+# bind-mounted into the cron container; a deploy does not ship these lines, and
+# the image must carry chart_maps.stockfessor BEFORE the crontab names it).
+10     21    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
+2      4     *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
+3-58/5 4-16  *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.run --cron
+
 # ── 🌙 Overnight session read (overnight/scan.py, 2026-10-19) ─────────────────
 # Ajay 2026-10-19: "Can you do an over night scan for all the stocks they are all
 # growing over night". Blue Ocean session 20:00–04:00 ET, the evening before each

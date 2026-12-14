@@ -24,7 +24,9 @@ describe('🥇 Luk\'s — tab slot', () => {
     // RE-PINNED 2026-12-07 — 📏 high_adr between gajjala_1m and 👀 gajjala_watch (Ajay: "Can you create me a tab with high ADR next to Gajjala and gajjala watch..")
     expect(CM_TABS.indexOf('high_adr')).toBe(CM_TABS.indexOf('gajjala_1m') + 1);
     expect(CM_TABS.indexOf('gajjala_watch')).toBe(CM_TABS.indexOf('high_adr') + 1);
-    expect(CM_TABS.indexOf('doji_sweep')).toBe(CM_TABS.indexOf('luk') + 1);
+    // RE-PINNED 2026-12-13 — 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (Ajay: "call it stock fessor", stockfessor spec §7 Q10 default kept)
+    expect(CM_TABS.indexOf('stockfessor')).toBe(CM_TABS.indexOf('luk') + 1);
+    expect(CM_TABS.indexOf('doji_sweep')).toBe(CM_TABS.indexOf('stockfessor') + 1);
     expect(parseTab('luk')).toBe('luk');
     expect(parseTab(' LUK ')).toBe('luk');
   });

@@ -48,7 +48,7 @@ import {
   ICT_SOURCE, ictParamRows, ictSource, parseBias, parseMicro,
   type CmBoard, type CmTab, type CmTile,
   splitBlurb, FALLEN_DEPTH_PARAM, isRetiredTab, isGgFamilyTab, isGgWideTab,
-  isHiddenTab, isTvcTab, GG_APLUS_TAB,
+  isHiddenTab, isTvcTab, GG_APLUS_TAB, SF_TAB,
 } from '../lib/chartMaps';
 import { TvcScopeContext } from '../lib/tvcStore';
 // The room floor's TWO states come from the one shared list (2026-09-17) — the
@@ -82,7 +82,7 @@ import EmaFramesBoard from '../components/EmaFramesBoard';
 import PotusBoard from '../components/PotusBoard';
 import NewsTabBoard from '../components/NewsTabBoard';
 import GajjalaBoard from '../components/GajjalaBoard';
-import { GG_PAST_APLUS_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3): the A+ page's locked sub
+import { GG_PAST_APLUS_SUB, GG_STOCKFESSOR_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3): the A+ page's locked sub · 🎓 2026-12-13 (spec stockfessor §3.8): the Stock Fessor page's
 import LukBoard from '../components/LukBoard';
 import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
@@ -143,7 +143,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip'];
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
 import { partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -248,17 +248,21 @@ export function ChartMaps() {
   // non-owner, whose ?tab=order_flow lands on the first tab.
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3) — the fourth owner-only tab, the same gate (appended: the chain above is
   // contract-pinned): hidden from a loaded non-owner, whose ?tab=gajjala_aplus lands on the first tab.
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
+  // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8) — the fifth owner-only tab, the same gate (appended): hidden from a
+  // loaded non-owner, whose ?tab=stockfessor lands on the first tab.
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus').filter((t) => t !== SF_TAB)).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
     || (rawTab === 'order_flow' && !canWatch)
     || (rawTab === 'gajjala_aplus' && !canWatch)
+    || (rawTab === SF_TAB && !canWatch)
     ? parseTab(null) : rawTab;
   /* 📅 runners strip (2026-11-22): 🔥 hides on 🚩 for the owner (and while /auth/me loads); the strip needs a LOADED owner. */
   /* 🅰️ 2026-12-13 (ptag refix): the A+ page lands like 🚩 — 🔥 hidden for the owner (standing "no explanations on
    * landing" rule); the 📅 runners strip below stays 🚩 only. */
-  const hideHot = (tab === 'gajjala' || tab === GG_APLUS_TAB) && (meLoading || !!me?.is_primary_admin);
+  /* 🎓 2026-12-13 (stockfessor spec §3.8): the Stock Fessor page is the same GajjalaBoard locked to one sub — it lands like 🅰️. */
+  const hideHot = (tab === 'gajjala' || tab === GG_APLUS_TAB || tab === SF_TAB) && (meLoading || !!me?.is_primary_admin);
   const showRunners = tab === 'gajjala' && !meLoading && !!me?.is_primary_admin;
   /* 📅 2026-11-26 (spec watchrun §3.5): the continuous-chart host also rides 👀 Watch for the loaded primary owner (a 📅
    * Runners roster name opens it there); the strip itself stays 🚩 only. */
@@ -1196,8 +1200,10 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    * (ggFamilyTab — 🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays) the ℹ️ Rules pair and the 🎯 bar are not
    * drawn at all, so 🚩's ⓘ fold now carries the blurb alone. 🥇 Luk and every other tab are unchanged.
    * 🅰️ 2026-12-13 (ptag refix, "an A+ page in Gajjalas like SI"): the A+ page is the 🚩 board locked to one sub, so its
-   * blurb rides the same ⓘ header fold instead of printing above the board. */
-  const ggHeadTab = tab === 'gajjala' || tab === GG_APLUS_TAB;
+   * blurb rides the same ⓘ header fold instead of printing above the board.
+   * 🎓 2026-12-13 (stockfessor spec §3.6, few words on landing): the Stock Fessor page is the same board locked to its sub —
+   * its blurb rides the same ⓘ header fold. It stays OUT of the Gajjala family (no house rows via NO_HOUSE_CONTROL_TABS). */
+  const ggHeadTab = tab === 'gajjala' || tab === GG_APLUS_TAB || tab === SF_TAB;
 
   /* The blurb FOLDS to its first sentence (Ajay 2026-09-20, on the Bonde
    * tab's wall of text: "Collapse all of this info"). Same ▸ fold as every
@@ -1856,6 +1862,12 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            React REUSES the 🚩 board (same component type, same slot). Owner only (the tab filter above). Must sit BEFORE
            the SupportLevels fallback below. */
         <GajjalaBoard key="gajjala_aplus" variant="gajjala" lockSub={GG_PAST_APLUS_SUB} />
+      ) : tab === SF_TAB ? (
+        /* 🎓 Stock Fessor (Ajay 2026-12-13: "Look at his setup as a standalone but tag the card with Stockfessor or something
+           in A+ for me to distinguish"). The SAME 🚩 board locked to the off-strip stockfessor sub of GET /chart-maps/gajjala
+           (no sub strip, no sub= in the URL). The KEY is load-bearing: without it React REUSES the 🚩 / 🅰️ board (same
+           component type, same slot). Owner only (the tab filter above). Must sit BEFORE the SupportLevels fallback below. */
+        <GajjalaBoard key="stockfessor" variant="gajjala" lockSub={GG_STOCKFESSOR_SUB} />
       ) : tab === 'gajjala_audited' ? (
         /* 🧪 Gajjala · Audited (Ajay 2026-11-01: "I would like you to create a
            new tab for Gajjals when you modifiy with audit of End of day.."

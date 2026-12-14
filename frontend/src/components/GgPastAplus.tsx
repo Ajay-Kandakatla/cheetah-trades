@@ -19,11 +19,15 @@
  * This file types no word and no number except the two fold fallback summaries; every string passes the servedText guard
  * (a NaN / undefined / null / number / empty string prints nothing). The premarket words are the SERVER's: this file
  * composes none and does not import the tape-tag chip. Display only — nothing here orders, filters, gates or pushes.
- * UNMEASURED. */
+ * UNMEASURED.
+ *
+ * 🎓 2026-12-13 (stockfessor spec §3.8, WP-7): each list row carries the ONE served Stock Fessor chip (GgSfChip) right after
+ * the served premarket span (gg-pa-ptag) — the served `sf_text`, hover = the served `sf_title`; a row without it draws exactly today's DOM. */
 import { Link } from 'react-router-dom';
 import { ggHref, type GgPastAplusBlock, type GgPastAplusQuiet } from '../lib/gajjala';
 import { withSource } from '../lib/navSource';
 import { GgWatchButton } from './GgWatchButton';
+import { GgSfChip } from './GgSfChip';
 import '../styles/gajjala.css';
 
 /** The house servedText guard (copied per file): a non-empty string, else nothing prints. */
@@ -98,6 +102,8 @@ export function GgPastAplusState({ block, search = '', back = '/chart-maps' }: {
               {servedText(r.ptag_text) ? (
                 <span className="gg-potall-text gg-muted" data-testid={`gg-pa-ptag-${sym}`}>{r.ptag_text}</span>
               ) : null}
+              {/* 🎓 2026-12-13 (stockfessor §3.8): the served Stock Fessor tag after the premarket span; no served key → nothing. */}
+              <GgSfChip row={r} testid={`gg-sf-pa-${sym}`} />
               <GgWatchButton symbol={sym} />
             </li>
           );

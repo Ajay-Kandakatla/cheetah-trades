@@ -1,0 +1,4 @@
+/* 🎓 Stock Fessor tag (2026-12-13, stockfessor spec §3.8 WP-7) — the ONE label chip on every A+ surface (🅰️ rows, 📋 rows,
+   👀 Watch tile head + ⋯ drawer). Kept whole on one line (the 🅿️ "kept whole in dense Watch heads" lesson): it never
+   breaks mid-word in a dense head and never shrinks to nothing. Label only. */
+.gg-sf { white-space: nowrap; flex: none; }

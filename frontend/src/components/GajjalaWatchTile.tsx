@@ -128,6 +128,7 @@ import { GgwDrawer, GgwGgLikeChip, GgwLevelsLine, GgwProvLine, GgwSetupChip } fr
 import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
 import { GgwGgEntryLine } from './GgwGgEntry';   // 🎯 2026-12-02 (spec ggentry §3.6)
 import { GgwPendingPanel, ggwPendingPanelShown } from './GajjalaWatchPending';
+import { GgSfChip } from './GgSfChip';   // 🎓 2026-12-13 (stockfessor §3.8): the served Stock Fessor tag
 import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
 import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTitle, TV_LABEL } from '../lib/tvChart';
@@ -366,6 +367,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
             {row.aplus.text}
           </span>
         ) : null}
+        {/* 🎓 2026-12-13 (stockfessor spec §3.8): the served Stock Fessor tag right after the 🎯 chip — text verbatim, hover =
+            the served title; no served `sf_text` → nothing. A label: it seats, sorts and rings nothing. */}
+        <GgSfChip row={row} testid="ggw-sf" />
         {/* 🌙 2026-12-06 (spec overnight §3.4): the served overnight chip — text verbatim, hover = the served title; no block →
             nothing. Compact: the ONE time line (GgwProvLine) carries it instead, never twice. */}
         {compact ? null : <GgwNightChip row={row} />}

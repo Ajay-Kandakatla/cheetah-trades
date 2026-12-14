@@ -761,7 +761,16 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # 🇯🇵 BNF dip tab (2026-12-10, WIDENED): display only, reuses the session clock
            # (ET / ROLL_AT), closed_frame / _norm_index and prev_market_day for the read day and
            # the missing-session count — no level, chip or tile read, never on a push or lane path
-           "chart_maps/bnf_dip_tab.py"}
+           "chart_maps/bnf_dip_tab.py",
+           # 🎓 Stock Fessor (2026-12-13, WIDENED — stockfessor spec §1.2 "house engines reused"): display + SHADOW
+           # only, no push module anywhere in the package. board / nightly / run: KL.prev_market_day for day 1 ·
+           # rules: KL.LABELS / KL.YEAR_BARS by name · setup: the session clock (ET), closed_frame, period_levels for
+           # the 52-week row (SHOWN beside his level, never a gate), _HALF_CENT — never a lane, seat or push path
+           "chart_maps/stockfessor/board.py",
+           "chart_maps/stockfessor/nightly.py",
+           "chart_maps/stockfessor/rules.py",
+           "chart_maps/stockfessor/run.py",
+           "chart_maps/stockfessor/setup.py"}
 
 
 def test_import_guard_display_only():

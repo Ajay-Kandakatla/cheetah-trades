@@ -28,7 +28,9 @@ describe('🧪 Gajjala · Audited — tab slot (2026-11-01)', () => {
     // RE-PINNED 2026-12-07 — 🧱 order_flow between 🎬 replays and 🥇 luk (Ajay Q11: "after Replays", orderflow-tab spec §7 #11)
     expect(CM_TABS.indexOf('order_flow')).toBe(CM_TABS.indexOf('replays') + 1);
     expect(CM_TABS.indexOf('luk')).toBe(CM_TABS.indexOf('order_flow') + 1);
-    expect(CM_TABS.indexOf('doji_sweep')).toBe(CM_TABS.indexOf('luk') + 1);
+    // RE-PINNED 2026-12-13 — 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (Ajay: "call it stock fessor", stockfessor spec §7 Q10 default kept)
+    expect(CM_TABS.indexOf('stockfessor')).toBe(CM_TABS.indexOf('luk') + 1);
+    expect(CM_TABS.indexOf('doji_sweep')).toBe(CM_TABS.indexOf('stockfessor') + 1);
     expect(parseTab('gajjala_audited')).toBe('gajjala_audited');
     // NEGATIVE: the hyphenated endpoint spelling and his own spelling are not tab ids
     expect(parseTab('gajjala-audited')).not.toBe('gajjala_audited');

@@ -1472,6 +1472,20 @@ def _apply_pb_lines(r: dict, blk) -> None:
         r[PBL.TILE_KEY] = {k: v for k, v in blk.items() if k != "lines"}
 
 
+SF_TAGGING_MOD = "chart_maps.stockfessor.tagging"        # 🎓 2026-12-13 — lazy, by name (spec stockfessor §3.7, WP-4)
+
+
+def _sf_tags(rows: list, siso: str) -> int:
+    """🎓 2026-12-13 (HIS Q9 "Everywhere") — a LABEL on the 🎯 A+ rows: stockfessor.tagging.tag_watch (plan-then-apply,
+    keys only when tagged). Never orders, drops, seats, gates or pushes. Fenced: a raise → one warning with the type
+    name only (no text — a fetcher's text can carry a key) and every row keeps every byte."""
+    try:
+        return importlib.import_module(SF_TAGGING_MOD).tag_watch(rows, siso)
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("gajjala_watch: stockfessor tags failed: %s", type(exc).__name__)
+        return 0
+
+
 # ── the payload ──────────────────────────────────────────────────────────────────────────────────────────────────
 def _session_of(now: datetime) -> tuple:
     from chart_maps.gajjala import tab
@@ -1587,6 +1601,7 @@ def _build(now: datetime, db, only) -> dict:
                                        stale=bool(r.get("stale")) and not refreshed)
         if r["auto"] is None and moved.get(CO.fold(r["symbol"])) is not None:
             r["moved_at"] = CO.added_iso(moved[CO.fold(r["symbol"])])   # ⬆ 2026-11-29 — ABSENT on every other row
+    _sf_tags(rows, siso)                                     # 🎓 2026-12-13 (HIS Q9) — a label on A+ rows; full AND `only`
     pb_any = any(PBL.TILE_KEY in r for r in rows)            # 📍 2026-12-02 — before `_sections` can reorder rows
     # 🗂 2026-11-22 (spec watch_org): his order — 👤 your names → 🎯 A+ → 🤖 added today; every row's `org`. The `only`
     # pending poll reads nothing new and serves `org` None [C11]. OFF → no `org` / `sections` keys, the 11-21 order.

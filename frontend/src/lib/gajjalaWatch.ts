@@ -560,6 +560,11 @@ export type GgwRow = {
    *  The key is set ONLY when served (an older server / a day payload stays byte-equal); null = served but junk (no chip).
    *  Display only — the chip rings nothing and seats nothing. UNMEASURED. */
   night?: GgwNightRow | null;
+  /** 🎓 2026-12-13 (stockfessor spec §3.7 / §3.8, WP-7): the served Stock Fessor tag of a 👀 A+ seat (backend
+   *  stockfessor/tagging.tag_watch) — `sf_text` = the chip words, `sf_title` = the hover. parseRow sets both (absent / junk
+   *  → null). A LABEL only: no join, pager, seat, sort, filter or push code reads them (grep-pinned). UNMEASURED. */
+  sf_text?: string | null;
+  sf_title?: string | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -977,6 +982,8 @@ function parseRow(v: unknown): GgwRow | null {
     ...('pb_lines' in v ? { pb_lines: parseGgwPbLines(v.pb_lines) } : {}),
     ...(eodpot ? { eodpot } : {}),
     ...('night' in v ? { night: parseNightRow(v.night) } : {}),
+    sf_text: str(v.sf_text),
+    sf_title: str(v.sf_title),
   };
 }
 

@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -212,6 +212,12 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // TAB ORDER IS EARNED; tabUsageKey counts it from the first open. Label and
   // slot are his call (luk spec §7 #1).
   'luk',
+  // 🎓 Stock Fessor (Ajay 2026-12-13: "https://www.youtube.com/watch?v=UuibHWRfdOw Can you build this guys setup please..
+  // call it stock fessor…" · "Ok for stock fessor do not go by Gajjala just list list any runners based on his starategy
+  // that kept 50% of the highs or something.."). IMMEDIATELY after 🥇 Luk's, before 🕯️ Doji Sweep — his default (stockfessor
+  // spec §7 Q10). Owner only (pages/ChartMaps filters it for a loaded non-owner). The SAME GajjalaBoard locked to the
+  // off-strip `stockfessor` sub; not a universe pass (isBoardTab). 🔴 outside GG — NOT in GG_FAMILY_TABS (the 🥇 Luk rule).
+  'stockfessor',
   // 🕯️ Doji Sweep (Ajay 2026-10-16: "create me a new tab for Doji candle after
   // a sweep. For any stocks after a down trend. May be from all chart maps
   // especially on the 60% 70% down stocks"). Right after 🚩 Gajjala's, before
@@ -448,6 +454,9 @@ export function isBoardTab(t: CmTab): boolean {
     // 🅰️ Gajjala's A+ (2026-12-13) — its own board: GajjalaBoard locked to the past_aplus sub of
     // GET /chart-maps/gajjala. Not a universe pass, so the board loader and its controls are skipped.
     && t !== 'gajjala_aplus'
+    // 🎓 Stock Fessor (2026-12-13) — its own board: GajjalaBoard locked to the stockfessor sub of GET /chart-maps/gajjala.
+    // Not a universe pass, so the board loader and its controls are skipped.
+    && t !== 'stockfessor'
     // 📏 High ADR (2026-12-07) — its own read-only endpoint,
     // GET /chart-maps/high-adr: one table off the latest SEPA scan's rows
     // (ADR ≥ sepa.adr.ADR_LEADER_MIN). Not a universe pass and no tiles ("Ignore
@@ -599,6 +608,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   gajjala_aplus: {
     label: "\u{1F170}\uFE0F Gajjala's A+",
     blurb: '\u{1F170}\uFE0F Every name with a \u{1F6A9} A+ alert in the \u{1F4C5} runners window, as his \u{1F6A9} cards, most active on the previous session first. Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." \u00B7 "Next to Gajjala\'s watch gajjala A+ and need to sort it by activity again on previous day..". A list only \u2014 no alert, no gate, no lane. Shown to the account owner only. UNMEASURED.',
+  },
+  // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8): his asks verbatim, no rule number (every number on the page is
+  // served by backend chart_maps/stockfessor/board.py). Label == backend stockfessor/rules.SF_TAB_LABEL (contracts).
+  // Display + shadow only — nothing rings. UNMEASURED.
+  stockfessor: {
+    label: '\u{1F393} Stock Fessor',
+    blurb: '\u{1F393} The Stockfessor\u2019s day-two setup on yesterday\u2019s runners, as cards. Ajay 2026-12-13: "https://www.youtube.com/watch?v=UuibHWRfdOw Can you build this guys setup please.. call it stock fessor he is very much like Gajjala but this what I am trying with my previous day A+ setups" \u00B7 "Ok for stock fessor do not go by Gajjala just list list any runners based on his starategy that kept 50% of the highs or something.." \u00B7 "Look at his setup as a standalone but tag the card with Stockfessor or something in A+ for me to distinguish". His setup on its own \u2014 not Gajjala\u2019s rules. Shadow only \u2014 nothing rings your phone. Shown to the account owner only. UNMEASURED. Not advice.',
   },
   luk: {
     label: '\u{1F947} Luk\'s',
@@ -2109,6 +2125,10 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   if (from !== t && (from === GG_APLUS_TAB || t === GG_APLUS_TAB)) {
     for (const k of GAJJALA_OWN_PARAMS) next.delete(k);
   }
+  // 🎓 Stock Fessor (2026-12-13) — the same GajjalaBoard locked to its own sub: the 🅰️ border rule, its own constant.
+  if (from !== t && (from === SF_TAB || t === SF_TAB)) {
+    for (const k of GAJJALA_OWN_PARAMS) next.delete(k);
+  }
   if (from !== t && (from === LUK_TAB || t === LUK_TAB)) {
     for (const k of LUK_OWN_PARAMS) next.delete(k);
   }
@@ -2162,6 +2182,11 @@ export const GAJJALA_TABS: ReadonlyArray<CmTab> = ['gajjala', 'gajjala_audited',
  *  again on previous day..". GajjalaBoard locked to the off-strip past_aplus sub. NOT in GAJJALA_TABS (five tests pin the
  *  three); it joins GG_FAMILY_TABS / GG_WIDE_TABS and has its own border rule in tabSearch. */
 export const GG_APLUS_TAB: CmTab = 'gajjala_aplus';
+/** 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8) — Ajay: "Look at his setup as a standalone but tag the card with
+ *  Stockfessor or something in A+ for me to distinguish". GajjalaBoard locked to the off-strip stockfessor sub. NOT in
+ *  GAJJALA_TABS (five tests pin the three) and NOT in GG_FAMILY_TABS (🔴 outside GG, the 🥇 Luk rule — rev 5 Q17); it joins
+ *  GG_WIDE_TABS (layout) and has its own border rule in tabSearch (the 🅰️ precedent). */
+export const SF_TAB: CmTab = 'stockfessor';
 /** 🚩 The whole Gajjala family on the page (Ajay 2026-11-28, on the 🎬 Replays head: "remove these enterable and
  *  rules things from Gajjalas"): the three GajjalaBoard pages above + 👀 Watch + 🎬 Replays (his replays and the 📚
  *  Playbook learning). DISPLAY ONLY: on these tabs the page draws neither the house ℹ️ Rules pair (🧨 explosive +
@@ -2174,14 +2199,16 @@ export const isGgFamilyTab = (t: string | null | undefined): boolean =>
 /** 🖥 The tabs whose page drops the 1500px cap (Ajay 2026-11-29, on 🚩 Bull Flag on his new wide monitor: "so much free space
  *  is left of the Watch list is good but not this"): 👀 Watch (since 2026-11-15) + the three GajjalaBoard pages. 🎬 Replays
  *  keeps the capped page (its pinned negative). Layout only. */
-export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS, GG_APLUS_TAB];   // 🅰️ 2026-12-13: the A+ page is a GajjalaBoard page
+export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS, GG_APLUS_TAB, SF_TAB];   // 🅰️ 2026-12-13: the A+ page is a GajjalaBoard page · 🎓 2026-12-13: so is the Stock Fessor page (layout only — NOT in GG_FAMILY_TABS)
 export const isGgWideTab = (t: string | null | undefined): boolean =>
   !!t && (GG_WIDE_TABS as ReadonlyArray<string>).includes(t);
 /** ⇄ 2026-12-07 — the tabs whose cards may draw the TV-style chart: every Gajjala page that is not retired
  *  (gajjala, gajjala_audited, gajjala_watch). Never gajjala_1m, never Luk, never Replays. A FUNCTION (hoisted), so it
  *  never reads RETIRED_CM_TABS before that const is initialised. */
 export function isTvcTab(t: string | null | undefined): boolean {
-  return isGgWideTab(t) && !isRetiredTab(t as CmTab);
+  // 🎓 2026-12-13: Stock Fessor joins GG_WIDE_TABS for the page width only (stockfessor spec §3.8 "layout") — 🔴 outside GG,
+  // like 🥇 Luk, so it does not join the TV-style chart scope.
+  return isGgWideTab(t) && !isRetiredTab(t as CmTab) && t !== SF_TAB;
 }
 /** 🥇 The params Luk's reads with its own meanings (2026-11-01) — imported from lib/luk (types only flow back).
  *  2026-11-02: + the 🏁 ✅ / ❌ category chip and the ✅ wins-first chip (`cat`, `sort`) — Luk's 🏁 now draws 🚩's

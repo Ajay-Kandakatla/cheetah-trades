@@ -329,6 +329,7 @@ DIVERGING_SUB = "diverging"              # 🌱 2026-11-18 — the forming read 
 HIGH_SI_SUB = "high_si"                  # 🩳 2026-11-23 — the High SI sub (its block sits after the 🌱 block below)
 POC_SUB = "poc"                          # 🎯 2026-11-28 — Ajay "Create a new tab for POC and track it please.. Track them on the SI tab stocks only.." (chart_maps/gajjala/si_poc_tab.py)
 PAST_APLUS_SUB = "past_aplus"            # 🅰️ 2026-12-13 — OFF the 🚩 strip (never in SUBS); served only when asked by key; GG5 only (chart_maps/gajjala/past_aplus.py)
+STOCKFESSOR_SUB = "stockfessor"          # 🎓 2026-12-13 — MINE (== stockfessor.rules.SF_SUB, a test pins it); OFF the 🚩 strip (never in SUBS / GG5_ONLY_SUBS); GG5 only, owner tab (chart_maps/stockfessor/board.py)
 GG5_ONLY_SUBS = (TABLE_SUB, DIVERGENCE_SUB, DIVERGING_SUB, HIGH_SI_SUB, POC_SUB)   # derived — the subs only the 5-min page shows (tab.resolve_sub fails open off them on 🧪 / 1-min)
 DIVERGENCE_OOS_SPEC_SHA256 = "9da1ab8e1b79aac2c1a69ab21088c988baf7aade38987b33a1a759a1bbe8ed90"   # S/OOS_SPEC.md
 DIVERGENCE_DESIGN_SHA256 = "c5a1f2eb7091bb586febf8767f5e553805f27036d3431aeddc8d3c8495224d3f"     # S/design.md

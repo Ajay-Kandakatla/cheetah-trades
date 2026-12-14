@@ -158,6 +158,12 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
   { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_aplus', label: "Chart Maps ▸ 🅰️ Gajjala's A+",
     keywords: ['past a plus', 'past aplus', 'past a+', 'a plus page', 'aplus page', 'gajjala a plus', "gajjala's a plus",
       'a plus names', 'previous day activity', 'gajjala', 'gg'] },
+  // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8) — Ajay: "https://www.youtube.com/watch?v=UuibHWRfdOw Can you build
+  // this guys setup please.. call it stock fessor…". Owner-only on the page like 🅰️; a non-owner following the row lands on
+  // the first tab. 🔴 outside GG: no 'gajjala' / 'gg' keyword.
+  { parent: 'chart-maps', to: '/chart-maps?tab=stockfessor', label: 'Chart Maps ▸ 🎓 Stock Fessor',
+    keywords: ['stock fessor', 'stockfessor', 'smallcapfessor', 'fessor', 'day 2', 'day two', 'day 2 continuation',
+      'held half', 'yesterday runners', 'previous day runners'] },
   { parent: 'chart-maps', to: '/chart-maps?tab=replays', label: 'Chart Maps ▸ 🎬 Replays',
     keywords: ['replays', 'replay', 'videos', 'video', 'winners', 'losers', 'recordings', 'movies', 'gajjala', 'gg', 'eod'] },
   { parent: 'sepa',       to: '/sepa?tab=supply',            label: 'SEPA ▸ Supply / Demand',    keywords: ['zones', 'supply', 'demand', 'in demand', 'levels'] },

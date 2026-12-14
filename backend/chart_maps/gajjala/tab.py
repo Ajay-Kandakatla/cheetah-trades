@@ -85,6 +85,7 @@ under the opt-in); ☀️ keeps SORTS_PM; 📋 / 🌙 / 📓 / 🏁 are untouche
 """
 from __future__ import annotations
 
+import importlib
 import logging
 import re
 from datetime import date, datetime, time as dtime, timedelta, timezone
@@ -1922,6 +1923,8 @@ def resolve_sub(sub: str, focus: str, *, store, session: date, reads_by: dict, l
         return GC.DEFAULT_SUB, "default"
     if s == GC.PAST_APLUS_SUB:                                     # 🅰️ 2026-12-13 — off the strip; GG5 only, fails open elsewhere
         return (s, "param") if V.is_gg5(V.of(v)) else (GC.DEFAULT_SUB, "default")
+    if s == GC.STOCKFESSOR_SUB:                                    # 🎓 2026-12-13 — off the strip; GG5 only, fails open elsewhere
+        return (s, "param") if V.is_gg5(V.of(v)) else (GC.DEFAULT_SUB, "default")
     if s:
         return (s, "param") if s in SUB_KEYS else (GC.DEFAULT_SUB, "default")
     sym = (focus or "").strip().upper()
@@ -2226,6 +2229,29 @@ def _soft(what: str, fn, *a, default=None, **kw):
     except Exception as exc:                                        # noqa: BLE001
         log.warning("gajjala tab: %s failed: %s", what, exc)
         return default
+
+
+SF_BOARD_MOD = "chart_maps.stockfessor.board"          # 🎓 2026-12-13 — lazy, by name (spec stockfessor §3.7, WP-4)
+SF_TAGGING_MOD = "chart_maps.stockfessor.tagging"
+SF_WORDS_MOD = "chart_maps.stockfessor.words"
+
+
+def _sf_block(st, **kw):
+    """🎓 2026-12-13 — the served 🎓 block (stockfessor.board.block, frozen §3.6); lazy, so a missing / raising module is
+    the caller's `_soft` fault, never this board's."""
+    return importlib.import_module(SF_BOARD_MOD).block(st, **kw)
+
+
+def _sf_fault_text():
+    """🎓 the fault words — stockfessor.words.READ_STATE_WORDS["fault"], imported, never retyped."""
+    return importlib.import_module(SF_WORDS_MOD).READ_STATE_WORDS["fault"]
+
+
+def _sf_tags(out: dict, session: date, sub_k: str) -> int:
+    """🎓 2026-12-13 (HIS Q9 "Everywhere") — a LABEL on the A+ rows of this board: stockfessor.tagging.tag_board walks
+    `out` (plan-then-apply, keys only when tagged). Called after every order / cut / broker_bottom / focus; reads
+    nothing here, orders nothing, gates nothing."""
+    return importlib.import_module(SF_TAGGING_MOD).tag_board(out, session.isoformat(), sub_k)
 
 
 def _pb_lines_tag(out: dict, reads_by: dict, *, stale: bool) -> None:
@@ -2991,6 +3017,13 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
         out["past_aplus"] = blk
         out["tiles"] = broker_bottom((blk or {}).pop("_tiles", []), order_flags)     # the block already cut at TILE_LIMIT_MAX
         out["empty_note"] = blk.get("empty_text") if blk else PA.FAULT_TEXT
+    elif sub_k == GC.STOCKFESSOR_SUB:               # 🎓 2026-12-13 — GG5 only (resolve_sub fails open elsewhere); display only
+        blk = _soft("stockfessor", _sf_block, st, session=session, now=now, is_today=is_today, in_window=in_window,
+                    tf=tf_k, v=v, owner=owner, default=None)
+        out["stockfessor"] = blk
+        out["tiles"] = broker_bottom((blk or {}).pop("_tiles", []), order_flags)     # the block already cut at TILE_LIMIT_MAX
+        out["empty_note"] = (blk.get("empty_text") if blk
+                             else _soft("stockfessor words", _sf_fault_text, default=None))
     elif sub_k == GC.LEDGER_SUB:
         LG = _ledger()
         span_s = span if isinstance(span, str) else ""
@@ -3023,6 +3056,8 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     tags = _soft("trader tags", lambda: TN.tag_map(st.scan_docs(SC._window(session))), default={})
     _trader_tag(out, tags)                                          # 📌 2026-10-27 — a TAG on every row, every viewer
     _promo_tag(out, ptags)                                          # 🎪 2026-10-29 — the same walk, keys only when tagged
+    if gg5 and owner is True and sub_k != GC.STOCKFESSOR_SUB:       # 🎓 2026-12-13 (HIS Q9) — a label only, owner only
+        _soft("stockfessor tags", _sf_tags, out, session, sub_k, default=0)
     _soft("setup stages", _stage_tag, out, st, session, {session: pot_docs, prev: pot_prev}, is_today=is_today,
           v=v, entries=_entries_once)                              # 🧭 2026-11-11 — display only, every card
     from chart_maps.gajjala import breakout_state as BS             # ⏸ 2026-11-12 — display only (Ajay: "…just sitting there")

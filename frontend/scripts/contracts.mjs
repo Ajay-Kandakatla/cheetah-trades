@@ -1923,6 +1923,8 @@ const CONTRACTS = [
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
         // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
         gajjala_aplus: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🎓 Stock Fessor inserted — the same board component locked to the stockfessor sub (stockfessor spec §3.8).
+        stockfessor: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -2555,6 +2557,8 @@ const CONTRACTS = [
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
         // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
         gajjala_aplus: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🎓 Stock Fessor inserted — the same board component locked to the stockfessor sub (stockfessor spec §3.8).
+        stockfessor: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -2662,6 +2666,9 @@ const CONTRACTS = [
         //   gajjala_aplus (2026-12-13: 🅰️ Gajjala's A+ inserted) — the same board component; the SERVED previous-session
         //           activity order (his "sort it by activity again on previous day") orders it — a 🧨 ordering would re-rank it.
         gajjala_aplus: /his setup state orders this board/,
+        //   stockfessor (2026-12-13: 🎓 Stock Fessor inserted) — the same board component; the SERVED order (biggest day-1 run
+        //           first, 🚫 last — stockfessor spec §3.6) orders it — a 🧨 ordering would re-rank his list.
+        stockfessor: /his setup state orders this board/,
         //   luk (2026-11-01: 🥇 Luk's tab inserted) — his setup state (A+ → triggered → forming → listed → stopped)
         //           orders this board in the SERVED order; the 🧨 read is a chip on each card, never an ordering.
         luk: /his setup state orders this board/,
@@ -6343,7 +6350,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted right after the 1-minute page — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep (→ ema_frames).
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1 || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'gajjala_aplus' must follow 'gajjala_watch', 'replays' must follow 'gajjala_aplus', 'order_flow' must follow 'replays', 'luk' must follow 'order_flow', 'doji_sweep' must follow 'luk' and 'ema_frames' must follow 'doji_sweep'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('stockfessor') !== tabs.indexOf('luk') + 1 || tabs.indexOf('doji_sweep') !== tabs.indexOf('stockfessor') + 1 /* RE-PINNED 2026-12-13: 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (stockfessor spec §3.8) */ || tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'gajjala_audited' must follow 'gajjala', 'gajjala_1m' must follow 'gajjala_audited', 'gajjala_watch' must follow 'gajjala_1m', 'gajjala_aplus' must follow 'gajjala_watch', 'replays' must follow 'gajjala_aplus', 'order_flow' must follow 'replays', 'luk' must follow 'order_flow', 'stockfessor' must follow 'luk', 'doji_sweep' must follow 'stockfessor' and 'ema_frames' must follow 'doji_sweep'");
       }
       if (!/&& t !== 'gajjala'/.test(src)) errs.push("isBoardTab must return false for 'gajjala' — it has its own endpoint");
       if (/\n  gajjala: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry gajjala (🎯 n/a, the 📉 / 🔻 precedent)');
@@ -7148,6 +7155,8 @@ const CONTRACTS = [
         gajjala_audited: 'src/components/GajjalaBoard.tsx',
         // 2026-12-13: 🅰️ Gajjala's A+ inserted — the same board component locked to the past_aplus sub (ptag spec §3.3).
         gajjala_aplus: 'src/components/GajjalaBoard.tsx',
+        // 2026-12-13: 🎓 Stock Fessor inserted — the same board component locked to the stockfessor sub (stockfessor spec §3.8).
+        stockfessor: 'src/components/GajjalaBoard.tsx',
         // 2026-11-01: 🥇 Luk's tab inserted — its own board component (LukBoard → LukCard / LukScreens).
         luk: 'src/components/LukBoard.tsx',
         // 2026-11-12: 📅 Long Term inserted — its own board component; the house chips sit on every SAVED row.
@@ -8490,7 +8499,7 @@ const CONTRACTS = [
         // 2026-10-27: 🚩 1-minute page inserted — doji_sweep follows gajjala_1m, gajjala_1m follows gajjala.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m → doji_sweep.
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'luk', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
+        if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1 || tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('stockfessor') !== tabs.indexOf('luk') + 1 || tabs.indexOf('doji_sweep') !== tabs.indexOf('stockfessor') + 1 /* RE-PINNED 2026-12-13: 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (stockfessor spec §3.8) */) errs.push("CM_TABS: 'doji_sweep' must sit right after 'stockfessor', itself right after 'luk', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), 'gajjala_watch' right after 'gajjala_1m', 'gajjala_1m' right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         if (tabs.indexOf('ema_frames') !== tabs.indexOf('doji_sweep') + 1) errs.push("CM_TABS: 'ema_frames' must sit right after 'doji_sweep'");
       }
       if (/\n  doji_sweep: '/.test(src)) errs.push('ENTERABLE_KIND must NOT carry doji_sweep (🎯 n/a)');
@@ -13290,7 +13299,7 @@ const CONTRACTS = [
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — gajjala → gajjala_audited → gajjala_1m.
         if (tabs.indexOf('gajjala_audited') !== tabs.indexOf('gajjala') + 1 || tabs.indexOf('gajjala_1m') !== tabs.indexOf('gajjala_audited') + 1) errs.push("CM_TABS: 'gajjala_1m' must sit right after 'gajjala_audited', and 'gajjala_audited' right after 'gajjala'");
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — luk right after gajjala_1m, doji_sweep right after luk.
-        if (tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('doji_sweep') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), and 'doji_sweep' right after 'luk'");
+        if (tabs.indexOf('high_adr') !== tabs.indexOf('gajjala_1m') + 1 || tabs.indexOf('gajjala_watch') !== tabs.indexOf('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || tabs.indexOf('gajjala_aplus') !== tabs.indexOf('gajjala_watch') + 1 || tabs.indexOf('replays') !== tabs.indexOf('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || tabs.indexOf('order_flow') !== tabs.indexOf('replays') + 1 || tabs.indexOf('luk') !== tabs.indexOf('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || tabs.indexOf('stockfessor') !== tabs.indexOf('luk') + 1 || tabs.indexOf('doji_sweep') !== tabs.indexOf('stockfessor') + 1 /* RE-PINNED 2026-12-13: 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (stockfessor spec §3.8) */) errs.push("CM_TABS: 'gajjala_watch' must sit right after 'gajjala_1m', 'luk' right after 'order_flow' (itself right after 'replays', itself right after 'gajjala_aplus', itself right after 'gajjala_watch'), and 'doji_sweep' right after 'stockfessor', itself right after 'luk'");
       }
       if (!/&& t !== 'gajjala_1m'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_1m' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_1m'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_1m'");
@@ -14235,7 +14244,7 @@ const CONTRACTS = [
         if (tabs.filter((t) => t === 'gajjala_audited').length !== 1) errs.push("CM_TABS lists 'gajjala_audited' more than once");
         const at = (t) => tabs.indexOf(t);
         // RE-PINNED 2026-11-01: 🥇 Luk's tab inserted — the chain gajjala → gajjala_audited → gajjala_1m → gajjala_watch → replays → luk → doji_sweep.
-        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → gajjala_aplus → replays → order_flow → luk → doji_sweep");
+        if (at('gajjala_audited') !== at('gajjala') + 1 || at('gajjala_1m') !== at('gajjala_audited') + 1 || at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('stockfessor') !== at('luk') + 1 || at('doji_sweep') !== at('stockfessor') + 1 /* RE-PINNED 2026-12-13: 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (stockfessor spec §3.8) */) errs.push("CM_TABS: the chain must read gajjala → gajjala_audited → gajjala_1m → gajjala_watch → gajjala_aplus → replays → order_flow → luk → stockfessor → doji_sweep");
       }
       if (!/&& t !== 'gajjala_audited'/.test(cm)) errs.push("isBoardTab must return false for 'gajjala_audited' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'gajjala_audited'/.test(cm)) errs.push("the CmTab union must carry 'gajjala_audited'");
@@ -14581,7 +14590,7 @@ const CONTRACTS = [
       else {
         if (tabs.filter((t) => t === 'luk').length !== 1) errs.push("CM_TABS lists 'luk' more than once");
         const at = (t) => tabs.indexOf(t);
-        if (at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('doji_sweep') !== at('luk') + 1) errs.push("CM_TABS: 'luk' must sit right after 'order_flow' (right after 'replays', right after 'gajjala_aplus', right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'doji_sweep'");
+        if (at('high_adr') !== at('gajjala_1m') + 1 || at('gajjala_watch') !== at('high_adr') + 1 /* RE-PINNED 2026-12-07: 📏 high_adr between 1-min and 👀 */ || at('gajjala_aplus') !== at('gajjala_watch') + 1 || at('replays') !== at('gajjala_aplus') + 1 /* RE-PINNED 2026-12-13: 🅰️ gajjala_aplus between 👀 and 🎬 (ptag spec §7 #2) */ || at('order_flow') !== at('replays') + 1 || at('luk') !== at('order_flow') + 1 /* RE-PINNED 2026-11-18: 🎬 replays between 👀 and 🥇 */ /* RE-PINNED 2026-12-07: 🧱 order_flow between 🎬 and 🥇 (his Q11 "after Replays") */ || at('stockfessor') !== at('luk') + 1 || at('doji_sweep') !== at('stockfessor') + 1 /* RE-PINNED 2026-12-13: 🎓 stockfessor between 🥇 luk and 🕯️ doji_sweep (stockfessor spec §3.8) */) errs.push("CM_TABS: 'luk' must sit right after 'order_flow' (right after 'replays', right after 'gajjala_aplus', right after 'gajjala_watch') (itself right after 'gajjala_1m') and right before 'stockfessor' (itself right before 'doji_sweep')");
       }
       if (!/&& t !== 'luk'/.test(cm)) errs.push("isBoardTab must return false for 'luk' — it has its own endpoint");
       if (!/\bCmTab = [^;]*'luk'/.test(cm)) errs.push("the CmTab union must carry 'luk'");
@@ -14669,7 +14678,7 @@ const CONTRACTS = [
         const sk = /^SECTION_KEYS[^=]*=\s*\(([\s\S]*?)\n\)/m.exec(ri) || /SECTION_KEYS[^=]*=\s*\(([\s\S]*?)\n\s*\)/m.exec(ri);
         const keys = sk ? [...sk[1].replace(/#[^\n]*/g, '').matchAll(/"([a-z0-9_]+)"/g)].map((x) => x[1]) : [];
         if (!keys.length) errs.push('rules_info.SECTION_KEYS could not be read');
-        else if (!keys.includes('luk') || keys.indexOf('doji_sweep') !== keys.indexOf('luk') + 1) errs.push('rules_info.SECTION_KEYS must carry "luk" immediately before "doji_sweep"');
+        else if (!keys.includes('luk') || keys.indexOf('stockfessor') !== keys.indexOf('luk') + 1 || keys.indexOf('doji_sweep') !== keys.indexOf('stockfessor') + 1) errs.push('rules_info.SECTION_KEYS must carry "luk" immediately before "stockfessor", itself immediately before "doji_sweep"'); /* RE-PINNED 2026-12-13: 🎓 "stockfessor" section between "luk" and "doji_sweep" (stockfessor spec §3.8) */
         if (!/\ndef _luk_section\(\) -> dict:/.test(ri) || !/out\["luk"\] = _luk_section\(\)/.test(ri)) errs.push('rules_info.py must define _luk_section() and serve it as out["luk"]');
       }
 
@@ -20834,7 +20843,8 @@ const CONTRACTS = [
       // 2. the page — neither row on the family, the fold carries the blurb alone, the filter inert
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
       /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) — never a board tab');
+      /* RE-PINNED 2026-12-13: + 🎓 stockfessor (stockfessor spec §3.8 — his setup's own cards, not the house Rules / 🎯) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -22704,6 +22714,111 @@ const CONTRACTS = [
         else if (!nf.slice(at, at + 2000).includes(words)) errs.push(`the ✨ '${id}' must quote him verbatim`);
       }
       if (!quiet('src/lib/navSearch.ts').includes("to: '/chart-maps?tab=gajjala_aplus'")) errs.push('navSearch.ts must carry a ⌘K row for the 🅰️ tab');
+      return errs;
+    },
+  },
+  {
+    name: '🎓 Stock Fessor (2026-12-13)',
+    file: '../backend/chart_maps/stockfessor/rules.py',
+    // Ajay 2026-12-13, verbatim: "Can you build this guys setup please.. call it stock fessor" · "Ok for stock fessor do not
+    // go by Gajjala just list list any runners based on his starategy that kept 50% of the highs or something.." · "Look at
+    // his setup as a standalone but tag the card with Stockfessor or something in A+ for me to distinguish". Spec stockfessor
+    // rev 5 §3.8 / §4 shared. Pins: the tab right after 🥇 luk (HIS Q10 default), OUTSIDE the GG family (🥇 precedent), owner
+    // only, the same GajjalaBoard locked to the stockfessor sub; the label and the A+ tag text are rules.py's (one source);
+    // SHADOW — no push kind, OWNER_KEEP_SET unchanged, nothing rings; its OWN three crontab lines through market_hours.gate
+    // (HIS Q12 default — no gajjala/run.py hook); the ✨ quotes him. DISPLAY + SHADOW ONLY, UNMEASURED.
+    checks: (rules) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyConst = (src, name) => { const m = new RegExp(`^${name} = "([^"]*)"`, 'm').exec(src); return m ? m[1] : null; };
+      // 1. the constants — one source, rules.py
+      const TAB = pyConst(rules, 'SF_TAB');
+      const LABEL = pyConst(rules, 'SF_TAB_LABEL');
+      const TAG = pyConst(rules, 'SF_TAG_TEXT');
+      const MODE = pyConst(rules, 'SF_PUSH_MODE');
+      if (TAB !== 'stockfessor') errs.push(`rules.SF_TAB is "${TAB}" — must be "stockfessor"`);
+      if (!LABEL || !LABEL.startsWith('🎓 ')) errs.push('rules.SF_TAB_LABEL must read "🎓 …"');
+      if (!TAG || !TAG.startsWith('🎓')) errs.push('rules.SF_TAG_TEXT must start with 🎓');
+      if (MODE !== 'shadow') errs.push(`rules.SF_PUSH_MODE is "${MODE}" — shadow only (Ajay 2026-10-29: "Only give me Gajjalas chart notifications from both tabs")`);
+      // 1b. 🏁 start (2026-12-13 fix): SF_RECORD_FROM must be a real ISO date — a placeholder made run/board read it as None
+      // ("0 triggered" forever, the grade catch-up off). The date itself is MINE / HIS call.
+      const FROM = pyConst(rules, 'SF_RECORD_FROM');
+      const fromMs = FROM != null && /^\d{4}-\d{2}-\d{2}$/.test(FROM) ? Date.parse(`${FROM}T00:00:00Z`) : NaN;
+      const fromOk = Number.isFinite(fromMs) && new Date(fromMs).toISOString().slice(0, 10) === FROM;
+      if (!fromOk) errs.push(`rules.SF_RECORD_FROM is "${FROM}" — must be an ISO date (YYYY-MM-DD); a placeholder turns the 🏁 off`);
+      // 2. the tab — slot, label, outside the family, owner only, locked mount
+      const cm = quiet('src/lib/chartMaps.ts');
+      const tabsM = cm.match(/export const CM_TABS[^=]*=\s*\[([\s\S]*?)\];/);
+      const tabs = tabsM ? [...tabsM[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]) : [];
+      if (!tabs.length) errs.push('chartMaps.ts CM_TABS could not be read');
+      else {
+        if (tabs.filter((t) => t === 'stockfessor').length !== 1) errs.push("CM_TABS must list 'stockfessor' exactly once");
+        if (tabs.indexOf('stockfessor') !== tabs.indexOf('luk') + 1) errs.push("CM_TABS: 'stockfessor' must sit right after 'luk' (HIS Q10)");
+        if (tabs.indexOf('doji_sweep') !== tabs.indexOf('stockfessor') + 1) errs.push("CM_TABS: 'doji_sweep' must sit right after 'stockfessor'");
+      }
+      if (!/&& t !== 'stockfessor'/.test(cm)) errs.push("isBoardTab must return false for 'stockfessor' — it is served by the 🚩 board endpoint");
+      if (!/\bCmTab = [^;]*'stockfessor'/.test(cm)) errs.push("the CmTab union must carry 'stockfessor'");
+      if (!/export const SF_TAB: CmTab = 'stockfessor';/.test(cm)) errs.push("chartMaps.ts must export SF_TAB: CmTab = 'stockfessor'");
+      const meta = (cm.match(/\n  stockfessor: \{\s*\n?\s*label: '([^']*)'/) || [, null])[1];
+      const metaLabel = meta == null ? null : meta.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (metaLabel !== LABEL) errs.push(`TAB_META.stockfessor.label (${metaLabel}) must equal rules.SF_TAB_LABEL (${LABEL})`);
+      if (/GG_FAMILY_TABS[^\n]*(stockfessor|SF_TAB)/.test(cm)) errs.push('GG_FAMILY_TABS must not carry stockfessor — it is outside GG (🥇 Luk precedent)');
+      if (!/export const GAJJALA_TABS: ReadonlyArray<CmTab> = \['gajjala', 'gajjala_audited', 'gajjala_1m'\];/.test(cm)) errs.push('GAJJALA_TABS must stay the three');
+      if (!/export const GG_WIDE_TABS[^\n]*\bSF_TAB\b/.test(cm)) errs.push('GG_WIDE_TABS must carry SF_TAB (layout only)');
+      if (!/if \(from !== t && \(from === SF_TAB \|\| t === SF_TAB\)\) \{/.test(cm)) errs.push('tabSearch must drop GAJJALA_OWN_PARAMS crossing into or out of SF_TAB');
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (!page.includes('<GajjalaBoard key="stockfessor" variant="gajjala" lockSub={GG_STOCKFESSOR_SUB} />')) errs.push('ChartMaps.tsx must mount <GajjalaBoard key="stockfessor" variant="gajjala" lockSub={GG_STOCKFESSOR_SUB} />');
+      if (!page.includes('.filter((t) => t !== SF_TAB)')) errs.push('ChartMaps.tsx must hide the 🎓 tab from a loaded non-owner');
+      if (!page.includes('(rawTab === SF_TAB && !canWatch)')) errs.push("ChartMaps.tsx: a non-owner's ?tab=stockfessor must land on the first tab");
+      const gj = quiet('src/lib/gajjala.ts');
+      if (!/export const GG_STOCKFESSOR_SUB: GgSub = 'stockfessor';/.test(gj)) errs.push("gajjala.ts must export GG_STOCKFESSOR_SUB: GgSub = 'stockfessor'");
+      const ggSubs = (gj.match(/export const GG_SUBS[^=]*= \[([\s\S]*?)\n\];/) || [, ''])[1];
+      if (!ggSubs || ggSubs.includes('stockfessor')) errs.push('gajjala.ts GG_SUBS must never carry stockfessor (off the 🚩 strip)');
+      const gc = quiet('../backend/chart_maps/gajjala/constants.py');
+      if (pyConst(gc, 'STOCKFESSOR_SUB') !== pyConst(rules, 'SF_SUB')) errs.push('gajjala/constants.STOCKFESSOR_SUB must equal stockfessor/rules.SF_SUB');
+      const gcSubs = (gc.match(/^SUBS = \(([\s\S]*?)\)\)\n/m) || [, ''])[1];
+      if (!gcSubs || gcSubs.includes('stockfessor')) errs.push('gajjala/constants.SUBS must never carry stockfessor');
+      const mb = quiet('src/lib/momentumBurst.ts');
+      if (!/^\s*stockfessor: '/m.test(mb)) errs.push('momentumBurst.ts BURST_EXEMPT must carry stockfessor with its written reason');
+      // 3. SHADOW — no push kind, the keep-set unchanged, no GG hook
+      const subs = quiet('../backend/push/subs.py');
+      if (/stockfessor|\bsf_setup\b/i.test(subs)) errs.push('push/subs.py must name no stockfessor push kind — 🎓 is shadow, pushes are Gajjala-only');
+      const keep = (subs.match(/^OWNER_KEEP_SET: frozenset = frozenset\(\{([\s\S]*?)\n\}\)/m) || [, ''])[1];
+      const keepKinds = [...keep.replace(/#[^\n]*/g, '').matchAll(/"([a-z0-9_]+)"/g)].map((x) => x[1]).sort().join(',');
+      if (keepKinds !== 'gajjala_1m_potential,gajjala_1m_setup,gajjala_potential,gajjala_setup,gajjala_si_cross,gajjala_vol_dried,long_term,luk_setup,ops_alert,position_alert') errs.push(`push/subs.py OWNER_KEEP_SET changed (now [${keepKinds}]) — 🎓 adds nothing to it`);
+      for (const f of ['run.py', 'nightly.py', 'board.py', 'tagging.py', 'store.py', 'setup.py', 'ledger.py', 'words.py']) {
+        const src = quiet(`../backend/chart_maps/stockfessor/${f}`);
+        if (/^\s*(from push\b|import push\b|from notifications\b|import notifications\b|from trading\b|import trading\b)/m.test(src)) errs.push(`stockfessor/${f} must import no push / notifications / trading module`);
+      }
+      const ggRun = quiet('../backend/chart_maps/gajjala/run.py');
+      if (/stockfessor/i.test(ggRun)) errs.push('gajjala/run.py must name no stockfessor — 🎓 runs from its OWN crontab line (HIS Q12 default)');
+      // 4. the three crontab lines (the REPO file — installing it is HIS step)
+      const cron = quiet('../backend/crontab');
+      const lines = cron.split('\n').filter((l) => l.trim() && !l.trimStart().startsWith('#') && /chart_maps\.stockfessor/.test(l));
+      if (lines.length !== 3) errs.push(`backend/crontab must carry exactly three stockfessor lines (found ${lines.length})`);
+      for (const l of lines) if (!/\/usr\/local\/bin\/python -m market_hours\.gate chart_maps\.stockfessor\.(nightly|run --cron)\s*$/.test(l)) errs.push(`crontab line must run through market_hours.gate: ${l.trim()}`);
+      if (lines.filter((l) => /stockfessor\.nightly/.test(l)).length !== 2 || lines.filter((l) => /stockfessor\.run --cron/.test(l)).length !== 1) errs.push('crontab: two nightly lines (21:10 + the 04:02 catch-up) and one pass line');
+      const passLine = lines.find((l) => /stockfessor\.run/.test(l)) || '';
+      const step = (/^\S+\/(\d+)\s/.exec(passLine) || [, null])[1];
+      const cadRaw = (/^SF_PASS_CADENCE_SEC = (\d+|GC\.PASS_CADENCE_SEC)\b/m.exec(rules) || [, null])[1];   // derived from GG's cadence
+      const cad = cadRaw === 'GC.PASS_CADENCE_SEC' ? (/^PASS_CADENCE_SEC = (\d+)/m.exec(gc) || [, null])[1] : cadRaw;
+      if (step == null || cad == null || Number(step) * 60 !== Number(cad)) errs.push(`crontab pass step "/${step}" × 60 must equal rules.SF_PASS_CADENCE_SEC (${cad})`);
+      if (!cron.includes('THIS FILE IS NOT THE LIVE CRONTAB — installing it is HIS step')) errs.push('backend/crontab 🎓 block must say installing it is HIS step');
+      // 5. ℹ️ section + ✨ + ⌘K
+      const ri = quiet('../backend/supply_demand/rules_info.py');
+      if (!/\ndef _stockfessor_section\(\) -> dict:/.test(ri) || !/out\["stockfessor"\] = _stockfessor_section\(\)/.test(ri)) errs.push('rules_info.py must define _stockfessor_section() and serve it as out["stockfessor"]');
+      if (!/SFW\.rule_text\(\)/.test(ri)) errs.push('rules_info._stockfessor_section must be built from words.rule_text() (one source)');
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'stockfessor-tab-2026-12-13'");
+      if (at < 0) errs.push("the ✨ 'stockfessor-tab-2026-12-13' must exist");
+      else {
+        const e = nf.slice(at, at + 2500);
+        for (const w of ['Can you build this guys setup please.. call it stock fessor', 'kept 50% of the highs or something..', 'tag the card with Stockfessor or something in A+']) if (!e.includes(w)) errs.push(`the ✨ must quote him verbatim: "${w}"`);
+        if (!e.includes("route: '/chart-maps?tab=stockfessor'")) errs.push("the ✨ route must be '/chart-maps?tab=stockfessor'");
+        for (const w of ['Shadow only', 'UNMEASURED', 'Not advice']) if (!e.includes(w)) errs.push(`the ✨ must say "${w}"`);
+        if (/b[o]unc/i.test(e)) errs.push('the ✨ must never say the b-word');
+      }
+      if (!quiet('src/lib/navSearch.ts').includes("to: '/chart-maps?tab=stockfessor'")) errs.push('navSearch.ts must carry a ⌘K row for the 🎓 tab');
       return errs;
     },
   },

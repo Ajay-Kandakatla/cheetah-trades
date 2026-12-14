@@ -1089,6 +1089,21 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-13, verbatim (in the label): the YouTube link + "Can you build this guys setup please.. call it stock fessor…"
+  // · "Ok for stock fessor do not go by Gajjala just list list any runners…" · "Look at his setup as a standalone but tag the
+  // card with Stockfessor or something in A+ for me to distinguish". Spec stockfessor rev 5 (scratchpad stockfessor/spec.md
+  // §3, §4 shared). BE chart_maps/stockfessor/ (rules, setup, ledger, words, nightly, store, facts, run, board, tagging) —
+  // the off-strip GG5 sub `stockfessor`; the 🎓 label on A+ rows through tagging.tag_board / tag_watch (owner only, keys only
+  // when tagged). FE tab `stockfessor` (lib/chartMaps SF_TAB) right after 🥇 Luk, GajjalaBoard locked to the sub,
+  // GgStockfessor.tsx + GgSfChip.tsx. Shadow only (rules.SF_PUSH_MODE), UNMEASURED. Pinned by scripts/contracts.mjs
+  // ("🎓 Stock Fessor (2026-12-13)"). PLACED directly above the ⏰ 12-13 entry (newest on top, past every index pin).
+  // Docs docs/stockfessor/stockfessor_tab_2026_12_13.md.
+  {
+    id: 'stockfessor-tab-2026-12-13',
+    label: "🎓 Stock Fessor — you said: “https://www.youtube.com/watch?v=UuibHWRfdOw Can you build this guys setup please.. call it stock fessor he is very much like Gajjala but this what I am trying with my previous day A+ setups” · “Ok for stock fessor do not go by Gajjala just list list any runners based on his starategy that kept 50% of the highs or something..” · “Look at his setup as a standalone but tag the card with Stockfessor or something in A+ for me to distinguish”. A new tab right after 🥇 Luk's: yesterday’s runners from our own nightly list that held half their day-1 candle, open to high, on 5-minute cards with his day-2 entry — the first push over yesterday’s high has to fail, then a candle body closes back over it. His setup on its own, not Gajjala’s rules. The 🎓 Stock Fessor label shows on A+ cards and rows everywhere — 🅰️, the 🚩 subs, 👀 Watch, 📋 all strategies, 🏁 track record — when that name qualified that day; a label only, no list, sort, alert or seat changed. A run made only after hours or only premarket is not seen. The tab fills once its nightly job runs. Shadow only — nothing rings your phone. Shown to you only. UNMEASURED. Not advice.",
+    addedAt: '2026-12-13',
+    route: '/chart-maps?tab=stockfessor',
+  },
   // Ajay 2026-12-13, verbatim (in the label), looking at the strip's 33.8% vs 9.5% row: "I need to know which winder we
   // are in.. I don't understand 33% vs 9.5". Spec twin (scratchpad twin/spec.md §3, §4 main-session). BE
   // chart_maps/gajjala/time_windows.py (SHORT_TPL = share + PACE_TPL "× the average pace"; BASE_TPL the clock share in

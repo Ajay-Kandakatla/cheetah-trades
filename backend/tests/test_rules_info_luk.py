@@ -39,7 +39,9 @@ def sec():
 def test_luk_sits_right_before_doji_sweep_and_the_chain_pins_hold():
     keys = RI.SECTION_KEYS
     assert keys.count("luk") == 1
-    assert keys.index("luk") == keys.index("doji_sweep") - 1
+    # RE-PINNED 2026-12-13 — 🎓 "stockfessor" sits between "luk" and "doji_sweep" (its tab slot, stockfessor spec §4 shared)
+    assert keys.index("luk") == keys.index("stockfessor") - 1
+    assert keys.index("stockfessor") == keys.index("doji_sweep") - 1
     assert keys.index("doji_sweep") == keys.index("high_beta") - 1      # test_rules_info_doji_sweep.py
     assert keys.index("high_beta") == keys.index("gajjala") - 1         # test_rules_info_high_beta.py
     assert keys.index("gajjala") == keys.index("fallen") - 1            # test_rules_info_gajjala.py

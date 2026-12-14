@@ -68,7 +68,7 @@ describe('👀 the tab is the primary owner\'s', () => {
     coOwner();
     const { container, queryByTestId } = await mount('gajjala_watch');
     expect(tabKeys(container)).not.toContain('gajjala_watch');
-    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus'));   // RE-PINNED 2026-12-13 (🅰️ gajjala_aplus owner-only, ptag spec §3.3) + WIDENED 2026-12-07 (🧱 order_flow owner-only, orderflow-tab spec §3.5) + 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
+    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus' && t !== 'stockfessor'));   // RE-PINNED 2026-12-13 (🎓 stockfessor owner-only, stockfessor spec §3.8) + RE-PINNED 2026-12-13 (🅰️ gajjala_aplus owner-only, ptag spec §3.3) + WIDENED 2026-12-07 (🧱 order_flow owner-only, orderflow-tab spec §3.5) + 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
     expect(selected(container)).toBe(DEFAULT_TAB);
     expect(queryByTestId('ggw-stub')).toBeNull();
   });
@@ -111,7 +111,8 @@ describe('👀 [C4.1] the wide page', () => {
     expect(src).toContain("isGgWideTab(tab) ? 'cm-page cm-page--wide' : 'cm-page'");
     const lib: string = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/lib/chartMaps.ts`, 'utf8');
     // RE-PINNED 2026-12-13 — 🅰️ the A+ page is a GajjalaBoard page, so it is wide too (ptag spec §3.3); still ONE definition.
-    expect(lib).toContain("export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS, GG_APLUS_TAB];");
+    // RE-PINNED 2026-12-13 — 🎓 the Stock Fessor page is a GajjalaBoard page too (stockfessor spec §3.8, layout only); still ONE definition.
+    expect(lib).toContain("export const GG_WIDE_TABS: ReadonlyArray<CmTab> = ['gajjala_watch', ...GAJJALA_TABS, GG_APLUS_TAB, SF_TAB];");
     expect(lib.split('export const GG_WIDE_TABS').length - 1).toBe(1);
   });
 });

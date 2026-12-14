@@ -106,6 +106,12 @@ SECTION_KEYS = ("in_demand", "deep_demand", "alerts", "autopilot",
                 # nothing here is measured. BEFORE "doji_sweep" so the doji_sweep /
                 # high_beta / gajjala / fallen / drop10 / short_interest pins stay put.
                 "luk",
+                # 🎓 STOCK FESSOR (2026-12-13, spec stockfessor rev 5 §4 shared) — The
+                # Stockfessor's day-2 continuation on our own nightly runner list. Its own
+                # section because it is display + shadow only, UNMEASURED, and its 🎓 tag
+                # on A+ rows is a label, never a gate. Right AFTER "luk" (its tab slot,
+                # HIS Q10 default); every pin after doji_sweep stays put.
+                "stockfessor",
                 # 🕯️ DOJI SWEEP (2026-10-16) — a doji whose low tested the prior
                 # 20-session low, in a downtrend. Its own section because it is
                 # UNMEASURED until the pre-registered study reads, gates nothing,
@@ -890,6 +896,12 @@ def sections() -> dict:
         out["luk"] = _luk_section()
     except Exception as exc:                                   # noqa: BLE001
         log.debug("rules_info: luk section unavailable: %s", exc)
+
+    # ── 🎓 Stock Fessor ────────────────────────────────────
+    try:
+        out["stockfessor"] = _stockfessor_section()
+    except Exception as exc:                                   # noqa: BLE001
+        log.debug("rules_info: stockfessor section unavailable: %s", exc)
 
     # ── 🕯️ Doji Sweep ──────────────────────────────────────
     try:
@@ -1928,6 +1940,29 @@ def _luk_section() -> dict:
         else:
             picks.append(line)
     return {"title": name, "emoji": emoji, "picks": picks, "stops": stops, "alerts": alerts, "note": LPB.TITLE}
+
+
+# 🎓 where words.rule_text() turns from his entry to his exit (the split point only — every word stays words.py's).
+_SF_EXIT_HEAD = "His exit: "
+_SF_NOTE = "Display and shadow only — nothing rings. UNMEASURED."
+
+
+def _stockfessor_section() -> dict:
+    """🎓 Stock Fessor (2026-12-13, spec stockfessor rev 5 §4 shared) — the rule line IS words.rule_text() (every number
+    formatted there from `chart_maps.stockfessor.rules`, never typed here); the shadow / UNMEASURED / list-limits line IS
+    words.honesty_text(); the tag line names rules.SF_TAG_TEXT and says it is a label. Title and emoji are SF_TAB_LABEL's two
+    halves. Imported LAZILY, like the 🥇 section; a raising import drops only this section (the caller's fence)."""
+    from chart_maps.stockfessor import rules as SFR
+    from chart_maps.stockfessor import words as SFW
+
+    emoji, _, name = SFR.SF_TAB_LABEL.partition(" ")
+    rule = SFW.rule_text()
+    entry, cut, exit_ = rule.partition(_SF_EXIT_HEAD)              # his entry → picks, his exit + stop → stops (one text)
+    picks, stops = ([entry.strip()], [(cut + exit_).strip()]) if cut else ([rule], [rule])
+    tag = (f"The {SFR.SF_TAG_TEXT} tag on an A+ card or row (yours only) is a label: it says that name qualified on "
+           f"{emoji}'s own list that day. It changes no Gajjala list, sort, alert, seat or lane.")
+    return {"title": name, "emoji": emoji, "picks": picks, "stops": stops,
+            "alerts": [SFW.honesty_text(), tag], "note": _SF_NOTE}
 
 
 # 📅 Long Term has no stop, no target and no size; the house line the 📉 / 🔻 sections carry, in its own words.

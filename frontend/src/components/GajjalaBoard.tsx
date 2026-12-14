@@ -271,6 +271,9 @@ import { GgPocPanel } from './GgPoc';   // 🎯 2026-11-28 (spec sipoc §3.6)
 import { GG_POC_SUB } from '../lib/gajjala';
 import { GG_PAST_APLUS_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3)
 import { GgPastAplusPanel, GgPastAplusState } from './GgPastAplus';
+import { GG_STOCKFESSOR_SUB } from '../lib/gajjala';   // 🎓 2026-12-13 (spec stockfessor §3.8 WP-6)
+import { GgStockfessorPanel } from './GgStockfessor';
+import { GgSfChip } from './GgSfChip';   // 🎓 the ONE served 🎓 chip (WP-7) — prints the served sf_text, nothing without it
 import { GgFoldBody, GgFoldToggle, GgHeadPageContext, GgSubFoldContext } from './GgFold';
 import { GG_FOLD_HEADER, ggFoldScanAnswer, ggFoldSubKey, useGgFold } from '../lib/ggFold';
 import { GgTimeWindow } from './GgTimeWindow';
@@ -868,6 +871,8 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           {activeSub === GG_HIGH_SI_SUB ? <GgHighSiPanel block={board.high_si ?? null} /> : null}
           {/* (3b) 🅰️ 2026-12-13: the served past-A+ panel — the past_aplus sub only, inside the sub's ⓘ fold like 🩳. */}
           {activeSub === GG_PAST_APLUS_SUB && !unserved ? <GgPastAplusPanel block={board.past_aplus ?? null} /> : null}
+          {/* 🎓 2026-12-13: the Stock Fessor panel is NOT here — its served title must sit on the landing (outside every fold),
+              so it mounts above the controls row of the locked board (see "🎓 the served panel" below). */}
           {/* (3b) 🧠 2026-11-24 (potall §3.3): the served title / order / rule / as-of words of the 🧠-from-every-tab list —
               the 🧠 sub only, and only when a fold holds them (subKey), so none of them is ever on the landing. */}
           {activeSub === 'potential' && subKey ? <GgPotAllNotes block={board.all_potentials ?? null} /> : null}
@@ -1060,6 +1065,12 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
         <>
           {/* (3b) / (4) the 🧨 / 🌱 / 🩳 panel + the counts — subPanels; on 🚩 they print in the fold body under the controls. */}
           {subKey ? null : subPanels}
+          {/* 🎓 2026-12-13 (spec stockfessor §3.6 / §3.8): the served panel — the 🎓 locked board only (never ?sub=stockfessor on
+              the 🚩 tab). The served title is the one landing line; the read-state line under it; everything else in closed
+              folds. */}
+          {lockSub === GG_STOCKFESSOR_SUB ? (
+            <GgStockfessorPanel block={board.stockfessor ?? null} search={location.search} back={backTarget} />
+          ) : null}
           {(board.awaiting || []).map((a) => (
             <div key={`${a.setup}-${a.his_call}`} className="cm-note" data-testid="gg-awaiting">{a.text}</div>
           ))}
@@ -1149,7 +1160,11 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           {/* (6) the tiles, in the SERVED order. */}
           {/* 🧠 2026-11-24 (potall §3.3 b): on 🧠 with no card but ≥ 1 served from-every-tab row, "nothing forming" would be
               false — the empty line steps aside; both empty (or the block absent) → today's line. */}
-          {!tiles.length && board.empty_note && !(activeSub === 'potential' && ggPotAllRows(board.all_potentials).length) ? (
+          {/* 🎓 2026-12-13: on the 🎓 board a served block prints its OWN read-state line (GgStockfessorState), so gg-empty steps
+              aside — an unread / no_list read never shows "No runner"; a null block (a read fault) keeps gg-empty (the fault
+              words in the served empty_note). */}
+          {!tiles.length && board.empty_note && !(activeSub === 'potential' && ggPotAllRows(board.all_potentials).length)
+            && !(lockSub === GG_STOCKFESSOR_SUB && !!board.stockfessor && typeof board.stockfessor === 'object') ? (
             <div className="cm-note" data-testid="gg-empty">{board.empty_note}</div>
           ) : null}
           {/* 💋 2026-11-11: the served toggle chip and, while it is ON, the served count line — the 💋 sub only. */}
@@ -1201,6 +1216,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                     <GgTapeTags symbol={t.symbol} form="card" testid={`gg-tt-${t.symbol}`} />
                     <GgTraderChip text={t.trader_text} testid={`gg-trader-tile-${t.symbol}`}
                                   promoText={t.promo_text} promoTestid={`gg-promo-tile-${t.symbol}`} />
+                    <GgSfChip row={t} testid={`gg-sf-tile-${t.symbol}`} />
                     <GgBrokerChip text={t.broker_text} testid={`gg-broker-tile-${t.symbol}`} />
                     {/* The frame this card drew, when it is not the bar size the toggle shows (a ➖ Fade read
                         that fell back to 5-minute bars) — the served per-tile `tf`, never a guess. */}
@@ -1679,6 +1695,7 @@ function TrRowCells({ row, head }: { row: GgTrRow; head: string }) {
           {trChip(row.dup_text) ? <span className="gg-tr-chip gg-tr-dup" data-testid={`gg-tr-dup-${row.key}`}>{row.dup_text}</span> : null}
           <GgTraderChip text={row.trader_text} testid={`gg-tr-trader-${row.key}`}
                         promoText={row.promo_text} promoTestid={`gg-tr-promo-${row.key}`} />
+          <GgSfChip row={row} testid={`gg-sf-tr-${row.key}`} />
           <GgBrokerChip text={row.broker_text} testid={`gg-tr-broker-${row.key}`} />
         </td>
       );

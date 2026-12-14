@@ -103,7 +103,10 @@ export type GgSetup = 'bull_flag' | 'kiss_fly' | 'horizontal_fade' | 'intraday_v
 export type GgSub = 'all_strategies' | GgSetup | 'divergence' | 'diverging' | 'high_si' | 'poc' | 'premarket' | 'postmarket' | 'playbook' | 'potential' | 'track_record'
   /* 🅰️ 2026-12-13 (spec ptag §3.3): the past-A+ page's sub — OFF the 🚩 strip (never in GG_SUBS / SUB_KEYS, so parseGgSub
    * still lands it on the default sub); only the 🅰️ tab asks for it, through GajjalaBoard's lockSub. */
-  | 'past_aplus';
+  | 'past_aplus'
+  /* 🎓 2026-12-13 (spec stockfessor §3.8 WP-6): the Stock Fessor page's sub — OFF the 🚩 strip like 🅰️ (never in GG_SUBS /
+   * SUB_KEYS, so `?tab=gajjala&sub=stockfessor` still lands on the default sub); only the 🎓 tab asks for it (lockSub). */
+  | 'stockfessor';
 export type GgTf = '1m' | '5m' | '15m';
 export type GgState = 'aplus' | 'triggered' | 'stopped' | 'forming' | 'partial' | 'invalid' | 'none';
 
@@ -178,6 +181,10 @@ export const GG_POC_SUB: GgSub = 'poc';
 /** 🅰️ the past-A+ page's sub (== backend constants.PAST_APLUS_SUB, 2026-12-13) — the ONE FE spelling. GG5 only, OFF the strip:
  *  not in GG_SUBS, so `?tab=gajjala&sub=past_aplus` still resolves to the default sub (the 🅰️ tab locks the board to it). */
 export const GG_PAST_APLUS_SUB: GgSub = 'past_aplus';
+/** 🎓 the Stock Fessor page's sub (== backend constants.STOCKFESSOR_SUB == stockfessor.rules.SF_SUB, 2026-12-13) — the ONE FE
+ *  spelling. GG5 only, OFF the strip: not in GG_SUBS, so `?tab=gajjala&sub=stockfessor` resolves to the default sub (the 🎓 tab
+ *  locks the board to it). Shadow — nothing rings. UNMEASURED. */
+export const GG_STOCKFESSOR_SUB: GgSub = 'stockfessor';
 
 /** The five setup subs (== backend constants.SETUPS, test-pinned) — the only
  *  subs that carry a 🧠 strip (☀️ / 🌙 / 📓 / 🧠 never do, BUILD_SPEC4 §3.9 (c)). */
@@ -807,6 +814,38 @@ export type GgPastAplusBlock = {
   n?: number | null; n_cards?: number | null; n_over?: number | null; day?: string | null;
   window_from?: string | null; window_to?: string | null;
 };
+/** 🎓 2026-12-13 (spec stockfessor §3.6, frozen — == backend chart_maps/stockfessor/board.py): the served key tuples, typed
+ *  ONCE here; the block types below are built from them. READ_STATES is APPEND only. Every word is served and printed as
+ *  handed — the FE composes none. Shadow (nothing rings your phone). UNMEASURED. */
+export const GG_SF_BLOCK_KEYS = [
+  'title', 'day_text', 'counts_text', 'honesty_text', 'rule_label', 'rule_text', 'sources_text', 'empty_text',
+  'fault_text', 'quiet_summary', 'quiet', 'track', 'n', 'n_held', 'n_cards', 'day1', 'session', 'read_state',
+  'unread_text', 'off_text', 'no_list_text',
+] as const;
+export const GG_SF_READ_STATES = ['ok', 'unread', 'fault', 'off', 'no_list'] as const;
+export const GG_SF_QUIET_KEYS = ['symbol', 'href', 'text', 'why'] as const;
+export const GG_SF_TRACK_KEYS = ['head_text', 'summary_text', 'rows', 'empty_text', 'span_text', 'rule_text'] as const;
+export const GG_SF_TRACK_ROW_KEYS = ['date', 'symbol', 'in_text', 'out_text', 'result_text', 'metric_text', 'seen_text'] as const;
+export type GgSfReadState = typeof GG_SF_READ_STATES[number];
+/** 🎓 one quiet row (board.QUIET_KEYS): a runner with no card — `why` ∈ not_held | split | split_unchecked | no_facts |
+ *  bars_disagree | no_bars | over_limit | card_fault; `text` = the served words. */
+export type GgStockfessorQuiet = { [K in typeof GG_SF_QUIET_KEYS[number]]?: string | null };
+/** 🎓 one 🏁 row (board.TRACK_ROW_KEYS) — served words only, no % (C9). */
+export type GgStockfessorTrackRow = { [K in typeof GG_SF_TRACK_ROW_KEYS[number]]?: string | null };
+/** 🎓 the 🏁 block (board.TRACK_KEYS) — counts only, graded by his exit. */
+export type GgStockfessorTrack = {
+  head_text?: string | null; summary_text?: string | null; rows?: GgStockfessorTrackRow[] | null;
+  empty_text?: string | null; span_text?: string | null; rule_text?: string | null;
+};
+/** 🎓 the Stock Fessor page block (board.BLOCK_KEYS). `read_state` ∈ GG_SF_READ_STATES (a newer value prints nothing new). */
+export type GgStockfessorBlock = {
+  title?: string | null; day_text?: string | null; counts_text?: string | null; honesty_text?: string | null;
+  rule_label?: string | null; rule_text?: string | null; sources_text?: string | null; empty_text?: string | null;
+  fault_text?: string | null; quiet_summary?: string | null; quiet?: GgStockfessorQuiet[] | null;
+  track?: GgStockfessorTrack | null; n?: number | null; n_held?: number | null; n_cards?: number | null;
+  day1?: string | null; session?: string | null; read_state?: GgSfReadState | string | null;
+  unread_text?: string | null; off_text?: string | null; no_list_text?: string | null;
+};
 /** 🩳 the High SI panel (high_si.block, 2026-11-23) — his scanner's names with short interest High / EXTREME on BOTH float
  *  reads and a float at or under the 🎾 cap. Every line is served and printed as handed (the push sentence too — the panel
  *  knows nothing of the push mode). The listed names come as ordinary served tiles (the house card path). UNMEASURED. */
@@ -1089,6 +1128,9 @@ export type GgBoard = {
   /** 🅰️ 2026-12-13: the past-A+ block (past_aplus.block) — the GG5 past_aplus sub only; null when the A+ list could not be
    *  read (the served `empty_note` says so), absent elsewhere and on an older API. */
   past_aplus?: GgPastAplusBlock | null;
+  /** 🎓 2026-12-13: the Stock Fessor block (stockfessor.board.block) — the GG5 stockfessor sub only; null when it could not be
+   *  read (the served `empty_note` carries the fault words), absent elsewhere and on an older API. */
+  stockfessor?: GgStockfessorBlock | null;
   /** 🚫 the owner's list block (tab.broker_block) — the primary owner only; null for anyone else, absent on an older API. */
   broker_flags?: GgBrokerFlags | null;
   /** 🚫 the served graveyard tag line (present iff graveyard_text) — owner only; null when no graveyard name is listed. */

@@ -147,6 +147,8 @@ export const BURST_EXEMPT: Record<string, string> = {
   gajjala_watch: 'your own tickers in your order \u2014 never ranked',
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3): the served previous-session activity order.
   gajjala_aplus: 'his order is the previous session\'s activity (his ask: "sort it by activity again on previous day") \u2014 the served order, nothing pinned on top',
+  // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.1): the served order — biggest day-1 run first, 🚫 last.
+  stockfessor: 'the served order (biggest day-1 run first, \u{1F6AB} last) \u2014 the \u26A1 burst is a daily-volume read',
   // 🎬 Replays (2026-11-17, replays spec §3.3): videos in the served group order; nothing ranks them.
   replays: 'videos in the served group order \u2014 never ranked',
   // 🧱 Order Flow (2026-12-07, orderflow-tab spec §3.4/§3.5): the served depth rank orders it (its own served order selector).

@@ -1,0 +1,295 @@
+{
+ "_note": "SYNTHETIC — WP-6 sf-fe-tab test data shaped by spec stockfessor rev 5 §3.6 (BLOCK_KEYS / QUIET_KEYS / TRACK_KEYS / TRACK_ROW_KEYS / READ_STATES). Not a served payload; the served golden is the main session's stockfessor_board_2026_12_13.json. Words follow the §3.6 table shapes; numbers are made up except YSXT's from the spec (§5.2).",
+ "block_keys": [
+  "title",
+  "day_text",
+  "counts_text",
+  "honesty_text",
+  "rule_label",
+  "rule_text",
+  "sources_text",
+  "empty_text",
+  "fault_text",
+  "quiet_summary",
+  "quiet",
+  "track",
+  "n",
+  "n_held",
+  "n_cards",
+  "day1",
+  "session",
+  "read_state",
+  "unread_text",
+  "off_text",
+  "no_list_text"
+ ],
+ "block": {
+  "title": "🎓 Day 2 · 4 of 7 Thu runners held ½",
+  "day_text": "Day 1 Thu 12/10 · day 2 Fri 12/11 (synthetic)",
+  "counts_text": "7 runners · 4 held ½ · 4 cards · 3 quiet (synthetic)",
+  "honesty_text": "Shadow — nothing rings your phone. Every US stock that ran +40% in REGULAR hours yesterday on our own nightly list (50¢ floor). A run made only after hours or only premarket is not seen. His 92% is his own log. UNMEASURED.",
+  "rule_label": "ⓘ His setup",
+  "rule_text": "served rule words (synthetic)",
+  "sources_text": "served sources words (synthetic)",
+  "empty_text": null,
+  "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+  "quiet_summary": "3 not carded (synthetic)",
+  "quiet": [
+   {
+    "symbol": "NXL",
+    "href": "/sepa/NXL?tab=supply",
+    "text": "🎓 didn't hold ½",
+    "why": "not_held"
+   },
+   {
+    "symbol": "SPLT",
+    "href": "/sepa/SPLT?tab=supply",
+    "text": "🎓 split — not read",
+    "why": "split"
+   },
+   {
+    "symbol": "BDIS",
+    "href": null,
+    "text": "🎓 day-1 bars disagree — not read",
+    "why": "bars_disagree"
+   }
+  ],
+  "track": {
+   "head_text": "🏁 2 triggered · 1 stopped · 1 still open",
+   "summary_text": "graded by his exit (synthetic)",
+   "rows": [
+    {
+     "date": "2026-12-11",
+     "symbol": "YSXT",
+     "in_text": "in 5.13 10:05",
+     "out_text": "sold by 10:30",
+     "result_text": "sold",
+     "metric_text": "yes 10:12",
+     "seen_text": "rang 10:05 · not sent"
+    },
+    {
+     "date": "2026-12-10",
+     "symbol": "ABCD",
+     "in_text": "in 2.20 09:50",
+     "out_text": "stopped 09:58",
+     "result_text": "stopped",
+     "metric_text": "no 09:58",
+     "seen_text": "rang 09:50 · not sent"
+    }
+   ],
+   "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+   "span_text": "last 20 sessions (synthetic)",
+   "rule_text": "graded by s3 partials (synthetic)"
+  },
+  "n": 7,
+  "n_held": 4,
+  "n_cards": 4,
+  "day1": "2026-12-10",
+  "session": "2026-12-11",
+  "read_state": "ok",
+  "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+  "off_text": "🎓 switched off.",
+  "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+ },
+ "read_states": {
+  "ok_empty": {
+   "title": "🎓 Day 2 · 0 of 0 Thu runners held ½",
+   "day_text": null,
+   "counts_text": null,
+   "honesty_text": null,
+   "rule_label": null,
+   "rule_text": null,
+   "sources_text": null,
+   "empty_text": "No runner on Thu.",
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "quiet_summary": null,
+   "quiet": [],
+   "track": {
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "summary_text": null,
+    "rows": [],
+    "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+    "span_text": null,
+    "rule_text": null
+   },
+   "n": 0,
+   "n_held": 0,
+   "n_cards": 0,
+   "day1": "2026-12-10",
+   "session": "2026-12-11",
+   "read_state": "ok",
+   "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+   "off_text": "🎓 switched off.",
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+  },
+  "unread": {
+   "title": "🎓 Day 2 · 0 of 0 Thu runners held ½",
+   "day_text": null,
+   "counts_text": null,
+   "honesty_text": null,
+   "rule_label": null,
+   "rule_text": null,
+   "sources_text": null,
+   "empty_text": null,
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "quiet_summary": null,
+   "quiet": [],
+   "track": {
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "summary_text": null,
+    "rows": [],
+    "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+    "span_text": null,
+    "rule_text": null
+   },
+   "n": 0,
+   "n_held": 0,
+   "n_cards": 0,
+   "day1": "2026-12-10",
+   "session": "2026-12-11",
+   "read_state": "unread",
+   "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+   "off_text": "🎓 switched off.",
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+  },
+  "fault": {
+   "title": "🎓 Day 2 · 0 of 0 Thu runners held ½",
+   "day_text": null,
+   "counts_text": null,
+   "honesty_text": null,
+   "rule_label": null,
+   "rule_text": null,
+   "sources_text": null,
+   "empty_text": null,
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "quiet_summary": null,
+   "quiet": [],
+   "track": {
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "summary_text": null,
+    "rows": [],
+    "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+    "span_text": null,
+    "rule_text": null
+   },
+   "n": 0,
+   "n_held": 0,
+   "n_cards": 0,
+   "day1": "2026-12-10",
+   "session": "2026-12-11",
+   "read_state": "fault",
+   "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+   "off_text": "🎓 switched off.",
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+  },
+  "off": {
+   "title": "🎓 Day 2 · 0 of 0 Thu runners held ½",
+   "day_text": null,
+   "counts_text": null,
+   "honesty_text": null,
+   "rule_label": null,
+   "rule_text": null,
+   "sources_text": null,
+   "empty_text": null,
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "quiet_summary": null,
+   "quiet": [],
+   "track": {
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "summary_text": null,
+    "rows": [],
+    "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+    "span_text": null,
+    "rule_text": null
+   },
+   "n": 0,
+   "n_held": 0,
+   "n_cards": 0,
+   "day1": "2026-12-10",
+   "session": "2026-12-11",
+   "read_state": "off",
+   "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+   "off_text": "🎓 switched off.",
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+  },
+  "no_list": {
+   "title": "🎓 Day 2 · 0 of 0 Thu runners held ½",
+   "day_text": null,
+   "counts_text": null,
+   "honesty_text": null,
+   "rule_label": null,
+   "rule_text": null,
+   "sources_text": null,
+   "empty_text": null,
+   "fault_text": "🎓 could not be read this time — the next re-read tries again.",
+   "quiet_summary": null,
+   "quiet": [],
+   "track": {
+    "head_text": "🏁 0 triggered · 0 stopped · 0 still open",
+    "summary_text": null,
+    "rows": [],
+    "empty_text": "🏁 no triggered day 2 yet (synthetic)",
+    "span_text": null,
+    "rule_text": null
+   },
+   "n": 0,
+   "n_held": 0,
+   "n_cards": 0,
+   "day1": "2026-12-10",
+   "session": "2026-12-11",
+   "read_state": "no_list",
+   "unread_text": "🎓 not read yet for Fri — the 5-minute pass has not run.",
+   "off_text": "🎓 switched off.",
+   "no_list_text": "🎓 yesterday's runner list is not built — the nightly job has not run."
+  }
+ },
+ "cards": [
+  {
+   "symbol": "YSXT",
+   "state": "stockfessor",
+   "state_label": "🎓 ▲ reclaim 10:05 · in 5.13",
+   "criteria": [
+    {
+     "key": "run",
+     "label": "Day 1",
+     "value": "Thu +768.1% (regular hours)",
+     "need": "",
+     "ok": true
+    },
+    {
+     "key": "entry",
+     "label": "Reclaim",
+     "value": "10:05 · in 5.13",
+     "need": "",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "symbol": "FPSH",
+   "state": "stockfessor",
+   "state_label": "🎓 first push over 4.20 09:35 — skip",
+   "criteria": [
+    {
+     "key": "push",
+     "label": "First push",
+     "value": "over 4.20 09:35 · still going",
+     "need": "",
+     "ok": null
+    }
+   ]
+  },
+  {
+   "symbol": "HOVR",
+   "state": "stockfessor",
+   "state_label": "🎓 first push never failed by 10:30 — no entry",
+   "criteria": []
+  },
+  {
+   "symbol": "NOPU",
+   "state": "stockfessor",
+   "state_label": "🎓 never over 3.10 by 10:30",
+   "criteria": []
+  }
+ ]
+}

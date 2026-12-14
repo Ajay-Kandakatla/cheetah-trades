@@ -1,0 +1,9828 @@
+{
+"meta": {
+"symbol": "YSXT",
+"session": "2026-12-11",
+"source": "ONE daytrading.data._fetch_massive_minute('YSXT', 2026-12-11, 2026-12-11) (adjusted), read-only probe 2026-12-13 23:05 ET, no cache write; ts_utc = naive-UTC minute START"
+},
+"bars": [
+{
+"ts_utc": "2026-12-11T02:00:00",
+"open": 4.25,
+"high": 5.0,
+"low": 4.19,
+"close": 4.24,
+"volume": 292355.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:01:00",
+"open": 4.23,
+"high": 4.25,
+"low": 4.22,
+"close": 4.25,
+"volume": 2790.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:02:00",
+"open": 4.25,
+"high": 4.25,
+"low": 3.7416,
+"close": 3.8,
+"volume": 15528.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:03:00",
+"open": 3.83,
+"high": 3.948,
+"low": 3.8,
+"close": 3.8,
+"volume": 23698.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:04:00",
+"open": 3.82,
+"high": 3.85,
+"low": 3.18,
+"close": 3.35,
+"volume": 31330.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:05:00",
+"open": 3.35,
+"high": 4.48,
+"low": 3.35,
+"close": 3.51,
+"volume": 14757.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:06:00",
+"open": 3.58,
+"high": 3.72,
+"low": 3.58,
+"close": 3.72,
+"volume": 12644.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:07:00",
+"open": 3.7,
+"high": 3.86,
+"low": 3.69,
+"close": 3.83,
+"volume": 12474.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:08:00",
+"open": 3.8,
+"high": 3.85,
+"low": 3.76,
+"close": 3.85,
+"volume": 6857.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:09:00",
+"open": 3.89,
+"high": 3.89,
+"low": 3.73,
+"close": 3.7894,
+"volume": 8224.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:10:00",
+"open": 3.76,
+"high": 3.7881,
+"low": 3.71,
+"close": 3.73,
+"volume": 4483.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:11:00",
+"open": 3.68,
+"high": 3.7261,
+"low": 3.61,
+"close": 3.65,
+"volume": 7493.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:12:00",
+"open": 3.66,
+"high": 3.72,
+"low": 3.51,
+"close": 3.51,
+"volume": 3783.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:13:00",
+"open": 3.52,
+"high": 3.6576,
+"low": 3.49,
+"close": 3.55,
+"volume": 6495.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:14:00",
+"open": 3.55,
+"high": 3.63,
+"low": 3.43,
+"close": 3.63,
+"volume": 9130.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:15:00",
+"open": 3.5941,
+"high": 3.6239,
+"low": 3.57,
+"close": 3.57,
+"volume": 1985.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:16:00",
+"open": 3.59,
+"high": 3.59,
+"low": 3.57,
+"close": 3.57,
+"volume": 1875.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:17:00",
+"open": 3.59,
+"high": 3.59,
+"low": 3.57,
+"close": 3.59,
+"volume": 2232.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:18:00",
+"open": 3.61,
+"high": 3.61,
+"low": 3.6,
+"close": 3.6,
+"volume": 1581.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:19:00",
+"open": 3.73,
+"high": 3.74,
+"low": 3.73,
+"close": 3.74,
+"volume": 2154.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:20:00",
+"open": 3.73,
+"high": 3.78,
+"low": 3.73,
+"close": 3.78,
+"volume": 4498.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:21:00",
+"open": 3.77,
+"high": 3.77,
+"low": 3.73,
+"close": 3.75,
+"volume": 2000.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:22:00",
+"open": 3.77,
+"high": 3.77,
+"low": 3.73,
+"close": 3.75,
+"volume": 2451.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:23:00",
+"open": 3.77,
+"high": 3.8,
+"low": 3.7002,
+"close": 3.8,
+"volume": 6060.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:24:00",
+"open": 3.74,
+"high": 3.77,
+"low": 3.74,
+"close": 3.75,
+"volume": 2127.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:25:00",
+"open": 3.75,
+"high": 3.75,
+"low": 3.69,
+"close": 3.69,
+"volume": 2484.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:26:00",
+"open": 3.69,
+"high": 3.69,
+"low": 3.5774,
+"close": 3.6,
+"volume": 4678.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:27:00",
+"open": 3.6,
+"high": 3.61,
+"low": 3.6,
+"close": 3.6,
+"volume": 3824.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:28:00",
+"open": 3.55,
+"high": 3.58,
+"low": 3.55,
+"close": 3.57,
+"volume": 2204.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:29:00",
+"open": 3.6,
+"high": 3.6,
+"low": 3.48,
+"close": 3.5,
+"volume": 4093.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:30:00",
+"open": 3.51,
+"high": 3.58,
+"low": 3.5,
+"close": 3.55,
+"volume": 3325.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:31:00",
+"open": 3.52,
+"high": 3.53,
+"low": 3.52,
+"close": 3.53,
+"volume": 1704.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:32:00",
+"open": 3.58,
+"high": 3.58,
+"low": 3.57,
+"close": 3.58,
+"volume": 3367.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:33:00",
+"open": 3.58,
+"high": 3.71,
+"low": 3.58,
+"close": 3.71,
+"volume": 3314.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:34:00",
+"open": 3.69,
+"high": 3.71,
+"low": 3.66,
+"close": 3.66,
+"volume": 2329.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:35:00",
+"open": 3.65,
+"high": 3.65,
+"low": 3.58,
+"close": 3.58,
+"volume": 707.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:36:00",
+"open": 3.63,
+"high": 3.67,
+"low": 3.6,
+"close": 3.6,
+"volume": 1771.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:37:00",
+"open": 3.6,
+"high": 3.6,
+"low": 3.53,
+"close": 3.53,
+"volume": 483.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:38:00",
+"open": 3.56,
+"high": 3.57,
+"low": 3.56,
+"close": 3.57,
+"volume": 1206.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:39:00",
+"open": 3.63,
+"high": 3.68,
+"low": 3.63,
+"close": 3.64,
+"volume": 2984.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:40:00",
+"open": 3.65,
+"high": 3.65,
+"low": 3.65,
+"close": 3.65,
+"volume": 1154.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:41:00",
+"open": 3.66,
+"high": 3.66,
+"low": 3.63,
+"close": 3.63,
+"volume": 990.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:42:00",
+"open": 3.68,
+"high": 3.69,
+"low": 3.61,
+"close": 3.61,
+"volume": 2081.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:43:00",
+"open": 3.61,
+"high": 3.7,
+"low": 3.61,
+"close": 3.61,
+"volume": 3096.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:44:00",
+"open": 3.751,
+"high": 3.751,
+"low": 3.66,
+"close": 3.66,
+"volume": 1916.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:45:00",
+"open": 3.66,
+"high": 3.66,
+"low": 3.66,
+"close": 3.66,
+"volume": 522.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:46:00",
+"open": 3.65,
+"high": 3.66,
+"low": 3.63,
+"close": 3.63,
+"volume": 1522.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:47:00",
+"open": 3.63,
+"high": 3.63,
+"low": 3.63,
+"close": 3.63,
+"volume": 431.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:49:00",
+"open": 3.61,
+"high": 3.62,
+"low": 3.57,
+"close": 3.57,
+"volume": 1543.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:50:00",
+"open": 3.62,
+"high": 3.62,
+"low": 3.58,
+"close": 3.58,
+"volume": 1976.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:51:00",
+"open": 3.63,
+"high": 3.63,
+"low": 3.63,
+"close": 3.63,
+"volume": 652.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:52:00",
+"open": 3.66,
+"high": 3.66,
+"low": 3.5695,
+"close": 3.66,
+"volume": 2341.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:53:00",
+"open": 3.6,
+"high": 3.6,
+"low": 3.6,
+"close": 3.6,
+"volume": 658.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:54:00",
+"open": 3.65,
+"high": 3.65,
+"low": 3.62,
+"close": 3.62,
+"volume": 984.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:55:00",
+"open": 3.64,
+"high": 3.64,
+"low": 3.64,
+"close": 3.64,
+"volume": 789.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:56:00",
+"open": 3.62,
+"high": 3.62,
+"low": 3.62,
+"close": 3.62,
+"volume": 481.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:58:00",
+"open": 3.61,
+"high": 3.61,
+"low": 3.61,
+"close": 3.61,
+"volume": 398.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T02:59:00",
+"open": 3.6,
+"high": 3.6,
+"low": 3.59,
+"close": 3.59,
+"volume": 744.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:02:00",
+"open": 3.56,
+"high": 3.57,
+"low": 3.55,
+"close": 3.55,
+"volume": 890.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:03:00",
+"open": 3.57,
+"high": 3.57,
+"low": 3.57,
+"close": 3.57,
+"volume": 794.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:04:00",
+"open": 3.57,
+"high": 3.57,
+"low": 3.56,
+"close": 3.56,
+"volume": 1233.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:06:00",
+"open": 3.55,
+"high": 3.55,
+"low": 3.55,
+"close": 3.55,
+"volume": 1355.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:08:00",
+"open": 3.6,
+"high": 3.6,
+"low": 3.56,
+"close": 3.56,
+"volume": 979.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:09:00",
+"open": 3.57,
+"high": 3.57,
+"low": 3.57,
+"close": 3.57,
+"volume": 544.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:10:00",
+"open": 3.55,
+"high": 3.55,
+"low": 3.54,
+"close": 3.54,
+"volume": 2476.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:11:00",
+"open": 3.52,
+"high": 3.52,
+"low": 3.49,
+"close": 3.49,
+"volume": 3533.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:12:00",
+"open": 3.5,
+"high": 3.51,
+"low": 3.5,
+"close": 3.51,
+"volume": 456.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:15:00",
+"open": 3.51,
+"high": 3.53,
+"low": 3.5,
+"close": 3.53,
+"volume": 912.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:16:00",
+"open": 3.55,
+"high": 3.55,
+"low": 3.55,
+"close": 3.55,
+"volume": 596.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:17:00",
+"open": 3.53,
+"high": 3.53,
+"low": 3.53,
+"close": 3.53,
+"volume": 700.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:18:00",
+"open": 3.61,
+"high": 3.6533,
+"low": 3.61,
+"close": 3.6533,
+"volume": 1443.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:19:00",
+"open": 3.64,
+"high": 3.64,
+"low": 3.64,
+"close": 3.64,
+"volume": 1191.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:20:00",
+"open": 3.55,
+"high": 3.55,
+"low": 3.55,
+"close": 3.55,
+"volume": 1132.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:21:00",
+"open": 3.51,
+"high": 3.51,
+"low": 3.51,
+"close": 3.51,
+"volume": 1229.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:22:00",
+"open": 3.51,
+"high": 3.51,
+"low": 3.51,
+"close": 3.51,
+"volume": 890.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:23:00",
+"open": 3.5,
+"high": 3.5,
+"low": 3.26,
+"close": 3.33,
+"volume": 7200.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:24:00",
+"open": 3.31,
+"high": 3.38,
+"low": 3.3,
+"close": 3.36,
+"volume": 8042.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:25:00",
+"open": 3.38,
+"high": 3.41,
+"low": 3.38,
+"close": 3.41,
+"volume": 2138.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:26:00",
+"open": 3.41,
+"high": 3.41,
+"low": 3.3,
+"close": 3.36,
+"volume": 4601.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:27:00",
+"open": 3.36,
+"high": 3.58,
+"low": 3.36,
+"close": 3.48,
+"volume": 2415.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:28:00",
+"open": 3.48,
+"high": 3.48,
+"low": 3.47,
+"close": 3.47,
+"volume": 1833.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:29:00",
+"open": 3.47,
+"high": 3.47,
+"low": 3.37,
+"close": 3.37,
+"volume": 1114.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:30:00",
+"open": 3.4,
+"high": 3.44,
+"low": 3.4,
+"close": 3.43,
+"volume": 2544.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:31:00",
+"open": 3.41,
+"high": 3.45,
+"low": 3.41,
+"close": 3.45,
+"volume": 1392.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:32:00",
+"open": 3.43,
+"high": 3.49,
+"low": 3.43,
+"close": 3.47,
+"volume": 3112.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:33:00",
+"open": 3.47,
+"high": 3.47,
+"low": 3.46,
+"close": 3.46,
+"volume": 699.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:34:00",
+"open": 3.46,
+"high": 3.49,
+"low": 3.46,
+"close": 3.48,
+"volume": 1473.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:35:00",
+"open": 3.49,
+"high": 3.51,
+"low": 3.49,
+"close": 3.49,
+"volume": 707.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:37:00",
+"open": 3.5,
+"high": 3.5,
+"low": 3.5,
+"close": 3.5,
+"volume": 612.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:38:00",
+"open": 3.5,
+"high": 3.5,
+"low": 3.47,
+"close": 3.47,
+"volume": 1109.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:40:00",
+"open": 3.5,
+"high": 3.5,
+"low": 3.5,
+"close": 3.5,
+"volume": 432.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:42:00",
+"open": 3.46,
+"high": 3.5,
+"low": 3.46,
+"close": 3.5,
+"volume": 1426.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:43:00",
+"open": 3.55,
+"high": 3.55,
+"low": 3.48,
+"close": 3.55,
+"volume": 2137.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:46:00",
+"open": 3.54,
+"high": 3.58,
+"low": 3.54,
+"close": 3.58,
+"volume": 2043.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:47:00",
+"open": 3.64,
+"high": 3.7193,
+"low": 3.63,
+"close": 3.7,
+"volume": 5316.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:48:00",
+"open": 3.67,
+"high": 3.7,
+"low": 3.67,
+"close": 3.7,
+"volume": 2730.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:49:00",
+"open": 3.77,
+"high": 3.79,
+"low": 3.76,
+"close": 3.77,
+"volume": 5607.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:50:00",
+"open": 3.77,
+"high": 3.86,
+"low": 3.76,
+"close": 3.86,
+"volume": 4977.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:51:00",
+"open": 3.87,
+"high": 3.9,
+"low": 3.81,
+"close": 3.82,
+"volume": 11924.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:52:00",
+"open": 3.84,
+"high": 3.85,
+"low": 3.8,
+"close": 3.82,
+"volume": 8735.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:53:00",
+"open": 3.82,
+"high": 3.85,
+"low": 3.74,
+"close": 3.85,
+"volume": 5858.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:54:00",
+"open": 3.88,
+"high": 3.88,
+"low": 3.84,
+"close": 3.84,
+"volume": 4511.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:55:00",
+"open": 3.85,
+"high": 3.85,
+"low": 3.84,
+"close": 3.84,
+"volume": 1374.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:56:00",
+"open": 3.75,
+"high": 3.75,
+"low": 3.75,
+"close": 3.75,
+"volume": 1670.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:57:00",
+"open": 3.75,
+"high": 3.75,
+"low": 3.66,
+"close": 3.71,
+"volume": 2379.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:58:00",
+"open": 3.68,
+"high": 3.68,
+"low": 3.68,
+"close": 3.68,
+"volume": 800.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T03:59:00",
+"open": 3.7,
+"high": 3.75,
+"low": 3.7,
+"close": 3.75,
+"volume": 681.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:00:00",
+"open": 3.75,
+"high": 3.76,
+"low": 3.75,
+"close": 3.76,
+"volume": 2073.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:01:00",
+"open": 3.78,
+"high": 3.8,
+"low": 3.78,
+"close": 3.8,
+"volume": 2286.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:02:00",
+"open": 3.83,
+"high": 3.9,
+"low": 3.8032,
+"close": 3.89,
+"volume": 5989.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:03:00",
+"open": 3.89,
+"high": 3.89,
+"low": 3.87,
+"close": 3.87,
+"volume": 4900.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:04:00",
+"open": 3.85,
+"high": 3.86,
+"low": 3.83,
+"close": 3.85,
+"volume": 2236.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:05:00",
+"open": 3.85,
+"high": 3.89,
+"low": 3.85,
+"close": 3.89,
+"volume": 2443.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:06:00",
+"open": 3.87,
+"high": 3.87,
+"low": 3.7725,
+"close": 3.86,
+"volume": 4201.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:07:00",
+"open": 3.83,
+"high": 3.83,
+"low": 3.76,
+"close": 3.78,
+"volume": 2598.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:08:00",
+"open": 3.82,
+"high": 3.82,
+"low": 3.82,
+"close": 3.82,
+"volume": 500.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:09:00",
+"open": 3.84,
+"high": 3.87,
+"low": 3.84,
+"close": 3.87,
+"volume": 938.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:10:00",
+"open": 3.87,
+"high": 3.87,
+"low": 3.86,
+"close": 3.87,
+"volume": 3466.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:11:00",
+"open": 3.87,
+"high": 3.9,
+"low": 3.87,
+"close": 3.9,
+"volume": 8753.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:12:00",
+"open": 3.9,
+"high": 3.93,
+"low": 3.9,
+"close": 3.93,
+"volume": 3880.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:13:00",
+"open": 3.94,
+"high": 4.11,
+"low": 3.93,
+"close": 4.09,
+"volume": 10897.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:14:00",
+"open": 4.09,
+"high": 4.13,
+"low": 4.08,
+"close": 4.13,
+"volume": 13531.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:15:00",
+"open": 4.11,
+"high": 4.2,
+"low": 4.11,
+"close": 4.17,
+"volume": 12305.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:16:00",
+"open": 4.17,
+"high": 4.2,
+"low": 4.17,
+"close": 4.18,
+"volume": 6341.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:17:00",
+"open": 4.16,
+"high": 4.18,
+"low": 4.0353,
+"close": 4.06,
+"volume": 4825.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:18:00",
+"open": 4.13,
+"high": 4.17,
+"low": 4.06,
+"close": 4.16,
+"volume": 3989.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:19:00",
+"open": 4.13,
+"high": 4.17,
+"low": 4.13,
+"close": 4.16,
+"volume": 4552.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:20:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.16,
+"close": 4.16,
+"volume": 2122.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:21:00",
+"open": 4.17,
+"high": 4.23,
+"low": 4.17,
+"close": 4.22,
+"volume": 3650.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:22:00",
+"open": 4.23,
+"high": 4.34,
+"low": 4.23,
+"close": 4.28,
+"volume": 19736.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:23:00",
+"open": 4.32,
+"high": 4.37,
+"low": 4.28,
+"close": 4.37,
+"volume": 11719.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:24:00",
+"open": 4.37,
+"high": 4.53,
+"low": 4.35,
+"close": 4.49,
+"volume": 23150.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:25:00",
+"open": 4.52,
+"high": 4.52,
+"low": 4.4,
+"close": 4.43,
+"volume": 14605.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:26:00",
+"open": 4.41,
+"high": 4.47,
+"low": 4.4,
+"close": 4.45,
+"volume": 11205.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:27:00",
+"open": 4.47,
+"high": 4.5,
+"low": 4.1999,
+"close": 4.28,
+"volume": 14193.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:28:00",
+"open": 4.27,
+"high": 4.48,
+"low": 4.27,
+"close": 4.29,
+"volume": 9895.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:29:00",
+"open": 4.35,
+"high": 4.381,
+"low": 4.3,
+"close": 4.381,
+"volume": 4559.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:30:00",
+"open": 4.34,
+"high": 4.36,
+"low": 4.34,
+"close": 4.36,
+"volume": 3688.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:31:00",
+"open": 4.4,
+"high": 4.46,
+"low": 4.4,
+"close": 4.46,
+"volume": 5004.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:32:00",
+"open": 4.46,
+"high": 4.5,
+"low": 4.44,
+"close": 4.48,
+"volume": 10079.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:33:00",
+"open": 4.49,
+"high": 4.49,
+"low": 4.41,
+"close": 4.46,
+"volume": 5620.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:34:00",
+"open": 4.44,
+"high": 4.46,
+"low": 4.44,
+"close": 4.44,
+"volume": 3514.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:35:00",
+"open": 4.42,
+"high": 4.45,
+"low": 4.42,
+"close": 4.42,
+"volume": 3759.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:36:00",
+"open": 4.41,
+"high": 4.41,
+"low": 4.34,
+"close": 4.38,
+"volume": 5473.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:37:00",
+"open": 4.42,
+"high": 4.46,
+"low": 4.36,
+"close": 4.36,
+"volume": 2747.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:38:00",
+"open": 4.39,
+"high": 4.4,
+"low": 4.34,
+"close": 4.34,
+"volume": 4752.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:39:00",
+"open": 4.34,
+"high": 4.35,
+"low": 4.34,
+"close": 4.34,
+"volume": 3668.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:40:00",
+"open": 4.35,
+"high": 4.37,
+"low": 4.34,
+"close": 4.37,
+"volume": 3353.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:41:00",
+"open": 4.37,
+"high": 4.37,
+"low": 4.25,
+"close": 4.25,
+"volume": 8051.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:42:00",
+"open": 4.25,
+"high": 4.25,
+"low": 4.1751,
+"close": 4.23,
+"volume": 7277.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:43:00",
+"open": 4.28,
+"high": 4.28,
+"low": 4.27,
+"close": 4.27,
+"volume": 1753.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:44:00",
+"open": 4.33,
+"high": 4.34,
+"low": 4.33,
+"close": 4.34,
+"volume": 1854.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:45:00",
+"open": 4.4,
+"high": 4.45,
+"low": 4.39,
+"close": 4.44,
+"volume": 6988.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:46:00",
+"open": 4.44,
+"high": 4.44,
+"low": 4.35,
+"close": 4.35,
+"volume": 4312.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:47:00",
+"open": 4.35,
+"high": 4.41,
+"low": 4.35,
+"close": 4.41,
+"volume": 1109.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:48:00",
+"open": 4.4,
+"high": 4.4,
+"low": 4.39,
+"close": 4.39,
+"volume": 2137.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:49:00",
+"open": 4.37,
+"high": 4.37,
+"low": 4.35,
+"close": 4.35,
+"volume": 2095.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:50:00",
+"open": 4.35,
+"high": 4.36,
+"low": 4.35,
+"close": 4.36,
+"volume": 3651.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:51:00",
+"open": 4.36,
+"high": 4.36,
+"low": 4.34,
+"close": 4.34,
+"volume": 1875.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:52:00",
+"open": 4.34,
+"high": 4.35,
+"low": 4.34,
+"close": 4.35,
+"volume": 1383.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:53:00",
+"open": 4.27,
+"high": 4.3,
+"low": 4.27,
+"close": 4.3,
+"volume": 2471.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:54:00",
+"open": 4.3,
+"high": 4.3,
+"low": 4.3,
+"close": 4.3,
+"volume": 738.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:55:00",
+"open": 4.34,
+"high": 4.37,
+"low": 4.34,
+"close": 4.36,
+"volume": 1790.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:56:00",
+"open": 4.38,
+"high": 4.38,
+"low": 4.37,
+"close": 4.37,
+"volume": 1544.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:57:00",
+"open": 4.31,
+"high": 4.31,
+"low": 4.2155,
+"close": 4.2155,
+"volume": 1309.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:58:00",
+"open": 4.33,
+"high": 4.33,
+"low": 4.33,
+"close": 4.33,
+"volume": 829.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T04:59:00",
+"open": 4.33,
+"high": 4.33,
+"low": 4.33,
+"close": 4.33,
+"volume": 780.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:00:00",
+"open": 4.28,
+"high": 4.28,
+"low": 4.27,
+"close": 4.27,
+"volume": 1610.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:01:00",
+"open": 4.26,
+"high": 4.2981,
+"low": 4.21,
+"close": 4.2981,
+"volume": 2367.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:02:00",
+"open": 4.26,
+"high": 4.26,
+"low": 4.22,
+"close": 4.22,
+"volume": 2198.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:03:00",
+"open": 4.22,
+"high": 4.23,
+"low": 4.2,
+"close": 4.2,
+"volume": 2692.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:04:00",
+"open": 4.2,
+"high": 4.2,
+"low": 3.94,
+"close": 4.14,
+"volume": 7155.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:05:00",
+"open": 4.11,
+"high": 4.11,
+"low": 3.99,
+"close": 4.03,
+"volume": 4789.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:06:00",
+"open": 4.14,
+"high": 4.15,
+"low": 4.13,
+"close": 4.15,
+"volume": 2665.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:07:00",
+"open": 4.16,
+"high": 4.2981,
+"low": 4.16,
+"close": 4.22,
+"volume": 4389.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:08:00",
+"open": 4.22,
+"high": 4.25,
+"low": 4.22,
+"close": 4.22,
+"volume": 2247.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:09:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.21,
+"close": 4.21,
+"volume": 1050.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:10:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.1533,
+"close": 4.18,
+"volume": 1368.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:11:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.0495,
+"close": 4.0495,
+"volume": 3150.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:12:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.06,
+"close": 4.06,
+"volume": 1246.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:13:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.0878,
+"close": 4.0878,
+"volume": 1265.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:14:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.14,
+"close": 4.14,
+"volume": 547.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:15:00",
+"open": 4.14,
+"high": 4.15,
+"low": 4.08,
+"close": 4.08,
+"volume": 1213.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:16:00",
+"open": 4.14,
+"high": 4.2397,
+"low": 4.13,
+"close": 4.13,
+"volume": 1910.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:17:00",
+"open": 4.13,
+"high": 4.2793,
+"low": 4.13,
+"close": 4.2793,
+"volume": 1589.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:18:00",
+"open": 4.24,
+"high": 4.3645,
+"low": 4.24,
+"close": 4.34,
+"volume": 4951.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:19:00",
+"open": 4.34,
+"high": 4.35,
+"low": 4.34,
+"close": 4.35,
+"volume": 3822.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:20:00",
+"open": 4.35,
+"high": 4.36,
+"low": 4.34,
+"close": 4.34,
+"volume": 3286.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:21:00",
+"open": 4.33,
+"high": 4.33,
+"low": 4.29,
+"close": 4.3,
+"volume": 3214.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:23:00",
+"open": 4.21,
+"high": 4.3,
+"low": 4.21,
+"close": 4.3,
+"volume": 1455.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:25:00",
+"open": 4.32,
+"high": 4.32,
+"low": 4.32,
+"close": 4.32,
+"volume": 2558.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:26:00",
+"open": 4.3,
+"high": 4.3,
+"low": 4.29,
+"close": 4.29,
+"volume": 1071.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:27:00",
+"open": 4.27,
+"high": 4.3268,
+"low": 4.27,
+"close": 4.28,
+"volume": 1232.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:28:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.0587,
+"close": 4.0587,
+"volume": 3064.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:29:00",
+"open": 4.16,
+"high": 4.2788,
+"low": 4.0798,
+"close": 4.0798,
+"volume": 5220.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:30:00",
+"open": 4.18,
+"high": 4.21,
+"low": 4.18,
+"close": 4.21,
+"volume": 1317.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:31:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.14,
+"close": 4.14,
+"volume": 1434.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:32:00",
+"open": 4.14,
+"high": 4.2686,
+"low": 4.14,
+"close": 4.2686,
+"volume": 1671.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:33:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.21,
+"close": 4.21,
+"volume": 1749.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:34:00",
+"open": 4.2881,
+"high": 4.2881,
+"low": 4.23,
+"close": 4.27,
+"volume": 1530.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:35:00",
+"open": 4.22,
+"high": 4.26,
+"low": 4.22,
+"close": 4.26,
+"volume": 1446.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:36:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.22,
+"close": 4.22,
+"volume": 1181.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:38:00",
+"open": 4.22,
+"high": 4.22,
+"low": 4.22,
+"close": 4.22,
+"volume": 725.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:41:00",
+"open": 4.25,
+"high": 4.26,
+"low": 4.22,
+"close": 4.26,
+"volume": 1551.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:42:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.17,
+"close": 4.17,
+"volume": 932.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:44:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.1,
+"close": 4.1,
+"volume": 1555.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:45:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.11,
+"close": 4.11,
+"volume": 1297.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:48:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.15,
+"close": 4.15,
+"volume": 1276.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:51:00",
+"open": 4.25,
+"high": 4.25,
+"low": 4.21,
+"close": 4.21,
+"volume": 1135.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:52:00",
+"open": 4.21,
+"high": 4.22,
+"low": 4.21,
+"close": 4.22,
+"volume": 1158.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:53:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.22,
+"close": 4.22,
+"volume": 1428.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:54:00",
+"open": 4.19,
+"high": 4.19,
+"low": 4.19,
+"close": 4.19,
+"volume": 589.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:56:00",
+"open": 4.19,
+"high": 4.21,
+"low": 4.19,
+"close": 4.21,
+"volume": 602.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:58:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.16,
+"close": 4.16,
+"volume": 1977.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T05:59:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 786.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:00:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.12,
+"close": 4.12,
+"volume": 1336.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:01:00",
+"open": 4.19,
+"high": 4.19,
+"low": 4.13,
+"close": 4.13,
+"volume": 1000.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:02:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.13,
+"close": 4.13,
+"volume": 871.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:03:00",
+"open": 4.12,
+"high": 4.12,
+"low": 4.1,
+"close": 4.1,
+"volume": 2139.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:04:00",
+"open": 4.12,
+"high": 4.12,
+"low": 4.12,
+"close": 4.12,
+"volume": 705.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:05:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.09,
+"close": 4.1,
+"volume": 1293.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:07:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 495.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:08:00",
+"open": 4.15,
+"high": 4.1961,
+"low": 4.15,
+"close": 4.1961,
+"volume": 724.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:10:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.15,
+"close": 4.15,
+"volume": 588.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:12:00",
+"open": 4.2425,
+"high": 4.2425,
+"low": 4.21,
+"close": 4.21,
+"volume": 2025.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:13:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.21,
+"close": 4.21,
+"volume": 729.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:14:00",
+"open": 4.21,
+"high": 4.24,
+"low": 4.21,
+"close": 4.24,
+"volume": 1013.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:15:00",
+"open": 4.3,
+"high": 4.3,
+"low": 4.3,
+"close": 4.3,
+"volume": 1417.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:16:00",
+"open": 4.34,
+"high": 4.35,
+"low": 4.34,
+"close": 4.34,
+"volume": 2868.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:17:00",
+"open": 4.34,
+"high": 4.35,
+"low": 4.34,
+"close": 4.34,
+"volume": 2265.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:18:00",
+"open": 4.34,
+"high": 4.34,
+"low": 4.26,
+"close": 4.26,
+"volume": 1216.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:19:00",
+"open": 4.29,
+"high": 4.32,
+"low": 4.29,
+"close": 4.32,
+"volume": 1853.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:21:00",
+"open": 4.32,
+"high": 4.35,
+"low": 4.32,
+"close": 4.35,
+"volume": 2242.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:22:00",
+"open": 4.34,
+"high": 4.34,
+"low": 4.34,
+"close": 4.34,
+"volume": 1310.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:23:00",
+"open": 4.32,
+"high": 4.32,
+"low": 4.31,
+"close": 4.31,
+"volume": 860.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:24:00",
+"open": 4.3,
+"high": 4.32,
+"low": 4.3,
+"close": 4.3,
+"volume": 1263.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:25:00",
+"open": 4.27,
+"high": 4.27,
+"low": 4.21,
+"close": 4.23,
+"volume": 2642.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:26:00",
+"open": 4.24,
+"high": 4.24,
+"low": 4.23,
+"close": 4.24,
+"volume": 1195.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:27:00",
+"open": 4.24,
+"high": 4.24,
+"low": 4.24,
+"close": 4.24,
+"volume": 848.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:28:00",
+"open": 4.2,
+"high": 4.2,
+"low": 4.2,
+"close": 4.2,
+"volume": 679.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:29:00",
+"open": 4.24,
+"high": 4.24,
+"low": 4.24,
+"close": 4.24,
+"volume": 1258.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:30:00",
+"open": 4.24,
+"high": 4.33,
+"low": 4.24,
+"close": 4.3,
+"volume": 4756.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:31:00",
+"open": 4.3,
+"high": 4.3,
+"low": 4.3,
+"close": 4.3,
+"volume": 773.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:32:00",
+"open": 4.3,
+"high": 4.3,
+"low": 4.3,
+"close": 4.3,
+"volume": 791.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:33:00",
+"open": 4.24,
+"high": 4.24,
+"low": 4.24,
+"close": 4.24,
+"volume": 404.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:34:00",
+"open": 4.24,
+"high": 4.26,
+"low": 4.22,
+"close": 4.22,
+"volume": 1475.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:35:00",
+"open": 4.26,
+"high": 4.26,
+"low": 4.26,
+"close": 4.26,
+"volume": 913.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:36:00",
+"open": 4.26,
+"high": 4.26,
+"low": 4.26,
+"close": 4.26,
+"volume": 622.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:37:00",
+"open": 4.27,
+"high": 4.27,
+"low": 4.27,
+"close": 4.27,
+"volume": 575.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:38:00",
+"open": 4.26,
+"high": 4.27,
+"low": 4.26,
+"close": 4.27,
+"volume": 546.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:39:00",
+"open": 4.26,
+"high": 4.27,
+"low": 4.26,
+"close": 4.27,
+"volume": 947.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:40:00",
+"open": 4.27,
+"high": 4.27,
+"low": 4.23,
+"close": 4.23,
+"volume": 1767.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:41:00",
+"open": 4.21,
+"high": 4.25,
+"low": 4.21,
+"close": 4.21,
+"volume": 2944.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:42:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.18,
+"close": 4.18,
+"volume": 1787.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:43:00",
+"open": 4.14,
+"high": 4.16,
+"low": 4.14,
+"close": 4.16,
+"volume": 3087.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:44:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.11,
+"close": 4.15,
+"volume": 3579.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:45:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.15,
+"close": 4.15,
+"volume": 907.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:46:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 1014.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:47:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.1,
+"close": 4.13,
+"volume": 2099.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:48:00",
+"open": 4.1,
+"high": 4.11,
+"low": 4.1,
+"close": 4.11,
+"volume": 1271.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:49:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 545.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:50:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 1202.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:51:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.01,
+"close": 4.02,
+"volume": 5005.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:52:00",
+"open": 4.01,
+"high": 4.01,
+"low": 3.94,
+"close": 3.94,
+"volume": 8290.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:53:00",
+"open": 4.0255,
+"high": 4.0255,
+"low": 4.02,
+"close": 4.02,
+"volume": 1305.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:54:00",
+"open": 4.07,
+"high": 4.07,
+"low": 4.07,
+"close": 4.07,
+"volume": 1207.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:55:00",
+"open": 4.07,
+"high": 4.1554,
+"low": 4.07,
+"close": 4.12,
+"volume": 1030.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:56:00",
+"open": 4.12,
+"high": 4.13,
+"low": 4.12,
+"close": 4.13,
+"volume": 1417.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:57:00",
+"open": 4.12,
+"high": 4.13,
+"low": 4.07,
+"close": 4.07,
+"volume": 1664.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:58:00",
+"open": 4.07,
+"high": 4.07,
+"low": 4.06,
+"close": 4.06,
+"volume": 1404.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T06:59:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.06,
+"close": 4.06,
+"volume": 422.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:00:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.05,
+"close": 4.05,
+"volume": 1035.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:01:00",
+"open": 4.07,
+"high": 4.07,
+"low": 4.07,
+"close": 4.07,
+"volume": 917.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:02:00",
+"open": 4.07,
+"high": 4.07,
+"low": 4.07,
+"close": 4.07,
+"volume": 498.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:03:00",
+"open": 4.08,
+"high": 4.08,
+"low": 4.08,
+"close": 4.08,
+"volume": 511.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:05:00",
+"open": 4.07,
+"high": 4.07,
+"low": 4.01,
+"close": 4.01,
+"volume": 3334.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:06:00",
+"open": 3.98,
+"high": 3.98,
+"low": 3.98,
+"close": 3.98,
+"volume": 711.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:07:00",
+"open": 3.97,
+"high": 4.0673,
+"low": 3.94,
+"close": 3.96,
+"volume": 4320.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:08:00",
+"open": 3.96,
+"high": 3.96,
+"low": 3.96,
+"close": 3.96,
+"volume": 497.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:09:00",
+"open": 3.99,
+"high": 3.99,
+"low": 3.99,
+"close": 3.99,
+"volume": 400.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:11:00",
+"open": 3.98,
+"high": 4.0654,
+"low": 3.98,
+"close": 4.0654,
+"volume": 1242.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:12:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.06,
+"close": 4.06,
+"volume": 2323.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:13:00",
+"open": 4.09,
+"high": 4.11,
+"low": 4.09,
+"close": 4.11,
+"volume": 1085.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:14:00",
+"open": 4.03,
+"high": 4.03,
+"low": 4.03,
+"close": 4.03,
+"volume": 527.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:15:00",
+"open": 4.04,
+"high": 4.04,
+"low": 4.04,
+"close": 4.04,
+"volume": 676.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:16:00",
+"open": 4.12,
+"high": 4.12,
+"low": 4.07,
+"close": 4.12,
+"volume": 1543.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:17:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 1059.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:18:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 873.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:20:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 651.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:22:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 948.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:23:00",
+"open": 4.13,
+"high": 4.25,
+"low": 4.13,
+"close": 4.25,
+"volume": 1660.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:24:00",
+"open": 4.25,
+"high": 4.25,
+"low": 4.2323,
+"close": 4.25,
+"volume": 4581.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:25:00",
+"open": 4.25,
+"high": 4.25,
+"low": 4.24,
+"close": 4.24,
+"volume": 1447.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:26:00",
+"open": 4.14,
+"high": 4.22,
+"low": 4.14,
+"close": 4.22,
+"volume": 819.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:27:00",
+"open": 4.24,
+"high": 4.25,
+"low": 4.24,
+"close": 4.25,
+"volume": 1686.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:28:00",
+"open": 4.21,
+"high": 4.25,
+"low": 4.21,
+"close": 4.25,
+"volume": 967.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:29:00",
+"open": 4.22,
+"high": 4.22,
+"low": 4.22,
+"close": 4.22,
+"volume": 780.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:30:00",
+"open": 4.25,
+"high": 4.25,
+"low": 4.25,
+"close": 4.25,
+"volume": 527.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:31:00",
+"open": 4.21,
+"high": 4.21,
+"low": 4.21,
+"close": 4.21,
+"volume": 1076.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:32:00",
+"open": 4.21,
+"high": 4.25,
+"low": 4.16,
+"close": 4.16,
+"volume": 2201.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:33:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.15,
+"close": 4.15,
+"volume": 1025.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:35:00",
+"open": 4.2391,
+"high": 4.2391,
+"low": 4.2391,
+"close": 4.2391,
+"volume": 990.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:37:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.09,
+"close": 4.09,
+"volume": 1321.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:38:00",
+"open": 4.09,
+"high": 4.09,
+"low": 4.09,
+"close": 4.09,
+"volume": 611.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:39:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.07,
+"close": 4.09,
+"volume": 1993.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:40:00",
+"open": 4.08,
+"high": 4.08,
+"low": 4.08,
+"close": 4.08,
+"volume": 1154.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:41:00",
+"open": 4.04,
+"high": 4.09,
+"low": 4.04,
+"close": 4.08,
+"volume": 1871.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:42:00",
+"open": 4.08,
+"high": 4.09,
+"low": 4.08,
+"close": 4.08,
+"volume": 1391.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:45:00",
+"open": 4.1764,
+"high": 4.1764,
+"low": 4.11,
+"close": 4.11,
+"volume": 2209.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:46:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 674.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:47:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 378.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:48:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 538.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:49:00",
+"open": 4.11,
+"high": 4.11,
+"low": 4.11,
+"close": 4.11,
+"volume": 648.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:51:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 773.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:52:00",
+"open": 4.17,
+"high": 4.2,
+"low": 4.15,
+"close": 4.2,
+"volume": 1657.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:53:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.18,
+"close": 4.18,
+"volume": 722.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:55:00",
+"open": 4.2,
+"high": 4.2,
+"low": 4.16,
+"close": 4.16,
+"volume": 777.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:56:00",
+"open": 4.16,
+"high": 4.21,
+"low": 4.16,
+"close": 4.21,
+"volume": 1008.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:57:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 336.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:58:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 405.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T07:59:00",
+"open": 4.18,
+"high": 4.19,
+"low": 4.17,
+"close": 4.17,
+"volume": 1436.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:03:00",
+"open": 4.15,
+"high": 4.17,
+"low": 4.15,
+"close": 4.17,
+"volume": 957.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:04:00",
+"open": 4.19,
+"high": 4.19,
+"low": 4.19,
+"close": 4.19,
+"volume": 685.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:05:00",
+"open": 4.2,
+"high": 4.2,
+"low": 4.2,
+"close": 4.2,
+"volume": 787.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:06:00",
+"open": 4.2,
+"high": 4.2,
+"low": 4.2,
+"close": 4.2,
+"volume": 783.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:07:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.18,
+"close": 4.18,
+"volume": 969.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:08:00",
+"open": 4.19,
+"high": 4.2,
+"low": 4.19,
+"close": 4.2,
+"volume": 1706.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:10:00",
+"open": 4.18,
+"high": 4.2,
+"low": 4.18,
+"close": 4.2,
+"volume": 820.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:11:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.18,
+"close": 4.18,
+"volume": 804.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:12:00",
+"open": 4.1,
+"high": 4.1,
+"low": 4.05,
+"close": 4.05,
+"volume": 3384.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:13:00",
+"open": 4.1,
+"high": 4.2,
+"low": 4.1,
+"close": 4.2,
+"volume": 1862.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:14:00",
+"open": 4.21,
+"high": 4.23,
+"low": 4.21,
+"close": 4.22,
+"volume": 2447.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:15:00",
+"open": 4.22,
+"high": 4.22,
+"low": 4.2,
+"close": 4.2,
+"volume": 1401.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:16:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.15,
+"close": 4.15,
+"volume": 1009.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:17:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.14,
+"close": 4.14,
+"volume": 591.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:19:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.17,
+"close": 4.17,
+"volume": 521.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:20:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 560.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:21:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.17,
+"close": 4.17,
+"volume": 894.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:24:00",
+"open": 4.13,
+"high": 4.13,
+"low": 4.13,
+"close": 4.13,
+"volume": 484.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:25:00",
+"open": 4.1,
+"high": 4.1,
+"low": 4.08,
+"close": 4.1,
+"volume": 1778.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:26:00",
+"open": 4.1,
+"high": 4.1,
+"low": 4.1,
+"close": 4.1,
+"volume": 1066.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:27:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.06,
+"close": 4.06,
+"volume": 641.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:28:00",
+"open": 4.07,
+"high": 4.15,
+"low": 4.06,
+"close": 4.15,
+"volume": 1709.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:29:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.17,
+"close": 4.17,
+"volume": 766.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:30:00",
+"open": 4.17,
+"high": 4.17,
+"low": 4.17,
+"close": 4.17,
+"volume": 252.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:31:00",
+"open": 4.15,
+"high": 4.15,
+"low": 4.15,
+"close": 4.15,
+"volume": 614.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:34:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 306.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:35:00",
+"open": 4.16,
+"high": 4.17,
+"low": 4.16,
+"close": 4.17,
+"volume": 620.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:36:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.12,
+"close": 4.12,
+"volume": 2150.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:37:00",
+"open": 4.12,
+"high": 4.12,
+"low": 4.12,
+"close": 4.12,
+"volume": 658.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:38:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.1,
+"close": 4.1,
+"volume": 1858.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:41:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.23,
+"close": 4.23,
+"volume": 1602.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:43:00",
+"open": 4.23,
+"high": 4.23,
+"low": 4.23,
+"close": 4.23,
+"volume": 718.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:44:00",
+"open": 4.18,
+"high": 4.18,
+"low": 4.18,
+"close": 4.18,
+"volume": 920.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:46:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 1061.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:47:00",
+"open": 4.14,
+"high": 4.14,
+"low": 4.14,
+"close": 4.14,
+"volume": 686.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:54:00",
+"open": 4.16,
+"high": 4.16,
+"low": 4.16,
+"close": 4.16,
+"volume": 570.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T08:58:00",
+"open": 4.08,
+"high": 4.08,
+"low": 4.08,
+"close": 4.08,
+"volume": 835.0,
+"session": "closed"
+},
+{
+"ts_utc": "2026-12-11T09:00:00",
+"open": 4.06,
+"high": 4.35,
+"low": 3.7,
+"close": 4.22,
+"volume": 81026.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:01:00",
+"open": 4.2414,
+"high": 4.71,
+"low": 4.21,
+"close": 4.6826,
+"volume": 221679.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:02:00",
+"open": 4.62,
+"high": 4.6651,
+"low": 4.24,
+"close": 4.35,
+"volume": 178899.422555,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:03:00",
+"open": 4.3,
+"high": 4.35,
+"low": 4.22,
+"close": 4.23,
+"volume": 79540.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:04:00",
+"open": 4.21,
+"high": 4.4699,
+"low": 4.15,
+"close": 4.3816,
+"volume": 84925.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:05:00",
+"open": 4.39,
+"high": 4.43,
+"low": 4.28,
+"close": 4.31,
+"volume": 60188.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:06:00",
+"open": 4.3,
+"high": 4.4,
+"low": 4.24,
+"close": 4.28,
+"volume": 55200.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:07:00",
+"open": 4.261,
+"high": 4.2661,
+"low": 4.14,
+"close": 4.19,
+"volume": 55970.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:08:00",
+"open": 4.17,
+"high": 4.1968,
+"low": 4.0815,
+"close": 4.149,
+"volume": 46389.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:09:00",
+"open": 4.14,
+"high": 4.15,
+"low": 4.0,
+"close": 4.041,
+"volume": 45437.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:10:00",
+"open": 4.0491,
+"high": 4.1799,
+"low": 3.96,
+"close": 4.01,
+"volume": 54372.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:11:00",
+"open": 3.99,
+"high": 4.02,
+"low": 3.79,
+"close": 3.83,
+"volume": 92128.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:12:00",
+"open": 3.82,
+"high": 3.9,
+"low": 3.82,
+"close": 3.88,
+"volume": 56073.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:13:00",
+"open": 3.86,
+"high": 4.04,
+"low": 3.84,
+"close": 4.04,
+"volume": 49916.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:14:00",
+"open": 4.0182,
+"high": 4.06,
+"low": 3.88,
+"close": 3.963,
+"volume": 35004.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:15:00",
+"open": 3.92,
+"high": 4.0,
+"low": 3.74,
+"close": 3.77,
+"volume": 49427.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:16:00",
+"open": 3.7798,
+"high": 3.84,
+"low": 3.73,
+"close": 3.84,
+"volume": 48336.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:17:00",
+"open": 3.84,
+"high": 3.94,
+"low": 3.84,
+"close": 3.8905,
+"volume": 36825.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:18:00",
+"open": 3.9,
+"high": 3.96,
+"low": 3.8211,
+"close": 3.9456,
+"volume": 23719.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:19:00",
+"open": 3.9393,
+"high": 3.9907,
+"low": 3.8702,
+"close": 3.91,
+"volume": 28640.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:20:00",
+"open": 3.8833,
+"high": 3.91,
+"low": 3.55,
+"close": 3.66,
+"volume": 84985.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:21:00",
+"open": 3.65,
+"high": 3.65,
+"low": 3.33,
+"close": 3.38,
+"volume": 109798.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:22:00",
+"open": 3.38,
+"high": 3.4982,
+"low": 3.37,
+"close": 3.45,
+"volume": 65912.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:23:00",
+"open": 3.4509,
+"high": 3.55,
+"low": 3.35,
+"close": 3.4368,
+"volume": 69709.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:24:00",
+"open": 3.44,
+"high": 3.5,
+"low": 3.3833,
+"close": 3.3833,
+"volume": 29597.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:25:00",
+"open": 3.41,
+"high": 3.48,
+"low": 3.4,
+"close": 3.4445,
+"volume": 24112.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:26:00",
+"open": 3.46,
+"high": 3.58,
+"low": 3.44,
+"close": 3.57,
+"volume": 28014.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:27:00",
+"open": 3.56,
+"high": 3.58,
+"low": 3.49,
+"close": 3.51,
+"volume": 33248.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:28:00",
+"open": 3.51,
+"high": 3.5962,
+"low": 3.5,
+"close": 3.5567,
+"volume": 16746.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:29:00",
+"open": 3.5326,
+"high": 3.56,
+"low": 3.45,
+"close": 3.46,
+"volume": 31091.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:30:00",
+"open": 3.4568,
+"high": 3.5283,
+"low": 3.45,
+"close": 3.45,
+"volume": 15640.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:31:00",
+"open": 3.4836,
+"high": 3.51,
+"low": 3.43,
+"close": 3.46,
+"volume": 18972.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:32:00",
+"open": 3.44,
+"high": 3.478,
+"low": 3.43,
+"close": 3.47,
+"volume": 27245.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:33:00",
+"open": 3.4646,
+"high": 3.58,
+"low": 3.45,
+"close": 3.55,
+"volume": 29161.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:34:00",
+"open": 3.55,
+"high": 3.6799,
+"low": 3.54,
+"close": 3.59,
+"volume": 29218.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:35:00",
+"open": 3.59,
+"high": 3.59,
+"low": 3.53,
+"close": 3.53,
+"volume": 14749.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:36:00",
+"open": 3.5379,
+"high": 3.5379,
+"low": 3.4555,
+"close": 3.48,
+"volume": 19577.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:37:00",
+"open": 3.48,
+"high": 3.5,
+"low": 3.45,
+"close": 3.48,
+"volume": 16219.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:38:00",
+"open": 3.4636,
+"high": 3.49,
+"low": 3.32,
+"close": 3.36,
+"volume": 45082.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:39:00",
+"open": 3.4,
+"high": 3.4155,
+"low": 3.0701,
+"close": 3.14,
+"volume": 90056.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:40:00",
+"open": 3.14,
+"high": 3.176,
+"low": 3.05,
+"close": 3.06,
+"volume": 69663.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:41:00",
+"open": 3.05,
+"high": 3.14,
+"low": 3.04,
+"close": 3.14,
+"volume": 44677.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:42:00",
+"open": 3.14,
+"high": 3.15,
+"low": 3.06,
+"close": 3.07,
+"volume": 34530.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:43:00",
+"open": 3.07,
+"high": 3.11,
+"low": 3.04,
+"close": 3.08,
+"volume": 42040.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:44:00",
+"open": 3.0707,
+"high": 3.12,
+"low": 3.04,
+"close": 3.09,
+"volume": 18553.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:45:00",
+"open": 3.091,
+"high": 3.1,
+"low": 3.07,
+"close": 3.08,
+"volume": 15474.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:46:00",
+"open": 3.0792,
+"high": 3.1551,
+"low": 3.05,
+"close": 3.1551,
+"volume": 18410.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:47:00",
+"open": 3.12,
+"high": 3.15,
+"low": 3.1,
+"close": 3.1354,
+"volume": 17334.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:48:00",
+"open": 3.11,
+"high": 3.13,
+"low": 3.08,
+"close": 3.1208,
+"volume": 6290.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:49:00",
+"open": 3.1297,
+"high": 3.14,
+"low": 3.1297,
+"close": 3.13,
+"volume": 6434.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:50:00",
+"open": 3.12,
+"high": 3.1274,
+"low": 3.0883,
+"close": 3.11,
+"volume": 11910.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:51:00",
+"open": 3.14,
+"high": 3.23,
+"low": 3.1103,
+"close": 3.23,
+"volume": 13024.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:52:00",
+"open": 3.22,
+"high": 3.25,
+"low": 3.18,
+"close": 3.21,
+"volume": 18718.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:53:00",
+"open": 3.21,
+"high": 3.21,
+"low": 3.18,
+"close": 3.1991,
+"volume": 7814.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:54:00",
+"open": 3.19,
+"high": 3.19,
+"low": 3.11,
+"close": 3.11,
+"volume": 11021.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:55:00",
+"open": 3.1091,
+"high": 3.12,
+"low": 3.08,
+"close": 3.1,
+"volume": 6033.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:56:00",
+"open": 3.09,
+"high": 3.11,
+"low": 2.26,
+"close": 2.29,
+"volume": 182910.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:57:00",
+"open": 2.31,
+"high": 2.45,
+"low": 2.31,
+"close": 2.35,
+"volume": 67012.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:58:00",
+"open": 2.36,
+"high": 2.43,
+"low": 2.28,
+"close": 2.3134,
+"volume": 50711.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T09:59:00",
+"open": 2.31,
+"high": 2.35,
+"low": 2.26,
+"close": 2.28,
+"volume": 64932.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:00:00",
+"open": 2.2622,
+"high": 2.42,
+"low": 2.2622,
+"close": 2.3491,
+"volume": 33802.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:01:00",
+"open": 2.3497,
+"high": 2.45,
+"low": 2.33,
+"close": 2.45,
+"volume": 27677.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:02:00",
+"open": 2.45,
+"high": 2.5091,
+"low": 2.4,
+"close": 2.4414,
+"volume": 29521.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:03:00",
+"open": 2.41,
+"high": 2.48,
+"low": 2.41,
+"close": 2.45,
+"volume": 14314.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:04:00",
+"open": 2.4616,
+"high": 2.48,
+"low": 2.355,
+"close": 2.4163,
+"volume": 17918.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:05:00",
+"open": 2.47,
+"high": 2.4778,
+"low": 2.1301,
+"close": 2.2,
+"volume": 38461.800368,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:06:00",
+"open": 2.3,
+"high": 2.33,
+"low": 2.2149,
+"close": 2.25,
+"volume": 25026.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:07:00",
+"open": 2.261,
+"high": 2.2693,
+"low": 2.12,
+"close": 2.21,
+"volume": 62096.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:08:00",
+"open": 2.21,
+"high": 2.3,
+"low": 2.18,
+"close": 2.2484,
+"volume": 31796.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:09:00",
+"open": 2.25,
+"high": 2.29,
+"low": 2.2,
+"close": 2.25,
+"volume": 24444.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:10:00",
+"open": 2.2321,
+"high": 2.27,
+"low": 2.21,
+"close": 2.27,
+"volume": 19236.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:11:00",
+"open": 2.24,
+"high": 2.28,
+"low": 2.21,
+"close": 2.25,
+"volume": 9112.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:12:00",
+"open": 2.2494,
+"high": 2.2632,
+"low": 2.22,
+"close": 2.23,
+"volume": 10644.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:13:00",
+"open": 2.22,
+"high": 2.24,
+"low": 2.17,
+"close": 2.24,
+"volume": 28618.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:14:00",
+"open": 2.2491,
+"high": 2.25,
+"low": 2.22,
+"close": 2.22,
+"volume": 12981.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:15:00",
+"open": 2.22,
+"high": 2.2729,
+"low": 2.22,
+"close": 2.2729,
+"volume": 11123.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:16:00",
+"open": 2.27,
+"high": 2.27,
+"low": 2.24,
+"close": 2.25,
+"volume": 8894.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:17:00",
+"open": 2.249,
+"high": 2.2491,
+"low": 2.21,
+"close": 2.21,
+"volume": 5605.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:18:00",
+"open": 2.22,
+"high": 2.23,
+"low": 2.21,
+"close": 2.23,
+"volume": 6524.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:19:00",
+"open": 2.229,
+"high": 2.229,
+"low": 2.1809,
+"close": 2.19,
+"volume": 18363.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:20:00",
+"open": 2.19,
+"high": 2.32,
+"low": 2.19,
+"close": 2.31,
+"volume": 21993.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:21:00",
+"open": 2.3098,
+"high": 2.4,
+"low": 2.3,
+"close": 2.38,
+"volume": 21577.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:22:00",
+"open": 2.38,
+"high": 2.55,
+"low": 2.38,
+"close": 2.45,
+"volume": 56907.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:23:00",
+"open": 2.44,
+"high": 2.45,
+"low": 2.3436,
+"close": 2.3718,
+"volume": 24866.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:24:00",
+"open": 2.38,
+"high": 2.46,
+"low": 2.3191,
+"close": 2.4293,
+"volume": 13797.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:25:00",
+"open": 2.425,
+"high": 2.43,
+"low": 2.42,
+"close": 2.42,
+"volume": 8749.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:26:00",
+"open": 2.4009,
+"high": 2.45,
+"low": 2.37,
+"close": 2.45,
+"volume": 11830.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:27:00",
+"open": 2.449,
+"high": 2.449,
+"low": 2.3768,
+"close": 2.3768,
+"volume": 6473.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:28:00",
+"open": 2.42,
+"high": 2.42,
+"low": 2.33,
+"close": 2.4,
+"volume": 13011.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:29:00",
+"open": 2.38,
+"high": 2.43,
+"low": 2.333,
+"close": 2.43,
+"volume": 7604.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:30:00",
+"open": 2.43,
+"high": 2.47,
+"low": 2.4275,
+"close": 2.4275,
+"volume": 18542.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:31:00",
+"open": 2.43,
+"high": 2.5,
+"low": 2.4267,
+"close": 2.4776,
+"volume": 9228.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:32:00",
+"open": 2.53,
+"high": 2.5811,
+"low": 2.5,
+"close": 2.57,
+"volume": 21524.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:33:00",
+"open": 2.5707,
+"high": 2.68,
+"low": 2.51,
+"close": 2.5224,
+"volume": 39398.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:34:00",
+"open": 2.52,
+"high": 2.58,
+"low": 2.5,
+"close": 2.58,
+"volume": 23889.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:35:00",
+"open": 2.6,
+"high": 2.7175,
+"low": 2.6,
+"close": 2.6885,
+"volume": 39796.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:36:00",
+"open": 2.65,
+"high": 2.67,
+"low": 2.5103,
+"close": 2.58,
+"volume": 23088.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:37:00",
+"open": 2.5666,
+"high": 2.6,
+"low": 2.4944,
+"close": 2.5209,
+"volume": 23387.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:38:00",
+"open": 2.57,
+"high": 2.58,
+"low": 2.543,
+"close": 2.5696,
+"volume": 9925.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:39:00",
+"open": 2.52,
+"high": 2.5399,
+"low": 2.48,
+"close": 2.48,
+"volume": 15660.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:40:00",
+"open": 2.48,
+"high": 2.5169,
+"low": 2.421,
+"close": 2.421,
+"volume": 8857.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:41:00",
+"open": 2.43,
+"high": 2.43,
+"low": 2.34,
+"close": 2.38,
+"volume": 21753.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:42:00",
+"open": 2.39,
+"high": 2.39,
+"low": 2.2193,
+"close": 2.26,
+"volume": 38659.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:43:00",
+"open": 2.2579,
+"high": 2.3,
+"low": 2.24,
+"close": 2.26,
+"volume": 15823.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:44:00",
+"open": 2.27,
+"high": 2.28,
+"low": 2.2579,
+"close": 2.26,
+"volume": 14558.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:45:00",
+"open": 2.25,
+"high": 2.2725,
+"low": 2.1926,
+"close": 2.257,
+"volume": 22137.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:46:00",
+"open": 2.22,
+"high": 2.28,
+"low": 2.22,
+"close": 2.28,
+"volume": 10886.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:47:00",
+"open": 2.27,
+"high": 2.27,
+"low": 2.24,
+"close": 2.24,
+"volume": 4715.497335,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:48:00",
+"open": 2.25,
+"high": 2.2648,
+"low": 2.23,
+"close": 2.2371,
+"volume": 6160.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:49:00",
+"open": 2.23,
+"high": 2.23,
+"low": 2.19,
+"close": 2.19,
+"volume": 15840.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:50:00",
+"open": 2.191,
+"high": 2.26,
+"low": 2.1909,
+"close": 2.2563,
+"volume": 7022.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:51:00",
+"open": 2.24,
+"high": 2.26,
+"low": 2.24,
+"close": 2.258,
+"volume": 4350.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:52:00",
+"open": 2.2578,
+"high": 2.2579,
+"low": 2.08,
+"close": 2.11,
+"volume": 24419.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:53:00",
+"open": 2.08,
+"high": 2.19,
+"low": 2.08,
+"close": 2.16,
+"volume": 18078.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:54:00",
+"open": 2.16,
+"high": 2.1991,
+"low": 2.16,
+"close": 2.1601,
+"volume": 5526.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:55:00",
+"open": 2.17,
+"high": 2.179,
+"low": 2.1143,
+"close": 2.1143,
+"volume": 9588.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:56:00",
+"open": 2.12,
+"high": 2.13,
+"low": 2.08,
+"close": 2.1142,
+"volume": 12844.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:57:00",
+"open": 2.1201,
+"high": 2.14,
+"low": 2.1201,
+"close": 2.14,
+"volume": 2660.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:58:00",
+"open": 2.1562,
+"high": 2.1982,
+"low": 2.1409,
+"close": 2.1794,
+"volume": 6607.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T10:59:00",
+"open": 2.1799,
+"high": 2.2,
+"low": 2.17,
+"close": 2.1991,
+"volume": 3525.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:00:00",
+"open": 2.1991,
+"high": 2.1991,
+"low": 2.17,
+"close": 2.19,
+"volume": 4633.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:01:00",
+"open": 2.18,
+"high": 2.2,
+"low": 2.17,
+"close": 2.19,
+"volume": 5133.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:02:00",
+"open": 2.15,
+"high": 2.19,
+"low": 2.15,
+"close": 2.18,
+"volume": 5567.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:03:00",
+"open": 2.2,
+"high": 2.26,
+"low": 2.2,
+"close": 2.23,
+"volume": 8907.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:04:00",
+"open": 2.23,
+"high": 2.33,
+"low": 2.23,
+"close": 2.3,
+"volume": 12592.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:05:00",
+"open": 2.2205,
+"high": 2.3191,
+"low": 2.2205,
+"close": 2.3,
+"volume": 7078.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:06:00",
+"open": 2.35,
+"high": 2.48,
+"low": 2.34,
+"close": 2.43,
+"volume": 14233.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:07:00",
+"open": 2.4369,
+"high": 2.4369,
+"low": 2.34,
+"close": 2.38,
+"volume": 14196.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:08:00",
+"open": 2.39,
+"high": 2.4335,
+"low": 2.3582,
+"close": 2.3582,
+"volume": 7131.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:09:00",
+"open": 2.35,
+"high": 2.35,
+"low": 2.33,
+"close": 2.33,
+"volume": 4522.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:10:00",
+"open": 2.33,
+"high": 2.3392,
+"low": 2.33,
+"close": 2.3391,
+"volume": 2424.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:11:00",
+"open": 2.34,
+"high": 2.34,
+"low": 2.3,
+"close": 2.3,
+"volume": 4158.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:12:00",
+"open": 2.2954,
+"high": 2.34,
+"low": 2.29,
+"close": 2.34,
+"volume": 2634.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:13:00",
+"open": 2.3391,
+"high": 2.39,
+"low": 2.33,
+"close": 2.39,
+"volume": 8662.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:14:00",
+"open": 2.3908,
+"high": 2.48,
+"low": 2.3908,
+"close": 2.4369,
+"volume": 7429.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:15:00",
+"open": 2.44,
+"high": 2.44,
+"low": 2.39,
+"close": 2.39,
+"volume": 10965.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:16:00",
+"open": 2.36,
+"high": 2.4,
+"low": 2.36,
+"close": 2.4,
+"volume": 4131.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:17:00",
+"open": 2.44,
+"high": 2.4695,
+"low": 2.44,
+"close": 2.4674,
+"volume": 6300.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:18:00",
+"open": 2.4686,
+"high": 2.479,
+"low": 2.4168,
+"close": 2.4234,
+"volume": 7811.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:19:00",
+"open": 2.45,
+"high": 2.4593,
+"low": 2.45,
+"close": 2.4506,
+"volume": 3436.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:20:00",
+"open": 2.45,
+"high": 2.45,
+"low": 2.43,
+"close": 2.4466,
+"volume": 4350.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:21:00",
+"open": 2.4284,
+"high": 2.48,
+"low": 2.42,
+"close": 2.48,
+"volume": 8153.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:22:00",
+"open": 2.48,
+"high": 2.48,
+"low": 2.45,
+"close": 2.4679,
+"volume": 7072.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:23:00",
+"open": 2.4678,
+"high": 2.4678,
+"low": 2.45,
+"close": 2.45,
+"volume": 3223.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:24:00",
+"open": 2.46,
+"high": 2.47,
+"low": 2.4105,
+"close": 2.47,
+"volume": 9677.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:25:00",
+"open": 2.46,
+"high": 2.47,
+"low": 2.4421,
+"close": 2.4693,
+"volume": 4150.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:26:00",
+"open": 2.46,
+"high": 2.56,
+"low": 2.44,
+"close": 2.55,
+"volume": 18932.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:27:00",
+"open": 2.54,
+"high": 2.57,
+"low": 2.4867,
+"close": 2.5441,
+"volume": 11749.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:28:00",
+"open": 2.5441,
+"high": 2.55,
+"low": 2.5,
+"close": 2.5,
+"volume": 9356.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:29:00",
+"open": 2.48,
+"high": 2.5636,
+"low": 2.48,
+"close": 2.5,
+"volume": 8378.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:30:00",
+"open": 2.5,
+"high": 2.5,
+"low": 2.44,
+"close": 2.4685,
+"volume": 7303.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:31:00",
+"open": 2.44,
+"high": 2.47,
+"low": 2.44,
+"close": 2.46,
+"volume": 3681.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:32:00",
+"open": 2.4691,
+"high": 2.47,
+"low": 2.44,
+"close": 2.44,
+"volume": 5831.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:33:00",
+"open": 2.42,
+"high": 2.45,
+"low": 2.41,
+"close": 2.45,
+"volume": 3001.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:34:00",
+"open": 2.49,
+"high": 2.5,
+"low": 2.4779,
+"close": 2.48,
+"volume": 2330.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:35:00",
+"open": 2.4959,
+"high": 2.4972,
+"low": 2.46,
+"close": 2.46,
+"volume": 3313.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:36:00",
+"open": 2.46,
+"high": 2.46,
+"low": 2.45,
+"close": 2.4561,
+"volume": 2607.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:37:00",
+"open": 2.47,
+"high": 2.47,
+"low": 2.45,
+"close": 2.45,
+"volume": 1986.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:38:00",
+"open": 2.45,
+"high": 2.48,
+"low": 2.45,
+"close": 2.48,
+"volume": 1888.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:39:00",
+"open": 2.47,
+"high": 2.473,
+"low": 2.47,
+"close": 2.473,
+"volume": 2423.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:40:00",
+"open": 2.47,
+"high": 2.4733,
+"low": 2.47,
+"close": 2.4733,
+"volume": 1217.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:41:00",
+"open": 2.5,
+"high": 2.5,
+"low": 2.49,
+"close": 2.5,
+"volume": 5705.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:42:00",
+"open": 2.5,
+"high": 2.5,
+"low": 2.49,
+"close": 2.5,
+"volume": 5619.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:43:00",
+"open": 2.491,
+"high": 2.5299,
+"low": 2.48,
+"close": 2.49,
+"volume": 3139.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:44:00",
+"open": 2.5,
+"high": 2.5,
+"low": 2.4527,
+"close": 2.46,
+"volume": 4290.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:45:00",
+"open": 2.46,
+"high": 2.46,
+"low": 2.46,
+"close": 2.46,
+"volume": 1424.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:46:00",
+"open": 2.45,
+"high": 2.4597,
+"low": 2.43,
+"close": 2.43,
+"volume": 4594.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:47:00",
+"open": 2.42,
+"high": 2.4441,
+"low": 2.42,
+"close": 2.4369,
+"volume": 1547.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:48:00",
+"open": 2.43,
+"high": 2.43,
+"low": 2.43,
+"close": 2.43,
+"volume": 525.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:49:00",
+"open": 2.4304,
+"high": 2.44,
+"low": 2.4304,
+"close": 2.44,
+"volume": 670.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:50:00",
+"open": 2.44,
+"high": 2.44,
+"low": 2.44,
+"close": 2.44,
+"volume": 759.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:51:00",
+"open": 2.44,
+"high": 2.44,
+"low": 2.359,
+"close": 2.38,
+"volume": 7900.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:52:00",
+"open": 2.3895,
+"high": 2.43,
+"low": 2.3216,
+"close": 2.4,
+"volume": 7748.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:53:00",
+"open": 2.38,
+"high": 2.45,
+"low": 2.38,
+"close": 2.43,
+"volume": 2518.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:54:00",
+"open": 2.45,
+"high": 2.47,
+"low": 2.43,
+"close": 2.43,
+"volume": 4999.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:55:00",
+"open": 2.4,
+"high": 2.4,
+"low": 2.4,
+"close": 2.4,
+"volume": 2821.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:56:00",
+"open": 2.4,
+"high": 2.4,
+"low": 2.39,
+"close": 2.39,
+"volume": 7093.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T11:59:00",
+"open": 2.4,
+"high": 2.4,
+"low": 2.4,
+"close": 2.4,
+"volume": 1047.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:00:00",
+"open": 2.39,
+"high": 2.5,
+"low": 2.38,
+"close": 2.49,
+"volume": 19790.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:01:00",
+"open": 2.49,
+"high": 2.58,
+"low": 2.46,
+"close": 2.58,
+"volume": 25115.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:02:00",
+"open": 2.57,
+"high": 2.58,
+"low": 2.54,
+"close": 2.5569,
+"volume": 8816.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:03:00",
+"open": 2.5569,
+"high": 2.56,
+"low": 2.53,
+"close": 2.53,
+"volume": 5202.32,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:04:00",
+"open": 2.54,
+"high": 2.57,
+"low": 2.53,
+"close": 2.53,
+"volume": 7781.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:05:00",
+"open": 2.5578,
+"high": 2.58,
+"low": 2.53,
+"close": 2.57,
+"volume": 9539.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:06:00",
+"open": 2.5799,
+"high": 2.68,
+"low": 2.57,
+"close": 2.65,
+"volume": 19182.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:07:00",
+"open": 2.69,
+"high": 2.83,
+"low": 2.67,
+"close": 2.785,
+"volume": 60316.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:08:00",
+"open": 2.79,
+"high": 2.84,
+"low": 2.76,
+"close": 2.82,
+"volume": 29196.911347,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:09:00",
+"open": 2.84,
+"high": 2.85,
+"low": 2.69,
+"close": 2.76,
+"volume": 34085.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:10:00",
+"open": 2.75,
+"high": 2.77,
+"low": 2.62,
+"close": 2.62,
+"volume": 26998.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:11:00",
+"open": 2.6297,
+"high": 2.75,
+"low": 2.62,
+"close": 2.72,
+"volume": 14080.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:12:00",
+"open": 2.75,
+"high": 2.8,
+"low": 2.72,
+"close": 2.7501,
+"volume": 20338.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:13:00",
+"open": 2.77,
+"high": 2.8,
+"low": 2.75,
+"close": 2.76,
+"volume": 16511.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:14:00",
+"open": 2.7,
+"high": 2.75,
+"low": 2.63,
+"close": 2.75,
+"volume": 14842.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:15:00",
+"open": 2.73,
+"high": 2.79,
+"low": 2.71,
+"close": 2.74,
+"volume": 14438.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:16:00",
+"open": 2.74,
+"high": 2.79,
+"low": 2.67,
+"close": 2.67,
+"volume": 19925.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:17:00",
+"open": 2.6716,
+"high": 2.73,
+"low": 2.67,
+"close": 2.73,
+"volume": 4306.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:18:00",
+"open": 2.73,
+"high": 2.74,
+"low": 2.68,
+"close": 2.68,
+"volume": 5099.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:19:00",
+"open": 2.6838,
+"high": 2.7,
+"low": 2.67,
+"close": 2.68,
+"volume": 3822.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:20:00",
+"open": 2.6829,
+"high": 2.7,
+"low": 2.68,
+"close": 2.7,
+"volume": 1802.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:21:00",
+"open": 2.68,
+"high": 2.68,
+"low": 2.67,
+"close": 2.68,
+"volume": 2190.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:22:00",
+"open": 2.67,
+"high": 2.69,
+"low": 2.67,
+"close": 2.69,
+"volume": 2723.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:23:00",
+"open": 2.69,
+"high": 2.69,
+"low": 2.67,
+"close": 2.68,
+"volume": 2705.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:24:00",
+"open": 2.68,
+"high": 2.7247,
+"low": 2.68,
+"close": 2.69,
+"volume": 1819.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:25:00",
+"open": 2.729,
+"high": 2.8,
+"low": 2.7,
+"close": 2.8,
+"volume": 6928.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:26:00",
+"open": 2.82,
+"high": 2.85,
+"low": 2.81,
+"close": 2.8207,
+"volume": 17885.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:27:00",
+"open": 2.8203,
+"high": 2.86,
+"low": 2.81,
+"close": 2.83,
+"volume": 15217.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:28:00",
+"open": 2.82,
+"high": 2.8333,
+"low": 2.79,
+"close": 2.81,
+"volume": 10111.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:29:00",
+"open": 2.79,
+"high": 2.81,
+"low": 2.71,
+"close": 2.75,
+"volume": 9660.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:30:00",
+"open": 2.8132,
+"high": 2.91,
+"low": 2.75,
+"close": 2.87,
+"volume": 21133.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:31:00",
+"open": 2.89,
+"high": 3.05,
+"low": 2.88,
+"close": 3.05,
+"volume": 60052.173298,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:32:00",
+"open": 3.01,
+"high": 3.134,
+"low": 2.95,
+"close": 3.1,
+"volume": 53715.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:33:00",
+"open": 3.11,
+"high": 3.2499,
+"low": 3.04,
+"close": 3.18,
+"volume": 91903.450575,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:34:00",
+"open": 3.1475,
+"high": 3.24,
+"low": 3.11,
+"close": 3.21,
+"volume": 78982.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:35:00",
+"open": 3.2,
+"high": 3.47,
+"low": 3.1903,
+"close": 3.44,
+"volume": 129610.733664,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:36:00",
+"open": 3.41,
+"high": 3.62,
+"low": 3.39,
+"close": 3.42,
+"volume": 183583.32,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:37:00",
+"open": 3.47,
+"high": 3.47,
+"low": 3.2,
+"close": 3.25,
+"volume": 105243.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:38:00",
+"open": 3.25,
+"high": 3.3,
+"low": 3.1,
+"close": 3.3,
+"volume": 68703.398609,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:39:00",
+"open": 3.32,
+"high": 3.34,
+"low": 3.1754,
+"close": 3.2,
+"volume": 32606.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:40:00",
+"open": 3.19,
+"high": 3.49,
+"low": 3.19,
+"close": 3.34,
+"volume": 95083.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:41:00",
+"open": 3.3303,
+"high": 3.3303,
+"low": 3.22,
+"close": 3.29,
+"volume": 32064.718562,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:42:00",
+"open": 3.25,
+"high": 3.29,
+"low": 3.24,
+"close": 3.27,
+"volume": 11488.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:43:00",
+"open": 3.27,
+"high": 3.33,
+"low": 3.13,
+"close": 3.21,
+"volume": 36952.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:44:00",
+"open": 3.26,
+"high": 3.2935,
+"low": 3.19,
+"close": 3.2021,
+"volume": 23040.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:45:00",
+"open": 3.21,
+"high": 3.38,
+"low": 3.21,
+"close": 3.32,
+"volume": 21984.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:46:00",
+"open": 3.29,
+"high": 3.32,
+"low": 3.25,
+"close": 3.31,
+"volume": 16543.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:47:00",
+"open": 3.32,
+"high": 3.44,
+"low": 3.32,
+"close": 3.3802,
+"volume": 58604.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:48:00",
+"open": 3.39,
+"high": 3.4999,
+"low": 3.3301,
+"close": 3.39,
+"volume": 69788.411807,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:49:00",
+"open": 3.4001,
+"high": 3.57,
+"low": 3.4,
+"close": 3.57,
+"volume": 80747.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:50:00",
+"open": 3.56,
+"high": 4.1526,
+"low": 3.56,
+"close": 4.07,
+"volume": 413406.282232,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:51:00",
+"open": 4.05,
+"high": 4.15,
+"low": 3.89,
+"close": 4.0228,
+"volume": 202251.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:52:00",
+"open": 4.02,
+"high": 4.12,
+"low": 3.94,
+"close": 3.97,
+"volume": 171769.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:53:00",
+"open": 3.95,
+"high": 4.05,
+"low": 3.85,
+"close": 3.96,
+"volume": 128848.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:54:00",
+"open": 3.961,
+"high": 3.98,
+"low": 3.8,
+"close": 3.93,
+"volume": 96231.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:55:00",
+"open": 3.93,
+"high": 3.93,
+"low": 3.83,
+"close": 3.85,
+"volume": 84677.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:56:00",
+"open": 3.8499,
+"high": 4.03,
+"low": 3.7801,
+"close": 3.8,
+"volume": 165298.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:57:00",
+"open": 3.8,
+"high": 3.8,
+"low": 3.53,
+"close": 3.67,
+"volume": 234018.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:58:00",
+"open": 3.682,
+"high": 3.86,
+"low": 3.63,
+"close": 3.7495,
+"volume": 90835.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T12:59:00",
+"open": 3.74,
+"high": 4.07,
+"low": 3.73,
+"close": 4.02,
+"volume": 172633.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:00:00",
+"open": 4.02,
+"high": 4.18,
+"low": 3.82,
+"close": 3.82,
+"volume": 272530.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:01:00",
+"open": 3.82,
+"high": 3.9097,
+"low": 3.7201,
+"close": 3.84,
+"volume": 125896.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:02:00",
+"open": 3.85,
+"high": 3.93,
+"low": 3.8,
+"close": 3.88,
+"volume": 82299.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:03:00",
+"open": 3.9,
+"high": 4.06,
+"low": 3.8,
+"close": 4.06,
+"volume": 110608.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:04:00",
+"open": 4.0659,
+"high": 4.09,
+"low": 3.84,
+"close": 3.9124,
+"volume": 77509.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:05:00",
+"open": 3.9155,
+"high": 4.38,
+"low": 3.89,
+"close": 4.2603,
+"volume": 287786.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:06:00",
+"open": 4.3,
+"high": 4.66,
+"low": 4.25,
+"close": 4.4756,
+"volume": 521652.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:07:00",
+"open": 4.45,
+"high": 4.75,
+"low": 4.4,
+"close": 4.59,
+"volume": 414034.92826,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:08:00",
+"open": 4.59,
+"high": 4.66,
+"low": 4.47,
+"close": 4.61,
+"volume": 269512.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:09:00",
+"open": 4.6034,
+"high": 4.68,
+"low": 4.38,
+"close": 4.51,
+"volume": 255112.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:10:00",
+"open": 4.49,
+"high": 4.6,
+"low": 4.3401,
+"close": 4.55,
+"volume": 225775.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:11:00",
+"open": 4.5,
+"high": 4.6,
+"low": 4.39,
+"close": 4.5357,
+"volume": 202157.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:12:00",
+"open": 4.5,
+"high": 4.6,
+"low": 4.2801,
+"close": 4.33,
+"volume": 271592.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:13:00",
+"open": 4.33,
+"high": 4.47,
+"low": 4.29,
+"close": 4.39,
+"volume": 156047.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:14:00",
+"open": 4.3861,
+"high": 4.68,
+"low": 4.37,
+"close": 4.61,
+"volume": 198372.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:15:00",
+"open": 4.62,
+"high": 4.97,
+"low": 4.54,
+"close": 4.86,
+"volume": 593798.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:16:00",
+"open": 4.86,
+"high": 5.2,
+"low": 4.76,
+"close": 4.87,
+"volume": 459478.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:17:00",
+"open": 4.87,
+"high": 4.88,
+"low": 4.7,
+"close": 4.81,
+"volume": 199054.423585,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:18:00",
+"open": 4.8061,
+"high": 4.8061,
+"low": 4.66,
+"close": 4.69,
+"volume": 185498.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:19:00",
+"open": 4.69,
+"high": 4.8,
+"low": 4.6,
+"close": 4.68,
+"volume": 198763.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:20:00",
+"open": 4.68,
+"high": 4.77,
+"low": 4.65,
+"close": 4.7191,
+"volume": 97163.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:21:00",
+"open": 4.7,
+"high": 4.83,
+"low": 4.69,
+"close": 4.83,
+"volume": 204991.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:22:00",
+"open": 4.83,
+"high": 4.87,
+"low": 4.5501,
+"close": 4.6219,
+"volume": 225493.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:23:00",
+"open": 4.62,
+"high": 4.65,
+"low": 4.46,
+"close": 4.57,
+"volume": 216002.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:24:00",
+"open": 4.57,
+"high": 4.6897,
+"low": 4.56,
+"close": 4.6101,
+"volume": 114649.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:25:00",
+"open": 4.61,
+"high": 4.83,
+"low": 4.53,
+"close": 4.7003,
+"volume": 191288.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:26:00",
+"open": 4.73,
+"high": 4.74,
+"low": 4.59,
+"close": 4.59,
+"volume": 101949.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:27:00",
+"open": 4.6086,
+"high": 4.61,
+"low": 4.47,
+"close": 4.53,
+"volume": 144662.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:28:00",
+"open": 4.55,
+"high": 4.57,
+"low": 4.4,
+"close": 4.4388,
+"volume": 134868.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:29:00",
+"open": 4.44,
+"high": 4.7,
+"low": 4.42,
+"close": 4.6601,
+"volume": 162208.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:30:00",
+"open": 4.66,
+"high": 4.7999,
+"low": 4.4,
+"close": 4.57,
+"volume": 263380.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:31:00",
+"open": 4.56,
+"high": 4.57,
+"low": 4.45,
+"close": 4.4701,
+"volume": 122706.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:32:00",
+"open": 4.48,
+"high": 4.49,
+"low": 4.3301,
+"close": 4.4142,
+"volume": 171940.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:33:00",
+"open": 4.4091,
+"high": 4.45,
+"low": 4.32,
+"close": 4.32,
+"volume": 83738.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:34:00",
+"open": 4.33,
+"high": 4.3706,
+"low": 4.17,
+"close": 4.18,
+"volume": 176827.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:35:00",
+"open": 4.19,
+"high": 4.29,
+"low": 4.1,
+"close": 4.25,
+"volume": 176500.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:36:00",
+"open": 4.25,
+"high": 4.27,
+"low": 4.1403,
+"close": 4.18,
+"volume": 57575.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:37:00",
+"open": 4.1466,
+"high": 4.38,
+"low": 4.14,
+"close": 4.36,
+"volume": 70046.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:38:00",
+"open": 4.3784,
+"high": 4.3784,
+"low": 4.22,
+"close": 4.23,
+"volume": 63089.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:39:00",
+"open": 4.24,
+"high": 4.24,
+"low": 4.16,
+"close": 4.1666,
+"volume": 42586.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:40:00",
+"open": 4.18,
+"high": 4.19,
+"low": 3.8,
+"close": 3.88,
+"volume": 283159.841666,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:41:00",
+"open": 3.8409,
+"high": 3.9269,
+"low": 3.82,
+"close": 3.86,
+"volume": 71510.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:42:00",
+"open": 3.8784,
+"high": 4.0,
+"low": 3.86,
+"close": 3.9457,
+"volume": 72680.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:43:00",
+"open": 3.94,
+"high": 3.95,
+"low": 3.82,
+"close": 3.83,
+"volume": 56204.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:44:00",
+"open": 3.81,
+"high": 4.1,
+"low": 3.72,
+"close": 4.06,
+"volume": 199881.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:45:00",
+"open": 4.037,
+"high": 4.27,
+"low": 4.037,
+"close": 4.1,
+"volume": 197791.146282,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:46:00",
+"open": 4.11,
+"high": 4.14,
+"low": 4.03,
+"close": 4.12,
+"volume": 112136.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:47:00",
+"open": 4.12,
+"high": 4.12,
+"low": 4.0,
+"close": 4.01,
+"volume": 69863.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:48:00",
+"open": 4.02,
+"high": 4.11,
+"low": 3.92,
+"close": 4.06,
+"volume": 74551.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:49:00",
+"open": 4.0634,
+"high": 4.15,
+"low": 4.03,
+"close": 4.11,
+"volume": 45808.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:50:00",
+"open": 4.1,
+"high": 4.27,
+"low": 4.08,
+"close": 4.16,
+"volume": 158804.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:51:00",
+"open": 4.17,
+"high": 4.2,
+"low": 4.12,
+"close": 4.17,
+"volume": 59490.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:52:00",
+"open": 4.17,
+"high": 4.18,
+"low": 4.06,
+"close": 4.08,
+"volume": 45828.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:53:00",
+"open": 4.07,
+"high": 4.14,
+"low": 4.07,
+"close": 4.072,
+"volume": 26229.716381,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:54:00",
+"open": 4.07,
+"high": 4.1016,
+"low": 4.04,
+"close": 4.08,
+"volume": 27197.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:55:00",
+"open": 4.07,
+"high": 4.1,
+"low": 4.02,
+"close": 4.05,
+"volume": 32126.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:56:00",
+"open": 4.06,
+"high": 4.06,
+"low": 3.96,
+"close": 4.06,
+"volume": 49362.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:57:00",
+"open": 4.0778,
+"high": 4.149,
+"low": 4.0101,
+"close": 4.03,
+"volume": 40317.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:58:00",
+"open": 4.01,
+"high": 4.38,
+"low": 4.01,
+"close": 4.35,
+"volume": 129953.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T13:59:00",
+"open": 4.3531,
+"high": 4.72,
+"low": 4.3,
+"close": 4.63,
+"volume": 437574.356876,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:00:00",
+"open": 4.66,
+"high": 4.68,
+"low": 4.5,
+"close": 4.53,
+"volume": 175928.146282,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:01:00",
+"open": 4.51,
+"high": 4.63,
+"low": 4.3001,
+"close": 4.34,
+"volume": 213738.847682,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:02:00",
+"open": 4.34,
+"high": 4.41,
+"low": 4.32,
+"close": 4.38,
+"volume": 98171.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:03:00",
+"open": 4.37,
+"high": 4.41,
+"low": 4.33,
+"close": 4.341,
+"volume": 51486.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:04:00",
+"open": 4.35,
+"high": 4.4,
+"low": 4.3,
+"close": 4.38,
+"volume": 50975.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:05:00",
+"open": 4.36,
+"high": 4.38,
+"low": 4.32,
+"close": 4.33,
+"volume": 21285.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:06:00",
+"open": 4.32,
+"high": 4.3678,
+"low": 4.21,
+"close": 4.31,
+"volume": 124692.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:07:00",
+"open": 4.31,
+"high": 4.45,
+"low": 4.31,
+"close": 4.39,
+"volume": 75589.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:08:00",
+"open": 4.4,
+"high": 4.46,
+"low": 4.38,
+"close": 4.41,
+"volume": 60155.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:09:00",
+"open": 4.41,
+"high": 4.47,
+"low": 4.36,
+"close": 4.4,
+"volume": 56327.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:10:00",
+"open": 4.39,
+"high": 4.41,
+"low": 4.27,
+"close": 4.35,
+"volume": 33991.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:11:00",
+"open": 4.37,
+"high": 4.47,
+"low": 4.37,
+"close": 4.42,
+"volume": 58900.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:12:00",
+"open": 4.42,
+"high": 4.48,
+"low": 4.32,
+"close": 4.3476,
+"volume": 45294.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:13:00",
+"open": 4.35,
+"high": 4.35,
+"low": 4.2,
+"close": 4.23,
+"volume": 54758.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:14:00",
+"open": 4.24,
+"high": 4.3,
+"low": 4.22,
+"close": 4.26,
+"volume": 31064.716381,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:15:00",
+"open": 4.28,
+"high": 4.29,
+"low": 4.24,
+"close": 4.2798,
+"volume": 11618.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:16:00",
+"open": 4.28,
+"high": 4.34,
+"low": 4.27,
+"close": 4.3,
+"volume": 24178.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:17:00",
+"open": 4.32,
+"high": 4.32,
+"low": 4.25,
+"close": 4.3,
+"volume": 16344.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:18:00",
+"open": 4.32,
+"high": 4.38,
+"low": 4.27,
+"close": 4.3,
+"volume": 19113.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:19:00",
+"open": 4.2761,
+"high": 4.3,
+"low": 4.23,
+"close": 4.28,
+"volume": 19000.45534,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:20:00",
+"open": 4.29,
+"high": 4.39,
+"low": 4.27,
+"close": 4.39,
+"volume": 29733.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:21:00",
+"open": 4.4,
+"high": 4.5999,
+"low": 4.37,
+"close": 4.4009,
+"volume": 162716.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:22:00",
+"open": 4.41,
+"high": 4.5,
+"low": 4.4,
+"close": 4.4089,
+"volume": 50074.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:23:00",
+"open": 4.42,
+"high": 4.6,
+"low": 4.4,
+"close": 4.56,
+"volume": 89617.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:24:00",
+"open": 4.56,
+"high": 4.62,
+"low": 4.44,
+"close": 4.46,
+"volume": 113813.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:25:00",
+"open": 4.5,
+"high": 4.55,
+"low": 4.31,
+"close": 4.314,
+"volume": 89337.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:26:00",
+"open": 4.33,
+"high": 4.4294,
+"low": 4.32,
+"close": 4.3959,
+"volume": 39729.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:27:00",
+"open": 4.4,
+"high": 4.43,
+"low": 4.36,
+"close": 4.4101,
+"volume": 23175.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:28:00",
+"open": 4.38,
+"high": 4.43,
+"low": 4.34,
+"close": 4.38,
+"volume": 41209.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:29:00",
+"open": 4.4,
+"high": 4.42,
+"low": 4.25,
+"close": 4.31,
+"volume": 55636.0,
+"session": "premarket"
+},
+{
+"ts_utc": "2026-12-11T14:30:00",
+"open": 4.3,
+"high": 4.78,
+"low": 4.18,
+"close": 4.78,
+"volume": 408537.16479,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T14:31:00",
+"open": 4.78,
+"high": 4.78,
+"low": 4.78,
+"close": 4.78,
+"volume": 84066.5267,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T14:36:00",
+"open": 4.6,
+"high": 4.9699,
+"low": 4.14,
+"close": 4.14,
+"volume": 400112.522445,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T14:46:00",
+"open": 3.69,
+"high": 4.06,
+"low": 3.68,
+"close": 4.06,
+"volume": 260809.521289,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T14:47:00",
+"open": 4.06,
+"high": 4.06,
+"low": 4.04,
+"close": 4.06,
+"volume": 46266.886257,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T14:52:00",
+"open": 4.04,
+"high": 4.44,
+"low": 4.0,
+"close": 4.44,
+"volume": 134825.712482,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:02:00",
+"open": 4.65,
+"high": 4.8699,
+"low": 4.25,
+"close": 4.4783,
+"volume": 356648.084167,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:03:00",
+"open": 4.48,
+"high": 4.8599,
+"low": 4.35,
+"close": 4.6459,
+"volume": 368064.327335,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:04:00",
+"open": 4.67,
+"high": 5.12,
+"low": 4.4301,
+"close": 5.12,
+"volume": 333762.814428,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:09:00",
+"open": 5.24,
+"high": 5.76,
+"low": 5.15,
+"close": 5.76,
+"volume": 339656.684304,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:10:00",
+"open": 5.76,
+"high": 5.76,
+"low": 5.76,
+"close": 5.76,
+"volume": 19854.0,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:25:00",
+"open": 6.82,
+"high": 7.46,
+"low": 6.14,
+"close": 6.2519,
+"volume": 1111183.515033,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:26:00",
+"open": 6.28,
+"high": 6.8999,
+"low": 6.14,
+"close": 6.825,
+"volume": 568980.942552,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:27:00",
+"open": 6.825,
+"high": 7.35,
+"low": 6.7401,
+"close": 7.35,
+"volume": 293356.721549,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:32:00",
+"open": 7.48,
+"high": 8.23,
+"low": 7.37,
+"close": 8.23,
+"volume": 563295.906836,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:33:00",
+"open": 8.23,
+"high": 8.23,
+"low": 8.23,
+"close": 8.23,
+"volume": 13629.284202,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:38:00",
+"open": 8.55,
+"high": 8.6699,
+"low": 7.7,
+"close": 7.7,
+"volume": 510827.837019,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:48:00",
+"open": 7.2,
+"high": 7.92,
+"low": 6.48,
+"close": 6.53,
+"volume": 553734.596924,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:49:00",
+"open": 6.49,
+"high": 7.58,
+"low": 6.42,
+"close": 7.4407,
+"volume": 577516.265962,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:50:00",
+"open": 7.4498,
+"high": 7.5599,
+"low": 6.25,
+"close": 6.77,
+"volume": 445559.214215,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:51:00",
+"open": 6.77,
+"high": 6.8599,
+"low": 6.42,
+"close": 6.5,
+"volume": 227266.21902,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:52:00",
+"open": 6.5793,
+"high": 6.6694,
+"low": 6.12,
+"close": 6.18,
+"volume": 435866.978397,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:53:00",
+"open": 6.16,
+"high": 6.1799,
+"low": 6.12,
+"close": 6.12,
+"volume": 41543.037033,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:58:00",
+"open": 6.08,
+"high": 6.12,
+"low": 5.41,
+"close": 5.6399,
+"volume": 524217.95266,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T15:59:00",
+"open": 5.6372,
+"high": 6.27,
+"low": 5.6,
+"close": 6.27,
+"volume": 291038.989931,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:04:00",
+"open": 6.5,
+"high": 6.83,
+"low": 6.34,
+"close": 6.59,
+"volume": 194766.807516,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:05:00",
+"open": 6.63,
+"high": 7.05,
+"low": 6.44,
+"close": 6.6403,
+"volume": 523655.973601,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:06:00",
+"open": 6.675,
+"high": 7.43,
+"low": 6.66,
+"close": 7.08,
+"volume": 523507.318779,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:07:00",
+"open": 7.1199,
+"high": 7.49,
+"low": 6.90919,
+"close": 7.1705,
+"volume": 278417.019735,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:08:00",
+"open": 7.185,
+"high": 7.4,
+"low": 7.01,
+"close": 7.1989,
+"volume": 231374.839263,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:09:00",
+"open": 7.175,
+"high": 7.37,
+"low": 6.5901,
+"close": 7.08,
+"volume": 303850.501703,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:10:00",
+"open": 7.0852,
+"high": 7.82,
+"low": 6.95,
+"close": 7.4901,
+"volume": 429968.406851,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:11:00",
+"open": 7.49,
+"high": 7.88,
+"low": 7.32,
+"close": 7.8696,
+"volume": 304045.893301,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:12:00",
+"open": 7.837,
+"high": 8.13,
+"low": 7.6,
+"close": 7.71,
+"volume": 398821.205581,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:13:00",
+"open": 7.68,
+"high": 7.76,
+"low": 7.4,
+"close": 7.6015,
+"volume": 231593.349204,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:14:00",
+"open": 7.61,
+"high": 8.42,
+"low": 7.5815,
+"close": 8.3725,
+"volume": 560467.215955,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:15:00",
+"open": 8.2,
+"high": 8.62,
+"low": 8.0,
+"close": 8.295,
+"volume": 298264.929788,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:16:00",
+"open": 8.28,
+"high": 8.89,
+"low": 8.27,
+"close": 8.89,
+"volume": 354243.650295,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:26:00",
+"open": 9.5,
+"high": 10.45,
+"low": 9.0,
+"close": 10.35,
+"volume": 390701.77471,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:27:00",
+"open": 10.3688,
+"high": 10.41,
+"low": 8.87,
+"close": 8.87,
+"volume": 586721.367545,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:37:00",
+"open": 8.5,
+"high": 8.7799,
+"low": 8.19,
+"close": 8.5814,
+"volume": 188828.505569,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:38:00",
+"open": 8.55,
+"high": 8.6252,
+"low": 7.33,
+"close": 7.33,
+"volume": 489923.521391,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:43:00",
+"open": 7.11,
+"high": 7.24,
+"low": 7.07,
+"close": 7.13,
+"volume": 37671.916288,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:44:00",
+"open": 7.14,
+"high": 7.42,
+"low": 6.7,
+"close": 7.32,
+"volume": 405468.647262,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:45:00",
+"open": 7.3699,
+"high": 7.4285,
+"low": 6.66,
+"close": 6.805,
+"volume": 285015.013358,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:46:00",
+"open": 6.8399,
+"high": 6.8799,
+"low": 6.3,
+"close": 6.35,
+"volume": 305463.888708,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:47:00",
+"open": 6.3528,
+"high": 6.76,
+"low": 6.23,
+"close": 6.75,
+"volume": 227747.128773,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:48:00",
+"open": 6.7402,
+"high": 7.61,
+"low": 6.7402,
+"close": 7.5794,
+"volume": 403848.024576,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:49:00",
+"open": 7.5501,
+"high": 7.61,
+"low": 7.25,
+"close": 7.43,
+"volume": 241970.834074,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:50:00",
+"open": 7.3785,
+"high": 7.68,
+"low": 7.2501,
+"close": 7.68,
+"volume": 221932.164539,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:55:00",
+"open": 7.68,
+"high": 7.85,
+"low": 7.68,
+"close": 7.71,
+"volume": 30869.367788,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:56:00",
+"open": 7.829,
+"high": 8.64,
+"low": 7.71,
+"close": 8.4101,
+"volume": 410019.283613,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:57:00",
+"open": 8.4211,
+"high": 8.58,
+"low": 8.06,
+"close": 8.29,
+"volume": 212264.183858,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:58:00",
+"open": 8.2666,
+"high": 8.7899,
+"low": 8.15,
+"close": 8.49,
+"volume": 253672.607795,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T16:59:00",
+"open": 8.51,
+"high": 9.34,
+"low": 8.4035,
+"close": 8.75,
+"volume": 512252.70045,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:00:00",
+"open": 8.75,
+"high": 8.77,
+"low": 8.11,
+"close": 8.62,
+"volume": 306435.483414,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:01:00",
+"open": 8.58,
+"high": 8.87,
+"low": 8.31,
+"close": 8.6699,
+"volume": 147459.852873,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:02:00",
+"open": 8.68,
+"high": 9.35,
+"low": 8.67,
+"close": 8.95,
+"volume": 299973.991104,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:03:00",
+"open": 8.95,
+"high": 9.64,
+"low": 8.75,
+"close": 9.43,
+"volume": 374511.454953,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:04:00",
+"open": 9.42,
+"high": 9.77,
+"low": 9.32,
+"close": 9.54,
+"volume": 320860.914066,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:05:00",
+"open": 9.52,
+"high": 9.64,
+"low": 9.05,
+"close": 9.3099,
+"volume": 249688.123944,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:06:00",
+"open": 9.24,
+"high": 9.56,
+"low": 8.82,
+"close": 9.18,
+"volume": 253698.03705,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:07:00",
+"open": 9.17,
+"high": 9.84,
+"low": 8.38,
+"close": 8.7958,
+"volume": 436798.850012,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:08:00",
+"open": 8.76,
+"high": 9.3999,
+"low": 8.71,
+"close": 9.16,
+"volume": 198449.838079,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:09:00",
+"open": 9.2,
+"high": 10.23,
+"low": 9.12,
+"close": 10.1072,
+"volume": 413323.343986,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:10:00",
+"open": 10.05,
+"high": 10.47,
+"low": 10.0,
+"close": 10.4199,
+"volume": 467433.553497,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:11:00",
+"open": 10.4199,
+"high": 10.47,
+"low": 9.72,
+"close": 9.91,
+"volume": 288377.352054,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:12:00",
+"open": 9.96,
+"high": 10.29,
+"low": 9.57,
+"close": 9.66,
+"volume": 259404.141092,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:13:00",
+"open": 9.63,
+"high": 10.2,
+"low": 9.47,
+"close": 9.74,
+"volume": 260015.864347,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:14:00",
+"open": 9.8014,
+"high": 10.0,
+"low": 8.95,
+"close": 9.8629,
+"volume": 362473.087582,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:15:00",
+"open": 9.7839,
+"high": 10.94,
+"low": 9.5201,
+"close": 10.21,
+"volume": 569208.002588,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:16:00",
+"open": 10.2001,
+"high": 10.98,
+"low": 10.14,
+"close": 10.7809,
+"volume": 253273.446185,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:17:00",
+"open": 10.8,
+"high": 11.0,
+"low": 10.44,
+"close": 10.8,
+"volume": 264814.384129,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:18:00",
+"open": 10.8,
+"high": 10.89,
+"low": 9.53,
+"close": 9.9857,
+"volume": 407954.544577,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:19:00",
+"open": 9.93,
+"high": 10.44,
+"low": 9.32,
+"close": 9.47,
+"volume": 340627.307442,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:20:00",
+"open": 9.49,
+"high": 10.67,
+"low": 9.32,
+"close": 10.06,
+"volume": 539355.886754,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:21:00",
+"open": 10.1799,
+"high": 11.0,
+"low": 10.05,
+"close": 10.6989,
+"volume": 397909.047418,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:22:00",
+"open": 10.6101,
+"high": 11.25,
+"low": 10.4401,
+"close": 11.1499,
+"volume": 243963.752674,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:23:00",
+"open": 11.0401,
+"high": 11.36,
+"low": 10.85,
+"close": 11.33,
+"volume": 376513.895044,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:24:00",
+"open": 11.32,
+"high": 11.63,
+"low": 11.05,
+"close": 11.63,
+"volume": 328827.45615,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:25:00",
+"open": 11.63,
+"high": 11.63,
+"low": 11.63,
+"close": 11.63,
+"volume": 19774.364078,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:30:00",
+"open": 12.0,
+"high": 13.2,
+"low": 11.5101,
+"close": 12.3402,
+"volume": 512238.946588,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:31:00",
+"open": 12.315,
+"high": 13.12,
+"low": 11.5,
+"close": 12.32,
+"volume": 515184.993014,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:32:00",
+"open": 12.36,
+"high": 12.42,
+"low": 11.07,
+"close": 11.5299,
+"volume": 364254.816711,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:33:00",
+"open": 11.565,
+"high": 11.73,
+"low": 10.96,
+"close": 11.73,
+"volume": 306204.321926,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:34:00",
+"open": 11.595,
+"high": 12.4299,
+"low": 11.3501,
+"close": 12.0,
+"volume": 324440.71261,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:35:00",
+"open": 12.0683,
+"high": 13.1,
+"low": 11.76,
+"close": 12.81,
+"volume": 392003.294952,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:36:00",
+"open": 12.71,
+"high": 13.26,
+"low": 12.55,
+"close": 13.26,
+"volume": 365578.39602,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:37:00",
+"open": 13.26,
+"high": 13.26,
+"low": 13.26,
+"close": 13.26,
+"volume": 21724.213643,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:47:00",
+"open": 14.39,
+"high": 14.94,
+"low": 12.78,
+"close": 12.78,
+"volume": 663136.382397,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:48:00",
+"open": 12.78,
+"high": 12.78,
+"low": 12.78,
+"close": 12.78,
+"volume": 15021.038597,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:58:00",
+"open": 11.45,
+"high": 11.56,
+"low": 10.31,
+"close": 11.19,
+"volume": 451514.785025,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T17:59:00",
+"open": 11.22,
+"high": 11.67,
+"low": 9.9,
+"close": 10.1401,
+"volume": 358328.55894,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:00:00",
+"open": 10.18,
+"high": 10.5,
+"low": 9.7,
+"close": 10.3108,
+"volume": 308398.106554,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:01:00",
+"open": 10.4498,
+"high": 10.99,
+"low": 9.93,
+"close": 10.0507,
+"volume": 315182.045733,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:02:00",
+"open": 10.0516,
+"high": 10.37,
+"low": 9.6,
+"close": 9.8099,
+"volume": 208774.573804,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:03:00",
+"open": 9.76,
+"high": 9.99,
+"low": 9.46,
+"close": 9.46,
+"volume": 162168.233768,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:08:00",
+"open": 9.36,
+"high": 9.365,
+"low": 8.66,
+"close": 9.3494,
+"volume": 193557.361296,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:09:00",
+"open": 9.265,
+"high": 9.44,
+"low": 8.42,
+"close": 8.42,
+"volume": 132837.85638,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:19:00",
+"open": 7.86,
+"high": 8.16,
+"low": 6.94,
+"close": 7.3399,
+"volume": 550724.693319,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:20:00",
+"open": 7.26,
+"high": 7.53,
+"low": 6.68,
+"close": 6.68,
+"volume": 394262.130277,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:30:00",
+"open": 6.15,
+"high": 6.66,
+"low": 5.75,
+"close": 5.7501,
+"volume": 196954.44969,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:31:00",
+"open": 5.74,
+"high": 6.84,
+"low": 5.7001,
+"close": 6.84,
+"volume": 464467.75573,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:41:00",
+"open": 7.46,
+"high": 7.5,
+"low": 6.71,
+"close": 6.71,
+"volume": 247995.86576,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:42:00",
+"open": 6.71,
+"high": 6.71,
+"low": 6.71,
+"close": 6.71,
+"volume": 9119.964,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T18:57:00",
+"open": 5.4,
+"high": 5.69,
+"low": 4.86,
+"close": 4.86,
+"volume": 288022.634841,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:07:00",
+"open": 4.66,
+"high": 5.13,
+"low": 4.4,
+"close": 4.8301,
+"volume": 460723.151516,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:08:00",
+"open": 4.9299,
+"high": 5.46,
+"low": 4.7801,
+"close": 5.3999,
+"volume": 390540.691416,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:09:00",
+"open": 5.39,
+"high": 5.46,
+"low": 4.54,
+"close": 5.3986,
+"volume": 453457.520792,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:10:00",
+"open": 5.3843,
+"high": 5.4172,
+"low": 4.48,
+"close": 4.6682,
+"volume": 363834.039729,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:11:00",
+"open": 4.6923,
+"high": 4.7899,
+"low": 4.44,
+"close": 4.44,
+"volume": 189797.882811,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:12:00",
+"open": 4.44,
+"high": 4.79,
+"low": 4.4,
+"close": 4.625,
+"volume": 235905.332206,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:13:00",
+"open": 4.65,
+"high": 5.08,
+"low": 4.5,
+"close": 4.865,
+"volume": 194134.513438,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:14:00",
+"open": 4.865,
+"high": 5.19,
+"low": 4.8401,
+"close": 5.19,
+"volume": 100808.998889,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:24:00",
+"open": 5.42,
+"high": 5.6,
+"low": 5.02,
+"close": 5.33,
+"volume": 267504.034313,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:25:00",
+"open": 5.35,
+"high": 5.4077,
+"low": 4.86,
+"close": 5.0101,
+"volume": 218425.601417,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:26:00",
+"open": 5.07,
+"high": 5.08,
+"low": 4.63,
+"close": 4.6319,
+"volume": 168764.242243,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:27:00",
+"open": 4.6301,
+"high": 4.7,
+"low": 4.63,
+"close": 4.63,
+"volume": 45827.87861,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:32:00",
+"open": 5.0,
+"high": 5.0,
+"low": 4.5,
+"close": 4.72,
+"volume": 99410.841652,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:33:00",
+"open": 4.72,
+"high": 4.88,
+"low": 4.18,
+"close": 4.18,
+"volume": 151017.152901,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:43:00",
+"open": 3.7,
+"high": 3.78,
+"low": 3.33,
+"close": 3.33,
+"volume": 187889.909993,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:44:00",
+"open": 3.33,
+"high": 3.33,
+"low": 3.33,
+"close": 3.33,
+"volume": 7081.0,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T19:55:00",
+"open": 2.91,
+"high": 3.2,
+"low": 2.9,
+"close": 3.2,
+"volume": 201715.409465,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:00:00",
+"open": 2.95,
+"high": 3.25,
+"low": 2.95,
+"close": 3.25,
+"volume": 140320.340057,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:01:00",
+"open": 3.25,
+"high": 3.25,
+"low": 3.25,
+"close": 3.25,
+"volume": 16347.099196,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:11:00",
+"open": 3.72,
+"high": 4.09,
+"low": 3.35,
+"close": 3.87,
+"volume": 336467.592442,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:12:00",
+"open": 3.86,
+"high": 4.29,
+"low": 3.86,
+"close": 4.1762,
+"volume": 230724.23446,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:13:00",
+"open": 4.14,
+"high": 4.41,
+"low": 3.8611,
+"close": 4.33,
+"volume": 263798.477662,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:14:00",
+"open": 4.3129,
+"high": 4.44,
+"low": 4.0,
+"close": 4.0,
+"volume": 174187.168619,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:15:00",
+"open": 4.0,
+"high": 4.1199,
+"low": 3.9,
+"close": 3.9001,
+"volume": 141943.25083,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:16:00",
+"open": 3.9089,
+"high": 3.9089,
+"low": 3.65,
+"close": 3.65,
+"volume": 61380.734905,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:21:00",
+"open": 3.65,
+"high": 4.02,
+"low": 3.54,
+"close": 3.9301,
+"volume": 117632.056602,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:22:00",
+"open": 3.93,
+"high": 4.0499,
+"low": 3.72,
+"close": 3.773,
+"volume": 106127.585304,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:23:00",
+"open": 3.7673,
+"high": 3.84,
+"low": 3.43,
+"close": 3.67,
+"volume": 155119.033226,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:24:00",
+"open": 3.6704,
+"high": 3.84,
+"low": 3.59,
+"close": 3.7102,
+"volume": 78759.125225,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:25:00",
+"open": 3.7,
+"high": 3.85,
+"low": 3.62,
+"close": 3.79,
+"volume": 69940.948124,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:26:00",
+"open": 3.71,
+"high": 4.1,
+"low": 3.71,
+"close": 3.795,
+"volume": 138537.461372,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:27:00",
+"open": 3.78,
+"high": 3.89,
+"low": 3.66,
+"close": 3.66,
+"volume": 68055.230881,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:28:00",
+"open": 3.7999,
+"high": 3.7999,
+"low": 3.56,
+"close": 3.69,
+"volume": 99472.527401,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:29:00",
+"open": 3.7,
+"high": 3.8199,
+"low": 3.38,
+"close": 3.585,
+"volume": 134370.604686,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:30:00",
+"open": 3.593,
+"high": 3.67,
+"low": 3.45,
+"close": 3.59,
+"volume": 61839.999814,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:31:00",
+"open": 3.5101,
+"high": 3.7,
+"low": 3.51,
+"close": 3.59,
+"volume": 83242.938345,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:32:00",
+"open": 3.66,
+"high": 3.67,
+"low": 3.23,
+"close": 3.31,
+"volume": 168901.430684,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:33:00",
+"open": 3.31,
+"high": 3.31,
+"low": 3.17,
+"close": 3.17,
+"volume": 40732.473478,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:38:00",
+"open": 3.15,
+"high": 3.47,
+"low": 3.15,
+"close": 3.2501,
+"volume": 95470.862391,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:39:00",
+"open": 3.3112,
+"high": 3.38,
+"low": 3.0,
+"close": 3.0,
+"volume": 142887.775166,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:40:00",
+"open": 3.0099,
+"high": 3.4099,
+"low": 2.85,
+"close": 3.04,
+"volume": 216636.079394,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:41:00",
+"open": 3.0087,
+"high": 3.11,
+"low": 2.94,
+"close": 2.97,
+"volume": 93422.49181,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:42:00",
+"open": 2.97,
+"high": 3.03,
+"low": 2.7701,
+"close": 3.0,
+"volume": 149765.191707,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:43:00",
+"open": 2.955,
+"high": 3.14,
+"low": 2.955,
+"close": 2.9801,
+"volume": 102759.141861,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:44:00",
+"open": 3.0195,
+"high": 3.32,
+"low": 2.98,
+"close": 3.2699,
+"volume": 78439.019047,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:45:00",
+"open": 3.27,
+"high": 3.31,
+"low": 3.14,
+"close": 3.1506,
+"volume": 65031.047771,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:46:00",
+"open": 3.16,
+"high": 3.329,
+"low": 3.12,
+"close": 3.2977,
+"volume": 45801.028096,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:47:00",
+"open": 3.2999,
+"high": 3.34,
+"low": 3.21,
+"close": 3.28,
+"volume": 62301.935757,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:48:00",
+"open": 3.2999,
+"high": 3.2999,
+"low": 3.1801,
+"close": 3.2462,
+"volume": 53527.308808,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:49:00",
+"open": 3.245,
+"high": 3.2699,
+"low": 3.18,
+"close": 3.23,
+"volume": 32231.4219,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:50:00",
+"open": 3.22,
+"high": 3.24,
+"low": 3.1501,
+"close": 3.17,
+"volume": 47657.124719,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:51:00",
+"open": 3.185,
+"high": 3.205,
+"low": 3.06,
+"close": 3.125,
+"volume": 60471.955,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:52:00",
+"open": 3.1089,
+"high": 3.13,
+"low": 3.0501,
+"close": 3.0689,
+"volume": 45560.030684,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:53:00",
+"open": 3.0673,
+"high": 3.1199,
+"low": 2.95,
+"close": 2.98,
+"volume": 68964.555087,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:54:00",
+"open": 2.98,
+"high": 3.0999,
+"low": 2.97,
+"close": 3.01,
+"volume": 45882.958928,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:55:00",
+"open": 3.045,
+"high": 3.11,
+"low": 2.97,
+"close": 3.0201,
+"volume": 52908.094164,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:56:00",
+"open": 3.0599,
+"high": 3.0599,
+"low": 2.81,
+"close": 2.85,
+"volume": 111285.098754,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:57:00",
+"open": 2.84,
+"high": 2.9899,
+"low": 2.84,
+"close": 2.9299,
+"volume": 52357.325678,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:58:00",
+"open": 2.93,
+"high": 2.95,
+"low": 2.75,
+"close": 2.94,
+"volume": 122065.67337,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T20:59:00",
+"open": 2.92,
+"high": 3.18,
+"low": 2.88,
+"close": 3.02,
+"volume": 228592.933387,
+"session": "rth"
+},
+{
+"ts_utc": "2026-12-11T21:00:00",
+"open": 3.02,
+"high": 3.18,
+"low": 3.0,
+"close": 3.1,
+"volume": 50169.939964,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:01:00",
+"open": 3.0708,
+"high": 3.1081,
+"low": 2.8109,
+"close": 2.8599,
+"volume": 50413.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:02:00",
+"open": 2.85,
+"high": 2.87,
+"low": 2.76,
+"close": 2.8683,
+"volume": 56491.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:03:00",
+"open": 2.87,
+"high": 2.97,
+"low": 2.83,
+"close": 2.9,
+"volume": 43955.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:04:00",
+"open": 2.9,
+"high": 2.92,
+"low": 2.83,
+"close": 2.9,
+"volume": 27779.12074,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:05:00",
+"open": 2.9,
+"high": 2.92,
+"low": 2.8,
+"close": 2.8594,
+"volume": 23916.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:06:00",
+"open": 2.83,
+"high": 2.85,
+"low": 2.73,
+"close": 2.73,
+"volume": 51091.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:07:00",
+"open": 2.735,
+"high": 2.87,
+"low": 2.71,
+"close": 2.73,
+"volume": 43574.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:08:00",
+"open": 2.74,
+"high": 2.88,
+"low": 2.72,
+"close": 2.86,
+"volume": 20987.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:09:00",
+"open": 2.86,
+"high": 2.86,
+"low": 2.78,
+"close": 2.8,
+"volume": 14885.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:10:00",
+"open": 2.83,
+"high": 2.83,
+"low": 2.72,
+"close": 2.76,
+"volume": 22177.970245,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:11:00",
+"open": 2.734,
+"high": 2.83,
+"low": 2.73,
+"close": 2.8194,
+"volume": 22377.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:12:00",
+"open": 2.81,
+"high": 2.8188,
+"low": 2.71,
+"close": 2.7396,
+"volume": 37326.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:13:00",
+"open": 2.74,
+"high": 2.79,
+"low": 2.74,
+"close": 2.77,
+"volume": 11640.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:14:00",
+"open": 2.76,
+"high": 2.81,
+"low": 2.7,
+"close": 2.8,
+"volume": 41338.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:15:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.75,
+"close": 2.77,
+"volume": 9289.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:16:00",
+"open": 2.78,
+"high": 2.93,
+"low": 2.7601,
+"close": 2.93,
+"volume": 52076.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:17:00",
+"open": 2.93,
+"high": 2.93,
+"low": 2.8521,
+"close": 2.88,
+"volume": 18770.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:18:00",
+"open": 2.86,
+"high": 2.88,
+"low": 2.8,
+"close": 2.85,
+"volume": 14414.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:19:00",
+"open": 2.88,
+"high": 2.88,
+"low": 2.7596,
+"close": 2.77,
+"volume": 19177.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:20:00",
+"open": 2.7728,
+"high": 2.88,
+"low": 2.7728,
+"close": 2.8215,
+"volume": 13596.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:21:00",
+"open": 2.83,
+"high": 2.8938,
+"low": 2.8,
+"close": 2.85,
+"volume": 13410.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:22:00",
+"open": 2.82,
+"high": 2.88,
+"low": 2.8,
+"close": 2.8,
+"volume": 22086.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:23:00",
+"open": 2.85,
+"high": 2.85,
+"low": 2.8,
+"close": 2.8,
+"volume": 16408.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:24:00",
+"open": 2.81,
+"high": 2.8597,
+"low": 2.8,
+"close": 2.8,
+"volume": 18647.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:25:00",
+"open": 2.8,
+"high": 2.83,
+"low": 2.78,
+"close": 2.78,
+"volume": 13808.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:26:00",
+"open": 2.78,
+"high": 2.82,
+"low": 2.78,
+"close": 2.82,
+"volume": 8598.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:27:00",
+"open": 2.82,
+"high": 3.06,
+"low": 2.82,
+"close": 3.05,
+"volume": 63942.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:28:00",
+"open": 3.04,
+"high": 3.37,
+"low": 3.0376,
+"close": 3.26,
+"volume": 174401.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:29:00",
+"open": 3.29,
+"high": 3.41,
+"low": 3.18,
+"close": 3.2,
+"volume": 144465.582211,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:30:00",
+"open": 3.2,
+"high": 3.31,
+"low": 3.06,
+"close": 3.0992,
+"volume": 84118.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:31:00",
+"open": 3.08,
+"high": 3.2,
+"low": 3.07,
+"close": 3.1,
+"volume": 46320.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:32:00",
+"open": 3.1,
+"high": 3.1196,
+"low": 2.91,
+"close": 3.04,
+"volume": 73223.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:33:00",
+"open": 3.03,
+"high": 3.03,
+"low": 2.9,
+"close": 2.9908,
+"volume": 38334.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:34:00",
+"open": 3.01,
+"high": 3.03,
+"low": 2.92,
+"close": 2.92,
+"volume": 40170.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:35:00",
+"open": 2.93,
+"high": 3.0,
+"low": 2.78,
+"close": 2.78,
+"volume": 126175.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:36:00",
+"open": 2.8,
+"high": 2.88,
+"low": 2.79,
+"close": 2.8695,
+"volume": 28013.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:37:00",
+"open": 2.86,
+"high": 2.87,
+"low": 2.7802,
+"close": 2.8,
+"volume": 20575.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:38:00",
+"open": 2.81,
+"high": 2.9099,
+"low": 2.81,
+"close": 2.87,
+"volume": 11182.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:39:00",
+"open": 2.87,
+"high": 2.88,
+"low": 2.82,
+"close": 2.84,
+"volume": 17281.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:40:00",
+"open": 2.82,
+"high": 2.88,
+"low": 2.8001,
+"close": 2.83,
+"volume": 14075.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:41:00",
+"open": 2.84,
+"high": 2.8458,
+"low": 2.81,
+"close": 2.81,
+"volume": 5390.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:42:00",
+"open": 2.82,
+"high": 2.83,
+"low": 2.8,
+"close": 2.81,
+"volume": 19640.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:43:00",
+"open": 2.81,
+"high": 2.84,
+"low": 2.76,
+"close": 2.8201,
+"volume": 50451.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:44:00",
+"open": 2.84,
+"high": 2.87,
+"low": 2.8,
+"close": 2.82,
+"volume": 33321.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:45:00",
+"open": 2.8,
+"high": 2.83,
+"low": 2.77,
+"close": 2.78,
+"volume": 20701.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:46:00",
+"open": 2.8138,
+"high": 2.8138,
+"low": 2.76,
+"close": 2.77,
+"volume": 28141.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:47:00",
+"open": 2.78,
+"high": 2.81,
+"low": 2.76,
+"close": 2.7824,
+"volume": 7420.960174,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:48:00",
+"open": 2.79,
+"high": 2.81,
+"low": 2.78,
+"close": 2.79,
+"volume": 5007.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:49:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.76,
+"close": 2.76,
+"volume": 10381.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:50:00",
+"open": 2.76,
+"high": 2.76,
+"low": 2.73,
+"close": 2.73,
+"volume": 17386.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:51:00",
+"open": 2.73,
+"high": 2.77,
+"low": 2.71,
+"close": 2.77,
+"volume": 52008.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:52:00",
+"open": 2.77,
+"high": 2.81,
+"low": 2.75,
+"close": 2.78,
+"volume": 13151.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:53:00",
+"open": 2.7889,
+"high": 2.79,
+"low": 2.7595,
+"close": 2.76,
+"volume": 10972.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:54:00",
+"open": 2.76,
+"high": 2.85,
+"low": 2.76,
+"close": 2.85,
+"volume": 18939.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:55:00",
+"open": 2.8479,
+"high": 2.9,
+"low": 2.72,
+"close": 2.8,
+"volume": 24949.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:56:00",
+"open": 2.81,
+"high": 2.85,
+"low": 2.75,
+"close": 2.8,
+"volume": 21162.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:57:00",
+"open": 2.8,
+"high": 2.81,
+"low": 2.79,
+"close": 2.8,
+"volume": 8950.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:58:00",
+"open": 2.81,
+"high": 2.8367,
+"low": 2.8,
+"close": 2.83,
+"volume": 3682.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T21:59:00",
+"open": 2.81,
+"high": 2.82,
+"low": 2.81,
+"close": 2.82,
+"volume": 5950.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:00:00",
+"open": 2.82,
+"high": 2.83,
+"low": 2.81,
+"close": 2.81,
+"volume": 7677.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:01:00",
+"open": 2.81,
+"high": 2.89,
+"low": 2.8,
+"close": 2.8381,
+"volume": 9220.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:02:00",
+"open": 2.86,
+"high": 2.9,
+"low": 2.83,
+"close": 2.8933,
+"volume": 22375.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:03:00",
+"open": 2.9,
+"high": 2.9,
+"low": 2.79,
+"close": 2.79,
+"volume": 20374.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:04:00",
+"open": 2.7902,
+"high": 2.8,
+"low": 2.78,
+"close": 2.78,
+"volume": 8036.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:05:00",
+"open": 2.78,
+"high": 2.79,
+"low": 2.78,
+"close": 2.78,
+"volume": 5020.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:06:00",
+"open": 2.78,
+"high": 2.79,
+"low": 2.76,
+"close": 2.76,
+"volume": 14409.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:07:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.7311,
+"close": 2.74,
+"volume": 7922.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:08:00",
+"open": 2.7398,
+"high": 2.8,
+"low": 2.73,
+"close": 2.8,
+"volume": 9573.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:09:00",
+"open": 2.8,
+"high": 2.83,
+"low": 2.79,
+"close": 2.79,
+"volume": 7086.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:10:00",
+"open": 2.7814,
+"high": 2.8592,
+"low": 2.7814,
+"close": 2.81,
+"volume": 10226.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:11:00",
+"open": 2.82,
+"high": 2.83,
+"low": 2.8,
+"close": 2.8,
+"volume": 3214.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:12:00",
+"open": 2.81,
+"high": 2.82,
+"low": 2.75,
+"close": 2.78,
+"volume": 10022.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:13:00",
+"open": 2.76,
+"high": 2.8,
+"low": 2.74,
+"close": 2.77,
+"volume": 6185.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:14:00",
+"open": 2.77,
+"high": 2.79,
+"low": 2.77,
+"close": 2.79,
+"volume": 1464.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:15:00",
+"open": 2.7708,
+"high": 2.8,
+"low": 2.77,
+"close": 2.8,
+"volume": 4994.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:16:00",
+"open": 2.79,
+"high": 2.8,
+"low": 2.7811,
+"close": 2.79,
+"volume": 1945.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:17:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.74,
+"close": 2.7697,
+"volume": 9453.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:18:00",
+"open": 2.75,
+"high": 2.76,
+"low": 2.73,
+"close": 2.74,
+"volume": 14063.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:19:00",
+"open": 2.73,
+"high": 2.74,
+"low": 2.72,
+"close": 2.73,
+"volume": 19209.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:20:00",
+"open": 2.72,
+"high": 2.73,
+"low": 2.71,
+"close": 2.72,
+"volume": 11545.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:21:00",
+"open": 2.71,
+"high": 2.72,
+"low": 2.7,
+"close": 2.7,
+"volume": 10951.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:22:00",
+"open": 2.7,
+"high": 2.76,
+"low": 2.7,
+"close": 2.72,
+"volume": 9653.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:23:00",
+"open": 2.72,
+"high": 2.75,
+"low": 2.72,
+"close": 2.74,
+"volume": 5455.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:24:00",
+"open": 2.74,
+"high": 2.76,
+"low": 2.73,
+"close": 2.76,
+"volume": 6969.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:25:00",
+"open": 2.75,
+"high": 2.75,
+"low": 2.74,
+"close": 2.74,
+"volume": 1796.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:26:00",
+"open": 2.75,
+"high": 2.76,
+"low": 2.74,
+"close": 2.75,
+"volume": 10724.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:27:00",
+"open": 2.7693,
+"high": 2.7693,
+"low": 2.74,
+"close": 2.75,
+"volume": 2619.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:28:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.75,
+"close": 2.76,
+"volume": 3159.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:29:00",
+"open": 2.77,
+"high": 2.8,
+"low": 2.76,
+"close": 2.76,
+"volume": 14246.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:30:00",
+"open": 2.75,
+"high": 2.8,
+"low": 2.75,
+"close": 2.8,
+"volume": 5727.886696,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:31:00",
+"open": 2.79,
+"high": 2.8,
+"low": 2.79,
+"close": 2.79,
+"volume": 8358.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:32:00",
+"open": 2.8,
+"high": 2.82,
+"low": 2.7513,
+"close": 2.8192,
+"volume": 6598.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:33:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.75,
+"close": 2.77,
+"volume": 2435.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:34:00",
+"open": 2.78,
+"high": 2.79,
+"low": 2.78,
+"close": 2.78,
+"volume": 3207.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:35:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.78,
+"close": 2.8,
+"volume": 2544.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:36:00",
+"open": 2.7896,
+"high": 2.81,
+"low": 2.7896,
+"close": 2.8,
+"volume": 3846.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:37:00",
+"open": 2.8005,
+"high": 2.83,
+"low": 2.8,
+"close": 2.8285,
+"volume": 5603.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:38:00",
+"open": 2.8296,
+"high": 2.83,
+"low": 2.81,
+"close": 2.81,
+"volume": 8841.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:39:00",
+"open": 2.81,
+"high": 2.83,
+"low": 2.81,
+"close": 2.82,
+"volume": 2371.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:40:00",
+"open": 2.8197,
+"high": 2.82,
+"low": 2.81,
+"close": 2.81,
+"volume": 3500.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:41:00",
+"open": 2.82,
+"high": 2.8781,
+"low": 2.82,
+"close": 2.86,
+"volume": 10669.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:42:00",
+"open": 2.86,
+"high": 2.94,
+"low": 2.86,
+"close": 2.92,
+"volume": 12563.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:43:00",
+"open": 2.92,
+"high": 2.99,
+"low": 2.91,
+"close": 2.94,
+"volume": 18209.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:44:00",
+"open": 2.93,
+"high": 2.9492,
+"low": 2.91,
+"close": 2.91,
+"volume": 10053.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:45:00",
+"open": 2.91,
+"high": 2.94,
+"low": 2.89,
+"close": 2.92,
+"volume": 10512.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:46:00",
+"open": 2.9101,
+"high": 2.9101,
+"low": 2.89,
+"close": 2.89,
+"volume": 3698.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:47:00",
+"open": 2.8903,
+"high": 2.9,
+"low": 2.89,
+"close": 2.8905,
+"volume": 4250.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:48:00",
+"open": 2.9,
+"high": 2.92,
+"low": 2.82,
+"close": 2.86,
+"volume": 9536.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:49:00",
+"open": 2.87,
+"high": 2.8788,
+"low": 2.85,
+"close": 2.85,
+"volume": 2423.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:50:00",
+"open": 2.87,
+"high": 2.87,
+"low": 2.85,
+"close": 2.85,
+"volume": 3904.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:51:00",
+"open": 2.81,
+"high": 2.85,
+"low": 2.76,
+"close": 2.8,
+"volume": 15450.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:52:00",
+"open": 2.8,
+"high": 2.85,
+"low": 2.77,
+"close": 2.84,
+"volume": 4897.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:53:00",
+"open": 2.7944,
+"high": 2.8,
+"low": 2.78,
+"close": 2.7807,
+"volume": 3411.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:54:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.79,
+"close": 2.79,
+"volume": 768.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:55:00",
+"open": 2.84,
+"high": 2.84,
+"low": 2.82,
+"close": 2.83,
+"volume": 4243.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:56:00",
+"open": 2.84,
+"high": 2.84,
+"low": 2.82,
+"close": 2.82,
+"volume": 1957.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:57:00",
+"open": 2.82,
+"high": 2.8244,
+"low": 2.7899,
+"close": 2.791,
+"volume": 4667.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:58:00",
+"open": 2.81,
+"high": 2.82,
+"low": 2.79,
+"close": 2.81,
+"volume": 3788.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T22:59:00",
+"open": 2.82,
+"high": 2.8391,
+"low": 2.82,
+"close": 2.8391,
+"volume": 1635.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:00:00",
+"open": 2.8497,
+"high": 2.8497,
+"low": 2.83,
+"close": 2.83,
+"volume": 1792.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:01:00",
+"open": 2.8399,
+"high": 2.84,
+"low": 2.82,
+"close": 2.82,
+"volume": 2872.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:02:00",
+"open": 2.8206,
+"high": 2.83,
+"low": 2.82,
+"close": 2.82,
+"volume": 1431.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:03:00",
+"open": 2.829,
+"high": 2.829,
+"low": 2.76,
+"close": 2.78,
+"volume": 9673.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:04:00",
+"open": 2.77,
+"high": 2.78,
+"low": 2.76,
+"close": 2.77,
+"volume": 6148.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:05:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.78,
+"volume": 3380.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:06:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.77,
+"close": 2.79,
+"volume": 5409.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:07:00",
+"open": 2.7902,
+"high": 2.8,
+"low": 2.78,
+"close": 2.79,
+"volume": 3385.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:08:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.79,
+"close": 2.79,
+"volume": 2086.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:09:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.74,
+"close": 2.75,
+"volume": 10314.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:10:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.75,
+"close": 2.75,
+"volume": 2755.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:11:00",
+"open": 2.75,
+"high": 2.7696,
+"low": 2.75,
+"close": 2.76,
+"volume": 2929.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:12:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.75,
+"close": 2.77,
+"volume": 3355.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:13:00",
+"open": 2.7605,
+"high": 2.77,
+"low": 2.76,
+"close": 2.762,
+"volume": 2510.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:14:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.77,
+"volume": 4593.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:15:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.76,
+"close": 2.76,
+"volume": 1387.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:16:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.77,
+"volume": 1543.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:17:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.77,
+"volume": 1261.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:18:00",
+"open": 2.77,
+"high": 2.78,
+"low": 2.76,
+"close": 2.78,
+"volume": 3565.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:19:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.77,
+"volume": 1881.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:20:00",
+"open": 2.77,
+"high": 2.78,
+"low": 2.76,
+"close": 2.78,
+"volume": 2056.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:21:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.78,
+"close": 2.78,
+"volume": 3789.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:22:00",
+"open": 2.82,
+"high": 2.82,
+"low": 2.78,
+"close": 2.78,
+"volume": 2541.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:23:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.77,
+"close": 2.78,
+"volume": 1981.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:24:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.77,
+"close": 2.8,
+"volume": 3771.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:25:00",
+"open": 2.8,
+"high": 2.85,
+"low": 2.8,
+"close": 2.83,
+"volume": 7632.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:26:00",
+"open": 2.84,
+"high": 2.84,
+"low": 2.81,
+"close": 2.82,
+"volume": 2928.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:27:00",
+"open": 2.8001,
+"high": 2.82,
+"low": 2.8,
+"close": 2.81,
+"volume": 7040.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:28:00",
+"open": 2.81,
+"high": 2.81,
+"low": 2.78,
+"close": 2.8,
+"volume": 4562.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:29:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.78,
+"close": 2.8,
+"volume": 1188.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:30:00",
+"open": 2.8,
+"high": 2.83,
+"low": 2.79,
+"close": 2.83,
+"volume": 6542.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:31:00",
+"open": 2.82,
+"high": 2.87,
+"low": 2.82,
+"close": 2.82,
+"volume": 9032.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:32:00",
+"open": 2.8696,
+"high": 2.88,
+"low": 2.8696,
+"close": 2.8705,
+"volume": 3255.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:33:00",
+"open": 2.8703,
+"high": 2.88,
+"low": 2.87,
+"close": 2.88,
+"volume": 4040.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:34:00",
+"open": 2.88,
+"high": 2.9,
+"low": 2.87,
+"close": 2.8701,
+"volume": 4417.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:35:00",
+"open": 2.9,
+"high": 2.9,
+"low": 2.88,
+"close": 2.88,
+"volume": 1925.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:36:00",
+"open": 2.9,
+"high": 2.91,
+"low": 2.9,
+"close": 2.9,
+"volume": 6910.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:37:00",
+"open": 2.9005,
+"high": 2.9005,
+"low": 2.88,
+"close": 2.88,
+"volume": 1815.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:38:00",
+"open": 2.88,
+"high": 2.88,
+"low": 2.85,
+"close": 2.85,
+"volume": 3919.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:39:00",
+"open": 2.85,
+"high": 2.8792,
+"low": 2.8,
+"close": 2.82,
+"volume": 5481.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:40:00",
+"open": 2.84,
+"high": 2.84,
+"low": 2.78,
+"close": 2.82,
+"volume": 4318.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:41:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.78,
+"close": 2.7845,
+"volume": 3020.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:42:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.78,
+"close": 2.8,
+"volume": 4604.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:43:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.79,
+"close": 2.8,
+"volume": 3769.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:44:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.79,
+"close": 2.7902,
+"volume": 2459.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:45:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.79,
+"close": 2.8,
+"volume": 2854.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:46:00",
+"open": 2.8,
+"high": 2.8001,
+"low": 2.8,
+"close": 2.8,
+"volume": 1467.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:47:00",
+"open": 2.8,
+"high": 2.82,
+"low": 2.8,
+"close": 2.8,
+"volume": 1838.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:48:00",
+"open": 2.8,
+"high": 2.8,
+"low": 2.78,
+"close": 2.78,
+"volume": 2217.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:49:00",
+"open": 2.78,
+"high": 2.8,
+"low": 2.77,
+"close": 2.8,
+"volume": 2857.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:50:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.78,
+"volume": 3366.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:51:00",
+"open": 2.78,
+"high": 2.799,
+"low": 2.77,
+"close": 2.799,
+"volume": 2703.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:52:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.77,
+"volume": 1158.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:53:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.76,
+"close": 2.77,
+"volume": 1852.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:54:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.77,
+"volume": 2151.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:55:00",
+"open": 2.77,
+"high": 2.82,
+"low": 2.77,
+"close": 2.82,
+"volume": 7015.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:56:00",
+"open": 2.8195,
+"high": 2.8195,
+"low": 2.7809,
+"close": 2.7809,
+"volume": 975.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:57:00",
+"open": 2.78,
+"high": 2.82,
+"low": 2.78,
+"close": 2.79,
+"volume": 3064.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:58:00",
+"open": 2.79,
+"high": 2.79,
+"low": 2.76,
+"close": 2.76,
+"volume": 8641.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-11T23:59:00",
+"open": 2.77,
+"high": 2.78,
+"low": 2.77,
+"close": 2.78,
+"volume": 1962.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:00:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.78,
+"volume": 1303.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:01:00",
+"open": 2.78,
+"high": 2.78,
+"low": 2.77,
+"close": 2.77,
+"volume": 1144.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:02:00",
+"open": 2.77,
+"high": 2.78,
+"low": 2.76,
+"close": 2.76,
+"volume": 3534.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:03:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.77,
+"close": 2.77,
+"volume": 547.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:04:00",
+"open": 2.7699,
+"high": 2.7699,
+"low": 2.76,
+"close": 2.76,
+"volume": 3105.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:05:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.76,
+"volume": 2488.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:06:00",
+"open": 2.76,
+"high": 2.77,
+"low": 2.76,
+"close": 2.76,
+"volume": 5464.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:07:00",
+"open": 2.77,
+"high": 2.77,
+"low": 2.76,
+"close": 2.76,
+"volume": 1080.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:09:00",
+"open": 2.76,
+"high": 2.78,
+"low": 2.76,
+"close": 2.78,
+"volume": 1077.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:10:00",
+"open": 2.76,
+"high": 2.76,
+"low": 2.76,
+"close": 2.76,
+"volume": 1495.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:11:00",
+"open": 2.76,
+"high": 2.76,
+"low": 2.75,
+"close": 2.75,
+"volume": 7675.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:12:00",
+"open": 2.75,
+"high": 2.76,
+"low": 2.75,
+"close": 2.75,
+"volume": 4639.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:13:00",
+"open": 2.75,
+"high": 2.75,
+"low": 2.73,
+"close": 2.73,
+"volume": 2766.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:14:00",
+"open": 2.73,
+"high": 2.73,
+"low": 2.73,
+"close": 2.73,
+"volume": 5915.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:15:00",
+"open": 2.73,
+"high": 2.74,
+"low": 2.73,
+"close": 2.73,
+"volume": 2665.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:16:00",
+"open": 2.73,
+"high": 2.74,
+"low": 2.72,
+"close": 2.72,
+"volume": 3423.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:17:00",
+"open": 2.73,
+"high": 2.73,
+"low": 2.71,
+"close": 2.71,
+"volume": 4792.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:18:00",
+"open": 2.71,
+"high": 2.72,
+"low": 2.71,
+"close": 2.7199,
+"volume": 3671.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:19:00",
+"open": 2.71,
+"high": 2.71,
+"low": 2.71,
+"close": 2.71,
+"volume": 1710.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:20:00",
+"open": 2.72,
+"high": 2.73,
+"low": 2.72,
+"close": 2.72,
+"volume": 994.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:21:00",
+"open": 2.72,
+"high": 2.72,
+"low": 2.71,
+"close": 2.71,
+"volume": 1458.173645,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:22:00",
+"open": 2.71,
+"high": 2.71,
+"low": 2.71,
+"close": 2.71,
+"volume": 1407.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:23:00",
+"open": 2.71,
+"high": 2.72,
+"low": 2.71,
+"close": 2.71,
+"volume": 2281.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:24:00",
+"open": 2.71,
+"high": 2.71,
+"low": 2.7,
+"close": 2.7,
+"volume": 6557.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:25:00",
+"open": 2.7099,
+"high": 2.73,
+"low": 2.7,
+"close": 2.72,
+"volume": 5279.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:26:00",
+"open": 2.711,
+"high": 2.72,
+"low": 2.7,
+"close": 2.7001,
+"volume": 2011.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:27:00",
+"open": 2.7,
+"high": 2.7,
+"low": 2.7,
+"close": 2.7,
+"volume": 6388.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:28:00",
+"open": 2.7,
+"high": 2.7,
+"low": 2.7,
+"close": 2.7,
+"volume": 950.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:29:00",
+"open": 2.7,
+"high": 2.76,
+"low": 2.7,
+"close": 2.75,
+"volume": 12961.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:30:00",
+"open": 2.75,
+"high": 2.77,
+"low": 2.75,
+"close": 2.7602,
+"volume": 3729.864551,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:31:00",
+"open": 2.7602,
+"high": 2.7602,
+"low": 2.76,
+"close": 2.76,
+"volume": 891.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:32:00",
+"open": 2.76,
+"high": 2.7601,
+"low": 2.71,
+"close": 2.7207,
+"volume": 3301.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:33:00",
+"open": 2.72,
+"high": 2.74,
+"low": 2.72,
+"close": 2.74,
+"volume": 1042.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:34:00",
+"open": 2.73,
+"high": 2.7302,
+"low": 2.73,
+"close": 2.73,
+"volume": 1886.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:35:00",
+"open": 2.73,
+"high": 2.73,
+"low": 2.73,
+"close": 2.73,
+"volume": 702.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:36:00",
+"open": 2.73,
+"high": 2.73,
+"low": 2.7202,
+"close": 2.73,
+"volume": 1733.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:37:00",
+"open": 2.72,
+"high": 2.73,
+"low": 2.72,
+"close": 2.72,
+"volume": 2359.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:38:00",
+"open": 2.73,
+"high": 2.73,
+"low": 2.73,
+"close": 2.73,
+"volume": 3220.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:39:00",
+"open": 2.73,
+"high": 2.75,
+"low": 2.73,
+"close": 2.75,
+"volume": 2305.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:40:00",
+"open": 2.76,
+"high": 2.76,
+"low": 2.74,
+"close": 2.74,
+"volume": 1880.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:41:00",
+"open": 2.7399,
+"high": 2.7399,
+"low": 2.73,
+"close": 2.73,
+"volume": 3269.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:42:00",
+"open": 2.7301,
+"high": 2.7301,
+"low": 2.73,
+"close": 2.73,
+"volume": 1422.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:43:00",
+"open": 2.73,
+"high": 2.74,
+"low": 2.73,
+"close": 2.73,
+"volume": 2987.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:44:00",
+"open": 2.74,
+"high": 2.74,
+"low": 2.71,
+"close": 2.71,
+"volume": 1510.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:45:00",
+"open": 2.7,
+"high": 2.71,
+"low": 2.69,
+"close": 2.69,
+"volume": 4335.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:46:00",
+"open": 2.69,
+"high": 2.7,
+"low": 2.68,
+"close": 2.68,
+"volume": 6692.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:47:00",
+"open": 2.68,
+"high": 2.69,
+"low": 2.67,
+"close": 2.67,
+"volume": 10415.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:48:00",
+"open": 2.67,
+"high": 2.67,
+"low": 2.65,
+"close": 2.67,
+"volume": 15735.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:49:00",
+"open": 2.67,
+"high": 2.67,
+"low": 2.6595,
+"close": 2.66,
+"volume": 19574.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:50:00",
+"open": 2.6606,
+"high": 2.7,
+"low": 2.66,
+"close": 2.6721,
+"volume": 5579.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:51:00",
+"open": 2.6896,
+"high": 2.76,
+"low": 2.6896,
+"close": 2.7097,
+"volume": 2874.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:52:00",
+"open": 2.71,
+"high": 2.71,
+"low": 2.7069,
+"close": 2.7069,
+"volume": 430.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:53:00",
+"open": 2.7,
+"high": 2.71,
+"low": 2.7,
+"close": 2.71,
+"volume": 427.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:54:00",
+"open": 2.75,
+"high": 2.75,
+"low": 2.74,
+"close": 2.7405,
+"volume": 3393.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:55:00",
+"open": 2.75,
+"high": 2.75,
+"low": 2.74,
+"close": 2.75,
+"volume": 1518.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:56:00",
+"open": 2.75,
+"high": 2.75,
+"low": 2.71,
+"close": 2.75,
+"volume": 4274.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:57:00",
+"open": 2.78,
+"high": 2.79,
+"low": 2.75,
+"close": 2.78,
+"volume": 10279.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:58:00",
+"open": 2.7604,
+"high": 2.82,
+"low": 2.76,
+"close": 2.8,
+"volume": 13103.0,
+"session": "afterhours"
+},
+{
+"ts_utc": "2026-12-12T00:59:00",
+"open": 2.81,
+"high": 2.88,
+"low": 2.81,
+"close": 2.85,
+"volume": 29265.0,
+"session": "afterhours"
+}
+]
+}

@@ -52,6 +52,7 @@ import { GgLikeChip, GgLikeList } from './GgLike';
 import { GgwPbDrawerRows } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwTagsRow, type GgwTagsCtx } from './GajjalaWatchTags';
 import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
+import { GgSfChip, sfOf } from './GgSfChip';   // 🎓 2026-12-13 (stockfessor §3.8)
 import { GgwNightChip } from './GgwNightChip';   // 🌙 2026-12-06 (spec overnight §3.4)
 
 /** The served setup chip of an organised row; nothing when none is served. */
@@ -155,6 +156,9 @@ export function GgwDrawer({ row, open, tags, domId }: { row: GgwRow; open: boole
       ) : null}
       {autoLines.map((t, i) => <p key={`a${i}`} className="ggw-line" data-testid="ggw-auto-line">{t}</p>)}
       {row.aplus?.title ? <p className="ggw-line" data-testid="ggw-aplus-title">{row.aplus.title}</p> : null}
+      {/* 🎓 2026-12-13 (stockfessor spec §3.8): the served Stock Fessor tag after the 🎯 title line (a phone has no hover —
+          the drawer is where the served words live); no served `sf_text` → no row at all (no empty div). */}
+      {sfOf(row) ? <div className="ggw-drawer-row"><GgSfChip row={row} testid="ggw-sf-compact" /></div> : null}
       {o?.when?.title ? <p className="ggw-line" data-testid="ggw-when-title">{o.when.title}</p> : null}
       {o?.ran?.title ? <p className="ggw-line" data-testid="ggw-ran-title">{o.ran.title}</p> : null}
       {row.runner?.seat_title ? <p className="ggw-line" data-testid="ggw-runner-title">{row.runner.seat_title}</p> : null}
