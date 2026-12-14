@@ -39,6 +39,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
+from chart_maps import drop10_tab as D10
 from chart_maps import qulla_rules as QR
 from chart_maps import qulla_setup as QS
 from scripts import qulla_study_sim as SIM
@@ -635,12 +636,20 @@ def frozen_sha12(out: Path) -> str:
 def dry_minute(sym: str, day: str):
     """The GG `_dry_load_day` pattern: `_fetch_massive_minute` + `_filter_sessions` (premarket + RTH); no cache
     write, any day. The key never leaves `massive_keys`."""
-    from daytrading.data import _fetch_massive_minute, _filter_sessions
+    from daytrading.data import _fetch_massive_minute, _filter_sessions, last_fetch_failed
     d = date.fromisoformat(day)
     df = _fetch_massive_minute(sym, d, d)
     if df is None or df.empty:
+        if last_fetch_failed():
+            # Audit defect 4 (amendment 2026-12-13): a provider failure (timeout, breaker, non-200) is a `fail`, not
+            # "no bars that day" — raised so MinuteCache counts it as fail and writes no cache file (a re-run retries).
+            raise ProviderFailed(f"provider failed for {sym} {day}")
         return None
     return _filter_sessions(df, True, False)
+
+
+class ProviderFailed(RuntimeError):
+    """The 1-minute provider gave up (daytrading.data.last_fetch_failed) — counted `fail`, never cached."""
 
 
 class MinuteCache:
@@ -724,8 +733,94 @@ def _prev_k(a, i):
     return None if k is None or k < 1 else k
 
 
+# ── 1-minute bars on the daily store's basis (audit defect 1, prereg amendment 2026-12-13, §14) ─────────────────
+# The 1-minute bars are fetched `adjusted=true` as of the fetch; the daily store is split-adjusted by the study's own
+# split list. For most names the two agree; for some they do not (one side printed, the other adjusted). E and S0 come
+# from the minute bars and the walker exits and costs on the store, so the bars are put on the store's basis first.
+# The basis is read on the session's RTH 1-minute OPEN (the first RTH bar), HIGH and LOW against the store's
+# open / high / low — prices known at or after the fill, never the closing auction. The tolerance is
+# drop10_tab.PREV_CLOSE_TOL_PCT (the grouped store's own cache-vs-store check, resil_traits_data.CACHE_TOL_PCT) —
+# reused, no new number. The factor is the walker's own cost factor (Panel.factor_of = resil raw_close_mult) — no
+# second adjustment code. Events and placebos go through the SAME test.
+SCALE_TOL_PCT = D10.PREV_CLOSE_TOL_PCT
+SCALE_MISMATCH = "scale_mismatch"
+BASIS_AS_IS, BASIS_RESCALED, BASIS_REFUSED, BASIS_NO_RTH = "as_is", "rescaled", "refused", "no_rth"
+BASIS_KEYS = (BASIS_AS_IS, BASIS_RESCALED, BASIS_REFUSED, BASIS_NO_RTH)
+
+
+def minute_rth_ohl(a_min, day) -> Optional[tuple]:
+    """(the first RTH 1-minute open, the RTH high, the RTH low) of `day`; None when the day has no RTH bar."""
+    if a_min is None or not len(a_min["t"]):
+        return None
+    b = SIM.bounds_ms(day)
+    m = (a_min["t"] >= b["open"]) & (a_min["t"] < b["close"])
+    if not m.any():
+        return None
+    return _f(a_min["o"][m][0]), _f(np.max(a_min["h"][m])), _f(np.min(a_min["l"][m]))
+
+
+def _agrees(x, y) -> bool:
+    return x is not None and y is not None and y > 0 and abs(x / y - 1.0) * 100.0 <= SCALE_TOL_PCT
+
+
+def _ohl_agrees(mins: tuple, store: tuple, f: float = 1.0) -> bool:
+    return all(s is not None and _agrees(m, s * f) for m, s in zip(mins, store))
+
+
+def basis_of(P: Panel, r: int, i: int, a_min) -> tuple:
+    """-> (arrays on the store basis | None, BASIS_*). The session's RTH 1-minute open / high / low against the
+    store's open / high / low of session i:
+    - all three within SCALE_TOL_PCT of the store -> BASIS_AS_IS, returned unchanged;
+    - else all three within it of the PRINTED store (x P.factor_of(r)(i), factor != 1) -> BASIS_RESCALED:
+      prices / factor, volume x factor;
+    - else BASIS_REFUSED (None) — events and placebos alike.
+    No RTH bar -> BASIS_NO_RTH, unchanged (the entry finders skip that day as before)."""
+    mins = minute_rth_ohl(a_min, P.days[i])
+    if mins is None:
+        return a_min, BASIS_NO_RTH
+    a = P.row(r)
+    k = kpos(a, i) if a is not None else None
+    if k is None:
+        return None, BASIS_REFUSED
+    store = tuple(_f(a[x][k]) for x in ("o", "h", "l"))
+    if _ohl_agrees(mins, store):
+        return a_min, BASIS_AS_IS
+    f = float(P.factor_of(r)(i))
+    if f != 1.0 and _ohl_agrees(mins, store, f):
+        out = dict(a_min)
+        for x in ("o", "h", "l", "c"):
+            out[x] = np.asarray(a_min[x], dtype=float) / f
+        out["v"] = np.asarray(a_min["v"], dtype=float) * f
+        return out, BASIS_RESCALED
+    return None, BASIS_REFUSED
+
+
+def on_store_basis(P: Panel, r: int, i: int, a_min) -> tuple:
+    """-> (arrays on the store basis, None) | (None, SCALE_MISMATCH) — basis_of without the status word."""
+    if a_min is None:
+        return None, None
+    got, st = basis_of(P, r, i, a_min)
+    return (None, SCALE_MISMATCH) if st == BASIS_REFUSED else (got, None)
+
+
+def new_basis_tally() -> dict:
+    return {k: 0 for k in BASIS_KEYS}
+
+
+def _minutes(P: Panel, r: int, i: int, mc: MinuteCache, tally: dict = None) -> tuple:
+    """(arrays on the store basis, None) | (None, "no_minutes") | (None, SCALE_MISMATCH). `tally` (optional) counts
+    the basis status of every session read."""
+    a_min = mc.get(P.name_of(r, i), P.days[i], fetch=False)
+    if a_min is None:
+        return None, "no_minutes"
+    got, st = basis_of(P, r, i, a_min)
+    if tally is not None:
+        tally[st] = tally.get(st, 0) + 1
+    return (None, SCALE_MISMATCH) if st == BASIS_REFUSED else (got, None)
+
+
 def breakout_trade(P: Panel, r: int, i: int, pivot: float, adr, mc: MinuteCache, *, entry: str = "ladder",
-                   hold: dict = None, wide: bool = False) -> dict:
+                   hold: dict = None, wide: bool = False, tally: dict = None) -> dict:
     """One breakout-style entry on session i at `pivot` (events AND placebos: the SAME rules). entry = "ladder"
     (primary) | "orh1" | "orh5" | "orh30" | "close". Skips: extended (above prior close + 1 x ADR), stop wider than
     STOP_ADR_MULT_BREAKOUT x ADR (or, `wide`, a stop placed WIDE_STOP_ADR_MULT x ADR under the entry)."""
@@ -742,9 +837,9 @@ def breakout_trade(P: Panel, r: int, i: int, pivot: float, adr, mc: MinuteCache,
             return {"skip": "no_risk"}
         ent = {"E": E, "S0": S0, "risk_pct": (E - S0) / E * 100}
     else:
-        a_min = mc.get(P.name_of(r, i), day, fetch=False)
+        a_min, why = _minutes(P, r, i, mc, tally)
         if a_min is None:
-            return {"skip": "no_minutes"}
+            return {"skip": why}
         if entry == "ladder":
             ent = SIM.ladder_entry(a_min, day, pivot=pivot, pc=pc)
         else:
@@ -787,7 +882,8 @@ def _settled(P, r, i, a_min, j, E, S0, hold, entry) -> dict:
             "gone": st["gone"], "exit": st["exit"], "censored": st["censored"]}
 
 
-def ep_trade(P: Panel, r: int, i: int, mc: MinuteCache, *, vol_rule: bool = True, hold: dict = None) -> dict:
+def ep_trade(P: Panel, r: int, i: int, mc: MinuteCache, *, vol_rule: bool = True, hold: dict = None,
+             tally: dict = None) -> dict:
     """His EP on session i: 1-minute ORH entry, K's volume rule (shares 04:00 -> break bar >= ADV over EP_ADV_N
     prior sessions), stop cap STOP_ADR_MULT_EP x ADR."""
     a = P.row(r)
@@ -798,9 +894,9 @@ def ep_trade(P: Panel, r: int, i: int, mc: MinuteCache, *, vol_rule: bool = True
     adr = _f(QS.adr_pct_series(a["h"][:k], a["l"][:k], QR.ADR_N)[k - 1])
     adv = _f(QS.avg_shares_series(a["v"][:k], QR.EP_ADV_N)[k - 1])
     day = P.days[i]
-    a_min = mc.get(P.name_of(r, i), day, fetch=False)
+    a_min, why = _minutes(P, r, i, mc, tally)
     if a_min is None:
-        return {"skip": "no_minutes"}
+        return {"skip": why}
     ent = SIM.find_entry(a_min, day, orh_min=SIM.ORH_MINUTES[0], pc=pc)
     if not ent.get("ok"):
         return {"skip": ent.get("why") or "no_entry"}
@@ -864,7 +960,7 @@ def ep_events_and_draws(P: Panel, feat: dict, mc: MinuteCache, *, seed: int = SE
     return {"events": events, "fail_volume": fail_vol, "draws": draws}
 
 
-def ep_placebo_trade(P: Panel, r: int, i: int, mc: MinuteCache, hold=None) -> dict:
+def ep_placebo_trade(P: Panel, r: int, i: int, mc: MinuteCache, hold=None, tally: dict = None) -> dict:
     """EP P-C: the same ORH1 entry and 1.5 x ADR stop cap on a same-day non-gapper (no volume rule)."""
     a = P.row(r)
     k = _prev_k(a, i)
@@ -872,9 +968,9 @@ def ep_placebo_trade(P: Panel, r: int, i: int, mc: MinuteCache, hold=None) -> di
         return {"skip": "no_prior_session"}
     pc = float(a["c"][k - 1])
     adr = _f(QS.adr_pct_series(a["h"][:k], a["l"][:k], QR.ADR_N)[k - 1])
-    a_min = mc.get(P.name_of(r, i), P.days[i], fetch=False)
+    a_min, why = _minutes(P, r, i, mc, tally)
     if a_min is None:
-        return {"skip": "no_minutes"}
+        return {"skip": why}
     ent = SIM.find_entry(a_min, P.days[i], orh_min=SIM.ORH_MINUTES[0], pc=pc)
     if not ent.get("ok"):
         return {"skip": ent.get("why") or "no_entry"}
@@ -891,7 +987,16 @@ def _ev_row(rec, t) -> dict:
     return dict(t, id=f"{rec['day']}|{rec['row']}", day=rec["day"], symbol=rec["symbol"], week=ST.week_key(rec["day"]))
 
 
-def breakout_family(P, feat, mc, *, arm="primary", entry="ladder", hold=None, wide=False) -> tuple:
+def _tallies(basis: Optional[dict]) -> tuple:
+    """(events, placebos, controls) tallies of a `basis` dict (None -> no counting). placebos = the matched P-C draws;
+    controls = the other arms (breakout P-A / P-B, EP fail-volume P-A)."""
+    if basis is None:
+        return None, None, None
+    return tuple(basis.setdefault(k, new_basis_tally()) for k in ("events", "placebos", "controls"))
+
+
+def breakout_family(P, feat, mc, *, arm="primary", entry="ladder", hold=None, wide=False, basis=None) -> tuple:
+    t_ev, t_pc, t_ctl = _tallies(basis)
     skips: dict = {}
     events, matched, pa = [], {}, {}
     pb = {}
@@ -899,7 +1004,8 @@ def breakout_family(P, feat, mc, *, arm="primary", entry="ladder", hold=None, wi
     for x in feat["candidates"]["primary"]:
         raw_days.setdefault(x["row"], set()).add(x["i"])
     for rec in feat["candidates"][arm]:
-        t = breakout_trade(P, rec["row"], rec["i"], rec["pivot"], rec["adr"], mc, entry=entry, hold=hold, wide=wide)
+        t = breakout_trade(P, rec["row"], rec["i"], rec["pivot"], rec["adr"], mc, entry=entry, hold=hold, wide=wide,
+                           tally=t_ev)
         if t.get("skip"):
             skips[t["skip"]] = skips.get(t["skip"], 0) + 1
             continue
@@ -909,14 +1015,14 @@ def breakout_family(P, feat, mc, *, arm="primary", entry="ladder", hold=None, wi
         rows = []
         for p in dr.get("pc", []):
             tp = breakout_trade(P, p["row"], rec["i"], p["pivot"], adr_prior(P, p["row"], rec["i"]), mc,
-                                entry=entry, hold=hold, wide=wide)
+                                entry=entry, hold=hold, wide=wide, tally=t_pc)
             if not tp.get("skip"):
                 rows.append(tp)
         matched[ev["id"]] = rows
         pa_rows = []
         for p in dr.get("pa", []):
             tp = breakout_trade(P, p["row"], rec["i"], p["pivot"], adr_prior(P, p["row"], rec["i"]), mc,
-                                entry=entry, hold=hold, wide=wide)
+                                entry=entry, hold=hold, wide=wide, tally=t_ctl)
             if not tp.get("skip"):
                 pa_rows.append(tp)
         pa[ev["id"]] = pa_rows
@@ -927,13 +1033,14 @@ def breakout_family(P, feat, mc, *, arm="primary", entry="ladder", hold=None, wi
             h20 = hi_prev(ar, kj)
             adr_b = adr_prior(P, rec["row"], j)
             if h20 is not None:
-                tb = breakout_trade(P, rec["row"], j, h20, adr_b, mc, entry=entry, hold=hold, wide=wide)
+                tb = breakout_trade(P, rec["row"], j, h20, adr_b, mc, entry=entry, hold=hold, wide=wide, tally=t_ctl)
                 if not tb.get("skip"):
                     pb[ev["id"]] = [tb]
     return events, matched, pa, pb, skips
 
 
-def ep_family(P, feat, mc, epx, *, hold=None, filt=None) -> tuple:
+def ep_family(P, feat, mc, epx, *, hold=None, filt=None, basis=None) -> tuple:
+    t_ev, t_pc, t_ctl = _tallies(basis)
     skips: dict = {}
     events, matched, pa = [], {}, {}
     fails = {f"{g['day']}|{g['row']}" for g in epx["fail_volume"]}
@@ -948,7 +1055,7 @@ def ep_family(P, feat, mc, epx, *, hold=None, filt=None) -> tuple:
         if filt is not None and not filt(g):
             skips["twin_filter"] = skips.get("twin_filter", 0) + 1
             continue
-        t = ep_trade(P, g["row"], g["i"], mc, hold=hold)
+        t = ep_trade(P, g["row"], g["i"], mc, hold=hold, tally=t_ev)
         if t.get("skip"):
             skips[t["skip"]] = skips.get(t["skip"], 0) + 1
             continue
@@ -956,17 +1063,32 @@ def ep_family(P, feat, mc, epx, *, hold=None, filt=None) -> tuple:
         events.append(ev)
         rows = []
         for p in epx["draws"].get(key, []):
-            tp = ep_placebo_trade(P, p["row"], g["i"], mc, hold=hold)
+            tp = ep_placebo_trade(P, p["row"], g["i"], mc, hold=hold, tally=t_pc)
             if not tp.get("skip"):
                 rows.append(tp)
         matched[key] = rows
         pa_rows = []
         for f in by_day_fail.get(g["i"], [])[:1]:
-            tp = ep_placebo_trade(P, f["row"], g["i"], mc, hold=hold)
+            tp = ep_placebo_trade(P, f["row"], g["i"], mc, hold=hold, tally=t_ctl)
             if not tp.get("skip"):
                 pa_rows.append(tp)
         pa[key] = pa_rows
     return events, matched, pa, skips
+
+
+def fail_volume_basis(P: Panel, mc: MinuteCache, epx: dict) -> dict:
+    """Information only (§14): the basis the frozen minute-b fail-volume rows (ep_events.json) were read on. Nothing is
+    re-frozen; the rows stay as they are. -> the tally + the rows on the printed basis."""
+    tally, printed = new_basis_tally(), []
+    for g in epx["fail_volume"]:
+        a_min = mc.get(P.name_of(g["row"], g["i"]), P.days[g["i"]], fetch=False)
+        if a_min is None:
+            continue
+        _got, st = basis_of(P, g["row"], g["i"], a_min)
+        tally[st] += 1
+        if st == BASIS_RESCALED:
+            printed.append({"symbol": P.name_of(g["row"], g["i"]), "day": P.days[g["i"]]})
+    return dict(tally, printed_rows=printed)
 
 
 def _twin(key, family, events, matched) -> dict:
@@ -1117,13 +1239,15 @@ def replication_r2(P: Panel, feat: dict) -> dict:
 
 
 def analyze(P: Panel, feat: dict, mc: MinuteCache, epx: dict) -> dict:
-    res = {"study": STUDY, "families": {}, "extra": {}, "twins": [], "replications": [], "limits": list(LIMITS)}
-    ev, mt, pa, pb, sk = breakout_family(P, feat, mc)
+    res = {"study": STUDY, "families": {}, "extra": {}, "twins": [], "replications": [], "limits": list(LIMITS),
+           "basis": {"breakout": {}, "ep": {}}}
+    ev, mt, pa, pb, sk = breakout_family(P, feat, mc, basis=res["basis"]["breakout"])
     blk, extra = ST.family_numbers(ev, mt, pa, oos_from=feat["oos_from"]["breakout"] or "9999",
                                    family_m=FAMILY_M, n_candidates=feat["breakout"]["primary"]["n"], skips=sk)
     res["families"]["breakout"] = blk
     res["extra"]["breakout"] = dict(extra, pb_delta=ST._mean(x["delta"] for x in ST.per_event_delta(ev, pb, "r")))
-    eev, emt, epa, esk = ep_family(P, feat, mc, epx)
+    eev, emt, epa, esk = ep_family(P, feat, mc, epx, basis=res["basis"]["ep"])
+    res["basis"]["ep"]["fail_volume"] = fail_volume_basis(P, mc, epx)
     blk, extra = ST.family_numbers(eev, emt, epa, oos_from=feat["oos_from"]["ep"] or "9999", family_m=FAMILY_M,
                                    n_candidates=feat["ep"]["gappers"], skips=esk)
     res["families"]["ep"] = blk
@@ -1154,7 +1278,7 @@ def analyze(P: Panel, feat: dict, mc: MinuteCache, epx: dict) -> dict:
         return fn(a, k)
 
     ep_twins = {
-        "ep_pace": lambda g: pace_full(mc.get(g["symbol"], g["day"], fetch=False),
+        "ep_pace": lambda g: pace_full(_minutes(P, g["row"], g["i"], mc)[0],
                                        _f(QS.avg_shares_series(P.row(g["row"])["v"], QR.EP_ADV_N)
                                           [kpos(P.row(g["row"]), g["i"]) - 1])) is True,
         "ep_no_prior_gap": lambda g: _prior(g, lambda a, k: not QS.gap_days(a["o"], a["c"], k,
@@ -1201,6 +1325,25 @@ def measured(results: dict, *, run_date: str, window: list, sha12: str) -> dict:
                    "limits": list(results["limits"])})
 
 
+def basis_lines(b: Optional[dict]) -> list:
+    """The §14 basis counts of one family: events / placebos / controls (as-is, rescaled, refused, no RTH bar)."""
+    if not b:
+        return ["basis (§14): not in this results.json"]
+    out = []
+    for grp in ("events", "placebos", "controls", "fail_volume"):
+        t = b.get(grp)
+        if t is None:
+            continue
+        line = (f"basis (§14) {grp}: as-is {t.get(BASIS_AS_IS, 0)} · rescaled {t.get(BASIS_RESCALED, 0)} · refused "
+                f"{t.get(BASIS_REFUSED, 0)} · no RTH bar {t.get(BASIS_NO_RTH, 0)}")
+        if grp == "fail_volume":
+            rows = t.get("printed_rows") or []
+            syms = sorted({x["symbol"] for x in rows})
+            line += f" · on the printed basis {len(rows)} rows ({', '.join(syms) or 'none'})"
+        out.append(line)
+    return out
+
+
 def results_txt(m: dict, results: dict) -> str:
     def ci(x):
         return "n/a" if not x else f"[{x[0]:+.3f}, {x[1]:+.3f}]"
@@ -1225,7 +1368,8 @@ def results_txt(m: dict, results: dict) -> str:
                 f"$ per $100 risked {num(ex.get('usd_per_100_risked'), '+.2f')} · before-costs R "
                 f"{num(ex.get('before_costs_r'))} · thin {num(ex.get('thin_share'), '.3f')} · gone "
                 f"{num(ex.get('gone_share'), '.3f')}",
-                f"skips {b['skips']} · flags {b['flags']} · failed clauses {ex.get('failed')}", ""]
+                f"skips {b['skips']} · flags {b['flags']} · failed clauses {ex.get('failed')}"]
+        out += basis_lines((results.get("basis") or {}).get(fam)) + [""]
     out.append("Twins (no word):")
     for t in m["twins"]:
         out.append(f"  {t['family']:8s} {t['key']:22s} n {t['n']:5d} · R net {num(t['r_net'])} · Δ {num(t['delta'])}")

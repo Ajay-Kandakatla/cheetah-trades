@@ -308,3 +308,46 @@ Memory: the per-row rank series are kept, about 0.5–1 GB for ~9k rows × ~1.5k
 - #25: the CWT ladder as the primary entry.
 - #23 / #24: 1/2 at day 3; SMA10, next-open fill.
 - #19: the QQQ gate ON in the primary arm.
+
+## 14. Amendment 2026-12-13 (evening, AFTER the numbers were seen — post-hoc, stated plainly)
+
+This is a bug fix made after the first run's numbers were read and its audit failed (results page §Audit,
+defects 1, 4, 5). It is post-hoc: the first run's numbers were seen before this paragraph was written. No rule,
+threshold, R definition, placebo, draw, window or word rule above changes. The decision words are expected to stay
+the same (breakouts `TOO_SMALL`, EPs `NULL`); the EP numbers change.
+
+- **Defect 1 (HIGH) — 1-minute bars on the daily store's basis.** E and S0 come from 1-minute bars, but the walker
+  exits and costs on the split-adjusted daily store. Before any entry is read, the session's RTH 1-minute OPEN (the
+  first RTH bar), HIGH and LOW are compared with the store's open, high and low of that session — prices known at or
+  after the fill, never the closing auction (round 2, below). All three within `SCALE_TOL_PCT` of the store: the bars
+  are used as they are. Otherwise, all three within it of the printed basis (store × `Panel.factor_of`, the walker's
+  own cost factor): prices are divided and volume multiplied by that factor. Otherwise — only rows matching neither —
+  the row is skipped `scale_mismatch`, for events and placebos alike; events in the skips, placebos and controls in
+  the `basis (§14)` lines. `SCALE_TOL_PCT` is not a new number: it is `drop10_tab.PREV_CLOSE_TOL_PCT` = **1.0%**
+  (the grouped store's own cache-vs-store check, `resil_traits_data.CACHE_TOL_PCT`). No new adjustment code. The EP events and draws fixed at minute-b
+  (`ep_events.json`, including the volume-rule fail list) are kept as frozen; minute-b is not re-run.
+- **Defect 1, round 2 (2026-12-13 late evening, after the round-1 numbers and a second audit were seen).** Round 1
+  read the basis on the last RTH close and wrote the tolerance as 2%; both were wrong. The constant is and was 1.0%.
+  A close-only test refused rows whose closing print is off while every price the trade can fill at agrees. The run
+  prints, per family, the as-is / rescaled / refused / no-RTH-bar counts for events, matched placebos and the other
+  controls (`qullamaggie_results.txt`, lines `basis (§14) …`; `results.json` key `basis`). Those counts are the
+  run's; none is typed here.
+- **Defect 1, frozen fail-volume rows (information only, LOW).** The minute-b volume rule read the 1-minute volume as
+  fetched. With the round-2 test, **14 of the 8,321** frozen `fail_volume` rows were read on the printed basis —
+  **KTRA ×7, SESN ×3, WISA ×2, ERJ ×1, LAWS ×1** (KTRA 2022-12-15, 2023-12-07, 2024-01-17, 2024-02-12, 2024-04-19,
+  2024-06-18, 2024-07-08; SESN 2021-10-20, 2022-12-30, 2023-02-14; WISA 2024-05-10, 2024-06-06; ERJ 2021-12-21; LAWS
+  2021-12-29); 30 match neither basis. Their volume-rule result may be wrong. They are listed, not re-frozen: the
+  fail list stays as minute-b wrote it. Source: a read-only probe of the frozen cache with the rule above; the run
+  re-prints the count and symbols (`basis (§14) fail_volume`).
+- **Defect 4 (LOW).** A 1-minute provider failure (`daytrading.data.last_fetch_failed`) is counted `fail` and never
+  cached as `missing`, so a re-run retries it. The four cached timeout entries of the first run (EVER ×2, AMAL, AMAM)
+  are deleted and re-fetched once; no other 1-minute fetch.
+- **Defect 5 (LOW).** The tab prints win and stop-out with one decimal.
+- **Not changed (HIS CALL, defect 3).** R = net / risk keeps no floor. The % net results are printed beside R. Until
+  he decides, the tab serves the matched-entry difference in % net only; Δ R reads "his call — not served"
+  (`qulla_tab.DELTA_R_NOT_SERVED`). The results file keeps both R and %.
+- **Not shipped.** `backend/scripts/qullamaggie_measured.json` is not in the repo; it ships only on his word. Absent,
+  the tab reads NOT MEASURED — pending his word. The run's copy stays in the study container's `/out`.
+- Re-run: analyze, render on the cached data (no new fetch). Tests: `backend/tests/test_qullamaggie_scale_fix_2026_12_13.py`,
+  `backend/tests/test_qullamaggie_basis_ohl_2026_12_13.py`.
+- RE-FREEZE 2026-12-13 after a bug fix; numbers had been seen (round 1); words expected unchanged; post-hoc.

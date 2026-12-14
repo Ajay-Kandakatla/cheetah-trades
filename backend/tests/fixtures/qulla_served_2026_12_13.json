@@ -257,7 +257,7 @@
   "display_only": "Display only — no alert, no lane, no order.",
   "honesty": "His rules, from his own pages; numbers we had to fill in are marked ours. His fortune is self-reported. Outside backtests found a small edge before costs — one only after loosening his stop. He loses on most trades. Not a Gajjala rule. Not advice.",
   "measured": [
-   "NOT MEASURED — the frozen study (docs/research/qullamaggie_2026_12_13_prereg.md) has not been run. Nothing on this tab is a measured edge."
+   "NOT MEASURED on this tab — the frozen study's numbers (docs/research/qullamaggie_2026_12_13_prereg.md) are pending his word. Nothing on this tab is a measured edge."
   ],
   "rules": [
    {

@@ -14,7 +14,9 @@ older one served with `stale: true`; none -> status "empty". EP doc: today's (ET
 on or before today (its date is printed).
 
 VERDICT: only from MEASURED_FILE (the frozen study's json, scripts/qullamaggie_study.py render). Absent -> NOT
-MEASURED; damaged -> NOT AVAILABLE. No measured number is typed in this file.
+MEASURED (pending his word: the json ships only when he says so); damaged -> NOT AVAILABLE. No measured number is
+typed in this file. Every Δ line (matched entries, halves, best trades out) is served in % net only or not at all;
+Δ R is his call (DELTA_R_NOT_SERVED).
 
 Every rule line and plan line is built at CALL time from chart_maps.qulla_rules (QR) and carries {text, tag, url}.
 """
@@ -59,8 +61,11 @@ HONESTY_LINE = ("His rules, from his own pages; numbers we had to fill in are ma
                 "self-reported. Outside backtests found a small edge before costs — one only after loosening his "
                 "stop. He loses on most trades. Not a Gajjala rule. Not advice.")
 DISPLAY_ONLY_LINE = "Display only — no alert, no lane, no order."
-NOT_MEASURED_LINE = ("NOT MEASURED — the frozen study (docs/research/qullamaggie_2026_12_13_prereg.md) has not been "
-                     "run. Nothing on this tab is a measured edge.")
+NOT_MEASURED_LINE = ("NOT MEASURED on this tab — the frozen study's numbers "
+                     "(docs/research/qullamaggie_2026_12_13_prereg.md) are pending his word. Nothing on this tab is a "
+                     "measured edge.")
+# Audit defect 3 (R = net / risk, no floor) is HIS call: the matched-entry difference is served in % net only.
+DELTA_R_NOT_SERVED = "Δ R: his call — not served"
 NOT_AVAILABLE_LINE = "The measured study is not available."
 P5_LABELS = {"gainers": "5-day gainers — his parabolic short list. This app does not short.",
              "losers": "5-day losers — his parabolic reversal list."}
@@ -248,28 +253,23 @@ def _family_lines(name: str, fam: dict) -> list:
     r, p, dl, dp = _d(fam, "r_net"), _d(fam, "pct_net"), _d(fam, "delta"), _d(fam, "delta_pct")
     rlo, rhi = _ci(r["ci"])
     plo, phi = _ci(p["ci"])
-    wlo, whi = _ci(dl["ci_week"])
-    slo, shi = _ci(dl["ci_symbol"])
+    _ci(dl["ci_week"]), _ci(dl["ci_symbol"]), _n(dl["mean"])      # still parsed strictly; not served (his call)
     dlo, dhi = _ci(dp["ci_week"])
     out = [f"{name}: {w} — {_i(fam['n'])} trades of {_i(fam['n_candidates'])} candidates, {_i(fam['weeks'])} weeks, "
            f"{_i(fam['symbols'])} names. After costs {_n(r['mean']):+.2f}R a trade (CI {rlo:+.2f} to {rhi:+.2f}), "
            f"{_n(p['mean']):+.2f}% (CI {plo:+.2f} to {phi:+.2f}).",
-           f"Against matched entries with the same rules: {_n(dl['mean']):+.2f}R (by week {wlo:+.2f} to {whi:+.2f}; "
-           f"by name {slo:+.2f} to {shi:+.2f}), {_n(dp['mean']):+.2f}% (by week {dlo:+.2f} to {dhi:+.2f}).",
-           f"Won {_n(fam['win_pct']):g}%, stopped {_n(fam['stop_pct']):g}%, median {_n(fam['median_pct']):+.2f}%, "
+           f"Against matched entries with the same rules: {_n(dp['mean']):+.2f}% (by week {dlo:+.2f} to {dhi:+.2f}); "
+           f"{DELTA_R_NOT_SERVED}.",
+           f"Won {_n(fam['win_pct']):.1f}%, stopped {_n(fam['stop_pct']):.1f}%, median {_n(fam['median_pct']):+.2f}%, "
            f"median hold {_n(fam['hold_median']):g} sessions, longest losing run {_i(fam['longest_losing_streak'])}."]
-    halves = []
-    for h in fam["halves"]:
-        lo, hi = _ci(h["ci"])
-        halves.append(f"{_s(h['half'])} {_n(h['mean']):+.2f}R (CI {lo:+.2f} to {hi:+.2f}, n {_i(h['n'])})")
+    # The halves and best-trades-out lines are Δ R (qulla_study_stats.family_numbers builds them from the per-event Δ
+    # R). Δ is served in % net only (audit round 3, defect 1): still parsed strictly, their numbers not served.
+    halves = [(_s(h["half"]), _n(h["mean"]), _ci(h["ci"]), _i(h["n"])) for h in fam["halves"]]
     if halves:
-        out.append("By half of the dates: " + " · ".join(halves) + ".")
-    tops = []
-    for t in fam["minus_top"]:
-        lo, hi = _ci(t["ci"])
-        tops.append(f"{_i(t['k'])} out {_n(t['mean']):+.2f}R (CI {lo:+.2f} to {hi:+.2f})")
+        out.append(f"By half of the dates: {DELTA_R_NOT_SERVED}.")
+    tops = [(_i(t["k"]), _n(t["mean"]), _ci(t["ci"])) for t in fam["minus_top"]]
     if tops:
-        out.append("Without its best trades: " + " · ".join(tops) + ".")
+        out.append(f"Without its best trades: {DELTA_R_NOT_SERVED}.")
     flags = _flags(fam)
     if flags:
         out.append("Flags: " + ", ".join(flags) + ".")
