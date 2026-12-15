@@ -43,6 +43,10 @@ RING_KEYS = ("id", "date", "at_et", "setup", "setup_label", "trigger", "line", "
 KEY = LC.LUK_TAB                                 # "luk"
 TAG = LC.LUK_TAB_LABEL.split(" ", 1)[0]          # the tab label's emoji, never retyped
 NAME = "Luk"
+# HIS CALL 2026-12-15 — asked "Luk adds 126 names. Should I trim it to only the last few sessions?", Ajay: "yes".
+# The 3 is MINE: the last 3 market sessions of the page's window (today included) ≈ the 🚩 count on the page (34 vs 31
+# on 12-15). Display only — it trims what the page lists, never what Luk records or grades. Change the number here.
+KEEP_SESSIONS = 3
 PCT_ROUND = 4                                    # MINE — transport rounding (= the walk's own R rounding, ledger.py r_of)
 FILLED = ("stopped", LL.EXITS[1], LL.OPEN)       # ledger.state_of's filled states
 UNGRADED = ("pending", "no_time")                # ledger.state_of's not-graded states
@@ -50,12 +54,13 @@ KNOWN_STATES = FILLED + UNGRADED + (LL.NO_ENTRY, LL.NO_PLAN, LL.NO_RISK)
 
 # ── words (MINE; built from TAG / NAME and the constants named) ─────────────────────────────────────────────────────
 FAULT_TEXT = f"{TAG} {NAME}'s A+ could not be read this time — the 🚩 Gajjala names, dates and order are right."
-EMPTY_TEXT = f"No {TAG} {NAME} A+ recorded in these sessions."
+EMPTY_TEXT = f"No {TAG} {NAME} A+ recorded in these sessions."   # = the neutral seam's frozen words; the trim is in RULE_TEXT
 TAG_TITLE_SHADOW = f"{TAG} = a {NAME} A+ — Martin Luk's method, recorded in shadow, never sent to your phone."
 TAG_TITLE_LIVE = f"{TAG} = a {NAME} A+ — Martin Luk's method."
 BEST_SPAN = "regular session only, from Luk's fill to Luk's exit"
 RULE_TEXT = (
-    "🥇 rows are Luk's A+ recorded since {from_} and graded by Luk's own trade math on his 🏁 Track record: the fill, "
+    "🥇 rows are Luk's A+ from the last {keep} market sessions only (today included; the 🚩 rows keep the full window), "
+    "recorded since {from_} and graded by Luk's own trade math on his 🏁 Track record: the fill, "
     "then the stop or the first daily close below the {ema} EMA. Each row leads with that result in R. \"best high\" = "
     "the highest regular session price after the fill minute and before that exit, over every session held, against the "
     "alert's trigger — converted from the 🏁's own best R, never re-measured. A fill above the trigger starts above 0%, "
@@ -166,7 +171,7 @@ def tag_title() -> str:
 
 
 def rule_text() -> str:
-    return RULE_TEXT.format(from_=LL.record_from().isoformat(), ema=LL._ema_n())
+    return RULE_TEXT.format(keep=KEEP_SESSIONS, from_=LL.record_from().isoformat(), ema=LL._ema_n())
 
 
 def _base() -> dict:
@@ -179,11 +184,17 @@ def _fault(out: dict) -> dict:
     return dict(out, state=STATES[1], fault_text=FAULT_TEXT, names={})
 
 
+def keep_days(win) -> list:
+    """The last KEEP_SESSIONS days of the page's window (oldest first, as given); a shorter window is kept whole."""
+    days = list(win)
+    return days[-KEEP_SESSIONS:] if KEEP_SESSIONS > 0 else []
+
+
 def read(win, *, store=None) -> dict:
     """The 🥇 source read of the window (exactly READ_KEYS). Never raises; never writes."""
     out = _base()
     try:
-        days = list(win)
+        days = keep_days(win)
         st = store if store is not None else LS.default()
         rows = LL.rows_for(days, st)
         stored = st.ledger_docs(LL.clip(days))
@@ -206,5 +217,5 @@ def read(win, *, store=None) -> dict:
         return _fault(out)
 
 
-__all__ = ["READ_KEYS", "STATES", "RING_KEYS", "KEY", "TAG", "NAME", "FAULT_TEXT", "EMPTY_TEXT", "BEST_SPAN",
+__all__ = ["KEEP_SESSIONS", "keep_days", "READ_KEYS", "STATES", "RING_KEYS", "KEY", "TAG", "NAME", "FAULT_TEXT", "EMPTY_TEXT", "BEST_SPAN",
            "RULE_TEXT", "best_pct", "result_text", "detail_text", "ring_of", "grades", "tag_title", "rule_text", "read"]

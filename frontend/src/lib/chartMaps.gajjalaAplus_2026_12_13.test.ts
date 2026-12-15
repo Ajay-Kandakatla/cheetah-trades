@@ -33,7 +33,7 @@ describe('🅰️ the tab', () => {
 
   it('TAB_META: the 🅰️ label and a blurb quoting him, ending UNMEASURED, with no digit but his dates', () => {
     const m = TAB_META.gajjala_aplus;
-    expect(m.label).toBe("\u{1F170}️ Gajjala's A+");
+    expect(m.label).toBe('\u{1F170}️ Past A+');   // RE-PINNED 2026-12-15: renamed (Ajay "yes")
     expect(m.blurb).toContain('"Can you add an A+ page in Gajjalas like SI.."');
     expect(m.blurb).toContain('"Next to Gajjala\'s watch gajjala A+ and need to sort it by activity again on previous day.."');
     expect(m.blurb.trim().endsWith('UNMEASURED.')).toBe(true);

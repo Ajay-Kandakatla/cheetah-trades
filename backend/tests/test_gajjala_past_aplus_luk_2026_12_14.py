@@ -771,6 +771,7 @@ def test_JOINT_the_real_adapter_through_the_real_build(monkeypatch, cache):
     from tests import test_luk_ledger as TL
     assert tuple(LR.READ_KEYS) == AS.READ_KEYS and tuple(LR.RING_KEYS) == AS.RING_KEYS
     assert LR.FAULT_TEXT == AS.FAULT_TEXT.format(tag=LR.TAG, name=LR.NAME)
+    monkeypatch.setattr(LR, "KEEP_SESSIONS", 99)   # the full window here; the 2026-12-15 trim has its own test file
     win = PA.window(MON)
     before = date(2026, 11, 30)
     assert before < win[0]

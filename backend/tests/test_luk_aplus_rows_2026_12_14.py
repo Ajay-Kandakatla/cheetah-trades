@@ -33,6 +33,13 @@ EDGE = re.compile(r"\bedge\b", re.I)
 WIN = [D, D2, D3, D4]
 
 
+@pytest.fixture(autouse=True)
+def _full_window(monkeypatch):
+    """These tests grade rows across the whole synthetic window; the 2026-12-15 last-3-sessions trim (AR.KEEP_SESSIONS,
+    Ajay "yes") is pinned on its own in test_luk_aplus_trim_2026_12_15.py."""
+    monkeypatch.setattr(AR, "KEEP_SESSIONS", 99)
+
+
 def store_of(alerts=(), ledger=(), fail_alerts=False, fail_ledger=False):
     colls = {n: FakeColl() for n in LS.LOGICAL}
     colls[GS.ALERTS] = FakeColl(list(alerts), fail=fail_alerts)

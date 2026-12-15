@@ -1089,6 +1089,14 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // 🅰️ Past A+ trim + rename (Ajay 2026-12-15 "yes"): tab label → "🅰️ Past A+"; 🥇 rows = last AR.KEEP_SESSIONS (3)
+  // sessions (backend chart_maps/luk/aplus_rows.py). Placed on top: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'past-aplus-trim-rename-2026-12-15',
+    label: "🅰️ Past A+ — you said “yes” to: “Should I trim it to only the last few sessions?” and “Should I rename it ‘🅰️ Past A+’?”. The tab is now 🅰️ Past A+, and the 🥇 Luk fold lists only Luk's A+ from the last 3 market sessions (today included) — about as many as Gajjala's. 🚩 Gajjala's names keep the full 10-session window. Luk still records and grades every A+; this only trims the list. Display only — Luk's alerts stay off. UNMEASURED. Not advice.",
+    addedAt: '2026-12-15',
+    route: '/chart-maps?tab=gajjala_aplus',
+  },
   // Ajay 2026-12-14, verbatim (in the label): "did the A+ scans finish are we adding tags now if the A+ is based on  Gajjals
   // vs Stock fessor and also can you pull A+ from Luks also please" · "Add Luks". Spec lukaplus rev 2 (scratchpad
   // lukaplus/spec.md §3, §4 main-session). BE chart_maps/luk/aplus_rows.py (the 🥇 adapter: ledger.rows_for + the 🏁's own

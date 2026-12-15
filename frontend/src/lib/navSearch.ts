@@ -155,8 +155,8 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §4.6) — Ajay: "Can you add an A+ page in Gajjalas like SI.." · "Next to
   // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Owner-only on the page like 👀 / 🎬
   // (the 11-18 "I cant find it in search" precedent); a non-owner following the row lands on the first tab.
-  { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_aplus', label: "Chart Maps ▸ 🅰️ Gajjala's A+",
-    keywords: ['past a plus', 'past aplus', 'past a+', 'a plus page', 'aplus page', 'gajjala a plus', "gajjala's a plus",
+  { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_aplus', label: 'Chart Maps ▸ 🅰️ Past A+',
+    keywords: ['past a plus', "gajjala's a+", 'luk a plus', 'luk a+', 'past aplus', 'past a+', 'a plus page', 'aplus page', 'gajjala a plus', "gajjala's a plus",
       'a plus names', 'previous day activity', 'gajjala', 'gg'] },
   // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8) — Ajay: "https://www.youtube.com/watch?v=UuibHWRfdOw Can you build
   // this guys setup please.. call it stock fessor…". Owner-only on the page like 🅰️; a non-owner following the row lands on
