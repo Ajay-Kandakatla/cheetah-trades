@@ -277,9 +277,11 @@ def test_NEGATIVE_card_frames_reads_watch_constants_and_levels_never_the_switch_
                    and (n.module or "").startswith("chart_maps.gajjala_watch") for a in n.names}
                   | {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
                      if a.name.startswith("chart_maps.gajjala_watch")})
+    # WIDENED 2026-12-15 (spec aplusvp): + vprofile — the card GET serves the Watch's 📊 block (`served` only).
     assert mods == ["chart_maps.gajjala_watch.build", "chart_maps.gajjala_watch.colls",
                     "chart_maps.gajjala_watch.constants", "chart_maps.gajjala_watch.levels",
-                    "chart_maps.gajjala_watch.payload"]
+                    "chart_maps.gajjala_watch.payload", "chart_maps.gajjala_watch.vprofile"]
+    assert _off(tree, "VP") == ["AT_KEY", "TILE_KEY", "TO_KEY", "VPROFILE_ON", "served"]   # WIDENED 2026-12-15 (spec aplusvp)
     wc = _off(tree, "WC")
     assert set(wc) <= {"FRAMES", "VWAP_ON", "ZONES_ON", "VWAP_TONE", "VWAP_LABEL"}
     for banned in ("ENABLED", "ENV_ENABLED", "live_audience", "enabled"):

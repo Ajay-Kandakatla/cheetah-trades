@@ -2,7 +2,7 @@
  * Ajay 2026-12-07: "Also anyway to see volume profile from our Trading view chart?"
  * `./TvcChart` is mocked with a stub that records its props. REAL: the night fixture (written by the backend's real
  * payload.build) → parseGgw → Tile inside the board's GgwVpCtx → the chart's `vprofile` IS that row's parsed object.
- * NEGATIVES: the 📊 tick off → null; no GgwVpCtx (the 🚩 card-grid mount) with a forged row `vprofile` → null; the House
+ * NEGATIVES: the 📊 tick off → null; no GgwVpCtx (every 🚩 card grid except 🅰️ Past A+) with a forged row `vprofile` → null; the House
  * pick → no TV chart and the House frame still draws `ggw-vp` (House unchanged); a row the map lacks → null; the raw
  * source keeps ONE House hook call and threads `vprofile=` on TvcHost. */
 import { act, cleanup, render } from '@testing-library/react';
@@ -97,13 +97,25 @@ describe('⇄📊 Tile → TvcHost → TvcChart: the served profile (REAL night 
     await settle();
     expect(lastVp(r.symbol)).toBeNull();
   });
-  it('NEGATIVE: no GgwVpCtx (the 🚩 card-grid mount: stack, GGC_STRETCH_ORDER) with a row carrying a forged vprofile → null', async () => {
+  // REWORDED 2026-12-15 (spec aplusvp §4 fe-wire): the 🅰️ Past A+ card grid now provides a GgwVpCtx; every other 🚩 card grid still does not.
+  it('NEGATIVE: no GgwVpCtx (every 🚩 card grid except 🅰️ Past A+: stack, GGC_STRETCH_ORDER) with a row carrying a forged vprofile → null', async () => {
     const r = withVp(rowsOf());
     expect(r.vprofile).toBeTruthy();                                   // the forge is real: the row DOES carry one
     mount(r, 'none', { stack: true, frames: [...GGC_STRETCH_ORDER] } as TP);
     await settle();
     expect(chart.props.length).toBeGreaterThan(0);
     expect(lastVp(r.symbol)).toBeNull();
+  });
+  // ADDED 2026-12-15 (spec aplusvp §4 fe-wire): Ajay "Can I get volume profile in past A+ too please default on on all the charts".
+  it('the card-grid mount (stack, GGC_STRETCH_ORDER) inside a GgwVpCtx (what the 🅰️ Past A+ board provides) → the chart gets that object', async () => {
+    const rows = rowsOf();
+    const r = withVp(rows);
+    const prof = r.vprofile!;
+    const { vprofile: _drop, ...bare } = r;                            // the card row never carries it — the context does
+    mount(bare as GgwRow, { on: true, by: { [r.symbol]: prof } }, { stack: true, frames: [...GGC_STRETCH_ORDER] } as TP);
+    await settle();
+    expect(chart.props.length).toBeGreaterThan(0);
+    expect(lastVp(r.symbol)).toBe(prof);
   });
   it('NEGATIVE: the House pick → no TV chart, and the House frame still draws ggw-vp (House unchanged)', async () => {
     tvcPickForTests('house');

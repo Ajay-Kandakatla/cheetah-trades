@@ -252,9 +252,14 @@ def test_NEGATIVE_card_frames_imports_only_the_watch_readers_never_its_switch_or
     # 📐 2026-11-23 (watch frames/VWAP/zones): constants (FRAMES / VWAP_ON / ZONES_ON / VWAP_TONE / VWAP_LABEL only)
     # and levels (default_loader / for_card / row_levels only) join as READERS — pinned field-for-field in
     # test_gajjala_card_frames_overlays_2026_11_23.py.
+    # WIDENED 2026-12-15 (spec aplusvp): + vprofile, a READER of the Watch's stored / built 📊 block for the card GET
+    # (pinned field-for-field just below: AT_KEY / TILE_KEY / TO_KEY / VPROFILE_ON / served — never compute / tile_block).
     assert mods == ["chart_maps.gajjala_watch.build", "chart_maps.gajjala_watch.colls",
                     "chart_maps.gajjala_watch.constants", "chart_maps.gajjala_watch.levels",
-                    "chart_maps.gajjala_watch.payload"]
+                    "chart_maps.gajjala_watch.payload", "chart_maps.gajjala_watch.vprofile"]
+    vp = sorted({n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+                 and isinstance(n.value, ast.Name) and n.value.id == "VP"})
+    assert vp == ["AT_KEY", "TILE_KEY", "TO_KEY", "VPROFILE_ON", "served"]   # WIDENED 2026-12-15 (spec aplusvp)
     src = (GG_DIR / "card_frames.py").read_text(encoding="utf-8")
     for banned in ("gajjala_watch import loop", "WCO.", "_popen", "spawn"):
         assert banned not in src

@@ -15,7 +15,8 @@
  *
  * 📊 2026-11-29 (spec vprofile §3.5, WP fe — Ajay: "Can you draw me a volume profile with Delta please on our charts in
  * watch list …"): one opt-in `vprofile` (the 👀 Watch board and its ⤢) → a "📊 Volume profile" checkbox after the average
- * line. Absent (the 🚩 cards, GgCardView) → today's DOM exactly.
+ * line. Absent (the 🚩 cards, GgCardView) → today's DOM exactly. 2026-12-15 (spec aplusvp): the 🅰️ Past A+ card board and
+ * its ⤢ pass it too, with their own hover `title`.
  *
  * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui — Ajay: "...add good potential entry lines on these watch lists.. Like
  * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please"): one opt-in `pbLines`
@@ -42,8 +43,10 @@ export function GgwFramesMenu(p: {
    *  `tick` (11-28 D1, the card's OWN frame): the box stays clickable and a click ticks that frame INTO the stored
    *  choice (it is never in the choice, so a click can never untick) — no box can trap. Without it the box is disabled. */
   extra?: { tfs: ReadonlyArray<string>; title: string; tick?: boolean };
-  /** 📊 2026-11-29 (the 👀 Watch board + its ⤢ only): the volume-profile checkbox. Absent → today's DOM exactly. */
-  vprofile?: { on: boolean; onToggle: () => void };
+  /** 📊 2026-11-29 (the 👀 Watch board + its ⤢ only): the volume-profile checkbox. Absent → today's DOM exactly.
+   *  📊🅰️ 2026-12-15 (spec aplusvp §3.3): `title` = the label's hover (the 🅰️ Past A+ page passes its own sentence, its
+   *  tick being the cards' own); absent → GGW_VPROFILE_WORDS.title (the Watch passes none — today's DOM exactly). */
+  vprofile?: { on: boolean; onToggle: () => void; title?: string };
   /** 📍 2026-12-02 (the 👀 Watch board + its ⤢, the 🚩 card ⤢ — only while the server serves the words): the
    *  pullback-lines checkbox; `label` / `title` are the SERVED pb_toggle words. Absent → today's DOM exactly. */
   pbLines?: { on: boolean; onToggle: () => void; label: string; title: string };
@@ -109,7 +112,7 @@ export function GgwFramesMenu(p: {
             {GGW_FRAMES_WORDS.volAvg}
           </label>
           {p.vprofile ? (
-            <label className="ggw-frames-item ggw-frames-item--vp" title={GGW_VPROFILE_WORDS.title}>
+            <label className="ggw-frames-item ggw-frames-item--vp" title={p.vprofile.title ?? GGW_VPROFILE_WORDS.title}>
               <input type="checkbox" checked={p.vprofile.on} data-testid={`${p.testid}-vprofile`}
                      onChange={() => p.vprofile!.onToggle()} />
               {GGW_VPROFILE_WORDS.label}

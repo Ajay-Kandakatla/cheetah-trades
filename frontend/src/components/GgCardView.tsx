@@ -30,6 +30,12 @@
  *    symbol, its last price = the newest live close when the row is live (lib/depthBook.depthLastPrice). Absent / false →
  *    no button and no request to any depth route (today's view exactly). 🔴 outside Gajjala's playbook; UNMEASURED.
  *
+ *  - 📊🅰️ 2026-12-15 (spec aplusvp rev 2 §3.3, WP fe-wire) — Ajay: "Can I get volume profile in past A+ too please default
+ *    on on all the charts". Opt-in `vp` (the 🅰️ Past A+ board's own tick, passed DOWN — this view reads no storage key):
+ *    the view provides the 👀 Watch's GgwVpCtx for its OWN payload's served `vprofile` (none → GGC_VP_NONE) and the ⤢
+ *    frames menu gains the 📊 checkbox with the 🅰️ hover. Absent → no provider, no checkbox (today's view exactly). No
+ *    extra GET. 🔴 outside Gajjala's playbook; UNMEASURED.
+ *
  * DISPLAY ONLY, UNMEASURED — a chart view is information, not an entry. Nothing here rings, gates, sizes or trades. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -37,7 +43,10 @@ import { subscribe, type BusEvent } from '../lib/eventBus';
 import { GG_UPDATE_EVENT, parseGgUpdate } from '../lib/cardLive';
 import { ggwRowLive, type GgwRow } from '../lib/gajjalaWatch';
 import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap } from '../lib/ggwLive';
-import { GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_STRETCH_ORDER, ggcPath, ggcRow, parseGgc, type GgcPayload } from '../lib/gajjalaCardView';
+import {
+  GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_STRETCH_ORDER, GGC_VP_NONE, ggcPath, ggcRow, ggcVProfileTitle, parseGgc, type GgcPayload,
+} from '../lib/gajjalaCardView';
+import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
 import type { GgTile } from '../lib/gajjala';
 import { GgwStretch, usePhone } from './GajjalaWatchTile';
 import { GgwFramesMenu } from './GgwFramesMenu';
@@ -52,7 +61,7 @@ type Load =
   | { at: string; kind: 'error'; reason: string | null }
   | { at: string; kind: 'failed' };
 
-export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book }: {
+export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book, vp }: {
   /** The OPEN card (the board's drawn tile) — its lines / bands / markers / plan line overlay the frames. */
   card: GgTile;
   /** The open symbol. */
@@ -73,6 +82,8 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   /** 📖 2026-11-29: the board's owner flag → the ⤢ 📖 Book (the server's 404 stays the real gate). Absent → no button,
    *  no request to any depth route. */
   book?: boolean;
+  /** 📊🅰️ 2026-12-15: the 🅰️ Past A+ board's 📊 tick (its own key, read by the board). Absent → no profile, no checkbox. */
+  vp?: { on: boolean; toggle: () => void };
 }) {
   const phone = usePhone();
   const bk = useDepthBookSlot(book === true);
@@ -134,19 +145,27 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   const menu = fx && opts.length ? (
     <GgwFramesMenu options={opts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(served, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggc-sframes" title={GGW_FRAMES_WORDS.stretchTitle}
+                   vprofile={vp ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined}
                    extra={draw && draw.why
                      ? { tfs: draw.extra, title: draw.why === 'own' ? GGC_FRAMES_WORDS.ownOn : GGC_FRAMES_WORDS.everyOn,
                          tick: draw.why === 'own' }
                      : undefined} />
   ) : null;
 
+  /* 📊🅰️ 2026-12-15: the context for THIS view's own payload only (the served block, the same parsed object) */
+  const prof = payload?.vprofile ?? null;
+  const vpOn = vp ? vp.on : null;
+  const vpCtx = useMemo<GgwVpCtxValue | null>(
+    () => (vpOn == null ? null : { on: vpOn, by: prof ? { [row.symbol]: prof } : GGC_VP_NONE }), [vpOn, prof, row.symbol]);
+
   const liveSym = ggwRowLive(row) ? live[row.symbol] : undefined;
-  return (
+  const view = (
     <GgwStretch kind="card" row={row} order={GGC_STRETCH_ORDER} phone={phone} removeLabel={null}
                 onClose={onClose} onStep={onStep} live={liveSym}
                 frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined}
                 book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} />
   );
+  return vp ? <GgwVpCtx.Provider value={vpCtx}>{view}</GgwVpCtx.Provider> : view;
 }
 
 export default GgCardView;

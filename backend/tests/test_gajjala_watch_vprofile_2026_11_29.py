@@ -404,8 +404,9 @@ def test_display_only_only_build_and_payload_import_it():
         if pat.search(f.read_text(encoding="utf-8", errors="ignore")):
             hits.append(rel)
     # WIDENED 2026-12-01 (spec vpbtn): + vp_refresh.py, the on-demand 📊 writer (its own-line import makes this bite, C5).
-    assert sorted(hits) == ["chart_maps/gajjala_watch/build.py", "chart_maps/gajjala_watch/payload.py",
-                            "chart_maps/gajjala_watch/vp_refresh.py"]
+    # WIDENED 2026-12-15 (spec aplusvp): + gajjala/card_frames.py, the card GET (a reader of `served` only — the 🅰️ Past A+ charts).
+    assert sorted(hits) == ["chart_maps/gajjala/card_frames.py", "chart_maps/gajjala_watch/build.py",
+                            "chart_maps/gajjala_watch/payload.py", "chart_maps/gajjala_watch/vp_refresh.py"]
 
 
 def _py_code(s):

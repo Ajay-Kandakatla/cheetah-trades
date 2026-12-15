@@ -11,6 +11,7 @@
  * served frames. The ONE FE sentence is GGC_FETCH_FAILED (the request itself failed — there is no payload to serve one).
  * UNMEASURED — a chart view is information, not an entry. */
 import type { CmBand } from './chartMaps';
+import { TAB_META } from './chartMaps';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3): the tab's own label in the 📊 hover
 import { GG_HIGH_SI_SUB, GG_PAST_APLUS_SUB, type GgTile } from './gajjala';
 import {
   GGW_LAYOUT_DEFAULT, ggwClampPage, ggwPageOf, parseFrame, parseGgwLayout, parseRowLevels, type GgwFrame, type GgwLayout,
@@ -18,6 +19,7 @@ import {
 } from './gajjalaWatch';
 import { videoLayers } from './videoLook';
 import { parseGgwPbLines } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
+import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
 
 /** The frames route base (== backend card_frames.API_BASE — a backend source-read test pins equality). */
 export const GGC_PATH = '/chart-maps/gajjala/frames';
@@ -34,6 +36,10 @@ export type GgcPayload = {
   /** 📐 2026-11-23 (vwapzones §3.7): the served daily-zones line (lib/gajjalaWatch.parseRowLevels). The key is set ONLY when
    *  served — a payload without it parses byte-identical to before. */
   levels?: GgwLevels | null;
+  /** 📊🅰️ 2026-12-15 (spec aplusvp §3.2): the Watch's own served volume-profile block for this card (backend
+   *  card_frames.py, `VP.served`), or null (no block / a Watch block that stopped loading / junk). The key is set ONLY when
+   *  served — a payload without it parses byte-identical to before. Drawn on the 🅰️ Past A+ page only. */
+  vprofile?: GgwVProfile | null;
 };
 export type GgcError = { state: 'error'; reason: string | null };
 
@@ -57,6 +63,7 @@ export function parseGgc(raw: unknown): GgcPayload | GgcError | null {
     text: str(raw.text),
     frames: raw.frames.map((f: unknown) => parseFrame(f, symbol)).filter((f: GgwFrame | null): f is GgwFrame => !!f),
     ...('levels' in raw ? { levels: parseRowLevels(raw.levels) } : {}),
+    ...('vprofile' in raw ? { vprofile: parseGgwVProfile(raw.vprofile) } : {}),
   };
 }
 
@@ -220,3 +227,29 @@ export function ggcGridTiles(grid: Element | null): HTMLElement[] {
   }
   return out;
 }
+
+/* 📊🅰️ 2026-12-15 (spec aplusvp rev 2 §3.3, WP fe-wire) — Ajay, verbatim: "Can I get volume profile in past A+ too please
+ * default on on all the charts". The 👀 Watch's served 📊 block rides each card's frames GET (payload `vprofile`); the 🅰️
+ * Past A+ board provides the Watch's GgwVpCtx under the cards' OWN remembered tick below. Display only — no alert, rule,
+ * sort or push reads it. 🔴 Outside Gajjala's playbook. UNMEASURED. */
+/** [C4] the cards' OWN 📊 tick — '0' = off; absent / anything else = ON (his "default on"). Never the Watch's key. */
+export const GGC_VPROFILE_KEY = 'ggc.vprofile';
+/** Only '0' is off — absent / junk / an unreadable store read ON. */
+export function readGgcVProfile(): boolean {
+  try { return window.localStorage.getItem(GGC_VPROFILE_KEY) !== '0'; } catch { return true; }
+}
+/** on → the key removed (the default); off → '0'. Never throws (a private window keeps the choice for this visit only). */
+export function saveGgcVProfile(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(GGC_VPROFILE_KEY);
+    else window.localStorage.setItem(GGC_VPROFILE_KEY, '0');
+  } catch { /* private window: the choice lasts this visit */ }
+}
+/** The 📊 checkbox hover on the 🅰️ page — the Watch's sentence with the tab's OWN label (read at render, never at module
+ *  load; a rename of the tab moves the sentence with it). */
+export const ggcVProfileTitle = (): string =>
+  `Volume profile on every ${TAB_META.gajjala_aplus.label} chart — remembered in this browser`;
+/** symbol → its served block (the SAME parsed object, never a copy). */
+export type GgcVpBy = Readonly<Record<string, GgwVProfile>>;
+/** [C5] the ONE empty profile map — the board, the hook and the ⤢ view all import it. */
+export const GGC_VP_NONE: GgcVpBy = Object.freeze({});

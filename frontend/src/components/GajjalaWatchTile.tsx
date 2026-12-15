@@ -102,6 +102,9 @@
  * chart?" The TV chart gets the row's SERVED 📊 profile through the board's context (`useGgwVpOf`: the same 📊 tick and
  * 📊 refresh overlay as the House frame; no provider — the 🚩 / 🧪 cards — or the tick off → null). Never re-binned.
  * Display only, 🔴 outside Gajjala's playbook, UNMEASURED.
+ * 📊🅰️ 2026-12-15 (spec aplusvp §3.3): the 🅰️ Past A+ board (GajjalaBoard) and its ⤢ (GgCardView) now provide the same
+ * context — each card's own served block, under the cards' own tick. Every other 🚩 / 🧪 card grid still provides none.
+ * No code change here: the Frame and the TV chart read the context only.
  *
  * 📖 2026-11-29 (spec l2book §3.13, WP fe-wire) — Ajay: "Do we have any live order book to render something like this",
  * then "Let's do IBKR with API please". ONE opt-in prop `book` on Tile and GgwStretch (GgCardView and the Watch's ⤢ pass

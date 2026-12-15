@@ -20547,14 +20547,16 @@ const CONTRACTS = [
         return out;
       };
       const BE_OK = ['../backend/chart_maps/gajjala_watch/build.py', '../backend/chart_maps/gajjala_watch/payload.py', '../backend/chart_maps/gajjala_watch/vprofile.py',
-        '../backend/chart_maps/gajjala_watch/vp_refresh.py'];   // 2026-12-01 WIDENED: the on-demand 📊 writer (his "give me a volume profile button")
+        '../backend/chart_maps/gajjala_watch/vp_refresh.py',   // 2026-12-01 WIDENED: the on-demand 📊 writer (his "give me a volume profile button")
+        '../backend/chart_maps/gajjala/card_frames.py'];   // 2026-12-15 WIDENED: the SAME served 📊 block on each 🅰️ Past A+ card GET (his "volume profile in past A+ too") — VP.served only, never VP.compute
       for (const f of walk('../backend', /\.py$/, [])) {
         if (BE_OK.includes(f)) continue;
         if (/(import\s+vprofile|gajjala_watch\.vprofile|gajjala_watch import vprofile|from \. import vprofile)/.test(quiet(f))) errs.push(`${f} imports the 📊 profile — display only (build.py / payload.py only)`);
       }
       const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx', 'src/components/GgwVpRefresh.tsx',
         'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts',
-        'src/lib/tvcVProfile.ts'];   // 2026-12-07 WIDENED: the SAME served 📊 block drawn on the TV chart (his "volume profile from our Trading view chart") — geometry via ggwVpGeomOn, never recomputed
+        'src/lib/tvcVProfile.ts',   // 2026-12-07 WIDENED: the SAME served 📊 block drawn on the TV chart (his "volume profile from our Trading view chart") — geometry via ggwVpGeomOn, never recomputed
+        'src/lib/gajjalaCardView.ts', 'src/components/GajjalaBoard.tsx', 'src/components/GgCardView.tsx'];   // 2026-12-15 WIDENED: the 🅰️ Past A+ cards draw the served block (his "volume profile in past A+ too") — the Watch's GgwVpCtx, scope-locked below
       for (const f of walk('src', /\.(ts|tsx)$/, [])) {
         if (FE_OK.includes(f) || /\.test\.tsx?$/.test(f)) continue;
         // C2: IMPORTS only, on comment-stripped code — a comment naming the files (the ✨ entry's) is not a read
@@ -20606,6 +20608,72 @@ const CONTRACTS = [
         '../backend/chart_maps/gajjala_watch/vprofile.py', '../backend/tests/test_tape_volume_profile_delta_2026_11_29.py',
         '../backend/tests/test_gajjala_watch_vprofile_2026_11_29.py', '../backend/scripts/watch_vprofile_probe_2026_11_29.py',
         'src/lib/newFeatures.watch_volume_profile.test.ts']) if (!exists(f)) errs.push(`${f} must exist`);
+      return errs;
+    },
+  },
+  {
+    name: '📊 Volume profile on 🅰️ Past A+ (2026-12-15)',
+    file: 'src/lib/gajjalaCardView.ts',
+    // Ajay 2026-12-15, verbatim: “Can I get volume profile in past A+ too please default on on all the charts”. Spec aplusvp
+    // rev 2. The Watch's SERVED block on each card GET (VP.served, never VP.compute), drawn on the 🅰️ page only, under the
+    // cards' OWN tick ggc.vprofile (default ON). Display only. 🔴 outside GG. UNMEASURED.
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').split('\n').map((l) => l.replace(/#.*$/, '')).join('\n');
+      const code = tsCode(lib);
+      // 1. the cards' OWN tick, default ON (his "default on") — never the Watch's key
+      if (!code.includes("export const GGC_VPROFILE_KEY = 'ggc.vprofile';")) errs.push("lib/gajjalaCardView.ts must export GGC_VPROFILE_KEY = 'ggc.vprofile'");
+      if (!/getItem\(GGC_VPROFILE_KEY\)\s*!==\s*'0'/.test(code)) errs.push("readGgcVProfile: only '0' is off — absent / junk must read ON (his “default on”)");
+      if (/'ggw\.vprofile'|GGW_VPROFILE_KEY/.test(code)) errs.push("lib/gajjalaCardView.ts must never read the Watch's ggw.vprofile tick");
+      if ((code.match(/export const GGC_VP_NONE\b/g) || []).length !== 1) errs.push('lib/gajjalaCardView.ts: exactly ONE exported GGC_VP_NONE');
+      // 2. scope lock — the 🅰️ page only; the board uses the cards' own tick hook
+      const board = tsCode(quiet('src/components/GajjalaBoard.tsx'));
+      if (!board.includes('activeSub === GG_PAST_APLUS_SUB')) errs.push('GajjalaBoard.tsx: the 📊 is scope-locked by activeSub === GG_PAST_APLUS_SUB');
+      if ((board.match(/\buseGgcVProfile\(/g) || []).length !== 1) errs.push('GajjalaBoard.tsx: useGgcVProfile( exactly once');
+      if (/\buseGgwVProfile\(/.test(board)) errs.push("GajjalaBoard.tsx must never call useGgwVProfile( (the Watch's tick)");
+      const view = tsCode(quiet('src/components/GgCardView.tsx'));
+      if (/\buse(Ggw|Ggc)VProfile\(|localStorage|'ggc\.vprofile'|'ggw\.vprofile'/.test(view)) errs.push('GgCardView.tsx reads no storage key and calls no tick hook');
+      // 3. the 📊 refresh button stays Watch-only
+      for (const f of ['src/lib/gajjalaCardView.ts', 'src/components/GajjalaBoard.tsx', 'src/components/GgCardView.tsx']) {
+        if (/GgwVpRefreshFoot/.test(tsCode(quiet(f)))) errs.push(`${f} must not mount GgwVpRefreshFoot (the 📊 refresh stays Watch-only)`);
+      }
+      // 4. BE: the served block only — never a second compute
+      const cf = pyCode(quiet('../backend/chart_maps/gajjala/card_frames.py'));
+      if (!/\bVP\.served\(/.test(cf)) errs.push('card_frames.py must serve the block through VP.served(');
+      if (/\bVP\.(compute|tile_block)\(|volume_profile(_delta)?\(/.test(cf)) errs.push('card_frames.py must never build a profile (no VP.compute / VP.tile_block / volume_profile)');
+      if (!/^CARD_VPROFILE_ON = True\b/m.test(cf)) errs.push('card_frames.py: kill switch CARD_VPROFILE_ON = True');
+      // 5. house words
+      for (const f of ['src/lib/gajjalaCardView.ts', 'src/hooks/useGgcVProfile.ts']) {
+        const t = quiet(f);
+        if (/bounc/i.test(t)) errs.push(`${f} must never say bounce`);
+        if (/@gmail\.com|ajaykandakatla@/i.test(t)) errs.push(`${f} must never hold an email`);
+      }
+      // 6. the ✨ — his words verbatim, its own tick, the honest words
+      const ID = 'gajjala-past-aplus-volume-profile-2026-12-15';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ids = [...nf.slice(nf.indexOf('export const NEW_FEATURES')).matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
+      const lab = new RegExp(`id: '${ID}',\\s*label: "([^"]+)",\\s*addedAt: '([^']+)',\\s*route: '([^']+)',?\\s*\\}`).exec(nf);
+      if (!lab) errs.push(`the ✨ '${ID}' entry (label + addedAt + route, no straight double quote inside the label) is missing`);
+      else {
+        const L = lab[1];
+        if (lab[2] !== '2026-12-15') errs.push('the 📊🅰️ ✨ addedAt must be 2026-12-15');
+        if (lab[3] !== '/chart-maps?tab=gajjala_aplus') errs.push('the 📊🅰️ ✨ route must be /chart-maps?tab=gajjala_aplus');
+        if (!L.includes('“Can I get volume profile in past A+ too please default on on all the charts”')) errs.push('the 📊🅰️ ✨ must quote him verbatim in curly quotes');
+        for (const w of ['its own tick in the 5-min ▾ menu', 'on by default', 'Display only: no alert, rule or push changed.', "🔴 Outside Gajjala's playbook.", 'UNMEASURED']) if (!L.includes(w)) errs.push(`the 📊🅰️ ✨ must say: ${w}`);
+        if (/\bedges?\b/i.test(L) || /bounc/i.test(L) || /\bsignals?\b/i.test(L)) errs.push('the 📊🅰️ ✨ must never say edge / bounce / signal');
+      }
+      const at = ids.indexOf(ID);
+      if (at <= 100) errs.push(`the ✨ '${ID}' must sit past index 100 (found ${at})`);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`the ✨ '${ID}' must be listed exactly once`);
+      // 7. ship together
+      for (const f of ['../docs/gajjala/past_aplus_volume_profile_2026_12_15.md', '../docs/gajjala/past_aplus_volume_profile_frontend_2026_12_15.md',
+        'src/hooks/useGgcVProfile.ts', 'src/hooks/useGgcVProfile.test.tsx', 'src/lib/gajjalaCardView.vprofile_2026_12_15.test.ts',
+        'src/hooks/useGgCardWatch.vprofile_2026_12_15.test.tsx', 'src/components/GgCardView.vprofile_2026_12_15.test.tsx',
+        'src/components/GajjalaBoard.pastAplusVp_2026_12_15.test.tsx', 'src/components/GgwFramesMenu.vpTitle_2026_12_15.test.tsx',
+        'src/lib/newFeatures.past_aplus_vprofile.test.ts',
+        '../backend/tests/test_gajjala_card_frames_vprofile_2026_12_15.py', '../backend/tests/test_past_aplus_vprofile_probe_2026_12_15.py']) if (!exists(f)) errs.push(`${f} must exist`);
       return errs;
     },
   },

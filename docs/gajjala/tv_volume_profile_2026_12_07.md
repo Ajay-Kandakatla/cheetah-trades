@@ -51,6 +51,9 @@ dragged stays where he put it. A wide profile flattens the candles, the same as 
 
 - No hover numbers on TV (House shows each row's buy / sell on hover).
 - No profile on 🚩 / 🧪 card TV charts: cards are not served one (no GgwVpCtx provider there).
+  **2026-12-15 (spec aplusvp):** except the 🅰️ Past A+ page — its card GET now serves the Watch's block and the board
+  provides GgwVpCtx under the cards' own tick (`ggc.vprofile`, on by default), so its TV and House charts draw it. Every
+  other 🚩 / 🧪 card grid is unchanged. See `past_aplus_volume_profile_frontend_2026_12_15.md`.
 - No alert, gate, sort, seat, push or rule reads it.
 
 ## HIS CALLS
@@ -58,6 +61,8 @@ dragged stays where he put it. A wide profile flattens the candles, the same as 
 1. Stretch to fit on TV: ON (his House pick), vs TradingView-native (scale untouched, rows clip, ▲ / ▼ show).
 2. Hover numbers on TV: none; option = the hovered row's served text in the TV readout line.
 3. 🚩 / 🧪 card TV charts: no profile; extending needs a backend serve (House his-call #10 still open).
+   2026-12-15: served and drawn on 🅰️ Past A+ only (his ask "Can I get volume profile in past A+ too please default on on
+   all the charts"); the other card boards stay without it.
 4. Frames: drawn on every TV frame incl. 1h / 1D with the same served window; option = intraday frames only.
 5. One 📊 tick for both charts, shared width 0.30 / gold POC constants (House his-calls #6 / #7 open). One change moves both.
 

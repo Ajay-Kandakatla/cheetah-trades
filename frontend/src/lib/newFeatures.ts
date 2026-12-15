@@ -1089,6 +1089,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-15, verbatim (in the label): "Can I get volume profile in past A+ too please default on on all the charts".
+  // Spec aplusvp rev 2 (scratchpad aplusvp/spec.md §3, §4 main-session). BE chart_maps/gajjala/card_frames.py serves the
+  // 👀 Watch's OWN stored 📊 block (VP.served, never VP.compute) as `vprofile` on each card's frames GET; a Watch block that
+  // stopped loading is served null (HIS CALL 1). FE lib/gajjalaCardView.ts (GGC_VPROFILE_KEY 'ggc.vprofile', default ON —
+  // HIS CALL 2), hooks/useGgcVProfile.ts, GajjalaBoard.tsx (the Watch's GgwVpCtx on GG_PAST_APLUS_SUB only), GgCardView.tsx
+  // (⤢). Small cards draw none (HIS CALL 3). Display only. 🔴 outside GG. UNMEASURED. Pinned by scripts/contracts.mjs
+  // ("📊 Volume profile on 🅰️ Past A+ (2026-12-15)"). Placed on top of the 12-15 group: no NEW_FEATURES[n] pin moves.
+  // Docs docs/gajjala/past_aplus_volume_profile_2026_12_15.md, past_aplus_volume_profile_frontend_2026_12_15.md.
+  {
+    id: 'gajjala-past-aplus-volume-profile-2026-12-15',
+    label: "📊 Volume profile on every 🅰️ Past A+ chart — you asked: “Can I get volume profile in past A+ too please default on on all the charts”. Every Past A+ card (🚩 and 🥇, TV and House charts, and ⤢) now draws the same profile as 👀 Watch: the same rows from the previous session's open to now, the POC and the value-area lines, with the same hover words — an approximation from 1-minute bars. It has its own tick in the 5-min ▾ menu (📊 Volume profile), on by default; unticking it here leaves the Watch's 📊 alone. No profile is drawn when a name left the Watch today and its profile stopped updating (an old one is never shown as current), or with 👀 Watch layout off (small cards). Other 🚩 boards are unchanged. Display only: no alert, rule or push changed. 🔴 Outside Gajjala's playbook. UNMEASURED. Not advice.",
+    addedAt: '2026-12-15',
+    route: '/chart-maps?tab=gajjala_aplus',
+  },
   // 👀 Watch: every card's TV chart mounts at once and stays live (Ajay 2026-12-15) — components/TvcMount.tsx
   // TVC_WATCH_EAGER. Placed on top: no NEW_FEATURES[n] pin moves.
   {

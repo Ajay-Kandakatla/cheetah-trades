@@ -192,6 +192,13 @@
  * Watch-layout toggle — only where that layout is offered (cw.allowed) and the board draws a card. With the Watch layout
  * off it carries the ⤢ mark (`stretchOnly`): the small cards keep the House chart, only the ⤢ view follows the pick.
  * Nothing for a reader the page does not allow (TvcScopeContext). Display only.
+ *
+ * 📊🅰️ 2026-12-15 (spec aplusvp rev 2 §3.3, WP fe-wire) — Ajay: "Can I get volume profile in past A+ too please default on
+ * on all the charts". On the 🅰️ Past A+ page ONLY (`activeSub === GG_PAST_APLUS_SUB`) the board provides the 👀 Watch's
+ * GgwVpCtx around the card grid and the ⤢ view — the served `vprofile` of each card's own frames GET, no extra request —
+ * under the cards' OWN tick (useGgcVProfile, `ggc.vprofile`, on by default; never the Watch's tick), with a 📊 checkbox
+ * in the `5-min ▾` menu and the ⤢ menu. Every other sub: no provider, no checkbox (today's DOM). The 📊 refresh button
+ * stays Watch-only. Display only — no alert, rule, sort or push reads it. 🔴 Outside Gajjala's playbook. UNMEASURED.
  */
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -207,6 +214,9 @@ import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
 import { ggwPbShown, parseGgwPbToggle } from '../lib/ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwPbCtx, useGgwPbLines } from '../hooks/useGgwPbLines';
+import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
+import { useGgcVProfile } from '../hooks/useGgcVProfile';
+import { GGC_VP_NONE, ggcVProfileTitle } from '../lib/gajjalaCardView';
 import {
   ggBrokerSectionStart, ggSectionFolded, ggSectionSplice, ggSectionToggle, parseGgBrokerSection, readGgSectionFold,
   saveGgSectionFold, type GgSectionFold,
@@ -717,6 +727,11 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
   const pb = useGgwPbLines();
   const pbToggle = parseGgwPbToggle(board?.pb_toggle);
   const pbCtx = useMemo(() => ({ on: pb.on, note: typeof board?.pb_text === 'string' ? board.pb_text : null }), [pb.on, board?.pb_text]);
+  /* 📊🅰️ 2026-12-15 (spec aplusvp §3.3): the cards' OWN 📊 tick [C4]; the context on the 🅰️ page only (SCOPE LOCK). */
+  const vp = useGgcVProfile();
+  const vpPage = activeSub === GG_PAST_APLUS_SUB;
+  const vpBy = cw.vpBy ?? GGC_VP_NONE;
+  const vpCtx = useMemo<GgwVpCtxValue | null>(() => (vpPage ? { on: vp.on, by: vpBy } : null), [vpPage, vp.on, vpBy]);
   const fcOn = cw.allowed;
   const cardOpts = useGgcHeldOptions(cw.active
     ? ggcFrameOptions(liveTiles.filter((t) => t.bars?.length && cw.shown(t.symbol)).map((t) => cw.rowOf(t))) : []);
@@ -724,7 +739,8 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
   const cardMenu = fcOn && cw.active && cardOpts.length ? (
     <GgwFramesMenu options={cardOpts} on={fc.board} onToggle={(tf) => fc.toggleBoard(cardServed, tf)}
                    volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle}
-                   pbLines={pbToggle ? { on: pb.on, onToggle: pb.toggle, ...pbToggle } : undefined} />
+                   pbLines={pbToggle ? { on: pb.on, onToggle: pb.toggle, ...pbToggle } : undefined}
+                   vprofile={vpPage ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined} />
   ) : null;
   /* 🚫 2026-11-25 (spec fidsec; his words are in lib/ggBrokerSection.ts): the SERVED section block names the 🚫 cards already
    * at the tail of the drawn cards; a header is spliced in before the first one. No card moves, none is hidden by it (the
@@ -1196,6 +1212,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           {/* 🔒 2026-11-22: the served fault line when a stock threshold list could not be read; nothing otherwise. */}
           <GgHardToBorrowFault testid="gg-htb-fault" />
           <GgSsrFault testid="gg-ssr-fault" />
+          <GgwVpCtx.Provider value={vpCtx}>
           <GgCardGridFrame cw={cw} loading={loading} symbols={shownSymbolsDrawn}
                            groups={secOn ? [{ at: secAt, section: brokerSec! }] : undefined} framesMenu={cardMenu}>
             {ggSectionSplice(liveTiles.map((t) => {
@@ -1286,8 +1303,10 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
           {cardView && viewTile ? (
             <GgCardView card={viewTile} at={cardView} variant={vkey} boardSeq={boardSeq} look={lookOn ? 'video' : undefined} onClose={closeView}
                         onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined}
-                        book={user?.is_primary_admin === true} />
+                        book={user?.is_primary_admin === true}
+                        vp={vpPage ? { on: vp.on, toggle: vp.toggle } : undefined} />
           ) : null}
+          </GgwVpCtx.Provider>
           {/* (6a) 🧠 2026-11-24 (potall §3.3 a, C6): every Gajjala sub's forming names the 🧠 cards do not show + ✅ broke
               today — the served rows, UNDER the 🧠 cards and ABOVE 📈 Track; absent / null block → nothing (today's DOM). */}
           {activeSub === 'potential' && board.all_potentials ? (

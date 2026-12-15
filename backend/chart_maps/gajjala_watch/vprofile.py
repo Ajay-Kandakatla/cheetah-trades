@@ -5,7 +5,8 @@ day market open to current please? Like the one on Trading view".
 
 🔴 Outside Gajjala's playbook (he asked anyway). Display only, UNMEASURED: no alert, push, gate, sort, filter, lane or
 trade reads it. Only build.py (the writer) and payload.py (the board GET) import this module — and vp_refresh.py
-(the on-demand writer, 2026-12-01, spec vpbtn).
+(the on-demand writer, 2026-12-01, spec vpbtn), and gajjala/card_frames.py (the card GET, a READER of `served` only:
+2026-12-15, spec aplusvp — the 🅰️ Past A+ charts).
 
 THE engine only: `orderflow.tape`'s profile-with-delta function (one call, in `compute`), which shares the house
 value-area walk with the 🎯 POC engine. This wrapper holds NO profile formula — it only CHOOSES THE ROWS:

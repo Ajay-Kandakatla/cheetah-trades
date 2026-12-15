@@ -46,19 +46,31 @@ bars (a stamp the Watch tile lacks → None there; no Watch tile and no on-deman
 the GET never waits on → `ctx` bands on every frame with bars + the payload's `levels` line. A stores tuple of 2–4
 elements never reads daily bars; a 5th element (a callable (sym, now) → frame) is the daily loader, run inline. Any fault
 → no curve, no bands, `levels` None — the view still answers. Display only. UNMEASURED.
+
+📊 2026-12-15 (spec aplusvp §3.1, Ajay: "Can I get volume profile in past A+ too please default on on all the charts") —
+the payload gains ONE key, last: `vprofile` = the 👀 Watch's own served profile block (`vprofile.served`, the Watch
+row's shape) of the frame source that won the 1m frame — the stored block of the same-session Watch tile (the ONE
+`find_one` projects three more keys), or the block the Watch writer's `tile_update` already builds for an on-demand
+frame. This file never computes a profile and fetches nothing more for it. A block that stopped loading — its stamp
+(the 📊 tap's when the stored block is still the tapped one, else `loaded_at`) older than the GG1 threshold
+(`variant.stale_after_sec(GG1)` through `frame_stale`, by name) at min(now, the loop's last pass) — or with no
+readable stamp → null: an old profile is never drawn as current, so a served one is never `stale`. No block / junk /
+any fault → null. Key absent while `CARD_VPROFILE_ON` or the Watch's own switch is off. 🔴 Outside Gajjala's playbook.
+Display only: no alert, rule, sort, push or trade reads it. UNMEASURED.
 """
 from __future__ import annotations
 
 import importlib
 import logging
 import math
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 
 import pandas as pd
 
 from chart_maps import ema_blink as EB
 from chart_maps.gajjala import bars as B
+from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import store as ST
 from chart_maps.gajjala import tab as GT
 from chart_maps.gajjala import variant as V
@@ -67,6 +79,7 @@ from chart_maps.gajjala_watch import colls as WCOLLS
 from chart_maps.gajjala_watch import constants as WC
 from chart_maps.gajjala_watch import levels as LV
 from chart_maps.gajjala_watch import payload as PL
+from chart_maps.gajjala_watch import vprofile as VP
 
 log = logging.getLogger("chart_maps.gajjala.card_frames")
 
@@ -82,6 +95,8 @@ SOURCE_WATCH, SOURCE_ON_DEMAND = "watch", "on_demand"         # a frame's `sourc
 BAD_SYMBOL_TEXT = "Not a ticker"
 VWAP_MODULE = "chart_maps.gajjala_watch.vwap"                  # 📈 2026-11-23 — imported LAZILY (a fault → no curve)
 OV_KEY = "_ov"                                                 # the private overlay key of a Watch / on-demand frame
+CARD_VPROFILE_ON = True      # MINE — kill switch (2026-12-15): False → no `vprofile` key, the Watch read's projection as before
+VP_OV_KEY = "_vp"            # the private profile source of a Watch / on-demand frame — never served
 
 
 def frame_minutes(tf: str) -> int:
@@ -168,14 +183,61 @@ def _overlays_on() -> bool:
         return False
 
 
+def _vp_on() -> bool:
+    """📊 2026-12-15: `CARD_VPROFILE_ON and VP.VPROFILE_ON`, read at call time; any fault → False."""
+    try:
+        return bool(CARD_VPROFILE_ON and VP.VPROFILE_ON)
+    except Exception:                                          # noqa: BLE001
+        return False
+
+
+def _vp_src(block, stamp) -> dict:
+    """📊 the private profile source of a frame: the stored / built block and its stamp ([C3] no tap flag kept)."""
+    return {"block": block, "stamp": stamp}
+
+
+def _vp_ref(session, now) -> datetime:
+    """📊 the clock a block's age is read at: `now`, never later than the Watch loop's LAST pass of the session = its
+    EXTENDED close (20:00; 17:00 on a half day — the house table, read through the Watch builder's own close reader
+    `BLD.AL._closes`, the one `BLD.axis_end` uses) + GC.BAR_SETTLE_SEC, both by name. Refix 2026-12-15: was the pass
+    close (GC.PASS_CLOSE_ET), a moment the loop never writes at — the final block read as stopped on a half day and
+    on a normal day after one missed final pass."""
+    _rth, ext = BLD.AL._closes(session)
+    last = datetime.combine(session, ext, tzinfo=now.tzinfo) + timedelta(seconds=GC.BAR_SETTLE_SEC)
+    return now if now <= last else last
+
+
+def _served_vp(vp, session, now) -> Optional[dict]:
+    """📊 the payload's `vprofile`: `VP.served` of the source's block as of its stamp (never stale), or None — no
+    source / an unreadable stamp / a block that stopped loading (`frame_stale` at `_vp_ref`, the GG1 threshold by
+    name) / junk / any fault (ONE debug line)."""
+    try:
+        if not isinstance(vp, dict):
+            return None
+        stamp = vp.get("stamp")
+        if PL._to_et(stamp) is None:                           # [C2] an undated block is never drawn
+            return None
+        if frame_stale(stamp, _vp_ref(session, now), True, V.GG1):   # [C2] stopped loading → never drawn old
+            return None
+        return VP.served({VP.TILE_KEY: vp.get("block")}, as_of=PL._clock(stamp, now), stale=False)
+    except Exception as exc:                                   # noqa: BLE001 — the view never breaks on it
+        log.debug("card_frames: profile unavailable: %s", type(exc).__name__)
+        return None
+
+
 def _watch_projection() -> dict:
     """The ONE Watch find_one's projection: the 1m frame whole + every other Watch frame's bar stamps and stored
-    `vwap` (from the Watch's own FRAMES — never typed) + the tile's `levels`."""
+    `vwap` (from the Watch's own FRAMES — never typed) + the tile's `levels`; 📊 2026-12-15, while `_vp_on()`, + the
+    stored profile block and its 📊 tap stamps (VP.TILE_KEY / VP.AT_KEY / VP.TO_KEY)."""
     proj = {"session": 1, "at": 1, "loaded_at": 1, "frames.1m": 1, "levels": 1}
     for tf, _rule in WC.FRAMES:
         if tf != "1m":
             proj[f"frames.{tf}.bars.t"] = 1
             proj[f"frames.{tf}.vwap"] = 1
+    if _vp_on():                                               # 📊 2026-12-15
+        proj[VP.TILE_KEY] = 1
+        proj[VP.AT_KEY] = 1
+        proj[VP.TO_KEY] = 1
     return proj
 
 
@@ -214,6 +276,12 @@ def _watch_1m(tiles_coll, sym: str, session) -> tuple:
             fr[OV_KEY] = _ov_of(doc.get("frames"), doc.get("levels"), doc.get("session"))
         except Exception as exc:                               # noqa: BLE001 — overlays only; the frame stays
             log.debug("card_frames: watch overlays of %s unavailable: %s", sym, type(exc).__name__)
+        if _vp_on():                                           # 📊 2026-12-15 — the stored block, display only
+            try:
+                stamp, _tapped = PL._vp_stamp(doc)             # [C3] the tap's stamp only while its block is stored
+                fr[VP_OV_KEY] = _vp_src(doc.get(VP.TILE_KEY), stamp)
+            except Exception as exc:                           # noqa: BLE001 — the profile only; the frame stays
+                log.debug("card_frames: watch profile of %s unavailable: %s", sym, type(exc).__name__)
         at = doc.get("loaded_at") if doc.get("loaded_at") is not None else doc.get("at")
         return fr, {"at": at}
     except Exception as exc:                                   # noqa: BLE001 — the view never breaks on it
@@ -241,6 +309,8 @@ def _on_demand_1m(sym: str, session, now, *, load_day=None) -> tuple:
             out[OV_KEY] = _ov_of(sets.get("frames"), None, sets.get("session"))
         except Exception as exc:                               # noqa: BLE001 — overlays only; the frame stays
             log.debug("card_frames: on-demand overlays of %s unavailable: %s", sym, type(exc).__name__)
+        if _vp_on():                                           # 📊 2026-12-15 — the block tile_update built
+            out[VP_OV_KEY] = _vp_src(sets.get(VP.TILE_KEY), sets.get("loaded_at"))
         return out, {"at": sets.get("loaded_at")}
     except Exception as exc:                                   # noqa: BLE001 — the view never breaks on it
         log.debug("card_frames: on-demand 1m of %s unavailable: %s", sym, type(exc).__name__)
@@ -358,6 +428,7 @@ def _build(symbol, now, stores) -> dict:
     g1 = g1 if isinstance(g1, dict) else None
 
     picked, ov, asked = [], None, False
+    vp = None                                                  # 📊 the 1m source's profile
     for tf, _rule in FRAMES:
         src_v = SOURCE[tf]
         src = g5 if src_v is V.GG5 else g1
@@ -371,15 +442,18 @@ def _build(symbol, now, stores) -> dict:
             if wfr is not None:
                 fr, src, src_v, kind = wfr, wsrc, V.GG1, SOURCE_WATCH
                 ov = wfr.get(OV_KEY)
+                vp = wfr.get(VP_OV_KEY)
             elif fetch is not None:                            # 📈 neither → built on demand (ONE name, ONE fetch)
                 ofr, osrc = fetch(sym, session, now)
                 if ofr is not None:
                     fr, src, src_v, kind = ofr, osrc, V.GG1, SOURCE_ON_DEMAND
                     ov = ofr.get(OV_KEY)
+                    vp = ofr.get(VP_OV_KEY)
         picked.append((tf, fr, src, src_v, kind))
     if not asked and _overlays_on():                           # 📈📐 a GG1 doc won the 1m frame → the Watch tile for `_ov` only
         wfr, _wsrc = _watch_1m(wt, sym, session)
         ov = wfr.get(OV_KEY) if wfr is not None else None
+        vp = wfr.get(VP_OV_KEY) if wfr is not None else None
 
     every_bar = [b for _tf, fr, _s, _v, _k in picked for b in (fr.get("bars") or [])]
     end = BLD.axis_end(session, every_bar)                     # [C2] the ONE end over ALL three frames' bars
@@ -395,9 +469,12 @@ def _build(symbol, now, stores) -> dict:
     by = {f["tf"]: f for f in frames}
     head = by["15m"] if g5 is not None else by["1m"]           # the CARD's own doc (GG5 lists the name); GG1-only → GG1
     has_bars = any(f["tile"]["bars"] for f in frames)
-    return {"state": "ok", "symbol": sym, "session": session.isoformat(), "is_today": bool(is_today),
-            "in_window": bool(in_window), "as_of_et": head["as_of_et"], "stale": bool(head["stale"]),
-            "text": None if has_bars else NO_FRAMES_TEXT.format(sym=sym), "frames": frames, "levels": levels}
+    out = {"state": "ok", "symbol": sym, "session": session.isoformat(), "is_today": bool(is_today),
+           "in_window": bool(in_window), "as_of_et": head["as_of_et"], "stale": bool(head["stale"]),
+           "text": None if has_bars else NO_FRAMES_TEXT.format(sym=sym), "frames": frames, "levels": levels}
+    if _vp_on():                                               # 📊 2026-12-15 — the LAST key; display only
+        out[VP.TILE_KEY] = _served_vp(vp, session, now)
+    return out
 
 
 def build(symbol: str, now=None, *, stores=None) -> dict:

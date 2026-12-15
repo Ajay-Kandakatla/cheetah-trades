@@ -4,8 +4,8 @@
  *
  * A NEW hook (useGgwFrames' returned keys are pinned) on its own key `ggw.vprofile` (default ON). The Watch board
  * provides GgwVpCtx; the Watch Frame calls useGgwVpTile on its shown tile, which puts the row's served profile on the
- * tile PatternChart draws. No provider (the 🚩 / 🧪 cards, every Chart Maps board), the toggle off, or no profile for
- * the symbol → the SAME tile object back (PatternChart's memo skips the redraw; nothing is drawn). The memo keys on the
+ * tile PatternChart draws. No provider (the 🚩 / 🧪 cards except 🅰️ Past A+, every Chart Maps board), the toggle off, or
+ * no profile for the symbol → the SAME tile object back (PatternChart's memo skips the redraw; nothing is drawn). The memo keys on the
  * PROFILE object, never the context value — a board re-render (live ticks) must not redraw every chart. No fetch. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -13,6 +13,8 @@ import {
   GGW_VP_REFRESH, ggwVpRefreshPath, parseGgwVpRefresh, readGgwVProfile, saveGgwVProfile, type GgwVProfile,
 } from '../lib/ggwVProfile';
 
+/* 📊🅰️ 2026-12-15 (spec aplusvp §3.3): the 🅰️ Past A+ card board (GajjalaBoard) and its ⤢ (GgCardView) provide this
+ * context too — the cards' served blocks under the cards' OWN tick (hooks/useGgcVProfile), never this file's toggle. */
 export type GgwVpCtxValue = { on: boolean; by: Readonly<Record<string, GgwVProfile>> };
 export const GgwVpCtx = createContext<GgwVpCtxValue | null>(null);
 

@@ -120,6 +120,10 @@ and a different placement (range-spread vs one price per minute). That is expect
 - **In:** 👀 Watch board tiles (every ticked frame, the dense tile, the compact tile) and the Watch's ⤢.
 - **Out (unchanged):** 🚩 Gajjala's / 🧪 Audited card grids and their ⤢, 🎯 POC tab, 📅 runner chart, 🎬 Replays, the
   retired 1-min page, Signal Lab, every Chart Maps board.
+- **2026-12-15 (spec aplusvp) — + 🅰️ Past A+:** every Past A+ chart now draws this SAME served block, on by default
+  under its own 📊 tick (`ggc.vprofile`). The card GET (`card_frames.py`, the fourth importer of `vprofile.py`, a
+  reader of `served` only) serves the Watch tile's stored block, or the block `_on_demand_1m` used to discard. A Watch
+  block that stopped loading is served `null` there (never drawn old). See `past_aplus_volume_profile_2026_12_15.md`.
 
 ## Measurements (latency / bytes only — never a claim about the profile)
 

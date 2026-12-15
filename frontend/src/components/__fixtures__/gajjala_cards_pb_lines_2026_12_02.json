@@ -1591,7 +1591,8 @@
      "empty_text": "No 1-minute bars stored for GGB this session — the 1-minute page retired 2026-11-18 by your call; a card's 1-minute view now comes from the 👀 Gajjala's Watch, and GGB is not on it"
     }
    ],
-   "levels": null
+   "levels": null,
+   "vprofile": null
   },
   "GGA": {
    "state": "ok",
@@ -2061,7 +2062,8 @@
      "empty_text": "No 1-minute bars stored for GGA this session — the 1-minute page retired 2026-11-18 by your call; a card's 1-minute view now comes from the 👀 Gajjala's Watch, and GGA is not on it"
     }
    ],
-   "levels": null
+   "levels": null,
+   "vprofile": null
   }
  }
 }

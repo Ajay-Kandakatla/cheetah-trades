@@ -35,9 +35,9 @@ import {
 } from '../lib/gajjalaWatch';
 import { ggwApplyBatch, ggwFrameMetas, type GgwFrameMeta, type GgwLiveMap, type GgwLiveSym } from '../lib/ggwLive';
 import {
-  GGC_ALL, GGC_ALL_SHAPE, GGC_ALL_SUBS, GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_WATCH_VKEYS, ggcGridTiles, ggcPath, ggcRow,
-  ggcShown, loadGgcWatch, parseGgc, readGgcLayout, readGgcSubPick, saveGgcLayout, saveGgcSubPick, saveGgcWatch,
-  type GgcPayload, type GgcPick,
+  GGC_ALL, GGC_ALL_SHAPE, GGC_ALL_SUBS, GGC_FETCH_FAILED, GGC_NO_FRAMES, GGC_VP_NONE, GGC_WATCH_VKEYS, ggcGridTiles, ggcPath,
+  ggcRow, ggcShown, loadGgcWatch, parseGgc, readGgcLayout, readGgcSubPick, saveGgcLayout, saveGgcSubPick, saveGgcWatch,
+  type GgcPayload, type GgcPick, type GgcVpBy,
 } from '../lib/gajjalaCardView';
 import { GGW_NEAR_MARGIN, ggwTileSym } from '../lib/ggwScroll';
 import { usePhone } from '../components/GajjalaWatchTile';
@@ -81,6 +81,9 @@ export type GgCardWatch = {
   allOffered?: boolean;
   /** 🩳 2026-11-30: pick All (an offering sub only; a no-op elsewhere). */
   setAll?: () => void;
+  /** 📊🅰️ 2026-12-15 (spec aplusvp §3.3): symbol → the served profile of each loaded card (the SAME parsed object). Only
+   *  the 🅰️ Past A+ board reads it. Absent (test doubles) → none. */
+  vpBy?: GgcVpBy;
 };
 
 function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
@@ -336,6 +339,17 @@ export function useGgCardWatch(a: {
   }, [loads, symbols]);
   const metasRef = useRef(metas);
   metasRef.current = metas;
+  /* 📊🅰️ 2026-12-15 (spec aplusvp §3.3): the served profiles of the loaded cards, keyed by the SERVED symbol — from the
+   * payload only (a quotes batch recomputes nothing; a failed re-read keeps the load, so it keeps the profile). No fetch. */
+  const vpBy = useMemo<GgcVpBy>(() => {
+    if (!active) return GGC_VP_NONE;
+    const out: Record<string, NonNullable<GgcPayload['vprofile']>> = {};
+    for (const sym of symbols) {
+      const ld = loads[sym];
+      if (ld && ld.kind === 'ok' && ld.p.vprofile) out[ld.p.symbol] = ld.p.vprofile;
+    }
+    return Object.keys(out).length ? out : GGC_VP_NONE;
+  }, [active, loads, symbols]);
   useEffect(() => {
     if (!active || typeof EventSource === 'undefined') return;
     let alive = true;
@@ -361,7 +375,7 @@ export function useGgCardWatch(a: {
     page: cur, pages, paged, goPage,
     pick: usePick ? picked : null, usePick, togglePick,
     shown, rowOf, liveOf, grid, fit, rowH, boardRef, headRef, gridRef,
-    all, allOffered: allSub, setAll,
+    all, allOffered: allSub, setAll, vpBy,
   };
 }
 
