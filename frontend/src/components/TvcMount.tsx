@@ -116,10 +116,16 @@ export class TvcBoundary extends Component<{ symbol: string; onHouse: () => void
   }
 }
 
-/** In / near the window: ONE observer on the box — built only when the margin is set and the browser has one (the
- *  useGgwScroll guard); otherwise the box counts as visible (fail open). */
-function useNear(box: RefObject<HTMLDivElement>): boolean {
-  const gated = GGW_NEAR_MARGIN != null && typeof IntersectionObserver === 'function';
+/** 👀 2026-12-15 — Ajay: "Can you make all watch list live charts please?" → (asked) "👀 Watch: load all cards". On the
+ *  👀 Watch tab (TvcScopeContext `watch`) every card's TV chart mounts at once and stays mounted — off-screen cards too —
+ *  so every chart keeps its live candle; other boards keep the near-the-window mount. Display only. false → the 12-07
+ *  lazy mount everywhere. */
+export const TVC_WATCH_EAGER = true;
+
+/** In / near the window: ONE observer on the box — built only when the margin is set, the browser has one (the
+ *  useGgwScroll guard) and the caller is not eager; otherwise the box counts as visible (fail open). */
+function useNear(box: RefObject<HTMLDivElement>, eager = false): boolean {
+  const gated = !eager && GGW_NEAR_MARGIN != null && typeof IntersectionObserver === 'function';
   const [near, setNear] = useState<boolean>(!gated);
   useEffect(() => {
     if (!gated || GGW_NEAR_MARGIN == null) { setNear(true); return; }
@@ -141,7 +147,9 @@ export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra }: {
 }): JSX.Element {
   const { fall } = useTvcCardHouse(symbol);
   const box = useRef<HTMLDivElement>(null);
-  const near = useNear(box);
+  const scope = useContext(TvcScopeContext);
+  const eager = TVC_WATCH_EAGER && scope?.watch === true;
+  const near = useNear(box, eager);
   const tick = useMemo(() => tvcTickOf(live), [live]);
   return (
     <div className={`tvc-host${big ? ' tvc-host--big' : ''}`} data-testid={`tvc-host-${symbol}`} ref={box}>

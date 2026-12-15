@@ -1089,6 +1089,14 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // 👀 Watch: every card's TV chart mounts at once and stays live (Ajay 2026-12-15) — components/TvcMount.tsx
+  // TVC_WATCH_EAGER. Placed on top: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'watch-all-cards-live-2026-12-15',
+    label: "👀 Every Watch chart is live — you asked: “Can you make all watch list live charts please?” and picked “👀 Watch: load all cards”. Every card's chart now loads when you open the Watch and keeps its live candle while it is off screen, so nothing waits for you to scroll to it. Other boards still load their charts as you scroll. Display only. Not advice.",
+    addedAt: '2026-12-15',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 📊 Watch toolbar button + MACD on small cards (Ajay 2026-12-15): the 📊 footer moved into the TV chart's toolbar row
   // (TvcToolbar `extra`), TVC_SUB_MIN_BOX_PX 200 → 140. Placed on top: no NEW_FEATURES[n] pin moves.
   {

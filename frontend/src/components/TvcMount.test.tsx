@@ -424,3 +424,36 @@ describe('TvcHost — 📊 vprofile passed through (12-07 tvvp)', () => {
     expect(chart.props).toHaveLength(0);
   });
 });
+
+/* 👀 2026-12-15 — Ajay: "Can you make all watch list live charts please?" → "👀 Watch: load all cards". */
+describe('TvcHost — on the 👀 Watch tab every card mounts at once and stays mounted', () => {
+  it('TVC_WATCH_EAGER is on', () => {
+    expect(Mount.TVC_WATCH_EAGER).toBe(true);
+  });
+  it('Watch scope: no observer is built, the chart mounts before any report, and an "out" report never unmounts it', async () => {
+    vi.stubGlobal('IntersectionObserver', IO);
+    render(inScope(WATCH, <TvcHost symbol="MU" />));
+    expect(IO.all).toHaveLength(0);
+    expect(await screen.findByTestId('tvc-chart-MU')).toBeTruthy();
+    expect(chart.props.at(-1).visible).toBe(true);
+  });
+  it('Watch scope: an off-page (hidden) card mounts too', async () => {
+    vi.stubGlobal('IntersectionObserver', IO);
+    render(inScope(WATCH, <section hidden><TvcHost symbol="MU" /></section>));
+    expect(await screen.findByTestId('tvc-chart-MU')).toBeTruthy();
+  });
+  it('NEGATIVE: another board (owner scope, watch false) keeps the near-the-window mount', async () => {
+    vi.stubGlobal('IntersectionObserver', IO);
+    render(inScope(OWNER, <TvcHost symbol="MU" />));
+    expect(IO.all).toHaveLength(1);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId('tvc-chart-MU')).toBeNull();
+  });
+  it('NEGATIVE: no scope provider → the near-the-window mount (never eager by default)', async () => {
+    vi.stubGlobal('IntersectionObserver', IO);
+    render(<TvcHost symbol="MU" />);
+    expect(IO.all).toHaveLength(1);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByTestId('tvc-chart-MU')).toBeNull();
+  });
+});
