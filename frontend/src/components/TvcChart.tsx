@@ -40,7 +40,7 @@
  * (lockVisibleTimeRangeOnResize, on only with the room); a first view set with the room is held until the engine's next
  * frame so a second bar list inside that wait keeps its gap. No profile → today's 12-bar gap, no lock, no frame asked. */
 import '../styles/tvc.css';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
   ColorType, CrosshairMode, createChart,
   type AutoscaleInfo, type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
@@ -156,6 +156,8 @@ const marginsOf = (pane: Part['pane'], layout: TvcPaneLayout) =>
 export default function TvcChart(p: {
   symbol: string; big?: boolean; visible: boolean; tick?: TvcTick | null; onHouse: () => void;
   levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
+  /** 📊 2026-12-15: drawn in the toolbar row (TvcToolbar `extra`). Absent → today's DOM. */
+  toolbarExtra?: ReactNode;
 }): JSX.Element {
   const [tf, setTf] = useTvcTf();
   const inds = useTvcIndicators();
@@ -616,7 +618,7 @@ export default function TvcChart(p: {
   return (
     <div className={`tvc-chart${p.big ? ' tvc-chart--big' : ''}`} data-testid={`tvc-chart-${p.symbol}`}>
       <TvcToolbar
-        tf={tf} frames={frames} onTf={setTf}
+        tf={tf} frames={frames} onTf={setTf} extra={p.toolbarExtra}
         inds={inds} subHidden={layout.hidden}
         tool={tool} onTool={(t) => { setTool(t); setAnchor(null); setRubber(null); }}
         selected={selected} onDeleteSelected={() => { if (selected) { draws.remove(selected); setSelected(null); } }}

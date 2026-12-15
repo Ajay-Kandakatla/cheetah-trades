@@ -343,7 +343,11 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
    * has not fallen back to House. The levels are the row's served lines, re-drawn, never re-computed. */
   const tvOn = useTvcShown(row.symbol);
   const tvLevels = useMemo(() => tvcLevelsOf(row), [row]);
-  const tvVp = useGgwVpOf(row.symbol);   /* ⇄📊 2026-12-07 (spec tvvp): the served profile for the TV chart */
+  const tvVp = useGgwVpOf(row.symbol);
+  /* 📊 2026-12-15 — Ajay: "When I check volume profule all the charts shrink like this not showing the MACD and Volume
+   * indicators" → "I wanna see all of them in a small view". On a TV card the 📊 footer rides in the chart's toolbar
+   * row instead of a row under the chart, so ticking 📊 costs the chart no height. House cards keep it at the bottom. */
+  const tvShown = !!(tvOn && (((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length));   /* ⇄📊 2026-12-07 (spec tvvp): the served profile for the TV chart */
   const bk = onUnstretch ? book : undefined;
   const bookOpen = !!bk?.open;
   /* 🤖 2026-11-17: an auto-added row's × carries its served title (removed until tomorrow); his rows keep `rm`. */
@@ -474,9 +478,10 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
       {compact ? <GgwDrawer row={row} open={open} tags={tags} domId={`ggw-drawer-${row.symbol}${onUnstretch ? '-x' : ''}`} /> : null}
       {/* ⇄ 2026-12-06: a TV-style card → ONE container in place of the frames (the run panel last); otherwise today's
           containers. 2026-12-07: no chip on the card — the switch is at the top of the board. */}
-      {tvOn && (((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length) ? (
+      {tvShown ? (
         <div className={`ggw-dark ggw-charts tvc-wrap${runOpen ? ' ggw-charts--run' : ''}${bookOpen ? ' ggw-charts--book' : ''}`} data-testid={`tvc-wrap-${row.symbol}`}>
-          <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} levels={tvLevels} vprofile={tvVp} />
+          <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} levels={tvLevels} vprofile={tvVp}
+                   toolbarExtra={foot ?? undefined} />
           {runOpen && run ? run.panel : null}
           {bookOpen ? bk!.panel : null}
         </div>
@@ -515,7 +520,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           {bookOpen ? <div className="ggw-dark ggw-book-host">{bk!.panel}</div> : null}
         </>
       )}
-      {foot ?? null}
+      {tvShown ? null : foot ?? null}
     </section>
   );
 }

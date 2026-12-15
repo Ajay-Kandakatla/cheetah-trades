@@ -297,8 +297,10 @@ export type TvcMargins = { top: number; bottom: number };
 export type TvcPaneLayout = { price: TvcMargins; vol: TvcMargins; rsi: TvcMargins | null; macd: TvcMargins | null; cuts: number[]; hidden: boolean };
 export const TVC_SUB_FRAC = 0.24;                          // DRAWING — MINE
 export const TVC_SUB2_FRAC = 0.19;                         // DRAWING — MINE
-/** DRAWING — MINE, HIS CALL #13 [C10]: the CHART-BOX height (px) from which the RSI / MACD panes draw. */
-export const TVC_SUB_MIN_BOX_PX = 200;
+/** DRAWING — MINE, HIS CALL #13 [C10]: the CHART-BOX height (px) from which the RSI / MACD panes draw.
+ *  2026-12-15: 200 → 140 — Ajay: "I wanna see all of them in a small view" (the 6-per-screen Watch cards measured a
+ *  164–183 px box in Chrome, so MACD was dropped on every card). */
+export const TVC_SUB_MIN_BOX_PX = 140;
 
 /** The scale margins (fractions of the chart height, lightweight-charts `scaleMargins`) of every region; regions never
  *  overlap. No sub-pane → the main region is the whole pane: candles above, volume its bottom VOL_PANE_FRAC. One →

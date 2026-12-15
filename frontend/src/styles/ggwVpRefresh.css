@@ -11,3 +11,11 @@
 @media (max-width: 640px) {
   .ggw-vp-foot .ggw-vp-btn { padding-inline: 0.35rem; }
 }
+
+/* 📊 2026-12-15 — on a TV card the footer rides in the chart's toolbar row (TvcToolbar `extra`), so 📊 costs the chart no
+   height (Ajay: "I wanna see all of them in a small view"). Same button, same data time, toolbar-sized. */
+.tvc-toolbar .ggw-vp-foot { flex: 0 1 auto; padding: 0; gap: 4px; }
+.tvc-toolbar .ggw-vp-foot .ggw-vp-btn { font-size: 11px; line-height: 1.3; padding: 1px 6px; }
+.tvc-toolbar .ggw-vp-foot .ggw-vp-asof,
+.tvc-toolbar .ggw-vp-foot .ggw-vp-msg { font-size: 10.5px; }
+.tvc-toolbar .ggw-vp-foot .ggw-vp-msg { flex: 0 1 auto; max-width: 16em; }

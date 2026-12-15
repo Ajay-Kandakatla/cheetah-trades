@@ -188,7 +188,7 @@ describe('the indicator list', () => {
     got.push({ id: 'x', kind: 'sma', on: true, color: VOL_UP });
     expect(TVC_IND_START[0].len).toBe(EMA_FAST);
     expect(TVC_IND_START).toHaveLength(4);
-    expect(TVC_SUB_MIN_BOX_PX).toBe(200);
+    expect(TVC_SUB_MIN_BOX_PX).toBe(140);   // 2026-12-15: his "all of them in a small view"
   });
   it('1st EMA 9 yellow, 2nd 21 purple (read from EMA_BOLD), then 50, then 200; SMA 20; BB 20/2; RSI 14; MACD 12/26/9', () => {
     let have: TvcInd[] = [];

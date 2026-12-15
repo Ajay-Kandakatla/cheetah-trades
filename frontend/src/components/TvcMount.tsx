@@ -134,8 +134,10 @@ function useNear(box: RefObject<HTMLDivElement>): boolean {
   return near;
 }
 
-export function TvcHost({ symbol, big, live, levels, vprofile }: {
+export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra }: {
   symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
+  /** 📊 2026-12-15: forwarded to TvcChart's toolbar row (the Watch card's 📊 button). Absent → today's DOM. */
+  toolbarExtra?: ReactNode;
 }): JSX.Element {
   const { fall } = useTvcCardHouse(symbol);
   const box = useRef<HTMLDivElement>(null);
@@ -150,7 +152,8 @@ export function TvcHost({ symbol, big, live, levels, vprofile }: {
               <span>{TVC_WORDS.loading}</span>
             </p>
           )}>
-            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} vprofile={vprofile} />
+            <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} vprofile={vprofile}
+                      toolbarExtra={toolbarExtra} />
           </Suspense>
         </TvcBoundary>
       ) : null}

@@ -23,6 +23,9 @@ import {
 export type TvcTool = 'cursor' | 'hline' | 'trend';
 
 export type TvcToolbarProps = {
+  /** 📊 2026-12-15: a slot drawn after ✎ ▾, before the stamp — the 👀 Watch card's 📊 Volume profile button, moved up
+   *  here so it costs the chart no height (Ajay 12-15: "I wanna see all of them in a small view"). Absent → today's DOM. */
+  extra?: ReactNode;
   tf: TvcTf;
   frames?: ReadonlyArray<{ key: TvcTf; label: string }> | null;
   onTf: (tf: TvcTf) => void;
@@ -168,6 +171,7 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
               onClick={() => toggle('ind')}>ƒ Indicators{p.subHidden ? ' •' : ''}</button>
       <button type="button" className="tvc-btn" data-testid="tvc-draw" ref={drawBtn} aria-expanded={menu === 'draw'}
               aria-pressed={p.tool !== 'cursor'} onClick={() => toggle('draw')}>✎ ▾</button>
+      {p.extra ?? null}
       <span className="tvc-stamp" data-testid="tvc-stamp" title={TVC_WORDS.stampTitle}>
         {TVC_STAMP === 'end' ? TVC_WORDS.stampEnd : TVC_WORDS.stampStart}
       </span>
