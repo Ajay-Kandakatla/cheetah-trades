@@ -1089,6 +1089,23 @@ export const NEW_FEATURES: NewFeature[] = [
   // did, never a study. Pinned by scripts/contracts.mjs ("📈 Tape column on the 🏁 Track record (2026-10-29)").
   { id: 'chart-maps-gajjala-track-record-tape-2026-10-29', addedAt: '2026-10-29', route: '/chart-maps',
     label: "📈 A tape on every row of 🏁 Gajjala's Track record: the Promo circuit tape column now sits right after the ticker on the 📋 list (and the 🎯 A+ only list) on both 🚩 Gajjala's and 🚩 Gajjala's 1-min, for the 🚩 A+ entries and the 🧠 potentials alike — the small chart shows the path since the alert rang (hover for the served line), and 📈 (or a click on the chart) opens the full tape under the row with the alert, the trigger, stop and target levels, the fill and the exit. You said: \"I wanna see this kind of graph in our Track record page this screenshot is from Promo circuit page.\" UNMEASURED — a picture of what each alert did, never a study." },
+  // Ajay 2026-12-14, verbatim (in the label): "did the A+ scans finish are we adding tags now if the A+ is based on  Gajjals
+  // vs Stock fessor and also can you pull A+ from Luks also please" · "Add Luks". Spec lukaplus rev 2 (scratchpad
+  // lukaplus/spec.md §3, §4 main-session). BE chart_maps/luk/aplus_rows.py (the 🥇 adapter: ledger.rows_for + the 🏁's own
+  // grade join + ledger.cells words; best high = a unit conversion of the walk's best_r) → chart_maps/aplus_sources.py
+  // (the neutral registry + the ONE shape normaliser) → chart_maps/gajjala/past_aplus.py (reaches it only through the lazy
+  // seam, the 🚩 part built FIRST and kept on any fault); FE GgSrcChip.tsx (served src_text only) + GgPastAplus.tsx (the
+  // other system's own fold). 🔴 outside GG — display only at his word: LUK_PUSH_MODE stays shadow, no push / Watch seat /
+  // gate / lane / order. Gajjala's +15% winner bar is NOT applied to 🥇 rows (spec §7 #5 — his call). UNMEASURED. Pinned by
+  // scripts/contracts.mjs ("🥇 Luk A+ on 🅰️ Past A+ (2026-12-14)"). PLACED directly above the 🎓 float 12-14 entry (newest
+  // on top, past every index pin): no NEW_FEATURES[n] pin moves. Docs docs/luk/aplus_rows_2026_12_14.md,
+  // docs/gajjala/past_aplus_luk_2026_12_14.md, docs/gajjala/past_aplus_luk_frontend_2026_12_14.md.
+  {
+    id: 'past-aplus-luk-2026-12-14',
+    label: "🥇 Luk's A+ on the 🅰️ page — you said: “did the A+ scans finish are we adding tags now if the A+ is based on  Gajjals vs Stock fessor and also can you pull A+ from Luks also please” · “Add Luks”. Luk's A+ names from the same sessions now sit on the 🅰️ page in their own fold under Gajjala's (a Luk name with a chart this session is a card after every 🚩 card), and every card and row is tagged by where its A+ came from: 🚩 Gajjala, 🥇 Luk, or both when a name had both — counted once. The 🎓 Stock Fessor label is unchanged. A 🥇 row shows Luk's own result first, then the best high over the sessions it was held, e.g. stopped −2.6R · best high +34% in 5 sessions; a row Luk has not graded yet says not graded yet. Gajjala's +15% winner bar is not applied to Luk rows. If Luk's list cannot be read, the page says so and Gajjala's part stays exactly as it was. Display only — Luk alerts stay off, nothing seats on 👀 Watch, no rule, gate or order changed. Shown to you only. UNMEASURED. Not advice.",
+    addedAt: '2026-12-14',
+    route: '/chart-maps?tab=gajjala_aplus',
+  },
   // Ajay 2026-12-14 ~03:45 ET, verbatim (in the label): "stockfessor has one more rule to chceck if its a low float stock did
   // we add that" · asked whether float under the cap becomes a hard filter that also governs the 🎓 tag: "Yes make it hard
   // filter please". Spec sf_float rev 2 (scratchpad sf_float/spec.md §3, §4 main-session step 3). BE

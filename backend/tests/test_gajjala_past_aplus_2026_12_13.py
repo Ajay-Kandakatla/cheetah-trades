@@ -154,15 +154,18 @@ class Spy:
         return copy.deepcopy(self.answer)
 
 
-def blk(st, *, owner=False, ptags=None, reads_by=None, now=NOW, session=MON, tf="5m", scan=None):
+def blk(st, *, owner=False, ptags=None, reads_by=None, now=NOW, session=MON, tf="5m", scan=None, others=None):
+    # 2026-12-14 (spec lukaplus §4 be-page): no other A+ system registered unless given — this page as main serves it
     return PA.block(st, session=session, now=now, is_today=True, in_window=True, tf=tf,
                     reads_by=reads_by if reads_by is not None else {d["symbol"]: d for d in st.reads(session)},
                     scan_row=lambda s: dict((scan or {}).get(s) or {}), sess={}, halts_by={}, listed={},
-                    pass_at=None, v=V.GG5, owner=owner, stores=stores_of(st), ptags=ptags)
+                    pass_at=None, v=V.GG5, owner=owner, stores=stores_of(st), ptags=ptags,
+                    others=others if others is not None else (lambda win: []))
 
 
-def board(st, sub=GC.PAST_APLUS_SUB, *, owner=True, monkeypatch, seam=None, **kw):
+def board(st, sub=GC.PAST_APLUS_SUB, *, owner=True, monkeypatch, seam=None, others=None, **kw):
     monkeypatch.setattr(RT, "_default_stores", lambda: stores_of(st))
+    monkeypatch.setattr(PA, "_others_default", others if others is not None else (lambda win: []))   # 2026-12-14
     if seam is not None:
         monkeypatch.setattr(PA, "_ptags_default", seam)
     return GT.build(sub, now=kw.pop("now", NOW), store=st, owner=owner, **kw)

@@ -1,0 +1,4 @@
+/* A+ source chip (2026-12-14, spec lukaplus §3.4, WP fe-page) — the served system tag on every past-A+ card and list row.
+   Kept whole on one line (the GgSfChip recipe, 430 px): it never breaks mid-tag in a dense chips row and never shrinks to
+   nothing. Label only. */
+.gg-src { white-space: nowrap; flex: none; }

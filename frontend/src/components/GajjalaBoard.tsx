@@ -274,6 +274,7 @@ import { GgPastAplusPanel, GgPastAplusState } from './GgPastAplus';
 import { GG_STOCKFESSOR_SUB } from '../lib/gajjala';   // 🎓 2026-12-13 (spec stockfessor §3.8 WP-6)
 import { GgStockfessorPanel } from './GgStockfessor';
 import { GgSfChip } from './GgSfChip';   // 🎓 the ONE served 🎓 chip (WP-7) — prints the served sf_text, nothing without it
+import { GgSrcChip } from './GgSrcChip';   // 2026-12-14 (spec lukaplus §3.4): the served A+ source tag — prints the served src_text, nothing without it
 import { GgFoldBody, GgFoldToggle, GgHeadPageContext, GgSubFoldContext } from './GgFold';
 import { GG_FOLD_HEADER, ggFoldScanAnswer, ggFoldSubKey, useGgFold } from '../lib/ggFold';
 import { GgTimeWindow } from './GgTimeWindow';
@@ -1209,6 +1210,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                      className={`gg-card${isFocus ? ' gg-focus' : ''}${!cw.active && t.gajjala?.setup === 'reversal_squeeze' ? ' gg-wide' : ''}${cw.active ? ' gg-card--watch' : ''}`}
                      ref={(el) => { if (el) tileRefs.current.set(t.symbol, el); else tileRefs.current.delete(t.symbol); }}>
                   <div className="cm-tile-chips" data-testid={`gg-chips-${t.symbol}`}>
+                    <GgSrcChip row={t} testid={`gg-src-tile-${t.symbol}`} />
                     <GrowthChip symbol={t.symbol} />
                     {/* 🎾 2026-11-08 [C7]: on a Reversal Squeeze card the SI prints ONCE, as the bold label under the plan
                         (GgShortInterestLabel) — the muted chip is skipped here on that setup only; every other row unchanged. */}

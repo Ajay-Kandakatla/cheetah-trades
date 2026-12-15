@@ -803,6 +803,20 @@ export type GgDivergingBlock = {
  *  anyone else); `why` ∈ "no_chart" | "over_limit" | "card_fault". Every field served; the FE composes none. */
 export type GgPastAplusQuiet = {
   symbol?: string | null; href?: string | null; text?: string | null; ptag_text?: string | null; why?: string | null;
+  /** 2026-12-14 (spec lukaplus §3.3 SRC_QUIET_KEYS / §3.4) — served only when another A+ system is registered: `section` =
+   *  the fold the row belongs to (the 🚩 key, or the served key of another system's fold); `src_text` / `src_title` = the
+   *  served source chip and its hover; `other_text` = a both-name's other-system pill (null otherwise). The FE composes none. */
+  section?: string | null; src_text?: string | null; src_title?: string | null; other_text?: string | null;
+};
+/** 2026-12-14 (spec lukaplus §3.3 OTHER_KEYS): one other A+ system's served entry on the past-A+ page, in served order.
+ *  `state` ∈ "ok" | "fault"; `fault_text` (fault only), `empty_text` (ok and no name only), `partial_text` (ok and rows the
+ *  server could not read) and `summary` are printed as handed; `open` opens its fold on the boolean true only. Counts are
+ *  never printed (the served words carry them). Display only. UNMEASURED. */
+export type GgPastAplusOther = {
+  key?: string | null; tag?: string | null; name?: string | null; state?: string | null;
+  n?: number | null; n_only?: number | null; n_both?: number | null; n_cards?: number | null; n_rows?: number | null;
+  n_over?: number | null; summary?: string | null; open?: boolean | null;
+  fault_text?: string | null; empty_text?: string | null; partial_text?: string | null;
 };
 /** 🅰️ the past-A+ page block (past_aplus BLOCK_KEYS, 2026-12-13, spec ptag §3.1) — every line served and printed as handed;
  *  the cards come as ordinary served tiles (the house card path). Display only. UNMEASURED. */
@@ -813,6 +827,8 @@ export type GgPastAplusBlock = {
   quiet_open?: boolean | null; quiet?: GgPastAplusQuiet[] | null;
   n?: number | null; n_cards?: number | null; n_over?: number | null; day?: string | null;
   window_from?: string | null; window_to?: string | null;
+  /** 2026-12-14 (spec lukaplus §3.3 SRC_BLOCK_KEYS) — served only when another A+ system is registered. */
+  others?: GgPastAplusOther[] | null; src_counts_text?: string | null; src_note?: string | null; n_gg?: number | null;
 };
 /** 🎓 2026-12-13 (spec stockfessor §3.6, frozen — == backend chart_maps/stockfessor/board.py): the served key tuples, typed
  *  ONCE here; the block types below are built from them. READ_STATES is APPEND only. Every word is served and printed as
@@ -973,7 +989,10 @@ export type GgTile = CmTile & { tf?: GgTf | string | null; vol_avg?: GgVolAvg | 
   axis?: CmAxis | null;
   /** 📍 2026-12-02 (spec pblines §3.3/§3.4): the served Pullback-lines block (gajjala_watch/pb_lines.tile_block) — parsed by
    *  lib/ggwPbLines.parseGgwPbLines in ggcRow; absent → nothing new renders. Display only. UNMEASURED. */
-  pb_lines?: unknown };
+  pb_lines?: unknown;
+  /** 2026-12-14 (spec lukaplus §3.3 SRC_TILE_KEYS): the served source chip of a past-A+ card and its hover — printed by
+   *  GgSrcChip as handed; absent → no chip. */
+  src_text?: string | null; src_title?: string | null };
 
 /** 💋 2026-11-11 (kiss rvol spec addendum): the served toggle block — the 💋 sub only. Every word SERVED (the FE types
  *  none): `label` = the chip, `hint` = its native title, `hidden_text_template` = the line printed under the chip while it

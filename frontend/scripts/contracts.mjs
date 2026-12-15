@@ -22867,6 +22867,111 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🥇 Luk A+ on 🅰️ Past A+ (2026-12-14)',
+    file: '../backend/chart_maps/gajjala/past_aplus.py',
+    // Ajay 2026-12-14, verbatim: "did the A+ scans finish are we adding tags now if the A+ is based on  Gajjals vs Stock
+    // fessor and also can you pull A+ from Luks also please" · "Add Luks". Spec lukaplus rev 2 §4 main-session. Pins:
+    // Gajjala's package never names the other system (only run.py, the spawn hook, may hold the three letters); the page
+    // reaches other systems ONLY through the neutral seam chart_maps.aplus_sources, imported lazily inside functions (never
+    // at module load, never the adapter directly); the registry is APPEND only (the 🥇 row first, as built); 🥇 stays
+    // SHADOW; the adapter imports no bar / price loader, no push, no Watch; the source chip types no system word and no
+    // tag (every word is served); the 🚩 "🎯 … from A+" chip is formatted ONLY for a 🚩 ring — never on another system's
+    // row (Gajjala's +15% bar is not applied to 🥇 rows, §7 #5). The ✨ and the 🅰️ blurb quote him. DISPLAY ONLY, UNMEASURED.
+    checks: (pa) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const tsCode = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // python code without whole-line comments and without trailing "  # …" comments (two spaces, PEP 8)
+      const pyCode = (x) => x.split('\n').filter((l) => !/^\s*#/.test(l)).map((l) => l.replace(/\s{2,}#\s.*$/, '')).join('\n');
+      // one top-level function's text: from "def name(" to the next line at column 0
+      const pyFn = (src, nm) => {
+        const at = src.indexOf(`\ndef ${nm}(`);
+        if (at < 0) return null;
+        const lines = src.slice(at + 1).split('\n');
+        let end = 1;
+        while (end < lines.length && (lines[end] === '' || /^[\s)]/.test(lines[end]))) end++;
+        return lines.slice(0, end).join('\n');
+      };
+      // 1. Gajjala's package names no other system — only run.py (the 🥇 spawn hook) may hold the three letters
+      const GG = '../backend/chart_maps/gajjala';
+      const walk = (rel) => {
+        let out = [];
+        let ents = [];
+        try { ents = readdirSync(join(FRONTEND_ROOT, rel), { withFileTypes: true }); } catch { errs.push(`${rel} is unreadable`); }
+        for (const e of ents) {
+          if (e.name === '__pycache__') continue;
+          if (e.isDirectory()) out = out.concat(walk(`${rel}/${e.name}`));
+          else if (e.isFile()) out.push(`${rel}/${e.name}`);
+        }
+        return out;
+      };
+      const hits = walk(GG).filter((f) => quiet(f).toLowerCase().includes('l' + 'uk')).map((f) => f.slice(GG.length + 1)).sort();
+      if (hits.join(',') !== 'run.py') errs.push(`only gajjala/run.py may hold the letters l-u-k (any case) under chart_maps/gajjala/ — found [${hits}]`);
+      // 2. the page reaches the seam ONLY through chart_maps.aplus_sources, lazily (indented, inside a function)
+      const imp = pa.match(/^[ \t]*(from chart_maps\.aplus_sources\b|import chart_maps\.aplus_sources\b|from chart_maps import aplus_sources\b).*$/gm) || [];
+      if (!imp.length || imp.some((l) => !/^ {4,}from chart_maps import aplus_sources as AS$/.test(l))) errs.push('past_aplus.py may import the seam ONLY as "from chart_maps import aplus_sources as AS", indented inside a function (never at module load)');
+      if (/^(from|import)\s+chart_maps(\.|\s+import\s+)aplus_sources\b/m.test(pa)) errs.push('past_aplus.py must never import chart_maps.aplus_sources at module load');
+      if (/\bimportlib\b|__import__\(/.test(pa)) errs.push('past_aplus.py must not import by name (importlib / __import__) — the seam is the only way out');
+      const od = pyFn(pa, '_others_default') || '';
+      if (!od.includes('    from chart_maps import aplus_sources as AS') || !od.includes('return AS.read(win)')) errs.push('past_aplus._others_default must be the ONE lazy reader: import aplus_sources inside, return AS.read(win)');
+      // 3. the registry — APPEND only, the 🥇 row first as built, its key / tag the 🥇 constants
+      const asrc = quiet('../backend/chart_maps/aplus_sources.py');
+      const reg = (asrc.match(/^ADAPTERS = \(([\s\S]*?)\)\s*(#[^\n]*)?\n/m) || [, ''])[1];
+      const rows = [...reg.matchAll(/\(\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\s*\)/g)].map((m) => m.slice(1, 5));
+      if (!rows.length || rows[0].join('|') !== 'chart_maps.luk.aplus_rows|luk|🥇|Luk') errs.push('aplus_sources.ADAPTERS must keep ("chart_maps.luk.aplus_rows", "luk", "🥇", "Luk") FIRST — APPEND only');
+      for (const [mod] of rows) if (!/^chart_maps\.[a-z0-9_.]+$/.test(mod) || mod.startsWith('chart_maps.gajjala.')) errs.push(`aplus_sources.ADAPTERS module "${mod}" must sit under chart_maps, never inside Gajjala's package`);
+      if (new Set(rows.map((r) => r[1])).size !== rows.length) errs.push('aplus_sources.ADAPTERS keys must be unique');
+      const lc = quiet('../backend/chart_maps/luk/constants.py');
+      const pyStr = (src, nm) => (new RegExp(`^${nm} = "([^"]*)"`, 'm').exec(src) || [, null])[1];
+      const lukTab = pyStr(lc, 'LUK_TAB');
+      const lukLabel = pyStr(lc, 'LUK_TAB_LABEL');
+      if (rows.length && (rows[0][1] !== lukTab || rows[0][2] !== (lukLabel || '').split(' ')[0])) errs.push(`the 🥇 registry row must equal luk/constants LUK_TAB ("${lukTab}") and the LUK_TAB_LABEL emoji ("${lukLabel}")`);
+      // 4. 🥇 stays shadow — nothing rings
+      if (pyStr(lc, 'LUK_PUSH_MODE') !== 'shadow') errs.push(`luk/constants.LUK_PUSH_MODE is "${pyStr(lc, 'LUK_PUSH_MODE')}" — must stay "shadow" (Ajay 2026-11-25: "Kill the alerts on 1 min time frame they are not reliable")`);
+      // 5. the adapter imports no bar / price loader, no push, no Watch — every import line is on the allowlist
+      const ad = quiet('../backend/chart_maps/luk/aplus_rows.py');
+      const adImp = ad.match(/^[ \t]*(from\s+\S+\s+import\b|import\s+\S+).*$/gm) || [];
+      const ADAPTER_IMPORTS = [/^from __future__ import annotations$/, /^import (logging|math)$/, /^from typing import [A-Za-z, ]+$/,
+        /^from \. import (constants|ledger|store|variant) as [A-Z]+$/];
+      if (!adImp.length) errs.push('luk/aplus_rows.py must exist and import its own package');
+      for (const l of adImp) if (!ADAPTER_IMPORTS.some((re) => re.test(l))) errs.push(`luk/aplus_rows.py import off the allowlist (no loader / push / Watch / trading): ${l.trim()}`);
+      // 6. the source chip types no system word and no tag — it prints the served src_text only
+      const chip = tsCode(quiet('src/components/GgSrcChip.tsx'));
+      if (!chip.includes('{src.text}')) errs.push('GgSrcChip.tsx must print the served src_text');
+      if (/l[u]k|gajjala|fessor/i.test(chip) || /[\u{1F6A9}\u{1F947}\u{1F393}\u{1F170}\u{1F3AF}]/u.test(chip)) errs.push('GgSrcChip.tsx must type no system word and no tag emoji (every word is served)');
+      if (/b[o]unc/i.test(chip)) errs.push('GgSrcChip.tsx must never say the b-word');
+      // 7. the 🚩 "🎯 … from A+" chip — formatted ONCE, in state_label, AFTER the other-system early return
+      const code = pyCode(pa);
+      const fmt = code.match(/RUNNERS_SEAT_CHIP_APLUS/g) || [];
+      if (fmt.length !== 1 || !code.includes('WC.RUNNERS_SEAT_CHIP_APLUS.format(')) errs.push(`past_aplus.py must format WC.RUNNERS_SEAT_CHIP_APLUS exactly once (found ${fmt.length})`);
+      const sl = pyFn(code, 'state_label') || '';
+      const early = sl.indexOf('if not row.get("rings") and row.get("orings"):\n        return other_state(');
+      const chipAt = sl.indexOf('WC.RUNNERS_SEAT_CHIP_APLUS.format(');
+      if (early < 0 || chipAt < 0 || early > chipAt) errs.push('past_aplus.state_label must return other_state(...) for a name with no 🚩 ring BEFORE it formats the 🚩 chip');
+      for (const nm of ['other_only', 'other_state', 'other_ring_text', 'other_ring_row', '_title_part', '_src_words', '_others_of', '_plan_others', '_apply_others', '_with_others']) {
+        const body = pyFn(code, nm);
+        if (body == null) errs.push(`past_aplus.${nm} is missing`);
+        else if (/RUNNERS_SEAT_CHIP_APLUS|STATE_MEASURED|RUNNERS_SEAT_APLUS_PCT|from A\+/.test(body)) errs.push(`past_aplus.${nm} (another system's row) must never use the 🚩 chip / winner bar / "from A+" words`);
+      }
+      for (const m of code.matchAll(/^(OTHER_[A-Z_]+) = ([^\n]*)$/gm)) if (/from A\+|\u{1F3AF}/u.test(m[2])) errs.push(`past_aplus.${m[1]} must never carry the 🚩 "🎯 … from A+" words`);
+      // 8. ✨ + the 🅰️ blurb quote him
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'past-aplus-luk-2026-12-14'");
+      if (at < 0) errs.push("the ✨ 'past-aplus-luk-2026-12-14' must exist");
+      else {
+        const e = nf.slice(at, at + 2500);
+        for (const w of ['can you pull A+ from Luks also please', '“Add Luks”']) if (!e.includes(w)) errs.push(`the ✨ must quote him verbatim: "${w}"`);
+        if (!e.includes("route: '/chart-maps?tab=gajjala_aplus'")) errs.push("the ✨ route must be '/chart-maps?tab=gajjala_aplus'");
+        for (const w of ['Display only', 'Luk alerts stay off', 'UNMEASURED', 'Not advice']) if (!e.includes(w)) errs.push(`the ✨ must say "${w}"`);
+        if (/b[o]unc/i.test(e)) errs.push('the ✨ must never say the b-word');
+      }
+      const cm = quiet('src/lib/chartMaps.ts');
+      const blurb = (cm.match(/\n  gajjala_aplus: \{\s*\n\s*label: [^\n]*\n\s*blurb: '((?:[^'\\]|\\.)*)'/) || [, ''])[1];
+      if (!blurb.includes('can you pull A+ from Luks also please') || !blurb.includes('"Add Luks"')) errs.push('chartMaps.ts TAB_META.gajjala_aplus.blurb must quote him: "…can you pull A+ from Luks also please" · "Add Luks"');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

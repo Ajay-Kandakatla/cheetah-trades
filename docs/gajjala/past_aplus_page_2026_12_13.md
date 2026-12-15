@@ -101,3 +101,9 @@ Tests: `backend/tests/test_gajjala_past_aplus_2026_12_13.py`.
   `test_NEGATIVE_non_finite_session_pct_drops_the_rvol_words` (NaN, inf, −inf, "nan", True),
   `test_NEGATIVE_nan_session_pct_on_the_page_card_and_list_row`, `test_names_word_is_singular_only_for_one`,
   `test_NEGATIVE_one_name_with_no_card_never_reads_names`.
+
+## 2026-12-14 — another A+ system on this page
+
+The page can now hold another system's A+ beside 🚩 Gajjala's (today: 🥇 Luk's), each tile and row tagged by source,
+through a second seam `others=` / `_others_default` → `chart_maps.aplus_sources`. With no system registered the block
+is byte-for-byte the one described above. See `docs/gajjala/past_aplus_luk_2026_12_14.md`.
