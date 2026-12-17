@@ -244,6 +244,7 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-09-30 | 🛡️ Resiliency (`resiliency`) | right after 🏔️ ATH — no usage yet (HIS CALL #16 in the resiliency spec) |
 | 2026-12-09 | 🪫 Oversold (`oversold`) | right after 🎢 High Beta, before 🚩 Gajjala's — no usage yet (HIS CALL #2 in the oversold spec; doc `docs/chart_maps/oversold_tab_2026_12_09.md`) |
 | 2026-12-10 | 🇯🇵 BNF 25-day dip (`bnf_dip`) | right after 🪫 Oversold, before 🚩 Gajjala's (🚩 moves one slot right) — no usage yet (HIS CALL #15 in the bnftab spec; doc `docs/chart_maps/bnf_dip_tab_2026_12_10.md`) |
+| 2026-12-16 | 📑 Filings (`filings`) | right after 📰 News, before 🚀 Explosive Growth (🔥 Hottest → 📰 News → 📑 Filings) — one inserted slot, no other tab moves; no usage yet (HIS CALL #1 in the filings spec; doc `docs/chart_maps/filings_tab_2026_12_16.md`) |
 
 **2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
 tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
@@ -253,6 +254,19 @@ read-only endpoint (`GET /chart-maps/bnf-dip`, `frontend/src/components/BnfDipTa
 served. A LEAD, not proven. Its slot is not earned yet: `tabUsageKey` counts it from the first open, and the next
 re-cut moves it on that evidence. Pins: `chartMaps.test.ts`, `chartMaps.hidden_2026_12_07.test.ts` (🧪 index 19),
 `momentumBurst.test.ts` (26 non-board tabs), `pages/ChartMaps.bnfDip.test.tsx`.
+
+**2026-12-16 — 📑 Filings.** Ajay 2026-12-16: "Can you please track all the filings by this channels notification...
+add them to a new tab and track their progress from today in that tab keep track of the price create a table". The tab
+takes the slot right after 📰 News; 🚀 Explosive Growth now follows it and no other tab moves (the order array changes by
+exactly one inserted entry). 🔴 Outside Gajjala's playbook — it joins none of the Gajjala tab groups, is not hidden, and
+is no tile board (`isBoardTab` false, ⚡ exempt, no 🧨 / 🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). One table on its
+own read-only endpoint (`GET /chart-maps/filings`, `backend/filing_tracker/board.py`,
+`frontend/src/components/FilingsTab.tsx`): every StockTwits @FilingTracker post since 12-16, the price at the post, the
+price now and since, beside the 🔥 Hottest columns. A list of what the channel posted and where price went since —
+nothing on it is measured; no alert, no push. Its slot is not earned yet: `tabUsageKey` counts it from the first open.
+Pins: `chartMaps.test.ts` (52 tabs), `momentumBurst.test.ts` (29 non-board tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx`
+(`NO_HOUSE_CONTROL_TABS`), `scripts/contracts.mjs` ("📑 Filings tab (2026-12-16)"),
+`components/FilingsTab.realpayload.test.tsx` (the real 12-16 payload through the component).
 
 ### 🔑 Key Levels (2026-09-28)
 

@@ -1941,6 +1941,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); its Symbol cell renders <GrowthChip>.
+        filings: 'src/components/FilingsTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -2575,6 +2577,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); no house chips, exempt in writing (NO_CHIP).
+        filings: 'src/components/FilingsTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2597,6 +2601,9 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
+        // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
+        filings: /Display only: no alert, no lane, no order\./,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -2694,6 +2701,9 @@ const CONTRACTS = [
         //   bnf_dip (2026-12-10: 🇯🇵 BNF 25-day dip inserted) — the SERVED deviation order (signal rows first, deepest under the
         //           average first) orders this table; a 🧨 ordering would re-rank a published-rule read; no 🧨 chip (NO_CHIP above).
         bnf_dip: /the served deviation order orders this table/,
+        //   filings (2026-12-16: 📑 Filings inserted) — the SERVED order (newest post first, days newest first) orders this
+        //           table; its file says nothing on it ranks a post (filings spec §3.6); no 🧨 chip (NO_CHIP above).
+        filings: /nothing here ranks a post/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -7173,6 +7183,8 @@ const CONTRACTS = [
         oversold: 'src/components/OversoldTab.tsx',
         // 2026-12-10: 🇯🇵 BNF 25-day dip inserted — one table of the names closing far under their 25-day average (BnfDipTab); no house chips, exempt in writing (NO_CHIP).
         bnf_dip: 'src/components/BnfDipTab.tsx',
+        // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); no house chips, exempt in writing (NO_CHIP).
+        filings: 'src/components/FilingsTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7194,6 +7206,9 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
+        // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
+        filings: /Display only: no alert, no lane, no order\./,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
@@ -20912,7 +20927,8 @@ const CONTRACTS = [
       if (!/const ggFamilyTab = isGgFamilyTab\(tab\);/.test(src)) errs.push('ChartMaps.tsx must define const ggFamilyTab = isGgFamilyTab(tab);');
       /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2) */
       /* RE-PINNED 2026-12-13: + 🎓 stockfessor (stockfessor spec §3.8 — his setup's own cards, not the house Rules / 🎯) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) — never a board tab');
+      /* RE-PINNED 2026-12-16: + 📑 filings (filings spec §1.5 — a table only, outside GG, no house rows) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -22376,6 +22392,79 @@ const CONTRACTS = [
           if (!obj(r?.path_check)) errs.push('bnf_25dma_rerun.json must hold a path_check object (the missing-session check)');
         } catch { errs.push('backend/scripts/bnf_25dma_rerun.json is not JSON'); }
       }
+      return errs;
+    },
+  },
+  {
+    name: '📑 Filings tab (2026-12-16)',
+    file: 'src/components/FilingsTab.tsx',
+    // Ajay 2026-12-16, verbatim: "Can you please track all the filings by this channels notification... add them to a new
+    // tab and track their progress from today in that tab keep track of the price create a table" · "please have themes
+    // for them if they are in hot sectors". Spec filings rev 2 §3.5 / §3.6 / §4 main-session. Every row, count, note and
+    // reason is SERVED by backend filing_tracker/board.py (one GET /chart-maps/filings); the TSX formats and draws the
+    // served order. Table only, not a board tab, no house chips. 🔴 outside Gajjala — a list, nothing measured.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const be = quiet('../backend/filing_tracker/board.py');
+      // 1. the key, the label and the path are the backend's; the FE label equals TAB_LABEL
+      if (!/^TAB_KEY = "filings"$/m.test(be)) errs.push('filing_tracker/board.py must declare TAB_KEY = "filings"');
+      const lab = /^TAB_LABEL = "([^"]+)"$/m.exec(be);
+      if (!lab) errs.push('filing_tracker/board.py must declare TAB_LABEL = "…"');
+      if (!/^API_PATH = "\/chart-maps\/filings"$/m.test(be)) errs.push('filing_tracker/board.py must declare API_PATH = "/chart-maps/filings"');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const fe = /\n  filings: \{\n    label: '([^']+)',/.exec(cm);
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (!fe) errs.push('lib/chartMaps.ts TAB_META must carry filings: { label: … }');
+      else if (lab && unesc(fe[1]) !== lab[1]) errs.push(`TAB_META.filings.label must equal the backend TAB_LABEL (${unesc(fe[1])} vs ${lab[1]})`);
+      // 2. the route — one GET, the served board, scrubbed
+      const api = quiet('../backend/chart_maps/api.py');
+      const route = api.split('@router.get("/chart-maps/filings")')[1]?.split('\n@router.')[0] || '';
+      if (!route) errs.push('chart_maps/api.py must expose GET /chart-maps/filings');
+      else {
+        if (!/from filing_tracker import board/.test(route)) errs.push('the /chart-maps/filings route must read filing_tracker.board');
+        if (!/_scrub\(await asyncio\.to_thread\(lambda: board\.served\(end=e\)\)\)/.test(route)) errs.push('the /chart-maps/filings route must return _scrub(await asyncio.to_thread(lambda: board.served(end=e)))');
+      }
+      if (api.split('"/chart-maps/filings"').length !== 2) errs.push('chart_maps/api.py must carry the /chart-maps/filings route exactly once');
+      const lib = quiet('src/lib/filings.ts');
+      if (!lib.includes("export const FILINGS_PATH = '/chart-maps/filings';")) errs.push('lib/filings.ts must read FILINGS_PATH = /chart-maps/filings');
+      // 3. not a board tab, mounted on the page, one slot right after 📰 News (his call, spec §7.1)
+      if (!/&& t !== 'filings'/.test(cm)) errs.push("isBoardTab must return false for 'filings' — it has its own endpoint");
+      const page = quiet('src/pages/ChartMaps.tsx');
+      if (!/tab === 'filings' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<FilingsTab \/>/.test(page)) errs.push("ChartMaps.tsx must mount <FilingsTab /> on tab === 'filings'");
+      const tabs = parseCmTabs(cm);
+      if (!tabs || tabs.filter((t) => t === 'filings').length !== 1) errs.push("CM_TABS must list 'filings' exactly once");
+      else {
+        const i = tabs.indexOf('filings');
+        if (tabs[i - 1] !== 'news' || tabs[i + 1] !== 'growth') errs.push("CM_TABS must read 'news', 'filings', 'growth' — the new tab sits right after 📰 News and moves no other tab");
+      }
+      // 4. display only, the words
+      const meta = cm.split('\n  filings: {')[1]?.split('\n  },')[0] || '';
+      if (/\bbounc/i.test(src) || /\bbounc/i.test(meta)) errs.push('say "reversal", never the b-word');
+      if (/\b(signal|indicator|bullish|edge)\b/i.test(meta)) errs.push('TAB_META.filings must not claim a signal / indicator / bullish read / edge — it is a list');
+      for (const [f, s] of [['FilingsTab.tsx', src], ['lib/filings.ts', lib]]) {
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(s)) errs.push(`${f} must carry no e-mail address`);
+      }
+      if (/>\s*(Enter|Buy)\b/i.test(src)) errs.push('FilingsTab.tsx must offer no Enter / Buy control (display only)');
+      // 5. the ✨ — his ask verbatim, the route, the tracked sessions read from the constant, no claim
+      const nf = quiet('src/lib/newFeatures.ts');
+      const entry = /\{\s*id: 'filings-tab-2026-12-16',[\s\S]*?\n {2}\},/.exec(nf)?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts must carry the filings-tab-2026-12-16 ✨');
+      else {
+        if (!entry.includes("route: '/chart-maps?tab=filings'")) errs.push('the 📑 ✨ must route to /chart-maps?tab=filings');
+        if (!entry.includes("addedAt: '2026-12-16'")) errs.push('the 📑 ✨ must be dated 2026-12-16');
+        if (!entry.includes('track all the filings by this channels notification')) errs.push('the 📑 ✨ must quote his ask verbatim');
+        if (!/nothing here is measured/.test(entry)) errs.push('the 📑 ✨ must say nothing here is measured');
+        if (/\b(signal|indicator|bullish|edges?)\b|bounc/i.test(entry)) errs.push('the 📑 ✨ must never claim a signal / indicator / edge or say the b-word');
+        const keep = /^RUNNERS_KEEP_SESSIONS = (\d+)\b/m.exec(quiet('../backend/chart_maps/gajjala_watch/constants.py'));
+        if (!keep) errs.push('gajjala_watch/constants.py lost RUNNERS_KEEP_SESSIONS = <n>');
+        else if (!entry.includes(`tracked for ${keep[1]} sessions`)) errs.push(`the 📑 ✨ must say "tracked for ${keep[1]} sessions" (RUNNERS_KEEP_SESSIONS, the tab's KEEP_SESSIONS)`);
+      }
+      // 6. the tests and fixtures exist
+      for (const f of ['../backend/tests/test_filing_tracker_feed_2026_12_16.py', '../backend/tests/test_filing_tracker_progress_2026_12_16.py',
+        '../backend/tests/test_filing_tracker_board_2026_12_16.py', '../backend/tests/fixtures/filingtracker_2026_12_16.json',
+        'src/components/FilingsTab.test.tsx', 'src/components/FilingsTab.realpayload.test.tsx',
+        'src/components/__fixtures__/filings_payload_2026_12_16.json', 'src/lib/filings.test.ts']) quiet(f);
       return errs;
     },
   },

@@ -121,7 +121,7 @@ describe('🪫 the page', () => {
   });
   // RE-PINNED 2026-12-10 — + 🇯🇵 bnf_dip after oversold (bnftab spec §3.C.2)
   it('NO_HOUSE_CONTROL_TABS carries oversold beside high_adr and order_flow, then bnf_dip (never a board tab)', () => {
-    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor']);   // RE-PINNED 2026-12-13 — + 🎓 stockfessor (stockfessor spec §3.8 / Q17): outside GG, no house rows, never a board tab
+    expect([...NO_HOUSE_CONTROL_TABS]).toEqual(['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings']);   // RE-PINNED 2026-12-16 — + 📑 filings (filings spec §1.5): outside GG, no house rows, never a board tab;   // RE-PINNED 2026-12-13 — + 🎓 stockfessor (stockfessor spec §3.8 / Q17): outside GG, no house rows, never a board tab
     for (const t of NO_HOUSE_CONTROL_TABS) expect(isBoardTab(t as never)).toBe(false);
   });
 });

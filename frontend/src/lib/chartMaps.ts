@@ -39,7 +39,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -244,6 +244,11 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // `tabUsageKey` counts it from its first open like every tab before it.
   // The slot is his call (spec §7.2).
   'news',
+  // 📑 Filings (Ajay 2026-12-16: "track all the filings by this channels
+  // notification ... add them to a new tab and track their progress from today
+  // in that tab keep track of the price create a table"). Right after 📰 News —
+  // one inserted slot, no other tab moves (filings spec §7.1, his call).
+  'filings',
   'growth',
   // 📅 Long Term (Ajay 2026-11-12: "Save this entire list for me. In a New tab
   // - Long Term - Remember this analays criteria I am asking you to for this
@@ -472,7 +477,13 @@ export function isBoardTab(t: CmTab): boolean {
     // GET /chart-maps/bnf-dip: one table of the scan names on the served dip
     // rule (backend chart_maps/bnf_dip_tab.py). Not a tile board, so the
     // board loader and its controls are skipped and BnfDipTab draws it.
-    && t !== 'bnf_dip';
+    && t !== 'bnf_dip'
+    // 📑 Filings (2026-12-16) — its own read-only endpoint,
+    // GET /chart-maps/filings: one table of the StockTwits @FilingTracker posts
+    // and the price since each (backend filing_tracker/board.py). Not a tile
+    // board, so the board loader and its controls are skipped and FilingsTab
+    // draws it.
+    && t !== 'filings';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -599,6 +610,12 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   bnf_dip: {
     label: '\u{1F1EF}\u{1F1F5} BNF 25-day dip',
     blurb: '\u{1F1EF}\u{1F1F5} BNF\u2019s dip-under-the-average setup, in one table \u2014 a LEAD, not proven. Ajay 2026-12-09: "can you back test this strategey" \u00B7 2026-12-10: "Creat a new tab for BNF\'s strategy". Every rule and number is served. Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
+  // 📑 Filings (Ajay 2026-12-16, filings spec §3.5). Every row, count and note on the TABLE is served by backend
+  // filing_tracker/board.py; label = backend board.TAB_LABEL (contracts). 🔴 outside GG; a list, not a measured read.
+  filings: {
+    label: '\u{1F4D1} Filings',
+    blurb: '\u{1F4D1} Every post of the StockTwits @FilingTracker channel since 2026-12-16 in one table \u2014 who bought or sold, how much, the price when the post went out, the price now and the high / low since, beside the \u{1F525} Hottest columns. It is a list of what the channel posted and where price went since \u2014 nothing here is measured. Ajay 2026-12-16: "track all the filings by this channels notification ... add them to a new tab and track their progress from today in that tab keep track of the price create a table". Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",

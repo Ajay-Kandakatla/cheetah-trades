@@ -1,0 +1,67 @@
+/* 📑 Filings tab (2026-12-16, spec `filings` §3.6) — components/FilingsTab.tsx. The 🔥 Hottest table markup
+ * (.hs-scrollwrap > .hs-scroll > table.hs-table) with two sticky columns (Time ET, Symbol); the table scrolls
+ * sideways inside its own box, the page never does. Chips wrap on a phone (430 px). */
+.ft-tab { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; max-width: 100%; }
+.ft-muted { color: var(--ink-muted, #8595ad); }
+.ft-error { color: var(--negative, #ef4444); }
+.ft-empty { margin: 0.4rem 0; font-size: 0.85rem; color: var(--ink-muted, #8595ad); }
+
+.ft-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; }
+.ft-chip {
+  font: inherit; font-size: 0.74rem; padding: 0.15rem 0.55rem; border-radius: 999px; cursor: pointer;
+  background: none; color: var(--ink-muted, #8595ad); border: 1px solid var(--hairline-strong, #3a4150);
+  white-space: nowrap;
+}
+.ft-chip.is-on { color: var(--ink, #e7e7e7); border-color: var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.12); }
+.ft-paging { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }
+.ft-btn {
+  font: inherit; font-size: 0.74rem; padding: 0.15rem 0.5rem; border-radius: 6px; cursor: pointer;
+  background: none; color: var(--ink, #e7e7e7); border: 1px solid var(--hairline-strong, #3a4150); white-space: nowrap;
+}
+.ft-btn:disabled { opacity: 0.55; cursor: progress; }
+.ft-clear { margin-left: 0.3rem; }
+.ft-filterline { margin: 0; font-size: 0.78rem; color: var(--ink-muted, #8595ad); overflow-wrap: anywhere; }
+
+.ft-pollrow { display: flex; align-items: flex-start; gap: 0.3rem; min-width: 0; }
+.ft-poll { margin: 0; font-size: 0.78rem; color: var(--ink-muted, #8595ad); overflow-wrap: anywhere; min-width: 0; }
+.ft-poll.ft-stale { color: var(--negative, #ef4444); }
+.ft-hole { margin: 0; font-size: 0.74rem; color: var(--gold, #c9a227); overflow-wrap: anywhere; }
+.ft-info p { margin: 0 0 6px; }
+
+/* The table: the 🔥 recipe, a ticker in the sticky column (no 190px floor), Time ET sticky beside it. */
+.hs-scroll.ft-scroll { max-height: 70vh; }
+.hs-table.ft-table { min-width: 1500px; }
+.hs-table.ft-table th.ft-time, .hs-table.ft-table td.ft-time {
+  position: sticky; left: 0; z-index: 1; background: var(--bg-raised);
+  width: 3.4rem; min-width: 3.4rem; max-width: 3.4rem; white-space: nowrap;
+}
+.hs-table.ft-table thead th.ft-time { z-index: 3; }
+.hs-table.ft-table th.hs-sym, .hs-table.ft-table td.hs-sym { left: 3.4rem; min-width: 0; }
+.ft-sym { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.ft-sub { font-size: 0.68rem; color: var(--ink-muted, #8595ad); margin-top: 1px; white-space: nowrap; }
+.ft-neutral { color: var(--ink-muted, #8595ad); }
+.ft-clip { display: inline-block; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.ft-ended > td { opacity: 0.8; }
+
+/* The What chip: a buy is plain, a sell its own (never green), Other muted. */
+.ft-what {
+  display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: 999px;
+  border: 1px solid var(--hairline-strong, #3a4150); color: var(--ink, #e7e7e7); white-space: nowrap;
+}
+.ft-what.ft-sell { color: #f59e0b; border-color: currentColor; background: rgba(245, 158, 11, 0.10); }
+.ft-what.ft-other { color: var(--ink-muted, #8595ad); }
+
+/* Theme / sector: the theme chip, the industry, the 🔥 hot sector chip; the group's three legs under them. */
+.ft-theme-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.ft-group { white-space: nowrap; }
+.cm-badge.ft-hot { color: #f97316; background: rgba(249, 115, 22, 0.12); }
+
+/* One row per session day, its served count line beside the label; the text stays in view while scrolling. */
+.ft-day > td { background: var(--bg-sunken); border-bottom: 1px solid var(--hairline-strong); padding: 0.3rem 0.5rem; }
+.ft-day-in { position: sticky; left: 0; display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.ft-day-text { font-size: 0.72rem; color: var(--ink-muted, #8595ad); }
+
+@media (max-width: 480px) {
+  .ft-paging { margin-left: 0; }
+  .ft-clip { max-width: 10rem; }
+}

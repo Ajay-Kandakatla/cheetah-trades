@@ -1,0 +1,1251 @@
+{
+ "source": "StockTwits @FilingTracker user stream, captured 2026-12-16 by the planner (dump.py); trimmed to the fields feed.py reads; messages at or after 2026-12-16 04:00 ET only",
+ "messages": [
+  {
+   "id": 671843352,
+   "body": "$RCUS 10% Owner sold 5.9M shares for $86M at $14.59: \n \nhttps://filingtracker.ai/filing/1724521/0001123292-26-001696?doc=form4.xml",
+   "created_at": "2026-12-17T01:10:17Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "RCUS"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "RCUS",
+     "price": "16.30"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1724521/0001123292-26-001696?doc=form4.xml"
+    }
+   ]
+  },
+  {
+   "id": 671842322,
+   "body": "$XRPN $TLWR $AMAC \n \n▶ Watch on YouTube and subscribe \nhttps://youtube.com/shorts/gH4-hzYf1s8 \n \nSBI Holdings disclosed beneficial ownership of 39.9 percent of Evernorth&#39;s Class A shares ($XRPN). Access Industries Management reported shared beneficial ownership of 37.2 percent of Talawar Tx, and Matthew Leslie Fitzgerald reported a 25.8 percent stake through his new role managing AMR Resources&#39;",
+   "created_at": "2026-12-17T00:51:39Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "XRPN"
+    },
+    {
+     "symbol": "AMAC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "XRPN",
+     "price": "7.16"
+    },
+    {
+     "symbol": "AMAC",
+     "price": "9.84"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://youtube.com/shorts/gH4-hzYf1s8"
+    }
+   ]
+  },
+  {
+   "id": 671840784,
+   "body": "$NREF Insider purchased 22.5K shares for $202K at $8.99: \n \nhttps://filingtracker.ai/filing/1786248/0001437749-26-040073?doc=rdgdoc.xml",
+   "created_at": "2026-12-17T00:22:29Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "NREF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "NREF",
+     "price": "9.18"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1786248/0001437749-26-040073?doc=rdgdoc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671839242,
+   "body": "$LOGC cluster buy: 2 insiders (President, Director) purchased 221K shares for $3.3M at an average of $14.72 across 3 Form 4s filed Dec 14 – Dec 16: \n \nhttps://filingtracker.ai/sources/1bda53835a416363",
+   "created_at": "2026-12-16T23:52:18Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "LOGC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "LOGC",
+     "price": "15.15"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/1bda53835a416363"
+    }
+   ]
+  },
+  {
+   "id": 671838094,
+   "body": "$INFU Director purchased 14.7K shares for $210K at $14.32: \n \nhttps://filingtracker.ai/filing/1337013/0001628280-26-079857?doc=wk-form4_1797463881.xml",
+   "created_at": "2026-12-16T23:31:53Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "INFU"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "INFU",
+     "price": "14.64"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1337013/0001628280-26-079857?doc=wk-form4_1797463881.xml"
+    }
+   ]
+  },
+  {
+   "id": 671837906,
+   "body": "$SSB Director purchased 3,500 shares for $300K at $85.81: \n \nhttps://filingtracker.ai/filing/764038/0001056313-26-000003?doc=primarydocument.xml",
+   "created_at": "2026-12-16T23:29:08Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "SSB"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "SSB",
+     "price": "86.06"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/764038/0001056313-26-000003?doc=primarydocument.xml"
+    }
+   ]
+  },
+  {
+   "id": 671837052,
+   "body": "$NKLR cluster buy: 2 insiders (CEO, Director) purchased 622K shares for $759K at an average of $1.22 across 2 Form 4s filed Dec 11 – Dec 16: \n \nhttps://filingtracker.ai/sources/e3478cca19798d6e",
+   "created_at": "2026-12-16T23:16:02Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "NKLR"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "NKLR",
+     "price": "1.38"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/e3478cca19798d6e"
+    }
+   ]
+  },
+  {
+   "id": 671835674,
+   "body": "$ABSI Director purchased 50K shares for $357K at $7.13: \n \nhttps://filingtracker.ai/filing/1672688/0001672688-26-000160?doc=wk-form4_1797461650.xml",
+   "created_at": "2026-12-16T22:54:43Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "ABSI"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "ABSI",
+     "price": "7.86"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1672688/0001672688-26-000160?doc=wk-form4_1797461650.xml"
+    }
+   ]
+  },
+  {
+   "id": 671835118,
+   "body": "$BUSE Director purchased 5,000 shares for $121K at $24.20: \n \nhttps://filingtracker.ai/filing/314489/0000314489-26-000090?doc=wk-form4_1797461121.xml",
+   "created_at": "2026-12-16T22:45:55Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "BUSE"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "BUSE",
+     "price": "24.27"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/314489/0000314489-26-000090?doc=wk-form4_1797461121.xml"
+    }
+   ]
+  },
+  {
+   "id": 671834898,
+   "body": "$OXM cluster buy: 2 insiders (EVP, CEO and President) purchased 13.2K shares for $328K at an average of $24.94 across 2 Form 4s filed Dec 16: \n \nhttps://filingtracker.ai/sources/97b0da4304e57d20",
+   "created_at": "2026-12-16T22:42:52Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "OXM"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "OXM",
+     "price": "23.15"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/97b0da4304e57d20"
+    }
+   ]
+  },
+  {
+   "id": 671834633,
+   "body": "$AOMC cluster buy: 2 insiders (CEO, Director) purchased 23.9K shares for $175K at an average of $7.30 across 2 Form 4s filed Dec 15 – Dec 16: \n \nhttps://filingtracker.ai/sources/ec87dfaed7792f49",
+   "created_at": "2026-12-16T22:38:26Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "AOMC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "AOMC",
+     "price": "7.43"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/ec87dfaed7792f49"
+    }
+   ]
+  },
+  {
+   "id": 671834489,
+   "body": "$INTR CFO purchased 37.9K shares for $151K at $3.98: \n \nhttps://filingtracker.ai/filing/1864163/0002070979-26-000314?doc=wk-form4_1797460507.xml",
+   "created_at": "2026-12-16T22:35:53Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "INTR"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "INTR",
+     "price": "3.90"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1864163/0002070979-26-000314?doc=wk-form4_1797460507.xml"
+    }
+   ]
+  },
+  {
+   "id": 671834383,
+   "body": "$GF 10% Owner purchased 344K shares for $3.3M at $9.67: \n \nhttps://filingtracker.ai/filing/858706/0001510281-26-000546?doc=primary_doc.xml",
+   "created_at": "2026-12-16T22:34:27Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "GF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "GF",
+     "price": "9.73"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/858706/0001510281-26-000546?doc=primary_doc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671834123,
+   "body": "$ATEC Director purchased 35K shares for $256K at $7.31: \n \nhttps://filingtracker.ai/filing/1350653/0001719217-26-000004?doc=form4-12162026_051202.xml",
+   "created_at": "2026-12-16T22:30:48Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "ATEC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "ATEC",
+     "price": "7.60"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1350653/0001719217-26-000004?doc=form4-12162026_051202.xml"
+    }
+   ]
+  },
+  {
+   "id": 671833932,
+   "body": "$TMC Director purchased 1M shares for $1.9M at $1.89: \n \nhttps://filingtracker.ai/filing/1798562/0001628280-26-079828?doc=wk-form4_1797460042.xml",
+   "created_at": "2026-12-16T22:28:03Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "TMC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "TMC",
+     "price": "2.04"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1798562/0001628280-26-079828?doc=wk-form4_1797460042.xml"
+    }
+   ]
+  },
+  {
+   "id": 671833798,
+   "body": "$MXF 10% Owner purchased 4,261 shares for $82.9K at $19.45: \n \nhttps://filingtracker.ai/filing/65433/0001510281-26-000545?doc=primary_doc.xml",
+   "created_at": "2026-12-16T22:26:07Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "MXF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "MXF",
+     "price": "19.17"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/65433/0001510281-26-000545?doc=primary_doc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671833507,
+   "body": "$CLBK Director purchased 8,000 shares for $80.7K at $10.09: \n \nhttps://filingtracker.ai/filing/2115119/0001764337-26-000008?doc=wk-form4_1797459692.xml",
+   "created_at": "2026-12-16T22:22:07Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "CLBK"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "CLBK",
+     "price": "9.74"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/2115119/0001764337-26-000008?doc=wk-form4_1797459692.xml"
+    }
+   ]
+  },
+  {
+   "id": 671833148,
+   "body": "$JOF 10% Owner purchased 23.3K shares for $231K at $9.93: \n \nhttps://filingtracker.ai/filing/859796/0001510281-26-000544?doc=primary_doc.xml",
+   "created_at": "2026-12-16T22:16:48Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "JOF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "JOF",
+     "price": "10.00"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/859796/0001510281-26-000544?doc=primary_doc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671832618,
+   "body": "$LFMD cluster buy: 6 insiders (CFO, Chairman and CEO, Director) purchased 221K shares for $326K at an average of $1.47 across 6 Form 4s filed Dec 14 – Dec 16: \n \nhttps://filingtracker.ai/sources/5765c43be801ab2e",
+   "created_at": "2026-12-16T22:09:29Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "LFMD"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "LFMD",
+     "price": "1.65"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/5765c43be801ab2e"
+    }
+   ]
+  },
+  {
+   "id": 671832512,
+   "body": "$SIF Insider purchased 114K shares for $2.1M at $18.42: \n \nhttps://filingtracker.ai/filing/90168/0001792549-26-000041?doc=primary_doc.xml",
+   "created_at": "2026-12-16T22:08:19Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "SIF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "SIF",
+     "price": "18.57"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/90168/0001792549-26-000041?doc=primary_doc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671831597,
+   "body": "$TPC Executive Chairman sold 1M shares for $93.5M at $93.49: \n \nhttps://filingtracker.ai/filing/77543/0000077543-26-000239?doc=wk-form4_1797458106.xml",
+   "created_at": "2026-12-16T21:55:37Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "TPC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "TPC",
+     "price": "95.76"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/77543/0000077543-26-000239?doc=wk-form4_1797458106.xml"
+    }
+   ]
+  },
+  {
+   "id": 671830448,
+   "body": "$WULF TeraWulf priced a $5.25B offering of 10.250% senior secured notes due 2031 through a subsidiary to finance its Justified Data Campus. \n \nThat is 104% of its $5.05B market cap. \n \nPress release: https://filingtracker.ai/article/www.globenewswire.com/news-release/2026/12/16/3423162/0/en/terawulf-inc-announces-pricing-of-5-25-billion-of-senior-secured-notes-to-finance-justified-data-campus.html?_ft_preview=11",
+   "created_at": "2026-12-16T21:41:52Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "WULF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "WULF",
+     "price": "10.15"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/article/www.globenewswire.com/news-release/2026/12/16/3423162/0/en/terawulf-inc-announces-pricing-of-5-25-billion-of-senior-secured-notes-to-finance-justified-data-campus.html?_ft_preview=11"
+    }
+   ]
+  },
+  {
+   "id": 671830267,
+   "body": "$U Director sold 4M shares for $207M at $51.75: \n \nhttps://filingtracker.ai/filing/1810806/0001193125-26-499465?doc=ownership.xml",
+   "created_at": "2026-12-16T21:39:54Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "U"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "U",
+     "price": "46.47"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1810806/0001193125-26-499465?doc=ownership.xml"
+    }
+   ]
+  },
+  {
+   "id": 671829426,
+   "body": "$LX CEO purchased 232K shares for $196K at $0.85: \n \nhttps://filingtracker.ai/filing/1708259/0001193125-26-499433?doc=ownership.xml",
+   "created_at": "2026-12-16T21:30:52Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "LX"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "LX",
+     "price": "0.8948"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1708259/0001193125-26-499433?doc=ownership.xml"
+    }
+   ]
+  },
+  {
+   "id": 671828054,
+   "body": "$MIND Director purchased 25K shares for $86.9K at $3.48: \n \nhttps://filingtracker.ai/filing/926423/0001437749-26-040034?doc=rdgdoc.xml",
+   "created_at": "2026-12-16T21:18:02Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "MIND"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "MIND",
+     "price": "3.49"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/926423/0001437749-26-040034?doc=rdgdoc.xml"
+    }
+   ]
+  },
+  {
+   "id": 671827963,
+   "body": "$TFIN cluster buy: 2 directors purchased 46.4K shares for $2.3M at an average of $49.45 across 3 Form 4s filed Dec 15 – Dec 16: \n \nhttps://filingtracker.ai/sources/b333a30f0692b6e0",
+   "created_at": "2026-12-16T21:17:17Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "TFIN"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "TFIN",
+     "price": "49.64"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/b333a30f0692b6e0"
+    }
+   ]
+  },
+  {
+   "id": 671827873,
+   "body": "$APA Director purchased 30K shares for $1.1M at $38.09: \n \nhttps://filingtracker.ai/filing/1841666/0001355799-26-000010?doc=wk-form4_1797455715.xml",
+   "created_at": "2026-12-16T21:16:30Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "APA"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "APA",
+     "price": "38.40"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1841666/0001355799-26-000010?doc=wk-form4_1797455715.xml"
+    }
+   ]
+  },
+  {
+   "id": 671827782,
+   "body": "$TEN CEO purchased 10K shares for $426K at $42.58: \n \nhttps://filingtracker.ai/filing/1166663/0001193125-26-499381?doc=ownership.xml",
+   "created_at": "2026-12-16T21:15:45Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "TEN"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "TEN",
+     "price": "43.29"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1166663/0001193125-26-499381?doc=ownership.xml"
+    }
+   ]
+  },
+  {
+   "id": 671827608,
+   "body": "$OSTX cluster buy: 4 insiders (CFO, President and CEO, CCO, Director) purchased 186K shares for $164K at an average of $0.88 across 4 Form 4s filed Dec 11 – Dec 16: \n \nhttps://filingtracker.ai/sources/7542e7d57c2f38a1",
+   "created_at": "2026-12-16T21:14:05Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "OSTX"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "OSTX",
+     "price": "0.8827"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/7542e7d57c2f38a1"
+    }
+   ]
+  },
+  {
+   "id": 671827165,
+   "body": "$NXGL Interim CEO purchased 203K shares for $1.1M at $5.50: \n \nhttps://filingtracker.ai/filing/1468929/0001493152-26-057031?doc=ownership.xml",
+   "created_at": "2026-12-16T21:10:40Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "NXGL"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "NXGL",
+     "price": "2.72"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1468929/0001493152-26-057031?doc=ownership.xml"
+    }
+   ]
+  },
+  {
+   "id": 671826674,
+   "body": "$OPEN CEO purchased 230K shares for $203K at $0.88: \n \nhttps://filingtracker.ai/filing/1801169/0001962729-26-000010?doc=wk-form4_1797455167.xml",
+   "created_at": "2026-12-16T21:06:49Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "OPEN"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "OPEN",
+     "price": "0.9274"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1801169/0001962729-26-000010?doc=wk-form4_1797455167.xml"
+    }
+   ]
+  },
+  {
+   "id": 671826584,
+   "body": "$FISI cluster buy: 2 insiders (President &amp; CEO, Director) purchased 2,500 shares for $85.7K at an average of $34.26 across 2 Form 4s filed Dec 16: \n \nhttps://filingtracker.ai/sources/7137b71fb4d2892c",
+   "created_at": "2026-12-16T21:06:05Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "FISI"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "FISI",
+     "price": "34.65"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/7137b71fb4d2892c"
+    }
+   ]
+  },
+  {
+   "id": 671826416,
+   "body": "$CAPL cluster buy: 4 directors purchased 43.6K shares for $688K at an average of $15.79 across 5 Form 4s filed Dec 15 – Dec 16: \n \nhttps://filingtracker.ai/sources/020af1eb86ed2634",
+   "created_at": "2026-12-16T21:04:54Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "CAPL"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "CAPL",
+     "price": "16.75"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/020af1eb86ed2634"
+    }
+   ]
+  },
+  {
+   "id": 671824345,
+   "body": "$DLHC cluster buy: 2 insiders (CFO, CEO and President) purchased 59K shares for $98.5K at an average of $1.67 across 2 Form 4s filed Dec 16: \n \nhttps://filingtracker.ai/sources/e1379e4d08b568e9",
+   "created_at": "2026-12-16T20:51:25Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "DLHC"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "DLHC",
+     "price": "1.43"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/e1379e4d08b568e9"
+    }
+   ]
+  },
+  {
+   "id": 671819665,
+   "body": "$USCB cluster buy: 3 directors purchased 4,843 shares for $86.4K at an average of $17.84 across 3 Form 4s filed Dec 11 – Dec 16: \n \nhttps://filingtracker.ai/sources/88ed86640b45fb6d",
+   "created_at": "2026-12-16T20:14:30Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "USCB"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "USCB",
+     "price": "16.85"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/88ed86640b45fb6d"
+    }
+   ]
+  },
+  {
+   "id": 671809404,
+   "body": "$LFMD cluster buy: 5 insiders (Chairman and CEO, Director) purchased 204K shares for $301K at an average of $1.47 across 5 Form 4s filed Dec 14 – Dec 16: \n \nhttps://filingtracker.ai/sources/9fd17fe1dea468d2",
+   "created_at": "2026-12-16T18:54:39Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "LFMD"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "LFMD",
+     "price": "1.56"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/9fd17fe1dea468d2"
+    }
+   ]
+  },
+  {
+   "id": 671809207,
+   "body": "$RBCAA 10% Owner sold 1.02M shares for $79M at $77.78: \n \nhttps://filingtracker.ai/filing/921557/0001078585-26-000002?doc=form4-12162026_061252.xml",
+   "created_at": "2026-12-16T18:53:33Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "RBCAA"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "RBCAA",
+     "price": "76.50"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/921557/0001078585-26-000002?doc=form4-12162026_061252.xml"
+    }
+   ]
+  },
+  {
+   "id": 671807182,
+   "body": "$CAPL cluster buy: 4 directors purchased 25.1K shares for $398K at an average of $15.83 across 4 Form 4s filed Dec 15 – Dec 16: \n \nhttps://filingtracker.ai/sources/e12384a942ff6e64",
+   "created_at": "2026-12-16T18:39:53Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "CAPL"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "CAPL",
+     "price": "16.15"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/e12384a942ff6e64"
+    }
+   ]
+  },
+  {
+   "id": 671800253,
+   "body": "$RBCAA Executive Chair &amp; CEO purchased 596K shares for $46.3M at $77.78: \n \nhttps://filingtracker.ai/filing/921557/0001078587-26-000002?doc=form4-12162026_051217.xml",
+   "created_at": "2026-12-16T17:42:12Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "RBCAA"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "RBCAA",
+     "price": "77.04"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/921557/0001078587-26-000002?doc=form4-12162026_051217.xml"
+    }
+   ]
+  },
+  {
+   "id": 671780469,
+   "body": "$KLXE cluster buy: 2 insiders (Director) purchased 215K shares for $179K at an average of $0.83 across 2 Form 4s filed Dec 11 – Dec 16: \n \nhttps://filingtracker.ai/sources/ac7dd6beff7d9445",
+   "created_at": "2026-12-16T15:40:32Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "KLXE"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "KLXE",
+     "price": "0.8042"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/ac7dd6beff7d9445"
+    }
+   ]
+  },
+  {
+   "id": 671764163,
+   "body": "$CLF cluster buy: 3 insiders (President and CFO, EVP &amp; President, Chairman and CEO) purchased 259K shares for $2.8M at an average of $10.92 across 4 Form 4s filed Dec 10 – Dec 16: \n \nhttps://filingtracker.ai/sources/88ae1d784598188f",
+   "created_at": "2026-12-16T14:18:25Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "CLF"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "CLF",
+     "price": "10.65"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/88ae1d784598188f"
+    }
+   ]
+  },
+  {
+   "id": 671759562,
+   "body": "$RSVR Reservoir Media agreed to be acquired by Wesbild and RICHMOND Hill for $1.2B, with stockholders receiving $11.75 per share in cash. \n \nThat is 167% of its $720M market cap. \n \nPress release: https://filingtracker.ai/article/www.prnewswire.com/news-releases/reservoir-media-to-be-acquired-by-wesbild-and-richmond-hill-for-1-2-billion-302968719.html?_ft_preview=11",
+   "created_at": "2026-12-16T13:32:41Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "RSVR"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "RSVR",
+     "price": "10.91"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/article/www.prnewswire.com/news-releases/reservoir-media-to-be-acquired-by-wesbild-and-richmond-hill-for-1-2-billion-302968719.html?_ft_preview=11"
+    }
+   ]
+  },
+  {
+   "id": 671757174,
+   "body": "$HOOD $SYM $TDW \n \n▶ Watch on YouTube and subscribe \nhttps://youtube.com/shorts/Dnm4kG3ePT4 \n \nRobinhood director Meyer Malka bought $14.9 million of $HOOD stock in Tuesday&#39;s biggest insider buy. Also included: an insider buy at Symbotic and a big insider sale at Tidewater.",
+   "created_at": "2026-12-16T13:05:41Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "HOOD"
+    },
+    {
+     "symbol": "SYM"
+    },
+    {
+     "symbol": "TDW"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "HOOD",
+     "price": "63.90"
+    },
+    {
+     "symbol": "SYM",
+     "price": "32.46"
+    },
+    {
+     "symbol": "TDW",
+     "price": "68.94"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://youtube.com/shorts/Dnm4kG3ePT4"
+    }
+   ]
+  },
+  {
+   "id": 671756777,
+   "body": "$VANI Director purchased 247K shares for $353K at $1.43: \n \nhttps://filingtracker.ai/filing/1266806/0001753926-26-002433?doc=form4.xml",
+   "created_at": "2026-12-16T13:01:01Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "VANI"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "VANI",
+     "price": "1.44"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1266806/0001753926-26-002433?doc=form4.xml"
+    }
+   ]
+  },
+  {
+   "id": 671754914,
+   "body": "$MTDR cluster buy: 8 insiders (President, Chairman and CEO, SVP &amp; CAO, others) purchased 30K shares for $1.3M at an average of $44.74 across 10 Form 4s filed Dec 9 – Dec 16: \n \nhttps://filingtracker.ai/sources/298fbc0f5387117b",
+   "created_at": "2026-12-16T12:34:43Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "MTDR"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "MTDR",
+     "price": "42.60"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/298fbc0f5387117b"
+    }
+   ]
+  },
+  {
+   "id": 671754853,
+   "body": "$MTDR cluster buy: 7 insiders (President, Chairman and CEO, SVP &amp; CAO, others) purchased 29.6K shares for $1.3M at an average of $44.77 across 9 Form 4s filed Dec 9 – Dec 16: \n \nhttps://filingtracker.ai/sources/bdea6b9f80b962c2",
+   "created_at": "2026-12-16T12:33:48Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "MTDR"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "MTDR",
+     "price": "42.60"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/bdea6b9f80b962c2"
+    }
+   ]
+  },
+  {
+   "id": 671753917,
+   "body": "$BRSL Director purchased 450K shares for $3.9M at $8.76: \n \nhttps://filingtracker.ai/filing/1619762/0001619762-26-000087?doc=form4.xml",
+   "created_at": "2026-12-16T12:17:21Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "BRSL"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "BRSL",
+     "price": "8.59"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/filing/1619762/0001619762-26-000087?doc=form4.xml"
+    }
+   ]
+  },
+  {
+   "id": 671753737,
+   "body": "$OPAL cluster buy: 4 insiders (EVP, Co-ceo, Director) purchased 250K shares for $231K at an average of $0.92 across 8 Form 4s filed Dec 9 – Dec 16: \n \nhttps://filingtracker.ai/sources/270ea0f85d0e903b",
+   "created_at": "2026-12-16T12:14:05Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "OPAL"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "OPAL",
+     "price": "0.7140"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/270ea0f85d0e903b"
+    }
+   ]
+  },
+  {
+   "id": 671751515,
+   "body": "$BZUN cluster buy: 2 insiders (CEO, Chief Strategy Officer) purchased 57.2K shares for $181K at an average of $3.17 across 4 Form 4s filed Dec 9 – Dec 16: \n \nhttps://filingtracker.ai/sources/747d0c9d3fb71b35",
+   "created_at": "2026-12-16T11:15:59Z",
+   "user": {
+    "id": 9086066,
+    "username": "FilingTracker"
+   },
+   "symbols": [
+    {
+     "symbol": "BZUN"
+    }
+   ],
+   "prices": [
+    {
+     "symbol": "BZUN",
+     "price": "3.31"
+    }
+   ],
+   "links": [
+    {
+     "url": "https://filingtracker.ai/sources/747d0c9d3fb71b35"
+    }
+   ]
+  }
+ ]
+}

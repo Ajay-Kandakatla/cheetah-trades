@@ -1111,6 +1111,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 📑 Filings tab (Ajay 2026-12-16, verbatim in part in the label). Spec filings rev 2 (scratchpad filings_tab/spec.md
+  // §3, §4 main-session). BE backend/filing_tracker/ (feed / progress / attributes / board), GET /chart-maps/filings; FE
+  // components/FilingsTab.tsx + lib/filings.ts. 🔴 outside GG — a list, nothing measured, no alert / push / gate / lane.
+  // Pinned by scripts/contracts.mjs ("📑 Filings tab (2026-12-16)"). Placed directly below the 👀 watch-all-cards-live 12-15 entry
+  // (index 105): newFeatures.past_aplus_vprofile.test pins index 103 and its +1 neighbour, so the top of the 12-15 group
+  // is taken; no NEW_FEATURES[n] pin moves. Docs docs/chart_maps/filings_tab_2026_12_16.md.
+  {
+    id: 'filings-tab-2026-12-16',
+    label: "📑 Filings — every @FilingTracker post, with price since. You asked: “track all the filings by this channels notification ... add them to a new tab and track their progress from today in that tab keep track of the price create a table”. A new tab right after 📰 News lists every post of the StockTwits @FilingTracker channel since 12-16 in one table: who bought or sold, how many shares and how many dollars, the insider's price, the price when the post went out, the price now, the % since and the high / low since — next to the 🔥 Hottest columns (theme / hot sector, sales, EPS, quality, 🚀 growth, market cap, float). A row is tracked for 10 sessions, then kept as a record; ◀ Older days pages back. It is a list of what the channel posted and where price went since — nothing here is measured. No alerts. Outside Gajjala's playbook. Display only. Not advice.",
+    addedAt: '2026-12-16',
+    route: '/chart-maps?tab=filings',
+  },
   // 📊 Watch toolbar button + MACD on small cards (Ajay 2026-12-15): the 📊 footer moved into the TV chart's toolbar row
   // (TvcToolbar `extra`), TVC_SUB_MIN_BOX_PX 200 → 140. Placed on top: no NEW_FEATURES[n] pin moves.
   {

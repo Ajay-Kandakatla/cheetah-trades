@@ -1201,6 +1201,19 @@ async def chart_maps_bnf_dip_scan(email: str = Depends(current_user_email)):
     return JSONResponse(_scrub(await asyncio.to_thread(bnf_dip_scan.request)))
 
 
+@router.get("/chart-maps/filings")
+async def chart_maps_filings(end: Optional[str] = Query(None, max_length=10)):
+    """📑 Filings (Ajay 2026-12-16: "track all the filings by this channels notification ... track their progress").
+    🔴 Outside Gajjala — a FACT TABLE of StockTwits @FilingTracker posts, the price since each post and the 🔥 Hottest
+    attributes (filing_tracker.board.served). Mongo reads + ONE snapshot for the live rows; kick-on-read refresh in a
+    daemon worker. Never pushes, never gates. `end` = YYYY-MM-DD of an older page (a bad one = the latest page); a
+    direct call hands the Query OBJECT, read as None."""
+    from rotation.api import _scrub
+    from filing_tracker import board
+    e = end if isinstance(end, str) else None
+    return JSONResponse(_scrub(await asyncio.to_thread(lambda: board.served(end=e))))
+
+
 def _news_fud_reader(email) -> bool:
     """🧾 Who may read the FUD check reports — news_fud.READERS. "owner" = the primary owner only (ollama_chat.api
     .is_primary_admin of the forwarded X-User-Email; a direct call with the Depends OBJECT is a non-owner); "tab" =
