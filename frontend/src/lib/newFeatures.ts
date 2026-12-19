@@ -1122,6 +1122,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-18',
     route: '/sepa',
   },
+  // 🏎️ Next in line on the Dual Momentum tab (Ajay 2026-12-19 "for 2 Yes"). Spec dmnext rev 2 (scratchpad dmnext/spec.md
+  // §4 main-session). BE chart_maps/dm_next.py (ranks 81–240 from the same widened engine call), dm_next_store.py
+  // (sessions ledger written by the CLI scan), data/dm_ahead_2026_12_18.json (verdict extract pinned to results.json);
+  // FE components/DualMomentumNextInLine.tsx in a StudyNote fold under the grid. Docs
+  // docs/chart_maps/dual_momentum_next_in_line_2026_12_19.md, docs/research/dm_ahead_2026_12_18.md.
+  {
+    id: 'chart-maps-dm-next-in-line-2026-12-19',
+    label: "🏎️ Next in line — you said yes to the list of names just below the Dual Momentum top 80. A closed fold under the 🏎️ grid lists ranks 81–240 on the same ranking, with each name's rank, 12-month return and how many closes in a row it has sat there. It carries the study's verdict beside it: buying these did not beat look-alikes after costs. A fact list, not a signal — no gate, sort or alert changes. Not advice.",
+    addedAt: '2026-12-19',
+    route: '/chart-maps?tab=dual_momentum',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

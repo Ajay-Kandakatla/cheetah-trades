@@ -1,0 +1,19 @@
+/* ⏭️ Next in line (2026-12-19, spec dmnext §3.6) — components/DualMomentumNextInLine.tsx. A compact fact table inside
+ * the house study fold: no min-width (it never forces a sideways scroll on a phone), long text wraps, and at phone
+ * width the dim company name is hidden so the four served cells keep their room. */
+.cm-dm-next-lines { margin: 0.3rem 0 0.3rem 1rem; padding: 0; font-size: 0.8rem; }
+.cm-dm-next-lines li { margin: 0.15rem 0; white-space: normal; overflow-wrap: anywhere; }
+.cm-dm-next .cm-dim { overflow-wrap: anywhere; }
+.cm-dm-next-wrap { min-width: 0; max-width: 100%; }
+.cm-dm-next-table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+.cm-dm-next-table th, .cm-dm-next-table td {
+  padding: 0.2rem 0.45rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12));
+  text-align: left; vertical-align: top; overflow-wrap: anywhere;
+}
+.cm-dm-next-table th { font-weight: 600; }
+.cm-dm-next-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cm-dm-next-name { font-size: 0.76rem; }
+@media (max-width: 480px) {
+  .cm-dm-next-name { display: none; }
+  .cm-dm-next-table th, .cm-dm-next-table td { padding: 0.2rem 0.3rem; }
+}

@@ -13,6 +13,7 @@ Same minute:
 ## What the tab is
 
 - **Population:** exactly the Dual Momentum page's engine, `sepa.dual_momentum.compute(top_n=LIMIT_MAX)`, with the engine's own defaults (252-day gate, min RS 0). Those are the page's defaults. The rank does not depend on `top_n`, so ranks 1–15 on the tab are the page's ranks 1–15. The page's `rank` is printed on every tile (`🏎️ #N dual momentum`). The engine is unchanged; the SPY-12m hurdle (the T-bill drift) is still his pending call.
+- **(2026-12-19)** The engine call is now `compute(top_n = NEAR_MULT × LIMIT_MAX)`, still ONE call, sliced: `picks[:LIMIT_MAX]` is this tab's pool (ranks unchanged), `picks[LIMIT_MAX:NEAR_MULT × LIMIT_MAX]` is the ⏭️ Next in line fold — see `dual_momentum_next_in_line_2026_12_19.md`.
 - **The regime** (RISK-ON / DEFENSIVE, engine label verbatim, plus `SPY 12m ±x.xx%`, or `SPY 12m —` when the engine has no SPY read) prints on top. It never hides a pick, matching the page.
 - **Each tile** is the standard Chart Maps card plus the demand engine:
   - the nearest demand band at or below the print (`bounce_room.demand_read` over the stored board-geometry docs, `zone_store`);

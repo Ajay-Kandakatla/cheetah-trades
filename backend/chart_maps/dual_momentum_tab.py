@@ -38,6 +38,14 @@ own claim), 📍 the 🎯 gate's own proximity read copied onto `dm_zone`, and �
 the Key Levels tab's own `build` / `rank` (UNMEASURED; the 1% cut is his
 call). They narrow the leaders shown; they gate nothing, push nothing, sort
 nothing and enter no lane.
+
+⏭️ NEXT IN LINE (Ajay 2026-12-19, "for 2 Yes"). The memo asks the engine ONCE
+for `dm_next.engine_top_n(pool)` picks and slices: `picks` stays the tab's pool
+(same ranks — the rank does not depend on `top_n`), `next` holds ranks
+pool+1 .. NEAR_MULT*pool (`dm_next.split`). `next_streak` is the sessions
+ledger's read (`dm_next_store.streaks`: ONE find, no price frame) for those
+names. The board turns them into the served fact block (`dm_next.block`);
+it gates, sorts, pushes and alerts nothing. This module still writes nothing.
 """
 from __future__ import annotations
 
@@ -166,19 +174,31 @@ class EngineNoScan(RuntimeError):
     """The engine answered `error: "no_scan"` (a scan file with no rows)."""
 
 
-def build(pool_n: int, *, compute_fn=None, scan_fn=None) -> dict:
+def _next_streak(syms, lo, hi):
+    """The sessions ledger's read for the next-in-line names (lazy import)."""
+    from chart_maps import dm_next_store
+    return dm_next_store.streaks(syms, lo=lo, hi=hi)
+
+
+def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None) -> dict:
     """ONE engine call with the page's defaults (only `top_n` differs; the
     rank does not depend on it) + ONE scan read for the pool's rows.
+    WIDENED 2026-12-19 (⏭️ next in line): the call asks for
+    `dm_next.engine_top_n(pool_n)` and slices — `picks` = ranks 1..pool_n,
+    `next` = the band below it, `next_streak` = the ledger read for `next`.
 
     Raises RuntimeError on an engine error or an empty engine answer (no rows
     or no picks list), so a failed build is never memoised. An engine answer
     with rows but no pick is a real answer (EMPTY_NOTE), not an error."""
+    from chart_maps import dm_next as DN
+    t0 = time.time()
+    pool = int(pool_n)
     min_rs_fn = None
     if compute_fn is None:
         from sepa import dual_momentum as DM
         compute_fn = DM.compute
         min_rs_fn = DM.compute
-    res = compute_fn(top_n=int(pool_n))
+    res = compute_fn(top_n=DN.engine_top_n(pool))
     if isinstance(res, dict) and res.get("error") == "no_scan":
         raise EngineNoScan("dual momentum tab: the engine answered 'no_scan' — not memoising")
     if not isinstance(res, dict) or res.get("error"):
@@ -191,7 +211,8 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None) -> dict:
     if scan_fn is None:
         from sepa import scanner
         scan_fn = scanner.load_latest
-    want = {str(p.get("symbol") or "").upper() for p in picks if isinstance(p, dict)}
+    top, near = DN.split(picks, pool)
+    want = {str(p.get("symbol") or "").upper() for p in top}
     scan_rows: dict = {}
     try:
         latest = scan_fn() or {}
@@ -204,7 +225,21 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None) -> dict:
     min_rs = _engine_min_rs(min_rs_fn or compute_fn)
     eligible = sum(1 for r in rows if isinstance(r, dict) and r.get("abs_mom_pass")
                    and (_f(r.get("rs_rank")) or 0.0) >= min_rs)
+    streak = None
+    next_ms = 0.0
+    if near:
+        lo, hi = DN.band(pool)
+        t1 = time.time()
+        try:
+            streak = (streak_fn or _next_streak)(
+                [str(p.get("symbol") or "").upper() for p in near], lo, hi)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("dual momentum tab: next-in-line sessions unreadable: %s", exc)
+            streak = None
+        next_ms = round((time.time() - t1) * 1000.0, 2)
     now_ts = time.time()
+    log.info("dual momentum tab: built in %.2fs — %d in the pool, %d next in line, "
+             "next-in-line read %.1f ms", now_ts - t0, len(top), len(near), next_ms)
     return {"key": None, "built_ts": now_ts,
             "built_at": datetime.fromtimestamp(now_ts, tz=ET).isoformat(timespec="seconds"),
             "generated_at": res.get("generated_at"),
@@ -214,7 +249,10 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None) -> dict:
             "gate_lookback_days": res.get("gate_lookback_days"),
             "universe_size": res.get("universe_size"),
             "eligible": eligible,
-            "picks": [p for p in picks if isinstance(p, dict)],
+            "picks": top,
+            "next": near,
+            "next_streak": streak,
+            "next_read_ms": float(next_ms),
             "scan_rows": scan_rows}
 
 
@@ -571,7 +609,8 @@ def _scan_txt(v) -> str:
 
 
 def _block(state: str, *, entry: Optional[dict], counts, sort, header: str,
-           filters: Optional[dict] = None, cap_sort: Optional[dict] = None) -> dict:
+           filters: Optional[dict] = None, cap_sort: Optional[dict] = None,
+           next_in_line: Optional[dict] = None) -> dict:
     e = entry or {}
     return {"state": state, "regime": e.get("regime"),
             "regime_line": regime_line(e.get("regime")) if entry else None,
@@ -583,15 +622,16 @@ def _block(state: str, *, entry: Optional[dict], counts, sort, header: str,
             "built_at": e.get("built_at"),
             "scan_generated_at": e.get("scan_generated_at"),
             "page_route": PAGE_ROUTE, "measured": MEASURED, "filters": filters,
-            "cap_sort": cap_sort}
+            "cap_sort": cap_sort, "next_in_line": next_in_line}
 
 
 def ready_block(counts: dict, *, entry: dict, sort: str, themes_first: bool,
-                filters: Optional[dict] = None, cap_sort: Optional[dict] = None) -> dict:
+                filters: Optional[dict] = None, cap_sort: Optional[dict] = None,
+                next_in_line: Optional[dict] = None) -> dict:
     return _block("ready", entry=entry, counts=counts, sort=sort,
                   header=header_text(counts, entry=entry, sort=sort,
                                      themes_first=themes_first), filters=filters,
-                  cap_sort=cap_sort)
+                  cap_sort=cap_sort, next_in_line=next_in_line)
 
 
 def warming_block() -> dict:

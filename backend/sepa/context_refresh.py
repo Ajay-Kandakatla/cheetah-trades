@@ -182,6 +182,24 @@ def _long_term_hook(kind: str) -> None:
         log.warning("context_refresh: long-term hook after %s failed: %s", kind, exc)
 
 
+def _dm_next_hook(kind: str) -> None:
+    """⏭️ Next in line (2026-12-19, Ajay: "for 2 Yes"). After the scan, record the
+    session's ranks 81–240 band in the `dm_next_sessions` ledger
+    (chart_maps.dm_next_store.record_after_scan: ONE engine pass + ONE cached-frame read; the doc's
+    day = the modal last-bar day of the ranked names; an open session is never recorded). Fenced:
+    nothing here can change what after_scan returns or fail the scan."""
+    try:
+        from chart_maps import dm_next_store as DNS
+        r = DNS.record_after_scan(kind)
+        if r is None:
+            log.info("DM NEXT after %s — nothing recorded (store or engine unavailable)", kind)
+            return
+        log.info("DM NEXT after %s — %s names for %s in %ss written=%s %s", kind, r.get("n"),
+                 r.get("session"), r.get("sec"), r.get("written"), r.get("reason") or "")
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("context_refresh: dm next hook after %s failed: %s", kind, exc)
+
+
 def after_scan(kind: str) -> Optional[dict]:
     """The scan hook (sepa.cli scan / fast-scan). Never raises."""
     try:
@@ -191,6 +209,7 @@ def after_scan(kind: str) -> Optional[dict]:
                  " · ".join(f"{k} {'ok' if v.get('ok') else 'FAILED'} {v.get('sec', 0)}s"
                             for k, v in parts.items()))
         _long_term_hook(kind)
+        _dm_next_hook(kind)
         return s
     except Exception as exc:                                   # noqa: BLE001
         log.warning("context_refresh: after_scan(%s) failed: %s", kind, exc)

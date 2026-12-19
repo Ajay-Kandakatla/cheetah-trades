@@ -775,7 +775,11 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # last_closed_session reuse KL.CLOSE_CONFIRM_AT (the 16:05 clock, as ssr.py does) and
            # KL.prev_market_day for the read day ONLY (lazy imports) — no level, chip or tile read,
            # never on a push or lane path
-           "sepa/big_winners_job.py"}
+           "sepa/big_winners_job.py",
+           # 🏎️ DM next-in-line ledger (2026-12-19, WIDENED — dmnext spec §3.3): calendar_days /
+           # record use KL.prev_market_day and KL._is_market_day for the house calendar ONLY
+           # (lazy imports) — no level, chip or tile read, never on a push or lane path
+           "chart_maps/dm_next_store.py"}
 
 
 def test_import_guard_display_only():

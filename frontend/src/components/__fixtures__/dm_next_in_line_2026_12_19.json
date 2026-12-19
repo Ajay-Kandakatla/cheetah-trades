@@ -1,0 +1,127 @@
+{
+ "_fixture": "HAND-WRITTEN 2026-12-19 (spec dmnext §4 fe): the §3.1 block shape with MADE-UP figures and made-up names. Not a study read.",
+ "kind": "dm_next_in_line",
+ "is_signal": false,
+ "lo": 80,
+ "hi": 240,
+ "n": 7,
+ "first_rank": 81,
+ "last_rank": 87,
+ "headline": "⏭️ Next in line — 7 names in ranks 81–87 · a fact list, not a signal · about 12 in 100 reached the list within a month; none of the 5 reads judged on them beat look-alikes after costs",
+ "lines": [
+  "Reach rate — of 5,111 name-days in ranks 81–240 on 40 monthly dates (2023-01-02 → 2026-11-30), about 12 in 100 reached the list within a month (21 sessions). A plain share: no look-alikes, no interval.",
+  "Where arrivals came from — of 2,222 arrivals over the full history (prices 2018-01-02 → 2026-11-30), 38% sat in ranks 81–240 a month before; 30% were not on the scan at all.",
+  "Reads on these names — none of the 5 judged beat look-alikes after costs (2023-01-02 → 2026-11-30; 600 to 3,000 trades each; intervals at 98.50%): RS rising, stage two, newly stage two, a VCP base, volume drying up. Too few look-alikes to judge: rank climbing, the trend template.",
+  "Buying on arrival — did not beat ranks 81–120 either: -1.11% a trade vs them (-2.22% to +0.33% at 98.50%, by date; 1,500 trades, 2023-01-02 → 2026-11-30). Against random names on the scan: +0.44% (numbers only)."
+ ],
+ "limits": "One tape, one-month holds, after costs. The list as a whole was never compared with look-alikes, and the arrival control (ranks 81–120) is half of this list — nothing here is a reason to buy it. The study re-ranked history from its own prices: on 2026-11-30 its top 80 matched the served list on 50 of 80; the overlap of ranks 81–240 was not measured. Study: docs/research/dm_ahead_2026_12_18.md",
+ "sessions_note": "Sessions here = closes in a row in ranks 81–240, as recorded by the scan after each close — through Fri 12-18, counted since Mon 12-07. 0 = not in these ranks at that close. How long a name has sat here was not studied.",
+ "columns": [
+  {
+   "key": "rank",
+   "label": "Rank"
+  },
+  {
+   "key": "symbol",
+   "label": "Name"
+  },
+  {
+   "key": "return_12m",
+   "label": "12m"
+  },
+  {
+   "key": "sessions",
+   "label": "Sessions here"
+  }
+ ],
+ "rows": [
+  {
+   "symbol": "ZQXA",
+   "name": "Zeta Quartz Alpha Inc",
+   "href": "/sepa/ZQXA?tab=supply",
+   "rank": 81,
+   "rank_text": "#81",
+   "return_12m": 58.2,
+   "return_12m_text": "+58.2%",
+   "sessions": 4,
+   "sessions_text": "4"
+  },
+  {
+   "symbol": "ZQXB",
+   "name": "Zeta Quartz Beta Corp",
+   "href": "/sepa/ZQXB?tab=supply",
+   "rank": 82,
+   "rank_text": "#82",
+   "return_12m": 57.9,
+   "return_12m_text": "+57.9%",
+   "sessions": 0,
+   "sessions_text": "0"
+  },
+  {
+   "symbol": "ZQXC",
+   "name": "Zeta Quartz Gamma Ltd",
+   "href": "/sepa/ZQXC?tab=supply",
+   "rank": 83,
+   "rank_text": "#83",
+   "return_12m": null,
+   "return_12m_text": "—",
+   "sessions": null,
+   "sessions_text": "—"
+  },
+  {
+   "symbol": "ZQXD",
+   "name": "Zeta Quartz Delta Co",
+   "href": "/sepa/ZQXD?tab=supply",
+   "rank": 84,
+   "rank_text": "#84",
+   "return_12m": 51.0,
+   "return_12m_text": "+51.0%",
+   "sessions": 252,
+   "sessions_text": "252+"
+  },
+  {
+   "symbol": "ZQXE",
+   "name": "ZQXE",
+   "href": null,
+   "rank": 85,
+   "rank_text": "#85",
+   "return_12m": 49.3,
+   "return_12m_text": "+49.3%",
+   "sessions": 2,
+   "sessions_text": "2"
+  },
+  {
+   "symbol": "ZQXF",
+   "name": "Zeta Quartz Phi Holdings",
+   "href": "/sepa/ZQXF?tab=supply",
+   "rank": 86,
+   "rank_text": "#86",
+   "return_12m": 47.6,
+   "return_12m_text": "+47.6%",
+   "sessions": 1,
+   "sessions_text": "1"
+  },
+  {
+   "symbol": "ZQXG",
+   "name": "Zeta Quartz Gee plc",
+   "href": "/sepa/ZQXG?tab=supply",
+   "rank": 87,
+   "rank_text": "#87",
+   "return_12m": 46.1,
+   "return_12m_text": "+46.1%",
+   "sessions": 7,
+   "sessions_text": "7"
+  }
+ ],
+ "sessions": {
+  "available": true,
+  "asof": "2026-12-18",
+  "since": "2026-12-07"
+ },
+ "study": {
+  "id": "dm_ahead_2026_12_18",
+  "doc": "docs/research/dm_ahead_2026_12_18.md",
+  "results": "eod-audits/research/2026-12-18_dm_ahead/results.json",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}

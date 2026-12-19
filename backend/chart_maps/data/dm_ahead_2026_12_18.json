@@ -1,0 +1,379 @@
+{
+ "fields": {
+  "arr_ci_hi": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "ci",
+    1
+   ],
+   "value": 1.2611409324173315
+  },
+  "arr_ci_lo": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "ci",
+    0
+   ],
+   "value": -3.9044353933655973
+  },
+  "arr_n": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "n"
+   ],
+   "value": 1972
+  },
+  "arr_span": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "arr_vs_random": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "vs_random"
+   ],
+   "value": 0.2088640227995685
+  },
+  "arr_word": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "arr_xn": {
+   "path": [
+    "cells",
+    "q2.arr.21",
+    "xn"
+   ],
+   "value": -1.4428647672378625
+  },
+  "arrivals": {
+   "path": [
+    "cohort",
+    "arrivals"
+   ],
+   "value": 3944
+  },
+  "band_word": {
+   "path": [
+    "cells",
+    "q1.fwd.near.21",
+    "word"
+   ],
+   "value": null
+  },
+  "fwd_n_dryup": {
+   "path": [
+    "cells",
+    "q1.fwd.dryup.21",
+    "n"
+   ],
+   "value": 727
+  },
+  "fwd_n_new_s2": {
+   "path": [
+    "cells",
+    "q1.fwd.new_s2.21",
+    "n"
+   ],
+   "value": 707
+  },
+  "fwd_n_rs_up": {
+   "path": [
+    "cells",
+    "q1.fwd.rs_up.21",
+    "n"
+   ],
+   "value": 3690
+  },
+  "fwd_n_stage2": {
+   "path": [
+    "cells",
+    "q1.fwd.stage2.21",
+    "n"
+   ],
+   "value": 3631
+  },
+  "fwd_n_vcp_base": {
+   "path": [
+    "cells",
+    "q1.fwd.vcp_base.21",
+    "n"
+   ],
+   "value": 2029
+  },
+  "fwd_span_dryup": {
+   "path": [
+    "cells",
+    "q1.fwd.dryup.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "fwd_span_new_s2": {
+   "path": [
+    "cells",
+    "q1.fwd.new_s2.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "fwd_span_rs_up": {
+   "path": [
+    "cells",
+    "q1.fwd.rs_up.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "fwd_span_stage2": {
+   "path": [
+    "cells",
+    "q1.fwd.stage2.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "fwd_span_vcp_base": {
+   "path": [
+    "cells",
+    "q1.fwd.vcp_base.21",
+    "span"
+   ],
+   "value": "later_half"
+  },
+  "fwd_word_dryup": {
+   "path": [
+    "cells",
+    "q1.fwd.dryup.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "fwd_word_new_s2": {
+   "path": [
+    "cells",
+    "q1.fwd.new_s2.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "fwd_word_rs_up": {
+   "path": [
+    "cells",
+    "q1.fwd.rs_up.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "fwd_word_stage2": {
+   "path": [
+    "cells",
+    "q1.fwd.stage2.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "fwd_word_vcp_base": {
+   "path": [
+    "cells",
+    "q1.fwd.vcp_base.21",
+    "word"
+   ],
+   "value": "NULL"
+  },
+  "horizon": {
+   "path": [
+    "history",
+    "word_horizons",
+    0
+   ],
+   "value": 21
+  },
+  "left_out": {
+   "path": [
+    "cells_left_out"
+   ],
+   "value": [
+    {
+     "cell": "q1.fwd.rank_up.21",
+     "why": "too few look-alikes"
+    },
+    {
+     "cell": "q1.fwd.tt.21",
+     "why": "too few look-alikes"
+    },
+    {
+     "cell": "q1.lift.rank_up.21",
+     "why": "too few look-alikes"
+    },
+    {
+     "cell": "q1.lift.tt.21",
+     "why": "too few look-alikes"
+    }
+   ]
+  },
+  "level": {
+   "path": [
+    "level"
+   ],
+   "value": 99.77272727272727
+  },
+  "n_cells": {
+   "path": [
+    "n_cells"
+   ],
+   "value": 22
+  },
+  "origin_n": {
+   "path": [
+    "cohort",
+    "origin",
+    "21",
+    "n"
+   ],
+   "value": 3944
+  },
+  "origin_near": {
+   "path": [
+    "cohort",
+    "origin",
+    "21",
+    "share",
+    "near"
+   ],
+   "value": 0.4135
+  },
+  "origin_not_on_scan": {
+   "path": [
+    "cohort",
+    "origin",
+    "21",
+    "share",
+    "not_on_scan"
+   ],
+   "value": 0.3471
+  },
+  "panel_first": {
+   "path": [
+    "panel",
+    "first"
+   ],
+   "value": "2017-01-03"
+  },
+  "panel_last": {
+   "path": [
+    "panel",
+    "last"
+   ],
+   "value": "2026-12-15"
+  },
+  "parity_overlap": {
+   "path": [
+    "parity",
+    "top80_overlap"
+   ],
+   "value": 49
+  },
+  "reach_dates": {
+   "path": [
+    "q1",
+    "near",
+    "lift",
+    "21",
+    "dates"
+   ],
+   "value": 53
+  },
+  "reach_fired": {
+   "path": [
+    "q1",
+    "near",
+    "lift",
+    "21",
+    "fired"
+   ],
+   "value": 6427
+  },
+  "reach_numbers_only": {
+   "path": [
+    "q1",
+    "near",
+    "numbers_only"
+   ],
+   "value": true
+  },
+  "reach_rate": {
+   "path": [
+    "q1",
+    "near",
+    "precision_21"
+   ],
+   "value": 0.13972304341061148
+  },
+  "served_top80": {
+   "path": [
+    "today",
+    "served_top80"
+   ],
+   "value": 80
+  },
+  "study": {
+   "path": [
+    "study"
+   ],
+   "value": "dm_ahead_2026_12_18"
+  },
+  "today_as_of": {
+   "path": [
+    "today",
+    "as_of"
+   ],
+   "value": "2026-12-18T23:27-05:00"
+  },
+  "top_n": {
+   "path": [
+    "cohort",
+    "top_n"
+   ],
+   "value": 80
+  },
+  "verdict_from": {
+   "path": [
+    "history",
+    "verdict_half",
+    0
+   ],
+   "value": "2022-07-08"
+  },
+  "verdict_to": {
+   "path": [
+    "history",
+    "verdict_half",
+    1
+   ],
+   "value": "2026-12-15"
+  },
+  "words_null": {
+   "path": [
+    "words",
+    "NULL"
+   ],
+   "value": 22
+  }
+ },
+ "source": "eod-audits/research/2026-12-18_dm_ahead/results.json",
+ "source_sha256": "de5c58e0e832db2db7835ada3e1410161f45f106d77d5c06df5c57efd4a7594d",
+ "study": "dm_ahead_2026_12_18"
+}

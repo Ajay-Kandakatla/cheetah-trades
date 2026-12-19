@@ -23,6 +23,7 @@ import type { AmdRaidsBlock } from './amdRaids';
 import type { BurstCounts, BurstRead } from './momentumBurst';
 import { DM_FILTER_PARAM, DM_MODE_ALL, DM_MODE_PARAM } from './dmFilters';
 import { GGW_NIGHT_FLAG } from './ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4): the overnight bar's `s`
+import type { CmDmNextInLine } from './dmNextInLine';   // ⏭️ 2026-12-19 (spec dmnext §3.6): the served next-in-line block
 import type { CmDmFilterItem, CmDmFilters, CmDmTileFilter } from './dmFilters';
 import { RES_FILTER_PARAM, RES_MODE_PARAM } from './resiliencyFilters';
 import { UV_VIEW_PARAM, UV_VIEW_PEERS } from './undervalueView';
@@ -1145,6 +1146,9 @@ export type CmDualMomentumBoard = {
    *  which way, and how many of the ordered leaders had no cached cap (they
    *  sit last). `line` is printed verbatim. Null otherwise. */
   cap_sort?: CmDmCapSort | null;
+  /** ⏭️ Next in line (2026-12-19, spec dmnext §3.5): ranks just below the pool on the same ranking — ready state
+   *  only, null otherwise. Checked by parseDmNext and printed verbatim by DualMomentumNextInLine. */
+  next_in_line?: CmDmNextInLine | null;
 };
 
 /** 💰 The served market-cap order block (chart_maps/dual_momentum_tab.cap_block). */

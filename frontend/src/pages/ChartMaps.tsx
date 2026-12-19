@@ -100,6 +100,7 @@ import { useCurrentUser } from '../hooks/useUser';
 import IpoUpcomingStrip from '../components/IpoUpcomingStrip';
 import KeyLevelsBoardNote from '../components/KeyLevelsBoardNote';
 import DualMomentumBoardNote from '../components/DualMomentumBoardNote';
+import DualMomentumNextInLine from '../components/DualMomentumNextInLine';
 import { DM_FILTER_PARAM, DM_MODE_ALL, DM_MODE_PARAM, dmFiltersParam, parseDmFilters, parseDmMode, type DmFilterKey } from '../lib/dmFilters';
 import AthBoardNote from '../components/AthBoardNote';
 import ResiliencyBoardNote from '../components/ResiliencyBoardNote';
@@ -2418,6 +2419,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
           {data?.disclaimer ? <div className="cm-disclaimer">{data.disclaimer}</div> : null}
         </div>
       ) : null}
+      {tab === 'dual_momentum' && data && !data.warming && (data.tab ?? 'dual_momentum') === 'dual_momentum' ? <DualMomentumNextInLine block={data.dual_momentum_board?.next_in_line ?? null} /> : null}
 
       {/* ICT only, under the board (Ajay 2026-09-03): the tile legend, how far
         * the dormant loop got, every owner constant the backend actually ran

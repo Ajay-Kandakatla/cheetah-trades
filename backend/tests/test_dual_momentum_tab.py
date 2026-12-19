@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from chart_maps import board as B
+from chart_maps import dm_next as DN
 from chart_maps import dual_momentum_tab as DMT
 from sepa import dual_momentum as DM
 from sepa import scanner
@@ -141,7 +142,7 @@ def test_02_build_calls_the_engine_once_with_top_n_only():
 
     scan = {"all_results": [{"symbol": "AAA", "last_close": 10.0}, {"symbol": "ZZZ"}]}
     entry = DMT.build(80, compute_fn=compute, scan_fn=lambda: scan)
-    assert calls == [{"top_n": 80}]
+    assert calls == [{"top_n": DN.engine_top_n(80)}]   # WIDENED 2026-12-19 — ⏭️ next in line: one call, pool + band
     assert [p["symbol"] for p in entry["picks"]] == ["AAA", "BBB"]
     assert set(entry["scan_rows"]) == {"AAA"}             # the pool only
     assert entry["eligible"] == 2 and entry["universe_size"] == 500

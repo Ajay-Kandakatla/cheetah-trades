@@ -4400,6 +4400,11 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
     gex_as_of = _gex_decor(out, "demand")
     counts["dropped_thin"] = meta["dropped_thin"]
     counts["shown"] = len(out)
+    # ⏭️ Next in line (Ajay 2026-12-19, "for 2 Yes"): ranks LIMIT_MAX+1 .. off the
+    # SAME memo entry — a fact block; no filter, sort, cut, snapshot or zone read.
+    from chart_maps import dm_next as DN
+    nxt = DN.block(entry.get("next") or [], pool=LIMIT_MAX,
+                   streak=entry.get("next_streak"), href_fn=_href)
     return {"tiles": out, **meta,
             "sort_unavailable": meta.get("sort_unavailable") or sort_unavailable,
             "matched": len(tiles) - meta["dropped_thin"],
@@ -4413,7 +4418,8 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
             "disclaimer": DMT.DISCLAIMER,
             "dual_momentum_board": DMT.ready_block(counts, entry=entry, sort=sort,
                                                    themes_first=themes_first,
-                                                   filters=filters, cap_sort=cap_sort)}
+                                                   filters=filters, cap_sort=cap_sort,
+                                                   next_in_line=nxt)}
 
 
 def ath_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
