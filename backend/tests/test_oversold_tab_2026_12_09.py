@@ -707,7 +707,8 @@ def test_17_words_free_of_banned_terms(monkeypatch):
 
 BANNED_MODS = ("push", "trading", "requests", "httpx", "urllib")
 BANNED_CALLS = {"send_to_user", "insert_one", "insert_many", "update_one", "update_many", "replace_one", "delete_one",
-                "delete_many", "bulk_write", "_mongo_put", "load_prices", "bulk_snapshot", "patch_latest_closes"}
+                "delete_many", "bulk_write", "_mongo_put", "load_prices", "bulk_snapshot", "patch_latest_closes",
+                "settle_closed_bars", "grouped_daily"}
 
 
 def _violations(src: str) -> list:
@@ -735,6 +736,8 @@ def test_18_NEGATIVE_never_pushes_gates_or_writes():
     assert _violations(src) == []
     assert _violations("def f():\n    import requests\n    return requests\n") == ["requests"]
     assert _violations("def g(c):\n    c.insert_one({})\n") == ["insert_one"]
+    assert _violations("def h(P):\n    P.settle_closed_bars([])\n") == ["settle_closed_bars"]
+    assert _violations("def k(P):\n    P.grouped_daily('2026-12-18')\n") == ["grouped_daily"]
     assert _violations("from supply_demand import alert_gates\n") != []
     from push import subs
     assert not any("oversold" in k for k in subs.default_prefs())

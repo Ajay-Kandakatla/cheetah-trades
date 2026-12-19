@@ -3,7 +3,9 @@
 Cache layers, in order of preference:
   1. MongoDB collection `price_cache` — one document per symbol with the full
      bar series. Survives container restarts and is shared across the api +
-     cron services. Refreshed when older than 20 hours.
+     cron services. Refreshed when older than 20 hours. Never stores less
+     than DEFAULT_PERIOD (2 years, 2026-12-19); a shorter request is sliced on
+     return (`_store_period`, `_window`).
   2. Local parquet under ~/.cheetah/prices/<SYMBOL>.parquet — fallback when
      Mongo is unreachable.
 
@@ -49,6 +51,7 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_TTL_SEC = 20 * 3600
 
 PERIOD_DAYS = {"1y": 365, "2y": 730, "3y": 1095, "5y": 1825, "max": 3650}
+DEFAULT_PERIOD = "2y"   # load_prices' default — the SHORTEST window the shared cache may hold
 
 
 # ---------------------------------------------------------------------------
@@ -444,6 +447,43 @@ def _day_index(df: pd.DataFrame) -> pd.DatetimeIndex:
     return idx.normalize()
 
 
+def _store_period(period: str) -> str:
+    """The period a WRITTEN fetch covers (2026-12-19). PURE.
+
+    The cache holds one doc per symbol, whatever period filled it. 🥇 Luk's
+    `load_prices(sym, "1y", force=True)` stored 252 bars over the 2-year doc
+    the scan reads, and 252 bars cannot give a 12-month return (needs 253) —
+    105 scan rows had no 12m and no RS rank on 2026-12-18. Only a
+    `PERIOD_DAYS` key shorter than `DEFAULT_PERIOD` is widened (today: "1y");
+    longer keys and strings `PERIOD_DAYS` does not know ("6mo", "10y") come
+    back unchanged.
+    """
+    days = PERIOD_DAYS.get(period)
+    if days is not None and days < PERIOD_DAYS[DEFAULT_PERIOD]:
+        return DEFAULT_PERIOD
+    return period
+
+
+def _window(df, period: str, now=None):
+    """`df` cut to the rows a `period` fetch would have returned (2026-12-19). PURE.
+
+    Same edge as `_fetch_massive` (UTC today − PERIOD_DAYS[period], inclusive),
+    by UTC day (`_day_index`), so 02:00 / 04:00 / 05:00 stamps and tz-aware
+    yfinance frames all compare by their date. Periods at or above
+    `DEFAULT_PERIOD`, unknown periods and empty frames come back as the SAME
+    object; so does a frame with nothing outside the window.
+    """
+    days = PERIOD_DAYS.get(period)
+    if df is None or len(df) == 0 or days is None or days >= PERIOD_DAYS[DEFAULT_PERIOD]:
+        return df
+    today = pd.Timestamp.utcnow() if now is None else pd.Timestamp(now)
+    if today.tzinfo is not None:
+        today = today.tz_convert("UTC").tz_localize(None)
+    start = today.normalize() - pd.Timedelta(days=days)
+    keep = _day_index(df) >= start
+    return df if bool(keep.all()) else df[keep]
+
+
 def _cut_foreign_head(df: Optional[pd.DataFrame], symbol: str) -> Optional[pd.DataFrame]:
     """Drop bars that belong to a DIFFERENT security under the same ticker. PURE.
 
@@ -591,6 +631,22 @@ def _drop_phantom_tail(df: Optional[pd.DataFrame]) -> Optional[pd.DataFrame]:
     return df
 
 
+def _is_phantom_echo(prev: dict, bar: dict) -> bool:
+    """True when `bar` echoes the stored bar `prev` — the ONE test (`_drop_phantom_tail`) on the 2-row frame.
+
+    2026-12-19: the append guard in `patch_latest_closes` compared close AND
+    volume with an exact `==`. `settle_closed_bars` now writes the aggregate's
+    DECIMAL volume into yesterday's bar (AVPT 2605319.252575) while the
+    pre-open snapshot echoes it as an INTEGER (2605319.0), so the exact test
+    would never fire again. The band lives only in `_drop_phantom_tail`; a
+    None / unparseable field is "not an echo" (that guard swallows TypeError).
+    """
+    frame = pd.DataFrame([{"close": prev.get("close"), "volume": prev.get("volume")},
+                          {"close": bar.get("close"), "volume": bar.get("volume")}])
+    out = _drop_phantom_tail(frame)
+    return out is not None and len(out) < len(frame)
+
+
 # Scale-discontinuity threshold for the decimal-shift guard (2026-06-15).
 # A real, already-cached, already-liquid name never moves anywhere near this
 # in a single session — even a limit move is <2x. The only things that produce
@@ -674,14 +730,20 @@ def is_stale(
         return False
 
 
-def load_prices(symbol: str, period: str = "2y", force: bool = False) -> Optional[pd.DataFrame]:
+def load_prices(symbol: str, period: str = DEFAULT_PERIOD, force: bool = False) -> Optional[pd.DataFrame]:
     """Return a DataFrame indexed by date with [open, high, low, close, volume].
 
     Cache order: Mongo → parquet → fetch. None on failure (delisted, no data).
     A trailing phantom-duplicate bar is stripped at read time (see
     ``_drop_phantom_tail``) so detectors never see a placeholder last session,
     and a curated foreign head (another security's bars under a reused ticker,
-    2026-09-29) is dropped on every return path (see ``_cut_foreign_head``)."""
+    2026-09-29) is dropped on every return path (see ``_cut_foreign_head``).
+
+    Store floor (2026-12-19): a fetch is made and STORED at
+    ``_store_period(period)`` — never less than ``DEFAULT_PERIOD`` — so a "1y"
+    caller can no longer shorten the shared doc the scan reads. The fetch path
+    returns the ``_window`` slice for ``period``: a "1y" caller gets the same 1-year slice
+    it always got. A cache hit returns the stored frame as before."""
     if not force:
         df = _mongo_get(symbol)
         if df is not None:
@@ -692,13 +754,13 @@ def load_prices(symbol: str, period: str = "2y", force: bool = False) -> Optiona
             _mongo_put(symbol, df)
             return _drop_phantom_tail(_cut_foreign_head(df, symbol))
 
-    df = _fetch(symbol, period)
+    df = _fetch(symbol, _store_period(period))
     if df is None or df.empty:
         return None
 
     _mongo_put(symbol, df)
     _parquet_put(symbol, df)
-    return _drop_phantom_tail(_cut_foreign_head(df, symbol))
+    return _window(_drop_phantom_tail(_cut_foreign_head(df, symbol)), period)
 
 
 # ---------------------------------------------------------------------------
@@ -1148,6 +1210,19 @@ def _snapshot_row(item: dict) -> dict:
     }
 
 
+def _wire_map(syms) -> dict:
+    """{massive spelling: what the caller asked for} — upper-cased, blanks dropped, first asker wins. PURE.
+
+    Moved out of `bulk_snapshot` 2026-12-19 (byte-identical) so the spelling
+    rule (`symbols.for_massive(symbols.resolve(sym))`) is written once."""
+    asked: dict[str, str] = {}
+    for s in syms:
+        canon = (s or "").strip().upper()
+        if canon:
+            asked.setdefault(symbols.for_massive(symbols.resolve(canon)), canon)
+    return asked
+
+
 def bulk_snapshot(syms: list[str]) -> dict[str, dict]:
     """Fetch today's OHLCV snapshot for up to N tickers in one Massive call.
 
@@ -1169,11 +1244,7 @@ def bulk_snapshot(syms: list[str]) -> dict[str, dict]:
         return {}
 
     # {massive spelling -> what the caller asked for}
-    asked: dict[str, str] = {}
-    for s in syms:
-        canon = (s or "").strip().upper()
-        if canon:
-            asked.setdefault(symbols.for_massive(symbols.resolve(canon)), canon)
+    asked = _wire_map(syms)
     wire = list(asked)
 
     result: dict[str, dict] = {}
@@ -1311,6 +1382,216 @@ def closed_daily_frame(symbol: str, *, now=None, period: str = "1y",
         return None
 
 
+# ---------------------------------------------------------------------------
+# Closed-day settle (2026-12-19)
+# ---------------------------------------------------------------------------
+# The 16:30 fast-scan's patch stores volume as of 16:30, and nothing corrected
+# it until the weekend's full refetch: 2 of 3 scan names sat below the final
+# tape on 12-14..12-17 (AVPT 12-14: 1,341,730 stored vs 2,605,319 final). Each
+# patch call now first settles the last CLOSED market day against Massive's
+# grouped-daily FINAL bar — one call, explicit date.
+_PATCH_TAIL_BARS = 5     # stored tail read by the patcher and the settle (was the literal `$slice: -5`)
+_GROUPED_URL_FMT = "https://api.massive.com/v2/aggs/grouped/locale/us/market/stocks/{day}"   # == sepa.levered_etf.GROUPED_URL_FMT (test-pinned)
+_SETTLE_VOL_EPS = 1.0    # shares — the snapshot's integer `v` vs the aggregate's decimal volume (12-18: 1,751 of 1,751 within 1 share)
+_SETTLE_PX_EPS = 1e-6    # float noise, not a price rule
+
+
+def _stored_day(b: dict) -> str:
+    """ISO day of a stored cache bar ("" when it has no date). PURE.
+
+    Lifted 2026-12-19 from `patch_latest_closes` (it was the nested `_bar_iso`,
+    same body). A stored bar's stamp is 00:00 (snapshot), 02:00 / 04:00 / 05:00
+    (full fetch) — the DAY is what identifies the session."""
+    d = b.get("date")
+    if d is None:
+        return ""
+    if hasattr(d, "date"):
+        return d.date().isoformat()
+    return str(d)[:10]
+
+
+def _iso_day(day) -> str:
+    """`datetime.date` / datetime / Timestamp / ISO string -> 'YYYY-MM-DD'. Raises on garbage."""
+    from datetime import date as _date
+    if isinstance(day, str):
+        return _date.fromisoformat(day.strip()[:10]).isoformat()
+    if isinstance(day, datetime):              # pd.Timestamp is a datetime
+        return day.date().isoformat()
+    if isinstance(day, _date):
+        return day.isoformat()
+    raise TypeError(f"not a day: {day!r}")
+
+
+def grouped_daily(day, *, http=None, key=None) -> tuple:
+    """({WIRE: {"open","high","low","close","volume"}}, ok) — Massive's grouped-daily FINAL bars for ONE day.
+
+    The ONE full-bar grouped reader (`sepa.levered_etf.fetch_grouped` keeps only
+    [v, vw, c]); `settle_closed_bars` and `sepa.repair_price_history` call it.
+    ONE GET of `_GROUPED_URL_FMT` (adjusted=true, timeout 30 s) through
+    `_http()` unless `http` is passed. Keys are Massive's spelling (`T`) as sent;
+    a row whose `T` is not already upper case is DROPPED, never upper-cased —
+    Massive spells preferreds in mixed case (`TpC` = AT&T pref C next to `TPC`
+    = Tutor Perini, 12-18), so upper-casing merged them and the last row won.
+    Lookups go through `for_massive(resolve())`, always upper case. A row with a missing or non-positive open, close or volume is dropped (the
+    `_fetch_massive` rule). The key is checked BEFORE any HTTP: no key ->
+    ({}, False) with zero calls. Non-200 / bad body / empty / exception ->
+    ({}, False); never raises; exception text through `_scrub_key`."""
+    if key is None:
+        key = stocks_key()
+    if not key:
+        return {}, False
+    try:
+        iso = _iso_day(day)
+        sess = http if http is not None else _http()
+        r = sess.get(_GROUPED_URL_FMT.format(day=iso),
+                     params={"adjusted": "true", "apiKey": key}, timeout=30)
+        if r.status_code != 200:
+            log.warning("grouped_daily %s: HTTP %s", iso, r.status_code)
+            return {}, False
+        results = (r.json() or {}).get("results") or []
+        out: dict = {}
+        for row in results:
+            try:
+                sym = str(row.get("T") or "").strip()
+                if not sym or sym != sym.upper():
+                    continue
+                o, h, l, c, v = (row.get(k) for k in ("o", "h", "l", "c", "v"))
+                if o is None or c is None or v is None:
+                    continue
+                bar = {"open": float(o), "high": float(h), "low": float(l),
+                       "close": float(c), "volume": float(v)}
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if bar["open"] <= 0 or bar["close"] <= 0 or bar["volume"] <= 0:
+                continue
+            out[sym] = bar
+        if not out:
+            log.warning("grouped_daily %s: no rows", iso)
+            return {}, False
+        return out, True
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("grouped_daily %s: failed: %s", day, _scrub_key(exc))
+        return {}, False
+
+
+def settle_closed_bars(syms, *, day=None, now=None, final=None, coll=None) -> dict:
+    """Overwrite each name's stored bar for the last CLOSED market day with Massive's final bar.
+
+    Returns {"ok", "day", "checked", "settled", "unchanged", "no_bar",
+    "no_final", "scale_glitch", "bad", "raced"} (+ "reason" when ok is False).
+
+    `day` defaults to `prev_market_day(today ET)`; a `date` or ISO string is
+    accepted (the catch-up line). A day on or after today is refused ("not
+    closed"). ONE grouped-daily call (`final` injectable), ONE find of the
+    stored tail (`_PATCH_TAIL_BARS` bars). Per doc: no bar for the day ->
+    no_bar; no row in the final map -> no_final; a `_is_scale_glitch` close ->
+    cached_at 0 and no overwrite (the patcher's own response); equal within
+    `_SETTLE_VOL_EPS` shares and `_SETTLE_PX_EPS` -> unchanged; else the bar
+    is replaced in place (stamp kept, `cached_at` NOT touched). Final wins in
+    both directions. A doc that raises is counted `bad` and the rest go on; a
+    write that matched nothing (a full fetch re-stamped the day meanwhile) is
+    `raced`. Never appends, never touches any other day.
+
+    Guaranteed: after a patch call whose settle returned `ok`, the last closed
+    market day is Massive's final bar for every name in that call that has the
+    day in its last `_PATCH_TAIL_BARS` stored bars and a row in the grouped
+    response.
+    Not guaranteed: an older day (the grouped call failed and was swallowed,
+    host asleep, Docker down), or a name that was in no patch call that day.
+    Those stay as of 16:30 until the weekend's full refetch — or the catch-up
+    line (`settle_closed_bars(syms, day="YYYY-MM-DD")`).
+    Today's bar is "as of the scan", as before.
+    """
+    out = {"ok": False, "day": None, "checked": 0, "settled": 0, "unchanged": 0, "no_bar": 0,
+           "no_final": 0, "scale_glitch": 0, "bad": 0, "raced": 0}
+
+    def _refuse(reason: str) -> dict:
+        out["reason"] = reason
+        log.warning("settle_closed_bars: day=%s NOT settled (%s) — bars stay as of the last scan "
+                    "until the next patch or the weekend refetch", out["day"], reason)
+        return out
+
+    et_now = pd.Timestamp.now(tz="America/New_York") if now is None else pd.Timestamp(now)
+    if et_now.tzinfo is not None:                               # a naive `now` is read as ET
+        et_now = et_now.tz_convert("America/New_York").tz_localize(None)
+    today = et_now.date()
+    if day is None:
+        from catalysts.medical.reaction import prev_market_day
+        day = prev_market_day(today)
+    day_iso = _iso_day(day)
+    out["day"] = day_iso
+    if day_iso >= today.isoformat():
+        return _refuse("not closed")
+
+    if coll is None:
+        coll = _get_mongo()
+    if coll is None:
+        return _refuse("no mongo")
+    asked = sorted({(s or "").strip().upper() for s in (syms or [])} - {""})
+    if not asked:
+        out["ok"] = True
+        return out
+
+    if final is None:
+        final, got = grouped_daily(day_iso)
+        if not got:
+            return _refuse("no final bars")
+    if not final:
+        return _refuse("no final bars")
+
+    docs = list(coll.find({"symbol": {"$in": asked}},
+                          {"symbol": 1, "bars": {"$slice": -_PATCH_TAIL_BARS}}))
+    out["checked"] = len(docs)
+    for doc in docs:
+        sym = doc.get("symbol") if isinstance(doc, dict) else None
+        try:
+            stored = next((b for b in (doc.get("bars") or []) if _stored_day(b) == day_iso), None)
+            if stored is None:
+                out["no_bar"] += 1
+                continue
+            row = final.get(symbols.for_massive(symbols.resolve(sym)))
+            if row is None:
+                out["no_final"] += 1
+                continue
+            if _is_scale_glitch(row["close"], stored.get("close")):
+                log.warning("settle_closed_bars: scale glitch for %s on %s (final close=%s vs stored %s) — "
+                            "expiring cache to force a clean full refetch",
+                            sym, day_iso, row["close"], stored.get("close"))
+                coll.update_one({"symbol": sym}, {"$set": {"cached_at": 0}})
+                out["scale_glitch"] += 1
+                continue
+            new_bar = {
+                "date":   stored["date"],
+                "open":   float(row["open"]),
+                "high":   float(row["high"]),
+                "low":    float(row["low"]),
+                "close":  float(row["close"]),
+                "volume": float(row["volume"]),
+            }
+            # Every stored field is parsed (no short-circuit): a stored bar with a
+            # None / string field raises here and is counted `bad`.
+            d_vol = abs(new_bar["volume"] - float(stored["volume"]))
+            d_px = max(abs(new_bar[k] - float(stored[k])) for k in ("open", "high", "low", "close"))
+            if d_vol <= _SETTLE_VOL_EPS and d_px <= _SETTLE_PX_EPS:
+                out["unchanged"] += 1
+                continue
+            res = coll.update_one({"symbol": sym, "bars.date": stored["date"]},
+                                  {"$set": {"bars.$": new_bar}})
+            if getattr(res, "matched_count", 0) == 1:
+                out["settled"] += 1
+            else:
+                out["raced"] += 1
+        except Exception as exc:                                # noqa: BLE001
+            out["bad"] += 1
+            log.warning("settle_closed_bars: %s on %s skipped: %s", sym, day_iso, _scrub_key(exc))
+
+    out["ok"] = True
+    log.info("settle_closed_bars: day=%s checked=%d settled=%d unchanged=%d no_bar=%d no_final=%d "
+             "scale_glitch=%d bad=%d raced=%d", day_iso, out["checked"], out["settled"], out["unchanged"],
+             out["no_bar"], out["no_final"], out["scale_glitch"], out["bad"], out["raced"])
+    return out
+
+
 def patch_latest_closes(syms: list[str]) -> dict:
     """Append today's close to every already-cached symbol using bulk snapshot.
 
@@ -1322,11 +1603,37 @@ def patch_latest_closes(syms: list[str]) -> dict:
     Symbols not yet cached are left alone — the scan worker will do a full
     history fetch for them as usual.
 
+    2026-12-19, three changes:
+      - FIRST, before the snapshot, `settle_closed_bars(syms)` overwrites the
+        last CLOSED market day with Massive's grouped-daily final bar (one
+        call). A failure is logged and the patch proceeds. Guaranteed / not
+        guaranteed: see `settle_closed_bars`. Today's bar stays "as of the scan".
+      - Today's stored bar is matched by its DAY (`_stored_day`) and the update
+        filters on the stored bar's OWN stamp, so a bar a full fetch wrote
+        (02:00 / 04:00 / 05:00 UTC) is overwritten too, stamp preserved. Before,
+        the filter used the 00:00 snapshot date, matched nothing, and the
+        mid-session bar froze (KOD 12-18: 123.43 stored, 121.08 real).
+      - The append guard uses the read guard's echo test (`_is_phantom_echo` ->
+        `_drop_phantom_tail`), so a settled DECIMAL volume does not switch it off.
+
     Returns stats dict: {patched, already_current, no_cache, total_snapshot}
+    (+ phantom_skipped, scale_glitch_healed when a snapshot came back) and,
+    always, {settled, settle_day, settle_ok} from the settle.
     """
+    settle = {"ok": False, "day": None, "settled": 0}
+    try:
+        settle = settle_closed_bars(syms)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("patch_latest_closes: settle failed (%s) — proceeding", _scrub_key(exc))
+    settle_keys = {
+        "settled":    settle.get("settled", 0),
+        "settle_day": settle.get("day"),
+        "settle_ok":  bool(settle.get("ok")),
+    }
+
     snaps = bulk_snapshot(syms)
     if not snaps:
-        return {"patched": 0, "already_current": 0, "no_cache": 0, "total_snapshot": 0}
+        return {"patched": 0, "already_current": 0, "no_cache": 0, "total_snapshot": 0, **settle_keys}
 
     coll = _get_mongo()
     patched = already_current = no_cache = phantom_skipped = scale_glitch_healed = 0
@@ -1376,7 +1683,7 @@ def patch_latest_closes(syms: list[str]) -> dict:
         doc = None
         if coll is not None:
             try:
-                doc = coll.find_one({"symbol": sym}, {"bars": {"$slice": -5}, "cached_at": 1})
+                doc = coll.find_one({"symbol": sym}, {"bars": {"$slice": -_PATCH_TAIL_BARS}, "cached_at": 1})
             except Exception:
                 pass
 
@@ -1384,14 +1691,8 @@ def patch_latest_closes(syms: list[str]) -> dict:
             no_cache += 1
             continue
 
-        # Check if today is already in the tail
-        def _bar_iso(b: dict) -> str:
-            d = b.get("date")
-            if d is None:
-                return ""
-            if hasattr(d, "date"):
-                return d.date().isoformat()
-            return str(d)[:10]
+        # Check if today is already in the tail (by DAY — module-level since 2026-12-19)
+        _bar_iso = _stored_day
 
         # Decimal-shift / scale-glitch guard (2026-06-15). Compare today's
         # snapshot close against the most recent stored bar from a PRIOR session
@@ -1426,7 +1727,9 @@ def patch_latest_closes(syms: list[str]) -> dict:
             scale_glitch_healed += 1
             continue
 
-        if any(_bar_iso(b) == bar_iso for b in doc["bars"]):
+        stored_today = next((b for b in doc["bars"] if _bar_iso(b) == bar_iso), None)
+        if stored_today is not None:
+            stored_date = stored_today.get("date")
             # Today's bar already exists — OVERWRITE its OHLCV with the
             # latest snapshot (2026-05-27 fix). Pre-fix behavior was to
             # bump the TTL and skip the update, which meant a 9 AM
@@ -1437,10 +1740,15 @@ def patch_latest_closes(syms: list[str]) -> dict:
             # rewrite the bar in place so subsequent calls (cron at 16:30
             # ET, on-demand scans, etc.) always settle to the latest
             # Massive snapshot.
+            #
+            # 2026-12-19: filter and write on the STORED bar's own stamp. A bar
+            # a full fetch wrote is stamped 02:00 / 04:00 / 05:00 UTC, the
+            # snapshot's date is 00:00, so `bars.date: bar_date` matched
+            # nothing and the mid-session bar froze (76 scan names on 12-18).
             if coll is not None:
                 try:
                     updated_bar = {
-                        "date":   bar_date.to_pydatetime(),
+                        "date":   stored_date,
                         "open":   float(bar["open"]),
                         "high":   float(bar["high"]),
                         "low":    float(bar["low"]),
@@ -1448,7 +1756,7 @@ def patch_latest_closes(syms: list[str]) -> dict:
                         "volume": float(bar["volume"]),
                     }
                     coll.update_one(
-                        {"symbol": sym, "bars.date": bar_date.to_pydatetime()},
+                        {"symbol": sym, "bars.date": stored_date},
                         {"$set": {
                             "bars.$":    updated_bar,
                             "cached_at": int(time.time()),
@@ -1470,11 +1778,13 @@ def patch_latest_closes(syms: list[str]) -> dict:
         # across the WHOLE universe and collapses is_buyable to ~0. Skip the
         # phantom; the real bar lands via the overwrite-in-place branch above
         # once the session actually trades.
+        #
+        # 2026-12-19: ONE echo test with the read guard (`_is_phantom_echo` ->
+        # `_drop_phantom_tail`). The settle writes yesterday's DECIMAL volume and
+        # the pre-open echo carries an INTEGER one, so the old exact `==` never
+        # fired again.
         prev_stored = doc["bars"][-1]
-        if (
-            float(bar["close"]) == float(prev_stored.get("close", -1.0))
-            and float(bar["volume"]) == float(prev_stored.get("volume", -1.0))
-        ):
+        if _is_phantom_echo(prev_stored, bar):
             log.info(
                 "patch_latest_closes: skip phantom dup bar for %s "
                 "(close=%.4f vol=%.0f duplicates prior session)",
@@ -1514,6 +1824,7 @@ def patch_latest_closes(syms: list[str]) -> dict:
         "phantom_skipped": phantom_skipped,
         "scale_glitch_healed": scale_glitch_healed,
         "total_snapshot": len(snaps),
+        **settle_keys,
     }
 
 

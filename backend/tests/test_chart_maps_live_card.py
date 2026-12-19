@@ -415,7 +415,7 @@ def test_negative_nothing_is_written(monkeypatch):
     def _never(*a, **k):
         raise AssertionError("a cache writer / fetcher was called")
     for name in ("load_prices", "_fetch", "_mongo_put", "_parquet_put", "patch_latest_closes",
-                 "purge_weekend_bars"):
+                 "purge_weekend_bars", "settle_closed_bars"):
         monkeypatch.setattr(P, name, _never)
     frame = _frame()
     before = frame.copy(deep=True)
@@ -428,7 +428,8 @@ def test_negative_nothing_is_written(monkeypatch):
 
 
 # ── SOURCE GUARDS ────────────────────────────────────────────────────────────
-_WRITERS = re.compile(r"load_prices|_mongo_put|_parquet_put|patch_latest_closes|purge_weekend_bars|update_one|"
+_WRITERS = re.compile(r"load_prices|_mongo_put|_parquet_put|patch_latest_closes|purge_weekend_bars|settle_closed_bars|"
+                      r"update_one|"
                       r"insert_one|insert_many|replace_one|find_one_and|\$set|\$push|upsert|\.save\(|bars_for\(|"
                       r"bounc", re.I)
 
@@ -440,7 +441,7 @@ def test_source_guard_live_card_imports_no_cache_writer():
 
 def test_source_guard_the_regex_bites():
     for probe in ("prices.load_prices(s)", "coll.update_one({}, {'$set': 1})", "B.bars_for(s)", "upsert=True",
-                  "df.save()", "P._mongo_put(s, df)"):
+                  "df.save()", "P._mongo_put(s, df)", "P.settle_closed_bars(syms)"):
         assert _WRITERS.search(probe), probe
 
 

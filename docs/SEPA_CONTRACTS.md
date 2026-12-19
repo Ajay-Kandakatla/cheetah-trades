@@ -523,6 +523,8 @@ point is the breakout day itself (p.203). Contract: `test_breakout_window.py`
 
 > **Foreign head cut (2026-09-29).** `load_prices`/`bulk_cached_frames` drop a curated foreign head: bars of a different security under a reused / reorganised ticker (`sepa.symbols.FIRST_SESSION`, and a RENAMES target's head that fails `splice_history`'s gap/ratio tests), via `prices._cut_foreign_head`; a symbol in neither map is returned unchanged. Evidence: `docs/sepa/dual_momentum_data_audit_2026_09_29.md`; regression `backend/tests/test_foreign_head_cut_2026_09_29.py`.
 
+> **Stored window floor, day-matched overwrite, closed-day settle (2026-12-19).** `load_prices` never stores less than `prices.DEFAULT_PERIOD`; a shorter request is sliced on return (`_store_period`, `_window`). `patch_latest_closes` overwrites today's stored bar by its day whatever its stamp, and first settles the last closed market day to Massive's grouped-daily final bar for the names it was given (`settle_closed_bars`); an older day, or a name no patch reached, is settled by the weekend's full refetch. The append guard and the read guard share one echo test (`_is_phantom_echo` → `_drop_phantom_tail`). Evidence: `docs/sepa/price_history_volume_fix_2026_12_19.md`; regressions `backend/tests/test_price_store_window_2026_12_19.py`, `backend/tests/test_price_patch_settle_2026_12_19.py`.
+
 ### 5d. The green **ENTER** verdict requires Stage 2 (2026-06-02)
 
 The per-card **decision verdict** (`entry_exit.decision` — the green/amber banner

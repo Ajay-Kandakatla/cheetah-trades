@@ -291,7 +291,7 @@ def test_05_no_other_module_assigns_the_doji_thresholds():
 def test_06_dj_never_names_a_fetcher_or_imports_board_at_module_level():
     src = DJ_PATH.read_text(encoding="utf-8")
     assert not re.search(r"load_prices|_fetch|bulk_snapshot|closed_daily_frame|with_today_bar|"
-                         r"market_snapshot|bulk_live_prices|patch_latest_closes", src)
+                         r"market_snapshot|bulk_live_prices|patch_latest_closes|grouped_daily|settle_closed_bars", src)
     tree = ast.parse(src)
     top = set()
     for node in tree.body:
