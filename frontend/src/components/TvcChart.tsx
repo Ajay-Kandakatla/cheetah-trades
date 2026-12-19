@@ -73,7 +73,7 @@ import { useTvcDrawings, useTvcIndicators, useTvcTf } from '../lib/tvcStore';
 import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
 import { TVC_VP_ROOM, tvcVpAutoscale, tvcVpPassGap, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
 import { useTvcBars } from '../hooks/useTvcBars';
-import { TVC_NO_POLL, tvcMarkers, tvcPresetView, type TvcPreset } from '../lib/tvcPreset';
+import { TVC_NO_POLL, tvcMarkers, tvcPresetPriceFormat, tvcPresetView, type TvcPreset } from '../lib/tvcPreset';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
@@ -408,10 +408,15 @@ export default function TvcChart(p: {
    *    precision changes, never per tick or per render. No bars → ggrcPrecision(null) = 2 decimals, the engine's own. ── */
   const lastClose = bars.length ? bars[bars.length - 1].c : null;
   const prec = ggrcPrecision(lastClose);
+  /* [axis 12-19] the 🏆 preset only: the same precision, a price below 0 labelled blank (the volume band's rows under a
+   *  big winner's low); margins, autoscale and marks are today's. Without a preset: today's priceFormat exactly. */
+  const hasPreset = !!preset;
   useEffect(() => {
-    candlesRef.current?.applyOptions({ priceFormat: { type: 'price', precision: prec.precision, minMove: prec.minMove } });
+    candlesRef.current?.applyOptions({
+      priceFormat: hasPreset ? tvcPresetPriceFormat(prec) : { type: 'price', precision: prec.precision, minMove: prec.minMove },
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prec.precision]);
+  }, [prec.precision, hasPreset]);
 
   /* ── wheel: a board tile lets the page scroll; ⤢ zooms ── */
   useEffect(() => {

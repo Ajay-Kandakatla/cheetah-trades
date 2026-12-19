@@ -213,6 +213,23 @@ doubler, else the newest built year (so on 2027-01-04 the page still lands on 20
 `years` and `chart_live_from` (= `tvc_bars.live_from("1D", today)`, the bars route's live window; a calendar fault →
 null). Always HTTP 200 with a `state` (`ok` / `none`); 422 only on the query bounds. No provider call, no compute.
 
+## 2026-12-19 — the price axis never labels a price below 0
+
+On the live page every tile's price axis ran into negative prices (AXTI 20 / -20 / -60, BATL -5 / -10, MRNA 0 / -40 /
+-80). Cause: the price scale keeps the volume band as a `scaleMargins.bottom` (0.22 of the pane) and the engine labels
+that band by extending the price line below the lowest low — on a 2 → 60 run that extension passes 0. Fix, the Big
+winners preset only (`lib/tvcPreset.ts` `tvcPresetPriceFormat`, the precision effect in `components/TvcChart.tsx`): the
+candles' priceFormat is a custom one with the house precision (`ggrcPrecision`) that leaves any price below 0 blank, so
+the axis reads blank / 0.00 / 25 … 150. Margins, autoscale and marks are today's.
+
+Refix the same day: the first attempt (price scale bottom margin 0, the autoscale low lowered and floored at 0, a
+level's `below` margin dropped) put the first-listing mark (`S2 from 2025 · DM from 2025`) inside and behind the volume
+bars on the biggest winners (AXTI desktop tile: mark centre y 218.7 → 294.4 with the band top at 235.6; phone tile: cut
+by the pane edge) and drew the candles and SMAs through the band — 11 of 135 rows, AXTI / MRNA / BATL the top three.
+Blanking the labels keeps the mark at y 218.7 and the layout unchanged. Charts without a preset (👀 Watch, Past A+,
+Replays, cards) are unchanged: `{type: 'price'}` with the same precision. Display only — no rule, gate or level moved.
+Tests: `lib/tvcPreset.axis_2026_12_19.test.ts`, `components/TvcChart.preset_axis_2026_12_19.test.tsx`.
+
 ## Open calls (his)
 
 1. Who sees it — default: the page for everyone with SEPA, charts owner-only.

@@ -111,3 +111,19 @@ export function tvcMarkers(bars: ReadonlyArray<TvcBar>, marks: ReadonlyArray<Tvc
   }
   return Array.from(byKey.values()).sort((a, b) => a.time - b.time || (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
 }
+
+/* ── [axis 2026-12-19] the preset's price axis never shows a price below 0 ──
+ * The price scale keeps the volume band as a scaleMargins.bottom and the engine labels that band by extending the price
+ * line below the lowest low — on a big winner (2 → 60) the band reads -20 / -60. The preset keeps today's margins,
+ * autoscale and marks (the first-listing mark stays above the band) and only blanks a label below 0: the candles'
+ * priceFormat is a custom one with the house precision (ggrcPrecision). Display only. Without a preset nothing here is
+ * called. */
+
+/** The preset's candle priceFormat: the given precision / minMove; a price below 0 (or non-finite) → '' (no label). */
+export function tvcPresetPriceFormat(prec: { precision: number; minMove: number }): {
+  type: 'custom'; minMove: number; formatter: (p: number) => string;
+} {
+  const d = Number.isInteger(prec.precision) && prec.precision >= 0 && prec.precision <= 100 ? prec.precision : 2;
+  const mm = Number.isFinite(prec.minMove) && prec.minMove > 0 ? prec.minMove : Number((10 ** -d).toFixed(d));
+  return { type: 'custom', minMove: mm, formatter: (p: number) => (Number.isFinite(p) && p >= 0 ? p.toFixed(d) : '') };
+}
