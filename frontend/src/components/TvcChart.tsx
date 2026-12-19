@@ -38,13 +38,21 @@
  * is drawn (TVC_VP_ROOM && a stretch range) the right gap grows to the profile block's width (tvcVpPassGap, the lib's ONE
  * chooser), so the last candle stops where the block starts; the time scale keeps the same bars through a resize
  * (lockVisibleTimeRangeOnResize, on only with the room); a first view set with the room is held until the engine's next
- * frame so a second bar list inside that wait keeps its gap. No profile → today's 12-bar gap, no lock, no frame asked. */
+ * frame so a second bar list inside that wait keeps its gap. No profile → today's 12-bar gap, no lock, no frame asked.
+ *
+ * 2026-12-18 (spec big winners rev 1 §3.7, WP-3 fe-chart): an optional LOCKED `preset` (lib/tvcPreset.ts) — the frame and
+ * the indicator list come from the preset (the store hooks are still called, never written), the bars hook gets no poll
+ * when the preset says so, the page's marks are drawn by setMarkers, the toolbar hides its frame / indicator buttons and
+ * no "House chart" button is offered. [C2] The preset's first view (tvcPresetView) is set on the fresh pass and ONCE more
+ * — the first later pass that reaches the date, has no older bar, or prepends (the warm page) — then never again for that
+ * (symbol, frame). No preset → every line of today's path. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
   ColorType, CrosshairMode, createChart,
   type AutoscaleInfo, type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
-  type Logical, type LogicalRange, type MouseEventParams, type Time, type WhitespaceData,
+  type Logical, type LogicalRange, type MouseEventParams, type SeriesMarker, type Time,
+  type WhitespaceData,
 } from 'lightweight-charts';
 import { GGRC_DOWN, GGRC_TEXT, GGRC_UP, ggrcPrecision } from '../lib/ggRunChart';
 import { VOL_DOWN, VOL_UP } from '../lib/volumePane';
@@ -65,6 +73,7 @@ import { useTvcDrawings, useTvcIndicators, useTvcTf } from '../lib/tvcStore';
 import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
 import { TVC_VP_ROOM, tvcVpAutoscale, tvcVpPassGap, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
 import { useTvcBars } from '../hooks/useTvcBars';
+import { TVC_NO_POLL, tvcMarkers, tvcPresetView, type TvcPreset } from '../lib/tvcPreset';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
@@ -84,6 +93,7 @@ const SCALE: Record<'price' | 'vol' | 'rsi' | 'macd', string> = { price: 'right'
 
 const NO_BARS: TvcBar[] = [];
 const NO_LEVELS: ReadonlyArray<TvcLevel> = [];
+const NOOP = (): void => {};
 
 type Part = {
   key: string; type: 'line' | 'hist'; pane: 'price' | 'vol' | 'rsi' | 'macd'; color: string;
@@ -158,12 +168,25 @@ export default function TvcChart(p: {
   levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
   /** 📊 2026-12-15: drawn in the toolbar row (TvcToolbar `extra`). Absent → today's DOM. */
   toolbarExtra?: ReactNode;
+  /** 🏆 2026-12-18: a LOCKED preset (frame, indicators, marks, first view, no poll). Absent / null → today's chart. */
+  preset?: TvcPreset | null;
 }): JSX.Element {
-  const [tf, setTf] = useTvcTf();
-  const inds = useTvcIndicators();
+  const preset = p.preset ?? null;
+  /* both store hooks are CALLED on every render (hook order); a preset only stops their values being used */
+  const [storeTf, storeSetTf] = useTvcTf();
+  const storeInds = useTvcIndicators();
+  const presetIndsKey = preset ? JSON.stringify(preset.inds) : '';
+  const presetInds = useMemo(
+    () => (preset ? { list: preset.inds as TvcInd[], add: NOOP, edit: NOOP, remove: NOOP } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [presetIndsKey],
+  );
+  const tf: TvcTf = preset ? preset.tf : storeTf;
+  const setTf = preset ? NOOP : storeSetTf;
+  const inds = presetInds ?? storeInds;
   const draws = useTvcDrawings(p.symbol);
   const warm = inds.list.some((i) => i.on && i.kind !== 'vol' && i.kind !== 'vwap');
-  const st = useTvcBars(p.symbol, tf, p.visible, warm);
+  const st = useTvcBars(p.symbol, tf, p.visible, warm, preset?.poll === false ? TVC_NO_POLL : undefined);
   /* A frame switch: on the render where `tf` changes the hook still holds the OLD frame's answer — treat it as no answer
    * (no bars) until the new frame's own payload arrives, so that payload gets its first view. */
   const pl: TvcPayload | null = st.phase === 'ok' && st.p?.tf === tf ? st.p : null;
@@ -206,6 +229,7 @@ export default function TvcChart(p: {
   tfRef.current = tf;
   const lastTimeRef = useRef<number | null>(null);
   const drawnKeyRef = useRef<string | null>(null);
+  const viewPendingRef = useRef<string | null>(null);   // [C2] the preset's view still owes its one settling pass (key)
   const firstTRef = useRef<number | null>(null);
   const gestureRef = useRef(0);
   const askedAtRef = useRef(-1);
@@ -431,9 +455,12 @@ export default function TvcChart(p: {
     roomRef.current = vpRoom;                 // EVERY pass that has a payload, the no-bars pass too [C6a]
     const dropped = !firstDraw && prevFirst !== null && bars.length > 0 && bars[0].t > prevFirst;   // a reset dropped the scroll-back
     const fresh = firstDraw || dropped || roomFlip || (vpRoom && prevFirst === null);
+    /* [C2] the preset's view (null without a preset → the served view_bars, today's path) */
+    const pv = preset ? tvcPresetView(bars, preset.viewFrom, pl.view_bars, pl.has_more) : null;
+    const viewBars = pv ? pv.viewBars : pl.view_bars;
     const gap = tvcVpPassGap({
       served: pl.right_gap_bars, room: vpRoom, fresh,
-      zeroGap: tvcInitialRange(bars.length, pl.view_bars, 0),
+      zeroGap: tvcInitialRange(bars.length, viewBars, 0),
       waiting: waitRef.current ? waitRef.current.gap : null,
       visible: before ? { from: before.from, to: before.to } : null,
     });
@@ -450,10 +477,16 @@ export default function TvcChart(p: {
     if (!bars.length) { drawnKeyRef.current = key; return; }
     const prepended = !firstDraw && st.added > 0 && prevFirst !== null && bars[0].t < prevFirst;
     if (fresh) {
-      const r = tvcInitialRange(bars.length, pl.view_bars, gap);
+      const r = tvcInitialRange(bars.length, viewBars, gap);
       if (r) ts.setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
       dropWait();
       if (r && vpRoom) holdWait(gap);        // [C2] held until the engine's next frame
+      viewPendingRef.current = pv && !pv.settled ? key : null;
+    } else if (viewPendingRef.current === key && pv && (pv.settled || prepended)) {
+      // [C2 big winners] the ONE settling pass: the warm page prepended / the bars reach the date / no older bar
+      const r = tvcInitialRange(bars.length, viewBars, gap);
+      if (r) ts.setVisibleLogicalRange({ from: r.from as Logical, to: r.to as Logical });
+      viewPendingRef.current = null;
     } else if (prepended) {
       const k = tvcKeepRange(before ? { from: before.from, to: before.to } : null, st.added);
       if (k) ts.setVisibleLogicalRange({ from: k.from as Logical, to: k.to as Logical });
@@ -461,6 +494,15 @@ export default function TvcChart(p: {
     drawnKeyRef.current = key;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bars, pl, times, vpRoom]);
+
+  /* ── 🏆 the preset's marks (only with a preset — without one setMarkers is never called) ── */
+  const marksKey = preset ? JSON.stringify(preset.marks ?? []) : '';
+  useEffect(() => {
+    const candles = candlesRef.current;
+    if (!candles || !preset) return;
+    candles.setMarkers(tvcMarkers(bars, preset.marks) as SeriesMarker<Time>[]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bars, times, marksKey]);
 
   /* ── indicators: series created / removed as the list changes; an edit updates in place ── */
   useEffect(() => {
@@ -618,7 +660,7 @@ export default function TvcChart(p: {
   return (
     <div className={`tvc-chart${p.big ? ' tvc-chart--big' : ''}`} data-testid={`tvc-chart-${p.symbol}`}>
       <TvcToolbar
-        tf={tf} frames={frames} onTf={setTf} extra={p.toolbarExtra}
+        tf={tf} frames={frames} onTf={setTf} extra={p.toolbarExtra} locked={!!preset}
         inds={inds} subHidden={layout.hidden}
         tool={tool} onTool={(t) => { setTool(t); setAnchor(null); setRubber(null); }}
         selected={selected} onDeleteSelected={() => { if (selected) { draws.remove(selected); setSelected(null); } }}
@@ -654,7 +696,7 @@ export default function TvcChart(p: {
             {msg.retry && (
               <button type="button" className="tvc-btn" data-testid="tvc-retry" onClick={() => st.reload()}>{TVC_WORDS.retry}</button>
             )}
-            {msg.house && (
+            {msg.house && !preset && (
               <button type="button" className="tvc-btn" data-testid="tvc-msg-house" title={TVC_WORDS.houseCardTitle}
                       onClick={() => p.onHouse()}>{TVC_WORDS.houseCard}</button>
             )}

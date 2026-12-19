@@ -74,7 +74,10 @@ function fetchTvc(path: string, signal: AbortSignal): Promise<TvcPayload | null>
     .then((j: unknown) => parseTvc(j)));
 }
 
-export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: boolean):
+/** 2026-12-18 (spec big winners §3.7): `opts.poll === false` → the first read (+ a busy retry, the warm page, his
+ *  scroll-back) as today, but no timed re-read: neither `keepPolling` nor the visibility return arms anything.
+ *  Absent → unchanged. */
+export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: boolean, opts?: { poll?: boolean }):
   TvcBarsState & { loadMore: () => void; reload: () => void } {
   const key = keyOf(symbol, tf);
   const [st, setSt] = useState<TvcBarsState>(() => {
@@ -97,6 +100,8 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
   const pageSetMarkRef = useRef(false);   // the page in flight is the one that set this (symbol, frame)'s `paged` mark
   const warmRef = useRef(!!warm);
   warmRef.current = !!warm;
+  const pollRef = useRef(opts?.poll !== false);
+  pollRef.current = opts?.poll !== false;
   const liveRef = useRef<(() => void) | null>(null);
   const pageRef = useRef<(() => void) | null>(null);
 
@@ -227,7 +232,7 @@ export function useTvcBars(symbol: string, tf: TvcTf, enabled: boolean, warm?: b
           const shown = { ...p, has_more: moreRef.current };
           put({ ...IDLE, phase: 'ok', p: shown, bars, notice, added: 0 });
           lruPut(key, { p: shown, bars, more: moreRef.current, paged: pageAskedRef.current });
-          refreshMsRef.current = p.refresh_sec > 0 ? p.refresh_sec * 1000 : 0;
+          refreshMsRef.current = pollRef.current && p.refresh_sec > 0 ? p.refresh_sec * 1000 : 0;   // no poll → 0 arms nothing
           keepPolling();
           if (warmRef.current && !pageAskedRef.current) page();
         })

@@ -166,6 +166,9 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
       'held half', 'yesterday runners', 'previous day runners'] },
   { parent: 'chart-maps', to: '/chart-maps?tab=replays', label: 'Chart Maps ▸ 🎬 Replays',
     keywords: ['replays', 'replay', 'videos', 'video', 'winners', 'losers', 'recordings', 'movies', 'gajjala', 'gg', 'eod'] },
+  // 🏆 Big winners (2026-12-18, spec big winners §3.9): the year's Stage 2 / Dual Momentum record with charts.
+  { parent: 'sepa', to: '/big-winners', label: 'SEPA ▸ 🏆 Big winners',
+    keywords: ['big winners', 'winners', 'doubled', 'tripled', 'track record', 'stage 2', 'dual momentum', 'multibagger'] },
   { parent: 'sepa',       to: '/sepa?tab=supply',            label: 'SEPA ▸ Supply / Demand',    keywords: ['zones', 'supply', 'demand', 'in demand', 'levels'] },
   { parent: 'notifications', to: '/notifications',           label: 'Notifications ▸ push settings', keywords: ['push settings', 'mute', 'kinds', 'devices', 'quiet hours'] },
   { parent: 'trading',    to: '/trading',                    label: 'Trading ▸ Auto-Pilot journal', keywords: ['journal', 'auto-pilot', 'autopilot', 'paper trades', 'execution race'] },

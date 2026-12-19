@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
 import { InfoButton } from '../components/InfoButton';
 import { API } from '../lib/apiBase';
 
@@ -150,6 +151,9 @@ export function DualMomentumPage() {
           <p className="lede">
             Antonacci's two-gate ranking — absolute momentum (regime filter) +
             relative momentum (winner ranking). Reuses the SEPA scan universe.
+            {' '}
+            {/* 🏆 Big winners (2026-12-18, spec big winners §3.9). */}
+            <Link to={BW_ROUTE} data-testid="dm-big-winners-link">{BW_LINK_LABEL}</Link>
           </p>
         </div>
       </div>

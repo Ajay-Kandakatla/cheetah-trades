@@ -770,7 +770,12 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            "chart_maps/stockfessor/nightly.py",
            "chart_maps/stockfessor/rules.py",
            "chart_maps/stockfessor/run.py",
-           "chart_maps/stockfessor/setup.py"}
+           "chart_maps/stockfessor/setup.py",
+           # 🏆 Big winners job (2026-12-18, WIDENED — winners spec be-job-api): busy_window /
+           # last_closed_session reuse KL.CLOSE_CONFIRM_AT (the 16:05 clock, as ssr.py does) and
+           # KL.prev_market_day for the read day ONLY (lazy imports) — no level, chip or tile read,
+           # never on a push or lane path
+           "sepa/big_winners_job.py"}
 
 
 def test_import_guard_display_only():

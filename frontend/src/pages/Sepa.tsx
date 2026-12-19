@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EarningsReportPicks } from '../components/EarningsReportPicks';
-import { useNavigate, useNavigationType } from 'react-router-dom';
+import { Link, useNavigate, useNavigationType } from 'react-router-dom';
+import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
 import { useSepaScan } from '../hooks/useSepa';
 import { ageHuman } from '../lib/swrCache';
 import { useSepaScanStream } from '../hooks/useSepaScanStream';
@@ -1262,6 +1263,8 @@ export function SepaPage() {
             📈 Charts
           </button>
           <NewBadge id={SEPA_CARD_CHARTS_FEATURE_ID} label="1-year charts on the SEPA cards" />
+          {/* 🏆 Big winners (2026-12-18, spec big winners §3.9). */}
+          <Link to={BW_ROUTE} data-testid="sepa-big-winners-link" style={{ marginLeft: '0.6rem', fontSize: '0.78rem' }}>{BW_LINK_LABEL}</Link>
         </div>
         {/* Universe-wide typeahead — search ANY US ticker, not just SEPA picks. */}
         <div className="sepa-page__title-search">

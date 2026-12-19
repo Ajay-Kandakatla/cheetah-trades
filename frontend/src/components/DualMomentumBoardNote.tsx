@@ -47,6 +47,7 @@
  * verbatim while the order is on.
  */
 import { Link } from 'react-router-dom';
+import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
 import { DEFAULT_SORT, DM_SORT_MARKET_CAP, DM_SORT_MARKET_CAP_ASC, DM_SORT_NEAREST, dmCapSortNext } from '../lib/chartMaps';
 import type { CmDualMomentumBoard, CmSort } from '../lib/chartMaps';
 import { DM_FILTER_KEYS } from '../lib/dmFilters';
@@ -211,6 +212,8 @@ export default function DualMomentumBoardNote({ board, sorts, sort, onSort, onTo
       {note && note !== header ? <p className="cm-note" data-testid="cm-dm-note">{note}</p> : null}
       <p className="cm-note cm-dim">
         <Link to={DM_PAGE_ROUTE} data-testid="cm-dm-page-link">Open the Dual Momentum page</Link>
+        {' · '}
+        <Link to={BW_ROUTE} data-testid="cm-dm-winners-link">{BW_LINK_LABEL}</Link>
       </p>
     </div>
   );

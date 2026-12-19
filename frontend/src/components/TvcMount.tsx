@@ -22,12 +22,16 @@
  *   - TvcBoundary — a chart that throws takes down its own box (fault words + House chart + ↻), never the page.
  *     "House chart" puts THAT card on the House chart for this page visit; a tap on the top switch clears it.
  *     Nothing falls back by itself.
+ * 🏆 2026-12-18 (spec big winners rev 1 §3.7, WP-3): TvcHost takes an optional LOCKED `preset` (lib/tvcPreset.ts),
+ * forwarded to the chart; with one there is no House fall-back (onHouse a no-op, the fault box shows the words + ↻ only).
+ * Absent → today's DOM.
  * Display only: nothing here pushes, alerts, seats, gates or sorts. */
 import { Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TVC_AUDIENCE, TvcScopeContext, useTvcCardHouse, useTvcChart, type TvcChartPick } from '../lib/tvcStore';
 import { TVC_WORDS, tvcTickOf } from '../lib/tvcBars';
 import type { TvcLevel } from '../lib/tvcLevels';
 import type { TvcVProfile } from '../lib/tvcVProfile';
+import type { TvcPreset } from '../lib/tvcPreset';
 import { GGW_STRETCH } from '../lib/gajjalaWatch';
 import { GGW_NEAR_MARGIN } from '../lib/ggwScroll';
 import { lazyWithReload } from '../lib/lazyWithReload';
@@ -87,7 +91,7 @@ function HouseBtn({ onHouse, symbol }: { onHouse: () => void; symbol: string }) 
 }
 
 /** One card's chart fault: the fault words + House chart + ↻ (clears and mounts the chart again). Logs the error's NAME only. */
-export class TvcBoundary extends Component<{ symbol: string; onHouse: () => void; children?: ReactNode }, { failed: boolean }> {
+export class TvcBoundary extends Component<{ symbol: string; onHouse: () => void; noHouse?: boolean; children?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError(): { failed: boolean } {
@@ -99,12 +103,12 @@ export class TvcBoundary extends Component<{ symbol: string; onHouse: () => void
   }
 
   render() {
-    const { symbol, onHouse } = this.props;
+    const { symbol, onHouse, noHouse } = this.props;
     if (this.state.failed) {
       return (
         <p className="tvc-fault" data-testid={`tvc-fault-${symbol}`}>
           <span>{TVC_WORDS.fault}</span>
-          <HouseBtn onHouse={onHouse} symbol={symbol} />
+          {noHouse ? null : <HouseBtn onHouse={onHouse} symbol={symbol} />}
           <button type="button" className="tvc-retry" data-testid={`tvc-retry-${symbol}`} title={TVC_WORDS.retry}
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); this.setState({ failed: false }); }}>
             {RETRY_LABEL}
@@ -140,12 +144,17 @@ function useNear(box: RefObject<HTMLDivElement>, eager = false): boolean {
   return near;
 }
 
-export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra }: {
+const NO_HOUSE = (): void => {};
+
+export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra, preset }: {
   symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
   /** 📊 2026-12-15: forwarded to TvcChart's toolbar row (the Watch card's 📊 button). Absent → today's DOM. */
   toolbarExtra?: ReactNode;
+  /** 🏆 2026-12-18: a LOCKED chart preset; no House fall-back with one. Absent → today's DOM. */
+  preset?: TvcPreset | null;
 }): JSX.Element {
-  const { fall } = useTvcCardHouse(symbol);
+  const { fall: cardFall } = useTvcCardHouse(symbol);
+  const fall = preset ? NO_HOUSE : cardFall;
   const box = useRef<HTMLDivElement>(null);
   const scope = useContext(TvcScopeContext);
   const eager = TVC_WATCH_EAGER && scope?.watch === true;
@@ -154,14 +163,14 @@ export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra }: {
   return (
     <div className={`tvc-host${big ? ' tvc-host--big' : ''}`} data-testid={`tvc-host-${symbol}`} ref={box}>
       {near ? (
-        <TvcBoundary key={symbol} symbol={symbol} onHouse={fall}>
+        <TvcBoundary key={symbol} symbol={symbol} onHouse={fall} noHouse={!!preset}>
           <Suspense fallback={(
             <p className="tvc-wait" data-testid={`tvc-wait-${symbol}`}>
               <span>{TVC_WORDS.loading}</span>
             </p>
           )}>
             <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} vprofile={vprofile}
-                      toolbarExtra={toolbarExtra} />
+                      toolbarExtra={toolbarExtra} preset={preset} />
           </Suspense>
         </TvcBoundary>
       ) : null}

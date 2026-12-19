@@ -46,10 +46,23 @@ def _score_one(symbol: str) -> tuple[str, Optional[float]]:
         return symbol, None
 
 
+def _score_frame(symbol: str, frame_fn) -> tuple[str, Optional[float]]:
+    """rs_score of the frame `frame_fn(symbol)` hands back; any fault -> (symbol, None).
+
+    🏆 2026-12-18 — the Big-winners replay seam: the replay hands each session's
+    as-of frames in through `rs_ranks(..., frame_fn=)` instead of the shared cache.
+    """
+    try:
+        return symbol, rs_score(frame_fn(symbol))
+    except Exception:
+        return symbol, None
+
+
 def rs_ranks(symbols: list[str],
              emitter: Optional["ProgressEmitter"] = None,
              *,
-             workers: int = 8) -> Dict[str, int]:
+             workers: int = 8,
+             frame_fn=None) -> Dict[str, int]:
     """Return {symbol: rank 1-99}. Symbols with insufficient data are omitted.
 
     Parallelizes the slow `load_prices` step across `workers` threads (was
@@ -59,6 +72,10 @@ def rs_ranks(symbols: list[str],
     Optional `emitter` fires `phase` events with per-batch progress so the
     SSE stream can show RS progress instead of staring at a "Computing RS
     ranks…" message.
+
+    Optional `frame_fn(symbol) -> DataFrame | None` (keyword-only, 🏆 Big winners
+    2026-12-18) scores the frames it hands back instead of `load_prices`. Absent,
+    the path below is today's, statement for statement.
     """
     scores: Dict[str, float] = {}
     total = len(symbols)
@@ -69,7 +86,10 @@ def rs_ranks(symbols: list[str],
                      message=f"Computing RS ranks over {total} symbols")
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futures = {ex.submit(_score_one, s): s for s in symbols}
+        if frame_fn is None:
+            futures = {ex.submit(_score_one, s): s for s in symbols}
+        else:
+            futures = {ex.submit(_score_frame, s, frame_fn): s for s in symbols}
         for fut in as_completed(futures):
             sym, val = fut.result()
             completed += 1

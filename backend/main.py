@@ -808,6 +808,8 @@ app.include_router(replays_router)
 # existing cited modules, re-derives nothing, gates nothing.
 from sepa.bonde_api import router as bonde_router  # noqa: E402
 app.include_router(bonde_router)
+from sepa.big_winners_api import router as big_winners_router  # noqa: E402
+app.include_router(big_winners_router)
 
 # 📌 Public traders this app tracks (Ajay 2026-09-12: "create a tab for me. I
 # wanna track his stocks for investing"). One public X account, read-only, no

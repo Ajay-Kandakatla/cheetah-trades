@@ -1122,6 +1122,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-18',
     route: '/sepa',
   },
+  // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
+  // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
+  // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at
+  // /big-winners, TvcChart preset. Linked from the SEPA head and the Dual Momentum tab / page. Docs docs/sepa/big_winners.md.
+  {
+    id: 'sepa-big-winners-2026-12-18',
+    label: "🏆 Big winners — you asked: “I wanna see all the winners like from S2 and Dual momentum and study their charts. Especially all the one that have been more than double or triple... Can you give mea track record page with all winners from beginning of this year please to Look at chart patterns really.” A new page lists every name that was on the SEPA Stage 2 list or the 🏎️ Dual Momentum top 80 at any point in 2026, re-read day by day from the price history with the app's own rules: the first day it was listed and its close, the peak since, how many times it went (2× / 3× / 5× chips) and where it is now. Each one opens a daily chart with the listing day, the double and the peak marked, so you can study the base before the run. All members shows the ones that did not double too. Hindsight, not a signal. Not advice.",
+    addedAt: '2026-12-18',
+    route: '/big-winners',
+  },
   // 🆕 New Stage 2 filter on /sepa (Ajay 2026-12-18, verbatim in the label). Spec new_stage2 rev 2 (scratchpad
   // new_stage2/spec.md §3, §4.4 main-session). BE sepa/stage_turn.py (row key stage_turn, payload stage_turn_rule,
   // rules_info section sepa_new_stage2); FE lib/stageTurn.ts, StageTurnTag, NewStage2Line, chip in SepaFilterBar.

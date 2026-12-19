@@ -113,7 +113,8 @@ def metrics_for_df(df, spy_12m: Optional[float] = None) -> dict:
 
 
 def compute(top_n: int = 15, gate_lookback_days: int = 252,
-            min_rs_rank: int = 0) -> dict:
+            min_rs_rank: int = 0,
+            *, scan: Optional[dict] = None, frame_fn=None) -> dict:
     """Run dual momentum ranking against the latest scan universe.
 
     Pulls every symbol from the latest persisted scan (so universe + names + RS
@@ -124,6 +125,11 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
         top_n: number of risk-on names to return.
         gate_lookback_days: trading days for the absolute momentum gate (default 252 = 12m).
         min_rs_rank: optional RS floor; 0 disables.
+        scan: (keyword-only, 🏆 Big winners 2026-12-18) the scan dict to rank
+            instead of `scanner.load_latest()`; absent -> today's read.
+        frame_fn: (keyword-only, same) `frame_fn(symbol) -> DataFrame | None`
+            read instead of `prices.load_prices` for SPY and every row; absent
+            -> today's read.
 
     Returns:
         {
@@ -136,7 +142,10 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
         }
     """
     t0 = time.time()
-    latest = sepa_scanner.load_latest() or {}
+    if scan is None:
+        latest = sepa_scanner.load_latest() or {}
+    else:
+        latest = scan or {}
     universe_results = latest.get("all_results") or []
     if not universe_results:
         log.warning("dual_momentum: no scan data found — run /sepa/scan first")
@@ -151,13 +160,19 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
             "error": "no_scan",
         }
 
-    spy_12m = _benchmark_return("SPY", gate_lookback_days)
+    if frame_fn is None:
+        spy_12m = _benchmark_return("SPY", gate_lookback_days)
+    else:
+        spy_12m = _return_pct(frame_fn("SPY"), gate_lookback_days)
     risk_on = (spy_12m is not None and spy_12m > 0)
 
     rows: list[dict] = []
     for rec in universe_results:
         sym = rec["symbol"]
-        df = prices.load_prices(sym)
+        if frame_fn is None:
+            df = prices.load_prices(sym)
+        else:
+            df = frame_fn(sym)
         if df is None or len(df) < 30:
             continue
         returns = {key: _return_pct(df, days) for key, days in LOOKBACKS.items()}

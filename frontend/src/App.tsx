@@ -40,6 +40,7 @@ const SepaGlobalPage              = lazyWithReload(() => import('./pages/SepaGlo
 const SepaV2Page                  = lazyWithReload(() => import('./pages/SepaV2').then(m => ({ default: m.SepaV2Page })));
 const SepaCandidatePage           = lazyWithReload(() => import('./pages/SepaCandidate').then(m => ({ default: m.SepaCandidatePage })));
 const DualMomentumPage            = lazyWithReload(() => import('./pages/DualMomentum').then(m => ({ default: m.DualMomentumPage })));
+const BigWinnersPage              = lazyWithReload(() => import('./pages/BigWinners').then(m => ({ default: m.BigWinnersPage })));
 const PullbackMaPage              = lazyWithReload(() => import('./pages/PullbackMa').then(m => ({ default: m.PullbackMaPage })));
 const ScanHealthPage              = lazyWithReload(() => import('./pages/ScanHealth').then(m => ({ default: m.ScanHealth })));
 const MarketGaugePage             = lazyWithReload(() => import('./pages/MarketGauge').then(m => ({ default: m.MarketGaugePage })));
@@ -285,6 +286,8 @@ export function App() {
             <Route path="/sepa-v2"        element={<FeatureRoute feature="sepa"><SepaV2Page /></FeatureRoute>} />
             <Route path="/sepa/:symbol"   element={<FeatureRoute feature="sepa"><SepaCandidatePage /></FeatureRoute>} />
             <Route path="/dual-momentum"  element={<FeatureRoute feature="dual-momentum"><DualMomentumPage /></FeatureRoute>} />
+            {/* 🏆 Big winners (2026-12-18, spec big winners §3.9): the year's S2 / DM record, feature sepa. */}
+            <Route path="/big-winners"    element={<FeatureRoute feature="sepa"><BigWinnersPage /></FeatureRoute>} />
             <Route path="/pullback-ma"    element={<FeatureRoute feature="pullback-ma"><PullbackMaPage /></FeatureRoute>} />
             {/* Scan health (Ajay 2026-08-25). The health push's tap target
                 has ALWAYS routed here; this route existing fixes that dead

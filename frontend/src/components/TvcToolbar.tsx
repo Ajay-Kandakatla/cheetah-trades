@@ -43,6 +43,9 @@ export type TvcToolbarProps = {
   /** Stored lines drawn on another share count (`tvcDrawStale`) — not drawn; 0 when they are shown. */
   staleCount: number;
   onClear: () => void;
+  /** 2026-12-18 (spec big winners §3.7): a LOCKED preset — no frame button, no indicator button (✎ and the stamp stay).
+   *  Absent → today's DOM. */
+  locked?: boolean;
 };
 
 /** The stale-drawings row of the draw menu — about the chart's own lines, not a stock. */
@@ -164,11 +167,15 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
 
   return (
     <div className="tvc-toolbar" data-testid="tvc-toolbar">
-      <button type="button" className="tvc-btn" data-testid="tvc-tf" ref={tfBtn} aria-expanded={menu === 'tf'}
-              onClick={() => toggle('tf')}>{tfLabel} ▾</button>
-      <button type="button" className="tvc-btn" data-testid="tvc-ind" ref={indBtn} aria-expanded={menu === 'ind'}
-              title={p.subHidden ? TVC_WORDS.subHidden : undefined}
-              onClick={() => toggle('ind')}>ƒ Indicators{p.subHidden ? ' •' : ''}</button>
+      {!p.locked && (
+        <button type="button" className="tvc-btn" data-testid="tvc-tf" ref={tfBtn} aria-expanded={menu === 'tf'}
+                onClick={() => toggle('tf')}>{tfLabel} ▾</button>
+      )}
+      {!p.locked && (
+        <button type="button" className="tvc-btn" data-testid="tvc-ind" ref={indBtn} aria-expanded={menu === 'ind'}
+                title={p.subHidden ? TVC_WORDS.subHidden : undefined}
+                onClick={() => toggle('ind')}>ƒ Indicators{p.subHidden ? ' •' : ''}</button>
+      )}
       <button type="button" className="tvc-btn" data-testid="tvc-draw" ref={drawBtn} aria-expanded={menu === 'draw'}
               aria-pressed={p.tool !== 'cursor'} onClick={() => toggle('draw')}>✎ ▾</button>
       {p.extra ?? null}
@@ -176,7 +183,7 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
         {TVC_STAMP === 'end' ? TVC_WORDS.stampEnd : TVC_WORDS.stampStart}
       </span>
 
-      {menu === 'tf' && (
+      {menu === 'tf' && !p.locked && (
         <Menu anchor={tfBtn.current} onClose={close} testid="tvc-menu-tf">
           {frames.map((f) => (
             <button key={f.key} type="button" className="tvc-item" role="menuitemradio" aria-checked={f.key === p.tf}
@@ -186,7 +193,7 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
         </Menu>
       )}
 
-      {menu === 'ind' && (
+      {menu === 'ind' && !p.locked && (
         <Menu anchor={indBtn.current} onClose={close} testid="tvc-menu-ind">
           {p.inds.list.map((i) => <IndRow key={i.id} i={i} inds={p.inds} subHidden={p.subHidden} />)}
           <div className="tvc-add">
