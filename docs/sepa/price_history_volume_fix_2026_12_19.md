@@ -155,3 +155,19 @@ EOF
 
 ## Refetch run (filled by the main session after the deploy)
 
+
+Run 2026-12-19 07:47–08:30 ET in the cron container on the deployed code (main 8738f94b), scope = scan names (2,723).
+
+| | before | after |
+|---|---|---|
+| short_12m (< 253 bars) | 226 | 65 |
+| under_report_cut (< 335 bars) | 526 | 97 |
+| window_short | 570 | 161 |
+| 12-14 … 12-18 vol_lower_gt1pct | 446 / 604 / 451 / 640 / 54 | 0 each day |
+| 12-14 … 12-18 ohlc_diff | 27 / 32 / 58 / 50 / 52 | 0 each day |
+
+- Refetch: 2,627 asked, 2,627 refetched, 0 failed; 161 regained a 12-month window. The 161 still short are listings younger than the window (SNDK, NTSK, PURR among them).
+- Before the refetch, step 4b (Luk's own `load_prices(sym, "1y", force=True)`): MU / SNDK / STX returned 251 bars, stored 501 / 459 / 501, 12m +257.56% / +257.08% / +120.99%.
+- Step 4c settle on 1,830 scan names, day 2026-12-18: settled 60, unchanged 1,767, no_bar 3, bad 0; second call settled 0.
+- Fresh fast scan 13:12 UTC: Dual Momentum rows without a 12m return 11 (was ~105). Of the names the ask listed, MU #20, SNDK #35, KOD #2, ETON #7, TENB #30, NTSK #12, FTNT #56, BB #17, BAND #50, ATEN #41 are now in the top 80; STX #145, PURR #99, VIAV #133 are in ranks 81–240.
+- Artefacts: scratchpad `pricefix/pricefix_before.json`, `pricefix_after.json`, `pricefix_repair.log` (session-local).
