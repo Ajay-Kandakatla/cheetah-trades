@@ -27,6 +27,9 @@ import { SepaSetupTabs, TAB_TO_KIND, type SepaTab } from '../components/SepaSetu
 import { SepaScanProgress } from '../components/SepaScanProgress';
 import { useSepaScanStream } from '../hooks/useSepaScanStream';
 import { lazyWithReload } from '../lib/lazyWithReload';
+import { isNewStage2, newStage2Counts, newStage2State, validRule } from '../lib/stageTurn';
+import { StageTurnTag } from '../components/StageTurnTag';
+import { NewStage2Line } from '../components/NewStage2Line';
 
 // Lazy — the analyst drill only loads when a 📊 chip is tapped.
 const AnalystPulseModal = lazyWithReload(() =>
@@ -129,7 +132,7 @@ function fmtPct(n: any, prec = 2, withSign = false): string {
 }
 
 // ── Filter / sort logic matching V1 SepaFilterBar behaviour ───────────
-function applyFilters(rows: SepaCandidate[], f: SepaFilters, showQualifiersOnly: boolean): SepaCandidate[] {
+export function applyFilters(rows: SepaCandidate[], f: SepaFilters, showQualifiersOnly: boolean): SepaCandidate[] {
   let out = rows;
 
   if (showQualifiersOnly && !f.showAll) {
@@ -156,6 +159,10 @@ function applyFilters(rows: SepaCandidate[], f: SepaFilters, showQualifiersOnly:
   if (f.stage !== 'ALL') {
     out = out.filter(r => r.stage?.stage === f.stage);
   }
+
+  // 🆕 New Stage 2 (Ajay 2026-12-18) — the same isNewStage2 the /sepa gate
+  // uses. Undefined = off.
+  if (f.newStage2Only) out = out.filter(isNewStage2);
 
   if (f.type === 'equity') {
     out = out.filter(r => !(r as any).is_etf);
@@ -496,6 +503,31 @@ export function SepaV2Page() {
         shown={sorted.length}
       />
 
+      {/* 🆕 New Stage 2 line — only while the chip is on; no widen here.
+        * Counts on the 'all' tab only (single-row form of applyFilters). */}
+      {filters.newStage2Only && (() => {
+        const ns2State = newStage2State({
+          hasData: data != null,
+          revalidating: loading,
+          historical: false,
+          rule: (data as any)?.stage_turn_rule,
+          rows: allRows,
+        });
+        const ns2Counts = activeTab === 'all' && ns2State === 'ok'
+          ? newStage2Counts(
+              allRows,
+              (r) => applyFilters([r], { ...filters, newStage2Only: false }, true).length === 1,
+            )
+          : null;
+        return (
+          <NewStage2Line
+            state={ns2State}
+            counts={ns2Counts}
+            rule={validRule((data as any)?.stage_turn_rule)}
+          />
+        );
+      })()}
+
       <div className="sepav2-tablewrap">
         <table className="sepav2-table">
           <thead>
@@ -648,7 +680,10 @@ function Row({ row, enrich, analyst, onAnalystOpen }: {
       </td>
       <td className={trend.passed === 8 ? 'tp-full' : 'tp-part'}>{trend.passed ?? 0}/8</td>
       <td>{row.rs_rank ?? '—'}</td>
-      <td className={stageClass(stage.stage)}>S{stage.stage ?? '?'} {stage.label ?? ''}</td>
+      <td className={stageClass(stage.stage)}>
+        S{stage.stage ?? '?'} {stage.label ?? ''}
+        <StageTurnTag stage={stage.stage} turn={(row as any).stage_turn} />
+      </td>
       <td>{fmt(last, 2)}</td>
       <td className={(row.day_change_pct ?? 0) >= 0 ? 'up' : 'down'}>
         {fmtPct(row.day_change_pct, 2, true)}

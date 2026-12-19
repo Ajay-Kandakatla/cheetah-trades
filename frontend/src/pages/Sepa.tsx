@@ -57,6 +57,14 @@ import {
   type Setup,
 } from '../hooks/useSetupsByKind';
 import { SetupOverlayStrip } from '../components/SetupOverlayStrip';
+import {
+  isNewStage2,
+  newStage2Counts,
+  newStage2State,
+  validRule,
+  NEW_STAGE2_WIDEN,
+} from '../lib/stageTurn';
+import { NewStage2Line } from '../components/NewStage2Line';
 
 const PageInfo = (
   <>
@@ -253,6 +261,9 @@ export function passesSepaFilters(
   if (filters.pioneerOnly && !r.is_pioneer) return false;
   // Stage filter — gate by Weinstein stage (1/2/3/4). When ALL, no gate.
   if (filters.stage !== 'ALL' && r.stage?.stage !== filters.stage) return false;
+  // 🆕 New Stage 2 (Ajay 2026-12-18) — Stage 2 now AND a valid served
+  // `stage_turn`. Undefined (an older persisted filter object) = off.
+  if (filters.newStage2Only && !isNewStage2(r)) return false;
   // Moat filter — Buffett tier minimum. When 0, no gate. UNKNOWN
   // (tier 0) gets excluded as soon as the user opts into any minimum.
   if (filters.moatMin > 0) {
@@ -488,6 +499,9 @@ export function SepaPage() {
     tightPivotOnly: false, buyZoneOnly: false, nearPivotOnly: false,
     salesStrongOnly: false, rsMin: 70, search: '', showAll: true,
     dmEligibleOnly: false, type: 'all', pioneerOnly: false, stage: 'ALL',
+    // Default OFF — 🆕 New Stage 2 (Ajay 2026-12-18). The `sepa_filters_v3`
+    // key is NOT bumped: the merge below fills this for a saved object.
+    newStage2Only: false,
     moatMin: 0,
     // Default ON (Ajay 2026-06-10: "do not qualify unless we have 1.5×
     // average volume"). A FILTER, deliberately not a change to the book's
@@ -942,6 +956,27 @@ export function SepaPage() {
     return (r: SepaCandidate): boolean => passesSepaFilters(r, filters, deps);
   }, [filters, earningsMap, whalesFlow, bounceRoom]);
 
+  // 🆕 New Stage 2 line state + counts. Counts ONLY on the 'all' tab (the
+  // list `source` feeds); every other tab gets the rule-only line (counts
+  // null). The widen predicate spreads the ONE NEW_STAGE2_WIDEN object the
+  // button applies, so the button's number and its effect cannot drift.
+  const ns2State = newStage2State({
+    hasData: data != null,
+    revalidating,
+    historical: !!historicalDate,
+    rule: (data as any)?.stage_turn_rule,
+    rows: source,
+  });
+  const ns2Counts = useMemo(() => {
+    if (!(filters.newStage2Only && activeTab === 'all' && ns2State === 'ok')) return null;
+    const deps = { earningsMap, whalesFlow, bounceRoom };
+    return newStage2Counts(
+      source,
+      (r) => passesSepaFilters(r, { ...filters, newStage2Only: false }, deps),
+      (r) => passesSepaFilters(r, { ...filters, ...NEW_STAGE2_WIDEN, newStage2Only: false }, deps),
+    );
+  }, [filters, activeTab, ns2State, source, earningsMap, whalesFlow, bounceRoom]);
+
   // VCP-tab list — client-side filter on the already-loaded SEPA list.
   // Composes with the existing SepaFilterBar so RS, pioneer, etc. still
   // gate the result.
@@ -1107,6 +1142,7 @@ export function SepaPage() {
         setup:        filters.setup,
         decision:     (filters.decision ?? 'ALL') !== 'ALL' ? filters.decision : undefined,
         stage:        filters.stage,
+        new_stage2_only: filters.newStage2Only || undefined,
         type:         filters.type,
         moat_min:     filters.moatMin,
         pioneer_only: filters.pioneerOnly || undefined,
@@ -1315,6 +1351,19 @@ export function SepaPage() {
         </div>
       )}
 
+      {/* 🆕 New Stage 2 line — only while the chip is on, on EVERY tab. On a
+        * tab other than 'all' it gets counts null and no widen (rule only). */}
+      {filters.newStage2Only && (
+        <NewStage2Line
+          state={ns2State}
+          counts={activeTab === 'all' ? ns2Counts : null}
+          rule={validRule((data as any)?.stage_turn_rule)}
+          onWiden={activeTab === 'all'
+            ? () => setFilters((f) => ({ ...f, ...NEW_STAGE2_WIDEN }))
+            : undefined}
+        />
+      )}
+
       <div
         style={{
           display:        'flex',
@@ -1382,6 +1431,7 @@ export function SepaPage() {
                   whales13d={whales13d.get(r.symbol.toUpperCase())}
                   livePrice={livePrices[r.symbol.toUpperCase()]}
                   cheatRegime={cheatRegime}
+                  stageTurnTag
                   onSelect={(e) => openSymbol(r.symbol, e)}
                 />
               ))}
@@ -1438,6 +1488,7 @@ export function SepaPage() {
                   whales13d={whales13d.get(r.symbol.toUpperCase())}
                   livePrice={livePrices[r.symbol.toUpperCase()]}
                   cheatRegime={cheatRegime}
+                  stageTurnTag
                   onSelect={(e) => openSymbol(r.symbol, e)}
                 />
               ))}
@@ -1483,6 +1534,7 @@ export function SepaPage() {
                       livePrice={livePrices[sym]}
                       setupOverlay={<SetupOverlayStrip setup={setup} />}
                       cheatRegime={cheatRegime}
+                      stageTurnTag
                       onSelect={(e) => openSymbol(candidate.symbol, e)}
                     />
                   );

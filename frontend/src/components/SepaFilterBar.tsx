@@ -44,6 +44,9 @@ const FilterInfo = (
         pending are hidden while it is on; the line under the bar says how much
         of the list is covered. Decision support, not advice.
       </li>
+      <li>
+        <strong>🆕 New Stage 2</strong> — only names that are Stage 2 now and turned Stage 2 recently, from Stage 1, 3 or 4, after a stretch out of Stage 2. Turn it on: the line under the bar gives the two numbers and an ℹ️ Rules pill with the full rule; tap a 🆕 tag on a card for that name's dates. A fact on the board — not a buy gate, not an alert.
+      </li>
     </ul>
   </>
 );
@@ -95,6 +98,15 @@ export type SepaFilters = {
   // (the canonical Minervini buy zone), 3 = topping (sell signal early-warn),
   // 4 = declining (red — hard sell / short candidate).
   stage: 'ALL' | 1 | 2 | 3 | 4;
+  /** 🆕 New Stage 2 (Ajay 2026-12-18: "recently moved from S3 to S2 or S1 to
+   *  S2 or S4 to S2 … I wanna see recent turned ones"). When true, keep only
+   *  rows that are Stage 2 now AND carry a valid served `stage_turn` (see
+   *  lib/stageTurn.ts `isNewStage2`). The window and the sessions-out number
+   *  are served (`stage_turn_rule`), never typed here. A display filter — not
+   *  a buy gate, not an alert. AND with every other chip; the `stage` chip is
+   *  not touched. Optional so SepaV2's DEFAULT_FILTERS and older persisted
+   *  filter objects keep compiling / working (undefined = off). */
+  newStage2Only?: boolean;
   /** Minimum Buffett-style moat tier. 0 = no filter, 1 = NONE+, 2 = SOME+,
    *  3 = NARROW+, 4 = WIDE only. Tickers with no moat data are kept unless
    *  filter is ≥1 — then UNKNOWN is excluded. */
@@ -246,6 +258,7 @@ export function SepaFilterBar({ filters, onChange, onClear, total, shown }: Prop
     filters.nearPivotOnly,
     filters.salesStrongOnly,
     filters.stage !== 'ALL',
+    filters.newStage2Only,
     filters.moatMin !== 0,
     filters.type !== 'all',
     filters.rsMin > 0,
@@ -300,6 +313,17 @@ export function SepaFilterBar({ filters, onChange, onClear, total, shown }: Prop
               {label}
             </button>
           ))}
+          {/* 🆕 New Stage 2 — the recent turn into Stage 2 (Ajay 2026-12-18).
+              Its two numbers and the ℹ️ Rules pill live in the line under the
+              bar (NewStage2Line), not here: no RulesInfo in the bar. */}
+          <button
+            className={`sepa-chip ${filters.newStage2Only ? 'is-active' : ''}`}
+            onClick={() => set('newStage2Only', !filters.newStage2Only)}
+            data-testid="chip-new-stage2"
+            title="Only names that are Stage 2 now and turned Stage 2 recently — from Stage 1, 3 or 4 — after a stretch out of Stage 2. Not a buy gate, not an alert. Turn it on: the line under the bar gives the two numbers and the full rule."
+          >
+            🆕 New Stage 2
+          </button>
         </div>
 
         {/* 🧱 SETUP — the base: VCP / Power Play (pp.197-205) + the textbook-tight

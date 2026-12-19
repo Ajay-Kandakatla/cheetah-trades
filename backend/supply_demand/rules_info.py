@@ -42,7 +42,10 @@ SECTION_KEYS = ("in_demand", "deep_demand", "alerts", "autopilot",
                 # board has NO cap floor while everything above it does, and
                 # that difference is the thing he needs the panel to state.
                 "growth",
-                "sepa_bounce", "catalysts", "options", "quick_bounce",
+                "sepa_bounce",
+                # 🆕 New Stage 2 — the SEPA chip and card tag, 2026-12-18
+                "sepa_new_stage2",
+                "catalysts", "options", "quick_bounce",
                 # 🌀 Turning Bullish (2026-09-13) — the two Chart Maps tabs.
                 # Its own section for the reason the panel exists: these are
                 # the only boards in the app built from UNCITED studies that
@@ -610,6 +613,7 @@ def sections() -> dict:
         "alerts": [],
         "note": _DISCLAIMER,
     }
+    out["sepa_new_stage2"] = _new_stage2_section()
     out["catalysts"] = {
         "title": "Catalysts room sort", "emoji": "⚡",
         "picks": bounce,
@@ -940,6 +944,20 @@ def sections() -> dict:
         log.debug("rules_info: short interest section unavailable: %s", exc)
 
     return out
+
+
+def _new_stage2_section() -> dict:
+    """🆕 New Stage 2 — the SEPA filter chip + card tag (2026-12-18). Numbers from sepa.stage_turn."""
+    from sepa import stage_turn as ST          # lazy: never load the SEPA stack at module level (as :320)
+    return {
+        "title": "New Stage 2", "emoji": "🆕",
+        "picks": ST.rule_lines(),
+        "stops": ["A filter and a tag, not an entry: no stop, no target, no size. "
+                  "It changes no score, no Enter verdict and no SEPA gate."],
+        "alerts": ["No push. Nothing rings when a name turns Stage 2."],
+        "note": ("The two session counts are owner settings, not book numbers. UNMEASURED: nothing "
+                 "here says a new Stage 2 does better than an old one."),
+    }
 
 
 def _short_interest_section() -> dict:

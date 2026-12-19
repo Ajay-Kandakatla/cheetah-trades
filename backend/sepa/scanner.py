@@ -44,7 +44,7 @@ from . import (
     mvp as mvp_indicator, climax_distribution, pivot_leakage,
     adr, canslim, company_names, research as research_mod,
     dual_momentum as dm, etf_info, pioneers, venky_filters,
-    group_leadership, buyable_verdict, conviction, cheat,
+    group_leadership, buyable_verdict, conviction, cheat, stage_turn,
 )
 from .universe import load_universe
 from .catalyst import catalyst_for
@@ -164,6 +164,15 @@ def _determine_setup(vcp_info, pp_info, vol, last_px):
             else:
                 risk_mult = 0.30
     return entry_setup, base_mult, risk_mult, risk_to_stop_pct
+
+
+def _stage_turn(df, stg):
+    """Board fact only (sepa/stage_turn.py). Never read by the score or any gate."""
+    try:
+        return stage_turn.recent_turn(df, stg)
+    except Exception as exc:                       # noqa: BLE001
+        log.debug("stage_turn failed: %s", exc)
+        return None
 
 
 def _mvp_context(df, bc, sells):
@@ -764,6 +773,7 @@ def _analyze_symbol(symbol: str, rs_map: dict, *,
         "trend": tr.to_dict(),
         "rs_rank": rs,
         "stage": stg,
+        "stage_turn": _stage_turn(df, stg),
         "volume": vol,
         "vcp": vcp_info,
         "power_play": pp_info,
@@ -1182,6 +1192,7 @@ def scan_universe(symbols: Optional[List[str]] = None,
         # (Stage 2 + setup + not late base + liquid). Was the old
         # candidate_count semantic before the 2026-05-28 fix.
         "buyable_count": sum(1 for r in results if r.get("is_buyable")),
+        "stage_turn_rule": stage_turn.rule(),
         "market_context": mkt,
         "candidates": candidates,
         "all_results": results,
@@ -1468,6 +1479,7 @@ def _hot_recompute(symbol: str, df, rs_map: dict, blob: dict,
         "trend": tr.to_dict(),
         "rs_rank": rs,
         "stage": stg,
+        "stage_turn": _stage_turn(df, stg),
         "volume": vol,
         "vcp": vcp_info,
         "power_play": pp_info,
@@ -1724,6 +1736,7 @@ def scan_universe_fast(symbols: Optional[List[str]] = None,
         "research_cache_hits": len(work) - len(missing),
         "research_cache_misses": len(missing),
         "research_status": research_mod.status(),
+        "stage_turn_rule": stage_turn.rule(),
         "market_context": mkt,
         "candidates": candidates,
         "all_results": results,

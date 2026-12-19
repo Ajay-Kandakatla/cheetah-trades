@@ -1111,6 +1111,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🆕 New Stage 2 filter on /sepa (Ajay 2026-12-18, verbatim in the label). Spec new_stage2 rev 2 (scratchpad
+  // new_stage2/spec.md §3, §4.4 main-session). BE sepa/stage_turn.py (row key stage_turn, payload stage_turn_rule,
+  // rules_info section sepa_new_stage2); FE lib/stageTurn.ts, StageTurnTag, NewStage2Line, chip in SepaFilterBar.
+  // The two numbers live only in the served rule (NEW_STAGE2_WINDOW_SESSIONS / NEW_STAGE2_MIN_SESSIONS_OUT) — none typed
+  // here. Placed beside the 12-16 entry: no NEW_FEATURES[n] pin moves. Docs docs/sepa/new_stage2_filter.md.
+  {
+    id: 'sepa-new-stage2-2026-12-18',
+    label: "🆕 New Stage 2 — you asked: “Can you do a filter for me in SEPA, recently moved from S3 to S2 or S1 to S2 or S4 to S2.. I wanna see recent turned ones..”. A 🆕 New Stage 2 chip in 📈 Trend & Stage shows only names that are Stage 2 now and turned Stage 2 recently, from Stage 1, 3 or 4. Each card says where it came from and when (for example S3→S2 · Dec 11). The line under the filter bar gives the window and how many names the chip hid; ℹ️ Rules has the full rule. A filter only: no gate, score or alert changes. Minervini side, outside Gajjala's playbook. UNMEASURED. Not advice.",
+    addedAt: '2026-12-18',
+    route: '/sepa',
+  },
   // 📑 Filings tab (Ajay 2026-12-16, verbatim in part in the label). Spec filings rev 2 (scratchpad filings_tab/spec.md
   // §3, §4 main-session). BE backend/filing_tracker/ (feed / progress / attributes / board), GET /chart-maps/filings; FE
   // components/FilingsTab.tsx + lib/filings.ts. 🔴 outside GG — a list, nothing measured, no alert / push / gate / lane.

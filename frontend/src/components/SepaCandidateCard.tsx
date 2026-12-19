@@ -126,6 +126,7 @@ import type { SignalKind } from './SignalDrillModal';
 import type { LivePrice } from '../hooks/useLivePrices';
 import { getMarketSession, pickDisplayPrice } from '../lib/marketSession';
 import { SessionBadge } from './SessionBadge';
+import { StageTurnTag } from './StageTurnTag';
 import { lazyWithReload } from '../lib/lazyWithReload';
 
 type Props = {
@@ -154,6 +155,10 @@ type Props = {
    *  pivots). The 3-C cheat chip renders only when this AND row.cheat_setup
    *  hold — see src/lib/cheat.ts (TTLAC §7). */
   cheatRegime?: boolean;
+  /** 🆕 tag — only the SEPA page passes it; Kell / confluence cards do not.
+   *  Default off. When on, a Stage-2 row with a valid served `stage_turn`
+   *  shows the tap-to-open 🆕 tag right after the stage badge. */
+  stageTurnTag?: boolean;
   onSelect: (e?: React.MouseEvent) => void;
 };
 
@@ -162,7 +167,7 @@ type Props = {
  * Shows: rating + score, trend dots, RS, setup pill, pivot/stop with risk %,
  * stage badge, volume/late-base flags.
  */
-export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, onSelect }: Props) {
+export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, stageTurnTag = false, onSelect }: Props) {
   const [alertOpen, setAlertOpen] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
   const [moatOpen,  setMoatOpen]  = useState(false);
@@ -442,6 +447,7 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
                 </span>
               </span>
             )}
+            {stageTurnTag && <StageTurnTag stage={stage} turn={(row as any).stage_turn} />}
             {/* Stage 2 → Stage 3 volume-disagreement badge — surfaced when
                 stage.classify() downgraded a name because MA geometry said
                 Stage 2 but accumulation/CMF tape said distributing/outflow.

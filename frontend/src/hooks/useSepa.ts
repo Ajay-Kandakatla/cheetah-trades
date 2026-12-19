@@ -382,6 +382,10 @@ export type SepaCandidate = {
    *  (backend sepa/buyable_verdict.py — additive, display-only). Present on
    *  scans that ran the verdict annotation; absent on older cached scans. */
   buy_verdict?: import('../components/BuyVerdictChip').BuyVerdict | null;
+  /** 🆕 New Stage 2 (2026-12-18) — the recent turn into Stage 2 (backend
+   *  sepa/stage_turn.py; additive, display-only). `null` when the row is not
+   *  a new Stage 2; the key is absent on scans that predate the field. */
+  stage_turn?: import('../lib/stageTurn').StageTurn | null;
 };
 
 export type SepaScan = {
@@ -402,6 +406,9 @@ export type SepaScan = {
   };
   candidates: SepaCandidate[];
   all_results: SepaCandidate[];
+  /** 🆕 New Stage 2 rule the scan ran with (window + sessions out; owner
+   *  settings served from the backend constants). Absent on older scans. */
+  stage_turn_rule?: import('../lib/stageTurn').StageTurnRule | null;
 };
 
 export type SepaBrief = {
