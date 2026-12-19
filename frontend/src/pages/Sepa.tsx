@@ -65,6 +65,13 @@ import {
   NEW_STAGE2_WIDEN,
 } from '../lib/stageTurn';
 import { NewStage2Line } from '../components/NewStage2Line';
+import { NewBadge } from '../components/NewBadge';
+import {
+  loadChartsOn,
+  saveChartsOn,
+  SEPA_CARD_CHARTS_FEATURE_ID,
+  CHARTS_PAST_SCAN_TITLE,
+} from '../lib/sepaCardChart';
 
 const PageInfo = (
   <>
@@ -393,6 +400,11 @@ export function SepaPage() {
     const m = window.location.hash.match(/date=(\d{4}-\d{2}-\d{2})/);
     return m ? m[1] : null;
   });
+
+  // 📈 1-year chart on every card (Ajay 2026-12-18). Persisted in
+  // localStorage; a past-date scan never draws one (today's candles under
+  // that day's pivot / stop would mislead).
+  const [chartsOn, setChartsOn] = useState(loadChartsOn);
 
   // Onboarding tour — auto-start for first-time visitors (no done-flag), and
   // replayable via the 🎓 Tour button. Delay so the page has rendered the
@@ -1237,6 +1249,19 @@ export function SepaPage() {
               ▦ Table
             </button>
           </div>
+          <button type="button" aria-pressed={chartsOn} disabled={!!historicalDate}
+                  title={historicalDate ? CHARTS_PAST_SCAN_TITLE
+                    : chartsOn ? 'Hide the 1-year chart on every card' : 'Show a 1-year chart on every card'}
+                  onClick={() => { const next = !chartsOn; setChartsOn(next); saveChartsOn(next); }}
+                  style={{ marginTop: '0.4rem', marginLeft: '0.4rem', padding: '4px 12px', fontSize: '0.76rem',
+                           border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 8,
+                           cursor: historicalDate ? 'not-allowed' : 'pointer', opacity: historicalDate ? 0.5 : 1,
+                           background: chartsOn && !historicalDate ? 'var(--gold-faint, rgba(201,162,39,0.14))' : 'transparent',
+                           color: chartsOn && !historicalDate ? 'var(--gold, #c9a227)' : 'var(--cm-slate, #94a3b8)',
+                           fontWeight: chartsOn && !historicalDate ? 700 : 400 }}>
+            📈 Charts
+          </button>
+          <NewBadge id={SEPA_CARD_CHARTS_FEATURE_ID} label="1-year charts on the SEPA cards" />
         </div>
         {/* Universe-wide typeahead — search ANY US ticker, not just SEPA picks. */}
         <div className="sepa-page__title-search">
@@ -1432,6 +1457,7 @@ export function SepaPage() {
                   livePrice={livePrices[r.symbol.toUpperCase()]}
                   cheatRegime={cheatRegime}
                   stageTurnTag
+                  chart={chartsOn && !historicalDate}
                   onSelect={(e) => openSymbol(r.symbol, e)}
                 />
               ))}
@@ -1489,6 +1515,7 @@ export function SepaPage() {
                   livePrice={livePrices[r.symbol.toUpperCase()]}
                   cheatRegime={cheatRegime}
                   stageTurnTag
+                  chart={chartsOn && !historicalDate}
                   onSelect={(e) => openSymbol(r.symbol, e)}
                 />
               ))}
@@ -1535,6 +1562,7 @@ export function SepaPage() {
                       setupOverlay={<SetupOverlayStrip setup={setup} />}
                       cheatRegime={cheatRegime}
                       stageTurnTag
+                      chart={chartsOn && !historicalDate}
                       onSelect={(e) => openSymbol(candidate.symbol, e)}
                     />
                   );

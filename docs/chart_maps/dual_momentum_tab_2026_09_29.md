@@ -34,6 +34,8 @@ Same minute:
 | `attach_enterable(…, docs=None)` | `board.py`; `docs` given → no store read |
 | `KIND_BY_TAB["dual_momentum"] = KIND_DEMAND` | `backend/supply_demand/enterable.py` + the parity fixture |
 | `tab` Query description | `backend/chart_maps/api.py` |
+| (2026-12-18) Tile band builder `dm_zone_bands(zone)` (demand band + pad, first lid), also used by the 📈 SEPA card chart (`docs/sepa/sepa_card_charts_2026_12_18.md`) | `board.py`, directly above `dual_momentum_tiles` |
+| (2026-12-18) No-load bars path `bars_for(frame=)` / `_attach_bars(frames=)`, used only by the SEPA card chart; this tab and every other board still call with no frame | `board.py` |
 
 - **The memo.** `compute()` costs about 4–6 s. The result is memoised per `(scan generation = latest.json mtime, ET date, pool_n)` and built in a daemon thread (the key_levels_tab pattern).
   - It serves stale-while-revalidate: a held entry is served while ONE rebuild runs. A late build for an older generation never overwrites a newer one.

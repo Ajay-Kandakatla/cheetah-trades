@@ -127,6 +127,7 @@ import type { LivePrice } from '../hooks/useLivePrices';
 import { getMarketSession, pickDisplayPrice } from '../lib/marketSession';
 import { SessionBadge } from './SessionBadge';
 import { StageTurnTag } from './StageTurnTag';
+import { SepaCardChartSlot } from './SepaCardChartSlot';
 import { lazyWithReload } from '../lib/lazyWithReload';
 
 type Props = {
@@ -159,6 +160,11 @@ type Props = {
    *  Default off. When on, a Stage-2 row with a valid served `stage_turn`
    *  shows the tap-to-open 🆕 tag right after the stage badge. */
   stageTurnTag?: boolean;
+  /** 📈 1-year chart under the header — only the SEPA page passes it (and
+   *  only for today's scan, never a past date); Kell / confluence cards do
+   *  not. Default off. When on, the card mounts SepaCardChartSlot, which
+   *  fetches the tile lazily once the card is near the viewport. */
+  chart?: boolean;
   onSelect: (e?: React.MouseEvent) => void;
 };
 
@@ -167,7 +173,7 @@ type Props = {
  * Shows: rating + score, trend dots, RS, setup pill, pivot/stop with risk %,
  * stage badge, volume/late-base flags.
  */
-export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, stageTurnTag = false, onSelect }: Props) {
+export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, stageTurnTag = false, chart = false, onSelect }: Props) {
   const [alertOpen, setAlertOpen] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
   const [moatOpen,  setMoatOpen]  = useState(false);
@@ -664,6 +670,10 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
           ) : null}
         </div>
       </header>
+
+      {/* 📈 1-year chart (Ajay 2026-12-18) — same drawing as the Dual Momentum
+          tiles. No click handler inside: a click falls through to the card. */}
+      {chart && <SepaCardChartSlot row={row} />}
 
       {/* Minervini + Bonde buy verdict — ALWAYS-ON pass/partial/fail badge
           (Ajay 2026-06-16): one green/amber/red glance combining Minervini's

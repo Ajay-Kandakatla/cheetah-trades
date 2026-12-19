@@ -1111,6 +1111,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 📈 1-year charts on /sepa cards (Ajay 2026-12-18, verbatim in the label). Spec sepacharts rev 2 (scratchpad
+  // sepacharts/spec.md §4 main-session). BE chart_maps/card_charts.py + GET /chart-maps/card-charts (reads the price
+  // cache only, never fetches or writes); FE SepaCardChartSlot / SepaCardChart (PatternChart chartOnly, lazy per card),
+  // 📈 Charts toggle in Sepa.tsx (default ON, remembered). Id pinned by lib/sepaCardChart.SEPA_CARD_CHARTS_FEATURE_ID.
+  // Docs docs/sepa/sepa_card_charts_2026_12_18.md.
+  {
+    id: 'sepa-card-charts-2026-12-18',
+    label: "📈 Charts on every SEPA card — you asked: “Can you just put the charts on this please from 1 year like duam momentum tab”. Each card on the SEPA page now draws a 1-year daily chart the way the 🏎️ Dual Momentum tab does (candles, moving averages, volume, demand band and key levels), plus the card's own PIVOT and STOP lines and, for 🆕 New Stage 2 names, a line on the day it turned Stage 2. A chart loads only when its card is on screen. The 📈 Charts button above the results hides or shows them; your choice is remembered. Display only — no gate, score or alert changes. Not advice.",
+    addedAt: '2026-12-18',
+    route: '/sepa',
+  },
   // 🆕 New Stage 2 filter on /sepa (Ajay 2026-12-18, verbatim in the label). Spec new_stage2 rev 2 (scratchpad
   // new_stage2/spec.md §3, §4.4 main-session). BE sepa/stage_turn.py (row key stage_turn, payload stage_turn_rule,
   // rules_info section sepa_new_stage2); FE lib/stageTurn.ts, StageTurnTag, NewStage2Line, chip in SepaFilterBar.

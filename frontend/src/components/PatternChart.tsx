@@ -881,6 +881,26 @@ export const PatternChart = memo(function PatternChart(
                 </g>
               );
             }
+            /* 🆕 2026-12-18 (Ajay: "Can you just put the charts on this please from 1 year like duam momentum tab"):
+             * the SEPA card's Stage 2 turn date. The same gold dashed line as the default marker, but the label sits at
+             * the BOTTOM of the price pane on the side with room — a turn inside the last few sessions is at the right
+             * edge, where a right-hand label would run into the price gutter. Display only. */
+            if (m.kind === 'stage_turn') {
+              const right = x > plotW / 2;
+              const label = m.label || '';
+              return (
+                <g key={`mk-${m.date}-${mi}`} className="pc-stage-turn">
+                  <title>{label}</title>
+                  <line x1={x} y1={PAD_Y} x2={x} y2={H - PAD_Y}
+                        stroke="var(--gold, #c9a227)" strokeWidth={1} strokeDasharray="3,3"
+                        opacity={0.8} />
+                  <text x={right ? x - 3 : x + 3} y={H - PAD_Y - 4} fontSize="9"
+                        textAnchor={right ? 'end' : 'start'} fill="var(--gold, #c9a227)">
+                    {label}
+                  </text>
+                </g>
+              );
+            }
             return (
               <g key={`mk-${m.date}-${mi}`}>
                 <line x1={x} y1={PAD_Y} x2={x} y2={H - PAD_Y}

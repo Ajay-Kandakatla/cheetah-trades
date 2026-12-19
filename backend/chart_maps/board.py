@@ -435,7 +435,8 @@ def bars_for(symbol: str, days: int = BARS_DEFAULT,
              around: Optional[str] = None, pad_after: int = 25,
              min_bars: int = BARS_FLOOR,
              snap: Optional[dict] = None,
-             frame_out: Optional[list] = None) -> list[dict]:
+             frame_out: Optional[list] = None,
+             frame=None) -> list[dict]:
     """Daily candles for `symbol`.
 
     `around` centres the window on a dated event (a pattern confirmation),
@@ -464,12 +465,21 @@ def bars_for(symbol: str, days: int = BARS_DEFAULT,
     read off a 120-bar tile would be a 120-bar average. Handing the frame back
     costs nothing and is the difference between one frame load per tile and
     two: `prices.load_prices` is a Mongo read, not a memory read.
+
+    `frame` (2026-12-18, the SEPA card charts) is a daily frame the caller
+    ALREADY holds — the `prices.bulk_cached_frames` shape, which is the
+    `load_prices` shape. When it is given it is used INSTEAD of every load:
+    no `load_prices` (so no TTL refusal, no provider fetch, no Mongo / parquet
+    write on a GET) and no deep 5y branch. The today-bar overlay, the floor,
+    the tail, `around` and `frame_out` behave exactly as before; the handed
+    frame is never written to (`with_today_bar` returns a new frame). `None`
+    keeps today's behaviour, call for call.
     """
     from sepa import prices
     days = max(int(min_bars), min(int(days or BARS_DEFAULT), BARS_MAX))
     _info = None
     try:
-        if days > DEEP_BARS_FROM and not around:
+        if frame is None and days > DEEP_BARS_FROM and not around:
             # 2 / 3 / 5-year windows (Ajay 2026-09-06): the deep frame, today's
             # bar already overlaid by _frame_for; the shared 2y frame cannot
             # hold them. Event-centred windows (winners) never need it.
@@ -488,7 +498,7 @@ def bars_for(symbol: str, days: int = BARS_DEFAULT,
             # zero-volume fallback still applies.
             _info = _overlay_info(prices, _closed, symbol.upper(), snap=snap)
         else:
-            raw = prices.load_prices(symbol.upper())
+            raw = frame if frame is not None else prices.load_prices(symbol.upper())
             # Today's live bar on the tile too (Ajay 2026-09-03, CHPT) — the same
             # overlay the Supply/Demand tab draws; stubs without it just skip.
             fn = getattr(prices, "with_today_bar", None)
@@ -2430,8 +2440,8 @@ def _finish(tiles: list[dict], limit: int, themes_first: bool, days: int,
                  "sort_unavailable": sort_unavailable}
 
 
-def _attach_bars(tiles: list[dict], days: int,
-                 snaps: Optional[dict] = None) -> None:
+def _attach_bars(tiles: list[dict], days: int, snaps: Optional[dict] = None,
+                 frames: Optional[dict] = None) -> None:
     """Fill `bars` on each tile, concurrently. Mutates in place.
 
     Time-boxed by the pool rather than per-task: every miss simply leaves
@@ -2444,6 +2454,13 @@ def _attach_bars(tiles: list[dict], days: int,
     the profiled thread. `snaps` is the builder's already-fetched map; without
     one this fetches it here, once, for the tiles it is about to load. Either
     way the workers get a dict (possibly `{}`) and never open a connection.
+
+    `frames` (2026-12-18, the SEPA card charts) is `{SYM: frame}` the caller
+    ALREADY read (one `_burst_frames` find). When given it is the ONLY bar
+    source: a tile whose symbol it holds is drawn with `bars_for(...,
+    frame=frames[SYM])`; a tile whose symbol it lacks gets `bars = []` and
+    `bars_for` is not called. `None` calls `bars_for` with exactly the
+    keywords it always had (no `frame` key — test stubs have fixed signatures).
     """
     if not tiles:
         return
@@ -2455,13 +2472,20 @@ def _attach_bars(tiles: list[dict], days: int,
     def _one(t: dict):
         spec = t.get("_bars") or {}
         frame: list = []
+        kw = {}
+        if frames is not None:
+            held = frames.get(str(t.get("symbol") or "").strip().upper())
+            if held is None:
+                t["bars"] = []          # not in the caller's read: no load, no fetch
+                return
+            kw["frame"] = held
         try:
             t["bars"] = bars_for(t["symbol"],
                                  days=spec.get("days") or days,
                                  around=spec.get("around"),
                                  pad_after=spec.get("pad_after", 25),
                                  snap=_snap_for(snaps, t["symbol"]),
-                                 frame_out=frame)
+                                 frame_out=frame, **kw)
         except Exception as exc:
             log.debug("chart-maps: bars %s failed: %s", t.get("symbol"), exc)
             t["bars"] = []
@@ -4161,6 +4185,30 @@ _DM_FLOOR_BUCKET = {0: "held", 1: "floor_unknown", 2: "swept", 3: "broken"}
 _DM_ATTACH_OWNED = ATTACH_OWNED_KEYS
 
 
+def dm_zone_bands(zone) -> list[dict]:
+    """The 🏎️ tile's two zone bands from a DMT.zone_read block: the demand band
+    (with its served pad) and the first lid. [] when there is no demand band.
+
+    Extracted 2026-12-18 so the SEPA card charts (chart_maps/card_charts.py)
+    draw the SAME bands as the Dual Momentum tile from one helper; dict keys,
+    key order and values are exactly what the DM builder appended inline.
+    """
+    if not isinstance(zone, dict):
+        return []
+    dem = zone.get("demand")
+    if not isinstance(dem, dict):
+        return []
+    out = [{"kind": "demand", "lo": float(dem["lo"]),
+            "hi": float(dem["hi"]), "label": "demand",
+            **LP.pad_fields(dem)}]
+    room = zone.get("room") or {}
+    room = room if isinstance(room, dict) else {}
+    if _num(room.get("target_lo")) is not None and _num(room.get("target_hi")) is not None:
+        out.append({"kind": "supply", "lo": float(room["target_lo"]),
+                    "hi": float(room["target_hi"]), "label": "first lid"})
+    return out
+
+
 def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
                         themes_first: bool = THEMES_FIRST_DEFAULT,
                         sort: str = DEFAULT_SORT, min_tier: str = DEFAULT_MIN_TIER, *,
@@ -4275,13 +4323,7 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
         zone = DMT.zone_read(_explosive_px(t), doc, t.get("enterable"), prev_close=prev)
         dem = zone.get("demand")
         if isinstance(dem, dict):
-            t["bands"].append({"kind": "demand", "lo": float(dem["lo"]),
-                               "hi": float(dem["hi"]), "label": "demand",
-                               **LP.pad_fields(dem)})
-            room = zone.get("room") or {}
-            if _num(room.get("target_lo")) is not None and _num(room.get("target_hi")) is not None:
-                t["bands"].append({"kind": "supply", "lo": float(room["target_lo"]),
-                                   "hi": float(room["target_hi"]), "label": "first lid"})
+            t["bands"].extend(dm_zone_bands(zone))
             t["_bars"] = {"days": _zone_window(_stored_band(doc, dem), days)}
         t["badges"].append(DMT.zone_badge(zone, _dist_badge))
         t["stats"].extend(DMT.zone_stats(zone))
