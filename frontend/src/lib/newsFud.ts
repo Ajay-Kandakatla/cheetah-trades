@@ -10,14 +10,17 @@
  * served cell can be a dict, a list or a bool, and none of those may reach JSX raw (critique C3).
  *
  * Imports nothing from chartMaps.ts at runtime (chartMaps.ts imports NEWS_OWN_PARAMS from here). Not advice. */
+import { NO_OWNER_ONLY, NO_SESSION_PARAM, NO_VIEW, NO_VIEW_LABEL } from './newsOvernight';
 
 export const NEWS_VIEW_PARAM = 'view';
 export const NEWS_RUN_PARAM = 'run';
 export const NEWS_VIEW_FUD = 'fud';
-export const NEWS_OWN_PARAMS: ReadonlyArray<string> = [NEWS_VIEW_PARAM, NEWS_RUN_PARAM];
-export type NewsView = 'market' | 'fud';
+// 🌙 2026-12-20: the Overnight view's `session` is the third own param (dropped when leaving News, chartMaps.tabSearch).
+export const NEWS_OWN_PARAMS: ReadonlyArray<string> = [NEWS_VIEW_PARAM, NEWS_RUN_PARAM, NO_SESSION_PARAM];
+export type NewsView = 'market' | 'fud' | 'overnight';
 export const NEWS_VIEWS: ReadonlyArray<{ key: NewsView; label: string }> =
-  [{ key: 'market', label: '\u{1F4F0} News' }, { key: 'fud', label: '\u{1F9FE} FUD check' }];
+  [{ key: 'market', label: '\u{1F4F0} News' }, { key: 'fud', label: '\u{1F9FE} FUD check' },
+    { key: 'overnight', label: NO_VIEW_LABEL }];
 export const NF_OWNER_ONLY: boolean = true;                               // == news_fud.READERS == "owner" (HIS CALL §7.1)   [C7]
 export const NF_LIST_PATH = '/chart-maps/news/fud';
 export const NF_FOLD_KEY = 'news_fud';                                    // localStorage gg-fold:news_fud
@@ -132,21 +135,41 @@ export function nfObj(v: unknown): Record<string, unknown> {
 
 // ── the address ──
 
-/** trim + lowercase === 'fud' → 'fud'; anything else (🚩's `timeline` included) → 'market'. */
+/** trim + lowercase === 'fud' → 'fud'; === 'overnight' → 'overnight'; anything else (🚩's `timeline` included) →
+ *  'market'. */
 export function parseNewsView(raw: string | null | undefined): NewsView {
-  return typeof raw === 'string' && raw.trim().toLowerCase() === NEWS_VIEW_FUD ? 'fud' : 'market';
+  const v = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (v === NEWS_VIEW_FUD) return 'fud';
+  if (v === NO_VIEW) return 'overnight';
+  return 'market';
 }
 
-/** fud: set `view`; market: delete `view` AND `run`. Never mutates `prev` (React Router's live object). */
+/** fud: set `view`, delete `session`; overnight: set `view`, delete `run`; market: delete `view`, `run` AND
+ *  `session`. Never mutates `prev` (React Router's live object). */
 export function newsViewParams(prev: URLSearchParams, v: NewsView): URLSearchParams {
   const next = new URLSearchParams(prev);
   if (v === 'fud') {
     next.set(NEWS_VIEW_PARAM, NEWS_VIEW_FUD);
+    next.delete(NO_SESSION_PARAM);
+  } else if (v === 'overnight') {
+    next.set(NEWS_VIEW_PARAM, NO_VIEW);
+    next.delete(NEWS_RUN_PARAM);
   } else {
     next.delete(NEWS_VIEW_PARAM);
     next.delete(NEWS_RUN_PARAM);
+    next.delete(NO_SESSION_PARAM);
   }
   return next;
+}
+
+/** The view chips to draw. market always; fud when `!NF_OWNER_ONLY || isOwner || view === 'fud'`; overnight when
+ *  `!NO_OWNER_ONLY || isOwner || view === 'overnight'`. Only market left → [] (no chip row). The server is the gate
+ *  (stealth 404); this only hides a chip. */
+export function newsViewsShown(view: NewsView, isOwner: boolean): ReadonlyArray<{ key: NewsView; label: string }> {
+  const shown = NEWS_VIEWS.filter((v) => v.key === 'market'
+    || (v.key === 'fud' && (!NF_OWNER_ONLY || isOwner || view === 'fud'))
+    || (v.key === 'overnight' && (!NO_OWNER_ONLY || isOwner || view === 'overnight')));
+  return shown.length > 1 ? shown : [];
 }
 
 /** The newest report → no `run` (the link stays "always the newest"); any other → `run=<id>`. Never mutates `prev`. */

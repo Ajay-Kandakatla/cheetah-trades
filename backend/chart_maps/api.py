@@ -1251,6 +1251,35 @@ async def chart_maps_news_fud_report(run_id: str, email: str = Depends(current_u
     return JSONResponse(_scrub(body), status_code=status)
 
 
+def _news_overnight_reader(email) -> bool:
+    """🌙 Who may read the overnight news view — news_overnight_core.READERS (mirrors _news_fud_reader). "owner" = the
+    primary owner only (ollama_chat.api.is_primary_admin of the forwarded X-User-Email; a direct call with the Depends
+    OBJECT is a non-owner); "tab" = every signed-in user with the 📰 News tab. Any other value fails CLOSED (owner
+    only). Built "owner" (HIS CALL H15)."""
+    from . import news_overnight_core as NOC
+    if NOC.READERS == NOC.READERS_TAB:                               # ONLY this exact value opens it; anything else = owner
+        return True
+    from ollama_chat.api import is_primary_admin                     # lazy: tests monkeypatch it
+    return bool(is_primary_admin(email if isinstance(email, str) else ""))
+
+
+@router.get("/chart-maps/news/overnight")
+async def chart_maps_news_overnight(session: Optional[str] = Query(None),
+                                    email: str = Depends(current_user_email)):
+    """🌙 Overnight news (Ajay 2026-12-20, Lopez-Lira & Tang labels) — one session's stored YES / NO / UNKNOWN labels
+    per single-ticker headline, the app's score per ticker, and Massive's final gap / open→close once settled
+    (news_overnight.served: Mongo reads only, at most one background kick). Read-only, the primary owner's by default
+    (news_overnight_core.READERS; anyone else the stealth 404 before any store call). `session` carries NO query
+    validator — a 422 would answer before the gate and tell a non-owner the route exists; news_overnight_core
+    .parse_session reads it (a bad one = the current session). UNMEASURED; gates nothing, pushes nothing."""
+    if not _news_overnight_reader(email):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import news_overnight
+    s = session if isinstance(session, str) else None
+    return JSONResponse(_scrub(await asyncio.to_thread(lambda: news_overnight.served(session=s))))
+
+
 @router.get("/chart-maps/ipo/upcoming/{symbol}")
 async def chart_maps_ipo_upcoming(symbol: str):
     """🗓️ "Coming up" drill-in — the fact sheet for ONE expected listing.

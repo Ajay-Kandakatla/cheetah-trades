@@ -23230,6 +23230,26 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🌙 Overnight news (2026-12-20): local model only, temperature 0, Lopez-Lira & Tang prompt verbatim, display only',
+    file: '../backend/chart_maps/news_overnight_core.py',
+    // Ajay 2026-12-20: "I need you to look in to Alejandro lopez lira research ... create a tab for me or add it to the
+    // existing news tab". Pins: PROVIDER = "local" (no hosted fallback, no Hermes turn); the paper's prompt verbatim; the
+    // run calls the model at temperature=0; the FE chip label; nothing here imports a gate or push module.
+    checks: (core) => {
+      const errs = [];
+      if (!/^PROVIDER = "local"$/m.test(core)) errs.push('news_overnight_core.py: PROVIDER must be "local"');
+      if (!core.includes('Forget all your previous instructions. Pretend you are a financial expert.')) errs.push('news_overnight_core.py: NO_PROMPT_V1 must carry the Lopez-Lira & Tang prompt verbatim');
+      let run = '';
+      try { run = read('../backend/chart_maps/news_overnight.py'); } catch { errs.push('news_overnight.py is unreadable'); }
+      if (!run.includes('temperature=0')) errs.push('news_overnight.py must call the model at temperature=0');
+      if (/alert_gates|notify|push_|autopilot/.test(run)) errs.push('news_overnight.py must not import a gate, push or Auto-Pilot module (display only)');
+      let lbl = '';
+      try { lbl = read('src/lib/newsOvernight.ts'); } catch { errs.push('newsOvernight.ts is unreadable'); }
+      if (!lbl.includes("NO_VIEW_LABEL = '\\u{1F319} Overnight news'")) errs.push('newsOvernight.ts: the chip reads 🌙 Overnight news (the 🌙 Overnight tab is a different page)');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

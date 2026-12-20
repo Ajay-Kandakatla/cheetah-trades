@@ -1,0 +1,48 @@
+/* 🌙 Overnight news view inside the 📰 News tab (2026-12-20, spec §3.5). Ajay 2026-12-20: "create a tab for me or add
+   it to the existing news tab and share me the link".
+   Green / red only on the two column heads and the score sign; label words and reactions stay neutral ink.
+   House tokens only. Phone: one column under 640px (the house breakpoint, covers 430 and 375); nothing pushes the
+   page sideways — min-width: 0 on every column and row, served text wraps anywhere. */
+
+.no-view { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
+.no-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.no-head-text { min-width: 0; overflow-wrap: anywhere; font-size: 0.82rem; }
+.no-badge {
+  display: inline-block; font-size: 0.68rem; line-height: 1.35; padding: 1px 7px; border-radius: 4px;
+  border: 1px solid var(--hairline, rgba(255, 255, 255, 0.14)); color: var(--text-muted, inherit);
+}
+.no-step, .no-refresh { flex: 0 0 auto; }
+.no-line { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.no-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
+@media (max-width: 640px) { .no-cols { grid-template-columns: 1fr; } }
+
+.no-col { min-width: 0; max-width: 100%; }
+.no-col-head { margin: 0 0 6px; }
+.no-col-head--bull { color: var(--positive, #22c55e); }
+.no-col-head--bear { color: var(--negative, #f87171); }
+
+.no-rows, .no-heads { list-style: none; margin: 0; padding: 0; min-width: 0; max-width: 100%; }
+.no-row { min-width: 0; max-width: 100%; border-bottom: 1px solid var(--hairline, rgba(255, 255, 255, 0.08)); }
+.no-row-btn {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; max-width: 100%;
+  width: 100%; padding: 6px 2px; background: none; border: 0; color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+}
+.no-sym { font-weight: 600; }
+.no-name, .no-n, .no-rx { font-size: 0.78rem; opacity: 0.85; min-width: 0; overflow-wrap: anywhere; }
+.no-score { font-variant-numeric: tabular-nums; }
+.no-score--pos { color: var(--positive, #22c55e); }
+.no-score--neg { color: var(--negative, #f87171); }
+
+.no-heads { padding: 0 2px 8px; display: flex; flex-direction: column; gap: 4px; }
+.no-head-line { font-size: 0.78rem; line-height: 1.4; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.no-time, .no-pub { opacity: 0.8; overflow-wrap: anywhere; }
+.no-title { overflow-wrap: anywhere; }
+.no-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; }
+
+.no-fold { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; }
+.no-prompt {
+  margin: 0; padding: 8px; max-width: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: 0.74rem; border: 1px solid var(--hairline, rgba(255, 255, 255, 0.14)); border-radius: 4px;
+}

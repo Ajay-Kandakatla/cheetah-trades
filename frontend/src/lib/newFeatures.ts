@@ -1133,6 +1133,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-19',
     route: '/chart-maps?tab=dual_momentum',
   },
+  // 🌙 Overnight news view in the 📰 News tab (Ajay 2026-12-20, verbatim in the label). Lopez-Lira & Tang (arXiv
+  // 2304.07619 v6) prompt on the local model, one headline per call, label word only. BE chart_maps/news_overnight*.py,
+  // GET /chart-maps/news/overnight; FE components/NewsOvernightView.tsx, lib/newsOvernight.ts, view chip in lib/newsFud.ts.
+  // Pinned by scripts/contracts.mjs ("🌙 Overnight news (2026-12-20)"). Display only, 🟡 GG, UNMEASURED.
+  // Docs docs/chart_maps/news_overnight.md.
+  {
+    id: 'chart-maps-news-overnight-2026-12-20',
+    label: "🌙 Overnight news — you asked: “I need you to look in to Alejandro lopez lira research ... over night new and reaction.. I need you to tell me bullish and bearish news related workflow on how other are using it and create a tab for me or add it to the existing news tab”. A new 🌙 Overnight news chip in the 📰 News tab lists the headlines that came out between the 16:00 close and the 09:30 open, each read by the app's local model with the Lopez-Lira & Tang prompt (good / bad / unknown for the stock), counted per stock into a bullish and a bearish list with links and times. Once the session closes, each name shows what actually happened next: the gap at the open and the open→close move, as a record. UNMEASURED on this app's data — the paper's own tradeable edge shrank every year and died at 20 bps of costs; a test on headlines after the model's cutoff will print its verdict on the tab. Display only — no gate, sort, filter or alert changes. Not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=news&view=overnight',
+  },
   // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20, verbatim in the label). Spec dm_surge
   // rev 2 (scratchpad dm_surge/spec.md §4 main-session). BE chart_maps/dm_surges.py (find_surges = his number, breakouts
   // = sepa.volume.breakout_points verbatim, what was on file = chart_maps.fallen_catalysts), built in the DM memo and

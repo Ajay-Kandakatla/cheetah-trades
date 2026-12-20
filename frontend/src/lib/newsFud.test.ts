@@ -1,10 +1,11 @@
 /* 🧾 newsFud helpers (2026-12-04, News FUD spec §3.4). Negative cases marked N. */
 import { describe, expect, it } from 'vitest';
 import {
-  NEWS_OWN_PARAMS, NEWS_RUN_PARAM, NEWS_VIEW_PARAM, NF_LABEL_TONE, NF_OWNER_ONLY, NF_VOL_COLS,
-  newsRunParams, newsViewParams, nfAsofLine, nfDirGlyph, nfDirKind, nfFmtPct, nfFmtX, nfLabelText, nfLabelTone,
+  NEWS_OWN_PARAMS, NEWS_RUN_PARAM, NEWS_VIEWS, NEWS_VIEW_PARAM, NF_LABEL_TONE, NF_OWNER_ONLY, NF_VOL_COLS,
+  newsRunParams, newsViewParams, newsViewsShown, nfAsofLine, nfDirGlyph, nfDirKind, nfFmtPct, nfFmtX, nfLabelText, nfLabelTone,
   nfMd, nfOddCells, nfPickRun, nfStrList, nfText, nfVolCell, nfVolCols, nfVolGroups, nfVolStamp, parseNewsView,
 } from './newsFud';
+import { NO_OWNER_ONLY, NO_SESSION_PARAM, NO_VIEW_LABEL } from './newsOvernight';
 
 /* Three volume blocks shaped like the three real runs (spec §1.1). */
 const DAYTIME = {
@@ -58,9 +59,46 @@ describe('the address', () => {
     expect(parseNewsView(' FUD ')).toBe('fud');
     for (const v of ['timeline', '', null, undefined, 'fudge']) expect(parseNewsView(v)).toBe('market');
   });
-  it('NEWS_OWN_PARAMS is view + run', () => {
-    expect(NEWS_OWN_PARAMS).toEqual([NEWS_VIEW_PARAM, NEWS_RUN_PARAM]);
+  it('NEWS_OWN_PARAMS is view + run + session (🌙 2026-12-20)', () => {
+    expect(NEWS_OWN_PARAMS).toEqual([NEWS_VIEW_PARAM, NEWS_RUN_PARAM, NO_SESSION_PARAM]);
+    expect(NEWS_OWN_PARAMS).toEqual(['view', 'run', 'session']);
     expect(NF_OWNER_ONLY).toBe(true);
+    expect(NO_OWNER_ONLY).toBe(true);
+  });
+  it('🌙 parseNewsView reads overnight; N: near misses stay market', () => {
+    expect(parseNewsView('overnight')).toBe('overnight');
+    expect(parseNewsView(' OVERNIGHT ')).toBe('overnight');
+    for (const v of ['overnights', 'night', 'over night', 'session']) expect(parseNewsView(v)).toBe('market');
+  });
+  it('🌙 NEWS_VIEWS: overnight is the THIRD entry with the served label constant', () => {
+    expect(NEWS_VIEWS.map((v) => v.key)).toEqual(['market', 'fud', 'overnight']);
+    expect(NEWS_VIEWS[2].label).toBe(NO_VIEW_LABEL);
+  });
+  it('🌙 newsViewParams for all three views; N: input never mutated', () => {
+    const prev = new URLSearchParams('tab=news&run=r1&session=2026-12-18&symbol=X');
+    const f = newsViewParams(prev, 'fud');
+    expect(f.get('view')).toBe('fud');
+    expect(f.get('run')).toBe('r1');
+    expect(f.has('session')).toBe(false);
+    const o = newsViewParams(prev, 'overnight');
+    expect(o.get('view')).toBe('overnight');
+    expect(o.get('session')).toBe('2026-12-18');
+    expect(o.has('run')).toBe(false);
+    const m = newsViewParams(new URLSearchParams('tab=news&view=overnight&run=r1&session=2026-12-18'), 'market');
+    expect(m.has('view')).toBe(false);
+    expect(m.has('run')).toBe(false);
+    expect(m.has('session')).toBe(false);
+    expect(m.get('tab')).toBe('news');
+    expect(prev.toString()).toBe('tab=news&run=r1&session=2026-12-18&symbol=X');
+  });
+  it('🌙 newsViewsShown truth table', () => {
+    const keys = (view: 'market' | 'fud' | 'overnight', owner: boolean) => newsViewsShown(view, owner).map((v) => v.key);
+    for (const view of ['market', 'fud', 'overnight'] as const) {
+      expect(keys(view, true)).toEqual(['market', 'fud', 'overnight']);
+    }
+    expect(keys('market', false)).toEqual([]);
+    expect(keys('fud', false)).toEqual(['market', 'fud']);
+    expect(keys('overnight', false)).toEqual(['market', 'overnight']);
   });
   it('newsViewParams: fud sets view; market deletes view AND run; N: input never mutated', () => {
     const prev = new URLSearchParams('tab=news&run=2026-12-03&symbol=X');

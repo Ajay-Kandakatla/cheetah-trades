@@ -441,8 +441,15 @@ def resolve_issuer_massive(title: str, tickers, forms_for: Callable) -> Optional
 
 
 async def massive_marketwide(since_utc: datetime, *, get: Optional[Callable] = None,
-                             key: Optional[str] = None, counts: Optional[dict] = None) -> list:
-    """One page (limit 1000, newest first) of market-wide news since `since_utc`."""
+                             key: Optional[str] = None, counts: Optional[dict] = None,
+                             until_utc: Optional[datetime] = None, max_pages: int = 1) -> list:
+    """One page (limit 1000, newest first) of market-wide news since `since_utc`.
+
+    🌙 2026-12-20 (chart_maps.news_overnight): two optional kwargs. `until_utc` adds `published_utc.lt`;
+    `max_pages > 1` follows `next_url` (only on api.massive.com, apiKey stripped and re-attached through
+    `params` — the short_interest.ssr_corp rule). The default call (`until_utc=None`, `max_pages=1`) sends the
+    same params and fills the same counts keys as before; the new keys (`massive_pages`, `massive_truncated`,
+    `massive_http_status`, `massive_bad_next_url`) are set only on the windowed / paged path."""
     counts = counts if counts is not None else {}
     get = get or _default_http_get
     if key is None:
@@ -452,15 +459,41 @@ async def massive_marketwide(since_utc: datetime, *, get: Optional[Callable] = N
         return []
     params = {"published_utc.gte": since_utc.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "order": "desc", "sort": "published_utc", "limit": 1000, "apiKey": key}
+    paged = until_utc is not None or max_pages > 1
+    if until_utc is not None:
+        params["published_utc.lt"] = until_utc.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pages = max(1, int(max_pages)) if paged else 1
+    url = MASSIVE_NEWS_URL
+    rows = []
     try:
-        resp = await get(MASSIVE_NEWS_URL, params=params)
-        if resp is None or resp.status_code != 200:
-            return []
-        rows = (resp.json() or {}).get("results") or []
+        for page in range(1, pages + 1):
+            resp = await get(url, params=params)
+            if resp is None or resp.status_code != 200:
+                if not paged:
+                    return []
+                counts["massive_http_status"] = getattr(resp, "status_code", None)
+                break
+            body = resp.json() or {}
+            rows.extend(body.get("results") or [])
+            if not paged:
+                break
+            counts["massive_pages"] = page
+            nxt = body.get("next_url")
+            if not nxt:
+                break
+            if not isinstance(nxt, str) or not nxt.startswith("https://api.massive.com/"):
+                counts["massive_bad_next_url"] = 1                     # the key is never sent to another host
+                break
+            if page >= pages:
+                counts["massive_truncated"] = 1
+                break
+            from short_interest.ssr_corp import _strip_key              # the one next_url key-stripper
+            url, params = _strip_key(nxt), {"apiKey": key}
     except Exception as exc:                                    # noqa: BLE001
         log.warning("medical.sources: massive failed: %s", redact_exc(exc))
         counts["errors"] = counts.get("errors", 0) + 1
-        return []
+        if not paged:
+            return []
     from news_search.core import _iso_to_epoch
     out = []
     for r in rows:

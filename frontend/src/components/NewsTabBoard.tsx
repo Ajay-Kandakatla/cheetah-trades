@@ -41,6 +41,12 @@
  * the /auth/me answer ChartMaps already fetched; this board never fetches it), or on `view=fud` so 📰 stays one tap
  * away. The server is the gate (stealth 404); the flag only hides a chip.
  *
+ * 🌙 Overnight (2026-12-20, Ajay: "create a tab for me or add it to the existing news tab and share me the link"):
+ * `?view=overnight` draws NewsOvernightView (the market board is then NOT mounted). That view DOES print tickers — the
+ * overnight headlines' single tagged symbol, bullish / bearish by the local model's Lopez-Lira & Tang label — as plain
+ * text with no house chip, no lane link and no ranking read of ours (the server's order, printed as served). House
+ * chips there are HIS CALL. The 🌙 chip shows to the primary owner only, or on `view=overnight` (newsViewsShown).
+ *
  * Gates nothing, pushes nothing, sizes nothing. Not advice.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -54,9 +60,11 @@ import {
   type NewsTabPayload, type NtMacro, type NtModelReadBlock, type NtSectors, type NtVerdict, type NtHeadlines,
   type NtWord, type SectorView,
 } from '../lib/newsTab';
-import { NEWS_VIEWS, NEWS_VIEW_FUD, NEWS_VIEW_PARAM, NF_OWNER_ONLY, newsViewParams, parseNewsView } from '../lib/newsFud';
+import { NEWS_VIEW_FUD, NEWS_VIEW_PARAM, newsViewParams, newsViewsShown, parseNewsView } from '../lib/newsFud';
+import { NO_VIEW } from '../lib/newsOvernight';
 import { useCachedUser } from '../hooks/userCache';
 import NewsFudView from './NewsFudView';
+import NewsOvernightView from './NewsOvernightView';
 
 function Reason({ text, testId }: { text?: string | null; testId: string }) {
   return <p className="nt-reason" data-testid={testId}>{text || 'unavailable'}</p>;
@@ -430,12 +438,12 @@ export default function NewsTabBoard() {
   const [params, setParams] = useSearchParams();
   const me = useCachedUser();                                   // never fetches — ChartMaps.tsx:223 already asked /auth/me
   const view = parseNewsView(params.get(NEWS_VIEW_PARAM));
-  const showChips = view === NEWS_VIEW_FUD || !NF_OWNER_ONLY || me?.is_primary_admin === true;
+  const shown = newsViewsShown(view, me?.is_primary_admin === true);
   return (
     <div className="nt-wrap" data-testid="news-tab">
-      {showChips ? (
+      {shown.length ? (
         <div className="nt-chips nt-newsviews" role="group" aria-label="News view">
-          {NEWS_VIEWS.map((v) => (
+          {shown.map((v) => (
             <button key={v.key} type="button" data-testid={`nt-newsview-${v.key}`}
                     className={'nt-chip' + (view === v.key ? ' is-on' : '')} aria-pressed={view === v.key}
                     onClick={() => setParams((prev) => newsViewParams(prev, v.key), { replace: true })}>
@@ -444,7 +452,7 @@ export default function NewsTabBoard() {
           ))}
         </div>
       ) : null}
-      {view === NEWS_VIEW_FUD ? <NewsFudView /> : <MarketBoard />}
+      {view === NEWS_VIEW_FUD ? <NewsFudView /> : view === NO_VIEW ? <NewsOvernightView /> : <MarketBoard />}
     </div>
   );
 }
