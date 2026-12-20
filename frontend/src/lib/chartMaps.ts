@@ -1583,6 +1583,10 @@ export type CmTile = {
    *  `dm_breakout` markers carry only `{date, kind}` and are looked up here. null when both 📝 boxes are unticked
    *  (filterTile); absent on every other tab. UNMEASURED. */
   dm_surges?: DmSurgeBlock | null;
+  /** 📰 overnight-news chip block (2026-12-20, spec news_track §3.4), served by chart_maps/news_overnight_chip.chip_block
+   *  and added in the GET /chart-maps route on a COPY of the tile, for the view's reader's boards only (owner today);
+   *  absent on every other route and for every other user. Parsed by lib/newsOvernightChip. UNMEASURED. */
+  news_overnight?: unknown;
 };
 
 /** 🔀 The served blinker block (backend chart_maps/ema_blink.block). `tier` is one of lib/emaBlink EMA_BLINK_TIERS

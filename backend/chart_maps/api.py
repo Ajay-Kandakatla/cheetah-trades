@@ -193,6 +193,7 @@ async def chart_maps(
                                       "and are off in the UI by default — the "
                                       "frontend asks for them only when one of the "
                                       "three checkboxes is on."),
+    email: Optional[str] = Depends(maybe_current_user),
 ):
     """Chart-ready tiles for one tab.
 
@@ -201,9 +202,15 @@ async def chart_maps(
     resolves `Query(...)` defaults at REQUEST time, so a direct call receives
     the Query OBJECT — which is truthy and has no `.lower()`. That bug shipped
     twice on the demand board (2026-08-14); the coercion lives in one place now.
+
+    📰 `email` (LAST, 2026-12-20) is read ONLY through `_news_overnight_reader`: the view's reader gets the
+    overnight-news chip on a COPY of the board (news_overnight_chip.with_chips — board()'s objects, memoised across
+    requests, are never written). A direct call passes the Depends OBJECT = a non-reader. Display only.
     """
+    reader = isinstance(email, str) and bool(email) and _news_overnight_reader(email)
+
     def _run():
-        return board_mod.board(
+        out = board_mod.board(
             tab=tab if isinstance(tab, str) else "vcp",
             limit=limit if isinstance(limit, int) else board_mod.LIMIT_DEFAULT,
             days=days if isinstance(days, int) else board_mod.BARS_DEFAULT,
@@ -239,6 +246,13 @@ async def chart_maps(
             min_room=(float(min_room) if isinstance(min_room, (int, float))
                       and not isinstance(min_room, bool) else None),
         )
+        if reader:
+            try:
+                from . import news_overnight_chip as NOCH
+                out = NOCH.with_chips(out)[0]            # ONE Mongo read; a NEW dict when a tile matched — board()'s objects are never written  [fixed: C5]
+            except Exception as exc:                     # noqa: BLE001 — a chip never breaks a board
+                log.debug("chart-maps: overnight news chip skipped: %s", exc)
+        return out
 
     return JSONResponse(await asyncio.to_thread(_run))
 
@@ -1278,6 +1292,30 @@ async def chart_maps_news_overnight(session: Optional[str] = Query(None),
     from . import news_overnight
     s = session if isinstance(session, str) else None
     return JSONResponse(_scrub(await asyncio.to_thread(lambda: news_overnight.served(session=s))))
+
+
+@router.get("/chart-maps/news/overnight/chips")
+async def chart_maps_news_overnight_chips(email: str = Depends(current_user_email)):
+    """📰 Overnight-news chips (Ajay 2026-12-20) — the current session's per-symbol chip map for the SEPA cards
+    (news_overnight_chip.chip_map: ONE labels read + the view's own aggregate; no kick). The view's readers only
+    (news_overnight_core.READERS; anyone else the stealth 404 before any store call). UNMEASURED; gates nothing."""
+    if not _news_overnight_reader(email):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import news_overnight_chip as NOCH
+    return JSONResponse(_scrub(await asyncio.to_thread(NOCH.chip_map)))
+
+
+@router.get("/chart-maps/news/overnight/track")
+async def chart_maps_news_overnight_track(email: str = Depends(current_user_email)):
+    """🧾 Overnight-news track record (Ajay 2026-12-20) — the label's actual win rate per settled session beside that
+    day's base (news_overnight_track.served: Mongo reads only, no settle, no score). The view's readers only (the
+    stealth 404 before any store call). Display only."""
+    if not _news_overnight_reader(email):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from rotation.api import _scrub
+    from . import news_overnight_track as NOT_
+    return JSONResponse(_scrub(await asyncio.to_thread(NOT_.served)))
 
 
 @router.get("/chart-maps/ipo/upcoming/{symbol}")

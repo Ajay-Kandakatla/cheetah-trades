@@ -50,6 +50,7 @@ import { CardEnrichmentChips } from './CardEnrichmentChips';
 // /growth/tags request no matter how many cards are on screen.
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
+import { NewsOvernightSymbolChip } from './NewsOvernightChip';
 import { SoirModal } from './SoirModal';
 // Real-time tape (accumulation/distribution) + short-interest squeeze chips.
 // Lazy via IntersectionObserver; accumulation polls while the card is visible.
@@ -423,6 +424,7 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
                 board — a dense grid pays only for the names that qualify. */}
             <GrowthChip symbol={row.symbol} />
             <PromoOriginChip symbol={row.symbol} />
+            <NewsOvernightSymbolChip symbol={row.symbol} />
             {owned && (
               <span className="sepa-owned"
                     style={{ color: (owned.pl_pct ?? 0) >= 0 ? '#10b981' : '#ef4444' }}

@@ -23250,6 +23250,51 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📰 Overnight chip + 🧾 track record (2026-12-20): one engine, Mongo reads only, owner only, display only',
+    file: '../backend/chart_maps/news_overnight_chip.py',
+    // Ajay 2026-12-20: "During our scan for all stocks use this new results to have a bullish or bearish sentiment and
+    // also maintaing a track record... of if the reaction is actual winrate". Pins: the chip aggregates through the view's
+    // own news_overnight_core (no second engine, no model call on a request); the track record takes its numbers from the
+    // pinned measure script; neither imports a gate / push / Auto-Pilot module; both GETs are reader-gated; the chip is
+    // never mounted on the 🚩 Gajjala / 👀 Watch boards; the ✨ quotes him and says Display only / UNMEASURED / Not advice.
+    checks: (chip) => {
+      const errs = [];
+      if (!/from \. import news_overnight_core as C/.test(chip)) errs.push('news_overnight_chip.py must aggregate through news_overnight_core (one engine)');
+      let track = '';
+      try { track = read('../backend/chart_maps/news_overnight_track.py'); } catch { errs.push('news_overnight_track.py is unreadable'); }
+      if (!/news_overnight_measure/.test(track)) errs.push('news_overnight_track.py must take its statistics from studies/news_overnight_measure (one engine)');
+      for (const [n, src] of [['news_overnight_chip.py', chip], ['news_overnight_track.py', track]]) {
+        if (/alert_gates|notify|push_|autopilot/.test(src)) errs.push(`${n} must not import a gate, push or Auto-Pilot module (display only)`);
+        if (/ollama|_call_model|chat_completion/i.test(src)) errs.push(`${n} must never call a model on a request`);
+        if (/insert_one|update_one|replace_one|insert_many|update_many|delete_/.test(src)) errs.push(`${n} must only read the store`);
+      }
+      let api = '';
+      try { api = read('../backend/chart_maps/api.py'); } catch { errs.push('chart_maps/api.py is unreadable'); }
+      for (const route of ['/chart-maps/news/overnight/chips', '/chart-maps/news/overnight/track']) {
+        const i = api.indexOf(`@router.get("${route}")`);
+        if (i < 0) { errs.push(`api.py must serve GET ${route}`); continue; }
+        const body = api.slice(i, i + 900);
+        if (!/if not _news_overnight_reader\(email\):\s*\n\s*raise HTTPException\(status_code=404/.test(body)) errs.push(`${route} must 404 a non-reader before any store call`);
+      }
+      for (const f of ['src/components/GajjalaBoard.tsx', 'src/components/GajjalaWatchBoard.tsx']) {
+        let src = '';
+        try { src = read(f); } catch { continue; }
+        if (/NewsOvernight(Symbol)?Chip|useNewsOvernightChips/.test(src)) errs.push(`${f} must not mount the 📰 chip (landing-declutter rule)`);
+      }
+      let nf = '';
+      try { nf = read('src/lib/newFeatures.ts'); } catch { errs.push('newFeatures.ts is unreadable'); }
+      const at = nf.indexOf("id: 'chart-maps-news-overnight-track-2026-12-20'");
+      if (at < 0) errs.push('the ✨ entry chart-maps-news-overnight-track-2026-12-20 is missing');
+      else {
+        const e = nf.slice(at, at + 2600);
+        if (!e.includes('During our scan for all stocks use this new results to have a bullish or bearish sentiment')) errs.push('the ✨ must quote him verbatim');
+        for (const w of ['Display only', 'UNMEASURED', 'Not advice', 'scored after the open', '0 of 275 SEPA candidates']) if (!e.includes(w)) errs.push(`the ✨ must say "${w}"`);
+        if (/b[o]unc/i.test(e)) errs.push('the ✨ must never say the b-word');
+      }
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

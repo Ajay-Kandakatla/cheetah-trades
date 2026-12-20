@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import { GgFoldBody, GgFoldToggle } from './GgFold';
+import NewsOvernightTrack from './NewsOvernightTrack';
 import {
   NO_COL_BEAR, NO_COL_BULL, NO_FOLD_KEY, NO_PATH, NO_SESSION_PARAM, NO_UNAVAILABLE,
   noBadge, noCount, noEtTime, noFilterLine, noFmtScore, noHeadlines, noLabelTone, noObj, noReaction, noRows,
@@ -229,6 +230,7 @@ export default function NewsOvernightView() {
       {verdictLine ? <p className="nt-muted no-line" data-testid="no-verdict">{verdictLine}</p> : null}
       {stateLine ? <p className="nt-muted no-line" data-testid="no-state">{stateLine}</p> : null}
       <Fold p={p} />
+      <NewsOvernightTrack onStep={step} />
       <div className="no-cols" data-testid="no-cols">
         <Column side="bull" title={NO_COL_BULL} rows={noRows(p.bullish)} />
         <Column side="bear" title={NO_COL_BEAR} rows={noRows(p.bearish)} />

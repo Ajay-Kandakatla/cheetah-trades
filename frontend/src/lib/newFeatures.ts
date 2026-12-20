@@ -1144,6 +1144,19 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-20',
     route: '/chart-maps?tab=news&view=overnight',
   },
+  // 📰 Overnight-news chip on SEPA cards + Chart Maps tiles, and the 🧾 Track record fold in the 🌙 view (Ajay 2026-12-20,
+  // verbatim in the label). Spec news_track rev 2. BE chart_maps/news_overnight_chip.py (chip_map from ONE labels find +
+  // news_overnight_core.aggregate; with_chips copies, board() untouched), chart_maps/news_overnight_track.py (served(),
+  // every number from studies/news_overnight_measure), GET /chart-maps/news/overnight/{chips,track}, owner only. FE
+  // components/NewsOvernightChip.tsx + hooks/useNewsOvernightChips.ts, components/NewsOvernightTrack.tsx. Not on 🚩/👀.
+  // Pinned by scripts/contracts.mjs ("📰 Overnight chip + 🧾 track record (2026-12-20)"). Display only, 🟡 GG, UNMEASURED.
+  // Docs docs/chart_maps/news_overnight_{chip,track}*_2026_12_20.md.
+  {
+    id: 'chart-maps-news-overnight-track-2026-12-20',
+    label: "📰 Overnight news on the scan + 🧾 Track record — you asked: “During our scan for all stocks use this new results to have a bullish or bearish sentiment and also maintaing a track record... of if the reaction is actual winrate”. SEPA cards and Chart Maps tiles now carry a small 📰 chip when that stock had an overnight headline: bullish, bearish or no read, with the count; tap it to open the 🌙 Overnight news view on that session. Few names get one — only stocks with their own overnight headline; on the 12-21 session 0 of 275 SEPA candidates had a bullish or bearish read (7 had any label). The 🌙 view gains a closed 🧾 Track record fold: per session, the bullish and bearish win rates (open→close and gap) with the mean move beside each, against that day's base rate for all labelled names, plus the cost line. The first settled session (12-18) was scored after the open, so it sits in its own dimmed row and never counts toward the record. UNMEASURED and TOO SMALL until the record fills. Not on 🚩 Gajjala or 👀 Watch. Display only — no gate, sort, filter or alert changes. Not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=news&view=overnight',
+  },
   // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20, verbatim in the label). Spec dm_surge
   // rev 2 (scratchpad dm_surge/spec.md §4 main-session). BE chart_maps/dm_surges.py (find_surges = his number, breakouts
   // = sepa.volume.breakout_points verbatim, what was on file = chart_maps.fallen_catalysts), built in the DM memo and

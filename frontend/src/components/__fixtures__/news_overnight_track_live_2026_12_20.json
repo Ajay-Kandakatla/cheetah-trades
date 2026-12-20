@@ -1,0 +1,287 @@
+{
+ "ok": true,
+ "reason": null,
+ "generated_at_iso": "2026-12-20T18:08:05Z",
+ "prompt_version": "ll_tang_v6.sys1",
+ "badge": "UNMEASURED",
+ "measured": false,
+ "verdict_line": null,
+ "state": "empty",
+ "state_line": "No session scored before the open has settled yet. A session's row fills from the day after it closes, once it is settled.",
+ "late_line": "72 name-sessions in 1 session were scored after the open — the label was not on screen before the move. Shown apart, never pooled.",
+ "pending_line": null,
+ "sessions": [
+  {
+   "session": "2026-12-21",
+   "state": "open",
+   "scored": null,
+   "bull": {
+    "names": 4,
+    "final": 0,
+    "live": 0,
+    "pending": 4,
+    "no_bars": 0,
+    "wins": 0,
+    "win_rate_pct": null,
+    "mean_pct": null,
+    "gap_final": 0,
+    "gap_wins": 0,
+    "gap_win_rate_pct": null,
+    "gap_mean_pct": null
+   },
+   "bear": {
+    "names": 6,
+    "final": 0,
+    "live": 0,
+    "pending": 6,
+    "no_bars": 0,
+    "wins": 0,
+    "win_rate_pct": null,
+    "mean_pct": null,
+    "gap_final": 0,
+    "gap_wins": 0,
+    "gap_win_rate_pct": null,
+    "gap_mean_pct": null
+   },
+   "base": {
+    "names": 67,
+    "final": 0,
+    "live": 0,
+    "pending": 67,
+    "no_bars": 0,
+    "up": 0,
+    "up_rate_pct": null,
+    "down": 0,
+    "down_rate_pct": null,
+    "gap_final": 0,
+    "gap_up_rate_pct": null,
+    "gap_down_rate_pct": null
+   }
+  },
+  {
+   "session": "2026-12-18",
+   "state": "final",
+   "scored": "after_open",
+   "bull": {
+    "names": 27,
+    "final": 27,
+    "live": 0,
+    "pending": 0,
+    "no_bars": 0,
+    "wins": 18,
+    "win_rate_pct": 66.7,
+    "mean_pct": 1.19,
+    "gap_final": 27,
+    "gap_wins": 19,
+    "gap_win_rate_pct": 70.4,
+    "gap_mean_pct": 0.16
+   },
+   "bear": {
+    "names": 3,
+    "final": 3,
+    "live": 0,
+    "pending": 0,
+    "no_bars": 0,
+    "wins": 0,
+    "win_rate_pct": 0.0,
+    "mean_pct": 8.93,
+    "gap_final": 3,
+    "gap_wins": 3,
+    "gap_win_rate_pct": 100.0,
+    "gap_mean_pct": -3.4
+   },
+   "base": {
+    "names": 72,
+    "final": 72,
+    "live": 0,
+    "pending": 0,
+    "no_bars": 0,
+    "up": 49,
+    "up_rate_pct": 68.1,
+    "down": 23,
+    "down_rate_pct": 31.9,
+    "gap_final": 72,
+    "gap_up_rate_pct": 54.2,
+    "gap_down_rate_pct": 44.4
+   }
+  }
+ ],
+ "cumulative": {
+  "live": null,
+  "late": {
+   "kind": "late",
+   "label": "Scored after the open",
+   "sessions": 1,
+   "study_sessions": 1,
+   "bull": {
+    "final": 27,
+    "symbols": 27,
+    "wins": 18,
+    "win_rate_pct": 66.7,
+    "mean_pct": 1.19,
+    "gap_final": 27,
+    "gap_wins": 19,
+    "gap_win_rate_pct": 70.4,
+    "gap_mean_pct": 0.16
+   },
+   "bear": {
+    "final": 3,
+    "symbols": 3,
+    "wins": 0,
+    "win_rate_pct": 0.0,
+    "mean_pct": 8.93,
+    "gap_final": 3,
+    "gap_wins": 3,
+    "gap_win_rate_pct": 100.0,
+    "gap_mean_pct": -3.4
+   },
+   "base": {
+    "final": 72,
+    "up": 49,
+    "up_rate_pct": 68.1,
+    "down": 23,
+    "down_rate_pct": 31.9,
+    "gap_final": 72,
+    "gap_up_rate_pct": 54.2,
+    "gap_down_rate_pct": 44.4
+   },
+   "excess": {
+    "bull": {
+     "sessions": 1,
+     "win_pts": -1.4,
+     "win_ci_pts": [
+      null,
+      null
+     ],
+     "mean_pct": -0.35,
+     "mean_ci_pct": [
+      null,
+      null
+     ]
+    },
+    "bear": {
+     "sessions": 1,
+     "win_pts": -31.9,
+     "win_ci_pts": [
+      null,
+      null
+     ],
+     "mean_pct": 7.39,
+     "mean_ci_pct": [
+      null,
+      null
+     ]
+    }
+   },
+   "excess_lines": [
+    "Scored after the open · 🟢 bullish vs the same day's names: win rate −1.4 pts · mean −0.35% (1 session with 2+ bullish names) · TOO SMALL, no interval",
+    "Scored after the open · 🔴 bearish vs the same day's names: win rate −31.9 pts · mean +7.39% (1 session with 2+ bearish names) · TOO SMALL, no interval"
+   ],
+   "price": {
+    "split_usd": 5.0,
+    "unknown": 0,
+    "le": {
+     "label": "prior close ≤ $5",
+     "bull": {
+      "final": 4,
+      "wins": 3,
+      "win_rate_pct": 75.0,
+      "mean_pct": 4.32
+     },
+     "bear": {
+      "final": 1,
+      "wins": 0,
+      "win_rate_pct": 0.0,
+      "mean_pct": 15.66
+     },
+     "base": {
+      "final": 7,
+      "up_rate_pct": 71.4,
+      "down_rate_pct": 28.6
+     }
+    },
+    "gt": {
+     "label": "prior close > $5",
+     "bull": {
+      "final": 23,
+      "wins": 15,
+      "win_rate_pct": 65.2,
+      "mean_pct": 0.65
+     },
+     "bear": {
+      "final": 2,
+      "wins": 0,
+      "win_rate_pct": 0.0,
+      "mean_pct": 5.56
+     },
+     "base": {
+      "final": 65,
+      "up_rate_pct": 67.7,
+      "down_rate_pct": 32.3
+     }
+    }
+   },
+   "too_small": true,
+   "floors": {
+    "sessions": 60,
+    "names": 200,
+    "symbols": 30
+   },
+   "have": {
+    "sessions": 1,
+    "bull_names": 27,
+    "bear_names": 3,
+    "bull_symbols": 27,
+    "bear_symbols": 3
+   },
+   "ci_level_pct": 95,
+   "ci_method": "the wider of the symbol-clustered and the session-clustered bootstrap",
+   "draws": 2000,
+   "seed": 20261220
+  }
+ },
+ "cost": {
+  "levels_bps": [
+   5,
+   10,
+   20
+  ],
+  "verdict_bps": 10,
+  "paper_break_bps": 20,
+  "round_trips": 2,
+  "n_sessions": 0,
+  "gross_pct": null,
+  "net_pct": {
+   "5": null,
+   "10": null,
+   "20": null
+  },
+  "gross_ci_pct": [
+   null,
+   null
+  ],
+  "line": "Long-short: no session scored before the open yet with 2 or more names on both sides.",
+  "paper_line": "The paper's own trade is unprofitable at 20 bps round-trip.",
+  "citation_label": "Lopez-Lira & Tang, \"Can ChatGPT Forecast Stock Price Movements?\", arXiv 2304.07619v6 §6.2",
+  "citation_url": "https://arxiv.org/pdf/2304.07619v6"
+ },
+ "counts": {
+  "sessions_listed": 2,
+  "sessions_open": 1,
+  "sessions_pending": 0,
+  "sessions_settled": 1,
+  "sessions_no_bars": 0,
+  "names_final": 72,
+  "names_final_live": 0,
+  "names_final_late": 72,
+  "names_pending": 67,
+  "names_no_bars": 0,
+  "names_before_cutoff": 0,
+  "sessions_before_cutoff": 0,
+  "sessions_refused_only": 0
+ },
+ "left_out_line": null,
+ "summary_line": "Track record: no session scored before the open has settled yet.",
+ "note": "A win: open→close above 0 for a bullish name, below 0 for a bearish name; exactly 0 is neither. Costs are not in a win. The gap happens before the open and cannot be bought at the prior close — a record only. Base ↑ / ↓: the share of ALL labelled names that day, any label, whose open→close was above / below 0. Vs the same day's names: a side's win rate minus that day's base, and its mean minus the mean of all that day's names, averaged over the sessions with 2 or more names on that side. Scored after the open: the label was written after the session opened and was not on screen before the move. Pending and no-bar names are counted and left out of every rate. Sessions from the model's cutoff date on. Display only.",
+ "min_leg_names": 2
+}

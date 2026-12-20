@@ -522,3 +522,19 @@ critic/probe1.py (stored model-read latency) · critic/probe2.py (cache vs final
 ```
 
 The probe headlines: `news_llm/build/probe_titles.jsonl` (550 rows, 2026-12-20).
+
+## 17. 📰 Chip on the scan + 🧾 Track record (2026-12-20)
+
+Ajay 2026-12-20: "During our scan for all stocks use this new results to have a bullish or bearish sentiment and also maintaing a track record... of if the reaction is actual winrate".
+
+| Part | Code | Route | Doc |
+|---|---|---|---|
+| 📰 chip on Chart Maps tiles + SEPA cards | `chart_maps/news_overnight_chip.py` · FE `NewsOvernightChip.tsx`, `useNewsOvernightChips.ts` | `GET /chart-maps` (reader only, on a copy) · `GET /chart-maps/news/overnight/chips` | `news_overnight_chip_2026_12_20.md` · `news_overnight_chip_frontend_2026_12_20.md` |
+| 🧾 Track record fold in the 🌙 view | `chart_maps/news_overnight_track.py` (numbers from `studies/news_overnight_measure.py`) · FE `NewsOvernightTrack.tsx` | `GET /chart-maps/news/overnight/track` | `news_overnight_track_2026_12_20.md` · `news_overnight_track_frontend_2026_12_20.md` |
+
+- Both are display only, reader-gated (stealth 404), Mongo reads only, and never call the model on a request. Not on 🚩 Gajjala / 👀 Watch / 🥇 Luk.
+- Reach: only a name with its own overnight single-ticker headline gets a chip. On the 12-21 session, 0 of 275 SEPA candidates had a bullish or bearish read (7 had any label).
+- The first settled session (2026-12-18, 72 names) was scored after the open, so it sits in its own dimmed "Scored after the open" row and is never pooled into the record. The live record stays empty until a session scored before the open settles.
+- Real-payload proof: `served()` against the live store on 2026-12-20 13:08 ET, median 2.9 ms; saved as `frontend/src/components/__fixtures__/news_overnight_track_live_2026_12_20.json` and run through the real fold in `NewsOvernightTrack.live.test.tsx`.
+- Who else does this (outside check, 2026-12-20): nobody found publishes a per-headline overnight label graded against the next gap and open→close with a base rate, costs and an interval. The full sweep is in the session scratchpad `news_track/WHO_ELSE.md` and `w4_free.md`.
+- New HIS CALL items: the spec's §7 list (20 items), led by how sessions get settled (cron or not), backfill, which labels headline the record, and reach ("all stocks").

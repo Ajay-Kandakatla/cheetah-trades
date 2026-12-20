@@ -1,0 +1,29 @@
+/* 🧾 Track record fold inside the 🌙 Overnight news view (2026-12-20, spec §3.5). Ajay 2026-12-20: "also maintaing a
+   track record... of if the reaction is actual winrate".
+   Neutral ink: no value-driven colour. The rows scored after the open and the too-small blocks are dimmed by opacity
+   only; the price sub-rows are indented. Phone (430 / 375 px): the table scrolls sideways INSIDE .ntr-scroll, the page
+   never does; the first column stays put. No fixed pixel width on the table or a column. */
+
+.ntr { min-width: 0; max-width: 100%; }
+.ntr > summary { cursor: pointer; font-size: 0.82rem; }
+.ntr-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; padding-top: 6px; }
+.ntr-headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.ntr-line { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.ntr-scroll { overflow-x: auto; min-width: 0; max-width: 100%; }
+.ntr-table { border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.ntr-table th, .ntr-table td {
+  padding: 3px 8px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--hairline, rgba(255, 255, 255, 0.08));
+}
+.ntr-table thead th { font-weight: 600; opacity: 0.85; }
+.ntr-first { position: sticky; left: 0; z-index: 1; background: var(--surface, var(--bg, #111)); font-weight: 600; }
+.ntr-num { text-align: right; }
+.ntr-session { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; }
+
+.ntr-cum { font-weight: 600; }
+.ntr-cum--too-small { opacity: 0.75; }
+.ntr-cum--late { opacity: 0.6; }
+.ntr-row--late { opacity: 0.6; }
+.ntr-sub { opacity: 0.8; }
+.ntr-sub > .ntr-first { padding-left: 18px; font-weight: 400; }

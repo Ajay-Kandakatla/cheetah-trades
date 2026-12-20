@@ -1,0 +1,10 @@
+/* 📰 NewsOvernightChip (2026-12-20, spec news_track §3.4). The chip is a <button> wearing the house chip class
+   (cm-badge on tiles, sepa-tag on SEPA cards); white-space: nowrap comes from that class. Neutral body: the side reads
+   from the SERVED 🟢 / 🔴 dot and word; only a 1px left rule in the Overnight view's own bull / bear colours tells the
+   side apart, and a no-read chip is dimmed. No value-driven colour beyond the side. */
+
+/* font-family only (not the `font` shorthand): the shorthand would also reset the house chip's font-size / weight. */
+.noc-chip { cursor: pointer; font-family: inherit; }
+.noc-chip--bullish { border-left: 1px solid var(--positive, #22c55e); }
+.noc-chip--bearish { border-left: 1px solid var(--negative, #f87171); }
+.noc-chip--no_read { opacity: 0.7; }
