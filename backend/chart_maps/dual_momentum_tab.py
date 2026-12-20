@@ -46,6 +46,13 @@ pool+1 .. NEAR_MULT*pool (`dm_next.split`). `next_streak` is the sessions
 ledger's read (`dm_next_store.streaks`: ONE find, no price frame) for those
 names. The board turns them into the served fact block (`dm_next.block`);
 it gates, sorts, pushes and alerts nothing. This module still writes nothing.
+
+📝 SURGE AND BREAKOUT NOTES (Ajay 2026-12-20). One more guarded step in
+`build`: `chart_maps.dm_surges.build` over the pool's symbols (cached frames
+and cached catalyst sources only, never a fetch, never a write), stored on the
+entry as `surges` + `surge_read_ms`. A failure is a warning and `surges: None`;
+the tab still builds. The board copies the stored notes onto the shown tiles
+after the bar attach and never mutates them. UNMEASURED, display only.
 """
 from __future__ import annotations
 
@@ -180,7 +187,14 @@ def _next_streak(syms, lo, hi):
     return dm_next_store.streaks(syms, lo=lo, hi=hi)
 
 
-def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None) -> dict:
+def _surge_notes(syms):
+    """📝 The surge / breakout notes for the pool (lazy import)."""
+    from chart_maps import dm_surges
+    return dm_surges.build(syms)
+
+
+def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
+          surge_fn=None) -> dict:
     """ONE engine call with the page's defaults (only `top_n` differs; the
     rank does not depend on it) + ONE scan read for the pool's rows.
     WIDENED 2026-12-19 (⏭️ next in line): the call asks for
@@ -237,6 +251,15 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None) -> dict
             log.warning("dual momentum tab: next-in-line sessions unreadable: %s", exc)
             streak = None
         next_ms = round((time.time() - t1) * 1000.0, 2)
+    # 📝 surge / breakout notes (2026-12-20) — guarded: a failure never fails the build
+    t2 = time.time()
+    try:
+        surges = (surge_fn or _surge_notes)(
+            [str(p.get("symbol") or "").upper() for p in top])
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dual momentum tab: surge notes unavailable: %s", exc)
+        surges = None
+    surge_ms = round((time.time() - t2) * 1000.0, 2)
     now_ts = time.time()
     log.info("dual momentum tab: built in %.2fs — %d in the pool, %d next in line, "
              "next-in-line read %.1f ms", now_ts - t0, len(top), len(near), next_ms)
@@ -253,6 +276,8 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None) -> dict
             "next": near,
             "next_streak": streak,
             "next_read_ms": float(next_ms),
+            "surges": surges,
+            "surge_read_ms": float(surge_ms),
             "scan_rows": scan_rows}
 
 
@@ -610,7 +635,8 @@ def _scan_txt(v) -> str:
 
 def _block(state: str, *, entry: Optional[dict], counts, sort, header: str,
            filters: Optional[dict] = None, cap_sort: Optional[dict] = None,
-           next_in_line: Optional[dict] = None) -> dict:
+           next_in_line: Optional[dict] = None,
+           surge_notes: Optional[dict] = None) -> dict:
     e = entry or {}
     return {"state": state, "regime": e.get("regime"),
             "regime_line": regime_line(e.get("regime")) if entry else None,
@@ -622,16 +648,19 @@ def _block(state: str, *, entry: Optional[dict], counts, sort, header: str,
             "built_at": e.get("built_at"),
             "scan_generated_at": e.get("scan_generated_at"),
             "page_route": PAGE_ROUTE, "measured": MEASURED, "filters": filters,
-            "cap_sort": cap_sort, "next_in_line": next_in_line}
+            "cap_sort": cap_sort, "next_in_line": next_in_line,
+            "surge_notes": surge_notes}
 
 
 def ready_block(counts: dict, *, entry: dict, sort: str, themes_first: bool,
                 filters: Optional[dict] = None, cap_sort: Optional[dict] = None,
-                next_in_line: Optional[dict] = None) -> dict:
+                next_in_line: Optional[dict] = None,
+                surge_notes: Optional[dict] = None) -> dict:
     return _block("ready", entry=entry, counts=counts, sort=sort,
                   header=header_text(counts, entry=entry, sort=sort,
                                      themes_first=themes_first), filters=filters,
-                  cap_sort=cap_sort, next_in_line=next_in_line)
+                  cap_sort=cap_sort, next_in_line=next_in_line,
+                  surge_notes=surge_notes)
 
 
 def warming_block() -> dict:

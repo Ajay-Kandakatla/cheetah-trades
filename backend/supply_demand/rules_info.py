@@ -85,6 +85,12 @@ SECTION_KEYS = ("in_demand", "deep_demand", "alerts", "autopilot",
                 # own section for the ⚡ reason: UNMEASURED, and it gates
                 # nothing.
                 "key_levels",
+                # 📝 DM SURGE NOTES (2026-12-20) — the surge / breakout notes on
+                # the 🏎️ Dual Momentum charts. Its own section because it is
+                # UNMEASURED, display only, and every number is a named constant
+                # of chart_maps.dm_surges. BEFORE "zone_pad" so the zone_pad →
+                # qqq_flow → long_term → … → short_interest pins stay put.
+                "dm_surge_notes",
                 # 🧱 ZONE PAD (2026-09-30) — the 1% stop-side pad under demand
                 # floors and support key levels. Its own section because it
                 # moves a line on every board above, and every HIS CALL behind
@@ -866,6 +872,12 @@ def sections() -> dict:
         out["key_levels"] = _key_levels_section()
     except Exception as exc:                                   # noqa: BLE001
         log.debug("rules_info: key levels section unavailable: %s", exc)
+
+    # ── 📝 DM surge notes ──────────────────────────────────
+    try:
+        out["dm_surge_notes"] = _dm_surge_notes_section()
+    except Exception as exc:                                   # noqa: BLE001
+        log.debug("rules_info: dm surge notes section unavailable: %s", exc)
 
     # ── 🧱 Zone pad ────────────────────────────────────────
     try:
@@ -2039,6 +2051,23 @@ def _fallen_section() -> dict:
         "stops": ["No stop, no target, no size: a list and its reads. The demand band on each "
                   "card is the demand engine's own."],
         "alerts": ["Pushes nothing — no alert kind reads this tab."],
+        "note": _DISCLAIMER,
+    }
+
+
+def _dm_surge_notes_section() -> dict:
+    """📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (2026-12-20)
+    — the picks ARE `chart_maps.dm_surges.rules_lines()`, the same lines the
+    fold under the grid prints, every number from that module's constants.
+    Imported LAZILY, like the 📉 section. No numeric literal in this source."""
+    from chart_maps import dm_surges as DS
+    from chart_maps import dual_momentum_tab as DMT
+    return {
+        "title": f"{DS.BOARD_HEADLINE_WORDS} — {DMT.MARK} Dual Momentum charts",
+        "emoji": DS.MARK,
+        "picks": DS.rules_lines(),
+        "stops": ["No stop, no target, no size: notes on a chart."],
+        "alerts": ["Pushes nothing — no alert kind reads these notes."],
         "note": _DISCLAIMER,
     }
 

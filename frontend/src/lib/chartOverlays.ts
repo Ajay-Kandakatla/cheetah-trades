@@ -11,6 +11,7 @@
  * Pure module — the component stays dumb and the filtering is testable.
  */
 import type { CmTile } from './chartMaps';
+import { DM_BREAKOUT_COLOR, DM_SURGE_COLOR, filterDmSurges } from './dmSurges';
 
 export type OverlayGroup = {
   key: string;
@@ -127,6 +128,17 @@ export const OVERLAY_GROUPS: OverlayGroup[] = [
   { key: 'key_levels', label: '\u{1F511} Key levels', swatch: 'var(--cm-key, #d946ef)',
     hint: 'Regular-session (RTH) highs and lows of the prior day, week, month and 52 weeks — each frozen at the close of its own period and never recalculated during the day — plus the pre-market high/low on the 5-minute frames. Dashed = the price is through it now, or closed through it today. One above and one below the price on the cards, two on the Support tab and the \u{1F511} Key Levels tab. Unmeasured — a drawing, not a signal.',
     lineTones: ['key', 'key_broken'] },
+  // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20: "Add notes on the charts with
+  // pointers on when the bursts happened and why", and "add when there are breakouts"). Two boxes because he named two
+  // things. NO DIGIT in either label or hint (spec dm_surge §3.6, C7): the rule and its numbers are SERVED in the 📝
+  // fold under the grid, built from the backend's constants, so a changed constant can never disagree with this text.
+  // Display only, UNMEASURED. The box also governs the words: filterTile empties the tile's `dm_surges` rows with it.
+  { key: 'dm_surge', label: '📝 Surge notes', swatch: DM_SURGE_COLOR,
+    hint: 'a note on the first bar of a surge — how far and how long, and what this app had on file when it began; a small word on a later bar is a dated item that came out during it. A date that lines up, never proof of cause. The rule and its numbers are in the 📝 fold under the grid.',
+    markerKinds: ['dm_surge', 'dm_event'] },
+  { key: 'dm_breakout', label: 'Breakout marks', swatch: DM_BREAKOUT_COLOR,
+    hint: 'the Breakouts page’s own breakout days, a small mark over the bar — the rule is in the 📝 fold under the grid.',
+    markerKinds: ['dm_breakout'] },
 ];
 
 /** The families that are ON when he has never touched a checkbox.
@@ -157,7 +169,11 @@ export const DEFAULT_ON = ['demand', 'supply', 'board', 'order_block', 'position
   // 🔑 Key levels (2026-09-25) are ON by the same rule: a drawing he asked for
   // by name ("give it a brigh color in the chart"), gating nothing. A saved v2
   // hidden-set cannot list a key that did not exist, so no LS_KEY bump.
-  'key_levels'];
+  'key_levels',
+  // 📝 Surge notes and breakout marks (2026-12-20) are ON: he asked for both by name ("add when there are breakouts
+  // and rapid", "Add notes on the charts"). Whether "Breakout marks" should start OFF is HIS CALL 7 of the spec.
+  // ON-by-default families need no LS_KEY bump (a saved v2 set cannot list a key that did not exist).
+  'dm_surge', 'dm_breakout'];
 
 export function defaultHidden(): Set<string> {
   return new Set(OVERLAY_GROUPS.map((g) => g.key).filter((k) => !DEFAULT_ON.includes(k)));
@@ -292,6 +308,8 @@ export function filterTile<T extends Partial<CmTile>>(tile: T, hidden: Set<strin
     // 🔑 The key-level chip and ▸ more line go with the 🔑 box, exactly like
     // the lines: one checkbox governs the drawing and the words together.
     key_levels: hidden.has('key_levels') ? null : (tile as any).key_levels,
+    // 📝 The surge notes' rows go with their boxes — the drawing AND the words (the key_levels precedent).
+    dm_surges: filterDmSurges((tile as any).dm_surges, hidden.has('dm_surge'), hidden.has('dm_breakout')),
     // 📋 The plan's prices, UNFILTERED (2026-09-25): the "Trade lines" box
     // decides what is DRAWN, never what the card's PLAN row says. Only in this
     // branch, so `filterTile(t, new Set())` stays the identity.

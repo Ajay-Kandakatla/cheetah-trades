@@ -59,6 +59,11 @@ import { VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
 import { GGW_NIGHT_FLAG } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 import type { DepthHeatInput } from '../lib/depthHeat';
 import { DepthHeatLayer } from './DepthHeatLayer';
+import {
+  breakoutAt, DM_BREAKOUT_COLOR, DM_BREAKOUT_KIND, DM_EVENT_KIND, DM_NOTE_FS, DM_NOTE_GAP, DM_NOTE_LEADER,
+  DM_NOTE_LINE_H, DM_NOTE_X_PAD, DM_SURGE_COLOR, DM_SURGE_KIND, eventAt, eventTitle, layoutDmNotes, parseDmSurges, runAt, surgeTitle,
+  type DmNoteOut, type DmSurgeRun,
+} from '../lib/dmSurges';   // 📝 2026-12-20 (spec dm_surge §3.6): the DM tab's surge / breakout notes
 
 const VIEW_W = 620;
 /** The viewBox width every PatternChart draws at by default (👀 Gajjala's Watch sizes a fitted chart's viewBox to its box,
@@ -286,6 +291,36 @@ export const PatternChart = memo(function PatternChart(
     return () => window.removeEventListener('resize', h);
   }, [oneMin]);
 
+  /* 📝 2026-12-20 (spec dm_surge §3.6): the tile's dm_surge / dm_event markers that have a bar AND a served row in
+   * `tile.dm_surges`, collected once per tile (above the early return — hook order). The layout runs once below, when
+   * the geometry exists; a dm_* marker with no row is never collected and draws nothing. */
+  const dm = useMemo(() => {
+    const block = parseDmSurges(tile.dm_surges);
+    const out: Array<{ key: string; i: number; rank: 0 | 1; date: string; run?: DmSurgeRun;
+                       ev?: { word: string; texts: string[] } }> = [];
+    if (!block) return { block, notes: out };
+    const seen = new Set<string>();
+    for (const m of layers.markers || []) {
+      if (m.kind !== DM_SURGE_KIND && m.kind !== DM_EVENT_KIND) continue;
+      const key = `${m.kind}:${m.date}`;
+      if (seen.has(key)) continue;
+      const i = markerIndex(bars, m.date);
+      if (i < 0) continue;
+      if (m.kind === DM_SURGE_KIND) {
+        const run = runAt(block, m.date);
+        if (!run) continue;
+        out.push({ key, i, rank: 0, date: m.date, run });
+      } else {
+        const ev = eventAt(block, m.date);
+        if (!ev) continue;
+        out.push({ key, i, rank: 1, date: m.date, ev });
+      }
+      seen.add(key);
+    }
+    return { block, notes: out };
+  }, [tile.dm_surges, layers.markers, bars]);
+  const dmNotes = dm.notes;
+
   if (!bars.length) return null;
 
   /* 📊 The volume pane (Ajay 2026-10-13: "show me volume on our charts ...
@@ -426,6 +461,37 @@ export const PatternChart = memo(function PatternChart(
     // 📊 the rows shrink with the price pane, so a circle keeps its side
     rowScale: H / SVG_H,
   });
+  /* 📝 The surge notes' layout — ONE pass for the tile (lib/dmSurges.layoutDmNotes): surge notes before later marks,
+   * each tries below then above before it gives up any text. Keyed `${kind}:${date}`. No dm_* row → empty map. */
+  const dmLayout = new Map<string, DmNoteOut>();
+  if (dmNotes.length) {
+    const placed = layoutDmNotes(dmNotes.map((n) => ({
+      key: n.key, rank: n.rank, x: sx(n.i),
+      yLow: yFor(bars[n.i].l, domain, H, PAD_Y), yHigh: yFor(bars[n.i].h, domain, H, PAD_Y),
+      label: n.run ? n.run.label : '',
+      word: (n.run ? n.run.word : n.ev?.word) || undefined,
+      theme: (n.run && n.run.theme_note) || undefined,
+    })), { plotW, top: PAD_Y, bottom: H - PAD_Y });
+    for (const o of placed) dmLayout.set(o.key, o);
+  }
+  const dmByKey = new Map(dmNotes.map((n) => [n.key, n]));
+  const dmCaveat = dm.block?.caveat || '';
+  /** One placed note: a leader from the bar to the text, then the lines (none = the mark alone). */
+  const dmNoteBody = (o: DmNoteOut, color: string) => {
+    const below = o.side === 'below';
+    const y2 = below ? o.tipY + DM_NOTE_LEADER - 1 : o.tipY - DM_NOTE_LEADER + 1;
+    const tx = o.anchor === 'start' ? o.x + DM_NOTE_X_PAD : o.x - DM_NOTE_X_PAD;
+    return (
+      <>
+        <line x1={o.x} y1={o.tipY} x2={o.x} y2={y2} stroke={color} strokeWidth={1} opacity={0.9} />
+        {o.lines.map((ln, k) => (
+          <text key={k} x={tx} y={o.textY + k * DM_NOTE_LINE_H} fontSize={DM_NOTE_FS}
+                textAnchor={o.anchor} fill={color}
+                fontWeight={k === 0 ? 700 : 400}>{ln}</text>
+        ))}
+      </>
+    );
+  };
 
   /* Hover readout. `hover` stays null on touch devices and whenever the
    * pointer is outside, so none of this runs on the 24-tile board unless you
@@ -898,6 +964,41 @@ export const PatternChart = memo(function PatternChart(
                         textAnchor={right ? 'end' : 'start'} fill="var(--gold, #c9a227)">
                     {label}
                   </text>
+                </g>
+              );
+            }
+            /* 📝 2026-12-20 (spec dm_surge §3.6): the DM tab's surge notes, later marks and breakout marks. Every word is
+             * read from `tile.dm_surges` by date; a dm_* marker with NO served row draws nothing — never the gold
+             * "confirmed" line below. Display only, UNMEASURED. */
+            if (m.kind === DM_SURGE_KIND || m.kind === DM_EVENT_KIND) {
+              const key = `${m.kind}:${m.date}`;
+              const n = dmByKey.get(key);
+              const o = dmLayout.get(key);
+              if (!n || !o || n.i !== i) return null;
+              if (n.run) {
+                return (
+                  <g key={`mk-${m.date}-${mi}`} className="pc-dm-surge" data-dm-surge={m.date}>
+                    <title>{surgeTitle(n.run, dmCaveat)}</title>
+                    {dmNoteBody(o, DM_SURGE_COLOR)}
+                  </g>
+                );
+              }
+              return (
+                <g key={`mk-${m.date}-${mi}`} className="pc-dm-event" data-dm-event={m.date}>
+                  <title>{eventTitle(n.ev!, dmCaveat)}</title>
+                  {dmNoteBody({ ...o, lines: o.lines.slice(0, 1) }, DM_SURGE_COLOR)}
+                </g>
+              );
+            }
+            if (m.kind === DM_BREAKOUT_KIND) {
+              const bo = breakoutAt(dm.block, m.date);
+              if (!bo) return null;
+              return (
+                <g key={`mk-${m.date}-${mi}`} className="pc-dm-breakout" data-dm-breakout={m.date}>
+                  <title>{bo.text}</title>
+                  <circle cx={x} cy={yFor(bar.h, domain, H, PAD_Y) - DM_NOTE_GAP - 2.4} r={2.2}
+                          fill="none" pointerEvents="all"
+                          stroke={DM_BREAKOUT_COLOR} strokeWidth={1.2} />
                 </g>
               );
             }

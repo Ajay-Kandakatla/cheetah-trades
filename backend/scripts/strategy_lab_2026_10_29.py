@@ -174,7 +174,7 @@ ATTEMPTED_FETCHES: list = []
 
 ROLLING_CACHE_FACT = "price_cache is a rolling 2-year window (prices.py:635)"
 EARNINGS_DATES_FACT = ("sepa/earnings_watch.py keeps only each name's latest Yahoo last_report "
-                       "(earnings_watch.py:99-107 and :240-250); no historical BMO/AMC-stamped "
+                       "(earnings_watch.py:124-127 and :318-335); no historical BMO/AMC-stamped "
                        "announcement-date series is stored")
 CANDIDATES = {
     "c5_reversal": {"status": "runnable", "trial_id": "T01"},

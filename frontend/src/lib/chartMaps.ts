@@ -24,6 +24,7 @@ import type { BurstCounts, BurstRead } from './momentumBurst';
 import { DM_FILTER_PARAM, DM_MODE_ALL, DM_MODE_PARAM } from './dmFilters';
 import { GGW_NIGHT_FLAG } from './ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4): the overnight bar's `s`
 import type { CmDmNextInLine } from './dmNextInLine';   // ⏭️ 2026-12-19 (spec dmnext §3.6): the served next-in-line block
+import type { DmSurgeBlock, DmSurgeBoardNote } from './dmSurges';   // 📝 2026-12-20 (spec dm_surge §3.6): the served surge notes
 import type { CmDmFilterItem, CmDmFilters, CmDmTileFilter } from './dmFilters';
 import { RES_FILTER_PARAM, RES_MODE_PARAM } from './resiliencyFilters';
 import { UV_VIEW_PARAM, UV_VIEW_PEERS } from './undervalueView';
@@ -1149,6 +1150,9 @@ export type CmDualMomentumBoard = {
   /** ⏭️ Next in line (2026-12-19, spec dmnext §3.5): ranks just below the pool on the same ranking — ready state
    *  only, null otherwise. Checked by parseDmNext and printed verbatim by DualMomentumNextInLine. */
   next_in_line?: CmDmNextInLine | null;
+  /** 📝 Surge and breakout notes (2026-12-20, spec dm_surge §3.4): how to read the chart notes — ready state only,
+   *  null otherwise. Checked by parseDmSurgeBoard and printed verbatim by DmSurgeBoardNote. UNMEASURED. */
+  surge_notes?: DmSurgeBoardNote | null;
 };
 
 /** 💰 The served market-cap order block (chart_maps/dual_momentum_tab.cap_block). */
@@ -1574,6 +1578,11 @@ export type CmTile = {
    *  (backend chart_maps/ema_blink.block) — Gajjala cards, 👀 frames, 🥇 Luk cards and every daily board (the latest
    *  CLOSED bar). null / absent = no read → no dot, no line. Information only, UNMEASURED; words SERVED. */
   ema_blink?: CmEmaBlink | null;
+  /** 📝 🏎️ Dual Momentum tab only (2026-12-20, spec dm_surge §3.4): the surges, breakouts and what was on file at
+   *  each, every sentence SERVED (chart_maps/dm_surges.tile_block). The tile's `dm_surge` / `dm_event` /
+   *  `dm_breakout` markers carry only `{date, kind}` and are looked up here. null when both 📝 boxes are unticked
+   *  (filterTile); absent on every other tab. UNMEASURED. */
+  dm_surges?: DmSurgeBlock | null;
 };
 
 /** 🔀 The served blinker block (backend chart_maps/ema_blink.block). `tier` is one of lib/emaBlink EMA_BLINK_TIERS

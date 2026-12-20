@@ -101,6 +101,7 @@ import IpoUpcomingStrip from '../components/IpoUpcomingStrip';
 import KeyLevelsBoardNote from '../components/KeyLevelsBoardNote';
 import DualMomentumBoardNote from '../components/DualMomentumBoardNote';
 import DualMomentumNextInLine from '../components/DualMomentumNextInLine';
+import { DmSurgeBoardNote, DmSurgeTileFold } from '../components/DmSurgeNotes';   // 📝 2026-12-20 (spec dm_surge §3.6)
 import { DM_FILTER_PARAM, DM_MODE_ALL, DM_MODE_PARAM, dmFiltersParam, parseDmFilters, parseDmMode, type DmFilterKey } from '../lib/dmFilters';
 import AthBoardNote from '../components/AthBoardNote';
 import ResiliencyBoardNote from '../components/ResiliencyBoardNote';
@@ -2403,6 +2404,16 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
                           expandAll={moreAll} />
             <Drop10CardExtras tile={t} />
           </div>
+        ) : tab === 'dual_momentum' && t.dm_surges ? (
+          /* 📝 🏎️ Dual Momentum (2026-12-20): the card plus its closed surge-notes fold as a SIBLING — PatternChart is
+           * one <Link>, and an item's source is a link. A tile without a block renders bare, as before. */
+          <div key={`${t.symbol}-${t.href}`} className="cm-fallen-card cm-dm-card" data-testid={`cm-dm-card-${t.symbol}`}>
+            <PatternChart tile={t} study={data?.explosive_study}
+                          bandStudy={data?.band_structure_study}
+                          burst={burstOn ? (t.burst ?? null) : null}
+                          expandAll={moreAll} />
+            <DmSurgeTileFold block={t.dm_surges} />
+          </div>
         ) : (
           <PatternChart key={`${t.symbol}-${t.href}`} tile={t} study={data?.explosive_study}
                         bandStudy={data?.band_structure_study}
@@ -2420,6 +2431,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         </div>
       ) : null}
       {tab === 'dual_momentum' && data && !data.warming && (data.tab ?? 'dual_momentum') === 'dual_momentum' ? <DualMomentumNextInLine block={data.dual_momentum_board?.next_in_line ?? null} /> : null}
+      {tab === 'dual_momentum' && data && !data.warming && (data.tab ?? 'dual_momentum') === 'dual_momentum' ? <DmSurgeBoardNote block={data.dual_momentum_board?.surge_notes ?? null} /> : null}
 
       {/* ICT only, under the board (Ajay 2026-09-03): the tile legend, how far
         * the dormant loop got, every owner constant the backend actually ran

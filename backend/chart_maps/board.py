@@ -4209,6 +4209,30 @@ def dm_zone_bands(zone) -> list[dict]:
     return out
 
 
+def _attach_dm_surges(tiles: list[dict], notes) -> None:
+    """📝 Copy the memo's surge / breakout notes onto the SHOWN tiles: the tile
+    block as `dm_surges`, its `{date, kind}` markers appended to `markers`.
+    Every tile's block is built first and applied only when all succeeded, so
+    a failure leaves every tile as it was. Never mutates `notes`."""
+    from chart_maps import dm_surges as DS
+    by_sym = (notes or {}).get("by_sym") if isinstance(notes, dict) else None
+    if not by_sym:
+        return
+    staged = []
+    for t in tiles:
+        bars = t.get("bars") or []
+        if not bars:
+            continue
+        got = DS.tile_block(by_sym.get(t.get("symbol")),
+                            first_bar=bars[0].get("t"), last_bar=bars[-1].get("t"),
+                            drawn_bars=len(bars))
+        if got:
+            staged.append((t, got))
+    for t, got in staged:
+        t["dm_surges"] = got["block"]
+        t["markers"] = list(t.get("markers") or []) + list(got["markers"])
+
+
 def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
                         themes_first: bool = THEMES_FIRST_DEFAULT,
                         sort: str = DEFAULT_SORT, min_tier: str = DEFAULT_MIN_TIER, *,
@@ -4270,7 +4294,10 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
                 "dual_momentum_board": DMT.error_block(got.get("reason"))}
     # The memo is shared across requests: nothing below (the tile skeleton,
     # tile_metrics, _finish popping keys) may ever reach a memoised dict.
-    entry = copy.deepcopy(got["entry"])
+    # 📝 The surge notes are left out of the copy and read BY REFERENCE: only
+    # `DS.tile_block` / `DS.board_block` read them, and both return fresh dicts.
+    entry = copy.deepcopy({k: v for k, v in got["entry"].items() if k != "surges"})
+    surge_notes = got["entry"].get("surges")
     picks = [p for p in entry.get("picks") or [] if isinstance(p, dict) and p.get("symbol")]
     scan_rows = entry.get("scan_rows") or {}
     syms = [str(p["symbol"]).upper() for p in picks]
@@ -4397,6 +4424,18 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
         t["_score"] = float(len(tiles) - i)
 
     out, meta = _finish(tiles, limit, themes_first, days, sort, min_tier, snaps=raw)
+    # 📝 Surge and breakout notes (Ajay 2026-12-20) — AFTER the bar attach, on the
+    # shown tiles only: dict copies off the memo, no read, fetch, sort or filter.
+    surge_board = None
+    try:
+        _attach_dm_surges(out, surge_notes)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dual_momentum_tiles: surge notes not attached: %s", exc)
+    try:
+        from chart_maps import dm_surges as DS
+        surge_board = DS.board_block(surge_notes)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dual_momentum_tiles: surge notes block failed: %s", exc)
     gex_as_of = _gex_decor(out, "demand")
     counts["dropped_thin"] = meta["dropped_thin"]
     counts["shown"] = len(out)
@@ -4419,7 +4458,8 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
             "dual_momentum_board": DMT.ready_block(counts, entry=entry, sort=sort,
                                                    themes_first=themes_first,
                                                    filters=filters, cap_sort=cap_sort,
-                                                   next_in_line=nxt)}
+                                                   next_in_line=nxt,
+                                                   surge_notes=surge_board)}
 
 
 def ath_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,

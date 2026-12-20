@@ -69,12 +69,40 @@ def _f(x) -> Optional[float]:
         return None
 
 
+REPORT_KEYS = ("date", "when", "eps_actual", "eps_estimate", "surprise_pct")
+"""The 5-key shape of ONE past report — `last_report` and every entry of
+`reports` (2026-12-20). `last_report_map` and `reports_map` serve exactly
+these keys."""
+
+
+def _when_of(ts) -> Optional[str]:
+    return "BMO" if ts.hour < 9 else ("AMC" if ts.hour >= 15 else None)
+
+
+def _report_of(ts, row) -> dict:
+    """ONE past report in the 5-key shape — the single builder behind both
+    `last_report` and `reports`, so `reports[0] == last_report` by construction."""
+    return {
+        "date": ts.date().isoformat(),
+        "when": _when_of(ts),
+        "eps_actual": _f(row.get("Reported EPS")),
+        "eps_estimate": _f(row.get("EPS Estimate")),
+        "surprise_pct": _f(row.get("Surprise(%)")),
+    }
+
+
 def _fetch_next(symbol: str) -> Optional[dict]:
     """Next earnings event for one symbol via yfinance — AND the most recent
     PAST report from the same frame (date, actual vs estimate, surprise %),
     at zero extra API cost. The past report powers the "good earnings →
     potential bull" picks (Ajay 2026-06-11, after being shaken out of ATEX
-    right before its post-earnings rip)."""
+    right before its post-earnings rip).
+
+    2026-12-20 (WP be-earnings): `reports` = EVERY past row of that same frame
+    that carries a Reported EPS, newest first, each in `last_report`'s shape
+    (`reports[0] == last_report`). Additive — no extra call. A row with no
+    Reported EPS is not a report. The `Ticker.calendar` fallback carries no
+    `reports` key."""
     try:
         import yfinance as yf
         t = symbols.yf_ticker(symbol)
@@ -86,29 +114,23 @@ def _fetch_next(symbol: str) -> Optional[dict]:
             df = None
         out: dict = {}
         if df is not None and len(df):
-            def when_of(ts):
-                return "BMO" if ts.hour < 9 else ("AMC" if ts.hour >= 15 else None)
             future = [(ts, row) for ts, row in df.iterrows() if ts.date() >= today]
             past = [(ts, row) for ts, row in df.iterrows()
                     if ts.date() < today and _f(row.get("Reported EPS")) is not None]
             if future:
                 ts, row = min(future, key=lambda x: x[0])
-                out.update(next_date=ts.date().isoformat(), when=when_of(ts),
+                out.update(next_date=ts.date().isoformat(), when=_when_of(ts),
                            eps_estimate=_f(row.get("EPS Estimate")))
             if past:
-                ts, row = max(past, key=lambda x: x[0])
-                out.update(last_report={
-                    "date": ts.date().isoformat(),
-                    "when": when_of(ts),
-                    "eps_actual": _f(row.get("Reported EPS")),
-                    "eps_estimate": _f(row.get("EPS Estimate")),
-                    "surprise_pct": _f(row.get("Surprise(%)")),
-                })
+                reports = [_report_of(ts, row) for ts, row in
+                           sorted(past, key=lambda x: x[0], reverse=True)]
+                out.update(last_report=reports[0], reports=reports)
             if out:
                 out.setdefault("next_date", None)
                 out.setdefault("when", None)
                 out.setdefault("eps_estimate", None)
                 out.setdefault("last_report", None)
+                out.setdefault("reports", [])
                 return out
         # Fallback: Ticker.calendar (sometimes an estimate/range, no time).
         cal = t.calendar
@@ -194,6 +216,58 @@ def last_report_map(symbols: Optional[List[str]] = None) -> dict:
     return out
 
 
+def merge_reports(prev, new, last) -> list:
+    """PURE. The stored report history after one fetch (2026-12-20).
+
+    Union by `date`: a date the newer fetch (`new`) carries wins over the
+    stored one (`prev`); `last` (the doc's `last_report` after merge) is added
+    when its date is absent. Newest first. A past fact is never erased by a
+    fetch that did not see it — `new` = None / [] keeps every stored date.
+    Entries that are not dicts or carry no date are dropped."""
+    by_date: Dict[str, dict] = {}
+    for src in (prev, new):
+        for r in (src if isinstance(src, list) else []):
+            if isinstance(r, dict) and r.get("date"):
+                by_date[str(r["date"])] = r
+    if isinstance(last, dict) and last.get("date"):
+        by_date.setdefault(str(last["date"]), last)
+    return [by_date[d] for d in sorted(by_date, reverse=True)]
+
+
+def reports_map(symbols: Optional[List[str]] = None) -> dict:
+    """{SYM: [report, ...]} newest first — ONE cached read, no network.
+
+    Same contract as `last_report_map`: raw stored fields in the 5-key
+    `REPORT_KEYS` shape, nothing rescaled (surprise is a PERCENT). The stored
+    `reports` list when there is one, else `[last_report]`; a name with
+    neither is absent; `{}` with no Mongo, no symbols, or on a read failure."""
+    syms = []
+    for s in symbols or []:
+        s = str(s or "").strip().upper()
+        if s and s not in syms:
+            syms.append(s)
+    coll = _coll()
+    if coll is None or not syms:
+        return {}
+    out: Dict[str, list] = {}
+    try:
+        for d in coll.find({"_id": {"$in": syms}},
+                           {"reports": 1, "last_report": 1}):
+            sym = str(d.get("_id") or "").upper()
+            if not sym:
+                continue
+            rows = [r for r in (d.get("reports") or []) if isinstance(r, dict)]
+            if not rows and isinstance(d.get("last_report"), dict) and d["last_report"]:
+                rows = [d["last_report"]]
+            if not rows:
+                continue
+            out[sym] = [{k: r.get(k) for k in REPORT_KEYS} for r in rows]
+    except Exception as exc:
+        log.debug("earnings reports_map read failed: %s", exc)
+        return {}
+    return out
+
+
 def refresh(symbols: Optional[List[str]] = None, max_workers: int = 4,
             force: bool = False, merge: bool = True) -> dict:
     """Fetch/update earnings dates for the decision universe. A doc is
@@ -216,7 +290,12 @@ def refresh(symbols: Optional[List[str]] = None, max_workers: int = 4,
 
     merge=True is the DEFAULT as of 2026-09-18, on Ajay's call, after he was
     shown the 16-of-21 measurement above. Pass merge=False only to reproduce the
-    pre-2026-09-18 destructive behaviour in a test."""
+    pre-2026-09-18 destructive behaviour in a test.
+
+    `reports` (2026-12-20): with merge=True the stored history is
+    `merge_reports(stored, fetched, last_report)` and is written only when
+    non-empty, so a miss or the calendar fallback keeps every stored date.
+    merge=False stores what the fetch returned."""
     coll = _coll()
     if coll is None:
         return {"ok": False, "reason": "no mongo"}
@@ -246,6 +325,12 @@ def refresh(symbols: Optional[List[str]] = None, max_workers: int = 4,
             prev = existing.get(sym) or {}
             if doc.get("last_report") is None and prev.get("last_report") is not None:
                 doc["last_report"] = prev["last_report"]
+            merged = merge_reports(prev.get("reports"), doc.get("reports"),
+                                   doc.get("last_report"))
+            if merged:
+                doc["reports"] = merged
+            else:
+                doc.pop("reports", None)
         try:
             coll.replace_one({"_id": sym}, doc, upsert=True)
             fetched += 1

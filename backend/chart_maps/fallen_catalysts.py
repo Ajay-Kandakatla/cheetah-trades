@@ -501,10 +501,15 @@ def _items_of(kind: str, raw, syms: list, names: dict) -> dict:
     """{SYM: [item]} for one source's raw read. PURE."""
     out: dict = {}
     if kind == "earnings":
+        # a symbol's value is ONE report dict (`last_report_map`) or a LIST of
+        # report dicts (`reports_map`, 2026-12-20 — the 📝 DM surge notes)
         for s, rep in (raw or {}).items():
-            it = earnings_item(rep)
-            if it:
-                out.setdefault(str(s).upper(), []).append(it)
+            for r in (rep if isinstance(rep, list) else [rep]):
+                if isinstance(rep, list) and not isinstance(r, dict):
+                    continue
+                it = earnings_item(r)
+                if it:
+                    out.setdefault(str(s).upper(), []).append(it)
     elif kind == "filing":
         for s, row in (raw or {}).items():
             its = filing_items(row)
@@ -596,17 +601,23 @@ def public_by_close(it: dict, drop_day: str) -> bool:
             and not _after_close_on((it or {}).get("ts"), drop_day))
 
 
-def items_for(sym: str, drop: dict, src: dict) -> list:
+def items_for(sym: str, drop: dict, src: dict, *, after_label: str = AFTER_DROP,
+              kinds=PRIORITY) -> list:
     """Every on-file item dated inside the drop's window, in PRIORITY order,
     the one nearest the drop day first inside a kind; on a tie, an analyst
     rating change before a maintained one, then the earliest published time
     (an item with none after the timed ones), then the source's own order. An
     item not public by the drop's close carries `after_drop: True` and the
-    `AFTER_DROP` label on its text (kept in the fold, never the 💥 pick)."""
+    `AFTER_DROP` label on its text (kept in the fold, never the 💥 pick).
+
+    WIDENED 2026-12-20 (📝 DM surge notes): `kinds` = the kinds read (default
+    every PRIORITY kind) and `after_label` = the prefix of a not-public item
+    (default AFTER_DROP). The sort key still uses PRIORITY's order. Callers
+    that pass neither get byte-identical output."""
     sym = str(sym or "").upper()
     d0 = (drop or {}).get("date") or ""
     got = []
-    for kind in PRIORITY:
+    for kind in kinds:
         for it in ((src or {}).get(kind) or {}).get("by_sym", {}).get(sym, []):
             if _in_window(it.get("date"), drop):
                 got.append(dict(it))
@@ -630,7 +641,7 @@ def items_for(sym: str, drop: dict, src: dict) -> list:
     for it in got:
         it["after_drop"] = not public_by_close(it, d0)
         if it["after_drop"]:
-            it["text"] = f"{AFTER_DROP}: {it['text']}"
+            it["text"] = f"{after_label}: {it['text']}"
     return got
 
 

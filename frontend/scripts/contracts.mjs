@@ -23129,6 +23129,107 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📝 DM surge notes (2026-12-20): his floor the only rule literal, engines reused, attach after _finish, no digit in the boxes',
+    file: '../backend/chart_maps/dm_surges.py',
+    // Ajay 2026-12-20, verbatim: "On all the DUAL MOMENTUM stocks can you add when there are breakouts and rapid." ·
+    // "Add a small note on charts like Quallmaggie does." · "if they are tied to earning reports or analyst rating or theme
+    // related increase." · "Add notes on the charts with pointers on when the bursts happened and why when there are huge
+    // surges of 20 to 30% in a month or sometimes a week...". Spec dm_surge rev 2 §4 main-session. Pins: SURGE_MIN_PCT =
+    // 20.0 is the module's only numeric RULE literal (the week / month / lookback / tag window are imported names);
+    // THEME_TAG_CUT None; ANALYST_WORD_ACTIONS = FC.ANALYST_CHANGE_ACTIONS or None; news never a word; find_surges sorts its
+    // windows before the union; breakouts only through sepa.volume.breakout_points (no rolling, no 1.5 *); no composed
+    // cause / b-word / title key; the board attaches AFTER _finish; rules_info puts the section right before zone_pad and
+    // reads DS.rules_lines(); the two check boxes hold no digit; dmSurges.ts formats no number; PatternChart handles the
+    // three dm_* kinds before the gold "confirmed" marker and draws nothing without a served row. DISPLAY ONLY, UNMEASURED.
+    checks: (ds) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const pyCode = (x) => x.replace(/"""[\s\S]*?"""/g, '').split('\n').filter((l) => !/^\s*#/.test(l)).map((l) => l.replace(/\s+#\s.*$/, '')).join('\n');
+      const tsCode = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const pyFn = (src, nm) => {
+        const at = src.indexOf(`\ndef ${nm}(`);
+        if (at < 0) return null;
+        const lines = src.slice(at + 1).split('\n');
+        let end = 1;
+        while (end < lines.length && (lines[end] === '' || /^[\s)]/.test(lines[end]))) end++;
+        return lines.slice(0, end).join('\n');
+      };
+      const code = pyCode(ds);
+      // 1. constants — his floor is the only numeric rule literal; the rest are imported names
+      const nums = [...code.matchAll(/^(_?[A-Z][A-Z0-9_]*)\s*(?::[^=\n]*)?=\s*(-?[0-9][0-9.eE+-]*)\s*$/gm)].map((m) => [m[1], m[2]]);
+      const allowed = { SURGE_MIN_PCT: (v) => v === '20.0', NOTE_ITEMS_MAX: (v) => /^[0-9]+$/.test(v), _EPS: (v) => v === '1e-9' };
+      for (const [k, v] of nums) if (!allowed[k] || !allowed[k](v)) errs.push(`dm_surges.py: ${k} = ${v} — SURGE_MIN_PCT = 20.0 is the only numeric rule literal (NOTE_ITEMS_MAX is a display cap, _EPS the float allowance)`);
+      if (!/^SURGE_MIN_PCT = 20\.0$/m.test(code)) errs.push('dm_surges.py must hold SURGE_MIN_PCT = 20.0 (his "20 to 30%" floor)');
+      const want = { SURGE_WEEK: 'T.WINDOW_FAST', SURGE_MONTH: 'T.WINDOW_SHORT', LOOKBACK: 'V.BREAKOUT_COUNT_LOOKBACK', TAG_BEFORE: 'FC.WINDOW_BEFORE', THEME_TAG_CUT: 'None' };
+      for (const [k, v] of Object.entries(want)) if (!new RegExp(`^${k} = ${v.replace('.', '\\.')}$`, 'm').test(code)) errs.push(`dm_surges.py: ${k} must be ${v}`);
+      if (!/^ANALYST_WORD_ACTIONS = (FC\.ANALYST_CHANGE_ACTIONS|None)$/m.test(code)) errs.push('dm_surges.py: ANALYST_WORD_ACTIONS must be FC.ANALYST_CHANGE_ACTIONS or None');
+      for (const [imp, why] of [['from chart_maps import fallen_catalysts as FC', 'FC'], ['from rotation import tracker as T', 'T'], ['from sepa import volume as V', 'V']]) if (!code.includes(imp)) errs.push(`dm_surges.py must import "${imp}" (${why} supplies the constants)`);
+      const wk = (code.match(/^WORD_KINDS = \(([^)]*)\)$/m) || [, null])[1];
+      if (wk == null) errs.push('dm_surges.py: WORD_KINDS must be a one-line tuple');
+      else if (/["']news["']/.test(wk)) errs.push('dm_surges.py: "news" must never be in WORD_KINDS (a headline is never the word)');
+      // 2. find_surges sorts its windows before the union, and types none of the week / month / lookback numbers
+      const fs = pyFn(code, 'find_surges');
+      if (!fs) errs.push('dm_surges.find_surges is missing');
+      else {
+        const s = fs.indexOf('windows.sort()');
+        const u = fs.indexOf('for i, j in windows');
+        if (s < 0 || u < 0 || s > u) errs.push('dm_surges.find_surges must sort its windows (windows.sort()) BEFORE the union loop');
+        for (const nm of ['SURGE_MONTH', 'SURGE_MIN_PCT', 'SURGE_WEEK']) if (!fs.includes(nm)) errs.push(`dm_surges.find_surges must read ${nm} by name`);
+        if (/\b(5|20|21|252)\b/.test(fs.replace(/round\([^)]*\)/g, ''))) errs.push('dm_surges.find_surges must type none of 5 / 20 / 21 / 252');
+      }
+      // 3. breakouts only through the engine
+      if (!code.includes('V.breakout_points(')) errs.push('dm_surges.py must read breakouts through V.breakout_points (the Breakouts page engine)');
+      if (/rolling\(|1\.5 \*/.test(code)) errs.push('dm_surges.py must not re-derive breakouts (no rolling( and no 1.5 *)');
+      // 4. wording — no cause words, no b-word, no title key
+      if (/because|caused|b[o]unc/i.test(code)) errs.push('dm_surges.py must never compose "because" / "caused" / the b-word');
+      if (/["']title["']/.test(code)) errs.push('dm_surges.py must never serve a "title" key (the FE reads every word by date)');
+      // 5. the board attaches AFTER _finish, on the shown tiles
+      const board = pyCode(quiet('../backend/chart_maps/board.py'));
+      const dmt = pyFn(board, 'dual_momentum_tiles') || '';
+      const fin = dmt.indexOf('_finish(tiles');
+      const att = dmt.indexOf('_attach_dm_surges(out, surge_notes)');
+      if (fin < 0 || att < 0 || att < fin) errs.push('board.dual_momentum_tiles must call _attach_dm_surges(out, surge_notes) AFTER _finish');
+      if (!/DS\.tile_block\(/.test(pyFn(board, '_attach_dm_surges') || '')) errs.push('board._attach_dm_surges must copy DS.tile_block onto the tiles');
+      // 6. rules_info — the section right before zone_pad, reading DS.rules_lines()
+      const ri = pyCode(quiet('../backend/supply_demand/rules_info.py'));
+      const keys = [...((ri.match(/^SECTION_KEYS\s*=\s*\(([^)]*)\)/m) || [, ''])[1].matchAll(/"([a-z0-9_]+)"/g))].map((m) => m[1]);
+      const at = keys.indexOf('dm_surge_notes');
+      if (at < 0 || keys.filter((k) => k === 'dm_surge_notes').length !== 1 || keys[at + 1] !== 'zone_pad') errs.push(`rules_info.SECTION_KEYS must hold "dm_surge_notes" once, immediately before "zone_pad" (found [${keys.slice(Math.max(0, at - 1), at + 2)}])`);
+      if (!(pyFn(ri, '_dm_surge_notes_section') || '').includes('DS.rules_lines()')) errs.push('rules_info._dm_surge_notes_section must read DS.rules_lines()');
+      // 7. the two check boxes hold no digit; dmSurges.ts formats no number
+      const ov = tsCode(quiet('src/lib/chartOverlays.ts'));
+      for (const key of ['dm_surge', 'dm_breakout']) {
+        const fam = (ov.match(new RegExp(`\\{ key: '${key}', label: '([^']*)',[^}]*?hint: '((?:[^'\\\\]|\\\\.)*)'`)) || null);
+        if (!fam) errs.push(`chartOverlays.ts must hold the '${key}' family with a label and a hint`);
+        else if (/[0-9]/.test(fam[1] + fam[2])) errs.push(`chartOverlays.ts: the '${key}' family's label / hint must hold no digit (the numbers are served)`);
+      }
+      const dmts = tsCode(quiet('src/lib/dmSurges.ts'));
+      if (/toFixed\(/.test(dmts) || /`/.test(dmts)) errs.push('dmSurges.ts must format no number (no toFixed( and no template literal) — every word is served');
+      // 8. PatternChart — the three dm_* kinds before the gold "confirmed" marker, nothing drawn without a served row
+      const pc = tsCode(quiet('src/components/PatternChart.tsx'));
+      const gold = pc.indexOf("{m.label || 'confirmed'}");
+      const sg = pc.indexOf('if (m.kind === DM_SURGE_KIND || m.kind === DM_EVENT_KIND)');
+      const bo = pc.indexOf('if (m.kind === DM_BREAKOUT_KIND)');
+      if (gold < 0 || sg < 0 || bo < 0 || sg > gold || bo > gold) errs.push('PatternChart.tsx must handle dm_surge / dm_event / dm_breakout BEFORE the default gold "confirmed" marker');
+      else {
+        const seg = pc.slice(sg, gold);
+        if (!seg.includes('if (!n || !o || n.i !== i) return null;') || !seg.includes('if (!bo) return null;')) errs.push('PatternChart.tsx: a dm_* marker with no served row must draw nothing');
+      }
+      // 9. the ✨ quotes him
+      const nf = quiet('src/lib/newFeatures.ts');
+      const nat = nf.indexOf("id: 'chart-maps-dm-surge-notes-2026-12-20'");
+      if (nat < 0) errs.push("the ✨ 'chart-maps-dm-surge-notes-2026-12-20' must exist");
+      else {
+        const e = nf.slice(nat, nat + 2600);
+        for (const w of ['On all the DUAL MOMENTUM stocks can you add when there are breakouts and rapid.', 'Add a small note on charts like Quallmaggie does.', 'huge surges of 20 to 30% in a month or sometimes a week']) if (!e.includes(w)) errs.push(`the ✨ must quote him verbatim: "${w}"`);
+        if (!e.includes("route: '/chart-maps?tab=dual_momentum'")) errs.push("the ✨ route must be '/chart-maps?tab=dual_momentum'");
+        for (const w of ['never proof of cause', 'Display only', 'UNMEASURED', 'Not advice']) if (!e.includes(w)) errs.push(`the ✨ must say "${w}"`);
+        if (/b[o]unc|because/i.test(e)) errs.push('the ✨ must never say the b-word or "because"');
+      }
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

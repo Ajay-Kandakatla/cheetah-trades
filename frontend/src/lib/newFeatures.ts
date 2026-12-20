@@ -1133,6 +1133,20 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-19',
     route: '/chart-maps?tab=dual_momentum',
   },
+  // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20, verbatim in the label). Spec dm_surge
+  // rev 2 (scratchpad dm_surge/spec.md §4 main-session). BE chart_maps/dm_surges.py (find_surges = his number, breakouts
+  // = sepa.volume.breakout_points verbatim, what was on file = chart_maps.fallen_catalysts), built in the DM memo and
+  // copied onto the shown tiles by board._attach_dm_surges; sepa/earnings_watch keeps every past report date (`reports`,
+  // additive). FE lib/dmSurges.ts, the two check boxes in lib/chartOverlays.ts, PatternChart's dm_* marks,
+  // components/DmSurgeNotes.tsx (fold per tile + the rules fold under the grid). Placed right after the 12-19 DM entry:
+  // no NEW_FEATURES[n] pin moves. Pinned by scripts/contracts.mjs ("📝 DM surge notes (2026-12-20)"). Display only, 🔴
+  // outside GG, UNMEASURED. Docs docs/chart_maps/dm_surge_notes_2026_12_20.md.
+  {
+    id: 'chart-maps-dm-surge-notes-2026-12-20',
+    label: "📝 Surge and breakout notes on every 🏎️ Dual Momentum chart — you said: “On all the DUAL MOMENTUM stocks can you add when there are breakouts and rapid.” · “Add a small note on charts like Quallmaggie does.” · “if they are tied to earning reports or analyst rating or theme related increase.” · “Add notes on the charts with pointers on when the bursts happened and why when there are huge surges of 20 to 30% in a month or sometimes a week...”. A small note now sits on the first bar of each surge — how far and how many sessions — with the one word this app had on file when it began (earnings, analyst, medical or 8-K) and, for a name on a theme roster, how its peers moved over the same sessions. A dated item that came out later in the run gets its own small word on its own bar; the Breakouts page's own breakout days get a small mark. Most notes carry no word yet: the earnings history fills over the next weeknights and the analyst feed on file ends mid-November — every note says what was not covered. Hover a note, or open the 📝 line under each chart, for the full list. Two check boxes: 📝 Surge notes and Breakout marks. A date that lines up, never proof of cause. Display only — no gate, sort, filter or alert changes. 🔴 Outside Gajjala's playbook. UNMEASURED. Not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=dual_momentum',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

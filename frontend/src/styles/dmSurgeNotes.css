@@ -1,0 +1,20 @@
+/* 📝 Surge and breakout notes (2026-12-20, spec dm_surge §3.6) — components/DmSurgeNotes.tsx. One closed fold under
+ * each 🏎️ DM tile and the study fold under the grid. No fixed widths; every line wraps (a 430 px phone reads the
+ * notes here — there is no hover on touch). Nothing is added to the card face. */
+.cm-dm-card { min-width: 0; }
+.cm-dm-surge-fold {
+  padding: 0 0.35rem; font-size: 0.74rem; line-height: 1.4; min-width: 0; max-width: 100%;
+  overflow-wrap: anywhere; color: var(--cm-slate, #8595ad);
+}
+.cm-dm-surge-fold > summary { cursor: pointer; }
+.cm-dm-surge-sum { display: block; }
+.cm-dm-surge-fold p, .cm-dm-surge-fold li { margin: 0.12rem 0; overflow-wrap: anywhere; white-space: normal; }
+.cm-dm-surge-run { margin: 0.3rem 0; padding-left: 0.4rem; border-left: 2px solid var(--cm-dm-surge, #a3e635); }
+.cm-dm-surge-head { font-weight: 600; color: var(--ink, #e7e7e7); }
+.cm-dm-surge-items, .cm-dm-surge-older, .cm-dm-surge-breakouts { margin: 0.1rem 0 0.2rem 0.9rem; padding: 0; }
+.cm-dm-surge-item-after { opacity: 0.8; }
+.cm-dm-surge-word { font-weight: 600; }
+.cm-dm-surge-fold a { color: inherit; text-decoration: underline; }
+.cm-dm-surge-board-lines { margin: 0.3rem 0 0.3rem 1rem; padding: 0; font-size: 0.8rem; }
+.cm-dm-surge-board-lines li { margin: 0.15rem 0; white-space: normal; overflow-wrap: anywhere; }
+.cm-dm-surge-board .cm-dim { overflow-wrap: anywhere; }

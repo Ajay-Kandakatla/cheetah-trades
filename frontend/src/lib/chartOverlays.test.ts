@@ -149,8 +149,9 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     // 🔑 key_levels joins them on 2026-09-25 by the same written rule: a
     // drawing he asked for by name ("With check box give it a brigh color").
     const shown = OVERLAY_GROUPS.map((g) => g.key).filter((k) => !defaultHidden().has(k));
+    // 📝 dm_surge / dm_breakout join on 2026-12-20 (spec dm_surge §3.6): he asked for both by name; HIS CALL 7.
     expect(shown).toEqual(['demand', 'board', 'supply', 'position', 'order_block',
-      'ema9', 'sma20', 'sma200', 'key_levels']);
+      'ema9', 'sma20', 'sma200', 'key_levels', 'dm_surge', 'dm_breakout']);
   });
 
   it('a browser that has never saved anything gets that default', () => {
@@ -510,5 +511,88 @@ describe('🔑 key levels (2026-09-25)', () => {
     const others = OVERLAY_GROUPS.filter((g) => g.key !== 'key_levels').map((g) => g.swatch);
     expect(others).not.toContain(group().swatch);
     expect(toneColor('key')).not.toBe(toneColor('cost'));
+  });
+});
+
+/* 📝 Surge notes + Breakout marks (2026-12-20, spec dm_surge §3.6). */
+describe('the 📝 dm_surge / dm_breakout families', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const dmTile = (): any => ({
+    symbol: 'NTSK', href: '/x', bars: [], bands: [], lines: [], stats: [], why: '',
+    markers: [
+      { date: '2026-11-18', kind: 'dm_surge' }, { date: '2026-12-03', kind: 'dm_event' },
+      { date: '2026-12-03', kind: 'dm_breakout' }, { date: '2026-12-05', kind: 'buy', label: 'BUY' },
+    ],
+    dm_surges: {
+      as_of: '2026-12-18', lookback_bars: 252, caveat: 'c', runs_line: 'r', breakouts_line: 'b', window_note: 'w',
+      runs: [{ date: '2026-11-18', pct: 88.4, in_window: true, label: '+88%/22d', items: [] }],
+      breakouts: [{ date: '2026-12-03', in_window: true, text: 'breakout 2026-12-03' }],
+    },
+  });
+  const fam = (k: string) => OVERLAY_GROUPS.find((g) => g.key === k)!;
+
+  it('the two families own exactly their marker kinds, both ON by default', () => {
+    expect(fam('dm_surge').markerKinds).toEqual(['dm_surge', 'dm_event']);
+    expect(fam('dm_breakout').markerKinds).toEqual(['dm_breakout']);
+    expect(fam('dm_surge').label).toBe('📝 Surge notes');
+    expect(fam('dm_breakout').label).toBe('Breakout marks');
+    expect(DEFAULT_ON).toContain('dm_surge');
+    expect(DEFAULT_ON).toContain('dm_breakout');
+  });
+
+  it('[C7] NEG neither family\'s label nor hint contains a digit (the numbers are served in the 📝 fold)', () => {
+    for (const k of ['dm_surge', 'dm_breakout']) {
+      expect(/[0-9]/.test(fam(k).label), k).toBe(false);
+      expect(/[0-9]/.test(fam(k).hint), k).toBe(false);
+    }
+    expect(fam('dm_surge').hint).toContain('never proof of cause');
+  });
+
+  it('a board with the markers offers both boxes; NEG a board with no such marker shows neither', () => {
+    const keys = presentGroups([dmTile()]).map((g) => g.key);
+    expect(keys).toContain('dm_surge');
+    expect(keys).toContain('dm_breakout');
+    const plain = presentGroups([tile()]).map((g) => g.key);
+    expect(plain).not.toContain('dm_surge');
+    expect(plain).not.toContain('dm_breakout');
+    const breakoutsOnly = dmTile();
+    breakoutsOnly.markers = [{ date: '2026-12-03', kind: 'dm_breakout' }];
+    expect(presentGroups([breakoutsOnly]).map((g) => g.key)).not.toContain('dm_surge');
+  });
+
+  it('hiding dm_surge removes the dm_surge AND dm_event markers and empties runs, leaving breakouts', () => {
+    const t = dmTile();
+    const out = filterTile(t, new Set(['dm_surge']));
+    expect(out.markers.map((m: any) => m.kind)).toEqual(['dm_breakout', 'buy']);
+    expect(out.dm_surges.runs).toEqual([]);
+    expect(out.dm_surges.breakouts).toHaveLength(1);
+    expect(t.dm_surges.runs).toHaveLength(1);   // the served tile is untouched
+  });
+
+  it('hiding dm_breakout removes its marker and its rows; hiding both drops the block', () => {
+    const one = filterTile(dmTile(), new Set(['dm_breakout']));
+    expect(one.markers.map((m: any) => m.kind)).toEqual(['dm_surge', 'dm_event', 'buy']);
+    expect(one.dm_surges.breakouts).toEqual([]);
+    expect(one.dm_surges.runs).toHaveLength(1);
+    const both = filterTile(dmTile(), new Set(['dm_surge', 'dm_breakout']));
+    expect(both.dm_surges).toBeNull();
+    expect(both.markers.map((m: any) => m.kind)).toEqual(['buy']);
+  });
+
+  it('NEG hiding another family leaves the block as the same object; nothing hidden is the identity', () => {
+    const t = dmTile();
+    expect(filterTile(t, new Set(['fib'])).dm_surges).toBe(t.dm_surges);
+    expect(filterTile(t, new Set())).toBe(t);
+  });
+
+  it('a saved v2 set from before the families still shows them', () => {
+    const store: Record<string, string> = { 'cm-hidden-overlays-v2': '["fib","amd","meanrev","keltner"]' };
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store[k] ?? null, setItem: () => {},
+    });
+    const h = loadHidden();
+    expect(h.has('dm_surge')).toBe(false);
+    expect(h.has('dm_breakout')).toBe(false);
+    expect(filterTile(dmTile(), h).markers).toHaveLength(4);
   });
 });

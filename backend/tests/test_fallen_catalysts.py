@@ -492,3 +492,57 @@ def test_16_NEG_a_medical_event_after_the_close_is_never_public_by_that_close():
     assert FC._epoch_any("2026-02-12") is None              # no time of day -> date rule
     assert FC._epoch_any(True) is None and FC._epoch_any(None) is None
     assert FC.medical_item({"published_at": None, "label": "x"}) is None
+
+
+# --------------------------------------------------------------------------
+# 📝 2026-12-20 — the two default-preserving widenings for the DM surge notes
+# (`items_for(after_label=, kinds=)` and a LIST of earnings reports)
+# --------------------------------------------------------------------------
+def _wide_src():
+    acts = {"APP": {"actions": [{"date": "2026-02-13", "firm": "BTIG", "action": "down",
+                                 "from_grade": "Buy", "to_grade": "Neutral"},
+                                {"date": "2026-02-12", "firm": "Citi", "action": "main"}]}}
+    row = {"ticker": "APP", "eightk": {"form": "8-K", "filing_date": "2026-02-12",
+                                       "items": ["2.02"], "url": "https://www.sec.gov/x"}}
+    return _src(earnings=lambda s, n, db: {"APP": {"date": "2026-02-11", "when": "AMC",
+                                                   "eps_actual": 2.08, "eps_estimate": 1.85}},
+                analyst=lambda s, n, db: acts, filing=lambda s, n, db: {"APP": row},
+                index=lambda s, n, db: [{"date": "2026-02-12", "index": "S&P 500",
+                                         "removed": ["APP"], "sane": True}])
+
+
+def test_17_items_for_with_no_new_keyword_is_byte_identical():
+    import json as _json
+    src = _wide_src()
+    plain = FC.items_for("APP", DROP, src)
+    explicit = FC.items_for("APP", DROP, src, after_label=FC.AFTER_DROP, kinds=FC.PRIORITY)
+    assert _json.dumps(plain, sort_keys=True) == _json.dumps(explicit, sort_keys=True)
+    assert [i["kind"] for i in plain] == ["earnings", "filing", "index", "analyst", "analyst"]
+    late = [i for i in plain if i["after_drop"]]
+    assert [i["text"] for i in late] == [f"{FC.AFTER_DROP}: analyst 2026-02-13: BTIG down Buy→Neutral"]
+
+
+def test_17b_after_label_and_kinds_are_honoured_and_the_order_stays_priority():
+    src = _wide_src()
+    got = FC.items_for("APP", DROP, src, after_label="after the high", kinds=("analyst", "earnings"))
+    assert [i["kind"] for i in got] == ["earnings", "analyst", "analyst"]     # PRIORITY, not `kinds`
+    assert [i["text"] for i in got if i["after_drop"]] == [
+        "after the high: analyst 2026-02-13: BTIG down Buy→Neutral"]
+    assert not any(i["text"].startswith(FC.AFTER_DROP) for i in got)
+    assert FC.items_for("APP", DROP, src, kinds=()) == []
+    assert [i["kind"] for i in FC.items_for("APP", DROP, src, kinds=("index",))] == ["index"]
+
+
+def test_17c_items_of_earnings_takes_one_report_or_a_list():
+    one = FC._items_of("earnings", {"app": {"date": "2026-02-11", "when": "AMC"}}, ["APP"], {})
+    assert [i["date"] for i in one["APP"]] == ["2026-02-11"]
+    many = FC._items_of("earnings", {"APP": [{"date": "2026-02-11", "when": "AMC"},
+                                             {"date": "2025-11-05", "when": "BMO"},
+                                             "junk", None]}, ["APP"], {})
+    assert [i["date"] for i in many["APP"]] == ["2026-02-11", "2025-11-05"]
+    assert FC._items_of("earnings", {"APP": []}, ["APP"], {}) == {}
+    assert FC._items_of("earnings", {"APP": None}, ["APP"], {}) == {}
+    src = _src(earnings=lambda s, n, db: {"APP": [{"date": "2026-02-11", "when": "AMC"},
+                                                  {"date": "2026-02-13", "when": "BMO"}]})
+    assert src["earnings"]["available"] is True and src["earnings"]["first"] == "2026-02-11"
+    assert [i["date"] for i in FC.items_for("APP", DROP, src)] == ["2026-02-11", "2026-02-13"]

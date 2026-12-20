@@ -947,7 +947,9 @@ def test_40_NEG_either_clean_gate_failing_is_not_positive():
 
 def test_41_c3_fact_cites_the_overwrite_lines():
     f = L.EARNINGS_DATES_FACT
-    assert "earnings_watch.py:99-107 and :240-250" in f and "151-162" not in f
+    assert "earnings_watch.py:124-127 and :318-335" in f and "151-162" not in f
+    assert "99-107" not in f and "240-250" not in f
     src = (BACKEND / "sepa" / "earnings_watch.py").read_text().splitlines()
-    assert "last_report" in "\n".join(src[98:107])
-    assert "replace_one" in "\n".join(src[239:250])
+    assert "last_report" in "\n".join(src[123:127])
+    assert "replace_one" in "\n".join(src[317:335])
+    assert "replace_one" not in "\n".join(src[239:250])
