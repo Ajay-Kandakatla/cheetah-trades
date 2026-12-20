@@ -81,7 +81,8 @@ def test_output_carries_every_field(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(SD, "pankaj_entries", lambda seed: {"TSM": {"zones": ZONES}})
     monkeypatch.setattr(prices, "bulk_cached_frames", lambda syms: calls.append(list(syms)) or {"TSM": frame(rows)})
-    assert RR.main(["--boot", "100", "--out", str(tmp_path)]) == 0
+    # 2026-12-20 ZonesTrader: the default is now --zones current; this pin reads the 11-12 sheet explicitly
+    assert RR.main(["--zones", "cohort", "--boot", "100", "--out", str(tmp_path)]) == 0
     assert calls == [["TSM"]]                                             # ONE cache find
     assert json.loads((tmp_path / "reach_rate.json").read_text())["rows"]["close"]["mean"] == 0.25
 

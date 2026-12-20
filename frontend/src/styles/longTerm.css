@@ -40,6 +40,8 @@
 .lt-status-changed { color: var(--negative, #ef4444); }
 .lt-status-started_moving { color: var(--positive, #22c55e); }
 .lt-status-not_read { color: var(--ink-muted, #94a3b8); }
+/* 🧭 2026-12-20: a name on Pankaj's ZonesTrader list that is not on the weekly re-read (served status "Zones only"). */
+.lt-status-zones_only { color: var(--ink-muted, #94a3b8); }
 .lt-strip-item {
   display: inline-flex; flex-wrap: wrap; gap: 0.25rem; align-items: baseline; min-width: 0; max-width: 100%;
   font-size: 0.78rem; padding: 0.1rem 0.4rem; border-radius: 6px; border: 1px dashed var(--hairline-strong, rgba(26, 26, 26, 0.22));

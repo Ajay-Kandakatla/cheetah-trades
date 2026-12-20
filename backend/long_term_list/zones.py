@@ -137,25 +137,30 @@ def row_block(sym, ent, order, close) -> dict:
             "close": read(bands, close.get("close"), close.get("date"))}
 
 
-def gabbar_level_keys(seed) -> tuple:
-    """Ordered unique Gabbar `level` keys over the saved names (seed order, band order) — derived from the bands."""
+def gabbar_level_keys(seed, names=None) -> tuple:
+    """Ordered unique Gabbar `level` keys over the row names (`names`; None = the saved names, seed order), band
+    order — derived from the bands."""
     out = []
-    for sym in SD.unique_names(seed):
+    for sym in (SD.unique_names(seed) if names is None else names):
         for b in gabbar_bands(sym):
             if b["level"] not in out:
                 out.append(b["level"])
     return tuple(out)
 
 
-def zone_symbols(seed) -> list:
-    """Every saved symbol with at least one band on either sheet, seed order."""
-    pk = SD.pankaj_entries(seed)
-    order = SD.zone_order(seed)
-    return [s for s in SD.unique_names(seed) if bands_for(s, pk.get(s), order)]
+def zone_symbols(seed, pk=None, order=None, names=None) -> list:
+    """Every row symbol with at least one band on either sheet, in `names` order.
+    2026-12-20: the caller passes Pankaj's CURRENT zones as `pk` (SYM -> {"zones": ...}), their `order` and the tab's
+    row `names`; each None falls back to the 2026-11-12 seed's own values (seed.pankaj_entries / zone_order /
+    unique_names). This module reads no zones file itself."""
+    pk = SD.pankaj_entries(seed) if pk is None else pk
+    order = SD.zone_order(seed) if order is None else order
+    names = SD.unique_names(seed) if names is None else names
+    return [s for s in names if bands_for(s, pk.get(s), order)]
 
 
-def rules_block(order, seed) -> dict:
+def rules_block(order, seed, names=None) -> dict:
     return {"pad_pct": C.PANKAJ_ZONE_PAD_PCT, "above_pct": C.ENTERABLE_ABOVE_PCT,
             "snapshot_date": C.GABBAR_SNAPSHOT_DATE, "ls_key": C.ZONE_FILTER_LS_KEY, "text": W.ZONE_RULES_TEXT,
-            "sources": W.zone_sources(), "levels": W.zone_levels(order, gabbar_level_keys(seed)),
+            "sources": W.zone_sources(), "levels": W.zone_levels(order, gabbar_level_keys(seed, names)),
             "reasons": W.zone_reasons(), "words": dict(W.ZONE_WORDS)}

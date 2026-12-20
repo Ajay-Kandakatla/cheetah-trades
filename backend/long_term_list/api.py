@@ -19,6 +19,11 @@ collection is never touched here. Ajay 2026-11-12: "add an alert list when stock
 🎯 2026-11-14 (ltenter spec §3.4): the ONE closes read now covers Pankaj's names ∪ every saved name with a Gabbar band
 (`zones.zone_symbols`); the 🧭 strip / 🔔 block get the Pankaj subset only, the per-row `zone` block gets all of it.
 Ajay 2026-11-14: "Make a enterable check box in longterm stocks with zone and filters please".
+
+🧭 2026-12-20: Pankaj's CURRENT zones are his ZonesTrader app's (`zonestrader.load` beside the seed; a fault of that
+file is an error payload, never the 2026-11-12 zones). The ONE closes read covers every name he lists ∪ every row name
+with a zone (`zones.zone_symbols(seed, pk, order, row_names)`). Ajay 2026-12-20, verbatim: "match pankaj's new zones
+please from his app".
 """
 from __future__ import annotations
 
@@ -68,6 +73,7 @@ def owner_payload(now: Optional[datetime] = None, *, db=None) -> dict:
     from . import seed as SEED
     from . import sources as SRC
     from . import store as ST
+    from . import zonestrader as ZT
     now = now or datetime.now(ET)
     try:
         try:
@@ -76,14 +82,20 @@ def owner_payload(now: Optional[datetime] = None, *, db=None) -> dict:
             return PL.error_payload(f"The saved list file changed: {exc}")
         except Exception as exc:                                # noqa: BLE001
             return PL.error_payload(f"The saved list file could not be read: {type(exc).__name__}")
+        try:
+            zt = ZT.load()
+            pk, order = ZT.current(seed, zt)
+        except SEED.SeedChanged as exc:                         # ZT.ZtSeedChanged is a SeedChanged
+            return PL.error_payload(f"Pankaj's zones file could not be used: {exc}")
         baseline = SEED.load_baseline()
         cs = ST.colls(db)
         runs = ST.runs_desc(cs["runs"]) if cs else []
         fwd = ST.forward_docs(cs["forward"]) if cs else []
-        pankaj = set(SEED.pankaj_entries(seed))
+        pankaj = set(pk)                                         # 2026-12-20: every name he lists now
         try:
             from . import zones as Z
-            syms = sorted(pankaj | set(Z.zone_symbols(seed)))      # 🎯 2026-11-14: ONE read over Pankaj ∪ Gabbar names
+            names = ZT.row_names(seed, pk)
+            syms = sorted(pankaj | set(Z.zone_symbols(seed, pk, order, names)))   # ONE read over Pankaj ∪ Gabbar names
             closes = SRC.pankaj_closes(syms, now)
         except Exception as exc:                                # noqa: BLE001
             log.warning("chart-maps/long-term: 🧭 closes unreadable: %s", exc)
@@ -100,7 +112,7 @@ def owner_payload(now: Optional[datetime] = None, *, db=None) -> dict:
         except Exception as exc:                                # noqa: BLE001
             log.warning("chart-maps/long-term: 🔔 zone state unreadable: %s", exc)
         return PL.build_payload(seed, baseline, runs, fwd, pk_closes, now=now, owner=True, zone_live=zone_live,
-                                zone_day=zone_day, log_session=ls, zone_closes_all=closes)
+                                zone_day=zone_day, log_session=ls, zone_closes_all=closes, zt=zt)
     except Exception as exc:                                    # noqa: BLE001
         log.warning("chart-maps/long-term: payload failed: %s", exc)
         return PL.error_payload(f"The Long Term list could not be built: {type(exc).__name__}")

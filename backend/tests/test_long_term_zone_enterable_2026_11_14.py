@@ -43,8 +43,9 @@ BANNED = re.compile(r"\b(buy|buying|bought|sell|selling|sold|entry|entries|exit|
 REBOUND = re.compile("bou" + "nce", re.I)
 DATE = "2026-11-13"
 NOW_FRI = dt.datetime(2026, 11, 20, 18, 0)
+# RE-PINNED 2026-12-20 ZonesTrader: NVDA 166.19 -> 150.00 — inside his new C1 145–155 (166.19 sat in the old C2).
 ZONES = {"TSM": {"close": 405.49, "date": "2026-11-20"}, "META": {"close": 623.61, "date": "2026-11-20"},
-         "NVDA": {"close": 166.19, "date": "2026-11-20"}, "INTU": {"close": 340.17, "date": "2026-11-20"}}
+         "NVDA": {"close": 150.00, "date": "2026-11-20"}, "INTU": {"close": 340.17, "date": "2026-11-20"}}
 ET = ZoneInfo("America/New_York")
 OWNER = "owner@example.com"
 
@@ -281,7 +282,8 @@ def test_top_keys_and_row_key_order():
     p = _seed_only()
     assert tuple(p.keys()) == P.TOP_KEYS
     rows = _rows(p)
-    assert len(rows) == 109
+    assert len(rows) == 200                                              # RE-PINNED 2026-12-20 ZonesTrader: 109 + 91
+    assert len([r for r in rows if r["symbol"] in set(SD.unique_names(SD.load()))]) == 109
     for r in rows:
         keys = list(r)
         assert keys.index("zone") == keys.index("pankaj") + 1 and keys[-1] == "caveat_tag"
@@ -420,7 +422,9 @@ def test_api_one_closes_read_over_the_union(wired):
     syms = wired.closes_calls[0]
     seed = SD.load()
     assert "AMD" in syms and "TSM" in syms
-    assert sorted(syms) == sorted(set(SD.pankaj_entries(seed)) | set(Z.zone_symbols(seed)))
+    from long_term_list import zonestrader as ZT                         # RE-PINNED 2026-12-20 ZonesTrader:
+    pk, order = ZT.current(seed)                                          # the names he lists ∪ the zone names
+    assert sorted(syms) == sorted(set(pk) | set(Z.zone_symbols(seed, pk, order, ZT.row_names(seed, pk))))
     assert "MANH" not in syms                                            # a no-zone name is not read
     assert _row(body, "AMD")["zone"]["close"]["state"] == "near"
     assert "AMD" not in [z["symbol"] for z in body["zones"]["at_zone"]]  # NEG: Gabbar closes stay out of 🧭

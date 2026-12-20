@@ -99,7 +99,7 @@ Caveats: zones applied in hindsight (today's sheet over 60 past sessions); the l
 Re-run (read-only, cache only, outside RTH, throwaway container — spec §5.4):
 
 ```bash
-docker run --rm --cpus 2 --memory 2g --network cheetah-market-app_default --env-file /Users/ajay/clinet-test/cheetah-market-app/backend/.env -e MONGO_URL=mongodb://mongo:27017 -e MONGO_DB=cheetah -e TZ=America/New_York -e PYTHONPATH=/app -e PYTHONDONTWRITEBYTECODE=1 -v /Users/ajay/clinet-test/.wt-basket/backend:/app:ro -v /private/tmp/claude-501/-Users-ajay-clinet-test/2ced0bf8-920d-4009-be24-082dc21c5651/scratchpad/pkzone/probe:/out -w /out cheetah-api:latest python -u /app/scripts/long_term_zone_reach_rate.py --sessions 60 --boot 5000 --seed 7 --out /out
+mkdir -p /Users/ajay/clinet-test/eod-audits/research/pankaj_zones_replay && docker run --rm --cpus 2 --memory 2g --network cheetah-market-app_default --env-file /Users/ajay/clinet-test/cheetah-market-app/backend/.env -e MONGO_URL=mongodb://mongo:27017 -e MONGO_DB=cheetah -e TZ=America/New_York -e PYTHONPATH=/app -e PYTHONDONTWRITEBYTECODE=1 -v /Users/ajay/clinet-test/cheetah-market-app/backend:/app:ro -v /Users/ajay/clinet-test/eod-audits/research/pankaj_zones_replay:/out -w /out cheetah-api:latest python -u /app/scripts/long_term_zone_reach_rate.py --sessions 60 --boot 5000 --seed 7 --out /out
 ```
 
 ## What is NOT built
@@ -117,3 +117,24 @@ docker run --rm --cpus 2 --memory 2g --network cheetah-market-app_default --env-
 3 zone reaches stay out of the digest's ring set · 4 burst cap (the measured rate above) · 5 hours (pre-market and
 after-hours prints can ring, tagged) · 6 one toggle mutes both · 7 keep-set 7 → 8 · 8 the 0.5% pad now rides a push ·
 9 no re-send · 10 scope = the 40 🧭 names only · 11 the Notifications row is public.
+
+## 2026-12-20 — push scope under ZonesTrader zones + the replay
+
+Ajay 2026-12-20: "match pankaj's new zones please from his app". Full record: `long_term_pankaj_zonestrader_2026_12_20.md`.
+
+- **The pass reads his CURRENT zones** (`zonestrader.current`): ONE snapshot and ONE closes read over every listed name (136). NVDA rings on C1 145–155 / C2 110–120 / C3 80–90; its old 190–195 and the old Agg 205–210 no longer reach. Agg (`C.PANKAJ_AGG_MODE = "keep_unchanged"`): the 11-12 Agg rides only on the 25 saved names whose C1–C3 are unchanged.
+- **Pushes not widened**: `C.ZONE_PUSH_SCOPE = "cohort"` (MINE). Every listed name is read and logged; only the 40 names of the frozen 11-12 🧭 list latch and send. An out-of-scope reach is logged with `push_reason == "scope"` and the pass's own reason as `pass_reason`; the tab prints "not sent — phone rings cover the names saved 11-12 only". HIS CALL #10 above (scope = the 40 🧭 names) is still unanswered: the default stays the 40 until his word (`"all"` would ring every listed name).
+- **Counts**: `n_names` / `n_stale` count the names that can ring (40); `n_listed` / `n_stale_listed` cover every listed name. The state doc carries `zones_id` (zones file + sha + Agg mode) and `scope`; the tab pairs a pass's state only with today's `zones_id`.
+- **A zones-file fault**: the pass returns the seed reason and rings nothing — never the 11-12 zones.
+
+Replay 2026-12-20, sessions 2026-11-20 → 2026-12-18 (20), `compute(..., sessions=20, boot=5000, seed=7)`. A frequency, not an edge claim — no placebo applies. Reaches per session, bootstrap 95% CI:
+
+| set | names / zones | close inside (lower) | day range touches (upper) | max in a day | what kind of number |
+|---|---|---|---|---|---|
+| A. the 40, 11-12 zones (live today) | 40 / 113 | 2.90 (2.15–3.65) | 4.65 (3.65–5.65) | 9 | out of sample (zones fixed before the window). Realised: 91 logged = 91 pushed = 4.55 / session, max 9 |
+| B1. THIS BUILD's push set (the 40, his new zones, Agg only on unchanged ladders) | 40 / 112 | 2.90 (2.20–3.70) | 4.65 (3.65–5.60) | 8 | differs from A on NVDA only |
+| B2. the 40, Agg dropped everywhere | 40 / 87 | 2.10 (1.40–2.90) | 3.20 (2.30–4.05) | 7 | what `PANKAJ_AGG_MODE = "drop"` would ring |
+| D. the 96 new names | 96 / 133 | 2.85 (2.00–3.75) | 5.30 (4.60–6.00) | 9 | **HINDSIGHT, zone dates unknown — biased toward over-count. NOT an estimate.** |
+| C. all 136 | 136 / 246 | 5.75 (4.40–7.15) | 9.95 (8.55–11.45) | 17 | A-type + D-type mixed |
+
+What widening would add is NOT measured. The forward read is the build's own log: `scripts/long_term_zone_reach_rate.py --from-log` (one read-only find, no frame read), display gate `C.FORWARD_MIN_SESSIONS` (21 sessions, reused by name). Flags `--zones {current,cohort}` and `--scope {push,new,all}` select the replay set (default `current` / `push` = what can ring). Re-run commands: the record's §7.

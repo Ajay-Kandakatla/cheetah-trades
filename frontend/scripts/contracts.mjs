@@ -23251,6 +23251,35 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🧭 Pankaj ZonesTrader zones (2026-12-20): one zones file, SHA-pinned, 11-12 cohort frozen, pushes stay on the saved names',
+    file: '../backend/long_term_list/constants.py',
+    // Ajay 2026-12-20: "match pankaj's new zones please from his app" · "this is his website". Pins: the zones file is
+    // SHA-pinned and named; the 11-12 seed / SHA are untouched (forward-study cohort); push scope and Agg mode stay the
+    // defaults until his word; zone_watch rings only through zonestrader.push_symbols; the ✨ quotes him and says not advice.
+    checks: (src) => {
+      const errs = [];
+      if (!/^ZT_SEED_FILE = .*seed_2026_12_20_zonestrader\.json"\)?$/m.test(src)) errs.push('ZT_SEED_FILE must name data/seed_2026_12_20_zonestrader.json');
+      if (!/^ZT_SEED_SHA256 = "[0-9a-f]{64}"/m.test(src)) errs.push('ZT_SEED_SHA256 must pin the zones file');
+      if (!/^SEED_FILE = .*seed_2026_11_12\.json/m.test(src)) errs.push('SEED_FILE must stay the frozen 11-12 seed (forward-study cohort)');
+      if (!/^SEED_SHA256 = "74ecc4e36bb89f63715c2c65264e0d01a9e07d8a189218012b81cd593bbc1c00"/m.test(src)) errs.push('SEED_SHA256 must stay the 11-12 pin');
+      if (!/^ZONE_PUSH_SCOPE = "cohort"/m.test(src)) errs.push('ZONE_PUSH_SCOPE must stay "cohort" until Ajay widens pushes');
+      if (!/^PANKAJ_AGG_MODE = "keep_unchanged"/m.test(src)) errs.push('PANKAJ_AGG_MODE must stay "keep_unchanged" until Ajay picks');
+      let zw = '';
+      try { zw = read('../backend/long_term_list/zone_watch.py'); } catch { errs.push('zone_watch.py is unreadable'); }
+      if (!/ZT\.push_symbols\(/.test(zw)) errs.push('zone_watch.py must decide who can ring through zonestrader.push_symbols');
+      let nf = '';
+      try { nf = read('src/lib/newFeatures.ts'); } catch { errs.push('newFeatures.ts is unreadable'); }
+      const k = nf.indexOf("id: 'chart-maps-long-term-zonestrader-2026-12-20'");
+      if (k < 0) errs.push('✨ chart-maps-long-term-zonestrader-2026-12-20 is missing');
+      else {
+        const body = nf.slice(k, k + 1600);
+        if (!body.includes("match pankaj's new zones please from his app")) errs.push('✨ must quote him');
+        if (!/not advice/.test(body)) errs.push('✨ must say not advice');
+      }
+      return errs;
+    },
+  },
+  {
     name: '📰 Overnight chip + 🧾 track record (2026-12-20): one engine, Mongo reads only, owner only, display only',
     file: '../backend/chart_maps/news_overnight_chip.py',
     // Ajay 2026-12-20: "During our scan for all stocks use this new results to have a bullish or bearish sentiment and

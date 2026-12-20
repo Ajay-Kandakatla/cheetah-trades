@@ -101,11 +101,17 @@ def test_owner_gets_seed_only_before_the_first_run(wired):
     body = _strict(r.text)                                                # NEG: NaN close scrubbed
     assert body["state"] == "seed_only" and body["title"] == C.TITLE
     rows = [x for c in body["categories"] for x in c["rows"]] + body["changed"]
-    assert len(rows) == 109 and len({x["symbol"] for x in rows}) == 109
+    # RE-PINNED 2026-12-20 ZonesTrader: 109 saved + 91 zones-only rows; the closes read = every name he lists ∪ the
+    # zone names of every row.
+    assert len(rows) == 200 and len({x["symbol"] for x in rows}) == 200
     seed = SEED.load()
-    want = sorted(set(SEED.pankaj_entries(seed)) | set(Z.zone_symbols(seed)))      # 🎯 2026-11-14: Pankaj ∪ zone names
+    assert len([x for x in rows if x["symbol"] in set(SEED.unique_names(seed))]) == 109
+    from long_term_list import zonestrader as ZT
+    pk, order = ZT.current(seed)
+    zs = Z.zone_symbols(seed, pk, order, ZT.row_names(seed, pk))
+    want = sorted(set(pk) | set(zs))                                                  # 🎯 Pankaj ∪ zone names
     assert len(wired.closes_calls) == 1 and sorted(wired.closes_calls[0]) == want
-    assert set(Z.zone_symbols(seed)) - set(SEED.pankaj_entries(seed))                 # NEG: the union is wider than Pankaj
+    assert set(zs) - set(pk)                                                           # NEG: the union is wider than Pankaj
     assert any(z["symbol"] == "TSM" for z in body["zones"]["at_zone"])
 
 

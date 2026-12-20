@@ -17,6 +17,38 @@ NOTE = (f"{C.MARK} UNMEASURED — your list saved on {C.SAVED_ON}, re-read every
 OWNER_ONLY_TEXT = f"{C.MARK} Long Term is a private list — shown to the account owner only."
 DASH = "—"
 
+# ── 🧭 Pankaj's zones from his own app, ZonesTrader (2026-12-20, spec pankaj_zones §3.5) ──
+# Ajay 2026-12-20: "match pankaj's new zones please from his app". Every date and name from constants.py. His app's own
+# label is printed only once a capture carries it (C.ZT_LABEL is None today) — each sentence is built so the clause
+# drops out cleanly.
+PANKAJ_FRAME = "his zones, not advice"
+OLD_CLOSE_MARK = " — no newer bar on file"
+ZONES_ONLY_STATUS = "Zones only"
+ZONES_FILE_FAULT = "file changed or unreadable — zone lines skipped this week"
+
+
+def _zt(zt) -> str:
+    """None -> DASH · a number -> one decimal (his app's form) · a string -> as is."""
+    if zt is None:
+        return DASH
+    if isinstance(zt, (int, float)) and not isinstance(zt, bool):
+        return f"{zt:.1f}"
+    return str(zt)
+
+
+def _zt_label(pre="", post="") -> str:
+    """"" unless his app's label was captured."""
+    lab = C.ZT_LABEL
+    return f"{pre}{lab.strip()}{post}" if isinstance(lab, str) and lab.strip() else ""
+
+
+def pankaj_source_text() -> str:
+    return f"Pankaj's {C.ZT_SOURCE_NAME} app, Long Term page · read {C.ZT_READ_ON}{_zt_label(' · ')} — {PANKAJ_FRAME}"
+
+
+NO_ZONES_TEXT = f"No zones set on {C.ZT_SOURCE_NAME}"
+NOT_LISTED_TEXT = f"Not on Pankaj's {C.ZT_SOURCE_NAME} list (read {C.ZT_READ_ON})"
+
 CATEGORY_LABELS = {
     "s2_growth": "\U0001F680 Stage 2 growth leaders",
     "capital_quality": "\U0001F48E Capital quality",
@@ -39,13 +71,14 @@ SOURCE_TABS = {
     "hot": "🔥 Hottest",
     "quiet_strong": "Ticker ▸ Fundamentals long-term doc + stage on the cached daily bars",
     "accel_after_fall": "Research sales cache (full universe) + cached daily bars + cached market caps",
-    "pankaj": f"Pankaj's sheet, read {C.SAVED_ON}",
+    "pankaj": pankaj_source_text(),
 }
 
 SOURCE_LABELS = {
     "scan": "SEPA scan", "undervalue": "🏷️ vs peers", "fallen": "📉 fallen list",
     "hottest": "🔥 Hottest", "longterm": "Long-term filings doc", "research": "Research sales cache",
     "frames": "Cached daily bars", "caps": "Cached market caps", "growth_board": "🚀 growth board",
+    "zones_file": "🧭 zones file",
 }
 
 STAGE_LABELS_FALLBACK = {1: "Basing", 2: "Advancing", 3: "Topping", 4: "Decline"}
@@ -242,8 +275,9 @@ def net_debt_text(v) -> str:
 
 
 # ── 🧭 Pankaj ──
-def pankaj_tier_text(tier, zt) -> str:
-    return f"Pankaj: Tier {tier if tier is not None else DASH} · ZT {zt if zt is not None else DASH}"
+def pankaj_tier_text(tier, zt, asset=None) -> str:
+    head = "Pankaj: ETF · " if asset == "etf" else "Pankaj: "
+    return f"{head}Tier {tier if tier is not None else DASH} · ZT {_zt(zt)}"
 
 
 def pankaj_zones_text(zones: dict, order) -> str:
@@ -252,29 +286,42 @@ def pankaj_zones_text(zones: dict, order) -> str:
         lo, hi = (list(zones.get(zk) or (None, None)) + [None, None])[:2]
         if _is_num(lo) and _is_num(hi):
             parts.append(f"{zk} {lo:g}–{hi:g}")
-    return " · ".join(parts) if parts else "No zones on Pankaj's sheet"
+    return " · ".join(parts) if parts else NO_ZONES_TEXT
 
 
-def zone_text(read: Optional[dict], zones: Optional[dict]) -> str:
-    """One sentence for a criteria.zone_read result."""
+def _older_close(close_date, newest) -> bool:
+    """True only when both are ISO date strings and the read's close is older than the newest close on file."""
+    if not isinstance(close_date, str) or not isinstance(newest, str):
+        return False
+    if len(close_date) < 10 or len(newest) < 10:
+        return False
+    return close_date[:10] < newest[:10]
+
+
+def zone_text(read: Optional[dict], zones: Optional[dict], newest: Optional[str] = None) -> str:
+    """One sentence for a criteria.zone_read result. `newest` = the newest close date on file: a read at an older
+    close says that close's date and OLD_CLOSE_MARK (2026-12-20)."""
     if not read:
         return "No cached close"
     if read.get("unknown"):
-        return "No cached close" if read.get("n_zones") else "No zones on Pankaj's sheet"
+        return "No cached close" if read.get("n_zones") else NO_ZONES_TEXT
     if not read.get("n_zones"):
-        return "No zones on Pankaj's sheet"
+        return NO_ZONES_TEXT
     zones = zones or read.get("zones") or {}
+    close_date = read.get("close_date")
+    old = _older_close(close_date, newest)
     if read.get("in"):
         zk = read["in"][0]
         lo, hi = zones.get(zk) or (None, None)
         edges = f" ({lo:g}–{hi:g})" if _is_num(lo) and _is_num(hi) else ""
-        return f"In Pankaj's {zk} zone{edges} at the {mmdd(read.get('close_date'))} close"
+        return f"In Pankaj's {zk} zone{edges} at the {mmdd(close_date)} close" + (OLD_CLOSE_MARK if old else "")
     n = read.get("nearest")
     if not n:
-        return "No zones on Pankaj's sheet"
+        return NO_ZONES_TEXT
+    tail = f" · at the {mmdd(close_date)} close{OLD_CLOSE_MARK}" if old else ""
     if n["side"] == "over":
-        return f"{n['pct']:.1f}% over Pankaj's {n['zone']} zone top ({n['edge']:g})"
-    return f"{n['pct']:.1f}% under Pankaj's {n['zone']} zone low ({n['edge']:g})"
+        return f"{n['pct']:.1f}% over Pankaj's {n['zone']} zone top ({n['edge']:g})" + tail
+    return f"{n['pct']:.1f}% under Pankaj's {n['zone']} zone low ({n['edge']:g})" + tail
 
 
 def zone_event_text(symbol, zone, lo, hi, date) -> str:
@@ -286,8 +333,9 @@ def zones_strip_title(date) -> str:
     return f"🧭 In one of Pankaj's zones at the {mmdd(date)} close"
 
 
-ZONES_ROWS_NOTE = (f"Pankaj's zones from his sheet, not re-screened. In a zone = the latest closed bar within "
-                   f"{C.PANKAJ_ZONE_PAD_PCT:g}% of a zone edge (the /pankaj page's rule).")
+ZONES_ROWS_NOTE = (f"Pankaj's zones from {C.ZT_SOURCE_NAME} (read {C.ZT_READ_ON}) — {_zt_label('', ', ')}{PANKAJ_FRAME}; "
+                   f"not re-screened. In a zone = the latest closed bar within {C.PANKAJ_ZONE_PAD_PCT:g}% of a zone edge "
+                   f"(the /pankaj page's rule).")
 
 
 # ── 🔔 zone reaches (2026-11-12, pkzone spec §3.6) — Ajay: "add an alert list when stocks reach Pankaj's zones …" ──
@@ -344,7 +392,8 @@ ZONE_RESULT_TEXT = {"pushed": "rang your phone", "no_target": "no phone has this
 ZONE_LOG_NOT_SENT = {"off": "not sent — phone push is off",
                      "window": "not sent — outside the app's push hours",
                      "kind": "not sent — the phone alert kind is not registered",
-                     "no_hook": "not sent — no phone sender"}
+                     "no_hook": "not sent — no phone sender",
+                     "scope": f"not sent — phone rings cover the names saved {mmdd(C.SAVED_ON)} only"}
 ZONE_RESULT_MISSING = "push result not recorded"
 
 
@@ -367,8 +416,12 @@ def zone_stale_text(n_stale, n_names, prev) -> Optional[str]:
 
 def zone_push_text() -> str:
     if C.ZONE_PUSH_MODE == "live":
-        return ("Each reach rings your phone once per name, zone and session — only when the prior session's "
-                "close sat outside that zone.")
+        out = ("Each reach rings your phone once per name, zone and session — only when the prior session's "
+               "close sat outside that zone.")
+        if C.ZONE_PUSH_SCOPE == "cohort":
+            out += (f" Phone rings cover the names saved {mmdd(C.SAVED_ON)}; names added since show in this "
+                    f"list only.")
+        return out
     return "Phone push for zone reaches is off — this list shows here only."
 
 
@@ -390,12 +443,19 @@ def zone_push_title(sym, zk) -> str:
     return f"🔔 {sym} reached Pankaj's {zk} zone"
 
 
-ZONE_PUSH_TAIL = "Pankaj's zone from his sheet — not a signal. Rings once per name, zone and session."
+def zone_push_tail(zk=None) -> str:
+    if zk == "Agg":
+        return f"Pankaj's Agg zone from his {C.SAVED_ON} sheet — {PANKAJ_FRAME}. Rings once per name, zone and session."
+    return (f"Pankaj's zone from {C.ZT_SOURCE_NAME}{_zt_label(' (', ')')} — {PANKAJ_FRAME}. "
+            f"Rings once per name, zone and session.")
+
+
+ZONE_PUSH_TAIL = zone_push_tail()
 
 
 def zone_push_line(sym, price, zk, lo, hi, tier, zt, tag="") -> str:
     return (f"{sym} {_px(price)}{tag or ''} · Pankaj's {zk} zone {_edges(lo, hi)} · his Tier {tier or DASH} · "
-            f"ZT {zt or DASH}")
+            f"ZT {_zt(zt)}")
 
 
 # The public rules panel line: names neither the sheet's owner nor the 🧭 mark. Built from constants.py at call time
@@ -405,7 +465,10 @@ def zone_rule_text() -> str:
             f"today's session prints inside one of its saved zones (within {C.PANKAJ_ZONE_PAD_PCT:g}% of an edge) "
             f"and the previous session's close sat outside that zone; a name with no close from the previous "
             f"session cannot ring. One price snapshot per alerts pass; nothing on a closed day or outside the app's "
-            f"push hours. Phone push " + ("on." if C.ZONE_PUSH_MODE == "live" else "off."))
+            f"push hours. "
+            + (f"Only names saved on the list on {C.SAVED_ON} ring; names added later show on the tab only. "
+               if C.ZONE_PUSH_SCOPE == "cohort" else "")
+            + "Phone push " + ("on." if C.ZONE_PUSH_MODE == "live" else "off."))
 
 
 ZONE_RULE_TEXT = zone_rule_text()
@@ -596,8 +659,8 @@ def caveat(cat) -> str:
         "hot": ("UNMEASURED as a list; the app's own sector-rotation backtest found the top sectors "
                 "no better than RSP."),
         "accel_after_fall": "UNMEASURED — accelerating sales after a fall, nothing measured behind it.",
-        "pankaj": (f"Pankaj's picks and Pankaj's zones from his sheet (read {C.SAVED_ON}) — not re-screened "
-                   f"by this app; UNMEASURED here."),
+        "pankaj": (f"Pankaj's picks and Pankaj's zones from {C.ZT_SOURCE_NAME} (read {C.ZT_READ_ON}) — "
+                   f"{_zt_label('', ', ')}{PANKAJ_FRAME}; not re-screened by this app; UNMEASURED here."),
     }.get(cat, "UNMEASURED.")
 
 
@@ -644,8 +707,15 @@ def criteria_text(cat) -> str:
                 f"daily $ volume ≥ {money(C.ACCEL_MIN_DOLLAR_VOL)} · profit shown, not a rule · ranked by sales "
                 f"acceleration · {cap}.")
     if cat == "pankaj":
-        return ("Pankaj's picks and his zones (Agg, C1, C2, C3) from his sheet — not screened, no list cap, "
-                "no sector cap. The zone read uses the latest closed bar.")
+        head = (f"Pankaj's picks and his zones C1, C2, C3 as {C.ZT_SOURCE_NAME} lists them (read {C.ZT_READ_ON}); "
+                f"a name he lists with no zones carries none.")
+        agg = {"keep_unchanged": (f" Agg is his {C.SAVED_ON} sheet's zone — {C.ZT_SOURCE_NAME} lists no Agg — kept "
+                                  f"only on a name saved that day whose C1–C3 are unchanged since."),
+               "keep_cohort": (f" Agg is his {C.SAVED_ON} sheet's zone — {C.ZT_SOURCE_NAME} lists no Agg — kept on "
+                               f"the names saved that day.")}.get(C.PANKAJ_AGG_MODE, "")
+        tail = (f" Names added from {C.ZT_SOURCE_NAME} are zones only — not on the weekly re-read. Not screened, no "
+                f"list cap, no sector cap. The zone read uses the latest closed bar.")
+        return head + agg + tail
     return DASH
 
 
@@ -665,7 +735,9 @@ def also_text(cat_doc: dict) -> Optional[str]:
 ZONE_RULES_TEXT = (f"🎯 Enterable (zones): the price inside one of the name's zones (within {C.PANKAJ_ZONE_PAD_PCT:g}% of an "
                    f"edge — the /pankaj page's rule) or at most {C.ENTERABLE_ABOVE_PCT:g}% above its top (your "
                    f"<{C.ENTERABLE_ABOVE_PCT:g}% from-demand alert rule, 2026-09-05). Under the zone = fell through it, not "
-                   f"enterable. Pankaj's zones from his sheet; Gabbar's bands from the {mmdd(C.GABBAR_SNAPSHOT_DATE)} "
+                   f"enterable. Pankaj's zones from {C.ZT_SOURCE_NAME} (read {mmdd(C.ZT_READ_ON)}"
+                   f"{'' if C.PANKAJ_AGG_MODE == 'drop' else f'; Agg from his {mmdd(C.SAVED_ON)} sheet'}); "
+                   f"Gabbar's bands from the {mmdd(C.GABBAR_SNAPSHOT_DATE)} "
                    f"snapshot, split-adjusted where verified. A display filter only — it rings nothing and reorders "
                    f"nothing. UNMEASURED.")
 ZONE_WORDS = {"inside": "inside", "near": "just above", "above": "above the zone", "below": "below the zone",
@@ -792,7 +864,8 @@ def rules_lines(*, include_pankaj: bool = False) -> list:
     out.append(_rule("notices", "Notices", NOTICE_TEXT, ("STAGE_DROP_PAIRS", "STARTED_MOVING_PAIR", "RING_KINDS")))
     out.append(_rule("schedule", "Schedule", SCHEDULE_TEXT, ()))
     out.append(_rule("push", "Phone push", pushed_text(), ("DIGEST_PUSH_MODE", "DIGEST_BODY_LINES")))
-    out.append(_rule("zone_alert", "Zone reach push", zone_rule_text(), ("PANKAJ_ZONE_PAD_PCT", "ZONE_PUSH_MODE")))
+    out.append(_rule("zone_alert", "Zone reach push", zone_rule_text(), ("PANKAJ_ZONE_PAD_PCT", "ZONE_PUSH_MODE",
+                                                                              "ZONE_PUSH_SCOPE")))
     if include_pankaj:                                          # owner-only: the rule names Pankaj (§7 #9)
         out.append(_rule("zone_enterable", "🎯 Enterable (zones)", ZONE_RULES_TEXT,
                          ("PANKAJ_ZONE_PAD_PCT", "ENTERABLE_ABOVE_PCT", "GABBAR_DEEP_LEVEL_KEY", "ZONE_REASON_CODES")))

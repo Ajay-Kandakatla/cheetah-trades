@@ -24,11 +24,13 @@ from long_term_list import seed as SD
 from long_term_list import sources as SRC
 from long_term_list import words as W
 from long_term_list import zone_watch as ZW
+from long_term_list import zonestrader as ZT
 
 ET = ZoneInfo("America/New_York")
 SEED = SD.load()
 ENTRIES = SD.pankaj_entries(SEED)
 SYMS = list(ENTRIES)
+LISTED = sorted(ZT.current(SEED)[0])                 # 2026-12-20 ZonesTrader: the pass reads every listed name (136)
 OWNER = "owner@example.com"
 TUE = "2026-11-17"                                   # session; previous market day = Mon 2026-11-16
 MON_PREV = "2026-11-16"
@@ -425,7 +427,9 @@ def test_16_body_words():
 def test_17_exactly_one_snapshot_call_carrying_all_40():
     db, sn = mkdb(), tsm(405.0, at(9, 59))
     run(at(10, 0), db=db, snaps=sn, closes=tsm_closes(), send=Sender())
-    assert len(sn.calls) == 1 and sorted(sn.calls[0]) == sorted(SYMS) and len(SYMS) == 40
+    assert len(SYMS) == 40 and set(SYMS) <= set(LISTED)
+    # 2026-12-20 ZonesTrader: ONE call carrying every listed name (the 40 included), not the 40 alone
+    assert len(sn.calls) == 1 and sorted(sn.calls[0]) == LISTED and len(LISTED) == 136
 
 
 def test_NEGATIVE_17_a_per_symbol_loop_fails_the_counter():
@@ -457,7 +461,8 @@ def test_20_stale_baseline_blocks_every_name_and_the_tab_says_so():
     stale = Closes({"TSM": {"close": 430.0, "date": "2026-11-13"}}, date="2026-11-13")
     out = run(at(10, 0), db=db, snaps=tsm(405.0, at(9, 59)), closes=stale, send=s)
     assert out["n_stale"] == 40 and out["prev_session"] == MON_PREV
-    assert all(r["prior_basis"] == ZW.P_STALE for r in out["reads"].values())
+    # 2026-12-20 ZonesTrader: every read of a name that can ring (the fake serves the 40 only)
+    assert all(r["prior_basis"] == ZW.P_STALE for s, r in out["reads"].items() if s in SYMS)
     assert out["reached"] == [] and s.calls == [] and db[C.ZONE_LATCH_COLL].calls == []
     assert "reaches" not in db[C.ZONE_STATE_COLL].docs[TUE]
     alert = payload_for(db, at(10, 1))
@@ -485,7 +490,8 @@ def test_NEGATIVE_20_dated_baselines_ring_and_only_the_stale_name_is_blocked():
 def test_21_the_pass_asks_for_closes_before_the_session():
     cl = tsm_closes()
     run(at(16, 30), db=mkdb(), snaps=tsm(405.0, at(16, 29)), closes=cl, send=Sender())
-    assert cl.calls[0]["before"] == TUE and sorted(cl.calls[0]["symbols"]) == sorted(SYMS)
+    # 2026-12-20 ZonesTrader: ONE closes call over every listed name (the 40 included)
+    assert cl.calls[0]["before"] == TUE and sorted(cl.calls[0]["symbols"]) == LISTED
 
 
 def test_21_real_pankaj_closes_cuts_at_before(monkeypatch):
@@ -520,9 +526,12 @@ def test_helpers():
     assert ZW.prev_session("2026-11-16") == "2026-11-13"
     assert ZW.session_of(datetime(2026, 11, 17, 23, 0)) == TUE
     assert ZW.log_session(at(10, 0, "2026-11-21")) == "2026-11-20"
-    assert ZW.serve_state({"session": TUE}, at(10, 0)) == {"session": TUE}
-    assert ZW.serve_state({"session": TUE}, at(20, 30)) is None             # NEG: house clock closed
-    assert ZW.serve_state({"session": MON_PREV}, at(10, 0)) is None         # NEG: yesterday's pass
+    # 2026-12-20 ZonesTrader: a state doc pairs only when written under today's zones file
+    assert ZW.serve_state({"session": TUE, "zones_id": ZT.zones_id()}, at(10, 0)) == {"session": TUE,
+                                                                                    "zones_id": ZT.zones_id()}
+    assert ZW.serve_state({"session": TUE}, at(10, 0)) is None              # NEG: no zones_id (an older cron build)
+    assert ZW.serve_state({"session": TUE, "zones_id": ZT.zones_id()}, at(20, 30)) is None   # NEG: house clock closed
+    assert ZW.serve_state({"session": MON_PREV, "zones_id": ZT.zones_id()}, at(10, 0)) is None   # NEG: yesterday's
     line = ZW.summary(run(at(10, 0), db=mkdb(), snaps=tsm(405.0, at(9, 59)), closes=tsm_closes(), send=Sender()))
     assert line.startswith("ran=True session=2026-11-17") and "pushed=1" in line
     assert ZW.summary({"ran": False, "reason": "weekend"}) == "ran=False reason=weekend"

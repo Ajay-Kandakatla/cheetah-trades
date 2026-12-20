@@ -168,7 +168,8 @@ def main(argv=None) -> int:
 
     baseline = SEED.load_baseline()
     t = time.perf_counter()
-    closes = SRC.pankaj_closes(sorted(SEED.pankaj_entries(seed)), now)
+    from long_term_list import zonestrader as ZT
+    closes = SRC.pankaj_closes(sorted(ZT.current(seed)[0]), now)       # 2026-12-20: the names Pankaj lists now
     closes_s = round(time.perf_counter() - t, 2)
     runs, fwd = [], []
     if dry.get("ran"):

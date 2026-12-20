@@ -253,7 +253,14 @@ def test_saved_set_equals_the_seed_every_week_and_strip_names_never_become_rows(
     runs = ST.runs_desc(db[C.RUNS_COLL])
     p = PL.build_payload(SEED_DOC, SEED.load_baseline(), runs, [], {}, now=FRI48, owner=True)
     rows = [r for c in p["categories"] for r in c["rows"]] + p["changed"]
-    assert sorted(r["symbol"] for r in rows) == sorted(SAVED)
+    # RE-PINNED 2026-12-20 (ZonesTrader spec §2, §3.4): the tab also draws Pankaj's ZonesTrader-only names as
+    # "Zones only" rows — never saved, never on the weekly re-read (the run docs above stay the 109).
+    from long_term_list import zonestrader as ZT
+    saved_rows = [r for r in rows if (r.get("status") or {}).get("key") != "zones_only"]
+    zones_only = [r for r in rows if (r.get("status") or {}).get("key") == "zones_only"]
+    assert sorted(r["symbol"] for r in saved_rows) == sorted(SAVED)
+    assert sorted(r["symbol"] for r in zones_only) == sorted(set(ZT.zone_entries(ZT.load(), SEED_DOC)) - set(SAVED))
+    assert not {r["symbol"] for r in zones_only} & set(SAVED)              # NEG: a saved name is never "zones only"
     gone = next(r for r in rows if r["symbol"] == ABSENT)
     assert gone["status"]["key"] in ("not_read", "holding", "changed")
     assert not any(r["symbol"].startswith("ZZ") for r in rows)

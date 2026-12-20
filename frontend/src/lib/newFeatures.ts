@@ -1157,6 +1157,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-20',
     route: '/chart-maps?tab=news&view=overnight',
   },
+  // 🧭 Pankaj's zones from his own app ZonesTrader (Ajay 2026-12-20, verbatim in the label). Spec pankaj_zones (scratchpad
+  // pankaj_zones/spec.md). BE long_term_list/zonestrader.py (zone_entries, SHA-pinned data/seed_2026_12_20_zonestrader.json),
+  // import_zonestrader.py (one-command re-import), payload / zones / zone_watch / weekly read it; the 11-12 seed stays the
+  // frozen saved list + forward cohort. Pushes stay on the 40 saved names (C.ZONE_PUSH_SCOPE = "cohort"). Pinned by
+  // scripts/contracts.mjs ("🧭 Pankaj ZonesTrader zones (2026-12-20)"). Docs docs/chart_maps/long_term_pankaj_zonestrader_2026_12_20.md.
+  {
+    id: 'chart-maps-long-term-zonestrader-2026-12-20',
+    label: "🧭 Pankaj's zones now match his own app, ZonesTrader — you said: “match pankaj's new zones please from his app” · “this is his website”. The 📅 Long Term tab reads his Long Term page as of 12-20: 134 stocks plus GLD and SLV, each with his C1 / C2 / C3 zones, tier and ZT score exactly as he publishes them. NVDA moves to his new zones (145–155 / 110–120 / 80–90). Names that were not on the tab before show as “Zones only” rows; the 31 names he has not zoned yet are listed with no zone. Our Agg zone stays on the old names whose zones he did not change (his app has no Agg). Phone alerts stay on the original 40 names; the on-tab list covers every name with a zone. A close older than the last session prints its date. His zones, not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=long_term',
+  },
   // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20, verbatim in the label). Spec dm_surge
   // rev 2 (scratchpad dm_surge/spec.md §4 main-session). BE chart_maps/dm_surges.py (find_surges = his number, breakouts
   // = sepa.volume.breakout_points verbatim, what was on file = chart_maps.fallen_catalysts), built in the DM memo and

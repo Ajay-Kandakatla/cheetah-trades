@@ -250,13 +250,32 @@ def _strips(facts: dict, saved: list, prior: list, seed: dict) -> tuple:
     return top, read, new
 
 
-def _names_and_events(facts: dict, seed: dict, baseline: dict, prev: Optional[dict], session: str) -> tuple:
+def _current_zones(seed: dict) -> tuple:
+    """(pk, order, fault). pk = the CURRENT zones (his ZonesTrader app, `zonestrader.current`) of the names saved 🧭
+    on SAVED_ON — cohort only: a ZonesTrader-only name is never on the weekly re-read. A zones-file fault ->
+    ({}, (), "<reason>") and a log.warning; never raises for that (2026-12-20 spec §3.7 [C9]: a bad zones file skips
+    the 40 zone lines, it never holds the 109-name digest or the frozen study's point). Only `ZtSeedChanged` is
+    caught: a fault of the FROZEN 11-12 seed still fails the week (`SEED.load()` in `_build`)."""
+    from . import zonestrader as ZT
+    try:
+        pk_all, order = ZT.current(seed)
+    except ZT.ZtSeedChanged as exc:
+        log.warning("long-term list weekly: zones file unreadable — zone lines skipped: %s", exc)
+        return {}, (), str(exc)
+    pk = {s: e for s, e in (pk_all or {}).items() if isinstance(e, dict) and e.get("cohort")}
+    return pk, tuple(order or ()), None
+
+
+def _names_and_events(facts: dict, seed: dict, baseline: dict, prev: Optional[dict], session: str,
+                      zones: Optional[tuple] = None) -> tuple:
+    """Every saved name's legs, 🧭 zone read and notices. `zones` = (pk, order) from `_current_zones`; None reads it
+    here. The close and close date of a zone read stay the facts' 🧭 lookup values; the ZONES are the current ones
+    (2026-12-20 spec §3.7 — `facts.py` is frozen and still carries the 11-12 zones in its lookup; they are not read)."""
     from . import criteria as CR
     from . import notices as N
     from . import seed as SEED
     chips = SEED.chips(seed)
-    pk = SEED.pankaj_entries(seed)
-    order = SEED.zone_order(seed)
+    pk, order = zones if zones is not None else _current_zones(seed)[:2]
     cats = facts.get("categories") or {}
     fnames = facts.get("names") or {}
     prev_names = (prev or {}).get("names") or {}
@@ -384,16 +403,21 @@ def _build(now: datetime, session: str, week: str, cs: Optional[dict], sources: 
     sources_s = round(time.time() - t, 2)
     facts = _build_facts(src, saved, seed)
     top, top_read, top_new = _strips(facts, saved, prior, seed)
-    names, events = _names_and_events(facts, seed, baseline, prev, session)
+    zpk, zorder, zfault = _current_zones(seed)
+    names, events = _names_and_events(facts, seed, baseline, prev, session, zones=(zpk, zorder))
     events.sort(key=lambda e: (N.KIND_ORDER.index(e["kind"]) if e["kind"] in N.KIND_ORDER else 99, e["symbol"]))
     digest = N.digest(events, top_new, session)
     fwd_docs = ST.forward_docs(cs["forward"] if cs else None)
     new_base, points, pool_s = _forward(src, seed, fwd_docs, session, week, now, pool_loader)
+    run_sources = facts.get("sources") or {}
+    if zfault is not None:                                     # a healthy week adds no key (no new line on the tab)
+        from . import words as W
+        run_sources = {**run_sources, "zones_file": {"ok": False, "reason": W.ZONES_FILE_FAULT, "as_of": None, "n": 0}}
     doc = {"_id": week, "iso_week": week, "session": session, "trigger": trigger,
            "built_at": time.time(), "built_at_iso": now.isoformat(timespec="seconds"),
            "duration_s": round(time.time() - t0, 2),
            "timings": {"sources_s": sources_s, "source_load_s": (src or {}).get("duration_s"), "pool_s": pool_s},
-           "sources": facts.get("sources") or {}, "names": names, "top": top, "top_read": top_read,
+           "sources": run_sources, "names": names, "top": top, "top_read": top_read,
            "events": events, "digest": digest,
            "constants": {k: getattr(C, k) for k in C.CONSTANT_SOURCES if hasattr(C, k)}}
     return {"run": _plain(doc), "base": _plain(new_base) if new_base else None, "points": _plain(points)}

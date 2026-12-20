@@ -202,7 +202,7 @@ def test_c11_seed_only_rows_print_quarter_end_and_read_date(base):
     assert p["state"] == "seed_only"
     rows = {r["symbol"]: r for c in p["categories"] for r in c["rows"]}
     rows.update({r["symbol"]: r for r in p.get("changed") or []})
-    assert len(rows) == 109
+    assert len(rows) == 200 and len(set(rows) & set(SEED.unique_names(SEED.load()))) == 109   # 2026-12-20 ZonesTrader
     assert rows["AMD"]["sales"]["text"] == \
         "Sales +44.7% y/y · tier strong · quarter ended 2026-09-26 · read 2026-11-08"
     quiet = next(c for c in p["categories"] if c["key"] == "quiet_strong")

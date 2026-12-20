@@ -5,7 +5,14 @@ term tabs in general". This REVERSES his 2026-09-08 "Remove all of Pankaj's aler
 🧭 list ONLY — the /pankaj page's own picks stay without alerts.
 
 Rides the existing 5-minute `sepa.cli alerts` pass (09:00–16:30 ET, no crontab edit). Per pass:
-  ONE `prices.bulk_snapshot` of the 40 names + ONE `sources.pankaj_closes(..., before=session)` cache read.
+  ONE `prices.bulk_snapshot` of every listed name + ONE `sources.pankaj_closes(..., before=session)` cache read.
+
+2026-12-20 (Ajay, verbatim: "match pankaj's new zones please from his app"): the zones are his CURRENT ones, read by
+`zonestrader.current` (ONE reader). The pass READS and LOGS every listed name; it LATCHES and SENDS only for
+`zonestrader.push_symbols` (`C.ZONE_PUSH_SCOPE`, default "cohort" = the 40 names saved 🧭 on SAVED_ON). An
+out-of-scope reach is logged with `push_reason == R_SCOPE` whatever the pass reason, plus that `pass_reason` — the
+log is the forward measurement of what widening would add. The scope check runs BEFORE the latch. The state doc
+carries `zones_id`; `serve_state` never pairs a doc written under another zones file with today's edges.
 
 "Reached" = a print stamped TODAY sits inside a zone (`criteria.zone_read`, the /pankaj page's pad — ONE engine) AND
 the previous market day's close sat outside that zone. The baseline must be dated
@@ -37,6 +44,7 @@ ET = ZoneInfo("America/New_York")
 R_OVERRIDE, R_SEED, R_NO_SNAPSHOT, R_WINDOW, R_OFF, R_KIND, R_NO_HOOK, R_NO_STORE, R_DRY = (
     "override", "seed", "no_snapshot", "window", "off", "kind", "no_hook", "no_store", "dry")
 P_OK, P_STALE, P_NONE = "ok", "stale", "none"          # prior_basis per row [C4]
+R_SCOPE = "scope"          # a per-reach log reason; NEVER the pass reason (2026-12-20, ZonesTrader spec §3.6)
 
 
 # ── pure helpers ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -143,7 +151,8 @@ def compose(sym, ent, zone, price, session, tape_session) -> dict:
     from supply_demand import zone_edge as ZE
     lo, hi = _zone_edges(ent, zone)
     tag = ZE.tape_tag(tape_session)
-    body = W.zone_push_line(sym, price, zone, lo, hi, ent.get("tier"), ent.get("zt"), tag) + "\n" + W.ZONE_PUSH_TAIL
+    body = (W.zone_push_line(sym, price, zone, lo, hi, ent.get("tier"), ent.get("zt"), tag) + "\n"
+            + W.zone_push_tail(zone))
     return {"title": W.zone_push_title(sym, zone), "body": body, "url": C.ZONE_URL, "kind": C.KIND,
             "tag": f"{C.KIND}:zone:{session}:{sym}:{zone}", "ticker": sym, "tickers": [sym]}
 
@@ -155,10 +164,15 @@ def log_session(now) -> str:
 
 
 def serve_state(state, now) -> Optional[dict]:
-    """The stored pass read when it belongs to today's session and the house clock is not closed, else None."""
+    """The stored pass read when it belongs to today's session, was written under today's zones file (`zones_id`)
+    and the house clock is not closed, else None. A doc from an older cron build or another zones file is never
+    paired with today's edges (2026-12-20)."""
     if not isinstance(state, dict) or state.get("session") != session_of(now):
         return None
     try:
+        from . import zonestrader as ZT
+        if not state.get("zones_id") or state.get("zones_id") != ZT.zones_id():
+            return None
         from supply_demand import zone_edge as ZE
         if ZE.session_state(_et(now)) == "closed":
             return None
@@ -176,17 +190,19 @@ def _result_state(res: dict) -> str:
 
 
 # ── the pass ────────────────────────────────────────────────────────────────────────────────────────────────────
-def run_pass(now=None, *, seed=None, snap_fn: Optional[Callable] = None, closes_fn: Optional[Callable] = None,
-             db=None, send: Optional[Callable] = None, owner: Optional[str] = None, dry: bool = False) -> dict:
-    """One zone pass. Never raises."""
+def run_pass(now=None, *, seed=None, zt=None, snap_fn: Optional[Callable] = None,
+             closes_fn: Optional[Callable] = None, db=None, send: Optional[Callable] = None,
+             owner: Optional[str] = None, dry: bool = False) -> dict:
+    """One zone pass. Never raises. `zt` = a loaded ZonesTrader zones doc (None → `zonestrader.load()`)."""
     try:
-        return _run(now, seed=seed, snap_fn=snap_fn, closes_fn=closes_fn, db=db, send=send, owner=owner, dry=dry)
+        return _run(now, seed=seed, zt=zt, snap_fn=snap_fn, closes_fn=closes_fn, db=db, send=send, owner=owner,
+                    dry=dry)
     except Exception as exc:                                   # noqa: BLE001
         log.warning("long_term_list.zone_watch: pass raised: %s", exc)
         return {"ran": False, "reason": f"error: {type(exc).__name__}"}
 
 
-def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
+def _run(now, *, seed, zt, snap_fn, closes_fn, db, send, owner, dry) -> dict:
     from market_hours import gate
     et = _et(now)
     session = session_of(et)
@@ -198,11 +214,13 @@ def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
 
     from . import seed as SD
     try:
+        from . import zonestrader as ZT
         seed = seed if seed is not None else SD.load()
-        entries = SD.pankaj_entries(seed)
-        order = SD.zone_order(seed)
-    except Exception as exc:                                   # noqa: BLE001
-        log.warning("long_term_list.zone_watch: seed unreadable: %s", exc)
+        entries, order = ZT.current(seed, zt)                  # every listed name, his CURRENT zones
+        can_ring = ZT.push_symbols(seed, entries)              # the names that may latch and send (C.ZONE_PUSH_SCOPE)
+        zid = ZT.zones_id()
+    except Exception as exc:                                   # noqa: BLE001 — fail closed: rings nothing
+        log.warning("long_term_list.zone_watch: seed / zones file unreadable: %s", exc)
         return {"ran": False, "reason": R_SEED}
 
     if snap_fn is None:
@@ -229,7 +247,8 @@ def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
 
     reads = read_all(entries, order, snaps, closes, session, prev)
     reached = reached_list(reads, order, entries)
-    n_stale = sum(1 for r in reads.values() if r["prior_basis"] == P_STALE)
+    n_stale = sum(1 for s, r in reads.items() if s in can_ring and r["prior_basis"] == P_STALE)   # [C3] can ring
+    n_stale_listed = sum(1 for r in reads.values() if r["prior_basis"] == P_STALE)
     n_live = sum(1 for r in reads.values() if r["basis"] == "live")
     n_in = sum(1 for r in reads.values() if r["in"])
 
@@ -270,13 +289,19 @@ def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
     if not dry and zc is not None:                              # the log — whatever the push reason [C2]
         ST.zone_state_write(state_coll, session, {
             "session": session, "as_of_iso": at_iso, "as_of_hhmm": at_hhmm, "rows": reads, "reason": reason,
-            "mode": C.ZONE_PUSH_MODE, "n_names": len(ents), "n_live": n_live, "n_stale": n_stale,
-            "prev_session": prev})
+            "mode": C.ZONE_PUSH_MODE, "n_names": len(can_ring), "n_live": n_live, "n_stale": n_stale,
+            "prev_session": prev, "zones_id": zid, "scope": C.ZONE_PUSH_SCOPE, "n_listed": len(ents),
+            "n_stale_listed": n_stale_listed})
         for sym, zk in reached:
-            got = ST.zone_reach_add(state_coll, session, reach_key(sym, zk),
-                                    reach_rec(sym, ents[sym], zk, reads[sym], at_iso, at_hhmm, tape_session, reason))
+            if sym in can_ring:
+                rec = reach_rec(sym, ents[sym], zk, reads[sym], at_iso, at_hhmm, tape_session, reason)
+            else:                                               # [C11] scope wins, the pass reason is kept beside it
+                rec = reach_rec(sym, ents[sym], zk, reads[sym], at_iso, at_hhmm, tape_session, R_SCOPE)
+                rec["pass_reason"] = reason
+            got = ST.zone_reach_add(state_coll, session, reach_key(sym, zk), rec)
             logged += 1 if got is True else 0
 
+    out_of_scope = [latch_id(session, s, z) for s, z in reached if s not in can_ring]
     pushed, dup, results = 0, 0, []
     if reason is None:                                          # the push — the latch is the gate [C1]
         to = owner
@@ -284,6 +309,8 @@ def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
             from push import subs
             to = subs._owner_email()
         for sym, zk in reached:
+            if sym not in can_ring:                             # scope FIRST: no latch, no send, no result write
+                continue
             ent, rd = ents[sym], reads[sym]
             lid, rkey = latch_id(session, sym, zk), reach_key(sym, zk)
             lo, hi = _zone_edges(ent, zk)
@@ -311,9 +338,11 @@ def _run(now, *, seed, snap_fn, closes_fn, db, send, owner, dry) -> dict:
             ST.zone_result_set(state_coll, session, rkey, {"state": st, "sent": sent, "at_hhmm": at_hhmm})
             results.append({"id": lid, "state": st, "sent": sent})
 
-    return {"ran": True, "session": session, "prev_session": prev, "n_names": len(ents), "n_live": n_live,
+    return {"ran": True, "session": session, "prev_session": prev, "n_names": len(can_ring), "n_live": n_live,
             "n_stale": n_stale, "n_in": n_in, "reached": [latch_id(session, s, z) for s, z in reached],
-            "logged": logged, "pushed": pushed, "dup": dup, "results": results, "reason": reason, "reads": reads}
+            "logged": logged, "pushed": pushed, "dup": dup, "results": results, "reason": reason, "reads": reads,
+            "zones_id": zid, "scope": C.ZONE_PUSH_SCOPE, "n_listed": len(ents), "n_stale_listed": n_stale_listed,
+            "out_of_scope": out_of_scope}
 
 
 def _kind_registered() -> bool:
@@ -331,5 +360,7 @@ def summary(res) -> str:
     if not r.get("ran"):
         return f"ran=False reason={r.get('reason')}"
     return (f"ran=True session={r.get('session')} prev={r.get('prev_session')} names={r.get('n_names')} "
+            f"listed={r.get('n_listed')} scope={r.get('scope')} "
             f"live={r.get('n_live')} stale={r.get('n_stale')} in={r.get('n_in')} reached={len(r.get('reached') or [])} "
-            f"logged={r.get('logged')} pushed={r.get('pushed')} dup={r.get('dup')} reason={r.get('reason')}")
+            f"logged={r.get('logged')} pushed={r.get('pushed')} dup={r.get('dup')} "
+            f"skipped={len(r.get('out_of_scope') or [])} reason={r.get('reason')}")

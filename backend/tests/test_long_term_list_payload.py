@@ -17,8 +17,9 @@ from long_term_list import words as W
 FIX = Path(__file__).parent / "fixtures" / "long_term_list"
 GOLDEN = Path(__file__).parent / "fixtures" / "long_term_list_payload_golden.json"
 NOW_FRI = dt.datetime(2026, 11, 20, 18, 0)
+# RE-PINNED 2026-12-20 ZonesTrader: NVDA 166.19 -> 150.00 — his new ladder C1 145–155 (166.19 sat in the old C2).
 ZONES = {"TSM": {"close": 405.49, "date": "2026-11-20"}, "META": {"close": 623.61, "date": "2026-11-20"},
-         "NVDA": {"close": 166.19, "date": "2026-11-20"}, "INTU": {"close": 340.17, "date": "2026-11-20"}}
+         "NVDA": {"close": 150.00, "date": "2026-11-20"}, "INTU": {"close": 340.17, "date": "2026-11-20"}}
 
 
 def _load(name):
@@ -93,7 +94,9 @@ def test_one_row_per_symbol_with_all_chips():
     p = _ready()
     rows = [r for c in p["categories"] for r in c["rows"]] + p["changed"]
     syms = [r["symbol"] for r in rows]
-    assert len(syms) == len(set(syms)) == 109
+    # RE-PINNED 2026-12-20 ZonesTrader: 109 saved + 91 zones-only rows = 200; the saved list itself is still 109.
+    assert len(syms) == len(set(syms)) == 200
+    assert len([s for s in syms if s in set(SD.unique_names(SD.load()))]) == 109
     anet = next(r for r in rows if r["symbol"] == "ANET")
     assert [c["key"] for c in anet["chips"]] == ["capital_quality", "bonde", "pankaj"]
     assert anet["pankaj"]["tier_text"].startswith("Pankaj: Tier ")
@@ -158,11 +161,15 @@ def test_seed_only_109_rows_and_pankaj_zone_read():
     p = _seed_only()
     assert p["state"] == "seed_only" and p["digest"] is None
     rows = [r for c in p["categories"] for r in c["rows"]] + p["changed"]
-    assert len(rows) == 109 and p["changed"] == []
+    # RE-PINNED 2026-12-20 ZonesTrader: 200 rows = the 109 saved + 91 zones-only; the saved rows keep their status.
+    saved = set(SD.unique_names(SD.load()))
+    assert len(rows) == 200 and p["changed"] == []
+    assert len([r for r in rows if r["symbol"] in saved]) == 109
     assert all(r["status"]["text"] == "Saved 2026-11-12 — first weekly read 2026-11-13 after 4:30 PM ET"
-               for r in rows)
+               for r in rows if r["symbol"] in saved)
+    assert all(r["status"] == {"key": "zones_only", "text": W.ZONES_ONLY_STATUS} for r in rows if r["symbol"] not in saved)
     z = p["zones"]
-    assert [a["symbol"] for a in z["at_zone"]] == ["TSM", "META", "NVDA"]
+    assert [a["symbol"] for a in z["at_zone"]] == ["TSM", "META", "NVDA"]          # NVDA now in C1 (145–155)
     assert z["at_zone"][0]["zone_text"] == "In Pankaj's Agg zone (400–410) at the 11-20 close"
     intu = next(r for r in rows if r["symbol"] == "INTU")
     assert intu["pankaj"]["zone_text"] == "23.7% over Pankaj's Agg zone top (275)"

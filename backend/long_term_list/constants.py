@@ -123,6 +123,18 @@ ACCEL_MIN_DOLLAR_VOL = 3_000_000.0
 # ── 🧭 Pankaj's long-term list ──
 PANKAJ_ZONE_PAD_PCT = PK.ZONE_PAD_PCT                 # APP 0.5 (the /pankaj page's in-zone pad) — §7 #23
 
+# ── 🧭 Pankaj's CURRENT zones — his own app, ZonesTrader (2026-12-20) ──
+# Ajay 2026-12-20, verbatim: "match pankaj's new zones please from his app" · "this is his website" (https://zonestrader.com).
+# The 2026-11-12 seed above stays FROZEN: it is the saved list and the forward study's cohort. This file is his zones only.
+ZT_SOURCE_NAME = "ZonesTrader"
+ZT_SOURCE_URL = "https://zonestrader.com"
+ZT_LABEL = None                                       # his app's own label for its zones — NOT captured on 2026-12-20. Equals the zones file's "label" (a test pins it); never typed here first
+ZT_READ_ON = "2026-12-20"
+ZT_SEED_FILE = Path(__file__).parent / "data" / "seed_2026_12_20_zonestrader.json"
+ZT_SEED_SHA256 = "38278482cd4e6fcc08235120da86a78846af3e6a0ed8ff20aa1fd224675ec52f"
+PANKAJ_AGG_MODE = "keep_unchanged"                    # MINE — "keep_unchanged" | "keep_cohort" | "drop" — HIS CALL
+ZONE_PUSH_SCOPE = "cohort"                            # MINE — "cohort" (the 🧭 names saved on SAVED_ON) | "all" — HIS CALL
+
 # ── 🎯 Enterable (zones) — a display filter on the table (2026-11-14, Ajay: "Make a enterable check box in longterm
 #    stocks with zone and filters please"). Inside = the /pankaj pad (PANKAJ_ZONE_PAD_PCT). Just above = his standing
 #    demand-alert proximity, imported by name. Never a push, never a gate, never an ordering. UNMEASURED.
@@ -191,7 +203,7 @@ CONSTANT_SOURCES = {
     "ACCEL_MIN_CAP_USD": "MINE", "ACCEL_MAX_CAP_USD": "MINE", "ACCEL_SALES_TIERS": "MINE",
     "ACCEL_MIN_PRIOR_YOY_PCT": "MINE", "ACCEL_MIN_PCT_BELOW_HIGH": "MINE", "ACCEL_MIN_PCT_ABOVE_LOW": "MINE",
     "ACCEL_STAGES": "MINE", "ACCEL_MIN_DOLLAR_VOL": "MINE",
-    "PANKAJ_ZONE_PAD_PCT": "APP",
+    "PANKAJ_ZONE_PAD_PCT": "APP", "PANKAJ_AGG_MODE": "MINE", "ZONE_PUSH_SCOPE": "MINE",
     "ENTERABLE_ABOVE_PCT": "HIS", "GABBAR_SNAPSHOT_DATE": "APP", "ZONE_SOURCES": "APP",
     "GABBAR_DEEP_LEVEL_KEY": "MINE", "GABBAR_DEEP_FROM": "MINE", "ZONE_REASON_CODES": "MINE", "ZONE_FILTER_LS_KEY": "MINE",
     "STAGE_DROP_PAIRS": "MINE", "STARTED_MOVING_PAIR": "MINE", "RING_KINDS": "MINE",

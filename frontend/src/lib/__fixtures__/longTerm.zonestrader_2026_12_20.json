@@ -1,0 +1,1575 @@
+{
+ "state": "ready",
+ "reason": null,
+ "title": "📅 Long Term",
+ "saved_on": "2026-11-12",
+ "measured": false,
+ "note": "📅 UNMEASURED — your list saved on 2026-11-12, re-read every week from the other tabs' own data. Each list carries its own caveat. None of these lists is a buy signal.",
+ "not_a_signal": "None of these lists is a buy signal.",
+ "his_words": [
+  "Yeah I wanna find out the ones that are actually great in fundamentals and growth and sales and no debt but not growing in price action yet.."
+ ],
+ "as_of": {
+  "week": "2026-W51",
+  "session": "2026-12-18",
+  "built_at_iso": "2026-12-18T16:41:07-05:00",
+  "next_run_text": "Re-read weekly after the 4:30 PM ET re-rate on the last trading day of the week — next: Friday 2026-11-20.",
+  "sources": [
+   {
+    "key": "scan",
+    "label": "SEPA scan",
+    "as_of_text": "read 2026-12-18 16:31 ET",
+    "ok": true
+   },
+   {
+    "key": "fallen",
+    "label": "📉 Down 40%+",
+    "as_of_text": "not read this week",
+    "ok": false
+   },
+   {
+    "key": "zones_file",
+    "label": "🧭 zones file",
+    "as_of_text": "not read — file changed or unreadable — zone lines skipped this week",
+    "ok": false
+   }
+  ]
+ },
+ "digest": {
+  "title": "📅 Long Term — week of 2026-12-18: 0 dropped (stage or sales) · 1 started moving · 2 in Pankaj's zones",
+  "lines": [
+   "🌱 → 🚀 NVDA started moving: Stage 1 → Stage 2 (Advancing)",
+   "⚠️ MANH no longer meets 💎 Capital quality: ROE 18.2% (needs ≥ 20%)"
+  ],
+  "items": [
+   {
+    "symbol": "NVDA",
+    "kind": "started_moving",
+    "text": "🌱 → 🚀 NVDA started moving: Stage 1 → Stage 2 (Advancing)"
+   },
+   {
+    "symbol": "MANH",
+    "kind": "fundamental",
+    "text": "⚠️ MANH no longer meets 💎 Capital quality: ROE 18.2% (needs ≥ 20%)"
+   }
+  ],
+  "pushed_text": "This week's digest rang — one push to your phone when allowed."
+ },
+ "zones": {
+  "as_of_text": "🧭 In one of Pankaj's zones at the 12-18 close",
+  "at_zone": [
+   {
+    "symbol": "ENPH",
+    "his_symbol": "ENPH",
+    "zone_text": "In Pankaj's C1 zone (16–22) at the 12-18 close"
+   },
+   {
+    "symbol": "SLV",
+    "his_symbol": "SLV",
+    "zone_text": "In Pankaj's C1 zone (35–40) at the 12-18 close"
+   }
+  ],
+  "rows_note": "Pankaj's zones from ZonesTrader (read 2026-12-20) — his zones, not advice; not re-screened. In a zone = the latest closed bar within 0.5% of a zone edge (the /pankaj page's rule).",
+  "alert": {
+   "title": "🔔 In one of Pankaj's zones now",
+   "live": true,
+   "as_of_text": "Live prints at the 10:35 ET alerts pass",
+   "now": [
+    {
+     "symbol": "ENPH",
+     "his_symbol": "ENPH",
+     "zone": "C1",
+     "text": "21.90 at 10:35 ET · in Pankaj's C1 zone (16–22) · Tier B"
+    },
+    {
+     "symbol": "SLV",
+     "his_symbol": "SLV",
+     "zone": "C1",
+     "text": "38.40 at 10:35 ET · in Pankaj's C1 zone (35–40) · Tier —"
+    }
+   ],
+   "empty_text": null,
+   "reason": null,
+   "stale_text": null,
+   "push_text": "Each reach rings your phone once per name, zone and session — only when the prior session's close sat outside that zone. Phone rings cover the names saved 11-12; names added since show in this list only.",
+   "log_title": "🔔 Reached one of Pankaj's zones — 12-18",
+   "log": [
+    {
+     "symbol": "TSM",
+     "his_symbol": "TSM",
+     "zone": "C1",
+     "at_text": "09:40 ET",
+     "text": "360.40 reached Pankaj's C1 zone (360–375) · Tier A",
+     "push_text": "rang your phone"
+    },
+    {
+     "symbol": "ENPH",
+     "his_symbol": "ENPH",
+     "zone": "C1",
+     "at_text": "09:55 ET",
+     "text": "21.90 reached Pankaj's C1 zone (16–22) · Tier B",
+     "push_text": "not sent — phone rings cover the names saved 11-12 only"
+    }
+   ],
+   "log_empty_text": null
+  }
+ },
+ "zone_rules": {
+  "pad_pct": 0.5,
+  "above_pct": 1.0,
+  "snapshot_date": "2026-05-17",
+  "ls_key": "lt_zone_filter_v1",
+  "text": "🎯 Enterable (zones): the price inside one of the name's zones (within 0.5% of an edge — the /pankaj page's rule) or at most 1% above its top (your <1% from-demand alert rule, 2026-09-05). Under the zone = fell through it, not enterable. Pankaj's zones from ZonesTrader (read 12-20; Agg from his 11-12 sheet); Gabbar's bands from the 05-17 snapshot, split-adjusted where verified. A display filter only — it rings nothing and reorders nothing. UNMEASURED.",
+  "sources": [
+   {
+    "key": "both",
+    "label": "Pankaj + Gabbar"
+   },
+   {
+    "key": "pankaj",
+    "label": "Pankaj"
+   },
+   {
+    "key": "gabbar",
+    "label": "Gabbar"
+   }
+  ],
+  "levels": [
+   {
+    "source": "pankaj",
+    "key": "Agg",
+    "label": "Pankaj Agg"
+   },
+   {
+    "source": "pankaj",
+    "key": "C1",
+    "label": "Pankaj C1"
+   },
+   {
+    "source": "pankaj",
+    "key": "C2",
+    "label": "Pankaj C2"
+   },
+   {
+    "source": "pankaj",
+    "key": "C3",
+    "label": "Pankaj C3"
+   },
+   {
+    "source": "gabbar",
+    "key": "aggressive",
+    "label": "Gabbar aggressive"
+   },
+   {
+    "source": "gabbar",
+    "key": "conservative 1",
+    "label": "Gabbar conservative 1"
+   },
+   {
+    "source": "gabbar",
+    "key": "conservative 2+",
+    "label": "Gabbar conservative 2+"
+   }
+  ],
+  "reasons": [
+   {
+    "code": "below",
+    "label": "below the zone"
+   },
+   {
+    "code": "above",
+    "label": "above the zone — too far"
+   },
+   {
+    "code": "no_zone",
+    "label": "no zone on either sheet"
+   },
+   {
+    "code": "no_price",
+    "label": "no price read"
+   },
+   {
+    "code": "filtered",
+    "label": "no zone under this filter"
+   }
+  ],
+  "words": {
+   "inside": "inside",
+   "near": "just above",
+   "above": "above the zone",
+   "below": "below the zone",
+   "no_price": "no price read",
+   "no_zone": "no zone on either sheet",
+   "filtered": "no zone under this filter",
+   "live": "live",
+   "close": "close",
+   "enterable": "enterable",
+   "not_enterable": "not enterable",
+   "unknown": "unknown",
+   "dash": "—",
+   "section_empty": "Every name here is hidden by the 🎯 filter.",
+   "not_house_chip": "Not the 🎯 house chip's read."
+  }
+ },
+ "started_moving": [
+  {
+   "symbol": "NVDA",
+   "date": "2026-11-13",
+   "text": "🌱 → 🚀 NVDA started moving: Stage 1 → Stage 2 (Advancing)"
+  }
+ ],
+ "changed": [
+  {
+   "symbol": "MANH",
+   "name": "Manhattan Associates",
+   "sector": "Technology",
+   "chips": [
+    {
+     "key": "capital_quality",
+     "label": "💎 Capital quality"
+    }
+   ],
+   "stage": {
+    "now": 2,
+    "label": "Advancing",
+    "at_save": 2,
+    "text": "Stage 2 · Advancing (saved in Stage 2)"
+   },
+   "sales": {
+    "tier": "strong",
+    "at_save": "strong",
+    "text": "Sales +28.4% y/y · tier strong · quarter ended 2026-09-30 · read 2026-11-08"
+   },
+   "status": {
+    "key": "changed",
+    "text": "⚠️ Changed since the save"
+   },
+   "fields": [
+    {
+     "category": "capital_quality",
+     "key": "roe",
+     "label": "ROE",
+     "kind": "fundamental",
+     "text": "18.2% (needs ≥ 20%)",
+     "verdict": "fail"
+    },
+    {
+     "category": "capital_quality",
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "kind": "fundamental",
+     "text": "31.0%",
+     "verdict": "pass"
+    },
+    {
+     "category": "capital_quality",
+     "key": "net_debt_ebitda",
+     "label": "Net debt / EBITDA",
+     "kind": "fundamental",
+     "text": "-0.40 (net cash)",
+     "verdict": "pass"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-11-13",
+     "kind": "fundamental",
+     "text": "⚠️ MANH no longer meets 💎 Capital quality: ROE 18.2% (needs ≥ 20%)"
+    }
+   ],
+   "pankaj": null,
+   "zone": {
+    "bands": [],
+    "gabbar_text": null,
+    "close": {
+     "basis": "close",
+     "price": null,
+     "date": null,
+     "state": "no_zone",
+     "enterable": null,
+     "band": null,
+     "pct": null,
+     "text": "no zone on either sheet"
+    }
+   },
+   "caveat_tag": "💎 UNMEASURED"
+  }
+ ],
+ "categories": [
+  {
+   "key": "s2_growth",
+   "label": "🚀 Stage 2 growth leaders",
+   "source_tab": "SEPA scan (full)",
+   "criteria_text": "Stage 2 · sales tier strong or explosive (or steady and accelerating) · strong quarterly and yearly EPS · ranked by RS rank",
+   "caveat": "UNMEASURED — a list of Stage 2 growers, not a measured edge.",
+   "caveat_tag": "🚀 UNMEASURED",
+   "also_text": null,
+   "rows": [
+    {
+     "symbol": "AMD",
+     "name": "Advanced Micro Devices",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "s2_growth",
+       "label": "🚀 Stage 2 growth leaders"
+      },
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": 2,
+      "label": "Advancing",
+      "at_save": 2,
+      "text": "Stage 2 · Advancing (saved in Stage 2)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": "Sales +35.6% y/y · tier strong · quarter ended 2026-09-27 · read 2026-11-08"
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "s2_growth",
+       "key": "qualifier",
+       "label": "Trend template",
+       "kind": "market",
+       "text": "passes",
+       "verdict": "pass"
+      },
+      {
+       "category": "s2_growth",
+       "key": "c_strong_q_eps",
+       "label": "Quarterly EPS",
+       "kind": "fundamental",
+       "text": null,
+       "verdict": "unknown"
+      }
+     ],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier B · ZT 6.5",
+      "zones_text": "C1 395–415 · C2 260–280",
+      "zone_text": "23.6% over Pankaj's C1 zone top (415)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 395,
+        "hi": 415
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 260,
+        "hi": 280
+       },
+       {
+        "source": "gabbar",
+        "key": "aggressive",
+        "level": "aggressive",
+        "label": "Gabbar aggressive",
+        "lo": 180,
+        "hi": 190
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 1",
+        "level": "conservative 1",
+        "label": "Gabbar conservative 1",
+        "lo": 148,
+        "hi": 160
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 2",
+        "level": "conservative 2+",
+        "label": "Gabbar conservative 2",
+        "lo": 110,
+        "hi": 120
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 3",
+        "level": "conservative 2+",
+        "label": "Gabbar conservative 3",
+        "lo": 80,
+        "hi": 90
+       }
+      ],
+      "gabbar_text": "Gabbar bands from the 05-17 snapshot",
+      "close": {
+       "basis": "close",
+       "price": 512.84,
+       "date": "2026-12-18",
+       "state": "above",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 395,
+        "hi": 415
+       },
+       "pct": 23.6,
+       "text": "above the zone Pankaj C1 395–415 · +23.6% · close 12-18"
+      }
+     },
+     "caveat_tag": "🚀 UNMEASURED"
+    },
+    {
+     "symbol": "FIGS",
+     "name": "FIGS Inc",
+     "sector": "Healthcare",
+     "chips": [
+      {
+       "key": "s2_growth",
+       "label": "🚀 Stage 2 growth leaders"
+      },
+      {
+       "key": "hot",
+       "label": "🔥 Hot sectors"
+      }
+     ],
+     "stage": {
+      "now": 2,
+      "label": "Advancing",
+      "at_save": 2,
+      "text": "Stage 2 · Advancing (saved in Stage 2)"
+     },
+     "sales": {
+      "tier": "explosive",
+      "at_save": "explosive",
+      "text": "Sales +104.2% y/y · tier explosive · quarter ended 2026-09-30 · read 2026-11-08"
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "hot",
+       "key": "ret_21d",
+       "label": "21-day return",
+       "kind": "market",
+       "text": "+12.4%",
+       "verdict": "pass"
+      }
+     ],
+     "events": [],
+     "pankaj": null,
+     "zone": {
+      "bands": [],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": null,
+       "date": null,
+       "state": "no_zone",
+       "enterable": null,
+       "band": null,
+       "pct": null,
+       "text": "no zone on either sheet"
+      }
+     },
+     "caveat_tag": "🚀 UNMEASURED"
+    }
+   ],
+   "moved_text": null,
+   "top": [
+    {
+     "symbol": "RDDT",
+     "name": "Reddit",
+     "sector": "Communication Services",
+     "rank_text": "RS rank 98",
+     "new": true
+    },
+    {
+     "symbol": "HOOD",
+     "name": "Robinhood",
+     "sector": "Financials",
+     "rank_text": "RS rank 97",
+     "new": false
+    }
+   ],
+   "top_text": "This week's top (not saved)"
+  },
+  {
+   "key": "capital_quality",
+   "label": "💎 Capital quality",
+   "source_tab": "SEPA scan moat components (proxy)",
+   "criteria_text": "ROE ≥ 20% · FCF margin > 0 · net debt / EBITDA ≤ 1 · ranked by moat score",
+   "caveat": "UNMEASURED — moat components are proxies; the 💎 grade on 🚀 is unmeasured too.",
+   "caveat_tag": "💎 UNMEASURED",
+   "also_text": "Also graded on 🚀: ANET A",
+   "rows": [
+    {
+     "symbol": "MANH",
+     "name": "Manhattan Associates",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "capital_quality",
+       "label": "💎 Capital quality"
+      }
+     ],
+     "stage": {
+      "now": 2,
+      "label": "Advancing",
+      "at_save": 2,
+      "text": "Stage 2 · Advancing (saved in Stage 2)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": "Sales +28.4% y/y · tier strong · quarter ended 2026-09-30 · read 2026-11-08"
+     },
+     "status": {
+      "key": "changed",
+      "text": "⚠️ Changed since the save"
+     },
+     "fields": [
+      {
+       "category": "capital_quality",
+       "key": "roe",
+       "label": "ROE",
+       "kind": "fundamental",
+       "text": "18.2% (needs ≥ 20%)",
+       "verdict": "fail"
+      },
+      {
+       "category": "capital_quality",
+       "key": "fcf_margin",
+       "label": "FCF margin",
+       "kind": "fundamental",
+       "text": "31.0%",
+       "verdict": "pass"
+      },
+      {
+       "category": "capital_quality",
+       "key": "net_debt_ebitda",
+       "label": "Net debt / EBITDA",
+       "kind": "fundamental",
+       "text": "-0.40 (net cash)",
+       "verdict": "pass"
+      }
+     ],
+     "events": [
+      {
+       "date": "2026-11-13",
+       "kind": "fundamental",
+       "text": "⚠️ MANH no longer meets 💎 Capital quality: ROE 18.2% (needs ≥ 20%)"
+      }
+     ],
+     "pankaj": null,
+     "zone": {
+      "bands": [],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": null,
+       "date": null,
+       "state": "no_zone",
+       "enterable": null,
+       "band": null,
+       "pct": null,
+       "text": "no zone on either sheet"
+      }
+     },
+     "caveat_tag": "💎 UNMEASURED"
+    },
+    {
+     "symbol": "ANET",
+     "name": "Arista Networks",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "capital_quality",
+       "label": "💎 Capital quality"
+      },
+      {
+       "key": "bonde",
+       "label": "📈 Bonde"
+      },
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": 3,
+      "label": "Topping",
+      "at_save": 3,
+      "text": "Stage 3 · Topping (saved in Stage 3)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": "Sales +27.5% y/y · tier strong · quarter ended 2026-09-30 · read 2026-11-08"
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "capital_quality",
+       "key": "roe",
+       "label": "ROE",
+       "kind": "fundamental",
+       "text": "29.1%",
+       "verdict": "pass"
+      },
+      {
+       "category": "pankaj",
+       "key": "tier",
+       "label": "Pankaj tier",
+       "kind": "info",
+       "text": "Pankaj: Tier A · ZT 8.1",
+       "verdict": "info"
+      }
+     ],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier A · ZT 8.1",
+      "zones_text": "Agg 120–125 · C1 110–115",
+      "zone_text": "6.2% over Pankaj's Agg zone top (125)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "Agg",
+        "level": "Agg",
+        "label": "Pankaj Agg",
+        "lo": 120,
+        "hi": 125
+       },
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 110,
+        "hi": 115
+       },
+       {
+        "source": "gabbar",
+        "key": "aggressive",
+        "level": "aggressive",
+        "label": "Gabbar aggressive",
+        "lo": 97,
+        "hi": 102
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 1",
+        "level": "conservative 1",
+        "label": "Gabbar conservative 1",
+        "lo": 80,
+        "hi": 85
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 2",
+        "level": "conservative 2+",
+        "label": "Gabbar conservative 2",
+        "lo": 60,
+        "hi": 70
+       }
+      ],
+      "gabbar_text": "Gabbar bands from the 05-17 snapshot",
+      "close": {
+       "basis": "close",
+       "price": 132.75,
+       "date": "2026-12-18",
+       "state": "above",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "Agg",
+        "level": "Agg",
+        "label": "Pankaj Agg",
+        "lo": 120,
+        "hi": 125
+       },
+       "pct": 6.2,
+       "text": "above the zone Pankaj Agg 120–125 · +6.2% · close 12-18"
+      }
+     },
+     "caveat_tag": "💎 UNMEASURED"
+    }
+   ],
+   "moved_text": null,
+   "top": [],
+   "top_text": "This week's top (not saved)"
+  },
+  {
+   "key": "quiet_strong",
+   "label": "🌱 Strong but not moving yet",
+   "source_tab": "Ticker ▸ Fundamentals long-term doc",
+   "criteria_text": "Stage 1 · long-term score ≥ 70 · profit and cash flow > 0 · sales CAGR ≥ 15% · liabilities / equity ≤ 1",
+   "caveat": "The long-term score is UNMEASURED — it describes the filings, it does not predict the stock.",
+   "caveat_tag": "🌱 UNMEASURED",
+   "also_text": null,
+   "rows": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "quiet_strong",
+       "label": "🌱 Strong but not moving yet"
+      },
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": 2,
+      "label": "Advancing",
+      "at_save": 1,
+      "text": "Stage 2 · Advancing (saved in Stage 1)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": "Sales +62.0% y/y · tier strong · quarter ended 2026-10-26 · read 2026-11-08"
+     },
+     "status": {
+      "key": "started_moving",
+      "text": "🌱 → 🚀 Started moving this week"
+     },
+     "fields": [
+      {
+       "category": "quiet_strong",
+       "key": "stage",
+       "label": "Stage",
+       "kind": "stage",
+       "text": "Stage 2 (needs Stage 1)",
+       "verdict": "fail"
+      },
+      {
+       "category": "quiet_strong",
+       "key": "net_debt_ebitda",
+       "label": "Net debt / EBITDA",
+       "kind": "info",
+       "text": "-0.12 (net cash)",
+       "verdict": "info"
+      }
+     ],
+     "events": [
+      {
+       "date": "2026-11-13",
+       "kind": "started_moving",
+       "text": "🌱 → 🚀 NVDA started moving: Stage 1 → Stage 2 (Advancing)"
+      },
+      {
+       "date": "2026-11-27",
+       "kind": "zone",
+       "text": "🧭 NVDA in Pankaj's C3 zone (145–155) at the 11-27 close"
+      }
+     ],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier A · ZT 8.3",
+      "zones_text": "C1 145–155 · C2 110–120 · C3 80–90",
+      "zone_text": "2.6% under Pankaj's C1 zone low (145)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 145,
+        "hi": 155
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 110,
+        "hi": 120
+       },
+       {
+        "source": "pankaj",
+        "key": "C3",
+        "level": "C3",
+        "label": "Pankaj C3",
+        "lo": 80,
+        "hi": 90
+       }
+      ],
+      "gabbar_text": "Gabbar tracks NVDA but has drawn no level",
+      "close": {
+       "basis": "close",
+       "price": 141.22,
+       "date": "2026-12-18",
+       "state": "below",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 145,
+        "hi": 155
+       },
+       "pct": -2.6,
+       "text": "below the zone Pankaj C1 145–155 · -2.6% · close 12-18"
+      }
+     },
+     "caveat_tag": "🌱 UNMEASURED"
+    },
+    {
+     "symbol": "MPWR",
+     "name": "Monolithic Power Systems",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "quiet_strong",
+       "label": "🌱 Strong but not moving yet"
+      }
+     ],
+     "stage": {
+      "now": 1,
+      "label": "Basing",
+      "at_save": 1,
+      "text": "Stage 1 · Basing (saved in Stage 1)"
+     },
+     "sales": {
+      "tier": "steady",
+      "at_save": "steady",
+      "text": "Sales +18.9% y/y · tier steady · quarter ended 2026-09-30 · read 2026-11-08"
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "quiet_strong",
+       "key": "pct_below_high",
+       "label": "Under the 52-week high",
+       "kind": "market",
+       "text": "8.2% (needs ≥ 10%)",
+       "verdict": "fail"
+      },
+      {
+       "category": "quiet_strong",
+       "key": "liab_to_equity",
+       "label": "Liabilities / equity",
+       "kind": "fundamental",
+       "text": "0.21",
+       "verdict": "pass"
+      }
+     ],
+     "events": [],
+     "pankaj": null,
+     "zone": {
+      "bands": [],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": null,
+       "date": null,
+       "state": "no_zone",
+       "enterable": null,
+       "band": null,
+       "pct": null,
+       "text": "no zone on either sheet"
+      }
+     },
+     "caveat_tag": "🌱 UNMEASURED"
+    },
+    {
+     "symbol": "XPEL",
+     "name": "XPEL Inc",
+     "sector": null,
+     "chips": [
+      {
+       "key": "quiet_strong",
+       "label": "🌱 Strong but not moving yet"
+      }
+     ],
+     "stage": {
+      "now": 1,
+      "label": "Basing",
+      "at_save": 1,
+      "text": "Stage 1 · Basing (saved in Stage 1)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": null
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "quiet_strong",
+       "key": "net_debt_ebitda",
+       "label": "Net debt / EBITDA",
+       "kind": "info",
+       "text": null,
+       "verdict": "info"
+      }
+     ],
+     "events": [],
+     "pankaj": null,
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 30,
+        "hi": 32
+       }
+      ],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": null,
+       "date": null,
+       "state": "no_price",
+       "enterable": null,
+       "band": null,
+       "pct": null,
+       "text": "no price read"
+      }
+     },
+     "caveat_tag": "🌱 UNMEASURED"
+    }
+   ],
+   "moved_text": "MPWR 8.2% under its 52-week high (needs ≥ 10%)",
+   "top": [],
+   "top_text": "This week's top (not saved)"
+  },
+  {
+   "key": "pankaj",
+   "label": "🧭 Pankaj's long-term list",
+   "source_tab": "Pankaj's ZonesTrader app, Long Term page · read 2026-12-20 — his zones, not advice",
+   "criteria_text": "Pankaj's picks and his zones C1, C2, C3 as ZonesTrader lists them (read 2026-12-20); a name he lists with no zones carries none. Agg is his 2026-11-12 sheet's zone — ZonesTrader lists no Agg — kept only on a name saved that day whose C1–C3 are unchanged since. Names added from ZonesTrader are zones only — not on the weekly re-read. Not screened, no list cap, no sector cap. The zone read uses the latest closed bar.",
+   "caveat": "Pankaj's picks and Pankaj's zones from ZonesTrader (read 2026-12-20) — his zones, not advice; not re-screened by this app; UNMEASURED here.",
+   "caveat_tag": "🧭 his picks",
+   "also_text": null,
+   "rows": [
+    {
+     "symbol": "TSM",
+     "name": "Taiwan Semiconductor",
+     "sector": "Technology",
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": 2,
+      "label": "Advancing",
+      "at_save": 2,
+      "text": "Stage 2 · Advancing (saved in Stage 2)"
+     },
+     "sales": {
+      "tier": "strong",
+      "at_save": "strong",
+      "text": "Sales +40.8% y/y · tier strong · quarter ended 2026-09-30 · read 2026-11-08"
+     },
+     "status": {
+      "key": "holding",
+      "text": "Holding — every leg as at the save"
+     },
+     "fields": [
+      {
+       "category": "pankaj",
+       "key": "zone_read",
+       "label": "Zone read",
+       "kind": "info",
+       "text": "1.3% under Pankaj's C1 zone low (360)",
+       "verdict": "info"
+      }
+     ],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier A · ZT 8.8",
+      "zones_text": "Agg 400–410 · C1 360–375 · C2 310–320 · C3 260–280",
+      "zone_text": "1.3% under Pankaj's C1 zone low (360)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "Agg",
+        "level": "Agg",
+        "label": "Pankaj Agg",
+        "lo": 400,
+        "hi": 410
+       },
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 360,
+        "hi": 375
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 310,
+        "hi": 320
+       },
+       {
+        "source": "pankaj",
+        "key": "C3",
+        "level": "C3",
+        "label": "Pankaj C3",
+        "lo": 260,
+        "hi": 280
+       }
+      ],
+      "gabbar_text": "Gabbar tracks TSM but has drawn no level",
+      "close": {
+       "basis": "close",
+       "price": 355.49,
+       "date": "2026-12-18",
+       "state": "below",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 360,
+        "hi": 375
+       },
+       "pct": -1.3,
+       "text": "below the zone Pankaj C1 360–375 · -1.3% · close 12-18"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "NVO",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier B · ZT 7.4",
+      "zones_text": "C1 34–36 · C2 25–30",
+      "zone_text": "13.3% over Pankaj's C1 zone top (36) · at the 12-01 close — no newer bar on file"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 34,
+        "hi": 36
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 25,
+        "hi": 30
+       }
+      ],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": 40.78,
+       "date": "2026-12-01",
+       "state": "above",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 34,
+        "hi": 36
+       },
+       "pct": 13.3,
+       "text": "above the zone Pankaj C1 34–36 · +13.3% · close 12-01"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "ENPH",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier B · ZT 6.7",
+      "zones_text": "C1 16–22 · C2 8–10",
+      "zone_text": "In Pankaj's C1 zone (16–22) at the 12-18 close"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 16,
+        "hi": 22
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 8,
+        "hi": 10
+       },
+       {
+        "source": "gabbar",
+        "key": "aggressive",
+        "level": "aggressive",
+        "label": "Gabbar aggressive",
+        "lo": 25,
+        "hi": 30
+       },
+       {
+        "source": "gabbar",
+        "key": "conservative 1",
+        "level": "conservative 1",
+        "label": "Gabbar conservative 1",
+        "lo": 15,
+        "hi": 18
+       }
+      ],
+      "gabbar_text": "Gabbar bands from the 05-17 snapshot",
+      "close": {
+       "basis": "close",
+       "price": 21.95,
+       "date": "2026-12-18",
+       "state": "inside",
+       "enterable": true,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 16,
+        "hi": 22
+       },
+       "pct": 0.0,
+       "text": "inside Pankaj C1 16–22 · close 12-18"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "CRWV",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier C · ZT 2.1",
+      "zones_text": "No zones set on ZonesTrader",
+      "zone_text": null
+     },
+     "zone": {
+      "bands": [],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": null,
+       "date": null,
+       "state": "no_zone",
+       "enterable": null,
+       "band": null,
+       "pct": null,
+       "text": "no zone on either sheet"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "MU",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: Tier C · ZT 0.8",
+      "zones_text": "C1 450–500",
+      "zone_text": "61.3% over Pankaj's C1 zone top (500)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 450,
+        "hi": 500
+       }
+      ],
+      "gabbar_text": "Gabbar tracks MU but has drawn no level",
+      "close": {
+       "basis": "close",
+       "price": 806.37,
+       "date": "2026-12-18",
+       "state": "above",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 450,
+        "hi": 500
+       },
+       "pct": 61.3,
+       "text": "above the zone Pankaj C1 450–500 · +61.3% · close 12-18"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "GLD",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: ETF · Tier — · ZT —",
+      "zones_text": "C1 320–330 · C2 290–300 · C3 250–260",
+      "zone_text": "1.2% over Pankaj's C1 zone top (330)"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 320,
+        "hi": 330
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 290,
+        "hi": 300
+       },
+       {
+        "source": "pankaj",
+        "key": "C3",
+        "level": "C3",
+        "label": "Pankaj C3",
+        "lo": 250,
+        "hi": 260
+       }
+      ],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": 333.99,
+       "date": "2026-12-18",
+       "state": "above",
+       "enterable": false,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 320,
+        "hi": 330
+       },
+       "pct": 1.2,
+       "text": "above the zone Pankaj C1 320–330 · +1.2% · close 12-18"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    },
+    {
+     "symbol": "SLV",
+     "name": null,
+     "sector": null,
+     "chips": [
+      {
+       "key": "pankaj",
+       "label": "🧭 Pankaj's long-term list"
+      }
+     ],
+     "stage": {
+      "now": null,
+      "label": null,
+      "at_save": null,
+      "text": null
+     },
+     "sales": {
+      "tier": null,
+      "at_save": null,
+      "text": null
+     },
+     "status": {
+      "key": "zones_only",
+      "text": "Zones only"
+     },
+     "fields": [],
+     "events": [],
+     "pankaj": {
+      "tier_text": "Pankaj: ETF · Tier — · ZT —",
+      "zones_text": "C1 35–40 · C2 25–30 · C3 15–20",
+      "zone_text": "In Pankaj's C1 zone (35–40) at the 12-18 close"
+     },
+     "zone": {
+      "bands": [
+       {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 35,
+        "hi": 40
+       },
+       {
+        "source": "pankaj",
+        "key": "C2",
+        "level": "C2",
+        "label": "Pankaj C2",
+        "lo": 25,
+        "hi": 30
+       },
+       {
+        "source": "pankaj",
+        "key": "C3",
+        "level": "C3",
+        "label": "Pankaj C3",
+        "lo": 15,
+        "hi": 20
+       }
+      ],
+      "gabbar_text": null,
+      "close": {
+       "basis": "close",
+       "price": 38.51,
+       "date": "2026-12-18",
+       "state": "inside",
+       "enterable": true,
+       "band": {
+        "source": "pankaj",
+        "key": "C1",
+        "level": "C1",
+        "label": "Pankaj C1",
+        "lo": 35,
+        "hi": 40
+       },
+       "pct": 0.0,
+       "text": "inside Pankaj C1 35–40 · close 12-18"
+      }
+     },
+     "caveat_tag": "🧭 his picks"
+    }
+   ],
+   "moved_text": null,
+   "top": [],
+   "top_text": null
+  }
+ ],
+ "forward": {
+  "base_session": "2026-11-13",
+  "n_sessions": 1,
+  "too_early": true,
+  "line": "Too early — 1 of 21 sessions since the 2026-11-13 open. Equal weight across the 74 screened names saved 2026-11-12.",
+  "counts_line": "0 without a 2026-11-13 price · 0 on an older close · 0 carried at their last stored price",
+  "series": [
+   {
+    "key": "list_pct",
+    "label": "Saved list"
+   },
+   {
+    "key": "rsp_pct",
+    "label": "RSP"
+   },
+   {
+    "key": "spy_pct",
+    "label": "SPY"
+   }
+  ],
+  "points": [
+   {
+    "date": "2026-11-13",
+    "list_pct": 0.42,
+    "rsp_pct": 0.18,
+    "spy_pct": 0.25
+   }
+  ]
+ },
+ "history": [
+  {
+   "week": "2026-W46",
+   "session": "2026-11-13",
+   "text": "Week of 2026-11-13: 1 started moving · 1 changed · 1 new in the weekly tops",
+   "n_events": {
+    "started_moving": 1,
+    "fundamental": 1
+   },
+   "n_new_in_top": 1
+  }
+ ],
+ "rules": [
+  {
+   "key": "PER_CATEGORY",
+   "label": "Names per list",
+   "text": "10 per list, at most 3 per sector",
+   "source": "MINE",
+   "his_call": true
+  },
+  {
+   "key": "FALLEN_MIN_PCT_BELOW",
+   "label": "📉 depth",
+   "text": "at least 40% under the 52-week high",
+   "source": "HIS",
+   "his_call": false
+  }
+ ],
+ "caveats": [
+  "Bonde measured INVERTED (-3.11pp vs placebo)",
+  "cheap + growth ≈ market",
+  "None of these lists is a buy signal"
+ ]
+}

@@ -133,3 +133,24 @@ def test_ring_kinds_are_exactly_three():
 
 def test_category_keys_match_the_seed_file_order():
     assert tuple(c["key"] for c in _seed()["categories"]) == C.CATEGORY_KEYS
+
+
+def test_zonestrader_modes_are_mine_and_default_2026_12_20():
+    # 2026-12-20 (spec pankaj_zones §3.1) — Ajay: "match pankaj's new zones please from his app". Both modes are MINE
+    # (HIS CALL); the label is None (not captured), never typed.
+    assert C.CONSTANT_SOURCES["PANKAJ_AGG_MODE"] == "MINE" and C.CONSTANT_SOURCES["ZONE_PUSH_SCOPE"] == "MINE"
+    assert C.PANKAJ_AGG_MODE == "keep_unchanged" and C.ZONE_PUSH_SCOPE == "cohort"
+    assert C.ZT_LABEL is None
+    assert C.ZT_SOURCE_NAME == "ZonesTrader" and C.ZT_SOURCE_URL == "https://zonestrader.com"
+    assert C.ZT_READ_ON == "2026-12-20" and C.ZT_SEED_FILE.name == "seed_2026_12_20_zonestrader.json"
+    assert len(C.ZT_SEED_SHA256) == 64 and int(C.ZT_SEED_SHA256, 16) >= 0
+
+
+def test_NEGATIVE_zonestrader_build_touched_no_gate_2026_12_20():
+    from supply_demand import alert_gates as AG
+    assert C.ENTERABLE_ABOVE_PCT is AG.ALERT_MAX_ABOVE_DEMAND_PCT
+    assert C.PANKAJ_ZONE_PAD_PCT == PK.ZONE_PAD_PCT
+    assert C.SEED_FILE.name == "seed_2026_11_12.json" and C.SAVED_ON == "2026-11-12"
+    assert C.ZT_SEED_FILE != C.SEED_FILE and C.ZT_SEED_SHA256 != C.SEED_SHA256
+    from long_term_list import zonestrader as ZT
+    assert C.PANKAJ_AGG_MODE in ZT.AGG_MODES and C.ZONE_PUSH_SCOPE in ZT.PUSH_SCOPES

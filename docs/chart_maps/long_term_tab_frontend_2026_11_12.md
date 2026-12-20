@@ -132,3 +132,30 @@ rings nothing, gates nothing and never reorders a row. UNMEASURED. Not the house
   and the "Zone" header; every other word is served. An older API with no `zone_rules` → no bar, no Zone column, every row.
 - **Tests**: `src/lib/ltZones.test.ts`, `src/components/LongTermBoard.zonefilter.test.tsx`, additions in
   `LongTermBoard.phone.test.tsx`; `LongTermBoard.test.tsx` scans `ltZones.ts` + `LtZoneFilterBar.tsx` for the word rule.
+
+## 🧭 Pankaj's zones from ZonesTrader — 2026-12-20 (pankaj_zones spec §3.8, wp-fe)
+Ajay, 2026-12-20: "match pankaj's new zones please from his app".
+
+- **No component, hook or type change.** `LongTermBoard.tsx`, `longTerm.ts`, `ltZones.ts`, `LtZoneFilterBar.tsx` are
+  untouched; the new rows and words travel in fields the board already prints (no new payload key).
+- **What renders, and from which served field**: the 🧭 table in his ZT order (`categories[pankaj].rows`, as served);
+  source / read date / "his zones, not advice" (`source_tab`, `criteria_text`, `caveat`, `zones.rows_note`); his tier and
+  ZT, "ETF" on GLD / SLV (`pankaj.tier_text`); his zones or "No zones set on ZonesTrader" (`pankaj.zones_text`); our zone
+  read, absent when he lists no zone and dated "· at the MM-DD close — no newer bar on file" when the close is older than
+  the newest on file (`pankaj.zone_text`, `zone`); "Zones only" on the names added from his app (`status`,
+  `key: "zones_only"`); which names ring a phone (`zones.alert.push_text`, each log row's `push_text`, incl. the
+  "not sent — phone rings cover the names saved 11-12 only" row); a zones-file fault on a weekly run (`as_of.sources[]`,
+  drawn with the existing not-read style).
+- **Zones-only rows**: no name / sector node, Stage and Sales print "—", no event lines, the four house chips like every
+  row; they join the ONE live POST and the ONE room POST (every row symbol in one body) and the 🎯 filter like any row —
+  a name with no zone reads `no_zone` (no `data-enterable`) and is counted under that served reason when the box is on.
+- **CSS**: one rule, `.lt-status-zones_only { color: var(--ink-muted, #94a3b8); }` (the `not_read` token; no nowrap).
+- **Tests**: `src/components/LongTermBoard.zonestrader_2026_12_20.test.tsx` (28) on the hand-built fixture
+  `src/lib/__fixtures__/longTerm.zonestrader_2026_12_20.json` (keys ⊆ the backend golden, checked in the test with the
+  contracts.mjs rule; built from `longTerm.payload.json` + rows shaped to spec §3.4 / §3.5, his 12-18 prices; every Zone
+  cell equals the served close read). NEGATIVES: NVDA's cell has no 190–195 / 205–210 / Agg; CRWV has no third line and no
+  zone claim; no "Stage not read this week", undefined, null or NaN; only NVO prints the old-close mark; no Agg on GLD /
+  SLV / MU (nor in the read `ltZoneRead` builds for MU); the out-of-scope log row never says "rang your phone"; no
+  "educational"; the four FE sources name no "ZonesTrader", no new symbol and no fixture zone pair.
+- **Not verified here**: the real payload through the real component — that needs the backend packages built and a
+  probe (main session).

@@ -10,6 +10,13 @@ spec §3.7) reads the zone pass's stored session doc handed in by the API
 (`zone_day`, `zone_live` = `zone_watch.serve_state`) — this module reads nothing. Every sentence comes from words.py; NaN / inf
 are scrubbed by `growth.api._scrub`. His sheet's "Possible Action" column is
 never served (HIS CALL §7 #22).
+
+🧭 2026-12-20 — Pankaj's CURRENT zones come from his own app (ZonesTrader), read by `zonestrader.py` ONLY
+(`ZT.load` + `ZT.current`). Ajay 2026-12-20, verbatim: "match pankaj's new zones please from his app". The 2026-11-12
+seed stays the saved list, the weekly re-read and the forward study's cohort. Names he lists that were not saved on
+2026-11-12 are zones-only rows in the 🧭 table (status "Zones only"; no stage / sales / events; never in `changed`,
+`started_moving` or a `top` strip). A broken zones file is an error payload — never the 11-12 zones. Stored weekly
+event text is served exactly as stored.
 """
 from __future__ import annotations
 
@@ -23,6 +30,7 @@ from . import notices as N
 from . import seed as SD
 from . import words as W
 from . import zones as Z
+from . import zonestrader as ZT
 
 TOP_KEYS = ("state", "reason", "title", "saved_on", "measured", "note", "not_a_signal", "his_words", "as_of",
             "digest", "zones", "zone_rules", "started_moving", "changed", "categories", "forward", "history", "rules", "caveats")
@@ -95,46 +103,58 @@ def next_run_date(now, *, ran_this_week: bool = False, is_open=None) -> Optional
     return None
 
 
-def _pankaj_reads(seed, zone_closes) -> dict:
-    order = SD.zone_order(seed)
+def _newest(zone_closes) -> Optional[str]:
+    """The newest close date on file among the 🧭 closes (ISO), or None."""
+    dates = sorted(str(v.get("date")) for v in (zone_closes or {}).values() if isinstance(v, dict) and v.get("date"))
+    return dates[-1] if dates else None
+
+
+def _pankaj_reads(pk, order, zone_closes) -> dict:
+    """The closed-bar zone read of every listed name (`pk` = ZT.current's zones, display order)."""
     out = {}
-    for sym, ent in SD.pankaj_entries(seed).items():
+    for sym, ent in pk.items():
         c = (zone_closes or {}).get(sym) or {}
-        out[sym] = CR.zone_read(ent["zones"], c.get("close"), c.get("date"), order)
+        c = c if isinstance(c, dict) else {}
+        out[sym] = CR.zone_read(ent.get("zones") or {}, c.get("close"), c.get("date"), order)
     return out
 
 
-def _pankaj_block(ent, read, order) -> dict:
-    return {"tier_text": W.pankaj_tier_text(ent.get("tier"), ent.get("zt")),
-            "zones_text": W.pankaj_zones_text(ent.get("zones") or {}, order),
-            "zone_text": W.zone_text(read, ent.get("zones"))}
+def _pankaj_block(ent, read, order, newest=None) -> dict:
+    """2026-12-20: a name with no zone carries no zone-read line (no status claim); a read at a close older than
+    `newest` prints that close's date (W.zone_text)."""
+    zones = ent.get("zones") or {}
+    return {"tier_text": W.pankaj_tier_text(ent.get("tier"), ent.get("zt"), ent.get("asset")),
+            "zones_text": W.pankaj_zones_text(zones, order),
+            "zone_text": W.zone_text(read, zones, newest) if read and read.get("n_zones") else None}
 
 
-def _zones_section(seed, reads, zone_closes) -> dict:
-    order = SD.zone_order(seed)
-    ents = SD.pankaj_entries(seed)
+def _not_listed_block() -> dict:
+    """A saved 🧭 name Pankaj no longer lists: no tier, no zones, no zone read."""
+    return {"tier_text": None, "zones_text": W.NOT_LISTED_TEXT, "zone_text": None}
+
+
+def _zones_section(pk, order, reads, zone_closes) -> dict:
+    newest = _newest(zone_closes)
     at_zone = []
     for zk in order:
-        for sym, ent in ents.items():
+        for sym, ent in pk.items():
             r = reads.get(sym) or {}
             if (r.get("in") or [None])[0] == zk:
                 at_zone.append({"symbol": sym, "his_symbol": ent.get("sheet_symbol") or sym,
-                                "zone_text": W.zone_text(r, ent.get("zones"))})
-    dates = sorted(str(v.get("date")) for v in (zone_closes or {}).values() if v and v.get("date"))
-    as_of = W.zones_strip_title(dates[-1]) if dates else "🧭 No cached closes for Pankaj's names"
+                                "zone_text": W.zone_text(r, ent.get("zones"), newest)})
+    as_of = W.zones_strip_title(newest) if newest else "🧭 No cached closes for Pankaj's names"
     return {"as_of_text": as_of, "at_zone": at_zone, "rows_note": W.ZONES_ROWS_NOTE}
 
 
-def _alert_now(seed, zone_closes, zone_live) -> list:
-    """Who sits inside a zone now: the live pass's rows (per-row basis) or the closed-bar read; zone order, then seed
-    order; one line per name (its first zone in `order`)."""
-    order = SD.zone_order(seed)
-    ents = SD.pankaj_entries(seed)
+def _alert_now(pk, order, zone_closes, zone_live) -> list:
+    """Who sits inside a zone now: the live pass's rows (per-row basis) or the closed-bar read; zone order, then
+    display order; one line per name (its first zone in `order`)."""
+    ents = pk
     if zone_live:
         rows = zone_live.get("rows") or {}
     else:
         rows = {sym: {"basis": "close", "price": r.get("close"), "date": r.get("close_date"), "in": r.get("in") or []}
-                for sym, r in _pankaj_reads(seed, zone_closes).items()}
+                for sym, r in _pankaj_reads(pk, order, zone_closes).items()}
     out = []
     for zk in order:
         for sym, ent in ents.items():
@@ -163,10 +183,11 @@ def _hhmm(epoch) -> Optional[str]:
         return None
 
 
-def _alert_log(seed, zone_day) -> list:
-    """The session's reaches (first write wins on the state doc), sorted by time, zone order, seed order."""
-    order = list(SD.zone_order(seed))
-    seq = list(SD.pankaj_entries(seed))
+def _alert_log(pk, order, zone_day) -> list:
+    """The session's reaches (first write wins on the state doc), sorted by time, zone order, display order.
+    The push line reads the record's own `push_reason` (e.g. "scope"), never its pass reason."""
+    order = list(order)
+    seq = list(pk)
     reaches = (zone_day or {}).get("reaches") or {}
     results = (zone_day or {}).get("results") or {}
     rows = []
@@ -185,14 +206,12 @@ def _alert_log(seed, zone_day) -> list:
     return [r for _, r in rows]
 
 
-def _zone_alert(seed, zone_closes, zone_live, zone_day, log_session) -> dict:
+def _zone_alert(pk, order, zone_closes, zone_live, zone_day, log_session) -> dict:
     """`zones.alert` (pkzone spec §3.7): who is inside a zone now + today's log of reaches."""
     live = bool(zone_live)
-    dates = sorted(str(v.get("date")) for v in (zone_closes or {}).values()
-                   if isinstance(v, dict) and v.get("date"))
-    last_close = dates[-1] if dates else None
-    now_rows = _alert_now(seed, zone_closes, zone_live if live else None)
-    log_rows = _alert_log(seed, zone_day)
+    last_close = _newest(zone_closes)
+    now_rows = _alert_now(pk, order, zone_closes, zone_live if live else None)
+    log_rows = _alert_log(pk, order, zone_day)
     day = log_session or last_close
     zl = zone_live or {}
     return {
@@ -250,11 +269,13 @@ def _caveats(seed) -> list:
 
 
 def build_payload(seed, baseline, runs, forward_docs, zone_closes, *, now=None, owner: bool, zone_live=None,
-                  zone_day=None, log_session=None, zone_closes_all=None) -> dict:
+                  zone_day=None, log_session=None, zone_closes_all=None, zt=None) -> dict:
     """The served dict (already NaN-scrubbed). Never raises: a failure is state "error" + reason.
     zone_live / zone_day / log_session: the 🔔 zone pass's stored doc (None = no pass read).
     zone_closes_all (2026-11-14, 🎯 Enterable (zones)): the closes of EVERY zone name (Pankaj ∪ Gabbar) for the
-    per-row `zone` block; None = `zone_closes`. The 🧭 strip / 🔔 block keep reading `zone_closes` only."""
+    per-row `zone` block; None = `zone_closes`. The 🧭 strip / 🔔 block keep reading `zone_closes` only.
+    zt (2026-12-20): Pankaj's current zones file (`ZT.load()`); None = load it here. Any fault of it (incl. an
+    unknown Agg mode) is an error payload — never a fall-back to the 2026-11-12 zones."""
     if not owner:
         return owner_only_payload()
     try:
@@ -265,22 +286,48 @@ def build_payload(seed, baseline, runs, forward_docs, zone_closes, *, now=None, 
                 return error_payload(f"The saved list file changed: {exc}")
             except OSError as exc:
                 return error_payload(f"The saved list file could not be read: {exc}")
+        try:
+            if zt is None:
+                zt = ZT.load()
+            pk, order = ZT.current(seed, zt)
+        except SD.SeedChanged as exc:                           # ZT.ZtSeedChanged is a SeedChanged
+            return error_payload(f"Pankaj's zones file could not be used: {exc}")
         out = _build(seed, baseline or {}, list(runs or []), list(forward_docs or []), zone_closes or {}, now,
-                     zone_closes_all)
-        out["zones"]["alert"] = _zone_alert(seed, zone_closes or {}, zone_live, zone_day, log_session)
+                     zone_closes_all, pk=pk, order=order)
+        out["zones"]["alert"] = _zone_alert(pk, order, zone_closes or {}, zone_live, zone_day, log_session)
         return _scrub(out)
     except Exception as exc:                                    # noqa: BLE001
         return error_payload(f"The Long Term list could not be built: {exc}")
 
 
-def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all=None) -> dict:
+def _zones_only_row(sym, cats, ent, read, order, newest, close) -> dict:
+    """A name Pankaj lists that was not saved on SAVED_ON: his tier, ZT, zones, our zone read — nothing else.
+    Same keys, same order as a saved row."""
+    return {
+        "symbol": sym,
+        "name": None,
+        "sector": None,
+        "chips": [{"key": c, "label": W.CATEGORY_LABELS.get(c, c)} for c in cats],
+        "stage": {"now": None, "label": None, "at_save": None, "text": None},
+        "sales": {"tier": None, "at_save": None, "text": None},
+        "status": {"key": "zones_only", "text": W.ZONES_ONLY_STATUS},
+        "fields": [],
+        "events": [],
+        "pankaj": _pankaj_block(ent, read, order, newest),
+        "zone": Z.row_block(sym, ent, order, close),
+        "caveat_tag": W.CAVEAT_TAGS.get(cats[0], "UNMEASURED"),
+    }
+
+
+def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all=None, *, pk, order) -> dict:
     runs = sorted(runs, key=lambda r: (_run_session(r), str(r.get("_id") or "")), reverse=True)
     latest = runs[0] if runs else None
     state = "ready" if latest else "seed_only"
-    chips = SD.chips(seed)
-    order = SD.zone_order(seed)
-    pk = SD.pankaj_entries(seed)
-    reads = _pankaj_reads(seed, zone_closes)
+    chips = ZT.chips(seed, pk)                     # seed chips + 🧭 on listed names; new names appended, display order
+    saved = set(SD.unique_names(seed))             # the weekly re-read's names — the frozen 2026-11-12 list
+    names = ZT.row_names(seed, pk)
+    reads = _pankaj_reads(pk, order, zone_closes)
+    newest = _newest(zone_closes)
     all_closes = zone_closes_all or zone_closes or {}
     all_closes = all_closes if isinstance(all_closes, dict) else {}
     b_names = baseline.get("names") or {}
@@ -294,6 +341,10 @@ def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all
     rows_by_cat: dict = {c["key"]: [] for c in SD.categories(seed)}
     changed, started = [], []
     for sym, cats in chips.items():
+        if sym not in saved:
+            rows_by_cat.setdefault(cats[0], []).append(
+                _zones_only_row(sym, cats, pk.get(sym) or {}, reads.get(sym), order, newest, all_closes.get(sym)))
+            continue
         save = N.at_save(sym, baseline)
         bn = b_names.get(sym) or {}
         cur = ((latest or {}).get("names") or {}).get(sym) or {} if latest else {}
@@ -331,7 +382,8 @@ def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all
             "status": status,
             "fields": fields,
             "events": ev_by_sym.get(sym, []),
-            "pankaj": _pankaj_block(pk[sym], reads.get(sym), order) if sym in pk else None,
+            "pankaj": (_pankaj_block(pk[sym], reads.get(sym), order, newest) if sym in pk
+                       else _not_listed_block() if C.PANKAJ_KEY in cats else None),
             "zone": Z.row_block(sym, pk.get(sym), order, all_closes.get(sym)),
             "caveat_tag": W.CAVEAT_TAGS.get(cats[0], "UNMEASURED"),
         }
@@ -346,6 +398,9 @@ def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all
                             "text": ev["text"] if ev else W.started_moving_text(sym, src.get("stage_label"))})
     changed.sort(key=lambda t: t[1])
     changed.sort(key=lambda t: t[0], reverse=True)
+    pos = {s: i for i, s in enumerate(pk)}         # 🧭 table = his ZonesTrader order; a name he no longer lists last
+    rows_by_cat.setdefault(C.PANKAJ_KEY, []).sort(key=lambda r: (0, pos[r["symbol"]]) if r["symbol"] in pos
+                                                  else (1, 0))
 
     moved_by_cat: dict = {}
     for e in (latest or {}).get("events") or []:
@@ -412,8 +467,8 @@ def _build(seed, baseline, runs, forward_docs, zone_closes, now, zone_closes_all
                   "next_run_text": W.next_run_text(nxt) if nxt else W.next_run_text(None),
                   "sources": _sources_list(latest)},
         "digest": digest,
-        "zones": _zones_section(seed, reads, zone_closes),
-        "zone_rules": Z.rules_block(order, seed),
+        "zones": _zones_section(pk, order, reads, zone_closes),
+        "zone_rules": Z.rules_block(order, seed, names),
         "started_moving": sorted(started, key=lambda s: s["symbol"]),
         "changed": [t[2] for t in changed],
         "categories": categories,

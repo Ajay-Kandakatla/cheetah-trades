@@ -44,7 +44,8 @@ def _alert(day_doc, now, zone_closes=None, session=TUE):
 def _live_db():
     db = mkdb()
     _pass(db, at(10, 0), {"TSM": snap(405.0, at(9, 59))})
-    _pass(db, at(10, 35), {"TSM": snap(406.0, at(10, 30)), "NVDA": snap(166.0, at(10, 34))})
+    # RE-PINNED 2026-12-20 ZonesTrader: NVDA 166.00 (old C2) -> 150.00, inside his new C1 145–155.
+    _pass(db, at(10, 35), {"TSM": snap(406.0, at(10, 30)), "NVDA": snap(150.0, at(10, 34))})
     return db
 
 
@@ -53,14 +54,14 @@ def test_live_state_today_is_served_live():
     a = _alert(db[C.ZONE_STATE_COLL].docs[TUE], at(10, 36))
     assert a["live"] is True and a["title"] == W.ZONE_ALERT_TITLE
     assert a["as_of_text"] == "Live prints at the 10:35 ET alerts pass"
-    assert [(n["symbol"], n["zone"]) for n in a["now"]] == [("TSM", "Agg"), ("NVDA", "C2")]
+    assert [(n["symbol"], n["zone"]) for n in a["now"]] == [("TSM", "Agg"), ("NVDA", "C1")]   # 2026-12-20 ZonesTrader
     assert a["now"][0]["text"] == "406.00 at 10:30 ET · in Pankaj's Agg zone (400–410) · Tier A"
     assert not a["now"][0]["text"].startswith("TSM")                    # the FE prints the ticker
     assert a["empty_text"] is None and a["reason"] is None and a["stale_text"] is None
     assert a["push_text"] == W.zone_push_text()
     assert a["log_title"] == "🔔 Reached one of Pankaj's zones — 11-17"
     assert [(r["symbol"], r["zone"], r["at_text"]) for r in a["log"]] == [("TSM", "Agg", "10:00 ET"),
-                                                                       ("NVDA", "C2", "10:35 ET")]
+                                                                       ("NVDA", "C1", "10:35 ET")]   # 2026-12-20
     assert a["log"][0]["text"] == "405.00 reached Pankaj's Agg zone (400–410) · Tier A"
     assert [r["push_text"] for r in a["log"]] == ["rang your phone", "rang your phone"]
     assert a["log_empty_text"] is None

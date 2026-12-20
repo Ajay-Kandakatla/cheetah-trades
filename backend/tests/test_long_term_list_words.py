@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from long_term_list import constants as C
 from long_term_list import criteria as CR
 from long_term_list import payload as P
@@ -182,3 +184,198 @@ def test_liabilities_never_called_debt():
 def test_owner_only_text_and_note():
     assert W.OWNER_ONLY_TEXT == "📅 Long Term is a private list — shown to the account owner only."
     assert W.NOTE.endswith(W.NOT_A_SIGNAL) and "UNMEASURED" in W.NOTE
+
+
+# ── 🧭 2026-12-20 ZonesTrader (spec pankaj_zones §3.5) — Ajay: "match pankaj's new zones please from his app" ──
+LABEL_WORD = "educa" + "tional"          # never typed whole: his app's label was NOT captured [C4]
+SRC_TEXT = "Pankaj's ZonesTrader app, Long Term page · read 2026-12-20 — his zones, not advice"
+CAVEAT_TEXT = ("Pankaj's picks and Pankaj's zones from ZonesTrader (read 2026-12-20) — his zones, not advice; "
+               "not re-screened by this app; UNMEASURED here.")
+ROWS_NOTE_TEXT = ("Pankaj's zones from ZonesTrader (read 2026-12-20) — his zones, not advice; not re-screened. In a "
+                  "zone = the latest closed bar within 0.5% of a zone edge (the /pankaj page's rule).")
+TAIL_C1 = "Pankaj's zone from ZonesTrader — his zones, not advice. Rings once per name, zone and session."
+TAIL_AGG = "Pankaj's Agg zone from his 2026-11-12 sheet — his zones, not advice. Rings once per name, zone and session."
+CRIT_HEAD = ("Pankaj's picks and his zones C1, C2, C3 as ZonesTrader lists them (read 2026-12-20); a name he lists "
+             "with no zones carries none.")
+CRIT_TAIL = (" Names added from ZonesTrader are zones only — not on the weekly re-read. Not screened, no list cap, "
+             "no sector cap. The zone read uses the latest closed bar.")
+CRIT_AGG = {
+    "keep_unchanged": (" Agg is his 2026-11-12 sheet's zone — ZonesTrader lists no Agg — kept only on a name saved "
+                       "that day whose C1–C3 are unchanged since."),
+    "keep_cohort": " Agg is his 2026-11-12 sheet's zone — ZonesTrader lists no Agg — kept on the names saved that day.",
+    "drop": "",
+}
+
+
+def _reload_with(monkeypatch, **consts):
+    import importlib
+    for k, v in consts.items():
+        monkeypatch.setattr(C, k, v)
+    return importlib.reload(W)
+
+
+def _reload_back(monkeypatch):
+    import importlib
+    monkeypatch.undo()
+    importlib.reload(W)
+
+
+def test_zonestrader_exact_strings_2026_12_20():
+    assert C.ZT_LABEL is None
+    assert W.pankaj_source_text() == SRC_TEXT and W.SOURCE_TABS["pankaj"] == SRC_TEXT
+    for part in (C.ZT_SOURCE_NAME, C.ZT_READ_ON, W.PANKAJ_FRAME):
+        assert part in W.pankaj_source_text()
+    assert W.PANKAJ_FRAME == "his zones, not advice"
+    assert W.caveat("pankaj") == CAVEAT_TEXT and W.ZONES_ROWS_NOTE == ROWS_NOTE_TEXT
+    assert W.zone_push_tail("C1") == TAIL_C1 == W.ZONE_PUSH_TAIL and W.zone_push_tail() == TAIL_C1
+    assert W.zone_push_tail("Agg") == TAIL_AGG
+    assert W.pankaj_tier_text("A", 8.0).endswith("ZT 8.0") and W.pankaj_tier_text("A", 8.0) == "Pankaj: Tier A · ZT 8.0"
+    assert W.pankaj_tier_text(None, None, "etf") == "Pankaj: ETF · Tier — · ZT —"
+    assert W.pankaj_tier_text("B", "8") == "Pankaj: Tier B · ZT 8"                # a string is printed as is
+    assert W.ZONE_LOG_NOT_SENT["scope"] == "not sent — phone rings cover the names saved 11-12 only"
+    assert W.zone_log_push_text(None, "scope") == W.ZONE_LOG_NOT_SENT["scope"]
+    assert W.ZONES_ONLY_STATUS == "Zones only"
+    assert W.SOURCE_LABELS["zones_file"] == "🧭 zones file"
+    assert W.ZONES_FILE_FAULT == "file changed or unreadable — zone lines skipped this week"
+    assert W.NO_ZONES_TEXT == "No zones set on ZonesTrader"
+    assert W.NOT_LISTED_TEXT == "Not on Pankaj's ZonesTrader list (read 2026-12-20)"
+    assert W.OLD_CLOSE_MARK == " — no newer bar on file"
+    assert W.pankaj_zones_text({"C1": (None, None)}, ("C1",)) == W.NO_ZONES_TEXT
+    assert W.zone_push_line("TSM", 1.0, "Agg", 1, 2, "A", 8.0) == "TSM 1.00 · Pankaj's Agg zone 1–2 · his Tier A · ZT 8.0"
+    assert W.zone_push_line("TSM", 1.0, "Agg", 1, 2, "A", None).endswith("ZT —")
+    assert "Pankaj's zones from ZonesTrader (read 12-20; Agg from his 11-12 sheet);" in W.ZONE_RULES_TEXT
+
+
+@pytest.mark.parametrize("mode", ["keep_unchanged", "keep_cohort", "drop"])
+def test_criteria_text_by_agg_mode_2026_12_20(monkeypatch, mode):
+    monkeypatch.setattr(C, "PANKAJ_AGG_MODE", mode)
+    assert W.criteria_text("pankaj") == CRIT_HEAD + CRIT_AGG[mode] + CRIT_TAIL
+    assert ("Agg" in W.criteria_text("pankaj")) is (mode != "drop")
+    assert W.criteria_text("pankaj").count("weekly re-read") == 1
+
+
+def test_zone_rules_text_drops_the_agg_clause_under_drop_2026_12_20(monkeypatch):
+    w2 = _reload_with(monkeypatch, PANKAJ_AGG_MODE="drop")
+    try:
+        assert "Pankaj's zones from ZonesTrader (read 12-20);" in w2.ZONE_RULES_TEXT
+        assert "Agg" not in w2.ZONE_RULES_TEXT
+    finally:
+        _reload_back(monkeypatch)
+
+
+def test_zone_push_text_by_scope_2026_12_20(monkeypatch):
+    legacy = ("Each reach rings your phone once per name, zone and session — only when the prior session's close sat "
+              "outside that zone.")
+    assert W.zone_push_text() == legacy + " Phone rings cover the names saved 11-12; names added since show in this list only."
+    monkeypatch.setattr(C, "ZONE_PUSH_SCOPE", "all")
+    assert W.zone_push_text() == legacy
+    monkeypatch.setattr(C, "ZONE_PUSH_MODE", "off")
+    assert W.zone_push_text() == "Phone push for zone reaches is off — this list shows here only."
+
+
+def test_zone_rule_line_names_the_scope_and_is_his_call_2026_12_20(monkeypatch):
+    line = next(r for r in W.rules_lines() if r["key"] == "zone_alert")
+    assert "Only names saved on the list on 2026-11-12 ring; names added later show on the tab only. Phone push on." \
+        in line["text"]
+    assert line["source"] == "MINE" and line["his_call"] is True
+    for frag in ("within 0.5% of an edge", "previous session's close"):
+        assert frag in line["text"]
+    assert "Pankaj" not in line["text"] and "ZonesTrader" not in line["text"]
+    monkeypatch.setattr(C, "ZONE_PUSH_SCOPE", "all")
+    assert "names added later" not in W.zone_rule_text()
+
+
+def test_NEGATIVE_no_label_word_anywhere_with_the_shipped_none_label_2026_12_20():
+    served = _served() + [W.zone_push_tail("C1"), W.zone_push_tail("Agg"), W.criteria_text("pankaj"),
+                          W.caveat("pankaj"), W.ZONES_ROWS_NOTE, W.pankaj_source_text()]
+    assert not [s for s in served if LABEL_WORD in s.lower()]
+    assert LABEL_WORD not in (BACKEND / "long_term_list" / "words.py").read_text(encoding="utf-8").lower()
+    assert LABEL_WORD not in (BACKEND / "long_term_list" / "constants.py").read_text(encoding="utf-8").lower()
+    assert LABEL_WORD not in C.ZT_SEED_FILE.read_text(encoding="utf-8").lower()
+
+
+def test_NEGATIVE_no_dangling_punctuation_where_the_label_drops_out_2026_12_20():
+    want = {"src": SRC_TEXT, "caveat": CAVEAT_TEXT, "note": ROWS_NOTE_TEXT, "tail": TAIL_C1}
+    got = {"src": W.pankaj_source_text(), "caveat": W.caveat("pankaj"), "note": W.ZONES_ROWS_NOTE,
+           "tail": W.zone_push_tail("C1")}
+    assert got == want
+    for s in got.values():
+        for bad in ("()", "( )", " · —", "— ,", ", ,", "  "):
+            assert bad not in s, (bad, s)
+
+
+def test_a_captured_label_lands_in_the_app_strings_only_2026_12_20(monkeypatch):
+    w2 = _reload_with(monkeypatch, ZT_LABEL="sample label")
+    try:
+        assert " · sample label — " in w2.pankaj_source_text()
+        assert "sample label, his zones" in w2.caveat("pankaj")
+        assert "sample label, his zones" in w2.ZONES_ROWS_NOTE
+        assert "(sample label)" in w2.zone_push_tail("C1")
+        assert "sample label" not in w2.zone_push_tail("Agg")       # NEG: the Agg is his sheet's, not the app's
+    finally:
+        _reload_back(monkeypatch)
+    assert "sample label" not in W.pankaj_source_text()
+
+
+def _read(close, date, zones=None):
+    zones = zones or {"C1": (145.0, 155.0), "C2": (110.0, 120.0), "C3": (80.0, 90.0)}
+    return CR.zone_read(zones, close, date, ("C1", "C2", "C3")), zones
+
+
+def test_zone_text_dates_an_old_close_2026_12_20():
+    inside, z = _read(150.0, "2026-12-01")
+    over, _ = _read(160.0, "2026-12-01")
+    under, _ = _read(70.0, "2026-12-01")
+    legacy_in = "In Pankaj's C1 zone (145–155) at the 12-01 close"
+    legacy_over = f"{over['nearest']['pct']:.1f}% over Pankaj's C1 zone top (155)"
+    legacy_under = f"{under['nearest']['pct']:.1f}% under Pankaj's C3 zone low (80)"
+    assert [W.zone_text(r, z) for r in (inside, over, under)] == [legacy_in, legacy_over, legacy_under]
+    assert [W.zone_text(r, z, "2026-12-01") for r in (inside, over, under)] == [legacy_in, legacy_over, legacy_under]
+    assert W.zone_text(inside, z, "2026-12-18") == legacy_in + W.OLD_CLOSE_MARK
+    assert W.zone_text(over, z, "2026-12-18") == legacy_over + " · at the 12-01 close" + W.OLD_CLOSE_MARK
+    assert W.zone_text(under, z, "2026-12-18") == legacy_under + " · at the 12-01 close" + W.OLD_CLOSE_MARK
+    nvo, nz = _read(40.78, "2026-12-01", {"C1": (34.0, 36.0), "C2": (25.0, 30.0)})
+    assert W.zone_text(nvo, nz, "2026-12-18") == \
+        "13.3% over Pankaj's C1 zone top (36) · at the 12-01 close — no newer bar on file"
+
+
+def test_NEGATIVE_zone_text_adds_no_mark_on_a_newer_or_missing_date_2026_12_20():
+    inside, z = _read(150.0, "2026-12-18")
+    base = W.zone_text(inside, z)
+    for newest in ("2026-12-01", None, "", "bad", 5):
+        assert W.zone_text(inside, z, newest) == base
+    undated, _ = _read(150.0, None)
+    assert W.zone_text(undated, z, "2026-12-18") == W.zone_text(undated, z)
+    assert W.zone_text(None, z, "2026-12-18") == "No cached close"
+    empty, _ = _read(150.0, "2026-12-01", {"C1": (None, None)})
+    assert W.zone_text(empty, None, "2026-12-18") == W.NO_ZONES_TEXT
+
+
+def test_NEGATIVE_the_old_sheet_wording_is_gone_2026_12_20():
+    src = (BACKEND / "long_term_list" / "words.py").read_text(encoding="utf-8")
+    assert "No zones on Pankaj's sheet" not in src
+    assert "Pankaj's sheet, read" not in src
+    assert not [s for s in _served() if "No zones on Pankaj's sheet" in s]
+
+
+def test_every_zonestrader_date_follows_the_constant_2026_12_20(monkeypatch):
+    w2 = _reload_with(monkeypatch, ZT_READ_ON="2027-01-15")
+    try:
+        lines = [w2.pankaj_source_text(), w2.SOURCE_TABS["pankaj"], w2.NOT_LISTED_TEXT, w2.caveat("pankaj"),
+                 w2.ZONES_ROWS_NOTE, w2.criteria_text("pankaj")]
+        for s in lines:
+            assert "2027-01-15" in s and "2026-12-20" not in s, s
+        assert "(read 01-15;" in w2.ZONE_RULES_TEXT and "12-20" not in w2.ZONE_RULES_TEXT
+    finally:
+        _reload_back(monkeypatch)
+    assert "2026-12-20" in W.pankaj_source_text()
+
+
+def test_new_modules_pass_the_word_scans_2026_12_20():
+    for name in ("zonestrader.py", "import_zonestrader.py", "words.py"):
+        src = (BACKEND / "long_term_list" / name).read_text(encoding="utf-8")
+        assert not REBOUND.search(src), name
+        assert not ATTRIBUTION.search(src), name
+    for f in (BACKEND / "long_term_list" / "data" / "seed_2026_12_20_zonestrader.json",
+              FIX / "zonestrader_capture_2026_12_20.json"):
+        assert not ATTRIBUTION.search(f.read_text(encoding="utf-8")), f

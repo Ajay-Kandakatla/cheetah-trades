@@ -99,3 +99,18 @@ def test_NEGATIVE_a_raising_import_drops_only_this_section(monkeypatch):
     monkeypatch.setattr(LTW, "rules_lines", _boom)
     secs = RI.sections()
     assert "long_term" not in secs and "luk" in secs and "fallen" in secs
+
+
+def test_NEGATIVE_public_section_names_neither_pankaj_nor_his_app_2026_12_20(sec):
+    # 2026-12-20 (spec pankaj_zones §3.5): the zone-reach line names the push scope without naming whose zones.
+    blob = " ".join([sec["title"], sec["note"]] + sec["picks"] + sec["stops"] + sec["alerts"])
+    assert "Pankaj" not in blob and "ZonesTrader" not in blob and "zonestrader" not in blob.lower()
+
+
+def test_scope_sentence_follows_the_push_scope_2026_12_20(monkeypatch):
+    sentence = f"Only names saved on the list on {LTC.SAVED_ON} ring; names added later show on the tab only."
+    assert sentence in " ".join(RI.sections()["long_term"]["alerts"])
+    monkeypatch.setattr(LTC, "ZONE_PUSH_SCOPE", "all")
+    a = " ".join(RI.sections()["long_term"]["alerts"])
+    assert sentence not in a and "names added later" not in a                     # NEG: gone under "all"
+    assert "within 0.5% of an edge" in a and "Phone push on." in a

@@ -84,3 +84,5 @@ Re-run: `.venv/bin/python scripts/long_term_list_baseline_2026_11_12.py --seed �
 
 ## 7. Not done here
 No run, no Mongo write, no push, no endpoint (WP-RUN). The forward record's universe pool frames (placebo) are not part of `load_all` — the forward step reads them. The `growth_board` 💎 grade is absent from the baseline (not in the dumps).
+
+**2026-12-20 — where the Pankaj zones come from now:** his ZonesTrader app (read 2026-12-20), `data/seed_2026_12_20_zonestrader.json` read by `long_term_list/zonestrader.py`. `facts.py`, `sources.py` and the 11-12 seed + baseline are NOT edited: the facts' 🧭 lookup still carries the 11-12 zones, and the weekly read now takes only `close` / `close_date` from it and the zones from the current reader. `sources.pankaj_closes` is unchanged; the GET calls it once over every listed name ∪ the zone names. Record: `long_term_pankaj_zonestrader_2026_12_20.md`.

@@ -1,0 +1,3005 @@
+{
+ "schema": 1,
+ "source": "ZonesTrader — Pankaj's app, Long Term page",
+ "source_url": "https://zonestrader.com",
+ "read_on": "2026-12-20",
+ "prices_as_of": "2026-12-18 15:00 ET (15-min delayed)",
+ "etf_zones_updated": "2026-11-29",
+ "label": null,
+ "capture_source": "https://zonestrader.com/?tab=stocks&lt=stocks&assets=stocks (+ assets=etfs), read 2026-12-20 ~15:10 ET in Ajay's logged-in Chrome; prices as of 12/18/2026 3:00 PM (15-min delayed); ETF zones updated Nov 29, 2026",
+ "capture_sha256": "8038a4ff677e05c92ae9817009efb33793ec4084a51f7079c0e9b66cb3fca7dc",
+ "zone_keys": [
+  "C1",
+  "C2",
+  "C3"
+ ],
+ "counts": {
+  "rows": 136,
+  "stocks": 134,
+  "etfs": 2,
+  "with_zones": 105,
+  "no_zones": 31
+ },
+ "order_reports": [],
+ "notes": [
+  "SNPS: C2 listed without C1",
+  "TJX: C2 listed without C1",
+  "AMZN: C2 listed without C1",
+  "LLY: C2 listed without C1"
+ ],
+ "rows": [
+  {
+   "sym": "MU",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 0.8,
+   "zones": {
+    "C1": [
+     450.0,
+     500.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 806.37,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1255.0
+   }
+  },
+  {
+   "sym": "QCOM",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 1.3,
+   "zones": {
+    "C1": [
+     140.0,
+     150.0
+    ],
+    "C2": [
+     120.0,
+     130.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 168.85,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 259.92
+   }
+  },
+  {
+   "sym": "BA",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 1.8,
+   "zones": {
+    "C1": [
+     120.0,
+     130.0
+    ],
+    "C2": [
+     80.0,
+     100.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 156.34,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 254.35
+   }
+  },
+  {
+   "sym": "CRWV",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 2.1,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 55.51,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 138.25
+   }
+  },
+  {
+   "sym": "HUT",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 2.3,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 63.91,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 140.8
+   }
+  },
+  {
+   "sym": "WULF",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 2.3,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 11.24,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 29.84
+   }
+  },
+  {
+   "sym": "APLD",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 2.7,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 12.27,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 50.72
+   }
+  },
+  {
+   "sym": "CIFR",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.1,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 7.84,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 30.14
+   }
+  },
+  {
+   "sym": "OKLO",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.4,
+   "zones": {
+    "C1": [
+     18.0,
+     21.0
+    ],
+    "C2": [
+     8.0,
+     12.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 21.89,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 115.72
+   }
+  },
+  {
+   "sym": "COIN",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 93.67,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 263.07
+   }
+  },
+  {
+   "sym": "SNOW",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 294.88,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 384.56
+   }
+  },
+  {
+   "sym": "CRSP",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.6,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 41.2,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 63.45
+   }
+  },
+  {
+   "sym": "QBTS",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.6,
+   "zones": {
+    "C1": [
+     5.0,
+     7.0
+    ],
+    "C2": [
+     2.0,
+     3.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 10.42,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 32.15
+   }
+  },
+  {
+   "sym": "RGTI",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.6,
+   "zones": {
+    "C1": [
+     7.0,
+     9.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 13.21,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 28.06
+   }
+  },
+  {
+   "sym": "RKLB",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.6,
+   "zones": {
+    "C1": [
+     35.0,
+     40.0
+    ],
+    "C2": [
+     15.0,
+     20.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 59.93,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 151.0
+   }
+  },
+  {
+   "sym": "BEAM",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.7,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 27.37,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 38.26
+   }
+  },
+  {
+   "sym": "TLN",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.8,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 409.15,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 449.84
+   }
+  },
+  {
+   "sym": "IONQ",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.9,
+   "zones": {
+    "C1": [
+     25.0,
+     30.0
+    ],
+    "C2": [
+     10.0,
+     15.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 36.72,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 73.65
+   }
+  },
+  {
+   "sym": "ZS",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 3.9,
+   "zones": {
+    "C1": [
+     180.0,
+     200.0
+    ],
+    "C2": [
+     100.0,
+     130.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 284.45,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 309.58
+   }
+  },
+  {
+   "sym": "EQIX",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 4.3,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1054.31,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 1128.68
+   }
+  },
+  {
+   "sym": "PLD",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 4.3,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 128.86,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 153.35
+   }
+  },
+  {
+   "sym": "LEU",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 4.4,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 79.69,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 345.6
+   }
+  },
+  {
+   "sym": "CRWD",
+   "asset": "stock",
+   "tier": "C",
+   "zt": 4.9,
+   "zones": {
+    "C1": [
+     160.0,
+     180.0
+    ],
+    "C2": [
+     100.0,
+     120.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 255.14,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 286.99
+   }
+  },
+  {
+   "sym": "TSLA",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.0,
+   "zones": {
+    "C1": [
+     280.0,
+     300.0
+    ],
+    "C2": [
+     210.0,
+     225.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 393.33,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 458.34
+   }
+  },
+  {
+   "sym": "SMCI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.1,
+   "zones": {
+    "C1": [
+     23.0,
+     26.0
+    ],
+    "C2": [
+     18.0,
+     20.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 26.06,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 51.4
+   }
+  },
+  {
+   "sym": "TMDX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.2,
+   "zones": {
+    "C1": [
+     55.0,
+     60.0
+    ],
+    "C2": [
+     35.0,
+     40.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 94.51,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 151.85
+   }
+  },
+  {
+   "sym": "MELI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.7,
+   "zones": {
+    "C1": [
+     1650.0,
+     1700.0
+    ],
+    "C2": [
+     1500.0,
+     1550.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1456.64,
+    "status": "Below lowest zone",
+    "changed": false,
+    "ytd_high": 2342.0
+   }
+  },
+  {
+   "sym": "SKHY",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.8,
+   "zones": {
+    "C1": [
+     120.0,
+     130.0
+    ],
+    "C2": [
+     80.0,
+     90.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 132.26,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 199.87
+   }
+  },
+  {
+   "sym": "CCJ",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.9,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 67.8,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 135.24
+   }
+  },
+  {
+   "sym": "WCN",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 5.9,
+   "zones": {
+    "C1": [
+     200.0,
+     210.0
+    ],
+    "C2": [
+     170.0,
+     180.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 169.62,
+    "status": "Below lowest zone",
+    "changed": true,
+    "ytd_high": 197.35
+   }
+  },
+  {
+   "sym": "ARM",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.1,
+   "zones": {
+    "C1": [
+     175.0,
+     190.0
+    ],
+    "C2": [
+     100.0,
+     120.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 195.25,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 452.7
+   }
+  },
+  {
+   "sym": "LNG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.1,
+   "zones": {
+    "C1": [
+     185.0,
+     195.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 306.63,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 330.73
+   }
+  },
+  {
+   "sym": "PANW",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.1,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 487.45,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 503.5
+   }
+  },
+  {
+   "sym": "RSG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.2,
+   "zones": {
+    "C1": [
+     195.0,
+     200.0
+    ],
+    "C2": [
+     140.0,
+     150.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 242.76,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 256.79
+   }
+  },
+  {
+   "sym": "VST",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.2,
+   "zones": {
+    "C1": [
+     95.0,
+     100.0
+    ],
+    "C2": [
+     60.0,
+     70.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 139.86,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 182.56
+   }
+  },
+  {
+   "sym": "CEG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.4,
+   "zones": {
+    "C1": [
+     155.0,
+     165.0
+    ],
+    "C2": [
+     100.0,
+     110.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 273.67,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 378.5
+   }
+  },
+  {
+   "sym": "URI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.4,
+   "zones": {
+    "C1": [
+     700.0,
+     750.0
+    ],
+    "C2": [
+     500.0,
+     550.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1103.7,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1202.12
+   }
+  },
+  {
+   "sym": "WM",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.4,
+   "zones": {
+    "C1": [
+     195.0,
+     205.0
+    ],
+    "C2": [
+     145.0,
+     155.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 236.37,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 249.92
+   }
+  },
+  {
+   "sym": "AMD",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.5,
+   "zones": {
+    "C1": [
+     395.0,
+     415.0
+    ],
+    "C2": [
+     260.0,
+     280.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 512.84,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 658.52
+   }
+  },
+  {
+   "sym": "CP",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.5,
+   "zones": {
+    "C1": [
+     90.0,
+     100.0
+    ],
+    "C2": [
+     75.0,
+     80.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 88.42,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 96.9
+   }
+  },
+  {
+   "sym": "GE",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.5,
+   "zones": {
+    "C1": [
+     265.0,
+     280.0
+    ],
+    "C2": [
+     200.0,
+     210.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 339.44,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 388.84
+   }
+  },
+  {
+   "sym": "TMUS",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.5,
+   "zones": {
+    "C1": [
+     120.0,
+     135.0
+    ],
+    "C2": [
+     95.0,
+     105.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 164.96,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 224.75
+   }
+  },
+  {
+   "sym": "WMT",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.5,
+   "zones": {
+    "C1": [
+     95.0,
+     100.0
+    ],
+    "C2": [
+     75.0,
+     80.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 121.78,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 135.16
+   }
+  },
+  {
+   "sym": "TMO",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.6,
+   "zones": {
+    "C1": [
+     440.0,
+     470.0
+    ],
+    "C2": [
+     385.0,
+     400.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 712.39,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 727.56
+   }
+  },
+  {
+   "sym": "AJG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.7,
+   "zones": {
+    "C1": [
+     140.0,
+     150.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 280.49,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 297.22
+   }
+  },
+  {
+   "sym": "DHR",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.7,
+   "zones": {
+    "C1": [
+     160.0,
+     170.0
+    ],
+    "C2": [
+     105.0,
+     120.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 233.17,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 242.8
+   }
+  },
+  {
+   "sym": "ENPH",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.7,
+   "zones": {
+    "C1": [
+     16.0,
+     22.0
+    ],
+    "C2": [
+     8.0,
+     10.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 21.95,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": false,
+    "ytd_high": 73.74
+   }
+  },
+  {
+   "sym": "PWR",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.7,
+   "zones": {
+    "C1": [
+     400.0,
+     430.0
+    ],
+    "C2": [
+     310.0,
+     340.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 658.01,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 788.75
+   }
+  },
+  {
+   "sym": "RTX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.7,
+   "zones": {
+    "C1": [
+     165.0,
+     175.0
+    ],
+    "C2": [
+     110.0,
+     120.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 201.79,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 226.88
+   }
+  },
+  {
+   "sym": "MRVL",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.8,
+   "zones": {
+    "C1": [
+     160.0,
+     170.0
+    ],
+    "C2": [
+     100.0,
+     120.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 175.2,
+    "status": "Approaching Zone 1",
+    "changed": false,
+    "ytd_high": 329.88
+   }
+  },
+  {
+   "sym": "SNPS",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.8,
+   "zones": {
+    "C1": null,
+    "C2": [
+     260.0,
+     285.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 480.88,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 539.48
+   }
+  },
+  {
+   "sym": "AZO",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 6.9,
+   "zones": {
+    "C1": [
+     2700.0,
+     2800.0
+    ],
+    "C2": [
+     2200.0,
+     2250.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 2929.2,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 3887.03
+   }
+  },
+  {
+   "sym": "ETN",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.0,
+   "zones": {
+    "C1": [
+     310.0,
+     325.0
+    ],
+    "C2": [
+     230.0,
+     250.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 335.34,
+    "status": "Approaching Zone 1",
+    "changed": false,
+    "ytd_high": 478.0
+   }
+  },
+  {
+   "sym": "MSCI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.0,
+   "zones": {
+    "C1": [
+     530.0,
+     550.0
+    ],
+    "C2": [
+     500.0,
+     510.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 635.79,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 681.04
+   }
+  },
+  {
+   "sym": "NOW",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.0,
+   "zones": {
+    "C1": [
+     110.0,
+     120.0
+    ],
+    "C2": [
+     80.0,
+     90.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 79.51,
+    "status": "Below lowest zone",
+    "changed": true,
+    "ytd_high": 159.5
+   }
+  },
+  {
+   "sym": "PLTR",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.0,
+   "zones": {
+    "C1": [
+     120.0,
+     125.0
+    ],
+    "C2": [
+     95.0,
+     105.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 204.26,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 212.94
+   }
+  },
+  {
+   "sym": "ICE",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.1,
+   "zones": {
+    "C1": [
+     140.0,
+     145.0
+    ],
+    "C2": [
+     120.0,
+     125.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 176.31,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 184.95
+   }
+  },
+  {
+   "sym": "PH",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.1,
+   "zones": {
+    "C1": [
+     800.0,
+     830.0
+    ],
+    "C2": [
+     690.0,
+     730.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 939.69,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1099.94
+   }
+  },
+  {
+   "sym": "STX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.1,
+   "zones": {
+    "C1": [
+     350.0,
+     400.0
+    ],
+    "C2": [
+     200.0,
+     220.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 613.57,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1145.0
+   }
+  },
+  {
+   "sym": "UNP",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.1,
+   "zones": {
+    "C1": [
+     230.0,
+     240.0
+    ],
+    "C2": [
+     200.0,
+     210.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 281.92,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 315.99
+   }
+  },
+  {
+   "sym": "CRM",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.2,
+   "zones": {
+    "C1": [
+     165.0,
+     175.0
+    ],
+    "C2": [
+     125.0,
+     130.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 157.66,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 268.27
+   }
+  },
+  {
+   "sym": "CTAS",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.2,
+   "zones": {
+    "C1": [
+     190.0,
+     195.0
+    ],
+    "C2": [
+     160.0,
+     170.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 224.49,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 233.46
+   }
+  },
+  {
+   "sym": "GEV",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.2,
+   "zones": {
+    "C1": [
+     610.0,
+     650.0
+    ],
+    "C2": [
+     460.0,
+     500.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 817.66,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1195.94
+   }
+  },
+  {
+   "sym": "LIN",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.2,
+   "zones": {
+    "C1": [
+     480.0,
+     490.0
+    ],
+    "C2": [
+     400.0,
+     410.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 494.15,
+    "status": "Approaching Zone 1",
+    "changed": false,
+    "ytd_high": 548.2
+   }
+  },
+  {
+   "sym": "LMT",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.2,
+   "zones": {
+    "C1": [
+     480.0,
+     500.0
+    ],
+    "C2": [
+     410.0,
+     430.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 601.16,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 692.0
+   }
+  },
+  {
+   "sym": "HD",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.3,
+   "zones": {
+    "C1": [
+     265.0,
+     280.0
+    ],
+    "C2": [
+     240.0,
+     250.0
+    ],
+    "C3": [
+     140.0,
+     160.0
+    ]
+   },
+   "at_capture": {
+    "price": 332.2,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 397.63
+   }
+  },
+  {
+   "sym": "PEP",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.3,
+   "zones": {
+    "C1": [
+     100.0,
+     110.0
+    ],
+    "C2": [
+     75.0,
+     80.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 139.37,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 171.48
+   }
+  },
+  {
+   "sym": "COHR",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.4,
+   "zones": {
+    "C1": [
+     170.0,
+     185.0
+    ],
+    "C2": [
+     120.0,
+     130.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 293.34,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 440.0
+   }
+  },
+  {
+   "sym": "JPM",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.4,
+   "zones": {
+    "C1": [
+     290.0,
+     300.0
+    ],
+    "C2": [
+     275.0,
+     280.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 304.23,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 366.5
+   }
+  },
+  {
+   "sym": "NVO",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.4,
+   "zones": {
+    "C1": [
+     34.0,
+     36.0
+    ],
+    "C2": [
+     25.0,
+     30.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 38.49,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 64.16
+   }
+  },
+  {
+   "sym": "SYK",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.4,
+   "zones": {
+    "C1": [
+     240.0,
+     260.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 290.35,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 389.33
+   }
+  },
+  {
+   "sym": "UNH",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.4,
+   "zones": {
+    "C1": [
+     340.0,
+     360.0
+    ],
+    "C2": [
+     300.0,
+     310.0
+    ],
+    "C3": [
+     255.0,
+     265.0
+    ]
+   },
+   "at_capture": {
+    "price": 347.28,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": false,
+    "ytd_high": 461.62
+   }
+  },
+  {
+   "sym": "AAPL",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": [
+     300.0,
+     310.0
+    ],
+    "C2": [
+     275.0,
+     280.0
+    ],
+    "C3": [
+     240.0,
+     250.0
+    ]
+   },
+   "at_capture": {
+    "price": 337.76,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 360.83
+   }
+  },
+  {
+   "sym": "EOG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 141.44,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 165.93
+   }
+  },
+  {
+   "sym": "FTNT",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": [
+     140.0,
+     150.0
+    ],
+    "C2": [
+     100.0,
+     110.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 189.82,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 197.13
+   }
+  },
+  {
+   "sym": "MCO",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 471.27,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 546.88
+   }
+  },
+  {
+   "sym": "ORLY",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 86.23,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 102.11
+   }
+  },
+  {
+   "sym": "PG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 174.28,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 178.24
+   }
+  },
+  {
+   "sym": "SPGI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 461.33,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 522.47
+   }
+  },
+  {
+   "sym": "TT",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": [
+     400.0,
+     410.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 396.3,
+    "status": "Below lowest zone",
+    "changed": false,
+    "ytd_high": 505.87
+   }
+  },
+  {
+   "sym": "VRT",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.5,
+   "zones": {
+    "C1": [
+     195.0,
+     205.0
+    ],
+    "C2": [
+     148.0,
+     158.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 191.81,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 379.93
+   }
+  },
+  {
+   "sym": "ANET",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": [
+     150.0,
+     160.0
+    ],
+    "C2": [
+     130.0,
+     140.0
+    ],
+    "C3": [
+     110.0,
+     120.0
+    ]
+   },
+   "at_capture": {
+    "price": 226.2,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 229.68
+   }
+  },
+  {
+   "sym": "BLK",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": [
+     1015.0,
+     1045.0
+    ],
+    "C2": [
+     920.0,
+     950.0
+    ],
+    "C3": [
+     775.0,
+     800.0
+    ]
+   },
+   "at_capture": {
+    "price": 1106.31,
+    "status": "Above all zones",
+    "changed": true,
+    "ytd_high": 1242.12
+   }
+  },
+  {
+   "sym": "CDNS",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": [
+     260.0,
+     265.0
+    ],
+    "C2": [
+     220.0,
+     230.0
+    ],
+    "C3": [
+     190.0,
+     195.0
+    ]
+   },
+   "at_capture": {
+    "price": 324.33,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 416.69
+   }
+  },
+  {
+   "sym": "CME",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": [
+     220.0,
+     230.0
+    ],
+    "C2": [
+     190.0,
+     200.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 312.28,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 329.16
+   }
+  },
+  {
+   "sym": "FSLR",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 149.51,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 320.95
+   }
+  },
+  {
+   "sym": "ISRG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": [
+     300.0,
+     310.0
+    ],
+    "C2": [
+     260.0,
+     270.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 417.49,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 603.88
+   }
+  },
+  {
+   "sym": "ODFL",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 168.94,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 252.03
+   }
+  },
+  {
+   "sym": "TJX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.6,
+   "zones": {
+    "C1": null,
+    "C2": [
+     93.0,
+     100.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 140.01,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 170.0
+   }
+  },
+  {
+   "sym": "CB",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.7,
+   "zones": {
+    "C1": [
+     300.0,
+     310.0
+    ],
+    "C2": [
+     265.0,
+     275.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 354.56,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 384.26
+   }
+  },
+  {
+   "sym": "COST",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.7,
+   "zones": {
+    "C1": [
+     845.0,
+     855.0
+    ],
+    "C2": [
+     790.0,
+     810.0
+    ],
+    "C3": [
+     700.0,
+     720.0
+    ]
+   },
+   "at_capture": {
+    "price": 1041.02,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1123.67
+   }
+  },
+  {
+   "sym": "KLAC",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.7,
+   "zones": {
+    "C1": [
+     125.0,
+     140.0
+    ],
+    "C2": [
+     100.0,
+     110.0
+    ],
+    "C3": [
+     55.0,
+     65.0
+    ]
+   },
+   "at_capture": {
+    "price": 152.82,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 307.37
+   }
+  },
+  {
+   "sym": "MA",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.7,
+   "zones": {
+    "C1": [
+     545.0,
+     555.0
+    ],
+    "C2": [
+     510.0,
+     523.0
+    ],
+    "C3": [
+     460.0,
+     480.0
+    ]
+   },
+   "at_capture": {
+    "price": 655.02,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 682.16
+   }
+  },
+  {
+   "sym": "SOFI",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.7,
+   "zones": {
+    "C1": [
+     8.0,
+     10.0
+    ],
+    "C2": [
+     6.0,
+     7.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 13.13,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 29.86
+   }
+  },
+  {
+   "sym": "BKNG",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     125.0,
+     130.0
+    ],
+    "C2": [
+     100.0,
+     110.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 153.22,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 220.75
+   }
+  },
+  {
+   "sym": "BRK-B",
+   "sheet_symbol": "BRK.B",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     495.0,
+     500.0
+    ],
+    "C2": [
+     460.0,
+     470.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 576.17,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 596.92
+   }
+  },
+  {
+   "sym": "BSX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     35.0,
+     37.0
+    ],
+    "C2": [
+     23.0,
+     27.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 45.01,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 100.9
+   }
+  },
+  {
+   "sym": "CLS",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     320.0,
+     340.0
+    ],
+    "C2": [
+     280.0,
+     295.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 243.8,
+    "status": "Below lowest zone",
+    "changed": false,
+    "ytd_high": 474.03
+   }
+  },
+  {
+   "sym": "GWW",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     1030.0,
+     1070.0
+    ],
+    "C2": [
+     900.0,
+     930.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1427.24,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1521.41
+   }
+  },
+  {
+   "sym": "UBER",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.8,
+   "zones": {
+    "C1": [
+     59.0,
+     62.0
+    ],
+    "C2": [
+     48.0,
+     52.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 59.83,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": true,
+    "ytd_high": 88.24
+   }
+  },
+  {
+   "sym": "AMZN",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.9,
+   "zones": {
+    "C1": null,
+    "C2": [
+     185.0,
+     195.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 264.38,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 287.2
+   }
+  },
+  {
+   "sym": "LLY",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.9,
+   "zones": {
+    "C1": null,
+    "C2": [
+     850.0,
+     870.0
+    ],
+    "C3": [
+     625.0,
+     700.0
+    ]
+   },
+   "at_capture": {
+    "price": 1315.0,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1475.25
+   }
+  },
+  {
+   "sym": "NFLX",
+   "asset": "stock",
+   "tier": "B",
+   "zt": 7.9,
+   "zones": {
+    "C1": [
+     68.0,
+     72.0
+    ],
+    "C2": [
+     58.0,
+     62.0
+    ],
+    "C3": [
+     50.0,
+     55.0
+    ]
+   },
+   "at_capture": {
+    "price": 61.53,
+    "status": "In Zone 2 (CL2–CU2)",
+    "changed": true,
+    "ytd_high": 108.95
+   }
+  },
+  {
+   "sym": "CRDO",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.0,
+   "zones": {
+    "C1": [
+     145.0,
+     160.0
+    ],
+    "C2": [
+     85.0,
+     95.0
+    ],
+    "C3": [
+     60.0,
+     70.0
+    ]
+   },
+   "at_capture": {
+    "price": 102.41,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 308.67
+   }
+  },
+  {
+   "sym": "PGR",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.1,
+   "zones": {
+    "C1": [
+     189.0,
+     195.0
+    ],
+    "C2": [
+     145.0,
+     155.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 226.08,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 241.02
+   }
+  },
+  {
+   "sym": "TROW",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.1,
+   "zones": {
+    "C1": [
+     85.0,
+     90.0
+    ],
+    "C2": [
+     75.0,
+     80.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 94.13,
+    "status": "Approaching Zone 1",
+    "changed": true,
+    "ytd_high": 122.0
+   }
+  },
+  {
+   "sym": "AMAT",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.2,
+   "zones": {
+    "C1": [
+     320.0,
+     340.0
+    ],
+    "C2": [
+     240.0,
+     260.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 328.26,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": true,
+    "ytd_high": 739.67
+   }
+  },
+  {
+   "sym": "V",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.2,
+   "zones": {
+    "C1": [
+     355.0,
+     365.0
+    ],
+    "C2": [
+     325.0,
+     340.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 428.21,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 442.23
+   }
+  },
+  {
+   "sym": "VRTX",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.2,
+   "zones": {
+    "C1": [
+     410.0,
+     430.0
+    ],
+    "C2": [
+     360.0,
+     380.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 524.96,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 571.75
+   }
+  },
+  {
+   "sym": "GOOGL",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.3,
+   "zones": {
+    "C1": [
+     310.0,
+     315.0
+    ],
+    "C2": [
+     270.0,
+     280.0
+    ],
+    "C3": [
+     240.0,
+     260.0
+    ]
+   },
+   "at_capture": {
+    "price": 282.49,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": true,
+    "ytd_high": 408.61
+   }
+  },
+  {
+   "sym": "META",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.3,
+   "zones": {
+    "C1": [
+     620.0,
+     630.0
+    ],
+    "C2": [
+     580.0,
+     590.0
+    ],
+    "C3": [
+     520.0,
+     540.0
+    ]
+   },
+   "at_capture": {
+    "price": 712.46,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 779.82
+   }
+  },
+  {
+   "sym": "NVDA",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.3,
+   "zones": {
+    "C1": [
+     145.0,
+     155.0
+    ],
+    "C2": [
+     110.0,
+     120.0
+    ],
+    "C3": [
+     80.0,
+     90.0
+    ]
+   },
+   "at_capture": {
+    "price": 141.22,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 243.37
+   }
+  },
+  {
+   "sym": "AVGO",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.4,
+   "zones": {
+    "C1": [
+     280.0,
+     295.0
+    ],
+    "C2": [
+     240.0,
+     260.0
+    ],
+    "C3": [
+     190.0,
+     200.0
+    ]
+   },
+   "at_capture": {
+    "price": 391.05,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 495.0
+   }
+  },
+  {
+   "sym": "LRCX",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.4,
+   "zones": {
+    "C1": [
+     190.0,
+     200.0
+    ],
+    "C2": [
+     140.0,
+     150.0
+    ],
+    "C3": [
+     90.0,
+     100.0
+    ]
+   },
+   "at_capture": {
+    "price": 197.18,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": false,
+    "ytd_high": 438.5
+   }
+  },
+  {
+   "sym": "MSFT",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.4,
+   "zones": {
+    "C1": [
+     380.0,
+     400.0
+    ],
+    "C2": [
+     345.0,
+     360.0
+    ],
+    "C3": [
+     310.0,
+     320.0
+    ]
+   },
+   "at_capture": {
+    "price": 452.15,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 559.15
+   }
+  },
+  {
+   "sym": "REGN",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.4,
+   "zones": {
+    "C1": [
+     590.0,
+     626.0
+    ],
+    "C2": [
+     480.0,
+     520.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1029.9,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1068.0
+   }
+  },
+  {
+   "sym": "ASML",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.5,
+   "zones": {
+    "C1": [
+     1250.0,
+     1320.0
+    ],
+    "C2": [
+     940.0,
+     1040.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 1434.43,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 1999.96
+   }
+  },
+  {
+   "sym": "INTU",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.5,
+   "zones": {
+    "C1": [
+     180.0,
+     210.0
+    ],
+    "C2": [
+     130.0,
+     145.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 277.76,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 661.99
+   }
+  },
+  {
+   "sym": "TSM",
+   "asset": "stock",
+   "tier": "A",
+   "zt": 8.8,
+   "zones": {
+    "C1": [
+     360.0,
+     375.0
+    ],
+    "C2": [
+     310.0,
+     320.0
+    ],
+    "C3": [
+     260.0,
+     280.0
+    ]
+   },
+   "at_capture": {
+    "price": 355.49,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 487.47
+   }
+  },
+  {
+   "sym": "AAOI",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     40.0,
+     50.0
+    ],
+    "C2": [
+     20.0,
+     27.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 35.4,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 233.67
+   }
+  },
+  {
+   "sym": "ABT",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 104.93,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 129.46
+   }
+  },
+  {
+   "sym": "ALNY",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 172.37,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 427.05
+   }
+  },
+  {
+   "sym": "ASTS",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     25.0,
+     30.0
+    ],
+    "C2": [
+     13.0,
+     16.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 28.12,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": false,
+    "ytd_high": 133.86
+   }
+  },
+  {
+   "sym": "FN",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 387.4,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 748.89
+   }
+  },
+  {
+   "sym": "GD",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 367.42,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 400.0
+   }
+  },
+  {
+   "sym": "IREN",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     15.0,
+     17.0
+    ],
+    "C2": [
+     10.0,
+     12.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 14.18,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 70.71
+   }
+  },
+  {
+   "sym": "MDLZ",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 63.11,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 68.92
+   }
+  },
+  {
+   "sym": "NBIS",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     145.0,
+     155.0
+    ],
+    "C2": [
+     80.0,
+     100.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 106.17,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 299.86
+   }
+  },
+  {
+   "sym": "RIVN",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     8.0,
+     9.0
+    ],
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 12.57,
+    "status": "Above all zones",
+    "changed": false,
+    "ytd_high": 20.95
+   }
+  },
+  {
+   "sym": "ROST",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 199.29,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 257.0
+   }
+  },
+  {
+   "sym": "SNDK",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 92.32,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 294.3
+   }
+  },
+  {
+   "sym": "STRL",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 316.86,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 1005.68
+   }
+  },
+  {
+   "sym": "UPST",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     19.0,
+     22.0
+    ],
+    "C2": [
+     10.0,
+     14.0
+    ],
+    "C3": null
+   },
+   "at_capture": {
+    "price": 17.97,
+    "status": "Between Zone 1 and Zone 2",
+    "changed": false,
+    "ytd_high": 52.1
+   }
+  },
+  {
+   "sym": "XOM",
+   "asset": "stock",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": null,
+    "C2": null,
+    "C3": null
+   },
+   "at_capture": {
+    "price": 154.31,
+    "status": "No zones set",
+    "changed": false,
+    "ytd_high": 188.5
+   }
+  },
+  {
+   "sym": "GLD",
+   "asset": "etf",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     320.0,
+     330.0
+    ],
+    "C2": [
+     290.0,
+     300.0
+    ],
+    "C3": [
+     250.0,
+     260.0
+    ]
+   },
+   "at_capture": {
+    "price": 333.99,
+    "status": "Approaching Zone 1",
+    "changed": false,
+    "ytd_high": null
+   }
+  },
+  {
+   "sym": "SLV",
+   "asset": "etf",
+   "tier": null,
+   "zt": null,
+   "zones": {
+    "C1": [
+     35.0,
+     40.0
+    ],
+    "C2": [
+     25.0,
+     30.0
+    ],
+    "C3": [
+     15.0,
+     20.0
+    ]
+   },
+   "at_capture": {
+    "price": 38.51,
+    "status": "In Zone 1 (CL1–CU1)",
+    "changed": false,
+    "ytd_high": null
+   }
+  }
+ ]
+}

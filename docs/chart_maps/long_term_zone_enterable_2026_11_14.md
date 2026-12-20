@@ -117,3 +117,5 @@ panel.
 6 no-zone / no-price rows hidden under their own reasons · 7 localStorage persistence · 8 one "conservative 2+" chip ·
 9 no public ℹ️ line · 10 `pankaj.zone_text` duplicate · 11 pre/after-hours prints count as live · 12 1-dp rounding ·
 13 no zone push · 14 co-owners · 15 two bases on one row · 16 chips hidden while OFF.
+
+**2026-12-20 — where the Pankaj zones come from now:** his ZonesTrader app (read 2026-12-20), through `long_term_list/zonestrader.py` and `data/seed_2026_12_20_zonestrader.json`; the 11-12 seed is frozen for the saved list and the study. `zones.zone_symbols(seed, pk, order, names)` and `rules_block(order, seed, names)` take the current zones from their callers (`zones.py` never imports the reader); the engine chain and every constant above are unchanged. A name he lists with no zone reads `no_zone`; NVDA's bands are his new C1 145–155 / C2 110–120 / C3 80–90 with no Agg. Record: `long_term_pankaj_zonestrader_2026_12_20.md`.

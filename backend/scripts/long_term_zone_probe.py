@@ -3,8 +3,8 @@
 Ajay 2026-11-12, verbatim: "add an alert list when stocks reach Pankaj's zones and also tell me if you finish the long
 term tabs in general".
 
-Runs `zone_watch.run_pass(now, dry=True)`: ONE `prices.bulk_snapshot` of the 40 names + ONE
-`sources.pankaj_closes(..., before=session)` cache read; writes NOTHING to Mongo, sends NOTHING. Then builds the owner
+Runs `zone_watch.run_pass(now, dry=True)`: ONE `prices.bulk_snapshot` of the listed names (2026-12-20: every name
+Pankaj lists) + ONE `sources.pankaj_closes(..., before=session)` cache read; writes NOTHING to Mongo, sends NOTHING. Then builds the owner
 payload the GET would serve with the dry pass as the live read (one more cache read: the GET's own closed-bar closes).
 Writes `zone_reads.json` + `payload.json` into --out and prints names / live / stale / previous session / in a zone /
 would reach / seconds / RSS. Never starts a stream client.
@@ -35,7 +35,8 @@ def state_shape(res: dict, now: datetime) -> dict:
     return {"session": res.get("session"), "as_of_iso": now.isoformat(timespec="seconds"),
             "as_of_hhmm": now.strftime("%H:%M"), "rows": res.get("reads") or {}, "reason": res.get("reason"),
             "n_names": res.get("n_names"), "n_live": res.get("n_live"), "n_stale": res.get("n_stale"),
-            "prev_session": res.get("prev_session")}
+            "prev_session": res.get("prev_session"), "zones_id": res.get("zones_id"), "scope": res.get("scope"),
+            "n_listed": res.get("n_listed"), "n_stale_listed": res.get("n_stale_listed")}
 
 
 def main(argv=None) -> int:
@@ -54,6 +55,7 @@ def main(argv=None) -> int:
     from long_term_list import seed as SD
     from long_term_list import sources as SRC
     from long_term_list import zone_watch as ZW
+    from long_term_list import zonestrader as ZT
     t_imp = time.time()
 
     now = datetime.now(ET)
@@ -62,7 +64,7 @@ def main(argv=None) -> int:
     (out / "zone_reads.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
 
     seed = SD.load()
-    syms = sorted(SD.pankaj_entries(seed))
+    syms = sorted(ZT.current(seed)[0])                                   # 2026-12-20: Pankaj's CURRENT zones (ZonesTrader)
     closes = SRC.pankaj_closes(syms, now)
     live = ZW.serve_state(state_shape(res, now), now) if res.get("ran") else None
     payload = P.build_payload(seed, SD.load_baseline(), [], [], closes, now=now, owner=True, zone_live=live,
