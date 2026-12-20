@@ -9,13 +9,15 @@
  * (scored before the open, then scored after the open, dimmed — never pooled), the price sub-rows only when both
  * buckets hold names, then the sessions in SERVED order. No interval text in any cell: the interval prints only inside
  * the served excess lines. An empty side prints a dash, never 0%. No trade, order, push or alert control.
+ * 2026-12-20 (news-cron spec §3.9): when the served `links` record has a session row, the StockTwits-linked record
+ * prints under the news feed's — its served heading and lines and a second table built by the same row components.
  * Display only. Not advice. */
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { API } from '../lib/apiBase';
 import { NO_UNAVAILABLE, noObj, noSafeUrl, noText } from '../lib/newsOvernight';
 import {
-  NTR_BLANK, NTR_PATH, NTR_TITLE, ntrBase, ntrBlocks, ntrCount, ntrLines, ntrPct, ntrRate, ntrRows, ntrScoredWord,
-  ntrSession, ntrStateWord,
+  NTR_BLANK, NTR_PATH, NTR_TITLE, ntrBase, ntrBlocks, ntrCount, ntrLines, ntrLinks, ntrPct, ntrRate, ntrRows,
+  ntrScoredWord, ntrSession, ntrStateWord,
 } from '../lib/newsOvernightTrack';
 import '../styles/newsOvernightTrack.css';
 
@@ -118,6 +120,54 @@ function Line({ text, testid }: { text: string; testid: string }) {
   return text ? <p className="nt-muted ntr-line" data-testid={testid}>{text}</p> : null;
 }
 
+/** The record table: cumulative blocks first, then the sessions in SERVED order. One component for both records (the
+ *  news feed's and the StockTwits-linked one) so their rows are built the same way; nothing when both lists are empty. */
+function RecordTable({ blocks, rows, onStep, scrollId, tableId }: {
+  blocks: Obj[]; rows: Obj[]; onStep: (session: string) => void; scrollId: string; tableId: string;
+}) {
+  if (!blocks.length && !rows.length) return null;
+  return (
+    <div className="ntr-scroll" data-testid={scrollId}>
+      <table className="ntr-table" data-testid={tableId}>
+        <thead>
+          <tr>
+            <th scope="col" className="ntr-first">Session</th>
+            <th scope="col">{'\u{1F7E2} names'}</th>
+            <th scope="col">{'\u{1F7E2} win open\u2192close'}</th>
+            <th scope="col">{'\u{1F7E2} mean'}</th>
+            <th scope="col">{'\u{1F7E2} win gap'}</th>
+            <th scope="col">{'\u{1F534} names'}</th>
+            <th scope="col">{'\u{1F534} win open\u2192close'}</th>
+            <th scope="col">{'\u{1F534} mean'}</th>
+            <th scope="col">{'\u{1F534} win gap'}</th>
+            <th scope="col">{'Base \u2191 / \u2193'}</th>
+            <th scope="col">State</th>
+          </tr>
+        </thead>
+        <tbody>
+          {blocks.map((b, i) => <BlockRows key={`cum-${i}`} block={b} />)}
+          {rows.map((r, i) => <SessionRow key={`row-${i}`} row={r} onStep={onStep} />)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The StockTwits-linked record under the news feed's: served heading and lines, then its own table. Never pooled. */
+function LinksRecord({ links, onStep }: { links: Obj; onStep: (session: string) => void }) {
+  return (
+    <section className="ntr-links" data-testid="ntr-links">
+      <h4 className="nt-head ntr-links-head" data-testid="ntr-links-head">{noText(links.label)}</h4>
+      <Line text={noText(links.apart_line)} testid="ntr-links-apart" />
+      <Line text={noText(links.state_line)} testid="ntr-links-state-line" />
+      <Line text={noText(links.late_line)} testid="ntr-links-late-line" />
+      <Line text={noText(links.pending_line)} testid="ntr-links-pending-line" />
+      <RecordTable blocks={ntrBlocks(links.cumulative)} rows={ntrRows(links.sessions)} onStep={onStep}
+                   scrollId="ntr-links-scroll" tableId="ntr-links-table" />
+    </section>
+  );
+}
+
 function Body({ p, onStep }: { p: Obj; onStep: (session: string) => void }) {
   if (p.ok !== true) return <Line text={noText(p.reason)} testid="ntr-reason" />;
   const blocks = ntrBlocks(p.cumulative);
@@ -126,37 +176,14 @@ function Body({ p, onStep }: { p: Obj; onStep: (session: string) => void }) {
   const citeUrl = noSafeUrl(cost.citation_url);
   const citeLabel = noText(cost.citation_label);
   const excess = blocks.flatMap((b) => ntrLines(b.excess_lines));
+  const links = ntrLinks(p.links);
   return (
     <>
       <Line text={noText(p.state_line)} testid="ntr-state-line" />
       <Line text={noText(p.verdict_line)} testid="ntr-verdict-line" />
       <Line text={noText(p.late_line)} testid="ntr-late-line" />
       <Line text={noText(p.pending_line)} testid="ntr-pending-line" />
-      {blocks.length || rows.length ? (
-        <div className="ntr-scroll" data-testid="ntr-scroll">
-          <table className="ntr-table" data-testid="ntr-table">
-            <thead>
-              <tr>
-                <th scope="col" className="ntr-first">Session</th>
-                <th scope="col">{'\u{1F7E2} names'}</th>
-                <th scope="col">{'\u{1F7E2} win open\u2192close'}</th>
-                <th scope="col">{'\u{1F7E2} mean'}</th>
-                <th scope="col">{'\u{1F7E2} win gap'}</th>
-                <th scope="col">{'\u{1F534} names'}</th>
-                <th scope="col">{'\u{1F534} win open\u2192close'}</th>
-                <th scope="col">{'\u{1F534} mean'}</th>
-                <th scope="col">{'\u{1F534} win gap'}</th>
-                <th scope="col">{'Base \u2191 / \u2193'}</th>
-                <th scope="col">State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {blocks.map((b, i) => <BlockRows key={`cum-${i}`} block={b} />)}
-              {rows.map((r, i) => <SessionRow key={`row-${i}`} row={r} onStep={onStep} />)}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      <RecordTable blocks={blocks} rows={rows} onStep={onStep} scrollId="ntr-scroll" tableId="ntr-table" />
       {excess.map((t, i) => <p key={i} className="nt-muted ntr-line" data-testid="ntr-excess-line">{t}</p>)}
       <Line text={noText(cost.line)} testid="ntr-cost-line" />
       <Line text={noText(cost.paper_line)} testid="ntr-paper-line" />
@@ -169,6 +196,7 @@ function Body({ p, onStep }: { p: Obj; onStep: (session: string) => void }) {
       ) : null}
       <Line text={noText(p.left_out_line)} testid="ntr-left-out" />
       <Line text={noText(p.note)} testid="ntr-note" />
+      {links ? <LinksRecord links={links} onStep={onStep} /> : null}
     </>
   );
 }

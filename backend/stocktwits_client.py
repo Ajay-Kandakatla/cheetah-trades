@@ -31,7 +31,7 @@ import calendar
 import logging
 import time
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 log = logging.getLogger("stocktwits_client")
 
@@ -163,25 +163,41 @@ def _get_page(url: str, timeout: float):
 
 def _walk(first_url: str, label: str, *, max_pages: int = 1,
           stop_before_epoch: Optional[float] = None,
-          timeout: float = 8.0) -> dict:
+          timeout: float = 8.0, params: Optional[dict] = None) -> dict:
     """The page walk every stream shares (moved VERBATIM out of
     ``fetch_stream`` on 2026-10-27 so the user stream reuses it; for a symbol
     ``label`` is the upper-cased symbol, so every log line is unchanged).
 
-    Returns ``{ok, reason, reason_code, messages, pages}`` where ``messages`` runs
-    newest→oldest across pages and each message carries ``_epoch`` (parsed
-    UTC ``created_at``). ``ok`` is False only when the FIRST page failed;
-    a later page failing keeps what was already fetched. When
-    ``stop_before_epoch`` is set, pagination stops once a page contains a
-    message older than it — deeper pages are entirely older still.
+    Returns ``{ok, reason, reason_code, messages, pages, end, end_reason_code}``
+    where ``messages`` runs newest→oldest across pages and each message carries
+    ``_epoch`` (parsed UTC ``created_at``). ``ok`` is False only when the FIRST
+    page failed (that dict keeps exactly its five keys); a later page failing
+    keeps what was already fetched. When ``stop_before_epoch`` is set,
+    pagination stops once a page contains a message older than it — deeper
+    pages are entirely older still.
+
+    2026-12-21 (overnight news, StockTwits-linked source): ``params`` is a
+    query added to every page (``{"filter": "links"}``); the cursor joins it
+    with ``&`` from page 2 on, so there is never a second ``?``. With
+    ``params=None`` the URLs are byte-identical to before (``first_url``,
+    then ``first_url + "?max=<n>"``). ``end`` says why the walk ended:
+    ``"stop"`` (a page crossed ``stop_before_epoch``), ``"exhausted"`` (an
+    empty page, or a cursor with no ``more`` / ``max``), ``"page_failed"``
+    (a later page failed or was not JSON; ``end_reason_code`` = that page's
+    code) or ``"max_pages"`` (the page cap with more to read).
+    ``end_reason_code`` is None unless ``end == "page_failed"``.
     """
+    base_q = urlencode(dict(params or {}))
     messages: list[dict] = []
     next_max = None
     pages = 0
+    end = "max_pages"
+    end_reason_code = None
     for _ in range(max(1, max_pages)):
-        url = first_url
+        parts = [base_q] if base_q else []
         if next_max:
-            url += f"?max={next_max}"
+            parts.append(f"max={next_max}")
+        url = first_url + ("?" + "&".join(parts) if parts else "")
         r, reason, reason_code = _get_page(url, timeout)
         if r is None:
             if pages == 0:
@@ -193,6 +209,7 @@ def _walk(first_url: str, label: str, *, max_pages: int = 1,
             log.warning("stocktwits page %d failed for %s: %s "
                         "(keeping %d messages)",
                         pages + 1, label, reason, len(messages))
+            end, end_reason_code = "page_failed", reason_code
             break
         try:
             body = r.json() or {}
@@ -201,6 +218,7 @@ def _walk(first_url: str, label: str, *, max_pages: int = 1,
                 return {"ok": False, "reason": SENTENCE_NOT_JSON,
                         "reason_code": "http_other",
                         "messages": [], "pages": 0}
+            end, end_reason_code = "page_failed", "http_other"
             break
         page_msgs = body.get("messages") or []
         for m in page_msgs:
@@ -209,20 +227,23 @@ def _walk(first_url: str, label: str, *, max_pages: int = 1,
         pages += 1
         cursor = body.get("cursor") or {}
         if not page_msgs or not cursor.get("more") or not cursor.get("max"):
+            end = "exhausted"
             break
         oldest = min((m["_epoch"] for m in page_msgs if m["_epoch"]),
                      default=None)
         if (stop_before_epoch is not None and oldest is not None
                 and oldest < stop_before_epoch):
+            end = "stop"
             break
         next_max = cursor["max"]
     return {"ok": True, "reason": None, "reason_code": "ok",
-            "messages": messages, "pages": pages}
+            "messages": messages, "pages": pages,
+            "end": end, "end_reason_code": end_reason_code}
 
 
 def fetch_stream(symbol: str, *, max_pages: int = 1,
                  stop_before_epoch: Optional[float] = None,
-                 timeout: float = 8.0) -> dict:
+                 timeout: float = 8.0, links_only: bool = False) -> dict:
     """Fetch up to ``max_pages`` × 30 messages for ``symbol``.
 
     Returns ``{ok, reason, reason_code, messages, pages}`` where ``messages`` runs
@@ -231,10 +252,16 @@ def fetch_stream(symbol: str, *, max_pages: int = 1,
     a later page failing keeps what was already fetched. When
     ``stop_before_epoch`` is set, pagination stops once a page contains a
     message older than it — deeper pages are entirely older still.
+
+    ``links_only=True`` (2026-12-21) asks for ``?filter=links`` — only the
+    posts that carry a link (29 of 29 on NVDA against 5 of 30 unfiltered,
+    spec news_cron M9). The ``ok`` True dict also carries ``end`` /
+    ``end_reason_code`` (see ``_walk``).
     """
     sym = symbol.upper()
     return _walk(BASE_URL.format(symbol=sym), sym, max_pages=max_pages,
-                 stop_before_epoch=stop_before_epoch, timeout=timeout)
+                 stop_before_epoch=stop_before_epoch, timeout=timeout,
+                 params={"filter": "links"} if links_only else None)
 
 
 def fetch_user_stream(username: str, *, max_pages: int = 1,

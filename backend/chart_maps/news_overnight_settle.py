@@ -12,6 +12,7 @@ two settles harmless.
 CLI (one JSON line; exit 0 ok / 2 bad args / 3 store down):
     python -m chart_maps.news_overnight_settle settle --session YYYY-MM-DD
     python -m chart_maps.news_overnight_settle settle --from YYYY-MM-DD --to YYYY-MM-DD
+    python -m chart_maps.news_overnight_settle settle --pending
 """
 from __future__ import annotations
 
@@ -247,6 +248,47 @@ def settle_range(date_from, date_to, **io) -> dict:
             "from": d0.isoformat(), "to": d1.isoformat(), "sessions": results}
 
 
+def settle_pending(*, now=None, labels=None, reactions=None, runs=None, **io) -> dict:
+    """One `settle` per closed session that has a labelled symbol without a reaction doc, ascending (spec 3.7).
+
+    Two reads (labels, reactions); nothing pending -> no `settle` call, so no network. Never raises."""
+    now = _now_utc(now)
+    if labels is None:
+        labels = C.coll(C.LABELS)
+    if reactions is None:
+        reactions = C.coll(C.REACTIONS)
+    if runs is None:
+        runs = C.coll(C.RUNS)
+    if labels is None or reactions is None or runs is None:
+        return {"ok": False, "reason": "store_down", "pending": [], "sessions": []}
+    try:
+        labelled: dict = {}
+        for d in labels.find({}, {"session": 1, "ticker": 1}):
+            if not isinstance(d, dict) or not d.get("ticker"):
+                continue
+            try:
+                s = _as_date(d.get("session"))
+            except ValueError:
+                continue
+            labelled.setdefault(s, set()).add(str(d.get("ticker")).strip().upper())
+        have = {(d.get("session"), d.get("symbol"))
+                for d in reactions.find({}, {"session": 1, "symbol": 1}) if isinstance(d, dict)}
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("news_overnight_settle: pending read failed: %s", type(exc).__name__)
+        return {"ok": False, "reason": "error", "pending": [], "sessions": []}
+
+    pending = sorted(s for s, syms in labelled.items()
+                     if C.settle_due(s, now) and any((s.isoformat(), x) not in have for x in syms))
+    results = []
+    for s in pending:
+        res = settle(s, now=now, labels=labels, reactions=reactions, runs=runs, **io)
+        res.setdefault("session", s.isoformat())
+        results.append(res)
+    store_down = any(r.get("reason") == "store_down" for r in results)
+    return {"ok": not store_down, "reason": "store_down" if store_down else None,
+            "pending": [s.isoformat() for s in pending], "sessions": results}
+
+
 class _ArgError(Exception):
     pass
 
@@ -263,6 +305,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--session")
     s.add_argument("--from", dest="date_from")
     s.add_argument("--to", dest="date_to")
+    s.add_argument("--pending", action="store_true")
     return p
 
 
@@ -278,17 +321,22 @@ def main(argv=None, stdout=None) -> int:
             raise _ArgError("command must be settle")
         one = args.session is not None
         rng = args.date_from is not None or args.date_to is not None
-        if one == rng:
-            raise _ArgError("give --session, or --from and --to")
+        pending = bool(args.pending)
+        if int(one) + int(rng) + int(pending) != 1:
+            raise _ArgError("give --session, or --from and --to, or --pending")
         if rng and (args.date_from is None or args.date_to is None):
             raise _ArgError("--from needs --to")
-        days = [args.session] if one else [args.date_from, args.date_to]
+        days = [args.session] if one else [args.date_from, args.date_to] if rng else []
         for d in days:
             _as_date(d)
     except (_ArgError, ValueError) as exc:
         _emit(stdout, {"ok": False, "reason": "bad_args", "error": str(exc)[:160]})
         return EXIT_ARGS
 
+    if pending:
+        res = settle_pending()
+        _emit(stdout, res)
+        return EXIT_STORE if res.get("reason") == "store_down" else EXIT_OK
     if one:
         res = settle(args.session)
         _emit(stdout, res)

@@ -10,6 +10,9 @@
  * each row a button that opens its headlines. Every served value reaches the DOM through a no* helper, so an object,
  * a list or a boolean never renders raw. Symbols are plain text: no house chip, no lane link, no trade or push control.
  * The ⓘ fold (closed by default) holds the method lines, the prompt, the citation, the counts and the last run.
+ * 2026-12-20 (news-cron spec §3.9): a StockTwits-linked headline carries the served mark after its publisher; the fold
+ * also prints the served link line, the excluded line and a closed "Not labelled" list (opinion pages and listed
+ * outlets — plain links, never a label). Nothing new outside the fold.
  * UNMEASURED, display only. Gates nothing, pushes nothing, sizes nothing. Not advice. */
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -18,9 +21,9 @@ import { GgFoldBody, GgFoldToggle } from './GgFold';
 import NewsOvernightTrack from './NewsOvernightTrack';
 import {
   NO_COL_BEAR, NO_COL_BULL, NO_FOLD_KEY, NO_PATH, NO_SESSION_PARAM, NO_UNAVAILABLE,
-  noBadge, noCount, noEtTime, noFilterLine, noFmtScore, noHeadlines, noLabelTone, noObj, noReaction, noRows,
-  noSafeUrl, noSessionParams, noText,
-  type NoPayload, type NoRow,
+  noBadge, noCount, noEtTime, noFeedMark, noFilterLine, noFmtScore, noHeadlines, noLabelTone, noLinkLine, noObj,
+  noReaction, noRows, noSafeUrl, noSessionParams, noText, noUnlabelled,
+  type NoPayload, type NoPlain, type NoRow,
 } from '../lib/newsOvernight';
 import '../styles/newsOvernight.css';
 
@@ -57,11 +60,13 @@ function Row({ row, side, i }: { row: NoRow; side: 'bull' | 'bear'; i: number })
             const url = noSafeUrl(h.url);
             const title = noText(h.title);
             const label = noText(h.label);
+            const mark = noFeedMark(h.feed);
             return (
               <li key={j} className="no-head-line" data-testid="no-headline">
                 <span className="no-time">{noEtTime(h.published_iso)}</span>
                 {' · '}
                 <span className="no-pub">{noText(h.publisher)}</span>
+                {mark ? <>{' '}<span className="nt-muted no-feed" data-testid="no-feed">{mark}</span></> : null}
                 {' · '}
                 {url ? (
                   <a className="no-title" href={url} target="_blank" rel="noopener noreferrer"
@@ -97,6 +102,45 @@ function Column({ side, title, rows }: { side: 'bull' | 'bear'; title: string; r
   );
 }
 
+/** The unlabelled list (opinion pages, listed outlets): a CLOSED <details>, the served note first, then one line per
+ *  served row — time · publisher · symbol · title · the served why_label. No label element on these lines. */
+function Unlabelled({ p }: { p: NoPayload }) {
+  const count = noCount(p.unlabelled_count);
+  if (count <= 0 || !Array.isArray(p.unlabelled)) return null;
+  const rows = noUnlabelled(p.unlabelled);
+  const note = noText(p.unlabelled_note);
+  return (
+    <details className="no-unlabelled" data-testid="no-unlabelled">
+      <summary className="nt-muted no-line" data-testid="no-unlabelled-summary">{`Not labelled · ${count}`}</summary>
+      {note ? <p className="nt-muted no-line" data-testid="no-unlabelled-note">{note}</p> : null}
+      <ul className="no-heads">
+        {rows.map((r: NoPlain, i) => {
+          const url = noSafeUrl(r.url);
+          const title = noText(r.title);
+          return (
+            <li key={i} className="no-head-line" data-testid="no-unlabelled-row">
+              <span className="no-time">{noEtTime(r.published_iso)}</span>
+              {' · '}
+              <span className="no-pub">{noText(r.publisher)}</span>
+              {' · '}
+              <span className="no-sym" data-testid="no-unlabelled-sym">{noText(r.symbol)}</span>
+              {' · '}
+              {url ? (
+                <a className="no-title" href={url} target="_blank" rel="noopener noreferrer"
+                   data-testid="no-unlabelled-link">{title}</a>
+              ) : (
+                <span className="no-title" data-testid="no-unlabelled-text">{title}</span>
+              )}
+              {' · '}
+              <span className="nt-muted" data-testid="no-unlabelled-why">{noText(r.why_label)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
 function Fold({ p }: { p: NoPayload }) {
   const info = noObj(p.info);
   const lines = Array.isArray(info.lines) ? info.lines.map(noText).filter((t) => t !== '') : [];
@@ -104,6 +148,8 @@ function Fold({ p }: { p: NoPayload }) {
   const citeUrl = noSafeUrl(info.citation_url);
   const citeLabel = noText(info.citation_label);
   const filterLine = noFilterLine(p.filter_counts);
+  const linkLine = noLinkLine(p.link_counts);
+  const excludedLine = typeof p.excluded_line === 'string' ? noText(p.excluded_line) : '';
   const unscored = noText(p.unscored) !== '' ? ` · Unscored: ${noCount(p.unscored)}` : '';
   const lr = noObj(p.last_run);
   const stopped = noText(lr.stopped);
@@ -129,6 +175,9 @@ function Fold({ p }: { p: NoPayload }) {
             + `Scored: ${noCount(p.scored)}${unscored}`}
         </p>
         {filterLine ? <p className="nt-muted no-line" data-testid="no-filter-line">{filterLine}</p> : null}
+        {linkLine ? <p className="nt-muted no-line" data-testid="no-link-line">{linkLine}</p> : null}
+        {excludedLine ? <p className="nt-muted no-line" data-testid="no-excluded-line">{excludedLine}</p> : null}
+        <Unlabelled p={p} />
         {stopped ? (
           <p className="nt-muted no-line" data-testid="no-last-run">
             {`Last run: ${stopped}${ended ? ` · ${ended}` : ''}${failKind ? ` · ${failKind}` : ''}`}

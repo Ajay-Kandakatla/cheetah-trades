@@ -24,13 +24,32 @@ export const NO_COL_BULL = '\u{1F7E2} Bullish';
 export const NO_COL_BEAR = '\u{1F534} Bearish';
 export const NO_STATE_WORDS: Readonly<Record<string, string>> = { pending: 'pending', no_bars: 'no bars' };
 
-/** The four left-out steps printed by noFilterLine, in the chain's order (served keys → words). */
+/** The left-out steps printed by noFilterLine, in the chain's order (served keys → words). Opinion pieces first
+ *  (2026-12-20, news-cron spec §3.9: "Drop the Motley Fool and other opinion pieces from labelling"). */
 const NO_FILTER_PARTS: ReadonlyArray<readonly [string, string]> = [
+  ['opinion', 'opinion pieces'],
   ['solicitation', 'law-firm notices'],
   ['mover', 'price-move recaps'],
   ['not_attributed', 'not naming the company'],
   ['dup', 'repeats'],
 ];
+
+/** The StockTwits-linked chain's left-out steps printed by noLinkLine, in chain order (served keys → words). */
+const NO_LINK_PARTS: ReadonlyArray<readonly [string, string]> = [
+  ['link_stale', 'older than the window'],
+  ['link_opinion', 'opinion pieces'],
+  ['link_solicitation', 'law-firm notices'],
+  ['link_mover', 'price-move recaps'],
+  ['link_multi_ticker', 'about several tickers'],
+  ['link_not_attributed', 'not naming the company'],
+  ['link_dup', 'repeats'],
+  ['link_held', 'held until the news feed loads'],
+  ['link_listed', 'listed without a label'],
+];
+
+/** The mark printed after the publisher of a headline that came through a StockTwits post's link. */
+export const NO_FEED_MARK = 'via StockTwits link';
+const NO_FEED_ST = 'stocktwits';                                        // == news_overnight_core.NO_FEED_ST
 
 // ── served shapes: EVERY field optional and unknown ──
 
@@ -40,6 +59,19 @@ export type NoHeadline = {
   title?: unknown;
   url?: unknown;
   label?: unknown;
+  feed?: unknown;
+};
+
+/** One served row of the unlabelled list (opinion pages, listed outlets): never carries a label. */
+export type NoPlain = {
+  symbol?: unknown;
+  published_iso?: unknown;
+  publisher?: unknown;
+  title?: unknown;
+  url?: unknown;
+  why?: unknown;
+  why_label?: unknown;
+  feed?: unknown;
 };
 
 export type NoRow = {
@@ -108,6 +140,13 @@ export type NoPayload = {
   measured?: unknown;
   note?: unknown;
   info?: unknown;
+  link_counts?: unknown;
+  excluded_count?: unknown;
+  excluded_line?: unknown;
+  unlabelled?: unknown;
+  unlabelled_count?: unknown;
+  unlabelled_note?: unknown;
+  feed_labels?: unknown;
 };
 
 // ── small guards ──
@@ -225,6 +264,29 @@ export function noFilterLine(v: unknown): string {
     .filter(([, n]) => n > 0)
     .map(([word, n]) => `${word} ${n}`);
   return parts.length ? `Left out: ${parts.join(' · ')}` : '';
+}
+
+/** 'StockTwits-linked: 4 kept of 20 linked articles · opinion pieces 3 · listed without a label 5' — the zero parts
+ *  are skipped; not an object, or no positive link_fetched (null, a list, 0) → ''. */
+export function noLinkLine(v: unknown): string {
+  if (!isObj(v)) return '';
+  const fetched = noCount(v.link_fetched);
+  if (fetched <= 0) return '';
+  const parts = NO_LINK_PARTS
+    .map(([k, word]) => [word, noCount(v[k])] as const)
+    .filter(([, n]) => n > 0)
+    .map(([word, n]) => `${word} ${n}`);
+  return [`StockTwits-linked: ${noCount(v.link_eligible)} kept of ${fetched} linked articles`, ...parts].join(' · ');
+}
+
+/** The served feed of a headline → NO_FEED_MARK for 'stocktwits'; anything else (missing, 'massive', an object) → ''. */
+export function noFeedMark(feed: unknown): string {
+  return feed === NO_FEED_ST ? NO_FEED_MARK : '';
+}
+
+/** The plain objects of the served unlabelled list, in SERVED order; not a list → []. */
+export function noUnlabelled(v: unknown): NoPlain[] {
+  return Array.isArray(v) ? v.filter((r): r is NoPlain => isObj(r)) : [];
 }
 
 /** A session → `session=<it>`; null / blank → no `session`. Never mutates `prev` (React Router's live object). */

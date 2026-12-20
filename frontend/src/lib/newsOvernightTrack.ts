@@ -89,3 +89,9 @@ export function ntrBase(base: unknown): string {
 export function ntrSession(v: unknown): string {
   return typeof v === 'string' ? noText(v).trim() : '';
 }
+
+/** The served StockTwits-linked record (`links`, 2026-12-20 news-cron spec §3.9) when it is an object with at least one
+ *  session row; missing, null, a list, or no session row → null (nothing new on screen). */
+export function ntrLinks(v: unknown): Record<string, unknown> | null {
+  return isObj(v) && ntrRows(v.sessions).length > 0 ? v : null;
+}

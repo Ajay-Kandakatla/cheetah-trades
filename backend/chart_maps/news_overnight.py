@@ -44,7 +44,7 @@ _LOCK = threading.Lock()                 # one scoring run per process
 _KICK_LOCK = threading.Lock()            # one background kick per process
 
 EXIT_OK, EXIT_ARGS, EXIT_STORE = 0, 2, 3
-FILTER_KEYS = ("fetched", "multi_ticker", "solicitation", "mover", "not_attributed", "dup", "eligible")
+FILTER_KEYS = ("fetched", "multi_ticker", "opinion", "solicitation", "mover", "not_attributed", "dup", "eligible")
 FETCH_ERROR_KEYS = ("errors", "massive_http_status", "massive_bad_next_url", "massive_no_key")
 NOTE = ("Each headline was labelled good, bad or unknown by the local model with the Lopez-Lira & Tang prompt; the app "
         "counts the labels. UNMEASURED on this app's data — a label, not a forecast. The gap and the open→close move are "
@@ -131,6 +131,25 @@ def _default_names() -> dict:
     return company_names.all_names() or {}
 
 
+def _default_links() -> Callable:
+    """The stored StockTwits-linked rows of a session (news_overnight_links.articles — a Mongo read, never a
+    StockTwits call). The links module missing → a callable returning []."""
+    try:
+        from . import news_overnight_links as L                # lazy: the shells never import each other at top
+        return L.articles
+    except ImportError:
+        return lambda session: []
+
+
+def _default_harvest() -> Callable:
+    """news_overnight_links.harvest — reached from `main` ONLY, never from score / served / a page request (F3)."""
+    try:
+        from . import news_overnight_links as L
+        return L.harvest
+    except ImportError:
+        return lambda *a, **k: {"ran": False, "reason": "unavailable"}
+
+
 # ---------------------------------------------------------------------------
 # fetch + indexes
 # ---------------------------------------------------------------------------
@@ -214,13 +233,17 @@ def _label_doc(row: dict, *, session: date, pv: str, label: str, reason: Optiona
             "model": resp.get("model") or os.getenv("LLM_MODEL") or None, "latency_ms": latency_ms,
             "output_tokens": _int_or_none(resp.get("output_tokens")), "scored_at_epoch": _epoch(at),
             "scored_at": C.iso_z(_epoch(at)), "scored_before_open": at < window_end,
-            "cutoff_unknown": bool(cutoff_unknown), "trigger": trigger, "measured": False}
+            "cutoff_unknown": bool(cutoff_unknown), "trigger": trigger, "measured": False,
+            "feed": row.get("feed") or C.NO_FEED_MASSIVE}
 
 
 def _session_pass(doc: dict, session: date, *, now: datetime, t_claim: float, clock: Callable, calls_left: int,
                   pv: str, trigger: str, cutoff_unknown: bool, fetch: Callable, chat: Callable, names: dict,
-                  labels, runs) -> int:
-    """Score one session into `doc` (mutated). Returns the number of model calls made."""
+                  labels, runs, links: Optional[Callable] = None) -> int:
+    """Score one session into `doc` (mutated). Returns the number of model calls made. The stored StockTwits-linked
+    rows join the feed rows in ONE counted chain; while the feed's fetch is not whole they are held (C.eligible
+    `hold_links`). The plain rows (opinion pages, listed outlets) are kept in one state doc per session — only after a
+    whole fetch."""
     start, end = C.window_for(session)
     s_iso = session.isoformat()
     _, timeout = C.call_budget()
@@ -232,8 +255,24 @@ def _session_pass(doc: dict, session: date, *, now: datetime, t_claim: float, cl
         articles, fcounts = [], {"errors": 1}
         doc["error"] = _redact(exc)
     fcounts = dict(fcounts or {})
-    rows, ecounts = C.eligible(list(articles or []), session, names=names)
+    link_arts = []
+    try:
+        link_arts = list((links or _default_links())(session) or [])
+    except Exception as exc:                                    # noqa: BLE001
+        fcounts["link_errors"] = 1                              # not a FETCH_ERROR_KEYS key: the feed rows go on
+        log.warning("news_overnight: links read failed: %s", _redact(exc))
+    partial = _fetch_partial(fcounts)
+    plain = []
+    rows, ecounts = C.eligible(list(articles or []) + link_arts, session, names=names, plain=plain,
+                               hold_links=partial)
     doc["counts"] = {**fcounts, **dict(ecounts or {})}
+    if not partial:
+        try:
+            runs.replace_one({"_id": "plain|%s|%s" % (s_iso, pv)},
+                             {"kind": "plain", "session": s_iso, "prompt_version": pv, "rows": plain,
+                              "count": len(plain), "at_epoch": _epoch(now)}, upsert=True)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("news_overnight: plain state write failed: %s", _redact(exc))
     done = set()
     for d in labels.find({"session": s_iso, "prompt_version": pv}, {"article_id": 1, "ticker": 1}):
         done.add((d.get("article_id"), d.get("ticker")))
@@ -316,20 +355,20 @@ def _session_pass(doc: dict, session: date, *, now: datetime, t_claim: float, cl
 # score
 # ---------------------------------------------------------------------------
 def score(session=None, *, now=None, trigger="cli", max_calls=None, backfill=False, prompt_version=None,
-          fetch=None, chat=None, names=None, labels=None, runs=None, clock=None) -> dict:
+          fetch=None, chat=None, names=None, labels=None, runs=None, clock=None, links=None) -> dict:
     """One scoring run for one session. Never raises. Every early exit returns {"ran": False, "reason": …} and
     writes nothing."""
     try:
         return _score(session, now=now, trigger=trigger, max_calls=max_calls, backfill=backfill,
                       prompt_version=prompt_version, fetch=fetch, chat=chat, names=names, labels=labels,
-                      runs=runs, clock=clock)
+                      runs=runs, clock=clock, links=links)
     except Exception as exc:                                    # noqa: BLE001
         log.warning("news_overnight: score failed: %s", _redact(exc))
         return {"ran": False, "reason": "error", "error": _redact(exc)}
 
 
 def _score(session, *, now, trigger, max_calls, backfill, prompt_version, fetch, chat, names, labels, runs,
-           clock) -> dict:
+           clock, links=None) -> dict:
     now = _utcnow() if now is None else now
     clock = time.time if clock is None else clock
     pv = prompt_version or C.NO_PROMPT_VERSION
@@ -372,7 +411,7 @@ def _score(session, *, now, trigger, max_calls, backfill, prompt_version, fetch,
         cap = C.NO_MAX_PER_RUN if max_calls is None else min(max_calls or C.NO_MAX_PER_RUN, C.NO_MAX_PER_RUN)
         _session_pass(doc, session, now=now, t_claim=t_claim, clock=clock, calls_left=cap, pv=pv,
                       trigger=trigger, cutoff_unknown=cutoff_unknown, fetch=fetch or fetch_window,
-                      chat=chat or _default_chat(), names=names, labels=labels, runs=runs)
+                      chat=chat or _default_chat(), names=names, labels=labels, runs=runs, links=links)
     except Exception as exc:                                    # noqa: BLE001
         doc["error"] = _redact(exc)
     finally:
@@ -418,7 +457,7 @@ def backfill(date_from, date_to, *, now=None, max_calls=None, prompt_version=Non
 
 
 def _backfill(date_from, date_to, *, now, max_calls, prompt_version, settle, fetch=None, chat=None, names=None,
-              labels=None, runs=None, clock=None) -> dict:
+              labels=None, runs=None, clock=None, links=None) -> dict:
     now = _utcnow() if now is None else now
     clock = time.time if clock is None else clock
     pv = prompt_version or C.NO_PROMPT_VERSION
@@ -489,7 +528,7 @@ def _backfill(date_from, date_to, *, now, max_calls, prompt_version, settle, fet
                 calls_left -= _session_pass(doc, s, now=now, t_claim=t_claim, clock=clock, calls_left=calls_left,
                                             pv=pv, trigger="backfill", cutoff_unknown=unknown,
                                             fetch=fetch or fetch_window, chat=chat, names=names, labels=labels,
-                                            runs=runs)
+                                            runs=runs, links=links)
             except Exception as exc:                            # noqa: BLE001
                 doc["error"] = _redact(exc)
             finally:
@@ -573,8 +612,55 @@ def _row_out(r: dict, reaction: Optional[dict]) -> dict:
     return {"symbol": r.get("symbol"), "name": r.get("name"), "score": None if sc is None else round(sc, 2),
             "n": r.get("n"), "gap_pct": rv.get("gap_pct"), "oc_pct": rv.get("oc_pct"),
             "reaction_state": rv.get("reaction_state"),
-            "headlines": [{k: h.get(k) for k in ("published_iso", "publisher", "title", "url", "label")}
+            "headlines": [{k: h.get(k) for k in ("published_iso", "publisher", "title", "url", "label", "feed")}
                           for h in (r.get("headlines") or [])]}
+
+
+def _excluded_line(n: int) -> Optional[str]:
+    if not n:
+        return None
+    return ("%d stored label%s %s no longer counted: opinion pages, law-firm notices, or an outlet that is not "
+            "labelled." % (n, "" if n == 1 else "s", "is" if n == 1 else "are"))
+
+
+def _unlabelled_note() -> str:
+    if C.NO_LISTED_DOMAINS:
+        return ("Listed without a label: opinion pages (%s) and StockTwits links to %s."
+                % (", ".join(C.NO_OPINION_DOMAINS), ", ".join(C.NO_LISTED_DOMAINS)))
+    return "Listed without a label: opinion pages (%s)." % ", ".join(C.NO_OPINION_DOMAINS)
+
+
+_EXCLUDED_WHY = {"opinion": "opinion", "not_outlet": "listed"}      # read_excluded reason → the plain list's why
+
+
+def _unlabelled(run_docs, label_docs, pv: str) -> list:
+    """The plain rows (no label anywhere): the session's state doc rows (kind `plain`, this prompt version) UNION the
+    stored labels that no longer count as an opinion page or a listed outlet; one row per (symbol, canonical URL) —
+    two rows with no URL are the same only with the same title; ordered (published_epoch, symbol)."""
+    cands = []
+    for d in run_docs or ():
+        if isinstance(d, dict) and d.get("kind") == "plain" and d.get("prompt_version") == pv:
+            for r in d.get("rows") or ():
+                if isinstance(r, dict) and r.get("why") in C.PLAIN_WHY:
+                    cands.append((r.get("symbol"), r, r.get("why")))
+    for d in label_docs or ():
+        why = _EXCLUDED_WHY.get(C.read_excluded(d)) if isinstance(d, dict) else None
+        if why:
+            cands.append((d.get("ticker"), d, why))
+    seen, out = set(), []
+    for sym, r, why in cands:
+        curl = C.canonical_url(r.get("url"))
+        key = (sym, curl if curl is not None else ("title", r.get("title")))
+        if key in seen:
+            continue
+        seen.add(key)
+        ep = _finite(r.get("published_epoch"))
+        out.append((ep or 0.0, str(sym or ""), {
+            "symbol": sym, "published_iso": C.iso_z(ep) if ep is not None else r.get("published_iso"),
+            "publisher": r.get("publisher"), "title": r.get("title"), "url": C.safe_url(r.get("url")),
+            "why": why, "why_label": C.PLAIN_WHY[why], "feed": C.feed_of(r)}))
+    out.sort(key=lambda x: (x[0], x[1]))
+    return [row for _ep, _sym, row in out]
 
 
 def _down_payload(session: date, now: datetime, pv: str, model: Optional[str]) -> dict:
@@ -588,7 +674,9 @@ def _down_payload(session: date, now: datetime, pv: str, model: Optional[str]) -
             "refreshing": _KICK_LOCK.locked() or _LOCK.locked(), "state_line": STATE_STORE_DOWN, "last_run": None,
             "provider": C.PROVIDER, "model": model, "prompt_version": pv,
             "cutoff_unknown": bool(C.cutoff_guard(model, session)[2]), "kill_switch": C.kill_switch_on(),
-            "verdict": None, "badge": "UNMEASURED", "measured": False, "note": NOTE, "info": C.info_block(model)}
+            "verdict": None, "badge": "UNMEASURED", "measured": False, "note": NOTE, "info": C.info_block(model),
+            "link_counts": None, "excluded_count": 0, "excluded_line": None, "unlabelled": [],
+            "unlabelled_count": 0, "unlabelled_note": None, "feed_labels": dict(C.NO_FEED_LABEL)}
 
 
 def served(session=None, *, now=None, start=True, prompt_version=None, labels=None, runs=None, verdicts=None,
@@ -673,7 +761,7 @@ def _served(session: date, *, now, start, pv, model, labels, runs, verdicts, rea
     elif backoff_end is not None:
         state_line = "local model busy — scoring paused until %s ET" % (
             datetime.fromtimestamp(backoff_end, tz=timezone.utc).astimezone(C.ET).strftime("%H:%M"))
-    elif not label_docs:
+    elif not agg.get("scored"):
         state_line = ("no headlines scored yet for this session" if window_open
                       else "no scored headlines for this session")
     else:
@@ -683,9 +771,14 @@ def _served(session: date, *, now, start, pv, model, labels, runs, verdicts, rea
     prev_s = C.prev_session(session)
     next_s = C.next_session(session)
     cur = C.current_session(now)
-    scored_at = [e for e in (_finite(d.get("scored_at_epoch")) for d in label_docs) if e is not None]
+    counted = [d for d in label_docs if isinstance(d, dict) and C.read_excluded(d) is None]
+    scored_at = [e for e in (_finite(d.get("scored_at_epoch")) for d in counted) if e is not None]
     fc = (last_run or {}).get("counts")
     filter_counts = ({k: int(fc.get(k) or 0) for k in FILTER_KEYS} if isinstance(fc, dict) else None)
+    link_counts = ({k: int(fc.get(k) or 0) for k in C.LINK_COUNT_KEYS}
+                   if isinstance(fc, dict) and any(k in fc for k in C.LINK_COUNT_KEYS) else None)
+    excluded = int(agg.get("excluded") or 0)
+    unlabelled = _unlabelled(run_docs, label_docs, pv)
     return {
         "ok": True, "reason": None, "session": s_iso, "is_current": session == cur,
         "prev_session": prev_s.isoformat() if (guard is None or prev_s.isoformat() >= guard) else None,
@@ -707,13 +800,16 @@ def _served(session: date, *, now, start, pv, model, labels, runs, verdicts, rea
         "verdict": verdict, "badge": (verdict or {}).get("badge") or "UNMEASURED",
         "measured": bool(verdict) and verdict.get("verdict") != "too_small",
         "note": NOTE, "info": C.info_block(model),
+        "link_counts": link_counts, "excluded_count": excluded, "excluded_line": _excluded_line(excluded),
+        "unlabelled": unlabelled, "unlabelled_count": len(unlabelled), "unlabelled_note": _unlabelled_note(),
+        "feed_labels": dict(C.NO_FEED_LABEL),
     }
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-_SCORE_IO = ("fetch", "chat", "names", "labels", "runs", "clock")
+_SCORE_IO = ("fetch", "chat", "names", "labels", "runs", "clock", "links")
 
 
 class _BadArgs(Exception):
@@ -751,6 +847,7 @@ def _parser() -> _Parser:
     sc.add_argument("--session")
     sc.add_argument("--max", type=_positive)
     sc.add_argument("--check", action="store_true")
+    sc.add_argument("--no-links", dest="no_links", action="store_true")      # the StockTwits part alone off
     bf = sub.add_parser("backfill", add_help=False)
     bf.add_argument("--from", dest="date_from", required=True)
     bf.add_argument("--to", dest="date_to", required=True)
@@ -770,10 +867,22 @@ def _emit(stdout, obj: dict) -> None:
     stdout.flush()
 
 
-def main(argv=None, stdout=None, *, now=None, settle=None, **io) -> int:
-    """score [--session D] [--max N] [--check] · backfill --from D --to D [--max N] [--check] · show [--session D]
-    [--check]. ONE JSON line for every outcome; exit 0 ok / 2 bad args / 3 store down. `now`, `settle` and the io
-    keywords exist for tests."""
+def _since(clock: Callable, t_start: float) -> float:
+    """Seconds since `t_start` on `clock` (never negative) — the shift that puts the settle and the harvest on the
+    clock `score` uses.  [C5]"""
+    return max(0.0, float(clock()) - t_start)
+
+
+def main(argv=None, stdout=None, *, now=None, settle=None, harvest=None, **io) -> int:
+    """score [--session D] [--max N] [--check] [--no-links] · backfill --from D --to D [--max N] [--check] · show
+    [--session D] [--check]. ONE JSON line for every outcome; exit 0 ok / 2 bad args / 3 store down. `score` runs:
+    settle the prior session → harvest the StockTwits links (not with --check / --no-links) → score; the harvest and
+    `score` each get `now` + the seconds already spent (the JSON line's `pre_score_sec`). The harvest is reached from
+    here ONLY. `now`, `settle`, `harvest` and the io keywords exist for tests."""
+    tick = io.get("clock")
+    if tick is None:
+        tick = time.time if now is None else (lambda: 0.0)       # an injected `now` with no clock: no shift
+    t_start = float(tick())
     stdout = sys.stdout if stdout is None else stdout
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -814,9 +923,19 @@ def main(argv=None, stdout=None, *, now=None, settle=None, **io) -> int:
             settled = (settle or _default_settle())(C.prev_session(C.current_session(now)))
         except Exception as exc:                                # noqa: BLE001
             settled = {"ran": False, "reason": "error", "error": _redact(exc)}
-    res = score(sess, now=now, trigger="check" if a.check else "cli", max_calls=a.max, prompt_version=pv,
-                **{k: v for k, v in io.items() if k in _SCORE_IO})
-    _emit(stdout, {"command": "score", "settle": settled if isinstance(settled, dict) else None, **res})
+    harvested = None
+    if not a.check and not a.no_links:
+        try:
+            harvested = (harvest or _default_harvest())(sess, now=now + timedelta(seconds=_since(tick, t_start)))
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("news_overnight: harvest failed: %s", _redact(exc))
+            harvested = {"ran": False, "reason": "error"}
+    shift = _since(tick, t_start)
+    res = score(sess, now=now + timedelta(seconds=shift), trigger="check" if a.check else "cli", max_calls=a.max,
+                prompt_version=pv, **{k: v for k, v in io.items() if k in _SCORE_IO})
+    _emit(stdout, {"command": "score", "settle": settled if isinstance(settled, dict) else None,
+                   "harvest": harvested if isinstance(harvested, dict) else None,
+                   "pre_score_sec": round(shift, 1), **res})
     return EXIT_STORE if res.get("reason") == "store_down" else EXIT_OK
 
 

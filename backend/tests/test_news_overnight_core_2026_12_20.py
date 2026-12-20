@@ -472,13 +472,13 @@ def _night():
 def test_eligible_one_row_per_class():
     out, counts = C.eligible(_night(), SESSION, names=NAMES)
     assert counts == {"fetched": 12, "out_of_window": 1, "untitled": 1, "no_ticker": 1, "multi_ticker": 1,
-                      "solicitation": 1, "mover": 1, "not_attributed": 2, "not_attributed_no_name": 1, "dup": 1,
-                      "eligible": 3}
+                      "opinion": 0, "solicitation": 1, "mover": 1, "not_attributed": 2, "not_attributed_no_name": 1,
+                      "dup": 1, "eligible": 3, **{k: 0 for k in C.LINK_COUNT_KEYS}}       # 2026-12-21 keys
     assert [r["article_id"] for r in out] == ["mv:keep1", "mv:keep2", "mv:keep3"]
     k1 = out[0]
     assert k1 == {"article_id": "mv:keep1", "ticker": "ACME", "title": "Acme Corp Wins Large Defense Contract",
                   "url": None, "publisher": "Zacks", "published_epoch": int(T0 + 80), "name": "Acme Corp",
-                  "name_source": "company_names"}
+                  "name_source": "company_names", "feed": "massive"}
     assert out[2]["ticker"] == "ACME"                                 # tags upper-cased
 
 
@@ -610,7 +610,8 @@ def test_aggregate_bullish_bearish_no_read():
     assert (d["n"], d["total"], len(d["headlines"])) == (1, -1, 1)          # refused never in n or headlines
     assert out["no_read_count"] == 2 and {r["symbol"] for r in out["no_read"]} == {"BBB", "CCC"}
     assert out["refused_count"] == 2 and out["scored"] == 10
-    assert set(out) == {"bullish", "bearish", "no_read", "no_read_count", "refused_count", "scored"}
+    assert set(out) == {"bullish", "bearish", "no_read", "no_read_count", "refused_count", "scored", "excluded"}
+    assert out["excluded"] == 0 and a["feeds"] == ["massive"]
 
 
 def test_aggregate_order_n_desc_then_symbol():
@@ -731,38 +732,40 @@ def test_verdict_view_N():
 
 
 # ── info_block ───────────────────────────────────────────────────────────────────────────────────────────────────
-def test_info_block_eight_lines():
+def test_info_block_nine_lines():
     ib = C.info_block(MODEL)
     assert set(ib) == {"lines", "prompt", "citation_label", "citation_url"}
     assert ib["prompt"] == C.NO_PROMPT_V1 and ib["citation_url"] == C.NO_CITATION_URL
     L = ib["lines"]
-    assert len(L) == 8
+    assert len(L) == 9                                                    # 2026-12-21: the "Also:" line
     assert L[0] == ("Headlines: Massive market-wide news with one ticker tagged, published from the prior close "
                     "(4:00 PM ET) to the open (9:30 AM ET).")
-    assert L[1] == ("Left out before the model: law-firm investor notices · price-move recaps · headlines that do not "
-                    "name the company or its ticker · repeats of a headline for the same ticker (similarity above 0.6).")
-    assert L[2] == "Not caught: the same release in two languages counts twice."
-    assert L[3].startswith("Label: the local model answers YES, NO or UNKNOWN")
-    assert L[4].startswith("Score: YES +1, UNKNOWN 0, NO −1, averaged per ticker by the app.")
-    assert L[5] == "Gap and open→close: Massive's final daily bars, printed from the day after the session."
-    assert "for 30 minutes after a failed call" in L[6]
-    assert L[7] == "Model %s · prompt %s · sessions before 2026-09-08 are not scored." % (MODEL, C.NO_PROMPT_VERSION)
+    assert L[1].startswith("Also: news articles that StockTwits posts link to. Labelled: politico.com, reuters.com")
+    assert L[2] == ("Left out before the model: opinion and commentary pages (fool.com, zacks.com) · law-firm investor "
+                    "notices · price-move recaps · headlines that do not name the company or its ticker · repeats of a "
+                    "headline for the same ticker (similarity above 0.6).")
+    assert L[3].startswith("Not caught: the same release in two languages counts twice. A law-firm notice")
+    assert L[4].startswith("Label: the local model answers YES, NO or UNKNOWN")
+    assert L[5].startswith("Score: YES +1, UNKNOWN 0, NO −1, averaged per ticker by the app.")
+    assert L[6] == "Gap and open→close: Massive's final daily bars, printed from the day after the session."
+    assert "for 30 minutes after a failed call" in L[7]
+    assert L[8] == "Model %s · prompt %s · sessions before 2026-09-08 are not scored." % (MODEL, C.NO_PROMPT_VERSION)
     assert "bounce" not in " ".join(L).lower()
 
 
 def test_info_block_N_follows_constants(monkeypatch):
     monkeypatch.setattr(C, "NO_DROP_SOLICIT", False)
-    assert "law-firm" not in C.info_block(MODEL)["lines"][1]
+    assert "law-firm" not in C.info_block(MODEL)["lines"][2]
     monkeypatch.setattr(C, "NO_ATTRIBUTION", "off")
-    assert "do not name the company" not in C.info_block(MODEL)["lines"][1]
+    assert "do not name the company" not in C.info_block(MODEL)["lines"][2]
     monkeypatch.setattr(C, "NO_BACKOFF_SEC", 3600)
-    assert "for 60 minutes after a failed call" in C.info_block(MODEL)["lines"][6]
+    assert "for 60 minutes after a failed call" in C.info_block(MODEL)["lines"][7]
     monkeypatch.setattr(C, "NO_DEDUP_SIM", 0.7)
-    assert "(similarity above 0.7)" in C.info_block(MODEL)["lines"][1]
+    assert "(similarity above 0.7)" in C.info_block(MODEL)["lines"][2]
 
 
 def test_info_block_N_unknown_model_has_no_guard_date():
-    line = C.info_block("some/other-model")["lines"][7]
+    line = C.info_block("some/other-model")["lines"][8]
     assert "2026-09-08" not in line and "some/other-model" in line
 
 

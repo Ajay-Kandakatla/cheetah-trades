@@ -19,6 +19,12 @@ The SERVED `text` on the face (`📰 🟢 bullish · n 1 · UNMEASURED`, `📰 �
 
 Look: the house chip class (`cm-badge` on tiles, `sepa-tag` on cards) plus `-muted`, `noc-chip` and `noc-chip--<side>`. The body is neutral. The only difference between sides is a 1px left rule in the Overnight view's own bull / bear colours, and a no-read chip is dimmed (`styles/newsOvernightChip.css`).
 
+**2026-12-21 — the `From:` line.** The served tooltip gains one line after the headline count, e.g.
+`From: news feed 1 · StockTwits-linked 2` (which feed the name's headlines came from). The face is unchanged. A chip
+with ANY StockTwits-linked headline keeps the word UNMEASURED on its face, even after the news feed gets a verdict
+(the server decides; backend doc, "two feeds"). The front end changes nothing: `NewsOvernightChip.tsx`,
+`lib/newsOvernightChip.ts` and `hooks/useNewsOvernightChips.ts` still print the served `text` and `title` verbatim.
+
 Judgement call: the spec's `.noc-chip { font: inherit }` is built as `font-family: inherit`. The `font` shorthand would also reset the house chip's `font-size` and `font-weight`, so the chip would print larger than the 🩳 / 🚀 chips beside it.
 
 ## Why a `<button>`, never a link

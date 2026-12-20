@@ -1298,3 +1298,16 @@
 # 🌙 the one morning push (overnight/push.py SLOT_ET) — kind overnight_movers,
 # owner only, ships OFF (his call); the pass records why it was quiet on /alerts.
 45     6     *    *    1-5  /usr/local/bin/python -m market_hours.gate overnight.push
+
+# ── Overnight news: label the open window, settle the closed one (chart_maps/news_overnight*.py, 2026-12-21) ──
+# Ajay 2026-12-20: "Fill the record automatically: add a nightly job that fills in each day's results after the
+# close." — "yes to all". NOT wrapped in market_hours.gate — the gate reads TODAY, and the Fri 16:00 -> Mon 09:30
+# window is open all weekend and Friday settles on Saturday; the module gates itself on the SESSION (window,
+# local-model slot hours, kill switch, lease). No run starts 09:00-16:00 Mon-Fri. Each score run: settle the prior
+# session, make up to 20 StockTwits requests (--no-links turns that part off), label up to 40 headlines (about
+# 17 min on the local model).
+# THIS FILE IS NOT THE LIVE CRONTAB — installing these three lines is HIS step; the image must carry
+# chart_maps.news_overnight_links and `settle --pending` BEFORE the host crontab names them.
+10,40  0-8,16-23 *  *    1-5  /usr/local/bin/python -m chart_maps.news_overnight score
+10     *     *    *    0,6  /usr/local/bin/python -m chart_maps.news_overnight score
+25     0,7   *    *    *    /usr/local/bin/python -m chart_maps.news_overnight_settle settle --pending

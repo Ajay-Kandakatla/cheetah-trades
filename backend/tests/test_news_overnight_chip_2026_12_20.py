@@ -137,8 +137,8 @@ def test_sides_counts_score_href_text_and_the_five_title_lines():
     assert c["text"] == "\U0001F4F0 no read \u00b7 n 1 \u00b7 UNMEASURED"
     assert a["title"].split("\n") == [
         "Overnight news \u00b7 session %s \u00b7 %s" % (cur, win),
-        "1 headline: 1 good, 0 bad, 0 unknown \u2192 bullish (score +1.00)",
-        NOCH.UNMEASURED_LINE, "Track record: a line.", NOCH.TAIL_LINE]
+        "1 headline: 1 good, 0 bad, 0 unknown \u2192 bullish (score +1.00)", "From: news feed 1",
+        NOCH.UNMEASURED_LINE, "Track record: a line.", NOCH.TAIL_LINE]                       # 2026-12-21: From line
     assert b["title"].split("\n")[1] == "3 headlines: 1 good, 2 bad, 0 unknown \u2192 bearish (score \u22120.33)"
     assert c["title"].split("\n")[1] == "1 headline: 0 good, 0 bad, 1 unknown \u2192 no read (score 0.00)"
 
@@ -227,7 +227,7 @@ def test_a_verdict_line_replaces_the_unmeasured_line_and_the_face_carries_its_wo
     p = _map([_label("AAAA", "YES", 1)], verdicts=FakeColl([_vdoc("NULL")]), track_line=None)
     blk = p["by_symbol"]["AAAA"]
     line = C.verdict_view(_vdoc("NULL"))["line"]
-    assert blk["title"].split("\n")[2] == line and NOCH.UNMEASURED_LINE not in blk["title"]
+    assert blk["title"].split("\n")[3] == line and NOCH.UNMEASURED_LINE not in blk["title"]
     assert blk["text"].endswith("\u00b7 NULL") and blk["badge"] == "NULL" and blk["measured"] is True
     assert p["badge"] == "NULL" and p["measured"] is True
 
@@ -349,18 +349,18 @@ def test_N_sides_shown_without_no_read_hides_the_no_read_chip_but_keeps_its_coun
 def test_the_track_line_rules(monkeypatch):
     rows = [_label("AAAA", "YES", 1)]
     p = _map(rows, track_line=lambda: "Track record \u00b7 one line")
-    assert p["by_symbol"]["AAAA"]["title"].split("\n")[3] == "Track record \u00b7 one line"
+    assert p["by_symbol"]["AAAA"]["title"].split("\n")[4] == "Track record \u00b7 one line"
     assert p["track_line"] == "Track record \u00b7 one line"
 
     def _boom():
         raise RuntimeError("x")
     for tl in (None, "", "   ", _boom, lambda: None, lambda: "  ", lambda: 5):
         q = _map(rows, track_line=tl)
-        assert len(q["by_symbol"]["AAAA"]["title"].split("\n")) == 4 and q["track_line"] is None, tl
+        assert len(q["by_symbol"]["AAAA"]["title"].split("\n")) == 5 and q["track_line"] is None, tl
     fake = _fake_track("Track record: no session scored before the open has settled yet.")
     _install_track(monkeypatch, fake)
     q = _map(rows)
-    assert fake.calls == [NOW] and q["by_symbol"]["AAAA"]["title"].split("\n")[3] == fake.cached_line()
+    assert fake.calls == [NOW] and q["by_symbol"]["AAAA"]["title"].split("\n")[4] == fake.cached_line()
 
 
 def test_N_a_missing_or_raising_track_module_and_a_none_line_are_never_a_sentence(monkeypatch):
@@ -371,7 +371,7 @@ def test_N_a_missing_or_raising_track_module_and_a_none_line_are_never_a_sentenc
             monkeypatch.delattr(chart_maps, "news_overnight_track", raising=False)
         q = _map(rows)
         lines = q["by_symbol"]["AAAA"]["title"].split("\n")
-        assert q["ok"] is True and q["track_line"] is None and len(lines) == 4
+        assert q["ok"] is True and q["track_line"] is None and len(lines) == 5
         assert not any(ln.startswith("Track record") for ln in lines)
 
 
@@ -415,13 +415,27 @@ def test_real_capture_the_chip_sides_equal_the_views_own_lists():
     now = datetime.strptime(show["generated_at_iso"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     p = NOCH.chip_map(now, labels=FakeColl(_docs_from_show(show)), track_line=None)
     assert p["ok"] is True and p["session"] == show["session"] and p["window"] == show["window_label"]
+    # 2026-12-21: opinion pages (C.is_opinion on the URL) are excluded at read time inside C.aggregate. The capture
+    # predates the rule, so the expected sides are the view's lists MINUS those headlines (asserted on purpose).
+    want = {}
+    for r in show["bullish"] + show["bearish"]:
+        kept = [h for h in r["headlines"] if not C.is_opinion(h["url"])]
+        if kept:
+            tot = sum(C.NO_LABEL_SCORE[h["label"]] for h in kept)
+            want[r["symbol"]] = ("bullish" if tot > 0 else "bearish" if tot < 0 else "no_read", len(kept),
+                                 round(tot / len(kept), 2))
+    gone = {r["symbol"] for r in show["bullish"] + show["bearish"]} - set(want)
+    assert gone and all(all(C.is_opinion(h["url"]) for h in r["headlines"])
+                        for r in show["bullish"] + show["bearish"] if r["symbol"] in gone)
     bull = {s for s, b in p["by_symbol"].items() if b["side"] == "bullish"}
     bear = {s for s, b in p["by_symbol"].items() if b["side"] == "bearish"}
-    assert bull == {r["symbol"] for r in show["bullish"]} and bear == {r["symbol"] for r in show["bearish"]}
-    assert p["counts"]["bullish"] == len(show["bullish"]) and p["counts"]["bearish"] == len(show["bearish"])
-    for r in show["bullish"] + show["bearish"]:
-        blk = p["by_symbol"][r["symbol"]]
-        assert blk["n"] == r["n"] and blk["score"] == r["score"] and blk["session"] == show["session"]
+    assert bull == {s for s, w in want.items() if w[0] == "bullish"}
+    assert bear == {s for s, w in want.items() if w[0] == "bearish"}
+    assert p["counts"]["bullish"] == len(bull) and p["counts"]["bearish"] == len(bear)
+    for sym, (side, n, score) in want.items():
+        blk = p["by_symbol"][sym]
+        assert (blk["side"], blk["n"], blk["score"], blk["session"]) == (side, n, score, show["session"])
+        assert blk["feeds"] == {C.NO_FEED_MASSIVE: n, C.NO_FEED_ST: 0}
     assert p["badge"] == show["badge"] and all(b["badge"] == p["badge"] for b in p["by_symbol"].values())
     json.dumps(p, allow_nan=False)
     assert not any(isinstance(b["score"], float) and not math.isfinite(b["score"]) for b in p["by_symbol"].values())

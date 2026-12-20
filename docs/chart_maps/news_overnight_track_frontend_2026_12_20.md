@@ -65,6 +65,28 @@ do.
 
 **No control beyond the session steps and 🔄.** No trade, order, push or alert control; nothing links into 🚩 or 👀.
 
+## 2026-12-21 — the second table (StockTwits-linked news)
+
+His words, 2026-12-20: "These get their own source tag, so their win rate is tracked separately from the current
+feed." Spec `news_cron` rev 2 §3.9.
+
+- **When.** Only when the payload's `links` is an object with at least one session row. `links` missing, null, or
+  with `sessions: []` → nothing new on screen. Today there is no linked session yet, so the fold looks as before.
+- **Where.** Under the existing table, inside the same fold. Nothing outside it.
+- **What, top to bottom, all served and printed verbatim:** `links.label` as a heading
+  (`data-testid="ntr-links-head"`, "StockTwits-linked news"), `links.apart_line` ("…its own record. It is never
+  pooled with the news feed."), `links.state_line`, `links.late_line`, `links.pending_line`, then a second table
+  (`data-testid="ntr-links-table"`).
+- **The second table** is built by the SAME row components and the same `ntrBlocks`, from `links.cumulative` and
+  `links.sessions` only. Same columns, blank rule, State words and price sub-rows as the first table.
+- **Never pooled.** The first table's cells do not change when `links` is present. A name labelled in both feeds is
+  a row in each table, each with its own numbers.
+- **Expect TOO SMALL.** The linked record uses the same floors as the news feed. Measured 2026-12-20: 2 labelled
+  linked headlines on 1 name in the 12-21 window, 0 in 240 candidate-nights. Its state line will read TOO SMALL for
+  the foreseeable future, and no interval is printed while it does.
+- **Pending line.** The server's wording changed: "… The nightly job settles a session after its close." The fold
+  prints it as served.
+
 ## Files
 
 - `frontend/src/lib/newsOvernightTrack.ts` — `NTR_PATH`, `NTR_TITLE`, `NTR_BLANK`, `NTR_KINDS`, `ntrRate`, `ntrPct`,

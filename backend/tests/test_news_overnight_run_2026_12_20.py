@@ -529,7 +529,7 @@ def test_5_mid_run_budget_and_mid_run_slot_window():
 LABEL_FIELDS = {"article_id", "ticker", "prompt_version", "session", "published_epoch", "published_iso", "publisher",
                 "title", "url", "name", "name_source", "label", "reason", "provider", "model", "latency_ms",
                 "output_tokens", "scored_at_epoch", "scored_at", "scored_before_open", "cutoff_unknown", "trigger",
-                "measured"}
+                "measured", "feed"}                                    # 2026-12-21: feed
 RUN_FIELDS = {"kind", "session", "prompt_version", "trigger", "started_at_epoch", "started_at", "ended_at_epoch",
               "ended_at", "counts", "already_scored", "scored", "refused", "remaining", "stopped",
               "backoff_until_epoch", "failed_pair", "fail_kind", "model", "latencies_ms", "latency_ms_median",
@@ -787,7 +787,7 @@ def test_10_badge_filter_counts_and_last_run():
     vd = FakeColl([{"kind": "verdict", "prompt_version": C.NO_PROMPT_VERSION, "written_at_iso": "2026-12-19T15:00:00Z",
                     "verdict": "too_small", "as_of_session": "2026-12-18",
                     "primary": {"n_sessions": 3, "n_long": 10, "n_short": 7}}])
-    counts = {"fetched": 300, "multi_ticker": 180, "solicitation": 12, "mover": 5, "not_attributed": 28, "dup": 1,
+    counts = {"fetched": 300, "multi_ticker": 180, "opinion": 0, "solicitation": 12, "mover": 5, "not_attributed": 28, "dup": 1,
               "eligible": 74, "out_of_window": 0, "massive_pages": 1}
     runs = FakeColl([{"kind": "run", "session": "2026-12-18", "prompt_version": C.NO_PROMPT_VERSION,
                       "started_at_epoch": NOW.timestamp() - 7200, "counts": {"fetched": 1}, "remaining": 50,

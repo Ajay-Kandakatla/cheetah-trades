@@ -1168,6 +1168,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-20',
     route: '/chart-maps?tab=long_term',
   },
+  // 🌙 Nightly overnight-news job + StockTwits-linked news + opinion pieces out (Ajay 2026-12-20, verbatim in the label).
+  // Spec news_cron rev 2 (scratchpad news_cron/spec.md). BE chart_maps/news_overnight_core.py (NO_OPINION_DOMAINS,
+  // NO_NEWS_DOMAINS, NO_LISTED_DOMAINS, NO_SOLICIT_KW, read-time exclusion), news_overnight.py (settle -> harvest -> score),
+  // news_overnight_links.py (StockTwits link harvest, capped by NO_ST_PER_RUN), news_overnight_settle.py --pending,
+  // backend/crontab (three lines). Pinned by scripts/contracts.mjs ("🌙 Overnight news nightly + sources (2026-12-20)").
+  // Docs docs/chart_maps/news_overnight.md §18. Display only, UNMEASURED.
+  {
+    id: 'chart-maps-news-overnight-sources-2026-12-20',
+    label: "🌙 Overnight news now runs by itself, reads StockTwits links, and skips opinion pieces — you said: “Yes to all” to a nightly job that fills the record, a pass over every scan candidate's own headlines, “Look for Stockwitz too they actually have good new from various sources”, and dropping the Motley Fool after “These are bullish to be about NVDA. They are suggesting it would be 10T market cap and its cheaper right now”. Every weeknight from 16:10 to 08:40 (and hourly at weekends) the job settles the last session and labels the open window before the bell. Headlines that StockTwits posts link to are labelled too when the link is a real news site or wire (Politico, Reuters, Bloomberg, CNBC, the SEC, the press-release wires) — only the article's title, never the poster's words or bull/bear tag — and they keep their own record, never pooled. Motley Fool and Zacks pieces are no longer labelled and stopped counting everywhere, old ones included; Yahoo Finance links and opinion pages show as plain links. Non-English law-firm notices are now caught (INOD). Few cards gain a chip: most scan candidates have no headline of their own overnight. Display only — no gate, sort, filter or alert changes. UNMEASURED. Not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=news&view=overnight',
+  },
   // 📝 Surge and breakout notes on the 🏎️ Dual Momentum charts (Ajay 2026-12-20, verbatim in the label). Spec dm_surge
   // rev 2 (scratchpad dm_surge/spec.md §4 main-session). BE chart_maps/dm_surges.py (find_surges = his number, breakouts
   // = sepa.volume.breakout_points verbatim, what was on file = chart_maps.fallen_catalysts), built in the DM memo and

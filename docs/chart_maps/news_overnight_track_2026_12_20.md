@@ -138,7 +138,7 @@ with no prior close is in neither and counted in `unknown`. Same side / base cel
 
 `ok, reason, generated_at_iso, prompt_version, badge, measured, verdict_line, state (empty | too_small | descriptive),
 state_line, late_line, pending_line, sessions[], cumulative{live, late}, cost, counts, left_out_line, summary_line,
-note, min_leg_names`. A block: `kind, label, sessions, study_sessions, bull, bear, base, excess, excess_lines, price,
+note, min_leg_names, links` (`links` new 2026-12-21, §12). A block: `kind, label, sessions, study_sessions, bull, bear, base, excess, excess_lines, price,
 too_small, floors, have, ci_level_pct, ci_method, draws, seed`. `counts`: the four session states sum to
 `sessions_listed`; `names_final_live + names_final_late == names_final`. Store down or a read raising → `ok false`,
 `reason` = `news_overnight.STATE_STORE_DOWN`, `summary_line null`. Never raises.
@@ -162,12 +162,56 @@ were scored AFTER the open** (the 12-18 session was scored on Sunday), so the ro
 in the late block only, and the headline reads `state = empty`: "No session scored before the open has settled yet."
 The 12-21 session is `open` (67 names pending).
 
-## 12. How a session gets settled today
+## 12. How a session gets settled
 
-Nothing settles a past session on its own: `backend/crontab` holds no `news_overnight` line, and the Overnight view's
-default page serves the current session, whose settle is not due. A past session settles when its own page is opened
-(the view's kick), or when the CLI `score` / a backfill runs. The track GET only READS — it never settles, never
-scores. HIS CALL 1 (spec §7).
+**2026-12-21: a nightly job** (spec `news_cron` rev 2; his words 2026-12-20: "Fill the record automatically: add a
+nightly job that fills in each day's results after the close." — "yes to all"). Three lines in `backend/crontab`,
+not wrapped in `market_hours.gate` (the gate reads TODAY and would skip the weekend, when Friday's session must
+settle):
+
+```
+10,40  0-8,16-23 *  *    1-5  /usr/local/bin/python -m chart_maps.news_overnight score
+10     *     *    *    0,6  /usr/local/bin/python -m chart_maps.news_overnight score
+25     0,7   *    *    *    /usr/local/bin/python -m chart_maps.news_overnight_settle settle --pending
+```
+
+- Every `score` run settles the prior session first. A session is due from the ET calendar day after it (Friday's
+  settles on Saturday). So the first run after midnight ET settles the session that just closed.
+- `settle --pending` at 00:25 and 07:25: one `settle` per closed session that still has a labelled name with no
+  reaction doc, oldest first. It is the retry, and the catch-up after a sleeping host. Nothing pending → no network.
+- A settled session costs two Mongo reads afterwards: the settle writes a doc for every name (`final` or `no_bars`).
+- The repo file is not the live crontab. Installing the lines on the host is his step (main doc `news_overnight.md`
+  §9.1, H47). Until then a past session still settles only when its page is opened or the CLI runs.
+- The track GET only READS — it never settles, never scores.
+
+`pending_line` now reads: "N closed session(s) not settled yet (M names). The nightly job settles a session after
+its close." The old "Open a session's page to settle it." is gone.
+
+**The `links` block — StockTwits-linked news, its own record (2026-12-21).** His words: "These get their own
+source tag, so their win rate is tracked separately from the current feed."
+
+- The top level of the payload is the news feed only (`feed: "massive"`, or no `feed` on labels stored before
+  2026-12-21). Headline, cost line, verdict, badge and `summary_line` stay on the news feed.
+- `links` = `{label: "StockTwits-linked news", apart_line: "StockTwits-linked news is its own record. It is never
+  pooled with the news feed.", state, state_line, late_line, pending_line, sessions, cumulative {live, late},
+  counts, left_out_line, summary_line}`, built by the same code on the `feed: "stocktwits"` labels only.
+- **Never pooled.** A name labelled in both feeds on one session is a row in each record, each with its own score.
+  Adding linked labels changes nothing at the top level, and the reverse.
+- **Same floors, no second set** (`M._too_small`: 60 sessions, 200 names a side, 30 symbols a side, 2 names a leg).
+  Its `state_line` will read TOO SMALL for the foreseeable future: measured labelled yield, 2 headlines on 1 name
+  in the 12-21 window and 0 in 240 candidate-nights (main doc §18, M15). Served as built, no new wording.
+- No linked label yet → `sessions: []`, `cumulative: {live: null, late: null}`. Store down → `links: null`.
+- `summary_line(payload, feed="stocktwits")` → "Track record · StockTwits-linked · N sessions scored before the
+  open: …", or "Track record · StockTwits-linked: no session scored before the open has settled yet."
+  `cached_line(feed=…)` holds one line per feed, both filled by ONE `served()`; the default is the news feed's line.
+
+**Read-time exclusion reaches the record.** Labels from opinion pages (`fool.com`, `zacks.com`), the two retired
+law-firm labels (INOD, SMR of 12-21) and linked labels on an outlet that is not labelled (Yahoo Finance) are skipped
+before grouping. A session left with no label is not listed. For this the labels projection changed from
+`{"title": 0, "url": 0}` to `{"title": 0}`: the rule reads `url`. With the old projection the opinion rule would do
+nothing here and every linked label would vanish (pinned by a test with a fake that honours the projection).
+Measured 2026-12-20 15:24 ET: after the drop, neither stored session has 2 names on both sides (12-18: 14 bullish /
+1 bearish / 5 no read; 12-21: 1 / 4 / 3).
 
 ## 13. Compute time of `served()`
 
@@ -189,7 +233,7 @@ python -m studies.news_overnight_track_interval_probe --shared-sd 0.008 --own-sd
 
 ## 15. NOT built
 
-- No settle on read, no cron (HIS CALL 1). No backfill (H13).
+- No settle on read. The cron lines are in the repo file from 2026-12-21; the host install is his (H47). No backfill (H13).
 - No interval on a plain win rate (HIS CALL 18). No placebo p on the fold (HIS CALL 19).
 - No pooling of labels scored after the open (HIS CALL 3).
 - No verdict is written or changed here; the badge stays UNMEASURED until the measure script writes one at a pre-set look.

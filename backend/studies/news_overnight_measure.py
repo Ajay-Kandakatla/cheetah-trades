@@ -50,6 +50,8 @@ COSTS_BPS, VERDICT_COST_BPS = (5, 10, 20), 10
 PRICE_SPLIT_USD = 5.0
 STUDY_CUT_ET = time(9, 0)
 VERDICTS = ("too_small", "NULL", "EDGE_BEFORE_COSTS", "EDGE")
+POPULATION_LINE = ("Population: the news feed only. Labels from opinion pages, the two retired law-firm labels and "
+                   "StockTwits-linked labels are not in this measure (rule of 2026-12-21).")
 
 _PCT_DP = 4                        # display precision of the *_pct fields (0.0034 → 0.34, not 0.33999999999999997)
 _CHUNK = 100                       # draws per vectorised block (memory bound only; results do not depend on it)
@@ -126,14 +128,18 @@ def _guard_ok(models: Iterable[Any], session: str) -> bool:
     return all(C.cutoff_guard(m if isinstance(m, str) else None, d, backfill=False)[0] for m in models)
 
 
-def build_rows(labels, reactions, *, cut_et=None) -> Tuple[list, dict]:
+def build_rows(labels, reactions, *, cut_et=None, feed=C.NO_FEED_MASSIVE) -> Tuple[list, dict]:
     """One row per (session, symbol) with n > 0, from C.aggregate of that session's labels at C.NO_PROMPT_VERSION.
 
+    ONE feed only: a label with C.feed_of(d) != feed is skipped before grouping (`feed` None → every feed; no caller
+    uses it). The default is the original news feed, so the frozen measure never reads a StockTwits-linked label.
     Kept only when the session is >= every one of its labels' model guard dates and its reaction doc is final.
     """
     by_sess: Dict[str, list] = {}
     for d in labels or ():
         if not isinstance(d, dict) or d.get("prompt_version") != C.NO_PROMPT_VERSION:
+            continue
+        if feed is not None and C.feed_of(d) != feed:
             continue
         s = _skey(d.get("session"))
         if s is None:
@@ -426,7 +432,7 @@ def census_table(settle_runs, *, sessions=None) -> list:
     """Per ET publish hour (window order 16 → 09): eligible, scored before the open, missed.
 
     From the EARLIEST settle run doc carrying a census per session; `sessions` (a set of ISO strings) keeps only
-    the sessions that hold at least one label at C.NO_PROMPT_VERSION.
+    the sessions that hold at least one counted label at C.NO_PROMPT_VERSION (measure(): news feed, not read-excluded).
     """
     earliest: Dict[str, dict] = {}
     for d in settle_runs or ():
@@ -573,9 +579,12 @@ def measure(labels, reactions, settle_runs, *, seed: int = SEED, now: Optional[d
     gap_rows = [r for r in read_rows if r["gap"] is not None]
     gap = {"long_short": long_short(gap_rows, field="gap")[0], "long_only": long_only(gap_rows, field="gap")[0],
            "sides": _side_stats(gap_rows, "gap")}
-    label_sessions = {_skey(d.get("session")) for d in labels} - {None}
+    # The stamp, the models and the census sessions read the same population as the rows: the news feed, minus the
+    # labels C.read_excluded drops at read time (spec 3.6) — a linked or opinion label never moves them.
+    counted = [d for d in labels if C.feed_of(d) == C.NO_FEED_MASSIVE and C.read_excluded(d) is None]
+    label_sessions = {_skey(d.get("session")) for d in counted} - {None}
     as_of = max(label_sessions) if label_sessions else None
-    models = sorted({d.get("model") for d in labels if isinstance(d.get("model"), str)})
+    models = sorted({d.get("model") for d in counted if isinstance(d.get("model"), str)})
     doc = {
         "kind": "verdict", "written_at_iso": C.iso_z(now.timestamp()), "as_of_session": as_of,
         "prompt_version": C.NO_PROMPT_VERSION, "models": models, "verdict": verdict,
@@ -663,6 +672,7 @@ def report_md(result: dict) -> str:
     cov = result.get("coverage") or {}
     out = ["# 🌙 Overnight news label — measurement (Lopez-Lira & Tang prompt, %s)" % C.NO_PROMPT_VERSION, "",
            "UNMEASURED until a look reads a verdict. Display only: nothing here gates, pushes, sorts or sizes.", "",
+           POPULATION_LINE, "",
            "- As-of session: %s" % (doc.get("as_of_session") or "—"),
            "- The look: %s" % look_txt,
            "- Study sessions (both legs >= %d names): %d · read: %d · thin-leg sessions skipped: %d"

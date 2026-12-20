@@ -117,6 +117,21 @@ def _fmt_score(x) -> str:
     return "0.00"
 
 
+def feed_counts(row) -> dict:
+    """Headlines per feed, C.NO_FEEDS order, from each headline's `feed` (missing / unknown = the news feed)."""
+    out = {f: 0 for f in C.NO_FEEDS}
+    for h in (row.get("headlines") or []) if isinstance(row, dict) else ():
+        if isinstance(h, dict):
+            out[C.feed_of(h)] += 1
+    return out
+
+
+def from_line(feeds: dict) -> str:
+    """'From: news feed 1 · StockTwits-linked 2' — only the feeds with n > 0, original feed first."""
+    return "From: " + " \u00b7 ".join("%s %d" % (C.NO_FEED_LABEL[f], int(feeds.get(f) or 0))
+                                      for f in C.NO_FEEDS if int(feeds.get(f) or 0) > 0)
+
+
 def chip_block(row: dict, side: str, *, session_iso: str, window: Optional[str], badge: dict,
                track_line: Optional[str]) -> Optional[dict]:
     """One ticker's chip, or None (n not an int ≥ 1, a blank symbol, an unknown side)."""
@@ -143,33 +158,57 @@ def chip_block(row: dict, side: str, *, session_iso: str, window: Optional[str],
                                                                 SIDE_WORD[side])
     if fs:
         l2 += " (score %s)" % fs
+    feeds = feed_counts(row)
     line = b.get("line")
     l3 = line if isinstance(line, str) and line.strip() else UNMEASURED_LINE
-    lines = [l1, l2, l3]
+    lines = [l1, l2] + ([from_line(feeds)] if any(feeds.values()) else []) + [l3]
     if isinstance(track_line, str) and track_line.strip():
         lines.append(track_line)
     lines.append(TAIL_LINE)
     return {"side": side, "n": n, "score": score, "yes": yes, "no": no, "unknown": unk,
-            "session": session_iso, "badge": word, "measured": bool(b.get("measured")),
+            "session": session_iso, "badge": word, "measured": bool(b.get("measured")), "feeds": feeds,
             "text": "%s %s%s \u00b7 n %d \u00b7 %s" % (CHIP_GLYPH, SIDE_DOT[side], SIDE_WORD[side], n, word),
             "title": "\n".join(lines),
             "href": href_for(session_iso)}
 
 
-def _track_line(track_line, now):
-    """The track record's one line: `_UNSET` → news_overnight_track.cached_line(now) through a lazy import (missing /
-    raising → None); a callable → its result (raising → None); a str / None → as given. Never invents a sentence."""
+def _track_line(track_line, now, feed=None):
+    """One feed's track-record line (`feed` None = the news feed): `_UNSET` → news_overnight_track.cached_line(now,
+    feed=…) through a lazy import (missing / raising → None); a dict → its entry for the feed, then as below; a
+    callable → its result (raising → None); a str / None → as given. A non-dict injected value is the news feed's
+    line only. Never invents a sentence."""
+    feed = C.NO_FEED_MASSIVE if feed is None else feed
     try:
         if track_line is _UNSET:
             mod = importlib.import_module("%s.%s" % (__package__ or "chart_maps", _TRACK_MOD))
-            val = mod.cached_line(now)
-        elif callable(track_line):
-            val = track_line()
+            val = mod.cached_line(now, feed=feed)
         else:
-            val = track_line
+            val = track_line.get(feed) if isinstance(track_line, dict) else (
+                track_line if feed == C.NO_FEED_MASSIVE else None)
+            if callable(val):
+                val = val()
     except Exception:                                           # noqa: BLE001
         return None
     return val if isinstance(val, str) and val.strip() else None
+
+
+class _Lines:
+    """The track lines, read once per feed and only when a row needs that feed (the news feed's always: it is the
+    payload's own `track_line`)."""
+
+    def __init__(self, track_line, now):
+        self._src, self._now, self._got = track_line, now, {}
+
+    def get(self, feed) -> Optional[str]:
+        if feed not in self._got:
+            self._got[feed] = _track_line(self._src, self._now, feed)
+        return self._got[feed]
+
+    def for_row(self, feeds: dict) -> Optional[str]:
+        """The lines of the row's OWN feeds, original feed first, joined with a newline; none → None."""
+        got = [self.get(f) for f in C.NO_FEEDS if int(feeds.get(f) or 0) > 0]
+        got = [x for x in got if x]
+        return "\n".join(got) if got else None
 
 
 def _down(s_iso: Optional[str]) -> dict:
@@ -200,14 +239,20 @@ def chip_map(now=None, *, labels=None, verdicts=None, track_line=_UNSET) -> dict
             window = C.window_label(s)
         except Exception:                                       # noqa: BLE001
             window = None
-        tline = _track_line(track_line, now)
+        lines = _Lines(track_line, now)
+        tline = lines.get(C.NO_FEED_MASSIVE)
         from sepa import symbols as SY
         by = {}
         for side, rows in ((SIDE_BULL, agg["bullish"]), (SIDE_BEAR, agg["bearish"]), (SIDE_NONE, agg["no_read"])):
             if side not in SIDES_SHOWN:
                 continue
             for row in rows:
-                blk = chip_block(row, side, session_iso=s_iso, window=window, badge=badge, track_line=tline)
+                feeds = feed_counts(row)
+                # The served verdict is the NEWS FEED's measure: a row with ANY StockTwits-linked headline (linked-only
+                # or mixed) keeps the unmeasured badge (spec 2026-12-21 §3.6, HIS CALL 14).
+                rb = badge if all(feeds[f] == 0 for f in C.NO_FEEDS if f != C.NO_FEED_MASSIVE) else _unmeasured()
+                blk = chip_block(row, side, session_iso=s_iso, window=window, badge=rb,
+                                 track_line=lines.for_row(feeds))
                 if blk is None:
                     continue
                 sym = row["symbol"].strip().upper()

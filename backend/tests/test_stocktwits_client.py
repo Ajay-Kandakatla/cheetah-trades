@@ -403,3 +403,141 @@ def test_forum_chatter_lane_exception_is_not_reachable(monkeypatch):
     assert out["available"] is False
     assert out["reason"] == "StockTwits is not reachable"
     assert out["reason_code"] == "unreachable"
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-21 — overnight news (StockTwits-linked source): ?filter=links and
+# the walk's `end` key (spec news_cron §3.5, F9 / F14, [C9])
+# ---------------------------------------------------------------------------
+
+def _url_recorder(pages_by_max):
+    seen = []
+
+    def fake_get(url, profile, timeout):
+        seen.append(url)
+        key = int(url.split("max=")[1]) if "max=" in url else None
+        return pages_by_max[key]
+    return seen, fake_get
+
+
+def test_default_urls_unchanged_page_one_and_two(monkeypatch):
+    now = time.time()
+    seen, fake = _url_recorder({
+        None: page([msg(100 - i, now - i * 60) for i in range(30)], more=True),
+        71: page([msg(70, now - 4000)], more=False),
+    })
+    monkeypatch.setattr(stc, "_http_get", fake)
+    res = stc.fetch_stream("nvda", max_pages=3)
+    base = "https://api.stocktwits.com/api/2/streams/symbol/NVDA.json"
+    assert seen == [base, base + "?max=71"]
+    assert res["ok"] is True and res["end"] == "exhausted"
+
+
+def test_links_only_adds_filter_then_joins_cursor_with_ampersand(monkeypatch):
+    now = time.time()
+    seen, fake = _url_recorder({
+        None: page([msg(100 - i, now - i * 60) for i in range(30)], more=True),
+        71: page([msg(70, now - 4000)], more=False),
+    })
+    monkeypatch.setattr(stc, "_http_get", fake)
+    stc.fetch_stream("NVDA", max_pages=3, links_only=True)
+    base = "https://api.stocktwits.com/api/2/streams/symbol/NVDA.json"
+    assert seen == [base + "?filter=links", base + "?filter=links&max=71"]
+    for u in seen:                                   # NEGATIVE: never two '?'
+        assert u.count("?") == 1
+        assert "?filter=links?max=" not in u
+
+
+def test_user_stream_urls_unchanged(monkeypatch):
+    now = time.time()
+    seen, fake = _url_recorder({
+        None: page([msg(100 - i, now - i * 60) for i in range(30)], more=True),
+        71: page([msg(70, now - 4000)], more=False),
+    })
+    monkeypatch.setattr(stc, "_http_get", fake)
+    res = stc.fetch_user_stream("algo888", max_pages=3)
+    base = "https://api.stocktwits.com/api/2/streams/user/algo888.json"
+    assert seen == [base, base + "?max=71"]
+    assert res["end"] == "exhausted" and res["end_reason_code"] is None
+
+
+def test_end_stop_when_a_page_crosses_the_stop(monkeypatch):
+    now = time.time()
+    monkeypatch.setattr(stc, "_http_get",
+                        lambda u, p, t: page([msg(50 - i, now - 3 * 86400 - i) for i in range(30)], more=True))
+    res = stc.fetch_stream("QUIET", max_pages=4, stop_before_epoch=now - 86400)
+    assert res["ok"] is True and res["pages"] == 1
+    assert res["end"] == "stop" and res["end_reason_code"] is None
+
+
+def test_end_exhausted_on_last_page_and_on_empty_page(monkeypatch):
+    monkeypatch.setattr(stc, "_http_get", lambda u, p, t: page([msg(1, time.time() - 5)], more=False))
+    res = stc.fetch_stream("POM", max_pages=4)
+    assert res["end"] == "exhausted" and res["end_reason_code"] is None
+    monkeypatch.setattr(stc, "_http_get", lambda u, p, t: page([]))
+    res = stc.fetch_stream("POM", max_pages=4)
+    assert res["ok"] is True and res["end"] == "exhausted" and res["messages"] == []
+
+
+def test_end_page_failed_on_a_later_429_keeps_page_one(monkeypatch):
+    now = time.time()
+
+    def fake_get(url, profile, timeout):
+        if "max=" in url:
+            return FakeResp(429)
+        return page([msg(100 - i, now - i * 60) for i in range(30)], more=True)
+    monkeypatch.setattr(stc, "_http_get", fake_get)
+    res = stc.fetch_stream("NVDA", max_pages=4, links_only=True)
+    assert res["ok"] is True and res["reason_code"] == "ok"
+    assert res["end"] == "page_failed" and res["end_reason_code"] == "rate_limited"
+    assert res["pages"] == 1 and len(res["messages"]) == 30
+
+
+def test_end_page_failed_when_a_later_page_is_not_json(monkeypatch):
+    now = time.time()
+
+    class BadJson(FakeResp):
+        def json(self):
+            raise ValueError("Expecting value")
+
+    def fake_get(url, profile, timeout):
+        if "max=" in url:
+            return BadJson(200)
+        return page([msg(100 - i, now - i * 60) for i in range(30)], more=True)
+    monkeypatch.setattr(stc, "_http_get", fake_get)
+    res = stc.fetch_stream("NVDA", max_pages=4)
+    assert res["ok"] is True
+    assert res["end"] == "page_failed" and res["end_reason_code"] == "http_other"
+
+
+def test_end_max_pages_with_more_to_read(monkeypatch):
+    now = time.time()
+    calls = []
+
+    def fake_get(url, profile, timeout):
+        calls.append(url)
+        n = len(calls)
+        return page([msg(1000 - n * 30 - i, now - n * 3000 - i) for i in range(30)], more=True)
+    monkeypatch.setattr(stc, "_http_get", fake_get)
+    res = stc.fetch_stream("NVDA", max_pages=2)
+    assert len(calls) == 2 and res["pages"] == 2
+    assert res["end"] == "max_pages" and res["end_reason_code"] is None
+
+
+@pytest.mark.parametrize("make", [lambda: FakeResp(429), lambda: FakeResp(502), lambda: CHALLENGE,
+                                  lambda: FakeResp(404)])
+def test_failed_first_page_dict_keeps_exactly_five_keys(monkeypatch, make):
+    # NEGATIVE: the ok-False return is byte-identical to before — no `end` keys.
+    monkeypatch.setattr(stc, "_http_get", lambda u, p, t: make())
+    res = stc.fetch_stream("POM", links_only=True)
+    assert res["ok"] is False
+    assert set(res) == {"ok", "reason", "reason_code", "messages", "pages"}
+
+
+def test_failed_first_page_not_json_keeps_exactly_five_keys(monkeypatch):
+    class BadJson(FakeResp):
+        def json(self):
+            raise ValueError("Expecting value")
+    monkeypatch.setattr(stc, "_http_get", lambda u, p, t: BadJson(200))
+    res = stc.fetch_stream("POM")
+    assert set(res) == {"ok", "reason", "reason_code", "messages", "pages"}

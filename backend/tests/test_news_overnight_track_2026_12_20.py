@@ -327,8 +327,8 @@ def test_09_open_and_pending_states_and_the_pending_line():
     p = serve(labels + pend_l, reactions)
     st = {r["session"]: r["state"] for r in p["sessions"]}
     assert st == {s1: T.ROW_FINAL, s2: T.ROW_PENDING}
-    assert p["pending_line"] == "1 closed session not settled yet (2 names). Open a session's page to settle it."
-    for w in ("scheduled", "cron", "job"):
+    assert p["pending_line"] == "1 closed session not settled yet (2 names). The nightly job settles a session after its close."
+    for w in ("Open a session's page", "cron", "scheduled"):        # 2026-12-21: the nightly job settles (spec 3.6)
         assert w not in p["pending_line"]
     c = p["counts"]
     assert c["sessions_open"] + c["sessions_pending"] + c["sessions_settled"] + c["sessions_no_bars"] \
@@ -614,7 +614,7 @@ def test_17_reads_only_find_and_source_guards():
                   {"prompt_version": C.NO_PROMPT_VERSION, "verdict": "bogus", "written_at_iso": "2026-01-01T00:00:00Z"}])
     p = T.served(NOW, labels=L, reactions=R, verdicts=V)
     assert {c[0] for c in L.calls + R.calls + V.calls} == {"find"}
-    assert L.calls == [("find", {"prompt_version": C.NO_PROMPT_VERSION}, {"title": 0, "url": 0})]
+    assert L.calls == [("find", {"prompt_version": C.NO_PROMPT_VERSION}, {"title": 0})]     # 2026-12-21: url kept (C.read_excluded)
     assert R.calls == [("find", {}, {"session": 1, "symbol": 1, "state": 1, "oc": 1, "gap": 1, "prev_close": 1})]
     assert V.calls[0][1] == {"prompt_version": C.NO_PROMPT_VERSION}
     assert p["badge"] == C.VERDICT_BADGES["too_small"] and p["measured"] is False and "too small" in p["verdict_line"]
@@ -761,7 +761,7 @@ def test_21_wording_built_from_the_constants(monkeypatch):
     ll, lr = one_session(live=False, s=s1)
     w = serve(ll + pl, lr)
     assert w["late_line"].startswith("7 name-sessions in 1 session were scored after the open")
-    assert w["pending_line"] == "1 closed session not settled yet (1 names). Open a session's page to settle it."
+    assert w["pending_line"] == "1 closed session not settled yet (1 names). The nightly job settles a session after its close."
     real, at = real_docs()
     for payload in (p, q, r, w, serve(real["labels"], real["reactions"], now=at), T.served(NOW)):
         for s in walk_strings(payload):

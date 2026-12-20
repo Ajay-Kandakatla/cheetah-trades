@@ -50,9 +50,15 @@ _SIDE_NAME = {"bull": "bullish", "bear": "bearish"}
 _EMPTY_LINE = "No session scored before the open has settled yet. A session's row fills from the day after it " \
               "closes, once it is settled."
 _EMPTY_SUMMARY = "Track record: no session scored before the open has settled yet."
+_LINKS_LABEL = "StockTwits-linked news"
+_LINKS_APART = "StockTwits-linked news is its own record. It is never pooled with the news feed."
+_LINKS_HEAD = "Track record \u00b7 StockTwits-linked \u00b7 "
+_LINKS_EMPTY_SUMMARY = "Track record \u00b7 StockTwits-linked: no session scored before the open has settled yet."
+_LABEL_PROJECTION = {"title": 0}             # `url` is KEPT: C.read_excluded reads it (spec 2026-12-21 F8)
 
 _MEMO_LOCK = threading.Lock()
-_MEMO = {"line": None, "at": 0.0, "running": False}
+_MEMO = {"line": None, "links_line": None, "at": 0.0, "running": False}
+_MEMO_KEY = {C.NO_FEED_MASSIVE: "line", C.NO_FEED_ST: "links_line"}      # one line per feed, filled by ONE served()
 
 
 def _m():
@@ -273,13 +279,17 @@ def kind_block(rows, kind, *, ci=True, seed=None) -> Optional[dict]:
 
 
 # ── per-session rows ──────────────────────────────────────────────────────────────────────────────────────────
-def session_rows(labels, reactions, *, now) -> tuple:
-    """(rows_out newest first, rows_all = M.build_rows(all labels, all reactions)[0], left counts)."""
+def session_rows(labels, reactions, *, now, feed=C.NO_FEED_MASSIVE) -> tuple:
+    """(rows_out newest first, rows_all = M.build_rows(all labels, all reactions)[0], left counts). ONE feed's labels
+    only (`feed` None → every feed); a label of another feed or with C.read_excluded is skipped before grouping, so a
+    session with no label left is not listed (spec 2026-12-21 §3.6)."""
     M = _m()
     now = _now(now)
     lab_by, rx_by = {}, {}
     for d in labels or ():
         if not isinstance(d, dict) or d.get("prompt_version") != C.NO_PROMPT_VERSION:
+            continue
+        if (feed is not None and C.feed_of(d) != feed) or C.read_excluded(d):
             continue
         s = M._skey(d.get("session"))
         if s is not None:
@@ -293,7 +303,7 @@ def session_rows(labels, reactions, *, now) -> tuple:
     left = {"names_before_cutoff": 0, "sessions_before_cutoff": 0, "sessions_refused_only": 0}
     out, every = [], []
     for s in sorted(lab_by, reverse=True):
-        rows_s, info_s = M.build_rows(lab_by[s], rx_by.get(s, []))
+        rows_s, info_s = M.build_rows(lab_by[s], rx_by.get(s, []), feed=feed)
         cov, drops = info_s["coverage"], info_s["drops"]
         kept = len(rows_s) + drops["unsettled"] + drops["no_bars"]
         left["names_before_cutoff"] += drops["before_guard"]
@@ -399,7 +409,7 @@ def _down(now: datetime) -> dict:
             "verdict_line": None, "state": STATE_EMPTY, "state_line": reason, "late_line": None,
             "pending_line": None, "sessions": [], "cumulative": {"live": None, "late": None}, "cost": None,
             "counts": _zero_counts(), "left_out_line": None, "summary_line": None, "note": _note(),
-            "min_leg_names": _m().MIN_LEG_NAMES}
+            "min_leg_names": _m().MIN_LEG_NAMES, "links": None}
 
 
 def _verdict(verdicts) -> Optional[dict]:
@@ -432,13 +442,13 @@ def _state_line(state, live) -> str:
             % ", ".join(map(str, M.LOOK_SESSIONS)))
 
 
-def _build(label_docs, reaction_docs, *, now, vview, ci) -> dict:
-    rows_out, rows_all, left = session_rows(label_docs, reaction_docs, now=now)
+def _population(label_docs, reaction_docs, *, now, ci, feed) -> dict:
+    """ONE feed's record: rows, the two cumulative blocks, counts and the lines. Never pools two feeds."""
+    rows_out, rows_all, left = session_rows(label_docs, reaction_docs, now=now, feed=feed)
     live_rows = [r for r in rows_all if r["live"] is True]
     late_rows = [r for r in rows_all if r["live"] is False]
     live = kind_block(live_rows, KIND_LIVE, ci=ci)
     late = kind_block(late_rows, KIND_LATE, ci=ci)
-    cost = cost_block(live_rows, ci=ci, too_small=(live is None or live["too_small"]))
     state = STATE_EMPTY if live is None else (STATE_TOO_SMALL if live["too_small"] else STATE_DESCRIPTIVE)
 
     counts = _zero_counts()
@@ -472,24 +482,37 @@ def _build(label_docs, reaction_docs, *, now, vview, ci) -> dict:
                      "before the move. Shown apart, never pooled." % (nn, _plural(nn), ns, _plural(ns)))
     pending_line = None
     if closed_pending_s > 0:
-        pending_line = ("%d closed session%s not settled yet (%d names). Open a session's page to settle it."
-                        % (closed_pending_s, _plural(closed_pending_s), closed_pending_n))
+        pending_line = ("%d closed session%s not settled yet (%d names). The nightly job settles a session after its "
+                        "close." % (closed_pending_s, _plural(closed_pending_s), closed_pending_n))
     left_out_line = None
     if counts["names_before_cutoff"] > 0:
         sb = counts["sessions_before_cutoff"]
         left_out_line = ("Left out: %d name-sessions from %d session%s before the model's cutoff date."
                          % (counts["names_before_cutoff"], sb, _plural(sb)))
+    return {"state": state, "state_line": _state_line(state, live), "late_line": late_line,
+            "pending_line": pending_line, "sessions": rows_out, "cumulative": {"live": live, "late": late},
+            "counts": counts, "left_out_line": left_out_line, "live_rows": live_rows}
+
+
+def _build(label_docs, reaction_docs, *, now, vview, ci) -> dict:
+    pop = _population(label_docs, reaction_docs, now=now, ci=ci, feed=C.NO_FEED_MASSIVE)
+    live = pop["cumulative"]["live"]
+    cost = cost_block(pop["live_rows"], ci=ci, too_small=(live is None or live["too_small"]))
     payload = {"ok": True, "reason": None, "generated_at_iso": C.iso_z(now.timestamp()),
                "prompt_version": C.NO_PROMPT_VERSION,
                "badge": (vview or {}).get("badge") or _BADGE_UNMEASURED,
                "measured": bool(vview) and vview.get("verdict") != "too_small",
                "verdict_line": (vview or {}).get("line"),
-               "state": state, "state_line": _state_line(state, live),
-               "late_line": late_line, "pending_line": pending_line,
-               "sessions": rows_out, "cumulative": {"live": live, "late": late}, "cost": cost,
-               "counts": counts, "left_out_line": left_out_line, "summary_line": None,
+               "state": pop["state"], "state_line": pop["state_line"],
+               "late_line": pop["late_line"], "pending_line": pop["pending_line"],
+               "sessions": pop["sessions"], "cumulative": pop["cumulative"], "cost": cost,
+               "counts": pop["counts"], "left_out_line": pop["left_out_line"], "summary_line": None,
                "note": _note(), "min_leg_names": _m().MIN_LEG_NAMES}
+    st = _population(label_docs, reaction_docs, now=now, ci=ci, feed=C.NO_FEED_ST)
+    st.pop("live_rows", None)
+    payload["links"] = {"label": _LINKS_LABEL, "apart_line": _LINKS_APART, **st, "summary_line": None}
     payload["summary_line"] = summary_line(payload)
+    payload["links"]["summary_line"] = summary_line(payload, feed=C.NO_FEED_ST)
     return payload
 
 
@@ -502,7 +525,7 @@ def served(now=None, *, labels=None, reactions=None, verdicts=None, ci=True) -> 
         reactions = C.coll(C.REACTIONS) if reactions is None else reactions
         if labels is None or reactions is None:
             return _down(now)
-        label_docs = [d for d in labels.find({"prompt_version": C.NO_PROMPT_VERSION}, {"title": 0, "url": 0})]
+        label_docs = [d for d in labels.find({"prompt_version": C.NO_PROMPT_VERSION}, dict(_LABEL_PROJECTION))]
         reaction_docs = [d for d in reactions.find({}, dict(_REACTION_FIELDS))]
     except Exception as exc:                                    # noqa: BLE001
         log.warning("news_overnight_track: read failed: %s", exc)
@@ -514,8 +537,7 @@ def served(now=None, *, labels=None, reactions=None, verdicts=None, ci=True) -> 
         log.warning("news_overnight_track: build failed: %s", exc)
         return _down(now)
     if ci and payload.get("ok") is True and isinstance(payload.get("summary_line"), str):
-        with _MEMO_LOCK:
-            _MEMO["line"], _MEMO["at"] = payload["summary_line"], now.timestamp()
+        _memo_put(payload, now)
     return payload
 
 
@@ -530,17 +552,27 @@ def _mean_txt(pct) -> str:
     return "\u2014" if v is None else _signed(v, TR_PCT_DP) + "%"
 
 
-def summary_line(payload) -> Optional[str]:
-    """One line from the LIVE block; a win rate never alone (the base and the mean ride with it). Not ok → None."""
+def summary_line(payload, feed=None) -> Optional[str]:
+    """One line from the LIVE block of ONE feed; a win rate never alone (the base and the mean ride with it).
+    `feed` None / C.NO_FEED_MASSIVE → the top level (today's line) · C.NO_FEED_ST → payload["links"]. Not ok, an
+    unknown feed or no links block → None."""
     if not isinstance(payload, dict) or payload.get("ok") is not True:
         return None
-    live = (payload.get("cumulative") or {}).get("live")
+    if feed is None or feed == C.NO_FEED_MASSIVE:
+        block, head, empty = payload, "Track record \u00b7 ", _EMPTY_SUMMARY
+    elif feed == C.NO_FEED_ST:
+        block, head, empty = payload.get("links"), _LINKS_HEAD, _LINKS_EMPTY_SUMMARY
+    else:
+        return None
+    if not isinstance(block, dict):
+        return None
+    live = (block.get("cumulative") or {}).get("live")
     if not isinstance(live, dict):
-        return _EMPTY_SUMMARY
+        return empty
     bu, be, ba = live["bull"], live["bear"], live["base"]
     n = int(live["sessions"])
     tail = (" \u00b7 " + C.VERDICT_BADGES["too_small"]) if live.get("too_small") else ""
-    return ("Track record \u00b7 %d session%s scored before the open: bullish won %d/%d (%s) vs base \u2191 %s, mean %s "
+    return (head + "%d session%s scored before the open: bullish won %d/%d (%s) vs base \u2191 %s, mean %s "
             "\u00b7 bearish won %d/%d (%s) vs base \u2193 %s, mean %s%s"
             % (n, _plural(n), bu["wins"], bu["final"], _rate_txt(bu["win_rate_pct"]), _rate_txt(ba["up_rate_pct"]),
                _mean_txt(bu["mean_pct"]), be["wins"], be["final"], _rate_txt(be["win_rate_pct"]),
@@ -552,14 +584,23 @@ def _spawn_thread(fn: Callable[[], None]) -> None:
     threading.Thread(target=fn, daemon=True, name=_LINE_THREAD).start()
 
 
+def _memo_put(payload, at: datetime) -> None:
+    """Both feeds' lines from ONE payload, one clock. Called only when the news feed's line is a str."""
+    lines = {f: summary_line(payload, feed=f) for f in C.NO_FEEDS}
+    with _MEMO_LOCK:
+        for f, key in _MEMO_KEY.items():
+            if isinstance(lines.get(f), str):
+                _MEMO[key] = lines[f]
+        _MEMO["at"] = at.timestamp()
+
+
 def _refresh(at: datetime) -> None:
-    """summary_line(served(ci=False)). A str replaces the memo and stamps its clock; None or an exception leaves the
-    memo's line AND clock exactly as they were."""
+    """Both feeds' lines from ONE served(ci=False). A str news-feed line replaces the memo and stamps its clock; None
+    or an exception leaves the memo's lines AND clock exactly as they were."""
     try:
-        line = summary_line(served(at, ci=False))
-        if isinstance(line, str):
-            with _MEMO_LOCK:
-                _MEMO["line"], _MEMO["at"] = line, at.timestamp()
+        payload = served(at, ci=False)
+        if isinstance(summary_line(payload), str):
+            _memo_put(payload, at)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("news_overnight_track: line refresh failed: %s", exc)
     finally:
@@ -567,13 +608,18 @@ def _refresh(at: datetime) -> None:
             _MEMO["running"] = False
 
 
-def cached_line(now=None, *, start=True, spawn=None) -> Optional[str]:
-    """The memo's line (None while cold). Stale or cold and `start` → ONE background refresh (single-flight). The
-    request thread never reads the store here and never runs a bootstrap. Never raises."""
+def cached_line(now=None, *, start=True, spawn=None, feed=None) -> Optional[str]:
+    """The memo's line of `feed` (None / C.NO_FEED_MASSIVE → the news feed's, today's behaviour; C.NO_FEED_ST → the
+    StockTwits-linked line; None while cold). Stale or cold and `start` → ONE background refresh (single-flight) that
+    fills both. The request thread never reads the store here and never runs a bootstrap. Never raises."""
     try:
+        key = _MEMO_KEY.get(C.NO_FEED_MASSIVE if feed is None else feed)
+        if key is None:
+            return None
         at = _now(now)
         with _MEMO_LOCK:
             line, stamp, running = _MEMO["line"], _MEMO["at"], _MEMO["running"]
+            want = _MEMO[key]
             fresh = line is not None and at.timestamp() - stamp < C.NO_REFRESH_SEC
             go = bool(start) and not fresh and not running
             if go:
@@ -585,14 +631,14 @@ def cached_line(now=None, *, start=True, spawn=None) -> Optional[str]:
                 log.debug("news_overnight_track: spawn failed: %s", exc)
                 with _MEMO_LOCK:
                     _MEMO["running"] = False
-        return line
+        return want
     except Exception:                                           # noqa: BLE001
         return None
 
 
 def _reset() -> None:
     with _MEMO_LOCK:
-        _MEMO.update({"line": None, "at": 0.0, "running": False})
+        _MEMO.update({"line": None, "links_line": None, "at": 0.0, "running": False})
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────────────────────────────────────

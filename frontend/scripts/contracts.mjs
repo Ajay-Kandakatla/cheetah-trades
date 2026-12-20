@@ -23280,6 +23280,48 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🌙 Overnight news nightly + sources (2026-12-20): opinion out, linked news on an outlet list, capped, ungated cron',
+    file: '../backend/chart_maps/news_overnight_core.py',
+    // Ajay 2026-12-20 ("Yes to all" ×2; "Look for Stockwitz too…"; "These are bullish to be about NVDA…"). Pins: the
+    // three domain lists exist and share no host; fool.com is on the opinion list; the law-firm keywords exist; the
+    // StockTwits request budget is a named cap; links are read only in the CLI/cron run (never on a request), never the
+    // poster's body or sentiment; the three crontab lines are present and NOT wrapped in market_hours.gate; doc §18.
+    checks: (core) => {
+      const errs = [];
+      const list = (name) => { const m = core.match(new RegExp(`^${name} = \\(([^)]*)\\)`, 'm')); return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null; };
+      const op = list('NO_OPINION_DOMAINS'), nw = list('NO_NEWS_DOMAINS'), ls = list('NO_LISTED_DOMAINS');
+      if (!op || !nw || !ls) errs.push('NO_OPINION_DOMAINS / NO_NEWS_DOMAINS / NO_LISTED_DOMAINS must be named tuples');
+      else {
+        if (!op.includes('fool.com')) errs.push('fool.com must be on NO_OPINION_DOMAINS (his NVDA complaint)');
+        const seen = new Map();
+        for (const [n, l] of [['opinion', op], ['news', nw], ['listed', ls]]) for (const h of l) { if (seen.has(h)) errs.push(`${h} is on both ${seen.get(h)} and ${n}`); seen.set(h, n); }
+      }
+      if (!/^NO_SOLICIT_KW = \(/m.test(core)) errs.push('NO_SOLICIT_KW must exist (law-firm notices in any language)');
+      if (!/^NO_ST_PER_RUN = \d+/m.test(core)) errs.push('NO_ST_PER_RUN must cap StockTwits requests per run');
+      let links = '';
+      try { links = read('../backend/chart_maps/news_overnight_links.py'); } catch { errs.push('news_overnight_links.py is unreadable'); }
+      if (!/NO_ST_PER_RUN/.test(links)) errs.push('news_overnight_links.py must use NO_ST_PER_RUN as its request budget');
+      if (/\["body"\]|\.get\("body"\)|\["sentiment"\]|\.get\("sentiment"\)/.test(links)) errs.push('news_overnight_links.py must never read the poster body or sentiment');
+      if (/alert_gates|notify|push_|autopilot/.test(links)) errs.push('news_overnight_links.py must not import a gate, push or Auto-Pilot module');
+      let api = '';
+      try { api = read('../backend/chart_maps/api.py'); } catch { errs.push('chart_maps/api.py is unreadable'); }
+      if (/news_overnight_links/.test(api)) errs.push('chart_maps/api.py must never harvest StockTwits on a request');
+      let cron = '';
+      try { cron = read('../backend/crontab'); } catch { errs.push('backend/crontab is unreadable'); }
+      for (const re of [/^10,40\s+0-8,16-23 .*-m chart_maps\.news_overnight score/m, /^10\s+\*\s+\*\s+\*\s+0,6\s+.*-m chart_maps\.news_overnight score/m, /^25\s+0,7 .*-m chart_maps\.news_overnight_settle settle --pending/m]) {
+        if (!re.test(cron)) errs.push(`crontab must carry ${re}`);
+      }
+      if (/market_hours\.gate\s+\S*news_overnight/.test(cron)) errs.push('news_overnight crontab lines must not be wrapped in market_hours.gate (the window runs all weekend)');
+      let doc = '';
+      try { doc = read('../docs/chart_maps/news_overnight.md'); } catch { errs.push('news_overnight.md is unreadable'); }
+      if (!/^## 18\. Sources, 2026-12-21/m.test(doc)) errs.push('docs/chart_maps/news_overnight.md must carry §18');
+      const k = (() => { try { return read('src/lib/newFeatures.ts'); } catch { return ''; } })();
+      const b = k.slice(k.indexOf("id: 'chart-maps-news-overnight-sources-2026-12-20'"), k.indexOf("id: 'chart-maps-news-overnight-sources-2026-12-20'") + 2400);
+      if (!b.includes('Look for Stockwitz too') || !/Not advice/.test(b) || !/UNMEASURED/.test(b)) errs.push('✨ sources entry must quote him and say UNMEASURED / Not advice');
+      return errs;
+    },
+  },
+  {
     name: '📰 Overnight chip + 🧾 track record (2026-12-20): one engine, Mongo reads only, owner only, display only',
     file: '../backend/chart_maps/news_overnight_chip.py',
     // Ajay 2026-12-20: "During our scan for all stocks use this new results to have a bullish or bearish sentiment and

@@ -20,7 +20,7 @@ The 🌙 Overnight news view's own read of one ticker, for the session that view
 
 **No chip at all** when the ticker has no label for the session, or only refused labels (a refusal never enters `n`). Hiding the no-read chip is one constant: `SIDES_SHOWN` without `SIDE_NONE` (HIS CALL 5). The face always carries the served badge word, so it can be read on a phone, where there is no hover.
 
-Tooltip (`title`), five lines:
+Tooltip (`title`), five lines (six from 2026-12-21: the `From:` line after line 2, below):
 1. `Overnight news · session 2026-12-21 · Fri Dec 18 4:00 PM → Mon Dec 21 9:30 AM ET`. The session and its news window come from `C.window_label`, called once per map. If it raises, the line shows the session alone.
 2. `1 headline: 1 good, 0 bad, 0 unknown → bullish (score +1.00)`
 3. The verdict line when a verdict exists, otherwise `UNMEASURED on this app's data — a label, not a forecast.` (pinned to appear in `news_overnight.NOTE`).
@@ -28,6 +28,29 @@ Tooltip (`title`), five lines:
 5. `Display only — gates nothing. Tap for the headlines.`
 
 A tap opens `/chart-maps?tab=news&view=overnight&session=<session>`.
+
+### 2026-12-21: two feeds — the `From:` line
+
+From 2026-12-21 a name can have headlines from two feeds: the news feed (Massive) and StockTwits-linked news (the
+headline of a news article a StockTwits post links to). Spec `news_cron` rev 2 §3.6.
+
+- **The face is not touched.** `text` is still `"%s %s%s · n %d · %s"` with the same arguments.
+- **A new tooltip line after the count line:** `From: news feed 1 · StockTwits-linked 2`. Built from
+  `C.NO_FEED_LABEL` in `C.NO_FEEDS` order, a feed shown only when it has headlines. A headline with no `feed` field
+  is the news feed. Examples: `From: news feed 2` · `From: StockTwits-linked 1`.
+- **The block gains** `feeds: {"massive": n, "stocktwits": n}`.
+- **Any StockTwits-linked headline keeps the chip UNMEASURED.** The served badge goes only to a row whose headlines
+  are ALL from the news feed. A linked-only row and a mixed row both get the unmeasured badge, even when the news
+  feed has a verdict: the verdict is about the news feed, and a mixed row's score is partly from the unmeasured
+  source (HIS CALL H48 in `news_overnight.md`). Today every chip reads UNMEASURED, so no face changes.
+- **Track lines:** each row gets the track line of ITS feeds, news feed first, one per line
+  (`cached_line(now, feed=…)`). The linked line appears only on a row with a linked headline.
+- **One score per name.** A name with headlines from both feeds shows ONE score (the view's per-name average); the
+  `From:` line says where they came from. The record keeps the feeds apart (H44).
+- Still ONE labels `find` + `C.aggregate`. `aggregate` now skips opinion-page labels (`fool.com`, `zacks.com`), the
+  two retired law-firm labels and linked labels on an outlet that is not labelled, so those never make a chip.
+  Measured 2026-12-20 15:24 ET: scan candidates with a news-feed label on 12-21 go from 7 to **0** after the
+  opinion drop (12-18: 8 → 1).
 
 ## Session and the one read
 
@@ -69,7 +92,7 @@ It never writes into what `board()` returned, and never sorts, filters, drops or
 
 ## Keys
 
-Block (`tile["news_overnight"]`, `by_symbol[SYM]`): `side` · `n` · `score` (2 dp, None when not finite) · `yes` / `no` / `unknown` (they sum to `n`) · `session` · `badge` · `measured` · `text` (the face) · `title` (the five lines) · `href`.
+Block (`tile["news_overnight"]`, `by_symbol[SYM]`): `side` · `n` · `score` (2 dp, None when not finite) · `yes` / `no` / `unknown` (they sum to `n`) · `session` · `badge` · `measured` · `text` (the face) · `title` (the tooltip lines) · `href` · `feeds` (new 2026-12-21).
 
 `/chips` payload: `ok` · `reason` · `session` · `window` · `badge` · `measured` · `href` · `track_line` · `refresh_sec` (= `C.NO_REFRESH_SEC`; the front end types no interval) · `counts {bullish, bearish, no_read}` · `by_symbol`. When the store is down: `ok: false`, `reason` = `news_overnight.STATE_STORE_DOWN`, `by_symbol: {}`, zero counts. The board payload is not scrubbed, so the block is NaN-free by construction (pinned).
 

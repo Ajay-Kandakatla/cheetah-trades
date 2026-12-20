@@ -501,10 +501,13 @@ async def massive_marketwide(since_utc: datetime, *, get: Optional[Callable] = N
         if ts is None:
             counts["undated_dropped"] = counts.get("undated_dropped", 0) + 1
             continue
-        out.append(_article(provider="massive", source=(r.get("publisher") or {}).get("name"),
-                            title=r.get("title"), url=r.get("article_url"), published=float(ts),
-                            nid=r.get("id"), tickers=[str(t).upper() for t in (r.get("tickers") or [])],
-                            context=r.get("description") or ""))
+        a = _article(provider="massive", source=(r.get("publisher") or {}).get("name"),
+                     title=r.get("title"), url=r.get("article_url"), published=float(ts),
+                     nid=r.get("id"), tickers=[str(t).upper() for t in (r.get("tickers") or [])],
+                     context=r.get("description") or "")
+        if paged:                       # 🌙 2026-12-21: the overnight law-firm keyword rule reads Massive's keywords
+            a["keywords"] = [k for k in (r.get("keywords") or []) if isinstance(k, str)]
+        out.append(a)
     counts["massive_items"] = counts.get("massive_items", 0) + len(out)
     return out
 
