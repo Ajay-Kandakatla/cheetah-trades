@@ -894,7 +894,9 @@ def test_25_fallen_is_the_last_tab_and_not_a_demand_tab():
     # 2026-10-05: 🔻 drop10 appended right after fallen; 2026-10-14: 🎢 high_beta
     # joined right after drop10
     # WIDENED 2026-10-16 — 🕯️ doji_sweep appended to board.TABS
-    assert "fallen" in BOARD.TABS and BOARD.TABS[-4:] == ("fallen", "drop10", "high_beta", "doji_sweep")
+    # WIDENED 2026-12-20 — 📈 golden_cross appended to board.TABS
+    assert "fallen" in BOARD.TABS and BOARD.TABS[-5:] == ("fallen", "drop10", "high_beta", "doji_sweep",
+                                                          "golden_cross")
     from supply_demand import enterable as EN
     assert "fallen" not in EN.KIND_BY_TAB                          # 🎯 n/a (HIS CALL #18)
 

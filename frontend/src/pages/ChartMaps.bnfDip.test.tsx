@@ -55,10 +55,13 @@ const tabKeys = (c: HTMLElement) => Array.from(c.querySelectorAll('.cm-tabs > a'
 const boardCalls = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => /\/chart-maps\?/.test(u));
 
 describe('🇯🇵 the registry', () => {
-  it('sits once, right after oversold, with gajjala right after it', () => {
+  // RE-PINNED 2026-12-20 — 📈 golden_cross now sits between 🇯🇵 and 🚩 (golden-cross spec §4 main-session)
+  it('sits once, right after oversold, with golden_cross right after it and gajjala right after that', () => {
     expect(CM_TABS.filter((t) => t === 'bnf_dip')).toHaveLength(1);
     expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('golden_cross')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('golden_cross') + 1);
+    expect(CM_TABS.indexOf('gajjala')).not.toBe(CM_TABS.indexOf('bnf_dip') + 1);
     expect(parseTab('bnf_dip')).toBe('bnf_dip');
   });
   it('NEGATIVE: not a tile board; not a Gajjala page; not hidden, not retired; the ⚡ pin is exempt with a reason', () => {
@@ -102,7 +105,8 @@ describe('🇯🇵 the page', () => {
     const keys = tabKeys(container);
     expect(keys).toEqual(CM_TABS.filter((t) => !isRetiredTab(t) && !isHiddenTab(t)));
     expect(keys.indexOf('bnf_dip')).toBe(keys.indexOf('oversold') + 1);
-    expect(keys.indexOf('gajjala')).toBe(keys.indexOf('bnf_dip') + 1);
+    expect(keys.indexOf('golden_cross')).toBe(keys.indexOf('bnf_dip') + 1);   // RE-PINNED 2026-12-20 (golden-cross spec §4 main-session)
+    expect(keys.indexOf('gajjala')).toBe(keys.indexOf('golden_cross') + 1);
   });
   it('offered to a loaded non-owner too (not owner-only)', async () => {
     USER.user = { email: 'x', is_admin: true, is_primary_admin: false };

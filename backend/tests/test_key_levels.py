@@ -779,7 +779,15 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # 🏎️ DM next-in-line ledger (2026-12-19, WIDENED — dmnext spec §3.3): calendar_days /
            # record use KL.prev_market_day and KL._is_market_day for the house calendar ONLY
            # (lazy imports) — no level, chip or tile read, never on a push or lane path
-           "chart_maps/dm_next_store.py"}
+           "chart_maps/dm_next_store.py",
+           # 📈 Golden Cross tab (2026-12-20, WIDENED — golden_cross spec §3.1): display only, reuses
+           # the session / closed-bar engine (ET / ROLL_AT / levels_session, closed_frame /
+           # _norm_index / _f) and prev_market_day for the read day — no level, chip or tile read,
+           # never on a push or lane path
+           "chart_maps/golden_cross_tab.py",
+           # 📈 its read-only probe (2026-12-20, WIDENED): the same session / closed-bar engine the
+           # tab uses, pinned equal to it; never writes to the app, never sends
+           "scripts/golden_cross_probe.py"}
 
 
 def test_import_guard_display_only():

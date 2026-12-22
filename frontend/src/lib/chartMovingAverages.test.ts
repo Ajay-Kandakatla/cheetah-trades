@@ -47,9 +47,13 @@ describe('the three families', () => {
     const added = OVERLAY_GROUPS.filter((g) => MA_KEYS.includes(g.key));
     expect(added.map((g) => g.key)).toEqual(MA_KEYS);
     expect(added.map((g) => g.label)).toEqual(['9 EMA', '20 SMA', '200 SMA']);
-    // Rule #1: no 50, no 21, no 10 sneaking in "for completeness".
-    expect(OVERLAY_GROUPS.some((g) => /\b(10|21|50|100)\s*(EMA|SMA|MA)\b/i.test(g.label)))
+    // Rule #1: no 21, no 10, no 100 sneaking in "for completeness".
+    // RE-PINNED 2026-12-20 — the 50 SMA is his (golden-cross spec §4 main-session),
+    // drawn on the 📈 Golden Cross tab only; it is its own group, not one of these three.
+    expect(OVERLAY_GROUPS.some((g) => /\b(10|21|100)\s*(EMA|SMA|MA)\b/i.test(g.label)))
       .toBe(false);
+    expect(OVERLAY_GROUPS.filter((g) => /\b50\s*(EMA|SMA|MA)\b/i.test(g.label)).map((g) => g.key))
+      .toEqual(['sma50']);
   });
 
   it('owns one tone each, and no family shares a tone with another', () => {

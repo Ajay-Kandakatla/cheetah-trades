@@ -19,6 +19,8 @@ other tile key are byte-identical with and without them.
 **Three periods, and they are his three** (Rule #1). No 50, no 21, no 10 "for
 completeness".
 
+*2026-12-20:* a 50 SMA now exists, his ask ("Where 50day MA crosses over 200 MA?"), and it is drawn on the 📈 Golden Cross tab only (`sma50` in `frontend/src/lib/chartOverlays.ts`); every other tab still shows the three above.
+
 ---
 
 ## What ships

@@ -127,7 +127,8 @@ def test_01_tab_sits_right_after_key_levels_and_nothing_else_moved():
     assert tuple(t for t in B.TABS
                  if t not in ("dual_momentum", "ath", "resiliency", "fallen", "drop10",
                               "high_beta",
-                              "doji_sweep")) == TABS_BEFORE   # WIDENED 2026-10-16 — 🕯️ doji_sweep appended to board.TABS
+                              "doji_sweep",      # WIDENED 2026-10-16 — 🕯️ doji_sweep appended to board.TABS
+                              "golden_cross")) == TABS_BEFORE   # WIDENED 2026-12-20 — 📈 golden_cross appended
 
 
 # --------------------------------------------------------------------------

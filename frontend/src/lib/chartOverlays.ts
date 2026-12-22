@@ -103,8 +103,10 @@ export const OVERLAY_GROUPS: OverlayGroup[] = [
   // our charts as check boxes.." THREE families, not one, because he asked for
   // three boxes — hiding the 200 must not take the 9 with it.
   //
-  // No 50, no 21, no 10. The periods are his (Rule #1), and each line is a
-  // DRAWING: nothing sorts, filters, gates or alerts on it (Rule #10).
+  // No 21, no 10. The periods are his (Rule #1), and each line is a DRAWING:
+  // nothing sorts, filters, gates or alerts on it (Rule #10). The 50 is his
+  // too, 2026-12-20 ("Where 50day MA crosses over 200 MA?"), and it is drawn
+  // on the 📈 Golden Cross tab only — the family below `sma200`.
   { key: 'ema9', label: '9 EMA', swatch: '#FACC15',   // = EMA_BOLD.ema9 (yellow, the videos' 9 — 2026-11-15)
     hint: 'the 9-day exponential moving average of the close — a fast line that weights recent closes most; a drawing, not a signal',
     lineTones: ['ema9'] },
@@ -119,6 +121,12 @@ export const OVERLAY_GROUPS: OverlayGroup[] = [
   { key: 'sma200', label: '200 SMA', swatch: 'var(--gold, #c9a227)',
     hint: 'the plain 200-day average of the close — the same 200-day simple average Minervini’s trend template and the SEPA gate read. Drawn only where 200 closes exist; the first 199 bars of a frame are a gap, not a guess.',
     lineTones: ['sma200'] },
+  // 📈 Golden Cross (Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where 50day MA crosses over
+  // 200 MA?"). SIMPLE, like the 200 beside it; the backend serves the curve on that tab's tiles only. The swatch is an
+  // existing token (--cm-vcp) — which blue the 50 wears is HIS CALL 7 of the spec. A drawing, not a signal.
+  { key: 'sma50', label: '50 SMA', swatch: 'var(--cm-vcp, #2563eb)',
+    hint: 'the plain 50-day average of the close — drawn on the 📈 Golden Cross tab, where it is one half of the cross; a drawing, not a signal',
+    lineTones: ['sma50'] },
   // 🔑 Key levels (Ajay 2026-09-25): "Can you build be key levels in to our
   // charts? … With check box give it a brigh color in the chart. I wanna know
   // when key levels are broken for a stock." Owned by TONE ONLY — no
@@ -166,6 +174,8 @@ export const OVERLAY_GROUPS: OverlayGroup[] = [
  *  persists from then on. */
 export const DEFAULT_ON = ['demand', 'supply', 'board', 'order_block', 'position',
   'ema9', 'sma20', 'sma200',
+  // 📈 The 50 SMA (2026-12-20) is ON by the same rule — a drawing he asked for by name. ON-by-default: no LS_KEY bump.
+  'sma50',
   // 🔑 Key levels (2026-09-25) are ON by the same rule: a drawing he asked for
   // by name ("give it a brigh color in the chart"), gating nothing. A saved v2
   // hidden-set cannot list a key that did not exist, so no LS_KEY bump.
@@ -222,14 +232,24 @@ export function tabFamily(tab: string): string | undefined {
     : tab === 'key_levels' ? 'key_levels' : undefined;
 }
 
-/** `hidden` minus the tab's own family. Returns the SAME set when there is
+/** Every family a TAB is about (2026-12-20). The 📈 Golden Cross tab exists
+ *  for TWO lines — the cross is the 50 over the 200 — so both are forced
+ *  visible and locked there; every other tab keeps `tabFamily`'s one (or none).
+ *  `tabFamily` itself is unchanged. */
+export function tabFamilies(tab: string): string[] {
+  if (tab === 'golden_cross') return ['sma50', 'sma200'];
+  const fam = tabFamily(tab);
+  return fam ? [fam] : [];
+}
+
+/** `hidden` minus the tab's own families. Returns the SAME set when there is
  *  nothing to force, so the common case allocates nothing and memo keys on
  *  identity still hold. */
 export function hiddenForTab(hidden: Set<string>, tab: string): Set<string> {
-  const fam = tabFamily(tab);
-  if (!fam || !hidden.has(fam)) return hidden;
+  const fams = tabFamilies(tab).filter((f) => hidden.has(f));
+  if (!fams.length) return hidden;
   const next = new Set(hidden);
-  next.delete(fam);
+  for (const f of fams) next.delete(f);
   return next;
 }
 

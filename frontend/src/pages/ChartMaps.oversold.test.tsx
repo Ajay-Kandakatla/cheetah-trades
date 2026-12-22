@@ -54,11 +54,13 @@ const boardCalls = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u
 
 describe('🪫 the registry', () => {
   // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip now sits between 🪫 and 🚩 (bnftab spec §3.C.2); 🚩 no longer directly follows 🪫
-  it('sits once, right after high_beta, with bnf_dip right after it and gajjala right after that', () => {
+  // RE-PINNED 2026-12-20 — 📈 golden_cross now sits between 🇯🇵 bnf_dip and 🚩 gajjala (golden-cross spec §4 main-session)
+  it('sits once, right after high_beta, with bnf_dip, then golden_cross, then gajjala right after it', () => {
     expect(CM_TABS.filter((t) => t === 'oversold')).toHaveLength(1);
     expect(CM_TABS.indexOf('oversold')).toBe(CM_TABS.indexOf('high_beta') + 1);
     expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('golden_cross')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('golden_cross') + 1);
     expect(parseTab('oversold')).toBe('oversold');
   });
   it('NEGATIVE: not a tile board; not a Gajjala page; the ⚡ pin is exempt with a reason', () => {

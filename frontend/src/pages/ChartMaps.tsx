@@ -115,6 +115,9 @@ import { HB_ALL_PARAM, HB_ALL_ON, HB_DIR_PARAM, HB_FILTER_PARAM, HB_MODE_PARAM, 
 import { depthToSend } from '../lib/fallen';
 import DojiSweepBoardNote from '../components/DojiSweepBoardNote';
 import { DJ_BODY_PARAM, DJ_FILTER_PARAM, djBodyToSend, djFiltersParam, parseDjFilters, type DjFilterKey } from '../lib/dojiSweep';
+import GoldenCrossBoardNote from '../components/GoldenCrossBoardNote';   // 📈 2026-12-20 (golden_cross spec §3.5)
+import { GC_ANGLE_PARAM, GC_MACD_PARAM, GC_TAB, gcAngleParam, gcMacdParam, parseGcAngle, parseGcMacd,
+         partitionGoldenCross } from '../lib/goldenCross';
 import { RES_FILTER_PARAM, RES_MODE_PARAM, parseResFilters, parseResMode, resFiltersParam, type ResFilterKey } from '../lib/resiliencyFilters';
 import UndervalueViewNote from '../components/UndervalueViewNote';
 import { UV_VIEW_PARAM, UV_VIEW_PSG, parseUvView, uvViewParam } from '../lib/undervalueView';
@@ -125,7 +128,7 @@ import GgRunChartHost from '../components/GgRunChartHost';
 import IndexZones from '../components/IndexZones';
 import OverlayLegend from '../components/OverlayLegend';
 import { filterForGrid, filterTile, hiddenForTab, loadHidden, presentGroups,
-         saveHidden, studiesWanted, tabFamily } from '../lib/chartOverlays';
+         saveHidden, studiesWanted, tabFamilies } from '../lib/chartOverlays';
 
 /** Stable empty set so `lockedOverlays` keeps identity on every non-🌀 tab. */
 const EMPTY_LOCK: Set<string> = new Set();
@@ -720,6 +723,39 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   /* 🕯️ Doji Sweep body switch (`?dj_body=`) — the 📉 depth rule: rides on this
    * tab only, absent = the served default step, pressed = the served `on`. */
   const djBody = tab === 'doji_sweep' ? (params.get(DJ_BODY_PARAM) || undefined) : undefined;
+  /* 📈 Golden Cross filters (Ajay 2026-12-20: "May be worth showing MAC D to be over the zero line? to find the right
+   * uptrends?" · the angle: "Show all, I pick"). URL-ONLY and CLIENT-ONLY: `gc_macd` / `gc_angle` hide drawn tiles in
+   * the browser, are never sent to the server and are not in `load`'s deps — a tick or a slide fires no refetch. Each
+   * setter writes ONLY what gcMacdParam / gcAngleParam return (null → the key is deleted), so the default view's URL
+   * stays clean; "show all" clears both in ONE navigation. */
+  const gcMacdOnly = parseGcMacd(params.get(GC_MACD_PARAM));
+  const gcMinAngle = parseGcAngle(params.get(GC_ANGLE_PARAM));
+  const setGcMacd = useCallback((on: boolean) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const val = gcMacdParam(on);
+      if (val) next.set(GC_MACD_PARAM, val); else next.delete(GC_MACD_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+  const setGcAngle = useCallback((n: number) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const val = gcAngleParam(n);
+      if (val) next.set(GC_ANGLE_PARAM, val); else next.delete(GC_ANGLE_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+  const gcShowAll = useCallback(() => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const m = gcMacdParam(false);
+      if (m) next.set(GC_MACD_PARAM, m); else next.delete(GC_MACD_PARAM);
+      const a = gcAngleParam(0);
+      if (a) next.set(GC_ANGLE_PARAM, a); else next.delete(GC_ANGLE_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
 
   const DEEP_TAB = tab === 'deep_demand';
   const levelSel = useMemo(() => parseLevels(params.get('levels')), [params]);
@@ -809,9 +845,10 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   const wantStudies = studiesWanted(hiddenOverlays);
   const tabHidden = useMemo(
     () => hiddenForTab(hiddenOverlays, tab), [hiddenOverlays, tab]);
+  /* 📈 Golden Cross (2026-12-20) locks TWO families — the 50 and the 200 are the cross — via `tabFamilies`. */
   const lockedOverlays = useMemo(() => {
-    const fam = tabFamily(tab);
-    return fam ? new Set([fam]) : EMPTY_LOCK;
+    const fams = tabFamilies(tab);
+    return fams.length ? new Set(fams) : EMPTY_LOCK;
   }, [tab]);
 
   const boardSeq = useRef(0);
@@ -942,7 +979,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   const demandProgress = useDemandScanProgress(
     data?.universe_key || universe, Boolean(data?.warming) && tab !== 'ict' && tab !== 'key_levels'
       && tab !== 'dual_momentum' && tab !== 'ath' && tab !== 'drop10' && tab !== 'fallen' && tab !== 'resiliency'
-      && tab !== 'high_beta' && tab !== 'doji_sweep');
+      && tab !== 'high_beta' && tab !== 'doji_sweep' && tab !== 'golden_cross');
 
   /* Live cards (2026-10-16). Ajay, three messages:
    *   "Can you make this chart more live please like when its 24 hour or todays entry"
@@ -1153,16 +1190,25 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    *
    * 📁 holdings is exempt and never reaches here: that tab renders its own
    * board, which never hides a position. */
+  /* 📈 Golden Cross (2026-12-20): the two URL filters hide DRAWN tiles before the 🎯 / ⚡ steps — a stable partition,
+   * the served order kept. On every other tab, and on this tab's default view (both filters off), `cutTiles` IS
+   * `tiles` (same array), so nothing downstream re-renders or changes. The count line is GoldenCrossBoardNote's. */
+  const gcPart = useMemo(
+    () => (tab === GC_TAB
+      ? partitionGoldenCross(tiles, (t) => t.golden_cross, { macdOnly: gcMacdOnly, minAngle: gcMinAngle })
+      : null),
+    [tab, tiles, gcMacdOnly, gcMinAngle]);
+  const cutTiles = gcPart ? gcPart.rows : tiles;
   const tileReads = useMemo(() => {
     const m = new Map<string, EnterableRead | null | undefined>();
-    for (const t of tiles) if (t.symbol) m.set(String(t.symbol).toUpperCase(), t.enterable ?? null);
+    for (const t of cutTiles) if (t.symbol) m.set(String(t.symbol).toUpperCase(), t.enterable ?? null);
     return m;
-  }, [tiles]);
+  }, [cutTiles]);
   const tilePart = useMemo(
-    () => partitionEnterable(tiles, (t) => t.symbol, tileReads,
+    () => partitionEnterable(cutTiles, (t) => t.symbol, tileReads,
                              enterableOnlyHere && enterableKind !== 'n/a' && tab !== 'holdings',
                              unhide),
-    [tiles, tileReads, enterableOnlyHere, enterableKind, tab, unhide]);
+    [cutTiles, tileReads, enterableOnlyHere, enterableKind, tab, unhide]);
   /* ⚡ The pin runs on what the 🎯 cut already SHOWS — a stable partition, so
    * the ON grid is a permutation of the OFF grid and nothing is hidden. The
    * checkbox count is `pinned`, i.e. exactly the names the pin moves. A ⚡ name
@@ -1171,8 +1217,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
     () => pinBurst(tilePart.rows, (t) => t.burst, burstOn),
     [tilePart.rows, burstOn]);
   const burstBehind = useMemo(
-    () => tiles.filter((t) => isBurst(t.burst)).length - burstPin.pinned,
-    [tiles, burstPin.pinned]);
+    () => cutTiles.filter((t) => isBurst(t.burst)).length - burstPin.pinned,
+    [cutTiles, burstPin.pinned]);
 
   /* The TWO controls both called "room" (spec §2.4). The `?room=` floor runs on
    * the SERVER against the live print and decides which tiles come back at all;
@@ -1374,6 +1420,13 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         * pressed = the served `sort`, a click through `setSortParam`. It also
         * carries the warming line, so the generic demand counter is skipped. */}
       {tab === 'ath' && <AthBoardNote board={data?.ath_board ?? null} sorts={data?.sorts} sort={data?.sort} onSort={setSortParam} />}
+      {/* 📈 Golden Cross (2026-12-20): the served header, the MACD box and the angle slider (URL-only, client-only —
+        * no refetch), the hidden-count line while a filter is on, and the closed ⓘ fold of served lines. It also
+        * carries the warming line, so the generic demand counter is skipped. Every word is served. */}
+      {tab === 'golden_cross' && <GoldenCrossBoardNote board={data?.golden_cross_board ?? null}
+                                                       macdOnly={gcMacdOnly} onMacdOnly={setGcMacd}
+                                                       minAngle={gcMinAngle} onMinAngle={setGcAngle}
+                                                       onShowAll={gcShowAll} part={gcPart} />}
       {/* 🛡️ Resiliency tab (2026-09-30): the served header, today's data-day
         * line, the rules, the boxes and the UNMEASURED note, plus the four-way
         * order toggle — labels from the served `sorts`, pressed = the served
@@ -2203,6 +2256,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       : data?.warming && tab === 'high_beta' ? null
       /* 🕯️ Doji Sweep warms its own memo — DojiSweepBoardNote prints its warming line. */
       : data?.warming && tab === 'doji_sweep' ? null
+      /* 📈 Golden Cross warms its own memo — GoldenCrossBoardNote prints its warming line. */
+      : data?.warming && tab === 'golden_cross' ? null
       /* 🏎️ Dual Momentum warms its own memo (the page's engine, not the demand
        * scan) — its served warming line is printed by DualMomentumBoardNote. */
       : data?.warming && tab !== 'key_levels' ? (

@@ -245,6 +245,7 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-12-09 | 🪫 Oversold (`oversold`) | right after 🎢 High Beta, before 🚩 Gajjala's — no usage yet (HIS CALL #2 in the oversold spec; doc `docs/chart_maps/oversold_tab_2026_12_09.md`) |
 | 2026-12-10 | 🇯🇵 BNF 25-day dip (`bnf_dip`) | right after 🪫 Oversold, before 🚩 Gajjala's (🚩 moves one slot right) — no usage yet (HIS CALL #15 in the bnftab spec; doc `docs/chart_maps/bnf_dip_tab_2026_12_10.md`) |
 | 2026-12-16 | 📑 Filings (`filings`) | right after 📰 News, before 🚀 Explosive Growth (🔥 Hottest → 📰 News → 📑 Filings) — one inserted slot, no other tab moves; no usage yet (HIS CALL #1 in the filings spec; doc `docs/chart_maps/filings_tab_2026_12_16.md`) |
+| 2026-12-20 | 📈 Golden Cross (`golden_cross`) | right after 🇯🇵 BNF 25-day dip, immediately before 🚩 Gajjala's — his "left of Gajjala" (🚩 moves one slot right) — no usage yet (HIS CALL 6 in the golden_cross spec; docs `docs/chart_maps/golden_cross_tab_2026_12_20.md` + `_board_` / `_frontend_`) |
 
 **2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
 tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
@@ -267,6 +268,19 @@ nothing on it is measured; no alert, no push. Its slot is not earned yet: `tabUs
 Pins: `chartMaps.test.ts` (52 tabs), `momentumBurst.test.ts` (29 non-board tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx`
 (`NO_HOUSE_CONTROL_TABS`), `scripts/contracts.mjs` ("📑 Filings tab (2026-12-16)"),
 `components/FilingsTab.realpayload.test.tsx` (the real 12-16 payload through the component).
+
+**2026-12-20 — 📈 Golden Cross.** Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where 50day MA
+crosses over 200 MA? I need this in chart maps left of Gajjala.. Even if the cross happened with in a week show me
+that..". The tab takes the slot right after 🇯🇵 BNF 25-day dip, immediately left of 🚩 Gajjala's, which moves one slot
+right; no other tab moves (the order array changes by exactly one inserted entry). 🔴 Outside Gajjala's playbook — it
+joins none of the Gajjala tab groups and is not hidden. Unlike 🪫 / 🇯🇵 / 📑 it IS a tile board (not in `isBoardTab`'s
+exempt list): `GET /chart-maps?tab=golden_cross` through the existing dispatcher, `PatternChart` tiles with the 50-day
+and 200-day overlays forced on and the `ma_cross` marker; the MACD-above-zero tick and the min-angle slider filter the
+served tiles in the browser and both start OFF. Every rule, count and sentence is served by
+`backend/chart_maps/golden_cross_tab.py`; no push (`membership.SKIP_TABS`). Its slot is not earned yet: `tabUsageKey`
+counts it from the first open. Pins (re-pinned with the tab): `chartMaps.test.ts` (53 tabs), `ChartMaps.bnfDip.test.tsx`,
+`ChartMaps.oversold.test.tsx`, `scripts/contracts.mjs` (tab adjacency `bnf_dip` → `golden_cross` → `gajjala`, and
+"📈 Golden Cross tab (2026-12-20)"), `lib/newFeatures.golden_cross.test.ts` (the ✨ entry).
 
 ### 🔑 Key Levels (2026-09-28)
 

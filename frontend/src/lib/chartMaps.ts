@@ -37,11 +37,12 @@ import { HB_ALL_ON, HB_ALL_PARAM, HB_DIR_PARAM, HB_FILTER_PARAM, HB_MODE_PARAM, 
 import type { CmHbTileFilter, CmHighBetaBoard, CmHighBetaRead, CmHighBetaRow } from './highBeta';
 import type { CmDojiSweepBoard, CmDojiSweepRead } from './dojiSweep';
 import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
+import type { CmGoldenCrossBoard, CmGoldenCrossRead } from './goldenCross';   // 📈 2026-12-20 (golden_cross spec §3.6)
 import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -158,6 +159,14 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // A LEAD, not proven. Label and slot are his call (bnftab spec HIS CALL #15);
   // tabUsageKey counts it from the first open.
   'bnf_dip',
+  // 📈 Golden Cross (Ajay 2026-12-20: "Also can you give me a new page for
+  // Golden cross. Where 50day MA crosses over 200 MA? I need this in chart
+  // maps left of Gajjala.."). Right after 🇯🇵 BNF 25-day dip, immediately
+  // before 🚩 Gajjala's — his "left of Gajjala". A tile board on
+  // /chart-maps?tab=golden_cross; 🔴 outside GG; display only, no push. Label
+  // and slot are his call (golden_cross spec HIS CALL 6); tabUsageKey counts it
+  // from the first open.
+  'golden_cross',
   // 🚩 Gajjala's (Ajay 2026-10-13: "Now can you build a new tab and build sub
   // tabs for it with multiple strategies. Name the Tab Gajjala's"). Right
   // after 🔻 Down 10%+ today, before 〰️ 9 EMA · W/M — TAB ORDER IS EARNED;
@@ -613,6 +622,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
     label: '\u{1F1EF}\u{1F1F5} BNF 25-day dip',
     blurb: '\u{1F1EF}\u{1F1F5} BNF\u2019s dip-under-the-average setup, in one table \u2014 a LEAD, not proven. Ajay 2026-12-09: "can you back test this strategey" \u00B7 2026-12-10: "Creat a new tab for BNF\'s strategy". Every rule and number is served. Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
+  // 📈 Golden Cross (Ajay 2026-12-20, golden_cross spec §3.6). Every rule, number and count on the BOARD is served by
+  // backend chart_maps/golden_cross_tab.py; this blurb carries his asks verbatim and no rule number. Label = backend
+  // golden_cross_tab.TAB_LABEL (contracts). 🔴 outside GG; display only; nothing here alerts, sizes or enters.
+  golden_cross: {
+    label: '\u{1F4C8} Golden Cross',
+    blurb: '\u{1F4C8} Fresh crosses of the 50-day average over the 200-day average, as charts \u2014 every rule, number and count is served with the board. Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where 50day MA crosses over 200 MA? I need this in chart maps left of Gajjala.. Even if the cross happened with in a week show me that.." \u00B7 "The cross has to be angled really well like atleast 50%" \u00B7 "In an uptrend" \u00B7 "Show all, I pick" \u00B7 "May be worth showing MAC D to be over the zero line? to find the right uptrends?". Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
   // 📑 Filings (Ajay 2026-12-16, filings spec §3.5). Every row, count and note on the TABLE is served by backend
   // filing_tracker/board.py; label = backend board.TAB_LABEL (contracts). 🔴 outside GG; a list, not a measured read.
   filings: {
@@ -914,6 +930,9 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   // SEPA gate both read the 200-day SMA, so the drawn line is the same number
   // as the gate that put the name on the board.
   | 'ema9' | 'sma20' | 'sma200'
+  // 📈 Golden Cross (2026-12-20, Ajay: "Where 50day MA crosses over 200 MA?"): the 50-day SIMPLE average, its own tone
+  // so its own checkbox; served on that tab's tiles only (chart_maps/golden_cross_tab).
+  | 'sma50'
   // 🚩 Gajjala's tab (2026-10-13): his 21 EMA (GG S8 25:36 "this is the 9 EMA,
   // this is the 21 EMA"). It rides ONLY his 5-/15-minute tiles, served by
   // chart_maps/gajjala — never the global ledger, which carries Ajay's three
@@ -1566,6 +1585,10 @@ export type CmTile = {
    *  chart_maps/doji_sweep_tab.tile_block (+ `zone`, added by the board).
    *  Absent on every other tab. UNMEASURED. */
   doji_sweep?: CmDojiSweepRead | null;
+  /** 📈 Golden Cross tab only (2026-12-20): the cross read — date, sessions ago, the two averages, the angle, the
+   *  200-day direction, the MACD read — served by chart_maps/golden_cross_tab. The page's two filters read it; the
+   *  card's words are the served badges / stats. Absent on every other tab. */
+  golden_cross?: CmGoldenCrossRead | null;
   /** 🎢 High Beta tab only: the five boxes' per-tile read, server-decided. */
   hb_filter?: CmHbTileFilter | null;
   /** 📉 Down 40%+ tab only (2026-10-02): Bonde's pick legs exactly as the 📈
@@ -2038,6 +2061,9 @@ export type CmBoard = {
    *  order line / count line / body switch / chips / reads legend / held-out
    *  names DojiSweepBoardNote prints. Absent on every other tab. */
   doji_sweep_board?: CmDojiSweepBoard | null;
+  /** 📈 Golden Cross tab only (2026-12-20): the served header / controls' words / counts / ⓘ lines
+   *  GoldenCrossBoardNote prints. Absent on every other tab. */
+  golden_cross_board?: CmGoldenCrossBoard | null;
   /** 🎢 High Beta tab only (A1): a compact row for EVERY listed name left
    *  after the view, the boxes and the floor, in the served order — the
    *  table above the charts. Absent on every other tab. */
@@ -3100,6 +3126,8 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   // `layoutLabels` drops a 1 that cannot fit; the coloured LINE still draws,
   // which is the part he asked for — only its text yields.
   ema9: 1, sma20: 1, sma200: 1,
+  // 📈 the 50 SMA (2026-12-20) yields like the other MAs.
+  sma50: 1,
   // 🚩 his 21 EMA (2026-10-13) yields like the other MAs.
   ema21: 1,
   // His own numbers on his own chart are never dropped for a study label.
@@ -3542,6 +3570,9 @@ export function toneColor(tone: CmLineTone): string {
   if (tone === 'ema9') return EMA_BOLD.ema9.color;
   if (tone === 'sma20') return 'var(--cm-mint, #6ee7b7)';
   if (tone === 'sma200') return 'var(--gold, #c9a227)';
+  // 📈 Golden Cross 50 SMA (2026-12-20): an existing token, the same its checkbox swatch shows — no new hex. That blue
+  // was the 9 EMA's until 2026-11-15; which blue the 50 wears is HIS CALL 7 of the golden_cross spec.
+  if (tone === 'sma50') return 'var(--cm-vcp, #2563eb)';
   // 🚩 Gajjala's 21 EMA: PURPLE like the replay videos (2026-11-15, his word) — was amber, which read as the videos' 9.
   if (tone === 'ema21') return EMA_BOLD.ema21.color;
   // 🔑 Key levels (2026-09-25): the bright fuchsia he asked for ("give it a

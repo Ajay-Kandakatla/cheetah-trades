@@ -800,6 +800,8 @@ describe('the Earnings Flow tab', () => {
        'oversold',
        // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold, before 🚩 gajjala (Ajay: "Creat a new tab for BNF's strategy").
        'bnf_dip',
+       // RE-PINNED 2026-12-20 — 📈 golden_cross right after 🇯🇵 bnf_dip, before 🚩 gajjala (golden-cross spec §4 main-session; Ajay: "May be worth showing MAC D to be over the zero line?").
+       'golden_cross',
        // 🚩 Gajjala's 2026-10-13 — right after Down 10%+ today, mid-pack for
        // the same no-usage-yet reason (gajjala spec §7 #18, his call).
        'gajjala',
@@ -1871,7 +1873,7 @@ describe('tab order — most-used first', () => {
     // WIDENED 2026-12-07 — 🧱 order_flow right after 🎬 replays (orderflow-tab spec §7 #11)
     // WIDENED 2026-12-09 — 🪫 oversold right after 🎢 high_beta (oversold spec §4.5)
     // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold (bnftab spec §4.3)
-    expect(CM_TABS).toHaveLength(52);   // RE-PINNED 2026-12-16 +filings (filings spec §1.5); RE-PINNED 2026-12-13 +stockfessor (stockfessor spec §1.6); +gajjala_aplus 2026-12-13 (ptag spec §4.6); +bnf_dip 2026-12-10; +oversold 2026-12-09; +high_adr 2026-12-07; +order_flow 2026-12-07; +replays 2026-11-17; +gajjala_watch 2026-11-15; +long_term 2026-11-12; +luk 2026-11-01; +gajjala_audited 2026-11-01; +gajjala_1m 2026-10-27; +doji_sweep 2026-10-16; +high_beta 2026-10-14; +gajjala 2026-10-13; +drop10 2026-10-05; +fallen 2026-10-02; +resiliency 2026-09-30; +ath 2026-09-29; +dual_momentum 2026-09-29; +key_levels 2026-09-28; +hot_sectors, +growth 2026-09-11; +gnt 2026-09-12; +keltner, +amd, +bonde 2026-09-13; +holdings 2026-09-14; +ipo, +potus 2026-09-20; +ema_frames 2026-09-23; +news 2026-09-24
+    expect(CM_TABS).toHaveLength(53);   // RE-PINNED 2026-12-20 +golden_cross (golden-cross spec §4 main-session); RE-PINNED 2026-12-16 +filings (filings spec §1.5); RE-PINNED 2026-12-13 +stockfessor (stockfessor spec §1.6); +gajjala_aplus 2026-12-13 (ptag spec §4.6); +bnf_dip 2026-12-10; +oversold 2026-12-09; +high_adr 2026-12-07; +order_flow 2026-12-07; +replays 2026-11-17; +gajjala_watch 2026-11-15; +long_term 2026-11-12; +luk 2026-11-01; +gajjala_audited 2026-11-01; +gajjala_1m 2026-10-27; +doji_sweep 2026-10-16; +high_beta 2026-10-14; +gajjala 2026-10-13; +drop10 2026-10-05; +fallen 2026-10-02; +resiliency 2026-09-30; +ath 2026-09-29; +dual_momentum 2026-09-29; +key_levels 2026-09-28; +hot_sectors, +growth 2026-09-11; +gnt 2026-09-12; +keltner, +amd, +bonde 2026-09-13; +holdings 2026-09-14; +ipo, +potus 2026-09-20; +ema_frames 2026-09-23; +news 2026-09-24
     expect(CM_TABS).not.toContain('supply');
     expect(Object.keys(TAB_META).filter((k) => k !== 'supply').sort()).toEqual([...CM_TABS].sort());
   });
@@ -2378,7 +2380,7 @@ describe('the 🏎️ Dual Momentum tab', () => {
   });
 
   it('NEGATIVE: the order is unchanged except the insertion; the lead three are unchanged', () => {
-    expect(CM_TABS.filter((t) => t !== 'dual_momentum' && t !== 'ath' && t !== 'resiliency' && t !== 'fallen' && t !== 'drop10' && t !== 'gajjala' && t !== 'high_beta' && t !== 'doji_sweep' && t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'luk' && t !== 'long_term' && t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'high_adr' && t !== 'oversold' && t !== 'bnf_dip' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'filings')).toEqual(CM_TABS_6D3AD93);   // RE-PINNED 2026-12-16 — 📑 filings right after 📰 news (filings spec §1.5)   // RE-PINNED 2026-12-13 — 🎓 stockfessor right after 🥇 luk (stockfessor spec §1.6)   // RE-PINNED 2026-12-13 — 🅰️ gajjala_aplus right after 👀 gajjala_watch (ptag spec §4.6)   // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold   // WIDENED 2026-12-09 — 🪫 oversold right after 🎢 high_beta   // WIDENED 2026-12-07 — 🧱 order_flow right after 🎬 replays (orderflow-tab spec §7 #11)   // WIDENED 2026-11-17 — 🎬 replays right after 📅 long_term (replays spec §7 #2, his call); WIDENED 2026-11-15 — 👀 gajjala_watch after 🚩 gajjala_1m; WIDENED 2026-11-12 — 📅 long_term after 🚀 growth; WIDENED 2026-10-16 — 🕯️ doji_sweep after 🚩 gajjala; WIDENED 2026-10-27 — 🚩 gajjala_1m after 🚩 gajjala; WIDENED 2026-11-01 — 🧪 gajjala_audited after 🚩 gajjala; WIDENED 2026-11-01 — 🥇 luk after 🚩 gajjala_1m
+    expect(CM_TABS.filter((t) => t !== 'dual_momentum' && t !== 'ath' && t !== 'resiliency' && t !== 'fallen' && t !== 'drop10' && t !== 'gajjala' && t !== 'high_beta' && t !== 'doji_sweep' && t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'luk' && t !== 'long_term' && t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'high_adr' && t !== 'oversold' && t !== 'bnf_dip' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'filings' && t !== 'golden_cross')).toEqual(CM_TABS_6D3AD93);   // RE-PINNED 2026-12-20 — 📈 golden_cross right after 🇯🇵 bnf_dip (golden-cross spec §4 main-session)   // RE-PINNED 2026-12-16 — 📑 filings right after 📰 news (filings spec §1.5)   // RE-PINNED 2026-12-13 — 🎓 stockfessor right after 🥇 luk (stockfessor spec §1.6)   // RE-PINNED 2026-12-13 — 🅰️ gajjala_aplus right after 👀 gajjala_watch (ptag spec §4.6)   // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold   // WIDENED 2026-12-09 — 🪫 oversold right after 🎢 high_beta   // WIDENED 2026-12-07 — 🧱 order_flow right after 🎬 replays (orderflow-tab spec §7 #11)   // WIDENED 2026-11-17 — 🎬 replays right after 📅 long_term (replays spec §7 #2, his call); WIDENED 2026-11-15 — 👀 gajjala_watch after 🚩 gajjala_1m; WIDENED 2026-11-12 — 📅 long_term after 🚀 growth; WIDENED 2026-10-16 — 🕯️ doji_sweep after 🚩 gajjala; WIDENED 2026-10-27 — 🚩 gajjala_1m after 🚩 gajjala; WIDENED 2026-11-01 — 🧪 gajjala_audited after 🚩 gajjala; WIDENED 2026-11-01 — 🥇 luk after 🚩 gajjala_1m
     expect(CM_TABS.slice(0, 3)).toEqual(['zones', 'deep_demand', 'quick_bounce']);
     expect(CM_TABS.filter((t) => t === 'dual_momentum')).toHaveLength(1);
   });
@@ -2644,7 +2646,11 @@ describe("🚩 Gajjala's tab registry", () => {
     expect(CM_TABS.indexOf('oversold')).toBe(CM_TABS.indexOf('high_beta') + 1);
     // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip between 🪫 oversold and 🚩 gajjala (bnftab spec §3.C.2)
     expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    // RE-PINNED 2026-12-20 — 📈 golden_cross between 🇯🇵 bnf_dip and 🚩 gajjala (golden-cross spec §4 main-session)
+    expect(CM_TABS.indexOf('golden_cross')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('golden_cross') + 1);
+    // NEGATIVE: bnf_dip no longer sits directly before gajjala
+    expect(CM_TABS.indexOf('gajjala')).not.toBe(CM_TABS.indexOf('bnf_dip') + 1);
     // WIDENED 2026-10-16 — 🕯️ doji_sweep after 🚩 gajjala; WIDENED 2026-10-27 — 🚩 gajjala_1m between them (BUILD_SPEC27)
     // WIDENED 2026-11-01 — 🧪 gajjala_audited right after 🚩 gajjala, before gajjala_1m (gg-audited spec §3.8)
     expect(CM_TABS.indexOf('gajjala_audited')).toBe(CM_TABS.indexOf('gajjala') + 1);
@@ -2878,9 +2884,11 @@ describe('🎢 High Beta tab registry (2026-10-14)', () => {
     expect(CM_TABS.indexOf('high_beta')).toBe(CM_TABS.indexOf('drop10') + 1);
     // RE-PINNED 2026-12-09 — 🪫 oversold took the slot right after 🎢
     expect(CM_TABS.indexOf('oversold')).toBe(CM_TABS.indexOf('high_beta') + 1);
-    // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold; 🚩 gajjala follows it (bnftab spec §3.C.2)
+    // RE-PINNED 2026-12-10 — 🇯🇵 bnf_dip right after 🪫 oversold (bnftab spec §3.C.2)
     expect(CM_TABS.indexOf('bnf_dip')).toBe(CM_TABS.indexOf('oversold') + 1);
-    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    // RE-PINNED 2026-12-20 — 📈 golden_cross between 🇯🇵 bnf_dip and 🚩 gajjala (golden-cross spec §4 main-session)
+    expect(CM_TABS.indexOf('golden_cross')).toBe(CM_TABS.indexOf('bnf_dip') + 1);
+    expect(CM_TABS.indexOf('gajjala')).toBe(CM_TABS.indexOf('golden_cross') + 1);
     expect(CM_TABS.slice(0, 3)).toEqual(['zones', 'deep_demand', 'quick_bounce']);
   });
 

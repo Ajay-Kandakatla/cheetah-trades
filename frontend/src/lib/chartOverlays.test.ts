@@ -150,8 +150,9 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     // drawing he asked for by name ("With check box give it a brigh color").
     const shown = OVERLAY_GROUPS.map((g) => g.key).filter((k) => !defaultHidden().has(k));
     // 📝 dm_surge / dm_breakout join on 2026-12-20 (spec dm_surge §3.6): he asked for both by name; HIS CALL 7.
+    // 📈 sma50 joins on 2026-12-20 (golden-cross spec §3, fe-lib): drawn on the Golden Cross tab only, default on.
     expect(shown).toEqual(['demand', 'board', 'supply', 'position', 'order_block',
-      'ema9', 'sma20', 'sma200', 'key_levels', 'dm_surge', 'dm_breakout']);
+      'ema9', 'sma20', 'sma200', 'sma50', 'key_levels', 'dm_surge', 'dm_breakout']);
   });
 
   it('a browser that has never saved anything gets that default', () => {

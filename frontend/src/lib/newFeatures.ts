@@ -1133,6 +1133,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-19',
     route: '/chart-maps?tab=dual_momentum',
   },
+  // 📈 Golden Cross tab (Ajay 2026-12-20, verbatim in the label). Spec golden_cross rev 2 (scratchpad golden_cross/spec.md
+  // §4 main-session). BE chart_maps/golden_cross_tab.py (every rule, count and sentence served; MACD_DEFAULT_ON = True,
+  // ANGLE_MIN/MAX_DEG), golden_cross_tiles() in chart_maps/board.py; FE lib/goldenCross.ts, GoldenCrossBoardNote.tsx,
+  // PatternChart ma_cross marker, sma50 / sma200 overlays. No rule number or measured figure is typed here — they are
+  // served in the tab's ⓘ fold. 🔴 outside GG, display only, no push. PLACED directly above the first 12-20 entry
+  // (newest on top, past every index pin): no NEW_FEATURES[n] pin moves. Docs docs/chart_maps/golden_cross_tab_*_2026_12_20.md.
+  {
+    id: 'chart-maps-golden-cross-2026-12-20',
+    label: "📈 Golden Cross tab — you said: “Also can you give me a new page for Golden cross. Where 50day MA crosses over 200 MA? I need this in chart maps left of Gajjala.. Even if the cross happened with in a week show me that..” · “The cross has to be angled really well like atleast 50%” · “In an uptrend” · “Show all, I pick” · “May be worth showing MAC D to be over the zero line? to find the right uptrends?”. A new Chart Maps tab right before 🚩 Gajjala's draws every name whose 50-day average closed above its 200-day average in the last week and is still above it: the blue 50-day and gold 200-day lines, a dashed 50 × 200 line on the cross day, a MACD badge, a 200-day rising / falling badge and how far the close already sits above the 200-day. Newest cross first, then steepest. “MACD above zero” starts ticked as your uptrend test, and the min angle slider starts at 0 (show all); whatever either hides is counted on one line, and show all brings it back. The header counts the names that crossed a 200-day still falling. The ⓘ fold holds every rule and number: how the angle is read (a steep angle means the price already ran), how often MACD above zero gives the same answer as close above the 50-day, and the check run here — a fresh cross did no better than matched names, and only in a middle liquidity range. The angle, the 200-day direction and the MACD filter were never measured. Closed daily bars only. 🔴 Outside Gajjala's playbook. Display only — no alert, push or order. Not advice.",
+    addedAt: '2026-12-20',
+    route: '/chart-maps?tab=golden_cross',
+  },
   // 🌙 Overnight news view in the 📰 News tab (Ajay 2026-12-20, verbatim in the label). Lopez-Lira & Tang (arXiv
   // 2304.07619 v6) prompt on the local model, one headline per call, label word only. BE chart_maps/news_overnight*.py,
   // GET /chart-maps/news/overnight; FE components/NewsOvernightView.tsx, lib/newsOvernight.ts, view chip in lib/newsFud.ts.

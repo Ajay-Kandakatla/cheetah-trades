@@ -896,7 +896,9 @@ def test_15_ath_sits_right_after_dual_momentum():
     # after resiliency on 2026-10-02, 🔻 drop10 right after fallen on 2026-10-05,
     # 🎢 high_beta right after drop10 on 2026-10-14
     # WIDENED 2026-10-16 — 🕯️ doji_sweep appended to board.TABS
-    assert B.TABS[-6:] == ("ath", "resiliency", "fallen", "drop10", "high_beta", "doji_sweep")
+    # WIDENED 2026-12-20 — 📈 golden_cross appended to board.TABS
+    assert B.TABS[-7:] == ("ath", "resiliency", "fallen", "drop10", "high_beta", "doji_sweep",
+                           "golden_cross")
     from supply_demand import enterable as EN
     assert "ath" not in EN.KIND_BY_TAB                           # 🎯 n/a (HIS CALL #8)
 

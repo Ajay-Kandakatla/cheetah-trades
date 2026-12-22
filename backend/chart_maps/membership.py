@@ -42,7 +42,10 @@ log = logging.getLogger("chart_maps.membership")
 COLL = "chart_maps_membership"
 # `supply` is the hidden alias of `ict` on the page (`parseTab`); `growth` is
 # the arrivals board itself (it links OUT, never to itself).
-SKIP_TABS = ("supply",)
+# `golden_cross` (📈, 2026-12-20): this tab writes NO snapshot, so it can never
+# join the 🗺️ Chart Maps tape-burst PUSH union (`orderflow.tape_burst_kinds`
+# skips SKIP_TABS) — a display tab must not ride a push it was never built for.
+SKIP_TABS = ("supply", "golden_cross")
 SELF_TAB = "growth"
 # Where `board()` nests each memo tab's block — the block's own `built_at` is
 # the memo's build stamp, which can be up to one TTL old when served

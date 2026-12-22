@@ -1971,8 +1971,8 @@ const CONTRACTS = [
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
       };
-      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
-      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
+      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
+      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
       for (const t of nonBoard) {
         if (t === 'growth') continue;
         const file = RENDERER[t];
@@ -2605,8 +2605,8 @@ const CONTRACTS = [
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
       };
-      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
-      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
+      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
+      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
       for (const t of nonBoard) {
         const file = RENDERER[t];
         if (!file) {
@@ -5252,8 +5252,8 @@ const CONTRACTS = [
         const body = m[1].replace(/\/\/[^\n]*/g, '');
         // 2026-10-27: 🚩 1-minute page inserted — a key may carry a digit (gajjala_1m).
         const keys = [...body.matchAll(/^\s*([a-z0-9_]+)\s*:/gm)].map((x) => x[1]).sort();
-        // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
-        const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t)).sort();
+        // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
+        const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t)).sort();
         if (keys.join(',') !== nonBoard.join(',')) {
           errs.push(`BURST_EXEMPT keys [${keys.join(', ')}] != the non-board CM_TABS [${nonBoard.join(', ')}] — a board tab must get the pin, a non-board tab must say why not`);
         }
@@ -5984,7 +5984,7 @@ const CONTRACTS = [
       if (!/data\?\.warming && tab === 'resiliency' \? null/.test(page)) errs.push('the generic (demand) warming branch must skip the resiliency tab — its warming line is served');
       // 2026-10-14: 🎢 high_beta is APPENDED after this one (BUILD_SPEC §3.8 WP3) — the pin allows exactly that tail.
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 (the tail may also carry && tab !== 'doji_sweep').
-      if (!/tab !== 'resiliency'(?:\s*&& tab !== '(?:high_beta|doji_sweep)')*\);/.test(page)) errs.push('the demand-scan progress poll must skip the resiliency tab');
+      if (!/tab !== 'resiliency'(?:\s*&& tab !== '(?:high_beta|doji_sweep|golden_cross)')*\);/.test(page)) errs.push('the demand-scan progress poll must skip the resiliency tab');
       if (/res_filter\s*[?.]/.test(page)) errs.push('ChartMaps.tsx reads tile.res_filter — the server decides every box and serves the badges');
 
       const lib = read('src/lib/resiliencyFilters.ts');
@@ -6192,7 +6192,7 @@ const CONTRACTS = [
       if (!/data\?\.warming && tab === 'fallen' \? null/.test(page)) errs.push('the generic (demand) warming branch must skip the fallen tab — its warming line is served');
       // 2026-10-14: 🎢 high_beta is APPENDED after 'resiliency' (BUILD_SPEC §3.8 WP3) — the pin allows exactly that tail.
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 (the tail may also carry && tab !== 'doji_sweep').
-      if (!/tab !== 'fallen' && tab !== 'resiliency'(?:\s*&& tab !== '(?:high_beta|doji_sweep)')*\);/.test(page)) errs.push('the demand-scan progress poll must skip the fallen tab');
+      if (!/tab !== 'fallen' && tab !== 'resiliency'(?:\s*&& tab !== '(?:high_beta|doji_sweep|golden_cross)')*\);/.test(page)) errs.push('the demand-scan progress poll must skip the fallen tab');
       if (!/\|\| tab === 'fallen' \|\| tab === 'quick_bounce'\) && \(\s*<div className="cm-rules"/.test(page)) errs.push('the ℹ️ Rules mount must include the fallen tab (section "fallen")');
       if (!/<FallenCardExtras tile=\{t\} legend=\{data\?\.fallen_board\?\.pick_legend \?\? null\} \/>/.test(page)) errs.push('the grid must wrap each fallen card with <FallenCardExtras tile={t} legend={data?.fallen_board?.pick_legend ?? null} />');
       if (!/const fallenDepth = tab === 'fallen' \?/.test(page)) errs.push("ChartMaps.tsx must read ?depth= on the fallen tab only");
@@ -6355,7 +6355,9 @@ const CONTRACTS = [
         if (tabs.indexOf('oversold') !== tabs.indexOf('high_beta') + 1) errs.push("CM_TABS: 'oversold' must sit right after 'high_beta'");
         // RE-PINNED 2026-12-10: 🇯🇵 bnf_dip sits right after 🪫 oversold (bnftab spec §3.C.2; slot = HIS CALL #15); 🚩 follows it.
         if (tabs.indexOf('bnf_dip') !== tabs.indexOf('oversold') + 1) errs.push("CM_TABS: 'bnf_dip' must sit right after 'oversold' (2026-12-10)");
-        if (tabs.indexOf('gajjala') !== tabs.indexOf('bnf_dip') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'bnf_dip' (RE-PINNED 2026-12-10; was right after 'oversold', before that 'high_beta')");
+        // RE-PINNED 2026-12-20: 📈 golden_cross sits right after 🇯🇵 bnf_dip, 🚩 right after it — his "left of Gajjala" (golden_cross spec §4; slot = HIS CALL 6).
+        if (tabs.indexOf('golden_cross') !== tabs.indexOf('bnf_dip') + 1) errs.push("CM_TABS: 'golden_cross' must sit right after 'bnf_dip' (2026-12-20)");
+        if (tabs.indexOf('gajjala') !== tabs.indexOf('golden_cross') + 1) errs.push("CM_TABS: 'gajjala' must sit right after 'golden_cross' (RE-PINNED 2026-12-20; was right after 'bnf_dip', before that 'oversold', before that 'high_beta')");
         // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 — 🕯️ took the slot between 🚩 and 〰️.
         // 2026-10-27: 🚩 1-minute page inserted — gajjala_1m follows gajjala, doji_sweep follows gajjala_1m.
         // RE-PINNED 2026-11-01: 🧪 Gajjala · Audited inserted — the four-way chain gajjala → gajjala_audited → gajjala_1m → doji_sweep (→ ema_frames).
@@ -7210,8 +7212,8 @@ const CONTRACTS = [
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
       };
-      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩
-      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep)$/.test(t));
+      // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
+      const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
       for (const t of nonBoard) {
         const file = RENDERER[t];
         if (!file) {
@@ -8639,7 +8641,8 @@ const CONTRACTS = [
       const page = read('src/pages/ChartMaps.tsx');
       if (!/tab === 'doji_sweep' && <DojiSweepBoardNote board=\{data\?\.doji_sweep_board \?\? null\}/.test(page)) errs.push("ChartMaps.tsx must render <DojiSweepBoardNote board={data?.doji_sweep_board ?? null} …/> on tab === 'doji_sweep'");
       if (!/data\?\.warming && tab === 'doji_sweep' \? null/.test(page)) errs.push('the generic (demand) warming branch must skip the doji_sweep tab — its warming line is served');
-      if (!/&& tab !== 'doji_sweep'\);/.test(page)) errs.push('the demand-scan progress poll must skip the doji_sweep tab');
+      // WIDENED 2026-12-20 — 📈 golden_cross is appended after 🕯️ (golden_cross spec §4): the tail may carry && tab !== 'golden_cross'.
+      if (!/&& tab !== 'doji_sweep'(?:\s*&& tab !== 'golden_cross')?\);/.test(page)) errs.push('the demand-scan progress poll must skip the doji_sweep tab');
       if (!/\|\| tab === 'doji_sweep' \|\|[^\n]*\) && \(/.test(page)) errs.push('the ℹ️ Rules mount must include the doji_sweep tab (section "doji_sweep")');
 
       // 7. The note and its lib print what is served — no maths, no b-word.
@@ -8656,7 +8659,8 @@ const CONTRACTS = [
       const board = read('../backend/chart_maps/board.py');
       const tabsPy = /^TABS = \(([^)]*)\)/m.exec(board);
       const pyTabs = tabsPy ? [...tabsPy[1].matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]) : [];
-      if (pyTabs[pyTabs.length - 1] !== 'doji_sweep') errs.push('board.py TABS must end with "doji_sweep" (appended)');
+      // RE-PINNED 2026-12-20 — 📈 golden_cross is appended right after doji_sweep (golden_cross spec §4); the 📈 contract pins it last.
+      if (!pyTabs.includes('doji_sweep') || pyTabs.slice(pyTabs.indexOf('doji_sweep') + 1).some((t) => t !== 'golden_cross')) errs.push('board.py TABS must end with "doji_sweep" (appended; only "golden_cross" may follow it, 2026-12-20)');
       if (!/elif t == "doji_sweep":/.test(board)) errs.push('board.py lacks the elif t == "doji_sweep": dispatch');
       if (!/\(t == "doji_sweep" and sort in _DJ\.TAB_SORTS\)/.test(board)) errs.push('board.py must honour the tab-scoped doji sorts on this tab only');
       if (!/"dj": dj\b/.test(board) || !/"dj_body": dj_body\b/.test(board)) errs.push('board.py\'s membership hook dict must carry "dj": dj and "dj_body": dj_body — a missing board() param stops EVERY tab\'s membership write');
@@ -23362,6 +23366,153 @@ const CONTRACTS = [
         if (!e.includes('During our scan for all stocks use this new results to have a bullish or bearish sentiment')) errs.push('the ✨ must quote him verbatim');
         for (const w of ['Display only', 'UNMEASURED', 'Not advice', 'scored after the open', '0 of 275 SEPA candidates']) if (!e.includes(w)) errs.push(`the ✨ must say "${w}"`);
         if (/b[o]unc/i.test(e)) errs.push('the ✨ must never say the b-word');
+      }
+      return errs;
+    },
+  },
+  {
+    name: '📈 Golden Cross tab (2026-12-20): slot right after 🇯🇵 and left of 🚩, label = golden_cross_tab.TAB_LABEL, MACD default + angle range = the backend constants (each typed once), the hidden count only while a filter is on, gc_macd / gc_angle never reach boardQuery, out of the membership push, no push import, no load_prices in the builder',
+    file: 'src/lib/goldenCross.ts',
+    // Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where
+    // 50day MA crosses over 200 MA? I need this in chart maps left of Gajjala.."
+    // · "Show all, I pick" · "May be worth showing MAC D to be over the zero
+    // line? to find the right uptrends?" (golden_cross spec rev 2 §4
+    // main-session). Any of these links lost silently drifts the label from the
+    // server's, starts a filter ON on one side only (HIS CALL 1 flips BOTH
+    // MACD_DEFAULT_ON and GC_MACD_DEFAULT_ON together), lets the slider run past
+    // the server's range, hides tiles without saying how many, refetches the
+    // board per toggle, rides the 🗺️ membership push it was never built for, or
+    // reloads per-name price history inside the builder (C4).
+    checks: (src) => {
+      const errs = [];
+      const unesc = (x) => x
+        .replace(/\\U([0-9A-Fa-f]{8})/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+        .replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+        .replace(/\\u([0-9A-Fa-f]{4})/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+      let gc = '';
+      try { gc = read('../backend/chart_maps/golden_cross_tab.py'); } catch { errs.push('backend/chart_maps/golden_cross_tab.py is missing (be-engine)'); }
+      const gcCode = gc.replace(/^\s*#.*$/gm, '');
+
+      // 1. Each shared constant is ASSIGNED once in the engine (module scope; tuple assignments count).
+      const assigns = (name) => gcCode.split('\n').filter((l) => {
+        const m = /^([A-Z_][A-Z0-9_]*(?:\s*,\s*[A-Z_][A-Z0-9_]*)*)\s*=(?!=)/.exec(l);
+        return m && m[1].split(',').map((x) => x.trim()).includes(name);
+      });
+      const pyVal = (name) => {
+        const ls = assigns(name);
+        if (ls.length !== 1) return undefined;
+        const m = /^([^=]+)=([^#]*)/.exec(ls[0]);
+        const lhs = m[1].split(',').map((x) => x.trim());
+        const rhs = m[2].trim();
+        const parts = lhs.length > 1 ? rhs.split(',').map((x) => x.trim()) : [rhs];
+        return parts[lhs.indexOf(name)];
+      };
+      for (const n of ['TAB_KEY', 'MARK', 'TAB_LABEL', 'MACD_DEFAULT_ON', 'ANGLE_MIN_DEG', 'ANGLE_MAX_DEG', 'ANGLE_DEFAULT_DEG']) {
+        const k = gc ? assigns(n).length : 1;
+        if (k !== 1) errs.push(`golden_cross_tab.py must assign ${n} exactly once at module scope (found ${k}) — one constant, one place`);
+      }
+      if (gc && pyVal('TAB_KEY') !== '"golden_cross"') errs.push('golden_cross_tab.TAB_KEY must be "golden_cross"');
+
+      // 2. The label: FE TAB_META.golden_cross.label == BE TAB_LABEL (MARK resolved).
+      const markRaw = pyVal('MARK');
+      const labRaw = pyVal('TAB_LABEL');
+      let beLabel = null;
+      if (markRaw && labRaw && /^"[^"]*"$/.test(markRaw) && /^f"[^"]*"$/.test(labRaw)) {
+        const mark = unesc(markRaw.slice(1, -1));
+        beLabel = unesc(labRaw.slice(2, -1)).replace(/\{MARK\}/g, mark);
+        if (/\{/.test(beLabel)) { errs.push(`golden_cross_tab.TAB_LABEL interpolates something other than {MARK}: ${labRaw}`); beLabel = null; }
+      } else if (gc) errs.push('golden_cross_tab.py: MARK must be a plain "…" string and TAB_LABEL an f"…" string over {MARK}');
+      const cm = read('src/lib/chartMaps.ts');
+      const fe = /\n  golden_cross: \{\n    label: (['"])((?:(?!\1)[^\\]|\\.)*)\1,/.exec(cm);
+      if (!fe) errs.push('chartMaps.ts TAB_META lacks golden_cross: { label: … }');
+      else if (beLabel !== null && unesc(fe[2]) !== beLabel) errs.push(`TAB_META.golden_cross.label "${unesc(fe[2])}" != golden_cross_tab.TAB_LABEL "${beLabel}"`);
+
+      // 3. The FE lib types each filter constant once, and they equal the backend's.
+      const fev = (name) => {
+        const all = [...src.matchAll(new RegExp(`export const ${name}\\s*=\\s*([^;]+);`, 'g'))];
+        if (all.length !== 1) { errs.push(`goldenCross.ts must export ${name} exactly once (found ${all.length})`); return undefined; }
+        return all[0][1].trim();
+      };
+      const feMacd = fev('GC_MACD_DEFAULT_ON');
+      const feMin = fev('GC_ANGLE_MIN');
+      const feMax = fev('GC_ANGLE_MAX');
+      if (fev('GC_TAB') !== "'golden_cross'") errs.push("goldenCross.ts GC_TAB must be 'golden_cross'");
+      if (fev('GC_MACD_PARAM') !== "'gc_macd'") errs.push("goldenCross.ts GC_MACD_PARAM must be 'gc_macd'");
+      if (fev('GC_ANGLE_PARAM') !== "'gc_angle'") errs.push("goldenCross.ts GC_ANGLE_PARAM must be 'gc_angle'");
+      const beMacd = pyVal('MACD_DEFAULT_ON');
+      const pyBool = beMacd === 'True' ? 'true' : beMacd === 'False' ? 'false' : null;
+      if (gc && pyBool === null) errs.push(`golden_cross_tab.MACD_DEFAULT_ON must be True / False (got ${beMacd})`);
+      if (pyBool !== null && feMacd !== undefined && feMacd !== pyBool) errs.push(`GC_MACD_DEFAULT_ON = ${feMacd} != golden_cross_tab.MACD_DEFAULT_ON = ${beMacd} — HIS CALL 1 flips the two together`);
+      for (const [f, b, fn, bn] of [[feMin, pyVal('ANGLE_MIN_DEG'), 'GC_ANGLE_MIN', 'ANGLE_MIN_DEG'], [feMax, pyVal('ANGLE_MAX_DEG'), 'GC_ANGLE_MAX', 'ANGLE_MAX_DEG']]) {
+        if (gc && (b === undefined || !/^-?[0-9.]+$/.test(b))) errs.push(`golden_cross_tab.${bn} must be a number literal (got ${b})`);
+        else if (f !== undefined && b !== undefined && Number(f) !== Number(b)) errs.push(`${fn} = ${f} != golden_cross_tab.${bn} = ${b}`);
+      }
+      // Default-off on the angle too: the default is the minimum (nothing hidden until he moves it).
+      if (gc && pyVal('ANGLE_DEFAULT_DEG') !== pyVal('ANGLE_MIN_DEG')) errs.push('golden_cross_tab.ANGLE_DEFAULT_DEG must equal ANGLE_MIN_DEG — "Show all, I pick"');
+
+      // 4. The note prints the hidden count while a filter is on, and only then; the count is the served template filled.
+      let note = '';
+      try { note = read('src/components/GoldenCrossBoardNote.tsx'); } catch { errs.push('src/components/GoldenCrossBoardNote.tsx is missing (fe-page)'); }
+      if (note) {
+        const n = noComments(note);
+        if (!/const filtering = macdOnly \|\| angleOn;/.test(n)) errs.push('GoldenCrossBoardNote must define filtering = macdOnly || angleOn (either filter on)');
+        if (!/\{filtering && part \? \(\s*<div[^>]*data-testid="cm-gc-hidden"/.test(n)) errs.push('GoldenCrossBoardNote must render the cm-gc-hidden count row under {filtering && part ? (…)} — a count while a filter is on, no row while both are off');
+        if (!/fillGc\(hiddenFmt, \{ hidden: part\.hidden, total: part\.total \}\)/.test(n)) errs.push('GoldenCrossBoardNote must print the hidden count through the served hidden_fmt: fillGc(hiddenFmt, { hidden: part.hidden, total: part.total })');
+        if (/b[o]unc/i.test(note)) errs.push('GoldenCrossBoardNote says the b-word — reversal');
+      }
+
+      // 5. The two filters are client-side: never in boardQuery, never in the page's boardQuery({…}) call.
+      // The body ends at the first column-0 "}" ON ITS OWN LINE — the parameter type closes with "}): string {", which a bare \n\} would stop at.
+      const bq = /export function boardQuery\([\s\S]*?\n\}\n/.exec(cm);
+      if (!bq) errs.push('boardQuery not found in lib/chartMaps.ts');
+      else if (!/return q\.toString\(\)/.test(bq[0])) errs.push('boardQuery body not cut whole (no return q.toString()) — this pin would read the signature only');
+      else if (/gc_macd|gc_angle|GC_MACD|GC_ANGLE|gcMacd|gcAngle|gcMin/.test(noComments(bq[0]))) errs.push('boardQuery must not carry gc_macd / gc_angle — both filters are client-side and toggling never refetches');
+      const page = read('src/pages/ChartMaps.tsx');
+      const call = /boardQuery\(\{[\s\S]*?\}\)/.exec(page);
+      if (!call) errs.push('ChartMaps.tsx no longer calls boardQuery({ … })');
+      else if (/gcMacd|gcMinAngle|gcAngle|GC_MACD|GC_ANGLE|gc_macd|gc_angle/.test(call[0])) errs.push('ChartMaps.tsx passes a golden-cross filter into boardQuery — both filters are client-side');
+      if (!/tab === 'golden_cross' && <GoldenCrossBoardNote board=\{data\?\.golden_cross_board \?\? null\}/.test(page)) errs.push("ChartMaps.tsx must render <GoldenCrossBoardNote board={data?.golden_cross_board ?? null} …/> on tab === 'golden_cross'");
+      if (!/&& tab !== 'golden_cross'\);/.test(page)) errs.push('the demand-scan progress poll must skip the golden_cross tab');
+      if (!/data\?\.warming && tab === 'golden_cross' \? null/.test(page)) errs.push('the generic (demand) warming branch must skip the golden_cross tab — its warming line is served');
+
+      // 6. Board registration: appended last, dispatched, builder hands its own frames (no load_prices).
+      const board = read('../backend/chart_maps/board.py');
+      const tabsPy = /^TABS = \(([^)]*)\)/m.exec(board);
+      const pyTabs = tabsPy ? [...tabsPy[1].matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]) : [];
+      if (pyTabs[pyTabs.length - 1] !== 'golden_cross') errs.push('board.py TABS must end with "golden_cross" (appended 2026-12-20)');
+      if (pyTabs.filter((t) => t === 'golden_cross').length !== 1) errs.push('board.py TABS must carry "golden_cross" exactly once');
+      if (!/elif t == "golden_cross":\n\s+out = golden_cross_tiles\(/.test(board)) errs.push('board.py lacks the elif t == "golden_cross": out = golden_cross_tiles(…) dispatch');
+      const at = board.indexOf('\ndef golden_cross_tiles(');
+      if (at < 0) errs.push('board.py lacks def golden_cross_tiles(…)');
+      else {
+        const nx = board.indexOf('\ndef ', at + 1);
+        const body = board.slice(at, nx < 0 ? undefined : nx);
+        if (/load_prices/.test(body)) errs.push('golden_cross_tiles must not reference load_prices — the tiles ride ONE cached-frames find (spec C4)');
+        if (!/frames=frames\b/.test(body)) errs.push('golden_cross_tiles must hand its own frames through _finish(frames=frames) (spec C4)');
+      }
+
+      // 7. Out of the 🗺️ membership push.
+      const memb = read('../backend/chart_maps/membership.py');
+      const sk = /^SKIP_TABS = \(([^)]*)\)/m.exec(memb);
+      if (!sk || ![...sk[1].matchAll(/"([a-z0-9_]+)"/g)].some((m) => m[1] === 'golden_cross')) errs.push('membership.SKIP_TABS must hold "golden_cross" — a display tab must not ride a push it was never built for');
+
+      // 8. No push / alert / lane import in the engine (module or function scope).
+      for (const l of gc.split('\n').filter((x) => /^\s*(?:from|import)\s/.test(x))) {
+        if (/push|notif|alert|twilio|apns|telegram|autopilot|lane|order|broker|alpaca/i.test(l)) errs.push(`golden_cross_tab.py imports a push / alert / trading module: ${l.trim()}`);
+      }
+      if (gc && /b[o]unc/i.test(gc.replace(/quick_bounce/g, ''))) errs.push('golden_cross_tab.py says the b-word (comments included) — reversal');
+
+      // 9. The ✨ entry routes to the tab.
+      const nf = read('src/lib/newFeatures.ts');
+      const idAt = nf.indexOf("id: 'chart-maps-golden-cross-2026-12-20'");
+      if (idAt < 0) errs.push("newFeatures.ts lacks the ✨ entry id: 'chart-maps-golden-cross-2026-12-20'");
+      else {
+        const end = nf.indexOf('\n  },', idAt);
+        const entry = nf.slice(idAt, end < 0 ? undefined : end);
+        if (!entry.includes("route: '/chart-maps?tab=golden_cross'")) errs.push("the 📈 ✨ entry must route to '/chart-maps?tab=golden_cross'");
+        if (/b[o]unc/i.test(entry)) errs.push('the 📈 ✨ entry says the b-word — reversal');
       }
       return errs;
     },

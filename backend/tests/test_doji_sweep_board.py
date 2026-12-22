@@ -224,8 +224,9 @@ def _seed_golden(dj_board):
 # TABS + dispatch
 # --------------------------------------------------------------------------
 def test_doji_sweep_is_the_last_tab_once():
-    assert B.TABS[-1] == "doji_sweep" == DJ.TAB_KEY and B.TABS.count("doji_sweep") == 1
-    assert B.TABS[-2] == "high_beta"
+    # WIDENED 2026-12-20 — 📈 golden_cross appended to board.TABS
+    assert B.TABS[-2] == "doji_sweep" == DJ.TAB_KEY and B.TABS.count("doji_sweep") == 1
+    assert B.TABS[-1] == "golden_cross" and B.TABS[-3] == "high_beta"
     assert DJ.DEFAULT_SORT == B.DEFAULT_SORT
     assert B.default_min_tier("doji_sweep") == B.DEFAULT_MIN_TIER == "ok"      # HIS CALL Q6 — the house floor
 

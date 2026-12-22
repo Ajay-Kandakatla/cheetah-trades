@@ -951,12 +951,14 @@ export const PatternChart = memo(function PatternChart(
             /* 🆕 2026-12-18 (Ajay: "Can you just put the charts on this please from 1 year like duam momentum tab"):
              * the SEPA card's Stage 2 turn date. The same gold dashed line as the default marker, but the label sits at
              * the BOTTOM of the price pane on the side with room — a turn inside the last few sessions is at the right
-             * edge, where a right-hand label would run into the price gutter. Display only. */
-            if (m.kind === 'stage_turn') {
+             * edge, where a right-hand label would run into the price gutter. Display only.
+             * 📈 2026-12-20 (golden_cross spec §3.6): the Golden Cross tab's `50 × 200` marker draws the same way, under
+             * its own class — a fresh cross sits at the right edge too. */
+            if (m.kind === 'stage_turn' || m.kind === 'ma_cross') {
               const right = x > plotW / 2;
               const label = m.label || '';
               return (
-                <g key={`mk-${m.date}-${mi}`} className="pc-stage-turn">
+                <g key={`mk-${m.date}-${mi}`} className={m.kind === 'ma_cross' ? 'pc-ma-cross' : 'pc-stage-turn'}>
                   <title>{label}</title>
                   <line x1={x} y1={PAD_Y} x2={x} y2={H - PAD_Y}
                         stroke="var(--gold, #c9a227)" strokeWidth={1} strokeDasharray="3,3"

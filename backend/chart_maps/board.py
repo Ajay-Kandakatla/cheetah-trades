@@ -55,7 +55,7 @@ log = logging.getLogger("chart_maps.board")
 # new chart maps tab for ICT Strategy, replace supply tab with this new tab").
 # "supply" stays registered here so an old ?tab=supply bookmark still resolves
 # on the backend; the frontend maps it to ict.
-TABS = ("vcp", "topping", "zones", "supply", "ict", "deep_demand", "quick_bounce", "breaking", "gabbar", "undervalue", "zero_dte", "winners", "earnings", "keltner", "amd", "ipo", "key_levels", "dual_momentum", "ath", "resiliency", "fallen", "drop10", "high_beta", "doji_sweep")
+TABS = ("vcp", "topping", "zones", "supply", "ict", "deep_demand", "quick_bounce", "breaking", "gabbar", "undervalue", "zero_dte", "winners", "earnings", "keltner", "amd", "ipo", "key_levels", "dual_momentum", "ath", "resiliency", "fallen", "drop10", "high_beta", "doji_sweep", "golden_cross")
 
 BARS_DEFAULT = 130          # ~6 months of daily bars — a base plus its run-up
 BARS_MAX = 1260             # 5 years (Ajay 2026-09-06: 2 / 3 / 5-year windows on every dropdown)
@@ -149,6 +149,9 @@ def _frame_to_bars(df) -> list[dict]:
 #
 # THREE PERIODS, AND THEY ARE HIS THREE. No 50, no 21, no 10 "for
 # completeness" (Rule #1 — never invent a level).
+# The 50 SMA is drawn on the 📈 Golden Cross tab ONLY (Ajay 2026-12-20: "Where
+# 50day MA crosses over 200 MA"), through `golden_cross_tab.EXTRA_MA` and
+# `_ma_extra_curves` — never added here, so every other tab is unchanged.
 #
 # These are DRAWINGS. Nothing reads them: no board ordering, no filter, no
 # sort, no alert, no gate (Rule #10). They are attached after the ranking is
@@ -161,8 +164,12 @@ MA_SPECS: tuple[tuple[str, str, int, str], ...] = (
 )
 
 
-def _ma_series(df, *, stamp=None) -> Optional[dict]:
+def _ma_series(df, *, stamp=None, specs=None) -> Optional[dict]:
     """`{"dates": [...], "<tone>": [value|None, ...]}` for MA_SPECS, or None.
+
+    `specs` (2026-12-20, the 📈 Golden Cross tab) is an `MA_SPECS`-shaped tuple
+    to compute INSTEAD of `MA_SPECS`; `None` (every existing caller) computes
+    `MA_SPECS` exactly as before.
 
     COMPUTED ON THE FRAME IT IS HANDED, AND THAT MUST BE THE FULL ONE. A 200
     SMA on a tile that only SHOWS 120 bars is still the true 200-bar average:
@@ -205,7 +212,7 @@ def _ma_series(df, *, stamp=None) -> Optional[dict]:
     n = int(len(close))
     _stamp = stamp or _row_date
     out: dict = {"dates": [_stamp(ts) for ts in df.index]}
-    for tone, _label, period, kind in MA_SPECS:
+    for tone, _label, period, kind in (specs or MA_SPECS):
         if n < period:
             # Not enough closes for this period to exist at all. An all-None
             # column, which the caller omits: a 200 SMA cannot exist on a
@@ -264,9 +271,16 @@ def _ma_curves(tile: dict, df, *, stamp=None) -> None:
         return
     if not ser:
         return
+    _ma_join(tile, bars, ser, MA_SPECS)
+
+
+def _ma_join(tile: dict, bars: list, ser: dict, specs) -> None:
+    """The BY-DATE join of an `_ma_series` result onto the tile's bars, one
+    curve per spec, appended in place. Shared by `_ma_curves` and
+    `_ma_extra_curves` so the two can never join differently."""
     by_date = {d: i for i, d in enumerate(ser.get("dates") or [])}
     curves = []
-    for tone, label, _period, _kind in MA_SPECS:
+    for tone, label, _period, _kind in specs:
         col = ser.get(tone) or []
         vals = [(col[by_date[str(b.get("t"))]]
                  if str(b.get("t")) in by_date else None) for b in bars]
@@ -278,6 +292,32 @@ def _ma_curves(tile: dict, df, *, stamp=None) -> None:
         curves.append({"tone": tone, "label": label, "values": vals})
     if curves:
         tile["curves"] = list(tile.get("curves") or []) + curves
+
+
+def _ma_extra_curves(tile: dict, df, specs, *, stamp=None) -> None:
+    """Draw EXTRA moving averages (an `MA_SPECS`-shaped tuple) on one tile.
+
+    2026-12-20, the 📈 Golden Cross tab: the 50 SMA rides here, on that tab
+    only (`golden_cross_tab.EXTRA_MA` through the tile's `_bars["extra_ma"]`),
+    so `MA_SPECS` and every other tab's charts stay exactly what they were.
+    Same full-frame series and the same by-date join as `_ma_curves`; a tone
+    already on the tile is skipped, an all-None curve is omitted, and any
+    failure leaves the tile as it was. A drawing: nothing reads it.
+    """
+    try:
+        bars = tile.get("bars") or []
+        if not bars or not specs:
+            return
+        have = {(c or {}).get("tone") for c in (tile.get("curves") or [])}
+        todo = tuple(s for s in specs if s[0] not in have)
+        if not todo:
+            return
+        ser = _ma_series(df, stamp=stamp, specs=todo)
+        if not ser:
+            return
+        _ma_join(tile, bars, ser, todo)
+    except Exception as exc:                                    # noqa: BLE001
+        log.debug("chart-maps: extra moving averages failed: %s", exc)
 
 
 # ---------------------------------------------------------------------------
@@ -2302,7 +2342,8 @@ def _spread(tiles: list[dict], limit: int) -> list[dict]:
 def _finish(tiles: list[dict], limit: int, themes_first: bool, days: int,
             sort: str = DEFAULT_SORT,
             min_tier: str = DEFAULT_MIN_TIER,
-            snaps: Optional[dict] = None) -> tuple[list[dict], dict]:
+            snaps: Optional[dict] = None,
+            frames: Optional[dict] = None) -> tuple[list[dict], dict]:
     """Rank on metadata, THEN load bars for only the tiles that will be shown.
 
     Ordering matters for latency, not just tidiness. Ranking after fetching
@@ -2316,6 +2357,13 @@ def _finish(tiles: list[dict], limit: int, themes_first: bool, days: int,
     two branches below are written out rather than collapsed into one call
     with a kwarg: the two-argument shape stays literally in this source, which
     is what the ordering pin and three long-standing 2-arg stubs read.
+
+    `frames` (2026-12-20, the 📈 Golden Cross tab) is a `{SYM: frame}` map the
+    builder ALREADY read (one `_burst_frames` find) and is handed straight on
+    to the bar attach as its only bar source — no `load_prices`, so no TTL
+    refusal, no provider fetch and no cache write on a GET. It is a THIRD
+    branch written out on its own; `None` (every other tab) takes exactly the
+    two existing branches, call for call.
     """
     explicit = is_explicit_sort(sort)          # POST_CUT_SORTS are NOT explicit
 
@@ -2415,7 +2463,9 @@ def _finish(tiles: list[dict], limit: int, themes_first: bool, days: int,
         tiles = _spread(tiles, limit)
 
     short = tiles[:limit + BAR_BUFFER]
-    if snaps is None:
+    if frames is not None:
+        _attach_bars(short, days, snaps=snaps, frames=frames)
+    elif snaps is None:
         _attach_bars(short, days)
     else:
         _attach_bars(short, days, snaps=snaps)
@@ -2496,6 +2546,11 @@ def _attach_bars(tiles: list[dict], days: int, snaps: Optional[dict] = None,
         # read, no snapshot call, no threshold: the frame is already here.
         if frame:
             _ma_curves(t, frame[0])
+            # 📈 an extra average on ONE tab only (the 50 SMA on Golden Cross,
+            # 2026-12-20) — the tile's own spec asks; every other tile has none.
+            extra = spec.get("extra_ma")
+            if extra:
+                _ma_extra_curves(t, frame[0], extra)
 
     with ThreadPoolExecutor(max_workers=BAR_WORKERS) as pool:
         list(pool.map(_one, tiles))
@@ -7866,6 +7921,118 @@ def _attach_studies(out: dict, days: int, *, raids: bool = False,
 
 
 
+# ---------------------------------------------------------------------------
+# 📈 Golden Cross (2026-12-20) — the 50-day SMA crossing over the 200-day SMA
+# ---------------------------------------------------------------------------
+def golden_cross_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
+                       universe: str = "full", themes_first: bool = False,
+                       sort: str = DEFAULT_SORT, min_tier: str = DEFAULT_MIN_TIER, *,
+                       ctx: Optional[dict] = None, now: Optional[datetime] = None) -> dict:
+    """📈 Golden Cross — a fresh 50-day over 200-day SMA cross (2026-12-20).
+
+    Ajay 2026-12-20: *"Also can you give me a new page for Golden cross. Where
+    50day MA crosses over 200 MA? I need this in chart maps left of Gajjala..
+    Even if the cross happened with in a week show me that.."* — then the angle
+    (*"Show all, I pick"*), *"In an uptrend"* and *"May be worth showing MAC D
+    to be over the zero line? to find the right uptrends?"*. Both filters are
+    client-side over the served tiles and start OFF; this serves every listed
+    cross with its angle, MACD and 200-day direction printed.
+
+    The universe read is memoised in `chart_maps.golden_cross_tab` by a
+    background thread over ONE cached-frames find. This orders it
+    (`golden_cross_tab.rank`, the only order — any `?sort=` is coerced to the
+    default in `board()`), applies the liquidity floor on the row's 50-bar
+    dollar volume, cuts to `limit + BAR_BUFFER`, and makes ONE `_bulk_snaps`
+    over that pool (handed to `board()` through `ctx`) plus — at any window up
+    to `DEEP_BARS_FROM` — ONE `_burst_frames` find over the same pool, handed
+    through `_finish(frames=…)` as the ONLY bar source: no per-name price
+    load, so a cache doc past the TTL is still drawn from the cached closed
+    bars with no provider fetch and no write. A deeper window hands no frames
+    and takes the standard deep-frame path, as on every other tab.
+
+    Memo rows are never mutated (every tile is built from a deep copy) and the
+    memo's counts dict is copied before the request's counts are added.
+    Display only — WRITES NOTHING; nothing here gates a scan, pushes a phone,
+    sizes a position or enters a lane.
+    """
+    import copy
+    from chart_maps import golden_cross_tab as GC
+
+    now_et = (now or datetime.now(ET)).astimezone(ET)
+    got = GC.cached_or_warm(universe, now=now_et)
+    if got["state"] == "warming":
+        return {"tiles": [], "warming": True, "note": GC.warming_note(),
+                GC.BLOCK_KEY: GC.warming_block(now=now_et)}
+    if got["state"] == "error":
+        reason = got.get("reason")
+        return {"tiles": [], "note": GC.error_note(reason),
+                GC.BLOCK_KEY: GC.error_block(reason, now=now_et)}
+    entry = got["entry"]                                    # READ-ONLY (the memo's)
+    rows = GC.rank(entry)
+
+    # 1 — the liquidity floor first, on the row's own 50-bar close x volume
+    # (the Doji Sweep counting: `no_turnover` is the floor-on, no-read part)
+    floor_on = LIQ_TIERS.get(min_tier, LIQ_TIERS[DEFAULT_MIN_TIER]) > 0
+    kept, no_turnover, dropped_thin = [], 0, 0
+    for r in rows:
+        m = {"avg_turnover": r.get("adv50")}
+        if not passes_liquidity(m.get("avg_turnover"), min_tier):
+            dropped_thin += 1
+            no_turnover += int(floor_on and m.get("avg_turnover") is None)
+            continue
+        kept.append((r, m))
+
+    # 2 — the pool, deep-copied, and the tile skeletons
+    pool = [(copy.deepcopy(r), m) for r, m in kept[:limit + BAR_BUFFER]]
+    tiles = []
+    for i, (r, m) in enumerate(pool):
+        sym = r["symbol"]
+        tiles.append({"symbol": sym, "theme": _theme(sym), "href": _href(sym),
+                      "last_close": r["close"], "bars": [], "bands": [], "lines": [],
+                      "markers": GC.tile_markers(r), "badges": GC.tile_badges(r),
+                      "stats": GC.tile_stats(r), "why": GC.why_text(r),
+                      GC.TILE_KEY: GC.tile_block(r),
+                      **published_metrics(m), "_m": dict(m),
+                      "_score": float(len(pool) - i),
+                      "_bars": {"extra_ma": GC.EXTRA_MA}})
+
+    # 3 — ONE snapshot over the pool; ONE cached-frames find over the same pool
+    # as the only bar source (windows up to DEEP_BARS_FROM)
+    syms = [t["symbol"] for t in tiles]
+    raw = _bulk_snaps(syms)
+    if ctx is not None:
+        ctx.update(snaps=raw, now=now_et)
+    frames = _burst_frames(syms) if days <= DEEP_BARS_FROM else None
+
+    out, meta = _finish(tiles, limit, themes_first, days, DEFAULT_SORT,
+                        min_tier=min_tier, snaps=raw, frames=frames)
+    for t in out:
+        t["name"] = _name_for(t["symbol"])
+    counts = dict(entry.get("counts") or {})                # never the memo's own dict
+    counts.update(listed=len(kept), no_turnover=no_turnover,
+                  dropped_thin=dropped_thin - no_turnover + int(meta["dropped_thin"]),
+                  shown=len(out), cut=max(0, len(kept) - limit),
+                  not_drawn=max(0, min(len(kept), limit) - len(out)),
+                  **GC.cohort_counts([r for r, _ in kept]))
+    tier_label = _tier_label(min_tier)
+    from rotation.api import _scrub                         # lazy: the house NaN scrub
+    for t in out:
+        if isinstance(t.get(GC.TILE_KEY), dict):
+            t[GC.TILE_KEY] = _scrub(t[GC.TILE_KEY])
+        # `_frame_to_bars` serves `float(volume or 0.0)`, and a NaN volume is
+        # truthy, so a cached NaN reaches the bar as NaN (the route does not
+        # scrub). On this tab: NaN -> None, and a missing volume is 0.0 — the
+        # same "no volume" `_frame_to_bars` already serves.
+        t["bars"] = [b if _num(b.get("v")) is not None else {**b, "v": 0.0}
+                     for b in _scrub(t.get("bars") or [])]
+    block = _scrub(GC.ready_block(counts, entry=entry, min_tier_label=tier_label))
+    return {"tiles": out, "matched": len(kept),
+            "sort_unavailable": meta.get("sort_unavailable"),
+            "note": None if out else GC.empty_note(counts, as_of=entry.get("as_of"),
+                                                   min_tier_label=tier_label),
+            GC.BLOCK_KEY: block}
+
+
 def board(tab: str = "vcp", limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
           universe: str = "full", themes_first: bool = THEMES_FIRST_DEFAULT,
           pattern: Optional[str] = None, source: str = "pattern",
@@ -7998,6 +8165,10 @@ def board(tab: str = "vcp", limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT
     if t == "doji_sweep" and srt not in _DJ.TAB_SORTS:
         # only the tab's own three served orders (the resiliency precedent)
         srt = DEFAULT_SORT
+    if t == "golden_cross":
+        # 📈 one served order — newest cross, then steepest
+        # (golden_cross_tab.rank): every ?sort= is coerced to the default
+        srt = DEFAULT_SORT
     if t == "high_beta":
         # only the tab's own orders (the three presets + the header sorts,
         # 2026-10-14 b); `default` resolves to β × today's drop and the served
@@ -8041,6 +8212,8 @@ def board(tab: str = "vcp", limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT
         out = doji_sweep_tiles(limit, days, universe, themes_first, srt, tier, ctx=_ctx,
                                dj=dj if isinstance(dj, str) else None,
                                dj_body=dj_body if isinstance(dj_body, str) else None)
+    elif t == "golden_cross":
+        out = golden_cross_tiles(limit, days, universe, themes_first, srt, tier, ctx=_ctx)
     elif t == "zones":
         # Phase normalisation: the demand boards' default moment is "reached"
         # (their population IS the reached set), while the lens tabs below
@@ -8204,6 +8377,11 @@ def board(tab: str = "vcp", limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT
     if t == "doji_sweep":
         # 🕯️ / 📏 / 🏔️ — exactly these three served keys.
         out["sorts"] = _DJ.served_sorts()
+    if t == "golden_cross":
+        # 📈 exactly the one served key (newest cross, then steepest). Imported
+        # here, not at the top of board(), so no other tab depends on it.
+        from chart_maps import golden_cross_tab as _GC
+        out["sorts"] = _GC.served_sorts()
     # The winners tabs read a ledger and are not liquidity-filtered — saying
     # "any" there is honest; pretending a floor applied would not be.
     out["min_tier"] = "any" if _fixed else tier
