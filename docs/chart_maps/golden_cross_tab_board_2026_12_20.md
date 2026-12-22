@@ -25,11 +25,15 @@ board wiring (spec rev 2 §3.2 / §3.3, package be-board).
 
 Tile: the standard tile plus `golden_cross` (cross_date, sessions_ago, asof, below_sessions, below_capped, sma50,
 sma200, gap_pct, ext50_pct, ext200_pct, close_above_sma50, slope50_pct, angle_deg, slope200_pct, angle200_deg,
-sma200_dir, macd{line, signal, hist, state}, n_bars), a `ma_cross` marker on the cross date, and a `sma50` curve next
+sma200_dir, macd{line, signal, hist, state}, reclaim200, n_bars), a `ma_cross` marker on the cross date, and a `sma50` curve next
 to the house 9 EMA / 20 SMA / 200 SMA. Board block `golden_cross_board` = `golden_cross_tab.ready_block(counts, …)`;
 the counts are the memo's (copied — the memo's dict is never mutated) plus `listed`, `no_turnover`, `dropped_thin`,
 `shown`, `cut`, `not_drawn` and every `COHORT_KEYS` key, the cohorts over the LISTED rows (after the floor, before
 the cut). `enterable_kind` is `n/a` (not in `enterable.KIND_BY_TAB`).
+2026-12-21: `golden_cross.reclaim200` is the tri-state "Reclaiming 200 MA" read (`true` / `false` / `null` =
+unknown, never coerced to false; `golden_cross_tab.reclaim_read`). The block also carries `reclaim` = {label,
+default_on false, prior_sessions, hidden_text, unknown_text} — the words of the client-only box; `board.py` is
+unchanged and filters nothing.
 
 NaN: the tile block and the board block go through `rotation.api._scrub`; the tile bars too, because
 `_frame_to_bars` serves `float(volume or 0.0)` and a NaN volume is truthy — on this tab a NaN volume is served as 0.0

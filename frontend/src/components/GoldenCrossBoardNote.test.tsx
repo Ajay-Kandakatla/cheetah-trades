@@ -16,17 +16,21 @@ const board = (over: Partial<CmGoldenCrossBoard> = {}): CmGoldenCrossBoard => ({
           unknown_text: 'not enough history for MACD (shown)', fast: 12, slow: 26, signal: 9 },
   angle: { label: 'min angle', min_deg: 0, max_deg: 90, default_deg: 0, hidden_fmt: 'angle under {deg}°',
            unknown_text: 'no angle read (shown)', all_text: 'all' },
+  reclaim: { label: 'Reclaiming 200 MA', default_on: false, prior_sessions: 4, hidden_text: 'not reclaiming the 200 MA',
+             unknown_text: 'not enough history for the 200 MA reclaim (shown)' },
   hidden_fmt: '{hidden} of {total} drawn hidden', show_all_text: 'show all',
   as_of: '2026-12-18', built_at: '2026-12-20T21:00:00-05:00', ...over,
 });
-type Part = Pick<GcPartition<unknown>, 'total' | 'hidden' | 'hiddenMacd' | 'hiddenAngle' | 'macdUnknown' | 'angleUnknown'>;
+type Part = Pick<GcPartition<unknown>,
+  'total' | 'hidden' | 'hiddenMacd' | 'hiddenReclaim' | 'hiddenAngle' | 'macdUnknown' | 'reclaimUnknown' | 'angleUnknown'>;
 const part = (over: Partial<Part> = {}): Part =>
-  ({ total: 7, hidden: 0, hiddenMacd: 0, hiddenAngle: 0, macdUnknown: 0, angleUnknown: 0, ...over });
+  ({ total: 7, hidden: 0, hiddenMacd: 0, hiddenReclaim: 0, hiddenAngle: 0, macdUnknown: 0, reclaimUnknown: 0,
+     angleUnknown: 0, ...over });
 
 const mount = (over: Partial<Parameters<typeof GoldenCrossBoardNote>[0]> = {}) => {
   const props = {
-    board: board(), macdOnly: false, onMacdOnly: vi.fn(), minAngle: 0, onMinAngle: vi.fn(),
-    onShowAll: vi.fn(), part: part(), ...over,
+    board: board(), macdOnly: false, onMacdOnly: vi.fn(), reclaimOnly: false, onReclaimOnly: vi.fn(),
+    minAngle: 0, onMinAngle: vi.fn(), onShowAll: vi.fn(), part: part(), ...over,
   };
   return { ...render(<GoldenCrossBoardNote {...props} />), props };
 };
@@ -176,6 +180,7 @@ describe('GoldenCrossBoardNote', () => {
       macd: { label: '§I', default_on: false, hidden_text: '§J', unknown_text: '§K', fast: 12, slow: 26, signal: 9 },
       angle: { label: '§L', min_deg: 0, max_deg: 90, default_deg: 0, hidden_fmt: '§M {deg}',
                unknown_text: '§N', all_text: '§O' },
+      reclaim: { label: '§Q', default_on: false, prior_sessions: 4, hidden_text: '§R', unknown_text: '§S' },
       hidden_fmt: '§H {hidden}/{total}', show_all_text: '§P',
     });
     const strip = (s: string) => s
@@ -184,11 +189,20 @@ describe('GoldenCrossBoardNote', () => {
       { macdOnly: true, minAngle: 7, part: part({ total: 7, hidden: 3, hiddenMacd: 3, hiddenAngle: 7,
                                                    macdUnknown: 3, angleUnknown: 7 }) },
       { macdOnly: false, minAngle: 0, part: part({ total: 7, hidden: 3, macdUnknown: 3, angleUnknown: 7 }) },
+      { macdOnly: true, reclaimOnly: true, minAngle: 7,
+        part: part({ total: 7, hidden: 3, hiddenMacd: 3, hiddenReclaim: 7, hiddenAngle: 3, macdUnknown: 3,
+                     reclaimUnknown: 7, angleUnknown: 7 }) },
     ];
     for (const c of cases) {
       const { container, unmount } = mount({ board: sentinel, ...c });
       const txt = container.textContent || '';
       expect(txt).toContain('§A');
+      expect(txt).toContain('§Q');
+      if ('reclaimOnly' in c && c.reclaimOnly) {
+        for (const s of ['§R', '§S']) expect(txt).toContain(s);
+      } else {
+        for (const s of ['§R', '§S']) expect(txt).not.toContain(s);
+      }
       if (c.macdOnly) {
         for (const s of ['§B', '§G', '§H 3/7', '§I', '§J', '§K', '§L', '§M 7', '§N', '§P']) expect(txt).toContain(s);
         expect(txt).not.toContain('§O');
@@ -202,4 +216,115 @@ describe('GoldenCrossBoardNote', () => {
     const w = mount({ board: { state: 'warming', header: '§W' } });
     expect(strip(w.container.textContent || '')).not.toMatch(/[\p{L}\p{N}]/u);
   });
+  /* 📈 Reclaiming 200 MA (Ajay 2026-12-21: "In the golder cross just give am filter that says reclaiming 200 MA").
+   * Spec gc_reclaim rev 2 §3.4 / §4.2 N1-N9. */
+  it('N1 the reclaim box: served label, between the MACD box and the slider, unticked by default; clicks call onReclaimOnly', () => {
+    const { getByTestId, props, unmount } = mount();
+    const box = getByTestId('cm-gc-reclaim') as HTMLInputElement;
+    expect(box.type).toBe('checkbox');
+    expect(box.closest('label')?.textContent).toBe('Reclaiming 200 MA');
+    expect(box.checked).toBe(false);
+    const all = Array.from(getByTestId('cm-gc-controls').querySelectorAll('input')).map((i) => i.getAttribute('data-testid'));
+    expect(all).toEqual(['cm-gc-macd', 'cm-gc-reclaim', 'cm-gc-angle']);
+    fireEvent.click(box);
+    expect(props.onReclaimOnly).toHaveBeenCalledWith(true);
+    expect(props.onMacdOnly).not.toHaveBeenCalled();
+    unmount();
+    const t = mount({ reclaimOnly: true });
+    const box2 = t.getByTestId('cm-gc-reclaim') as HTMLInputElement;
+    expect(box2.checked).toBe(true);
+    fireEvent.click(box2);
+    expect(t.props.onReclaimOnly).toHaveBeenCalledWith(false);
+  });
+
+  it('N2 NEG no served reclaim label → no reclaim box; the other two controls still drawn', () => {
+    for (const reclaim of [undefined, {}, { label: '  ' }, { label: 5 as unknown as string }]) {
+      const { queryByTestId, getByTestId, unmount } = mount({ board: board({ reclaim }) });
+      expect(queryByTestId('cm-gc-reclaim')).toBeNull();
+      expect(queryByTestId('cm-gc-macd')).not.toBeNull();
+      expect(queryByTestId('cm-gc-angle')).not.toBeNull();
+      expect(getByTestId('cm-gc-controls').children.length).toBe(2);
+      unmount();
+    }
+  });
+
+  it('N2b only the reclaim label served → the controls row still drawn with the one box', () => {
+    const { getByTestId, queryByTestId } = mount({ board: board({ macd: {}, angle: {} }) });
+    expect(getByTestId('cm-gc-controls').children.length).toBe(1);
+    expect(queryByTestId('cm-gc-reclaim')).not.toBeNull();
+  });
+
+  it('N3 reclaim only, 0 hidden → the row exists with its clause', () => {
+    const { getByTestId } = mount({ reclaimOnly: true });
+    expect(getByTestId('cm-gc-hidden').textContent).toBe('0 of 7 drawn hidden · 0 not reclaiming the 200 MA · show all');
+  });
+
+  it('N4 all three on → the clauses in order MACD · reclaim · angle', () => {
+    const { getByTestId } = mount({
+      macdOnly: true, reclaimOnly: true, minAngle: 20,
+      part: part({ hidden: 4, hiddenMacd: 2, hiddenReclaim: 1, hiddenAngle: 1 }),
+    });
+    expect(getByTestId('cm-gc-hidden').textContent).toBe(
+      '4 of 7 drawn hidden · 2 MACD at or below zero · 1 not reclaiming the 200 MA · 1 angle under 20° · show all');
+  });
+
+  it('N5 the unknown clause only while ticked and > 0, after the MACD unknown and before the angle unknown', () => {
+    const a = mount({ macdOnly: true, reclaimOnly: true, minAngle: 10,
+      part: part({ macdUnknown: 2, reclaimUnknown: 3, angleUnknown: 4 }) });
+    expect(a.getByTestId('cm-gc-hidden').textContent).toBe(
+      '0 of 7 drawn hidden · 0 MACD at or below zero · 0 not reclaiming the 200 MA · 0 angle under 10° · show all'
+      + ' · 2 not enough history for MACD (shown) · 3 not enough history for the 200 MA reclaim (shown) · 4 no angle read (shown)');
+    a.unmount();
+    const b = mount({ reclaimOnly: true, part: part({ reclaimUnknown: 0 }) });
+    expect(b.getByTestId('cm-gc-hidden').textContent).not.toContain('200 MA reclaim');
+    b.unmount();
+    const c = mount({ macdOnly: true, reclaimOnly: false, part: part({ reclaimUnknown: 4, hiddenReclaim: 2 }) });
+    const line = c.getByTestId('cm-gc-hidden').textContent || '';
+    expect(line).toBe('0 of 7 drawn hidden · 0 MACD at or below zero · show all');
+    expect(line).not.toMatch(/reclaim/i);
+  });
+
+  it('N5b NEG reclaim unticked and every other filter off → no count row at all', () => {
+    const { queryByTestId } = mount({ part: part({ reclaimUnknown: 4 }) });
+    expect(queryByTestId('cm-gc-hidden')).toBeNull();
+  });
+
+  it('N8 warming / error: the header only, no reclaim control', () => {
+    for (const b of [{ state: 'warming', header: 'w' }, { state: 'error', header: 'e', reclaim: { label: 'R' } }]) {
+      const { queryByTestId, unmount } = mount({ board: b as CmGoldenCrossBoard, reclaimOnly: true });
+      expect(queryByTestId('cm-gc-reclaim')).toBeNull();
+      expect(queryByTestId('cm-gc-controls')).toBeNull();
+      expect(queryByTestId('cm-gc-hidden')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('N9 the controls sit in the house .cm-controls row: the class, the three children in order, the CSS rule, no inline spacing', async () => {
+    const { getByTestId } = mount();
+    const row = getByTestId('cm-gc-controls');
+    expect(row.classList.contains('cm-controls')).toBe(true);
+    const kids = Array.from(row.children);
+    expect(kids.length).toBe(3);
+    expect(kids.map((k) => k.querySelector('input')?.getAttribute('data-testid')))
+      .toEqual(['cm-gc-macd', 'cm-gc-reclaim', 'cm-gc-angle']);
+    const css = await readSrc('src/styles.css');
+    const rule = /\n\.cm-controls\s*\{([^}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/display:\s*flex/);
+    expect(rule![1]).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule![1]).toMatch(/\bgap:/);
+    const src = await readSrc('src/components/GoldenCrossBoardNote.tsx');
+    expect(src).toContain('className="cm-controls" data-testid="cm-gc-controls"');
+    expect(src).not.toMatch(/import\s+['"][^'"]+\.css['"]/);
+    const styles = [...src.matchAll(/style=\{\{([^}]*)\}\}/g)].map((m) => m[1]);
+    for (const st of styles) expect(st).not.toMatch(/gap|margin/i);
+  });
 });
+
+/* Read a repo file from the frontend root (the GajjalaBoard.legend.test precedent: node fs through a dynamic import). */
+async function readSrc(rel: string): Promise<string> {
+  const mod: any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+  const fs: any = mod?.default || mod;
+  const root = (globalThis as any).process?.cwd?.() || '.';
+  return fs.readFileSync(`${root}/${rel}`, 'utf8');
+}

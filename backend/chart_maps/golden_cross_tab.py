@@ -10,6 +10,11 @@ The asks, verbatim, in order:
      with its angle printed and a slider, no cut by default.
   5. "May be worth showing MAC D to be over the zero line? to find the right
      uptrends?"
+  6. (2026-12-21) "In the golder cross just give am filter that says
+     reclaiming 200 MA" — the rule sentence of the read is the RELAYED card
+     pick "Back above in last week" (spec gc_reclaim rev 2, HIS CALL 1);
+     READING L is built (HIS CALL 2): the close below must be one of the last
+     `CROSS_WINDOW_SESSIONS` closes, the latest one included.
 
 THE LIST. Every universe name whose `SMA_FAST`-day simple average of the close
 closed above its `SMA_SLOW`-day simple average on one of the last
@@ -23,9 +28,13 @@ READ OFF THE FRAME, NEVER A FILTER HERE: the angle (the 50-day's mean daily %
 change over `SLOPE_SESSIONS` ending at the cross, as atan degrees; 1 %/session
 = 45°), the 200-day's direction (the SIGN of the served 200-day slope), how far
 the close already sits above each average, how many sessions the 50 spent at
-or below the 200 right before this cross, and the MACD (12/26/9) line at the
-latest close. The MACD and angle filters are client-side views over the served
-tiles; MACD starts ON (`MACD_DEFAULT_ON`, his uptrend test), the angle at 0 (`ANGLE_DEFAULT_DEG`).
+or below the 200 right before this cross, the MACD (12/26/9) line at the
+latest close, and the 200-day reclaim (`reclaim_read`: the latest close above
+the `SMA_SLOW`-day after a close below it on one of the `_reclaim_prior()`
+closed sessions before it; true / false / null = unknown). The MACD, reclaim
+and angle filters are client-side views over the served tiles; MACD starts ON
+(`MACD_DEFAULT_ON`, his uptrend test), the reclaim OFF (`RECLAIM_DEFAULT_ON`),
+the angle at 0 (`ANGLE_DEFAULT_DEG`).
 
 THE MEMO. The whole read is built in a background thread on ONE
 `prices.bulk_cached_frames` read (Mongo, never a fetch), keyed (session,
@@ -35,7 +44,8 @@ WRITES NOTHING. No push, no alert, no lane.
 MEASURED. The plain 50/200 cross was measured 2026-12-18 on names trading
 `DR.LIQ_THIN_USD` to under `DR.LIQ_DEEP_USD` a day — NULL at 1 / 5 / 20
 sessions (eod-audits/research/2026-12-17_cross_alerts/report.md:142-156). The
-angle, the 200-day direction and the MACD filter are not measured. Every served
+angle, the 200-day direction, the MACD filter and the reclaim filter are not
+measured. Every served
 sentence is a FUNCTION built at call time from the constants below; none is a
 module constant.
 """
@@ -77,6 +87,8 @@ READ_SPAN = SMA_SLOW + CROSS_WINDOW_SESSIONS + SLOPE_SESSIONS   # derived: bars 
 PX_DP = 4                     # == board._frame_to_bars precision (transport; HIS CALL 8)
 ANGLE_MIN_DEG, ANGLE_MAX_DEG, ANGLE_DEFAULT_DEG = 0, 90, 0     # atan's range; "Show all, I pick"
 MACD_DEFAULT_ON = True        # his uptrend test: "In an uptrend" + "May be worth showing MAC D to be over the zero line? to find the right uptrends?" (main session 2026-12-20; hidden names are counted, one click shows all)
+RECLAIM_KEY = "reclaim200"
+RECLAIM_DEFAULT_ON = False    # Ajay 2026-12-21: "just give am filter that says reclaiming 200 MA" — nothing hidden until he ticks it (== frontend GC_RECLAIM_DEFAULT_ON, contract)
 MACD_STATES = ("above", "not_above", "unknown")
 SMA200_DIRS = ("rising", "falling", "flat", "unknown")         # the SIGN of the served slope200_pct — no number
 STATUSES = ("no_bars", "stale", "short_history", "bad_bars", "data_suspect", "no_cross", "crossed_back", "fired")
@@ -233,6 +245,38 @@ def sma200_dir(slope200_served: Optional[float]) -> str:
     return "flat"
 
 
+def _reclaim_prior() -> int:
+    """Closed sessions BEFORE the latest close that the reclaim read looks at.
+    READING L: the last CROSS_WINDOW_SESSIONS closed sessions with the latest
+    close as one of them. READING E (HIS CALL 2, spec gc_reclaim) is
+    `return int(CROSS_WINDOW_SESSIONS)` — the event window of find_cross."""
+    return int(CROSS_WINDOW_SESSIONS) - 1
+
+
+def reclaim_read(close_vals, slow) -> Optional[bool]:
+    """Ajay 2026-12-21 "reclaiming 200 MA"; the rule is the relayed pick "Back
+    above in last week". Read on the latest close and the `_reclaim_prior()`
+    closed sessions before it:
+    True  — the latest close is above the SMA_SLOW-day average AND a close on
+            one of those earlier sessions was below it;
+    False — the latest close is not above it, or none of those closes was below;
+    None  — UNKNOWN: one of the sessions read lacks a close or the average.
+    Compared at PX_DP like the cross; equal is neither above nor below. Unknown
+    is never False. Under READING L this is one session narrower than the
+    cross's own listing rule, which reads the prior state one bar further back."""
+    prior = _reclaim_prior()
+    n = min(len(close_vals), len(slow))
+    if prior < 0 or n < prior + 1:
+        return None
+    pairs = [(_rd(close_vals[j]), _rd(slow[j])) for j in range(n - prior - 1, n)]
+    if any(c is None or s is None for c, s in pairs):
+        return None
+    c_last, s_last = pairs[-1]
+    if not c_last > s_last:
+        return False
+    return any(c < s for c, s in pairs[:-1])
+
+
 def macd_read(close) -> dict:
     """MACD_FAST / MACD_SLOW / MACD_SIGNAL on every close (ewm, adjust=False),
     last values. `state` is read off the SERVED line (> 0 above, else not_above)."""
@@ -299,7 +343,7 @@ def read(sym: str, df, *, session: date) -> dict:
             "close_above_sma50": bool(close_r is not None and sma50 is not None and close_r > sma50),
             "slope50_pct": _r(sl50, 4), "angle_deg": _r(angle_deg(sl50), 2),
             "slope200_pct": slope200, "angle200_deg": _r(angle_deg(sl200), 2),
-            "sma200_dir": sma200_dir(slope200), "macd": macd_read(cl),
+            "sma200_dir": sma200_dir(slope200), RECLAIM_KEY: reclaim_read(_vals(cl), slow), "macd": macd_read(cl),
             "adv50": _r(QB.avg_dollar_vol(closed), 0), "n_bars": int(n)}
 
 
@@ -552,6 +596,7 @@ def tile_block(r) -> dict:
             "slope50_pct": r.get("slope50_pct"), "angle_deg": r.get("angle_deg"),
             "slope200_pct": r.get("slope200_pct"), "angle200_deg": r.get("angle200_deg"),
             "sma200_dir": r.get("sma200_dir"),
+            RECLAIM_KEY: r.get(RECLAIM_KEY) if isinstance(r.get(RECLAIM_KEY), bool) else None,
             "macd": {"line": m.get("line"), "signal": m.get("signal"), "hist": m.get("hist"),
                      "state": m.get("state") if m.get("state") in MACD_STATES else "unknown"},
             "n_bars": r.get("n_bars")}
@@ -669,6 +714,19 @@ def macd_line(counts: dict) -> str:
     return out
 
 
+def _reclaim_label() -> str:
+    return f"Reclaiming {SMA_SLOW} MA"
+
+
+def reclaim_line() -> str:
+    return (f"“{_reclaim_label()}”: ticked, it keeps a name whose latest close is above its {SMA_SLOW}-day simple "
+            f"average after a close below that average on one of the {_reclaim_prior()} closed daily sessions "
+            f"before it — the last {CROSS_WINDOW_SESSIONS} closed sessions, the latest one included. It hides a "
+            "name whose latest close is at or below the average, or that did not close below it on those sessions. "
+            "A name without enough history for the read is shown and counted, never hidden. Off until you tick it. "
+            "Not measured — a view of the chart, not a signal.")
+
+
 def uptrend_line(counts: dict) -> str:
     out = (f"{SMA_SLOW}-day direction: the {SMA_SLOW}-day average's mean daily % change over the "
            f"{SLOPE_SESSIONS} sessions ending at the cross — rising, falling or flat by its sign. "
@@ -698,7 +756,7 @@ def honesty_line(counts: dict) -> str:
 
 
 def info_lines(counts: dict, *, as_of: str) -> list:
-    return [cross_line(), angle_line(), macd_line(counts), uptrend_line(counts),
+    return [cross_line(), angle_line(), macd_line(counts), reclaim_line(), uptrend_line(counts),
             not_listed_line(counts, as_of=as_of), honesty_line(counts)]
 
 
@@ -717,6 +775,10 @@ def ready_block(counts, *, entry, min_tier_label) -> dict:
                      "fast": MACD_FAST, "slow": MACD_SLOW, "signal": MACD_SIGNAL,
                      "hidden_text": "MACD at or below zero",
                      "unknown_text": "not enough history for MACD (shown)"},
+            "reclaim": {"label": _reclaim_label(), "default_on": bool(RECLAIM_DEFAULT_ON),
+                        "prior_sessions": _reclaim_prior(),
+                        "hidden_text": f"not reclaiming the {SMA_SLOW} MA",
+                        "unknown_text": f"not enough history for the {SMA_SLOW} MA reclaim (shown)"},
             "angle": {"label": "min angle", "min_deg": ANGLE_MIN_DEG, "max_deg": ANGLE_MAX_DEG,
                       "default_deg": ANGLE_DEFAULT_DEG, "unit_pct": ANGLE_UNIT_PCT,
                       "slope_sessions": SLOPE_SESSIONS, "hidden_fmt": "angle under {deg}°",

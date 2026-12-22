@@ -3,6 +3,7 @@
 Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where 50day MA crosses over 200 MA? I need this
 in chart maps left of Gajjala.. Even if the cross happened with in a week show me that.." — then "Show all, I pick",
 "In an uptrend" and "May be worth showing MAC D to be over the zero line? to find the right uptrends?".
+2026-12-21: "In the golder cross just give am filter that says reclaiming 200 MA" — B1-B5 below (spec gc_reclaim rev 2).
 
 Pins the wiring only — `board.TABS`, the dispatch to `golden_cross_tiles`, the one served order, the liquidity floor,
 the warming / error envelopes, the frames path (ONE `_burst_frames` find handed through `_finish(frames=…)`, no
@@ -603,6 +604,71 @@ def test_NEG_no_NaN_is_ever_served(gc_board):
     aaa = next(t for t in out["tiles"] if t["symbol"] == "AAA")
     assert aaa["bars"][-3]["v"] == 0.0, "a NaN volume is served as no volume, never NaN"
     assert aaa["bars"][-2]["v"] == 1_000_000.0
+
+
+# --------------------------------------------------------------------------
+# reclaim — "Reclaiming 200 MA" served tri-state, never a server filter (spec gc_reclaim rev 2 §4.1 B1-B5)
+# --------------------------------------------------------------------------
+def _rcl() -> pd.DataFrame:
+    """`_frame(4)` with the close at iloc[-3] set to 0.98 × its own 200-day (taken before the edit)."""
+    df = _frame(4).copy()
+    s200 = df["close"].astype(float).rolling(GC.SMA_SLOW).mean()
+    df.iloc[-3, df.columns.get_loc("close")] = 0.98 * float(s200.iloc[-3])
+    return df
+
+
+def _new201() -> pd.DataFrame:
+    c = np.asarray([100.0] * GC.SMA_SLOW + [110.0])
+    idx = pd.DatetimeIndex(_market_days(LAST, len(c)))
+    return pd.DataFrame({"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": 1e6}, index=idx)
+
+
+def _reclaim_universe() -> dict:
+    return dict(_universe(), RCL=_rcl(), NEW=_new201())
+
+
+def test_B1_B5_reclaim_is_served_per_tile_at_unchanged_cost(gc_board):
+    gc_board["seed"](_reclaim_universe())
+    out = B.board(tab="golden_cross", limit=24, min_tier="any")
+    by = {t["symbol"]: t[GC.TILE_KEY] for t in out["tiles"]}
+    assert by["RCL"][GC.RECLAIM_KEY] is True
+    for s in ("AAA", "BBB", "CCC", "THIN"):
+        assert by[s][GC.RECLAIM_KEY] is False, s
+    vals = [b[GC.RECLAIM_KEY] for b in by.values()]
+    assert True in vals and False in vals, "an all-unknown regression fails here"
+    assert len(gc_board["snap_calls"]) == 1
+    assert len(gc_board["burst_calls"]) == 2, "the builder's pool read + board()'s own — unchanged"
+    assert gc_board["price_calls"] == []
+
+
+def test_B2_NEG_unknown_is_served_as_null_never_false(gc_board):
+    gc_board["seed"](_reclaim_universe())
+    out = B.board(tab="golden_cross", limit=24, min_tier="any")
+    new = next(t for t in out["tiles"] if t["symbol"] == "NEW")
+    assert GC.RECLAIM_KEY in new[GC.TILE_KEY] and new[GC.TILE_KEY][GC.RECLAIM_KEY] is None
+    assert new[GC.TILE_KEY][GC.RECLAIM_KEY] is not False
+
+
+def test_B3_NEG_not_a_server_filter(gc_board):
+    entry = gc_board["seed"](_reclaim_universe())
+    out = B.board(tab="golden_cross", limit=24, min_tier="any")
+    ranked = [r["symbol"] for r in GC.rank(entry)]
+    assert "RCL" in ranked and "NEW" in ranked
+    assert _syms(out) == ranked
+    assert out[GC.BLOCK_KEY]["counts"]["listed"] == len(ranked)
+    assert tuple(inspect.signature(B.board).parameters) == BOARD_PARAMS
+
+
+def test_B4_the_block_carries_the_reclaim_words_and_dumps_cleanly(gc_board):
+    entry = gc_board["seed"](_reclaim_universe())
+    out = B.board(tab="golden_cross", limit=24, min_tier="any")
+    blk = out[GC.BLOCK_KEY]
+    want = GC.ready_block(blk["counts"], entry=entry, min_tier_label=blk["min_tier_label"])["reclaim"]
+    assert blk["reclaim"] == want and blk["reclaim"]["default_on"] is False
+    assert GC.reclaim_line() in blk["info"] and blk["info"][3] == GC.reclaim_line()
+    json.dumps(blk, allow_nan=False)
+    for t in out["tiles"]:
+        json.dumps(t[GC.TILE_KEY], allow_nan=False)
 
 
 # --------------------------------------------------------------------------

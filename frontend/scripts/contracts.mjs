@@ -23371,7 +23371,7 @@ const CONTRACTS = [
     },
   },
   {
-    name: '📈 Golden Cross tab (2026-12-20): slot right after 🇯🇵 and left of 🚩, label = golden_cross_tab.TAB_LABEL, MACD default + angle range = the backend constants (each typed once), the hidden count only while a filter is on, gc_macd / gc_angle never reach boardQuery, out of the membership push, no push import, no load_prices in the builder',
+    name: '📈 Golden Cross tab (2026-12-20): slot right after 🇯🇵 and left of 🚩, label = golden_cross_tab.TAB_LABEL, MACD default + reclaim default + angle range = the backend constants (each typed once), the hidden count only while one of the three filters is on, gc_macd / gc_reclaim / gc_angle never reach boardQuery, one reclaim reading in the module and the probe (2026-12-21), unknown reclaim never false, the controls ride .cm-controls, out of the membership push, no push import, no load_prices in the builder',
     file: 'src/lib/goldenCross.ts',
     // Ajay 2026-12-20: "Also can you give me a new page for Golden cross. Where
     // 50day MA crosses over 200 MA? I need this in chart maps left of Gajjala.."
@@ -23383,6 +23383,10 @@ const CONTRACTS = [
     // the server's range, hides tiles without saying how many, refetches the
     // board per toggle, rides the 🗺️ membership push it was never built for, or
     // reloads per-name price history inside the builder (C4).
+    // Ajay 2026-12-21: "In the golder cross just give am filter that says
+    // reclaiming 200 MA" (spec gc_reclaim rev 2 §4.3): a third, client-only
+    // box, default OFF on both sides, one reading of the window in the module
+    // AND the probe, unknown (null) never folded into false.
     checks: (src) => {
       const errs = [];
       const unesc = (x) => x
@@ -23409,7 +23413,7 @@ const CONTRACTS = [
         const parts = lhs.length > 1 ? rhs.split(',').map((x) => x.trim()) : [rhs];
         return parts[lhs.indexOf(name)];
       };
-      for (const n of ['TAB_KEY', 'MARK', 'TAB_LABEL', 'MACD_DEFAULT_ON', 'ANGLE_MIN_DEG', 'ANGLE_MAX_DEG', 'ANGLE_DEFAULT_DEG']) {
+      for (const n of ['TAB_KEY', 'MARK', 'TAB_LABEL', 'MACD_DEFAULT_ON', 'RECLAIM_DEFAULT_ON', 'ANGLE_MIN_DEG', 'ANGLE_MAX_DEG', 'ANGLE_DEFAULT_DEG']) {
         const k = gc ? assigns(n).length : 1;
         if (k !== 1) errs.push(`golden_cross_tab.py must assign ${n} exactly once at module scope (found ${k}) — one constant, one place`);
       }
@@ -23445,6 +23449,12 @@ const CONTRACTS = [
       const pyBool = beMacd === 'True' ? 'true' : beMacd === 'False' ? 'false' : null;
       if (gc && pyBool === null) errs.push(`golden_cross_tab.MACD_DEFAULT_ON must be True / False (got ${beMacd})`);
       if (pyBool !== null && feMacd !== undefined && feMacd !== pyBool) errs.push(`GC_MACD_DEFAULT_ON = ${feMacd} != golden_cross_tab.MACD_DEFAULT_ON = ${beMacd} — HIS CALL 1 flips the two together`);
+      if (fev('GC_RECLAIM_PARAM') !== "'gc_reclaim'") errs.push("goldenCross.ts GC_RECLAIM_PARAM must be 'gc_reclaim'");
+      const feReclaim = fev('GC_RECLAIM_DEFAULT_ON');
+      const beReclaim = pyVal('RECLAIM_DEFAULT_ON');
+      const pyReclaim = beReclaim === 'True' ? 'true' : beReclaim === 'False' ? 'false' : null;
+      if (gc && pyReclaim === null) errs.push(`golden_cross_tab.RECLAIM_DEFAULT_ON must be True / False (got ${beReclaim})`);
+      if (pyReclaim !== null && feReclaim !== undefined && feReclaim !== pyReclaim) errs.push(`GC_RECLAIM_DEFAULT_ON = ${feReclaim} != golden_cross_tab.RECLAIM_DEFAULT_ON = ${beReclaim} — the reclaim default flips on both sides together`);
       for (const [f, b, fn, bn] of [[feMin, pyVal('ANGLE_MIN_DEG'), 'GC_ANGLE_MIN', 'ANGLE_MIN_DEG'], [feMax, pyVal('ANGLE_MAX_DEG'), 'GC_ANGLE_MAX', 'ANGLE_MAX_DEG']]) {
         if (gc && (b === undefined || !/^-?[0-9.]+$/.test(b))) errs.push(`golden_cross_tab.${bn} must be a number literal (got ${b})`);
         else if (f !== undefined && b !== undefined && Number(f) !== Number(b)) errs.push(`${fn} = ${f} != golden_cross_tab.${bn} = ${b}`);
@@ -23457,22 +23467,37 @@ const CONTRACTS = [
       try { note = read('src/components/GoldenCrossBoardNote.tsx'); } catch { errs.push('src/components/GoldenCrossBoardNote.tsx is missing (fe-page)'); }
       if (note) {
         const n = noComments(note);
-        if (!/const filtering = macdOnly \|\| angleOn;/.test(n)) errs.push('GoldenCrossBoardNote must define filtering = macdOnly || angleOn (either filter on)');
-        if (!/\{filtering && part \? \(\s*<div[^>]*data-testid="cm-gc-hidden"/.test(n)) errs.push('GoldenCrossBoardNote must render the cm-gc-hidden count row under {filtering && part ? (…)} — a count while a filter is on, no row while both are off');
+        if (!/const filtering = macdOnly \|\| reclaimOnly \|\| angleOn;/.test(n)) errs.push('GoldenCrossBoardNote must define filtering = macdOnly || reclaimOnly || angleOn (any of the three filters on)');
+        if (!/\{filtering && part \? \(\s*<div[^>]*data-testid="cm-gc-hidden"/.test(n)) errs.push('GoldenCrossBoardNote must render the cm-gc-hidden count row under {filtering && part ? (…)} — a count while a filter is on, no row while all three are off');
+        if (!/<div className="cm-controls" data-testid="cm-gc-controls">/.test(n)) errs.push('GoldenCrossBoardNote controls container must read <div className="cm-controls" data-testid="cm-gc-controls"> — the house flex-wrap row, or the three controls abut at 430 px (spec gc_reclaim C6)');
         if (!/fillGc\(hiddenFmt, \{ hidden: part\.hidden, total: part\.total \}\)/.test(n)) errs.push('GoldenCrossBoardNote must print the hidden count through the served hidden_fmt: fillGc(hiddenFmt, { hidden: part.hidden, total: part.total })');
         if (/b[o]unc/i.test(note)) errs.push('GoldenCrossBoardNote says the b-word — reversal');
       }
 
-      // 5. The two filters are client-side: never in boardQuery, never in the page's boardQuery({…}) call.
+      // 4b. The house controls row the note rides keeps wrapping with a gap (spec gc_reclaim C6).
+      const css = read('src/styles.css');
+      const cmc = /^\.cm-controls \{([^}]*)\}/m.exec(css);
+      if (!cmc) errs.push('styles.css lacks the .cm-controls { … } rule the golden-cross controls ride');
+      else {
+        if (!/display:\s*flex/.test(cmc[1]) || !/flex-wrap:\s*wrap/.test(cmc[1])) errs.push('styles.css .cm-controls must stay display: flex + flex-wrap: wrap');
+        const gp = /(?:^|;)\s*gap:\s*([0-9.]+)/.exec(cmc[1]);
+        if (!gp || !(Number(gp[1]) > 0)) errs.push('styles.css .cm-controls must keep a gap > 0 — the controls must not abut');
+      }
+
+      // 5. The three filters are client-side: never in boardQuery, never in the page's boardQuery({…}) call.
       // The body ends at the first column-0 "}" ON ITS OWN LINE — the parameter type closes with "}): string {", which a bare \n\} would stop at.
       const bq = /export function boardQuery\([\s\S]*?\n\}\n/.exec(cm);
       if (!bq) errs.push('boardQuery not found in lib/chartMaps.ts');
       else if (!/return q\.toString\(\)/.test(bq[0])) errs.push('boardQuery body not cut whole (no return q.toString()) — this pin would read the signature only');
-      else if (/gc_macd|gc_angle|GC_MACD|GC_ANGLE|gcMacd|gcAngle|gcMin/.test(noComments(bq[0]))) errs.push('boardQuery must not carry gc_macd / gc_angle — both filters are client-side and toggling never refetches');
+      else if (/gc_macd|gc_angle|gc_reclaim|GC_MACD|GC_ANGLE|GC_RECLAIM|gcMacd|gcAngle|gcReclaim|gcMin/.test(noComments(bq[0]))) errs.push('boardQuery must not carry gc_macd / gc_reclaim / gc_angle — the three filters are client-side and toggling never refetches');
       const page = read('src/pages/ChartMaps.tsx');
       const call = /boardQuery\(\{[\s\S]*?\}\)/.exec(page);
       if (!call) errs.push('ChartMaps.tsx no longer calls boardQuery({ … })');
-      else if (/gcMacd|gcMinAngle|gcAngle|GC_MACD|GC_ANGLE|gc_macd|gc_angle/.test(call[0])) errs.push('ChartMaps.tsx passes a golden-cross filter into boardQuery — both filters are client-side');
+      else if (/gcMacd|gcMinAngle|gcAngle|GC_MACD|GC_ANGLE|gc_macd|gc_angle|gc_reclaim|GC_RECLAIM|gcReclaim/.test(call[0])) errs.push('ChartMaps.tsx passes a golden-cross filter into boardQuery — the three filters are client-side');
+      // "show all" clears the reclaim box too (spec gc_reclaim §3.5).
+      const sa = /const gcShowAll = useCallback\(\(\) => \{[\s\S]*?\n {2}\}, \[setParams\]\);/.exec(page);
+      if (!sa) errs.push('ChartMaps.tsx lacks const gcShowAll = useCallback(() => { … }, [setParams]);');
+      else if (!/GC_RECLAIM_PARAM/.test(noComments(sa[0]))) errs.push('ChartMaps.tsx gcShowAll must name GC_RECLAIM_PARAM — "show all" brings every name back, the reclaim box included');
       if (!/tab === 'golden_cross' && <GoldenCrossBoardNote board=\{data\?\.golden_cross_board \?\? null\}/.test(page)) errs.push("ChartMaps.tsx must render <GoldenCrossBoardNote board={data?.golden_cross_board ?? null} …/> on tab === 'golden_cross'");
       if (!/&& tab !== 'golden_cross'\);/.test(page)) errs.push('the demand-scan progress poll must skip the golden_cross tab');
       if (!/data\?\.warming && tab === 'golden_cross' \? null/.test(page)) errs.push('the generic (demand) warming branch must skip the golden_cross tab — its warming line is served');
@@ -23504,6 +23529,46 @@ const CONTRACTS = [
       }
       if (gc && /b[o]unc/i.test(gc.replace(/quick_bounce/g, ''))) errs.push('golden_cross_tab.py says the b-word (comments included) — reversal');
 
+      // 8b. The reclaim read (2026-12-21): ONE reading of the window, the cross's week constant, unknown never false.
+      // A top-level def's body ends at the next non-blank column-0 line; docstrings and comments are dropped.
+      const pyDefs = (text, name) => {
+        const out = [];
+        const re = new RegExp(`^def ${name}\\(`, 'gm');
+        let m;
+        while ((m = re.exec(text))) {
+          const rest = text.slice(m.index);
+          const nx = /\n(?=[^\s#])/.exec(rest.slice(1));
+          out.push(rest.slice(0, nx ? nx.index + 1 : undefined));
+        }
+        return out;
+      };
+      const pyCode = (body) => body.replace(/"""[\s\S]*?"""/g, '').replace(/^\s*#.*$/gm, '');
+      const pyReturn = (body) => {
+        const rs = [...pyCode(body).matchAll(/^\s+return\s+(.+?)\s*$/gm)].map((x) => x[1]);
+        return rs.length === 1 ? rs[0] : null;
+      };
+      if (gc) {
+        const rw = gcCode.split('\n').filter((l) => /^RECLAIM_WINDOW\w*\s*[:=]/.test(l));
+        if (rw.length) errs.push(`golden_cross_tab.py assigns ${rw[0].trim()} — the reclaim reads the cross's CROSS_WINDOW_SESSIONS, never a second window number`);
+        const pr = pyDefs(gc, '_reclaim_prior');
+        if (pr.length !== 1) errs.push(`golden_cross_tab.py must define _reclaim_prior exactly once (found ${pr.length}) — one flip point for HIS CALL 2`);
+        const modRet = pr.length === 1 ? pyReturn(pr[0]) : null;
+        if (pr.length === 1 && (modRet === null || !/\bCROSS_WINDOW_SESSIONS\b/.test(modRet))) errs.push(`golden_cross_tab._reclaim_prior must return one expression over CROSS_WINDOW_SESSIONS (got ${modRet})`);
+        const rr = pyDefs(gc, 'reclaim_read');
+        if (rr.length !== 1) errs.push(`golden_cross_tab.py must define reclaim_read exactly once (found ${rr.length})`);
+        else if (!/_reclaim_prior\(\)/.test(pyCode(rr[0]))) errs.push('golden_cross_tab.reclaim_read must call _reclaim_prior() — the window comes from the one flip point');
+        const tb = pyDefs(gc, 'tile_block');
+        if (tb.length !== 1) errs.push(`golden_cross_tab.py must define tile_block exactly once (found ${tb.length})`);
+        else if (!/RECLAIM_KEY: r\.get\(RECLAIM_KEY\) if isinstance\(r\.get\(RECLAIM_KEY\), bool\) else None/.test(pyCode(tb[0]))) errs.push('golden_cross_tab.tile_block must serve RECLAIM_KEY through isinstance(…, bool) else None — unknown is served null, never false');
+        let probe = '';
+        try { probe = read('../backend/scripts/golden_cross_probe.py'); } catch { errs.push('backend/scripts/golden_cross_probe.py is missing'); }
+        if (probe) {
+          const pp = pyDefs(probe, '_reclaim_prior');
+          if (pp.length !== 1) errs.push(`golden_cross_probe.py must define _reclaim_prior exactly once (found ${pp.length})`);
+          else if (modRet !== null && pyReturn(pp[0]) !== modRet) errs.push(`golden_cross_probe._reclaim_prior returns ${pyReturn(pp[0])} but the module returns ${modRet} — one reading on both sides (HIS CALL 2 flips both)`);
+        }
+      }
+
       // 9. The ✨ entry routes to the tab.
       const nf = read('src/lib/newFeatures.ts');
       const idAt = nf.indexOf("id: 'chart-maps-golden-cross-2026-12-20'");
@@ -23513,6 +23578,15 @@ const CONTRACTS = [
         const entry = nf.slice(idAt, end < 0 ? undefined : end);
         if (!entry.includes("route: '/chart-maps?tab=golden_cross'")) errs.push("the 📈 ✨ entry must route to '/chart-maps?tab=golden_cross'");
         if (/b[o]unc/i.test(entry)) errs.push('the 📈 ✨ entry says the b-word — reversal');
+      }
+      const rcAt = nf.indexOf("id: 'chart-maps-golden-cross-reclaim-2026-12-21'");
+      if (rcAt < 0) errs.push("newFeatures.ts lacks the ✨ entry id: 'chart-maps-golden-cross-reclaim-2026-12-21'");
+      else {
+        const end = nf.indexOf('\n  },', rcAt);
+        const entry = nf.slice(rcAt, end < 0 ? undefined : end);
+        if (!entry.includes("route: '/chart-maps?tab=golden_cross'")) errs.push("the 📈 reclaim ✨ entry must route to '/chart-maps?tab=golden_cross'");
+        if (!entry.includes("addedAt: '2026-12-21'")) errs.push("the 📈 reclaim ✨ entry must carry addedAt: '2026-12-21'");
+        if (/b[o]unc/i.test(entry)) errs.push('the 📈 reclaim ✨ entry says the b-word — reversal');
       }
       return errs;
     },

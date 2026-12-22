@@ -2,7 +2,8 @@
  *
  * Ajay 2026-12-20, verbatim: "Also can you give me a new page for Golden cross. Where 50day MA crosses over 200 MA? I
  * need this in chart maps left of Gajjala.." · "Show all, I pick" · "May be worth showing MAC D to be over the zero
- * line? to find the right uptrends?"
+ * line? to find the right uptrends?" · 2026-12-21: "In the golder cross just give am filter that says reclaiming 200 MA"
+ * (spec gc_reclaim rev 2 §4.2 P1-P9: the `gc_reclaim` box, URL-only and client-only like the other two).
  *
  * The real page, fetch mocked (the ChartMapsDojiSweep.test template). A HAND payload typed from the spec §3.3 shape.
  * The two filters (`gc_macd`, `gc_angle`) are URL-only and CLIENT-only: they never reach the server and never refetch.
@@ -23,12 +24,12 @@ const bars = (base: number) => Array.from({ length: 40 }, (_, i) => {
   const c = base + i * 0.05;
   return { t: d, o: c - 0.02, h: c + 0.3, l: c - 0.3, c, v: 1_000_000 };
 });
-type Row = { sym: string; state: string | null; angle: number | null; dir: string; ext200: number };
+type Row = { sym: string; state: string | null; angle: number | null; dir: string; ext200: number; reclaim: boolean | null };
 const ROWS: Row[] = [
-  { sym: 'AAAA', state: 'above', angle: 31.5, dir: 'rising', ext200: 3.4 },
-  { sym: 'BBBB', state: 'not_above', angle: 12.0, dir: 'falling', ext200: 0.6 },
-  { sym: 'CCCC', state: 'unknown', angle: null, dir: 'unknown', ext200: 1.1 },
-  { sym: 'DDDD', state: 'above', angle: 8.2, dir: 'flat', ext200: 2.2 },
+  { sym: 'AAAA', state: 'above', angle: 31.5, dir: 'rising', ext200: 3.4, reclaim: true },
+  { sym: 'BBBB', state: 'not_above', angle: 12.0, dir: 'falling', ext200: 0.6, reclaim: false },
+  { sym: 'CCCC', state: 'unknown', angle: null, dir: 'unknown', ext200: 1.1, reclaim: null },
+  { sym: 'DDDD', state: 'above', angle: 8.2, dir: 'flat', ext200: 2.2, reclaim: false },
 ];
 const DIR_BADGE: Record<string, { text: string; tone: string }> = {
   rising: { text: 'S-200 rising', tone: 'good' }, falling: { text: 'S-200 falling', tone: 'warn' },
@@ -50,6 +51,7 @@ const tile = (r: Row) => ({
     sma50: 6.4, sma200: 6.3, gap_pct: 0.2, ext50_pct: 1.0, ext200_pct: r.ext200, close_above_sma50: true,
     slope50_pct: 0.5, angle_deg: r.angle, slope200_pct: 0.01, angle200_deg: 0.5, sma200_dir: r.dir,
     macd: r.state === null ? null : { line: 0.1, signal: 0.05, hist: 0.05, state: r.state }, n_bars: 500,
+    reclaim200: r.reclaim,
   },
 });
 const BLOCK = {
@@ -60,6 +62,8 @@ const BLOCK = {
     hidden_text: 'S-macd-hidden', unknown_text: 'S-macd-unknown' },
   angle: { label: 'S-angle-label', min_deg: 0, max_deg: 90, default_deg: 0, unit_pct: 1.0, slope_sessions: 5,
     hidden_fmt: 'S-angle-under {deg}°', unknown_text: 'S-angle-unknown', all_text: 'S-all' },
+  reclaim: { label: 'S-reclaim-label', default_on: false, prior_sessions: 4,
+    hidden_text: 'S-reclaim-hidden', unknown_text: 'S-reclaim-unknown' },
   hidden_fmt: '{hidden} of {total} S-drawn-hidden', show_all_text: 'S-show-all',
   as_of: '2026-12-09', built_at: '2026-12-09T20:05:00-05:00',
 };
@@ -135,7 +139,7 @@ describe('📈 Golden Cross — the strip', () => {
 describe('📈 Golden Cross — the HAND payload on the page', () => {
   it('the board request carries tab=golden_cross and NEGATIVE no gc_ key, even from a filtered deep link', async () => {
     vi.stubGlobal('fetch', stub(handServe));
-    page('/chart-maps?tab=golden_cross&gc_macd=on&gc_angle=20&show=all');
+    page('/chart-maps?tab=golden_cross&gc_macd=on&gc_angle=20&gc_reclaim=on&show=all');
     await waitFor(() => expect(boardCalls().length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByTestId('cm-gc-header')).toBeTruthy());
     expect(qs(boardCalls()[0]).get('tab')).toBe('golden_cross');
@@ -304,7 +308,7 @@ describe('📈 Golden Cross — the HAND payload on the page', () => {
     expect(box.disabled).toBe(false);
   });
 
-  it('NEGATIVE: another board tab with ?gc_macd=on&gc_angle=40 draws the identical grid and no golden-cross note', async () => {
+  it('NEGATIVE: another board tab with ?gc_macd=on&gc_angle=40 (and P8 gc_reclaim=on) draws the identical grid and no golden-cross note', async () => {
     vi.stubGlobal('fetch', stub(handServe));
     page('/chart-maps?tab=ath&show=all');
     await waitFor(() => expect(order()).toEqual(ALL));
@@ -313,6 +317,13 @@ describe('📈 Golden Cross — the HAND payload on the page', () => {
     page('/chart-maps?tab=ath&gc_macd=on&gc_angle=40&show=all');
     await waitFor(() => expect(order()).toEqual(plain));
     expect(screen.queryByTestId('cm-gc-board')).toBeNull();
+    expect(screen.queryByTestId('cm-gc-hidden')).toBeNull();
+    expect(boardCalls().every((u) => ![...qs(u).keys()].some((k) => k.startsWith('gc_')))).toBe(true);
+    cleanup();
+    page('/chart-maps?tab=ath&gc_reclaim=on&gc_macd=off&show=all');
+    await waitFor(() => expect(order()).toEqual(plain));
+    expect(screen.queryByTestId('cm-gc-board')).toBeNull();
+    expect(screen.queryByTestId('cm-gc-reclaim')).toBeNull();
     expect(screen.queryByTestId('cm-gc-hidden')).toBeNull();
     expect(boardCalls().every((u) => ![...qs(u).keys()].some((k) => k.startsWith('gc_')))).toBe(true);
   });
@@ -328,5 +339,117 @@ describe('📈 Golden Cross — the HAND payload on the page', () => {
     expect(document.body.textContent || '').not.toContain('Nothing matched');
     expect(allCalls().some((u) => u.includes('/supply-demand/demand-reentry/progress'))).toBe(false);
     expect(order()).toEqual([]);
+  });
+});
+
+describe('📈 Golden Cross — "Reclaiming 200 MA" (Ajay 2026-12-21)', () => {
+  const line = () => screen.getByTestId('cm-gc-hidden').textContent || '';
+  const box = () => screen.getByTestId('cm-gc-reclaim') as HTMLInputElement;
+
+  it('P1 NEG default off: no key in the URL, the box unticked, today\'s grid, no reclaim words on the line', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC', 'DDDD']));
+    expect(box().checked).toBe(false);
+    expect(box().closest('label')?.textContent).toBe('S-reclaim-label');
+    expect(urlParam('gc_reclaim')).toBeNull();
+    expect(line()).not.toContain('S-reclaim-hidden');
+    expect(line()).not.toContain('S-reclaim-unknown');
+  });
+
+  it('P2 ?gc_reclaim=on with MACD at its default: false hidden and counted, null drawn and counted', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&gc_reclaim=on&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC']));
+    expect(line()).toContain('2 of 4 S-drawn-hidden');
+    expect(line()).toContain('1 S-macd-hidden');
+    expect(line()).toContain('1 S-reclaim-hidden');
+    expect(line()).toContain('1 S-reclaim-unknown');
+    expect(line()).toContain('1 S-macd-unknown');
+    expect(box().checked).toBe(true);
+  });
+
+  it('P3 ?gc_macd=off&gc_reclaim=on: both false tiles hidden; NEG the null tile CCCC is drawn, not hidden', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&gc_macd=off&gc_reclaim=on&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC']));
+    expect(line()).toContain('2 of 4 S-drawn-hidden');
+    expect(line()).toContain('2 S-reclaim-hidden');
+    expect(line()).toContain('1 S-reclaim-unknown');
+    expect(line()).not.toContain('S-macd-hidden');
+    expect(order()).toContain('CCCC');
+  });
+
+  it('P4 NEG gc_reclaim never reaches the board request', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&gc_reclaim=on&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC']));
+    expect(boardCalls().length).toBeGreaterThan(0);
+    expect(boardCalls().every((u) => ![...qs(u).keys()].some((k) => k.startsWith('gc_')))).toBe(true);
+    expect(boardCalls().every((u) => !u.includes('reclaim'))).toBe(true);
+  });
+
+  it('P5 tick writes gc_reclaim=on and the grid shrinks; untick deletes the key — NEG no second fetch', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC', 'DDDD']));
+    await settle();
+    const before = boardCalls().length;
+    fireEvent.click(box());
+    await waitFor(() => expect(urlParam('gc_reclaim')).toBe('on'));
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC']));
+    expect(line()).toContain('1 S-reclaim-hidden');
+    fireEvent.click(box());
+    await waitFor(() => expect(urlParam('gc_reclaim')).toBeNull());
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC', 'DDDD']));
+    expect(locSearch()).not.toContain('gc_reclaim');
+    await settle();
+    expect(boardCalls().length).toBe(before);
+  });
+
+  it('P6 "show all" from all three on clears all three in ONE navigation and every tile comes back', async () => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page('/chart-maps?tab=golden_cross&gc_macd=on&gc_angle=20&gc_reclaim=on&show=all');
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC']));
+    expect(line()).toContain('1 S-reclaim-hidden');
+    const seen: string[] = [];
+    const obs = new MutationObserver(() => seen.push(locSearch()));
+    obs.observe(screen.getByTestId('loc'), { childList: true, characterData: true, subtree: true });
+    fireEvent.click(screen.getByTestId('cm-gc-show-all'));
+    await waitFor(() => expect(order()).toEqual(ALL));
+    obs.disconnect();
+    expect(urlParam('gc_macd')).toBe('off');
+    expect(urlParam('gc_angle')).toBeNull();
+    expect(urlParam('gc_reclaim')).toBeNull();
+    expect(urlParam('tab')).toBe('golden_cross');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((s) => s.includes('gc_reclaim') || s.includes('gc_angle') || s.includes('gc_macd=on'))).toEqual([]);
+    expect(box().checked).toBe(false);
+    expect(screen.queryByTestId('cm-gc-hidden')).toBeNull();
+  });
+
+  it('P7 NEG an old payload (no reclaim block, no reclaim200) with gc_reclaim=on: no box, all four drawn, nothing hidden', async () => {
+    const old = (): Board => {
+      const b = handServe();
+      delete b.golden_cross_board.reclaim;
+      for (const t of b.tiles) delete t.golden_cross.reclaim200;
+      return b;
+    };
+    vi.stubGlobal('fetch', stub(old));
+    page('/chart-maps?tab=golden_cross&gc_macd=off&gc_reclaim=on&show=all');
+    await waitFor(() => expect(order()).toEqual(ALL));
+    expect(screen.queryByTestId('cm-gc-reclaim')).toBeNull();
+    expect(screen.getByTestId('cm-gc-macd')).toBeTruthy();
+    expect(line()).toContain('0 of 4 S-drawn-hidden');
+    expect(document.body.textContent || '').not.toMatch(/S-reclaim|undefined|NaN/);
+  });
+
+  it.each(['1', 'ON', '', 'true', 'off'])('P9 NEG gc_reclaim=%j reads as off', async (raw) => {
+    vi.stubGlobal('fetch', stub(handServe));
+    page(`/chart-maps?tab=golden_cross&gc_reclaim=${raw}&show=all`);
+    await waitFor(() => expect(order()).toEqual(['AAAA', 'CCCC', 'DDDD']));
+    expect(box().checked).toBe(false);
+    expect(line()).not.toContain('S-reclaim-hidden');
+    expect(line()).toContain('1 of 4 S-drawn-hidden');
   });
 });

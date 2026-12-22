@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  GC_ANGLE_MAX, GC_ANGLE_MIN, GC_ANGLE_PARAM, GC_MACD_DEFAULT_ON, GC_MACD_OFF, GC_MACD_ON, GC_MACD_PARAM, GC_TAB,
-  fillGc, gcAngleParam, gcMacdParam, parseGcAngle, parseGcMacd, partitionGoldenCross,
+  GC_ANGLE_MAX, GC_ANGLE_MIN, GC_ANGLE_PARAM, GC_MACD_DEFAULT_ON, GC_MACD_OFF, GC_MACD_ON, GC_MACD_PARAM,
+  GC_RECLAIM_DEFAULT_ON, GC_RECLAIM_PARAM, GC_TAB,
+  fillGc, gcAngleParam, gcMacdParam, gcReclaimParam, parseGcAngle, parseGcMacd, parseGcReclaim, partitionGoldenCross,
   type CmGoldenCrossRead,
 } from './goldenCross';
 
@@ -230,6 +231,152 @@ describe('partitionGoldenCross', () => {
   it('empty list', () => {
     const p = partitionGoldenCross([] as Tile[], rd, { macdOnly: true, minAngle: 20 });
     expect(p).toMatchObject({ rows: [], total: 0, hidden: 0, noRead: 0 });
+  });
+});
+
+/* 📈 Reclaiming 200 MA (Ajay 2026-12-21: "In the golder cross just give am filter that says reclaiming 200 MA").
+ * Spec gc_reclaim rev 2 §3.3 / §4.2 L1-L10. The filter reads ONLY the served `reclaim200` (true / false / null). */
+const rtile = (sym: string, reclaim: unknown, extra: Record<string, unknown> = {}): Tile =>
+  tile(sym, 'above', 30, { reclaim200: reclaim, ...extra });
+const RON = { macdOnly: false, minAngle: 0, reclaimOnly: true };
+
+describe('reclaim — constants and tokens', () => {
+  it('L1 the key and the one default (OFF)', () => {
+    expect(GC_RECLAIM_PARAM).toBe('gc_reclaim');
+    expect(GC_RECLAIM_DEFAULT_ON).toBe(false);
+  });
+  it("L2 'on' → ticked", () => {
+    expect(parseGcReclaim('on')).toBe(true);
+  });
+  it.each([null, undefined, 'off', 'ON', '1', 'true', '', ' on'])('L2 NEG %j → off', (raw) => {
+    expect(parseGcReclaim(raw as string | null | undefined)).toBe(false);
+  });
+  it('L3 writers and the round trip both ways', () => {
+    expect(gcReclaimParam(true)).toBe('on');
+    expect(gcReclaimParam(false)).toBeNull();
+    for (const on of [false, true]) expect(parseGcReclaim(gcReclaimParam(on))).toBe(on);
+    expect(gcReclaimParam(parseGcReclaim('on'))).toBe('on');
+    expect(gcReclaimParam(parseGcReclaim(null))).toBeNull();
+  });
+});
+
+describe('partitionGoldenCross — reclaim', () => {
+  it('L4 reclaim on hides only reclaim200 === false, served order kept, counted, a new array', () => {
+    const t = [rtile('A', true), rtile('B', false), rtile('C', true), rtile('D', false), rtile('E', true)];
+    const p = partitionGoldenCross(t, rd, RON);
+    expect(syms(p.rows)).toEqual(['A', 'C', 'E']);
+    expect(p.hiddenReclaim).toBe(2);
+    expect(p.hidden).toBe(2);
+    expect(p.hiddenMacd).toBe(0);
+    expect(p.hiddenAngle).toBe(0);
+    expect(p.reclaimUnknown).toBe(0);
+    expect(p.rows).not.toBe(t);
+  });
+
+  it('L5 NEG unknown is drawn, never hidden — null, absent, 0, "false", "true", 1; no read → noRead only', () => {
+    const t: Tile[] = [
+      rtile('NUL', null),
+      tile('ABS', 'above', 30),
+      rtile('ZERO', 0),
+      rtile('SF', 'false'),
+      rtile('ST', 'true'),
+      rtile('ONE', 1),
+      { sym: 'NR' },
+      { sym: 'NR2', golden_cross: null },
+      rtile('F', false),
+    ];
+    const p = partitionGoldenCross(t, rd, RON);
+    expect(syms(p.rows)).toEqual(['NUL', 'ABS', 'ZERO', 'SF', 'ST', 'ONE', 'NR', 'NR2']);
+    expect(p.hiddenReclaim).toBe(1);
+    expect(p.hidden).toBe(1);
+    expect(p.reclaimUnknown).toBe(6);
+    expect(p.noRead).toBe(2);
+  });
+
+  it('L6 NEG default off: no reclaimOnly (or false) with every other filter off → rows IS tiles, nothing hidden, even all-false', () => {
+    const t = [rtile('A', false), rtile('B', false), rtile('C', false)];
+    for (const opts of [OFF, { ...OFF, reclaimOnly: false }, { ...OFF, reclaimOnly: undefined },
+      { ...OFF, reclaimOnly: 'on' as unknown as boolean }, { ...OFF, reclaimOnly: 1 as unknown as boolean }]) {
+      const p = partitionGoldenCross(t, rd, opts);
+      expect(p.rows).toBe(t);
+      expect(p.hiddenReclaim).toBe(0);
+      expect(p.hidden).toBe(0);
+    }
+  });
+
+  it('L7 AND, each row counted once in the order MACD → reclaim → angle', () => {
+    const a = partitionGoldenCross([tile('MR', 'not_above', 30, { reclaim200: false })], rd,
+      { macdOnly: true, minAngle: 0, reclaimOnly: true });
+    expect([a.hiddenMacd, a.hiddenReclaim, a.hiddenAngle, a.hidden]).toEqual([1, 0, 0, 1]);
+    const b = partitionGoldenCross([tile('RA', 'above', 5, { reclaim200: false })], rd,
+      { macdOnly: false, minAngle: 20, reclaimOnly: true });
+    expect([b.hiddenMacd, b.hiddenReclaim, b.hiddenAngle, b.hidden]).toEqual([0, 1, 0, 1]);
+    const c = partitionGoldenCross([tile('TA', 'above', 5, { reclaim200: true })], rd,
+      { macdOnly: false, minAngle: 20, reclaimOnly: true });
+    expect([c.hiddenMacd, c.hiddenReclaim, c.hiddenAngle, c.hidden]).toEqual([0, 0, 1, 1]);
+    const d = partitionGoldenCross([tile('OK', 'above', 30, { reclaim200: true }), tile('NA', 'not_above', 30, { reclaim200: true })],
+      rd, { macdOnly: true, minAngle: 20, reclaimOnly: true });
+    expect(syms(d.rows)).toEqual(['OK']);
+    expect(d.hiddenMacd).toBe(1);
+  });
+
+  it('L8 reclaimUnknown counts SHOWN rows only — NEG an unknown row the angle or MACD hides is not counted', () => {
+    const t: Tile[] = [
+      tile('UH', 'above', 5, { reclaim200: null }),
+      tile('UM', 'not_above', 30, { reclaim200: null }),
+      tile('UK', 'above', 30, { reclaim200: null }),
+      tile('AK', 'above', 30),
+    ];
+    const p = partitionGoldenCross(t, rd, { macdOnly: true, minAngle: 20, reclaimOnly: true });
+    expect(syms(p.rows)).toEqual(['UK', 'AK']);
+    expect(p.reclaimUnknown).toBe(2);
+    expect(p.hiddenAngle).toBe(1);
+    expect(p.hiddenMacd).toBe(1);
+    expect(p.reclaimUnknown).toBeLessThanOrEqual(p.rows.length);
+  });
+
+  it('reclaimUnknown is counted with the filter off too (the MACD rule — the note decides when to print it)', () => {
+    const p = partitionGoldenCross([rtile('U', null), rtile('T', true), rtile('F', false)], rd, OFF);
+    expect(p.reclaimUnknown).toBe(1);
+    expect(p.hidden).toBe(0);
+  });
+
+  it('L9 invariants over every combination of macdOnly × reclaimOnly × minAngle', () => {
+    const t: Tile[] = [
+      tile('A', 'above', 30, { reclaim200: true }), tile('B', 'not_above', 25, { reclaim200: false }),
+      tile('C', 'unknown', 10, { reclaim200: null }), tile('D', 'above', 5, { reclaim200: false }),
+      tile('E', 'not_above', 5, { reclaim200: true }), { sym: 'N' }, tile('G', 'above', null),
+      tile('H', 'above', 40, { reclaim200: false }), tile('I', 'unknown', null, { reclaim200: 'junk' }),
+    ];
+    const order0 = syms(t);
+    for (const macdOnly of [false, true]) {
+      for (const reclaimOnly of [false, true]) {
+        for (const minAngle of [0, 1, 6, 20, 26, 90]) {
+          const p = partitionGoldenCross(t, rd, { macdOnly, minAngle, reclaimOnly });
+          expect(p.rows.length + p.hidden).toBe(p.total);
+          expect(p.hidden).toBe(p.hiddenMacd + p.hiddenReclaim + p.hiddenAngle);
+          expect(p.total).toBe(t.length);
+          expect(p.reclaimUnknown).toBeLessThanOrEqual(p.rows.length);
+          if (!reclaimOnly) expect(p.hiddenReclaim).toBe(0);
+          if (!macdOnly && !reclaimOnly && minAngle === 0) expect(p.rows).toBe(t);
+          const idx = syms(p.rows).map((s) => order0.indexOf(s));
+          expect(idx).toEqual([...idx].sort((x, y) => x - y));
+          for (const r of p.rows) if (reclaimOnly) expect(rd(r)?.reclaim200 === false).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("L10 NEG sma200_dir 'falling' never hides with reclaim on; NEG a served prior_sessions changes nothing", () => {
+    const t = [rtile('F', true, { sma200_dir: 'falling' }), rtile('U', null, { sma200_dir: 'falling' }), rtile('X', false)];
+    const base = partitionGoldenCross(t, rd, RON);
+    expect(syms(base.rows)).toEqual(['F', 'U']);
+    for (const ps of [0, 4, 5, 99, -1, null, 'x']) {
+      const t2 = t.map((x) => ({ ...x, golden_cross: { ...(x.golden_cross as object), prior_sessions: ps } }));
+      const p = partitionGoldenCross(t2, rd, RON);
+      expect(syms(p.rows)).toEqual(['F', 'U']);
+      expect([p.hiddenReclaim, p.reclaimUnknown]).toEqual([base.hiddenReclaim, base.reclaimUnknown]);
+    }
   });
 });
 

@@ -1122,6 +1122,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-18',
     route: '/sepa',
   },
+  // 📈 "Reclaiming 200 MA" box on the Golden Cross tab (Ajay 2026-12-21, verbatim in the label). Spec gc_reclaim rev 2
+  // (scratchpad gc_reclaim/spec.md §3.6). BE chart_maps/golden_cross_tab.py reclaim_read() / _reclaim_prior() (served
+  // tile.golden_cross.reclaim200 true / false / null + golden_cross_board.reclaim words); FE lib/goldenCross.ts
+  // (gc_reclaim, client-only, default off), GoldenCrossBoardNote.tsx. NOT MEASURED. 🔴 outside GG, display only, no push.
+  // PLACED right above the 12-19 DM entry: no NEW_FEATURES[n] pin and no neighbour pin moves.
+  // Docs docs/chart_maps/golden_cross_tab_*_2026_12_20.md (2026-12-21 sections).
+  {
+    id: 'chart-maps-golden-cross-reclaim-2026-12-21',
+    label: "📈 Golden Cross — you said: “In the golder cross just give am filter that says reclaiming 200 MA”. A new “Reclaiming 200 MA” box sits beside “MACD above zero” on the 📈 Golden Cross tab. Ticked, it keeps the names whose latest close is back above the 200-day average after a close below it in the last week, and hides the rest; the line under the boxes counts what it hid, and show all brings every name back. It starts unticked, so the tab opens as before. A name without enough history for the read stays on the page. Not measured — a view of the chart, not a signal. Outside Gajjala's playbook. Display only: no alert, push or order changes. Not advice.",
+    addedAt: '2026-12-21',
+    route: '/chart-maps?tab=golden_cross',
+  },
   // 🏎️ Next in line on the Dual Momentum tab (Ajay 2026-12-19 "for 2 Yes"). Spec dmnext rev 2 (scratchpad dmnext/spec.md
   // §4 main-session). BE chart_maps/dm_next.py (ranks 81–240 from the same widened engine call), dm_next_store.py
   // (sessions ledger written by the CLI scan), data/dm_ahead_2026_12_18.json (verdict extract pinned to results.json);

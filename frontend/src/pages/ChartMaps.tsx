@@ -116,8 +116,8 @@ import { depthToSend } from '../lib/fallen';
 import DojiSweepBoardNote from '../components/DojiSweepBoardNote';
 import { DJ_BODY_PARAM, DJ_FILTER_PARAM, djBodyToSend, djFiltersParam, parseDjFilters, type DjFilterKey } from '../lib/dojiSweep';
 import GoldenCrossBoardNote from '../components/GoldenCrossBoardNote';   // 📈 2026-12-20 (golden_cross spec §3.5)
-import { GC_ANGLE_PARAM, GC_MACD_PARAM, GC_TAB, gcAngleParam, gcMacdParam, parseGcAngle, parseGcMacd,
-         partitionGoldenCross } from '../lib/goldenCross';
+import { GC_ANGLE_PARAM, GC_MACD_PARAM, GC_RECLAIM_PARAM, GC_TAB, gcAngleParam, gcMacdParam, gcReclaimParam,
+         parseGcAngle, parseGcMacd, parseGcReclaim, partitionGoldenCross } from '../lib/goldenCross';
 import { RES_FILTER_PARAM, RES_MODE_PARAM, parseResFilters, parseResMode, resFiltersParam, type ResFilterKey } from '../lib/resiliencyFilters';
 import UndervalueViewNote from '../components/UndervalueViewNote';
 import { UV_VIEW_PARAM, UV_VIEW_PSG, parseUvView, uvViewParam } from '../lib/undervalueView';
@@ -724,17 +724,27 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    * tab only, absent = the served default step, pressed = the served `on`. */
   const djBody = tab === 'doji_sweep' ? (params.get(DJ_BODY_PARAM) || undefined) : undefined;
   /* 📈 Golden Cross filters (Ajay 2026-12-20: "May be worth showing MAC D to be over the zero line? to find the right
-   * uptrends?" · the angle: "Show all, I pick"). URL-ONLY and CLIENT-ONLY: `gc_macd` / `gc_angle` hide drawn tiles in
-   * the browser, are never sent to the server and are not in `load`'s deps — a tick or a slide fires no refetch. Each
-   * setter writes ONLY what gcMacdParam / gcAngleParam return (null → the key is deleted), so the default view's URL
-   * stays clean; "show all" clears both in ONE navigation. */
+   * uptrends?" · the angle: "Show all, I pick" · 2026-12-21: "In the golder cross just give am filter that says
+   * reclaiming 200 MA"). URL-ONLY and CLIENT-ONLY: `gc_macd` / `gc_reclaim` / `gc_angle` hide drawn tiles in the
+   * browser, are never sent to the server and are not in `load`'s deps — a tick or a slide fires no refetch. Each
+   * setter writes ONLY what gcMacdParam / gcReclaimParam / gcAngleParam return (null → the key is deleted), so the
+   * default view's URL stays clean; "show all" clears all three in ONE navigation. */
   const gcMacdOnly = parseGcMacd(params.get(GC_MACD_PARAM));
   const gcMinAngle = parseGcAngle(params.get(GC_ANGLE_PARAM));
+  const gcReclaimOnly = parseGcReclaim(params.get(GC_RECLAIM_PARAM));
   const setGcMacd = useCallback((on: boolean) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       const val = gcMacdParam(on);
       if (val) next.set(GC_MACD_PARAM, val); else next.delete(GC_MACD_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+  const setGcReclaim = useCallback((on: boolean) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const val = gcReclaimParam(on);
+      if (val) next.set(GC_RECLAIM_PARAM, val); else next.delete(GC_RECLAIM_PARAM);
       return next;
     }, { replace: true });
   }, [setParams]);
@@ -753,6 +763,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       if (m) next.set(GC_MACD_PARAM, m); else next.delete(GC_MACD_PARAM);
       const a = gcAngleParam(0);
       if (a) next.set(GC_ANGLE_PARAM, a); else next.delete(GC_ANGLE_PARAM);
+      const r = gcReclaimParam(false);
+      if (r) next.set(GC_RECLAIM_PARAM, r); else next.delete(GC_RECLAIM_PARAM);
       return next;
     }, { replace: true });
   }, [setParams]);
@@ -1190,14 +1202,15 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
    *
    * 📁 holdings is exempt and never reaches here: that tab renders its own
    * board, which never hides a position. */
-  /* 📈 Golden Cross (2026-12-20): the two URL filters hide DRAWN tiles before the 🎯 / ⚡ steps — a stable partition,
-   * the served order kept. On every other tab, and on this tab's default view (both filters off), `cutTiles` IS
+  /* 📈 Golden Cross (2026-12-20; reclaim 2026-12-21): the three URL filters hide DRAWN tiles before the 🎯 / ⚡ steps — a
+   * stable partition, the served order kept. On every other tab, and on this tab with every filter off, `cutTiles` IS
    * `tiles` (same array), so nothing downstream re-renders or changes. The count line is GoldenCrossBoardNote's. */
   const gcPart = useMemo(
     () => (tab === GC_TAB
-      ? partitionGoldenCross(tiles, (t) => t.golden_cross, { macdOnly: gcMacdOnly, minAngle: gcMinAngle })
+      ? partitionGoldenCross(tiles, (t) => t.golden_cross,
+        { macdOnly: gcMacdOnly, minAngle: gcMinAngle, reclaimOnly: gcReclaimOnly })
       : null),
-    [tab, tiles, gcMacdOnly, gcMinAngle]);
+    [tab, tiles, gcMacdOnly, gcMinAngle, gcReclaimOnly]);
   const cutTiles = gcPart ? gcPart.rows : tiles;
   const tileReads = useMemo(() => {
     const m = new Map<string, EnterableRead | null | undefined>();
@@ -1420,11 +1433,12 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         * pressed = the served `sort`, a click through `setSortParam`. It also
         * carries the warming line, so the generic demand counter is skipped. */}
       {tab === 'ath' && <AthBoardNote board={data?.ath_board ?? null} sorts={data?.sorts} sort={data?.sort} onSort={setSortParam} />}
-      {/* 📈 Golden Cross (2026-12-20): the served header, the MACD box and the angle slider (URL-only, client-only —
+      {/* 📈 Golden Cross (2026-12-20): the served header, the MACD box, the reclaim box (2026-12-21) and the angle slider (URL-only, client-only —
         * no refetch), the hidden-count line while a filter is on, and the closed ⓘ fold of served lines. It also
         * carries the warming line, so the generic demand counter is skipped. Every word is served. */}
       {tab === 'golden_cross' && <GoldenCrossBoardNote board={data?.golden_cross_board ?? null}
                                                        macdOnly={gcMacdOnly} onMacdOnly={setGcMacd}
+                                                       reclaimOnly={gcReclaimOnly} onReclaimOnly={setGcReclaim}
                                                        minAngle={gcMinAngle} onMinAngle={setGcAngle}
                                                        onShowAll={gcShowAll} part={gcPart} />}
       {/* 🛡️ Resiliency tab (2026-09-30): the served header, today's data-day

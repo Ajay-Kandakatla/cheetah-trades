@@ -3,7 +3,8 @@
 SELF-CONTAINED: the api / cron image runs origin/main, where
 chart_maps/golden_cross_tab.py does not exist yet, so this file carries its OWN
 copy of the constants and of the read (sma_pair / find_cross / below_run /
-slope_pct / angle_deg / sma200_dir / macd_read / read / cohort_counts).
+slope_pct / angle_deg / sma200_dir / _reclaim_prior / reclaim_read / macd_read /
+read / cohort_counts).
 tests/test_golden_cross_tab.py pins that copy equal to the module (same
 numbers, the same row on synthetic and random frames, and the history walk
 equal to the module's read on every truncated frame).
@@ -22,10 +23,14 @@ Modes:
                MACD above / not / unknown, close above the 50-day, how many give
                the same answer, 200-day rising / falling / flat / unknown,
                sessions at or below before the cross, how many trade outside the
-               12-18 study's range, and the angle >= 20° vs < 20° split.
+               12-18 study's range, the angle >= 20° vs < 20° split, and the
+               200-day reclaim read (`reclaim200` true / false / unknown).
   --history  — every readable closed session in the cached frames: listed
                name-days at the house floor, MACD / close-above-50 agreement,
-               200-day falling share, re-cross share, most names on one date.
+               200-day falling share, re-cross share, most names on one date,
+               the 200-day reclaim read over the name-days, and the sessions by
+               how many names the "Reclaiming 200 MA" box (alone, and with
+               "MACD above zero") leaves at the house floor (0 / 1-2 / 3+).
 
 Run from the worktree root, in a THROWAWAY container — never inside the live
 api container, never during 09:30-16:00 ET:
@@ -68,6 +73,7 @@ DEFAULT_BANNER = ("DESCRIPTIVE — today's read on the current names only; count
 ANGLE_SPLIT_DEG = 20          # the split the spec's §1.6 table uses (descriptive bucket, not a rule)
 ANGLE_BUCKETS_DEG = (10, 20, 30, 45)
 BELOW_BUCKETS = (20, 60)
+RECLAIM_KEPT_BUCKETS = (("0", 0, 0), ("1-2", 1, 2), ("3+", 3, None))   # report buckets only
 ADV_BARS = 50                 # == quick_bounce.avg_dollar_vol default `bars` (pinned by the repo test)
 
 
@@ -167,6 +173,24 @@ def sma200_dir(slope200_served) -> str:
     return "flat"
 
 
+def _reclaim_prior() -> int:
+    return int(CROSS_WINDOW_SESSIONS) - 1
+
+
+def reclaim_read(close_vals, slow) -> Optional[bool]:
+    prior = _reclaim_prior()
+    n = min(len(close_vals), len(slow))
+    if prior < 0 or n < prior + 1:
+        return None
+    pairs = [(_rd(close_vals[j]), _rd(slow[j])) for j in range(n - prior - 1, n)]
+    if any(c is None or s is None for c, s in pairs):
+        return None
+    c_last, s_last = pairs[-1]
+    if not c_last > s_last:
+        return False
+    return any(c < s for c, s in pairs[:-1])
+
+
 def _macd_lines(s: pd.Series) -> tuple:
     line = s.ewm(span=MACD_FAST, adjust=False).mean() - s.ewm(span=MACD_SLOW, adjust=False).mean()
     return line, line.ewm(span=MACD_SIGNAL, adjust=False).mean()
@@ -237,7 +261,8 @@ def read(sym: str, df, *, session) -> dict:
             "close_above_sma50": bool(close_r is not None and sma50 is not None and close_r > sma50),
             "slope50_pct": _r(sl50, 4), "angle_deg": _r(angle_deg(sl50), 2),
             "slope200_pct": slope200, "angle200_deg": _r(angle_deg(sl200), 2),
-            "sma200_dir": sma200_dir(slope200), "macd": macd_read(cl),
+            "sma200_dir": sma200_dir(slope200), "reclaim200": reclaim_read([_f(v) for v in cl], slow),
+            "macd": macd_read(cl),
             "adv50": _r(QB.avg_dollar_vol(closed), 0), "n_bars": int(n)}
 
 
@@ -312,6 +337,7 @@ def history_rows(sym: str, df, *, session) -> list:
                     "cross_date": idx[k].date().isoformat(), "sessions_ago": int(i - k),
                     "below_sessions": int(below), "below_capped": bool(capped),
                     "sma200_dir": sma200_dir(sl200), "macd_state": state,
+                    "reclaim200": reclaim_read(c[:i + 1], slow[:i + 1]),
                     "close_above_sma50": bool(close_r is not None and fr[i] is not None and close_r > fr[i]),
                     "adv50": _r(None if adv is None else round(adv, 0), 0),
                     "angle_deg": _r(angle_deg(slope_pct(fast, k)), 2)})
@@ -329,6 +355,25 @@ def _pct_at(vals: list, p: float):
 def _med(vals: list):
     v = [x for x in vals if x is not None]
     return round(float(statistics.median(v)), 3) if v else None
+
+
+def _reclaim_counts(rows: list) -> dict:
+    v = [r.get("reclaim200") for r in rows or []]
+    return {"true": sum(1 for x in v if x is True), "false": sum(1 for x in v if x is False),
+            "unknown": sum(1 for x in v if x is not True and x is not False)}
+
+
+def kept_buckets(by_date: dict, dates) -> dict:
+    """Sessions by how many names a ticked box leaves at the house floor."""
+    out = {"sessions": 0, **{k: 0 for k, _lo, _hi in RECLAIM_KEPT_BUCKETS}}
+    for d in dates:
+        v = int(by_date.get(d, 0))
+        out["sessions"] += 1
+        for k, lo, hi in RECLAIM_KEPT_BUCKETS:
+            if v >= lo and (hi is None or v <= hi):
+                out[k] += 1
+                break
+    return out
 
 
 def _guard_writes() -> Counter:
@@ -408,8 +453,10 @@ def run_default() -> dict:
         "listed_all": {"n": len(rows), **cohort,
                        "macd_known": cohort["macd_above"] + cohort["macd_not_above"],
                        "close_above_sma50": sum(1 for r in rows if r.get("close_above_sma50")),
-                       "close_under_sma200": sum(1 for r in rows if (r.get("ext200_pct") or 0.0) < 0)},
-        "listed_at_house_floor": {"n": len(at_floor), **cohort_counts(at_floor, adv_min, adv_max)},
+                       "close_under_sma200": sum(1 for r in rows if (r.get("ext200_pct") or 0.0) < 0),
+                       "reclaim200": _reclaim_counts(rows)},
+        "listed_at_house_floor": {"n": len(at_floor), **cohort_counts(at_floor, adv_min, adv_max),
+                                  "reclaim200": _reclaim_counts(at_floor)},
         "below_sessions": {"median": _med(below),
                            **{f"le_{b}": sum(1 for r in rows if r["below_sessions"] <= b and not r["below_capped"])
                               for b in BELOW_BUCKETS},
@@ -419,7 +466,7 @@ def run_default() -> dict:
         "blocked_calls": dict(blocked),
         "rows": [{"s": r["symbol"], "ago": r["sessions_ago"], "ang": r["angle_deg"], "below": r["below_sessions"],
                   "capped": r["below_capped"], "dir": r["sma200_dir"], "macd": r["macd"]["line"],
-                  "c>50": r["close_above_sma50"], "ext200": r["ext200_pct"], "adv_m": (
+                  "c>50": r["close_above_sma50"], "ext200": r["ext200_pct"], "rc": r["reclaim200"], "adv_m": (
                       round(r["adv50"] / 1e6, 1) if r.get("adv50") is not None else None)}
                  for r in sorted(rows, key=lambda r: (r["sessions_ago"], -(r.get("angle_deg") or 0.0), r["symbol"]))],
     }
@@ -431,6 +478,7 @@ def run_history() -> dict:
     floor = _house_floor()
     t0 = time.time()
     by_date_all, by_date_floor = defaultdict(int), defaultdict(int)
+    kept_reclaim, kept_both = defaultdict(int), defaultdict(int)
     T = Counter()
     names = set()
     for s in syms:
@@ -449,6 +497,14 @@ def run_history() -> dict:
             if not liq:
                 continue
             by_date_floor[h["date"]] += 1
+            rc = h["reclaim200"]
+            T["reclaim_true"] += int(rc is True)
+            T["reclaim_false"] += int(rc is False)
+            T["reclaim_unknown"] += int(rc is not True and rc is not False)
+            if rc is not False:
+                kept_reclaim[h["date"]] += 1
+                if h["macd_state"] != "not_above":
+                    kept_both[h["date"]] += 1
             names.add(s)
             T["name_days"] += 1
             known = h["macd_state"] in ("above", "not_above")
@@ -485,6 +541,11 @@ def run_history() -> dict:
         "recross_le_60_of_cross_events": [T["recross_le_60"], T["cross_events"],
                                           _share(T["recross_le_60"], T["cross_events"])],
         "most_on_one_date_no_floor": _top(by_date_all), "most_on_one_date_at_floor": _top(by_date_floor),
+        "reclaim200_of_name_days": {"true": T["reclaim_true"], "false": T["reclaim_false"],
+                                    "unknown": T["reclaim_unknown"],
+                                    "true_pct": _share(T["reclaim_true"], T["name_days"])},
+        "sessions_by_names_the_reclaim_box_keeps": kept_buckets(kept_reclaim, sorted(by_date_floor)),
+        "sessions_by_names_reclaim_and_macd_boxes_keep": kept_buckets(kept_both, sorted(by_date_floor)),
         "read_failed": T["read_failed"], "blocked_calls": dict(blocked),
     }
 

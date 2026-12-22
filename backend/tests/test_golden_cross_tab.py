@@ -3,7 +3,8 @@
 
 Ajay 2026-12-20: "Where 50day MA crosses over 200 MA? … Even if the cross happened
 with in a week show me that.." · "In an uptrend" · "Show all, I pick" · "May be
-worth showing MAC D to be over the zero line?"
+worth showing MAC D to be over the zero line?" · 2026-12-21 "In the golder cross just
+give am filter that says reclaiming 200 MA" (spec gc_reclaim rev 2 §4.1, READING L).
 
 Positive AND negative cases. Hermetic: synthetic frames, `frames_fn` /
 `universe_fn` injected, `_spawn` patched (no thread), the conftest refuses Mongo.
@@ -15,6 +16,8 @@ import importlib.util
 import inspect
 import json
 import math
+import re
+from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -168,7 +171,8 @@ def test_02_extra_ma_has_the_board_spec_shape_and_default_sort_matches_the_board
 
 @pytest.mark.parametrize("const, value, fns", [
     ("SMA_FAST", 49, ("cross_line", "angle_line")),
-    ("CROSS_WINDOW_SESSIONS", 6, ("cross_line", "empty_note")),
+    ("CROSS_WINDOW_SESSIONS", 6, ("cross_line", "empty_note", "reclaim_line")),
+    ("SMA_SLOW", 199, ("reclaim_line",)),
     ("MACD_FAST", 11, ("macd_line",)),
     ("MEASURED_ADV_MAX_USD", 60_000_000.0, ("honesty_line",)),
 ])
@@ -720,7 +724,8 @@ def test_110_blocks_are_json_safe_and_carry_the_served_keys():
     b = GC.ready_block(counts, entry=e, min_tier_label="Tradeable")
     json.dumps(b, allow_nan=False)
     assert b["state"] == "ready" and b["tab"] == GC.TAB_KEY and b["label"] == GC.TAB_LABEL
-    assert len(b["info"]) == 6 and b["info"] == GC.info_lines(counts, as_of=LAST)
+    assert len(b["info"]) == 7 and b["info"] == GC.info_lines(counts, as_of=LAST)
+    assert b["info"][3] == GC.reclaim_line()
     assert b["macd"]["default_on"] is True and (b["macd"]["fast"], b["macd"]["slow"], b["macd"]["signal"]) == (12, 26, 9)
     assert (b["angle"]["min_deg"], b["angle"]["max_deg"], b["angle"]["default_deg"]) == (0, 90, 0)
     assert b["angle"]["slope_sessions"] == 5 and b["angle"]["unit_pct"] == 1.0
@@ -743,6 +748,9 @@ def test_111_NaN_is_never_served_on_a_row_with_nan_volume():
     assert r["status"] == "fired" and r["adv50"] is None
     for piece in (r, GC.tile_block(r), GC.tile_badges(r), GC.tile_stats(r), GC.tile_markers(r)):
         json.dumps(piece, allow_nan=False)
+    assert GC.RECLAIM_KEY in GC.tile_block(r)
+    for junk in ("yes", 1, 0, float("nan")):
+        json.dumps(GC.tile_block(dict(r, **{GC.RECLAIM_KEY: junk})), allow_nan=False)
     assert GC.cohort_counts([r])["outside_measured"] == 1
 
 
@@ -818,6 +826,309 @@ def test_116_NEG_the_engine_imports_no_push_and_writes_nothing():
 
 
 # --------------------------------------------------------------------------
+# reclaim — "Reclaiming 200 MA" (Ajay 2026-12-21; spec gc_reclaim rev 2 §4.1 R1-R20)
+# --------------------------------------------------------------------------
+PRIOR = GC.CROSS_WINDOW_SESSIONS - 1      # READING L. READING E (HIS CALL 2): GC.CROSS_WINDOW_SESSIONS
+
+
+def _dip(df, pos, mult=0.98):
+    """One close set under its own 200-day: `mult ×` the frame's 200-day at that bar (taken before the edit)."""
+    out = df.copy()
+    s200 = out["close"].astype(float).rolling(GC.SMA_SLOW).mean()
+    out.iloc[pos, out.columns.get_loc("close")] = mult * float(s200.iloc[pos])
+    return out
+
+
+def _reclaim_indep(df):
+    """Independent of the module (no _rd, no sma_pair, no reclaim_read, no _reclaim_prior): pandas rolling mean and
+    Python round — the `_ups` way, never pandas .round()."""
+    c = df["close"].astype(float)
+    s = c.rolling(GC.SMA_SLOW).mean()
+    k = PRIOR + 1
+    if len(c) < k:
+        return None
+    pairs = []
+    for cv, sv in zip(c.iloc[-k:].tolist(), s.iloc[-k:].tolist()):
+        if cv != cv or sv != sv:
+            return None
+        pairs.append((round(cv, GC.PX_DP), round(sv, GC.PX_DP)))
+    if not pairs[-1][0] > pairs[-1][1]:
+        return False
+    return any(a < b for a, b in pairs[:-1])
+
+
+_PAT_CLOSE = {"A": 101.0, "B": 99.0, "=": 100.0, "?": 101.0}
+
+
+def _pat(p: str) -> tuple:
+    """Pattern old -> new: A close 101 / B 99 / = 100 against a 200-day of 100; ? = 200-day None; x = close None.
+    Padded in front with A to 12."""
+    p = "A" * max(0, 12 - len(p)) + p
+    closes = [None if ch == "x" else _PAT_CLOSE[ch] for ch in p]
+    slow = [None if ch == "?" else 100.0 for ch in p]
+    return closes, slow
+
+
+R2_TRUE = ["B" + "A" * PRIOR, "ABAAA", "AABAA", "AAABA", "BBBBA"]
+R3_FALSE = ["A" * (PRIOR + 1)]
+R4_FALSE = ["AAAAB", "BBBBB", "ABABB", "AAAA="]
+R5_FALSE = ["B" + "A" * (PRIOR + 1)]
+R6_FALSE = ["=AAAA", "A===A"]
+R7_NONE = ["A?AAA", "?" + "A" * PRIOR, "AAAA?", "AxAAA"]
+R7B = [("?" + "A" * (PRIOR + 1), False), ("?B" + "A" * PRIOR, True)]
+R8_NONE = ["B?AAA", "A?AAB"]
+R9_SHORT = [([101.0] * PRIOR, [100.0] * PRIOR), ([99.0] + [101.0] * (PRIOR - 1), [100.0] * PRIOR), ([], []),
+            ([101.0] * (PRIOR + 1), [100.0] * PRIOR)]
+
+
+def _reclaim_lists() -> list:
+    """Every R2-R9 (closes, slow) pair, for the probe equality (R18)."""
+    pats = R2_TRUE + R3_FALSE + R4_FALSE + R5_FALSE + R6_FALSE + R7_NONE + [p for p, _ in R7B] + R8_NONE
+    return [_pat(p) for p in pats] + [(list(c), list(s)) for c, s in R9_SHORT]
+
+
+def test_R1_reclaim_constants_and_no_second_window_number():
+    assert GC.RECLAIM_KEY == "reclaim200" and GC.RECLAIM_DEFAULT_ON is False
+    assert GC._reclaim_prior() == PRIOR and type(GC._reclaim_prior()) is int
+    assert not [n for n in dir(GC) if n.startswith("RECLAIM_WINDOW")]
+    tree = ast.parse(GC_PATH.read_text(encoding="utf-8"))
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    assert "CROSS_WINDOW_SESSIONS" in {x.id for x in ast.walk(fns["_reclaim_prior"]) if isinstance(x, ast.Name)}
+    for name in ("_reclaim_prior", "reclaim_read"):
+        ints = [x.value for x in ast.walk(fns[name]) if isinstance(x, ast.Constant) and type(x.value) is int]
+        assert 4 not in ints and 5 not in ints, (name, ints)
+    calls = {x.func.id for x in ast.walk(fns["reclaim_read"]) if isinstance(x, ast.Call)
+             and isinstance(x.func, ast.Name)}
+    assert "_reclaim_prior" in calls
+
+
+@pytest.mark.parametrize("p", R2_TRUE)
+def test_R2_below_on_an_earlier_session_read_and_above_today_is_true(p):
+    v = GC.reclaim_read(*_pat(p))
+    assert v is True and type(v) is bool
+
+
+@pytest.mark.parametrize("p", R3_FALSE + R4_FALSE + R5_FALSE + R6_FALSE)
+def test_R3_R4_R5_R6_NEG_never_below_below_today_at_the_line_one_further_back_or_equal_is_false(p):
+    v = GC.reclaim_read(*_pat(p))
+    assert v is False and type(v) is bool
+
+
+@pytest.mark.parametrize("p", R7_NONE + R8_NONE)
+def test_R7_R8_NEG_a_hole_on_a_session_read_is_unknown_never_false_never_true(p):
+    assert GC.reclaim_read(*_pat(p)) is None
+
+
+@pytest.mark.parametrize("p, want", R7B)
+def test_R7b_NEG_a_hole_just_outside_the_read_is_not_unknown(p, want):
+    assert GC.reclaim_read(*_pat(p)) is want
+
+
+@pytest.mark.parametrize("c, sl", R9_SHORT)
+def test_R9_NEG_too_few_values_is_unknown(c, sl):
+    assert GC.reclaim_read(c, sl) is None
+
+
+def test_R9b_NEG_a_negative_prior_is_unknown(monkeypatch):
+    monkeypatch.setattr(GC, "_reclaim_prior", lambda: -1)
+    assert GC.reclaim_read(*_pat("BBBBA")) is None
+
+
+@pytest.mark.parametrize("value", [6, 2])
+def test_R10_the_read_follows_the_window_constant(monkeypatch, value):
+    w0 = GC.CROSS_WINDOW_SESSIONS
+    monkeypatch.setattr(GC, "CROSS_WINDOW_SESSIONS", value)
+    p = GC._reclaim_prior()
+    assert p == value - (w0 - PRIOR)
+    assert GC.reclaim_read(*_pat("B" + "A" * p)) is True
+    assert GC.reclaim_read(*_pat("B" + "A" * (p + 1))) is False
+
+
+def test_R11_read_on_frames_dipped_inside_and_one_past_the_read():
+    plain = _read(_cut(4))
+    assert plain["status"] == "fired" and plain["reclaim200"] is False
+    for back in range(1, PRIOR + 1):
+        r = _read(_dip(_cut(4), -1 - back))
+        assert r["status"] == "fired", back
+        assert r["reclaim200"] is True, back
+    edge = _read(_dip(_cut(4), -1 - (PRIOR + 1)))
+    assert edge["status"] == "fired"
+    assert edge["reclaim200"] is False
+
+
+def _short_frames() -> list:
+    return [_frame([100.0] * (n - 1) + [110.0]) for n in range(GC.SMA_SLOW + 1, GC.SMA_SLOW + PRIOR)]
+
+
+def test_R12_read_too_few_bars_is_unknown_then_known():
+    frames = _short_frames()
+    assert len(frames) == PRIOR - 1
+    for df in frames:
+        r = _read(df)
+        assert r["status"] == "fired" and r["reclaim200"] is None, len(df)
+    first = _read(_frame([100.0] * (GC.SMA_SLOW + PRIOR - 1) + [110.0]))
+    assert first["status"] == "fired" and first["reclaim200"] is False
+
+
+def test_R13_property_dipped_random_frames_equal_the_independent_read():
+    seen = set()
+    per_back = Counter()
+    for df, cx, k in RANDOM[:60]:
+        base = _cut(k, df, cx)
+        for back in range(1, PRIOR + 3):
+            cut = _dip(base, -1 - back)
+            r = _read(cut)
+            if r["status"] != "fired":
+                continue
+            v = r["reclaim200"]
+            assert v is _reclaim_indep(cut), (k, back)
+            assert v is True or v is False or v is None
+            if v is True:
+                assert r["close"] > r["sma200"]
+            assert v is (back <= PRIOR), (k, back, v)
+            per_back[back] += 1
+            seen.add(v)
+    assert sum(per_back.values()) >= 300, per_back
+    assert all(per_back[b] >= 40 for b in range(1, PRIOR + 3)), per_back
+    plain = 0
+    for df, cx, k in RANDOM:
+        cut = _cut(k, df, cx)
+        r = _read(cut)
+        if r["status"] != "fired":
+            continue
+        plain += 1
+        assert r["reclaim200"] is False and _reclaim_indep(cut) is False
+        seen.add(r["reclaim200"])
+    assert plain >= 100
+    for df in _short_frames():
+        r = _read(df)
+        assert r["reclaim200"] is None
+        seen.add(r["reclaim200"])
+    assert seen == {True, False, None}, seen
+
+
+def test_R14_tile_block_is_strictly_tri_state():
+    r = _read(_dip(_cut(4), -3))
+    assert r[GC.RECLAIM_KEY] is True and GC.tile_block(r)[GC.RECLAIM_KEY] is True
+    assert GC.tile_block(dict(r, reclaim200=False))[GC.RECLAIM_KEY] is False
+    no_key = {k: v for k, v in r.items() if k != GC.RECLAIM_KEY}
+    assert GC.RECLAIM_KEY in GC.tile_block(no_key) and GC.tile_block(no_key)[GC.RECLAIM_KEY] is None
+    for junk in ("yes", 1, 0, float("nan"), "false", None, np.bool_(True)):
+        blk = GC.tile_block(dict(r, reclaim200=junk))
+        assert blk[GC.RECLAIM_KEY] is None, junk
+        json.dumps(blk, allow_nan=False)
+
+
+def test_R15_ready_block_serves_the_reclaim_words():
+    e = _entry()
+    rows = GC.rank(e)
+    counts = dict(e["counts"], listed=len(rows), shown=len(rows), **GC.cohort_counts(rows))
+    b = GC.ready_block(counts, entry=e, min_tier_label="Tradeable")
+    json.dumps(b, allow_nan=False)
+    assert b["reclaim"] == {"label": "Reclaiming 200 MA", "default_on": False, "prior_sessions": PRIOR,
+                            "hidden_text": "not reclaiming the 200 MA",
+                            "unknown_text": "not enough history for the 200 MA reclaim (shown)"}
+    assert b["reclaim"]["default_on"] is False and type(b["reclaim"]["prior_sessions"]) is int
+    assert "window_sessions" not in b["reclaim"]
+    assert b["window_sessions"] == GC.CROSS_WINDOW_SESSIONS
+    assert b["macd"]["default_on"] is True
+    assert len(b["info"]) == 7 and b["info"][3] == GC.reclaim_line()
+
+
+def test_R16_reclaim_line_words():
+    line = GC.reclaim_line()
+    assert line.startswith("“Reclaiming 200 MA”") and GC._reclaim_label() in line
+    assert "not measured" in line.lower() and "shown and counted, never hidden" in line
+    assert f"one of the {PRIOR} closed daily sessions before it" in line
+    assert "Off until you tick it" in line
+    for bad in ("%", "same week", "the cross uses"):
+        assert bad not in line, bad
+    assert "win" not in line.lower() and not re.search(r"b[o]unc", line, re.I)
+    nums = {int(x) for x in re.findall(r"\d+", line)}
+    assert nums and nums <= {GC.SMA_SLOW, GC.CROSS_WINDOW_SESSIONS, PRIOR}, nums
+
+
+def test_R17_NEG_the_read_moves_no_order_count_header_or_honesty_word():
+    a, b = dict(_row("AAA"), reclaim200=True), dict(_row("BBB"), reclaim200=False)
+    c = dict(_row("CCC"), reclaim200=None)
+    assert GC.order_key(a)[:-1] == GC.order_key(b)[:-1] == GC.order_key(c)[:-1]
+    assert [r["symbol"] for r in GC.rank({"rows": [b, a, c]})] == ["AAA", "BBB", "CCC"]
+    assert GC.COHORT_KEYS == ("macd_above", "macd_not_above", "macd_unknown", "macd_same_as_close50",
+                              "sma200_rising", "sma200_falling", "sma200_flat", "sma200_unknown",
+                              "outside_measured")
+    assert not [k for k in GC.COHORT_KEYS if "reclaim" in k]
+    flipped = [dict(r, reclaim200=v) for r, v in zip((a, b, c), (False, None, True))]
+    assert GC.cohort_counts([a, b, c]) == GC.cohort_counts(flipped)
+    assert set(GC.cohort_counts([a, b, c])) == set(GC.COHORT_KEYS)
+    h1 = GC.header_text(_counts(**GC.cohort_counts([a, b, c])), as_of=LAST, min_tier_label="T")
+    h2 = GC.header_text(_counts(**GC.cohort_counts(flipped)), as_of=LAST, min_tier_label="T")
+    assert h1 == h2 and "reclaim" not in h1.lower()
+    hon = GC.honesty_line({"outside_measured": 1, "listed": 3})
+    assert hon.endswith("The angle, the 200-day direction and the MACD filter are not measured. Display only — "
+                        "nothing here alerts, sizes or enters.")
+    assert "reclaim" not in hon.lower()
+    assert [x["text"] for x in GC.tile_badges(a)] == [x["text"] for x in GC.tile_badges(b)]
+    assert GC.tile_stats(a) == GC.tile_stats(b)
+
+
+def test_R17b_NEG_no_docstring_line_starts_with_an_import_word():
+    """contracts.mjs §8 reads every line matching ^\\s*(from|import)\\s — only real import statements may match."""
+    src = GC_PATH.read_text(encoding="utf-8")
+    real = {n.lineno for n in ast.walk(ast.parse(src)) if isinstance(n, (ast.Import, ast.ImportFrom))}
+    for i, line in enumerate(src.splitlines(), start=1):
+        if re.match(r"^\s*(?:from|import)\s", line):
+            assert i in real, (i, line)
+
+
+def test_R20_kept_buckets_report_helper():
+    out = PROBE.kept_buckets({"d1": 0, "d2": 1, "d3": 2, "d4": 3, "d5": 7}, ["d1", "d2", "d3", "d4", "d5", "d6"])
+    assert out == {"sessions": 6, "0": 2, "1-2": 2, "3+": 2}
+    assert PROBE.kept_buckets({"d1": 5, "zz": 9}, ["d1"]) == {"sessions": 1, "0": 0, "1-2": 0, "3+": 1}
+    assert PROBE.kept_buckets({"d1": 5}, []) == {"sessions": 0, "0": 0, "1-2": 0, "3+": 0}
+    assert PROBE.HISTORY_BANNER == ("DESCRIPTIVE — current names only (survivors), no forward return; "
+                                    "nothing here says a filter pays.")
+    assert not hasattr(GC, "RECLAIM_KEPT_BUCKETS") and not hasattr(GC, "kept_buckets")
+
+
+def _probe_load_stub(frames):
+    def _load():
+        return NOW, SESSION, date(2026, 12, 18), list(frames), dict(frames), 0.0, 0.0
+    return _load
+
+
+def _probe_universe():
+    return {"RCL": _dip(_cut(4), -3), "AAA": _cut(4), "NEW": _frame([100.0] * GC.SMA_SLOW + [110.0]),
+            "OLD": _cut(6)}
+
+
+def test_R20b_probe_history_reports_the_reclaim_counts(monkeypatch):
+    monkeypatch.setattr(PROBE, "_load", _probe_load_stub(_probe_universe()))
+    monkeypatch.setattr(PROBE, "_guard_writes", lambda: Counter())
+    out = PROBE.run_history()
+    rc = out["reclaim200_of_name_days"]
+    assert set(rc) == {"true", "false", "unknown", "true_pct"}
+    assert rc["true"] + rc["false"] + rc["unknown"] == out["name_days_at_floor"] > 0
+    assert rc["true"] >= 1 and rc["false"] >= 1 and rc["unknown"] >= 1
+    one = out["sessions_by_names_the_reclaim_box_keeps"]
+    both = out["sessions_by_names_reclaim_and_macd_boxes_keep"]
+    for blk in (one, both):
+        assert set(blk) == {"sessions", "0", "1-2", "3+"}
+        assert blk["0"] + blk["1-2"] + blk["3+"] == blk["sessions"] == out["dates_with_a_listing"][0]
+    assert both["0"] >= one["0"]
+    assert out["banner"] == PROBE.HISTORY_BANNER
+    json.dumps(out, allow_nan=False)
+
+
+def test_R20c_probe_default_reports_the_reclaim_counts(monkeypatch):
+    monkeypatch.setattr(PROBE, "_load", _probe_load_stub(_probe_universe()))
+    monkeypatch.setattr(PROBE, "_guard_writes", lambda: Counter())
+    out = PROBE.run_default()
+    assert out["listed_all"]["reclaim200"] == {"true": 1, "false": 1, "unknown": 1}
+    assert out["listed_at_house_floor"]["reclaim200"] == {"true": 1, "false": 1, "unknown": 1}
+    assert {r["s"]: r["rc"] for r in out["rows"]} == {"RCL": True, "AAA": False, "NEW": None}
+
+
+# --------------------------------------------------------------------------
 # the probe — its own copy, pinned equal to the module
 # --------------------------------------------------------------------------
 def test_120_probe_numbers_equal_the_module():
@@ -840,14 +1151,23 @@ def _probe_frames():
     nanv = _cut(1)
     nanv["volume"] = float("nan")
     out.append(nanv)
+    out += [_dip(_cut(4), -3), _dip(_cut(4), -1 - (PRIOR + 1))]          # reclaim True / the boundary frame
     out += [_cut(k, df, cx) for df, cx, k in RANDOM[:60]]
     return out
 
 
 def test_121_probe_read_equals_the_module_read():
+    seen = set()
     for df in _probe_frames():
         for session in (SESSION, SESSION_RTH):
-            assert PROBE.read("aaa", df, session=session) == GC.read("aaa", df, session=session)
+            mod = GC.read("aaa", df, session=session)
+            assert PROBE.read("aaa", df, session=session) == mod
+            if mod["status"] == "fired":
+                seen.add(mod[GC.RECLAIM_KEY])
+    assert seen == {True, False, None}, seen
+    assert PROBE._reclaim_prior() == GC._reclaim_prior()
+    for c, sl in _reclaim_lists():
+        assert PROBE.reclaim_read(c, sl) is GC.reclaim_read(c, sl)
     for xs in ([20.0] * 10, [20.0 + i for i in range(40)], list(np.linspace(50, 10, 60))):
         assert PROBE.macd_read(xs) == GC.macd_read(xs)
     for n in (1, 37):
@@ -885,6 +1205,32 @@ def test_123_probe_history_walk_equals_the_module_read_on_every_cut(pick):
         assert h["sma200_dir"] == r["sma200_dir"] and h["macd_state"] == r["macd"]["state"]
         assert h["close_above_sma50"] == r["close_above_sma50"] and h["adv50"] == r["adv50"]
         assert h["angle_deg"] == r["angle_deg"]
+        assert h["reclaim200"] is r["reclaim200"]
+
+
+def test_123b_probe_history_reclaim_equals_the_module_on_dipped_frames():
+    """Picks 0 / 7 / 23 × one close dipped under its 200-day at cx - 1 and at cx + 2, on the cx + 12 frame: the
+    walk's dates are the module's fired cuts and its reclaim200 IS the module's on every one; over the six variants
+    both True and False occur."""
+    vals = set()
+    for pick in (0, 7, 23):
+        df0, cx, _k = RANDOM[pick]
+        for pos in (cx - 1, cx + 2):
+            df = df0.iloc[:cx + 12].copy()
+            df.index = pd.DatetimeIndex(_market_days(LAST, len(df)))
+            df = _dip(df, pos)
+            hist = {h["date"]: h for h in PROBE.history_rows("aaa", df, session=SESSION)}
+            fired = {}
+            for i in range(GC.MIN_BARS - 1, len(df)):
+                cut = df.iloc[:i + 1]
+                r = GC.read("aaa", cut, session=_next_session(cut.index[-1]))
+                if r["status"] == "fired":
+                    fired[r["date"]] = r
+            assert fired and set(hist) == set(fired), (pick, pos)
+            for d, r in fired.items():
+                assert hist[d]["reclaim200"] is r["reclaim200"], (pick, pos, d)
+                vals.add(r["reclaim200"])
+    assert {True, False} <= vals, vals
 
 
 def test_124_NEG_probe_history_skips_bad_and_glitched_days():

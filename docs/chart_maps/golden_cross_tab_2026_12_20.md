@@ -66,7 +66,7 @@ names sit a median +10.1% above the 200-day vs +0.6% for the rest. His "atleast 
 | `READ_SPAN` | 210 | derived: 200 + 5 + 5, bars the read touches |
 | `PX_DP` | 4 | == `board._frame_to_bars` precision (HIS CALL 8) |
 | `ANGLE_MIN/MAX/DEFAULT_DEG` | 0 / 90 / 0 | atan's range; "Show all, I pick" |
-| `MACD_DEFAULT_ON` | **False** | "Show all, I pick" + "worth showing" (HIS CALL 1) |
+| `MACD_DEFAULT_ON` | **True** | his uptrend test: "In an uptrend" + "MAC D over the zero line" (main session 2026-12-20; HIS CALL 1) |
 | `MEMO_TTL_SEC` / `FAIL_RETRY_SEC` | `FAL.*` | the 📉 memo, imported |
 | `MEASURED_ADV_MIN_USD` / `MAX` | `DR.LIQ_THIN_USD` / `DR.LIQ_DEEP_USD` | the 12-18 study's range, by name |
 
@@ -191,3 +191,119 @@ Tests: `cd backend && .venv/bin/python -m pytest -q tests/test_golden_cross_tab.
 15. A frozen study of angle + MACD-above-zero (+ 200-day rising) on the fresh cross — only on his word.
 16. "In an uptrend" as a filter — built as a badge and a count only (26 of 39 crossed a still-falling 200-day; the MACD filter keeps 16 of them). Also: the 200-day direction at the cross bar (built) or at the latest close.
 17. Re-crosses — a minimum "sessions below before the cross" is a new threshold and his.
+
+## 2026-12-21 — “Reclaiming 200 MA” filter
+
+**His words (2026-12-21, typed):** "In the golder cross just give am filter that says reclaiming 200 MA".
+
+**The rule sentence is RELAYED, not typed:** the workflow carried his card pick "Back above in last week" as: the
+latest CLOSED daily close is above the 200-day SMA today AND the name closed below its 200-day SMA at least once in
+the last 5 sessions (spec `gc_reclaim` rev 2, HIS CALL 1).
+
+**Built: READING L** (no reading came with the build; L is the only rule sentence on file). The other reading is
+**E**. Example: XYZ closed UNDER its 200-day on Mon 12-14, then ABOVE it Tue 12-15 through Mon 12-21.
+L = **not kept** (the close below must be one of the last 5 closes, 12-15 … 12-21, so the day it got back above is
+one of the last 4 sessions). E = **kept** (the day it got back above, 12-15, is one of the last 5 sessions — counted
+the way a 50/200 cross 4 sessions ago is listed). Under L the read is one session narrower than the cross's own
+listing rule. The flip is one line per side: `_reclaim_prior()` in the module and in the probe, `PRIOR` in the test,
+and one clause of `reclaim_line()` (spec §3.1.1).
+
+**Definition** (`golden_cross_tab.reclaim_read(close_vals, slow)`, PURE, fed by the `cl` / `slow` `read()` already
+holds — nothing new is fetched): read on the latest close and the `_reclaim_prior()` closed sessions before it
+(L: 4, so 5 closes in all).
+
+- `true` — the latest close is above the `SMA_SLOW`-day simple average AND a close on one of those earlier sessions
+  was below it;
+- `false` — the latest close is not above it, or none of those closes was below;
+- `null` — UNKNOWN: one of the sessions read lacks a close or the average (a listed name with fewer than
+  `SMA_SLOW + _reclaim_prior()` = 204 bars).
+
+Compared at `PX_DP` (4 dp) like the cross; equal is neither above nor below. **Unknown is never false**: a hole in
+the read beats a known answer, and the tile block serves `reclaim200` only when it is a Python `bool`
+(`isinstance(…, bool)`), else `null` — so the client box never hides a name it cannot read.
+
+**Constants, all reused by name:** `CROSS_WINDOW_SESSIONS` (5), `SMA_SLOW` (200), `PX_DP` (4). `_reclaim_prior()`
+derives the count from `CROSS_WINDOW_SESSIONS` (L: `- 1`) — no new number. New: `RECLAIM_KEY = "reclaim200"`,
+`RECLAIM_DEFAULT_ON = False` (== frontend `GC_RECLAIM_DEFAULT_ON`; nothing hidden until he ticks it).
+
+**Served keys:**
+
+```
+tile.golden_cross.reclaim200 : true | false | null
+golden_cross_board.reclaim   = {label: "Reclaiming 200 MA", default_on: false, prior_sessions: 4,
+                                hidden_text: "not reclaiming the 200 MA",
+                                unknown_text: "not enough history for the 200 MA reclaim (shown)"}
+golden_cross_board.info[3]   = reclaim_line()   (7 lines now: cross, angle, macd, RECLAIM, uptrend, not_listed, honesty)
+```
+
+No new count key, no header clause, no badge, no stat, no sort key; `COHORT_KEYS`, `order_key`, `honesty_line` and
+every existing constant are unchanged. `board.py` is not edited.
+
+**Never measured.** A close back above the 200-day within a week has never been measured anywhere here (the plain
+50/200 cross was NULL at 1 / 5 / 20 sessions on 12-18, `eod-audits/research/2026-12-17_cross_alerts/report.md:142-156`;
+the two "reclaim" studies on file are other objects — developing-POC reclaim and SI flush + same-day reclaim — and
+both lost). The ⓘ line says "Not measured — a view of the chart, not a signal" and prints no outcome number.
+
+**Tonight on his surface (ONE night, 2026-12-21, descriptive only — recomputed from each served tile's bars and
+`sma200` curve, spec §1.5):**
+
+| view | drawn | reclaim true | false | unknown |
+|---|---|---|---|---|
+| his default floor | 35 | 3 (SMPL, NXPI, BXP) | 32 | 0 |
+| `min_tier=any` | 36 | 3 | 33 | 0 |
+
+"MACD above zero" ticked (the default) keeps 26 of 35; ticking "Reclaiming 200 MA" too leaves 2 (SMPL, NXPI). The
+two readings give the same answer on all 36 tonight. Nothing here says the filter pays.
+
+**Probe** (`backend/scripts/golden_cross_probe.py`, its own `_reclaim_prior` / `reclaim_read`, pinned equal by
+`test_121`; same re-run commands as above). Default mode adds `listed_all.reclaim200` and
+`listed_at_house_floor.reclaim200` (`{true, false, unknown}`) and `rc` on each printed row. `--history` adds
+`reclaim200` per walked name-day (the read on the frame's own lists cut at that session, pinned equal to the module's
+read on every cut by `test_123` / `test_123b`) and three output keys:
+
+- `reclaim200_of_name_days` — `{true, false, unknown, true_pct}` over name-days at the house floor;
+- `sessions_by_names_the_reclaim_box_keeps` — sessions by how many names the ticked box leaves (unknown is shown):
+  `{sessions, "0", "1-2", "3+"}`;
+- `sessions_by_names_reclaim_and_macd_boxes_keep` — the same with "MACD above zero" ticked too.
+
+Denominator: dates with at least one listed name at the house floor (before the page's tile limit). Survivors only,
+no forward return.
+
+**Probe runs, 2026-12-21 ~23:00 ET (one throwaway `--cpus 2` container each, outside RTH, as_of 2026-12-21):**
+
+- Default mode: `listed_all.reclaim200` = 3 true (SMPL, NXPI, BXP) / 33 false / 0 unknown; `listed_at_house_floor`
+  = 3 / 32 / 0 — equal to the served-payload recompute in the table above. With MACD above zero: SMPL, NXPI.
+- `--history` (300 sessions with a listing at the house floor, 2025-10-13 → 2026-12-21; 8,676 name-days, 1,369
+  names; survivors only, DESCRIPTIVE, no forward return, nothing here says the filter pays):
+
+| count | value |
+|---|---|
+| `reclaim200_of_name_days` | 549 true (6.3 %) · 8,087 false · 40 unknown |
+
+| sessions by names left at the house floor | 0 | 1-2 | 3+ | sessions |
+|---|---|---|---|---|
+| "Reclaiming 200 MA" ticked (unknown shown) | 83 | 120 | 97 | 300 |
+| "Reclaiming 200 MA" + "MACD above zero" ticked | 125 | 123 | 52 | 300 |
+
+So the ticked box leaves an empty list on 83 of 300 sessions (125 with MACD ticked too). Before the page's tile limit.
+
+**Tests:** `tests/test_golden_cross_tab.py` R1-R20 (`test_R*`, `test_121` / `test_123` extended, `test_123b`, the
+`:723` pin 6 → 7 info lines) and `tests/test_golden_cross_board.py` B1-B5 (`test_B*`: RCL serves true, AAA / BBB /
+CCC / THIN false, a 201-bar NEW serves null; not a server filter; cost unchanged — one snapshot, two cached-frames
+reads).
+
+**HIS CALL (nothing below is decided here; the build uses the stated default):**
+
+1. Is "Back above in last week" his pick? It came through the workflow as a card answer, not in his typed ask.
+2. Which sessions count — L (built) vs E, the XYZ example above. Tonight both give the same 3 names.
+3. "Below" is strict: a close exactly on the 200-day (4 decimals) is neither above nor below.
+4. The words: "not reclaiming the 200 MA", "not enough history for the 200 MA reclaim (shown)", the ⓘ line, the ✨ label.
+5. Box order: MACD above zero · Reclaiming 200 MA · min angle.
+6. Default OFF and not remembered (URL only). Flip = `RECLAIM_DEFAULT_ON` / `GC_RECLAIM_DEFAULT_ON`.
+7. No badge, stat or header count for the reclaim — "just give am filter".
+8. Scope and sparsity: the box filters the golden-cross list only (tonight 3 of 36; 2 with MACD ticked). A market-wide
+   "reclaiming the 200-day" list is a different list — not built.
+9. Never measured. A frozen study (CI + placebo, after costs) only on his word; the prior is null.
+10. Unknown tiles are shown when the box is ticked; hiding them instead is his call.
+11. The ✨ entry is a new 12-21 entry; the 12-20 entry is left as it is.
+12. Push to main + deploy — his word.
