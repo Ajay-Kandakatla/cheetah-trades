@@ -384,7 +384,40 @@ def _row(p: dict, *, streak_ok: bool, counts: dict, capped: set, href_fn) -> dic
             "sessions": n, "sessions_text": txt}
 
 
-def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None) -> Optional[dict]:
+ON_LIST_TEXT = "on the list"        # the Sessions cell of a rank 1..pool row (Ajay 2026-12-22 "show me all from rank 1")
+
+
+def top_rows(top, *, pool: int, href_fn=None) -> list:
+    """Ranks 1..pool (the tab's own list) as table rows, served above the band —
+    Ajay 2026-12-22: "Can you show me all from rank 1 here please?". Same row
+    shape as the band; the Sessions cell says ON_LIST_TEXT (the ledger counts
+    only the band). Bad rank / empty or repeated symbol / rank outside 1..pool
+    -> dropped. Sorted by (rank, symbol). Never raises."""
+    try:
+        pool = int(pool)
+        seen, keep = set(), []
+        for p in top if isinstance(top, list) else list(top or []):
+            if not isinstance(p, dict):
+                continue
+            r, s = _rank(p), _sym(p)
+            if r is None or not (1 <= r <= pool) or not s or s in seen:
+                continue
+            seen.add(s)
+            keep.append(p)
+        keep.sort(key=lambda p: (_rank(p), _sym(p)))
+        out = []
+        for p in keep:
+            row = _row(p, streak_ok=False, counts={}, capped=set(), href_fn=href_fn)
+            row["sessions_text"] = ON_LIST_TEXT
+            row["on_list"] = True
+            out.append(row)
+        return out
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dm next in line: top rows failed: %s", exc)
+        return []
+
+
+def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=None) -> Optional[dict]:
     """The served ⏭️ block, or None (no names in the band, no usable verdict,
     or the study's pool is not this pool). Never raises."""
     try:
@@ -404,6 +437,7 @@ def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None) -> Opt
         first, last = rows[0]["rank"], rows[-1]["rank"]
         txt = sentences(v, pool=pool, first=first, last=last, n=len(rows))
         lo, hi = band(pool)
+        tops = top_rows(top, pool=pool, href_fn=href_fn)
         return {"kind": KIND, "is_signal": False, "lo": lo, "hi": hi, "n": len(rows),
                 "first_rank": first, "last_rank": last,
                 "headline": txt["headline"], "lines": list(txt["lines"]),
@@ -414,7 +448,13 @@ def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None) -> Opt
                              "asof": s.get("asof") if streak_ok else None,
                              "since": s.get("since") if streak_ok else None},
                 "study": {"id": STUDY_ID, "doc": STUDY_DOC, "results": RESULTS_REL,
-                          "sha256": v["source_sha256"]}}
+                          "sha256": v["source_sha256"]},
+                # 2026-12-22 "show me all from rank 1": ranks 1..pool above the band
+                "top_rows": tops,
+                "top_divider": (f"Ranks 1–{pool}: the Dual Momentum list ({len(tops)} names)"
+                                if tops else None),
+                "band_divider": (f"Ranks {lo + 1}–{hi}: next in line ({len(rows)} names)"
+                                 if tops else None)}
     except Exception as exc:                                    # noqa: BLE001
         log.warning("dm next in line: block failed: %s", exc)
         return None

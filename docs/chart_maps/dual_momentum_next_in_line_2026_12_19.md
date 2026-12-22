@@ -197,3 +197,16 @@ the docs guard skip in the image).
 
 _Placeholder: the main session fills this (request p50 / p95 and bytes, memo-build ledger read,
 scan-hook seconds; the throwaway-container payload and the first ledger doc)._
+
+## 2026-12-22 — the table starts at rank 1
+
+Ajay 2026-12-22: "Why is Dual momentum showing ranks from 80? Can you show me all from rank 1 here please?"
+
+- Ranks 1–80 were missing by design: they are the tab's own list (the grid above); the fold was built for ranks 81–240 only.
+- Now `dm_next.block(..., top=entry["picks"])` also serves `top_rows` (ranks 1..pool, same row shape, Sessions cell =
+  `ON_LIST_TEXT` "on the list", `on_list: true`), `top_divider` and `band_divider`. The board passes the memo's
+  `picks` (no new engine call, no new read).
+- The FE renders: top divider → ranks 1–80 → band divider → ranks 81–240. A payload without `top_rows` renders as before.
+- The headline, lines and limits are unchanged and still describe ranks 81–240 only; the sessions ledger still counts
+  only the band. Nothing new was measured.
+- Tests: backend/tests/test_dm_next_top_rows_2026_12_22.py, frontend/src/components/DualMomentumNextInLine.top.test.tsx.

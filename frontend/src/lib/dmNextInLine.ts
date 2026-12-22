@@ -18,6 +18,8 @@ export type CmDmNextRow = {
   rank_text: string;
   return_12m_text: string;
   sessions_text: string;
+  /** 2026-12-22: a rank 1..80 row (the tab's own list), served above the band. */
+  on_list?: boolean;
 };
 
 export type CmDmNextColumn = { key: string; label: string };
@@ -30,6 +32,10 @@ export type CmDmNextInLine = {
   sessions_note: string | null;
   columns: CmDmNextColumn[];
   rows: CmDmNextRow[];
+  /** Ajay 2026-12-22 "Can you show me all from rank 1 here please?" — ranks 1..80, served; [] when absent. */
+  top_rows: CmDmNextRow[];
+  top_divider: string | null;
+  band_divider: string | null;
 };
 
 const isObj = (x: unknown): x is Record<string, unknown> =>
@@ -44,7 +50,9 @@ function row(x: unknown): CmDmNextRow | null {
   const return_12m_text = text(x.return_12m_text);
   const sessions_text = text(x.sessions_text);
   if (!symbol || !rank_text || !return_12m_text || !sessions_text) return null;
-  return { symbol, name: text(x.name), href: text(x.href), rank_text, return_12m_text, sessions_text };
+  const out: CmDmNextRow = { symbol, name: text(x.name), href: text(x.href), rank_text, return_12m_text, sessions_text };
+  if (x.on_list === true) out.on_list = true;
+  return out;
 }
 
 function column(x: unknown): CmDmNextColumn | null {
@@ -69,6 +77,9 @@ export function parseDmNext(block: unknown): CmDmNextInLine | null {
   const columns = Array.isArray(block.columns)
     ? block.columns.map(column).filter((c): c is CmDmNextColumn => c !== null)
     : [];
+  const top_rows = Array.isArray(block.top_rows)
+    ? block.top_rows.map(row).filter((r): r is CmDmNextRow => r !== null)
+    : [];
   return {
     kind: DM_NEXT_KIND,
     headline,
@@ -77,5 +88,8 @@ export function parseDmNext(block: unknown): CmDmNextInLine | null {
     sessions_note: text(block.sessions_note),
     columns,
     rows,
+    top_rows,
+    top_divider: top_rows.length ? text(block.top_divider) : null,
+    band_divider: top_rows.length ? text(block.band_divider) : null,
   };
 }

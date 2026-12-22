@@ -13,6 +13,8 @@
 .cm-dm-next-table th { font-weight: 600; }
 .cm-dm-next-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cm-dm-next-name { font-size: 0.76rem; }
+/* 2026-12-22: the served divider rows between ranks 1..80 and the band */
+.cm-dm-next-divider td { font-weight: 600; font-size: 0.78rem; padding-top: 0.5rem; }
 @media (max-width: 480px) {
   .cm-dm-next-name { display: none; }
   .cm-dm-next-table th, .cm-dm-next-table td { padding: 0.2rem 0.3rem; }

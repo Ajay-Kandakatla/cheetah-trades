@@ -10,8 +10,22 @@
  */
 import { Link } from 'react-router-dom';
 import { StudyNote } from './StudyNote';
-import { parseDmNext } from '../lib/dmNextInLine';
+import { parseDmNext, type CmDmNextRow } from '../lib/dmNextInLine';
 import '../styles/dmNextInLine.css';
+
+function Row({ r, testId }: { r: CmDmNextRow; testId: string }) {
+  return (
+    <tr data-testid={testId} className={r.on_list ? 'cm-dm-next-onlist' : undefined}>
+      <td className="cm-dm-next-num">{r.rank_text}</td>
+      <td className="cm-dm-next-sym">
+        {r.href ? <Link to={r.href}>{r.symbol}</Link> : <span>{r.symbol}</span>}
+        {r.name && r.name !== r.symbol ? <span className="cm-dim cm-dm-next-name"> {r.name}</span> : null}
+      </td>
+      <td className="cm-dm-next-num">{r.return_12m_text}</td>
+      <td className="cm-dm-next-num">{r.sessions_text}</td>
+    </tr>
+  );
+}
 
 export default function DualMomentumNextInLine({ block }: { block: unknown }) {
   const b = parseDmNext(block);
@@ -34,17 +48,19 @@ export default function DualMomentumNextInLine({ block }: { block: unknown }) {
             </thead>
           ) : null}
           <tbody>
-            {b.rows.map((r, i) => (
-              <tr key={`${i}-${r.symbol}`} data-testid={`cm-dm-next-row-${r.symbol}`}>
-                <td className="cm-dm-next-num">{r.rank_text}</td>
-                <td className="cm-dm-next-sym">
-                  {r.href ? <Link to={r.href}>{r.symbol}</Link> : <span>{r.symbol}</span>}
-                  {r.name && r.name !== r.symbol ? <span className="cm-dim cm-dm-next-name"> {r.name}</span> : null}
-                </td>
-                <td className="cm-dm-next-num">{r.return_12m_text}</td>
-                <td className="cm-dm-next-num">{r.sessions_text}</td>
+            {/* 2026-12-22: ranks 1..80 first (served `top_rows`), then a divider, then the band — all served text */}
+            {b.top_rows.length && b.top_divider ? (
+              <tr className="cm-dm-next-divider" data-testid="cm-dm-next-top-divider">
+                <td colSpan={4}>{b.top_divider}</td>
               </tr>
-            ))}
+            ) : null}
+            {b.top_rows.map((r, i) => <Row key={`t${i}-${r.symbol}`} r={r} testId={`cm-dm-next-top-${r.symbol}`} />)}
+            {b.top_rows.length && b.band_divider ? (
+              <tr className="cm-dm-next-divider" data-testid="cm-dm-next-band-divider">
+                <td colSpan={4}>{b.band_divider}</td>
+              </tr>
+            ) : null}
+            {b.rows.map((r, i) => <Row key={`${i}-${r.symbol}`} r={r} testId={`cm-dm-next-row-${r.symbol}`} />)}
           </tbody>
         </table>
       </div>

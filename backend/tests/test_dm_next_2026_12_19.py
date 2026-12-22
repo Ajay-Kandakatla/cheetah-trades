@@ -117,7 +117,8 @@ def test_split_sorts_by_rank_then_symbol():
 
 # ── the block ────────────────────────────────────────────────────────────────────────────────────────
 KEYS = ["kind", "is_signal", "lo", "hi", "n", "first_rank", "last_rank", "headline", "lines", "limits",
-        "sessions_note", "columns", "rows", "sessions", "study"]
+        "sessions_note", "columns", "rows", "sessions", "study",
+        "top_rows", "top_divider", "band_divider"]   # 2026-12-22 ranks 1..80 above the band
 ROW_KEYS = ["symbol", "name", "href", "rank", "rank_text", "return_12m", "return_12m_text",
             "sessions", "sessions_text"]
 

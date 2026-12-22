@@ -4498,7 +4498,8 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
     # SAME memo entry — a fact block; no filter, sort, cut, snapshot or zone read.
     from chart_maps import dm_next as DN
     nxt = DN.block(entry.get("next") or [], pool=LIMIT_MAX,
-                   streak=entry.get("next_streak"), href_fn=_href)
+                   streak=entry.get("next_streak"), href_fn=_href,
+                   top=entry.get("picks") or [])
     return {"tiles": out, **meta,
             "sort_unavailable": meta.get("sort_unavailable") or sort_unavailable,
             "matched": len(tiles) - meta["dropped_thin"],

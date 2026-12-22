@@ -23591,6 +23591,24 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    // ⏭️ Next in line starts at rank 1 (Ajay 2026-12-22: "Can you show me all from rank 1 here please?").
+    name: '⏭️ Next in line — ranks 1..80 (served top_rows) render above the band, dividers between',
+    file: 'src/components/DualMomentumNextInLine.tsx',
+    checks: (src) => {
+      const errs = [];
+      const iTop = src.indexOf('cm-dm-next-top-divider');
+      const iTopRows = src.indexOf('b.top_rows.map(');
+      const iBand = src.indexOf('cm-dm-next-band-divider');
+      const iRows = src.indexOf('b.rows.map(');
+      if ([iTop, iTopRows, iBand, iRows].some((i) => i < 0)) errs.push('DualMomentumNextInLine must render top divider, top_rows, band divider and rows');
+      else if (!(iTop < iTopRows && iTopRows < iBand && iBand < iRows)) errs.push('order must be: top divider → ranks 1..80 → band divider → ranks 81..240');
+      const lib = read('src/lib/dmNextInLine.ts');
+      if (!/top_rows: CmDmNextRow\[\]/.test(lib)) errs.push('dmNextInLine must type top_rows: CmDmNextRow[]');
+      if (/b[o]unc/i.test(src)) errs.push('DualMomentumNextInLine says the b-word — reversal');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

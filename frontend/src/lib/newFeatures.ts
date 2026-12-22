@@ -1111,6 +1111,14 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // ⏭️ Next in line from rank 1 (Ajay 2026-12-22). BE chart_maps/dm_next.top_rows + block(top=); FE DualMomentumNextInLine.
+  // PLACED right above the 12-18 SEPA charts entry (the 12-21 reclaim entry pins its own neighbours).
+  {
+    id: 'dm-next-in-line-from-rank-1-2026-12-22',
+    label: "🏎️ Dual Momentum — you asked: “Why is Dual momentum showing ranks from 80? Can you show me all from rank 1 here please?”. The ⏭️ Next in line table now starts at #1: ranks 1–80 (the list itself, marked “on the list”) come first under their own divider, then ranks 81–240 under theirs. The study lines above the table still describe ranks 81–240 only — nothing new was measured. No sort, gate, alert or push change.",
+    addedAt: '2026-12-22',
+    route: '/chart-maps?tab=dual_momentum',
+  },
   // 📈 1-year charts on /sepa cards (Ajay 2026-12-18, verbatim in the label). Spec sepacharts rev 2 (scratchpad
   // sepacharts/spec.md §4 main-session). BE chart_maps/card_charts.py + GET /chart-maps/card-charts (reads the price
   // cache only, never fetches or writes); FE SepaCardChartSlot / SepaCardChart (PatternChart chartOnly, lazy per card),
