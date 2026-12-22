@@ -4,15 +4,17 @@
  * Pinned on the real page (boards stubbed with a probe that prints what the 🎯 provider hands them):
  *  - every GG_FAMILY_TABS tab (🚩, 🧪 Audited, the retired 1-min, 👀 Watch, 🎬 Replays) draws no "Enterable only" box,
  *    no .cm-enterable-bar and no ℹ️ Rules pill (explosive / short_interest / enterable);
- *  - the 🎯 filter is INERT there — the provider hands enterableOnly=false, kind 'n/a' — with ?show= absent (ON) and
- *    with ?show=all, and the URL is never written (the stored choice is left alone);
- * NEGATIVES: zones / deep_demand / 🥇 Luk still draw the box and the pills, the provider still hands them ON (and OFF
- * under ?show=all); GG_FAMILY_TABS has no luk and GAJJALA_TABS (the border rule) is unchanged. */
+ *  - the 🎯 filter is INERT there — the provider hands enterableOnly=false, kind 'n/a' — with ?show= absent, with
+ *    ?show=enterable (ON elsewhere) and with a legacy ?show=all, and the URL is never written (the stored choice is left alone);
+ * NEGATIVES: zones / deep_demand / 🥇 Luk still draw the box and the pills; the provider hands them OFF by default
+ * (2026-12-22, Ajay: "By default remove the enterable" → "Every Chart Maps tab"), ON under ?show=enterable and OFF
+ * under a legacy ?show=all; GG_FAMILY_TABS has no luk and GAJJALA_TABS (the border rule) is unchanged. */
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAJJALA_TABS, GG_FAMILY_TABS, isGgFamilyTab } from '../lib/chartMaps';
 import { _resetRulesInfoCache } from '../hooks/useRulesInfo';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 
 const USER = vi.hoisted(() => ({ user: null as null | Record<string, unknown> }));
 vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => ({ user: USER.user, loading: false }) }));
@@ -126,9 +128,9 @@ describe('GG_FAMILY_TABS — defined once', () => {
 
 describe('every Gajjala-family tab: no ℹ️ Rules, no 🎯 box, the 🎯 filter inert (2026-11-28)', () => {
   for (const tab of ['gajjala', 'gajjala_audited', 'gajjala_1m', 'gajjala_watch', 'replays']) {
-    for (const show of [null, 'all'] as const) {
-      it(`?tab=${tab}${show ? '&show=all' : ''}: no pill, no box; provider OFF / n/a; ?show= untouched`, async () => {
-        const { container } = page(`tab=${tab}${show ? '&show=all' : ''}`);
+    for (const show of [null, 'all', ENTERABLE_ON_PARAM] as const) {
+      it(`?tab=${tab}${show ? `&show=${show}` : ''}: no pill, no box; provider OFF / n/a; ?show= untouched`, async () => {
+        const { container } = page(`tab=${tab}${show ? `&show=${show}` : ''}`);
         await waitFor(() => expect(byId(container, 'probe')).not.toBeNull());
         await settle();
         expect(pills(container)).toHaveLength(0);
@@ -147,28 +149,47 @@ describe('every Gajjala-family tab: no ℹ️ Rules, no 🎯 box, the 🎯 filte
 
 describe('NEGATIVE: non-Gajjala tabs and 🥇 Luk keep both controls (2026-11-28)', () => {
   for (const tab of ['zones', 'deep_demand']) {
-    it(`?tab=${tab}: the 🎯 box (ticked by default) and the explosive / short_interest / enterable pills are there`, async () => {
+    it(`?tab=${tab}: the 🎯 box (unticked by default, no ?show=) and the explosive / short_interest / enterable pills are there`, async () => {
       const { container } = page(`tab=${tab}`);
       await waitFor(() => expect(pills(container).length).toBeGreaterThanOrEqual(3));
       await waitFor(() => expect(box(container)).not.toBeNull());
-      expect(box(container)!.checked).toBe(true);
+      expect(box(container)!.checked).toBe(false);
       expect(container.querySelectorAll('.cm-enterable-bar')).toHaveLength(1);
       expect(showParam(container)).toBeNull();
     });
+
+    it(`?tab=${tab}&show=${ENTERABLE_ON_PARAM}: the 🎯 box is ticked and the URL keeps the ON value`, async () => {
+      const { container } = page(`tab=${tab}&show=${ENTERABLE_ON_PARAM}`);
+      await waitFor(() => expect(box(container)).not.toBeNull());
+      expect(box(container)!.checked).toBe(true);
+      expect(container.querySelectorAll('.cm-enterable-bar')).toHaveLength(1);
+      expect(showParam(container)).toBe(ENTERABLE_ON_PARAM);
+    });
   }
 
-  it('?tab=luk: the box and the three house pills are still there; the provider hands Luk ON, not n/a', async () => {
+  it('?tab=luk: the box and the three house pills are still there; the provider hands Luk OFF by default, not n/a', async () => {
     const { container } = page('tab=luk');
     await waitFor(() => expect(byId(container, 'probe')).not.toBeNull());
     await waitFor(() => expect(pills(container).length).toBeGreaterThanOrEqual(3));
     expect(box(container)).not.toBeNull();
+    expect(box(container)!.checked).toBe(false);
+    const probe = byId(container, 'probe')!;
+    expect(probe.getAttribute('data-on')).toBe('false');
+    expect(probe.getAttribute('data-kind')).not.toBe('n/a');
+    expect(showParam(container)).toBeNull();
+  });
+
+  it(`?tab=luk&show=${ENTERABLE_ON_PARAM}: the provider hands Luk ON, not n/a (the GG inert rule does not leak)`, async () => {
+    const { container } = page(`tab=luk&show=${ENTERABLE_ON_PARAM}`);
+    await waitFor(() => expect(byId(container, 'probe')).not.toBeNull());
+    await waitFor(() => expect(box(container)).not.toBeNull());
     expect(box(container)!.checked).toBe(true);
     const probe = byId(container, 'probe')!;
     expect(probe.getAttribute('data-on')).toBe('true');
     expect(probe.getAttribute('data-kind')).not.toBe('n/a');
   });
 
-  it('?tab=luk&show=all: Luk still reads the stored OFF (the GG override does not leak)', async () => {
+  it('?tab=luk&show=all: a legacy ?show=all still reads OFF on Luk', async () => {
     const { container } = page('tab=luk&show=all');
     await waitFor(() => expect(byId(container, 'probe')).not.toBeNull());
     await waitFor(() => expect(box(container)).not.toBeNull());
@@ -176,14 +197,24 @@ describe('NEGATIVE: non-Gajjala tabs and 🥇 Luk keep both controls (2026-11-28
     expect(byId(container, 'probe')!.getAttribute('data-on')).toBe('false');
   });
 
-  it('the stored choice survives a GG visit: ON stays ON on zones, ?show=all stays OFF on zones', async () => {
+  it('the stored choice survives a GG visit: ?show=enterable stays ON on zones, no ?show= / ?show=all stays OFF', async () => {
+    const ggOn = page(`tab=gajjala&show=${ENTERABLE_ON_PARAM}`);
+    await waitFor(() => expect(byId(ggOn.container, 'probe')).not.toBeNull());
+    await settle();
+    expect(showParam(ggOn.container)).toBe(ENTERABLE_ON_PARAM);
+    cleanup();
+    const zOn = page(`tab=zones&show=${ENTERABLE_ON_PARAM}`);
+    await waitFor(() => expect(box(zOn.container)).not.toBeNull());
+    expect(box(zOn.container)!.checked).toBe(true);
+    cleanup();
     const gg = page('tab=gajjala');
     await waitFor(() => expect(byId(gg.container, 'probe')).not.toBeNull());
+    await settle();
     expect(showParam(gg.container)).toBeNull();
     cleanup();
     const z = page('tab=zones');
     await waitFor(() => expect(box(z.container)).not.toBeNull());
-    expect(box(z.container)!.checked).toBe(true);
+    expect(box(z.container)!.checked).toBe(false);
     cleanup();
     const ggOff = page('tab=gajjala&show=all');
     await waitFor(() => expect(byId(ggOff.container, 'probe')).not.toBeNull());

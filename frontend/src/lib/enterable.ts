@@ -420,3 +420,7 @@ export function topHiddenReasons(
   entries.sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]));
   return entries.slice(0, limit).map(([reason, n]) => ({ reason, n }));
 }
+
+/** `?show=` value that turns 🎯 Enterable only ON on Chart Maps. Default is OFF on every tab since 2026-12-22
+ *  (Ajay: "By default remove the enterable" → "Every Chart Maps tab"); absent / `all` / anything else = OFF. */
+export const ENTERABLE_ON_PARAM = 'enterable';

@@ -4,11 +4,13 @@
  *  - `newestFirstSeen` — the newest SERVED `first_seen` in the arrivals list:
  *    the StudyNote `freshKey` that re-opens a folded line when a newer batch
  *    arrives (#7).
- *  - `withShowAll` — a chip href that also carries the page's own 🎯 override
- *    (`show=all`, read at ChartMaps.tsx `params.get('show') !== 'all'`) so an
- *    arrival the enterable cut would hide is drawn on landing (#5). URL only:
- *    nothing is persisted. It rides on every later tab click in that browser
- *    tab (tabSearch copies every param) until he toggles 🎯 back on.
+ *  - `withShowAll` — a chip href that also carries `show=all`, which replaces
+ *    any `show=enterable` (ChartMaps.tsx reads ON only for
+ *    `params.get('show') === ENTERABLE_ON_PARAM`), so an arrival the enterable
+ *    cut would hide is drawn on landing (#5). Since 2026-12-22 🎯 is OFF by
+ *    default, so this only changes anything when he arrives with 🎯 ticked. URL
+ *    only: nothing is persisted. It rides on every later tab click in that
+ *    browser tab (tabSearch copies every param) until he toggles 🎯 back on.
  *  - `alsoOnLinks` — the served `also_on[]` membership (backend
  *    chart_maps/membership.py) as per-tab links (#8). Membership is "in the
  *    served top {limit}" of that tab as of its own build stamp — the title

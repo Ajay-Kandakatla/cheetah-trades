@@ -6,6 +6,7 @@ import { CM_TABS, TAB_META } from '../lib/chartMaps';
 import { BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
 import HB_FIXTURE from '../components/__fixtures__/high_beta_board_2026_10_14.json';
 import { _resetRulesInfoCache } from '../hooks/useRulesInfo';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 
 /* ChartMaps — the /chart-maps study board.
  *
@@ -1083,15 +1084,19 @@ describe('ChartMaps — the Quick Bounce tab (Ajay 2026-09-06)', () => {
 });
 
 
-/* 🎯 ENTERABLE — the default-ON filter (Ajay 2026-09-15: "I only wanna see the
- * stocks that are enterable. ... I do not want to see not enterable alerts or
- * stocks in any of the chart maps").
+/* 🎯 ENTERABLE (Ajay 2026-09-15: "I only wanna see the stocks that are
+ * enterable. ... I do not want to see not enterable alerts or stocks in any of
+ * the chart maps"). OFF by default on every tab since 2026-12-22 (Ajay: "By
+ * default remove the enterable" → "Every Chart Maps tab"); ON is
+ * `?show=enterable` (ENTERABLE_ON_PARAM) and nothing else.
  *
  * What is pinned here is not the verdict — that is built on the backend from
- * the enforcing constants and this page never grades — but the two things a
- * default-ON filter can get wrong and never say so: that a removed tile is
- * COUNTED and reachable, and that a tile the backend has no read for is kept.
- * Every reason word below arrives in the payload; none is typed by the page.
+ * the enforcing constants and this page never grades — but the default (OFF,
+ * every tile drawn, no `show` key), the only value that turns it ON, and,
+ * once ON, the two things the filter can get wrong and never say so: that a
+ * removed tile is COUNTED and reachable, and that a tile the backend has no
+ * read for is kept. Every reason word below arrives in the payload; none is
+ * typed by the page.
  */
 describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
   const tile = (symbol: string, enterable: unknown) => ({
@@ -1116,9 +1121,81 @@ describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
     tiles: [tile('AAA', READY), tile('BBB', BLOCKED_PROX), tile('CCC', WATCH_RECLAIM), tile('DDD', null)],
   };
 
-  it('is ON by default: the BLOCKED tile is gone, counted by its SERVED reason, with a way back', async () => {
+  const ON = `/chart-maps?tab=vcp&show=${ENTERABLE_ON_PARAM}`;
+  function Loc() {
+    const l = useLocation();
+    return <div data-testid="loc">{l.search}</div>;
+  }
+  const drawWithLoc = (entry: string) => render(
+    <MemoryRouter initialEntries={[entry]}><Loc /><ChartMaps /></MemoryRouter>);
+  const showKey = () => new URLSearchParams(screen.getByTestId('loc').textContent || '').get('show');
+
+  it('is OFF by default: no ?show=, every tile drawn (BLOCKED too), the line says "showing all"', async () => {
+    vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
+    drawWithLoc('/chart-maps?tab=vcp');
+    expect(await screen.findByText('BBB')).toBeInTheDocument();
+    for (const sym of ['AAA', 'CCC', 'DDD']) expect(screen.getByText(sym)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Enterable only/)).not.toBeChecked();
+    expect(showKey()).toBeNull();
+    const line = screen.getByText(/showing all/).closest('.cm-hidden-count') as HTMLElement;
+    expect(within(line).getByRole('button', { name: /enterable only/ })).toBeInTheDocument();
+    expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
+  });
+
+  it('NEGATIVE: the default view hides nothing — no "N hidden" line, no "without a read" clause, served order kept', async () => {
     vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
     draw();
+    expect(await screen.findByText('BBB')).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ hidden/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/without a read/)).not.toBeInTheDocument();
+    const syms = screen.getAllByText(/^(AAA|BBB|CCC|DDD)$/).map((n) => n.textContent);
+    expect(syms).toEqual(['AAA', 'BBB', 'CCC', 'DDD']);
+  });
+
+  it('NEGATIVE: the board fetch never carries `show` — OFF, ON or a legacy value', async () => {
+    for (const entry of ['/chart-maps?tab=vcp', ON, '/chart-maps?tab=vcp&show=all']) {
+      const f = stubFetch({ vcp: DEMAND_BOARD });
+      vi.stubGlobal('fetch', f);
+      const { unmount } = draw(entry);
+      await screen.findByText('AAA');
+      const boardCalls = f.mock.calls.map((c) => String(c[0])).filter((u) => /\/chart-maps\b/.test(u));
+      expect(boardCalls.length).toBeGreaterThan(0);
+      for (const u of boardCalls) expect(new URL(u, 'http://x').searchParams.has('show')).toBe(false);
+      unmount();
+    }
+  });
+
+  it('ticking the box writes ?show=enterable and hides BLOCKED; unticking deletes `show` and brings it back', async () => {
+    vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
+    drawWithLoc('/chart-maps?tab=vcp');
+    expect(await screen.findByText('BBB')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Enterable only/));
+    await waitFor(() => expect(screen.queryByText('BBB')).not.toBeInTheDocument());
+    expect(showKey()).toBe(ENTERABLE_ON_PARAM);
+    expect(screen.getByLabelText(/Enterable only/)).toBeChecked();
+    expect((screen.getByText(/hidden/).closest('.cm-hidden-count') as HTMLElement).textContent)
+      .toMatch(/1 hidden \(1 not at band\)/);
+    fireEvent.click(screen.getByLabelText(/Enterable only/));
+    expect(await screen.findByText('BBB')).toBeInTheDocument();
+    expect(showKey()).toBeNull();
+    expect(screen.getByTestId('loc').textContent).not.toMatch(/show=/);
+    expect(screen.getByLabelText(/Enterable only/)).not.toBeChecked();
+  });
+
+  it('NEGATIVE: a legacy ?show=all, and every value other than "enterable", reads OFF', async () => {
+    for (const v of ['all', '1', 'on', 'true', 'ENTERABLE', 'enterable ', '']) {
+      vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
+      const { unmount } = draw(`/chart-maps?tab=vcp&show=${encodeURIComponent(v)}`);
+      expect(await screen.findByText('BBB')).toBeInTheDocument();
+      expect(screen.getByLabelText(/Enterable only/)).not.toBeChecked();
+      expect(screen.queryByText(/\d+ hidden/)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('?show=enterable: the BLOCKED tile is gone, counted by its SERVED reason, with a way back', async () => {
+    vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
+    draw(ON);
     expect(await screen.findByText('AAA')).toBeInTheDocument();
     expect(screen.getByText('CCC')).toBeInTheDocument();
     expect(screen.queryByText('BBB')).not.toBeInTheDocument();
@@ -1131,7 +1208,7 @@ describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
 
   it('a tile with NO read is never hidden — it is shown last and counted separately', async () => {
     vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
-    draw();
+    draw(ON);
     expect(await screen.findByText('DDD')).toBeInTheDocument();
     expect(screen.getByText(/without a read/).textContent).toMatch(/1 without a read \(shown last\)/);
     // Shown rows keep the served order, the unread one follows it.
@@ -1139,7 +1216,7 @@ describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
     expect(syms).toEqual(['AAA', 'CCC', 'DDD']);
   });
 
-  it('?show=all brings the BLOCKED tile back and the line offers the filter again', async () => {
+  it('?show=all (legacy) draws the BLOCKED tile and the line offers the filter again', async () => {
     vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
     draw('/chart-maps?tab=vcp&show=all');
     expect(await screen.findByText('BBB')).toBeInTheDocument();
@@ -1149,13 +1226,24 @@ describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
     expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
   });
 
-  it('clicking "show all" restores the tile without a reload', async () => {
+  it('clicking "show all" restores the tile without a reload and deletes `show`', async () => {
     vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
-    draw();
+    drawWithLoc(ON);
     expect(await screen.findByText('AAA')).toBeInTheDocument();
     const line = screen.getByText(/hidden/).closest('.cm-hidden-count') as HTMLElement;
     fireEvent.click(within(line).getByRole('button', { name: /show all/ }));
     expect(await screen.findByText('BBB')).toBeInTheDocument();
+    expect(showKey()).toBeNull();
+  });
+
+  it('clicking "enterable only" on the OFF line writes ?show=enterable and hides the BLOCKED tile', async () => {
+    vi.stubGlobal('fetch', stubFetch({ vcp: DEMAND_BOARD }));
+    drawWithLoc('/chart-maps?tab=vcp');
+    expect(await screen.findByText('BBB')).toBeInTheDocument();
+    const line = screen.getByText(/showing all/).closest('.cm-hidden-count') as HTMLElement;
+    fireEvent.click(within(line).getByRole('button', { name: /enterable only/ }));
+    await waitFor(() => expect(screen.queryByText('BBB')).not.toBeInTheDocument());
+    expect(showKey()).toBe(ENTERABLE_ON_PARAM);
   });
 
   it('NEGATIVE: an n/a tab hides nothing, disables the box and says why', async () => {
@@ -1198,9 +1286,9 @@ describe('ChartMaps — the 🎯 enterable filter (2026-09-15)', () => {
     expect(screen.queryByTestId('cm-enterable-study')).not.toBeInTheDocument();
   });
 
-  it('NEGATIVE: a board with no reads at all hides nothing and still prints the line', async () => {
+  it('NEGATIVE: a board with no reads at all hides nothing and still prints the line (filter ON)', async () => {
     vi.stubGlobal('fetch', stubFetch({ vcp: { ...DEMAND_BOARD, tiles: [tile('AVGO', null)] } }));
-    draw();
+    draw(ON);
     expect(await screen.findByText('AVGO')).toBeInTheDocument();
     const line = screen.getByText(/hidden/).closest('.cm-hidden-count') as HTMLElement;
     expect(line.textContent).toMatch(/^0 hidden/);

@@ -1,7 +1,8 @@
 /* useEnterableFilter — the one "Enterable only" state a Chart Maps tab body
  * and every renderer inside it read (2026-09-15).
  *
- * The page owns the state (it lives in the URL as `?show=all`, nowhere else)
+ * The page owns the state (it lives in the URL as `?show=enterable` — OFF by
+ * default on every tab since 2026-12-22 — nowhere else)
  * and publishes it here so the twelve row boards mounted inside a tab do not
  * each grow their own checkbox and their own default.
  *

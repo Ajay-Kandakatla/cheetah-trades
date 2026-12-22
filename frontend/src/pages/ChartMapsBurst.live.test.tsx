@@ -12,12 +12,14 @@
  *   - every served ⚡ name carries the badge, verbatim, and no other tile does;
  *   - ON = the ⚡ names first in served order, then the rest in served order;
  *   - the checkbox count equals `burst_counts.burst` and the names pinned;
- *   - 🎯 (default ON) holds MELI back → "1 behind 🎯", nothing pinned from nowhere.
+ *   - 🎯 ticked (`?show=enterable`; OFF by default since 2026-12-22) holds MELI back → "1 behind 🎯",
+ *     nothing pinned from nowhere.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 import LIVE_RAW from '../components/__fixtures__/momentum_burst_live_2026_09_24.json?raw';
 
 type Read = { state?: string; on?: boolean; badge?: string | null; title?: string; reasons?: string[] };
@@ -80,9 +82,9 @@ describe('⚡ Momentum burst — the live branch payload (zones, 2026-09-24 clos
     expect(orcl.burst!.reasons).toEqual(['runway_used']);
   });
 
-  it('?burst=1&show=all: ⚡ names pinned first in served order, the rest in served order, badge on each, count == burst_counts', async () => {
+  it('?burst=1 (🎯 at its default OFF): ⚡ names pinned first in served order, the rest in served order, badge on each, count == burst_counts', async () => {
     vi.stubGlobal('fetch', stub(LIVE()));
-    page('/chart-maps?tab=zones&burst=1&show=all');
+    page('/chart-maps?tab=zones&burst=1');
     await waitFor(() => expect(order()).toHaveLength(SERVED.length));
     await waitFor(() => expect(box()).not.toBeNull());
     expect(box().checked).toBe(true);
@@ -115,9 +117,9 @@ describe('⚡ Momentum burst — the live branch payload (zones, 2026-09-24 clos
     expect(boardCalls()[0]).not.toContain('burst');
   });
 
-  it('NEGATIVE: OFF (show=all) keeps the served order and shows no ⚡ badge — the count still says what ON would pin', async () => {
+  it('NEGATIVE: ⚡ OFF (and 🎯 at its default OFF) keeps the served order and shows no ⚡ badge — the count still says what ON would pin', async () => {
     vi.stubGlobal('fetch', stub(LIVE()));
-    page('/chart-maps?tab=zones&show=all');
+    page('/chart-maps?tab=zones');
     await waitFor(() => expect(order()).toHaveLength(SERVED.length));
     await waitFor(() => expect(box()).not.toBeNull());
     expect(box().checked).toBe(false);
@@ -134,9 +136,9 @@ describe('⚡ Momentum burst — the live branch payload (zones, 2026-09-24 clos
     expect(boardCalls()).toHaveLength(1);
   });
 
-  it('NEGATIVE: with 🎯 on (the default) MELI is held back — not pinned, "1 behind 🎯", the grid stays in served order', async () => {
+  it('NEGATIVE: with 🎯 ticked (?show=enterable) MELI is held back — not pinned, "1 behind 🎯", the grid stays in served order', async () => {
     vi.stubGlobal('fetch', stub(LIVE()));
-    page('/chart-maps?tab=zones&burst=1');
+    page(`/chart-maps?tab=zones&burst=1&show=${ENTERABLE_ON_PARAM}`);
     await waitFor(() => expect(box()).not.toBeNull());
     await waitFor(() => expect(document.querySelector('label.mb-toggle .mb-behind')).not.toBeNull());
     expect(order()).not.toContain('MELI');

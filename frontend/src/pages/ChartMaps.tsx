@@ -151,7 +151,7 @@ import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
 export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
-import { partitionEnterable, type EnterableRead } from '../lib/enterable';
+import { ENTERABLE_ON_PARAM, partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
 import { StudyNote } from '../components/StudyNote';
 import { trackFeature } from '../lib/usageTracker';
@@ -412,15 +412,18 @@ export function ChartMaps() {
    * against the LIVE print — the page only asks for it and reports the count. */
   /* 🎯 ENTERABLE (Ajay 2026-09-15: "I only wanna see the stocks that are
    * enterable ... I do not want to see not enterable alerts or stocks in any of
-   * the chart maps"). ON by default, which is the ask — so the state that has
-   * to be visible is the OFF one, and it lives in the URL as `?show=all` and
-   * nowhere else. No localStorage: a filter he cannot see the state of is a
-   * filter that quietly eats a board tomorrow.
+   * the chart maps"). It shipped ON by default with the OFF state at
+   * `?show=all`; since 2026-12-22 it is OFF by default (below). Either way the
+   * state lives in the URL and nowhere else. No localStorage: a filter he
+   * cannot see the state of is a filter that quietly eats a board tomorrow.
    *
    * The KIND is SERVED (`enterable_kind`) with the local map as the fallback
    * before the first payload lands, so moving a tab between `demand` and `n/a`
    * (his call, spec §7.16) is a backend change, not a deploy. */
-  const enterableOnly = params.get('show') !== 'all';
+  /* 2026-12-22 (Ajay: "By default remove the enterable", then "Every Chart Maps tab"): OFF by default on every
+   * tab. The ON state is now the visible one and lives in the URL as `?show=enterable`; an old `?show=all` link
+   * (and every other value) reads OFF. */
+  const enterableOnly = params.get('show') === ENTERABLE_ON_PARAM;
   /* ONE sort setter for the page (2026-09-29): the Sort select and the
    * 🏎️ Dual Momentum toggle both write `?sort=` through it, so the two
    * controls can never write the param two different ways. The default key
@@ -440,14 +443,14 @@ export function ChartMaps() {
   const setEnterableOnly = useCallback((v: boolean) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (v) next.delete('show'); else next.set('show', 'all');
+      if (v) next.set('show', ENTERABLE_ON_PARAM); else next.delete('show');
       return next;
     }, { replace: true });
   }, [setParams]);
 
   /* ⚡ MOMENTUM BURST (Ajay 2026-09-24: "Can you add this as a check box in our
    * filters please" → "Pin + badge, hide nothing"). OFF by default; the ON
-   * state is `?burst=1` in the URL and nowhere else — same rule as `?show=all`.
+   * state is `?burst=1` in the URL and nowhere else — same rule as `?show=enterable`.
    * It is NOT sent to the server and is NOT a dependency of `load`: the read
    * already rides on every tile (chart_maps/board.attach_burst), so ticking the
    * box re-orders what is on screen and never refetches. */
@@ -471,7 +474,7 @@ export function ChartMaps() {
    * room too? I am not seeing all stocks on the selected filter due to this
    * now"). Every reason the count line already prints becomes a button; the
    * set of un-hidden CODES lives in the URL as `?unhide=room,proximity` and
-   * nowhere else — same rule as `?show=all`, and for the same reason.
+   * nowhere else — same rule as `?show=enterable`, and for the same reason.
    *
    * It changes WHAT IS DRAWN and nothing else. An un-hidden row is the served
    * BLOCKED: it keeps its ⛔ chip, the phone still will not page it, and no
@@ -2303,7 +2306,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
                    limits={data.explosive_study.limits} />
       )}
       {/* 🎯 The entry-trigger study's verdict, SERVED (board.enterable_study).
-        * The filter is ON by default, so what it is built on has to be on the
+        * The filter hides rows when ticked (OFF by default since 2026-12-22), so what it is built on has to be on the
         * page next to it — including "study running" / "no trigger separates",
         * which are the branches the prior expects. No figure is typed here. */}
       {data?.enterable_study?.headline && (
@@ -2434,7 +2437,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       {/* What the 🎯 filter cost this grid — ALWAYS on the page while it is on,
         * even at "0 hidden", with the reasons in the backend's own words and a
         * one-click way back. A board that empties itself in silence is the one
-        * failure mode a default-ON filter has. */}
+        * failure mode a hiding filter has (OFF by default since 2026-12-22). */}
       <HiddenCount hidden={tilePart.hidden} unread={tilePart.unread}
                    hiddenByReason={tilePart.hiddenByReason}
                    enabled={enterableOnlyHere && enterableKind !== 'n/a'}

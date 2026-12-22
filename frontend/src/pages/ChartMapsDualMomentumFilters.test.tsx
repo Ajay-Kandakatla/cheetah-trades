@@ -15,6 +15,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 import PAYLOAD from '../components/__fixtures__/dual_momentum_tab_2026_09_29.json';
 
 type Board = Record<string, unknown> & { tiles: Array<Record<string, unknown>> };
@@ -108,7 +109,7 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
 
   it('ticking 🌀 writes ?dm=amd and refetches with it; 🔑 next makes dm=amd,level (ANY: the union); unticking both drops dm', async () => {
     vi.stubGlobal('fetch', stub((url) => serve(url)));
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     await waitFor(() => expect(order()).toEqual(ALL));
     expect(qs(boardCalls()[0]).has('dm')).toBe(false);
     for (const k of KEYS) expect(box(k).checked).toBe(false);
@@ -141,7 +142,7 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
 
   it('a deep link ?dm=level,amd sends dm=amd,level on the FIRST fetch; 🌀 + 🔑 checked, 📍 not', async () => {
     vi.stubGlobal('fetch', stub((url) => serve(url)));
-    page('/chart-maps?tab=dual_momentum&dm=level,amd&show=all');
+    page('/chart-maps?tab=dual_momentum&dm=level,amd');
     await waitFor(() => expect(boardCalls().length).toBeGreaterThan(0));
     expect(qs(boardCalls()[0]).get('dm')).toBe('amd,level');
     await waitFor(() => expect(box('amd').checked).toBe(true));
@@ -153,7 +154,7 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
 
   it('NEGATIVE: ?dm=foo sends no dm and no box is checked', async () => {
     vi.stubGlobal('fetch', stub((url) => serve(url)));
-    page('/chart-maps?tab=dual_momentum&dm=foo&show=all');
+    page('/chart-maps?tab=dual_momentum&dm=foo');
     await waitFor(() => expect(order()).toEqual(ALL));
     expect(boardCalls().every((u) => !qs(u).has('dm'))).toBe(true);
     for (const k of KEYS) expect(box(k).checked).toBe(false);
@@ -171,7 +172,7 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
   it('zero result (must match all): the served empty note AND the served line are both on the page', async () => {
     const none: Truth = { ...TRUTH, level: new Set(['LITE']) };
     vi.stubGlobal('fetch', stub((url) => serve(url, none)));
-    page('/chart-maps?tab=dual_momentum&dm=amd,zone,level&dm_mode=all&show=all');
+    page('/chart-maps?tab=dual_momentum&dm=amd,zone,level&dm_mode=all');
     await waitFor(() => expect(screen.getByText(EMPTY)).toBeTruthy());
     expect(screen.getByTestId('cm-dm-filter-line').textContent).toContain('0 of 7 pass every ticked box');
     expect(order()).toEqual([]);
@@ -181,7 +182,7 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
 
   it('the 📍 sort toggle and the boxes compose: sort=nearest_demand + dm=amd ride together', async () => {
     vi.stubGlobal('fetch', stub((url) => serve(url)));
-    page('/chart-maps?tab=dual_momentum&dm=amd&show=all');
+    page('/chart-maps?tab=dual_momentum&dm=amd');
     await waitFor(() => expect(box('amd').checked).toBe(true));
     fireEvent.click(screen.getByTestId('cm-dm-sort-nearest_demand'));
     await waitFor(() => expect(qs(lastBoardCall()).get('sort')).toBe('nearest_demand'));
@@ -193,9 +194,9 @@ describe('🏎️ Dual Momentum filter boxes — URL, fetch and served state', (
     expect(qs(lastBoardCall()).get('sort')).toBe('nearest_demand');
   });
 
-  it('🎯 still hides BLOCKED survivors: its count line AND the filter line both render', async () => {
+  it('🎯 ticked (?show=enterable) still hides BLOCKED survivors: its count line AND the filter line both render', async () => {
     vi.stubGlobal('fetch', stub((url) => serve(url)));
-    page('/chart-maps?tab=dual_momentum&dm=amd');
+    page(`/chart-maps?tab=dual_momentum&dm=amd&show=${ENTERABLE_ON_PARAM}`);
     await waitFor(() => expect(box('amd').checked).toBe(true));
     // survivors ERAS, CDNA, NBIS — CDNA is BLOCKED, so 🎯 hides it
     await waitFor(() => expect(order()).toEqual(['ERAS', 'NBIS']));

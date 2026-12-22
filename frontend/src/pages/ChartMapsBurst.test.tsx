@@ -9,8 +9,10 @@
  *   - ON is `?burst=1`, the ⚡ names first in their own order, then the rest in
  *     theirs — a permutation, nothing hidden — and the count == the names pinned;
  *   - toggling never refetches the board (the read already rides on every tile);
- *   - a ⚡ name the 🎯 filter holds back is counted "behind 🎯", never pinned
- *     out of nowhere, and comes back when "show all" is picked;
+ *   - with 🎯 ticked (`?show=enterable`; OFF by default since 2026-12-22) a ⚡
+ *     name the filter holds back is counted "behind 🎯", never pinned out of
+ *     nowhere, and comes back when "show all" is picked; with 🎯 at its default
+ *     (OFF) that same name is pinned and nothing is "behind 🎯";
  *   - pre-market (every read unknown) pins nothing and says why;
  *   - a payload with no burst keys renders exactly as before;
  *   - a red day that turned up off its low (ORCL) is pinned like any other.
@@ -20,6 +22,7 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
 import type { BurstRead } from '../lib/momentumBurst';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 
 const bars = Array.from({ length: 30 }, (_, i) => ({
   t: `2026-08-${String(i + 1).padStart(2, '0')}`,
@@ -147,13 +150,13 @@ describe('⚡ Momentum burst on Chart Maps', () => {
     expect(chips()).toHaveLength(0);
   });
 
-  it('a ⚡ name BLOCKED by 🎯 is not pinned, says "1 behind 🎯", and appears once "show all" is picked', async () => {
+  it('a ⚡ name BLOCKED by 🎯 (ticked) is not pinned, says "1 behind 🎯", and appears once "show all" is picked', async () => {
     const tiles = TILES();
     tiles[2] = tile('CCC', BURST('CCC'), {
       enterable: { verdict: 'BLOCKED', reasons: ['room'], reason_short: ['room < 5%'] },
     });
     vi.stubGlobal('fetch', stub(BOARD({ tiles })));
-    page('/chart-maps?tab=zones&burst=1');
+    page(`/chart-maps?tab=zones&burst=1&show=${ENTERABLE_ON_PARAM}`);
     await ready('EEE');
 
     // 🎯 holds CCC back; ⚡ pins only what is on screen and says where CCC went.
@@ -169,6 +172,23 @@ describe('⚡ Momentum burst on Chart Maps', () => {
     expect(count()).toBe(' · 2');
     expect(document.querySelector('label.mb-toggle .mb-behind')).toBeNull();
     expect(boardCalls()).toHaveLength(1);
+    expect(new URLSearchParams(search()).has('show')).toBe(false);
+  });
+
+  it('NEGATIVE: with 🎯 at its default (OFF) the BLOCKED ⚡ name is pinned and nothing is "behind 🎯"', async () => {
+    const tiles = TILES();
+    tiles[2] = tile('CCC', BURST('CCC'), {
+      enterable: { verdict: 'BLOCKED', reasons: ['room'], reason_short: ['room < 5%'] },
+    });
+    vi.stubGlobal('fetch', stub(BOARD({ tiles })));
+    page('/chart-maps?tab=zones&burst=1');
+    await ready('CCC');
+    expect(order()).toEqual(['CCC', 'EEE', 'AAA', 'BBB', 'DDD']);
+    expect(chips()).toHaveLength(2);
+    expect(count()).toBe(' · 2');
+    expect(document.querySelector('label.mb-toggle .mb-behind')).toBeNull();
+    expect(new URLSearchParams(search()).has('show')).toBe(false);
+    expect(boardCalls().every((u) => !new URL(u, 'http://x').searchParams.has('show'))).toBe(true);
   });
 
   it('NEGATIVE: pre-market (every read unknown) pins nothing, counts "5 unknown", prints the served note when ON', async () => {

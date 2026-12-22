@@ -26,12 +26,17 @@
  *   - a garbage `?unhide=` lands on the shipped board, never on "show
  *     everything";
  *   - the state is in the URL and nowhere else — no localStorage.
+ *
+ * 🎯 is OFF by default on every tab since 2026-12-22 (Ajay: "By default remove
+ * the enterable" → "Every Chart Maps tab"), so every test here that reads the
+ * chips opens the page ticked, at `?show=enterable` (AMD_ON).
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
 import { UNHIDE_PARAM, parseUnhide, unhideParam } from '../lib/chartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 import RAW from './__fixtures__/chart_maps_amd_2026_09_17.json?raw';
 
 type Read = { verdict?: string | null; reasons?: string[]; reason_short?: string[] };
@@ -88,6 +93,8 @@ const line = async (): Promise<HTMLElement> => {
   });
   return el!;
 };
+/** His AMD tab with 🎯 ticked — the ON value is `?show=enterable` since 2026-12-22. */
+const AMD_ON = `/chart-maps?tab=amd&show=${ENTERABLE_ON_PARAM}`;
 const chip = (code: string) => document.querySelector(`[data-reason="${code}"]`) as HTMLButtonElement | null;
 
 describe('the un-hide chips on his AMD tab', () => {
@@ -106,7 +113,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('names every served reason as a clickable chip, with the SERVED label and the baseline count', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     const el = await line();
     const base = baseline();
     for (const code of ALL_CODES) {
@@ -122,7 +129,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('clicking the room chip writes ?unhide=room and brings back exactly the room-only tiles', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     fireEvent.click(chip('room')!);
     const back = recovered(['room']);
@@ -136,7 +143,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('NEGATIVE: a tile blocked for TWO reasons stays gone until both chips are on', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     const both = MULTI[0];
     const [first, second] = codesOf(both);
@@ -149,7 +156,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('SECOND TOGGLE: the second click adds, it never replaces the first', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     fireEvent.click(chip('room')!);
     await waitFor(() => expect(chip('room')).toHaveAttribute('aria-pressed', 'true'));
@@ -164,7 +171,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('all of them on shows the whole payload at 0 hidden', async () => {
     vi.stubGlobal('fetch', stub());
-    page(`/chart-maps?tab=amd&${UNHIDE_PARAM}=${ALL_CODES.slice().sort().join(',')}`);
+    page(`${AMD_ON}&${UNHIDE_PARAM}=${ALL_CODES.slice().sort().join(',')}`);
     const el = await line();
     expect(el.textContent).toContain('0 hidden');
     expect(el.textContent).toContain(`${blocked.length} un-hidden`);
@@ -173,7 +180,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('an un-hidden tile still wears its ⛔ chip — BLOCKED did not move', async () => {
     vi.stubGlobal('fetch', stub());
-    page(`/chart-maps?tab=amd&${UNHIDE_PARAM}=room`);
+    page(`${AMD_ON}&${UNHIDE_PARAM}=room`);
     const sym = recovered(['room'])[0];
     await waitFor(() => expect(screen.getByText(sym)).toBeInTheDocument());
     // The ⛔ chip is `enterableChipText`'s own, untouched by the ignore set.
@@ -182,18 +189,20 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('NEGATIVE: the preference never reaches the board query', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     const before = boardUrls().slice();
     fireEvent.click(chip('room')!);
     await waitFor(() => expect(chip('room')).toHaveAttribute('aria-pressed', 'true'));
     expect(boardUrls()).toEqual(before);
     expect(urls().some((u) => u.includes(`${UNHIDE_PARAM}=`))).toBe(false);
+    // …and neither does the 🎯 state: the board query never carries `show`.
+    for (const u of boardUrls()) expect(new URL(u, 'http://x').searchParams.has('show')).toBe(false);
   });
 
   it('NEGATIVE: the bounce-room POST body is byte-identical with and without ?unhide=', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     const plain = bodies.slice();
     const plainUrls = urls().slice();
@@ -201,7 +210,7 @@ describe('the un-hide chips on his AMD tab', () => {
     vi.restoreAllMocks();
     bodies = [];
     vi.stubGlobal('fetch', stub());
-    page(`/chart-maps?tab=amd&${UNHIDE_PARAM}=room,proximity`);
+    page(`${AMD_ON}&${UNHIDE_PARAM}=room,proximity`);
     await line();
     // Same requests, same bodies — the view preference reaches no endpoint, not
     // even as a symbol-list change.
@@ -214,7 +223,7 @@ describe('the un-hide chips on his AMD tab', () => {
     for (const bad of [';;;', 'room!', 'x'.repeat(200), '', ',,,', 'ro om']) {
       cleanup();
       vi.stubGlobal('fetch', stub());
-      page(`/chart-maps?tab=amd&${UNHIDE_PARAM}=${encodeURIComponent(bad)}`);
+      page(`${AMD_ON}&${UNHIDE_PARAM}=${encodeURIComponent(bad)}`);
       const el = await line();
       expect(el.textContent).toContain(`${blocked.length} hidden`);
       expect(el.textContent).not.toContain('un-hidden');
@@ -222,21 +231,36 @@ describe('the un-hide chips on his AMD tab', () => {
     }
   });
 
-  it('NEGATIVE: ?show=all names the un-hidden count, and re-checking keeps his selection', async () => {
+  for (const [what, show] of [['the default, no ?show=', ''], ['a legacy ?show=all', '&show=all']] as const) {
+    it(`NEGATIVE: 🎯 OFF (${what}) names the un-hidden count, and ticking keeps his selection`, async () => {
+      vi.stubGlobal('fetch', stub());
+      page(`/chart-maps?tab=amd${show}&${UNHIDE_PARAM}=room`);
+      const off = await screen.findByText(/showing all/);
+      expect(off.textContent).toContain('1 reason un-hidden');
+      expect(document.querySelector('[data-reason]')).toBeNull();
+      fireEvent.click(screen.getAllByRole('button', { name: 'enterable only' })[0]);
+      const el = await line();
+      expect(el.textContent).toContain(`✓ ${labelOf('room')}`);
+    });
+  }
+
+  it('NEGATIVE: the default view (no ?show=) draws every BLOCKED tile — no "N hidden" line, no chips', async () => {
     vi.stubGlobal('fetch', stub());
-    page(`/chart-maps?tab=amd&show=all&${UNHIDE_PARAM}=room`);
-    const off = await screen.findByText(/showing all/);
-    expect(off.textContent).toContain('1 reason un-hidden');
+    page('/chart-maps?tab=amd');
+    await screen.findByText(/showing all/);
+    await waitFor(() => expect(screen.getByText(blocked[0].symbol)).toBeInTheDocument());
+    for (const t of blocked) expect(screen.getByText(t.symbol)).toBeInTheDocument();
+    const hiddenLines = Array.from(document.querySelectorAll<HTMLElement>('.cm-hidden-count'))
+      .filter((d) => /^\d[\d,]* hidden/.test(d.textContent || ''));
+    expect(hiddenLines).toHaveLength(0);
     expect(document.querySelector('[data-reason]')).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: 'enterable only' })[0]);
-    const el = await line();
-    expect(el.textContent).toContain(`✓ ${labelOf('room')}`);
+    for (const u of boardUrls()) expect(new URL(u, 'http://x').searchParams.has('show')).toBe(false);
   });
 
   it('NEGATIVE: the state is in the URL and nowhere else — localStorage is never written', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     setItem.mockClear();
     fireEvent.click(chip('room')!);
@@ -246,7 +270,7 @@ describe('the un-hide chips on his AMD tab', () => {
 
   it('the selection survives a tab change — one set for the page', async () => {
     vi.stubGlobal('fetch', stub());
-    page(`/chart-maps?tab=amd&${UNHIDE_PARAM}=room`);
+    page(`${AMD_ON}&${UNHIDE_PARAM}=room`);
     await line();
     expect(chip('room')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('tab', { name: 'Gabbar Levels' }));
@@ -297,7 +321,7 @@ describe('parseUnhide / unhideParam', () => {
 describe('every board asks the server for its ceiling, not 24', () => {
   it('asks for limit=80 on the amd tab — the tab he was looking at', async () => {
     stub();
-    page('/chart-maps?tab=amd');
+    page(AMD_ON);
     await line();
     const asked = boardUrls().map((u) => new URL(u, 'http://x').searchParams.get('limit')).filter(Boolean);
     expect(asked.length).toBeGreaterThan(0);
@@ -308,7 +332,7 @@ describe('every board asks the server for its ceiling, not 24', () => {
     for (const tab of ['amd', 'zones', 'deep_demand', 'gabbar', 'keltner']) {
       cleanup();
       stub();
-      page(`/chart-maps?tab=${tab}`);
+      page(`/chart-maps?tab=${tab}&show=${ENTERABLE_ON_PARAM}`);
       await line();
       const asked = boardUrls().map((u) => new URL(u, 'http://x').searchParams.get('limit')).filter(Boolean);
       expect(asked.length).toBeGreaterThan(0);

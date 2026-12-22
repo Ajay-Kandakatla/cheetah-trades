@@ -14,6 +14,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 import LIVE from '../components/__fixtures__/dual_momentum_tab_live_2026_09_29.json';
 
 type Tile = {
@@ -45,10 +46,10 @@ describe('🏎️ Dual Momentum tab — REAL branch-API payload through the real
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-  it('show=all: every leader in the page rank order, regime + header + UNMEASURED, rank chip, zone line and gate chip on each card, no junk, never "bounce"', async () => {
+  it('default (🎯 OFF, no ?show=): every leader in the page rank order, regime + header + UNMEASURED, rank chip, zone line and gate chip on each card, no junk, never "bounce"', async () => {
     vi.stubGlobal('fetch', stub());
     const want = fresh().tiles;
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     await waitFor(() => expect(order()).toEqual(want.map((t) => t.symbol)));
 
     const db = fresh().dual_momentum_board;
@@ -78,9 +79,9 @@ describe('🏎️ Dual Momentum tab — REAL branch-API payload through the real
     expect(/bounce/i.test(body)).toBe(false);
   });
 
-  it('default 🎯 ON: only the two READY leaders show (CLYM #17, SYRE #18), in rank order', async () => {
+  it('🎯 ticked (?show=enterable): only the two READY leaders show (CLYM #17, SYRE #18), in rank order', async () => {
     vi.stubGlobal('fetch', stub());
-    page('/chart-maps?tab=dual_momentum');
+    page(`/chart-maps?tab=dual_momentum&show=${ENTERABLE_ON_PARAM}`);
     await waitFor(() => expect(order()).toEqual(['CLYM', 'SYRE']));
     // NEGATIVE: no BLOCKED leader leaks through the filter
     const blocked = fresh().tiles.filter((t) => t.enterable.verdict !== 'READY').map((t) => t.symbol);

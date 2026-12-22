@@ -18,8 +18,11 @@ import { _resetBounceRoomCache } from '../hooks/useBounceRoom';
  *   - #7 open on first paint for a viewer who never folded it;
  *   - #5 a chip lands with show=all, so a BLOCKED arrival is drawn; nothing is
  *     persisted (the state lives in the URL only) and — the documented scope
- *     [C5] — show=all rides on every later tab click until 🎯 is toggled. */
+ *     [C5] — show=all rides on every later tab click until 🎯 is toggled.
+ *     Since 2026-12-22 🎯 is OFF by default (ON = `?show=enterable`), so the
+ *     chip's show=all matters when he arrives with 🎯 ticked: it still lands OFF. */
 import { tabSearch } from '../lib/chartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 
 const TRACK = vi.hoisted(() => ({ trackFeature: vi.fn() }));
 vi.mock('../lib/usageTracker', () => ({ trackFeature: TRACK.trackFeature }));
@@ -188,10 +191,39 @@ describe('Chart Maps top — ✨ growth arrivals strip', () => {
     expect(within(document.querySelector('table')!).getAllByText('PGEN').length).toBeGreaterThan(0);
   });
 
-  it('NEGATIVE: without show=all the BLOCKED row stays hidden (today\'s 🎯 rule)', async () => {
+  it('default (no ?show=, 🎯 OFF since 2026-12-22) draws the BLOCKED row too', async () => {
     const f = stub(TAGS_WITH, ROOM_BLOCKED);
     vi.stubGlobal('fetch', f);
     draw('/chart-maps?tab=growth');
+    await waitFor(() => expect(document.querySelector('table')).not.toBeNull());
+    await waitFor(() =>
+      expect(f.mock.calls.some(([u]) => String(u).includes('/supply-demand/bounce-room'))).toBe(true));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(within(document.querySelector('table')!).getAllByText('PGEN').length).toBeGreaterThan(0);
+    expect(within(document.querySelector('table')!).getAllByText('MGNX').length).toBeGreaterThan(0);
+  });
+
+  it('a chip clicked with 🎯 ticked (?show=enterable) still lands OFF (show=all) and draws the BLOCKED arrival', async () => {
+    const f = stub(TAGS_WITH, ROOM_BLOCKED);
+    vi.stubGlobal('fetch', f);
+    draw(`/chart-maps?tab=zones&show=${ENTERABLE_ON_PARAM}`);
+    const strip = (await screen.findByTestId('cm-growth-arrivals')) as HTMLDetailsElement;
+    act(() => { strip.open = true; fireEvent(strip, new Event('toggle')); });
+    act(() => { fireEvent.click(screen.getByTestId('cm-growth-arrival-PGEN'), { button: 0 }); });
+    const q = new URLSearchParams(screen.getByTestId('where').textContent!.slice(1));
+    expect(q.get('tab')).toBe('growth');
+    expect(q.getAll('show')).toEqual(['all']);
+    await waitFor(() => expect(document.querySelector('table')).not.toBeNull());
+    await waitFor(() =>
+      expect(f.mock.calls.some(([u]) => String(u).includes('/supply-demand/bounce-room'))).toBe(true));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(within(document.querySelector('table')!).getAllByText('PGEN').length).toBeGreaterThan(0);
+  });
+
+  it('NEGATIVE: with ?show=enterable the BLOCKED row stays hidden (the 🎯 rule when ticked)', async () => {
+    const f = stub(TAGS_WITH, ROOM_BLOCKED);
+    vi.stubGlobal('fetch', f);
+    draw(`/chart-maps?tab=growth&show=${ENTERABLE_ON_PARAM}`);
     await waitFor(() => expect(document.querySelector('table')).not.toBeNull());
     await waitFor(() =>
       expect(f.mock.calls.some(([u]) => String(u).includes('/supply-demand/bounce-room'))).toBe(true));

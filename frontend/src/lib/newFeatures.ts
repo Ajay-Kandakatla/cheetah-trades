@@ -1111,6 +1111,14 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🎯 Enterable OFF by default on every Chart Maps tab (Ajay 2026-12-22). FE pages/ChartMaps.tsx + lib/enterable.ts
+  // ENTERABLE_ON_PARAM. Doc docs/chart_maps/enterable_default_off_2026_12_22.md.
+  {
+    id: 'chart-maps-enterable-default-off-2026-12-22',
+    label: "🎯 Chart Maps — you said: “By default remove the enterable” and picked “Every Chart Maps tab”. The 🎯 Enterable only box now starts unticked on every Chart Maps tab, so every name on a board is drawn when it opens. Tick it to hide the BLOCKED names as before; the address then carries show=enterable, and unticking clears it. Old show=all links still open with the box unticked. Nothing about what is BLOCKED, pushed or entered changed — only what the page hides when it opens.",
+    addedAt: '2026-12-22',
+    route: '/chart-maps',
+  },
   // ⏭️ Next in line from rank 1 (Ajay 2026-12-22). BE chart_maps/dm_next.top_rows + block(top=); FE DualMomentumNextInLine.
   // PLACED right above the 12-18 SEPA charts entry (the 12-21 reclaim entry pins its own neighbours).
   {

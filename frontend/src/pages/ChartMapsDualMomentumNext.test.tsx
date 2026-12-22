@@ -5,7 +5,7 @@
  * `dual_momentum_board.next_in_line`.
  *
  * Positive: the fold is present, closed, and FOLLOWS `.cm-grid` in document order; still present when the 🎯 box
- * leaves zero tiles; opening it makes NO request.
+ * (ticked, `?show=enterable`) leaves zero tiles; opening it makes NO request.
  * NEGATIVES: no `next_in_line` / null → absent; a warming payload → absent; another tab's payload carrying the block →
  * absent; `data.tab !== 'dual_momentum'` on the Dual Momentum URL → absent.
  */
@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ChartMaps from './ChartMaps';
+import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 import PAYLOAD from '../components/__fixtures__/dual_momentum_tab_2026_09_29.json';
 import NEXT from '../components/__fixtures__/dm_next_in_line_2026_12_19.json';
 
@@ -53,7 +54,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
 
   it('present, closed, and FOLLOWS .cm-grid (and the .cm-foot) in document order', async () => {
     vi.stubGlobal('fetch', stub(() => withNext()));
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     const fold = (await screen.findByTestId('cm-dm-next')) as HTMLDetailsElement;
     expect(fold.open).toBe(false);
     expect(fold.querySelector('summary')!.textContent).toContain((NEXT as any).headline);
@@ -67,7 +68,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
     expect(screen.getAllByTestId('cm-dm-next')).toHaveLength(1);
   });
 
-  it('still present when the 🎯 box leaves zero tiles', async () => {
+  it('still present when the 🎯 box (ticked, ?show=enterable) leaves zero tiles', async () => {
     vi.stubGlobal('fetch', stub(() => {
       const b = withNext();
       for (const t of b.tiles) {
@@ -75,7 +76,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
       }
       return b;
     }));
-    page('/chart-maps?tab=dual_momentum');
+    page(`/chart-maps?tab=dual_momentum&show=${ENTERABLE_ON_PARAM}`);
     expect(await screen.findByTestId('cm-dm-next')).toBeTruthy();
     expect(tileIds()).toEqual([]);
     expect(document.querySelector('.cm-foot')).toBeNull();
@@ -84,7 +85,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
 
   it('opening it makes NO request', async () => {
     vi.stubGlobal('fetch', stub(() => withNext()));
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     const fold = (await screen.findByTestId('cm-dm-next')) as HTMLDetailsElement;
     await waitFor(() => expect(boardCalls().length).toBeGreaterThan(0));
     const before = allCalls().length;
@@ -104,7 +105,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
     ['next_in_line with no rows', () => withNext({ ...clone(NEXT), rows: [] })],
   ])('NEGATIVE: %s → absent', async (_n, make) => {
     vi.stubGlobal('fetch', stub(() => make()));
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     await waitFor(() => expect(tileIds().length).toBeGreaterThan(0));
     expect(screen.queryByTestId('cm-dm-next')).toBeNull();
   });
@@ -131,7 +132,7 @@ describe('⏭️ Next in line on the 🏎️ Dual Momentum tab', () => {
 
   it("NEGATIVE: data.tab !== 'dual_momentum' on the Dual Momentum URL → absent", async () => {
     vi.stubGlobal('fetch', stub(() => ({ ...withNext(), tab: 'ath' })));
-    page('/chart-maps?tab=dual_momentum&show=all');
+    page('/chart-maps?tab=dual_momentum');
     await waitFor(() => expect(boardCalls().length).toBeGreaterThan(0));
     await waitFor(() => expect(tileIds().length).toBeGreaterThan(0));
     expect(screen.queryByTestId('cm-dm-next')).toBeNull();

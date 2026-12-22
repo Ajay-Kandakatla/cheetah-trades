@@ -1,9 +1,10 @@
 /* 🎯 EnterableOnlyToggle — the global "Enterable only" checkbox (2026-09-15).
  *
  * Ajay: "I do not want to see not enterable alerts or stocks in any of the
- * chart maps." So it is ON by default on Chart Maps — the page owns that
- * default and writes `?show=all` when he turns it off, which is the ONLY place
- * the state lives (no localStorage: a filter he cannot see the state of is a
+ * chart maps." It was ON by default until 2026-12-22, when he said "By default
+ * remove the enterable" (every Chart Maps tab): now OFF by default, and the page
+ * writes `?show=enterable` when he ticks it, which is the ONLY place the state
+ * lives (no localStorage: a filter he cannot see the state of is a
  * filter that quietly eats a board tomorrow).
  *
  * It hides the SERVED BLOCKED verdict, EXCEPT for the reason codes he has
