@@ -60,7 +60,7 @@
   "fault": false,
   "fault_text": null,
   "focus": null,
-  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
+  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells no product — no paid subscription or service (his X bio) — and trades both directions; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
   "label": "🥇 Luk's",
   "order_note": "of the cards shown: the ones the latest pass re-read first, the ones it did not re-read after them · in each group: A+ first, then triggered earlier, forming, listed, stopped — the newest break first within a state",
   "pass": {
@@ -146,6 +146,13 @@
     "title": "📦 Inside day — prior-day high after an inside day (lS9zbnLi1Gg 0:36:11)"
    },
    {
+    "emoji": "↓",
+    "key": "shorts",
+    "label": "Shorts",
+    "n": 0,
+    "title": "🥇 Luk ↓ shorts — his pullback short and parabolic short · display only, recorded in shadow, never sent · UNMEASURED"
+   },
+   {
     "emoji": "☀️",
     "key": "premarket",
     "label": "Premarket",
@@ -170,7 +177,7 @@
     "emoji": "📓",
     "key": "playbook",
     "label": "Playbook",
-    "n": 67,
+    "n": 94,
     "title": "📓 Luk's Playbook — his own words, cited line by line · UNMEASURED"
    },
    {
@@ -260,9 +267,10 @@
      "cap_text": "$1.2B",
      "confluence_text": "1 of his levels touched today: 9 EMA · prior high and gap not computed · anchored VWAP not computed (HIS CALL #7)",
      "flush_text": "flushed 1.3% below the hourly 9 EMA at 09:40",
+     "px_vol_text": null,
      "screens_text": "☀️ #1 · ⚡ #3",
      "small_cap_text": "small cap (<$5B) — his second list",
-     "tier_text": "Lead — 9 EMA > 21 EMA > 50 EMA",
+     "tier_text": "Lead — above the 50 and the 150 EMA",
      "window_text": "his candle window: 1-minute candles to 09:45 ET, then 5-minute to 10:30 ET"
     },
     "criteria": [
@@ -413,9 +421,10 @@
      "cap_text": "$1.2B",
      "confluence_text": "1 of his levels touched today: 9 EMA · prior high and gap not computed · anchored VWAP not computed (HIS CALL #7)",
      "flush_text": "no touch of the hourly 9 EMA today",
+     "px_vol_text": null,
      "screens_text": null,
      "small_cap_text": null,
-     "tier_text": "Lead — 9 EMA > 21 EMA > 50 EMA",
+     "tier_text": "Lead — above the 50 and the 150 EMA",
      "window_text": "his candle window: 1-minute candles to 09:45 ET, then 5-minute to 10:30 ET"
     },
     "criteria": [
@@ -561,9 +570,10 @@
      "cap_text": "cap unknown — not filtered",
      "confluence_text": "1 of his levels touched today: 9 EMA · prior high and gap not computed · anchored VWAP not computed (HIS CALL #7)",
      "flush_text": "touched the hourly 9 EMA at 09:45",
+     "px_vol_text": null,
      "screens_text": null,
      "small_cap_text": null,
-     "tier_text": "Mediocre — in between",
+     "tier_text": "Mediocre — between the 50 and the 150 EMA",
      "window_text": "his candle window: 1-minute candles to 09:45 ET, then 5-minute to 10:30 ET"
     },
     "criteria": [
@@ -702,7 +712,7 @@
   "fault": false,
   "fault_text": null,
   "focus": null,
-  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
+  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells no product — no paid subscription or service (his X bio) — and trades both directions; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
   "label": "🥇 Luk's",
   "order_note": "of the cards shown: the ones the latest pass re-read first, the ones it did not re-read after them · in each group: A+ first, then triggered earlier, forming, listed, stopped — the newest break first within a state",
   "pass": {
@@ -937,6 +947,13 @@
     "title": "📦 Inside day — prior-day high after an inside day (lS9zbnLi1Gg 0:36:11)"
    },
    {
+    "emoji": "↓",
+    "key": "shorts",
+    "label": "Shorts",
+    "n": 0,
+    "title": "🥇 Luk ↓ shorts — his pullback short and parabolic short · display only, recorded in shadow, never sent · UNMEASURED"
+   },
+   {
     "emoji": "☀️",
     "key": "premarket",
     "label": "Premarket",
@@ -961,7 +978,7 @@
     "emoji": "📓",
     "key": "playbook",
     "label": "Playbook",
-    "n": 67,
+    "n": 94,
     "title": "📓 Luk's Playbook — his own words, cited line by line · UNMEASURED"
    },
    {
@@ -1043,7 +1060,7 @@
   "fault": false,
   "fault_text": null,
   "focus": null,
-  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
+  "honesty": "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He sells no product — no paid subscription or service (his X bio) — and trades both directions; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, sizes or enters a lane.",
   "label": "🥇 Luk's",
   "order_note": "of the cards shown: the ones the latest pass re-read first, the ones it did not re-read after them · in each group: A+ first, then triggered earlier, forming, listed, stopped — the newest break first within a state",
   "pass": {
@@ -1129,6 +1146,13 @@
     "title": "📦 Inside day — prior-day high after an inside day (lS9zbnLi1Gg 0:36:11)"
    },
    {
+    "emoji": "↓",
+    "key": "shorts",
+    "label": "Shorts",
+    "n": 0,
+    "title": "🥇 Luk ↓ shorts — his pullback short and parabolic short · display only, recorded in shadow, never sent · UNMEASURED"
+   },
+   {
     "emoji": "☀️",
     "key": "premarket",
     "label": "Premarket",
@@ -1153,7 +1177,7 @@
     "emoji": "📓",
     "key": "playbook",
     "label": "Playbook",
-    "n": 67,
+    "n": 94,
     "title": "📓 Luk's Playbook — his own words, cited line by line · UNMEASURED"
    },
    {
@@ -1475,6 +1499,21 @@
    "n_rows": 1,
    "record_from": "2026-11-01",
    "rule_text": "Fill = the first 1-minute bar at least 30 s after the alert trading at or above the trigger, from the regular open — the same fill convention as 🚩's 🏁 (a Cheetah choice, for comparability). Stop = the alert's stop, a touch; the R of a stop is measured from the actual fill, so a fill above the trigger loses more than one R. Exit = the stop or the first daily close below the 9 EMA, whichever prints first — his stated exit (VKNEJA5r8zw 2:29:17). His partials at 3R and 5R are shown as flags, not applied (HIS CALL #5); no maximum hold — a row stays open until the exit prints (HIS CALL #11). The alert itself can print up to 5 minutes after his bar closed (one Luk pass per 5 minutes), so a 🏁 fill is later than his would have been — a fact (HIS CALL #29). One count per stock per day — your rule: \"make sure you are not accounting for duplicates of the same stock as winner unless it did the same pattern again and met all the criteria on the same day\". A name that rang again the same day is listed and chipped, never counted twice, unless the later ring set up again: its own fill minute, its own trigger and stop, and a trade of its own, not one held while the first was still running. A duplicate stays out of every count, % and chart.",
+   "side": "long",
+   "side_note": null,
+   "side_param": "side",
+   "sides": [
+    {
+     "key": "long",
+     "label": "↑ Long",
+     "n": 1
+    },
+    {
+     "key": "short",
+     "label": "↓ Short",
+     "n": null
+    }
+   ],
    "sort_default": "wins",
    "sort_param": "sort",
    "sorts": [

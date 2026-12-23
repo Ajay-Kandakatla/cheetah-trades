@@ -237,12 +237,17 @@ def test_warm_cap_spent_defers_with_the_served_sentence_and_counts_untrusted():
     assert set(st.coll(GS.DAILY).docs) == {f"{SESSION.isoformat()}|AAA"}, "NEGATIVE: no doc for a deferred name"
 
 
-def test_NEGATIVE_a_fetch_without_the_last_market_day_writes_no_doc():
+def test_NEGATIVE_a_fetch_without_the_last_market_day_writes_no_facts_only_the_marker():
+    """Pin moved 2026-12-22 (spec luk-shorts C1): the provider answered with rows, none dated the last market day →
+    ONE no_prev_bar marker (facts None), never a facts doc."""
     st = fake_luk()
     out = DA.warm(st, SESSION, ["AAA"], now=NOW, cap_new=8, budget_sec=60, cached=_never_cached,
                   fetch=lambda s, d: frame(n=200, last=date(2026, 10, 29)))
     assert out["no_frame"] == 1 and out["computed"] == 0 and "AAA" not in out["facts"]
-    assert st.coll(GS.DAILY).docs == {}
+    docs = st.coll(GS.DAILY).docs
+    assert list(docs) == [f"{SESSION.isoformat()}|AAA"]
+    assert docs[f"{SESSION.isoformat()}|AAA"]["facts"] is None
+    assert docs[f"{SESSION.isoformat()}|AAA"]["source"] == DA.SOURCE_NO_PREV_BAR
 
 
 def test_NEGATIVE_dry_run_without_fetch_defers_never_fetches():

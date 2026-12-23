@@ -26,13 +26,18 @@
  * 🏁 2026-11-12 (ended cards fold, lukend spec §3.7; his words are quoted in LukBoard.tsx). A served `trade_text` prints
  * as a .luk-trade pill in the pills row. A card with `ended` strictly true prints its served `ended_text` first in the
  * extras (.luk-ended-line) and, when the live poll latched it, the served vs words of that answer (`ended_vs_text`);
- * the card carries data-ended="true". This file types no word. */
+ * the card carries data-ended="true". This file types no word.
+ *
+ * 🥇 ↓ 2026-12-22 (luk shorts spec §3.8; his words are quoted in LukBoard.tsx). A card carries its served side key as
+ * data-side; a short card (lukIsShort) also carries .luk-card-short. The served `side_text` and `setup_label` print as
+ * .luk-side pills first in the pills row. The plan lines, chips and markers are the served short words — nothing here
+ * changes by side, and this file types no word. */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PatternChart } from './PatternChart';
 import type { OuterChip } from '../lib/cardLadder';
 import { liveVsText, patchTile, type CardLiveQuote } from '../lib/cardLive';
-import { LUK_CHIP_KEYS, lukChartTile, lukLivePct, lukMark, lukText, type LukTile } from '../lib/luk';
+import { LUK_CHIP_KEYS, lukChartTile, lukIsShort, lukLivePct, lukMark, lukText, type LukTile } from '../lib/luk';
 
 /** The chips LukBoard mounts itself — PatternChart skips exactly these. */
 export const LUK_OUTER_CHIPS: ReadonlyArray<OuterChip> = ['growth', 'short', 'explosive', 'enterable'];
@@ -58,9 +63,11 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
   const ended = t.ended === true;
   const endedText = ended ? lukText(t.ended_text) : null;
   const endedVs = ended ? lukText(t.ended_vs_text) : null;
+  const sideText = lukText(t.side_text);
+  const setupLabel = lukText(t.setup_label);
   return (
-    <div className={`luk-card luk-state-${(t.state || '').replace(/[^a-z_]/gi, '')}${focus ? ' luk-focus' : ''}`}
-         data-testid={`luk-tile-${t.symbol}`} data-state={t.state}
+    <div className={`luk-card luk-state-${(t.state || '').replace(/[^a-z_]/gi, '')}${lukIsShort(t) ? ' luk-card-short' : ''}${focus ? ' luk-focus' : ''}`}
+         data-testid={`luk-tile-${t.symbol}`} data-state={t.state} data-side={lukText(t.side) ?? undefined}
          data-not-reread={notReread ? 'true' : undefined} data-ended={ended ? 'true' : undefined}>
       {chart.bars.length ? (
         <>
@@ -78,6 +85,8 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
         {endedText ? <p className="luk-line luk-ended-line" data-testid={`luk-ended-${t.symbol}`}>{endedText}</p> : null}
         {endedVs ? <p className="luk-line luk-live" data-testid={`luk-ended-vs-${t.symbol}`}>{endedVs}</p> : null}
         <div className="luk-pills">
+          {sideText ? <span className="luk-side" data-testid={`luk-side-${t.symbol}`}>{sideText}</span> : null}
+          {setupLabel ? <span className="luk-side" data-testid={`luk-setup-${t.symbol}`}>{setupLabel}</span> : null}
           <span className={`luk-state luk-state-${(t.state || '').replace(/[^a-z_]/gi, '')}`}
                 data-testid={`luk-state-${t.symbol}`}>{t.state_label}</span>
           {lukText(t.frame_text) ? <span className="luk-frame" data-testid={`luk-frame-${t.symbol}`}>{t.frame_text}</span> : null}

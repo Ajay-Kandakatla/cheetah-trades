@@ -23,18 +23,19 @@ DOC = json.loads(RAW)
 B_WORD = re.compile("b" + "ounc", re.I)
 EDGE = re.compile(r"\bedge\b", re.I)
 TOPIC_IDS = {
-    "universe": ["U%d" % i for i in range(1, 9)],
+    "universe": ["U%d" % i for i in range(1, 11)],          # RE-PINNED 2026-12-22: + U9 (50/150 tiers), U10 ($-volume)
     "entry": ["E%d" % i for i in range(1, 9)],
     "stop": ["S%d" % i for i in range(1, 5)],
     "exits": ["X%d" % i for i in range(1, 7)],
-    "sizing": ["Z%d" % i for i in range(1, 5)],
-    "market": ["M1", "M2", "M3", "M3-paraphrase"],
+    "shorts": ["SH%d" % i for i in range(1, 11)],           # RE-PINNED 2026-12-22: new topic after exits
+    "sizing": ["Z%d" % i for i in range(1, 6)],             # RE-PINNED 2026-12-22: + Z5 (2026 sizing)
+    "market": ["M1", "M2", "M3", "M3-paraphrase", "M4", "M5"],   # RE-PINNED 2026-12-22: + M4, M5
     "his_calls": ["H%d" % i for i in range(1, 16)],
     "record": ["R1", "R2"],
     "stats": ["ST1", "ST2", "ST3"],
     "external": ["EX1", "EX2"],
 }
-SOURCE_KEYS = ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "X1", "X2", "X3"]
+SOURCE_KEYS = ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "X1", "X2", "X3"]   # RE-PINNED 2026-12-22: + L9
 
 
 def rules(doc=None):
@@ -64,7 +65,7 @@ def quote_errors(doc) -> list:
 
 
 def test_the_shape():
-    assert DOC["schema"] == "luk.verified_rules/1" and DOC["as_of"] == "2026-11-01"
+    assert DOC["schema"] == "luk.verified_rules/1" and DOC["as_of"] == "2026-12-22"   # RE-PINNED 2026-12-22
     assert "SYNTHESIS.md §D" in DOC["built_from"]
     assert {"confirmed_first_hand", "confirmed_multi_source", "single_source", "contradicted",
             "unsupported"} <= set(DOC["status_labels"])

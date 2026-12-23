@@ -27,7 +27,8 @@ from tests.test_luk_run import (DAY, Rec, _aplus, _live, _shadow_by_default, at,
 CRON_BODY_KEYS = {"ran", "dry", "errors", "lease", "snapshot", "screens", "shortlist", "bars", "n_read", "states",
                   "aplus", "alerts", "market_state", "ledger", "calls", "bars_through", "wall_s", "status",
                   "date", "at", "_id",
-                  "refresh"}                # WIDENED 2026-11-12 (🥇 realtime cards): step 13b's board re-read block
+                  "refresh",                # WIDENED 2026-11-12 (🥇 realtime cards): step 13b's board re-read block
+                  "shorts"}                 # WIDENED 2026-12-22 (↓ shorts, spec luk_shorts §3.5): step 13c's block
 
 
 def _forming():
@@ -203,7 +204,8 @@ def test_NEGATIVE_6_carried_is_unchanged_by_an_on_demand_pass(monkeypatch, od_re
     assert LR._carried(st, datetime_day()) == without
     spies = fake_steps(monkeypatch, t1=at("09:40"), t5=at("09:40"), read=cron_read)
     LR.run_pass(at("09:41", 7), store=st, deps=fake_deps())
-    assert spies["shortlist"] == [without]                                      # the cron shortlist's carry set
+    # RE-PINNED 2026-12-22 (↓ shorts, spec luk_shorts §3.5): the pre-read order, then step 10 — the SAME carry set
+    assert spies["shortlist"] == [without] * 2                                  # the cron shortlist's carry set
 
 
 def datetime_day():

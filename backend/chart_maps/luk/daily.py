@@ -1,5 +1,8 @@
 """🥇 Luk's daily facts (spec §3.5) — the closed daily bars behind his three screens, the pullback's daily 9 EMA, the
-inside day, the tier and the 🏁 grade's 9-EMA exit.
+inside day, the tier and the 🏁 grade's 9-EMA exit. Since 2026-12-22 (spec luk-shorts §3.3): the tier is the close vs
+the daily 50 and 150 EMA (tiers.tier_of), and six short-side facts ride along (prev_ema9, below50_sessions,
+weekly_ema9, ext_w9_adr, was_parabolic, failed_breakout_date) — facts only, read by the short detectors, never a gate
+here.
 
 THE TRUST RULE (spec C2, HIS CALL #27; REFIX 2026-11-01). The house price cache (`sepa.prices`, doc `{symbol,
 cached_at, bars}`) holds today's PARTIAL bar under a 20 h TTL — `load_prices` writes it intraday, and the house
@@ -42,12 +45,17 @@ log = logging.getLogger("chart_maps.luk.daily")
 ET = ZoneInfo("America/New_York")
 FACT_KEYS = ("close", "ema9", "ema21", "ema50", "ema150", "adr20_pct", "avg_vol_10d", "px_vol", "px_vol_1w",
              "vol_1w_pct", "perf_1m_pct", "prev_high", "prev_low", "prev2_high", "prev2_low", "inside_day", "tier",
-             "n_bars", "as_of")
+             "n_bars", "as_of",
+             # 2026-12-22 (spec luk-shorts §3.3) — the short side's daily facts. NEVER name one "ema…": EMA_SPANS below
+             # parses every key that starts with "ema" (prev_ema9, never ema9_prev)
+             "prev_ema9", "below50_sessions", "weekly_ema9", "ext_w9_adr", "was_parabolic", "failed_breakout_date")
 # the daily EMA spans are the spec's FACT_KEYS names (ema9 / ema21 / ema50 / ema150 — E8's confluence set); no second
 # copy of the numbers. 9 = LC.LUK_PULLBACK_DAILY_EMA, (21, 50) = LC.LUK_POTENT_EMAS (a test pins both)
 EMA_SPANS = tuple(int(k[3:]) for k in FACT_KEYS if k.startswith("ema"))
 PENDING_TEXT = "daily facts pending — Luk's own post-close fetch not made yet"
 SOURCE_FETCH = "fetch"                      # the ONLY luk_daily source a later pass trusts (Luk's own post-close fetch)
+SOURCE_NO_PREV_BAR = "no_prev_bar"          # spec luk-shorts C1 — the session marker of a name whose fetch ANSWERED with
+#                                             rows but none dated the last market day; it never holds facts
 
 
 class Pending(dict):
@@ -141,10 +149,104 @@ def facts_from_frame(df) -> Optional[dict]:
         out["inside_day"] = bool(out["prev_high"] < out["prev2_high"] and out["prev_low"] > out["prev2_low"])
     else:
         out["prev2_high"] = out["prev2_low"] = out["inside_day"] = None
-    out["tier"] = TI.tier_of(out.get("ema9"), out.get("ema21"), out.get("ema50"))
+    out["tier"] = TI.tier_of(out.get("close"), out.get("ema50"), out.get("ema150"))
     out["n_bars"] = n
     out["as_of"] = _dates(df)[-1].date().isoformat()
+    out.update(_short_facts(df))
     return {k: out.get(k) for k in FACT_KEYS}
+
+
+# ── the short side's daily facts (spec luk-shorts 2026-12-22 §3.3) ──────────────────────────────────────────────
+def _prev_ema9(close) -> Optional[float]:
+    """The daily 9 EMA one session before the last close (needs one bar more than the span)."""
+    from orderflow.signals import ema
+    span = int(LC.LUK_PULLBACK_DAILY_EMA)
+    return _f(ema(close, span).iloc[-2]) if len(close) >= span + 1 else None
+
+
+def _below50_sessions(close) -> Optional[int]:
+    """Consecutive closes strictly under that day's daily LC.LUK_SHORT_BREAK_EMA EMA, ending at the last close (0 when
+    the last close is at or over it). Counted only on bars where the EMA has that many closes; None under that."""
+    from chart_maps.gajjala.ledger import _D
+    from orderflow.signals import ema
+    span = int(LC.LUK_SHORT_BREAK_EMA)
+    n = len(close)
+    if n < span:
+        return None
+    e = ema(close, span)
+    cnt, i = 0, n - 1
+    while i >= span - 1 and _D(close.iloc[i]) < _D(e.iloc[i]):
+        cnt += 1
+        i -= 1
+    return cnt
+
+
+def _weekly_ema9(df) -> Optional[float]:
+    """The weekly LC.LUK_WEEKLY_EMA EMA through the frame's last row — `ema_frames.resample_ohlcv(df, "weekly")`
+    closes into `ema_frames.ema_values` (the ONE weekly engine); the week in progress counts as a bar. None under
+    that many weeks."""
+    from chart_maps import ema_frames as EF
+    d = df.copy()
+    d.index = _dates(df)
+    wk = EF.resample_ohlcv(d, "weekly")
+    if wk is None or not len(wk):
+        return None
+    span = int(LC.LUK_WEEKLY_EMA)
+    vals = EF.ema_values(list(wk["close"]), span=span, min_periods=span)
+    return _f(vals[-1]) if vals else None
+
+
+def _ext_w9_adr(df) -> tuple:
+    """(weekly_ema9, ext_w9_adr) as of the frame's last row: ext = the % the close sits over its weekly 9 EMA ÷ the
+    LC.LUK_ADR_SESSIONS ADR %, rounded 2; None when the close, the weekly EMA or the ADR is missing or ≤ 0."""
+    from chart_maps.gajjala.ledger import _D
+    from sepa.adr import adr_pct
+    w9 = _weekly_ema9(df)
+    adr = _f(adr_pct(df, LC.LUK_ADR_SESSIONS))
+    c = _f(df["close"].astype(float).iloc[-1]) if len(df) else None
+    if w9 is None or adr is None or c is None or _D(w9) <= 0 or _D(adr) <= 0 or _D(c) <= 0:
+        return w9, None
+    return w9, round(((c / w9 - 1) * 100) / adr, 2)
+
+
+def _was_parabolic(df) -> Optional[bool]:
+    """True when ext_w9_adr, recomputed as of any of the last LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS closes, was ≥
+    LC.LUK_PARABOLIC_ADR_MULT; False when it was computable as of every one of them and never was; else None."""
+    from chart_maps.gajjala.ledger import _D
+    k, n = int(LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS), len(df)
+    mult = _D(LC.LUK_PARABOLIC_ADR_MULT)
+    every = n >= k
+    for back in range(min(k, n)):
+        _, ext = _ext_w9_adr(df.iloc[:n - back])
+        if ext is None:
+            every = False
+        elif _D(ext) >= mult:
+            return True
+    return False if every else None
+
+
+def _failed_breakout_date(df) -> Optional[str]:
+    """The latest session inside the last LC.LUK_FAILED_BREAKOUT_SESSIONS whose high was above the highest high of
+    the LC.LUK_FAILED_BREAKOUT_SESSIONS sessions before it and whose close was at or under that prior high (a close
+    above it is a real breakout, not a failed one); ISO date or None (a session without that many sessions before it
+    is never judged)."""
+    from chart_maps.gajjala.ledger import _D
+    k, n = int(LC.LUK_FAILED_BREAKOUT_SESSIONS), len(df)
+    high, close = df["high"].astype(float), df["close"].astype(float)
+    dates = _dates(df)
+    for j in range(n - 1, max(n - k, k) - 1, -1):
+        prior = _D(high.iloc[j - k:j].max())
+        if _D(high.iloc[j]) > prior and _D(close.iloc[j]) <= prior:
+            return dates[j].date().isoformat()
+    return None
+
+
+def _short_facts(df) -> dict:
+    """The six short-side facts of a CLOSED, sorted daily frame (the last row = the last closed day)."""
+    close = df["close"].astype(float)
+    w9, ext = _ext_w9_adr(df)
+    return {"prev_ema9": _prev_ema9(close), "below50_sessions": _below50_sessions(close), "weekly_ema9": w9,
+            "ext_w9_adr": ext, "was_parabolic": _was_parabolic(df), "failed_breakout_date": _failed_breakout_date(df)}
 
 
 # ── the trust rule ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -213,8 +315,12 @@ def _daily_docs(store, session) -> dict:
 
 def _own_doc_facts(doc, prev) -> Optional[dict]:
     """The facts of a luk_daily doc ONLY when Luk's own post-close fetch wrote it: source == SOURCE_FETCH, its
-    `daily_cached_at` (the fetch time) trusted through `prev`, and its facts dated `prev`. Anything else → None."""
+    `daily_cached_at` (the fetch time) trusted through `prev`, its facts dated `prev`, and every FACT_KEYS key present
+    (a doc written by an older build — its `tier` under the old meaning, no short facts — is re-fetched under the cap,
+    never read). Anything else → None; the SOURCE_NO_PREV_BAR marker (facts None) is never facts."""
     if not isinstance(doc, dict) or not isinstance(doc.get("facts"), dict):
+        return None
+    if any(k not in doc["facts"] for k in FACT_KEYS):
         return None
     if doc.get("source") != SOURCE_FETCH or not trusted_through(doc.get("daily_cached_at"), prev):
         return None
@@ -225,30 +331,49 @@ def _own_doc_facts(doc, prev) -> Optional[dict]:
 
 def warm(store, session, priority: list, *, now, cap_new: int, budget_sec: float, clock: Callable = time.monotonic,
          cached: Optional[Callable] = None, fetch: Optional[Callable] = fetch_frame) -> dict:
-    """The session's daily facts for `priority` (the snapshot |change| order). Per name, in order:
+    """The session's daily facts for `priority` (the caller's order). Per name, in order:
       1. a luk_daily doc of (session, SYM) written by Luk's OWN post-close fetch (`_own_doc_facts`) → `doc_hits`
+      1b. a SOURCE_NO_PREV_BAR marker of this session → `no_frame_kept`: no fetch and NO facts slot (the name fails
+         the daily criteria, as it did in the pass that fetched it) — spec luk-shorts C1
       2. else `untrusted` += 1 (no house doc is a close proof — REFIX 2026-11-01); with `fetch`, fewer than `cap_new`
          fetches made and `now` past the last market day's close + the settle → `fetched` += 1, the frame is used
          when it holds the last market day → `computed` + ONE luk_daily doc (source SOURCE_FETCH, daily_cached_at =
-         `now`); a fetch that brings no such frame → `no_frame`
+         `now`). A fetch that brings no such frame → `no_frame`, of two kinds (spec luk-shorts C1):
+           (a) the fetch FAILED — it raised, answered None / no rows, no row before the session, or facts_from_frame
+               answered nothing → `fetch_failed`; NOTHING is stored, so the next pass fetches the name again
+           (b) the provider ANSWERED with rows before the session and none dated the last market day (a halt, a
+               suspension, a listing gap) → `no_prev_bar` + ONE SOURCE_NO_PREV_BAR marker {facts None,
+               daily_cached_at, source, last_bar}: the name is not fetched again this session
+         Each is named in `no_frame_syms` as "SYM:failed" / "SYM:no_prev_bar".
       3. else Luk's own post-close fetch is NOT made for the name this pass (cap spent, budget spent, no fetch in a
          dry run, or `now` before the settle) → `deferred`: the facts slot is `Pending` (PENDING_TEXT; the row is
          KEPT on the screens and counted not screened).
     `cached` is accepted for the caller's signature (`run.Deps.cached`) and NEVER called: the house cache is never
-    trusted. `budget_sec` (on `clock`) bounds the loop: every name after it runs out is deferred. Never raises per
-    name."""
-    out = {"facts": {}, "doc_hits": 0, "computed": 0, "fetched": 0, "deferred": 0, "untrusted": 0, "no_frame": 0}
+    trusted. `budget_sec` (on `clock`) bounds the loop: every name after it runs out is deferred. With `fetch=None`
+    nothing is written. Never raises per name."""
+    out = {"facts": {}, "doc_hits": 0, "computed": 0, "fetched": 0, "deferred": 0, "untrusted": 0, "no_frame": 0,
+           "fetch_failed": 0, "no_prev_bar": 0, "no_frame_kept": 0, "no_frame_syms": []}
     names = [str(s).upper() for s in dict.fromkeys(priority or []) if s]
     docs = _daily_docs(store, session)
     t0 = clock()
     prev = _prev_market_day(session)
     now_epoch = _epoch(now)
     settled = trusted_through(now_epoch, prev)
+
+    def _failed(sym: str) -> None:
+        out["no_frame"] += 1
+        out["fetch_failed"] += 1
+        out["no_frame_syms"].append(f"{sym}:failed")
+
     for sym in names:
-        own = _own_doc_facts(docs.get(sym), prev)
+        doc = docs.get(sym)
+        own = _own_doc_facts(doc, prev)
         if own is not None:
             out["facts"][sym] = own
             out["doc_hits"] += 1
+            continue
+        if isinstance(doc, dict) and doc.get("source") == SOURCE_NO_PREV_BAR:
+            out["no_frame_kept"] += 1
             continue
         if clock() - t0 > float(budget_sec):
             out["facts"][sym] = pending()
@@ -261,18 +386,33 @@ def warm(store, session, priority: list, *, now, cap_new: int, budget_sec: float
             continue
         out["fetched"] += 1
         try:
-            df = fetch(sym, session)
+            raw = fetch(sym, session)
         except Exception as exc:                                # noqa: BLE001
             log.warning("luk.daily: fetch failed for %s: %s", sym, type(exc).__name__)
-            df = None
-        df = closed_before(df, session) if df is not None and len(df) else None
-        if df is None or not _holds(df, prev):
+            raw = None
+        df = closed_before(raw, session) if raw is not None and len(raw) else None
+        if df is None or len(df) == 0:
+            _failed(sym)
+            continue
+        if not _holds(df, prev):
             out["no_frame"] += 1
+            out["no_prev_bar"] += 1
+            out["no_frame_syms"].append(f"{sym}:{SOURCE_NO_PREV_BAR}")
+            last_bar = _dates(df).max().date().isoformat()
+            try:
+                store.upsert_daily(session, sym, {"facts": None, "daily_cached_at": now_epoch,
+                                                  "source": SOURCE_NO_PREV_BAR, "last_bar": last_bar}, now=now)
+            except Exception as exc:                            # noqa: BLE001
+                log.warning("luk.daily: no-prev-bar marker write failed for %s: %s", sym, type(exc).__name__)
             continue
         source, stamp = SOURCE_FETCH, now_epoch
-        facts = facts_from_frame(df)
+        try:
+            facts = facts_from_frame(df)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("luk.daily: facts failed for %s: %s", sym, type(exc).__name__)
+            facts = None
         if not facts:
-            out["no_frame"] += 1
+            _failed(sym)
             continue
         out["facts"][sym] = facts
         out["computed"] += 1
@@ -340,11 +480,14 @@ def _stored_index(store, iso: str) -> Optional[dict]:
         return None
     if set(states) != set(LC.LUK_INDEX_SYMBOLS):
         return None
+    if any(not isinstance(states[sym], dict) or "ema50" not in states[sym] for sym in LC.LUK_INDEX_SYMBOLS):
+        return None                                             # words kept by an older build (no 50 EMA): reload once
     return {sym: states[sym] for sym in LC.LUK_INDEX_SYMBOLS}
 
 
 def index_state(session, *, loader: Optional[Callable] = None, store=None, now=None) -> dict:
-    """{sym: {"ema9", "ema21", "close", "dist_9_pct"} | None} for LC.LUK_INDEX_SYMBOLS, cut to rows before `session`.
+    """{sym: {"ema9", "ema21", "close", "dist_9_pct", "ema50", "dist_50_pct"} | None} for LC.LUK_INDEX_SYMBOLS, cut to
+    rows before `session` ("ema50" = the LC.LUK_INDEX_TREND_EMA span, None under that many bars; spec luk-shorts §3.3).
     A state word, never a gate (market_state.py). ONCE PER SESSION: with `store`, luk_state LC.LUK_STATE_INDEX holding
     this session's words → served with NO load; else every symbol goes through `loader(sym)` (default
     `default_index_loader` — Luk's own fetch) and, with `store`, the words are written back as {session, states, at}
@@ -371,8 +514,11 @@ def index_state(session, *, loader: Optional[Callable] = None, store=None, now=N
             continue
         close = df.sort_index()["close"].astype(float)
         e9, e21, c = _f(ema(close, fast).iloc[-1]), _f(ema(close, slow).iloc[-1]), _f(close.iloc[-1])
+        trend = int(LC.LUK_INDEX_TREND_EMA)
+        e50 = _f(ema(close, trend).iloc[-1]) if len(close) >= trend else None
         out[sym] = {"ema9": e9, "ema21": e21, "close": c,
-                    "dist_9_pct": ((c / e9 - 1) * 100) if (c is not None and e9) else None}
+                    "dist_9_pct": ((c / e9 - 1) * 100) if (c is not None and e9) else None,
+                    "ema50": e50, "dist_50_pct": ((c / e50 - 1) * 100) if (c is not None and e50) else None}
     if store is not None and all(out.get(sym) is not None for sym in LC.LUK_INDEX_SYMBOLS):
         try:
             store.set_state(LC.LUK_STATE_INDEX, {"session": iso, "states": out,

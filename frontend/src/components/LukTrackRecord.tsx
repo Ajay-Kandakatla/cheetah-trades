@@ -12,10 +12,17 @@
  * Every 🥇 A+ is graded by LUK's trade math on the server (fill, the stop or the first daily close below the 9 EMA).
  * The table sits in GgVariantContext 'luk', so the 📈 tape reads GET /chart-maps/luk/entry-tape — never a 🚩 route.
  * `cat` / `sort` are FE-only (no GET). An older block (no heads / views / charts) still renders its lines and day
- * headings. A record, never a study: this file types no word and no number. UNMEASURED. */
+ * headings. A record, never a study: this file types no word and no number. UNMEASURED.
+ *
+ * 🥇 ↓ 2026-12-22 (luk shorts spec §3.8). Ajay's answer 5: "When does a short count as closed on 🏁? … [close above the
+ * 9]". Two ledgers, never pooled: the served `sides` chips (above the span chips) set ?side= (LUK_SIDE_PARAM — LukBoard
+ * sends it on the 🏁 GET), each with its served count only when that count is a number, then the served `side_note`.
+ * No pooled chip and no Side column is drawn here. A short block serves `views: null`, so the shared table draws no Tape
+ * head, no 📈 toggle and no tape request — nothing coded for it. */
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, lukSpan, lukText, type LukTrackRecord as LukTrackRecordBlock,
+  LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, lukSpan, lukText,
+  type LukTrackRecord as LukTrackRecordBlock,
 } from '../lib/luk';
 import { ggCatDays, ggCatOn, ggSortRows, ggTrSort, type GgTrDay } from '../lib/gajjala';
 import { GgTrCats, GgTrHead, GgTrSorts, GgTrTapeRow, ggTrTapeAt } from './GajjalaBoard';
@@ -32,14 +39,17 @@ export function LukTrackRecord({ track }: { track?: LukTrackRecordBlock | null }
     if (value == null) next.delete(key); else next.set(key, value);
     setParams(next, { replace: true });
   };
-  const spanHref = (key: string) => {
+  const paramHref = (param: string, key: string) => {
     const next = new URLSearchParams(location.search);
-    next.set(LUK_SPAN_PARAM, key);
+    next.set(param, key);
     return `${location.pathname}?${next.toString()}`;
   };
+  const spanHref = (key: string) => paramHref(LUK_SPAN_PARAM, key);
   const cat = params.get(LUK_CAT_PARAM);
   const sort = params.get(LUK_SORT_PARAM);
   const spans = (track.spans ?? []).map(lukSpan);
+  const sides = (track.sides ?? []).filter((s) => !!s && lukText(s.key) && lukText(s.label));
+  const sideNote = lukText(track.side_note);
   const heads = track.heads ?? [];
   const views = track.views ?? null;
   const cats = track.categories ?? null;
@@ -53,6 +63,19 @@ export function LukTrackRecord({ track }: { track?: LukTrackRecordBlock | null }
     <GgVariantContext.Provider value="luk">
       <section className="gg-track-record luk-tr" data-testid="luk-tr">
         {lukText(track.title) ? <h3 className="luk-h" data-testid="luk-tr-title">{track.title}</h3> : null}
+        {sides.length ? (
+          <div className="luk-chip-row luk-sides" role="group" aria-label="side" data-testid="luk-tr-sides">
+            {sides.map((s) => (
+              <Link key={s.key} to={paramHref(LUK_SIDE_PARAM, s.key)} replace
+                    className={`cm-badge luk-side-chip${s.key === track.side ? ' is-active' : ''}`}
+                    aria-current={s.key === track.side ? 'true' : undefined}
+                    data-testid={`luk-tr-side-${s.key}`}>
+                {s.label}{typeof s.n === 'number' && Number.isFinite(s.n) ? ` · ${s.n}` : ''}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        {sideNote ? <p className="luk-line luk-muted" data-testid="luk-tr-side-note">{sideNote}</p> : null}
         {spans.length ? (
           <div className="luk-chip-row luk-spans" role="group" aria-label="span" data-testid="luk-tr-spans">
             {spans.map((s) => (

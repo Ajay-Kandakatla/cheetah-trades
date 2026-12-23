@@ -1051,9 +1051,11 @@ export const NEW_FEATURES: NewFeature[] = [
   // cites his own free sources (verified_rules.json); its 🏁 starts LUK_RECORD_FROM. AMENDED 2026-11-01 (luk-live
   // spec main-session): every 🥇 A+ rings his phone since 2026-11-01 by his word (LUK_PUSH_MODE "live", kind
   // luk_setup — the go-live has its own ✨ above); was "recorded in shadow, never sent". UNMEASURED. Pinned by
-  // scripts/contracts.mjs ("🥇 Luk's tab (2026-11-01)").
+  // scripts/contracts.mjs ("🥇 Luk's tab (2026-11-01)"). AMENDED 2026-12-22 (luk-shorts spec §4 main-session): "who sells
+  // nothing" → "who sells no product (no paid subscription or service)" — it was about products (his X bio), never
+  // trade direction; he shorts too (the ↓ Shorts ✨ of 2026-12-22).
   { id: 'chart-maps-luk-2026-11-01', addedAt: '2026-11-01', route: '/chart-maps?tab=luk',
-    label: "🥇 Luk's — a new Chart Maps tab right after 🚩 Gajjala's 1-minute page: Martin Luk, the 2025 US Investing Championship winner (stock division), who sells nothing; every rule on the tab is his own words in free sources — his videos and his guest post. His three setups (↩️ Pullback reversal, 🔔 Opening range, 📦 Inside day), each card with its state, trigger, stop and risk; his three scans (☀️ Premarket, 🏆 Leader, ⚡ Potent) with the settings he showed; his 📓 Playbook with every rule cited to its source; and a 🏁 Track record that starts 2026-11-01. Every A+ here rang your phone 2026-11-01 to 2026-11-24 by your call (“Lets make it live. also alerts too.”); since 2026-11-25 every A+ is recorded in shadow, never sent, by your call (“Kill the alerts on 1 min time frame they are not reliable”) — nothing trades. You said: “look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement their strategy please if they have online resources.” and “I need something like Gajjlala that is exposed”. UNMEASURED. Not advice." },
+    label: "🥇 Luk's — a new Chart Maps tab right after 🚩 Gajjala's 1-minute page: Martin Luk, the 2025 US Investing Championship winner (stock division), who sells no product (no paid subscription or service); every rule on the tab is his own words in free sources — his videos and his guest post. His three setups (↩️ Pullback reversal, 🔔 Opening range, 📦 Inside day), each card with its state, trigger, stop and risk; his three scans (☀️ Premarket, 🏆 Leader, ⚡ Potent) with the settings he showed; his 📓 Playbook with every rule cited to its source; and a 🏁 Track record that starts 2026-11-01. Every A+ here rang your phone 2026-11-01 to 2026-11-24 by your call (“Lets make it live. also alerts too.”); since 2026-11-25 every A+ is recorded in shadow, never sent, by your call (“Kill the alerts on 1 min time frame they are not reliable”) — nothing trades. You said: “look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement their strategy please if they have online resources.” and “I need something like Gajjlala that is exposed”. UNMEASURED. Not advice." },
   // Ajay 2026-11-01 (verbatim in the label, his spelling kept, the line breaks as " / "): "I would like you to create a
   // new tab for Gajjals when you modifiy with audit of End of day.. / Gajjals-Audited / So we can keep track of
   // improvements on this tab". A THIRD Variant (backend chart_maps/gajjala/variant.py GGA, tab gajjala_audited) riding
@@ -1110,6 +1112,38 @@ export const NEW_FEATURES: NewFeature[] = [
     label: "👀 Every Watch chart is live — you asked: “Can you make all watch list live charts please?” and picked “👀 Watch: load all cards”. Every card's chart now loads when you open the Watch and keeps its live candle while it is off screen, so nothing waits for you to scroll to it. Other boards still load their charts as you scroll. Display only. Not advice.",
     addedAt: '2026-12-15',
     route: '/chart-maps?tab=gajjala_watch',
+  },
+  // 🥇 Luk ↓ Shorts (Ajay 2026-12-22, verbatim in the label: his ask and his six answers). Spec luk-shorts rev 2
+  // (scratchpad luk_shorts/spec.md §3, §4 main-session). BE chart_maps/luk/shorts.py (the two pure detectors),
+  // short_gate.py (shadow records only — no sender, no push kind), short_ledger.py (the 🏁 price-reflection adapter),
+  // short_cards.py + tab.py (the "shorts" sub), ledger.py (two 🏁 sides, never pooled, LC.LUK_LEDGER_SIDES); FE luk.ts,
+  // LukBoard / LukCard / LukTrackRecord (every word served). Every number in the label is pinned to luk/constants.py by
+  // newFeatures.luk_shorts.test.ts. PLACED right under the 12-15 Watch entry, past every index pin: no NEW_FEATURES[n] or
+  // neighbour pin moves. Pinned by scripts/contracts.mjs ("🥇 Luk ↓ shorts (2026-12-22)"). Doc docs/luk/luk_shorts_2026_12_22.md.
+  {
+    id: 'luk-shorts-2026-12-22',
+    label: "🥇 Luk ↓ Shorts — you said: “Luk has a new video now can you check if he has any new fórmulas or updates and update our tab please i think he is also shorting stocks now not just bullish”, then “yes” to a display-only short section, “yes” to the high of the day with a 5% cap, “yes, labelled as one trade”, “close above the 9” and “yes” to ETFs. A new ↓ Shorts sub after 📦 Inside day holds his two short entries from that video. ↘️ Pullback short: lost the daily 50 EMA, the 9 EMA falling and under the 21, a rally into the daily 9 EMA, then a later 5-minute candle under the previous candle's low in the first 60 minutes. 🎢 Parabolic short: about 10× its daily range above the weekly 9 EMA (from his one gold trade), a gap up, then a 1-minute close under the open-anchored VWAP that also takes out the previous candle's low in the first 30 minutes. The stop is the high of the day; one more than 5% away is listed, never an A+. SOXS, GLD and SLV (your answer) and SOXX and GDX (his charts) are read too. Short cards carry only the 🩳 chip. The 🏁 Track record now has two sides, ↑ Long (it opens there, numbers unchanged) and ↓ Short, never pooled; a short counts as closed at the first daily close above the 9 EMA, and the short side draws no tape. The 10× size was met by gold on 2 of 401 sessions (counted 2026-12-22), so the parabolic lane will be empty on almost every day. Every short A+ is recorded in shadow, never sent — no push exists for a short and nothing trades. UNMEASURED. Not advice.",
+    addedAt: '2026-12-22',
+    route: '/chart-maps?tab=luk&sub=shorts',
+  },
+  // 🥇 Luk tiers on the 50 / 150 EMA + the $-volume chip + the 🧭 index words (Ajay 2026-12-22: "switch"). BE
+  // chart_maps/luk/tiers.py (tier_of, px_vol_text from LC.LUK_TIER_EMAS / LC.LUK_WATCH_PXVOL_SPLIT_USD), daily.py,
+  // screens.py, market_state.py. Numbers pinned by newFeatures.luk_shorts.test.ts. Doc docs/luk/luk_shorts_2026_12_22.md.
+  {
+    id: 'luk-tiers-50-150-2026-12-22',
+    label: "🥇 Luk's tiers now use his 2026 words — you said “switch” to “Watch tiers: switch to 50/150, or show both?”. Lead = the close above the 50 and the 150 EMA, Mediocre = between them (a tie is Mediocre), Lag = below both; a name with fewer than 150 daily bars gets no tier. His 2025 9 / 21 / 50 tiers stay on the 📓 Playbook, not applied. A new chip on long and short cards and screen rows: $ volume over $500M — his first list, or $ volume $100M–$500M — his second list (the last close × its volume); it filters nothing. The 🧭 strip adds his index words: QQQ against its 50 EMA, IWM under its 50 while QQQ holds above, and how many screen names sit in each tier. Words only — no gate, sort or alert reads them. UNMEASURED. Not advice.",
+    addedAt: '2026-12-22',
+    route: '/chart-maps?tab=luk',
+  },
+  // 🥇 Luk daily facts: screened names first (Ajay 2026-12-22: "Yes please" — the daily-facts fix). BE chart_maps/luk/run.py
+  // warm_order (a stored-facts pre-read of the three screens, then the real daily.warm), daily.py SOURCE_NO_PREV_BAR (a
+  // missing last-day bar is kept for the session; a failed fetch is retried next pass). Cap and budget unchanged
+  // (LC.LUK_DAILY_MAX_NEW_PER_PASS, LC.LUK_DAILY_WARM_BUDGET_SEC — pinned by newFeatures.luk_shorts.test.ts).
+  {
+    id: 'luk-daily-facts-first-2026-12-22',
+    label: "🥇 Luk's screen names get their daily facts first — you said “Yes please” to the daily-facts fix. On 2026-12-22 only 6 of 40 shortlisted names had daily facts at 09:31 ET and 14 still had none at the last pass, because the fetches went to the day's biggest movers. Each pass now reads ☀️ Premarket, 🏆 Leader and ⚡ Potent from the facts already stored, fetches those names first, then the rest by the day's move as before — still 8 fetches a pass inside 60 seconds. A failed fetch is tried again on the next pass; a name whose data came back with no bar for the last market day is skipped for the rest of that session. No rule, screen setting or alert changed. Not advice.",
+    addedAt: '2026-12-22',
+    route: '/chart-maps?tab=luk&sub=premarket',
   },
   // 🎯 Enterable OFF by default on every Chart Maps tab (Ajay 2026-12-22). FE pages/ChartMaps.tsx + lib/enterable.ts
   // ENTERABLE_ON_PARAM. Doc docs/chart_maps/enterable_default_off_2026_12_22.md.

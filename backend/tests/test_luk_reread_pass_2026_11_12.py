@@ -256,7 +256,9 @@ def test_NEGATIVE_carried_is_unchanged_by_a_re_read(monkeypatch):
     assert LR._carried(st, D) == before and "CCC" in before and "DDD" not in before
     spies = steps(monkeypatch, reread={"CCC": _r(PBR, "stopped", entry=f"{DAY} 09:34"), "DDD": _r(PBR, "forming")})
     run(st, hhmm="09:41")
-    assert spies["shortlist"] == [before]                                        # the next shortlist's carry set
+    # RE-PINNED 2026-12-22 (↓ shorts, spec luk_shorts §3.5): shortlist runs twice a pass (the pre-read order, then
+    # step 10), the SAME carry set both times
+    assert spies["shortlist"] == [before] * 2                                    # the next shortlist's carry set
     assert doc(colls, "CCC")["cron_setups"] == _r(PBR, "forming")               # a re-read of a re-read keeps it
 
 

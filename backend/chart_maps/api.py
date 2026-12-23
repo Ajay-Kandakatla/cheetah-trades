@@ -992,11 +992,13 @@ async def chart_maps_gajjala_audited_entry_tape(
 # LUK_PUSH_MODE live; shadow = recorded, never sent); UNMEASURED. The 🚩 / 1-minute / audited routes above are untouched.
 @router.get("/chart-maps/luk")
 async def chart_maps_luk(
-    sub: str = Query("", description="pullback_reversal (default) | opening_range_high | inside_day_pdh | premarket | "
-                                     "leader | potent | playbook | track_record — EMPTY with a `focus` symbol = the "
-                                     "server picks the sub; an unknown value serves the default."),
+    sub: str = Query("", description="pullback_reversal (default) | opening_range_high | inside_day_pdh | shorts | "
+                                     "premarket | leader | potent | playbook | track_record — EMPTY with a `focus` "
+                                     "symbol = the server picks the sub; an unknown value serves the default."),
     span: str = Query("", description="🏁 Track record only: today | yesterday | 5d (default) | 10d | all — an unknown "
                                       "value serves the default; no session before the record start is read."),
+    side: str = Query("", description="🏁 Track record only: long (default) | short — an unknown value serves the "
+                                      "default."),                      # 2026-12-22 ↓ shorts (display only)
     focus: str = Query("", description="a symbol to deep-link to (its card first)."),
     limit: int = Query(gajjala_consts.TILE_LIMIT_DEFAULT, ge=1, le=gajjala_consts.TILE_LIMIT_MAX),
     email: Optional[str] = Depends(maybe_current_user),
@@ -1017,6 +1019,7 @@ async def chart_maps_luk(
         try:
             out = LT.build(sub_s,
                            span=span if isinstance(span, str) else "",
+                           side=side if isinstance(side, str) else "",
                            focus=focus if isinstance(focus, str) else "",
                            limit=max(1, min(lim, GC.TILE_LIMIT_MAX)), owner=owner)
         except Exception as exc:                                    # never a 500

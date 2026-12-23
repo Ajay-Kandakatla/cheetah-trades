@@ -1,7 +1,7 @@
 {
  "schema": "luk.verified_rules/1",
- "as_of": "2026-11-01",
- "built_from": "eod-audits/research/champions_2026_11_01/SYNTHESIS.md §D + sweeps/martin-luk.md + the six transcripts (byte copies under backend/tests/fixtures/luk/); every quote matched to its fixture line; hand-maintained",
+ "as_of": "2026-12-22",
+ "built_from": "eod-audits/research/champions_2026_11_01/SYNTHESIS.md §D + sweeps/martin-luk.md + the seven transcripts (2026-12-22: -XRflzsd2H0 added) (byte copies under backend/tests/fixtures/luk/); every quote matched to its fixture line; hand-maintained",
  "status_labels": {
   "confirmed_first_hand": "his words",
   "confirmed_multi_source": "2+ sources",
@@ -89,6 +89,15 @@
    "first_hand": false,
    "fixture": "martin-luk.md",
    "note": "the screener frames are stills of his own stream iMBI3ZcQ6sU ~1:17:44; checked against the frames"
+  },
+  {
+   "key": "L9",
+   "title": "TraderLion — +2115% Return In 1 Year - Trading Pullbacks & Shorts over Breakouts",
+   "url": "https://www.youtube.com/watch?v=-XRflzsd2H0",
+   "date": "2026-12-22",
+   "kind": "first-hand video",
+   "first_hand": true,
+   "fixture": "-XRflzsd2H0.txt"
   },
   {
    "key": "X1",
@@ -206,7 +215,7 @@
      "numbers": "9 / 21 / 50 EMA order; small cap < $5B",
      "status": "confirmed_first_hand",
      "his_call": false,
-     "applied": true,
+     "applied": false,
      "sources": [
       {
        "key": "L7",
@@ -250,7 +259,8 @@
      ],
      "used_by": [
       "LUK_SMALL_CAP_USD"
-     ]
+     ],
+     "note": "his 2025 definition — superseded on this tab 2026-12-22 by his call: switch (U9)"
     },
     {
      "id": "U4",
@@ -480,6 +490,93 @@
      ],
      "used_by": [],
      "note": "caption: 'hawk setter' = hot sector"
+    },
+    {
+     "id": "U9",
+     "kind": "rule",
+     "rule": "Watchlist tiers (2026): Lead = the stock above both the 50 and the 150 EMA; Mediocre = between them; Lag = below both.",
+     "numbers": "50 / 150 EMA",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=7923s",
+       "first_hand": true,
+       "ts": "2:12:03",
+       "line": "2947"
+      }
+     ],
+     "quotes": [
+      "like the the stock to stay above the 50",
+      "and the 150 EMA",
+      "stock is below both the 50 and the 150"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:12:03",
+       "line": "2947",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:12:06",
+       "line": "2948",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:12:21",
+       "line": "2952",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_TIER_EMAS"
+     ],
+     "note": "Ajay 2026-12-22: switch — this tab's tiers use it"
+    },
+    {
+     "id": "U10",
+     "kind": "rule",
+     "rule": "Each watchlist split by dollar volume: over $500M, or $100M to $500M.",
+     "numbers": "$100M · $500M",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": "listed",
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=7899s",
+       "first_hand": true,
+       "ts": "2:11:39",
+       "line": "2938"
+      }
+     ],
+     "quotes": [
+      "either higher than 500 million dollar",
+      "volume or like between 100 to 500"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:11:39",
+       "line": "2938",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:11:42",
+       "line": "2939",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_WATCH_PXVOL_SPLIT_USD"
+     ],
+     "note": "a chip, never a gate"
     }
    ]
   },
@@ -1253,14 +1350,484 @@
    ]
   },
   {
+   "key": "shorts",
+   "topic": "Shorts — his words (2026)",
+   "verified": [
+    {
+     "id": "SH1",
+     "kind": "rule",
+     "rule": "He has no scan for shorts — his short names come from the names that slip down his watchlists.",
+     "numbers": "none",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": false,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=8042s",
+       "first_hand": true,
+       "ts": "2:14:02",
+       "line": "2989"
+      }
+     ],
+     "quotes": [
+      "I don't have a particular",
+      "scans for the shorts"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:14:02",
+       "line": "2989",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:14:04",
+       "line": "2990",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": []
+    },
+    {
+     "id": "SH2",
+     "kind": "rule",
+     "rule": "Pullback short — the context: the first breakdown (the stock or its sector lost the daily 50 EMA), then the 9 EMA trending down and staying under the 21; a rally into those EMAs is the short level.",
+     "numbers": "50 EMA lost · 9 EMA under the 21 and falling",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=5240s",
+       "first_hand": true,
+       "ts": "1:27:20",
+       "line": "1970"
+      }
+     ],
+     "quotes": [
+      "semi sector losing the 50 EMA",
+      "nine starting to trend down and staying",
+      "under the 21",
+      "pullback shorts levels"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "1:27:20",
+       "line": "1970",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "1:27:31",
+       "line": "1974",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "1:27:33",
+       "line": "1975",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "1:27:39",
+       "line": "1977",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_SHORT_BREAK_EMA",
+      "LUK_SHORT_PULLBACK_EMAS"
+     ],
+     "note": "his words name the 9 EMA trending down, not the 21"
+    },
+    {
+     "id": "SH3",
+     "kind": "rule",
+     "rule": "Pullback short — the trigger and the stop: the 5-minute candle breakdown after the push, the stop at the high of the day.",
+     "numbers": "5-minute candle · stop = high of day",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=5573s",
+       "first_hand": true,
+       "ts": "1:32:53",
+       "line": "2093"
+      }
+     ],
+     "quotes": [
+      "or at this five minute candle breakdown",
+      "set the stop at at the high of"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "1:32:53",
+       "line": "2093",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "1:32:55",
+       "line": "2095",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_SHORT_TRIGGER_FRAME",
+      "LUK_SHORT_STOP"
+     ],
+     "note": "Ajay 2026-12-22: yes — the high of day with the 5% cap like the longs"
+    },
+    {
+     "id": "SH4",
+     "kind": "rule",
+     "rule": "He prefers to short a gap up (and to buy a gap down).",
+     "numbers": "none",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=5274s",
+       "first_hand": true,
+       "ts": "1:27:54",
+       "line": "1983"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=835s",
+       "first_hand": true,
+       "ts": "0:13:55",
+       "line": "326"
+      }
+     ],
+     "quotes": [
+      "a gap ups for the shorts",
+      "shorting a gap up is much is much better"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "1:27:54",
+       "line": "1983",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:13:55",
+       "line": "326",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [],
+     "note": "the parabolic short needs a gap up; on the pullback short the gap is shown as a fact"
+    },
+    {
+     "id": "SH5",
+     "kind": "rule",
+     "rule": "Two more short spots he names: a rally into the 21 EMA that fails, and a failed breakout into a declining 9 EMA.",
+     "numbers": "21 EMA · declining 9 EMA",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": false,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=8551s",
+       "first_hand": true,
+       "ts": "2:22:31",
+       "line": "3167"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=7263s",
+       "first_hand": true,
+       "ts": "2:01:03",
+       "line": "2709"
+      }
+     ],
+     "quotes": [
+      "I just shorted it near the 21",
+      "declining nine EMA"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:22:31",
+       "line": "3167",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:01:03",
+       "line": "2709",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [],
+     "note": "a chip only, never a trigger"
+    },
+    {
+     "id": "SH6",
+     "kind": "rule",
+     "rule": "Parabolic short — the size of the run: far above the weekly 9 EMA, about 10× the daily range (ADR) above it.",
+     "numbers": "about 10× the ADR above the weekly 9 EMA — from ONE gold trade",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=534s",
+       "first_hand": true,
+       "ts": "0:08:54",
+       "line": "220"
+      }
+     ],
+     "quotes": [
+      "above the weekly 9MA",
+      "maybe like almost 10x the"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "0:08:54",
+       "line": "220",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:09:23",
+       "line": "227",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_WEEKLY_EMA",
+      "LUK_PARABOLIC_ADR_MULT"
+     ],
+     "note": "Ajay 2026-12-22: yes, labelled as one trade"
+    },
+    {
+     "id": "SH7",
+     "kind": "rule",
+     "rule": "Parabolic short — the trigger: a breakdown under the anchored VWAP (anchored at the open) that also takes out the previous 1-minute candle's low, in the first 30 minutes.",
+     "numbers": "1-minute candle · first 30 minutes",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=985s",
+       "first_hand": true,
+       "ts": "0:16:25",
+       "line": "380"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=1082s",
+       "first_hand": true,
+       "ts": "0:18:02",
+       "line": "416"
+      }
+     ],
+     "quotes": [
+      "a breakdown from the anchor VWAP and",
+      "also the previous one minute candle low",
+      "in the first 30 minutes"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "0:16:25",
+       "line": "380",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:16:27",
+       "line": "381",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:18:02",
+       "line": "416",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_PARABOLIC_TRIGGER_FRAME",
+      "LUK_PARABOLIC_WINDOW_MIN"
+     ],
+     "note": "one chart"
+    },
+    {
+     "id": "SH8",
+     "kind": "rule",
+     "rule": "The fake-out after a parabolic move (an upthrust after distribution) is a re-short spot — read by eye.",
+     "numbers": "none",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": false,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=1666s",
+       "first_hand": true,
+       "ts": "0:27:46",
+       "line": "647"
+      }
+     ],
+     "quotes": [
+      "fake out after um a parabolic move"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "0:27:46",
+       "line": "647",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [],
+     "note": "his eye — a chip, never a detector"
+    },
+    {
+     "id": "SH9",
+     "kind": "rule",
+     "rule": "He covers shorts into weakness and holds them for about two to three days, rather than waiting for a close above an EMA.",
+     "numbers": "two to three days",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": false,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=735s",
+       "first_hand": true,
+       "ts": "0:12:15",
+       "line": "287"
+      }
+     ],
+     "quotes": [
+      "cover more into weakness instead of like",
+      "only um hold it for like two to three"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "0:12:15",
+       "line": "287",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:12:35",
+       "line": "294",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [],
+     "note": "the 🏁 short exit (the first daily close above the 9 EMA) is Ajay's call of 2026-12-22, not this rule"
+    },
+    {
+     "id": "SH10",
+     "kind": "rule",
+     "rule": "The ETF charts he reads for shorts and the vehicles he uses: the SOXX chart for semis, GLD and SLV, the GDX chart for gold miners; he buys the inverse ETFs (DUST, SOXS) to be short.",
+     "numbers": "SOXX · GLD · SLV · GDX · DUST · SOXS",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=5631s",
+       "first_hand": true,
+       "ts": "1:33:51",
+       "line": "2118"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=1641s",
+       "first_hand": true,
+       "ts": "0:27:21",
+       "line": "637"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=8311s",
+       "first_hand": true,
+       "ts": "2:18:31",
+       "line": "3092"
+      }
+     ],
+     "quotes": [
+      "I'm using the the SOXX um the anchor",
+      "GLD and SLV, you had a a re-short",
+      "dust like the gold miners um",
+      "2X inverse ETF",
+      "GDX, the gold miners ETF"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "1:33:51",
+       "line": "2118",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:27:21",
+       "line": "637",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:18:31",
+       "line": "3092",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:18:36",
+       "line": "3093",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:18:56",
+       "line": "3099",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_SHORT_ETFS_HIS",
+      "LUK_SHORT_VEHICLES"
+     ],
+     "note": "SOXS, GLD and SLV are carded by Ajay's answer of 2026-12-22 (his word, not a rule of Luk's); the captions write SOXS / SOXX / SOXL interchangeably (1:21:11, 1:27:13, 2:50:52)"
+    }
+   ]
+  },
+  {
    "key": "sizing",
    "topic": "Sizing — listed, never applied",
    "verified": [
     {
      "id": "Z1",
      "kind": "rule",
-     "rule": "Risk per trade about 0.5% (2025); 0.5–1% (2024); about 0.3% now (the caption says 3%, his arithmetic says 0.3%); smaller size under $5.",
-     "numbers": "0.5% · 0.5–1% · 0.3%",
+     "rule": "Risk per trade about 0.5% (2025); 0.5–1% (2024); lowered to 0.3% in 2026, by steps (0.4% on the way); smaller size under $5.",
+     "numbers": "0.5% · 0.5–1% · 0.4% · 0.3%",
      "status": "confirmed_first_hand",
      "his_call": false,
      "applied": "listed",
@@ -1280,18 +1847,19 @@
        "line": null
       },
       {
-       "key": "L6",
-       "url": "https://www.youtube.com/watch?v=yvaMXQfOEWI&t=8006s",
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=1321s",
        "first_hand": true,
-       "ts": "2:13:26",
-       "line": "575-579"
+       "ts": "0:22:01",
+       "line": "510-511"
       }
      ],
      "quotes": [
       "my portfolio risk per trade is around 0.5%",
       "And I keep account risk at 0.5–1% per trade.",
       "except when trading stocks below $5, for which I reduce my position size.",
-      "now I'm using like on 3% risk per trade. And I think it's it's really small to me because even if I'm um losing 10 trades in a row, I would get a 3% draw down"
+      "lowered my risk per trade from um 0.5%",
+      "last year to 0.3%"
      ],
      "quote_src": [
       {
@@ -1313,17 +1881,23 @@
        "file": "substack_2025_02_01_quotes.md"
       },
       {
-       "key": "L6",
-       "ts": "2:13:26",
-       "line": "575-579",
-       "file": "yvaMXQfOEWI.txt"
+       "key": "L9",
+       "ts": "0:22:01",
+       "line": "510",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:22:05",
+       "line": "511",
+       "file": "-XRflzsd2H0.txt"
       }
      ],
      "used_by": [
       "LUK_RISK_PER_TRADE_PCT",
-      "LUK_RISK_2026_PCT"
-     ],
-     "note": "the 2026 caption is ambiguous (HIS CALL #22): 10 losers × 0.3% = 3%"
+      "LUK_RISK_2026_PCT",
+      "LUK_RISK_STEPS_PCT"
+     ]
     },
     {
      "id": "Z2",
@@ -1462,6 +2036,68 @@
       }
      ],
      "used_by": []
+    },
+    {
+     "id": "Z5",
+     "kind": "rule",
+     "rule": "Sizing (2026): a normal position about 21–22%, usually five to eight positions, and a drawdown goal under 15%.",
+     "numbers": "21–22% · 5–8 positions · drawdown < 15%",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": "listed",
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=9517s",
+       "first_hand": true,
+       "ts": "2:38:37",
+       "line": "3531"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=8191s",
+       "first_hand": true,
+       "ts": "2:16:31",
+       "line": "3047"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=4051s",
+       "first_hand": true,
+       "ts": "1:07:31",
+       "line": "1536"
+      }
+     ],
+     "quotes": [
+      "will be like a 21 22% sizing",
+      "around five to eight positions like when",
+      "trying to limit my drawdown under 15%"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:38:37",
+       "line": "3531",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:16:31",
+       "line": "3047",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "1:07:31",
+       "line": "1536",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_POSITION_2026_PCT",
+      "LUK_POSITIONS_USUAL",
+      "LUK_DD_GOAL_PCT"
+     ]
     }
    ]
   },
@@ -1599,6 +2235,98 @@
      "quotes": [],
      "quote_src": "paraphrase of lS9zbnLi1Gg 1:58:04 — his caption says it another way",
      "used_by": []
+    },
+    {
+     "id": "M4",
+     "kind": "rule",
+     "rule": "The 50 EMA on the indices: QQQ under its 50 EMA chops, and he calls the 50 EMA resistance.",
+     "numbers": "50 EMA",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": true,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=3026s",
+       "first_hand": true,
+       "ts": "0:50:26",
+       "line": "1136"
+      }
+     ],
+     "quotes": [
+      "rejected at the um the the 50 EMA, which",
+      "is a resistance level"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "0:50:26",
+       "line": "1136",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "0:50:29",
+       "line": "1137",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [
+      "LUK_INDEX_TREND_EMA"
+     ],
+     "note": "a state word, never a gate"
+    },
+    {
+     "id": "M5",
+     "kind": "rule",
+     "rule": "IWM lagging and breadth: IWM topped and lost its EMAs while more and more names slipped from his leading watchlist.",
+     "numbers": "none",
+     "status": "confirmed_first_hand",
+     "his_call": false,
+     "applied": false,
+     "sources": [
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=7540s",
+       "first_hand": true,
+       "ts": "2:05:40",
+       "line": "2810"
+      },
+      {
+       "key": "L9",
+       "url": "https://www.youtube.com/watch?v=-XRflzsd2H0&t=7612s",
+       "first_hand": true,
+       "ts": "2:06:52",
+       "line": "2833"
+      }
+     ],
+     "quotes": [
+      "topped out uh in August and it's",
+      "maybe August, more and more names are",
+      "like downgraded from my like the leading"
+     ],
+     "quote_src": [
+      {
+       "key": "L9",
+       "ts": "2:05:40",
+       "line": "2810",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:06:52",
+       "line": "2833",
+       "file": "-XRflzsd2H0.txt"
+      },
+      {
+       "key": "L9",
+       "ts": "2:06:55",
+       "line": "2834",
+       "file": "-XRflzsd2H0.txt"
+      }
+     ],
+     "used_by": [],
+     "note": "words only"
     }
    ]
   },
@@ -1844,7 +2572,8 @@
        "ts": null
       }
      ],
-     "used_by": []
+     "used_by": [],
+     "note": "Ajay 2026-12-22: yes — display only (the ↓ Shorts sub); evidence L9"
     },
     {
      "id": "H13",
@@ -1964,12 +2693,13 @@
        "ts": null
       }
      ],
-     "used_by": []
+     "used_by": [],
+     "note": "the video narrator's figure, not the official standings: “up over 2,000%” by the end of October 2026 (-XRflzsd2H0 0:00:50, fixture line 25) — not served as a number"
     },
     {
      "id": "R2",
      "kind": "rule",
-     "rule": "He sells nothing — his X bio.",
+     "rule": "He sells no product — no paid subscription or service (his X bio). He trades both directions.",
      "numbers": "none",
      "status": "confirmed_first_hand",
      "his_call": false,

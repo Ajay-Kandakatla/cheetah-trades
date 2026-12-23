@@ -40,7 +40,7 @@ import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
 import type { CmGoldenCrossBoard, CmGoldenCrossRead } from './goldenCross';   // 📈 2026-12-20 (golden_cross spec §3.6)
 import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
-import { LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
+import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
 export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
@@ -653,7 +653,7 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   },
   luk: {
     label: '\u{1F947} Luk\'s',
-    blurb: '\u{1F947} Martin Luk\u2019s published pullback / opening-range method, built from his own words in free sources. Ajay 2026-11-01: "look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement their strategy please if they have online resources." and "I need something like Gajjlala that is exposed". WHO HE IS: the 2025 US Investing Championship winner (stock division). He sells nothing; every rule on this tab is his own words in free sources \u2014 his videos and his guest post \u2014 cited line by line on the \u{1F4D3} Playbook. THE SUB-TABS come in three groups: his three setups \u2014 \u21A9\uFE0F Pullback reversal, \u{1F514} Opening range, \u{1F4E6} Inside day \u2014 each card with its state, its trigger, its stop and its risk and every criterion ticked or crossed; his three scans \u2014 \u2600\uFE0F Premarket, \u{1F3C6} Leader, \u26A1 Potent \u2014 with the settings he showed; and \u{1F4D3} his Playbook with the \u{1F3C1} Track record. Every A+ here is recorded in shadow, never sent, since 2026-11-25 by your call ("Kill the alerts on 1 min time frame they are not reliable"); it rang your phone 2026-11-01 to 2026-11-24 ("Lets make it live. also alerts too."). Its \u{1F3C1} Track record starts 2026-11-01. UNMEASURED \u2014 nothing here trades or enters a lane. Not advice.',
+    blurb: '\u{1F947} Martin Luk\u2019s published pullback / opening-range method, built from his own words in free sources. Ajay 2026-11-01: "look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement their strategy please if they have online resources." and "I need something like Gajjlala that is exposed". WHO HE IS: the 2025 US Investing Championship winner (stock division). He sells no product; every rule on this tab is his own words in free sources \u2014 his videos and his guest post \u2014 cited line by line on the \u{1F4D3} Playbook. THE SUB-TABS come in three groups: his three setups \u2014 \u21A9\uFE0F Pullback reversal, \u{1F514} Opening range, \u{1F4E6} Inside day \u2014 each card with its state, its trigger, its stop and its risk and every criterion ticked or crossed; his three scans \u2014 \u2600\uFE0F Premarket, \u{1F3C6} Leader, \u26A1 Potent \u2014 with the settings he showed; and \u{1F4D3} his Playbook with the \u{1F3C1} Track record. Every A+ here is recorded in shadow, never sent, since 2026-11-25 by your call ("Kill the alerts on 1 min time frame they are not reliable"); it rang your phone 2026-11-01 to 2026-11-24 ("Lets make it live. also alerts too."). Its \u{1F3C1} Track record starts 2026-11-01. UNMEASURED \u2014 nothing here trades or enters a lane. Not advice.',
   },
   // 🕯️ Doji Sweep (Ajay 2026-10-16). Every number on the BOARD is served; the
   // numbers in this blurb are pinned to doji_sweep_tab constants by the
@@ -2272,8 +2272,9 @@ export function isTvcTab(t: string | null | undefined): boolean {
 }
 /** 🥇 The params Luk's reads with its own meanings (2026-11-01) — imported from lib/luk (types only flow back).
  *  2026-11-02: + the 🏁 ✅ / ❌ category chip and the ✅ wins-first chip (`cat`, `sort`) — Luk's 🏁 now draws 🚩's
- *  chips; carried across they would filter / reorder another board. */
-export const LUK_OWN_PARAMS: ReadonlyArray<string> = [LUK_SUB_PARAM, LUK_SPAN_PARAM, LUK_CAT_PARAM, LUK_SORT_PARAM];
+ *  chips; carried across they would filter / reorder another board.
+ *  2026-12-22: + the 🏁 side picker (`side`, luk shorts spec §3.8) — Luk's own meaning, never carried across. */
+export const LUK_OWN_PARAMS: ReadonlyArray<string> = [LUK_SUB_PARAM, LUK_SPAN_PARAM, LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SIDE_PARAM];
 const isGajjalaTab = (t: string | null): boolean => !!t && (GAJJALA_TABS as ReadonlyArray<string>).includes(t);
 
 /** True for the ONE click the strip handles itself: an unmodified primary

@@ -88,6 +88,12 @@ STEP_KEYS = ("rows", "final", "extended", "written", "not_due", "no_time", "no_e
              "deferred_budget", "deferred_daily", "not_settled", "load_failed", "no_bars", "faulted")
 DEFERRED_TEXT = "not graded yet — Luk's own post-close fetch brought no daily bar"   # the house cache is never read
 PENDING_TEXT = "not graded yet"
+# ↓ 2026-12-22 (spec luk-shorts §3.6): the 🏁 sides — two ledgers, never pooled. A short row routes to short_ledger (the
+# price-reflection adapter + the short words), reached by a function-local import (it imports this module at its top).
+# LEDGER_KEYS is unchanged: a short doc carries no `side` key — its setup names its side.
+SIDE_LONG, SIDE_SHORT = LC.LUK_LEDGER_SIDES
+SIDE_PARAM = "side"
+SIDE_LABELS = {SIDE_LONG: "↑ Long", SIDE_SHORT: "↓ Short"}       # MINE — the 🏁 side chips
 
 
 class LedgerReadError(RuntimeError):
@@ -173,54 +179,65 @@ def _flag_key(m) -> str:
 
 
 # ── rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-def row_of(doc: dict) -> Optional[dict]:
+def row_of(doc: dict, side: str = SIDE_LONG) -> Optional[dict]:
     """A luk_alerts shadow or pushed claim → the row dict | None when the doc is not a row (a state outside ROW_STATES,
     a `#state` refusal, an id that is not the house key of its own state — the shadow key for "shadow", the claim key
-    for "pushed" — of its own date / symbol / setup, a setup not his, a date before the record)."""
+    for "pushed" — of its own date / symbol / setup, a setup not his, a date before the record).
+    ↓ side "short" (2026-12-22): a luk_short_alerts claim — state exactly "shadow" under the shadow key, a setup in
+    LC.LUK_SHORT_SETUPS, plan = plan_of(stop, trigger) (the stop ABOVE the trigger), the ↓ Shorts sub's url. Every row
+    carries its "side" (an internal routing key; no served row gains it)."""
+    short = side == SIDE_SHORT
     state = doc.get("state") if isinstance(doc, dict) else None
-    if state not in ROW_STATES:
+    if state not in ((STATE_SHADOW,) if short else ROW_STATES):
         return None
     sym = str(doc.get("symbol") or "").upper()
     setup = doc.get("setup")
     d = _as_date(doc.get("date")) if isinstance(doc.get("date"), str) else None
-    if not sym or setup not in LC.SETUPS or d is None or d < record_from():
+    if not sym or setup not in (LC.LUK_SHORT_SETUPS if short else LC.SETUPS) or d is None or d < record_from():
         return None
     want = GA.shadow_key(d, sym, setup, LUK) if state == STATE_SHADOW else GA.claim_key(d, sym, setup, LUK)
     if str(doc.get("_id") or "") != want:
         return None
     at = _parse_at(doc.get("at")) or _parse_at(doc.get("claimed_at"))
-    plan, r = plan_of(doc.get("trigger"), doc.get("stop"))
+    plan, r = plan_of(doc.get("stop"), doc.get("trigger")) if short else plan_of(doc.get("trigger"), doc.get("stop"))
     t, s = _num(doc.get("trigger")), _num(doc.get("stop"))
     r_pct = round(float(_D(r) / _D(t) * 100), 4) if plan == PLAN_OK else None
     return {"id": row_id(d.isoformat(), sym, setup), "date": d.isoformat(), "symbol": sym, "setup": setup,
             "at_utc": at, "at_et": at.astimezone(ET).strftime("%H:%M") if at else None, "rang": rang_of(d, at),
             "trigger": t, "stop": s, "r_usd": r, "r_pct": r_pct, "plan": plan,
             "price_at_alert": _num(doc.get("price")), "frame": doc.get("frame"),
-            "url": f"/chart-maps?tab={LUK.tab}&sub={setup}&focus={sym}", "line": LINE_OF[state],
-            "push_state": state}
+            "url": f"/chart-maps?tab={LUK.tab}&sub={LC.LUK_SHORT_SUB if short else setup}&focus={sym}",
+            "line": LINE_OF[state], "push_state": state, "side": SIDE_SHORT if short else SIDE_LONG}
 
 
 def _sort_key(row: dict) -> tuple:
     d = _as_date(row.get("date"))
     at = row.get("at_utc")
-    order = {s: i for i, s in enumerate(LC.SETUPS)}
+    order = {s: i for i, s in enumerate(tuple(LC.SETUPS) + tuple(LC.LUK_SHORT_SETUPS))}
     return (-(d.toordinal() if d else 0), 0 if at else 1, -(at.timestamp() if at else 0.0), row.get("symbol") or "",
             order.get(row.get("setup"), len(order)))
 
 
-def rows_for(sessions, store) -> list:
+def rows_for(sessions, store, side: str = SIDE_LONG) -> list:
     """Every shadow or pushed A+ claim on these ET sessions (clipped to ≥ LUK_RECORD_FROM) as row dicts, ordered
-    (date desc, at desc, symbol, SETUPS order). Raises LedgerReadError when luk_alerts cannot be read."""
+    (date desc, at desc, symbol, SETUPS order). Raises LedgerReadError when luk_alerts cannot be read.
+    ↓ side "short" (2026-12-22): the luk_short_alerts shadow claims (`store.short_alert_rows`; None or no such reader →
+    LedgerReadError) — never luk_alerts, so the two sides are never pooled."""
     days = clip(sessions)
     if not days:
         return []
-    docs = store.alert_rows(days)
+    short = side == SIDE_SHORT
+    if short:
+        reader = getattr(store, "short_alert_rows", None)
+        docs = reader(days) if callable(reader) else None
+    else:
+        docs = store.alert_rows(days)
     if docs is None:
-        raise LedgerReadError("luk_alerts could not be read")
+        raise LedgerReadError("luk_short_alerts could not be read" if short else "luk_alerts could not be read")
     out, seen = [], set()
     for doc in docs:
         try:
-            row = row_of(doc)
+            row = row_of(doc, SIDE_SHORT if short else SIDE_LONG)
         except Exception as exc:                                # noqa: BLE001
             log.warning("luk ledger: unreadable alert doc %s: %s", (doc or {}).get("_id"), type(exc).__name__)
             continue
@@ -390,14 +407,21 @@ def _default_fetch(sym: str):
 
 def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, fetch_daily: Optional[Callable] = None,
                max_loads: Optional[int] = None, budget_sec: Optional[float] = None,
-               clock: Optional[Callable] = None, dry: bool = False) -> dict:
+               clock: Optional[Callable] = None, dry: bool = False, side: str = SIDE_LONG) -> dict:
     """Extend every open row's walk through each session that has CLOSED (now ≥ close + BAR_SETTLE_SEC), oldest first.
     A session needs its 1-minute bars (`load_day(sym, d)` → (bars, provider_failed); memo; counted loads["minute"])
     and, unless the stop printed that day, its daily close / 9 EMA through `daily.closed_through` (Luk's own post-close
     fetch, ONE counted load; the house cache is never read). loads["minute"] + loads["daily"] never pass `max_loads`; the loop never runs past
     `budget_sec`. A row that cannot be extended is DEFERRED (counted by cause) and retried on the next call. `dry` →
-    nothing written. -> the step summary (STEP_KEYS + loads, open, sessions, read_fault, dry)."""
+    nothing written. -> the step summary (STEP_KEYS + loads, open, sessions, read_fault, dry).
+    ↓ side "short" (2026-12-22): the luk_short_alerts rows, graded by the same loop through short_ledger's reflection
+    adapter (`SL.fill` / `SL.walk`) into the same luk_ledger with today's keys."""
     now = _aware(now)
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        fill_fn, walk_fn = SL.fill, SL.walk
+    else:
+        fill_fn, walk_fn = fill, walk
     clock = clock or time.monotonic
     cap = int(LC.LUK_GRADE_MAX_LOADS if max_loads is None else max_loads)
     budget = float(LC.LUK_GRADE_BUDGET_SEC if budget_sec is None else budget_sec)
@@ -413,7 +437,7 @@ def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, fet
     if not sessions:
         return out
     try:
-        rows = rows_for(sessions, store)
+        rows = rows_for(sessions, store, side=side)
     except LedgerReadError:
         out["read_fault"] = True
         return out
@@ -521,7 +545,7 @@ def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, fet
                     defer(status)
                     break
                 if f is None:
-                    f = fill(row, bars)
+                    f = fill_fn(row, bars)
                     if f is None:
                         f = {"entry": NO_ENTRY}
                         out["no_entry"] += 1
@@ -529,8 +553,8 @@ def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, fet
                         break
                     changed = True
                 rth = _rth_bars(bars, d)
-                intraday = walk(row, f, [{"date": d.isoformat(), "bars": rth, "close": None, "ema9_close": None}],
-                                prior=w)
+                intraday = walk_fn(row, f, [{"date": d.isoformat(), "bars": rth, "close": None, "ema9_close": None}],
+                                   prior=w)
                 if intraday.get("exit") == EXITS[0]:
                     w = intraday
                     out["extended"] += 1
@@ -540,8 +564,8 @@ def grade_step(store, now: datetime, *, load_day: Optional[Callable] = None, fet
                 if facts is None:
                     defer(why)
                     break
-                w = walk(row, f, [{"date": d.isoformat(), "bars": rth, "close": facts["close"],
-                                   "ema9_close": facts["ema9_close"]}], prior=w)
+                w = walk_fn(row, f, [{"date": d.isoformat(), "bars": rth, "close": facts["close"],
+                                      "ema9_close": facts["ema9_close"]}], prior=w)
                 graded_from = {"daily_cached_at": facts.get("daily_cached_at"), "date": d.isoformat()}
                 out["extended"] += 1
                 changed = True
@@ -639,12 +663,20 @@ def partials_text() -> str:
     return " and ".join(parts) if len(parts) <= 2 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def title_text() -> str:
+def title_text(side: str = SIDE_LONG) -> str:
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        return SL.WORDS["title"]
     return TITLE.format(from_=record_from().isoformat())
 
 
-def rule_text() -> str:
-    """The ⓘ text + (2026-11-02) the one-count-per-stock-per-day rule (gajjala.ledger.DUP_RULE_TEXT, imported)."""
+def rule_text(side: str = SIDE_LONG) -> str:
+    """The ⓘ text + (2026-11-02) the one-count-per-stock-per-day rule (gajjala.ledger.DUP_RULE_TEXT, imported).
+    ↓ side "short": the short rule (short_ledger.WORDS), the stop cap LC.LUK_STOP_MAX_PCT by name."""
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        return (SL.WORDS["rule"].format(settle=int(GC.BAR_SETTLE_SEC), ema=_ema_n(), partials=partials_text(),
+                                        lag=_lag_min(), cap=float(LC.LUK_STOP_MAX_PCT)) + " " + DUP_RULE_TEXT)
     return (RULE_TEXT.format(settle=int(GC.BAR_SETTLE_SEC), ema=_ema_n(), partials=partials_text(), lag=_lag_min())
             + " " + DUP_RULE_TEXT)
 
@@ -654,13 +686,20 @@ def honesty() -> str:
     return HONESTY_LIVE if VL.push_mode() == "live" else HONESTY_SHADOW
 
 
-def empty_text() -> str:
-    """The empty-span sentence of the mode (read at call time)."""
+def empty_text(side: str = SIDE_LONG) -> str:
+    """The empty-span sentence of the mode (read at call time). ↓ short: always the shadow words (no short alert)."""
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        return SL.WORDS["empty"]
     return EMPTY_TEXT_LIVE if VL.push_mode() == "live" else EMPTY_TEXT_SHADOW
 
 
-def honesty_text(n_weeks: int) -> str:
-    """The mode's honesty + (2026-11-02) DUP_RULE_TEXT, appended AFTER .format (his words carry no brace)."""
+def honesty_text(n_weeks: int, side: str = SIDE_LONG) -> str:
+    """The mode's honesty + (2026-11-02) DUP_RULE_TEXT, appended AFTER .format (his words carry no brace).
+    ↓ short: the short honesty (shadow only, the under-count), whatever the push mode."""
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        return SL.WORDS["honesty"].format(floor=int(LC.MEASURE_FLOOR_WEEKS), n=int(n_weeks)) + " " + DUP_RULE_TEXT
     return honesty().format(floor=int(LC.MEASURE_FLOOR_WEEKS), n=int(n_weeks), since=LC.LUK_LIVE_SINCE,
                             words=LC.LUK_LIVE_WORDS) + " " + DUP_RULE_TEXT
 
@@ -674,6 +713,10 @@ def flags_text(w: Optional[dict]) -> str:
 def plan_text(row: dict) -> Optional[str]:
     if row.get("plan") != PLAN_OK:
         return NO_PLAN_TEXT.get(row.get("plan"))
+    if row.get("side") == SIDE_SHORT:
+        from . import short_ledger as SL
+        return SL.WORDS["plan"].format(trigger=_px(row["trigger"]), stop=_px(row["stop"]), pct=float(row["r_pct"]),
+                                       r=f"{float(row['r_usd']):.2f}")
     return PLAN_TEXT.format(trigger=_px(row["trigger"]), stop=_px(row["stop"]), pct=float(row["r_pct"]),
                             r=f"{float(row['r_usd']):.2f}")
 
@@ -712,8 +755,13 @@ def cells(row: dict, doc: Optional[dict]) -> dict:
     doc = doc if isinstance(doc, dict) and doc.get("version") == GRADE_VERSION else {}
     f = doc.get("fill") if isinstance(doc.get("fill"), dict) else {}
     w = doc.get("walk") if isinstance(doc.get("walk"), dict) else None
+    short = row.get("side") == SIDE_SHORT                     # ↓ 2026-12-22: the short words + the short R
+    if short:
+        from . import short_ledger as SL
+    words = SL.WORDS if short else {}
+    pct = float(row.get("r_pct") or 0.0)
     if f.get("entry") == FILLED:
-        fill_text = FILL_TEXT.format(px=_px(f.get("fill_px")), hhmm=_hhmm(f.get("fill_t")) or "—")
+        fill_text = (words.get("fill") or FILL_TEXT).format(px=_px(f.get("fill_px")), hhmm=_hhmm(f.get("fill_t")) or "—")
     elif st == NO_ENTRY:
         fill_text = NO_ENTRY_TEXT
     elif st in (NO_PLAN, NO_RISK):
@@ -725,17 +773,20 @@ def cells(row: dict, doc: Optional[dict]) -> dict:
     exit_text, r = "", None
     if st == "stopped":                                       # 2026-11-11: ALWAYS from the fill, never the stored R
         r = stop_r(row.get("trigger"), row.get("stop"), f.get("fill_px"))
+        if row.get("side") == SIDE_SHORT:                     # [C2] a short plan: the reflection's R, from the fill
+            r = SL.stop_r(row.get("trigger"), row.get("stop"), f.get("fill_px"))
         hhmm = _hhmm(w.get("exit_t")) or "—"
-        exit_text = (EXIT_STOP_TEXT.format(hhmm=hhmm, r=_r_text(r)) if r is not None
-                     else EXIT_STOP_NO_R_TEXT.format(hhmm=hhmm))
+        exit_text = ((words.get("exit_stop") or EXIT_STOP_TEXT).format(hhmm=hhmm, r=_r_text(r), pct=pct)
+                     if r is not None else EXIT_STOP_NO_R_TEXT.format(hhmm=hhmm))
     elif st == EXITS[1]:
         r = float(w["r"])
-        exit_text = EXIT_EMA9_TEXT.format(ema=_ema_n(), md=_md(w.get("exit_date")), r=_r_text(r),
-                                          sessions=_plural(int(w.get("sessions") or 0), "session", "sessions"))
+        exit_text = (words.get("exit_ema9") or EXIT_EMA9_TEXT).format(
+            ema=_ema_n(), md=_md(w.get("exit_date")), r=_r_text(r), pct=pct,
+            sessions=_plural(int(w.get("sessions") or 0), "session", "sessions"))
     elif st == OPEN:
         if w and _num(w.get("r_now")) is not None:
-            exit_text = EXIT_OPEN_TEXT.format(r=_r_text(w["r_now"]),
-                                              sessions=_plural(int(w.get("sessions") or 0), "session", "sessions"))
+            exit_text = (words.get("exit_open") or EXIT_OPEN_TEXT).format(
+                r=_r_text(w["r_now"]), pct=pct, sessions=_plural(int(w.get("sessions") or 0), "session", "sessions"))
         else:
             exit_text = PENDING_TEXT
     bucket = bucket_of(st, r)
@@ -750,7 +801,7 @@ def cells(row: dict, doc: Optional[dict]) -> dict:
             "sessions": (int(w.get("sessions") or 0) if w else 0),
             **{_flag_key(m): bool(w and w.get(_flag_key(m))) for m in LC.LUK_PARTIAL_R},
             "rang_text": rang_text(row), "plan_text": plan_text(row), "fill_text": fill_text,
-            "exit_text": exit_text, "flags_text": ft, "tape_id": row["id"],
+            "exit_text": exit_text, "flags_text": ft, "tape_id": None if short else row["id"],   # [C4] no short tape
             # 🏁 like 🚩's (2026-11-02, spec luk-track §3.3.4) — additive: the 🚩 row keys the shared table reads
             "key": row["id"].replace("|", "-"), "setup_label": setup_label(row["setup"]), "kind": KIND, "line": line,
             "kind_text": KIND_TEXT_LIVE if line == LINES[0] else KIND_TEXT_SHADOW,
@@ -768,10 +819,14 @@ def cells(row: dict, doc: Optional[dict]) -> dict:
 
 
 def setup_label(setup: str) -> str:
-    """"↩️ Pullback reversal" — the setup's emoji + label from LC.SUBS (never retyped)."""
+    """"↩️ Pullback reversal" — the setup's emoji + label from LC.SUBS (never retyped); a short setup (not in SUBS) →
+    LC.LUK_SHORT_LABELS ("↘️ Pullback short", never the raw key)."""
     for key, emoji, label in LC.SUBS:
         if key == setup:
             return f"{emoji} {label}".strip()
+    if setup in LC.LUK_SHORT_LABELS:
+        emoji, label = LC.LUK_SHORT_LABELS[setup]
+        return f"{emoji} {label}".strip()
     return str(setup)
 
 
@@ -817,13 +872,13 @@ def _trade_facts(row: dict, doc: Optional[dict]) -> Optional[dict]:
             elif w.get("exit") == EXITS[1]:
                 xd = _as_date(w.get("exit_date"))
                 decided_t = close_utc(xd) if xd is not None else None
-    order = {s: i for i, s in enumerate(LC.SETUPS)}
+    order = {s: i for i, s in enumerate(tuple(LC.SETUPS) + tuple(LC.LUK_SHORT_SETUPS))}
     return {"id": row["id"], "group": (row["date"], row["symbol"], row.get("line")), "at": _aware(at),
             "filled": filled, "fill_t": fill_t, "decided_t": decided_t, "trigger": row.get("trigger"),
             "stop": row.get("stop"), "rank": order.get(row.get("setup"), len(order))}
 
 
-def counts_of(served: list, entry_weeks: int) -> tuple:
+def counts_of(served: list, entry_weeks: int, side: str = SIDE_LONG) -> tuple:
     """(counts, counts_text) over the served rows. mean_r_closed is an operational count, never a measurement.
     🔁 2026-11-02: `n` = every row given (listed); every other tally counts only the COUNTED rows (no `dup_of`);
     `dup` = the duplicates left out, named on the counts line's tail (gajjala.ledger.dup_count_text)."""
@@ -841,7 +896,11 @@ def counts_of(served: list, entry_weeks: int) -> tuple:
     for m in LC.LUK_PARTIAL_R:
         out[_flag_key(m)] = sum(1 for c in served if c.get(_flag_key(m)))
     mean = MEAN_TEXT.format(mean_r=mean_r, closed=len(closed)) if mean_r is not None else MEAN_NONE_TEXT
-    out_text = COUNTS_TEXT.format(n=out["n"], filled=filled, stopped=out["stopped"], ema9=out["ema9_exits"],
+    template = COUNTS_TEXT
+    if side == SIDE_SHORT:
+        from . import short_ledger as SL
+        template = SL.WORDS["counts"]
+    out_text = template.format(n=out["n"], filled=filled, stopped=out["stopped"], ema9=out["ema9_exits"],
                                   ema=_ema_n(), open=out["open"], mean=mean, entry_weeks=int(entry_weeks),
                                   floor=int(LC.MEASURE_FLOOR_WEEKS))
     tail = dup_count_text(n_dup)
@@ -895,12 +954,18 @@ def _chart_cell(rows: list, detail: bool) -> dict:
     return _aplus_cell(_chart_counts(rows), LUK_HK, detail, mid_k="open")
 
 
-def charts_block(shown: list) -> dict:
+def charts_block(shown: list, side: str = SIDE_LONG) -> dict:
     """🥇 the GajjalaAplusCharts-shaped block (spec luk-track §3.3.7) over EVERY row on the span (never the capped
     list): every 🥇 row is an A+ (sent or shadow) in one %, by Luk's exit, under the ONE horizon key LUK_HK (no toggle:
     `horizons` empty). Duplicates (🔁) are out of every count, % and chart; `total` / `n_sent` / `n_shadow` stay row
     counts. Charts: outcomes (one bar) · by_setup (LC.SETUPS order — never by %; only setups with a counted row) ·
-    by_day (dates ascending)."""
+    by_day (dates ascending). ↓ side "short" (2026-12-22): the short words (short_ledger.WORDS) and by_setup over
+    LC.LUK_SHORT_SETUPS."""
+    short = side == SIDE_SHORT
+    if short:
+        from . import short_ledger as SL
+    words = SL.WORDS if short else {}
+    setups = LC.LUK_SHORT_SETUPS if short else LC.SETUPS
     counted = [r for r in shown if not r.get("dup_of")]
     n_dup = len(shown) - len(counted)
     n_sent = sum(1 for r in shown if r.get("line") == LINES[0])
@@ -908,15 +973,16 @@ def charts_block(shown: list) -> dict:
     c = _chart_counts(counted)
     charts: list = []
     if shown:
-        outcomes = {"key": APLUS_CHART_KEYS[0], "title": CHART_TITLES[APLUS_CHART_KEYS[0]],
+        outcomes = {"key": APLUS_CHART_KEYS[0],
+                    "title": words.get("chart_outcomes_title") or CHART_TITLES[APLUS_CHART_KEYS[0]],
                     "bars": [dict(_aplus_cell(c, LUK_HK, True, mid_k="open"), key=LUK_HK,
-                                  label=OUTCOME_LABEL.format(ema=_ema_n()))]}
+                                  label=(words.get("outcome_label") or OUTCOME_LABEL).format(ema=_ema_n()))]}
         by_s: dict = {}
         for r in counted:
             by_s.setdefault(r["setup"], []).append(r)
         by_setup = {"key": APLUS_CHART_KEYS[1], "title": CHART_TITLES[APLUS_CHART_KEYS[1]],
                     "rows": [{"key": k, "label": setup_label(k), LUK_HK: _chart_cell(by_s[k], False)}
-                             for k in LC.SETUPS if k in by_s]}
+                             for k in setups if k in by_s]}
         by_d: dict = {}
         for r in counted:
             by_d.setdefault(r["date"], []).append(r)
@@ -924,16 +990,19 @@ def charts_block(shown: list) -> dict:
                   "cols": [{"key": d_iso, "label": _dow_md(_as_date(d_iso)), LUK_HK: _chart_cell(by_d[d_iso], False)}
                            for d_iso in sorted(by_d)]}
         charts = [outcomes, by_setup, by_day]
-        counts_text = {LUK_HK: _counts_text(c, "same", False, lead=CHARTS_LEAD, dup=n_dup)}
+        counts_text = {LUK_HK: _counts_text(c, "same", False, lead=words.get("charts_lead") or CHARTS_LEAD,
+                                            dup=n_dup)}
         split_text = CHARTS_SPLIT.format(sent=n_sent) + (
             " · " + CHARTS_SPLIT_SHADOW.format(n=n_shadow) if n_shadow > 0 else "")
         empty = None
     else:
         counts_text = split_text = None
-        empty = CHARTS_EMPTY_TEXT
-    return {"title": CHARTS_TITLE, "total": len(shown), "n_sent": n_sent, "n_shadow": n_shadow, "n_dup": n_dup,
+        empty = words.get("charts_empty") or CHARTS_EMPTY_TEXT
+    return {"title": words.get("charts_title") or CHARTS_TITLE, "total": len(shown), "n_sent": n_sent,
+            "n_shadow": n_shadow, "n_dup": n_dup,
             "counts": {LUK_HK: c}, "counts_text": counts_text, "split_text": split_text, "replayed_note": None,
-            "more_text": None, "empty_text": empty, "honesty": CHARTS_HONESTY, "horizons": [],
+            "more_text": None, "empty_text": empty, "honesty": words.get("charts_honesty") or CHARTS_HONESTY,
+            "horizons": [],
             "horizon_default": LUK_HK, "charts": charts, "days": []}
 
 
@@ -978,50 +1047,79 @@ def _days_capped(shown: list) -> tuple:
     return days, listed
 
 
-def _static_keys() -> dict:
-    return {"heads": [{"key": k, "label": lab} for k, lab in HEADS], "views": views_block(),
+def _static_keys(side: str = SIDE_LONG) -> dict:
+    """The block's fixed keys. ↓ short [C4]: `views` None — the shared 🏁 table draws no Tape column (no short tape)."""
+    return {"heads": [{"key": k, "label": lab} for k, lab in HEADS],
+            "views": None if side == SIDE_SHORT else views_block(),
             "category_param": CATEGORY_PARAM, "category_empty_text": CATEGORY_EMPTY_TEXT, "sorts": _sorts(),
             "sort_param": SORT_PARAM, "sort_default": SORT_KEYS[0], "bucket_order": list(BUCKETS)}
 
 
-def served_block(store, session, now, *, span: str = "") -> dict:
+def served_block(store, session, now, *, span: str = "", side: str = "") -> dict:
     """The 🏁 block the tab serves (Mongo only): title, rule_text, honesty, span / spans, counts + counts_text,
     days [{date, label, rows}], n_rows, empty_text, fault (+ fault_text) — and (2026-11-02, 🏁 like 🚩's) heads, views,
     categories, sorts, bucket order, more_text and the `charts` block, every row 🚩-shaped. ORDER (spec §3.3.6): every
     row on the span → 🔁 dedupe marks → counts / categories / charts over EVERY row on the span → only THEN the list is
     capped (LUK_LEDGER_ROWS_MAX, oldest cut first, more_text). n_rows = rows on the span (== counts.n; == rows listed
-    under the cap)."""
+    under the cap).
+    ↓ 2026-12-22 (spec luk-shorts §3.6) `side` — one of LC.LUK_LEDGER_SIDES, else LC.LUK_LEDGER_SIDE_DEFAULT (an
+    unknown side, "all" included, serves the default): rows, the docs join, 🔁, counts, entry weeks, categories, charts
+    and the cap over THAT side's rows only — two ledgers, never pooled [C8]. Added keys on both sides: side, side_param,
+    sides [{key, label, n}] (n = that side's rows on the span; None when its claims could not be read — the other
+    side's read sits in its own try), side_note (None on long). On long every other key is today's."""
     now = _aware(now)
     session = _as_date(session) or now.astimezone(ET).date()
+    side_k = side if side in LC.LUK_LEDGER_SIDES else LC.LUK_LEDGER_SIDE_DEFAULT
     spans = list(LC.LUK_LEDGER_SPANS)
     span_k = span if span in spans else LC.LUK_LEDGER_SPAN_DEFAULT
-    base = {"title": title_text(), "rule_text": rule_text(), "span": span_k, "spans": spans,
-            "empty_text": empty_text(), "fault": False, "fault_text": None, "record_from": record_from().isoformat()}
+    base = {"title": title_text(side_k), "rule_text": rule_text(side_k), "span": span_k, "spans": spans,
+            "empty_text": empty_text(side_k), "fault": False, "fault_text": None,
+            "record_from": record_from().isoformat()}
     record = record_sessions(max(session, now.astimezone(ET).date()))
+    want = {d.isoformat() for d in span_sessions(span_k, session, record)}
+    n_by: dict = {}
+    for other in LC.LUK_LEDGER_SIDES:                                         # the other side's chip count, own try
+        if other == side_k:
+            continue
+        try:
+            n_by[other] = sum(1 for r in rows_for(record, store, side=other) if r["date"] in want)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("luk ledger: the %s side could not be counted: %s", other, type(exc).__name__)
+            n_by[other] = None
+
+    def side_keys(n_self) -> dict:
+        note = None
+        if side_k == SIDE_SHORT:
+            from . import short_ledger as SL
+            note = SL.WORDS["side_note"].format(ema=_ema_n(), cap=float(LC.LUK_STOP_MAX_PCT))
+        ns = dict(n_by, **{side_k: n_self})
+        return {"side": side_k, "side_param": SIDE_PARAM,
+                "sides": [{"key": k, "label": SIDE_LABELS.get(k, k), "n": ns.get(k)} for k in LC.LUK_LEDGER_SIDES],
+                "side_note": note}
     try:
-        rows = rows_for(record, store)
+        rows = rows_for(record, store, side=side_k)
         docs_l = store.ledger_docs(record) if record else []
         if docs_l is None:
             raise LedgerReadError("luk_ledger could not be read")
     except LedgerReadError:
-        out, text = counts_of([], 0)
-        return dict(base, honesty=honesty_text(0), counts=out, counts_text=text, days=[], n_rows=0, fault=True,
-                    fault_text=FAULT_TEXT, categories=_categories([]), more_text=None, charts=charts_block([]),
-                    **_static_keys())
+        out, text = counts_of([], 0, side=side_k)
+        return dict(base, honesty=honesty_text(0, side=side_k), counts=out, counts_text=text, days=[], n_rows=0,
+                    fault=True, fault_text=FAULT_TEXT, categories=_categories([]), more_text=None,
+                    charts=charts_block([], side=side_k), **_static_keys(side_k), **side_keys(None))
     docs = {d.get("_id"): d for d in docs_l if isinstance(d, dict)}
     served_all = [track_row(r, docs.get(r["id"])) for r in rows]
     weeks = entry_weeks(served_all)
-    want = {d.isoformat() for d in span_sessions(span_k, session, record)}
     shown = [c for c in served_all if c["date"] in want]                       # (1) every row on the span
     mark_dups(shown, docs, {r["id"]: r for r in rows})                          # (2) 🔁 the one engine
-    counts, text = counts_of(shown, weeks)                                      # (3) every row on the span
+    counts, text = counts_of(shown, weeks, side=side_k)                         # (3) every row on the span
     categories = _categories(shown)                                             # (4) every row on the span
-    charts = charts_block(shown)
+    charts = charts_block(shown, side=side_k)
     days, listed = _days_capped(shown)                                          # (5) only now the list is cut
     cut = len(shown) - listed
     more_text = MORE_TEXT.format(n=cut, total=len(shown)) if cut > 0 else None
-    return dict(base, honesty=honesty_text(weeks), counts=counts, counts_text=text, days=days, n_rows=len(shown),
-                categories=categories, more_text=more_text, charts=charts, **_static_keys())
+    return dict(base, honesty=honesty_text(weeks, side=side_k), counts=counts, counts_text=text, days=days,
+                n_rows=len(shown), categories=categories, more_text=more_text, charts=charts,
+                **_static_keys(side_k), **side_keys(len(shown)))
 
 
 
@@ -1062,7 +1160,7 @@ def card_trades(store, session) -> dict:
             "through_date": w.get("through_date") or None}
     return out
 
-__all__ = ["ROW_ID", "EXITS", "OPEN", "LEDGER_KEYS", "STATE_SHADOW", "STATE_PUSHED", "ROW_STATES", "LINE_OF", "GRADE_VERSION", "LedgerReadError", "row_id", "row_of",
+__all__ = ["SIDE_LONG", "SIDE_SHORT", "SIDE_PARAM", "SIDE_LABELS", "ROW_ID", "EXITS", "OPEN", "LEDGER_KEYS", "STATE_SHADOW", "STATE_PUSHED", "ROW_STATES", "LINE_OF", "GRADE_VERSION", "LedgerReadError", "row_id", "row_of",
            "rows_for", "fill", "fill_window", "stop_r", "walk", "grade_step", "served_block", "title_text", "rule_text",
            "honesty", "empty_text", "honesty_text", "flags_text", "cells", "counts_of", "state_of", "record_from", "record_sessions", "clip",
            "bucket_of", "setup_label", "track_row", "charts_block", "views_block", "mark_dups", "LUK_HK", "HEADS",

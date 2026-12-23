@@ -61,13 +61,14 @@ _THOUSAND, _MILLION, _BILLION = 1_000, 1_000_000, 1_000_000_000   # units, not r
 SECTIONS = (
     ("who", "Who he is", ("R1", "R2")),
     ("scans", "The three scans", ("U2", "U4", "U5", "U6", "U1", "U8")),
-    ("tiers", "Watchlist tiers", ("U3",)),
+    ("tiers", "Watchlist tiers", ("U9", "U10", "U3")),          # 2026-12-22: his 50 / 150 tiers first, 2025's U3 kept
     ("where", "Where he buys", ("E1", "E8", "E5")),
     ("trigger", "The trigger", ("E2", "E3", "E6", "E7", "E4")),
     ("stop", "The stop", ("S1", "S2", "S3", "S4")),
     ("exits", "Exits — stated, computed only for grading", ("X1", "X2", "X3", "X4", "X5", "X6")),
-    ("sizing", "Sizing — listed, never applied", ("Z1", "Z2", "Z3", "Z4")),
-    ("market", "Market — a state word, never a gate", ("M1", "M2", "M3", "M3-paraphrase")),
+    ("shorts", "Shorts — his words (2026)", tuple("SH%d" % i for i in range(1, 11))),   # 2026-12-22 (-XRflzsd2H0)
+    ("sizing", "Sizing — listed, never applied", ("Z1", "Z2", "Z3", "Z4", "Z5")),
+    ("market", "Market — a state word, never a gate", ("M1", "M2", "M3", "M3-paraphrase", "M4", "M5")),
     ("considerations", "His considerations, not applied", ("U7",)),
     ("formulas", "Formulas computed here", ()),
     ("his_calls", "The 15 HIS CALLs (SYNTHESIS §D)", tuple("H%d" % i for i in range(1, 16))),
@@ -186,8 +187,62 @@ def sizing_example_item(z2: Optional[dict] = None) -> dict:
             "kind": KIND_HIS, "verbatim": False}
 
 
+def _frame_min(frame: str) -> int:
+    """"5m" → 5 — the minutes of a frame constant (LC.LUK_SHORT_TRIGGER_FRAME, LC.LUK_PARABOLIC_TRIGGER_FRAME)."""
+    return int(str(frame).rstrip("m"))
+
+
+def _short_formula_rows() -> tuple:
+    """F11-F22 — the ↓ Shorts formulas that are ours (2026-12-22, luk_shorts spec §3.2 / §7 #31-#46), every number from
+    LC by name at call time."""
+    b50, look = LC.LUK_SHORT_BREAK_EMA, LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS
+    p9, p21 = LC.LUK_SHORT_PULLBACK_EMAS
+    m5, m1 = _frame_min(LC.LUK_SHORT_TRIGGER_FRAME), _frame_min(LC.LUK_PARABOLIC_TRIGGER_FRAME)
+    t50, t150 = LC.LUK_TIER_EMAS
+    lo, hi = LC.LUK_WATCH_PXVOL_SPLIT_USD
+    qqq, iwm = LC.LUK_INDEX_SYMBOLS
+    fb = LC.LUK_FAILED_BREAKOUT_SESSIONS
+    mult = LC.LUK_PARABOLIC_ADR_MULT
+    vehicles = "; ".join("%s → %s" % (k, v) for k, v in LC.LUK_SHORT_VEHICLES.items())
+    return (
+        ("F11", "\"Lost the %d EMA\" = the last daily close under the daily %d EMA, the run of such closes no longer "
+         "than %d sessions (his \"first breakdown\" names no window)" % (b50, b50, look), "HIS CALL #31"),
+        ("F12", "The trend test = the daily %d EMA under the %d EMA and falling (under its own value one session "
+         "earlier) — his words name the %d falling, not the %d" % (p9, p21, p9, p21), "HIS CALL #32"),
+        ("F13", "The rally = today's regular-session high at or over the prior close's daily %d EMA, exact, no "
+         "tolerance; the breakdown candle is a LATER %d-minute candle than the rally candle and must close inside the "
+         "first %d minutes" % (p9, m5, LC.LUK_TRIGGER_WINDOW_END_MIN), "HIS CALL #33"),
+        ("F14", "The short stop = the regular-session high of day; more than %s%% above the trigger is listed, not A+ "
+         "(the cap only: no half-ADR cap, no entry-candle switch, no no-chase test, and no minimum risk — one R can be "
+         "very small)" % _g(LC.LUK_STOP_MAX_PCT), "HIS CALL #34, #47"),
+        ("F15", "The weekly %d EMA counts the week in progress as a bar; the parabolic multiple = the %% above it ÷ the "
+         "%d-session ADR, at or over %d (from one gold trade)" % (LC.LUK_WEEKLY_EMA, LC.LUK_ADR_SESSIONS, mult),
+         "HIS CALL #35"),
+        ("F16", "The parabolic trigger = a %d-minute close under the VWAP anchored at the regular open that also trades "
+         "under the previous candle's low, inside the first %d minutes; the trigger price = that previous low"
+         % (m1, LC.LUK_PARABOLIC_WINDOW_MIN), "HIS CALL #36"),
+        ("F17", "Chips only: \"failed breakout\" = a high over the prior %d sessions' high that closed back at or under "
+         "it, within the last %d sessions; \"after a parabolic run\" = the multiple at or over %d on any of the last %d "
+         "closes" % (fb, fb, mult, look), "HIS CALL #37"),
+        ("F18", "The short universe = the long shortlist + Mediocre / Lag names with daily facts + the ETF list; at most "
+         "%d names read per pass — carried short cards first, then parabolic names, then the names nearest their daily "
+         "%d EMA" % (LC.LUK_SHORT_SHORTLIST_MAX, p9), "HIS CALL #38"),
+        ("F19", "The ETF list: %s by your answer, %s his charts (types %s); the inverse ETF he buys is a word on its "
+         "chart's card (%s), never carded unless your list names it — a short card on an inverse ETF is a bet that its "
+         "sector rises" % (", ".join(LC.LUK_SHORT_ETFS_ASKED), " and ".join(LC.LUK_SHORT_ETFS_HIS),
+                           " and ".join(sorted(LC.LUK_SHORT_ETF_TYPES)), vehicles), "HIS CALL #39"),
+        ("F20", "Tiers on the %d / %d EMA: a close exactly on an EMA is Mediocre; under %d daily bars a name has no "
+         "tier; the $-volume chip reads the prior day's close × volume against %s and %s"
+         % (t50, t150, t150, _usd(lo), _usd(hi)), "HIS CALL #43"),
+        ("F21", "The %s word shows when %s is under its %d EMA while %s is over its own; the tier counts cover the "
+         "names on his three screens" % (iwm, iwm, LC.LUK_INDEX_TREND_EMA, qqq), "HIS CALL #44"),
+        ("F22", "A pullback short whose trigger sits at or over the prior close's daily %d EMA is listed, never an A+"
+         % b50, "HIS CALL #46"),
+    )
+
+
 def formula_items() -> list:
-    """The MINE formulas (spec §7 #7, #10, #11, #12) — every number from LC."""
+    """The MINE formulas (spec §7 #7, #10, #11, #12; 2026-12-22 ↓ shorts #31-#46) — every number from LC."""
     rows = (
         ("F1", "1-week volatility = the mean of (high − low) ÷ close over %d sessions" % LC.LUK_VOL_1W_SESSIONS,
          "HIS CALL #10"),
@@ -199,12 +254,14 @@ def formula_items() -> list:
         ("F6", "Hourly bars = regular-session minutes only, clock-anchored (his TradingView anchors the open)",
          "HIS CALL #7"),
         ("F7", "Low of day = the regular-session low (premarket excluded)", "HIS CALL #7"),
-        ("F8", "\"US\" on his frames = common stock + ADRs; ETFs, warrants and units out", "HIS CALL #11"),
+        ("F8", "\"US\" on his frames = common stock + ADRs; ETFs, warrants and units out on the long side; %s types "
+         "allowed on the short side (your call 2026-12-22)" % " and ".join(sorted(LC.LUK_SHORT_ETF_TYPES)),
+         "HIS CALL #11"),
         ("F9", "A market cap not in the house cache → the row is kept with \"cap unknown — not filtered\"",
          "HIS CALL #12"),
         ("F10", "A daily bar is a closed day only when cached at least %d s after the %s ET close"
          % (LC.LUK_DAILY_TRUST_AFTER_SEC, _hhmm(LC.LUK_FILL_TO_ET)), "HIS CALL #27"),
-    )
+    ) + _short_formula_rows()
     return [{"id": i, "text": t, "cite_text": MINE_CITE.format(h=h), "url": None, "kind": KIND_MINE,
              "verbatim": False} for i, t, h in rows]
 
@@ -238,6 +295,22 @@ def all_items(pb: Optional[dict] = None) -> list:
     return [it for s in pb.get("sections") or [] for it in s.get("items") or []]
 
 
+def short_rules_line() -> str:
+    """The ℹ️ ↓ Shorts line (2026-12-22, luk_shorts spec §3.2 [C6, C10]) — every number from LC by name at call time."""
+    p9, p21 = LC.LUK_SHORT_PULLBACK_EMAS
+    return ("↓ Shorts (display only, recorded in shadow, never sent): pullback short = lost the daily %d EMA within %d "
+            "sessions, the %d EMA falling and under the %d, a rally into the daily %d EMA, then the first later "
+            "%d-minute candle under the previous candle's low inside the first %d minutes, with the trigger still under "
+            "the daily %d EMA; parabolic short = at least %d× its daily range above the weekly %d EMA (from one gold "
+            "trade), a gap up, then a %d-minute close under the open-anchored VWAP that also takes out the previous "
+            "candle's low inside the first %d minutes; stop = the high of day, listed when more than %s%% away. "
+            "UNMEASURED."
+            % (LC.LUK_SHORT_BREAK_EMA, LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS, p9, p21, p9,
+               _frame_min(LC.LUK_SHORT_TRIGGER_FRAME), LC.LUK_TRIGGER_WINDOW_END_MIN, LC.LUK_SHORT_BREAK_EMA,
+               LC.LUK_PARABOLIC_ADR_MULT, LC.LUK_WEEKLY_EMA, _frame_min(LC.LUK_PARABOLIC_TRIGGER_FRAME),
+               LC.LUK_PARABOLIC_WINDOW_MIN, _g(LC.LUK_STOP_MAX_PCT)))
+
+
 def rules_lines() -> list:
     """The ℹ️ Rules panel lines for 🥇 Luk's — every number formatted from chart_maps.luk.constants (and GC's cadence /
     settle) at call time; supply_demand.rules_info wraps them as {"title": "🥇 Luk's", "lines": rules_lines()}."""
@@ -252,9 +325,10 @@ def rules_lines() -> list:
     cad = GC.PASS_CADENCE_SEC // _SEC_PER_MIN
     r1, r2 = LC.LUK_PARTIAL_R
     p1, p2 = LC.LUK_POSITION_PCT
+    n1, n2 = LC.LUK_POSITION_2026_PCT                  # 2026-12-22: his current sizing first, 2025's after
     syms = " and ".join(LC.LUK_INDEX_SYMBOLS)
     return [
-        ("Martin Luk's own published rules (US Investing Championship stock-division winner; he sells nothing), every rule "
+        ("Martin Luk's own published rules (US Investing Championship stock-division winner; he sells no product), every rule "
          "cited line by line on the 📓 Playbook. " + alert_clause() + " UNMEASURED — nothing here trades, sizes or "
          "enters a lane. Not advice."),
         ("☀️ Pre-market screen: market cap > %s, %s, price × volume > %s, 1-week volatility > %s%%, sorted by "
@@ -280,17 +354,17 @@ def rules_lines() -> list:
         ("Stop: the low of day; when the trigger is more than %s%% above it, the %d-minute entry candle's low. A+ needs "
          "the stop within %s%% of the trigger and within %s × the %d-day ADR — wider is listed, not A+."
          % (_g(LC.LUK_LOD_SWITCH_PCT), five, _g(LC.LUK_STOP_MAX_PCT), _g(LC.LUK_STOP_ADR_FRAC), LC.LUK_ADR_SESSIONS)),
-        ("Listed, never A+: more than %s%% above the low of day (his no-chase rule), or a pullback / opening-range "
-         "break after the first %d minutes. A listed card keeps its trigger, stop and R."
-         % (_g(LC.LUK_NO_CHASE_PCT), win)),
         ("A+ = every rule met and the break bar closed: on %d-minute bars the latest closed bar; on %d-minute bars any "
          "bar closed since the previous pass with no stop touch since — a %d-minute trigger is read up to %d minutes "
-         "after its bar closed." % (five, one, one, cad)),
+         "after its bar closed. Listed, never A+: more than %s%% above the low of day (his no-chase rule), or a "
+         "pullback / opening-range break after the first %d minutes. A listed card keeps its trigger, stop and R."
+         % (five, one, one, cad, _g(LC.LUK_NO_CHASE_PCT), win)),
         ("🧭 %s: the %d EMA under the %d EMA = his not-favourable-for-longs read — a word, never a gate."
          % (syms, i9, i21)),
+        short_rules_line(),
         ("🏁 Track record from %s: fill = the first %d-minute bar at least %d s after the alert at or above the "
          "trigger; exit = the stop or the first daily close below the %d EMA; +%dR / +%dR shown as flags. His sizing "
-         "(%s%% risk, %d–%d%% positions) is listed, never applied."
+         "now (%s%% risk, %d–%d%% positions; was %s%%, %d–%d%%) is listed, never applied."
          % (LC.LUK_RECORD_FROM, one, GC.BAR_SETTLE_SEC, LC.LUK_TRAIL_EMAS[0], r1, r2,
-            _g(LC.LUK_RISK_PER_TRADE_PCT), p1, p2)),
+            _g(LC.LUK_RISK_2026_PCT), n1, n2, _g(LC.LUK_RISK_PER_TRADE_PCT), p1, p2)),
     ]

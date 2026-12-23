@@ -37,7 +37,7 @@
 .luk-card { border-radius: 8px; min-width: 0; max-width: 100%; }
 .luk-card.luk-focus { outline: 2px solid var(--gold, #c9a227); outline-offset: 2px; }
 .luk-chip-row { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
-.luk-chip-row .cm-badge, .luk-card .cm-tile-chips .cm-badge, .luk-pills .luk-state, .luk-pills .luk-frame, .luk-pills .luk-not-reread, .luk-pills .luk-not-rung, .luk-pills .luk-trade {
+.luk-chip-row .cm-badge, .luk-card .cm-tile-chips .cm-badge, .luk-pills .luk-state, .luk-pills .luk-frame, .luk-pills .luk-not-reread, .luk-pills .luk-not-rung, .luk-pills .luk-trade, .luk-pills .luk-side {
   white-space: normal; overflow-wrap: anywhere;
 }
 .luk-plan, .luk-criteria li, .luk-why, .luk-pb-item { overflow-wrap: anywhere; }
@@ -107,3 +107,14 @@
 .luk-tr { min-width: 0; }
 .luk-tr .gg-tr-table td { white-space: normal; overflow-wrap: anywhere; }
 .luk-tr .gg-tr-table .ptt__mini-cell { white-space: nowrap; }
+/* 🥇 ↓ 2026-12-22 (luk shorts spec §3.8) — a short card: a red left rule (the served side, never a typed word); the served
+   side / setup words as pills beside the state pill; the 🏁 side chips above the span chips. 📱 430 px: the pills and the
+   chips wrap (the chip-wrap selector list above carries .luk-pills .luk-side; .luk-sides is a .luk-chip-row). */
+.luk-card-short { border-left: 3px solid var(--negative, #ef4444); }
+.luk-side {
+  display: inline-block; padding: 0.08rem 0.45rem; border-radius: 999px; font-weight: 600; min-width: 0;
+  color: var(--negative, #ef4444); border: 1px solid var(--negative, #ef4444);
+}
+.luk-sides { flex-wrap: wrap; min-width: 0; }
+.luk-sides .luk-side-chip { cursor: pointer; text-decoration: none; }
+.luk-sides .luk-side-chip.is-active { font-weight: 700; }

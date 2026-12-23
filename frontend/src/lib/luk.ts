@@ -34,6 +34,10 @@ export const LUK_SPAN_PARAM = 'span';
  *  served `sort_default` ride no param. Dropped crossing into or out of the tab (LUK_OWN_PARAMS). */
 export const LUK_CAT_PARAM = 'cat';
 export const LUK_SORT_PARAM = 'sort';
+/** 🥇 ↓ 2026-12-22 (Ajay: "i think he is also shorting stocks now not just bullish"; his answer 5: "close above the 9") —
+ *  the 🏁 side picker (== backend luk/ledger.served_block `side_param`; the served `sides` chips set it). Sent on the GET
+ *  on the 🏁 sub ONLY (LukBoard); an unknown value serves the default side. Dropped crossing tabs (LUK_OWN_PARAMS). */
+export const LUK_SIDE_PARAM = 'side';
 /** The house focus param (lib/growthArrivals FOCUS_PARAM) — a deep link to one name; the server picks its sub. */
 export const LUK_FOCUS_PARAM = 'focus';
 /** The 🏁 entry-tape route — the SAME payload shape as 🚩's (gajjala.tape.PAYLOAD_KEYS), drawn by GgEntryTape. */
@@ -63,10 +67,16 @@ export type LukSubEntry = { key: string; emoji?: string | null; label: string; n
 export type LukChips = {
   tier_text?: string | null; adr_text?: string | null; cap_text?: string | null; small_cap_text?: string | null;
   confluence_text?: string | null; flush_text?: string | null; window_text?: string | null; screens_text?: string | null;
+  /** 2026-12-22 (luk shorts spec §3.8): the served $-volume chip (long and short cards) and the short card's served
+   *  chips — gap up, the multiple over the weekly EMA, failed breakout, parabolic, the rally, his vehicle and the
+   *  inverse-ETF sentence. Every word is served (backend luk/short_cards.chips); this file types none. */
+  px_vol_text?: string | null; gap_text?: string | null; ext_text?: string | null; fb9_text?: string | null;
+  parabolic_text?: string | null; rally_text?: string | null; vehicle_text?: string | null; inverse_text?: string | null;
 };
-/** The chip keys in the order the card prints them (the spec's §3.10 order). */
+/** The chip keys in the order the card prints them (the spec's §3.10 order; the 2026-12-22 keys after them). */
 export const LUK_CHIP_KEYS: ReadonlyArray<keyof LukChips> = [
   'tier_text', 'adr_text', 'cap_text', 'small_cap_text', 'confluence_text', 'flush_text', 'window_text', 'screens_text',
+  'px_vol_text', 'gap_text', 'ext_text', 'fb9_text', 'parabolic_text', 'rally_text', 'vehicle_text', 'inverse_text',
 ];
 export type LukTile = {
   symbol: string; href?: string | null; setup: string; state: string; state_label: string;
@@ -95,6 +105,9 @@ export type LukTile = {
   ended_vs_text?: string | null;
   /** 🔀 2026-11-15 (SPEC blinker §3.6): the served 9/21 EMA cross blinker of the card's 5-minute frame (curves5). */
   ema_blink?: CmEmaBlink | null;
+  /** 🥇 ↓ 2026-12-22 (luk shorts spec §3.7 / §3.8): the served side key (a short card serves it; a long card may not),
+   *  its served pill words and the served setup label. Display only — a short card serves no live_level / live_fold. */
+  side?: string | null; side_text?: string | null; setup_label?: string | null;
 };
 /** 🏁 the served live-fold rule of one trade card (tab.fold_of rule 4): fold when a FRESH poll answer's `vs.kind` equals
  *  `kind`, the answer's session equals `session` and its `as_of_epoch` is before `until_epoch`. `text` = the served
@@ -156,6 +169,12 @@ export type LukTrackRecord = {
   sorts?: GgTrSort[] | null; sort_param?: string | null; sort_default?: string | null; bucket_order?: string[] | null;
   charts?: GgTrAplus | null;
   more_text?: string | null;
+  /** 🥇 ↓ 2026-12-22 (luk shorts spec §3.6): the served side of this block, its served param name, the served side chips
+   *  (two ledgers, never pooled — `n` null = that side's rows could not be read) and the served side note. A short block
+   *  serves `views: null`, so the shared table draws no Tape column. An older block without them still renders. */
+  side?: string | null; side_param?: string | null;
+  sides?: Array<{ key: string; label: string; n?: number | null }> | null;
+  side_note?: string | null;
 };
 export type LukPass = {
   as_of_et?: string | null; bars_through_et?: string | null; stale?: boolean | null; stale_text?: string | null;
@@ -214,16 +233,25 @@ export function lukHref(sub: string, focus?: string | null): string {
   return `/chart-maps?${p.toString()}`;
 }
 
-/** The GET query — `sub` / `span` / `focus` ONLY (nothing else on the Chart Maps URL rides to this route). */
-export function lukQuery(q: { sub?: string | null; span?: string | null; focus?: string | null }): string {
+/** The GET query — `sub` / `span` / `focus` / `side` ONLY (nothing else on the Chart Maps URL rides to this route).
+ *  `side` is sent only when non-empty (LukBoard hands it in on the 🏁 sub only), so every other GET is today's bytes. */
+export function lukQuery(q: { sub?: string | null; span?: string | null; focus?: string | null; side?: string | null }): string {
   const p = new URLSearchParams();
   const sub = (q.sub ?? '').trim();
   const span = (q.span ?? '').trim();
   const focus = (q.focus ?? '').trim();
+  const side = (q.side ?? '').trim();
   if (sub) p.set(LUK_SUB_PARAM, sub);
   if (span) p.set(LUK_SPAN_PARAM, span);
   if (focus) p.set(LUK_FOCUS_PARAM, focus);
+  if (side) p.set(LUK_SIDE_PARAM, side);
   return p.toString();
+}
+
+/** 🥇 ↓ 2026-12-22 — a short card: the SERVED side key equals the backend's short side key (luk/constants
+ *  LUK_LEDGER_SIDES[1]). A served value compared, never a word printed; a tile with no side is a long card. */
+export function lukIsShort(t: Pick<LukTile, 'side'> | null | undefined): boolean {
+  return t?.side === 'short';
 }
 
 /** The re-read cadence: the SERVED `session.refresh_sec` when it is a positive number, else 60 s. */

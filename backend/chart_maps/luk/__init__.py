@@ -1,5 +1,6 @@
 """🥇 Luk's tab on Chart Maps (2026-11-01) — Martin Luk's published pullback / opening-range method, built from his own
-words (2025 US Investing Championship winner; he sells nothing, every rule is in free sources).
+words (2025 US Investing Championship winner; he sells no product — no paid subscription or service, his X bio —
+and every rule is in free sources; he trades both directions, the ↓ Shorts sub since 2026-12-22, display only).
 
 Ajay 2026-11-01: "look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement
 their strategy please if they have online resources. ... I need something like Gajjlala that is exposed".

@@ -15144,7 +15144,8 @@ const CONTRACTS = [
       const css = tryRead('src/styles/gajjala.css', 'gajjala.css');
       if (css && !/\.gg-tr-table tr\.gg-tr-row-dup > td \{ background: none; opacity: 0\.65; box-shadow: none; \}/.test(css)) errs.push('gajjala.css must drop the tint on a duplicate row (gg-tr-row-dup)');
       const cm = tryRead('src/lib/chartMaps.ts', 'chartMaps.ts');
-      if (cm && !/export const LUK_OWN_PARAMS: ReadonlyArray<string> = \[LUK_SUB_PARAM, LUK_SPAN_PARAM, LUK_CAT_PARAM, LUK_SORT_PARAM\];/.test(cm)) errs.push("chartMaps.LUK_OWN_PARAMS must carry Luk's cat / sort (never carried across tabs)");
+      // RE-PINNED 2026-12-22 (↓ shorts, spec luk_shorts §3.8): + LUK_SIDE_PARAM (the 🏁 Long / Short side, never carried across tabs)
+      if (cm && !/export const LUK_OWN_PARAMS: ReadonlyArray<string> = \[LUK_SUB_PARAM, LUK_SPAN_PARAM, LUK_CAT_PARAM, LUK_SORT_PARAM, LUK_SIDE_PARAM\];/.test(cm)) errs.push("chartMaps.LUK_OWN_PARAMS must carry Luk's cat / sort / side (never carried across tabs)");
       // (6) the ✨ — FIRST, once, dated, routed to Luk's 🏁 (HIS CALL #14 default), his words verbatim
       const nf = tryRead('src/lib/newFeatures.ts', 'newFeatures.ts');
       if (nf) {
@@ -23606,6 +23607,152 @@ const CONTRACTS = [
       const lib = read('src/lib/dmNextInLine.ts');
       if (!/top_rows: CmDmNextRow\[\]/.test(lib)) errs.push('dmNextInLine must type top_rows: CmDmNextRow[]');
       if (/b[o]unc/i.test(src)) errs.push('DualMomentumNextInLine says the b-word — reversal');
+      return errs;
+    },
+  },
+  {
+    name: '🥇 Luk ↓ shorts (2026-12-22)',
+    file: '../backend/chart_maps/luk/constants.py',
+    // Ajay 2026-12-22, verbatim: "Luk has a new video now can you check if he has any new fórmulas or updates and update
+    // our tab please i think he is also shorting stocks now not just bullish"; his answers "Build the short section,
+    // display only? [yes]" · "When does a short count as closed on 🏁? … [close above the 9]". Spec luk-shorts rev 2 §4
+    // main-session step 2. Pins: the short setups never join SETUPS; the 🏁 has exactly two sides; short_gate.py is the
+    // whole short "alert" path and holds no sender token (comments included) and no `_record(` / `claim_key`; run.py's 13c
+    // try sits INSIDE the 13b slice (after the 13b try, before out["ledger"] = None), re-raises _Superseded before
+    // `except Exception` and holds no AL. / notify_ / send_to_user; no `LG.grade_step(` above step 14; ledger.cells routes
+    // a short stopped row through SL.stop_r (after the long stop_r line the stop-R block pins); grade_step grades shorts
+    // through SL.fill / SL.walk and ledger.py never imports short_ledger at module top (a cycle); short_ledger.walk
+    // reflects `prior` IN and the result OUT; tape.py still refuses a short id (parse_id: setup in LC.SETUPS only) and
+    // names no short module; LukBoard.tsx mounts 🚀 / 🧨 / 🎯 only off a short tile and the room POST lists long tiles
+    // only; the Luk FE files type no short word; "sells nothing" is gone from every Luk surface; the ✨ quotes him.
+    // DISPLAY ONLY, recorded in shadow, UNMEASURED. Doc docs/luk/luk_shorts_2026_12_22.md.
+    checks: (lc) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { errs.push(`${rel} is unreadable`); return ''; } };
+      const pyNoComments = (x) => x.split('\n').filter((l) => !/^\s*#/.test(l)).map((l) => l.replace(/\s{2,}#\s.*$/, '')).join('\n');
+      const pyFn = (src, nm) => { const i = src.indexOf(`\ndef ${nm}(`); if (i < 0) return ''; const j = src.slice(i + 1).search(/\n(?:def |class |[A-Za-z_#])/); return src.slice(i, j < 0 ? undefined : i + 1 + j); };
+      const tuple = (nm) => { const m = new RegExp(`^${nm} = \\(([^)]*)\\)`, 'm').exec(lc); return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null; };
+      // 1. constants: two short setups, never in SETUPS; the 🏁 sides are exactly ("long", "short")
+      const setups = tuple('SETUPS');
+      const shorts = tuple('LUK_SHORT_SETUPS');
+      if (!setups || !shorts) errs.push('luk/constants.py must define SETUPS = (…) and LUK_SHORT_SETUPS = (…)');
+      else {
+        if (shorts.join(',') !== 'pullback_short,parabolic_short') errs.push(`LUK_SHORT_SETUPS must be ("pullback_short", "parabolic_short") (found ${shorts.join(', ')})`);
+        const both = shorts.filter((s) => setups.includes(s));
+        if (both.length) errs.push(`a short setup sits in SETUPS (${both.join(', ')}) — the long gate, the push and the 🏁 long side would see it`);
+        if (/LUK_SHORT_SETUPS/.test(/^SETUPS = [^\n]*/m.exec(lc)?.[0] || '')) errs.push('SETUPS must not be built from LUK_SHORT_SETUPS');
+      }
+      if (!/^LUK_LEDGER_SIDES = \("long", "short"\)\s/m.test(lc)) errs.push('luk/constants.py: LUK_LEDGER_SIDES must be exactly ("long", "short") — two ledgers, never pooled, no "all"');
+      // 2. short_gate.py — the whole short "alert" path: no sender token (comments included), no _record( / claim_key
+      const sg = quiet('../backend/chart_maps/luk/short_gate.py');
+      if (sg) {
+        const tok = /send_to_user|notify_|push_mode|_default_send|send_setup|send_potential|\bimport push\b|\bfrom push\b|\bpush\.|_record\(|claim_key|payload\s*[=(]/.exec(sg);
+        if (tok) errs.push(`short_gate.py holds a sender token ("${tok[0]}") — a short is recorded in shadow, never sent`);
+        if (!/store\.claim_short_alert\(GA\.shadow_key\(session, sym, setup, LUK\), doc\)/.test(sg)) errs.push('short_gate.py must record through store.claim_short_alert(GA.shadow_key(session, sym, setup, LUK), doc)');
+        if (!/^STATE = "shadow"$/m.test(sg)) errs.push('short_gate.py must carry STATE = "shadow"');
+      }
+      // 3. run.py: 13c inside the 13b slice, re-raises _Superseded first, rings nothing; no LG.grade_step( above step 14
+      const run = quiet('../backend/chart_maps/luk/run.py');
+      if (run) {
+        const i13b = run.indexOf('try:                                                    # 13b the board re-read');
+        const i13c = run.indexOf('try:                                                    # 13c the short step');
+        const iEnd = i13b < 0 ? -1 : run.indexOf('out["ledger"] = None', i13b);
+        const iGrade = run.indexOf('LG.grade_step(');
+        if (i13b < 0 || i13c < 0 || iEnd < 0) errs.push(`run.py must carry the "# 13b" try, the "# 13c the short step" try and out["ledger"] = None (found ${i13b}, ${i13c}, ${iEnd})`);
+        else {
+          if (!(i13b < i13c && i13c < iEnd)) errs.push('run.py step 13c must sit AFTER the 13b try and BEFORE out["ledger"] = None (inside the 13b slice)');
+          if (iGrade >= 0 && iGrade < iEnd) errs.push('run.py: the text LG.grade_step( must appear nowhere above out["ledger"] = None (the 13b contract finds the FIRST one)');
+          const step = run.slice(i13c, iEnd);
+          const iSup = step.indexOf('except _Superseded:');
+          const iExc = step.indexOf('except Exception');
+          if (iSup < 0 || !/^except _Superseded:\s*\n\s*raise\b/.test(step.slice(iSup))) errs.push('run.py step 13c must carry `except _Superseded:` + `raise` — an on-demand pass a cron pass took over stops writing');
+          if (iExc < 0) errs.push('run.py step 13c must turn any other fault into shorts.skipped (`except Exception`)');
+          else if (iSup >= 0 && iSup > iExc) errs.push('run.py step 13c: `except _Superseded:` + `raise` must come BEFORE `except Exception`');
+          if (!/_short_step\(/.test(step)) errs.push('run.py step 13c must call _short_step(');
+          if (/\bAL\.|notify_|send_to_user/.test(step)) errs.push('run.py step 13c rings nothing — no AL. / notify_ / send_to_user inside it');
+        }
+        const ss = pyFn(run, '_short_step');
+        if (!ss) errs.push('run.py must define _short_step(');
+        else {
+          if (/\bAL\.|notify_|send_to_user|LG\.grade_step\(/.test(ss)) errs.push('run.py _short_step must hold no AL. / notify_ / send_to_user / LG.grade_step(');
+          if (!/from \. import short_gate as SG/.test(ss) || !/SG\.run_pass\(/.test(ss)) errs.push('run.py _short_step must record through short_gate (from . import short_gate as SG … SG.run_pass()');
+          if (/\.upsert_read\(|\.claim_alert\(/.test(ss)) errs.push('run.py _short_step must never write luk_reads / luk_alerts (upsert_read / claim_alert)');
+        }
+      }
+      // 4. ledger.py: cells routes a short stopped row through SL.stop_r; grade_step grades shorts through SL.fill / SL.walk
+      const led = quiet('../backend/chart_maps/luk/ledger.py');
+      if (led) {
+        const ce = pyNoComments(pyFn(led, 'cells'));
+        const iS = ce.indexOf('if st == "stopped":');
+        const iE = ce.indexOf('elif st == EXITS[1]:', iS);
+        if (iS < 0 || iE < 0) errs.push('ledger.cells lost its stopped / ema9 branches');
+        else {
+          const br = ce.slice(iS, iE);
+          const iLong = br.indexOf('r = stop_r(row.get("trigger"), row.get("stop"), f.get("fill_px"))');
+          const m = /if row\.get\("side"\) == SIDE_SHORT:\s*\n\s*r = SL\.stop_r\(row\.get\("trigger"\), row\.get\("stop"\), f\.get\("fill_px"\)\)/.exec(br);
+          if (!m) errs.push('ledger.cells: a short stopped row must take r = SL.stop_r(row trigger, row stop, fill_px) under `if row.get("side") == SIDE_SHORT:`');
+          else if (iLong < 0 || iLong > m.index) errs.push('ledger.cells: the short SL.stop_r line must come AFTER the pinned long stop_r line');
+        }
+        const gs = pyFn(led, 'grade_step');
+        if (!/if side == SIDE_SHORT:\s*\n\s*from \. import short_ledger as SL\s*\n\s*fill_fn, walk_fn = SL\.fill, SL\.walk/.test(gs)) errs.push('ledger.grade_step must grade side "short" through short_ledger (fill_fn, walk_fn = SL.fill, SL.walk)');
+        if (/^(?:from \. import short_ledger|import .*short_ledger)/m.test(led)) errs.push('ledger.py must not import short_ledger at module top (short_ledger imports ledger — a cycle)');
+        if (!/^SIDE_LONG, SIDE_SHORT = LC\.LUK_LEDGER_SIDES/m.test(led)) errs.push('ledger.py must read its sides from LC.LUK_LEDGER_SIDES (SIDE_LONG, SIDE_SHORT = LC.LUK_LEDGER_SIDES)');
+      }
+      // 5. short_ledger.walk reflects the stored walk IN and the result OUT
+      const sl = quiet('../backend/chart_maps/luk/short_ledger.py');
+      if (sl) {
+        const wk = pyNoComments(pyFn(sl, 'walk'));
+        if (!/out = LL\.walk\(reflect_alert\(alert\), f2, reflect_days\(days, m\), prior=reflect_walk\(prior, m\)\)/.test(wk)) errs.push('short_ledger.walk must call LL.walk on the reflection with prior=reflect_walk(prior, m) — the stored walk holds REAL prices');
+        if (!/return reflect_walk\(out, m\)/.test(wk)) errs.push('short_ledger.walk must reflect the result back out (return reflect_walk(out, m))');
+      }
+      // 6. tape.py still refuses a short id and names no short module
+      const tp = quiet('../backend/chart_maps/luk/tape.py');
+      if (tp) {
+        if (!/setup not in LC\.SETUPS/.test(pyFn(tp, 'parse_id'))) errs.push('tape.parse_id must refuse any setup outside LC.SETUPS (a short id has no tape)');
+        if (/LUK_SHORT|short_ledger|short_gate|short_alert|\bshorts\b/.test(pyNoComments(tp))) errs.push('tape.py must not name a short setup, module or collection — the short side draws no tape');
+      }
+      // 7. LukBoard.tsx: 🚀 / 🧨 / 🎯 only off a short tile; the room POST lists long tiles only
+      const board = quiet('src/components/LukBoard.tsx');
+      if (board) {
+        const m = /houseChips=\{lukIsShort\(t\) \? \(([\s\S]*?)\) : \(([\s\S]*?)\)\}/.exec(board);
+        if (!m) errs.push('LukBoard.tsx must mount the house chips as houseChips={lukIsShort(t) ? (…) : (…)}');
+        else {
+          if (/GrowthChip|ExplosiveChip|EnterableChip/.test(m[1])) errs.push('LukBoard.tsx: a short tile mounts 🚀 / 🧨 / 🎯 — those are long reads');
+          if (!/<ShortInterestChip /.test(m[1])) errs.push('LukBoard.tsx: a short tile must mount the 🩳 <ShortInterestChip>');
+          for (const c of ['GrowthChip', 'ShortInterestChip', 'ExplosiveChip', 'EnterableChip']) if (!m[2].includes(`<${c} `)) errs.push(`LukBoard.tsx: a long tile lost <${c}>`);
+        }
+        if (!/tiles\.filter\(\(t\) => !lukIsShort\(t\)\)\.map\(\(t\) => t\.symbol\)/.test(board)) errs.push('LukBoard.tsx: the room POST (useBounceRoom) must list the long tiles only');
+      }
+      // 8. the Luk FE files type no short word (every one is served)
+      const SHORT_WORD = /\b(?:short|shorts|shorted|long|cover|covered|inverse|parabolic|breakdown|broke down)\b|[↓↑]/i;
+      const tsNoComments = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      for (const f of ['src/lib/luk.ts', 'src/components/LukBoard.tsx', 'src/components/LukCard.tsx', 'src/components/LukTrackRecord.tsx']) {
+        const body = tsNoComments(quiet(f)).replace(/^\s*import[^\n]*$/gm, '');
+        for (const lit of body.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+          const s = (lit[1] ?? lit[2] ?? lit[3] ?? '').replace(/\bluk-[a-z0-9-]+/g, '');
+          if (s === 'short' && (f === 'src/lib/luk.ts' || f === 'src/components/LukCard.tsx')) continue;   // the served side key / the 🩳 chip key
+          if (SHORT_WORD.test(s)) { errs.push(`${f} types a side word ("${s.slice(0, 40)}") — every short word is served`); break; }
+        }
+      }
+      // 9. "sells nothing" (a statement about products, read as trade direction) is gone from every Luk surface
+      for (const f of ['src/lib/chartMaps.ts', 'src/lib/newFeatures.ts', '../backend/chart_maps/luk/tab.py', '../backend/chart_maps/luk/playbook.py',
+        '../backend/chart_maps/luk/constants.py', '../backend/chart_maps/luk/__init__.py', '../backend/chart_maps/luk/verified_rules.json']) {
+        if (/sells nothing/i.test(quiet(f))) errs.push(`${f} still says "sells nothing" — he sells no product (his X bio) and trades both directions`);
+      }
+      // 10. the ✨ — his ask verbatim, routed to the ↓ Shorts sub, display only, shadow, UNMEASURED
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'luk-shorts-2026-12-22'");
+      if (at < 0) errs.push("newFeatures.ts lacks the ✨ entry id: 'luk-shorts-2026-12-22'");
+      else {
+        const end = nf.indexOf('\n  },', at);
+        const e = nf.slice(at, end < 0 ? undefined : end);
+        if (!e.includes("route: '/chart-maps?tab=luk&sub=shorts'")) errs.push("the ↓ Shorts ✨ must route to '/chart-maps?tab=luk&sub=shorts'");
+        if (!e.includes("addedAt: '2026-12-22'")) errs.push("the ↓ Shorts ✨ must carry addedAt: '2026-12-22'");
+        for (const w of ['“Luk has a new video now can you check if he has any new fórmulas or updates and update our tab please i think he is also shorting stocks now not just bullish”',
+          '“close above the 9”', 'recorded in shadow, never sent', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the ↓ Shorts ✨ must say ${w}`);
+        if (/b[o]unc|\bedges?\b/i.test(e)) errs.push('the ↓ Shorts ✨ says the b-word or "edge"');
+      }
+      for (const id of ['luk-tiers-50-150-2026-12-22', 'luk-daily-facts-first-2026-12-22']) if (!nf.includes(`id: '${id}'`)) errs.push(`newFeatures.ts lacks the ✨ entry id: '${id}'`);
       return errs;
     },
   },

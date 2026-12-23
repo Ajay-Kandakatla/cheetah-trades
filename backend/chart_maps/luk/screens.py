@@ -129,6 +129,7 @@ def row_of(sym: str, snap_row: dict, facts, cap, session_iso: str) -> dict:
         out[k] = f.get(k)
     out["tier_text"] = TI.tier_text(out.get("tier"))
     out["small_cap_text"] = TI.small_cap_text(capv)
+    out["px_vol_text"] = TI.px_vol_text(out.get("px_vol"))      # his $-volume split — a chip, never a gate (2026-12-22)
     adr = _num(out.get("adr20_pct"))
     out["adr_text"] = ADR_TEXT.format(adr=adr, pref=LC.LUK_ADR_PREF_PCT) if adr is not None else None
     out["adr_pref_ok"] = (adr > LC.LUK_ADR_PREF_PCT) if adr is not None else None

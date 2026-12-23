@@ -226,7 +226,8 @@ def test_title_and_honesty_are_the_spec_words_verbatim(monkeypatch):
     # FLIPPED 2026-11-01 (go-live): the one mode sentence quotes LUK_LIVE_WORDS by name
     assert out["honesty"] == (
         "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He "
-        "sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his "
+        "sells no product — no paid subscription or service (his X bio) — and trades both directions; every rule "
+        "here is his own words in free sources, cited line by line on the 📓 Playbook; his "   # RE-PINNED 2026-12-22
         "selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop "
         "and one exit he stated. Every alert here rings your phone since " + LC.LUK_LIVE_SINCE + " by your call (\""
         + LC.LUK_LIVE_WORDS + "\"). Nothing here is measured, trades, sizes or enters a lane.")
@@ -239,7 +240,8 @@ def test_the_shadow_twin_of_the_honesty_line(monkeypatch):
     out = _build()
     assert out["honesty"] == (
         "2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep 30). He "
-        "sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his "
+        "sells no product — no paid subscription or service (his X bio) — and trades both directions; every rule "
+        "here is his own words in free sources, cited line by line on the 📓 Playbook; his "   # RE-PINNED 2026-12-22
         "selling and exposure are discretionary by his own admission, so what is computed here is the entry, the stop "
         "and one exit he stated. Every alert is recorded in shadow, never sent. Nothing here is measured, trades, "
         "sizes or enters a lane.")
@@ -417,8 +419,11 @@ def test_subs_are_the_eight_in_order_and_n_equals_the_rows():
     assert tr["more_text"] is None
     # RE-PINNED 2026-11-12 (🏁 ended cards fold, SPEC lukend §3.9: a setup sub's n = LIVE cards shown): ORH 3 → 2 (its
     # stopped card is folded under the cards)
-    assert n == {"pullback_reversal": 3, "opening_range_high": 2, "inside_day_pdh": 1, "premarket": 2, "leader": 1,
-                 "potent": 3, "playbook": n[T.PLAYBOOK_SUB], "track_record": 1}
+    # RE-PINNED 2026-12-22 (↓ shorts, spec luk_shorts §3.7): SUBS gains the short sub; this fixture holds no short read,
+    # so its n is 0 and equals its served tiles; the long subs' counts are unchanged
+    assert n[T.SHORT_SUB] == len(_build(T.SHORT_SUB)["tiles"]) == 0
+    assert n == {"pullback_reversal": 3, "opening_range_high": 2, "inside_day_pdh": 1, "shorts": 0, "premarket": 2,
+                 "leader": 1, "potent": 3, "playbook": n[T.PLAYBOOK_SUB], "track_record": 1}
 
 
 def test_only_the_asked_subs_body_is_served():
@@ -479,7 +484,9 @@ def test_the_aplus_card_in_words_and_the_tile_shape_patternchart_draws():
     assert a["gajjala"] == {"setup": "pullback_reversal", "state": "aplus"}
     assert a["markers"] == []                                              # a 1-minute stamp has no 5-minute bar
     ch = a["chips"]
-    assert ch["tier_text"] == "Lead — 9 EMA > 21 EMA > 50 EMA"
+    # RE-PINNED 2026-12-22 (tiers on the 50 / 150 EMA, his answer #2 "switch", LUK -XRflzsd2H0.txt [2:12:03])
+    assert ch["tier_text"] == "Lead — above the 50 and the 150 EMA"
+    assert "9 EMA > 21 EMA" not in ch["tier_text"]                         # NEGATIVE: the old 9 / 21 / 50 words are gone
     assert ch["adr_text"] == ">5% ADR (6.2%) — his preference, not a hard rule"
     assert ch["flush_text"] == "flushed 1.3% below the hourly 9 EMA at 09:40"
     assert ch["screens_text"] == "☀️ #1 · ⚡ #3"

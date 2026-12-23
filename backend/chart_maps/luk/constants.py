@@ -2,13 +2,14 @@
 
 Ajay 2026-11-01: "look at other winners of US stocks champion ship and pic the next best one like Gajjala. Implement
 their strategy please if they have online resources." Martin Luk — 2025 US Investing Championship winner — sells
-nothing; every rule below is his own words in free sources.
+no product (no paid subscription or service — his X bio); every rule below is his own words in free sources.
 
 Provenance tag that STARTS the comment of every assignment line (tests/test_luk_constants.py enforces it):
   LUK <file>:<line>[-<line>] [h:mm:ss] "<key phrase>"
                      = his words: a YouTube auto-caption line of the byte-copied transcript under
-                       backend/tests/fixtures/luk/ (VKNEJA5r8zw, lS9zbnLi1Gg = TraderLion podcasts; iMBI3ZcQ6sU,
-                       297D7gVsLY4, tx321OQ8iD0, yvaMXQfOEWI = his own streams); the key phrase sits on that line ±2
+                       backend/tests/fixtures/luk/ (VKNEJA5r8zw, lS9zbnLi1Gg, -XRflzsd2H0 = TraderLion podcasts;
+                       iMBI3ZcQ6sU, 297D7gVsLY4, tx321OQ8iD0, yvaMXQfOEWI = his own streams); the key phrase sits on
+                       that line ±2
   LUK substack "<key phrase>"
                      = his guest post https://tradingresourcehub.substack.com/p/martin-luk-283-usic-2024-key-lessons
                        (2025-02-01; the sentences in tests/fixtures/luk/substack_2025_02_01_quotes.md)
@@ -118,8 +119,8 @@ LUK_TRAIL_EMAS = (9, 21, 50)                # LUK lS9zbnLi1Gg.txt:884-891 [0:42:
 
 # ── sizing (listed, never applied) ───────────────────────────────────────────────────────────────────────────────
 LUK_RISK_PER_TRADE_PCT = 0.5                # LUK VKNEJA5r8zw.txt:359-360 [0:16:09] "risk per trade is around 0.5%"
-LUK_RISK_2026_PCT = 0.3                     # LUK yvaMXQfOEWI.txt:575-579 [2:13:26] "3% risk per" — the caption says 3%, his arithmetic says 0.3% (caption-ambiguous, HIS CALL #22)
-LUK_POSITION_PCT = (25, 30)                 # LUK VKNEJA5r8zw.txt:386 [0:17:34] "average sizing is around 25 to 30%"
+LUK_RISK_2026_PCT = 0.3                     # LUK -XRflzsd2H0.txt:510-511 [0:22:01] "lowered my risk per trade from um 0.5% last year to 0.3%" — his own words; HIS CALL #22 settled (the older caption "3% risk per" was a caption slip)
+LUK_POSITION_PCT = (25, 30)                 # LUK VKNEJA5r8zw.txt:386 [0:17:34] "average sizing is around 25 to 30%" — his 2025 sizing
 LUK_POSITION_CAP_2024_PCT = 35              # LUK VKNEJA5r8zw.txt:369-370 [0:16:41] "portfolio sizing to 35%" — no cap since 2025
 LUK_GROSS_MAX_PCT = 280                     # LUK VKNEJA5r8zw.txt:908-911 [0:41:14] "most it is 280% long"
 LUK_SIZING_EXAMPLE = (10_000, 0.5, 50, 2.5, 2_000, 20)   # LUK VKNEJA5r8zw.txt:3899-3912 [3:03:50] "$2,000 position" — account, risk %, risk $, stop %, position $, position % (Playbook only)
@@ -133,6 +134,7 @@ SETUPS = ("pullback_reversal", "opening_range_high", "inside_day_pdh")   # MINE 
 SUBS = (("pullback_reversal", "↩️", "Pullback reversal"),   # MINE — emoji; the labels are his scan / setup names
         ("opening_range_high", "🔔", "Opening range"),
         ("inside_day_pdh", "📦", "Inside day"),
+        ("shorts", "↓", "Shorts"),
         ("premarket", "☀️", "Premarket"),
         ("leader", "🏆", "Leader"),
         ("potent", "⚡", "Potent"),
@@ -144,8 +146,44 @@ LUK_REREAD_SHOWN = True                     # Ajay 2026-11-12: "Luks scan is not
 LUK_REREAD_MAX = len(SETUPS) * GC.TILE_LIMIT_DEFAULT   # derived (72) — the most cards the board shows by default: three setup subs × the default card limit
 LUK_NEXT_READ_SEC = 30                      # MINE — = chart_maps.live_card.CARD_LIVE_SEC (a test pins equality): the board re-reads this long after the next cron pass is due, and every this-many seconds while that pass is overdue by up to one cadence (then the cadence)
 
+# ── 2026-12-22 — his new video (-XRflzsd2H0) ─────────────────────────────────────────────────────────────────────
+#    (LUK_RISK_2026_PCT above is re-cited from it in place; LUK_POSITION_PCT above is marked as his 2025 sizing)
+LUK_RISK_STEPS_PCT = (0.5, 0.4, 0.3)        # LUK -XRflzsd2H0.txt:518-520 [0:22:18] "using like 0.4% like trying to lower it a bit by bit" — 2025 → early 2026 → now; LISTED, never sized
+LUK_POSITION_2026_PCT = (21, 22)            # LUK -XRflzsd2H0.txt:3530-3531 [2:38:36] "the normal sizing will be like a 21 22% sizing" — LISTED, never sized
+LUK_POSITIONS_USUAL = (5, 8)                # LUK -XRflzsd2H0.txt:3047 [2:16:31] "around five to eight positions" — LISTED only
+LUK_DD_GOAL_PCT = 15                        # LUK -XRflzsd2H0.txt:1536 [1:07:31] "limit my drawdown under 15%" — his goal; LISTED only
+LUK_WATCH_PXVOL_SPLIT_USD = (100_000_000, 500_000_000)   # LUK -XRflzsd2H0.txt:2938-2940 [2:11:39] "higher than 500 million dollar volume or like between 100 to 500 million dollar volume" — a CHIP, never a gate
+LUK_TIER_EMAS = (50, 150)                   # LUK -XRflzsd2H0.txt:2947-2948 [2:12:03] "stay above the 50 and the 150 EMA" — Lead above both, Lag below both, Mediocre between
+LUK_TIER_RULE = "close_vs_50_150"           # Ajay 2026-12-22: "switch" — his answer to "Watch tiers: switch to 50/150, or show both?"
+LUK_INDEX_TREND_EMA = 50                    # LUK -XRflzsd2H0.txt:1136-1137 [0:50:26] "rejected at the um the the 50 EMA, which is a resistance level" — a STATE word, never a gate
+# ── 2026-12-22 — 🥇 Luk ↓ shorts (DISPLAY ONLY; recorded in shadow; no push kind exists for a short) ─────────────────
+LUK_SHORTS_ON = True                        # Ajay 2026-12-22: "yes" — his answer to "Build the short section, display only?"; False stops the short step
+LUK_SHORT_SETUPS = ("pullback_short", "parabolic_short")   # MINE — keys of his two short entries (SH2, SH6); NEVER added to SETUPS
+LUK_SHORT_SUB = "shorts"                    # MINE — the one sub that holds both short setups
+LUK_SHORT_LABELS = {"pullback_short": ("↘️", "Pullback short"), "parabolic_short": ("🎢", "Parabolic short")}   # MINE — emoji + label of each short setup (the 🏁 and the cards read this one copy)
+LUK_SHORT_BREAK_EMA = 50                    # LUK -XRflzsd2H0.txt:1969-1970 [1:27:16] "semi sector losing the 50 EMA"
+LUK_SHORT_BREAK_LOOKBACK_SESSIONS = LUK_PERF_1M_SESSIONS   # MINE (HIS CALL #31) — "first breakdown" = lost the 50 EMA within this many sessions (21, by name)
+LUK_SHORT_PULLBACK_EMAS = (9, 21)           # LUK -XRflzsd2H0.txt:1974-1975 [1:27:31] "nine starting to trend down and staying under the 21" — the rally levels (9 here; 21 at 2:22:24)
+LUK_SHORT_TRIGGER_FRAME = "5m"              # LUK -XRflzsd2H0.txt:2092-2093 [1:32:50] "take the shorts on at this candle or at this five minute candle breakdown"
+LUK_SHORT_STOP = "high_of_day"              # LUK -XRflzsd2H0.txt:2095-2096 [1:32:55] "set the stop at at the high of the day"
+LUK_SHORT_STOP_CAPPED = True                # Ajay 2026-12-22: "yes" — his answer to "Short stop: high of the day, with a 5% cap like the longs?"; the cap is LUK_STOP_MAX_PCT by name
+LUK_WEEKLY_EMA = 9                          # LUK -XRflzsd2H0.txt:220 [0:08:54] "above the weekly 9MA"
+LUK_PARABOLIC_ADR_MULT = 10                 # LUK -XRflzsd2H0.txt:227-229 [0:09:23] "maybe like almost 10x the the ADR above the weekly nine" — from ONE gold trade; Ajay 2026-12-22: "yes, labelled as one trade"
+LUK_PARABOLIC_TRIGGER_FRAME = "1m"          # LUK -XRflzsd2H0.txt:380-381 [0:16:25] "a breakdown from the anchor VWAP and also the previous one minute candle low" — one chart
+LUK_PARABOLIC_WINDOW_MIN = 30               # LUK -XRflzsd2H0.txt:415-416 [0:17:59] "plenty of anchor VWAP um rejections in the first 30 minutes" — one chart
+LUK_FAILED_BREAKOUT_SESSIONS = LUK_PERF_1M_SESSIONS        # MINE (HIS CALL #37) — the "failed breakout" chip's two windows (21, by name)
+LUK_SHORT_EXIT_RULE = "first_daily_close_above_ema9"       # Ajay 2026-12-22: "close above the 9" — the 🏁 short exit (the mirror of LUK_EXIT_RULE); his own habit is to cover into weakness (0:12:15)
+LUK_SHORT_ETF_TYPES = frozenset({"ETF", "ETV"})            # Ajay 2026-12-22: "yes" — his answer to "Allow ETFs on the short side, like SOXS, GLD and SLV?"; the stored type map's codes (GLD / SLV are "ETV"); the long side stays LUK_INSTRUMENT_TYPES
+LUK_SHORT_ETFS_ASKED = ("SOXS", "GLD", "SLV")              # Ajay 2026-12-22: "yes" — his answer to "Allow ETFs on the short side, like SOXS, GLD and SLV?"; the three names of the question, carded as he said
+LUK_SHORT_ETFS_HIS = ("SOXX", "GDX")                       # LUK -XRflzsd2H0.txt:2118 [1:33:51] "I'm using the the SOXX um the anchor" — the sector ETF charts Luk reads for his shorts (+ GDX 2:18:56)
+LUK_SHORT_ETFS = LUK_SHORT_ETFS_ASKED + LUK_SHORT_ETFS_HIS  # derived — the five ETF charts read on the short side; more or fewer = HIS CALL #39
+LUK_SHORT_VEHICLES = {"SOXX": "SOXS", "GDX": "DUST"}       # LUK -XRflzsd2H0.txt:3092-3093 [2:18:31] "dust like the gold miners um 2X inverse ETF" — the inverse ETF he BUYS (SOXS 2:21:05); the pairing is the issuers' fact (HIS CALL #39)
+LUK_SHORT_SHORTLIST_MAX = LUK_SCREEN_TOP_N                 # MINE (HIS CALL #38) — short names read per pass (25, by name)
+LUK_LEDGER_SIDES = ("long", "short")                       # MINE — the 🏁 sides: two ledgers, never pooled
+LUK_LEDGER_SIDE_DEFAULT = "long"            # MINE (HIS CALL #40) — the 🏁 opens on the long rows (today's numbers unchanged)
+
 # ── the sources (spec §3.1: the six transcripts + martin-luk.md, luk_bt_readme.md, backtests-critiques.md; WP-A1 adds
-#    SYNTHESIS.md and the substack sentences) ───────────────────────────────────────────────────────────────
+#    SYNTHESIS.md and the substack sentences; 2026-12-22 adds the seventh transcript -XRflzsd2H0) ───────────────────────────────────────────────────────────────
 LUK_SOURCE_SHA256 = {                       # derived — sha256 of each byte copy under tests/fixtures/luk/ (the cites resolve against these bytes)
     "VKNEJA5r8zw.txt": "ab0a362d6c2ba31104aec7a0e5ad8b8043745c42204c3dd554942087ff6b9333",
     "lS9zbnLi1Gg.txt": "8989ce13e5fe88715347d2496954d02b20b248bd0bbac479098df68b7f31e94e",
@@ -158,4 +196,5 @@ LUK_SOURCE_SHA256 = {                       # derived — sha256 of each byte co
     "backtests-critiques.md": "8d5be17d6c641ea08aa5f44e2f5916f27536c7970ef9701ac6b392cf20a353c2",
     "SYNTHESIS.md": "b810fc99a5c96cfac414c57b7b433228d3415e84ffa9fbfc410c10a6b938cef0",
     "substack_2025_02_01_quotes.md": "3250645b9c41e3c6b2464bdda0f13e6d6c0fc98e670962c9629d42ce3b3db4d5",
+    "-XRflzsd2H0.txt": "2a44ec7bd32737ec3eec9390d32ce09e5f5f4f48fca804ae1becfb852ff0ac18",   # 2026-12-22 — his new video (TraderLion podcast)
 }

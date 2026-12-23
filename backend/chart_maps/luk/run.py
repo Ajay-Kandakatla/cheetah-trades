@@ -40,6 +40,21 @@ any other fault is `errors += ["refresh"]` + `refresh.skipped = "error"` and the
 LC.LUK_REREAD_SHOWN False or `--symbols` → no re-read (`refresh.skipped` says why). COST: + ≤ LUK_REREAD_MAX (+ today's
 alerted names) minute loads per pass, counted in `calls.minute_today` / `calls.minute_prior` like every other load.
 
+↓ 13c THE SHORT STEP (2026-12-22, spec luk-shorts §3.5). Ajay 2026-12-22: "Build the short section, display only? [yes]".
+After 13b, in its OWN try (`_Superseded` re-raised first, any other fault = `errors += ["shorts"]` + `shorts.skipped
+= "error"`): the ETF names of LC.LUK_SHORT_ETFS (types LC.LUK_SHORT_ETF_TYPES, a snapshot price) get their daily facts
+through the same daily.warm (at most len(LUK_SHORT_ETFS) fetches, once per session); the pool = the long shortlist ∪
+Mediocre / Lag names with facts ∪ the ETF names ∪ today's live short reads; the candidates = pool names whose facts pass
+a short daily test (shorts.daily_context), carried names first, then a parabolic context, then the nearest their daily
+9 EMA, cut to LC.LUK_SHORT_SHORTLIST_MAX; their reads go to `luk_short_reads` ONLY and their A+ to short_gate.py,
+which records in shadow and has no sender. Nothing of it reaches `luk_reads`, `luk_alerts`, the long gate, `_carried`
+or the board re-read. The 🏁 grades the short records after the long ones, on the same per-pass load cap and budget.
+`--symbols` or LC.LUK_SHORTS_ON False → no short step. UNMEASURED.
+
+📋 THE WARM ORDER (2026-12-22, spec luk-shorts WP-6). Step 7 first reads the screens from STORED facts only (daily.warm
+with no fetch and no write), then spends the per-pass fetches on those screens' names first (`warm_order`), then on
+the rest by |change|. The pass doc's `screens.daily` names each no-frame symbol and its kind.
+
 🔄 THE ON-DEMAND PASS (2026-11-11). Ajay 2026-11-11: "Can you put an ondeman scan button for Luk' scans too". `--on-demand`
 = `run_on_demand()` = run_pass(on_demand=True), spawned by chart_maps/luk/on_demand.py when he taps 🔄 scan now (never by
 the cron, never inside the api process). It reads like a cron pass and writes its screens and reads, but it NEVER:
@@ -92,7 +107,8 @@ _LEASE_REASON = {"held": "lease held — another Luk pass is running",
 ON_DEMAND_PASS_SUFFIX = "on_demand"                   # the on-demand pass doc id "{date}|{HH:MM:SS}|on_demand"
 _SUPERSEDED = "superseded — a 5-minute 🥇 pass took the lease over; this on-demand pass stopped writing"
 _BODY_KEYS = ("ran", "dry", "errors", "lease", "snapshot", "screens", "shortlist", "bars", "n_read", "states", "aplus",
-              "alerts", "market_state", "ledger", "calls", "bars_through", "wall_s", "status", "refresh")
+              "alerts", "market_state", "ledger", "calls", "bars_through", "wall_s", "status", "refresh",
+              "shorts")                       # ↓ 2026-12-22 the short step's block (SHORT_KEYS)
 # 2026-11-12 13b the board re-read (Ajay 2026-11-12: "Luks scan is not realtime I see all dated values can you make it
 # realtime") — the pass doc's `refresh` block
 REFRESH_KEYS = ("on", "board_n", "board_read_n", "asked", "asked_n", "read_n", "not_read", "bars",
@@ -101,6 +117,16 @@ SKIP_REFRESH_OFF = "off (LUK_REREAD_SHOWN)"
 SKIP_REFRESH_SYMBOLS = "--symbols"
 SKIP_REFRESH_ERROR = "error"
 _BARS_KEYS = ("loaded", "no_bars", "failed", "over_budget")
+DAILY_KEYS = ("doc_hits", "computed", "fetched", "deferred", "untrusted", "no_frame",
+              "fetch_failed", "no_prev_bar", "no_frame_kept", "no_frame_syms")   # + the two no-frame kinds, 2026-12-22
+# ↓ 2026-12-22 (spec luk-shorts §3.5) — the pass doc's `shorts` block
+SHORT_KEYS = ("on", "etf", "universe_n", "facts_n", "pool_n", "candidates_n", "cut_n", "parabolic_n", "read_n",
+              "states", "aplus", "alerts", "bars", "ledger", "budget_s", "wall_s", "skipped")
+SKIP_SHORTS_OFF = "off (LUK_SHORTS_ON)"
+SKIP_SHORTS_SYMBOLS = "--symbols"
+SKIP_SHORTS_ERROR = "error"
+SHORT_CARRY_STATES = ("aplus",) + CARRY_STATES        # a live short card keeps being read until it stops
+SHORT_POOL_TIERS = ("mediocre", "lag")                # the tiers.py words of the names under / between his two EMAs
 
 
 class _Superseded(Exception):
@@ -413,9 +439,11 @@ def _read_body(sym: str, F, setups: dict, facts_of_sym, rank: dict, rows_by: dic
 
 
 def _board_reread(st, session, now, *, today_docs: list, ring_docs: dict, names: list, facts: dict, rows_by: dict,
-                  rank: dict, prev_t1, load_day, deps, t0: float, on_demand: bool, mine, errors: list) -> dict:
+                  rank: dict, prev_t1, load_day, deps, t0: float, on_demand: bool, mine, errors: list,
+                  frames_out: Optional[dict] = None) -> dict:
     """Step 13b — the board re-read (display only; rings nothing). -> the `refresh` block (REFRESH_KEYS). Raises only
-    _Superseded (through mine()); any other fault is the caller's (run_pass) — see the step-13b wrapper."""
+    _Superseded (through mine()); any other fault is the caller's (run_pass) — see the step-13b wrapper. `frames_out`
+    (2026-12-22), when given, receives the frames it loaded (the short step reuses them — no second load)."""
     from . import bars as BA
     from . import detectors as DT
     start = deps.clock()
@@ -430,6 +458,8 @@ def _board_reread(st, session, now, *, today_docs: list, ring_docs: dict, names:
         rframes = BA.frames_for(asked, session, now, load_day=load_day, budget_sec=budget, stats=rstats) or {}
     elif asked:
         rstats["over_budget"] = len(asked)
+    if frames_out is not None:
+        frames_out.update(rframes)
     prior = {str(d["symbol"]).upper(): d for d in today_docs or [] if isinstance(d, dict) and d.get("symbol")}
     coll = st.alerts_coll()
     written: list = []
@@ -469,6 +499,188 @@ def _board_reread(st, session, now, *, today_docs: list, ring_docs: dict, names:
             "asked": list(asked), "asked_n": len(asked), "read_n": len(written),
             "not_read": [s for s in asked if s not in set(written)],
             "bars": {k: rstats.get(k, 0) for k in _BARS_KEYS}, "aplus_not_rung": not_rung_all,
+            "budget_s": round(budget, 3), "wall_s": round(deps.clock() - start, 3), "skipped": None}
+
+
+# ── 📋 the warm order (2026-12-22, spec luk-shorts WP-6) ──────────────────────────────────────────────────────────
+def warm_order(universe: dict, first, want=()) -> list:
+    """PURE. The daily-facts fetch order: the `want` names, then the `first` names (in the given order), each only when
+    in `universe`, de-duplicated; then every other universe name by (−|change_pct|, symbol) — the pre-2026-12-22 key."""
+    out: list = []
+    seen: set = set()
+    for s in list(want or ()) + list(first or ()):
+        k = str(s or "").upper()
+        if k and k in universe and k not in seen:
+            out.append(k)
+            seen.add(k)
+    rest = [s for s in universe if s not in seen]
+    out += sorted(rest, key=lambda s: (-abs(_num((universe.get(s) or {}).get("change_pct")) or 0.0), s))
+    return out
+
+
+def _screen_order(SC, lists: dict, carried) -> list:
+    """Every name of the three screens (+ `carried`) in the shortlist's own order: `screens.shortlist`'s names, then the
+    names its cap cut (the same engine on the rows left, so the key is never retyped)."""
+    carried = [str(c).upper() for c in carried or () if c]
+    names, capped = SC.shortlist(lists, carried)
+    out = [str(s).upper() for s in names]
+    while capped:
+        seen = set(out)
+        rest = {k: [r for r in (lst or []) if isinstance(r, dict) and str(r.get("symbol") or "").upper() not in seen]
+                for k, lst in (lists or {}).items()}
+        more, capped = SC.shortlist(rest, [c for c in carried if c not in seen])
+        more = [str(m).upper() for m in more if str(m).upper() not in seen]
+        if not more:
+            break
+        out += more
+    return out
+
+
+def _breadth(lists: dict) -> dict:
+    """The unique names on his three screens counted by tier; a pending row (daily facts not in yet) under `pending`."""
+    out = {"lead": 0, "mediocre": 0, "lag": 0, "pending": 0}
+    seen: set = set()
+    for lst in (lists or {}).values():
+        for r in lst or []:
+            if not isinstance(r, dict) or not r.get("symbol"):
+                continue
+            sym = str(r["symbol"]).upper()
+            if sym in seen:
+                continue
+            seen.add(sym)
+            if r.get("daily_pending"):
+                out["pending"] += 1
+            elif r.get("tier") in out:
+                out[r["tier"]] += 1
+    return out
+
+
+# ── ↓ 13c the short step (2026-12-22, spec luk-shorts §3.5 — display only, rings nothing) ─────────────────────────
+def _shorts_skipped(reason: str) -> dict:
+    """The `shorts` block of a pass whose short step did not run: every SHORT_KEYS key, on False, counts 0, lists [],
+    states 0, bars 0, alerts / ledger None, skipped = reason."""
+    return {"on": False, "etf": [], "universe_n": 0, "facts_n": 0, "pool_n": 0, "candidates_n": 0, "cut_n": 0,
+            "parabolic_n": 0, "read_n": 0, "states": {k: 0 for k in STATE_KEYS}, "aplus": [], "alerts": None,
+            "bars": {k: 0 for k in _BARS_KEYS}, "ledger": None, "budget_s": 0.0, "wall_s": 0.0, "skipped": reason}
+
+
+def _real_facts(f) -> bool:
+    """A facts slot that holds facts: a non-empty dict that is not a daily.Pending slot."""
+    from . import daily as DA
+    return isinstance(f, dict) and bool(f) and not DA.is_pending(f)
+
+
+def _short_key(sym: str, *, carried: bool, parabolic: bool, px, facts) -> tuple:
+    """The candidate order [C9]: carried names first (by symbol); then a parabolic context; then the rest; inside the
+    last two, nearest the daily 9 EMA first (|price − ema9| ÷ ema9, no price or no EMA → last), then symbol."""
+    from chart_maps.gajjala.ledger import _D
+    if carried:
+        return (0, 0, _D(0), sym)
+    e9 = (facts or {}).get("ema%d" % LC.LUK_SHORT_PULLBACK_EMAS[0])
+    dist = None
+    try:
+        if px is not None and e9 is not None and float(e9) > 0:
+            dist = abs(_D(px) - _D(e9)) / _D(e9)
+    except (TypeError, ValueError, ArithmeticError):
+        dist = None
+    return (1 if parabolic else 2, 1 if dist is None else 0, dist if dist is not None else _D(0), sym)
+
+
+def _short_step(st, session, now, *, rows: dict, types: dict, universe: dict, names: list, facts: dict, rank: dict,
+                rows_by: dict, frames: dict, rframes: dict, prev_t1, load_day, fetch, deps, t0: float, dry: bool,
+                on_demand: bool, mine, errors: list) -> dict:
+    """Step 13c — the ↓ short step (display only; rings nothing). -> the `shorts` block (SHORT_KEYS). Raises only
+    _Superseded (through mine()); any other fault is the caller's (run_pass) — see the step-13c wrapper. Writes
+    `luk_daily` (the ETF facts, the same engine), `luk_short_reads` and, through short_gate, `luk_short_alerts` —
+    never `luk_reads` or `luk_alerts`."""
+    from . import bars as BA
+    from . import daily as DA
+    from . import short_gate as SG
+    from . import shorts as SH
+    start = deps.clock()
+    iso = session.isoformat() if hasattr(session, "isoformat") else str(session)
+    snap = {str(k).upper(): v for k, v in (rows or {}).items() if isinstance(v, dict)}
+    etf = [s for s in LC.LUK_SHORT_ETFS
+           if types.get(s) in LC.LUK_SHORT_ETF_TYPES and s in snap and _price(snap[s]) is not None]
+    sfacts = {s: f for s, f in (facts or {}).items() if _real_facts(f)}
+    if etf:                                                     # the ETF names' daily facts — the same engine, once a day
+        mine()
+        ew = DA.warm(st, session, etf, now=now, cap_new=len(etf), budget_sec=LC.LUK_DAILY_WARM_BUDGET_SEC,
+                     clock=deps.clock, cached=deps.cached, fetch=fetch)
+        for s, f in ((ew or {}).get("facts") or {}).items():
+            if _real_facts(f):
+                sfacts[str(s).upper()] = f
+    docs = {str(d["symbol"]).upper(): d for d in (st.short_reads(session) or [])
+            if isinstance(d, dict) and d.get("symbol")}
+    carried = {s for s, d in docs.items()
+               if isinstance(d.get("setups"), dict) and any(isinstance(r, dict) and r.get("state") in SHORT_CARRY_STATES
+                                                            for r in d["setups"].values())}
+    judged = set(universe) | set(etf)
+    pool = ({str(s).upper() for s in names or ()} | set(etf) | carried
+            | {s for s in universe if (sfacts.get(s) or {}).get("tier") in SHORT_POOL_TIERS})
+    cands: list = []
+    parabolic_n = 0
+    for sym in sorted(pool):
+        f = sfacts.get(sym)
+        if not f and sym in carried:
+            pf = (docs.get(sym) or {}).get("facts")
+            f = pf if _real_facts(pf) else None                 # the same session's stored facts (never a pending)
+        ctx = SH.daily_context(f) if f else {}
+        if sym not in carried and not (f and any(ctx.values())):
+            continue
+        para = bool(ctx.get("parabolic_short"))
+        parabolic_n += 1 if para else 0
+        px = _price(snap[sym]) if sym in snap else None
+        cands.append((_short_key(sym, carried=sym in carried, parabolic=para, px=px, facts=f), sym, f))
+    cands.sort(key=lambda c: c[0])
+    cap = max(0, int(LC.LUK_SHORT_SHORTLIST_MAX))
+    chosen = cands[:cap]
+    have = {s: F for s, F in list((frames or {}).items()) + list((rframes or {}).items()) if F is not None}
+    rest = [s for _k, s, _f in chosen if s not in have]
+    budget = max(0.0, LC.LUK_PASS_BUDGET_SEC - LC.LUK_GRADE_BUDGET_SEC - (deps.clock() - t0))
+    bstats: dict = {k: 0 for k in _BARS_KEYS}
+    if rest and budget > 0:
+        have.update(BA.frames_for(rest, session, now, load_day=load_day, budget_sec=budget, stats=bstats) or {})
+    elif rest:
+        bstats["over_budget"] = len(rest)
+    states = {k: 0 for k in STATE_KEYS}
+    aplus: list = []
+    gate_reads: dict = {}
+    read_n = 0
+    inverse = {v: k for k, v in LC.LUK_SHORT_VEHICLES.items()}
+    for _k, sym, f in chosen:
+        F = have.get(sym)
+        if F is None:
+            continue
+        try:
+            setups = SH.read_all(F, f, iso, prev_through_1m=prev_t1) or {}
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("luk pass: short read failed for %s: %s", sym, type(exc).__name__)
+            errors.append(f"short:{sym}")
+            continue
+        read_n += 1
+        for setup, r in setups.items():
+            s_ = (r or {}).get("state")
+            if s_ in states:
+                states[s_] += 1
+            if s_ == "aplus":
+                aplus.append({"symbol": sym, "setup": setup, "entry_bar_t": r.get("entry_bar_t")})
+        live = any((r or {}).get("state") not in (None, "none") for r in setups.values())
+        if not live and sym not in docs:
+            continue                                            # nothing to card and no card to update
+        body = _read_body(sym, F, setups, f, rank, rows_by)
+        body.update(side=SH.SIDE, chg_pct=_num((snap.get(sym) or {}).get("change_pct")), etf=sym in etf,
+                    vehicle=LC.LUK_SHORT_VEHICLES.get(sym), inverse_of=inverse.get(sym))
+        mine()
+        st.upsert_short_read(session, sym, body, now=now)
+        gate_reads[sym] = setups
+    mine()
+    alerts = SG.run_pass(gate_reads, now, session, store=st, dry=dry or on_demand,
+                         ctx={s: {"price": _price(snap[s]) if s in snap else None} for s in gate_reads})
+    return {"on": True, "etf": list(etf), "universe_n": len(judged),
+            "facts_n": sum(1 for s in judged if s in sfacts), "pool_n": len(pool), "candidates_n": len(cands),
+            "cut_n": max(0, len(cands) - cap), "parabolic_n": parabolic_n, "read_n": read_n, "states": states,
+            "aplus": aplus, "alerts": alerts, "bars": {k: bstats.get(k, 0) for k in _BARS_KEYS}, "ledger": None,
             "budget_s": round(budget, 3), "wall_s": round(deps.clock() - start, 3), "skipped": None}
 
 
@@ -553,31 +765,40 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
         prices_by = {s: _price(r) for s, r in universe.items()}
         calls["caps"] += 1                                      # 6 caps, cache only
         caps = deps.caps(list(universe), prices_by) or {}
-        priority = sorted(universe, key=lambda s: (-abs(_num(universe[s].get("change_pct")) or 0.0), s))
-        warm = DA.warm(st, session, priority, now=now, cap_new=LC.LUK_DAILY_MAX_NEW_PER_PASS,   # 7 daily facts
+        today_docs = [d for d in (st.reads(session) or []) if isinstance(d, dict)]   # read ONCE per pass (2026-11-12)
+        carried = _carried(st, session, today_docs=today_docs)
+        by_change = warm_order(universe, ())                    # 7 daily facts — 7a the stored facts only (2026-12-22)
+        pre = DA.warm(st, session, by_change, now=now, cap_new=0, budget_sec=LC.LUK_DAILY_WARM_BUDGET_SEC,
+                      clock=deps.clock, cached=deps.cached, fetch=None) or {}
+        pre_facts = pre.get("facts") or {}
+        pre_rows = {s: SC.row_of(s, universe[s], pre_facts.get(s), caps.get(s), iso) for s in universe}
+        pre_lists = {"premarket": SC.premarket(list(pre_rows.values())), "leader": SC.leader(list(pre_rows.values())),
+                     "potent": SC.potent(list(pre_rows.values()))}
+        priority = warm_order(universe, _screen_order(SC, pre_lists, carried), want)   # 7b the screens' names first
+        warm = DA.warm(st, session, priority, now=now, cap_new=LC.LUK_DAILY_MAX_NEW_PER_PASS,
                        budget_sec=LC.LUK_DAILY_WARM_BUDGET_SEC, clock=deps.clock, cached=deps.cached, fetch=fetch)
         facts = warm.get("facts") or {}
-        rows_by = {s: SC.row_of(s, universe[s], facts.get(s), caps.get(s), iso) for s in universe}   # 8 screens
+        rows_by = {s: (pre_rows[s] if facts.get(s) == pre_facts.get(s) and type(facts.get(s)) is type(pre_facts.get(s))
+                       else SC.row_of(s, universe[s], facts.get(s), caps.get(s), iso)) for s in universe}   # 8 screens
         lists = {"premarket": SC.premarket(list(rows_by.values())), "leader": SC.leader(list(rows_by.values())),
                  "potent": SC.potent(list(rows_by.values()))}
         screened = sum(1 for s in universe if facts.get(s))
         out["screens"] = {"premarket_n": len(lists["premarket"]), "leader_n": len(lists["leader"]),
                           "potent_n": len(lists["potent"]), "screened_n": screened,
                           "not_screened_n": len(universe) - screened,
-                          "daily": {k: warm.get(k) for k in ("doc_hits", "computed", "fetched", "deferred",
-                                                             "untrusted", "no_frame")}}
+                          "daily": {k: warm.get(k) for k in DAILY_KEYS}}
         mine()
         st.upsert_screens(session, now, dict(lists, counts=dict(out["screens"])))
         mine()                                                  # the index step caches LUK_STATE_INDEX in `st`
         try:                                                    # 9 the index state words (a fault is no strip)
             loader = _counted(deps.index_loader or DA.default_index_loader(session), calls, "index")
-            out["market_state"] = MS.block(DA.index_state(session, loader=loader, store=st, now=now))
+            out["market_state"] = MS.block(DA.index_state(session, loader=loader, store=st, now=now),
+                                           breadth=_breadth(lists))
         except Exception as exc:                                # noqa: BLE001
             log.warning("luk pass: market state failed: %s", type(exc).__name__)
             out["errors"].append("market_state")
             out["market_state"] = None
-        today_docs = [d for d in (st.reads(session) or []) if isinstance(d, dict)]   # read ONCE per pass (2026-11-12)
-        names, capped_n = SC.shortlist(lists, _carried(st, session, today_docs=today_docs))   # 10 the shortlist
+        names, capped_n = SC.shortlist(lists, carried)          # 10 the shortlist (today_docs read once, step 7)
         if want:
             names, capped_n = want, 0
         out["shortlist"] = {"n": len(names), "capped_n": capped_n, "symbols": list(names)}
@@ -632,6 +853,7 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
         except Exception as exc:                                # noqa: BLE001
             log.warning("luk pass: shadow gate failed: %s", type(exc).__name__)
             out["errors"].append("alerts")
+        rframes: dict = {}                                      # 13b's frames, reused by 13c (no second load)
         try:                                                    # 13b the board re-read (display only — rings nothing)
             if not LC.LUK_REREAD_SHOWN:
                 out["refresh"] = _refresh_skipped(SKIP_REFRESH_OFF)
@@ -641,15 +863,32 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
                 out["refresh"] = _board_reread(st, session, now, today_docs=today_docs, ring_docs=ring_docs,
                                                names=names, facts=facts, rows_by=rows_by, rank=rank, prev_t1=prev_t1,
                                                load_day=load_day, deps=deps, t0=t0, on_demand=on_demand, mine=mine,
-                                               errors=out["errors"])
+                                               errors=out["errors"], frames_out=rframes)
         except _Superseded:
             raise                                               # the on-demand A8 stop — never swallowed (critique C1)
         except Exception as exc:                                # noqa: BLE001
             log.warning("luk pass: board re-read failed: %s", type(exc).__name__)
             out["errors"].append("refresh")
             out["refresh"] = _refresh_skipped(SKIP_REFRESH_ERROR)
+        try:                                                    # 13c the short step (display only — rings nothing)
+            if not LC.LUK_SHORTS_ON:
+                out["shorts"] = _shorts_skipped(SKIP_SHORTS_OFF)
+            elif want:
+                out["shorts"] = _shorts_skipped(SKIP_SHORTS_SYMBOLS)
+            else:
+                out["shorts"] = _short_step(st, session, now, rows=rows, types=types, universe=universe, names=names,
+                                            facts=facts, rank=rank, rows_by=rows_by, frames=frames, rframes=rframes,
+                                            prev_t1=prev_t1, load_day=load_day, fetch=fetch, deps=deps, t0=t0,
+                                            dry=dry, on_demand=on_demand, mine=mine, errors=out["errors"])
+        except _Superseded:
+            raise                                               # the short step calls mine() before every write
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("luk pass: short step failed: %s", type(exc).__name__)
+            out["errors"].append("shorts")
+            out["shorts"] = _shorts_skipped(SKIP_SHORTS_ERROR)
         out["ledger"] = None                                    # 14 the 🏁 grade step (none on a dry / on-demand run)
         if not dry and not on_demand:
+            g0 = deps.clock()
             try:
                 from . import ledger as LG
                 out["ledger"] = LG.grade_step(st, now, load_day=deps.grade_load_day, fetch_daily=None,
@@ -658,6 +897,21 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
             except Exception as exc:                            # noqa: BLE001
                 log.warning("luk pass: grade step failed: %s", type(exc).__name__)
                 out["errors"].append("ledger")
+            long_wall = deps.clock() - g0
+            if LC.LUK_SHORTS_ON and not want:                   # 14 ↓ the short records, on what the long rows left
+                try:
+                    from . import ledger as LG
+                    loads = (out["ledger"] or {}).get("loads") if isinstance(out["ledger"], dict) else None
+                    long_loads = sum(int(v or 0) for v in (loads or {}).values()) if isinstance(loads, dict) else 0
+                    graded = LG.grade_step(st, now, load_day=deps.grade_load_day, fetch_daily=None,
+                                           max_loads=max(0, LC.LUK_GRADE_MAX_LOADS - long_loads),
+                                           budget_sec=max(0.0, LC.LUK_GRADE_BUDGET_SEC - long_wall),
+                                           clock=deps.clock, side="short")
+                    if isinstance(out.get("shorts"), dict):
+                        out["shorts"]["ledger"] = graded
+                except Exception as exc:                        # noqa: BLE001
+                    log.warning("luk pass: short grade step failed: %s", type(exc).__name__)
+                    out["errors"].append("shorts")
         t1, t5 = _later(prev_t1, t1), _later(prev_t5, t5)      # 15 the next pass's 1-minute clock (never backwards)
         if not on_demand:                                       # an on-demand pass never moves the cron's clock
             st.set_state(LC.LUK_STATE_BARS_THROUGH, {"session": iso, "t1": t1, "t5": t5, "at": now})
@@ -845,7 +1099,8 @@ def main(argv=None, *, store=None, deps: Optional[Deps] = None) -> int:
 
 __all__ = ["ARGV_CHILD", "PROC_NAME", "CALL_KEYS", "enabled", "in_window", "fits", "slot_of", "Deps", "dry_deps",
            "run_pass", "run_on_demand", "prev_bars_through", "spawn_child", "child_refusal", "main",
-           "REFRESH_KEYS", "SKIP_REFRESH_OFF", "SKIP_REFRESH_SYMBOLS", "SKIP_REFRESH_ERROR"]
+           "REFRESH_KEYS", "SKIP_REFRESH_OFF", "SKIP_REFRESH_SYMBOLS", "SKIP_REFRESH_ERROR",
+           "warm_order", "SHORT_KEYS", "DAILY_KEYS", "SKIP_SHORTS_OFF", "SKIP_SHORTS_SYMBOLS", "SKIP_SHORTS_ERROR"]
 
 
 if __name__ == "__main__":

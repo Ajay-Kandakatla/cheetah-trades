@@ -73,8 +73,17 @@ describe('🥇 Luk\'s — TAB_META', () => {
 });
 
 describe('🥇 Luk\'s — the border rule (tabSearch over LUK_OWN_PARAMS)', () => {
-  it('LUK_OWN_PARAMS = sub, span, cat, sort (2026-11-02: + the 🏁 category / wins-first chips)', () => {
-    expect(LUK_OWN_PARAMS).toEqual(['sub', 'span', 'cat', 'sort']);
+  it('LUK_OWN_PARAMS = sub, span, cat, sort, side (2026-11-02: + the 🏁 category / wins-first chips; 2026-12-22: + the 🏁 side)', () => {
+    expect(LUK_OWN_PARAMS).toEqual(['sub', 'span', 'cat', 'sort', 'side']);
+  });
+  it('NEGATIVE (2026-12-22): luk → zones drops the 🏁 side; other params ride', () => {
+    const next = sw('tab=luk&sub=track_record&side=short&universe=full', 'zones');
+    expect(next.has('side')).toBe(false);
+    expect(next.get('universe')).toBe('full');
+  });
+  it('NEGATIVE (2026-12-22): another tab → luk drops a stray side; a click on luk itself keeps it', () => {
+    expect(sw('tab=zones&side=short', 'luk').has('side')).toBe(false);
+    expect(sw('tab=luk&sub=track_record&side=short', 'luk').get('side')).toBe('short');
   });
   it('NEGATIVE (2026-11-02): luk → zones drops the 🏁 cat / sort; other params ride', () => {
     const next = sw('tab=luk&sub=track_record&span=5d&cat=win&sort=rang&universe=full', 'zones');

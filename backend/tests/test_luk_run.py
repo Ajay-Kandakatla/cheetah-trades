@@ -95,7 +95,8 @@ class FakeF:
 def fake_steps(monkeypatch, *, t1=None, t5=None, read=None):
     """Every step module faked at its boundary; the fakes CALL the injected provider deps the way the real ones do,
     so the `calls` block is exercised. -> the spies."""
-    spies = {"warm": [], "read_all": [], "shortlist": [], "frames_for": [], "grade": [], "screens": []}
+    spies = {"warm": [], "read_all": [], "shortlist": [], "frames_for": [], "grade": [], "screens": [],
+             "grade_short": []}           # WIDENED 2026-12-22 (↓ shorts): the short 🏁 call is spied apart
 
     def warm(store, session, priority, *, now, cap_new, budget_sec, clock, cached, fetch):
         spies["warm"].append({"priority": list(priority), "cap_new": cap_new, "budget_sec": budget_sec,
@@ -109,7 +110,8 @@ def fake_steps(monkeypatch, *, t1=None, t5=None, read=None):
             else:
                 facts[s] = DA.pending()
         return {"facts": facts, "doc_hits": 0, "computed": fetched, "fetched": fetched,
-                "deferred": len(priority) - fetched, "untrusted": len(priority), "no_frame": 0}
+                "deferred": len(priority) - fetched, "untrusted": len(priority), "no_frame": 0,
+                "fetch_failed": 0, "no_prev_bar": 0, "no_frame_kept": 0, "no_frame_syms": []}   # 2026-12-22 (C1)
 
     def index_state(session, *, loader=None, store=None, now=None):
         spies.setdefault("index_store", []).append(store)
@@ -139,11 +141,12 @@ def fake_steps(monkeypatch, *, t1=None, t5=None, read=None):
     monkeypatch.setattr(SC, "leader", lambda rows: [])
     monkeypatch.setattr(SC, "potent", lambda rows: [])
     monkeypatch.setattr(SC, "shortlist", shortlist)
-    monkeypatch.setattr(MS, "block", lambda states: {"title": "🧭 Indices", "rows": [], "note": ""})
+    monkeypatch.setattr(MS, "block", lambda states, breadth=None: {"title": "🧭 Indices", "rows": [], "note": ""})
     monkeypatch.setattr(BA, "frames_for", frames_for)
     monkeypatch.setattr(BA, "latest_closed_t", lambda F, tf: F.t1 if tf == "1m" else F.t5)
     monkeypatch.setattr(DT, "read_all", read_all)
-    monkeypatch.setattr(LG, "grade_step", lambda *a, **k: spies["grade"].append((a, k)) or {"rows": 0})
+    monkeypatch.setattr(LG, "grade_step", lambda *a, **k: spies["grade_short" if k.get("side") == "short" else "grade"]
+                        .append((a, k)) or {"rows": 0})
     return spies
 
 
@@ -161,7 +164,8 @@ def fake_deps(**over) -> LR.Deps:
 SUMMARY_KEYS = {"ran", "session", "at_et", "dry", "errors", "lease", "snapshot", "screens", "shortlist", "bars",
                 "n_read", "states", "aplus", "alerts", "market_state", "ledger", "calls", "bars_through", "wall_s",
                 "status",
-                "refresh"}                  # WIDENED 2026-11-12 (🥇 realtime cards): step 13b's board re-read block
+                "refresh",                  # WIDENED 2026-11-12 (🥇 realtime cards): step 13b's board re-read block
+                "shorts"}                   # WIDENED 2026-12-22 (↓ shorts): step 13c's block
 
 
 # ── the switch, the window, the slot ──────────────────────────────────────────────────────────────────────────────
@@ -270,11 +274,16 @@ def test_the_pass_counts_every_provider_call_and_serves_the_summary(monkeypatch)
     assert out["calls"] == {"snapshot": 1, "daily_fetch": 2, "minute_today": 2, "minute_prior": 2,
                             "index": len(LC.LUK_INDEX_SYMBOLS), "caps": 1}
     assert out["screens"]["daily"] == {"doc_hits": 0, "computed": 2, "fetched": 2, "deferred": 0, "untrusted": 2,
-                                       "no_frame": 0}
+                                       "no_frame": 0, "fetch_failed": 0, "no_prev_bar": 0, "no_frame_kept": 0,
+                                       "no_frame_syms": []}         # WIDENED 2026-12-22: the two no-frame kinds
     assert spies["index_store"] == [st], "9 the index words are kept in this pass's store (once per session)"
+    # MOVED 2026-12-22 (spec luk-shorts WP-6): warm[0] is the stored-facts pre-read (|change| desc, no fetch, cap 0);
+    # warm[1] is the real warm, the screens' names first (this fake shortlist orders by symbol)
     assert spies["warm"][0]["priority"] == ["BBB", "AAA"]               # |change| desc; ETF and no-price out
-    assert spies["warm"][0]["cap_new"] == LC.LUK_DAILY_MAX_NEW_PER_PASS
-    assert spies["warm"][0]["budget_sec"] == LC.LUK_DAILY_WARM_BUDGET_SEC
+    assert spies["warm"][0]["fetch"] is None and spies["warm"][0]["cap_new"] == 0
+    assert spies["warm"][1]["priority"] == ["AAA", "BBB"]
+    assert spies["warm"][1]["cap_new"] == LC.LUK_DAILY_MAX_NEW_PER_PASS
+    assert spies["warm"][1]["budget_sec"] == LC.LUK_DAILY_WARM_BUDGET_SEC
     assert 0 < spies["frames_for"][0]["budget_sec"] <= LC.LUK_PASS_BUDGET_SEC
     assert out["shortlist"] == {"n": 2, "capped_n": 0, "symbols": ["AAA", "BBB"]}
     assert out["n_read"] == 2 and out["states"]["aplus"] == 2 and out["alerts"]["shadow"] == 2
@@ -329,7 +338,7 @@ def test_the_carried_names_are_forming_or_triggered_reads_today_and_the_prior_se
                                                 "setups": {"pullback_reversal": {"state": state}}}
     spies = fake_steps(monkeypatch)
     LR.run_pass(at("09:36", 7), store=st, deps=fake_deps())
-    assert spies["shortlist"] == [{"KEEP1", "KEEP2"}]
+    assert spies["shortlist"] == [{"KEEP1", "KEEP2"}] * 2               # 2026-12-22: the pre-read order, then step 10
 
 
 def test_symbols_narrow_the_names_read(monkeypatch):
@@ -410,7 +419,7 @@ def test_NEGATIVE_a_raising_gate_or_grade_step_is_named_and_the_pass_ends(monkey
     monkeypatch.setattr(LG, "grade_step", boom)
     st, colls = mk_store()
     out = LR.run_pass(at("09:36", 7), store=st, deps=fake_deps())
-    assert out["errors"] == ["alerts", "ledger"] and out["status"] == "ok"
+    assert out["errors"] == ["alerts", "ledger", "shorts"] and out["status"] == "ok"   # + the short 🏁 (2026-12-22)
     assert colls[GS.STATE].docs[LC.LUK_STATE_BARS_THROUGH]["t1"] == at("09:35")   # 15 still written
 
 

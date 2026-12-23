@@ -30,6 +30,7 @@ RESEARCH_PATH = {
     "martin-luk.md": "sweeps/martin-luk.md",
     "luk_bt_readme.md": "sweeps/luk_bt_readme.md",
     "backtests-critiques.md": "sweeps/backtests-critiques.md",
+    "-XRflzsd2H0.txt": "../2026-12-22_luk_new_video/-XRflzsd2H0.txt",   # WIDENED 2026-12-22 — his new video
 }
 
 # ── the fixture reader (shared by the other Luk tests) ─────────────────────────────────────────────────────────────
@@ -81,10 +82,17 @@ MINE_NAMES = frozenset({
     "LUK_SOURCE_SHA256",
     "LUK_LEDGER_ROWS_MAX",   # WIDENED 2026-11-02 (🏁 like 🚩's): the list cap, derived from GC by name
     "LUK_REREAD_MAX", "LUK_NEXT_READ_SEC",   # WIDENED 2026-11-12 (realtime cards)
+    # WIDENED 2026-12-22 (↓ shorts, spec §3.1): the eight MINE names + the derived ETF union
+    "LUK_SHORT_SETUPS", "LUK_SHORT_SUB", "LUK_SHORT_LABELS", "LUK_SHORT_BREAK_LOOKBACK_SESSIONS",
+    "LUK_FAILED_BREAKOUT_SESSIONS", "LUK_SHORT_SHORTLIST_MAX", "LUK_LEDGER_SIDES", "LUK_LEDGER_SIDE_DEFAULT",
+    "LUK_SHORT_ETFS",
 })
 DESIGN_NAMES = frozenset({"LUK_RECORD_FROM"})     # Ajay's design point #7
 HIS_CALL_NAMES = frozenset({"LUK_PUSH_MODE", "LUK_LIVE_SINCE", "LUK_LIVE_WORDS",   # his dated word (2026-11-01: "Lets make it live. also alerts too."; LUK_PUSH_MODE 2026-11-25: "Kill the alerts on 1 min time frame they are not reliable")
-                            "LUK_REREAD_SHOWN"})   # WIDENED 2026-11-12 (realtime cards)
+                            "LUK_REREAD_SHOWN",    # WIDENED 2026-11-12 (realtime cards)
+                            # WIDENED 2026-12-22 — his six answers (spec §3.1)
+                            "LUK_TIER_RULE", "LUK_SHORTS_ON", "LUK_SHORT_STOP_CAPPED", "LUK_SHORT_EXIT_RULE",
+                            "LUK_SHORT_ETF_TYPES", "LUK_SHORT_ETFS_ASKED"})
 # derived from GC by NAME (never retyped): constant → the GC attribute it must be
 GC_DERIVED = {
     "LUK_PASS_OPEN_ET": "PASS_OPEN_ET", "LUK_LEASE_SEC": "LEASE_SEC",
@@ -341,8 +349,10 @@ def test_no_threshold_constant_and_the_2pct_example_is_not_a_constant():
 
 def test_subs_and_setups():
     assert LC.SETUPS == ("pullback_reversal", "opening_range_high", "inside_day_pdh")
-    assert tuple(k for k, _e, _l in LC.SUBS) == LC.SETUPS + ("premarket", "leader", "potent", "playbook",
+    # RE-PINNED 2026-12-22 (↓ shorts): one sub after the three setups, never a member of SETUPS
+    assert tuple(k for k, _e, _l in LC.SUBS) == LC.SETUPS + ("shorts", "premarket", "leader", "potent", "playbook",
                                                            "track_record")
+    assert LC.SUBS[3] == ("shorts", "↓", "Shorts") and LC.SUBS[3][0] == LC.LUK_SHORT_SUB
     assert LC.SUBS[-1] == ("track_record", "🏁", "Track record") and LC.DEFAULT_SUB in LC.SETUPS
     assert all(isinstance(e, str) and e and isinstance(lab, str) and lab for _k, e, lab in LC.SUBS)
 
@@ -362,7 +372,7 @@ _HEX64 = re.compile(r"\b[0-9a-f]{64}\b")
 
 def test_the_pins_live_in_constants_py_and_nowhere_in_the_tests():
     node = next(v for n, v, _l in assigns(SRC) if n == "LUK_SOURCE_SHA256")
-    assert isinstance(node, ast.Dict) and len(node.keys) == 11
+    assert isinstance(node, ast.Dict) and len(node.keys) == 12    # RE-PINNED 2026-12-22: + -XRflzsd2H0.txt
     assert all(isinstance(v, ast.Constant) and _HEX64.fullmatch(v.value) for v in node.values)
     me = pathlib.Path(__file__).read_text(encoding="utf-8")
     assert not _HEX64.search(me)

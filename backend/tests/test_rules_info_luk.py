@@ -82,7 +82,8 @@ def test_the_buckets_carry_the_right_rules(sec):
     p = " ".join(sec["picks"])
     for word in ("Pre-market screen", "Pullback reversal", "Opening range", "Inside day", "Listed, never A+", "A+ ="):
         assert word in p, word
-    assert not any("recorded in shadow" in x for x in sec["picks"] + sec["stops"])
+    # NARROWED 2026-12-22: the ↓ Shorts pick line says "recorded in shadow" of the shorts — the alerts CLAUSE stays alone
+    assert not any(LPB.ALERT_CLAUSE_SHADOW in x for x in sec["picks"] + sec["stops"])
     assert not any(LPB.ALERT_LINE_MARK in x for x in sec["picks"] + sec["stops"])      # NEGATIVE: no other line
 
 

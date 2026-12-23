@@ -94,7 +94,7 @@ def test_scan_is_a_payload_key_and_the_fault_payload_serves_none():
 
 @pytest.mark.parametrize("sub", list(T.SUB_KEYS))
 def test_scan_is_served_on_every_sub(sub):
-    assert len(T.SUB_KEYS) == 8
+    assert len(T.SUB_KEYS) == 9                     # RE-PINNED 2026-12-22: 8 → 9 (↓ shorts, spec luk_shorts §3.7)
     st = fixture_store()
     sc = T.build(sub, now=NOW, store=st)["scan"]
     assert isinstance(sc, dict) and set(sc) == SCAN_KEYS

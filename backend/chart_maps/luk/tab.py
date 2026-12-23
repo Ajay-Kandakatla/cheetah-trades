@@ -55,10 +55,10 @@ log = logging.getLogger("chart_maps.luk.tab")
 # ── the board's own words (every number a constants name, formatted at call time) ──────────────────────────────────
 TITLE = ("🥇 Luk's — Martin Luk's published pullback / opening-range method, built from his own words · UNMEASURED")
 _HONESTY = ("2025 US Investing Championship winner (+969.8%, $20k+ stock division; 2026 leader +785.8% through Sep "
-            "30). He sells nothing; every rule here is his own words in free sources, cited line by line on the 📓 "
-            "Playbook; his selling and exposure are discretionary by his own admission, so what is computed here is "
-            "the entry, the stop and one exit he stated. {mode} Nothing here is measured, trades, sizes or enters a "
-            "lane.")
+            "30). He sells no product — no paid subscription or service (his X bio) — and trades both directions; "
+            "every rule here is his own words in free sources, cited line by line on the 📓 Playbook; his selling "
+            "and exposure are discretionary by his own admission, so what is computed here is the entry, the stop "
+            "and one exit he stated. {mode} Nothing here is measured, trades, sizes or enters a lane.")
 HONESTY_LIVE = _HONESTY.replace("{mode}", "Every alert here rings your phone since {since} by your call (\"{words}\").")
 HONESTY_SHADOW = _HONESTY.replace("{mode}", "Every alert is recorded in shadow, never sent.")
 FAULT_TEXT = "🥇 The board could not be read this time — the next re-read tries again."
@@ -159,6 +159,7 @@ SETUP_SUBS = tuple(LC.SETUPS)
 SCREEN_SUBS = ("premarket", "leader", "potent")
 PLAYBOOK_SUB = "playbook"
 TRACK_SUB = "track_record"
+SHORT_SUB = LC.LUK_SHORT_SUB          # 2026-12-22 ↓ shorts — served by luk.short_cards (display only, never sent)
 SUB_KEYS = tuple(k for k, _e, _l in LC.SUBS)
 SUB_META = {k: (e, label) for k, e, label in LC.SUBS}
 PAYLOAD_KEYS = ("tab", "label", "title", "honesty", "variant", "session", "pass", "strip", "subs", "sub", "counts",
@@ -627,7 +628,8 @@ def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] 
              "confluence_text": rf.get("confluence_text"),
              "flush_text": flush_text(setup, read),
              "window_text": rf.get("window_text"),
-             "screens_text": screens_text(doc.get("screens_rank"))}
+             "screens_text": screens_text(doc.get("screens_rank")),
+             "px_vol_text": TI.px_vol_text(facts.get("px_vol"))}                # 2026-12-22 his $-volume split chip
     return {"symbol": sym, "name": doc.get("name"), "href": board_mod._href(sym), "tf": LUK.primary,
             "bars": bars, "curves": curves, "vol_avg": vol_avg, "bands": [], "badges": [], "stats": [],
             "lines": GT._tile_lines(read), "markers": markers,
@@ -899,9 +901,11 @@ def _caps_from(screens_doc: Optional[dict]) -> dict:
 
 
 # ── the sub ────────────────────────────────────────────────────────────────────────────────────────────────────────
-def resolve_sub(sub: str, focus: str, *, tiles_by: dict, screens_doc: Optional[dict]) -> str:
+def resolve_sub(sub: str, focus: str, *, tiles_by: dict, screens_doc: Optional[dict],
+                short_tiles: Optional[list] = None) -> str:
     """A known sub → it. Empty with a `focus` symbol → the setup sub where that symbol's card has the best state, else
-    the first screen listing it. Anything else → DEFAULT_SUB."""
+    (2026-12-22) the ↓ shorts sub when it has a short card, else the first screen listing it. Anything else →
+    DEFAULT_SUB."""
     s = (sub or "").strip().lower() if isinstance(sub, str) else ""
     if s in SUB_KEYS:
         return s
@@ -916,6 +920,8 @@ def resolve_sub(sub: str, focus: str, *, tiles_by: dict, screens_doc: Optional[d
                         best = (k, setup)
         if best:
             return best[1]
+        if any(t.get("symbol") == f for t in short_tiles or []):
+            return SHORT_SUB
         for key in SCREEN_SUBS:
             if any(isinstance(r, dict) and str(r.get("symbol") or "").upper() == f
                    for r in ((screens_doc or {}).get(key) or [])):
@@ -934,6 +940,9 @@ def sub_title(key: str) -> str:
     if key == PLAYBOOK_SUB:
         from . import playbook as PB
         return PB.TITLE
+    if key == SHORT_SUB:
+        from . import short_cards as SCD
+        return SCD.TITLE
     from . import ledger as LG
     return LG.title_text()
 
@@ -959,13 +968,17 @@ def fault_payload(sub: str = "") -> dict:
             "scan": None, "ended": None}                                     # + "ended" 2026-11-12 [C4]
 
 
-def build(sub: str = "", *, span: str = "", focus: str = "", limit: int = GC.TILE_LIMIT_DEFAULT,
+def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", limit: int = GC.TILE_LIMIT_DEFAULT,
           now: Optional[datetime] = None, store=None, owner: bool = False, gg5_store=None) -> dict:
     """The served board (Mongo only). `sub` = one of LC.SUBS' keys (unknown → DEFAULT_SUB; empty + `focus` → the
     server picks); `span` = the 🏁 day picker (ignored elsewhere); `focus` = a symbol to put first; `owner` (`is True`
     only — the primary admin) is served the 🌫️ day read (2026-11-15, Ajay "yes", information only), anyone else reads
     None. `gg5_store` = 🚩 GG5's store, whose ONE state doc holds the day read (None → GS.default() on the live route
-    only: a call that injects `store=` without `gg5_store` serves None and never reaches Mongo)."""
+    only: a call that injects `store=` without `gg5_store` serves None and never reaches Mongo).
+    2026-12-22 ↓ shorts (Ajay: "yes" — display only): `side` = the 🏁 side (long default | short; luk.ledger.served_block
+    maps anything else to the default). The short cards are read from their OWN collection, built in their own names
+    (`short_all` / `short_live`, never inside `all_by` / `tiles_by` / `ended_by`, which feed the long sub pick, the long
+    counts and the 🔀 blinker) and served on the short sub by assignment AFTER the `out` dict."""
     if gg5_store is not None:
         gg5 = gg5_store
     elif store is None:
@@ -988,7 +1001,12 @@ def build(sub: str = "", *, span: str = "", focus: str = "", limit: int = GC.TIL
     trades = _soft("🏁 trades", LG.card_trades, st, session, default={}) or {}
     ctx = {"trades": trades, "now": now, "session": session, "is_today": is_today}
     all_by = {s: tiles_for(reads, s, caps=caps, latest_at=latest_at, ctx=ctx) for s in SETUP_SUBS}
-    sub_k = resolve_sub(sub, focus, tiles_by=all_by, screens_doc=screens_doc)      # over ALL cards (ended included)
+    from . import short_cards as SCD                                  # 2026-12-22 ↓ shorts (own collection, own cards)
+    short_reads = [d for d in (_soft("short reads", lambda: st.short_reads(session), default=[]) or [])
+                   if isinstance(d, dict)]
+    short_all = _soft("short cards", SCD.tiles_for, short_reads, caps=caps, latest_at=latest_at, default=[]) or []
+    sub_k = resolve_sub(sub, focus, tiles_by=all_by, screens_doc=screens_doc,
+                        short_tiles=short_all)                                     # over ALL cards (ended included)
     lim = limit if isinstance(limit, int) and not isinstance(limit, bool) else GC.TILE_LIMIT_DEFAULT
     lim = max(1, min(lim, GC.TILE_LIMIT_MAX))
     # 2026-11-11 ORDER_VARIANT A (cut first — the same cards as before the change; re-read cards first among them):
@@ -998,19 +1016,23 @@ def build(sub: str = "", *, span: str = "", focus: str = "", limit: int = GC.TIL
     # and the re-read partition below run on the live cards exactly as before (ORDER_VARIANT A unchanged).
     tiles_by = {s: live_tiles(t) for s, t in all_by.items()}
     ended_by = {s: [t for t in all_by[s] if t.get("ended") is True] for s in SETUP_SUBS}
+    short_live = live_tiles(short_all)
+    short_ended = [t for t in short_all if t.get("ended") is True]
+    short_cut = _reread_first(_clip_focus(short_live, focus, lim), focus)
     shown = {s: _reread_first(_clip_focus(t, focus, lim), focus) for s, t in tiles_by.items()}
     screens_by = {k: screen_block(k, screens_doc, latest, session) for k in SCREEN_SUBS}
     from . import playbook as PB
     pb = _soft("playbook", PB.playbook)
-    tr = _soft("track record", LG.served_block, st, session, now, span=span if isinstance(span, str) else "")
+    tr = _soft("track record", LG.served_block, st, session, now, span=span if isinstance(span, str) else "",
+               side=side if isinstance(side, str) else "")
     pb_n = sum(len(s.get("items") or []) for s in (pb or {}).get("sections") or [])
     n_of = {**{s: len(shown[s]) for s in SETUP_SUBS}, **{k: len(screens_by[k]["rows"]) for k in SCREEN_SUBS},
-            PLAYBOOK_SUB: pb_n, TRACK_SUB: int((tr or {}).get("n_rows") or 0)}
+            PLAYBOOK_SUB: pb_n, TRACK_SUB: int((tr or {}).get("n_rows") or 0), SHORT_SUB: len(short_cut)}
     subs = [{"key": k, "emoji": e, "label": lab, "n": n_of.get(k, 0), "title": _soft("sub title", sub_title, k,
                                                                                     default=f"{e} {lab}")}
             for k, e, lab in LC.SUBS]
     for s_ in subs:                                                         # 2026-11-12 🏁 fold: the chip's title
-        k_end = len(ended_by.get(s_["key"]) or [])
+        k_end = len(short_ended if s_["key"] == SHORT_SUB else (ended_by.get(s_["key"]) or []))
         if k_end > 0:
             s_["title"] = f"{s_['title']}{ENDED_SUB_TAIL.format(n=k_end)}"
     counts, counts_text = counts_block(reads, latest, session)
@@ -1028,6 +1050,14 @@ def build(sub: str = "", *, span: str = "", focus: str = "", limit: int = GC.TIL
            "scan": _soft("scan line", scan_block, latest, lease, now, session, in_window, default=None),
            "ended": (ended_block(ended_by[sub_k], focus, lim, is_today=is_today, session=session)
                      if sub_k in SETUP_SUBS else None)}                       # 2026-11-12 🏁 fold
+    if sub_k == SHORT_SUB:                                                  # 2026-12-22 ↓ shorts (display only)
+        this = isinstance(latest, dict) and latest.get("date") == session.isoformat()
+        shorts = latest.get("shorts") if this else None
+        out["tiles"] = short_cut
+        out["ended"] = SCD.ended_block(short_ended, focus, lim, is_today=is_today, session=session)
+        out["counts_text"] = SCD.counts_text(short_all, shorts)
+        out["counts_legend"] = SCD.legend()
+        out["order_note"] = SCD.ORDER_NOTE
     # 🌫️ 2026-11-15 — the day read (information only): GG5's ONE state doc; the owner only; never a sort or a count
     out["day_read"] = (_soft("day read", _day_read, gg5, session, now, default=None)
                        if (owner is True and gg5 is not None) else None)

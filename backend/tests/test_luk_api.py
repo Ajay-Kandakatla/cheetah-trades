@@ -171,6 +171,52 @@ def test_a_direct_call_with_query_objects_is_coerced(monkeypatch, live):
     (a, k), = build.calls
     assert a == ("",) and k["span"] == "" and k["focus"] == "" and isinstance(k["limit"], int)
     assert k["owner"] is False                                              # the Depends OBJECT is a non-owner
+    assert k["side"] == ""                                     # 2026-12-22 ↓ shorts: the Query OBJECT → the default
+
+
+# ── 2026-12-22 ↓ shorts (Ajay: "Build the short section, display only? [yes]") — the 🏁 `side` query ──────────────────
+@pytest.mark.parametrize("raw", ["short", "long", "all", "bogus"])
+def test_get_passes_the_side_query_to_the_build_as_given(client, monkeypatch, live, raw):
+    build = Rec(ret={"tab": "luk", "tiles": []})
+    monkeypatch.setattr(LT, "build", build)
+    assert client.get(BASE, params={"sub": "track_record", "side": raw}).status_code == 200
+    (_a, k), = build.calls
+    assert k["side"] == raw                                    # the ledger maps an unknown value to the default
+
+
+def test_NEGATIVE_no_side_query_sends_the_empty_default(client, monkeypatch, live):
+    build = Rec(ret={"tab": "luk", "tiles": []})
+    monkeypatch.setattr(LT, "build", build)
+    client.get(BASE, params={"sub": "track_record"})
+    (_a, k), = build.calls
+    assert k["side"] == ""
+
+
+def test_the_side_query_is_documented_and_the_sub_names_shorts():
+    from chart_maps import api as API
+    sig = inspect.signature(API.chart_maps_luk)
+    assert "short" in sig.parameters["side"].default.description
+    assert "shorts" in sig.parameters["sub"].default.description
+
+
+@pytest.mark.parametrize("raw,want", [("short", "short"), ("all", "long"), ("bogus", "long"), ("", "long")])
+def test_the_real_build_serves_the_asked_side_through_the_route(client, monkeypatch, live, raw, want):
+    from tests.test_luk_tab import NOW, fixture_store
+    st = fixture_store()
+    real = LT.build
+    monkeypatch.setattr(LT, "build", lambda sub, **k: real(sub, now=NOW, store=st, **k))
+    body = client.get(BASE, params={"sub": "track_record", "side": raw}).json()
+    assert body["fault"] is False and body["track_record"]["side"] == want
+
+
+def test_the_real_build_serves_the_short_sub_through_the_route(client, monkeypatch, live):
+    from tests.test_luk_tab import NOW, fixture_store
+    st = fixture_store()
+    real = LT.build
+    monkeypatch.setattr(LT, "build", lambda sub, **k: real(sub, now=NOW, store=st, **k))
+    body = client.get(BASE, params={"sub": "shorts"}).json()
+    assert body["sub"] == "shorts" and body["tiles"] == [] and body["fault"] is False
+    assert body["counts_text"] and "no shorts" not in body["counts_text"]
 
 
 def test_the_real_build_serves_through_the_route(client, monkeypatch, live):

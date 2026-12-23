@@ -18,8 +18,8 @@ from chart_maps.luk import playbook as PB
 
 B_WORD = re.compile("b" + "ounc", re.I)
 EDGE = re.compile(r"\bedge\b", re.I)
-SECTION_KEYS = ["who", "scans", "tiers", "where", "trigger", "stop", "exits", "sizing", "market", "considerations",
-                "formulas", "his_calls", "external", "stats"]
+SECTION_KEYS = ["who", "scans", "tiers", "where", "trigger", "stop", "exits", "shorts", "sizing", "market",   # RE-PINNED
+                "considerations", "formulas", "his_calls", "external", "stats"]                     # 2026-12-22: + shorts
 NUM = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -169,7 +169,9 @@ def test_rules_lines_are_served_sentences(monkeypatch):
     monkeypatch.setattr(LC, "LUK_PUSH_MODE", "live")                    # the live words stay covered
     blob = " ".join(PB.rules_lines())
     assert PB.ALERT_CLAUSE_LIVE % (LC.LUK_LIVE_SINCE, LC.LUK_LIVE_WORDS) in blob
-    assert "never sent" not in blob                                     # NEGATIVE: false while live
+    # NARROWED 2026-12-22: the ↓ Shorts line says "never sent" in every mode (a short has no push kind) — the
+    # negative is about the alerts clause itself
+    assert PB.ALERT_CLAUSE_SHADOW not in blob                           # NEGATIVE: false while live
 
 
 def test_the_shadow_twin_of_the_alert_clause(monkeypatch):
