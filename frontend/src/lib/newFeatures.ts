@@ -1153,6 +1153,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-22',
     route: '/chart-maps',
   },
+  // 🥇 Luk strategy charts (Ajay 2026-12-23, verbatim in the label). Spec luk_charts rev 2 §4.5. BE chart_maps/luk/charts.py
+  // (rule_mas + levels from luk/constants.py by name, board_block fenced by CHARTS_ON), card_frames.py (GET
+  // /chart-maps/luk/frames/{symbol}, read-only), tab.py / short_cards.py (one "chart" key); FE lib/lukCharts.ts (luk.* keys
+  // only), hooks/useLukFrames.ts, components/LukCardChart.tsx (the 👀 Watch Tile). Pinned by scripts/contracts.mjs
+  // ("🥇 Luk strategy charts (2026-12-23)"). Doc docs/luk/luk_strategy_charts_2026_12_23.md.
+  {
+    id: 'luk-strategy-charts-2026-12-23',
+    label: "🥇 Luk's cards chart like 🚩 Gajjala's — you said: “In LUK can you give me a page like Gajjalas charts. These charts are hard to follow the trend”, then “I need base on strategy.. like for short he said it need to be blow 50 day ma i was see that too with the correct moving averages on the charts”. Each card now runs from 04:00 on 5-minute candles with a ▾ frames pick (Daily · 60-min · 5-min · 1-min), ⤢ to enlarge, and the averages that setup's rule reads, each named with its frame: a short shows the daily 50 EMA it lost, a pullback the daily 9 and the hourly 9 / 21. Luk's rule uses the EMA, so the line is the daily 50 EMA. Display only — no rule, alert or count changed. Not advice.",
+    addedAt: '2026-12-23',
+    route: '/chart-maps?tab=luk',
+  },
   // ⏭️ Next in line from rank 1 (Ajay 2026-12-22). BE chart_maps/dm_next.top_rows + block(top=); FE DualMomentumNextInLine.
   // PLACED right above the 12-18 SEPA charts entry (the 12-21 reclaim entry pins its own neighbours).
   {

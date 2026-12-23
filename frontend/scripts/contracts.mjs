@@ -23756,6 +23756,81 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🥇 Luk strategy charts (2026-12-23)',
+    file: '../backend/chart_maps/luk/charts.py',
+    // Ajay 2026-12-23, verbatim: "In LUK can you give me a page like Gajjalas charts. These charts are hard to follow the
+    // trend" then "I need base on strategy.. like for short he said it need to be blow 50 day ma i was see that too with
+    // the correct moving averages on the charts". Spec luk_charts rev 2 §4.5 pins 1-8. Display only: the pass never reads
+    // `chart`, no 🚩 / 👀 key is written, every period comes from luk/constants.py by name.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const pyNoComments = (x) => x.replace(/#[^\n]*/g, '');
+      // 1. charts.py reads every period by constant name; no typed ema span
+      for (const c of ['LC.LUK_PULLBACK_DAILY_EMA', 'LC.LUK_HOURLY_EMAS', 'LC.LUK_SHORT_BREAK_EMA', 'LC.LUK_SHORT_PULLBACK_EMAS',
+        'LC.LUK_WEEKLY_EMA', 'LC.LUK_TIER_EMAS', 'LC.LUK_PARABOLIC_TRIGGER_FRAME', 'LC.LUK_SHORT_TRIGGER_FRAME', 'LD.EMA_SPANS']) {
+        if (!src.includes(c)) errs.push(`luk/charts.py must name ${c}`);
+      }
+      if (/['"]ema(?:9|21|50|150)['"]/.test(pyNoComments(src))) errs.push('luk/charts.py types an ema span literal — read it from LC / LD by name');
+      // 2. card_frames.py is read-only and reuses the house frame builders
+      const cf = quiet('../backend/chart_maps/luk/card_frames.py');
+      if (!cf) errs.push('backend/chart_maps/luk/card_frames.py is missing');
+      else {
+        for (const c of ['board.BARS_DEFAULT', 'board._ma_series(', 'board._ma_join(', 'closed_daily_frame(', 'use_cache=False', '_mongo_get_day(']) {
+          if (!cf.includes(c)) errs.push(`luk/card_frames.py must use ${c}`);
+        }
+        const body = pyNoComments(cf);
+        for (const c of ['fetch_frame(', 'load_prices(', 'load_intraday(', '_mongo_put_day(']) if (body.includes(c)) errs.push(`luk/card_frames.py must never call ${c} — the frames GET writes nothing`);
+      }
+      // 3. one "chart" key per tile builder; the pass names neither module; alerts stay shadow
+      for (const f of ['../backend/chart_maps/luk/tab.py', '../backend/chart_maps/luk/short_cards.py']) {
+        const n = quiet(f).split('"chart": LCH.board_block(').length - 1;
+        if (n !== 1) errs.push(`${f} must hold "chart": LCH.board_block( exactly once (found ${n})`);
+      }
+      if (/\bcharts\b|card_frames/.test(pyNoComments(quiet('../backend/chart_maps/luk/run.py')))) errs.push('luk/run.py must not name charts / card_frames — the pass never reads the drawing');
+      if (!/LUK_PUSH_MODE\s*=\s*["']shadow["']/.test(quiet('../backend/chart_maps/luk/constants.py'))) errs.push('LUK_PUSH_MODE must stay "shadow"');
+      // 4. the two tones exist and are coloured
+      const cm = quiet('src/lib/chartMaps.ts');
+      for (const t of ['ema50', 'ema150']) {
+        if (!new RegExp(`\\| '${t}'`).test(cm)) errs.push(`CmLineTone must hold '${t}'`);
+        if (!new RegExp(`tone === '${t}'\\) return 'var\\(--`).test(cm)) errs.push(`toneColor must colour '${t}' with an existing var(--…)`);
+        if (!new RegExp(`\\b${t}: 1\\b`).test(cm)) errs.push(`TONE_PRIORITY must hold ${t}: 1`);
+      }
+      // 5. Luk's own storage keys; no 🚩 / 👀 key, no stream
+      const lc = quiet('src/lib/lukCharts.ts');
+      for (const k of ["'luk.frames'", "'luk.stretchFrames'", "'luk.volAvg'"]) if (!lc.includes(k)) errs.push(`lib/lukCharts.ts must keep the key ${k}`);
+      if (!/LUK_FRAMES_TIMEOUT_MS = CARD_LIVE_MS/.test(lc)) errs.push('lib/lukCharts.ts: LUK_FRAMES_TIMEOUT_MS must be CARD_LIVE_MS');
+      for (const f of ['src/lib/lukCharts.ts', 'src/hooks/useLukFrames.ts', 'src/components/LukCardChart.tsx']) {
+        const b = quiet(f);
+        if (!b) { errs.push(`${f} is missing`); continue; }
+        if (/'ggw\.|'ggc\.|readGg|saveGg/.test(b)) errs.push(`${f} touches a 🚩 / 👀 storage key — Luk keeps its own`);
+        if (/EventSource|WebSocket|useGgLive|stream:/.test(b)) errs.push(`${f} opens a stream — Luk cards read on the pass`);
+      }
+      // 6. one chart engine: the Watch Tile, never PatternChart
+      const lcc = quiet('src/components/LukCardChart.tsx');
+      if (!/import \{[^}]*\bGgwStretch\b[^}]*\bTile\b[^}]*\} from '\.\/GajjalaWatchTile'/.test(lcc)) errs.push("LukCardChart.tsx must import Tile and GgwStretch from './GajjalaWatchTile'");
+      if (!/import \{ GgwFramesMenu \} from '\.\/GgwFramesMenu'/.test(lcc)) errs.push("LukCardChart.tsx must import GgwFramesMenu from './GgwFramesMenu'");
+      for (const c of ['<GgWatchButton', '<SignalWatchButton']) if (!lcc.includes(c)) errs.push(`LukCardChart.tsx must mount ${c}`);
+      if (/from '\.\/PatternChart'/.test(lcc)) errs.push('LukCardChart.tsx must not import ./PatternChart');
+      // 7. the read-only frames route
+      if (!quiet('../backend/chart_maps/api.py').includes('@router.get("/chart-maps/luk/frames/{symbol}")')) errs.push('api.py must hold @router.get("/chart-maps/luk/frames/{symbol}")');
+      // 8. the ✨ quotes him verbatim; the doc exists
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'luk-strategy-charts-2026-12-23'");
+      if (at < 0) errs.push("newFeatures.ts lacks the ✨ entry id: 'luk-strategy-charts-2026-12-23'");
+      else {
+        const end = nf.indexOf('\n  },', at);
+        const e = nf.slice(at, end < 0 ? undefined : end);
+        for (const w of ['“In LUK can you give me a page like Gajjalas charts. These charts are hard to follow the trend”',
+          '“I need base on strategy.. like for short he said it need to be blow 50 day ma i was see that too with the correct moving averages on the charts”',
+          "route: '/chart-maps?tab=luk'", "addedAt: '2026-12-23'", 'Display only', 'Not advice.']) if (!e.includes(w)) errs.push(`the 🥇 charts ✨ must say ${w}`);
+        if (/b[o]unc|\bedges?\b/i.test(e)) errs.push('the 🥇 charts ✨ says the b-word or "edge"');
+      }
+      if (!quiet('../docs/luk/luk_strategy_charts_2026_12_23.md')) errs.push('docs/luk/luk_strategy_charts_2026_12_23.md is missing');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

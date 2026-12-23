@@ -962,7 +962,11 @@ export type CmLineTone = 'buy' | 'stop' | 'target' | 'now' | 'neutral'
   // like now line vs Better entries based on the AMD or ICT type of logic please"). Served by
   // chart_maps/gajjala_watch/pb_lines (`src` "pb", always `ctx`): a dashed FVG / AMD line under now. 🔴 Outside
   // Gajjala's playbook; display only; UNMEASURED.
-  | 'alt_entry';
+  | 'alt_entry'
+  // 🥇 Luk strategy charts (2026-12-23, Ajay: "for short he said it need to be blow 50 day ma ... with the correct moving
+  // averages on the charts"): the 50 and 150 EXPONENTIAL averages his setups read, served by chart_maps/luk/charts on
+  // the 🥇 cards only. Own tones so they never borrow `sma50` / `sma200` (simple averages). Display only.
+  | 'ema50' | 'ema150';
 /** `quiet` (2026-09-14): the backend flags BOS / swept / ORB lines it wants
  *  drawn but not fought over — the label yields to the plan labels under
  *  pressure (priority 0) while the line itself still draws. The flag was sent
@@ -3146,6 +3150,8 @@ const TONE_PRIORITY: Record<CmLineTone, number> = {
   // 📍 label can never move or drop his 9 EMA / 21 EMA / VWAP / zone / GG / BUY / STOP / now labels; it is the one nudged
   // or dropped; the line still draws. layoutLabels only tests `priority >= 2`, so a negative number is safe.
   alt_entry: -1,
+  // 🥇 Luk's 50 / 150 EMA (2026-12-23) yield like the other MAs: BUY / STOP keep the gutter.
+  ema50: 1, ema150: 1,
 };
 
 /** The bands `clipBands` DROPPED — the ones entirely outside the drawn
@@ -3595,6 +3601,9 @@ export function toneColor(tone: CmLineTone): string {
   // 📍 Pullback lines (2026-12-02, chart_maps/gajjala_watch/pb_lines): the existing teal variable, dashed by lineDash's
   // default. No new hex.
   if (tone === 'alt_entry') return 'var(--cm-teal, #14b8a6)';
+  // 🥇 Luk's 50 / 150 EMA (2026-12-23): existing variables, no new hex. Colours = HIS CALL 4 of the luk_charts spec.
+  if (tone === 'ema50') return 'var(--cm-vcp, #2563eb)';
+  if (tone === 'ema150') return 'var(--cm-pink, #ec4899)';
   return 'var(--text-muted, #94a3b8)';
 }
 

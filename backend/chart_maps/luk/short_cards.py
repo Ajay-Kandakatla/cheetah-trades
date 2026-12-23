@@ -21,6 +21,7 @@ from typing import Optional
 
 from chart_maps.gajjala import tab as GT
 
+from . import charts as LCH            # 🥇 2026-12-23 — the card's strategy chart block (display only)
 from . import constants as LC
 from . import tab as LT
 from . import tiers as TI
@@ -230,6 +231,7 @@ def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] 
             "live_level": None, "not_rung_text": None,
             **_fold(read),
             "ema_blink": None,
+            "chart": LCH.board_block(doc, setup, read, bars),                   # 2026-12-23 🥇 strategy charts (§3.2)
             "gajjala": {"setup": setup, "state": st}}
 
 

@@ -31,10 +31,17 @@
  * 🥇 ↓ 2026-12-22 (luk shorts spec §3.8; his words are quoted in LukBoard.tsx). A card carries its served side key as
  * data-side; a short card (lukIsShort) also carries .luk-card-short. The served `side_text` and `setup_label` print as
  * .luk-side pills first in the pills row. The plan lines, chips and markers are the served short words — nothing here
- * changes by side, and this file types no word. */
-import type { ReactNode } from 'react';
+ * changes by side, and this file types no word.
+ *
+ * 🥇 2026-12-23 (luk charts spec §3.7; his words are quoted in LukCardChart.tsx). A tile with a served `chart` block
+ * (lib/lukCharts.parseLukChart) draws through LukCardChart — the 👀 Watch tile with its frames menu, ⤢ and the setup's
+ * own averages; no block (or junk) → the PatternChart above exactly as before. `chart` and the block are memoised so an
+ * equal live answer rebuilds nothing. */
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PatternChart } from './PatternChart';
+import { LukCardChart } from './LukCardChart';
+import { parseLukChart } from '../lib/lukCharts';
 import type { OuterChip } from '../lib/cardLadder';
 import { liveVsText, patchTile, type CardLiveQuote } from '../lib/cardLive';
 import { LUK_CHIP_KEYS, lukChartTile, lukIsShort, lukLivePct, lukMark, lukText, type LukTile } from '../lib/luk';
@@ -49,7 +56,8 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
   /** 🔴 this card's quote from the house card poll (useCardLive) + the served now labels; absent → the served tile. */
   live?: CardLiveQuote; nowLabels?: readonly string[];
 }) {
-  const chart = live ? patchTile(lukChartTile(t), live, nowLabels ?? []) : lukChartTile(t);
+  const chart = useMemo(() => (live ? patchTile(lukChartTile(t), live, nowLabels ?? []) : lukChartTile(t)), [t, live, nowLabels]);
+  const block = useMemo(() => parseLukChart(t.chart), [t.chart]);
   const liveOn = !!t.live_level && typeof t.live_level === 'object';
   const liveVs = liveOn ? liveVsText(chart) : null;
   const livePct = liveOn ? lukLivePct(chart) : null;
@@ -72,7 +80,7 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
       {chart.bars.length ? (
         <>
           {house}
-          <PatternChart tile={chart} outerChips={LUK_OUTER_CHIPS} />
+          {block ? <LukCardChart tile={t} chart={chart} block={block} /> : <PatternChart tile={chart} outerChips={LUK_OUTER_CHIPS} />}
         </>
       ) : (
         <div className="luk-row-head">

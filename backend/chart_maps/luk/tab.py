@@ -44,6 +44,7 @@ from chart_maps.gajjala import constants as GC
 from chart_maps.gajjala import tab as GT
 from chart_maps.gajjala import variant as V
 
+from . import charts as LCH            # 🥇 2026-12-23 — the card's strategy chart block (display only)
 from . import constants as LC
 from . import market_state as MS
 from . import tiers as TI
@@ -651,6 +652,7 @@ def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] 
             "not_rung_text": not_rung_text(doc, setup, st),                     # 2026-11-12 (critique C2)
             **fold_of(doc, setup, read, ctx),                                   # 2026-11-12 🏁 ended cards fold
             "ema_blink": _ema_blink(curves, bars),                              # 2026-11-15 🔀 blinker (§3.6)
+            "chart": LCH.board_block(doc, setup, read, bars),                   # 2026-12-23 🥇 strategy charts (§3.2)
             "gajjala": {"setup": setup, "state": st}}
 
 

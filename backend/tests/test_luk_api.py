@@ -78,8 +78,10 @@ def _routes():
 # ── the route table ────────────────────────────────────────────────────────────────────────────────────────────────
 def test_two_gets_and_the_owner_scan_post_live_under_the_variant_api_base():
     # WIDENED 2026-11-11 (Ajay: "Can you put an ondeman scan button for Luk' scans too"): + POST /chart-maps/luk/scan
+    # WIDENED 2026-12-23 (🥇 strategy charts): + GET /chart-maps/luk/frames/{symbol}
     got = {(p, m) for p, m in _routes() if p == BASE or p.startswith(BASE + "/")}
-    assert got == {(BASE, "GET"), (BASE + "/entry-tape", "GET"), (BASE + "/scan", "POST")}
+    assert got == {(BASE, "GET"), (BASE + "/entry-tape", "GET"), (BASE + "/frames/{symbol}", "GET"),
+                   (BASE + "/scan", "POST")}
     assert LUK.api_base == BASE
 
 

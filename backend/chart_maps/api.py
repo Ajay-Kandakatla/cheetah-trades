@@ -1087,6 +1087,27 @@ async def chart_maps_luk_entry_tape(
     return await asyncio.to_thread(_run)
 
 
+@router.get("/chart-maps/luk/frames/{symbol}")
+async def chart_maps_luk_frames(symbol: str, setup: str = Query(""), tfs: str = Query("")):
+    """🥇 One Luk card's other frames (SPEC lukcharts rev 2 §3.3, 2026-12-23; Ajay: "In LUK can you give me a page like
+    Gajjalas charts" · "I need base on strategy.. like for short he said it need to be blow 50 day ma"): only the asked
+    `tfs` (Daily · 60-min · 1-min), only for a name with a carded 🥇 read this session (`luk.card_frames.build`), built
+    off the event loop. NEVER WRITES — completed days are READ from the minute cache, today's minutes and the daily
+    bars are fetched and dropped. No owner gate (the board's audience). A non-ticker → 404 with the served sentence;
+    every other answer 200 (`no_read` / `error` carry their served reason), never a 500. NaN → null."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from rotation.api import _scrub
+    from .luk import card_frames as LCF
+    out = await asyncio.to_thread(LCF.build, symbol if isinstance(symbol, str) else "",
+                                  setup if isinstance(setup, str) else "",
+                                  datetime.now(ZoneInfo("America/New_York")),
+                                  tfs=tfs if isinstance(tfs, str) else "")
+    if out.get("state") == "bad_symbol":
+        return JSONResponse({"detail": LCF.BAD_SYMBOL_TEXT}, status_code=404)
+    return JSONResponse(_scrub(out))
+
+
 # ── 🚫 his broker list (2026-10-17, DECISIONS12 D5, AMENDMENTS12 F1 / F3) ─────────────────────────────────────────────
 # Ajay, verbatim: "ok then avoid showing me names that are not eligible in Fidelity then." / "Or just add a tag that not
 # eligible on Fidelity". A TAG, never a filter. Each route, in THIS order (R12): the primary-admin gate (a stealth 404

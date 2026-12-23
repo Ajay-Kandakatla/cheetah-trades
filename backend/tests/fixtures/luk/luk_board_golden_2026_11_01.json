@@ -262,6 +262,174 @@
       "v": 1000
      }
     ],
+    "chart": {
+     "as_of_text": null,
+     "axis": {
+      "frame_min": 5,
+      "from_et": "04:00",
+      "shade": [
+       {
+        "from_slot": 0,
+        "kind": "pre",
+        "to_slot": 66
+       }
+      ],
+      "slots": 144,
+      "start_epoch": 1793696400.0,
+      "ticks": [
+       {
+        "label": "04:00",
+        "slot": 0
+       },
+       {
+        "label": "05:00",
+        "slot": 12
+       },
+       {
+        "label": "06:00",
+        "slot": 24
+       },
+       {
+        "label": "07:00",
+        "slot": 36
+       },
+       {
+        "label": "08:00",
+        "slot": 48
+       },
+       {
+        "label": "09:00",
+        "slot": 60
+       },
+       {
+        "label": "10:00",
+        "slot": 72
+       },
+       {
+        "label": "11:00",
+        "slot": 84
+       },
+       {
+        "label": "12:00",
+        "slot": 96
+       },
+       {
+        "label": "13:00",
+        "slot": 108
+       },
+       {
+        "label": "14:00",
+        "slot": 120
+       },
+       {
+        "label": "15:00",
+        "slot": 132
+       },
+       {
+        "label": "16:00",
+        "slot": 144
+       }
+      ],
+      "to_et": "16:00",
+      "x": [
+       66,
+       67,
+       68,
+       69
+      ]
+     },
+     "bands": [],
+     "curve_labels": {
+      "ema21": "5-min 21 EMA",
+      "ema9": "5-min 9 EMA"
+     },
+     "default_tf": "5m",
+     "frames_path": "/chart-maps/luk/frames/AAA?setup=pullback_reversal",
+     "label": "5-min",
+     "legend": [
+      {
+       "dist_text": null,
+       "key": "1d_ema9",
+       "role": "rule",
+       "text": "daily 9 EMA — no value on file",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema9",
+       "role": "rule",
+       "text": "hourly 9 EMA — on the 60-min frame",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema21",
+       "role": "rule",
+       "text": "hourly 21 EMA — on the 60-min frame",
+       "tone": "ema21"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema50",
+       "role": "tier",
+       "text": "daily 50 EMA — no value on file",
+       "tone": "ema50"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema150",
+       "role": "tier",
+       "text": "daily 150 EMA — no value on file",
+       "tone": "ema150"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema21",
+       "role": "context",
+       "text": "daily 21 EMA — no value on file",
+       "tone": "ema21"
+      }
+     ],
+     "level_src": "luk_ma",
+     "lines": [],
+     "live_tfs": [
+      "1m",
+      "5m",
+      "60m"
+     ],
+     "markers": [
+      {
+       "date": "2026-11-03 09:40",
+       "kind": "touch_d"
+      }
+     ],
+     "options": [
+      {
+       "label": "Daily",
+       "tf": "1d"
+      },
+      {
+       "label": "60-min",
+       "tf": "60m"
+      },
+      {
+       "label": "5-min",
+       "tf": "5m"
+      },
+      {
+       "label": "1-min",
+       "tf": "1m"
+      }
+     ],
+     "order": [
+      "1d",
+      "60m",
+      "5m",
+      "1m"
+     ],
+     "own_title": "5-min — the frame this setup's trigger reads",
+     "tf": "5m"
+    },
     "chips": {
      "adr_text": ">5% ADR (6.2%) — his preference, not a hard rule",
      "cap_text": "$1.2B",
@@ -416,6 +584,169 @@
       "v": 1000
      }
     ],
+    "chart": {
+     "as_of_text": null,
+     "axis": {
+      "frame_min": 5,
+      "from_et": "04:00",
+      "shade": [
+       {
+        "from_slot": 0,
+        "kind": "pre",
+        "to_slot": 66
+       }
+      ],
+      "slots": 144,
+      "start_epoch": 1793696400.0,
+      "ticks": [
+       {
+        "label": "04:00",
+        "slot": 0
+       },
+       {
+        "label": "05:00",
+        "slot": 12
+       },
+       {
+        "label": "06:00",
+        "slot": 24
+       },
+       {
+        "label": "07:00",
+        "slot": 36
+       },
+       {
+        "label": "08:00",
+        "slot": 48
+       },
+       {
+        "label": "09:00",
+        "slot": 60
+       },
+       {
+        "label": "10:00",
+        "slot": 72
+       },
+       {
+        "label": "11:00",
+        "slot": 84
+       },
+       {
+        "label": "12:00",
+        "slot": 96
+       },
+       {
+        "label": "13:00",
+        "slot": 108
+       },
+       {
+        "label": "14:00",
+        "slot": 120
+       },
+       {
+        "label": "15:00",
+        "slot": 132
+       },
+       {
+        "label": "16:00",
+        "slot": 144
+       }
+      ],
+      "to_et": "16:00",
+      "x": [
+       66,
+       67,
+       68,
+       69
+      ]
+     },
+     "bands": [],
+     "curve_labels": {
+      "ema21": "5-min 21 EMA",
+      "ema9": "5-min 9 EMA"
+     },
+     "default_tf": "5m",
+     "frames_path": "/chart-maps/luk/frames/CCC?setup=pullback_reversal",
+     "label": "5-min",
+     "legend": [
+      {
+       "dist_text": null,
+       "key": "1d_ema9",
+       "role": "rule",
+       "text": "daily 9 EMA — no value on file",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema9",
+       "role": "rule",
+       "text": "hourly 9 EMA — on the 60-min frame",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema21",
+       "role": "rule",
+       "text": "hourly 21 EMA — on the 60-min frame",
+       "tone": "ema21"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema50",
+       "role": "tier",
+       "text": "daily 50 EMA — no value on file",
+       "tone": "ema50"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema150",
+       "role": "tier",
+       "text": "daily 150 EMA — no value on file",
+       "tone": "ema150"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema21",
+       "role": "context",
+       "text": "daily 21 EMA — no value on file",
+       "tone": "ema21"
+      }
+     ],
+     "level_src": "luk_ma",
+     "lines": [],
+     "live_tfs": [
+      "1m",
+      "5m",
+      "60m"
+     ],
+     "markers": [],
+     "options": [
+      {
+       "label": "Daily",
+       "tf": "1d"
+      },
+      {
+       "label": "60-min",
+       "tf": "60m"
+      },
+      {
+       "label": "5-min",
+       "tf": "5m"
+      },
+      {
+       "label": "1-min",
+       "tf": "1m"
+      }
+     ],
+     "order": [
+      "1d",
+      "60m",
+      "5m",
+      "1m"
+     ],
+     "own_title": "5-min — the frame this setup's trigger reads",
+     "tf": "5m"
+    },
     "chips": {
      "adr_text": ">5% ADR (6.2%) — his preference, not a hard rule",
      "cap_text": "$1.2B",
@@ -565,6 +896,174 @@
       "v": 1000
      }
     ],
+    "chart": {
+     "as_of_text": null,
+     "axis": {
+      "frame_min": 5,
+      "from_et": "04:00",
+      "shade": [
+       {
+        "from_slot": 0,
+        "kind": "pre",
+        "to_slot": 66
+       }
+      ],
+      "slots": 144,
+      "start_epoch": 1793696400.0,
+      "ticks": [
+       {
+        "label": "04:00",
+        "slot": 0
+       },
+       {
+        "label": "05:00",
+        "slot": 12
+       },
+       {
+        "label": "06:00",
+        "slot": 24
+       },
+       {
+        "label": "07:00",
+        "slot": 36
+       },
+       {
+        "label": "08:00",
+        "slot": 48
+       },
+       {
+        "label": "09:00",
+        "slot": 60
+       },
+       {
+        "label": "10:00",
+        "slot": 72
+       },
+       {
+        "label": "11:00",
+        "slot": 84
+       },
+       {
+        "label": "12:00",
+        "slot": 96
+       },
+       {
+        "label": "13:00",
+        "slot": 108
+       },
+       {
+        "label": "14:00",
+        "slot": 120
+       },
+       {
+        "label": "15:00",
+        "slot": 132
+       },
+       {
+        "label": "16:00",
+        "slot": 144
+       }
+      ],
+      "to_et": "16:00",
+      "x": [
+       66,
+       67,
+       68,
+       69
+      ]
+     },
+     "bands": [],
+     "curve_labels": {
+      "ema21": "5-min 21 EMA",
+      "ema9": "5-min 9 EMA"
+     },
+     "default_tf": "5m",
+     "frames_path": "/chart-maps/luk/frames/BBB?setup=pullback_reversal",
+     "label": "5-min",
+     "legend": [
+      {
+       "dist_text": null,
+       "key": "1d_ema9",
+       "role": "rule",
+       "text": "daily 9 EMA — no value on file",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema9",
+       "role": "rule",
+       "text": "hourly 9 EMA — on the 60-min frame",
+       "tone": "ema9"
+      },
+      {
+       "dist_text": null,
+       "key": "60m_ema21",
+       "role": "rule",
+       "text": "hourly 21 EMA — on the 60-min frame",
+       "tone": "ema21"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema50",
+       "role": "tier",
+       "text": "daily 50 EMA — no value on file",
+       "tone": "ema50"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema150",
+       "role": "tier",
+       "text": "daily 150 EMA — no value on file",
+       "tone": "ema150"
+      },
+      {
+       "dist_text": null,
+       "key": "1d_ema21",
+       "role": "context",
+       "text": "daily 21 EMA — no value on file",
+       "tone": "ema21"
+      }
+     ],
+     "level_src": "luk_ma",
+     "lines": [],
+     "live_tfs": [
+      "1m",
+      "5m",
+      "60m"
+     ],
+     "markers": [
+      {
+       "date": "2026-11-03 09:45",
+       "kind": "touch_d"
+      }
+     ],
+     "options": [
+      {
+       "label": "Daily",
+       "tf": "1d"
+      },
+      {
+       "label": "60-min",
+       "tf": "60m"
+      },
+      {
+       "label": "5-min",
+       "tf": "5m"
+      },
+      {
+       "label": "1-min",
+       "tf": "1m"
+      }
+     ],
+     "order": [
+      "1d",
+      "60m",
+      "5m",
+      "1m"
+     ],
+     "own_title": "5-min — the frame this setup's trigger reads",
+     "tf": "5m"
+    },
     "chips": {
      "adr_text": "ADR 3.1% — under his 5% preference (not a rule)",
      "cap_text": "cap unknown — not filtered",

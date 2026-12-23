@@ -108,6 +108,9 @@ export type LukTile = {
   /** 🥇 ↓ 2026-12-22 (luk shorts spec §3.7 / §3.8): the served side key (a short card serves it; a long card may not),
    *  its served pill words and the served setup label. Display only — a short card serves no live_level / live_fold. */
   side?: string | null; side_text?: string | null; setup_label?: string | null;
+  /** 🥇 2026-12-23 (luk charts spec §3.5): the served chart block (backend luk/charts.board_block) — read ONLY through
+   *  lib/lukCharts.parseLukChart; absent / junk → the card draws exactly the chart it drew before. */
+  chart?: unknown;
 };
 /** 🏁 the served live-fold rule of one trade card (tab.fold_of rule 4): fold when a FRESH poll answer's `vs.kind` equals
  *  `kind`, the answer's session equals `session` and its `as_of_epoch` is before `until_epoch`. `text` = the served
