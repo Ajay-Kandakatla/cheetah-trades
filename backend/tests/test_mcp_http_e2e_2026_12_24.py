@@ -33,7 +33,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 HTTP_PY = BACKEND / "mcp_rs" / "http.py"
 SERVER_PY = BACKEND / "mcp_rs" / "server.py"
 NAMES = sorted(["list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
-                "get_ticker_context", "get_breakout_history", "list_board"])
+                "get_ticker_context", "get_breakout_history", "list_board", "get_scan_rules"])
 HEALTH_KEYS = {"ok", "configured", "tools", "certs", "queue"}   # `queue` 2026-12-24 (pin predicted)
 
 try:

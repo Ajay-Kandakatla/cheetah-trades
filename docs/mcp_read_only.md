@@ -14,14 +14,14 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
 
 ## 1. What it is
 
-- It serves **eight read-only tools** (three until 2026-12-24 evening, §8): `list_setups`, `get_setup`,
-  `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`, `get_breakout_history`,
-  `list_board`.
+- It serves **nine read-only tools** (three until 2026-12-24 evening, §8; eight until the SEPA Short Term build,
+  §9): `list_setups`, `get_setup`, `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`,
+  `get_breakout_history`, `list_board`, `get_scan_rules`.
 - It is **not an order path**. It has no write tool and no scan trigger.
 - It serves **no live price**.
 - It **never calls the api** and never starts a scan. It reads the Gajjala and Luk boards, their stored events and
   the lists as they are stored in Mongo.
-- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same eight tools
+- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same nine tools
   over Streamable HTTP on `127.0.0.1:8765` behind Cloudflare Access (`docs/mcp_remote_http.md`).
 - Each Claude Code session starts its own short-lived container (`docker compose run --rm`).
   The container ends when the session closes stdin.
@@ -434,3 +434,51 @@ docker exec -i -w /app cheetah-market-app-api-1 python - --api-xers < /Users/aja
   The two `A3_DIGEST` lines must be equal. He compares the screen once.
 - `gajjala_reads` / `luk_reads` keep 14 days, so A6 and A7 need a run by about 2027-01-06. A1, A2 and A8 do not
   expire. The frozen unit fixtures prove the same cases without live data.
+
+---
+
+## 9. 2026-12-24 (night): SEPA Short Term — nine tools (spec sepa_short_term v2.1 §7 WP-6)
+
+His word, 2026-12-24 evening: "Keep the MCP read-only; no paid Massive key in the public-facing container. Retain
+bounded concurrency and instrument queued calls." Research. Unmeasured. Not the strict 8/8 list.
+
+| Tool / section | Arguments | What a missing row does NOT mean |
+|---|---|---|
+| `get_scan_rules` | `rule_id=""` | empty = the index (id, `rule_id@version`, section, labels, the UNMEASURED numbers, legal states); one id = its text, params, labels and sources. A rule is not a buy signal, and not a Minervini rule unless its label says BOOK or VIDEO |
+| `get_ticker_context(section="short_term")` | `symbol` | `empty` = listed in no section (`not_listed` counts the detectors' `none` / `unreadable`): not a failed screen, not a no-signal |
+
+- **One engine.** `section="short_term"` runs `sepa.short_term.build.build` + `serve` — the same detectors,
+  `filters.cap`, the reviewed deal file and `rules_sha` as `GET /sepa/short-term` — over that one name: its stored
+  closed bars (`bars_ro.load_meta` → `bars.closed`, the one closed-bar rule) and its RS from `candidate_snapshots` of
+  the latest `scan_runs` doc. `get_scan_rules` serves `sepa.short_term.rules.public()`: the same `rules_sha` as the
+  route and `docs/sepa/short_term_rules.md` (a test pins all three).
+- **The market state is null, with a reason.** The page reads it from `setups.universe.is_bull_regime`, which can
+  fetch and store SPY / QQQ / VIX; this server never calls it. So no row in the MCP reply is capped for a
+  correction: a Ready or Buy-ready there is **before** the market cap, and the page shows it as Watch while the
+  market is in correction. There is no argument to set it (`regime` is an unknown key).
+- Every other cap applies as on the page: a pending, contested or suspect cash deal, the tripwire, over 3% or
+  `EXT_MAX_R` above the pivot, a stop over 10% away, no stop under the pivot, under a falling 200-day, a possible
+  split. `page_default` per section says what the page's default switches would hide (`hidden_by`).
+- One name per call. **No list tool**: 2,700 names per call do not fit this server's time and memory, and storing the
+  list needs a write (spec §9 #7). No bid / ask is read: spread "not checked". No `as_of`, `live` or `date`
+  argument: the reply is the last closed session, never later bars. A cursor is refused (`cursor_not_allowed`).
+- Earnings and dilution come through this server's own read-only handle (`earnings_calendar`,
+  `board_metrics.snapshot(db=…)`), never a module's own Mongo client. A reply over 24,000 B of `data` drops the
+  largest rows' `facts` first (`facts_cut`, with a note).
+- **2026-12-24 refix.** The splits on file come from `si_share_basis` (`splits.rows`) through this server's
+  read-only handle: one find (`build.load_splits(db=…)`). `data.splits_on_file` says whether they were checked. A
+  name whose last closed bar is older than the last session is `data.stale: true`. Sections 1–4 are not read for it,
+  and a note says why. Not listed there does not mean a failed screen.
+- `get_scan_rules` reads no store: no Mongo ping, no lock.
+- **Limits unchanged:** 4 in flight, a queue of 8, 20 s wait (`mcp_rs/http_guard.py`); queued calls are timed by
+  `wait_ms` in the audit line, for the new tool too. **No Massive key** in `mcp` or `mcp-http`: a test checks that the
+  service names none and that the new code loads no Massive client.
+- **Acceptance** (`scripts/sst_acceptance.py`, read-only): one projected `find` in the api container, the cases on
+  this tree, and a check that this section gives the same rows as the page engine.
+
+```bash
+cd /Users/ajay/clinet-test/cheetah-market-app/backend && .venv/bin/python ../scripts/sst_acceptance.py --source live
+```
+
+- Deploy is HIS step, after `api` and `frontend`: rebuild the `mcp` image and recreate `mcp-http`. **ChatGPT must
+  refresh the connector** to see the ninth tool.

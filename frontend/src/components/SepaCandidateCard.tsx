@@ -166,6 +166,9 @@ type Props = {
    *  not. Default off. When on, the card mounts SepaCardChartSlot, which
    *  fetches the tile lazily once the card is near the viewport. */
   chart?: boolean;
+  /** 📐 SEPA Short Term (2026-12-24): the cash-deal warning chip, joined in the browser from /sepa/short-term/deals.
+   *  A warning only — the template, is_candidate, the lists and the counts are unchanged. Default none. */
+  dealChip?: { chip: string; status: string; url: string | null };
   onSelect: (e?: React.MouseEvent) => void;
 };
 
@@ -174,7 +177,7 @@ type Props = {
  * Shows: rating + score, trend dots, RS, setup pill, pivot/stop with risk %,
  * stage badge, volume/late-base flags.
  */
-export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, stageTurnTag = false, chart = false, onSelect }: Props) {
+export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice, setupOverlay, cheatRegime, stageTurnTag = false, dealChip, chart = false, onSelect }: Props) {
   const [alertOpen, setAlertOpen] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
   const [moatOpen,  setMoatOpen]  = useState(false);
@@ -425,6 +428,13 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
             <GrowthChip symbol={row.symbol} />
             <PromoOriginChip symbol={row.symbol} />
             <NewsOvernightSymbolChip symbol={row.symbol} />
+            {dealChip && (
+              <span className="sepa-tag sepa-tag--warn" data-testid="sst-deal-chip" data-status={dealChip.status}
+                    title={dealChip.url ? `${dealChip.chip} — SEC filing on file. A warning only: the template and the lists are unchanged.` : `${dealChip.chip} — a warning only: the template and the lists are unchanged.`}
+                    onClick={(e) => e.stopPropagation()}>
+                {dealChip.url ? <a href={dealChip.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{dealChip.chip}</a> : dealChip.chip}
+              </span>
+            )}
             {owned && (
               <span className="sepa-owned"
                     style={{ color: (owned.pl_pct ?? 0) >= 0 ? '#10b981' : '#ef4444' }}

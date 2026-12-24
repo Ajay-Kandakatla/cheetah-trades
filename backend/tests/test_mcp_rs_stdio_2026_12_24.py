@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 HARNESS = HERE / "mcp_rs_stdio_harness.py"
 SERVER_PY = HERE.parent / "mcp_rs" / "server.py"
 NAMES = sorted(["list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
-                "get_ticker_context", "get_breakout_history", "list_board"])
+                "get_ticker_context", "get_breakout_history", "list_board", "get_scan_rules"])
 WRITE_WORDS = ("order", "alert", "push", "seat", "trade", "write", "delete", "set_", "create", "update", "arm")
 
 
@@ -68,7 +68,7 @@ class SourceTests(unittest.TestCase):
         cls.src = SERVER_PY.read_text("utf-8")
         cls.consts = _module_consts(cls.src)
 
-    def test_exactly_the_eight_tool_names_and_one_wrapper_each(self):
+    def test_exactly_the_nine_tool_names_and_one_wrapper_each(self):
         self.assertEqual(sorted(self.consts["TOOL_NAMES"]), NAMES)
         self.assertEqual(sorted(wrapper_params(self.src)), NAMES)
         self.assertEqual(sorted(self.consts["DESCRIPTIONS"]), NAMES)
@@ -139,7 +139,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
     def test_paths_are_absolute(self):
         self.assertTrue(HARNESS.is_absolute() and HARNESS.is_file())
 
-    async def test_exactly_eight_read_only_tools_and_a_structured_call(self):
+    async def test_exactly_nine_read_only_tools_and_a_structured_call(self):
         async with Client(params(), raise_exceptions=False) as client:
             tools = (await client.list_tools()).tools
             self.assertEqual(sorted(t.name for t in tools), NAMES)

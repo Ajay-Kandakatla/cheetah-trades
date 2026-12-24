@@ -1,0 +1,29 @@
+{
+  "source": "Broken Trend Recovery acceptance cases, BT spec v2 §2.8 + sepa_short_term_spec v2.1 §5.1 (2026-12-24). Bars are the shared SST fixtures (tests/fixtures/sst_2026_12_24/), loaded through tests/_sst_fixtures.py, never copied here. These names prove behaviour; they cannot choose W, L or any number.",
+  "as_of": "2026-12-24",
+  "W_open": 5,
+  "L_open": 20,
+  "cases": {
+    "CALY": {"section": "3b", "anchor_window": 35, "anchor_date": "2026-12-24", "close": 17.11, "prior_close": 16.81,
+             "average_35": 17.0154, "last_broken": 3, "last_broken_sessions_before": 40, "L_to_section_2": 40,
+             "passed": 7, "known": 8, "failed": ["ma50_above_ma150_above_ma200"], "ma50_reclaim_date": "2026-10-29",
+             "ma200_dir_20": "rising", "has_base": true, "base_pivot": 17.43, "base_stop": 15.96,
+             "prior_close_basis": "not_provable"},
+    "COMP": {"section": "3b", "anchor_window": 35, "anchor_date": "2026-12-24", "close": 10.48, "prior_close": 10.38,
+             "average_35": 10.4131, "last_broken": 4, "last_broken_sessions_before": 34, "L_to_section_2": 34,
+             "passed": 6, "known": 8, "failed": ["ma50_above_ma150_above_ma200", "rs_rank_at_least_70"],
+             "passed_rs_default_true": 7, "rs": 68, "upcrosses_35": 5, "has_base": false,
+             "prior_close_basis": "not_provable"},
+    "PTEN": {"section": "2", "sub": "50 reclaimed", "anchor_window": 50, "anchor_date": "2026-12-23",
+             "before_reclaim": 1, "last_broken": 3, "last_broken_date": "2026-12-18", "last_broken_sessions_before": 3,
+             "other_reclaim_35_date": "2026-12-18", "passed": 6, "known": 8,
+             "failed": ["ma150_above_ma200", "ma50_above_ma150_above_ma200"], "upcrosses_50": 6, "has_base": false,
+             "falling_slopes": ["35", "50", "150"], "rising_slopes": ["200"], "low_12_24": 10.90},
+    "EXEL": {"skip": "no_recent_reclaim", "close": 67.57, "ma50_last_reclaim": "2026-12-16", "ma50_lost": "2026-12-22",
+             "passed_rs_scan": 7, "variant_close_iex": 67.64, "variant_section": "4", "variant_prior_stage": 3},
+    "ONDS": {"section": "1", "text": "Under a falling 200-day average. Not a SEPA buy.", "anchor_window": 50,
+             "anchor_date": "2026-12-24", "prior_close": 4.70, "average_50": 4.9851, "before_reclaim": 4,
+             "ma200_change_20_pct": -6.9, "gap_200_pct": -34.4, "passed": 2, "passed_rs_default_true": 3, "rs": 8,
+             "earlier_50_reclaim": "2026-12-21", "earlier_50_lost": "2026-12-22"}
+  }
+}

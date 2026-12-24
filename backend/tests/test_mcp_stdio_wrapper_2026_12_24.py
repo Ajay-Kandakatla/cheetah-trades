@@ -472,13 +472,13 @@ def test_doc_text():
     check_doc(DOC.read_text())
 
 
-def test_doc_names_the_eight_tools_and_no_entry_feed_tool():
+def test_doc_names_the_nine_tools_and_no_entry_feed_tool():
     text = DOC.read_text()
     for name in ("list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
-                 "get_ticker_context", "get_breakout_history", "list_board"):
+                 "get_ticker_context", "get_breakout_history", "list_board", "get_scan_rules"):
         assert name in text
     assert "list_entry_candidates" not in text and "get_entry_candidate" not in text
-    assert "eight read-only tools" in text
+    assert "nine read-only tools" in text
 
 
 def test_doc_section_8_says_what_the_spec_asks():

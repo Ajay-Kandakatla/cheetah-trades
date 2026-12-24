@@ -15,6 +15,9 @@ import { SepaHero } from '../components/SepaHero';
 import { SepaFilterBar, type SepaFilters } from '../components/SepaFilterBar';
 import { useEarningsMap, EARNINGS_WARN_DAYS, type EarningsInfo } from '../hooks/useEarningsMap';
 import { SepaCandidateCard } from '../components/SepaCandidateCard';
+// 📐 SEPA Short Term (2026-12-24): the view switch + the strict cards' cash-deal warning chip (joined in the browser).
+import { SepaViewGate } from '../components/SepaShortTerm';
+import { useSstDeals } from '../hooks/useSepaShortTerm';
 import { SepaCardGridSkeleton } from '../components/SepaCardSkeleton';
 import { pivotTiming, triggerRank, buyabilityRank } from '../lib/pivotTiming';
 // Provides per-card historical rank/score deltas to every SepaCandidateCard
@@ -379,7 +382,13 @@ export function passesSepaFilters(
 
 import { usePageContext } from '../hooks/usePageContext';
 
+/** /sepa — the switch "Strict 8/8 | SEPA Short Term" on top (spec sepa_short_term v2.1 §1.1). The strict page below is
+ *  the default and renders exactly as before when the switch is unused; `?view=short_term` swaps in the research view. */
 export function SepaPage() {
+  return <SepaViewGate strict={<SepaStrictPage />} />;
+}
+
+function SepaStrictPage() {
   const {
     data: liveData,
     scanning: legacyScanning,
@@ -391,6 +400,7 @@ export function SepaPage() {
   } = useSepaScan();
   const stream = useSepaScanStream();
   useAlertNotifier();
+  const sstDeals = useSstDeals();
   const { setPageContext } = usePageContext();
 
   // Date scrubber: when set, the candidate list comes from the historical
@@ -1458,6 +1468,7 @@ export function SepaPage() {
                   whalesFlow={whalesFlow.get(r.symbol.toUpperCase())}
                   whales13d={whales13d.get(r.symbol.toUpperCase())}
                   livePrice={livePrices[r.symbol.toUpperCase()]}
+                  dealChip={sstDeals.get(r.symbol.toUpperCase())}
                   cheatRegime={cheatRegime}
                   stageTurnTag
                   chart={chartsOn && !historicalDate}
@@ -1516,6 +1527,7 @@ export function SepaPage() {
                   whalesFlow={whalesFlow.get(r.symbol.toUpperCase())}
                   whales13d={whales13d.get(r.symbol.toUpperCase())}
                   livePrice={livePrices[r.symbol.toUpperCase()]}
+                  dealChip={sstDeals.get(r.symbol.toUpperCase())}
                   cheatRegime={cheatRegime}
                   stageTurnTag
                   chart={chartsOn && !historicalDate}
@@ -1563,6 +1575,7 @@ export function SepaPage() {
                       whales13d={whales13d.get(sym)}
                       livePrice={livePrices[sym]}
                       setupOverlay={<SetupOverlayStrip setup={setup} />}
+                      dealChip={sstDeals.get(sym)}
                       cheatRegime={cheatRegime}
                       stageTurnTag
                       chart={chartsOn && !historicalDate}

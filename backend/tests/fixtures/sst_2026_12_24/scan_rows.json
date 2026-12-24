@@ -1,0 +1,234 @@
+{
+ "BMBL": {
+  "cand": true,
+  "es": "POWER_PLAY",
+  "etf": false,
+  "passed": 8,
+  "rs": 98,
+  "stage": 2
+ },
+ "BRBR": {
+  "cand": false,
+  "es": "POWER_PLAY",
+  "etf": false,
+  "passed": 4,
+  "rs": 95,
+  "stage": 1
+ },
+ "BRZE": {
+  "cand": true,
+  "es": "POWER_PLAY",
+  "etf": false,
+  "passed": 8,
+  "rs": 97,
+  "stage": 2
+ },
+ "CALY": {
+  "cand": false,
+  "es": "VCP",
+  "etf": false,
+  "passed": 7,
+  "rs": 79,
+  "stage": 1
+ },
+ "CBOE": {
+  "cand": false,
+  "es": "VCP",
+  "etf": false,
+  "passed": 6,
+  "rs": 93,
+  "stage": 1
+ },
+ "COMP": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 6,
+  "rs": 68,
+  "stage": 1
+ },
+ "CUZ": {
+  "cand": true,
+  "es": null,
+  "etf": false,
+  "passed": 8,
+  "rs": 72,
+  "stage": 2
+ },
+ "CXW": {
+  "cand": true,
+  "es": null,
+  "etf": false,
+  "passed": 8,
+  "rs": 83,
+  "stage": 2
+ },
+ "DT": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 73,
+  "stage": 3
+ },
+ "EXEL": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 89,
+  "stage": 3
+ },
+ "FAST": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 71,
+  "stage": 3
+ },
+ "GEO": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 92,
+  "stage": 2
+ },
+ "GILD": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 79,
+  "stage": 3
+ },
+ "GO": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 76,
+  "stage": 3
+ },
+ "ICUI": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 74,
+  "stage": 2
+ },
+ "IMVT": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 77,
+  "stage": 1
+ },
+ "LIND": {
+  "cand": true,
+  "es": null,
+  "etf": false,
+  "passed": 8,
+  "rs": 97,
+  "stage": 3
+ },
+ "MPC": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 92,
+  "stage": 3
+ },
+ "ONDS": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 2,
+  "rs": 8,
+  "stage": 1
+ },
+ "PGR": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 6,
+  "rs": 66,
+  "stage": 3
+ },
+ "PTEN": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 6,
+  "rs": 80,
+  "stage": 1
+ },
+ "REPL": {
+  "cand": true,
+  "es": null,
+  "etf": false,
+  "passed": 8,
+  "rs": 99,
+  "stage": 2
+ },
+ "SGRY": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 98,
+  "stage": 2
+ },
+ "SMMT": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 6,
+  "rs": 92,
+  "stage": 1
+ },
+ "SXT": {
+  "cand": false,
+  "es": "VCP",
+  "etf": false,
+  "passed": 7,
+  "rs": 74,
+  "stage": 1
+ },
+ "ULCC": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 95,
+  "stage": 2
+ },
+ "VRDN": {
+  "cand": true,
+  "es": "VCP",
+  "etf": false,
+  "passed": 8,
+  "rs": 97,
+  "stage": 2
+ },
+ "WTRG": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 7,
+  "rs": 79,
+  "stage": 2
+ },
+ "YUM": {
+  "cand": false,
+  "es": null,
+  "etf": false,
+  "passed": 5,
+  "rs": 73,
+  "stage": 1
+ }
+}

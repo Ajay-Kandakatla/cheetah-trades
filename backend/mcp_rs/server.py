@@ -1,7 +1,8 @@
 """🔌 The stdio MCP server `pounce-ro` (BUILD SPEC mcp 2026-12-24 §4.6). The ONLY module of mcp_rs that imports the SDK
 (`mcp==2.4.1`, Python ≥ 3.11 — the image, never the 3.9 venv). Run: `python -m mcp_rs.server`.
 
-Eight tools (BUILD SPEC mcp-ctx 2026-12-24 §2), all READ_ONLY. The parameters are declared loosely (`Any`) so a wrong-typed argument reaches the tool's
+Nine tools (BUILD SPEC mcp-ctx 2026-12-24 §2; the ninth, `get_scan_rules`, spec sepa_short_term v2.1 §7 WP-6), all
+READ_ONLY. The parameters are declared loosely (`Any`) so a wrong-typed argument reaches the tool's
 own checks and gets a coded `bad_argument`, never the SDK's validation text. `call_tool` is overridden so the RAW
 arguments reach `mcp_rs.tools` unchanged: an unknown key (e.g. `owner`) is a `bad_argument` there — the SDK's argument
 model would drop it silently. No `outputSchema` (MINE: avoids SDK schema drift).
@@ -28,10 +29,12 @@ INSTRUCTIONS = ("Read-only. The Gajjala / Luk boards, their stored signal events
                 "no live prices; no orders. A name not on a board was not necessarily screened, and no_data means "
                 "nothing is stored for that question, not that there was no signal. Lists page: follow "
                 "page.next_cursor. get_setup: the first reply has no bars; follow next_cursor for them. "
-                "Dedupe signal events by event_id.")
+                "Dedupe signal events by event_id. SEPA Short Term (research, unmeasured, not the strict 8/8 list): "
+                "get_scan_rules for its rules, get_ticker_context section short_term for one name; its market state "
+                "is null here.")
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 TOOL_NAMES = ("list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
-              "get_ticker_context", "get_breakout_history", "list_board")
+              "get_ticker_context", "get_breakout_history", "list_board", "get_scan_rules")
 # Each description says what a missing row does NOT mean (spec mcp-ctx §6 WP-6).
 DESCRIPTIONS = {
     "list_setups": ("The cards of one Gajjala or Luk board sub as stored in Mongo (read-only): status, freshness, "
@@ -56,7 +59,10 @@ DESCRIPTIONS = {
     "get_ticker_context": ("What the store holds on one ticker, on a board or not: SEPA row, daily / weekly bars "
                            "(section daily_bars / weekly_bars, paged), zones, earnings, dilution, short interest, news "
                            "and filings. News covers medical catalysts and the overnight watch only: absence is not "
-                           "no news. Not in the scan is not a failed screen. Read-only."),
+                           "no news. Not in the scan is not a failed screen. Section short_term: this one name's "
+                           "SEPA Short Term research rows (closed bars; research, unmeasured, not the strict 8/8 "
+                           "list); its market state is null, so no row there is capped for a correction, and not "
+                           "listed is not a failed screen. Read-only."),
     "get_breakout_history": ("The ticker Breakouts tab: past volume breakouts (newest first, paged), the emerging "
                              "one, climax / distribution, from the same functions on the same stored bars. "
                              "'institutional' is a volume-pattern label, not ownership data. No breakout listed "
@@ -64,6 +70,11 @@ DESCRIPTIONS = {
     "list_board": ("One stored list: stockfessor, dual_momentum or explosive_growth, with its build time, coverage "
                    "and what was measured. no_data means the list has nothing stored (it never ran or was not "
                    "read), never an empty list. A name not listed was not necessarily screened. Read-only."),
+    "get_scan_rules": ("The SEPA Short Term ruleset (research, unmeasured, not the strict 8/8 list): empty rule_id = "
+                       "the index (id, version, section, labels, the UNMEASURED numbers); one id = its text, params, "
+                       "labels and sources. The same rules_sha as the app's rules route. A rule here is not a buy "
+                       "signal and is not a Minervini rule unless its label says BOOK or VIDEO. Reads no store. "
+                       "Read-only."),
 }
 BOARD_SCHEMA = {"type": "string", "enum": ["gajjala", "luk"]}
 
@@ -142,12 +153,21 @@ def subs_text(impl) -> str:
             + "; ".join(parts))
 
 
+def _rule_enum(V) -> dict:
+    """{"examples": [...]} of the rule ids from `tools.scan_rule_ids` (the rules module, never typed here); where it does
+    not import, nothing — the tool's own check is the rule either way. Examples, not an enum: `id@version` passes."""
+    try:
+        return {"examples": ["", *V.scan_rule_ids()]}
+    except Exception:                                               # noqa: BLE001
+        return {}
+
+
 def _s(desc: str, **schema) -> Any:
     return Field(json_schema_extra={"type": "string", **schema}, description=desc)
 
 
 def build_server(tools_impl=None) -> MCPServer:
-    """The server with exactly the eight tools of TOOL_NAMES. `tools_impl` = the test seam (the stdio harness's
+    """The server with exactly the nine tools of TOOL_NAMES. `tools_impl` = the test seam (the stdio harness's
     fakes); None → the real `mcp_rs.tools`. The schema vocabularies always come from `mcp_rs.tools` (imported here,
     after `prepare_runtime` in both entries; it imports no builder and no pymongo at its top). Calls never run these wrapper bodies: the
     overridden call_tool hands the raw arguments to the tool. The wrappers only declare the schema."""
@@ -203,7 +223,8 @@ def build_server(tools_impl=None) -> MCPServer:
 
     def get_ticker_context(
         symbol: Annotated[Any, _s("a ticker")] = None,
-        section: Annotated[Any, _s("summary, or paged bars", enum=list(V.TICKER_SECTIONS))] = "summary",
+        section: Annotated[Any, _s("summary, paged bars, or the SEPA Short Term rows of this name",
+                                   enum=list(V.TICKER_SECTIONS))] = "summary",
         cursor: Annotated[Any, _s("page.next_cursor of the previous reply (bar sections)")] = "",
     ) -> CallToolResult:
         return result_of(_impl().get_ticker_context(symbol=symbol, section=section, cursor=cursor))
@@ -222,8 +243,14 @@ def build_server(tools_impl=None) -> MCPServer:
     ) -> CallToolResult:
         return result_of(_impl().list_board(board=board, limit=limit, cursor=cursor))
 
+    def get_scan_rules(
+        rule_id: Annotated[Any, _s("a rule id from the index (rule_id@version also works); empty = the index",
+                                   **_rule_enum(V))] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().get_scan_rules(rule_id=rule_id))
+
     fns = (list_setups, get_setup, source_status, list_signal_events, get_entry_context, get_ticker_context,
-           get_breakout_history, list_board)
+           get_breakout_history, list_board, get_scan_rules)
     assert tuple(f.__name__ for f in fns) == TOOL_NAMES
     for fn in fns:
         srv.add_tool(fn, name=fn.__name__, description=DESCRIPTIONS[fn.__name__], annotations=READ_ONLY,

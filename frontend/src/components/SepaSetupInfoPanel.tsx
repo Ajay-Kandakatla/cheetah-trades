@@ -13,6 +13,10 @@
  * Pivot) — text adapted from the books / public writings, not invented.
  */
 import type { SepaTab } from './SepaSetupTabs';
+import { APP_VERSION_NOTE } from '../lib/sepaShortTerm';
+
+/** 📐 2026-12-24 (spec sepa_short_term v2.1 §4): these tabs keep what they do; the book versions live in SEPA Short Term. */
+const APP_VERSION_TABS: ReadonlySet<SepaTab> = new Set<SepaTab>(['low_cheat', 'mid_cheat', 'high_cheat', 'high_tight_flag']);
 
 const TIER_COLOR: Record<string, string> = {
   safe:        '#22c55e',
@@ -212,6 +216,9 @@ export function SepaSetupInfoPanel({ activeTab }: Props) {
         {info.title}
       </h3>
       <p style={{ margin: '0 0 0.9rem 0', fontSize: '0.86rem' }}>{info.blurb}</p>
+      {APP_VERSION_TABS.has(activeTab) && (
+        <p data-testid="setup-app-version-note" style={{ margin: '-0.5rem 0 0.9rem 0', fontSize: '0.76rem', color: '#f3e8c8' }}>{APP_VERSION_NOTE}</p>
+      )}
 
       <Row label="Entry"  value={info.entry} />
       <Row label="Stop"   value={info.stop}   accent="#ef4444" />

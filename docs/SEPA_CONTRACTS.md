@@ -1639,3 +1639,34 @@ call, not a refactor.
 Methodology: `docs/supply_demand/cap_coverage.md`.
 Guards: `tests/test_cap_warm.py` (24 tests, both regressions mutation-verified),
 `tests/test_supply_demand_contracts.py` (3 source guards), `tests/test_cap_floor.py`.
+
+## 16. SEPA Short Term view — filters, deals, API (2026-12-24)
+
+A research view beside the strict 8/8 list. It never changes the strict list, the live Cheat / High Tight Flag
+tabs or their regime gate, A+ gates, the scanner, trades, the broker or pushes
+(`tests/test_sst_live_unchanged.py`).
+
+### Locked
+
+* Eligibility (`sepa/short_term/filters.cap`, no switch) is apart from visibility (`filters.apply`, the switches).
+  A cap only moves a row down. No switch makes a capped name Ready or Buy-ready.
+* Never Ready / Buy-ready: a confirmed, contested or suspect cash deal; a tripwire hit on an unchecked name; a stop
+  more than `SST-F6.stop_max_pct` (10%) from the entry; no stop below the pivot; a market in correction (sections
+  1–3 cap at Watch, `state_uncapped` kept).
+* Unknown is never a fail: unknown RS, liquidity, market state or 200-day direction is shown and tagged.
+* A deal is invisible before its SEC acceptance time; an `as_of` build sees no later bar or filing.
+* An empty price read is an error, never "0 names". NaN never reaches a reply.
+* The view writes nothing: no Mongo, no file, no network except the regime read the live tabs already make.
+* Signed-out requests get 401.
+
+### Safe to change without sign-off
+
+Ranking ties, words, the memo TTL (it follows `chart_maps.fallen_tab`).
+
+### Requires sign-off
+
+Any number in `sepa/short_term/rules.py` (most are UNMEASURED), a switch default, a deal status, and anything that
+lets a capped row become eligible.
+
+Methodology: `docs/sepa/short_term_view.md`, `docs/sepa/short_term_rules.md`.
+Guards: `tests/test_sst_api.py`, `tests/test_sst_core.py`, `tests/test_sst_live_unchanged.py`.

@@ -1062,7 +1062,7 @@ const SIGNAL_SPECS: Record<SignalKind, SignalSpec> = {
                                           tone: 'neutral' },
     ],
     framework: [
-      "Buy WITHIN 1-2% of the pivot — chasing past 5% breaks the risk-to-stop math.",
+      "Buy as it moves above the pivot — chasing more than a few percentage points past it (TLSW p.224; the app uses 3%) breaks the risk-to-stop math.",
       "Volume should be DRYING UP during the final contraction (right side) and SPIKING on the breakout day. That's institutional rotation in.",
       "Tight VCPs (≤ 8% final contraction) historically work the best. > 15% final contraction = base is too deep, lower conviction.",
     ],
@@ -1078,7 +1078,7 @@ const SIGNAL_SPECS: Record<SignalKind, SignalSpec> = {
   setup_power_play: {
     emoji:   '🚀',
     title:   'Power Play / High-Tight Flag',
-    oneLine: "Explosive multi-week run-up of ≥100% in any 40-day window followed by tight consolidation. The 'second-chance' entry into a leader.",
+    oneLine: "A 100%+ run within about 8 weeks on huge volume, then a flag of 3–6 weeks (some after only 10–12 days), at most 20–25% deep. The 'second-chance' entry into a leader.",
     formula: "powerplay_score = 15 × 0.85 = 12.75",
     buildFields: (d) => [
       { label: 'Pivot',                value: d.setup_pivot != null ? `$${d.setup_pivot.toFixed(2)}` : '—', tone: 'neutral' },
@@ -1087,7 +1087,7 @@ const SIGNAL_SPECS: Record<SignalKind, SignalSpec> = {
     ],
     framework: [
       "Looser pattern criteria than VCP — only 85% of full setup credit. Reflects that the entry zone is less precise.",
-      "Best Power Plays come from IPOs or post-news leaders where institutional accumulation drove the initial 100%+ move. Watch for tight 10-25% pullback during consolidation.",
+      "Best Power Plays come from IPOs or post-news leaders where institutional accumulation drove the initial 100%+ move. The flag runs 3–6 weeks (some after only 10–12 days) and is at most 20–25% deep.",
       "Stop placement: low of the consolidation rectangle. Risk often 8-12% — wider than a VCP but the explosive upside justifies it.",
     ],
     pitfalls: [

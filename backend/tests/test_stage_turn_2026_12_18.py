@@ -360,8 +360,10 @@ def test_NEG_no_other_reader():
             key_hits.add(rel)
         if imp.search(txt) and rel != "sepa/stage_turn.py":
             importers.add(rel)
-    assert key_hits <= {"sepa/stage_turn.py", "sepa/scanner.py"}, key_hits
-    assert importers == {"sepa/scanner.py", "supply_demand/rules_info.py"}, importers
+    # 2026-12-24: sepa/broken_trend.py (SEPA Short Term research view, read-only) reads the key for an
+    # 'in New Stage 2' yes/no and calls stage_turn.stage_as_of for the origin stage; it never feeds a gate.
+    assert key_hits <= {"sepa/stage_turn.py", "sepa/scanner.py", "sepa/broken_trend.py"}, key_hits
+    assert importers == {"sepa/scanner.py", "supply_demand/rules_info.py", "sepa/broken_trend.py"}, importers
     ri = (BACKEND / "supply_demand" / "rules_info.py").read_text()
     assert set(re.findall(r"\bST\.(\w+)", ri)) == {"rule_lines"}
     for fn in (sc._is_buyable, sc._is_setup_ready):

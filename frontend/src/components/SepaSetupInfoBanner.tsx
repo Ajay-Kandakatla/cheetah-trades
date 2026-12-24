@@ -11,6 +11,10 @@
  * banner since it IS the default view.
  */
 import type { SepaTab } from './SepaSetupTabs';
+import { APP_VERSION_NOTE } from '../lib/sepaShortTerm';
+
+/** 📐 2026-12-24 (spec sepa_short_term v2.1 §4): these tabs keep what they do; the book versions live in SEPA Short Term. */
+const APP_VERSION_TABS: ReadonlySet<SepaTab> = new Set<SepaTab>(['low_cheat', 'mid_cheat', 'high_cheat', 'high_tight_flag']);
 
 const TIER_COLOR: Record<string, string> = {
   safe:       '#22c55e',
@@ -162,6 +166,9 @@ export function SepaSetupInfoBanner({ activeTab }: { activeTab: SepaTab }) {
       {/* Pitch — flexible width */}
       <div style={{ flex: '1 1 280px', color: '#cfcfd4', minWidth: 220 }}>
         {info.pitch}
+        {APP_VERSION_TABS.has(activeTab) && (
+          <div data-testid="setup-app-version-note" style={{ fontSize: '0.74rem', color: '#f3e8c8', marginTop: 2 }}>{APP_VERSION_NOTE}</div>
+        )}
       </div>
 
       {/* Quick reference fields */}

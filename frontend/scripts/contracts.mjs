@@ -23831,6 +23831,65 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📐 SEPA Short Term (2026-12-24)',
+    file: 'src/components/SepaShortTerm.tsx',
+    // Ajay 2026-12-24 (his agent, 14:46 CT): "Send it to claude and rebuild minervinis scans based on that.." · "I think
+    // we should create a new tab or put in the scanner as `SEPA  Short Term`" · "Keep some filters on still that are
+    // useful approiately", and his seven answers that evening. Spec sepa_short_term v2.1 §7 WP-5. Research only: the
+    // view draws what three read routes serve; strict 8/8 gains only a warning chip joined in the browser.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const noComments = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // 1. the routes the screen reads are the routes the API serves
+      const lib = quiet('src/lib/sepaShortTerm.ts');
+      const api = quiet('../backend/sepa/short_term/api.py');
+      for (const [k, route] of [['SST_PATH', '/sepa/short-term'], ['SST_RULES_PATH', '/sepa/short-term/rules'], ['SST_DEALS_PATH', '/sepa/short-term/deals']]) {
+        if (!lib.includes(`export const ${k} = '${route}';`)) errs.push(`lib/sepaShortTerm.ts must export ${k} = '${route}'`);
+        if (!api.includes(`@router.get("${route}")`)) errs.push(`backend sepa/short_term/api.py must serve GET ${route}`);
+      }
+      if (!quiet('../backend/main.py').includes('from sepa.short_term.api import router as sepa_short_term_router')) errs.push('main.py must include the SEPA Short Term router');
+      if (!lib.includes("export const SST_FILTERS_KEY = 'sepa_short_term_filters_v1';")) errs.push("the switches live under 'sepa_short_term_filters_v1' (spec §2)");
+      // 2. /sepa: the switch over the untouched strict page; the chip is one prop on the three card mounts
+      const page = quiet('src/pages/Sepa.tsx');
+      if (!/export function SepaPage\(\) \{\n {2}return <SepaViewGate strict=\{<SepaStrictPage \/>\} \/>;\n\}/.test(page)) errs.push('Sepa.tsx: SepaPage must be <SepaViewGate strict={<SepaStrictPage />} /> (the strict page untouched)');
+      if (page.split('dealChip={sstDeals.get(').length - 1 !== 3) errs.push('Sepa.tsx must pass dealChip on all three SepaCandidateCard mounts');
+      if (/sstDeals\.(forEach|size|keys|values|entries)|filter\([^)]*sstDeals|sort\([^)]*sstDeals/.test(page)) errs.push('Sepa.tsx: the deal map may only feed the chip — never a filter, sort or count');
+      const card = quiet('src/components/SepaCandidateCard.tsx');
+      if (!/stageTurnTag = false, dealChip, chart = false, onSelect \}: Props\)/.test(card)) errs.push('SepaCandidateCard must take dealChip ahead of `chart = false, onSelect`');
+      // 3. the new screen files: no ticker link, no order / alert control, no write, no b-word, no typed rule number
+      for (const f of ['src/components/SepaShortTerm.tsx', 'src/components/SstRulesPanel.tsx', 'src/components/BrokenTrendSection.tsx',
+        'src/hooks/useSepaShortTerm.ts', 'src/lib/sepaShortTerm.ts']) {
+        const raw = quiet(f);
+        if (!raw) { errs.push(`${f} is missing`); continue; }
+        const b = noComments(raw);
+        if (/\/sepa\/candidate|to=\{?[`'"]\/sepa\/|href=\{?[`'"]\/sepa\//.test(b)) errs.push(`${f} links to a ticker page — /sepa/candidate writes unlisted names into the scan file`);
+        if (/WatchlistButton|PriceAlert|placeOrder|\/orders|\/trading/.test(b)) errs.push(`${f} holds an order / alert / watchlist control`);
+        if (/method:\s*['"](POST|PUT|PATCH|DELETE)/i.test(b)) errs.push(`${f} writes — the view only reads`);
+        if (/b[o]unc/i.test(raw)) errs.push(`${f} says the b-word`);
+        if (/(?<![\w.$-])(70|0\.33|1\.5|35|221)(?![\w.%])|(?<![\w.])(3|5|10)\s*%/.test(b)) errs.push(`${f} types a rule number — read it from GET /sepa/short-term/rules`);
+      }
+      // 4. the live tab text points at the book version
+      for (const f of ['src/components/SepaSetupInfoPanel.tsx', 'src/components/SepaSetupInfoBanner.tsx']) {
+        if (!/new Set<SepaTab>\(\['low_cheat', 'mid_cheat', 'high_cheat', 'high_tight_flag'\]\)/.test(quiet(f))) errs.push(`${f} must mark the three cheat tabs and High Tight Flag with APP_VERSION_NOTE`);
+      }
+      // 5. the ✨ quotes him verbatim; the doc exists
+      const nf = quiet('src/lib/newFeatures.ts');
+      const at = nf.indexOf("id: 'sepa-short-term-2026-12-24'");
+      if (at < 0) errs.push("newFeatures.ts lacks the ✨ entry id: 'sepa-short-term-2026-12-24'");
+      else {
+        const end = nf.indexOf('\n  },', at);
+        const e = nf.slice(at, end < 0 ? undefined : end);
+        for (const w of ['“power plays and cheats are what I am looking for”', '“Show cheats in corrections as Watch only.”',
+          "route: '/sepa?view=short_term'", "addedAt: '2026-12-24'", 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the 📐 ✨ must say ${w}`);
+        if (/b[o]unc|\bedges?\b/i.test(e)) errs.push('the 📐 ✨ says the b-word or "edge"');
+      }
+      if (!quiet('../docs/sepa/short_term_view.md')) errs.push('docs/sepa/short_term_view.md is missing');
+      if (!src.includes('export function SepaViewGate')) errs.push('SepaShortTerm.tsx must export SepaViewGate');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

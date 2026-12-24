@@ -1279,6 +1279,19 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-20',
     route: '/chart-maps?tab=dual_momentum',
   },
+  // 📐 SEPA Short Term (Ajay 2026-12-24, verbatim in the label: his asks through his agent and his seven answers). Spec
+  // sepa_short_term v2.1 (scratchpad broken_trend/sepa_short_term_spec.md §7 WP-5). BE sepa/short_term/ (rules, bars,
+  // detectors, deals, filters, build, api) + sepa/broken_trend*.py; FE components/SepaShortTerm.tsx (+ SstRulesPanel,
+  // BrokenTrendSection), hooks/useSepaShortTerm.ts, lib/sepaShortTerm.ts; the switch on /sepa and the strict cards'
+  // cash-deal chip. Research only: nothing writes, pushes or trades; strict 8/8 and the live tabs unchanged. Pinned by
+  // scripts/contracts.mjs ("📐 SEPA Short Term (2026-12-24)"). Docs docs/sepa/short_term_view.md, short_term_rules.md.
+  // Placed right above the 12-18 🏆 Big winners entry: past every index pin (max 103) and outside every adjacency pin.
+  {
+    id: 'sepa-short-term-2026-12-24',
+    label: "📐 SEPA Short Term — you said: “power plays and cheats are what I am looking for” · “I would look for tighter contractions on monthly time frame or 5 week time frame honestly” · “I think we should create a new tab or put in the scanner as `SEPA  Short Term`” · “Keep some filters on still that are useful approiately”, then “Show cheats in corrections as Watch only.” · “Exclude confirmed cash-deal-pinned stocks from trade-ready lists, but keep them visible in strict 8/8 with a warning.” · “Block >10% stop distance from Ready/Buy-ready.” · “A reclaim by itself is not a setup.” · “Prioritize 5 completed weeks/monthly contractions”. A switch at the top of /sepa: Strict 8/8 | SEPA Short Term. The new view lists 5-week and monthly contractions first, then the book Power Play, the Low / Mid cheat and the Handle, the 1-month / 5-month / 5-month wide screens and Broken Trend Recovery. Buy-ready means the break already happened; a Ready row says “Trigger not hit” and buy only above the pivot. In a correction every row stays visible and is capped at Watch under a banner. A pending cash deal, a stop more than 10% away, an extended close or a falling 200-day keeps a row at Watch whatever the filters say. The strict cards only gain a ⚠ cash-deal warning chip; the 8/8 list, its counts and its filters are unchanged. The rules sit in the ⓘ Rules / Playbook fold, each number labelled BOOK, VIDEO, HOUSE or UNMEASURED. Research only — no order, alert or push. UNMEASURED. Not advice.",
+    addedAt: '2026-12-24',
+    route: '/sepa?view=short_term',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

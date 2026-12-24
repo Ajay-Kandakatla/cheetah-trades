@@ -776,6 +776,9 @@ app.include_router(supply_demand_router)
 # cache and the pattern ledger; never kicks off a scan of its own.
 from chart_maps.api import router as chart_maps_router  # noqa: E402
 app.include_router(chart_maps_router)
+# 📐 SEPA Short Term (2026-12-24): research view beside the strict 8/8 list. Read-only; built in memory; never writes.
+from sepa.short_term.api import router as sepa_short_term_router  # noqa: E402
+app.include_router(sepa_short_term_router)
 
 from rotation.api import router as rotation_router  # noqa: E402
 app.include_router(rotation_router)

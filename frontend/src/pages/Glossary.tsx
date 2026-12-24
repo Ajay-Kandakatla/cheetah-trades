@@ -13,7 +13,7 @@ const TERMS: Term[] = [
   { short: 'SEPA', full: 'Specific Entry Point Analysis', group: 'SEPA framework',
     explain: 'Mark Minervini\'s framework for finding stocks with the highest probability of a sharp upward move. Five gates: Trend Template, Relative Strength ≥ 70, Stage 2, tight base, risk-managed entry.' },
   { short: 'PP', full: 'Power Play', group: 'SEPA framework',
-    explain: 'Minervini setup type. An explosive multi-week run-up of ≥100% in any 40-day window followed by tight consolidation. The "second-chance" entry — buy the consolidation, not the original move.' },
+    explain: 'Minervini setup type. A run of 100% or more within about 8 weeks on huge volume, then a 3–6 week flag (some after only 10–12 days) at most 20–25% deep. The "second-chance" entry — buy the consolidation, not the original move.' },
   { short: 'VCP', full: 'Volatility Contraction Pattern', group: 'SEPA framework',
     explain: 'Minervini\'s archetypal base: 2-6 successive pullbacks, each ~half the previous, with a tight (≤10%) right side. Indicates institutional accumulation at progressively higher lows.' },
   { short: 'RS', full: 'Relative Strength rank', group: 'SEPA framework',

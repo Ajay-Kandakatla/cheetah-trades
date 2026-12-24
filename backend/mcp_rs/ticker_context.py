@@ -13,6 +13,16 @@ Sources, all read as stored: `scan_runs` + `candidate_snapshots` (never `scanner
 `rdb["insider_cache"]`, `med_catalyst_events` + `news_overnight_labels`. There is NO store of all headlines per
 ticker: the news section always says so. A missing record is "not covered by this store", never "none". A pure
 reader: no envelope, no lock, no log.
+
+`short_term` (spec sepa_short_term v2.1 §7 WP-6, 2026-12-24): the SEPA Short Term research rows of ONE name, from the
+SAME engine as `GET /sepa/short-term` — `sepa.short_term.build.build` + `serve`, every detector, `filters.cap`, the
+reviewed deal file — run over this one name with its stored closed bars (`bars_ro.load_meta` → `bars.closed`, the one
+closed-bar rule) and its RS from `candidate_snapshots` of the latest `scan_runs` doc. Research. Unmeasured. Not the
+strict 8/8 list. THE MARKET STATE IS NULL WITH A REASON: the page reads it from `setups.universe.is_bull_regime`,
+which can fetch and store SPY / QQQ / VIX, and this server never calls it — so no row here is capped for a
+correction (the page caps every Ready / Buy-ready row at Watch in one). No bid / ask is read: spread "not checked".
+Earnings and dilution come through this reader's own handle (`earnings_calendar`, `board_metrics.snapshot(db=rdb)`),
+never a module's own Mongo client. No list of every name: one name per call (spec §7, §9 #7).
 """
 from __future__ import annotations
 
@@ -22,7 +32,9 @@ from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
 TOOL = "get_ticker_context"
-SECTIONS = ("summary", "daily_bars", "weekly_bars")
+SST_SECTION = "short_term"
+SECTIONS = ("summary", "daily_bars", "weekly_bars", SST_SECTION)
+CURSOR_SECTIONS = ("daily_bars", "weekly_bars")
 ALSO_ON_SESSIONS = 5                    # spec §2.4: "the events' strategies in the last 5 sessions"
 EVENTS_LIMIT = 100                      # = the list_signal_events limit ceiling (spec §2.2)
 SEPA_KEYS = ("score", "rating", "rs_rank", "stage", "stage_label", "trend", "vcp", "entry_setup", "volume", "adr_pct",
@@ -41,6 +53,25 @@ EVENTS_UNAVAILABLE = "the event reader is unavailable"
 ALSO_ON_MORE = "more events than one page in the window; the strategies come from the first page"
 TRIM_NOTE = "cut to fit the reply cap: {what}"
 DILUTION_NOTE = "a missing dilution record means not covered, never no dilution"
+
+# section short_term (spec sepa_short_term v2.1 §7 WP-6)
+SST_REGIME_NULL = ("not read by this server: the market state comes from setups.universe.is_bull_regime, which can "
+                   "fetch and store SPY / QQQ / VIX, and this read-only server never calls it. No row here is capped "
+                   "for a correction; the page caps every Ready and Buy-ready row at Watch while the market is in "
+                   "correction")
+SST_REGIME_NOTE = ("market state null (not read here): Ready / Buy-ready below are before the market cap; in a "
+                   "correction the page shows them as Watch")
+SST_NOT_IN_SCAN = "not in the latest scan: RS unknown, type unknown"
+SST_NO_RUN = "no SEPA scan run stored: RS unknown"
+SST_EMPTY = ("listed in no SEPA Short Term section (see not_listed); not listed is not a failed screen and not a "
+             "no-signal")
+SST_STALE = ("stale: the last closed bar is older than the last session, so sections 1-4 are not read for this "
+             "name (refix 2026-12-24); not listed is not a failed screen")
+SST_ONE_NAME = "one name per call; there is no list of every name (it would need a stored daily document)"
+SST_FACTS_CUT = "cut to fit the reply cap: the facts of {rules} (the rule itself: get_scan_rules)"
+# Per-name fields `build` copies onto every row: served once under `name`, not once per row.
+SST_NAME_KEYS = ("last_close", "close", "close_date", "closed_basis", "rs", "rs_source", "template", "stage", "in_8_8",
+                 "type", "trend200", "liquidity", "developing", "bars_n", "context", "deal", "deal_status", "regime")
 
 
 def _result(status: str, *, data=None, coverage=None, freshness=None, source=None, notes=None, null_reasons=None,
@@ -90,10 +121,14 @@ def _drop_series(o):
 
 
 # ── summary sections ──────────────────────────────────────────────────────────────────────────────────────────────
-def _sepa(rdb, sym: str, nr: dict) -> dict:
+def _latest_run(rdb) -> Optional[dict]:
     runs = rdb["scan_runs"].find({}, {"generated_at": 1, "generated_at_iso": 1, "date_et": 1, "universe_size": 1,
                                       "analyzed": 1}, sort=[("generated_at", -1)], limit=1)
-    run = runs[0] if runs else None
+    return runs[0] if runs else None
+
+
+def _sepa(rdb, sym: str, nr: dict) -> dict:
+    run = _latest_run(rdb)
     if run is None:
         nr["sepa.row"] = NO_SCAN
         return {"status": "no_data", "reason": NO_SCAN, "row": None}
@@ -345,6 +380,184 @@ def _summary(rdb, sym: str, now: datetime) -> dict:
                                            "insider_cache"], "section": "summary"})
 
 
+# ── section short_term (SEPA Short Term, one name) ───────────────────────────────────────────────────────────────
+def _plain(o):
+    """numpy scalars → Python (`.item()`), frames dropped, the rest as is; `envelope.scrub` does NaN / dates after."""
+    if isinstance(o, dict):
+        return {k: _plain(v) for k, v in o.items() if type(v).__name__ not in ("DataFrame", "Series")}
+    if isinstance(o, (list, tuple)):
+        return [_plain(v) for v in o if type(v).__name__ not in ("DataFrame", "Series")]
+    if o is None or isinstance(o, (str, bool, int, float)):
+        return o
+    item = getattr(o, "item", None)
+    if callable(item):
+        try:
+            return item()
+        except (TypeError, ValueError):
+            return None
+    return o
+
+
+def sst_gather(rdb, now: datetime):
+    """`gather_fn` for `build`: `broken_trend_context.gather` with readers on THIS handle (never a module's own Mongo
+    client). next = `earnings_watch.bulk_map`'s rule for the asked names (a next date today..+`_MAP_HORIZON_DAYS`,
+    its own `_days_between`); last = `last_report_map`'s fields; dilution = `board_metrics.snapshot(db=rdb)`."""
+    from sepa import board_metrics as BM
+    from sepa import broken_trend_context as BTC
+    from sepa import earnings_watch as EW
+    today = now.astimezone(ET).date().isoformat()
+
+    def run(symbols):
+        syms = [str(s).upper() for s in symbols or [] if s]
+        coll = rdb["earnings_calendar"]
+        docs = {str(d.get("_id") or "").upper(): d for d in coll.find({"_id": {"$in": syms}})} if syms else {}
+
+        def nxt():
+            out = {}
+            for s, d in docs.items():
+                nd = d.get("next_date")
+                if not nd or nd < today:
+                    continue
+                days = EW._days_between(today, nd)
+                if days > EW._MAP_HORIZON_DAYS:
+                    continue
+                out[s] = {"date": nd, "days_to": days, "when": d.get("when")}
+            return out
+
+        def last(_syms):
+            out = {}
+            for s, d in docs.items():
+                lr = d.get("last_report")
+                if not lr:
+                    continue
+                out[s] = {k: lr.get(k) for k in ("date", "when", "eps_actual", "eps_estimate", "surprise_pct")}
+                out[s]["fetched_at"] = d.get("fetched_at")
+            return out
+
+        return BTC.gather(syms, next_reader=nxt, last_reader=last,
+                          dilution_reader=lambda ss: BM.snapshot(ss, db=rdb))
+    return run
+
+
+def sst_scan(sym: str, run: Optional[dict], snap: Optional[dict]) -> dict:
+    """The one-name scan `build` reads: the latest run's stamp and this name's `candidate_snapshots` row (RS rank,
+    template, stage, last close), or the name as a skipped one (RS unknown, type unknown)."""
+    scan = {"generated_at": (run or {}).get("generated_at"), "all_results": [], "permanent_failures": []}
+    if isinstance(snap, dict):
+        scan["all_results"].append({"symbol": sym, "rs_rank": snap.get("rs_rank"), "trend": snap.get("trend") or {},
+                                    "stage": snap.get("stage"), "last_close": snap.get("last_close")})
+    else:
+        scan["permanent_failures"].append({"symbol": sym, "error": SST_NO_RUN if run is None else SST_NOT_IN_SCAN})
+    return scan
+
+
+def _sst_rows(served: dict, page: dict) -> tuple:
+    """(sections, name block, n rows) from the all-shown serve; `page_default` from the default-switch serve."""
+    from sepa.short_term import filters as F
+    by_page = {s["section"]: s for s in page.get("sections") or []}
+    sections, name, n = [], None, 0
+    for sec in served.get("sections") or []:
+        rows = []
+        for st in F.LISTED:
+            for r in sec.get(st) or []:
+                r = _plain(r)
+                if name is None:
+                    name = {k: r.get(k) for k in SST_NAME_KEYS if k in r}
+                rows.append({k: v for k, v in r.items() if k not in SST_NAME_KEYS and k != "symbol"})
+        pg = by_page.get(sec["section"]) or {}
+        sections.append({"section": sec["section"], "title": sec.get("title"), "line": sec.get("line"),
+                         "rules": sec.get("rules"), "rows": rows,
+                         "page_default": {"shown_n": pg.get("shown_n"), "hidden_n": pg.get("hidden_n"),
+                                          "hidden_by": {k: v for k, v in (pg.get("hidden_by") or {}).items() if v},
+                                          "count_line": pg.get("count_line"),
+                                          "switches": pg.get("switches")}})
+        n += len(rows)
+    return sections, name, n
+
+
+def _sst_fit(data: dict, notes: list) -> dict:
+    """envelope.DATA_CAP_BYTES: cut the largest rows' `facts` first (the row keeps its state, levels and reasons)."""
+    from mcp_rs import envelope as E
+    cut = []
+    while E.size_of(E.scrub(data)) > E.DATA_CAP_BYTES:
+        live = [r for s in data["sections"] for r in s["rows"] if r.get("facts")]
+        if not live:
+            break
+        big = max(live, key=lambda r: E.size_of(E.scrub(r["facts"])))
+        big["facts"] = None
+        big["facts_cut"] = True
+        cut.append(str(big.get("rule")))
+    if cut:
+        notes.append(SST_FACTS_CUT.format(rules=", ".join(cut)))
+    return data
+
+
+def _short_term(rdb, sym: str, now: datetime) -> dict:
+    from mcp_rs import bars_ro as BR
+    from mcp_rs import envelope as E
+    from sepa.short_term import bars as SB
+    from sepa.short_term import build as BLD
+    from sepa.short_term import deals as DL
+    from sepa.short_term import filters as F
+    from sepa.short_term import rules as R
+    source = {"collections": ["scan_runs", "candidate_snapshots", "price_cache", "earnings_calendar", "board_metrics",
+                              "si_share_basis"],
+              "section": SST_SECTION, "engine": "sepa.short_term.build", "rules": "sepa.short_term.rules",
+              "deals": "sepa/short_term/deals_reviewed.json"}
+    meta, why = BR.load_meta(sym)
+    if meta is None:
+        return _result("no_data", data=None, source=source, notes=[E.NO_DATA_NOTE], null_reasons={"data": why})
+    run = _latest_run(rdb)
+    snap = rdb["candidate_snapshots"].find_one({"symbol": sym, "scan_run_id": run.get("_id")}) if run else None
+    snap = snap if isinstance(snap, dict) else None
+    deals_doc = DL.load()
+    entry = BLD.build(now=now, scan_fn=lambda: sst_scan(sym, run, snap),
+                      load_fn=lambda syms: {s: meta for s in syms if s == sym}, deals_doc=deals_doc,
+                      gather_fn=sst_gather(rdb, now), splits_fn=lambda syms: BLD.load_splits(syms, db=rdb))
+    shown = BLD.serve(entry, switches={k: False for k in F.SWITCHES}, regime=F.REGIME_UNKNOWN, now=now,
+                      deals_doc=deals_doc)
+    page = BLD.serve(entry, switches=None, regime=F.REGIME_UNKNOWN, now=now, deals_doc=deals_doc)
+    sections, name, n = _sst_rows(shown, page)
+    c = SB.closed(meta)
+    nr = {"data.regime": SST_REGIME_NULL}
+    notes = [BLD.HEADER, SST_REGIME_NOTE, shown.get("spread"), SST_ONE_NAME]
+    rs_val = snap.get("rs_rank") if snap else None
+    if snap is None:
+        nr["data.rs.value"] = SST_NO_RUN if run is None else SST_NOT_IN_SCAN
+    counts = entry.get("counts") or {}
+    data = {"symbol": sym, "view": SST_SECTION, "header": BLD.HEADER, "ruleset_version": R.RULESET_VERSION,
+            "rules_sha": R.sha(), "as_of": entry.get("as_of"), "session": entry.get("session"),
+            "built_at": entry.get("built_at"),
+            "scan": None if run is None else {"scan_run_id": str(run.get("_id")),
+                                              "generated_at": _iso(run.get("generated_at")),
+                                              "date_et": run.get("date_et")},
+            "rs": {"value": rs_val, "source": "candidate_snapshots", "in_latest_scan": snap is not None},
+            "regime": None, "spread": shown.get("spread"), "deals_reviewed_at": shown.get("deals_reviewed_at"),
+            "name": name, "sections": sections, "listed_n": n,
+            "not_listed": counts.get("not_listed") or {}, "broken_trend_skip": counts.get("bt_skip") or {},
+            "stale": bool(counts.get("stale")), "splits_on_file": entry.get("splits_on_file"),
+            "etf": bool(counts.get("etf")), "detectors": entry.get("detectors"),
+            "detector_errors": counts.get("detector_errors") or {}, "errors": shown.get("errors") or []}
+    if data["etf"]:
+        notes.append("an ETF: the view leaves ETFs out")
+    if data["stale"]:
+        notes.append(SST_STALE)
+    sof = entry.get("splits_on_file") or {}
+    if not sof.get("checked"):
+        notes.append(sof.get("reason") or BLD.SPLITS_NOT_CHECKED)
+    if not n:
+        notes.append(SST_EMPTY)
+        nr["data.name"] = SST_EMPTY
+    data = _sst_fit(E.scrub(data), notes)
+    freshness = {"price_cached_at": BR.iso_epoch(meta.get("cached_at")) if meta.get("cached_at") else None,
+                 "closed_basis": c.get("closed_basis"), "built_at": entry.get("built_at"),
+                 "response_at": now.isoformat()}
+    if freshness["closed_basis"] is None:
+        nr["freshness.closed_basis"] = c.get("reason") or BR.NO_HISTORY_REASON
+    return _result("ok" if n else "empty", data=data, freshness=freshness, notes=[x for x in notes if x],
+                   null_reasons=nr, source=source)
+
+
 # ── bar sections (paged by value) ─────────────────────────────────────────────────────────────────────────────────
 def _bars(sym: str, section: str, now: datetime, cursor: str) -> dict:
     from mcp_rs import bars_ro as BR
@@ -409,11 +622,14 @@ def read(rdb, now: datetime, args: dict) -> dict:
     if not isinstance(cursor, str):
         raise _bad("bad_type", "cursor must be a string")
     now = _now(now)
+    if cursor and section not in CURSOR_SECTIONS:
+        raise _bad("bad_argument", CURSOR_ON_SUMMARY)
     if section == "summary":
-        if cursor:
-            raise _bad("bad_argument", CURSOR_ON_SUMMARY)
         return _summary(rdb, sym, now)
+    if section == SST_SECTION:
+        return _short_term(rdb, sym, now)
     return _bars(sym, section, now, cursor)
 
 
-__all__ = ["TOOL", "SECTIONS", "read", "NEWS_NOTE", "NOT_COVERED"]
+__all__ = ["TOOL", "SECTIONS", "SST_SECTION", "CURSOR_SECTIONS", "read", "sst_gather", "sst_scan", "NEWS_NOTE",
+           "NOT_COVERED", "SST_REGIME_NULL"]

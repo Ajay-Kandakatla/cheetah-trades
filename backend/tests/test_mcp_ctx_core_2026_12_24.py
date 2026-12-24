@@ -787,7 +787,7 @@ def test_the_envelope_v2_has_no_data_and_the_session_block():
 
 
 def test_every_tool_is_registered_with_its_arguments():
-    assert set(T.TOOLS) == set(T.TOOL_ARGS) and len(T.TOOLS) == 8
+    assert set(T.TOOLS) == set(T.TOOL_ARGS) and len(T.TOOLS) == 9      # + get_scan_rules (spec sst §7 WP-6)
     for name in T.TOOLS:
         assert not any(w in name for w in ("order", "alert", "push", "seat", "trade"))
 

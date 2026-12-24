@@ -1,0 +1,558 @@
+{
+ "schema": "sst-deals-1",
+ "reviewed_at": "2026-12-24",
+ "reviewed_by": "WP-4 build of SEPA Short Term: SEC EDGAR documents opened read-only with a generic client name; INV lines marked as such",
+ "note": "Run scripts/sst_deal_sweep.py by hand to list new deal forms for review. Nothing writes this file but a reviewed edit.",
+ "records": [
+  {
+   "symbol": "BRZE",
+   "cik": "0001676238",
+   "role": "target",
+   "type": "cash",
+   "cash_per_share": 47.5,
+   "acquirer": "Salesforce, Inc.",
+   "agreement_date": "2026-10-19",
+   "first_public_at": "2026-10-20T13:11:21Z",
+   "status": "confirmed_cash",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-10-20T13:11:21Z",
+     "status": "confirmed_cash",
+     "accession": "0000950103-26-015850",
+     "why": "8-K item 1.01: merger agreement, $47.50 per share in cash"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-10-20T13:11:21Z",
+     "cash_per_share": 47.5,
+     "extra": null,
+     "accession": "0000950103-26-015850"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "8-K",
+     "accession": "0000950103-26-015850",
+     "url": "https://www.sec.gov/Archives/edgar/data/1676238/000095010326015850/dp254600_8k.htm",
+     "accepted_at": "2026-10-20T13:11:21Z",
+     "proves": "Item 1.01: each Class A share converts into the right to receive $47.50 per share in cash (Salesforce, agreement 2026-10-19)",
+     "read": "WP-4, 2026-12-24: document opened on SEC EDGAR"
+    },
+    {
+     "form": "DEFM14A",
+     "accession": "0001140361-26-045933",
+     "url": "https://www.sec.gov/Archives/edgar/data/1676238/000114036126045933/ny20084397x2_defm14a.htm",
+     "accepted_at": null,
+     "proves": "definitive proxy filed 2026-11-30; vote 2027-01-12",
+     "read": "INV 2026-12-24 (inventory report): not opened by WP-4"
+    }
+   ],
+   "note": "Pending. Last price under the terms on 2026-12-24 (INV).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "BMBL",
+   "cik": "0001830043",
+   "role": "target",
+   "type": "cash",
+   "cash_per_share": 6.05,
+   "acquirer": "Ithaca Holdco, Inc.",
+   "agreement_date": "2026-10-12",
+   "first_public_at": "2026-10-13T12:56:00Z",
+   "status": "confirmed_cash",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-10-13T12:56:00Z",
+     "status": "confirmed_cash",
+     "accession": "0000950103-26-015480",
+     "why": "8-K item 1.01: merger agreement, $6.05 in cash per Class A share"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-10-13T12:56:00Z",
+     "cash_per_share": 6.05,
+     "extra": null,
+     "accession": "0000950103-26-015480"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "8-K",
+     "accession": "0000950103-26-015480",
+     "url": "https://www.sec.gov/Archives/edgar/data/1830043/000095010326015480/dp254907_8k.htm",
+     "accepted_at": "2026-10-13T12:56:00Z",
+     "proves": "Item 1.01: each Class A share converts into the right to receive $6.05 in cash (Ithaca Holdco, agreement 2026-10-12)",
+     "read": "WP-4, 2026-12-24: document opened on SEC EDGAR"
+    },
+    {
+     "form": "DEFM14C",
+     "accession": "0001193125-26-502443",
+     "url": "https://www.sec.gov/Archives/edgar/data/1830043/000119312526502443/d138441ddefm14c.htm",
+     "accepted_at": null,
+     "proves": "definitive information statement filed 2026-12-18; close expected first half of 2027",
+     "read": "INV 2026-12-24 (inventory report): not opened by WP-4"
+    }
+   ],
+   "note": "Pending.",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "SGRY",
+   "cik": "0001638833",
+   "role": "target",
+   "type": "cash",
+   "cash_per_share": 25.0,
+   "acquirer": "Spyglass Topco, LLC (an affiliate of Bon Secours Mercy Health)",
+   "agreement_date": "2026-10-23",
+   "first_public_at": "2026-10-26T13:03:42Z",
+   "status": "contested_or_above_terms",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-10-26T13:03:42Z",
+     "status": "confirmed_cash",
+     "accession": "0001104659-26-118643",
+     "why": "8-K item 1.01: merger agreement, $23.50 in cash per share"
+    },
+    {
+     "at": "2026-11-09T14:15:24Z",
+     "status": "contested_or_above_terms",
+     "accession": "0001104659-26-124236",
+     "why": "8-K item 1.01: Amendment No. 1 raises the cash to $25.00; the same filing names 'the unsolicited proposal from a third party' among its risks"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-10-26T13:03:42Z",
+     "cash_per_share": 23.5,
+     "extra": null,
+     "accession": "0001104659-26-118643"
+    },
+    {
+     "at": "2026-11-09T14:15:24Z",
+     "cash_per_share": 25.0,
+     "extra": "ticking fee at 10% a year on $25.00 if approved but not closed by 2027-03-01; at most $1.61 a share by the 2027-10-23 outside date",
+     "accession": "0001104659-26-124236"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "8-K",
+     "accession": "0001104659-26-118643",
+     "url": "https://www.sec.gov/Archives/edgar/data/1638833/000110465926118643/tm2628254d1_8k.htm",
+     "accepted_at": "2026-10-26T13:03:42Z",
+     "proves": "Item 1.01: merger agreement dated 2026-10-23, $23.50 in cash per share",
+     "read": "WP-4, 2026-12-24: document opened on SEC EDGAR"
+    },
+    {
+     "form": "8-K",
+     "accession": "0001104659-26-124236",
+     "url": "https://www.sec.gov/Archives/edgar/data/1638833/000110465926124236/tm2629312d1_8k.htm",
+     "accepted_at": "2026-11-09T14:15:24Z",
+     "proves": "Item 1.01: Amendment No. 1 (2026-11-08) raises the cash to $25.00, plus a capped ticking fee (at most $1.61); risk list names an unsolicited proposal from a third party",
+     "read": "WP-4, 2026-12-24: document opened on SEC EDGAR"
+    },
+    {
+     "form": "8-K",
+     "accession": "0001104659-26-131732",
+     "url": "https://www.sec.gov/Archives/edgar/data/1638833/000110465926131732/tm2628254d11_8k.htm",
+     "accepted_at": "2026-11-25T02:01:27Z",
+     "proves": "Item 1.01: a supplemental indenture to the 7.250% notes due 2032 and a credit-agreement amendment (consents so BSMH and affiliates become Permitted Holders at the merger). Financing only: the merger consideration is NOT changed; the merger agreement is cited as dated 2026-10-23, amended 2026-11-08. It again names the unsolicited third-party proposal, with no amount",
+     "read": "WP-4, 2026-12-24: document opened on SEC EDGAR"
+    },
+    {
+     "form": "DEFM14A",
+     "accession": "0001104659-26-140315",
+     "url": "https://www.sec.gov/Archives/edgar/data/1638833/000110465926140315/tm2630555-6_defm14a.htm",
+     "accepted_at": null,
+     "proves": "definitive proxy filed 2026-12-23; vote 2027-01-25. INV reads a $28.00 unsolicited proposal from a search summary only: the amount is NOT confirmed from a filing",
+     "read": "INV 2026-12-24 (inventory report): not opened by WP-4"
+    }
+   ],
+   "note": "Trades above the $25.00 terms (27.75 on 2026-12-24). Never called pinned.",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "ARX",
+   "cik": "0001997350",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001997350.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "CCC",
+   "cik": "0001818201",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001818201.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "ADT",
+   "cik": "0001703056",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001703056.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "PTC",
+   "cik": "0000857005",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000857005.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "LIND",
+   "cik": "0001512499",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001512499.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "BWIN",
+   "cik": "0001781755",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001781755.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "INSM",
+   "cik": "0001104506",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001104506.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "BILL",
+   "cik": "0001786352",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001786352.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "MKTX",
+   "cik": "0001278021",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001278021.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "VRNS",
+   "cik": "0001361113",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001361113.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "LNTH",
+   "cik": "0001521036",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001521036.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "CZR",
+   "cik": "0001590895",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001590895.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "PAG",
+   "cik": "0001019849",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001019849.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "SLAB",
+   "cik": "0001038074",
+   "role": "unknown",
+   "type": "unknown",
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-24T00:00:00Z",
+   "status": "suspect",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "merger-proxy or going-private form(s)",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001038074.json",
+     "accepted_at": null,
+     "proves": "a deal form is on file; the terms were not read",
+     "read": "INV 2026-12-24: submissions listing only, no document opened"
+    }
+   ],
+   "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
+   "reviewed_at": "2026-12-24"
+  }
+ ]
+}

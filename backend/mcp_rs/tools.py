@@ -7,8 +7,11 @@ One log line per call (§4.7): tool, board, sub, status, code, pass age, ms — 
 board / sub (an unknown sub logs as `unknown`, never the word), never a URL, a db name, an exception message or an env
 value.
 
-Eight tools (SPEC v2 §2): the board tools `list_setups` / `get_setup` / `source_status` and five readers
-(`list_signal_events` → mcp_rs.events, `get_entry_context` → entry_context, `get_ticker_context` → ticker_context,
+Nine tools (SPEC v2 §2; the ninth, `get_scan_rules`, spec sepa_short_term v2.1 §7 WP-6, 2026-12-24): the board tools
+`list_setups` / `get_setup` / `source_status`, the rules tool `get_scan_rules` (a module of constants: no store, no
+ping, no lock) and five readers
+(`list_signal_events` → mcp_rs.events, `get_entry_context` → entry_context, `get_ticker_context` → ticker_context —
+its section `short_term` is the SEPA Short Term rows of one name —,
 `get_breakout_history` → breakouts, `list_board` → lists), each imported lazily by name and called as
 `read(rdb, now, args)` with the validated arguments; a reader's status is overridden with `fault` / `partial` from the
 call's ReadLog exactly as `judge` does for the boards.
@@ -58,7 +61,8 @@ TOOL_ARGS = {"list_setups": ("board", "sub", "limit", "cursor", "side"),
              "get_entry_context": ("symbol", "strategy", "setup"),
              "get_ticker_context": ("symbol", "section", "cursor"),
              "get_breakout_history": ("symbol", "cursor"),
-             "list_board": ("board", "limit", "cursor")}
+             "list_board": ("board", "limit", "cursor"),
+             "get_scan_rules": ("rule_id",)}
 READER_OF = {"list_signal_events": "events", "get_entry_context": "entry_context",
              "get_ticker_context": "ticker_context", "get_breakout_history": "breakouts", "list_board": "lists"}
 # The tool contracts' vocabularies (SPEC v2 §2.2–§2.6, §2.7)
@@ -66,7 +70,8 @@ EVENT_STRATEGIES = ("all", "gajjala", "luk", "luk_long", "luk_short", "stockfess
 EVENT_TYPES = ("aplus", "aplus_again", "aplus_not_rung", "potential", "potential_again", "stopped", "exit",
                "setup_invalid", "state_change")
 ENTRY_STRATEGIES = ("gajjala", "luk_long", "luk_short", "stockfessor")
-TICKER_SECTIONS = ("summary", "daily_bars", "weekly_bars")
+TICKER_SECTIONS = ("summary", "daily_bars", "weekly_bars", "short_term")   # short_term: spec sepa_short_term §7 WP-6
+TICKER_CURSOR_SECTIONS = ("daily_bars", "weekly_bars")
 LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth")
 SIDES = ("long", "short")
 EVENTS_LIMIT = (1, 100, 20)             # SPEC v2 §2.2 — `limit` 1..100, default 20
@@ -1360,7 +1365,7 @@ def get_ticker_context(symbol=_MISSING, section="summary", cursor="", **extra) -
         sym = _check_symbol(symbol)
         sec = _check_enum("section", section, TICKER_SECTIONS, default="summary")
         cur = _check_cursor(cursor)
-        if cur and sec == "summary":
+        if cur and sec not in TICKER_CURSOR_SECTIONS:
             raise BadArgument("cursor_not_allowed", "a cursor pages daily_bars or weekly_bars only")
     except BadArgument as exc:
         return _finish(tool, _bad(tool, exc, rt), None, None, t0)
@@ -1393,10 +1398,90 @@ def list_board(board=_MISSING, limit=_MISSING, cursor="", **extra) -> dict:
                       strategy="stockfessor" if bd == "stockfessor" else None)
 
 
+# ── the rules of SEPA Short Term (spec sepa_short_term v2.1 §4, §7 WP-6) ───────────────────────────────────────────
+SCAN_RULES_SOURCE = "sepa.short_term.rules"
+SCAN_RULES_NOTE = ("Research. Unmeasured. Not the strict 8/8 list. The same module, rules_sha and versions as GET "
+                   "/sepa/short-term/rules and docs/sepa/short_term_rules.md; every row of the view carries "
+                   "rule_id@version")
+SCAN_RULES_INDEX_NOTE = "the index of every rule; ask get_scan_rules(rule_id=...) for one rule's text, params and sources"
+SCAN_RULE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-]{1,31}(@[0-9][0-9.]{0,15})?$")
+
+
+def _rules_mod():
+    from sepa.short_term import rules as R                       # stdlib only: loads nothing from the app
+    return R
+
+
+def scan_rule_ids() -> tuple:
+    """Every rule id, in the module's order (built from `sepa.short_term.rules`, never typed here)."""
+    return tuple(_rules_mod().RULES)
+
+
+def _check_rule_id(rule_id) -> tuple:
+    """('' | id, version | None). Case and spaces are forgiven; `id@version` must name the live version."""
+    if rule_id is None or (isinstance(rule_id, str) and not rule_id.strip()):
+        return "", None
+    if not isinstance(rule_id, str):
+        raise BadArgument("bad_type", "rule_id must be a string")
+    w = rule_id.strip().upper()
+    if not SCAN_RULE_RE.match(w):
+        raise BadArgument("bad_value", "rule_id must look like an id from the index (empty = the index)")
+    rid, _, ver = w.partition("@")
+    R = _rules_mod()
+    if rid not in R.RULES:
+        close = difflib.get_close_matches(rid, list(R.RULES), n=1, cutoff=0.6)
+        raise BadArgument("unknown_rule", "no such rule; empty rule_id lists them", allowed=list(R.RULES),
+                          **({"did_you_mean": close[0]} if close else {}))
+    if ver and ver != R.RULES[rid]["version"]:
+        raise BadArgument("version_mismatch", "that version is not the live one", live=R.ref(rid))
+    return rid, ver or None
+
+
+def _rules_index(R) -> list:
+    out = []
+    for rid in R.RULES:
+        r = R.RULES[rid]
+        labels: dict = {}
+        for p in r["params"].values():
+            labels[p["label"]] = labels.get(p["label"], 0) + 1
+        out.append({"id": rid, "ref": R.ref(rid), "section": r["section"], "title": r["title"],
+                    "status": r["status"], "labels": labels,
+                    "unmeasured": [k for k, p in r["params"].items() if p["label"] == "UNMEASURED"],
+                    "legal_states": list(R.LEGAL_STATES.get(rid, ()))})
+    return out
+
+
+def get_scan_rules(rule_id="", **extra) -> dict:
+    """The SEPA Short Term ruleset (`sepa.short_term.rules.public()`): empty → the index; an id → that one rule.
+    Reads no store: no Mongo ping, no lock, no write, no fetch (a module of constants)."""
+    rt, t0, tool = _RT, time.monotonic(), "get_scan_rules"
+    try:
+        _check_keys(tool, extra)
+        rid, _ver = _check_rule_id(rule_id)
+    except BadArgument as exc:
+        return _finish(tool, _bad(tool, exc, rt), None, None, t0)
+    R = _rules_mod()
+    pub = R.public()
+    head = {k: pub[k] for k in ("ruleset_version", "effective", "rules_sha", "labels", "non_listed_states")}
+    src = {"module": SCAN_RULES_SOURCE}
+    if rid:
+        rule = next(r for r in pub["rules"] if r["id"] == rid)
+        data = dict(head, ref=R.ref(rid), rule=rule, legal_states=pub["legal_states"].get(rid))
+        notes = [SCAN_RULES_NOTE]
+    else:
+        data = dict(head, section_order=pub["section_order"], rules=_rules_index(R))
+        notes = [SCAN_RULES_NOTE, SCAN_RULES_INDEX_NOTE]
+    env = E.make(tool, "ok", source=src, data=data, notes=notes, now=rt.now())
+    if E.size_of(env["data"]) > E.DATA_CAP_BYTES or E.wire_size(env) > E.WIRE_CAP_BYTES:
+        env = E.make(tool, "fault", error=E.err("reply_too_large", TOO_LARGE_TEXT.format(cap=E.WIRE_CAP_BYTES)),
+                     source=src, notes=notes, now=rt.now())
+    return _finish(tool, env, None, None, t0)
+
+
 TOOLS = {"list_setups": list_setups, "get_setup": get_setup, "source_status": source_status,
          "list_signal_events": list_signal_events, "get_entry_context": get_entry_context,
          "get_ticker_context": get_ticker_context, "get_breakout_history": get_breakout_history,
-         "list_board": list_board}
+         "list_board": list_board, "get_scan_rules": get_scan_rules}
 
 
 def call(name: str, arguments: Optional[dict] = None) -> dict:
@@ -1416,4 +1501,5 @@ __all__ = ["BOARDS", "CALL_TIMEOUT_SEC", "TOOL_ARGS", "READER_OF", "Runtime", "s
            "get_entry_context", "get_ticker_context", "get_breakout_history", "list_board", "TOOLS", "call",
            "POSSIBLY_FAILED_NOTE", "NOT_ON_BOARD_NOTE", "BadArgument", "FULL_LIST_MAX", "SNAPSHOT_MAX",
            "SNAPSHOT_TTL_SEC", "EVENT_TYPES", "EVENT_STRATEGIES", "ENTRY_STRATEGIES", "TICKER_SECTIONS", "LIST_BOARDS",
-           "EVENTS_LIMIT", "LIST_LIMIT_DEFAULT", "LUK_TRACK_SUB"]
+           "EVENTS_LIMIT", "LIST_LIMIT_DEFAULT", "LUK_TRACK_SUB", "get_scan_rules", "scan_rule_ids",
+           "TICKER_CURSOR_SECTIONS", "SCAN_RULES_SOURCE"]

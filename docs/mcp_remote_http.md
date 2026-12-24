@@ -7,7 +7,7 @@ Also: "I wanna give the MCO access too few apps", "Please setu pin cloudflare an
   One engine: `mcp_rs.http` calls `server.prepare_runtime()` and `server.build_server()`. No tool code is copied.
 - **Where:** compose service `mcp-http` (profile `mcp-http`, image `cheetah-mcp:latest`), published on
   `127.0.0.1:8765` only. The `pounce` tunnel reaches it on its own hostname, behind a Cloudflare Access app.
-- **Still read-only.** The same eight tools (three until 2026-12-24 evening, §9), the same `ReadColl` allow-list, the same container hardening as `mcp`.
+- **Still read-only.** The same nine tools (three until 2026-12-24 evening, §9; eight until the SEPA Short Term build, §10), the same `ReadColl` allow-list, the same container hardening as `mcp`.
 - **New subscription:** Cloudflare Zero Trust **Free** ($0 for fewer than 50 users; it asks for a payment card at
   onboarding, **HIS CALL**).
 - **Status after the build:** code and compose only. Nothing in Cloudflare, DNS, the tunnel, launchd or sshd is
@@ -74,7 +74,7 @@ in-flight cap → the FIFO queue → the SDK → one audit line.
   Anything else (`resources/read`, `prompts/get`, `logging/setLevel`, `sampling/*`, unknown) → 400, JSON-RPC `-32601`.
 - A batch (JSON array), a non-object, non-JSON, a duplicate key at any depth, or `NaN`/`Infinity` → 400.
 - `method` not a string → 400 / `-32600`. `params` not absent or an object → 400 / `-32602`.
-- `tools/call`: the name must be one of the eight tools (`tools.TOOL_ARGS`, §9), else 400 / `-32602`
+- `tools/call`: the name must be one of the nine tools (`tools.TOOL_ARGS`, §9, §10), else 400 / `-32602`
   `unknown_tool`. `arguments` must be absent or an object, else 400 / `-32602` `bad_arguments`. It never reaches the SDK.
 
 ### 2.4 Limits (all MINE, env-tunable, **HIS CALL**)
@@ -486,3 +486,18 @@ reliable MCP data before adding more scans", and "Retain bounded concurrency and
   (`tests/test_mcp_reliable_data_2026_12_24.py`). Read-only, as before.
 - Public tool behaviour is identical except the error text of a raising tool. Deploy = rebuild the `mcp` image and
   `up -d --no-deps --force-recreate mcp-http` (HIS step); no api or cron deploy.
+
+## 11. 2026-12-24 (night): the ninth tool, SEPA Short Term (spec sepa_short_term v2.1 §7 WP-6)
+
+His word: "Keep the MCP read-only; no paid Massive key in the public-facing container. Retain bounded concurrency and
+instrument queued calls."
+
+- **Nine tools.** New: `get_scan_rules(rule_id="")` (the SEPA Short Term ruleset; reads no store). New section:
+  `get_ticker_context(symbol, section="short_term")` (that one name's research rows, market state null). Details:
+  `docs/mcp_read_only.md` §9. The allow-list is still `tools.TOOL_ARGS`, so health answers `"tools": 9`.
+- **Limits unchanged:** in-flight 4, queue 8, wait 20 s. Every call, the new tool included, carries `wait_ms` in its
+  audit line.
+- **No Massive key** in this service: `mcp-http` names no provider key and no `env_file`; the new code loads no
+  Massive client (tested).
+- Deploy is HIS step: rebuild `mcp`, then `up -d --no-deps --force-recreate mcp-http`; ChatGPT refreshes the
+  connector.
