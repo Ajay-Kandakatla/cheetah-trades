@@ -5,10 +5,11 @@ Two pings per weekday:
   - 15:45 ET — "Market closes in 15 min" (regular session closes 16:00)
 
 Holiday-aware: full-closure days (NYSE holiday calendar) are skipped.
-Early-close days (e.g. day before Thanksgiving) still get the open
-ping but NOT the close ping — we'd need a per-day early-close lookup
-which isn't worth the complexity yet. The user will get the open
-reminder, glance at /sepa, and notice the early close themselves.
+Half days (13:00 ET close, ``supply_demand.timeframes.HALF_DAYS``, read
+through ``market_hours.session_hours``) still get the open ping; the 15:45
+close ping stays silent after their 13:00 close, and ``close-early``
+(``fire_early_close_reminder``) is the half-day close ping at 12:45 —
+whether its cron line is installed is his call (2026-12-24).
 
 See reminder.py for the dispatcher; cron entries live in
 backend/crontab. Push kind: ``market_hours_reminder`` — separately

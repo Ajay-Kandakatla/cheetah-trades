@@ -121,6 +121,13 @@ def _dry_deps() -> Deps:
     return Deps(minutes=_dry_minutes)
 
 
+def _observe_deps() -> Deps:
+    """The --cron pass's deps (observation lane, 2026-12-24). `dt_data.load_intraday` stores completed days in the
+    SHARED 1-minute cache during the 🏁 catch-up; the observation lane writes only its own four collections
+    (stockfessor_runners / _days / _pass / _state), so its minute reads go through the read-only `_dry_minutes`."""
+    return Deps(minutes=_dry_minutes)
+
+
 def _real_db():
     from portfolio.store import _get_db
     return _get_db()
@@ -672,7 +679,7 @@ def main(argv=None) -> int:
         return 0
     try:
         if a.cron:
-            res = run_pass(datetime.now(timezone.utc), db=None, deps=Deps())
+            res = run_pass(datetime.now(timezone.utc), db=None, deps=_observe_deps())
             log.info("stockfessor pass: %s", res.get("state"))
             return 0
         now = _parse_now(a.now) or datetime.now(timezone.utc)

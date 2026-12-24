@@ -13,7 +13,14 @@
      - After hours    (15:00 – 19:00):   "After hours · Closed at 15:00"
      - Closed         (19:00 – 03:00):   "Market closed · Opens in 9h 29m"
 
-   Weekends: always "Market closed · Opens Monday 8:30 AM CT".
+   Weekends / holidays: "Opens <next session's weekday> 8:30 AM CT".
+
+   Half days (2026-12-24): every decision is made in ET minutes on the ET
+   date and only PRINTED in CT. On a half day (marketCalendar.generated.ts)
+   the regular session ends 13:00 ET (12:00 PM CT) and after hours 17:00 ET.
+   The next session is the exchange date after today (nextMarketDayKey),
+   never a UTC-stepped instant — "Opens tomorrow" printed every weekday
+   evening was wrong every Friday and before every holiday.
 
    Update cadence: every 30 seconds. No need for second precision — the
    user's decision window is in minutes, and ticking that fast burns
@@ -22,9 +29,12 @@
 import { useEffect, useState } from 'react';
 // Holiday calendar + dateKeyET moved to lib/marketSession.ts (2026-05-26)
 // so the new useLivePrices session detector shares the same source of truth.
-import { US_MARKET_HOLIDAYS, dateKeyET } from '../lib/marketSession';
+import {
+  US_MARKET_HOLIDAYS, dateKeyET, isHalfDay, sessionCloseMinET, extCloseMinET,
+  nextMarketDayKey, sessionOpenInstant,
+} from '../lib/marketSession';
 
-type SessionState = {
+export type SessionState = {
   label:     string;     // "Market open", "Pre-market", etc.
   detail:    string;     // "Close in 4h 59m", "Opens in 2h 14m", ...
   mood:      'live' | 'pre' | 'after' | 'closed';
@@ -35,28 +45,6 @@ type SessionState = {
  *  else null. */
 function todaysHoliday(d: Date): string | null {
   return US_MARKET_HOLIDAYS[dateKeyET(d)] || null;
-}
-
-/** Find the next trading day (skips weekends + holidays). Returns a Date
- *  at 08:30 CT (regular session open) of that day, useful for "opens in N". */
-function nextTradingDayOpenCT(from: Date): Date {
-  const next = new Date(from);
-  // Walk forward day-by-day until we hit a weekday that's not a holiday.
-  for (let i = 0; i < 10; i++) {
-    next.setUTCDate(next.getUTCDate() + 1);
-    const k = dateKeyET(next);
-    const wd = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York', weekday: 'short',
-    }).format(next);
-    if (wd === 'Sat' || wd === 'Sun') continue;
-    if (US_MARKET_HOLIDAYS[k]) continue;
-    // Set time to 08:30 CT (= 09:30 ET = 13:30 UTC standard / 14:30 daylight).
-    // We don't need exact UTC math — the duration formatter only uses the
-    // overall offset. Just stamp 14:30 UTC, which is close enough.
-    next.setUTCHours(14, 30, 0, 0);
-    return next;
-  }
-  return next;
 }
 
 /** Get the current time parts in a target IANA timezone, regardless
@@ -103,25 +91,81 @@ function dur(mins: number): string {
   return `${h}h ${m}m`;
 }
 
-function computeSession(d: Date): SessionState {
-  const { minutes, weekday } = timeInTZ(d, 'America/Chicago');
-  // CT-anchored windows. Regular session 8:30 - 15:00 CT.
-  const OPEN  = 8 * 60 + 30;
-  const CLOSE = 15 * 60;
-  const PRE   = 3 * 60;          // ECN/futures pre-market kickoff
-  const AFTER = 19 * 60;         // after-hours session ends
+/** "3:00 PM" from minutes after midnight (plain space, as the strip always typed it). */
+function clock12(min: number): string {
+  const h24 = Math.floor(min / 60);
+  const m = min % 60;
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
+}
+
+/** An ET market minute PRINTED in CT. Market hours never fall in the
+ *  02:00–03:00 DST changeover, where the two zones are not one hour apart. */
+const ctOfEtMin = (etMin: number) => `${clock12(etMin - 60)} CT`;
+const etOfEtMin = (etMin: number) => `${clock12(etMin)} ET`;
+
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function weekdayOfKey(dayKey: string): string {
+  const [y, m, d] = dayKey.split('-').map(x => parseInt(x, 10));
+  return WEEKDAY_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
+/** The calendar date after `dayKey` (no market calendar). */
+function calendarNextKey(dayKey: string): string {
+  const [y, m, d] = dayKey.split('-').map(x => parseInt(x, 10));
+  const t = new Date(Date.UTC(y, m - 1, d + 1, 12));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+type NextOpen = { key: string; weekday: string; mins: number; tomorrow: boolean };
+
+/** The next session after today's ET date and the whole minutes to its 09:30 ET open. */
+function nextOpen(d: Date, todayKey: string): NextOpen | null {
+  const key = nextMarketDayKey(todayKey);
+  if (!key) return null;
+  const at = sessionOpenInstant(key);
+  if (!at) return null;
+  const nowMin = Math.floor(d.getTime() / 60000);
+  const mins = Math.max(0, Math.round(at.getTime() / 60000) - nowMin);
+  return { key, weekday: weekdayOfKey(key), mins, tomorrow: key === calendarNextKey(todayKey) };
+}
+
+const SCAN_TODAY = 'Next SEPA scan: today 15:30 CT (after close)';
+const SCAN_SOON  = 'SEPA scan running soon — fresh ratings shortly';
+const SCAN_RAN   = 'SEPA scan ran at 15:30 CT — ratings reflect today\'s close';
+const SCAN_AT_ET = 16 * 60 + 30;   // the 16:30 ET (15:30 CT) post-close scan
+const SCAN_SOON_FROM_ET = 16 * 60; // "running soon" from the full-day close
+
+/** The scan line follows the 16:30 ET scan, not the session close: on a half
+ *  day 13:00–16:00 still reads "today 15:30 CT". */
+function scanText(etMin: number): string {
+  if (etMin < SCAN_SOON_FROM_ET) return SCAN_TODAY;
+  if (etMin < SCAN_AT_ET) return SCAN_SOON;
+  return SCAN_RAN;
+}
+
+export function computeSession(d: Date): SessionState {
+  const { minutes, weekday } = timeInTZ(d, 'America/New_York');
+  const todayKey = dateKeyET(d);
+  // ET-anchored windows, printed in CT. Regular session 09:30 ET – the day's close.
+  const PRE   = 4 * 60;                       // pre-market kickoff (3:00 AM CT)
+  const OPEN  = 9 * 60 + 30;                  // 8:30 AM CT
+  const CLOSE = sessionCloseMinET(todayKey);  // 16:00 ET, 13:00 on a half day
+  const AFTER = extCloseMinET(todayKey);      // 20:00 ET, 17:00 on a half day
+  const half  = isHalfDay(todayKey);
 
   // Holiday check FIRST — overrides weekday logic. Memorial Day / July 4 /
   // Thanksgiving / Christmas / etc. all show "Market closed (holiday name)"
-  // with the next trading-day open time. The session windows below assume
-  // a normal trading day, so jumping here for holidays is correct.
+  // with the next trading-day open time.
   const holiday = todaysHoliday(d);
   if (holiday) {
-    const nextOpen = nextTradingDayOpenCT(d);
-    const minsToNextOpen = Math.max(0, Math.round((nextOpen.getTime() - d.getTime()) / 60000));
+    const n = nextOpen(d, todayKey);
     return {
       label:  `Market closed · ${holiday}`,
-      detail: `US market holiday. Opens in ${dur(minsToNextOpen)} (next trading day 8:30 AM CT)`,
+      detail: n
+        ? `US market holiday. Opens in ${dur(n.mins)} (next trading day ${n.weekday} 8:30 AM CT)`
+        : 'US market holiday. Next open unknown',
       mood:   'closed',
       nextScan: 'No SEPA scan today — next runs after the next session close',
     };
@@ -129,14 +173,13 @@ function computeSession(d: Date): SessionState {
 
   // Weekend
   if (weekday === 0 || weekday === 6) {
-    // Minutes until Monday 8:30 CT.
-    const daysToMonday = weekday === 6 ? 2 : 1;
-    const minsToMondayOpen = daysToMonday * 24 * 60 + (OPEN - minutes);
+    const n = nextOpen(d, todayKey);
     return {
       label:  'Weekend · Market closed',
-      detail: `Opens Mon 8:30 AM CT (in ~${Math.floor(minsToMondayOpen / 60)}h)`,
+      detail: n ? `Opens ${n.weekday} 8:30 AM CT (in ~${Math.floor(n.mins / 60)}h)` : 'Next open unknown',
       mood:   'closed',
-      nextScan: 'Next SEPA scan: Mon 15:30 CT (after close)',
+      nextScan: n ? `Next SEPA scan: ${n.weekday} 15:30 CT (after close)`
+                  : 'Next SEPA scan: after the next session close',
     };
   }
 
@@ -145,7 +188,7 @@ function computeSession(d: Date): SessionState {
       label:  'Market closed',
       detail: `Pre-market opens in ${dur(PRE - minutes)} (3:00 AM CT)`,
       mood:   'closed',
-      nextScan: 'Next SEPA scan: today 15:30 CT (after close)',
+      nextScan: scanText(minutes),
     };
   }
   if (minutes < OPEN) {
@@ -153,35 +196,34 @@ function computeSession(d: Date): SessionState {
       label:  'Pre-market',
       detail: `Opens in ${dur(OPEN - minutes)} (8:30 AM CT / 9:30 AM ET)`,
       mood:   'pre',
-      nextScan: 'Next SEPA scan: today 15:30 CT (after close)',
+      nextScan: scanText(minutes),
     };
   }
   if (minutes < CLOSE) {
     return {
       label:  'Market open',
-      detail: `Close in ${dur(CLOSE - minutes)} (3:00 PM CT / 4:00 PM ET)`,
+      detail: `Close in ${dur(CLOSE - minutes)} (${ctOfEtMin(CLOSE)} / ${etOfEtMin(CLOSE)}${half ? ', early close' : ''})`,
       mood:   'live',
-      nextScan: 'Next SEPA scan: today 15:30 CT (after close)',
+      nextScan: scanText(minutes),
     };
   }
   if (minutes < AFTER) {
     return {
       label:  'After hours',
-      detail: `Closed at 3:00 PM CT · After-hours ends ${dur(AFTER - minutes)}`,
+      detail: `Closed at ${ctOfEtMin(CLOSE)}${half ? ' (early close)' : ''} · After-hours ends ${dur(AFTER - minutes)}`,
       mood:   'after',
-      nextScan: minutes < (15 * 60 + 30)
-        ? 'SEPA scan running soon — fresh ratings shortly'
-        : 'SEPA scan ran at 15:30 CT — ratings reflect today\'s close',
+      nextScan: scanText(minutes),
     };
   }
-  // Late evening through midnight.
-  // Tomorrow's open in CT.
-  const minsToTomorrowOpen = (24 * 60 - minutes) + OPEN;
+  // After the extended close through midnight: the next session by exchange date.
+  const n = nextOpen(d, todayKey);
   return {
     label:  'Market closed',
-    detail: `Opens tomorrow 8:30 AM CT (in ${dur(minsToTomorrowOpen)})`,
+    detail: !n ? 'Next open unknown'
+      : n.tomorrow ? `Opens tomorrow 8:30 AM CT (in ${dur(n.mins)})`
+      : `Opens ${n.weekday} 8:30 AM CT (in ${dur(n.mins)})`,
     mood:   'closed',
-    nextScan: 'SEPA scan ran at 15:30 CT — ratings reflect today\'s close',
+    nextScan: scanText(minutes),
   };
 }
 

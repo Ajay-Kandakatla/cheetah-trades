@@ -825,7 +825,13 @@
 #
 # CLOSE — 3:45 PM ET, 15 min before the 4:00 PM ET close.
 # Routes to /sepa for position management + tomorrow's buy-stop setup.
+# Silent after 13:00 on a half day (2026-12-24: it pinged "closes in 15 min"
+# 2h45 after the Christmas Eve 13:00 close).
 45     15    *    *    1-5  /usr/local/bin/python -m market_hours.reminder close
+# CLOSE-EARLY — 12:45 PM ET, half days only (supply_demand.timeframes.HALF_DAYS);
+# every other day it returns "not a half day" and sends nothing. HIS CALL to
+# install (2026-12-24): without it a half day gets no closing reminder.
+45     12    *    *    1-5  /usr/local/bin/python -m market_hours.reminder close-early
 
 #
 # Hourly 7am-8pm ET — refresh the Macro Risk read (regime + major-news events +
@@ -1282,6 +1288,14 @@
 # THIS FILE IS NOT THE LIVE CRONTAB — installing it is HIS step (the host file is
 # bind-mounted into the cron container; a deploy does not ship these lines, and
 # the image must carry chart_maps.stockfessor BEFORE the crontab names it).
+#
+# OBSERVATION LANE (2026-12-24). Ajay: "Stock Fessor's missing cron means no
+# coverage, not no edge. Enable only in an isolated observation lane after
+# calendar fixes; leave execution disabled." Writes only stockfessor_runners /
+# _days / _pass / _state; never a push, order, Auto-Pilot lane, Watch seat or GG
+# doc; the --cron pass reads minutes read-only (run._observe_deps). Off switch:
+# rules.SF_ENABLED or env STOCKFESSOR_ENABLED=0. Install = an additive patch to
+# the host file, NEVER a copy of this file over it (the two differ in other jobs).
 10     21    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
 2      4     *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
 3-58/5 4-16  *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.run --cron

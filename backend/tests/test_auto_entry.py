@@ -192,6 +192,10 @@ def env(monkeypatch):
                             lambda syms: {s: dict(quotes[s])
                                           for s in syms if s in (quotes or {})})
         monkeypatch.setattr(AE, "_session_fraction", lambda: frac)
+        # The trust floor reads the real clock (half-day aware since
+        # 2026-12-24); pin it to the full-day floor so `frac` alone drives it.
+        monkeypatch.setattr(AE, "_vol_confirm_min_frac",
+                            lambda now=None: AE.VOL_CONFIRM_MIN_FRAC)
         # relvols map -> the new _volume_live seam (projected only; tests
         # exercising the ACTUAL-volume fast path build their own dict).
         monkeypatch.setattr(AE, "_volume_live",
@@ -895,3 +899,31 @@ def test_enter_call_tagged_minervini_with_reason(env):
     assert r["score"] == 85.0 and r["relvol"] is None
     import json
     json.dumps(r, allow_nan=False)
+
+
+# ── 2026-12-24: the env fixture must not read the real clock ─────────────────
+
+def test_env_pins_vol_floor_to_full_day_on_a_half_day(env, monkeypatch):
+    """The fixture's floor is VOL_CONFIRM_MIN_FRAC even when the real clock
+    sits on a half day (12-24), so `frac` alone drives the suite."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import sepa.live_gate as LG
+    real = AE._vol_confirm_min_frac
+    monkeypatch.setattr(LG, "_now_et", lambda: datetime(
+        2026, 12, 24, 11, 0, tzinfo=ZoneInfo("America/New_York")))
+    assert real() > AE.VOL_CONFIRM_MIN_FRAC
+    env()
+    assert AE._vol_confirm_min_frac() == AE.VOL_CONFIRM_MIN_FRAC
+
+
+def test_env_vol_floor_never_reads_live_gate_clock(env, monkeypatch):
+    """Negative: a broken clock seam would make the real floor 1.0; the
+    fixture's floor never touches it."""
+    import sepa.live_gate as LG
+
+    def boom():
+        raise AssertionError("clock read")
+    env()
+    monkeypatch.setattr(LG, "_now_et", boom)
+    assert AE._vol_confirm_min_frac() == AE.VOL_CONFIRM_MIN_FRAC

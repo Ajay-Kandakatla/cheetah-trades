@@ -91,3 +91,32 @@ tracks but never pushes, constants, crontab hours), `test_chart_maps.py`
 `chartMaps.test.ts` (`breakingPassText` tape wording, `sessionNoteText`), `ChartMaps.test.tsx`
 (note on a non-Breaking tab; NEGATIVE none in RTH), contract "Chart Maps names the
 extended-hours tape under every board (2026-09-08)".
+
+## Half days end at 13:00 ET (2026-12-24)
+
+On 2026-12-24 at 15:40 ET the strip said "Market open" and the 15:45 reminder pinged
+"Market closes in 15 min", 2 h 45 after the 13:00 early close. The fix, and nothing else:
+
+- **One reader, no new list.** `market_hours/session_hours.py` answers `is_half_day`,
+  `regular_close` (reuses `catalysts.medical.reaction.rth_close_time`), `extended_close`
+  (`HALF_DAY_EXT_CLOSE` 17:00, pinned equal to `gajjala/alerts.HALF_DAY_AH_CLOSE`; else
+  `daytrading.data.ET_AFTERHOURS_CLOSE`) and `session_minutes` (390 / 210). The dates stay in
+  `supply_demand.timeframes.HALF_DAYS`.
+- **`timeframes.live_state`**: on a half day `rth` → `afterhours` from 13:00, `closed` from
+  17:00. `supply_watch` tags its text "AH" from 13:00 (when and what it pushes is unchanged);
+  `promo_live` fills `ah_pct` from 13:00.
+- **`prices.trade_session`**: the same two steps; the calendar is read only at or after 13:00
+  (it runs per row over the whole market), a calendar fault logs a warning and gives ordinary
+  hours. It still does NOT apply the full-holiday calendar — callers do. From 13:00 on a half
+  day the day bar counts as complete and the after-hours print extends it, as after 16:00 on a
+  full day. `gajjala/scanner.pass_tape_session` and `momentum_burst.burst_session` give the
+  same answers as before (they already cut the half day). `key_levels._is_after_hours_print`
+  now reads a 13:00–13:04 print as after hours, as a 16:00–16:04 print already reads on a full
+  day.
+- **Reminder**: the 15:45 close ping is silent after 13:00 on a half day; `close-early`
+  (12:45 ET, half days only, "Early close today, 13:00 ET.") is the half-day close ping — its
+  cron line is his call. `_now_et` uses `America/New_York`, not a fixed −5 h.
+- `daytrading.data._classify_session` (the stored minute-bar tag) is unchanged.
+- **2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending.** It stays in
+  `HALF_DAYS` until he decides.
+- Tests: `backend/tests/test_half_day_clocks_2026_12_24.py`.

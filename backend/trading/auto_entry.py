@@ -227,7 +227,8 @@ def _bulk_live(symbols: list) -> dict:
 
 
 def _session_fraction() -> float:
-    """Fraction of the 9:30-16:00 ET session elapsed (sepa.live_gate)."""
+    """Fraction of the 9:30-16:00 ET session elapsed (sepa.live_gate; 9:30-13:00
+    on a half day)."""
     try:
         from sepa.live_gate import session_fraction
         return float(session_fraction())
@@ -249,15 +250,47 @@ def _volume_live(symbol: str) -> dict:
         return {}
 
 
-def volume_confirmed(frac: float, vol_live: dict) -> tuple:
+def _vol_confirm_min_frac(now=None) -> float:
+    """The projection trust floor as a fraction of TODAY's session, keeping
+    the owner's 120 minutes in MINUTES (2026-12-24 half-day fix).
+
+    Full day: ``VOL_CONFIRM_MIN_FRAC`` itself. Half day (210-minute session,
+    `market_hours.session_hours`): ``VOL_CONFIRM_MIN_FRAC * 390 / 210`` — NOT
+    rounded (rounding would admit 11:30, which a full-day floor refuses).
+    Shrinking only the fraction would have trusted the projection from 10:35
+    ("first 1 hour of the day the market is still volatile"). Any fault ->
+    1.0, so no projection is trusted. Never looser than the full-day floor."""
+    try:
+        from daytrading.data import ET_RTH_CLOSE, ET_RTH_OPEN
+        from market_hours.session_hours import session_minutes
+        if now is None:
+            from sepa.live_gate import _now_et
+            now = _now_et()
+        full = ((ET_RTH_CLOSE.hour * 60 + ET_RTH_CLOSE.minute)
+                - (ET_RTH_OPEN.hour * 60 + ET_RTH_OPEN.minute))
+        n = session_minutes(now.date())
+        if n == full:
+            return VOL_CONFIRM_MIN_FRAC
+        if not isinstance(n, int) or n <= 0 or n > full:
+            return 1.0
+        return VOL_CONFIRM_MIN_FRAC * full / n
+    except Exception as exc:                       # noqa: BLE001
+        log.warning("auto_entry: volume trust floor unavailable, no projection trusted: %s", exc)
+        return 1.0
+
+
+def volume_confirmed(frac: float, vol_live: dict,
+                     min_frac: float = VOL_CONFIRM_MIN_FRAC) -> tuple:
     """The TLSW p.229 volume gate for the intraday path. Pure — unit-tested.
 
     PASS when either:
       a. ACTUAL today's volume already >= AUTO_RELVOL_MIN x the full 50-day
          average — the tape has proven itself, any time of day; or
-      b. the session is past VOL_CONFIRM_MIN_FRAC AND the projected
-         full-session RelVol >= AUTO_RELVOL_MIN — the p.229 extrapolation,
-         trusted only once enough tape exists to extrapolate FROM.
+      b. the session is past ``min_frac`` (VOL_CONFIRM_MIN_FRAC on a full day;
+         the tick passes `_vol_confirm_min_frac()`, the same 120 minutes on a
+         half day) AND the projected full-session RelVol >= AUTO_RELVOL_MIN —
+         the p.229 extrapolation, trusted only once enough tape exists to
+         extrapolate FROM.
 
     Missing volume data fails CLOSED (no buy on unknown volume).
     Returns (ok, detail-dict-for-the-checks-snapshot)."""
@@ -272,16 +305,16 @@ def volume_confirmed(frac: float, vol_live: dict) -> tuple:
         actual = None
     detail = {"projected_relvol": proj, "actual_relvol": actual,
               "session_frac": round(float(frac), 4),
-              "min_frac": VOL_CONFIRM_MIN_FRAC}
+              "min_frac": min_frac}
     if actual is not None and actual >= AUTO_RELVOL_MIN:
         detail["basis"] = "actual"
         return True, detail
-    if float(frac) >= VOL_CONFIRM_MIN_FRAC and proj is not None \
+    if float(frac) >= min_frac and proj is not None \
             and float(proj) >= AUTO_RELVOL_MIN:
         detail["basis"] = "projected"
         return True, detail
     detail["basis"] = ("too_early_to_project"
-                       if float(frac) < VOL_CONFIRM_MIN_FRAC else "insufficient_volume")
+                       if float(frac) < min_frac else "insufficient_volume")
     return False, detail
 
 
@@ -693,7 +726,8 @@ def run(broker=None, cfg: Optional[dict] = None) -> dict:
             _check(checks, "cleared_first_half", first_half, cleared_frac)
             if first_half:
                 vol_live = _volume_live(sym)
-                ok_vol, vol_detail = volume_confirmed(frac, vol_live)
+                ok_vol, vol_detail = volume_confirmed(
+                    frac, vol_live, min_frac=_vol_confirm_min_frac())
                 relvol = vol_detail.get("projected_relvol")
                 if _check(checks, "volume_confirmed", ok_vol, vol_detail):
                     # Leaky-pivot suppressor (X-anchored, see constants) —

@@ -106,8 +106,11 @@ def test_NEG_override_env_unset_saturday_evening_is_closed():
 
 
 def test_half_day_afternoon_reads_regular_pinned_as_today():
-    # 2026-12-24 is a half day (13:00 close) but not in the holiday set → 14:00 reads regular (HIS CALL #16).
-    assert QP.phase(at(2026, 12, 24, 14, 0)) == "regular"
+    # 2026-12-24 is a half day (13:00 close). Until 2026-12-24 14:00 read regular (HIS CALL #16, pinned as the
+    # behaviour of the day, not a goal). The half-day calendar fix (sepa.prices.trade_session, 2026-12-24) ends the
+    # regular session at 13:00 and the extended one at 17:00 — the spec's predicted pin update.
+    assert QP.phase(at(2026, 12, 24, 12, 59)) == "regular"
+    assert QP.phase(at(2026, 12, 24, 14, 0)) == "afterhours"
 
 
 # ── print_session(): the session of the PRINT ──────────────────────────────────────────────────────────────────

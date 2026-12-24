@@ -617,7 +617,7 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
                     : session === 'pre'
                       ? 'Pre-market trade (4:00am–9:30am ET). Change is vs the previous regular close. SEPA scoring runs on regular-session closes only.'
                       : session === 'after'
-                        ? 'After-hours trade (4:00pm–8:00pm ET). Change is vs the previous regular close. SEPA scoring runs on regular-session closes only.'
+                        ? 'After-hours trade. Change is vs the previous regular close. SEPA scoring runs on regular-session closes only.'
                         : 'Market closed — showing the last completed regular-session close.'
                 }
               >

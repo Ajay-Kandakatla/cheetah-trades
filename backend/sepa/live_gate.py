@@ -54,12 +54,26 @@ def _now_et() -> datetime:
         return datetime.now().astimezone()
 
 
+def _close_minute(d) -> int:
+    """The regular close of ET date ``d`` in minutes: 960, or 780 on a half day
+    (`market_hours.session_hours.regular_close`, 2026-12-24). A calendar fault
+    reads 16:00 and logs a warning."""
+    try:
+        from market_hours.session_hours import regular_close
+        c = regular_close(d)
+        return c.hour * 60 + c.minute
+    except Exception as exc:
+        log.warning("session_fraction: half-day calendar unavailable, 16:00 close: %s", exc)
+        return 16 * 60
+
+
 def session_fraction(now=None) -> float:
-    """Fraction of the 9:30–16:00 ET regular session elapsed (0..1).
-    0 pre-open, 1 after close — used to project today's volume pace."""
+    """Fraction of the regular session elapsed (0..1): 9:30–16:00 ET, or
+    9:30–13:00 ET on an NYSE half day (2026-12-24). 0 pre-open, 1 after the
+    close — used to project today's volume pace."""
     now = now or _now_et()
     mins = now.hour * 60 + now.minute
-    open_m, close_m = 9 * 60 + 30, 16 * 60
+    open_m, close_m = 9 * 60 + 30, _close_minute(now.date())
     if mins <= open_m:
         return 0.0
     if mins >= close_m:

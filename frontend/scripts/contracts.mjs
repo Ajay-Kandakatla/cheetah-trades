@@ -23831,6 +23831,33 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    // 2026-12-24: at 15:40 ET on the Christmas Eve half day the strip said "Market open". The browser now reads a
+    // GENERATED mirror of backend HALF_DAYS (backend/scripts/gen_market_calendar.py). The backend pytest compares
+    // bytes; this second check parses the Python set itself, so a frontend-only edit of the mirror also fails.
+    name: 'the browser half-day calendar equals backend HALF_DAYS (2026-12-24)',
+    file: 'src/lib/marketCalendar.generated.ts',
+    checks: (src) => {
+      const errs = [];
+      let py = '';
+      try { py = read('../backend/supply_demand/timeframes.py'); } catch { errs.push('cannot read backend/supply_demand/timeframes.py'); return errs; }
+      const m = /^HALF_DAYS\s*=\s*\{([\s\S]*?)\}/m.exec(py);
+      if (!m) { errs.push('HALF_DAYS = {...} not found in backend/supply_demand/timeframes.py'); return errs; }
+      const pyDays = [...m[1].replace(/#[^\n]*/g, '').matchAll(/["'](\d{4}-\d{2}-\d{2})["']/g)].map((x) => x[1]).sort();
+      const t = /US_MARKET_HALF_DAYS[^=]*=\s*\[([^\]]*)\]/.exec(src);
+      if (!t) { errs.push('US_MARKET_HALF_DAYS not found in the generated file'); return errs; }
+      const tsDays = [...t[1].matchAll(/'(\d{4}-\d{2}-\d{2})'/g)].map((x) => x[1]).sort();
+      if (pyDays.join(',') !== tsDays.join(',')) errs.push(`half days drifted: backend ${pyDays.join(',')} vs frontend ${tsDays.join(',')} — run backend/scripts/gen_market_calendar.py --write`);
+      if (!src.startsWith('// GENERATED — do not edit.')) errs.push('marketCalendar.generated.ts lost its GENERATED header');
+      if (!/HALF_DAY_CLOSE_MIN_ET = 780;/.test(src) || !/HALF_DAY_EXT_CLOSE_MIN_ET = 1020;/.test(src)) errs.push('half-day close minutes are not 780 / 1020');
+      const ms = read('src/lib/marketSession.ts');
+      if (!ms.includes("from './marketCalendar.generated'")) errs.push('marketSession.ts must import the generated calendar');
+      const strip = read('src/components/MarketClockStrip.tsx');
+      if (/nextTradingDayOpenCT|setUTCHours\(14,\s*30/.test(strip)) errs.push('MarketClockStrip still steps the next open by UTC instant');
+      if (!strip.includes('nextMarketDayKey')) errs.push('MarketClockStrip must find the next session with nextMarketDayKey');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

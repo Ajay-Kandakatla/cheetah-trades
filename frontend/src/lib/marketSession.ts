@@ -9,7 +9,16 @@
  * The US_MARKET_HOLIDAYS calendar is the single source of truth for
  * non-trading-day detection — MarketClockStrip.tsx re-exports its copy
  * but new callers should import from here.
+ *
+ * Half days (2026-12-24): the regular session closes 13:00 ET and the
+ * extended one 17:00 ET on a date in US_MARKET_HALF_DAYS — a GENERATED mirror
+ * of backend supply_demand.timeframes.HALF_DAYS (marketCalendar.generated.ts;
+ * never hand-edit it). The next session is found by stepping the exchange
+ * DATE (nextMarketDayKey), never a UTC instant.
  */
+import {
+  US_MARKET_HALF_DAYS, HALF_DAY_CLOSE_MIN_ET, HALF_DAY_EXT_CLOSE_MIN_ET,
+} from './marketCalendar.generated';
 
 export type MarketSession = 'pre' | 'live' | 'after' | 'closed';
 
@@ -71,11 +80,94 @@ export function dateKeyET(d: Date): string {
   return `${y}-${m}-${da}`;
 }
 
+/** Full-day regular / extended close, minutes after 00:00 ET. */
+const REGULAR_CLOSE_MIN_ET = 16 * 60;
+const EXT_CLOSE_MIN_ET     = 20 * 60;
+
+const HALF_DAY_SET: ReadonlySet<string> = new Set(US_MARKET_HALF_DAYS);
+
+/** True when `dayKey` (YYYY-MM-DD, ET) is an NYSE early-close day. */
+export function isHalfDay(dayKey: string): boolean {
+  return HALF_DAY_SET.has(dayKey);
+}
+
+/** Regular-session close of `dayKey`, minutes after 00:00 ET: 960, or 780 on a half day. */
+export function sessionCloseMinET(dayKey: string): number {
+  return isHalfDay(dayKey) ? HALF_DAY_CLOSE_MIN_ET : REGULAR_CLOSE_MIN_ET;
+}
+
+/** Extended-session close of `dayKey`, minutes after 00:00 ET: 1200, or 1020 on a half day. */
+export function extCloseMinET(dayKey: string): number {
+  return isHalfDay(dayKey) ? HALF_DAY_EXT_CLOSE_MIN_ET : EXT_CLOSE_MIN_ET;
+}
+
+function parseDayKey(dayKey: string): [number, number, number] | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!m) return null;
+  return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+}
+
+function keyOfUTC(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const da = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${da}`;
+}
+
+/** True when `dayKey` is a weekday that is not a full US market holiday. */
+export function isMarketDayKey(dayKey: string): boolean {
+  const p = parseDayKey(dayKey);
+  if (!p) return false;
+  const wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+  if (wd === 0 || wd === 6) return false;
+  return !US_MARKET_HOLIDAYS[dayKey];
+}
+
+const NEXT_DAY_BOUND = 15;
+
+/** The first weekday, non-holiday date strictly after `dayKey`. Steps a
+ *  CALENDAR date (UTC-noon arithmetic on the date alone), never an instant,
+ *  so the browser's zone and DST cannot skip or repeat a day. Null past the
+ *  15-step bound or on a malformed key. */
+export function nextMarketDayKey(dayKey: string): string | null {
+  const p = parseDayKey(dayKey);
+  if (!p) return null;
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12));
+  for (let i = 0; i < NEXT_DAY_BOUND; i++) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const k = keyOfUTC(d);
+    if (isMarketDayKey(k)) return k;
+  }
+  return null;
+}
+
+function etMinutesOf(d: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d);
+  const hourRaw = parts.find(p => p.type === 'hour')?.value || '0';
+  const hh = hourRaw === '24' ? 0 : parseInt(hourRaw, 10);
+  const mm = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
+  return hh * 60 + mm;
+}
+
+/** The UTC instant that reads 09:30 in New York on `dayKey`: 13:30Z (EDT)
+ *  or 14:30Z (EST). Null on a malformed key. */
+export function sessionOpenInstant(dayKey: string): Date | null {
+  const p = parseDayKey(dayKey);
+  if (!p) return null;
+  for (const h of [13, 14]) {
+    const t = new Date(Date.UTC(p[0], p[1] - 1, p[2], h, 30));
+    if (etMinutesOf(t) === 9 * 60 + 30 && dateKeyET(t) === dayKey) return t;
+  }
+  return null;
+}
+
 /** Returns the current US market session based on the time and the
  *  holiday calendar. Sessions (US Eastern):
  *    pre    — 04:00–09:30
- *    live   — 09:30–16:00
- *    after  — 16:00–20:00
+ *    live   — 09:30–16:00 (13:00 on a half day)
+ *    after  — 16:00–20:00 (13:00–17:00 on a half day)
  *    closed — 20:00–04:00, weekends, US market holidays
  */
 export function getMarketSession(now: Date = new Date()): MarketSession {
@@ -85,7 +177,8 @@ export function getMarketSession(now: Date = new Date()): MarketSession {
   }).format(now);
   if (wday === 'Sat' || wday === 'Sun') return 'closed';
   // Holiday
-  if (US_MARKET_HOLIDAYS[dateKeyET(now)]) return 'closed';
+  const dayKey = dateKeyET(now);
+  if (US_MARKET_HOLIDAYS[dayKey]) return 'closed';
   // ET hour+minute as a single decimal number
   const etParts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
@@ -95,10 +188,12 @@ export function getMarketSession(now: Date = new Date()): MarketSession {
   const hourRaw = etParts.find(p => p.type === 'hour')?.value || '0';
   const hh = hourRaw === '24' ? 0 : parseInt(hourRaw, 10);
   const mm = parseInt(etParts.find(p => p.type === 'minute')?.value || '0', 10);
-  const t = hh + mm / 60;
-  if (t >= 4.0  && t <  9.5)  return 'pre';
-  if (t >= 9.5  && t < 16.0)  return 'live';
-  if (t >= 16.0 && t < 20.0)  return 'after';
+  const t = hh * 60 + mm;
+  const close = sessionCloseMinET(dayKey);
+  const ext   = extCloseMinET(dayKey);
+  if (t >= 4 * 60 && t < 9 * 60 + 30) return 'pre';
+  if (t >= 9 * 60 + 30 && t < close)  return 'live';
+  if (t >= close && t < ext)          return 'after';
   return 'closed';
 }
 

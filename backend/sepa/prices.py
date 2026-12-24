@@ -1113,18 +1113,38 @@ def _trade_epoch(ts_ms) -> Optional[float]:
 def trade_session(et) -> str:
     """Which session an ET wall-clock stamp falls in: 'premarket' 04:00–09:30,
     'rth' 09:30–16:00, 'afterhours' 16:00–20:00, else 'closed' (weekends
-    closed). Exchange hours, not the house holiday calendar — the callers
-    that gate on trading days apply that themselves."""
+    closed). On an NYSE half day (`supply_demand.timeframes.HALF_DAYS`) the
+    regular session ends 13:00 and the extended one 17:00
+    (`market_hours.session_hours`, 2026-12-24). Exchange hours only: the
+    FULL-holiday calendar is NOT applied — the callers that gate on trading
+    days apply that themselves (a holiday at 11:00 still reads 'rth')."""
     if et.weekday() >= 5:
         return "closed"
     m = et.hour * 60 + et.minute
     if 240 <= m < 570:
         return "premarket"
     if 570 <= m < 960:
-        return "rth"
-    if 960 <= m < 1200:
+        s = "rth"
+    elif 960 <= m < 1200:
+        s = "afterhours"
+    else:
+        return "closed"
+    if m < 780:
+        return s                    # before 13:00 no calendar read (runs per row over the whole market)
+    try:
+        from market_hours.session_hours import extended_close, is_half_day, regular_close
+        d = et.date()
+        if not is_half_day(d):
+            return s
+        ext, reg = extended_close(d), regular_close(d)
+    except Exception as exc:
+        log.warning("trade_session: half-day calendar unavailable, ordinary hours: %s", exc)
+        return s
+    if m >= ext.hour * 60 + ext.minute:
+        return "closed"
+    if s == "rth" and m >= reg.hour * 60 + reg.minute:
         return "afterhours"
-    return "closed"
+    return s
 
 
 def extended_print(snap: Optional[dict]) -> Optional[dict]:

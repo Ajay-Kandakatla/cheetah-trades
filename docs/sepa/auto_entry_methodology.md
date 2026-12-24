@@ -439,3 +439,30 @@ buys only via `entries.enter()`; constants locked in
 `tests/test_trading_contracts.py` (SIM tokens + the factory invariant: no
 direct `broker_alpaca` import in engine modules); behavior locked in
 `tests/test_broker_sim.py`.
+
+## Half days: the 120-minute floor stays 120 minutes (2026-12-24)
+
+On an NYSE half day (`supply_demand.timeframes.HALF_DAYS`, 13:00 ET close)
+`sepa.live_gate.session_fraction` now ends at 13:00
+(`market_hours.session_hours.regular_close`); full days give the same float as
+before. Shrinking only the fraction would have moved his projection floor
+("first 1 hour of the day the market is still volatile", 120 minutes) to
+10:35. So the tick passes `_vol_confirm_min_frac()`: `VOL_CONFIRM_MIN_FRAC`
+itself on a full day, `VOL_CONFIRM_MIN_FRAC * 390 / 210` (unrounded — rounding
+would admit 11:30) on a half day, and `1.0` on any calendar fault (no
+projection trusted). `volume_confirmed(frac, vol_live, min_frac=...)` keeps its
+full-day default. `FIRST_HALF_FRACTION = 0.5` is unchanged, so the first half
+of a 210-minute session ends 11:15, not 12:45. The constants are untouched.
+
+Safety property, pinned over every minute 1–390 × a volume grid × every
+first-clear minute (`backend/tests/test_half_day_volume_pace_2026_12_24.py`):
+**on a half day the new code never confirms a buy the old code refused**; it
+can only refuse more. ACTUAL volume ≥ the floor still passes at any time;
+missing volume still fails closed.
+
+| Half day, ET | Share of day's volume assumed, old | new | Projection trusted, old / new |
+|---|---|---|---|
+| 11:15 | 32.8% | 55.0% | no / no |
+| 11:30 | 36.7% | 61.6% | no / no |
+| 11:31 | 37.0% | 62.0% | yes / yes |
+| 12:30 | 51.3% | 88.0% | yes / yes |

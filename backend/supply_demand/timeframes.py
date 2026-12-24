@@ -544,9 +544,20 @@ def live_state(now=None) -> dict:
             log.warning("timeframes: session classify failed: %s", exc)
         # Half days (day after Thanksgiving, Christmas Eve): NYSE closes
         # 13:00 ET and the after-hours session ends 17:00. Polling a dead
-        # tape until 20:00 would burn ~840 provider calls a tab.
-        if state != "closed" and _is_half_day(et) and et.hour >= 17:
-            state = "closed"
+        # tape until 20:00 would burn ~840 provider calls a tab; calling
+        # 13:00-16:00 'rth' mislabelled the after-hours tape (2026-12-24).
+        if state != "closed" and _is_half_day(et):
+            try:
+                from market_hours.session_hours import extended_close, regular_close
+                ext, reg = extended_close(et.date()), regular_close(et.date())
+            except Exception as exc:
+                log.warning("timeframes: half-day hours unavailable, ordinary hours: %s", exc)
+                ext = reg = None
+            t = et.time()
+            if ext is not None and t >= ext:
+                state = "closed"
+            elif reg is not None and state == "rth" and t >= reg:
+                state = "afterhours"
     return {"state": state,
             "refresh_sec": LIVE_REFRESH_SEC if state != "closed" else 0,
             "as_of": et.strftime("%Y-%m-%d %H:%M:%S ET")}

@@ -376,10 +376,11 @@ def _print_session(row: Optional[dict]) -> Optional[str]:
 
 
 def _is_after_hours_print(row: Optional[dict], session: date) -> bool:
-    """The print is an after-hours trade: labelled so by the clock, OR (half
-    days, when the regular session ends at 13:00 but the clock label only
-    says after-hours from 16:00) stamped on the session at or after
-    `close_confirm_at(session)`."""
+    """The print is an after-hours trade: labelled so by the clock, OR stamped
+    on the session at or after `close_confirm_at(session)`. Since 2026-12-24
+    `prices.trade_session` itself labels a half day after-hours from 13:00 and
+    'closed' from 17:00, so the second leg now catches the half-day prints
+    dated the session from 17:00 (and any clock fault)."""
     if _print_session(row) == "afterhours":
         return True
     from sepa import prices

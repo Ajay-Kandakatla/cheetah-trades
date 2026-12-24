@@ -19,7 +19,8 @@ Add the next year as new dates publish.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 log = logging.getLogger("market_hours.reminder")
 
@@ -71,11 +72,23 @@ HOLIDAYS_2027: set[str] = {
 ALL_HOLIDAYS: set[str] = HOLIDAYS_2025 | HOLIDAYS_2026 | HOLIDAYS_2027
 
 
+_ET = ZoneInfo("America/New_York")
+
+
 def _now_et() -> datetime:
     """Current time in US Eastern. All schedule decisions use this — the
     container's TZ is America/New_York per docker-compose, but using ET
-    explicitly here keeps the function portable + testable."""
-    return datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-5)))
+    explicitly here keeps the function portable + testable. A real zone, not
+    a fixed -5 h: the half-day check reads the clock and a half day can fall
+    in July (EDT) — 2026-12-24."""
+    return datetime.now(timezone.utc).astimezone(_ET)
+
+
+def _early_close(n: datetime):
+    """The regular close of ``n``'s date when it is a half day, else None."""
+    from market_hours.session_hours import is_half_day, regular_close
+    d = n.date()
+    return regular_close(d) if is_half_day(d) else None
 
 
 def is_market_day(now: datetime | None = None) -> bool:
@@ -136,6 +149,12 @@ def fire_close_reminder() -> dict:
         log.info("market_hours: skipping close reminder (non-market day %s)",
                  n.strftime("%Y-%m-%d"))
         return {"ok": False, "reason": "non-market day", "date": n.strftime("%Y-%m-%d")}
+    early = _early_close(n)
+    if early is not None and n.time() >= early:
+        log.info("market_hours: skipping close reminder (early close %s ET on %s)",
+                 early.strftime("%H:%M"), n.strftime("%Y-%m-%d"))
+        return {"ok": False, "reason": f"early close {early.strftime('%H:%M')} ET",
+                "date": n.strftime("%Y-%m-%d")}
     payload = {
         "title": "🔔 Market closes in 15 min",
         "body":  (
@@ -159,16 +178,57 @@ def fire_close_reminder() -> dict:
     return {"ok": True, "kind": "close", **result}
 
 
+def fire_early_close_reminder() -> dict:
+    """12:45 ET on a half day — 15 min before the 13:00 early close.
+
+    Sends ONLY on a half day before its regular close; every other day returns
+    ``not a half day`` and sends nothing. Same kind, tag and url as the 15:45
+    close reminder (one slot per day on the device)."""
+    n = _now_et()
+    day = n.strftime("%Y-%m-%d")
+    early = _early_close(n)
+    if early is None or not is_market_day(n):
+        return {"ok": False, "reason": "not a half day", "date": day}
+    if n.time() >= early:
+        return {"ok": False, "reason": f"early close {early.strftime('%H:%M')} ET passed",
+                "date": day}
+    hhmm = early.strftime("%H:%M")
+    payload = {
+        "title": "🔔 Market closes in 15 min",
+        "body":  (
+            f"Early close today, {hhmm} ET. Review open positions, manage "
+            "stops at today's close, flatten any ORB intraday positions per "
+            "the no-overnight discipline, set the next session's PEG / "
+            "Inside-Day buy-stops at Fidelity."
+        ),
+        "tag":   f"market-close-{day}",
+        "url":   "/sepa",
+        "kind":  "market_hours_reminder",
+    }
+    try:
+        from push import sender
+        result = sender.send_to_all(payload, kind="market_hours_reminder")
+    except Exception as exc:
+        log.warning("early close reminder send failed: %s", exc)
+        return {"ok": False, "reason": str(exc)}
+    log.info("market_hours: early close reminder fired sent=%d failed=%d",
+             result.get("sent", 0), result.get("failed", 0))
+    return {"ok": True, "kind": "close-early", **result}
+
+
 if __name__ == "__main__":
     # CLI for cron + manual testing:
     #   python -m market_hours.reminder open
     #   python -m market_hours.reminder close
+    #   python -m market_hours.reminder close-early   (half days only)
     import sys
     arg = sys.argv[1] if len(sys.argv) > 1 else "open"
     if arg == "open":
         print(fire_open_reminder())
     elif arg == "close":
         print(fire_close_reminder())
+    elif arg == "close-early":
+        print(fire_early_close_reminder())
     else:
-        print(f"unknown arg: {arg} (expected 'open' or 'close')")
+        print(f"unknown arg: {arg} (expected 'open', 'close' or 'close-early')")
         sys.exit(2)

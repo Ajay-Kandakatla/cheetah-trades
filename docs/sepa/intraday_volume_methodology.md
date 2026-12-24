@@ -94,3 +94,17 @@ them toward the diagonal returns toward the old linear behavior. Any change is
 a Rule #4 edit: update this doc + the behavioral test, with sign-off.
 
 Display consumer (2026-09-24): supply_demand/momentum_burst.py — Chart Maps ⚡ pin; gates nothing.
+
+## Half days (2026-12-24)
+
+`session_fraction` now ends at the day's regular close — 13:00 ET on an NYSE
+half day (`market_hours.session_hours.regular_close`), 16:00 otherwise; a
+calendar fault reads 16:00 and logs a warning. From 13:00 on a half day the
+fraction is 1.0 and the projection equals the actual volume. The curve itself
+(`_CURVE`) is a full-day curve and is applied to the 210-minute session as is.
+
+**The 50-day average is NOT scaled for a short day.** A half day therefore
+reads LOW against it (a 210-minute day traded against 390-minute averages).
+That is stated here, not adjusted: it can only make the Auto-Pilot volume gate
+harder to clear. The Auto-Pilot projection floor keeps its 120 minutes on a half
+day — see `docs/sepa/auto_entry_methodology.md` (2026-12-24).
