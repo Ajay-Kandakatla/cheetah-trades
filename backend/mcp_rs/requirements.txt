@@ -1,0 +1,3 @@
+# Read-only MCP server image only (backend/Dockerfile.mcp). NOT in backend/requirements.txt: mcp 2.4.1 pulls
+# sse-starlette (starlette>=0.49.1 for 4.0.1) and pydantic>=2.12, which must never move under fastapi==0.115.4 in the api image.
+mcp==2.4.1

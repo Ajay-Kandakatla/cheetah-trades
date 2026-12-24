@@ -54,6 +54,14 @@ def _get_db():
         return None
 
 
+def set_db(db) -> None:
+    """Hand in an already-open database handle (the read-only MCP: backend/mcp_rs/db.py). `_get_db` then returns it at
+    once (:37-38): no create_index, no `_disabled` latch for this process. The api and cron never call this."""
+    global _db, _disabled
+    _db = db
+    _disabled = False
+
+
 def _now() -> int:
     return int(datetime.now(tz=timezone.utc).timestamp())
 

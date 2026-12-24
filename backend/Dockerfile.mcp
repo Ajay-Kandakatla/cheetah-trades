@@ -1,0 +1,14 @@
+# 🔌 Read-only MCP image (2026-12-24). Its OWN image: mcp==2.4.1 brings sse-starlette/starlette/pydantic versions that
+# must never move under fastapi==0.115.4 in cheetah-api:latest (same reason Dockerfile.depth exists). Built AFTER the
+# api image (FROM it) so the board builders are the same code; COPY . . re-copies the same tree (.dockerignore keeps .env out).
+FROM cheetah-api:latest
+COPY mcp_rs/requirements.txt mcp_rs/constraints.txt /tmp/mcp-pins/
+RUN pip install --no-cache-dir -r /tmp/mcp-pins/requirements.txt -c /tmp/mcp-pins/constraints.txt && (pip check || true)
+COPY . /app/
+RUN useradd --system --home-dir /tmp --no-create-home --shell /usr/sbin/nologin mcpro
+ENV HOME=/tmp
+USER mcpro
+# Smoke AS mcpro (C1): once with HOME unwritable (proves the ensure_writable_home fallback), once with HOME=/tmp.
+RUN HOME=/nonexistent-ro python -c "from mcp_rs import db; db.ensure_writable_home(); import mcp_rs.server, chart_maps.gajjala.tab, chart_maps.luk.tab, chart_maps.gajjala.scanner" \
+ && python -c "import mcp_rs.server, chart_maps.gajjala.tab, chart_maps.luk.tab, chart_maps.gajjala.scanner"
+CMD ["python", "-m", "mcp_rs.server"]

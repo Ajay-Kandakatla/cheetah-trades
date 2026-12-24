@@ -1,0 +1,315 @@
+# 🔌 Read-only MCP (`pounce-ro`), 2026-12-24
+
+Ajay, 2026-12-23: "Yes to all lets build it.. Try to reduce external subscriptions for this".
+
+New external subscriptions: **none**. It uses Docker Desktop, compose and OpenSSH only.
+No Cloudflare Access, no hosted MCP, no auth service, no new domain.
+
+Code: `backend/mcp_rs/` (server), `backend/Dockerfile.mcp` (image), `scripts/mcp_stdio.sh` (the one entry),
+service `mcp` in `docker-compose.yml` (profile `mcp`).
+
+---
+
+## 1. What it is
+
+- It serves **three read-only tools**: `list_setups`, `get_setup`, `source_status`.
+- It is **not an order path**. It has no write tool and no scan trigger.
+- It serves **no live price**.
+- It **never calls the api**. It reads the Gajjala and Luk boards as they are stored in Mongo.
+- It runs over **stdio only**. There is no `/mcp` web endpoint and no port.
+- Each Claude Code session starts its own short-lived container (`docker compose run --rm`).
+  The container ends when the session closes stdin.
+
+---
+
+## 2. Tool schemas
+
+### 2.1 The envelope (one shape for all three tools)
+
+```
+{ "schema_version": "1", "tool": str, "as_of": "<UTC ISO, server clock at serve>", "status": STATUS,
+  "error": {"code": str, "message": str} | null,
+  "source": {"board": "gajjala"|"luk"|null, "sub": str|null, "side": "long"|"short"|null},
+  "freshness": {...} | null, "coverage": {...} | null, "data": {...} | null,
+  "limits": [str, ...], "notes": [str, ...], "null_reasons": {field: reason} }
+```
+
+- STATUS ∈ `ok | stale | empty | partial | fault | unavailable | unsupported_sub | not_on_board | bad_argument`.
+- Statuses that set `is_error=True` on the result: `unavailable`, `fault` and `bad_argument`.
+- **`unavailable`, `partial` and `fault` are never reported as `empty`.**
+  - `empty` means a valid read with zero rows and zero read faults.
+  - `partial` means the build returned, but its `ReadLog.faults` is non-empty. The faults are listed as `[{coll, op, error_class}]` with no messages.
+  - `fault` means the builder raised, timed out, or Luk returned `fault: True`.
+  - **A refused write is a `fault`**, code `write_refused`, with `error.message` listing `[{coll, op}]` only. A builder that tried a write and swallowed the `PermissionError` must never read `ok`. Precedence: `write_refused` beats every other code.
+- `limits` holds these fixed sentences:
+  - "stale trips only inside the window".
+  - "Gajjala window closes 20:05, Luk 16:05; after close `stale` is always false".
+  - "Luk longs cap 40, no capped_n served".
+  - "names not on the board were not necessarily screened".
+  - "a Luk pass whose loads all failed can still read ok".
+  - "Mongo can drop mid-build after a good ping".
+  - "no live price is served".
+  - "pass age is computed by this server at serve time".
+- NaN and ±Inf become `null`. Datetimes become ISO UTC strings.
+- Output must pass `json.dumps(allow_nan=False)`.
+- **Size cap:** at most 200 KB of serialized `data`. Over the cap, drop cards from the end and set `coverage.truncated_n`.
+
+### 2.2 How every tool runs
+
+**validate arguments (no DB call) → `acc.ping()` (fail → `unavailable`, builder never called) → read/build under one `threading.Lock` with a wall timeout of 25 s (timeout → `fault`, code `timeout`) → envelope**.
+
+Argument rules:
+- Arguments are declared loosely and checked inside the tool.
+- Wrong type, `None`, `bool` for an int, a non-integral float, an out-of-range value, an unknown key, or an unknown board/sub → `bad_argument` with a coded message and zero DB calls.
+- A float that is a whole number, such as `24.0`, counts as 24. A string such as `"24"` is refused.
+- **There is no `owner`, `live`, `today` or `variant` parameter.** Any such key is an unknown key, so `bad_argument`.
+
+### 2.3 `list_setups(board: str, sub: str = "", limit: int = 24)`
+
+- Allowlist, read at call time from the source constants, never typed twice:
+  - gajjala = `GC.SETUPS + ("potential",)`, i.e. bull_flag, kiss_fly, horizontal_fade, intraday_vcp, reversal_squeeze, potential.
+  - luk = `LC.SETUPS + (LC.LUK_SHORT_SUB,)`, i.e. pullback_reversal, opening_range_high, inside_day_pdh, shorts.
+  - An empty `sub` means the board's `DEFAULT_SUB`.
+  - Any other real sub of that board → `unsupported_sub`, with zero DB calls. Anything else → `bad_argument` (code `unknown_sub`).
+  - The "real subs" set is derived, never typed: gajjala = `{k for k, _e, _l in GC.SUBS} | {GC.PAST_APLUS_SUB, GC.STOCKFESSOR_SUB}`; luk = `{k for k, _e, _l in LC.SUBS}`.
+- `limit` ∈ 1..`GC.TILE_LIMIT_MAX` (80), default `GC.TILE_LIMIT_DEFAULT` (24), both read at call time.
+- `owner=False` is a literal at the call site.
+- `data.cards` holds the **slim projection** of each served tile. Copy as served, never compute:
+  - Fields: `symbol, setup, state, state_label, trigger, stop, side, entry_bar_t, read_at_text, read_at_from, not_reread, not_reread_text, last_closed_bar{t, c, frame}`.
+  - A key the tile does not serve → `null` plus a `null_reasons` entry. It is never 0.
+- Any `live*` key (`live_price`, `live_level`, …) is **dropped** from the output, with a note. No live price is ever served.
+- `freshness` is copied from the payload's `pass` / `scan` blocks: `pass_at`, `stale`, `stale_after_sec`, `bars_through_et`, `window_open`/`in_window`, `session`, `warming`. The server adds `pass_age_sec` with `computed_by: "mcp"`.
+- `coverage` holds `shown_n`, `limit`, `at_limit`, the served counts (raw), `cap` and `capped_n: null`, `unscreened_n: null`, `coverage_known: false`, and `truncated_n`.
+- Luk counts are `int(... or 0)`, so they get `counts_zero_may_mean_unknown: true`.
+- **Luk with 0 cards and all counts 0 → status `empty`, plus the note "possibly failed pass: 0 cards and 0 counts (a Luk pass whose loads all failed reads ok)".**
+- A served sub ≠ the requested sub → `fault`, code `sub_mismatch`.
+- Status precedence: fault > partial > stale (the payload's own `stale` is true) > empty > ok.
+
+### 2.4 `get_setup(board: str, sub: str, symbol: str)`
+
+- `symbol` must match `^[A-Z][A-Z0-9.\-]{0,9}$` after `strip().upper()`. Anything else → `bad_argument`.
+- Builds with `focus=symbol, limit=GC.TILE_LIMIT_MAX` and returns the ONE matching tile.
+- `data.card` is the slim projection. `data.tile` is the full served tile, scrubbed, with live keys dropped. `data.tile` goes under the size cap.
+- If the symbol is absent: `not_on_board`, with the note "not on this board — says nothing about whether the name was screened".
+
+### 2.5 `source_status()`
+
+- No arguments; any argument → `bad_argument`.
+- Returns `{mongo_ping: bool, error_code}` (no host, no URL, no db name).
+- For each of (gajjala, DEFAULT_SUB), (luk, DEFAULT_SUB) and (luk, shorts): one build with `limit=1`, reporting `pass_at, pass_age_sec, stale, window_open, status`.
+- Nothing about the entry feed.
+- Ping fail → status `unavailable`, with no builds.
+
+### 2.6 Example envelopes (shape only)
+
+Values in `<…>` are placeholders, not real board data. Lists are shortened with `…`.
+
+`list_setups(board="gajjala", sub="bull_flag", limit=24)`:
+```json
+{"schema_version": "1", "tool": "list_setups", "as_of": "<UTC ISO>", "status": "ok", "error": null,
+ "source": {"board": "gajjala", "sub": "bull_flag", "side": null},
+ "freshness": {"pass_at": "<ISO>", "stale": false, "stale_after_sec": "<n>", "bars_through_et": "<ISO>",
+               "window_open": true, "session": "<session>", "warming": false,
+               "pass_age_sec": "<n>", "computed_by": "mcp"},
+ "coverage": {"shown_n": "<n>", "limit": 24, "at_limit": false, "cap": null, "capped_n": null,
+              "unscreened_n": null, "coverage_known": false, "truncated_n": 0},
+ "data": {"cards": [{"symbol": "<SYM>", "setup": "bull_flag", "state": "<state>", "state_label": "<label>",
+                     "trigger": "<as served>", "stop": "<as served>", "side": "long", "entry_bar_t": "<as served>",
+                     "read_at_text": "<as served>", "read_at_from": "<as served>", "not_reread": false,
+                     "not_reread_text": null, "last_closed_bar": {"t": "<as served>", "c": "<as served>", "frame": "<frame>"}}]},
+ "limits": ["stale trips only inside the window", "…"], "notes": [], "null_reasons": {}}
+```
+
+`get_setup(board="luk", sub="pullback_reversal", symbol="<SYM>")` when the name is not on the board:
+```json
+{"schema_version": "1", "tool": "get_setup", "as_of": "<UTC ISO>", "status": "not_on_board", "error": null,
+ "source": {"board": "luk", "sub": "pullback_reversal", "side": "long"},
+ "freshness": {"pass_at": "<ISO>", "stale": false, "pass_age_sec": "<n>", "computed_by": "mcp", "…": "…"},
+ "coverage": null, "data": null,
+ "limits": ["…"], "notes": ["not on this board — says nothing about whether the name was screened"],
+ "null_reasons": {}}
+```
+
+`source_status()` when Mongo does not answer:
+```json
+{"schema_version": "1", "tool": "source_status", "as_of": "<UTC ISO>", "status": "unavailable",
+ "error": {"code": "mongo_unreachable", "message": "<coded text, no host, no URL>"},
+ "source": {"board": null, "sub": null, "side": null},
+ "freshness": null, "coverage": null, "data": {"mongo_ping": false, "error_code": "mongo_unreachable"},
+ "limits": ["…"], "notes": [], "null_reasons": {}}
+```
+
+The exact `data` keys of `source_status` are whatever `backend/mcp_rs/tools.py` serves; the shape rule above is the contract.
+
+---
+
+## 3. Threat model
+
+- **Assets:** board data (Gajjala and Luk tiles as stored in Mongo).
+- **Who can reach it:**
+  - (a) Any process on the Mac that can run `docker`. Such a process can already read Mongo, so the MCP adds no new reach.
+  - (b) The holder of the Ubuntu SSH key. That key can start only this server (§5).
+- **Out of scope:** writes, the api, live prices.
+- **Network:** the server's code only opens a Mongo client.
+  The container is on the default compose network, so a compromised process inside it could still reach
+  `api:8000`, `depth` and the internet.
+  Closing that needs an `internal: true` network that `mongo` joins too, i.e. an edit to the `mongo` service.
+  Not done: **HIS CALL**.
+- **Container:** read-only root, `HOME=/tmp` on a 64 MB tmpfs, all capabilities dropped, `no-new-privileges`,
+  0.5 CPU and 512 MB, no `env_file`, no ports, no volumes, no provider keys, runs as the `mcpro` user.
+- **Residuals:**
+  - Until the read-only Mongo user exists (§6), read-only is enforced by code (the read-only wrappers plus the
+    `portfolio.store.set_db` hook), not by the database.
+  - A builder path that opens its own `MongoClient` uses `MONGO_URL`. The server sets `MONGO_URL` to the
+    read-only URL inside its own process once `MCP_MONGO_URL` is set.
+  - Mac `sshd` must be on for the Ubuntu path. That is a new listening service on the Mac (**HIS CALL**).
+  - At most 2 server containers run at once (the wrapper cap). The cap is best-effort: a race can start one extra.
+
+---
+
+## 4. Add it to Claude Code on the Mac (HIS step)
+
+Register it in **ONE folder only**, then open a NEW session in that folder:
+
+```bash
+cd <his chosen folder> && claude mcp add --transport stdio --scope local pounce-ro -- /Users/ajay/clinet-test/cheetah-market-app/scripts/mcp_stdio.sh
+```
+
+- `--scope local`, never the user-wide scope: only sessions started in that folder load it.
+  User-wide, every Claude Code session (each parallel workflow agent too) would start its own 512 MB container.
+- Pick a folder that workflow agents do not use as their cwd (**HIS CALL**).
+- Check: `claude mcp list` and `/mcp` from that folder.
+- Remove: `claude mcp remove --scope local pounce-ro` from the same folder.
+- Check during a workflow run: `docker ps --filter label=com.docker.compose.service=mcp` shows no more servers
+  than his open sessions in that folder.
+- The wrapper path is the PRIMARY tree, because `up` and `run` use the primary compose file.
+  That tree must be on a main that contains this change.
+
+---
+
+## 5. Ubuntu over SSH (HIS steps)
+
+- **S1.** On Ubuntu:
+  `ssh-keygen -t ed25519 -f ~/.ssh/pounce_mcp_ro -C pounce-mcp-ro`
+  A passphrase is his choice; with one, use ssh-agent.
+- **S2.** On the Mac: turn on Remote Login for his user only
+  (System Settings → General → Sharing → Remote Login → "Only these users"). A security setting: HIS action.
+- **S3.** Append ONE line to the Mac's `~/.ssh/authorized_keys` (mode 600):
+
+  ```
+  restrict,command="/Users/ajay/clinet-test/cheetah-market-app/scripts/mcp_stdio.sh",from="<ubuntu LAN or tailnet IP>" ssh-ed25519 AAAA…<the .pub contents> pounce-mcp-ro
+  ```
+
+  - `restrict` turns off PTY, port, agent and X11 forwarding and `~/.ssh/rc` in one word,
+    and also any option a newer sshd adds later. Listing each `no-*` option would miss those.
+  - `from=` is optional but recommended.
+  - sshd runs a forced command through his login shell, so it runs as `zsh -c '<command>'`,
+    and **zsh reads `~/.zshenv` first**.
+    Anything `~/.zshenv` prints to stdout corrupts the JSON-RPC stream.
+    Anything it exports (for example `MCP_STDIO_DOCKER` or `PATH`) reaches the wrapper.
+    Keep `~/.zshenv` silent (S7 checks it).
+- **S4.** On Ubuntu, in ONE folder (every Ubuntu session that loads it starts a container on the Mac):
+
+  ```bash
+  claude mcp add --transport stdio --scope local pounce-ro -- ssh -T -i ~/.ssh/pounce_mcp_ro -o IdentitiesOnly=yes -o BatchMode=yes -o ServerAliveInterval=30 <mac-user>@<mac LAN or tailnet host> pounce-ro
+  ```
+
+  The last word is ignored by the forced command.
+- **S5.** Negative checks:
+  - `ssh -t …` gets no PTY.
+  - `ssh -L 1:localhost:27017 …` is refused.
+  - `ssh … 'cat /etc/passwd'` still only starts the server.
+- **S6.** `sshd -T | grep -i -E 'acceptenv|permituserenvironment|passwordauthentication'`.
+  Recommended: `PasswordAuthentication no` (**HIS CALL**).
+  macOS sshd's default `AcceptEnv` is `LANG LC_*`, so a remote client cannot set `MCP_STDIO_DOCKER`.
+- **S7.** `printf '' | ssh -T -i ~/.ssh/pounce_mcp_ro … | head -c 1 | od -c` prints nothing, or `{`.
+  Any other first byte means `~/.zshenv` (or compose) is writing to stdout.
+- **Limits:**
+  - The Mac must be awake with Docker Desktop running (see the host-sleep note).
+  - The docker CLI must be at `/usr/local/bin/docker` (check with `command -v docker`).
+    Otherwise the wrapper default needs a follow-up change.
+
+---
+
+## 6. Read-only Mongo user runbook (HIS steps only)
+
+Claude never types or sees a password: every `createUser` below uses `passwordPrompt()`.
+
+### R0. What breaks when auth turns on (inventory, 2026-12-24, files only)
+
+Every tool that connects with no credentials loses Mongo at R6.
+
+Host-side tools that default to `127.0.0.1:27017` / `localhost:27017` with no credentials:
+
+| Folder | Files |
+|---|---|
+| `backend/scripts` | `watch_float_probe.py:109`, `ssr_agreement.py:110`, `gajjala_loud_latency_2026_11_30.py:18,229`, `dm_frame_audit.py:154`, `moat_coverage.py:105`, `live_feed_blind_fraction.py:186` |
+| `ops/` | none found |
+| `macos/` | none found |
+| `launchd/` | none found |
+| `eod-audits/` (read-only grep) | about **760 files**, all under `eod-audits/research/` |
+
+- In-container tools: about **32 files** under `backend/scripts` open `MongoClient(...)` or use
+  `mongodb://mongo:27017` with no credentials (probes and studies run with `docker run … -e MONGO_URL=…`).
+  They lose Mongo at R6 too, unless they are given a credentialed `MONGO_URL`.
+- The full eod-audits file:line list was written outside the repo (it is not copied into this doc).
+- DB names the code uses: `cheetah` (api, cron, the MCP). Scratch DBs used only by two test scripts:
+  `cheetah_tape_scratch`, `cheetah_loudtest`.
+
+### Passwords
+
+Generate each one URL-safe and `$`-free, in his own terminal:
+
+```bash
+python3 -c 'import secrets;print(secrets.token_urlsafe(24))'
+```
+
+A `$` breaks the compose `.env` substitution, and `@ : / ? #` need URL-encoding.
+
+### Steps
+
+- **R1. Backup.**
+  `docker compose -p cheetah-market-app exec mongo mongodump --gzip --archive=/data/db/pre-auth-$(date +%F).gz`
+- **R2. Admin user** (while auth is still off):
+  `docker compose -p cheetah-market-app exec -it mongo mongosh admin --eval 'db.createUser({user:"admin", pwd: passwordPrompt(), roles:[{role:"root", db:"admin"}]})'`
+- **R3. App user:** `readWrite` on `cheetah`, plus every DB from R0 he still needs:
+  `db.getSiblingDB("cheetah").createUser({user:"cheetah_app", pwd: passwordPrompt(), roles:[{role:"readWrite", db:"cheetah"}]})`
+- **R4. MCP user:**
+  `db.getSiblingDB("cheetah").createUser({user:"mcp_ro", pwd: passwordPrompt(), roles:[{role:"read", db:"cheetah"}]})`
+- **R5. URLs.** In the PRIMARY tree's root `.env` (gitignored; mode 600), add
+  `MCP_MONGO_URL=mongodb://mcp_ro:<pw, URL-encoded>@mongo:27017/cheetah?authSource=cheetah`.
+  - api and cron set `MONGO_URL` literally in compose, and `environment:` beats `env_file`.
+    So HIS follow-up is a small compose edit, `MONGO_URL: ${CHEETAH_MONGO_URL:-mongodb://mongo:27017}` for api and cron,
+    plus `CHEETAH_MONGO_URL=…cheetah_app…` in the same root `.env`.
+  - That edit is **NOT** made in this build (**HIS CALL**). Recreate api and cron after it.
+    Credentials authenticate even while auth is not enforced (check it live).
+- **R6. Enforce.** Add `command: ["--auth"]` to the `mongo` service, then `up -d mongo`.
+  Verify api, cron and the MCP. Fix each host tool from R0.
+  - **Gate: R6 only after** the api/cron `MONGO_URL: ${CHEETAH_MONGO_URL:-…}` edit is DEPLOYED and api and cron
+    are seen connecting with credentials. Otherwise api and cron lose Mongo the moment `--auth` is on.
+  - And only after the R0 tools he still needs are fixed, or he accepts losing them (**HIS CALL**).
+- **Rollback:** remove `--auth` and `up -d mongo`. The users can stay.
+
+---
+
+## 7. Build and run (HIS deploy)
+
+- The usual api deploy comes first: `Dockerfile.mcp` is `FROM cheetah-api:latest`.
+- Then build the MCP image:
+
+  ```bash
+  docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml -p cheetah-market-app --profile mcp build mcp
+  ```
+
+- Then the read-only-root check (must exit 0):
+
+  ```bash
+  docker compose -f /Users/ajay/clinet-test/cheetah-market-app/docker-compose.yml -p cheetah-market-app --profile mcp run --rm -T --no-deps mcp python -c "import chart_maps.gajjala.scanner, chart_maps.gajjala.tab, chart_maps.luk.tab"
+  ```
+
+- Do **NOT** pass `mcp` to `deploy-cheetah-main.sh`. Its `up -d` would start a detached server that exits on EOF.
+  Harmless but pointless.
+- `backend/mcp_rs/constraints.txt` is seeded from the prototype venv. After the first good build, replace it with
+  `docker run --rm --entrypoint pip cheetah-mcp:latest freeze` (the mcp closure only) in a separate change.
+- **Rollback:** `claude mcp remove --scope local pounce-ro`, delete the authorized_keys line,
+  `docker image rm cheetah-mcp:latest`.

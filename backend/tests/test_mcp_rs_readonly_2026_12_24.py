@@ -1,0 +1,308 @@
+"""🔌 Read-only MCP — read-only BY CONSTRUCTION (BUILD SPEC mcp 2026-12-24 §4.8 `test_mcp_rs_readonly`).
+
+Ajay 2026-12-23: "Yes to all lets build it.. Try to reduce external subscriptions for this".
+
+1. an AST check over every `mcp_rs/*.py` (attributes / called names, `print`, non-"ping" `command`), with negatives;
+2. the SDK-free layers import in the 3.9 venv without `mcp` (and without pulling pymongo);
+3. after every tool ran on the fixtures, `main`, `chart_maps.api`, `live_feed`, `live_hub` (and `portfolio.api`) are
+   not loaded — in a fresh child process; plus the trap pin: without the import ban GT.build DOES load live_feed;
+4. with the network refused, every tool still answers on the fixtures;
+5. zero MongoClient constructions by builders (the accessor's own goes through its factory); plus the trap pin: without
+   the guards a builder DOES open its own client (short_interest/client.py `_get_db`);
+6. `portfolio.store.set_db`: with `_db` preset no `create_index`, the latch reset, no caller outside mcp_rs and tests.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import os
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from mcp_rs import db as D
+from mcp_rs import tools as T
+from tests import _mcp_rs_fakes as F
+
+BACKEND = Path(__file__).resolve().parents[1]
+MCP_RS = BACKEND / "mcp_rs"
+PY = sys.executable
+BANNED_ATTRS = {"create_index", "create_indexes", "insert_one", "insert_many", "update_one", "update_many",
+                "replace_one", "delete_one", "delete_many", "drop", "drop_collection", "drop_database", "drop_index",
+                "drop_indexes", "bulk_write", "rename", "_disabled", "_get_db"}
+CALLS = [("list_setups", {"board": "gajjala", "sub": "bull_flag"}), ("list_setups", {"board": "gajjala", "sub": "potential"}),
+         ("list_setups", {"board": "luk", "sub": ""}), ("list_setups", {"board": "luk", "sub": "shorts"}),
+         ("get_setup", {"board": "luk", "sub": "pullback_reversal", "symbol": "AAA"}),
+         ("get_setup", {"board": "gajjala", "sub": "bull_flag", "symbol": "AAA"}), ("source_status", {})]
+
+
+# ── 1. the AST check ──────────────────────────────────────────────────────────────────────────────────────────────
+def violations(src: str) -> list:
+    out = []
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Attribute):
+            if node.attr in BANNED_ATTRS or node.attr.startswith("find_one_and_"):
+                out.append(f"attribute {node.attr} (line {node.lineno})")
+        if isinstance(node, ast.Call):
+            f = node.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            if isinstance(f, ast.Name) and (name in BANNED_ATTRS or name.startswith("find_one_and_")):
+                out.append(f"call {name} (line {node.lineno})")
+            if name == "print":
+                out.append(f"print (line {node.lineno})")
+            if name == "command":
+                first = node.args[0] if node.args else None
+                if not (isinstance(first, ast.Constant) and first.value == "ping"):
+                    out.append(f"command other than ping (line {node.lineno})")
+    return out
+
+
+def test_every_mcp_rs_module_passes_the_ast_check():
+    files = sorted(MCP_RS.glob("*.py"))
+    assert {p.name for p in files} >= {"__init__.py", "db.py", "envelope.py", "tools.py", "server.py"}
+    bad = {p.name: violations(p.read_text(encoding="utf-8")) for p in files}
+    assert {k: v for k, v in bad.items() if v} == {}
+
+
+@pytest.mark.parametrize("src", ["x.drop()", "print(1)", "c.create_index([('a', 1)])", "db.command('dropDatabase')",
+                                 "c.find_one_and_update({}, {})", "s._disabled = True", "from_x = PS._get_db()",
+                                 "db.command(name)", "drop(c)"])
+def test_NEGATIVE_the_checker_catches_each_banned_shape(src):
+    assert violations(src)
+
+
+@pytest.mark.parametrize("src", ['"""the dropped keys and create_index are words here"""', "x = 'drop'",
+                                 "c.admin.command('ping')", "REFUSED = ('insert_one', 'drop')", "log.dropped += 1"])
+def test_NEGATIVE_docstrings_strings_and_ping_pass_the_checker(src):
+    assert violations(src) == []
+
+
+# ── 2. the SDK-free layers import without mcp ─────────────────────────────────────────────────────────────────────
+def _child(code: str, env_extra=None) -> subprocess.CompletedProcess:
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.environ.get("HOME", "/tmp"),
+           "PYTHONDONTWRITEBYTECODE": "1", "MONGO_URL": "mongodb://mongo.disabled-in-tests.invalid:27017",
+           "MONGO_DB": "cheetah_test_should_never_exist", "LUK_ENABLED": "0", "GAJJALA_BAR_CLOSE_MODE": "off"}
+    env.update(env_extra or {})
+    return subprocess.run([PY, "-B", "-c", code], cwd=str(BACKEND), env=env, capture_output=True, text=True,
+                          timeout=240)
+
+
+def test_the_sdk_free_layers_import_in_this_venv_without_mcp_or_pymongo():
+    r = _child("import sys\nsys.modules['mcp'] = None\n"
+               "import mcp_rs.tools, mcp_rs.db, mcp_rs.envelope\n"
+               "print('pymongo' in sys.modules, 'chart_maps.gajjala.tab' in sys.modules)")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert r.stdout.strip().splitlines()[-1] == "False False"
+
+
+def test_NEGATIVE_the_server_module_does_need_the_sdk():
+    r = _child("import sys\nsys.modules['mcp'] = None\nimport mcp_rs.server")
+    assert r.returncode != 0 and ("ImportError" in r.stderr or "ModuleNotFoundError" in r.stderr)
+
+
+# ── 3 + 5. a fresh process: every tool on the fixtures, then sys.modules and the client counter ─────────────────────
+RUN_ALL = r"""
+import json, sys, logging
+logging.disable(logging.CRITICAL)
+import pymongo
+made = []
+def counter(*a, **k):
+    made.append(1)
+    raise RuntimeError("counter: no client in tests")
+pymongo.MongoClient = counter
+from tests import _mcp_rs_fakes as F
+from mcp_rs import db as D, tools as T
+GUARDS = __GUARDS__
+fac = F.Factory(db=F.board_db())
+acc = D.Accessor(factory=fac)
+if GUARDS:
+    D.install_process_guards(acc)
+T.set_runtime(T.Runtime(acc=acc, clock=F.luk_now))
+calls = json.loads(sys.argv[1]) if len(sys.argv) > 1 else __CALLS__
+statuses = [T.call(n, a)["status"] for n, a in calls]
+mods = ["main", "chart_maps.api", "live_feed", "live_hub", "portfolio.api", "fastapi", "starlette",
+        "chart_maps.board", "websockets"]
+print(json.dumps({"statuses": statuses, "loaded": [m for m in mods if m in sys.modules], "builder_clients": len(made),
+                  "factory_made": len(fac.made), "writes": fac.db.write_calls()}))
+"""
+
+
+def _run_all(guards: bool) -> dict:
+    code = RUN_ALL.replace("__GUARDS__", "True" if guards else "False").replace("__CALLS__", repr(CALLS))
+    r = _child(code)
+    assert r.returncode == 0, r.stderr[-3000:]
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+@pytest.fixture(scope="module")
+def guarded_run():
+    return _run_all(True)
+
+
+def test_after_every_tool_the_banned_modules_are_not_loaded(guarded_run):
+    assert not {"main", "chart_maps.api", "live_feed", "live_hub", "portfolio.api"} & set(guarded_run["loaded"])
+    assert guarded_run["statuses"] == ["ok", "empty", "ok", "ok", "ok", "ok", "ok"]
+
+
+def test_heavy_module_inventory_is_reported(guarded_run, capsys):
+    """Report only (spec §4.5): which heavy modules a fixture build loads under the guards."""
+    with capsys.disabled():
+        sys.stderr.write(f"\n[mcp_rs inventory] heavy modules loaded under the guards: {guarded_run['loaded']}\n")
+    assert isinstance(guarded_run["loaded"], list)
+
+
+def test_zero_mongoclient_constructions_by_builders_and_one_by_the_accessor(guarded_run):
+    assert guarded_run["builder_clients"] == 0
+    assert guarded_run["factory_made"] == 1
+    assert guarded_run["writes"] == []
+
+
+def test_TRAP_PIN_without_the_guards_a_builder_opens_its_own_client_and_loads_live_feed():
+    """The two facts the guards answer (found 2026-12-24). If upstream removes them this pin skips, never fails."""
+    run = _run_all(False)
+    if run["builder_clients"] == 0 and "live_feed" not in run["loaded"]:
+        pytest.skip("trap removed upstream")
+    assert run["builder_clients"] >= 1 or "live_feed" in run["loaded"]
+
+
+# ── in-process: guards installed and undone around each test ──────────────────────────────────────────────────────
+@pytest.fixture
+def guarded(monkeypatch):
+    import pymongo
+    monkeypatch.setattr(pymongo, "MongoClient", pymongo.MongoClient)
+    monkeypatch.setattr(T, "_RT", T._RT)
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    fac = F.Factory(db=F.board_db())
+    acc = D.Accessor(factory=fac)
+    g = D.install_process_guards(acc)
+    T.set_runtime(T.Runtime(acc=acc, clock=F.luk_now))
+    try:
+        yield fac, acc
+    finally:
+        g.undo()
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+
+
+def test_with_the_network_refused_every_tool_still_answers(guarded, monkeypatch):
+    def refuse(*a, **k):
+        raise OSError("network refused in this test")
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    out = [T.call(n, a) for n, a in CALLS]
+    assert [e["status"] for e in out] == ["ok", "empty", "ok", "ok", "ok", "ok", "ok"]
+    assert not any(e["status"] in ("unavailable", "fault") for e in out)
+
+
+def test_a_stray_client_is_refused_and_noted_never_constructed(guarded, monkeypatch):
+    import pymongo
+    fac, _acc = guarded
+    env = T.list_setups(board="gajjala", sub="bull_flag")
+    assert env["status"] == "ok"
+    assert any("open their own Mongo client were refused" in n for n in env["notes"])
+    assert getattr(pymongo.MongoClient, "mcp_rs_refuser", False) is True
+    assert fac.db.write_calls() == []
+
+
+def test_NEGATIVE_undo_puts_the_client_class_the_ban_and_the_env_back(monkeypatch):
+    import pymongo
+    before = pymongo.MongoClient
+    monkeypatch.setenv("MCP_MONGO_URL", "mongodb://ro.example.test:27017")
+    monkeypatch.setenv("MONGO_URL", "mongodb://mongo.disabled-in-tests.invalid:27017")
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    g = D.install_process_guards(D.Accessor(factory=F.Factory()))
+    try:
+        assert os.environ["MONGO_URL"] == "mongodb://ro.example.test:27017"
+        assert pymongo.MongoClient is not before
+        if "live_hub" not in sys.modules:                           # another test may have loaded it already
+            with pytest.raises(ImportError):
+                __import__("live_hub")
+    finally:
+        g.undo()
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+    assert pymongo.MongoClient is before
+    assert os.environ["MONGO_URL"] == "mongodb://mongo.disabled-in-tests.invalid:27017"
+    assert not any(isinstance(f, D._BanFinder) for f in sys.meta_path)
+
+
+# ── 6. portfolio.store.set_db ─────────────────────────────────────────────────────────────────────────────────────
+class _RecDb:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        def rec(*a, **k):
+            self.calls.append(name)
+        return rec
+
+    def __getitem__(self, name):
+        self.calls.append(f"[{name}]")
+        return self
+
+
+@pytest.fixture
+def ps(monkeypatch):
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    g = D.Guards()
+    mod = D._portfolio_store(g)
+    monkeypatch.setattr(mod, "_db", None)
+    monkeypatch.setattr(mod, "_disabled", False)
+    try:
+        yield mod
+    finally:
+        for name in g.modules:
+            sys.modules.pop(name, None)
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+
+
+def test_set_db_presets_the_handle_no_create_index_and_resets_the_latch(ps, monkeypatch):
+    rec = _RecDb()
+    monkeypatch.setattr(ps, "_disabled", True)
+    ps.set_db(rec)
+    assert ps._get_db() is rec
+    assert ps._disabled is False
+    assert "create_index" not in rec.calls and rec.calls == []
+
+
+def test_NEGATIVE_without_set_db_the_latch_still_answers_none(ps, monkeypatch):
+    monkeypatch.setattr(ps, "_disabled", True)
+    assert ps._get_db() is None
+
+
+def test_portfolio_store_loads_without_its_post_router():
+    r = _child("import sys\nfrom mcp_rs import db as D\nm = D._portfolio_store()\n"
+               "print(m.__name__, 'portfolio.api' in sys.modules, 'fastapi' in sys.modules, hasattr(m, 'set_db'))")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert r.stdout.strip().splitlines()[-1] == "portfolio.store False False True"
+
+
+def test_no_module_outside_mcp_rs_and_tests_calls_set_db():
+    hits = []
+    files = []
+    for root, dirs, names in os.walk(BACKEND):
+        rel = Path(root).relative_to(BACKEND).parts
+        if rel and rel[0] in (".venv", "tests", "mcp_rs"):
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if d not in (".venv", "node_modules", "__pycache__")]
+        files += [Path(root) / n for n in names if n.endswith(".py")]
+    for p in files:
+        try:
+            tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                f = node.func
+                name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
+                if name == "set_db":
+                    hits.append(str(p.relative_to(BACKEND)))
+    assert hits == []

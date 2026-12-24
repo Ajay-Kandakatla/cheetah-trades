@@ -114,6 +114,40 @@ services:
     mem_limit: 384m
     command: ["python", "-m", "orderflow.depth_service"]
 
+  # 🔌 Read-only MCP (2026-12-24, Ajay: "Yes to all lets build it.. Try to reduce external subscriptions for this").
+  # stdio only, started per session by scripts/mcp_stdio.sh (`docker compose run --rm -T --no-deps mcp`); never by `up`
+  # (profile). NO env_file, NO ports, NO volumes, no provider keys. Its code talks only to mongo (the network does not
+  # enforce that: docs/mcp_read_only.md "Threat model"). HOME=/tmp: sepa/prices.py mkdirs under HOME at import (C1).
+  # MCP_MONGO_URL (optional) = the read-only Mongo user's URL from the PRIMARY tree's root .env (docs/mcp_read_only.md);
+  # empty → MONGO_URL below (no Mongo auth today).
+  mcp:
+    profiles: ["mcp"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.mcp
+    image: cheetah-mcp:latest
+    pull_policy: never
+    restart: "no"
+    init: true
+    stdin_open: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 512m
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cheetah
+      TZ: America/New_York
+      MCP_MONGO_URL: ${MCP_MONGO_URL:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+    depends_on:
+      - mongo
+    command: ["python", "-m", "mcp_rs.server"]
+
   frontend:
     build:
       context: ./frontend
