@@ -787,7 +787,11 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            "chart_maps/golden_cross_tab.py",
            # 📈 its read-only probe (2026-12-20, WIDENED): the same session / closed-bar engine the
            # tab uses, pinned equal to it; never writes to the app, never sends
-           "scripts/golden_cross_probe.py"}
+           "scripts/golden_cross_probe.py",
+           # 🔌 MCP entry context (2026-12-24, WIDENED — mcp-ctx spec §2.3 levels): READ-ONLY MCP display —
+           # KL.levels_session for the read day and KL.closed_levels on the frame already cut by rule 6 (lazy
+           # import) — the same levels the 🔑 tab shows; never on a push, lane, gate or writer path
+           "mcp_rs/entry_context.py"}
 
 
 def test_import_guard_display_only():

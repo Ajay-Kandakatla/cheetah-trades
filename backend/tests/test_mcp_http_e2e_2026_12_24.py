@@ -32,7 +32,8 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 HTTP_PY = BACKEND / "mcp_rs" / "http.py"
 SERVER_PY = BACKEND / "mcp_rs" / "server.py"
-NAMES = ["get_setup", "list_setups", "source_status"]
+NAMES = sorted(["list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
+                "get_ticker_context", "get_breakout_history", "list_board"])
 HEALTH_KEYS = {"ok", "configured", "tools", "certs"}
 
 try:
@@ -236,6 +237,7 @@ def _wait_for(pattern: str, timeout: float = 3.0) -> bool:
 
 
 if HAVE_STACK:
+    from mcp_rs import envelope as E
     from mcp_rs import server as S
     from mcp_rs import tools as T
     from tests import mcp_rs_http_harness as X
@@ -282,7 +284,7 @@ class E2ETests(unittest.TestCase):
             self.assertEqual(r.status, 200, r.body[:300])
             res = r.json()["result"]
             self.assertFalse(res["isError"])
-            self.assertEqual(res["structuredContent"]["schema_version"], "1")
+            self.assertEqual(res["structuredContent"]["schema_version"], E.SCHEMA_VERSION)
             self.assertEqual(res["structuredContent"]["tool"], "list_setups")
 
     def test_the_tool_names_of_tools_and_server_are_one_set(self):
@@ -406,7 +408,7 @@ class E2ETests(unittest.TestCase):
     def test_health_without_a_jwt_has_exactly_four_keys(self):
         r = X.raw(self.port, "GET", "/healthz", host="127.0.0.1")
         self.assertEqual(r.status, 200)
-        self.assertEqual(r.json(), {"ok": True, "configured": True, "tools": 3, "certs": "ok"})
+        self.assertEqual(r.json(), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "ok"})
 
     # ---- the real SDK client (C11)
     def test_the_real_sdk_client_in_auto_mode_lists_and_calls(self):
@@ -426,7 +428,7 @@ class E2ETests(unittest.TestCase):
         listed, called = asyncio.run(go())
         self.assertEqual(sorted(t.name for t in listed.tools), NAMES)
         self.assertFalse(called.is_error)
-        self.assertEqual(called.structured_content["schema_version"], "1")
+        self.assertEqual(called.structured_content["schema_version"], E.SCHEMA_VERSION)
         self.assertTrue(_wait_for(r"rpc=server/discover tool=- http=200 outcome=ok"))
         self.assertGreater(len(re.findall(r"rpc=server/discover", CAPTURE.getvalue())), n0)
         self.assertNotIn("rpc=server/discover tool=- http=400", CAPTURE.getvalue())
@@ -451,6 +453,71 @@ class LimitsTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_STACK, "needs the image stack")
+class QueueTests(unittest.TestCase):
+    """spec mcp-ctx §3.2 on the REAL uvicorn: its receive() blocks after the body (so a queued call is not taken for
+    a disconnect), the 5th concurrent call waits and is served, and a client that leaves while queued runs no tool."""
+
+    def _fill(self, srv, tools, n):
+        import threading
+        out = [None] * n
+        tok = X.mint()
+
+        def one(i):
+            body = X.rpc("tools/call", {"name": "list_setups", "arguments": {"board": "gajjala"}}, i + 10)
+            out[i] = X.raw(srv.port, "POST", "/mcp", body=body, headers=X.mcp_headers(tok), timeout=40)
+        ts = [threading.Thread(target=one, args=(i,), daemon=True) for i in range(n)]
+        for t in ts:
+            t.start()
+        return ts, out
+
+    def _until(self, cond, timeout=10.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if cond():
+                return
+            time.sleep(0.02)
+        self.fail("condition never held")
+
+    def test_the_fifth_concurrent_call_waits_and_returns_200(self):
+        tools = X.BlockingTools()
+        app, _ = H.app_from_env(X.env(**X.HIGH_LIMITS), fetch=X.FakeFetch(), tools_impl=tools)
+        with X.ServerThread(app) as srv:
+            ts, out = self._fill(srv, tools, 5)
+            self._until(lambda: tools.entered == 4 and app.queued == 1)
+            time.sleep(0.3)
+            self.assertEqual((tools.entered, app.queued), (4, 1))   # still queued: receive() did not end it
+            tools.gate.set()
+            for t in ts:
+                t.join(40)
+        self.assertEqual([r.status for r in out], [200] * 5)
+        self.assertEqual(tools.entered, 5)
+        self.assertTrue(_wait_for(r"outcome=ok ms=\d+ wait_ms=[1-9]\d* resp_bytes"))
+
+    def test_NEGATIVE_a_client_that_leaves_while_queued_runs_no_tool(self):
+        import socket
+        tools = X.BlockingTools()
+        app, _ = H.app_from_env(X.env(**X.HIGH_LIMITS), fetch=X.FakeFetch(), tools_impl=tools)
+        with X.ServerThread(app) as srv:
+            ts, out = self._fill(srv, tools, 4)
+            self._until(lambda: tools.entered == 4)
+            body = X.rpc("tools/call", {"name": "list_setups", "arguments": {"board": "luk"}}, 99)
+            head = "".join(f"{k}: {v}\r\n" for k, v in X.mcp_headers(X.mint()))
+            req = (f"POST /mcp HTTP/1.1\r\nHost: {X.PUBLIC_HOST}\r\n{head}Content-Length: {len(body)}\r\n\r\n"
+                   ).encode() + body
+            s = socket.create_connection(("127.0.0.1", srv.port))
+            s.sendall(req)
+            self._until(lambda: app.queued == 1)
+            s.close()                                               # the client leaves while queued
+            self._until(lambda: app.queued == 0)
+            self.assertTrue(_wait_for(r"outcome=refused:client_disconnect"))
+            tools.gate.set()
+            for t in ts:
+                t.join(40)
+        self.assertEqual([r.status for r in out], [200] * 4)
+        self.assertEqual(tools.entered, 4)                          # the leaver never reached a tool
+
+
+@unittest.skipUnless(HAVE_STACK, "needs the image stack")
 class ConfiguredTests(unittest.TestCase):
     def _health_and_post(self, e):
         app, info = H.app_from_env(e, fetch=X.FakeFetch(), tools_impl=X.CountingTools())
@@ -471,7 +538,7 @@ class ConfiguredTests(unittest.TestCase):
     def test_NEGATIVE_no_access_config_is_not_configured_certs_empty_and_503(self):
         info, h, p = self._health_and_post(X.env(CF_ACCESS_TEAM_DOMAIN="evil.com"))
         self.assertEqual(info["certs_prewarm"], "not_configured")
-        self.assertEqual(h.json(), {"ok": True, "configured": False, "tools": 3, "certs": "empty"})
+        self.assertEqual(h.json(), {"ok": True, "configured": False, "tools": len(NAMES), "certs": "empty"})
         self.assertEqual((p.status, p.json()), (503, {"error": "not_configured"}))
 
     def test_NEGATIVE_a_failing_cert_prewarm_reports_its_code_and_certs_empty(self):
@@ -481,7 +548,7 @@ class ConfiguredTests(unittest.TestCase):
         self.assertEqual(info["certs_prewarm"], "certs_unavailable")
         with X.ServerThread(app) as srv:
             h = X.raw(srv.port, "GET", "/healthz", host="127.0.0.1")
-        self.assertEqual(h.json(), {"ok": True, "configured": True, "tools": 3, "certs": "empty"})
+        self.assertEqual(h.json(), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "empty"})
 
     def test_prepare_runtime_runs_the_four_steps_in_order(self):
         from unittest import mock

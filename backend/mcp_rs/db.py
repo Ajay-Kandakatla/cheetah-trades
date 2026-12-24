@@ -19,6 +19,20 @@ Cursor inventory (executor check, 2026-12-24, base eab87b28): `chart_maps/gajjal
 chained cursor call (`.find(...).sort(` / `.limit(` / `.skip(` / `aggregate(`): every read is `list(c.find(...))`,
 `c.find_one(...)` or iterates `c.find(...)`. So `find` returns a plain list and there is no ReadCursor.
 
+v2 (SPEC v2 mcp-ctx 2026-12-24 §3.1 / §3.5, package `db`):
+- PRESETS: the readers that cache their OWN Mongo handle get the process ReadDb instead (short_interest.client `_db`,
+  sepa.prices `_mongo_coll`), so they read through the same refusing wrapper instead of being refused as a stray
+  client. sepa.prices `_fetch_one` becomes a stub that records `egress` and returns None (C6: yfinance uses
+  curl_cffi, not requests, and a fetch that worked would end in a refused cache write). Every preset is a `setattr`
+  recorded in `Guards.attrs`, so `undo()` restores it. READ_OPS, ReadDb and the stray refuser are UNCHANGED: a write
+  through a preset handle is still refused, recorded and faults the call; `db.<name>` attribute access is still
+  refused (C7 — `short_interest.client._cached_latest` stays refused, by design).
+- EGRESS: `requests.sessions.Session.request` is refused process-wide (requests.get goes through it); each attempt is
+  recorded in `ReadLog.egress` (kind only — never a URL, which can carry a key). `EGRESS_NOTE` is the envelope note.
+  access_jwt uses urllib: untouched.
+- NOISE: one logging filter on `chart_maps.gajjala.tab` lets the first record that carries the import-ban text of
+  live_feed through and drops the rest in this process; any other record passes. The ban itself stays.
+
 Never logged and never returned: the URL, the db name, an exception's message (a URI parse error can echo the URI).
 pymongo is imported lazily: this module imports in the 3.9 venv without it.
 """
@@ -53,6 +67,19 @@ CLIENT_KWARGS = {"serverSelectionTimeoutMS": 2000, "connectTimeoutMS": 2000, "so
 # portfolio/store.py WITHOUT the package __init__ (_portfolio_store), so that route module never loads either.
 BANNED_MODULES = ("main", "chart_maps.api", "live_feed", "live_hub", "portfolio.api")
 STRAY_CLIENT = "own MongoClient"        # the `coll` word of a refused stray client in ReadLog.stray
+BAN_TEXT = "mcp_rs never loads {name}"  # the ImportError text of _BanFinder
+# §3.5: the builder logs this once per board build (gajjala/tab.py _soft → push_break); kept once per process.
+NOISE_LOGGER = "chart_maps.gajjala.tab"
+NOISE_TEXT = BAN_TEXT.format(name="live_feed")
+# §3.1: the reader caches preset to the process handle — (module, attribute, value kind). "rdb" = the process ReadDb,
+# "coll:<name>" = ReadDb[<name>], "no_fetch" = a stub that records egress and returns None.
+PRESETS = (("short_interest.client", "_db", "rdb"),
+           ("sepa.prices", "_mongo_coll", "coll:price_cache"),
+           ("sepa.prices", "_fetch_one", "no_fetch"))
+EGRESS_REQUESTS = "requests"            # the `kind` of a refused requests call in ReadLog.egress
+EGRESS_FETCH = "sepa.prices._fetch_one"
+EGRESS_TEXT = "mcp_rs is read-only: network egress refused"
+EGRESS_NOTE = "{n} reader(s) tried to fetch; refused"
 
 ERR_UNREACHABLE = "mongo_unreachable"
 ERR_AUTH = "mongo_auth_failed"
@@ -88,19 +115,22 @@ def error_code(exc: BaseException) -> str:
 # ── the per-call log ──────────────────────────────────────────────────────────────────────────────────────────────
 class ReadLog:
     """One per call: `faults` [{coll, op, error_class}], `refused` [{coll, op}], `stray` [{coll, op}] (a reader that
-    tried to open its OWN MongoClient and was refused), `n_reads`. `cap` None = unbounded (a call's log); an int = the
-    orphan log: past `cap` entries in all, each new entry only counts in `dropped`."""
+    tried to open its OWN MongoClient and was refused), `egress` [{kind}] (a reader that tried the network and was
+    refused, v2 §3.1), `n_reads`. `cap` None = unbounded (a call's log); an int = the orphan log: past `cap` entries
+    in all, each new entry only counts in `dropped`."""
 
     def __init__(self, cap: Optional[int] = None):
         self.faults: list = []
         self.refused: list = []
         self.stray: list = []
+        self.egress: list = []
         self.n_reads = 0
         self.dropped = 0
         self.cap = cap
 
     def _add(self, bucket: list, item: dict) -> None:
-        if self.cap is not None and len(self.faults) + len(self.refused) + len(self.stray) >= self.cap:
+        n = len(self.faults) + len(self.refused) + len(self.stray) + len(self.egress)
+        if self.cap is not None and n >= self.cap:
             self.dropped += 1
             return
         bucket.append(item)
@@ -113,6 +143,9 @@ class ReadLog:
 
     def stray_client(self) -> None:
         self._add(self.stray, {"coll": STRAY_CLIENT, "op": "MongoClient"})
+
+    def egress_attempt(self, kind: str) -> None:
+        self._add(self.egress, {"kind": str(kind)})
 
     def read(self) -> None:
         self.n_reads += 1
@@ -177,6 +210,20 @@ class ReadColl:
     def __setattr__(self, attr, value):
         self._slot.current.refuse(self.name, attr)
         raise PermissionError(REFUSED_TEXT.format(name=self.name, attr=attr))
+
+
+class LazyReadColl(ReadColl):
+    """`rdb[name]` resolved at EVERY read instead of at hand-out (v2 §3.1 presets: installing the guards must open no
+    client — a bad-argument call makes zero Mongo calls). Same refusals, same log slot, same faults: a handle that
+    cannot be built is ReadDb's `handle` fault, then this read's NO_HANDLE fault."""
+
+    def __init__(self, name: str, rdb: "ReadDb"):
+        ReadColl.__init__(self, name, None, rdb._slot)
+        object.__setattr__(self, "_rdb", rdb)
+
+    def _call(self, op: str, fn):
+        object.__setattr__(self, "_real", self._rdb[self.name]._real)
+        return ReadColl._call(self, op, fn)
 
 
 class ReadDb:
@@ -314,7 +361,7 @@ class _BanFinder(importlib.abc.MetaPathFinder):
 
     def find_spec(self, fullname, path, target=None):
         if fullname in BANNED_MODULES:
-            raise ImportError(f"mcp_rs never loads {fullname}")
+            raise ImportError(BAN_TEXT.format(name=fullname))
         return None
 
 
@@ -326,6 +373,53 @@ def _make_stray_refuser(slot: LogSlot):
     return refuse_client
 
 
+def _egress_error(text: str) -> Exception:
+    """requests' own ConnectionError (a RequestException and an OSError), so every reader's network handler takes
+    it as the ordinary "fetch failed" path; OSError when requests is absent."""
+    try:
+        from requests.exceptions import ConnectionError as RequestsConnectionError
+        return RequestsConnectionError(text)
+    except Exception:                                               # noqa: BLE001
+        return OSError(text)
+
+
+def _make_egress_refuser(slot: LogSlot, kind: str):
+    def refuse_egress(*a, **k):
+        slot.current.egress_attempt(kind)
+        raise _egress_error(EGRESS_TEXT)
+    refuse_egress.mcp_rs_refuser = True
+    return refuse_egress
+
+
+def _make_no_fetch(slot: LogSlot, kind: str):
+    def no_fetch(*a, **k):
+        slot.current.egress_attempt(kind)
+        return None
+    no_fetch.mcp_rs_refuser = True
+    return no_fetch
+
+
+class _FirstOnlyFilter(logging.Filter):
+    """Passes the FIRST record whose message contains `text`, drops every later one; any other record passes."""
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = text
+        self.seen = 0
+        self._lock = threading.Lock()
+
+    def filter(self, record) -> bool:
+        try:
+            msg = record.getMessage()
+        except Exception:                                           # noqa: BLE001 — a bad format arg is not noise
+            return True
+        if self.text not in msg:
+            return True
+        with self._lock:
+            self.seen += 1
+            return self.seen == 1
+
+
 class Guards:
     """What install_process_guards changed, so a test can put it back (`undo`). Production never undoes."""
 
@@ -334,11 +428,16 @@ class Guards:
         self.attrs: list = []                                       # (module, name, old value)
         self.finder = None
         self.modules: list = []                                     # sys.modules keys this install added
+        self.filters: list = []                                     # (logger, filter)
+        self.skipped: list = []                                     # (module, attribute) a preset could not reach
 
     def undo(self) -> None:
         for mod, name, old in reversed(self.attrs):
             setattr(mod, name, old)
         self.attrs = []
+        for lg, flt in reversed(self.filters):
+            lg.removeFilter(flt)
+        self.filters = []
         if self.finder is not None and self.finder in sys.meta_path:
             sys.meta_path.remove(self.finder)
         self.finder = None
@@ -364,7 +463,10 @@ def install_process_guards(acc: Accessor) -> Guards:
     (c) BANNED_MODULES never import;
     (d) portfolio.store.set_db(<the process ReadDb>), so every `_coll()` path gets a read-only handle and the
         create_index / latch branch of portfolio.store is never reached. Its log slot is the per-call one (C10).
-        portfolio/store.py is loaded without its package __init__ (_portfolio_store)."""
+        portfolio/store.py is loaded without its package __init__ (_portfolio_store);
+    (e) v2 §3.1: PRESETS (the reader caches → the process handle; `_fetch_one` → the no-fetch stub), then
+        `requests.sessions.Session.request` refused (→ ReadLog.egress);
+    (f) v2 §3.5: the first-only filter on NOISE_LOGGER."""
     g = Guards()
     if (os.environ.get("MCP_MONGO_URL") or "").strip():
         g.env["MONGO_URL"] = os.environ.get("MONGO_URL")
@@ -397,7 +499,56 @@ def install_process_guards(acc: Accessor) -> Guards:
     sys.meta_path.insert(0, finder)
     g.finder = finder
     _portfolio_store(g).set_db(acc.read_db())
+    _install_presets(acc, g)
+    _install_egress_refuser(acc, g)
+    flt = _FirstOnlyFilter(NOISE_TEXT)
+    noise = logging.getLogger(NOISE_LOGGER)
+    noise.addFilter(flt)
+    g.filters.append((noise, flt))
     return g
+
+
+def _preset_value(acc: Accessor, kind: str):
+    rdb = acc.read_db()
+    if kind == "rdb":
+        return rdb
+    if kind.startswith("coll:"):
+        return LazyReadColl(kind[len("coll:"):], rdb)
+    if kind == "no_fetch":
+        return _make_no_fetch(acc._slot, EGRESS_FETCH)
+    raise ValueError(kind)
+
+
+def _install_presets(acc: Accessor, g: Guards) -> None:
+    """Each PRESETS row through setattr, recorded in g.attrs. A module that does not import, or no longer has the
+    attribute, is skipped (g.skipped, one WARNING with the names only): nothing is invented in its place."""
+    for mod_name, attr, kind in PRESETS:
+        try:
+            mod = importlib.import_module(mod_name)
+        except Exception as exc:                                    # noqa: BLE001
+            g.skipped.append((mod_name, attr))
+            log.warning("mcp_rs preset_skipped module=%s attr=%s class=%s", mod_name, attr, type(exc).__name__)
+            continue
+        if not hasattr(mod, attr):
+            g.skipped.append((mod_name, attr))
+            log.warning("mcp_rs preset_skipped module=%s attr=%s class=missing", mod_name, attr)
+            continue
+        g.attrs.append((mod, attr, getattr(mod, attr)))
+        setattr(mod, attr, _preset_value(acc, kind))
+
+
+def _install_egress_refuser(acc: Accessor, g: Guards) -> None:
+    try:
+        import requests.sessions as RS
+    except Exception:                                               # noqa: BLE001 — no requests: nothing to refuse
+        g.skipped.append(("requests.sessions", "Session.request"))
+        return
+    cls = RS.Session
+    old = cls.__dict__.get("request")
+    if old is None or getattr(old, "mcp_rs_refuser", False):
+        return
+    g.attrs.append((cls, "request", old))
+    setattr(cls, "request", _make_egress_refuser(acc._slot, EGRESS_REQUESTS))
 
 
 def _portfolio_store(g: Optional[Guards] = None):
@@ -441,5 +592,7 @@ def ensure_writable_home() -> Optional[str]:
 
 
 __all__ = ["READ_OPS", "BANNED_MODULES", "CLIENT_KWARGS", "ORPHAN_CAP", "ERR_UNREACHABLE", "ERR_AUTH", "ERR_CONFIG",
-           "effective_url", "db_name", "error_code", "ReadLog", "LogSlot", "ReadColl", "ReadDb", "Accessor",
+           "PRESETS", "EGRESS_NOTE", "EGRESS_REQUESTS", "EGRESS_FETCH", "NOISE_LOGGER", "NOISE_TEXT",
+           "effective_url", "db_name", "error_code", "ReadLog", "LogSlot", "ReadColl", "LazyReadColl", "ReadDb",
+           "Accessor",
            "read_store_gg", "read_store_luk", "Guards", "install_process_guards", "ensure_writable_home"]

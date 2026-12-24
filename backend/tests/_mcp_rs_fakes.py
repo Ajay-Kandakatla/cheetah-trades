@@ -12,11 +12,54 @@ import contextlib
 import copy
 from datetime import datetime, timezone
 
-from tests.test_gajjala_store import FakeColl, match
+from tests.test_gajjala_store import FakeColl, _get, match
 
 WRITE_NAMES = ("insert_one", "insert_many", "update_one", "update_many", "replace_one", "delete_one", "delete_many",
                "create_index", "create_indexes", "drop", "drop_index", "drop_indexes", "bulk_write", "rename",
                "find_one_and_update", "find_one_and_replace", "find_one_and_delete")
+
+
+_TYPE_RANK = ((type(None), 0), (bool, 8), ((int, float), 1), (str, 2), (dict, 3), (list, 4), (datetime, 9))
+
+
+def _sort_key(v, present: bool):
+    if not present or v is None:
+        return (0, 0)
+    for types_, rank in _TYPE_RANK:
+        if isinstance(v, types_):
+            if isinstance(v, datetime):
+                return (rank, v if v.tzinfo else v.replace(tzinfo=timezone.utc))
+            if isinstance(v, (dict, list)):
+                return (rank, repr(v))
+            return (rank, v)
+    return (10, repr(v))
+
+
+def _norm_sort(sort) -> list:
+    if sort is None:
+        return []
+    if isinstance(sort, str):
+        return [(sort, 1)]
+    if isinstance(sort, tuple) and len(sort) == 2 and isinstance(sort[0], str) and isinstance(sort[1], int):
+        return [sort]
+    out = []
+    for item in sort:
+        if isinstance(item, str):
+            out.append((item, 1))
+        else:
+            key, direction = item
+            if direction not in (1, -1):
+                raise ValueError(f"sort direction must be 1 or -1, got {direction!r}")
+            out.append((key, direction))
+    return out
+
+
+def sort_docs(rows: list, sort) -> list:
+    """Stable multi-key sort in Mongo's order (the last key first, then each earlier key)."""
+    rows = list(rows)
+    for key, direction in reversed(_norm_sort(sort)):
+        rows.sort(key=lambda d, k=key: _sort_key(*_get(d, k)), reverse=direction == -1)
+    return rows
 
 
 class RecColl(FakeColl):
@@ -27,13 +70,22 @@ class RecColl(FakeColl):
         self.write_calls: list = []
         self.read_calls: list = []
 
-    def find(self, q=None, projection=None):
+    def find(self, q=None, projection=None, sort=None, limit=0):
+        """pymongo's keyword shape (spec v2 §6 frozen interface, C28): `sort` = a key, a (key, dir) pair or a list of
+        them (Mongo's order: missing / None first ascending, then by type, then value); `limit` 0 = all, negative =
+        its absolute value (pymongo). The projection is ignored, as FakeColl always did."""
         self.read_calls.append("find")
-        return super().find(q, projection)
+        rows = super().find(q, projection)
+        rows = sort_docs(rows, sort)
+        n = abs(int(limit or 0))
+        return rows[:n] if n else rows
 
-    def find_one(self, q=None, projection=None):
+    def find_one(self, q=None, projection=None, sort=None):
         self.read_calls.append("find_one")
-        return super().find_one(q, projection)
+        if sort is None:
+            return super().find_one(q, projection)
+        rows = sort_docs(super().find(q, projection), sort)
+        return rows[0] if rows else None
 
     def count_documents(self, q=None, **kw):
         self._guard()

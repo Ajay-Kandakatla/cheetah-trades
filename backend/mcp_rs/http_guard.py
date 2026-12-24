@@ -10,7 +10,8 @@ Scope types: `lifespan` passes straight through; `websocket` is closed with 1008
 anything else is dropped. Inside an `http` scope the order is fixed (§7):
   1 path map (`/` → `/mcp`) and 404 · 2 health · (not configured → 503) · 3 pre-auth bucket · 4 auth (own thread pool)
   5 per-principal then global bucket · 6 POST only · 7 Origin · 8 Content-Type · 9 body cap · 10 strict JSON
-  11 shape + JSON-RPC method allow-list · 12 tool name + arguments shape · 13 in-flight cap · 14 replay · 15 audit line.
+  11 shape + JSON-RPC method allow-list · 12 tool name + arguments shape · 13 in-flight cap + FIFO queue · 14 replay
+  15 audit line.
 Steps 7-8 run before the body is read (the CSRF guard: Access converts the browser cookie into the JWT header).
 
 The audit line (§2.7) carries only: a random rid, the principal kind + its 10-hex hash, an allow-listed rpc method,
@@ -18,6 +19,14 @@ an allow-listed tool name, the HTTP status, a fixed outcome code, ms and respons
 header value, the body or argument values, a client ID in clear, the peer IP or an exception message.
 
 Every limit default is MINE (spec §2.6, HIS CALL #7).
+
+The queue (BUILD SPEC mcp-ctx 2026-12-24 §3.2, his follow-up #2): a call over the in-flight cap waits in ONE FIFO
+queue (`max_queue` 8, `queue_wait` 20 s, both MINE, code defaults) instead of an instant 503. Only a full queue or an
+expired wait is 503 `busy`. While queued the slot is raced against `receive()` (the body is already read, so the next
+message is `http.disconnect`): a client that left gives up its place and no build runs. If the slot wins, the still
+pending `receive()` is handed to the replay step, so no message is lost. A released slot goes to exactly one waiter.
+No asyncio primitive is created in `__init__` (Python 3.9 binds a loop at creation): each waiter's future is created
+in the running loop.
 """
 from __future__ import annotations
 
@@ -29,7 +38,7 @@ import re
 import secrets
 import threading
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence, Tuple
@@ -63,6 +72,10 @@ ENV_KEYS = {
     "MCP_HTTP_GLOBAL_REFILL": ("global_refill", float),
     "MCP_HTTP_MAX_INFLIGHT": ("max_inflight", int),
     "MCP_HTTP_VERIFY_WORKERS": ("verify_workers", int),
+    # spec mcp-ctx §3.2 — code defaults; docker-compose.yml passes neither (like every name above), so in production
+    # these two names do nothing today.
+    "MCP_HTTP_MAX_QUEUE": ("max_queue", int),
+    "MCP_HTTP_QUEUE_WAIT": ("queue_wait", float),
 }
 
 
@@ -99,6 +112,8 @@ class GuardConfig:
     global_refill: float = 2.0
     max_inflight: int = 4
     verify_workers: int = 2
+    max_queue: int = 8                  # spec mcp-ctx §3.2 (MINE) — 4 + 8 stays under uvicorn limit_concurrency 16
+    queue_wait: float = 20.0            # spec mcp-ctx §3.2 (MINE) — seconds a queued call waits for a slot
     mcp_path: str = "/mcp"
     health_path: str = "/healthz"
     allowed_origins: Tuple[str, ...] = field(default_factory=tuple)
@@ -112,11 +127,12 @@ class GuardConfig:
         if not all(isinstance(o, str) and o for o in origins):
             raise ValueError("allowed_origins must be str")
         object.__setattr__(self, "allowed_origins", origins)
-        for name in ("max_body", "pre_auth_cap", "bucket_cap", "global_cap", "max_inflight", "verify_workers"):
+        for name in ("max_body", "pre_auth_cap", "bucket_cap", "global_cap", "max_inflight", "verify_workers",
+                     "max_queue"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
                 raise ValueError(f"{name} must be a positive int")
-        for name in ("pre_auth_refill", "bucket_refill", "global_refill"):
+        for name in ("pre_auth_refill", "bucket_refill", "global_refill", "queue_wait"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0:
                 raise ValueError(f"{name} must be a positive finite number")
@@ -219,6 +235,7 @@ class Guard:
         self._global = _Bucket(cfg.global_cap, cfg.global_refill, now)
         self._buckets: "OrderedDict[str, _Bucket]" = OrderedDict()
         self._inflight = 0
+        self._waiters: deque = deque()          # FIFO of asyncio futures, each created in the running loop
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -228,6 +245,10 @@ class Guard:
     @property
     def inflight(self) -> int:
         return self._inflight
+
+    @property
+    def queued(self) -> int:
+        return sum(1 for w in self._waiters if not w.done())
 
     def close(self) -> None:
         self._pool.shutdown(wait=False)
@@ -252,6 +273,76 @@ class Guard:
                 return wait, None
             return None, self._global.take(now)
 
+    def _release(self) -> None:
+        """Free one in-flight slot: hand it to exactly ONE live waiter (the in-flight count stays), else decrement."""
+        with self._lock:
+            while self._waiters:
+                w = self._waiters.popleft()
+                if not w.done():
+                    w.set_result(True)
+                    return
+            self._inflight -= 1
+
+    def _forget(self, fut) -> bool:
+        """A waiter gives up its place. True when the slot had ALREADY been handed to it (the caller must release)."""
+        with self._lock:
+            try:
+                self._waiters.remove(fut)
+            except ValueError:
+                pass
+            if fut.done() and not fut.cancelled():
+                return True
+            fut.cancel()
+            return False
+
+    async def _acquire(self, receive) -> Tuple[Optional[str], Any]:
+        """Step 13. Returns (None, pending) once a slot is held, where `pending` is None, the still-pending
+        `receive()` task, or the message it already returned (all handed to the replay step); else (code, None) with
+        code `busy` (queue full / wait expired) or `client_disconnect` (the client left while queued)."""
+        cfg = self.cfg
+        with self._lock:
+            if self._inflight < cfg.max_inflight and not any(not w.done() for w in self._waiters):
+                self._inflight += 1
+                return None, None
+            if sum(1 for w in self._waiters if not w.done()) >= cfg.max_queue:
+                return "busy", None
+            fut = asyncio.get_running_loop().create_future()
+            self._waiters.append(fut)
+        recv_task = asyncio.ensure_future(receive())
+        pending: Any = recv_task
+        try:
+            deadline = time.monotonic() + cfg.queue_wait
+            watch = {fut, recv_task}
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    break
+                done, _ = await asyncio.wait(watch, timeout=left, return_when=asyncio.FIRST_COMPLETED)
+                if recv_task in done and recv_task in watch:
+                    watch.discard(recv_task)
+                    try:
+                        msg = recv_task.result()
+                    except Exception:                               # noqa: BLE001 — a broken receive = gone
+                        msg = {"type": "http.disconnect"}
+                    if not isinstance(msg, dict) or msg.get("type") == "http.disconnect":
+                        if self._forget(fut):                       # both finished together: disconnect wins
+                            self._release()
+                        return "client_disconnect", None
+                    pending = msg                                   # not a disconnect: keep it for the replay
+                if fut in done:
+                    return None, pending
+            if self._forget(fut):                                   # granted at the deadline: keep the slot
+                return None, pending
+            if isinstance(pending, asyncio.Future):
+                pending.cancel()
+            return "busy", None
+        except asyncio.CancelledError:
+            if self._forget(fut):
+                self._release()
+            if isinstance(pending, asyncio.Future):
+                pending.cancel()
+            raise
+
     def _certs(self) -> str:
         try:
             v = self._certs_state()
@@ -270,11 +361,11 @@ class Guard:
         return len(body)
 
     def _audit(self, rid: str, principal: str, rpc: str, tool: str, status: int, outcome: str, t0: float,
-               nbytes: int) -> None:
+               nbytes: int, wait_ms: int = 0) -> None:
         ms = int(round((time.perf_counter() - t0) * 1000))
         try:
-            self._log.info("mcp_http rid=%s principal=%s rpc=%s tool=%s http=%d outcome=%s ms=%d resp_bytes=%d",
-                           rid, principal, rpc, tool, status, outcome, ms, nbytes)
+            self._log.info("mcp_http rid=%s principal=%s rpc=%s tool=%s http=%d outcome=%s ms=%d wait_ms=%d "
+                           "resp_bytes=%d", rid, principal, rpc, tool, status, outcome, ms, int(wait_ms), nbytes)
         except Exception:                                           # noqa: BLE001 — logging never breaks a request
             pass
 
@@ -301,7 +392,7 @@ class Guard:
     async def _http(self, scope, receive, send) -> None:
         t0 = time.perf_counter()
         rid = secrets.token_hex(4)
-        st = {"principal": "none:-", "rpc": "-", "tool": "-", "status": 0, "outcome": "ok", "bytes": 0}
+        st = {"principal": "none:-", "rpc": "-", "tool": "-", "status": 0, "outcome": "ok", "bytes": 0, "wait_ms": 0}
         cfg = self.cfg
         rpc_id: Any = None
 
@@ -428,14 +519,13 @@ class Guard:
                     st["tool"] = name
                     if "arguments" in params and not isinstance(params["arguments"], dict):
                         raise _Refused(400, "bad_arguments", rpc_code=-32602, rpc_id=rpc_id)
-                # 13 in-flight cap (non-blocking)
-                with self._lock:
-                    if self._inflight >= cfg.max_inflight:
-                        busy = True
-                    else:
-                        busy = False
-                        self._inflight += 1
-                if busy:
+                # 13 in-flight cap, then the FIFO queue (spec mcp-ctx §3.2)
+                tq = time.perf_counter()
+                code, pending = await self._acquire(receive)
+                st["wait_ms"] = int(round((time.perf_counter() - tq) * 1000))
+                if code == "client_disconnect":
+                    raise _Disconnected()
+                if code is not None:
                     raise _Refused(503, "busy", [(b"retry-after", str(BUSY_RETRY_AFTER).encode())])
             except _Refused as exc:
                 await refuse(exc)
@@ -451,7 +541,7 @@ class Guard:
                 raise
             # 14 replay
             try:
-                await self._call_app(scope, path, headers, body, receive, send, st)
+                await self._call_app(scope, path, headers, body, receive, send, st, pending)
             except asyncio.CancelledError:
                 st["outcome"] = "refused:cancelled"
                 raise
@@ -461,13 +551,16 @@ class Guard:
                     st["status"] = 500
                 raise
             finally:
-                with self._lock:
-                    self._inflight -= 1
+                self._release()
         finally:
             # 15 the audit line
-            self._audit(rid, st["principal"], st["rpc"], st["tool"], st["status"], st["outcome"], t0, st["bytes"])
+            self._audit(rid, st["principal"], st["rpc"], st["tool"], st["status"], st["outcome"], t0, st["bytes"],
+                        st["wait_ms"])
 
-    async def _call_app(self, scope, path: str, headers: list, body: bytes, receive, send, st: dict) -> None:
+    async def _call_app(self, scope, path: str, headers: list, body: bytes, receive, send, st: dict,
+                        pending: Any = None) -> None:
+        """`pending` (from the queue) = None, the still-pending `receive()` task, or the message it returned: it is
+        the app's SECOND message, so nothing the client sent while queued is lost."""
         new_headers = [(k, v) for k, v in headers if k.lower() not in (b"content-length", b"transfer-encoding")]
         new_headers.append((b"content-length", str(len(body)).encode("ascii")))
         app_scope = dict(scope)
@@ -475,12 +568,17 @@ class Guard:
         if scope.get("path") != path:
             app_scope["path"] = path
             app_scope["raw_path"] = path.encode("ascii")
-        replayed = {"done": False}
+        replayed = {"done": False, "pending": pending}
 
         async def replay_receive():
             if not replayed["done"]:
                 replayed["done"] = True
                 return {"type": "http.request", "body": body, "more_body": False}
+            held, replayed["pending"] = replayed["pending"], None
+            if isinstance(held, asyncio.Future):
+                return await held
+            if isinstance(held, dict):
+                return held
             return await receive()
 
         async def counting_send(message):
@@ -491,4 +589,13 @@ class Guard:
                 st["bytes"] += len(message.get("body") or b"")
             await send(message)
 
-        await self.app(app_scope, replay_receive, counting_send)
+        try:
+            await self.app(app_scope, replay_receive, counting_send)
+        finally:
+            left = replayed["pending"]
+            if isinstance(left, asyncio.Future):                    # the app never asked again: nothing to deliver
+                if left.done():
+                    if not left.cancelled():
+                        left.exception()                            # retrieve it: no "never retrieved" warning
+                else:
+                    left.cancel()

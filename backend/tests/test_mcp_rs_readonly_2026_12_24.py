@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import os
 import socket
 import subprocess
@@ -198,12 +199,15 @@ def test_with_the_network_refused_every_tool_still_answers(guarded, monkeypatch)
     assert not any(e["status"] in ("unavailable", "fault") for e in out)
 
 
-def test_a_stray_client_is_refused_and_noted_never_constructed(guarded, monkeypatch):
+def test_with_the_presets_the_gajjala_build_opens_no_stray_client(guarded, monkeypatch):
+    """PIN UPDATED 2026-12-24 (SPEC v2 mcp-ctx §1.8a / §3.1, predicted there): before the presets this build's
+    short_interest/client.py `_get_db` opened its own client and was refused (the stray note). With `_db` preset to
+    the process ReadDb it reads through the wrapper: 0 stray, 0 refused, no stray note."""
     import pymongo
     fac, _acc = guarded
     env = T.list_setups(board="gajjala", sub="bull_flag")
     assert env["status"] == "ok"
-    assert any("open their own Mongo client were refused" in n for n in env["notes"])
+    assert not any("open their own Mongo client were refused" in n for n in env["notes"])
     assert getattr(pymongo.MongoClient, "mcp_rs_refuser", False) is True
     assert fac.db.write_calls() == []
 
@@ -353,3 +357,227 @@ def test_NEGATIVE_a_stray_client_built_through_pymongo_top_level_is_still_refuse
     import pymongo
     with pytest.raises(RuntimeError, match="refused"):
         pymongo.MongoClient("mongodb://127.0.0.1:1", connect=False)
+
+
+# ── SPEC v2 mcp-ctx 2026-12-24 §3.1: presets, egress refusal; §3.5: the noise filter ────────────────────────────────
+def _modules():
+    import requests.sessions as RS
+    import short_interest.client as SIC
+    from sepa import prices as PR
+    return SIC, PR, RS
+
+
+def _snapshot():
+    import pymongo
+    SIC, PR, RS = _modules()
+    return {"si._db": SIC._db, "pr._mongo_coll": PR._mongo_coll, "pr._fetch_one": PR._fetch_one,
+            "Session.request": RS.Session.__dict__["request"], "pymongo.MongoClient": pymongo.MongoClient,
+            "noise_filters": list(logging.getLogger(D.NOISE_LOGGER).filters)}
+
+
+@pytest.fixture
+def bound(guarded):
+    """The guarded runtime with a fresh call log bound to the process slot (as tools.py binds one per call)."""
+    fac, acc = guarded
+    lg = D.ReadLog()
+    acc.read_db(lg)
+    try:
+        yield fac, acc, lg
+    finally:
+        acc.read_db().unbind()
+
+
+def test_installing_the_guards_opens_no_client():
+    fac = F.Factory(db=F.board_db())
+    acc = D.Accessor(factory=fac)
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    g = D.install_process_guards(acc)
+    try:
+        assert fac.made == []                                       # the price_cache preset is lazy (LazyReadColl)
+    finally:
+        g.undo()
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+
+
+def test_the_three_presets_are_in_place(guarded):
+    _fac, acc = guarded
+    SIC, PR, _RS = _modules()
+    assert [(m, a) for m, a, _k in D.PRESETS] == [("short_interest.client", "_db"), ("sepa.prices", "_mongo_coll"),
+                                                  ("sepa.prices", "_fetch_one")]
+    assert SIC._db is acc.read_db()
+    assert isinstance(PR._mongo_coll, D.LazyReadColl) and PR._mongo_coll.name == "price_cache"
+    assert getattr(PR._fetch_one, "mcp_rs_refuser", False) is True
+
+
+def test_READ_OPS_is_unchanged():
+    assert D.READ_OPS == ("find", "find_one", "count_documents", "distinct")
+
+
+def test_the_presets_read_through_the_wrapper(bound):
+    fac, _acc, lg = bound
+    SIC, PR, _RS = _modules()
+    fac.db["price_cache"].docs["p"] = {"_id": "p", "symbol": "AAA", "cached_at": 1.0}
+    assert PR._mongo_coll.find_one({"symbol": "AAA"})["cached_at"] == 1.0
+    assert SIC._db["short_interest_latest"].find({}) == []
+    assert lg.n_reads == 2 and lg.refused == [] and lg.faults == []
+
+
+@pytest.mark.parametrize("which,op", [("si", "update_one"), ("si", "create_index"), ("pr", "update_one"),
+                                      ("pr", "create_index"), ("pr", "insert_one")])
+def test_NEGATIVE_a_write_through_each_preset_handle_is_refused_and_recorded(bound, which, op):
+    fac, _acc, lg = bound
+    SIC, PR, _RS = _modules()
+    handle = SIC._db["short_volume_cache"] if which == "si" else PR._mongo_coll
+    with pytest.raises(PermissionError):
+        getattr(handle, op)({"symbol": "AAA"}, {"$set": {"x": 1}})
+    assert lg.refused == [{"coll": handle.name, "op": op}]
+    assert fac.db.write_calls() == []
+
+
+@pytest.mark.parametrize("which", ["si", "pr"])
+def test_NEGATIVE_a_builder_write_through_a_preset_faults_the_whole_call(guarded, which):
+    from chart_maps.gajjala import tab as GT
+    SIC, PR, _RS = _modules()
+    fac, acc = guarded
+
+    def writes_then_builds(*a, **k):
+        try:
+            if which == "si":
+                SIC._db["short_volume_latest"].update_one({"symbol": "AAA"}, {"$set": {"x": 1}}, upsert=True)
+            else:
+                PR._mongo_coll.update_one({"symbol": "AAA"}, {"$set": {"x": 1}}, upsert=True)
+        except PermissionError:
+            pass                                                    # a builder that swallows it still faults
+        return GT.build(*a, **k)
+
+    T.set_runtime(T.Runtime(acc=acc, clock=F.luk_now, gt_build=writes_then_builds))
+    env = T.list_setups(board="gajjala", sub="bull_flag")
+    assert env["status"] == "fault" and env["error"]["code"] == "write_refused"
+    assert fac.db.write_calls() == []
+
+
+def test_NEGATIVE_cached_latest_through_the_preset_is_still_refused(bound):
+    """C7: `db.short_volume_latest` (attribute access) stays refused — ReadDb was NOT loosened for it."""
+    _fac, _acc, lg = bound
+    SIC, _PR, _RS = _modules()
+    assert SIC._cached_latest("AAA") is None
+    assert lg.refused == [{"coll": "db", "op": "short_volume_latest"}]
+
+
+def test_NEGATIVE_an_unlisted_modules_own_client_is_still_refused(bound):
+    import types as _types
+    fac, _acc, lg = bound
+    mod = _types.ModuleType("mcp_rs_test_unlisted_reader")
+    exec("from pymongo import MongoClient\n"
+         "def connect():\n"
+         "    return MongoClient('mongodb://127.0.0.1:1', serverSelectionTimeoutMS=50)\n", mod.__dict__)
+    with pytest.raises(RuntimeError, match="refused"):
+        mod.connect()
+    assert lg.stray == [{"coll": D.STRAY_CLIENT, "op": "MongoClient"}]
+    assert len(fac.made) == 0
+
+
+def test_NEGATIVE_requests_get_is_refused_and_recorded(bound, monkeypatch):
+    import requests
+
+    def no_socket(*a, **k):
+        raise AssertionError("a socket was opened")
+    monkeypatch.setattr(socket.socket, "connect", no_socket)
+    _fac, _acc, lg = bound
+    with pytest.raises(requests.exceptions.ConnectionError) as ei:
+        requests.get("http://127.0.0.1:9/?apiKey=SECRETKEY")
+    with pytest.raises(requests.exceptions.RequestException):
+        requests.Session().post("http://127.0.0.1:9/")
+    assert "SECRETKEY" not in str(ei.value) and "127.0.0.1" not in str(ei.value)
+    assert lg.egress == [{"kind": D.EGRESS_REQUESTS}, {"kind": D.EGRESS_REQUESTS}]
+    assert lg.refused == [] and lg.stray == []
+    assert D.EGRESS_NOTE.format(n=len(lg.egress)) == "2 reader(s) tried to fetch; refused"
+
+
+def test_NEGATIVE_load_prices_on_a_cache_miss_is_none_one_egress_zero_refused(bound, monkeypatch, tmp_path):
+    """C6: the miss reaches `_fetch_one` (the no-fetch stub): None, 1 egress, 0 refused; neither provider — so never
+    yfinance / curl_cffi — and never the cache write."""
+    fac, _acc, lg = bound
+    _SIC, PR, _RS = _modules()
+    called = []
+    monkeypatch.setattr(PR, "_mongo_disabled", False)
+    monkeypatch.setattr(PR, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(PR, "_fetch_yfinance", lambda *a, **k: called.append("yfinance"))
+    monkeypatch.setattr(PR, "_fetch_massive", lambda *a, **k: called.append("massive"))
+    curl_before = "curl_cffi" in sys.modules
+    assert PR.load_prices("ZZZZ") is None
+    assert lg.egress == [{"kind": D.EGRESS_FETCH}]
+    assert lg.refused == [] and lg.faults == [] and lg.stray == []
+    assert called == []
+    assert ("curl_cffi" in sys.modules) == curl_before
+    assert "find_one" in fac.db["price_cache"].read_calls           # the miss was read through the preset
+    assert fac.db.write_calls() == []
+
+
+def test_load_prices_on_a_cache_hit_makes_no_egress(bound, monkeypatch, tmp_path):
+    import time as _time
+    from datetime import datetime as _dt
+    fac, _acc, lg = bound
+    _SIC, PR, _RS = _modules()
+    monkeypatch.setattr(PR, "_mongo_disabled", False)
+    monkeypatch.setattr(PR, "CACHE_DIR", tmp_path)
+    bars = [{"date": _dt(2026, 12, d), "open": 1.0 + d, "high": 2.0 + d, "low": 0.5 + d, "close": 1.5 + d,
+             "volume": 1000.0 + d} for d in (21, 22, 23)]
+    fac.db["price_cache"].docs["h"] = {"_id": "h", "symbol": "HITS", "cached_at": int(_time.time()), "bars": bars}
+    df = PR.load_prices("HITS")
+    assert df is not None and list(df["close"]) == [22.5, 23.5, 24.5]
+    meta = PR.cached_frame_meta("HITS")
+    assert meta is not None and len(meta["frame"]) == 3
+    assert lg.egress == [] and lg.refused == [] and lg.faults == []
+
+
+def test_NEGATIVE_undo_restores_every_attribute_and_the_filter():
+    import pymongo
+    _modules()
+    before = _snapshot()
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    g = D.install_process_guards(D.Accessor(factory=F.Factory()))
+    try:
+        during = _snapshot()
+        changed = [k for k in before if during[k] is not before[k] and during[k] != before[k]]
+        assert set(changed) == {"si._db", "pr._mongo_coll", "pr._fetch_one", "Session.request",
+                                "pymongo.MongoClient", "noise_filters"}
+    finally:
+        g.undo()
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+    after = _snapshot()
+    assert {k: (after[k] is before[k] or after[k] == before[k]) for k in before} == {k: True for k in before}
+    assert g.attrs == [] and g.filters == []
+    assert pymongo.MongoClient is before["pymongo.MongoClient"]
+
+
+def test_the_second_noise_record_is_dropped_and_an_unrelated_warning_is_not(guarded, caplog):
+    caplog.set_level(logging.WARNING)
+    noise = logging.getLogger(D.NOISE_LOGGER)
+    ban = ImportError(D.BAN_TEXT.format(name="live_feed"))
+    noise.warning("gajjala tab: %s failed: %s", "break push line", ban)
+    noise.warning("gajjala tab: %s failed: %s", "break push line", ban)
+    noise.warning("gajjala tab: %s failed: %s", "potential", RuntimeError("other"))
+    logging.getLogger("chart_maps.luk.tab").warning("x %s", ban)    # another logger: never filtered
+    msgs = [(r.name, r.getMessage()) for r in caplog.records]
+    assert msgs.count((D.NOISE_LOGGER, "gajjala tab: break push line failed: mcp_rs never loads live_feed")) == 1
+    assert (D.NOISE_LOGGER, "gajjala tab: potential failed: other") in msgs
+    assert ("chart_maps.luk.tab", "x mcp_rs never loads live_feed") in msgs
+
+
+def test_NEGATIVE_a_ban_of_another_module_is_not_noise(guarded, caplog):
+    caplog.set_level(logging.WARNING)
+    noise = logging.getLogger(D.NOISE_LOGGER)
+    for _ in range(2):
+        noise.warning("failed: %s", D.BAN_TEXT.format(name="live_hub"))
+    assert sum(1 for r in caplog.records if "never loads live_hub" in r.getMessage()) == 2
+
+
+def test_the_import_ban_text_is_unchanged():
+    finder = D._BanFinder()
+    with pytest.raises(ImportError, match="^mcp_rs never loads live_feed$"):
+        finder.find_spec("live_feed", None)

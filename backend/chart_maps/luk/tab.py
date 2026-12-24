@@ -331,6 +331,13 @@ def next_read_sec(cron: Optional[dict], now, session: date, in_window: bool) -> 
     return int(min(cadence, max(LC.LUK_NEXT_READ_SEC, math.ceil(-over) + LC.LUK_NEXT_READ_SEC)))
 
 
+def pass_stale(latest: Optional[dict], cron: Optional[dict], now) -> bool:
+    """The Luk board's own `pass.stale` at `now` — gajjala.tab._pass_block on Luk's `session_for(now)` and the LUK
+    variant, exactly what `pass_block` serves (no new rule). The read-only MCP re-asks it on a later snapshot page."""
+    session, _is_today, in_window = session_for(now)
+    return bool(GT._pass_block(latest, now, session, in_window, cron=cron, v=LUK).get("stale"))
+
+
 def pass_block(latest: Optional[dict], cron: Optional[dict], now, session: date, in_window: bool) -> dict:
     """gajjala.tab._pass_block (as_of / stale / warming on the LUK variant's cadence and stale numbers) + the Luk
     pass's own facts: bars through, wall, the read / shortlist / screened counts and the latency fact [C1].
@@ -971,7 +978,8 @@ def fault_payload(sub: str = "") -> dict:
 
 
 def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", limit: int = GC.TILE_LIMIT_DEFAULT,
-          now: Optional[datetime] = None, store=None, owner: bool = False, gg5_store=None) -> dict:
+          now: Optional[datetime] = None, store=None, owner: bool = False, gg5_store=None,
+          limit_max: Optional[int] = None, pass_inputs: Optional[dict] = None) -> dict:
     """The served board (Mongo only). `sub` = one of LC.SUBS' keys (unknown → DEFAULT_SUB; empty + `focus` → the
     server picks); `span` = the 🏁 day picker (ignored elsewhere); `focus` = a symbol to put first; `owner` (`is True`
     only — the primary admin) is served the 🌫️ day read (2026-11-15, Ajay "yes", information only), anyone else reads
@@ -980,7 +988,11 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
     2026-12-22 ↓ shorts (Ajay: "yes" — display only): `side` = the 🏁 side (long default | short; luk.ledger.served_block
     maps anything else to the default). The short cards are read from their OWN collection, built in their own names
     (`short_all` / `short_live`, never inside `all_by` / `tiles_by` / `ended_by`, which feed the long sub pick, the long
-    counts and the 🔀 blinker) and served on the short sub by assignment AFTER the `out` dict."""
+    counts and the 🔀 blinker) and served on the short sub by assignment AFTER the `out` dict.
+    2026-12-24 (SPEC v2 mcp-ctx §2.7, the read-only MCP only): `limit_max` = the clamp of `limit` (None → GC.TILE_LIMIT_MAX,
+    every byte as before); the MCP passes its full-list ceiling to page past 80 cards.
+    `pass_inputs` (same day, the MCP only): a dict the build FILLS with the `pass` block's own inputs {latest, cron}
+    so a later snapshot page re-asks `pass_stale` on them; None → nothing filled, every byte as before."""
     if gg5_store is not None:
         gg5 = gg5_store
     elif store is None:
@@ -1010,7 +1022,7 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
     sub_k = resolve_sub(sub, focus, tiles_by=all_by, screens_doc=screens_doc,
                         short_tiles=short_all)                                     # over ALL cards (ended included)
     lim = limit if isinstance(limit, int) and not isinstance(limit, bool) else GC.TILE_LIMIT_DEFAULT
-    lim = max(1, min(lim, GC.TILE_LIMIT_MAX))
+    lim = max(1, min(lim, GC.TILE_LIMIT_MAX if limit_max is None else int(limit_max)))
     # 2026-11-11 ORDER_VARIANT A (cut first — the same cards as before the change; re-read cards first among them):
     # chosen by the main session as the set-preserving default after his "It still show HQ as the first ticker for
     # me"; re-read first, then the cut = HIS CALL, not built.
@@ -1039,6 +1051,8 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
             s_["title"] = f"{s_['title']}{ENDED_SUB_TAIL.format(n=k_end)}"
     counts, counts_text = counts_block(reads, latest, session)
     f = (focus or "").strip().upper() if isinstance(focus, str) else ""
+    if isinstance(pass_inputs, dict):
+        pass_inputs.update(latest=latest, cron=cron)
     out = {"tab": LC.LUK_TAB, "label": LC.LUK_TAB_LABEL, "title": TITLE, "honesty": honesty(),
            "variant": variant_block(), "session": session_block(now, session, is_today, in_window),
            "pass": pass_block(latest, cron, now, session, in_window), "strip": strip_block(latest, session),

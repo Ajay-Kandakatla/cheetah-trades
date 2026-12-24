@@ -5,7 +5,7 @@ its own availability check. Pieces:
 - a test RSA key served as a JWKS through a FAKE cert fetch (no network; `--network none` in the runner);
 - `mint(...)`: an RS256 Access-style JWT (user or service-token claims) signed with that key;
 - `CountingTools`: the stdio harness's canned `FakeTools` (imported, not copied) plus a call counter and an
-  optional raise (the log-sentinel case);
+  optional raise (the log-sentinel case); `BlockingTools`: the same, held at a gate (the queue checks);
 - `ServerThread`: the REAL `mcp_rs.http` app on uvicorn, 127.0.0.1:<ephemeral>, with `http.UVICORN_KW` (the very
   arguments `http.main` passes);
 - `raw(...)`: one HTTP request over `http.client` with full header control (Host, repeated headers, chunked body).
@@ -102,6 +102,22 @@ class CountingTools(FakeTools):
             boom, self.boom = self.boom, False
         if boom:
             raise RuntimeError("ZZTOP canary@example.com")
+        return super()._answer(name, kw)
+
+
+class BlockingTools(CountingTools):
+    """CountingTools whose calls block (in the SDK's worker thread) until `gate` is set; `entered` counts the calls
+    that reached a tool. For the queue checks of spec mcp-ctx §3.2 on the real uvicorn."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.gate = threading.Event()
+        self.entered = 0
+
+    def _answer(self, name, kw):
+        with self._lock:
+            self.entered += 1
+        self.gate.wait(30)
         return super()._answer(name, kw)
 
 

@@ -511,6 +511,15 @@ def _pass_block(latest: Optional[dict], now, session: date, in_window: bool, cro
     return out
 
 
+def pass_stale(latest: Optional[dict], cron: Optional[dict], now, v=None) -> bool:
+    """The board's own `pass.stale` at `now` — `_pass_block` on `session_for(now)`, nothing else (no new rule). The
+    read-only MCP re-asks it when it serves a later page of a stored snapshot (2026-12-24), so a page never says
+    fresh after the pass went stale. `latest` / `cron` as `build` reads them (`cron` None → `_pass_block`'s own
+    pre-split rule, which equals `_cron_ref`'s fallback)."""
+    session, _is_today, in_window = session_for(now)
+    return bool(_pass_block(latest, now, session, in_window, cron=cron, v=v).get("stale"))
+
+
 def strip_text(strip: dict) -> Optional[str]:
     """His situational read (S8 43:39–44:37) in words, from the pass's own counts."""
     if not isinstance(strip, dict) or not strip:
@@ -2655,7 +2664,8 @@ def _entry_marks(out: dict, **kw) -> None:
 
 def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_LIMIT_DEFAULT, sort: str = "",
           span: str = "", now: Optional[datetime] = None, store=None, today: Optional[dict] = None,
-          owner: bool = False, variant=None, live_rows: Optional[Callable] = None) -> dict:
+          owner: bool = False, variant=None, live_rows: Optional[Callable] = None,
+          limit_max: Optional[int] = None, pass_inputs: Optional[dict] = None) -> dict:
     """The served board. Reads Mongo only (BUILD_SPEC §3.4.1). `span` = the 🏁 Track record day picker (ignored on
     every other sub); `today` = the route's ledger.today_read answer (🏁 only, None = not read on this open).
     🚫 `owner` (2026-10-17, DECISIONS12 D3): `is True` only — the primary admin is served `broker_flags` and every row's
@@ -2666,7 +2676,11 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     when a store is handed in); V.GG1 → the 1-minute page off ST.for_variant(GG1) — its frames, cadence, stale and push
     words, links, `tab` and the ONE added key `variant` (variant.served_block). The broker list stays ONE list.
     🩳 2026-11-30: `live_rows` = the route's ONE live reader; asked ONLY by the High SI block. None → Mongo-only,
-    byte-identical."""
+    byte-identical.
+    2026-12-24 (SPEC v2 mcp-ctx §2.7, the read-only MCP only): `limit_max` = the clamp of `limit` (None →
+    GC.TILE_LIMIT_MAX, every byte as before); the MCP passes its full-list ceiling to page past 80 cards.
+    `pass_inputs` (same day, the MCP only): a dict the build FILLS with the `pass` block's own inputs {latest, cron, v}
+    so a later snapshot page re-asks `pass_stale` on them; None → nothing filled, every byte as before."""
     from chart_maps.gajjala import store as ST
     if store is not None:
         st = store
@@ -2686,7 +2700,7 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
     now = now or _clock()
     session, is_today, in_window = session_for(now)
     try:
-        lim = max(1, min(int(limit), GC.TILE_LIMIT_MAX))
+        lim = max(1, min(int(limit), GC.TILE_LIMIT_MAX if limit_max is None else int(limit_max)))
     except (TypeError, ValueError):
         lim = GC.TILE_LIMIT_DEFAULT
     from chart_maps.gajjala import scanner as SC
@@ -2858,6 +2872,8 @@ def build(sub: str = "", *, tf: str = "", focus: str = "", limit: int = GC.TILE_
         if aud:
             counts[_held_state()] = sum(c.get(_held_state(), 0) for c in counts_by.values())
         counts["listed"] = len(listed) if listed else len(reads_by)
+    if isinstance(pass_inputs, dict):
+        pass_inputs.update(latest=pass_doc, cron=cron, v=v)
     out = {"tab": v.tab, "sub": sub_k, "sub_resolved_from": resolved, "tf": tf_k, "subs": subs,
            "session": sess, "pass": _pass_block(pass_doc, now, session, in_window, cron=cron, v=v),
            "strip": _strip_block(spass),

@@ -1,7 +1,7 @@
 """🔌 The stdio MCP server `pounce-ro` (BUILD SPEC mcp 2026-12-24 §4.6). The ONLY module of mcp_rs that imports the SDK
 (`mcp==2.4.1`, Python ≥ 3.11 — the image, never the 3.9 venv). Run: `python -m mcp_rs.server`.
 
-Three tools, all READ_ONLY. The parameters are declared loosely (`Any`) so a wrong-typed argument reaches the tool's
+Eight tools (BUILD SPEC mcp-ctx 2026-12-24 §2), all READ_ONLY. The parameters are declared loosely (`Any`) so a wrong-typed argument reaches the tool's
 own checks and gets a coded `bad_argument`, never the SDK's validation text. `call_tool` is overridden so the RAW
 arguments reach `mcp_rs.tools` unchanged: an unknown key (e.g. `owner`) is a `bad_argument` there — the SDK's argument
 model would drop it silently. No `outputSchema` (MINE: avoids SDK schema drift).
@@ -23,17 +23,49 @@ from pydantic import Field
 from . import envelope as E
 
 NAME = "pounce-ro"
-INSTRUCTIONS = ("Read-only. Gajjala / Luk boards as stored in Mongo; no live prices; no orders; a name not on a board "
-                "was not necessarily screened.")
+INSTRUCTIONS = ("Read-only. The Gajjala / Luk boards, their stored signal events, entry and ticker context, breakout "
+                "history and the Stock Fessor / Dual Momentum / Explosive Growth lists, all as stored in Mongo; "
+                "no live prices; no orders. A name not on a board was not necessarily screened, and no_data means "
+                "nothing is stored for that question, not that there was no signal. Lists page: follow "
+                "page.next_cursor. get_setup: the first reply has no bars; follow next_cursor for them. "
+                "Dedupe signal events by event_id.")
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-TOOL_NAMES = ("list_setups", "get_setup", "source_status")
+TOOL_NAMES = ("list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
+              "get_ticker_context", "get_breakout_history", "list_board")
+# Each description says what a missing row does NOT mean (spec mcp-ctx §6 WP-6).
 DESCRIPTIONS = {
-    "list_setups": ("The cards of one Gajjala or Luk board sub as stored in Mongo (read-only): status, freshness "
-                    "(pass time, stale, pass age), coverage and the slim cards. Not an entry signal; no live price."),
-    "get_setup": ("One card of a board sub (slim + the full served tile), or not_on_board — which says nothing about "
-                  "whether the name was screened. Read-only."),
-    "source_status": "Mongo ping yes/no and each board's pass time, age, stale flag and window. Read-only.",
+    "list_setups": ("The cards of one Gajjala or Luk board sub as stored in Mongo (read-only): status, freshness, "
+                    "market_session, coverage, a plan and symbol_freshness per card, and a page. Not an entry "
+                    "signal; no live price. A name that is not listed was not necessarily screened (see coverage). "
+                    "Follow page.next_cursor for more cards; side (long / short) only for luk track_record."),
+    "get_setup": ("One card of a board sub, or not_on_board: not on this board, which does not mean the name was "
+                  "not screened. The first reply has no bars; follow next_cursor for them. Read-only."),
+    "source_status": ("Mongo ping yes/no, market_session, and each board's and list's pass time, age, stale flag, "
+                      "window and coverage. Read-only; runs no scan."),
+    "list_signal_events": ("Stored signal events (A+, potentials, stop-outs, exits) in time order since a time, "
+                           "read-only. since filters on when the event was published, else detected, not on the "
+                           "bar time. Default types leave out setup_invalid (a setup that failed before or after a "
+                           "signal, not a stop-out; ask for it by name) and state_change. Dedupe by event_id: a "
+                           "regraded exit can come again with the same id. next_cursor is always returned, so it can "
+                           "be polled. A missing event is not proof that nothing happened: coverage.not_stored lists "
+                           "what is never stored (Luk potentials, Luk live stops, Stock Fessor)."),
+    "get_entry_context": ("The stored context of one symbol for one strategy: its setups as read, daily / weekly bars "
+                          "and EMAs (closed bars only, a partial bar apart), relative strength, levels, liquidity, "
+                          "stop touch and today's event ids. no_data means not read or not stored, not a no-signal. "
+                          "No quote. Read-only."),
+    "get_ticker_context": ("What the store holds on one ticker, on a board or not: SEPA row, daily / weekly bars "
+                           "(section daily_bars / weekly_bars, paged), zones, earnings, dilution, short interest, news "
+                           "and filings. News covers medical catalysts and the overnight watch only: absence is not "
+                           "no news. Not in the scan is not a failed screen. Read-only."),
+    "get_breakout_history": ("The ticker Breakouts tab: past volume breakouts (newest first, paged), the emerging "
+                             "one, climax / distribution, from the same functions on the same stored bars. "
+                             "'institutional' is a volume-pattern label, not ownership data. No breakout listed "
+                             "means none in the stored window, not none ever. Read-only."),
+    "list_board": ("One stored list: stockfessor, dual_momentum or explosive_growth, with its build time, coverage "
+                   "and what was measured. no_data means the list has nothing stored (it never ran or was not "
+                   "read), never an empty list. A name not listed was not necessarily screened. Read-only."),
 }
+BOARD_SCHEMA = {"type": "string", "enum": ["gajjala", "luk"]}
 
 
 def result_of(env: dict) -> CallToolResult:
@@ -47,7 +79,7 @@ def _default_impl():
 
 
 class _ReadOnlyServer(MCPServer):
-    """MCPServer whose call_tool hands the RAW arguments of our three tools to `tools_impl`."""
+    """MCPServer whose call_tool hands the RAW arguments of our tools to `tools_impl`."""
 
     def __init__(self, *a, tools_impl=None, **k):
         super().__init__(*a, **k)
@@ -76,37 +108,107 @@ def _limit_schema() -> tuple:
         return {"type": "integer", "minimum": 1}, None
 
 
+SUBS_FALLBACK = "a setup sub of the board; empty = the board's default"
+
+
+def subs_text(impl) -> str:
+    """The served subs per board, from the tools' own `served_subs` (built from GC / LC, never typed here; spec
+    mcp-ctx §3.3). A fake without it, or constants that do not import (the optional SDK venv) → the plain text."""
+    fn = getattr(impl, "served_subs", None)
+    if not callable(fn):
+        return SUBS_FALLBACK
+    try:
+        parts = [f"{b}: {', '.join(fn(b))}" for b in ("gajjala", "luk")]
+    except Exception:                                               # noqa: BLE001
+        return SUBS_FALLBACK
+    return ("a setup sub; empty = the board's default. The board's own label also works (Bull Flag = bull_flag). "
+            + "; ".join(parts))
+
+
+def _s(desc: str, **schema) -> Any:
+    return Field(json_schema_extra={"type": "string", **schema}, description=desc)
+
+
 def build_server(tools_impl=None) -> MCPServer:
-    """The server with exactly the three tools. `tools_impl` = the test seam (the stdio harness's fakes); None → the
-    real `mcp_rs.tools`, imported at the first call."""
+    """The server with exactly the eight tools of TOOL_NAMES. `tools_impl` = the test seam (the stdio harness's
+    fakes); None → the real `mcp_rs.tools`. The schema vocabularies always come from `mcp_rs.tools` (imported here,
+    after `prepare_runtime` in both entries; it imports no builder and no pymongo at its top). Calls never run these wrapper bodies: the
+    overridden call_tool hands the raw arguments to the tool. The wrappers only declare the schema."""
+    from . import tools as V                                       # the vocabularies, imported, never typed here
     srv = _ReadOnlyServer(NAME, instructions=INSTRUCTIONS, tools_impl=tools_impl)
     lim_schema, lim_default = _limit_schema()
+    sub_desc = subs_text(tools_impl if tools_impl is not None else V)
+    ev_lo, ev_hi, ev_default = V.EVENTS_LIMIT
 
     def _impl():
         return tools_impl if tools_impl is not None else _default_impl()
 
     def list_setups(
-        board: Annotated[Any, Field(json_schema_extra={"type": "string", "enum": ["gajjala", "luk"]},
-                                    description="gajjala or luk")] = None,
-        sub: Annotated[Any, Field(json_schema_extra={"type": "string"},
-                                  description="a setup sub; empty = the board's default")] = "",
-        limit: Annotated[Any, Field(json_schema_extra=lim_schema, description="cards per call")] = lim_default,
+        board: Annotated[Any, Field(json_schema_extra=BOARD_SCHEMA, description="gajjala or luk")] = None,
+        sub: Annotated[Any, _s(sub_desc)] = "",
+        limit: Annotated[Any, Field(json_schema_extra=lim_schema, description="cards per page")] = lim_default,
+        cursor: Annotated[Any, _s("page.next_cursor of the previous reply; empty = the first page")] = "",
+        side: Annotated[Any, _s("long or short, only for luk track_record; empty = long", enum=["", *V.SIDES])] = "",
     ) -> CallToolResult:
-        return result_of(_impl().list_setups(board=board, sub=sub, limit=limit))
+        return result_of(_impl().list_setups(board=board, sub=sub, limit=limit, cursor=cursor, side=side))
 
     def get_setup(
-        board: Annotated[Any, Field(json_schema_extra={"type": "string", "enum": ["gajjala", "luk"]},
-                                    description="gajjala or luk")] = None,
-        sub: Annotated[Any, Field(json_schema_extra={"type": "string"},
-                                  description="a setup sub; empty = the board's default")] = "",
-        symbol: Annotated[Any, Field(json_schema_extra={"type": "string"}, description="a ticker")] = None,
+        board: Annotated[Any, Field(json_schema_extra=BOARD_SCHEMA, description="gajjala or luk")] = None,
+        sub: Annotated[Any, _s(sub_desc)] = "",
+        symbol: Annotated[Any, _s("a ticker")] = None,
+        cursor: Annotated[Any, _s("next_cursor of the previous reply (the bars follow page by page)")] = "",
     ) -> CallToolResult:
-        return result_of(_impl().get_setup(board=board, sub=sub, symbol=symbol))
+        return result_of(_impl().get_setup(board=board, sub=sub, symbol=symbol, cursor=cursor))
 
     def source_status() -> CallToolResult:
         return result_of(_impl().source_status())
 
-    for fn in (list_setups, get_setup, source_status):
+    def list_signal_events(
+        since: Annotated[Any, _s("ISO-8601 with an offset, or YYYY-MM-DD (= 00:00 ET); not needed with a cursor")
+                         ] = None,
+        strategy: Annotated[Any, _s("which strategy", enum=list(V.EVENT_STRATEGIES))] = "all",
+        types: Annotated[Any, _s("comma list of " + ", ".join(V.EVENT_TYPES) + "; empty = all but setup_invalid "
+                                 "and state_change")] = "",
+        symbol: Annotated[Any, _s("a ticker; empty = every symbol")] = "",
+        limit: Annotated[Any, Field(json_schema_extra={"type": "integer", "minimum": ev_lo, "maximum": ev_hi},
+                                    description="events per page")] = ev_default,
+        cursor: Annotated[Any, _s("page.next_cursor of the previous reply; also for polling")] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().list_signal_events(since=since, strategy=strategy, types=types, symbol=symbol,
+                                                    limit=limit, cursor=cursor))
+
+    def get_entry_context(
+        symbol: Annotated[Any, _s("a ticker")] = None,
+        strategy: Annotated[Any, _s("which strategy", enum=list(V.ENTRY_STRATEGIES))] = None,
+        setup: Annotated[Any, _s("a setup; empty = every setup with a stored read")] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().get_entry_context(symbol=symbol, strategy=strategy, setup=setup))
+
+    def get_ticker_context(
+        symbol: Annotated[Any, _s("a ticker")] = None,
+        section: Annotated[Any, _s("summary, or paged bars", enum=list(V.TICKER_SECTIONS))] = "summary",
+        cursor: Annotated[Any, _s("page.next_cursor of the previous reply (bar sections)")] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().get_ticker_context(symbol=symbol, section=section, cursor=cursor))
+
+    def get_breakout_history(
+        symbol: Annotated[Any, _s("a ticker")] = None,
+        cursor: Annotated[Any, _s("page.next_cursor of the previous reply")] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().get_breakout_history(symbol=symbol, cursor=cursor))
+
+    def list_board(
+        board: Annotated[Any, _s("which list", enum=list(V.LIST_BOARDS))] = None,
+        limit: Annotated[Any, Field(json_schema_extra=lim_schema, description="rows per page")
+                         ] = V.LIST_LIMIT_DEFAULT,
+        cursor: Annotated[Any, _s("page.next_cursor of the previous reply")] = "",
+    ) -> CallToolResult:
+        return result_of(_impl().list_board(board=board, limit=limit, cursor=cursor))
+
+    fns = (list_setups, get_setup, source_status, list_signal_events, get_entry_context, get_ticker_context,
+           get_breakout_history, list_board)
+    assert tuple(f.__name__ for f in fns) == TOOL_NAMES
+    for fn in fns:
         srv.add_tool(fn, name=fn.__name__, description=DESCRIPTIONS[fn.__name__], annotations=READ_ONLY,
                      structured_output=False)
     return srv

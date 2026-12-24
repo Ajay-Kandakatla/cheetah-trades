@@ -7,6 +7,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import json
+import re
 import threading
 import unittest
 from pathlib import Path
@@ -614,6 +615,61 @@ class RateLimits(GuardTestBase):
         self.assertEqual(request(g, rpc()).status, 401)
 
 
+class Blocker:
+    """An asyncio.Event made lazily inside the running loop (none at import: Python 3.9 binds the loop)."""
+
+    def __init__(self):
+        self.ev = None
+
+    async def wait(self):
+        if self.ev is None:
+            self.ev = asyncio.Event()
+        await self.ev.wait()
+
+    def set(self):
+        if self.ev is None:
+            self.ev = asyncio.Event()
+        self.ev.set()
+
+
+class HoldRecv:
+    """The body, then a receive() that BLOCKS (as uvicorn's does after the body) until `release` is set."""
+
+    def __init__(self, body, release=None, after=None):
+        self.body, self.release, self.sent_body = body, release, False
+        self.after = after or {"type": "http.disconnect"}
+
+    async def __call__(self):
+        if not self.sent_body:
+            self.sent_body = True
+            return {"type": "http.request", "body": self.body, "more_body": False}
+        if self.release is None:
+            await asyncio.sleep(3600)
+        await self.release.wait()
+        return self.after
+
+
+async def _one(g, recv=None):
+    sent = []
+
+    async def send(m):
+        sent.append(m)
+    body = rpc()
+    scope = {"type": "http", "method": "POST", "path": "/mcp", "raw_path": b"/mcp",
+             "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
+             "client": (PEER, 1)}
+    await g(scope, recv or HoldRecv(body), send)
+    return Resp(sent, None)
+
+
+async def _until(cond, tries=400):
+    for _ in range(tries):
+        if cond():
+            return
+        await asyncio.sleep(0.005)
+    raise AssertionError("condition never held")
+
+
 class InFlight(GuardTestBase):
     def _run_concurrent(self, g, n, block, app):
         results = []
@@ -649,30 +705,173 @@ class InFlight(GuardTestBase):
 
         return asyncio.run(go()), results
 
-    def test_fifth_concurrent_503_and_slot_frees(self):
-        g, app, v, _ = self.mk(pre_auth_cap=1000)
-
-        class Blocker:
-            def __init__(self):
-                self.ev = None
-
-            async def wait(self):
-                if self.ev is None:
-                    self.ev = asyncio.Event()
-                await self.ev.wait()
-
-            def set(self):
-                self.ev.set()
+    def test_fifth_concurrent_waits_and_returns_200(self):
+        """spec mcp-ctx §3.2 (pin predicted): the 5th call no longer gets an instant 503 — it queues and is served."""
+        g, app, v, logs = self.mk(pre_auth_cap=1000, bucket_cap=1000, global_cap=1000)
         blk = Blocker()
         app.block = blk
-        fifth, results = self._run_concurrent(g, 5, blk, app)
-        self.assertEqual(fifth.status, 503)
-        self.assertEqual(fifth.json(), {"error": "busy"})
-        self.assertTrue(fifth.headers["retry-after"].isdigit())
-        self.assertEqual(g.inflight, 0)
-        self.assertEqual(sum(1 for r in results if isinstance(r, Resp) and r.status == 200), 4)
+
+        async def go():
+            tasks = [asyncio.ensure_future(_one(g)) for _ in range(5)]
+            await _until(lambda: app.entered >= 4 and g.queued == 1)
+            self.assertEqual((app.entered, g.inflight, g.queued), (4, 4, 1))
+            blk.set()
+            return await asyncio.gather(*tasks)
+        res = asyncio.run(go())
+        self.assertEqual([r.status for r in res], [200] * 5)
+        self.assertEqual((g.inflight, g.queued, app.entered), (0, 0, 5))
+        waits = [int(re.search(r"wait_ms=(\d+)", ln).group(1)) for ln in logs.lines]
+        self.assertEqual(len(waits), 5)
+
+    def test_NEGATIVE_the_13th_gets_503_busy_with_retry_after(self):
+        g, app, v, logs = self.mk(pre_auth_cap=1000, bucket_cap=1000, global_cap=1000)
+        blk = Blocker()
+        app.block = blk
+
+        async def go():
+            tasks = [asyncio.ensure_future(_one(g)) for _ in range(12)]
+            await _until(lambda: app.entered >= 4 and g.queued == 8)
+            self.assertEqual((g.inflight, g.queued), (4, 8))
+            thirteenth = await _one(g)
+            blk.set()
+            return thirteenth, await asyncio.gather(*tasks)
+        thirteenth, res = asyncio.run(go())
+        self.assertEqual(thirteenth.status, 503)
+        self.assertEqual(thirteenth.json(), {"error": "busy"})
+        self.assertTrue(thirteenth.headers["retry-after"].isdigit())
+        self.assertEqual([r.status for r in res], [200] * 12)
+        self.assertEqual(app.entered, 12)
+        self.assertEqual((g.inflight, g.queued), (0, 0))
+        self.assertEqual(sum("outcome=refused:busy" in ln for ln in logs.lines), 1)
         app.block = None
         self.assertEqual(request(g, rpc()).status, 200)
+
+    def test_NEGATIVE_an_expired_wait_is_503_busy_and_never_builds(self):
+        g, app, v, logs = self.mk(queue_wait=0.05)
+        blk = Blocker()
+        app.block = blk
+
+        async def go():
+            tasks = [asyncio.ensure_future(_one(g)) for _ in range(4)]
+            await _until(lambda: app.entered >= 4)
+            late = await _one(g)
+            blk.set()
+            await asyncio.gather(*tasks)
+            return late
+        late = asyncio.run(go())
+        self.assertEqual((late.status, late.json()), (503, {"error": "busy"}))
+        self.assertEqual(app.entered, 4)
+        self.assertEqual((g.inflight, g.queued), (0, 0))
+        self.assertIn("outcome=refused:busy", "\n".join(logs.lines))
+
+    def test_NEGATIVE_a_cancelled_waiter_frees_its_place(self):
+        g, app, v, logs = self.mk(pre_auth_cap=1000, bucket_cap=1000, global_cap=1000)
+        blk = Blocker()
+        app.block = blk
+
+        async def go():
+            tasks = [asyncio.ensure_future(_one(g)) for _ in range(12)]
+            await _until(lambda: app.entered >= 4 and g.queued == 8)
+            victim = tasks[-1]
+            victim.cancel()
+            await _until(lambda: g.queued == 7)
+            refill = asyncio.ensure_future(_one(g))             # takes the freed place: queued, not 503
+            await _until(lambda: g.queued == 8)
+            over = await _one(g)
+            blk.set()
+            others = await asyncio.gather(*tasks[:-1], refill)
+            return victim, over, others
+        victim, over, others = asyncio.run(go())
+        self.assertTrue(victim.cancelled() or isinstance(victim.result(), str))
+        self.assertEqual(over.status, 503)
+        self.assertEqual([r.status for r in others], [200] * 12)
+        self.assertEqual(app.entered, 12)
+        self.assertEqual((g.inflight, g.queued), (0, 0))
+        self.assertIn("outcome=refused:cancelled", "\n".join(logs.lines))
+
+    def test_NEGATIVE_a_client_that_disconnects_while_queued_frees_its_place_and_no_build_runs(self):
+        g, app, v, logs = self.mk(pre_auth_cap=1000, bucket_cap=1000, global_cap=1000)
+        blk = Blocker()
+        app.block = blk
+
+        async def go():
+            tasks = [asyncio.ensure_future(_one(g)) for _ in range(4)]
+            await _until(lambda: app.entered >= 4)
+            gone = asyncio.Event()
+            leaver = asyncio.ensure_future(_one(g, recv=HoldRecv(rpc(), release=gone)))
+            await _until(lambda: g.queued == 1)
+            stayer = asyncio.ensure_future(_one(g))
+            await _until(lambda: g.queued == 2)
+            gone.set()                                          # the client leaves while queued
+            await _until(lambda: leaver.done())
+            self.assertEqual(g.queued, 1)
+            blk.set()
+            return await leaver, await stayer, await asyncio.gather(*tasks)
+        left, stayed, firsts = asyncio.run(go())
+        self.assertIsNone(left.status)                          # nothing sent to a client that is gone
+        self.assertEqual(stayed.status, 200)
+        self.assertEqual([r.status for r in firsts], [200] * 4)
+        self.assertEqual(app.entered, 5)                        # the leaver never reached the app
+        self.assertEqual((g.inflight, g.queued), (0, 0))
+        self.assertEqual(sum("outcome=refused:client_disconnect" in ln for ln in logs.lines), 1)
+
+    def test_a_disconnect_and_a_grant_together_disconnect_wins_and_the_slot_moves_on(self):
+        g, app, v, logs = self.mk()
+        g._inflight = g.cfg.max_inflight                       # every slot held by a caller outside this test
+
+        async def go():
+            gone = asyncio.Event()
+            leaver = asyncio.ensure_future(_one(g, recv=HoldRecv(rpc(), release=gone)))
+            await _until(lambda: g.queued == 1)
+            stayer = asyncio.ensure_future(_one(g))
+            await _until(lambda: g.queued == 2)
+            gone.set()
+            g._release()                                        # grant to the leaver in the same loop turn
+            await _until(lambda: leaver.done())
+            return await leaver, await stayer
+        left, stayed = asyncio.run(go())
+        self.assertIsNone(left.status)
+        self.assertEqual(stayed.status, 200)
+        self.assertEqual(app.entered, 1)
+        self.assertEqual((g.inflight, g.queued), (g.cfg.max_inflight - 1, 0))
+
+    def test_a_message_received_while_queued_is_handed_to_the_app(self):
+        app = App(second_receive=True)
+        g, _, v, _ = self.mk(app=app)
+        g._inflight = g.cfg.max_inflight
+
+        async def go():
+            gone = asyncio.Event()
+            t = asyncio.ensure_future(_one(g, recv=HoldRecv(rpc(), release=gone, after={"type": "http.disconnect",
+                                                                                         "marker": "late"})))
+            await _until(lambda: g.queued == 1)
+            g._release()                                        # the slot wins first …
+            await _until(lambda: app.entered == 1 or len(app.bodies) == 1)
+            gone.set()                                          # … then the pending receive() resolves
+            return await t
+        r = asyncio.run(go())
+        self.assertEqual(r.status, 200)
+        self.assertEqual(app.second, [{"type": "http.disconnect", "marker": "late"}])
+
+    def test_NEGATIVE_a_queued_call_never_skips_auth_or_the_buckets(self):
+        g, app, v, _ = self.mk(verify=Verify(exc=StubRefusal("jwt_missing", 401)))
+        g._inflight = g.cfg.max_inflight                        # full: a call that got past auth would queue
+        self.assertEqual(request(g, rpc()).status, 401)
+        self.assertEqual((g.queued, app.calls), (0, 0))
+        g2, app2, v2, _ = self.mk(bucket_cap=1)
+        g2._inflight = g2.cfg.max_inflight
+        g2._take_principal("user:0123456789")                  # the principal's one token is gone
+        self.assertEqual(request(g2, rpc()).status, 429)
+        self.assertEqual((g2.queued, app2.calls), (0, 0))
+        g3, app3, v3, _ = self.mk()
+        g3._inflight = g3.cfg.max_inflight
+        self.assertEqual(request(g3, rpc("tools/call", {"name": "set_alert"})).status, 400)
+        self.assertEqual((g3.queued, app3.calls), (0, 0))
+
+    def test_the_audit_line_carries_wait_ms(self):
+        g, app, v, logs = self.mk()
+        request(g, rpc())
+        self.assertRegex(logs.lines[-1], r" ms=\d+ wait_ms=0 resp_bytes=\d+$")
 
     def test_slot_frees_after_app_error(self):
         g, app, v, logs = self.mk(app=App(raise_exc=RuntimeError("ZZTOP")))
@@ -758,7 +957,7 @@ class Audit(GuardTestBase):
         request(g, rpc("tools/call", {"name": "list_setups", "arguments": {"board": "ZZTOP", "who": EMAIL}}))
         line = logs.lines[-1]
         self.assertRegex(line, r"^mcp_http rid=[0-9a-f]{8} principal=user:abcdef0123 rpc=tools/call "
-                               r"tool=list_setups http=200 outcome=ok ms=\d+ resp_bytes=\d+$")
+                               r"tool=list_setups http=200 outcome=ok ms=\d+ wait_ms=\d+ resp_bytes=\d+$")
         self._assert_clean(line)
 
     def test_refused_lines_clean(self):
@@ -850,6 +1049,31 @@ class Config(unittest.TestCase):
                           c.global_refill, c.max_inflight, c.verify_workers, c.mcp_path, c.health_path,
                           c.allowed_origins),
                          (65536, 20, 10.0, 20, 0.5, 60, 2.0, 4, 2, "/mcp", "/healthz", ()))
+
+    def test_queue_defaults_and_env_names(self):
+        c = G.GuardConfig(tool_names=TOOLS)
+        self.assertEqual((c.max_queue, c.queue_wait), (8, 20.0))
+        self.assertEqual(G.ENV_KEYS["MCP_HTTP_MAX_QUEUE"], ("max_queue", int))
+        self.assertEqual(G.ENV_KEYS["MCP_HTTP_QUEUE_WAIT"], ("queue_wait", float))
+        e = G.GuardConfig.from_env({"MCP_HTTP_MAX_QUEUE": "3", "MCP_HTTP_QUEUE_WAIT": "2.5"}, tool_names=TOOLS)
+        self.assertEqual((e.max_queue, e.queue_wait), (3, 2.5))
+        self.assertLess(c.max_inflight + c.max_queue, 16)        # under uvicorn limit_concurrency (http.UVICORN_KW)
+
+    def test_NEGATIVE_bad_queue_values(self):
+        for kw in ({"max_queue": 0}, {"max_queue": True}, {"queue_wait": 0}, {"queue_wait": float("nan")}):
+            with self.assertRaises(ValueError, msg=kw):
+                G.GuardConfig(tool_names=TOOLS, **kw)
+        bad = G.GuardConfig.from_env({"MCP_HTTP_MAX_QUEUE": "-1", "MCP_HTTP_QUEUE_WAIT": "inf"}, tool_names=TOOLS)
+        self.assertEqual((bad.max_queue, bad.queue_wait), (8, 20.0))
+
+    def test_NEGATIVE_no_asyncio_primitive_is_created_in_init(self):
+        tree = ast.parse(MODULE.read_text())
+        init = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "__init__"
+                    and any(isinstance(a, ast.arg) and a.arg == "verify" for a in n.args.args))
+        src = ast.get_source_segment(MODULE.read_text(), init)
+        self.assertIn("self._waiters", src)
+        for prim in ("asyncio.", "Event(", "Queue(", "Semaphore(", "Condition(", "create_future"):
+            self.assertNotIn(prim, src)
 
     def test_tool_names_required(self):
         with self.assertRaises(TypeError):

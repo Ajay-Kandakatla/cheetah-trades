@@ -14,11 +14,14 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
 
 ## 1. What it is
 
-- It serves **three read-only tools**: `list_setups`, `get_setup`, `source_status`.
+- It serves **eight read-only tools** (three until 2026-12-24 evening, §8): `list_setups`, `get_setup`,
+  `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`, `get_breakout_history`,
+  `list_board`.
 - It is **not an order path**. It has no write tool and no scan trigger.
 - It serves **no live price**.
-- It **never calls the api**. It reads the Gajjala and Luk boards as they are stored in Mongo.
-- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same three tools
+- It **never calls the api** and never starts a scan. It reads the Gajjala and Luk boards, their stored events and
+  the lists as they are stored in Mongo.
+- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same eight tools
   over Streamable HTTP on `127.0.0.1:8765` behind Cloudflare Access (`docs/mcp_remote_http.md`).
 - Each Claude Code session starts its own short-lived container (`docker compose run --rm`).
   The container ends when the session closes stdin.
@@ -27,7 +30,7 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
 
 ## 2. Tool schemas
 
-### 2.1 The envelope (one shape for all three tools)
+### 2.1 The envelope (one shape for every tool)
 
 ```
 { "schema_version": "1", "tool": str, "as_of": "<UTC ISO, server clock at serve>", "status": STATUS,
@@ -55,7 +58,10 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
   - "pass age is computed by this server at serve time".
 - NaN and ±Inf become `null`. Datetimes become ISO UTC strings.
 - Output must pass `json.dumps(allow_nan=False)`.
-- **Size cap:** at most 200 KB of serialized `data`. Over the cap, drop cards from the end and set `coverage.truncated_n`.
+- **Size cap (2026-12-24 evening, §8.4):** at most 24,000 B of serialized `data`, and the whole HTTP body ≤ 60,000 B.
+  A list that does not fit ends its page at the cut and `next_cursor` goes on from there, so nothing is lost.
+  (Until then: 200 KB, and cards past the cap were dropped with `coverage.truncated_n`.)
+- `schema_version` is `"2"` from §8 (the eight tools).
 
 ### 2.2 How every tool runs
 
@@ -166,7 +172,9 @@ The exact `data` keys of `source_status` are whatever `backend/mcp_rs/tools.py` 
   - A builder path that opens its own `MongoClient` uses `MONGO_URL`. The server sets `MONGO_URL` to the
     read-only URL inside its own process once `MCP_MONGO_URL` is set.
   - Mac `sshd` must be on for the Ubuntu path. That is a new listening service on the Mac (**HIS CALL**).
-  - At most 2 server containers run at once (the wrapper cap). The cap is best-effort: a race can start one extra.
+  - At most 2 server containers run at once (the wrapper cap). Since 2026-12-24 evening (§8.6) the cap is real on
+    the Mac: a lock slot is taken before the count. On a machine without `/usr/bin/lockf` (the Ubuntu box) it is the
+    count only, and a race can still start one extra there.
 
 ---
 
@@ -316,3 +324,96 @@ A `$` breaks the compose `.env` substitution, and `@ : / ? #` need URL-encoding.
   `docker run --rm --entrypoint pip cheetah-mcp:latest freeze` (the mcp closure only) in a separate change.
 - **Rollback:** `claude mcp remove --scope local pounce-ro`, delete the authorized_keys line,
   `docker image rm cheetah-mcp:latest`.
+
+---
+
+## 8. 2026-12-24 (evening): execution + research context — eight tools
+
+Ajay, 2026-12-24, after the first ChatGPT session: the agent needs the signal history (a card that rolled forward
+lost its A+ plan), the context around an entry, the ticker's breakouts and the other lists, without 503s and without
+an 80 KB reply. Spec: `mcp-ctx` (session scratchpad), packages WP-1 … WP-6.
+
+Still: **read-only**, no order / alert / push / seat / broker tool, **no live prices, no orders**, never a scan from a
+read, the `ReadColl` allow-list and the read-only guard unchanged.
+
+### 8.1 The eight tools
+
+| Tool | Arguments | What a missing row does NOT mean |
+|---|---|---|
+| `list_setups` | `board, sub="", limit, cursor="", side=""` | a name not listed was not necessarily screened (see `coverage`) |
+| `get_setup` | `board, sub, symbol, cursor=""` | `not_on_board` is not "not screened". **The first reply has no bars; follow `next_cursor` for them.** |
+| `source_status` | none | runs no scan; it reads the stored pass docs |
+| `list_signal_events` | `since, strategy="all", types="", symbol="", limit=20, cursor=""` | a missing event is not proof nothing happened: `coverage.not_stored` lists what is never stored |
+| `get_entry_context` | `symbol, strategy, setup=""` | `no_data` = not read by this scanner today, not a no-signal; `quote` is always null (no quote source here) |
+| `get_ticker_context` | `symbol, section="summary", cursor=""` | news covers medical catalysts and the overnight watch only; absence is not no news |
+| `get_breakout_history` | `symbol, cursor=""` | none listed = none in the stored window; `institutional` is a volume label, not ownership |
+| `list_board` | `board, limit=20, cursor=""` | `no_data` (nothing stored, e.g. Stock Fessor never ran) is never `empty` |
+
+- `list_setups` subs: the tool schema lists them per board, built from `GC` / `LC` through `tools.served_subs`;
+  `luk/track_record` is served (`side` = `long` default / `short`, only there). The board's own label also works
+  (`Bull Flag` → `bull_flag`). An unknown word → `unknown_sub` with `error.allowed` and `error.did_you_mean`; the
+  word is never echoed or logged.
+- `list_signal_events`: `strategy` ∈ `all | gajjala | luk | luk_long | luk_short | stockfessor`; `types` ∈ `aplus,
+  aplus_again, aplus_not_rung, potential, potential_again, stopped, exit, setup_invalid, state_change`; empty = all but
+  `setup_invalid` and `state_change`. `setup_invalid` = a setup that failed before or after a signal, **not a
+  stop-out**; ask for it by name. `since` filters on when the event was published, else detected — not on the bar
+  time. `limit` 1..100.
+- `get_entry_context`: `strategy` ∈ `gajjala | luk_long | luk_short | stockfessor`.
+- `get_ticker_context`: `section` ∈ `summary | daily_bars | weekly_bars` (the bar sections page).
+- `list_board`: `board` ∈ `stockfessor | dual_momentum | explosive_growth`.
+
+### 8.2 `no_data`
+A new status, not an error: the source has nothing stored for this question. Its note: "nothing stored — this is not
+a no-signal". `empty` still means a valid read with zero rows. Every null field has a `null_reasons` entry (in a list:
+one entry per field, not per row).
+
+### 8.3 Cursors and events
+- Every list answers `page = {limit, returned_n, total_n, has_more, next_cursor}`. Pass `next_cursor` back unchanged.
+  A cursor carries no authority and is strictly checked: a tampered or foreign one → `bad_argument` `bad_cursor`,
+  changed filters → `cursor_mismatch`, a board that moved on → `cursor_expired` ("start again without a cursor").
+  A page never mixes two passes or two builds.
+- **Dedupe events by `event_id`.** A Luk regrade can send the same exit again with the same id; ids never use a list
+  position. An entry the scanner itself overwrote in an overlapping write is lost in the store too.
+- `list_signal_events` always returns `next_cursor`, also at the end, so an agent can poll with it; `has_more` says
+  whether to call again now. Late writes (up to 900 s) are returned once, never lost. If too many events share the
+  overlap window → `overlap_too_large` with `retry_after_sec`, and the same cursor stays valid.
+
+### 8.4 Bars: closed, partial, `closed_basis`
+- A daily bar is **closed** only when the record was written at least the settle time after that day's close
+  (13:00 ET on a half day). Otherwise it is served apart as `partial: true, partial_as_of`, today or an earlier day.
+- `closed_basis` beside every last closed bar: `written_after_close` (that bar is the record's last bar and passes
+  the rule) or `not_provable` (a later bar re-stamped the record; the bar is normally corrected the next day but the
+  store does not say so). A `not_provable` bar is never called final.
+- Breakouts and Dual Momentum keep the partial bar so their numbers equal the app's page, and say so.
+
+### 8.5 Readers and egress
+- Readers that used to open their own Mongo client (short interest, the price cache) get the process's read-only
+  handle; a write through it is still refused and faults the call.
+- **Egress is refused.** A reader that tries to fetch from the network (a cache miss) is refused and recorded; the
+  reply says "{n} reader(s) tried to fetch; refused". No provider keys are in the container.
+
+### 8.6 The stdio cap is real (Mac)
+`scripts/mcp_stdio.sh` takes one of 2 lock slots (`/usr/bin/lockf -s -t 0` on fd 9, in
+`${MCP_STDIO_LOCK_DIR:-/tmp/pounce-mcp-<uid>}`, mode 700, refused with exit 77 if it is not a directory this user
+owns) before it counts running servers. The final `exec` keeps fd 9, so the slot is held until that server ends.
+No slot → exit 75. **Effect: the 3rd and 4th Claude Code session are refused** (4 were open on 12-24). Without
+`/usr/bin/lockf` (the Ubuntu box) only the count check runs, as before. The HTTP queue is in
+`docs/mcp_remote_http.md` §9.
+
+### 8.7 Acceptance run (real Mongo, read-only, throwaway container)
+
+```bash
+docker run --rm -i --cpus 1 -m 512m --network cheetah-market-app_default -v /Users/ajay/clinet-test/.wt-mcp-ctx/backend/mcp_rs:/app/mcp_rs:ro -v /Users/ajay/clinet-test/.wt-mcp-ctx/backend/chart_maps:/app/chart_maps:ro -e MONGO_URL=mongodb://mongo:27017 -e MONGO_DB=cheetah -e TZ=America/New_York cheetah-mcp:latest python - --date 2026-12-24 < /Users/ajay/clinet-test/.wt-mcp-ctx/scripts/mcp_ctx_acceptance.py
+```
+
+- It prints `PASS` / `FAIL` / `SKIP` per check (A1 … A15 of the spec) and exits non-zero on any FAIL. It never writes.
+- A3 (XERS breakouts) also prints `A3_DIGEST {…}`. The same digest from the app's own function, run in the api
+  container (sub-second; the UI runs the same call):
+
+```bash
+docker exec -i -w /app cheetah-market-app-api-1 python - --api-xers < /Users/ajay/clinet-test/.wt-mcp-ctx/scripts/mcp_ctx_acceptance.py
+```
+
+  The two `A3_DIGEST` lines must be equal. He compares the screen once.
+- `gajjala_reads` / `luk_reads` keep 14 days, so A6 and A7 need a run by about 2027-01-06. A1, A2 and A8 do not
+  expire. The frozen unit fixtures prove the same cases without live data.

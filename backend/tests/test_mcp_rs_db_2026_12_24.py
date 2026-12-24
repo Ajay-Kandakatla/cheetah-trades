@@ -303,3 +303,129 @@ def test_read_store_luk_keeps_the_refused_names_refused():
     for n in LS.REFUSED:
         with pytest.raises(RuntimeError):
             st.coll(n)
+
+
+# ── SPEC v2 mcp-ctx 2026-12-24 (package db) ───────────────────────────────────────────────────────────────────────
+def test_the_egress_log_counts_toward_the_orphan_cap():
+    lg = D.ReadLog(cap=3)
+    lg.egress_attempt("requests")
+    lg.refuse("c", "drop")
+    lg.stray_client()
+    lg.egress_attempt("requests")
+    assert lg.egress == [{"kind": "requests"}] and lg.dropped == 1
+
+
+def test_a_calls_egress_log_is_kind_only():
+    lg = D.ReadLog()
+    lg.egress_attempt(D.EGRESS_FETCH)
+    assert lg.egress == [{"kind": "sepa.prices._fetch_one"}]
+
+
+def test_lazy_read_coll_opens_no_client_until_a_read():
+    fac = F.Factory(db=F.fake_db({"price_cache": [{"_id": 1, "symbol": "AAA"}]}))
+    acc = D.Accessor(factory=fac)
+    c = D.LazyReadColl("price_cache", acc.read_db())
+    assert fac.made == []
+    lg = D.ReadLog()
+    acc.read_db(lg)
+    assert c.find_one({"symbol": "AAA"}) == {"_id": 1, "symbol": "AAA"}
+    assert len(fac.made) == 1 and lg.n_reads == 1
+
+
+@pytest.mark.parametrize("op", ["update_one", "create_index", "drop", "aggregate"])
+def test_NEGATIVE_lazy_read_coll_refuses_like_read_coll(op):
+    fac = F.Factory()
+    acc = D.Accessor(factory=fac)
+    c = D.LazyReadColl("price_cache", acc.read_db())
+    lg = D.ReadLog()
+    acc.read_db(lg)
+    with pytest.raises(PermissionError):
+        getattr(c, op)({})
+    with pytest.raises(PermissionError):
+        c.anything = 1
+    assert lg.refused == [{"coll": "price_cache", "op": op}, {"coll": "price_cache", "op": "anything"}]
+    assert fac.db.write_calls() == []
+
+
+def test_NEGATIVE_lazy_read_coll_with_no_database_is_a_fault_and_retries():
+    fac = F.Factory(raise_on_make=ConnectionRefusedError("down"))
+    acc = D.Accessor(factory=fac)
+    c = D.LazyReadColl("price_cache", acc.read_db())
+    lg = D.ReadLog()
+    acc.read_db(lg)
+    with pytest.raises(LookupError):
+        c.find_one({})
+    assert lg.faults == [{"coll": "price_cache", "op": "handle", "error_class": "ConnectionRefusedError"},
+                         {"coll": "price_cache", "op": "find_one", "error_class": "NoHandle"}]
+    fac.raise_on_make = None
+    assert c.find_one({}) is None and lg.n_reads == 1
+
+
+# ── the fakes take pymongo's sort= / limit= (spec v2 §6 frozen interface, C28) ───────────────────────────────────
+def _coll(docs):
+    return F.fake_db({"c": docs})["c"]
+
+
+DOCS = [{"_id": 1, "a": 2, "b": "x"}, {"_id": 2, "a": 1, "b": "y"}, {"_id": 3, "b": "x"},
+        {"_id": 4, "a": 3, "b": "y"}, {"_id": 5, "a": None, "b": "x"}]
+
+
+def test_fake_find_sorts_ascending_with_missing_and_none_first():
+    assert [d["_id"] for d in _coll(DOCS).find({}, sort=[("a", 1)])] == [3, 5, 2, 1, 4]
+
+
+def test_fake_find_sorts_descending_and_limits():
+    assert [d["_id"] for d in _coll(DOCS).find({}, sort=[("a", -1)], limit=2)] == [4, 1]
+
+
+def test_fake_find_multi_key_mixed_directions():
+    got = [d["_id"] for d in _coll(DOCS).find({}, sort=[("b", 1), ("a", -1)])]
+    assert got == [1, 3, 5, 4, 2] or got == [1, 5, 3, 4, 2]
+    assert got[0] == 1 and got[3:] == [4, 2]
+
+
+def test_fake_find_sort_by_a_dotted_path_and_datetimes_with_mixed_offsets():
+    from datetime import datetime, timedelta, timezone
+    et = timezone(timedelta(hours=-5))
+    docs = [{"_id": "a", "s": {"t": datetime(2026, 12, 24, 11, 0, tzinfo=et)}},      # 16:00Z
+            {"_id": "b", "s": {"t": datetime(2026, 12, 24, 15, 30, tzinfo=timezone.utc)}},
+            {"_id": "c", "s": {"t": datetime(2026, 12, 24, 15, 45)}}]                # naive = UTC
+    assert [d["_id"] for d in _coll(docs).find(sort=[("s.t", 1)])] == ["b", "c", "a"]
+
+
+def test_fake_find_one_takes_sort():
+    c = _coll(DOCS)
+    assert c.find_one({"b": "y"}, sort=[("a", -1)])["_id"] == 4
+    assert c.find_one({"b": "y"}, sort=[("a", 1)])["_id"] == 2
+    assert c.find_one({"b": "z"}, sort=[("a", 1)]) is None
+
+
+def test_fake_find_without_sort_or_limit_is_unchanged():
+    assert [d["_id"] for d in _coll(DOCS).find({"b": "x"})] == [1, 3, 5]
+    assert [d["_id"] for d in _coll(DOCS).find({}, limit=0)] == [1, 2, 3, 4, 5]
+    assert [d["_id"] for d in _coll(DOCS).find({}, limit=-2)] == [1, 2]
+
+
+def test_fake_find_accepts_a_bare_key_and_a_single_pair():
+    assert [d["_id"] for d in _coll(DOCS).find({}, sort="a")][:2] == [3, 5]
+    assert [d["_id"] for d in _coll(DOCS).find({}, sort=("a", -1))][0] == 4
+
+
+@pytest.mark.parametrize("bad", [[("a", 0)], [("a", "asc")]])
+def test_NEGATIVE_fake_find_rejects_a_bad_sort_direction(bad):
+    with pytest.raises(ValueError):
+        _coll(DOCS).find({}, sort=bad)
+
+
+def test_NEGATIVE_fake_find_rejects_an_unknown_keyword():
+    with pytest.raises(TypeError):
+        _coll(DOCS).find({}, skip=1)
+
+
+def test_fake_sort_and_limit_pass_through_read_coll():
+    rdb = _rdb(F.fake_db({"c": DOCS}))
+    lg = D.ReadLog()
+    rdb.bind(lg)
+    assert [d["_id"] for d in rdb["c"].find({}, sort=[("a", -1)], limit=1)] == [4]
+    assert rdb["c"].find_one({}, sort=[("a", 1)])["_id"] == 3
+    assert lg.n_reads == 2

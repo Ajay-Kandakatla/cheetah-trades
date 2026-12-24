@@ -92,7 +92,7 @@ def test_no_create_index_and_no_write_ever_on_every_tool(logs):
     assert [e["status"] for e in out] == ["ok", "empty", "ok", "ok", "ok", "ok", "ok"]
     for e in out:
         json.dumps(e, allow_nan=False)
-        assert e["schema_version"] == "1" and e["limits"] == list(E.LIMITS)
+        assert e["schema_version"] == "2" and e["limits"] == list(E.LIMITS)   # CHANGED 2026-12-24 (SPEC v2 §2: "2")
 
 
 @pytest.mark.parametrize("name,args", CALLS)
@@ -148,7 +148,9 @@ def test_NEGATIVE_owner_live_today_variant_keys_are_bad_arguments_with_zero_db_c
 # ── subs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_served_subs_are_the_constants():
     assert T.served_subs("gajjala") == tuple(GC.SETUPS) + (GC.POTENTIAL_SUB,)
-    assert T.served_subs("luk") == tuple(LC.SETUPS) + (LC.LUK_SHORT_SUB,)
+    # CHANGED 2026-12-24 (SPEC v2 §3.3: "luk/track_record served"); T.LUK_TRACK_SUB == LT.TRACK_SUB is pinned in
+    # tests/test_mcp_ctx_core_2026_12_24.py
+    assert T.served_subs("luk") == tuple(LC.SETUPS) + (LC.LUK_SHORT_SUB, T.LUK_TRACK_SUB)
     assert T.real_subs("gajjala") == frozenset({k for k, _e, _l in GC.SUBS} | {GC.PAST_APLUS_SUB, GC.STOCKFESSOR_SUB})
     assert T.real_subs("luk") == frozenset(k for k, _e, _l in LC.SUBS)
 
@@ -374,19 +376,22 @@ def test_NEGATIVE_non_dict_arguments_are_a_bad_argument():
     assert fac.made == []
 
 
+# CHANGED 2026-12-24 (SPEC v2 §2.7 "Past 80: build the full list once and page over it"): `limit` is the PAGE size
+# (data.page.limit); the builder gets the full-list ceiling as `limit` and `limit_max`.
 @pytest.mark.parametrize("limit,want", [(24.0, 24), (1, 1), (GC.TILE_LIMIT_MAX, GC.TILE_LIMIT_MAX)])
 def test_a_whole_float_limit_counts_and_the_edges_pass(limit, want):
     gt = Spy(_gt())
     with F.runtime(gt_build=gt):
         env = T.list_setups(board="gajjala", sub="bull_flag", limit=limit)
-    assert env["coverage"]["limit"] == want and gt.calls[0][1]["limit"] == want
+    assert env["data"]["page"]["limit"] == want
+    assert gt.calls[0][1]["limit"] == T.FULL_LIST_MAX and gt.calls[0][1]["limit_max"] == T.FULL_LIST_MAX
 
 
 def test_the_default_limit_is_the_constant():
     gt = Spy(_gt())
     with F.runtime(gt_build=gt):
-        T.list_setups(board="gajjala", sub="bull_flag")
-    assert gt.calls[0][1]["limit"] == GC.TILE_LIMIT_DEFAULT
+        env = T.list_setups(board="gajjala", sub="bull_flag")
+    assert env["data"]["page"]["limit"] == GC.TILE_LIMIT_DEFAULT
 
 
 def test_the_symbol_is_stripped_and_upper_cased():
@@ -399,13 +404,17 @@ def test_the_symbol_is_stripped_and_upper_cased():
 
 # ── get_setup ─────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_get_setup_present_is_ok_with_the_slim_card_and_the_full_tile():
+    # CHANGED 2026-12-24 (SPEC v2 §2.7 / §7 #7): the first reply has no series; the bars follow next_cursor.
     with F.runtime():
         env = T.get_setup(board="gajjala", sub="bull_flag", symbol="AAA")
+        nxt = T.get_setup(board="gajjala", sub="bull_flag", symbol="AAA", cursor=env["data"]["page"]["next_cursor"])
     assert env["status"] == "ok"
     card, tile = env["data"]["card"], env["data"]["tile"]
+    assert "bars" not in tile and env["data"]["series"]["frames"] == ["bars", "curves", "vol_avg"]
+    bars = nxt["data"]["series"]["bars"]
     assert card["symbol"] == "AAA" and card["setup"] == "bull_flag" and card["state"] == "aplus"
     assert card["trigger"] == tile["gajjala"]["trigger"] and card["stop"] == tile["gajjala"]["stop"]
-    assert card["last_closed_bar"] == {"t": tile["bars"][-1]["t"], "c": tile["bars"][-1]["c"], "frame": tile["tf"]}
+    assert card["last_closed_bar"] == {"t": bars[-1]["t"], "c": bars[-1]["c"], "frame": tile["tf"]}
 
 
 def test_NEGATIVE_get_setup_absent_is_not_on_board_with_the_note():
@@ -437,12 +446,18 @@ def test_the_short_cards_serve_their_side():
 
 
 def test_the_coverage_never_invents_a_known_number():
+    # CHANGED 2026-12-24 (SPEC v2 §2.1 `coverage` — "coverage filled"): the Luk fixture's pass doc is of the served
+    # session, so its stored numbers are served; the Gajjala fixture's pass doc stores no counts → null + reasons.
     with F.runtime():
         env = T.list_setups(board="luk", sub="")
         gg = T.list_setups(board="gajjala", sub="bull_flag")
     cov = env["coverage"]
-    assert (cov["capped_n"], cov["unscreened_n"], cov["coverage_known"]) == (None, None, False)
+    assert (cov["capped_n"], cov["screened_n"], cov["unscreened_n"], cov["universe_n"]) == (0, 1200, 37, 1237)
+    assert cov["coverage_known"] is True
     assert cov["cap"] == LC.LUK_SHORTLIST_MAX and cov["shown_n"] == len(env["data"]["cards"])
+    g = gg["coverage"]
+    assert (g["universe_n"], g["screened_n"], g["unscreened_n"], g["coverage_known"]) == (None, None, None, False)
+    assert gg["null_reasons"]["coverage.universe_n"] == "the pass doc stores no counts.rows"
     assert gg["coverage"]["cap"] is None and "coverage.cap" in gg["null_reasons"]
 
 
@@ -484,13 +499,22 @@ def test_live_keys_are_dropped_with_a_note():
 
 
 def test_the_size_cap_drops_cards_from_the_end_and_counts_them(monkeypatch):
+    # CHANGED 2026-12-24 (SPEC v2 §2.0 rule 4): a page that does not fit is cut and next_cursor continues from the
+    # cut, so nothing is lost (was: dropped and counted in truncated_n).
     with F.runtime():
         full = T.list_setups(board="luk", sub="")
-        monkeypatch.setattr(E, "DATA_CAP_BYTES", E.size_of({"cards": full["data"]["cards"][:1]}) + 5)
+        one = {"cards": full["data"]["cards"][:1], "page": full["data"]["page"]}
+        monkeypatch.setattr(E, "DATA_CAP_BYTES", E.size_of(one) + 5)
         env = T.list_setups(board="luk", sub="")
-    assert len(env["data"]["cards"]) == 1 and env["coverage"]["truncated_n"] == len(full["data"]["cards"]) - 1
-    assert env["data"]["cards"][0] == full["data"]["cards"][0]
-    assert E.size_of(env["data"]) <= E.DATA_CAP_BYTES
+        got = list(env["data"]["cards"])
+        cur = env["data"]["page"]["next_cursor"]
+        while cur:
+            nxt = T.list_setups(board="luk", sub="", cursor=cur)
+            got += nxt["data"]["cards"]
+            cur = nxt["data"]["page"]["next_cursor"]
+    assert len(env["data"]["cards"]) == 1 and env["data"]["page"]["has_more"] is True
+    assert [c["symbol"] for c in got] == [c["symbol"] for c in full["data"]["cards"]]
+    assert env["data"]["cards"][0]["symbol"] == full["data"]["cards"][0]["symbol"]
 
 
 def test_NEGATIVE_get_setup_over_the_cap_serves_the_card_without_the_tile(monkeypatch):
@@ -512,7 +536,9 @@ def test_source_status_reads_the_three_passes_with_limit_one(monkeypatch):
     assert [(r["board"], r["sub"]) for r in rows] == [("gajjala", GC.DEFAULT_SUB), ("luk", LC.DEFAULT_SUB),
                                                       ("luk", LC.LUK_SHORT_SUB)]
     assert all(kw["limit"] == 1 for _s, kw in gt.calls + lt.calls)
-    assert set(rows[0]) == {"board", "sub", "status", "error_code", "pass_at", "pass_age_sec", "stale", "window_open"}
+    # CHANGED 2026-12-24 (SPEC v2 §2.7: source_status adds the windows and coverage per board)
+    assert set(rows[0]) == {"board", "sub", "status", "error_code", "pass_at", "pass_age_sec", "stale", "window_open",
+                            "scanner_window_open", "trade_window_open", "coverage"}
     text = json.dumps(env)
     assert "entry_feed" not in text and "mongodb://" not in text and "dbname_marker_test" not in text
 
@@ -543,7 +569,8 @@ def test_get_setup_without_sub_reads_the_default_sub_as_its_schema_says():
     lt2 = Spy(_lt())
     with F.runtime(lt_build=lt2):
         b = T.get_setup(board="luk", sub="", symbol="AAA")
-    assert a["status"] == b["status"] == "ok" and a["data"] == b["data"]
+    pa, pb = a["data"].pop("page"), b["data"].pop("page")          # 2026-12-24: each first reply has its own build id
+    assert a["status"] == b["status"] == "ok" and a["data"] == b["data"] and pa["total_n"] == pb["total_n"]
     assert lt.calls[0][1].get("sub") == lt2.calls[0][1].get("sub")
 
 

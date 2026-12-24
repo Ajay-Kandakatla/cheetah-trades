@@ -7,7 +7,7 @@ Also: "I wanna give the MCO access too few apps", "Please setu pin cloudflare an
   One engine: `mcp_rs.http` calls `server.prepare_runtime()` and `server.build_server()`. No tool code is copied.
 - **Where:** compose service `mcp-http` (profile `mcp-http`, image `cheetah-mcp:latest`), published on
   `127.0.0.1:8765` only. The `pounce` tunnel reaches it on its own hostname, behind a Cloudflare Access app.
-- **Still read-only.** The same three tools, the same `ReadColl` allow-list, the same container hardening as `mcp`.
+- **Still read-only.** The same eight tools (three until 2026-12-24 evening, §9), the same `ReadColl` allow-list, the same container hardening as `mcp`.
 - **New subscription:** Cloudflare Zero Trust **Free** ($0 for fewer than 50 users; it asks for a payment card at
   onboarding, **HIS CALL**).
 - **Status after the build:** code and compose only. Nothing in Cloudflare, DNS, the tunnel, launchd or sshd is
@@ -64,7 +64,7 @@ Code:
 ### 2.3 What the guard allows
 Order inside one request: scope type → path → health → pre-auth bucket → JWT verify → per-principal and global buckets
 → method → Origin → Content-Type → body cap → strict JSON → JSON-RPC allow-list → tool name and argument shape →
-in-flight cap → the SDK → one audit line.
+in-flight cap → the FIFO queue → the SDK → one audit line.
 
 - Scope types: `lifespan` passes through. `websocket` is closed with code 1008 (and uvicorn runs `ws="none"`).
   Anything else is dropped.
@@ -74,7 +74,7 @@ in-flight cap → the SDK → one audit line.
   Anything else (`resources/read`, `prompts/get`, `logging/setLevel`, `sampling/*`, unknown) → 400, JSON-RPC `-32601`.
 - A batch (JSON array), a non-object, non-JSON, a duplicate key at any depth, or `NaN`/`Infinity` → 400.
 - `method` not a string → 400 / `-32600`. `params` not absent or an object → 400 / `-32602`.
-- `tools/call`: the name must be one of `list_setups`, `get_setup`, `source_status`, else 400 / `-32602`
+- `tools/call`: the name must be one of the eight tools (`tools.TOOL_ARGS`, §9), else 400 / `-32602`
   `unknown_tool`. `arguments` must be absent or an object, else 400 / `-32602` `bad_arguments`. It never reaches the SDK.
 
 ### 2.4 Limits (all MINE, env-tunable, **HIS CALL**)
@@ -86,7 +86,8 @@ in-flight cap → the SDK → one audit line.
 | Per-principal bucket (right after auth) | burst 20, 0.5/s (30/min) | 429, `Retry-After` |
 | Global bucket (right after auth) | burst 60, 2/s | 429 |
 | Verifier thread pool | 2 threads (the guard's own) | |
-| In-flight POSTs | 4 | 503, `Retry-After: 5` |
+| In-flight POSTs | 4 | the call waits in the queue (next row) |
+| Queue over the in-flight cap (FIFO) | 8 calls, each waits at most 20 s | 503 `busy`, `Retry-After: 5` (queue full or wait expired) |
 | uvicorn `limit_concurrency` | 16 | 503 |
 | JWT leeway | 30 s | |
 | Cert cache | 1 h; unknown `kid` refetch at most once per 60 s; stale keys served up to 24 h more on fetch failure | 503 `certs_unavailable` |
@@ -97,7 +98,7 @@ One uvicorn worker only: the tool lock is per process.
 One line per request on stderr (docker json-file, `max-size 10m`, `max-file 3`). Nothing goes to Mongo.
 
 ```
-mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_name, or '-'> rpc=<allow-listed method|other|-> tool=<allow-listed tool|-> http=<code> outcome=<ok|refused:<code>> ms=<n> resp_bytes=<n>
+mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_name, or '-'> rpc=<allow-listed method|other|-> tool=<allow-listed tool|-> http=<code> outcome=<ok|refused:<code>> ms=<n> wait_ms=<n> resp_bytes=<n>
 ```
 
 - The guard's line never contains the email, the JWT, any header value, the body or argument values, a client ID in
@@ -107,6 +108,8 @@ mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_n
 - SDK warnings may contain Host/Origin values, which are not secrets (`Invalid Host header: %r`,
   `Invalid Origin header: %r`). V9 relies on them.
 - `mcp_rs.tools` keeps its own per-call line, so one call gives two lines, both secret-free.
+- `wait_ms` = the time the call spent in the queue (0 when a slot was free). A client that leaves while queued logs
+  `outcome=refused:client_disconnect` and no tool runs.
 
 ---
 
@@ -425,3 +428,34 @@ Authentication OAuth (DCR). Plus/Pro read-only custom MCP is **UNVERIFIED** (com
 13. P1: the PRIMARY tree back on a main that contains this change.
 14. A build stamp in `/healthz` (needs an `ARG` in `Dockerfile.mcp`): not built by default.
 15. `originRequest.access` in the ingress: on by default; out if V11 shows it breaking OAuth or service tokens.
+
+---
+
+## 9. 2026-12-24 (evening): eight tools, the queue, the reply size (spec mcp-ctx)
+
+His follow-ups #2 and #4 on the first ChatGPT session: 5 calls overlapped at 14:30:02.8 and the 5th got 503; one
+`get_setup` reply was 78,700 B in this log.
+
+- **Eight tools**, all read-only, served over HTTP and stdio from the same `server.build_server`:
+  `list_setups`, `get_setup`, `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`,
+  `get_breakout_history`, `list_board`. The schemas, `no_data`, cursors and `closed_basis` are in
+  `docs/mcp_read_only.md` §8. The guard's tool allow-list is still built from `tools.TOOL_ARGS`, so a ninth name is
+  refused until it is registered there. Health answers `"tools": 8`. **ChatGPT must refresh the connector** to see
+  the new tools.
+- **The queue** (code: `http_guard.Guard._acquire`). In-flight stays 4. A 5th call waits in one FIFO queue of 8, for at
+  most 20 s; only a full queue (the 13th call) or an expired wait gets 503 `busy`. The wait starts after auth, the
+  buckets and the body checks, so a queued call has already passed all of them. A released slot goes to exactly one
+  waiter. While a call waits, the guard also listens for the client leaving: a client that left gives up its place,
+  no tool runs, and the line says `refused:client_disconnect`. If the slot and the leave arrive together, the leave
+  wins and the slot moves on. Builds still run one at a time (the tool lock), so a bigger cap would not be faster.
+  4 + 8 stays under uvicorn's `limit_concurrency` 16.
+- `MCP_HTTP_MAX_QUEUE` / `MCP_HTTP_QUEUE_WAIT` exist in `ENV_KEYS` like the other limits, but
+  `docker-compose.yml` passes none of them, so **these names do nothing in production today**: the code defaults
+  are the live values.
+- **Reply size.** Serialized `data` ≤ 24,000 B, the whole HTTP body ≤ 60,000 B (it carries the envelope twice:
+  text + `structuredContent`). A list that does not fit ends its page early and `next_cursor` goes on from the cut.
+  `get_setup` sends the card first and the bars page by page.
+- **Acceptance** against real Mongo, read-only, in a throwaway container: `docs/mcp_read_only.md` §8.7.
+- **HIS CALLs** of this change: the spec's §7 (stored events on the live side, bid / ask, Stock Fessor's crontab
+  lines, the stdio cap, the queue numbers, the rate limit, the reply cap and the changed `get_setup`). Nothing here
+  needs an api or cron deploy: rebuild the `mcp` image and recreate `mcp-http`.
