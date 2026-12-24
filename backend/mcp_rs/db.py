@@ -379,15 +379,18 @@ def install_process_guards(acc: Accessor) -> Guards:
         if not getattr(real, "mcp_rs_refuser", False):
             acc.pin_client_class(real)
             refuser = _make_stray_refuser(acc._slot)
-            for mod in list(sys.modules.values()):
-                if mod is None or getattr(mod, "MongoClient", None) is not real:
+            home = getattr(real, "__module__", "")               # FIXED 2026-12-24 (live smoke): never the defining
+            for mod in list(sys.modules.values()):              # module — pymongo's own periodic executor calls
+                if mod is None or getattr(mod, "MongoClient", None) is not real:   # `MongoClient._process_periodic_tasks`
+                    continue                                    # through that module's global; replaced, every ping
+                if getattr(mod, "__name__", "") == home:        # failed with AttributeError (mongo_unreachable).
                     continue
                 try:
                     g.attrs.append((mod, "MongoClient", real))
                     setattr(mod, "MongoClient", refuser)
                 except Exception:                                   # noqa: BLE001
                     g.attrs.pop()
-            if pmc is not None and getattr(pmc, "MongoClient", None) is real:
+            if pmc is not None and getattr(pmc, "MongoClient", None) is real and pmc.__name__ != home:
                 g.attrs.append((pmc, "MongoClient", real))
                 pmc.MongoClient = refuser
     finder = _BanFinder()

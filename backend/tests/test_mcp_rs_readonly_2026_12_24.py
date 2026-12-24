@@ -306,3 +306,50 @@ def test_no_module_outside_mcp_rs_and_tests_calls_set_db():
                 if name == "set_db":
                     hits.append(str(p.relative_to(BACKEND)))
     assert hits == []
+
+
+# ── FIXED 2026-12-24 (live smoke after deploy): every ping answered mongo_unreachable ─────────────────────────────────
+# The guard also replaced `MongoClient` in pymongo's OWN defining module (pymongo.synchronous.mongo_client on 4.10).
+# pymongo's periodic executor calls `MongoClient._process_periodic_tasks(client)` through that module's global, so the
+# real client's background thread raised AttributeError and server selection never finished. Fakes hid it.
+def _true_pymongo_class():
+    import importlib
+    for name in ("pymongo.synchronous.mongo_client", "pymongo.mongo_client"):
+        try:
+            cls = getattr(importlib.import_module(name), "MongoClient", None)
+        except ImportError:
+            continue
+        if isinstance(cls, type) and cls.__module__ == name:
+            return cls
+    pytest.skip("no pymongo defining module found")
+
+
+def test_the_guard_never_replaces_the_client_in_pymongos_own_module(monkeypatch):
+    import pymongo
+    real = _true_pymongo_class()
+    monkeypatch.setattr(pymongo, "MongoClient", real)            # conftest swaps the top-level name; use the real one
+    monkeypatch.setattr(T, "_RT", T._RT)
+    had = {k: sys.modules.get(k) for k in ("portfolio", "portfolio.store")}
+    acc = D.Accessor(factory=F.Factory(db=F.board_db()))
+    g = D.install_process_guards(acc)
+    try:
+        home = sys.modules[real.__module__]
+        assert acc._client_cls is real
+        assert home.MongoClient is real                          # the fix: pymongo's own module keeps its class
+        assert getattr(pymongo.MongoClient, "mcp_rs_refuser", False) is True
+        client = real("mongodb://127.0.0.1:1", serverSelectionTimeoutMS=50, connect=False)
+        try:
+            home.MongoClient._process_periodic_tasks(client)     # what pymongo's executor thread calls
+        finally:
+            client.close()
+    finally:
+        g.undo()
+        for k, v in had.items():
+            if v is not None:
+                sys.modules[k] = v
+
+
+def test_NEGATIVE_a_stray_client_built_through_pymongo_top_level_is_still_refused(guarded):
+    import pymongo
+    with pytest.raises(RuntimeError, match="refused"):
+        pymongo.MongoClient("mongodb://127.0.0.1:1", connect=False)
