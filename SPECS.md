@@ -2080,6 +2080,7 @@ services. Repo: `https://github.com/Ajay-Kandakatla/cheetah-trades`.
 | `frontend` | `cheetah-frontend:latest` (from `frontend/Dockerfile`) | `0.0.0.0:5173 → 80` | nginx serves Vite build, reverse-proxies `/api/*` and `/ws` |
 | `depth` | `cheetah-depth:latest` (from `backend/Dockerfile.depth`) | — (api reaches `http://depth:8010` on the compose network) | 📖 IBKR order book (2026-11-29): read-only IB Gateway client, owner-only, FAKE FEED until `DEPTH_PROVIDER: ibkr`; see `docs/orderflow/depth_book.md` |
 | `mcp` | `cheetah-mcp:latest` (`backend/Dockerfile.mcp`, profile `mcp`) | — | read-only MCP over stdio; `docker compose run` per session; no env_file / ports |
+| `mcp-http` | `cheetah-mcp:latest` (no `build:`; the `mcp` build makes it; profile `mcp-http`) | `127.0.0.1:8765` (loopback only) | 🌐 remote read-only MCP over Streamable HTTP behind Cloudflare Access on its own tunnel hostname; the origin verifies `Cf-Access-Jwt-Assertion` itself; no env_file / volumes; start only with `--profile mcp-http up -d --no-deps mcp-http`. Long-lived: after any deploy that rebuilds `cheetah-api`, rebuild `mcp` and `up -d --no-deps --force-recreate mcp-http`. See `docs/mcp_remote_http.md` |
 
 ### Volumes
 - `mongo-data` — Mongo data dir.

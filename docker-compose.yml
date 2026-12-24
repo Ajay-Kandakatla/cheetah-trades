@@ -148,6 +148,57 @@ services:
       - mongo
     command: ["python", "-m", "mcp_rs.server"]
 
+  # 🌐 Remote read-only MCP over Streamable HTTP (2026-12-24, Ajay: "I need our data to be accessed by agents directly
+  # through MCP instead of APP whcih is too slow now"). Same image and same mcp_rs engine as `mcp`; no build here (the
+  # `mcp` build makes cheetah-mcp:latest). Published on 127.0.0.1:8765 ONLY; the pounce tunnel reaches it behind a
+  # Cloudflare Access app, and the origin verifies Cf-Access-Jwt-Assertion itself (docs/mcp_remote_http.md).
+  # NO env_file, NO volumes, no provider keys. Every Access value comes from the PRIMARY tree's root .env through
+  # ${X:-} interpolation; empty → /healthz configured:false and every MCP request 503 (fail closed).
+  # Start it ONLY with `--profile mcp-http up -d --no-deps mcp-http` (--no-deps: never recreate mongo, C1).
+  # Long-lived: after any deploy that rebuilds cheetah-api, rebuild `mcp` and `up -d --no-deps --force-recreate mcp-http`.
+  mcp-http:
+    profiles: ["mcp-http"]
+    image: cheetah-mcp:latest
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cheetah
+      TZ: America/New_York
+      MCP_MONGO_URL: ${MCP_MONGO_URL:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      MCP_HTTP_PORT: "8765"
+      MCP_HTTP_PUBLIC_HOST: ${MCP_HTTP_PUBLIC_HOST:-}
+      MCP_HTTP_ALLOWED_ORIGINS: ${MCP_HTTP_ALLOWED_ORIGINS:-}
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      MCP_HTTP_ALLOWED_EMAILS: ${MCP_HTTP_ALLOWED_EMAILS:-}
+      MCP_HTTP_ALLOWED_SVC_IDS: ${MCP_HTTP_ALLOWED_SVC_IDS:-}
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).status == 200 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["python", "-m", "mcp_rs.http"]
+
   frontend:
     build:
       context: ./frontend

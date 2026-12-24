@@ -109,7 +109,7 @@ def check_env(doc: dict) -> None:
 def check_invariants(doc: dict) -> None:
     """C9: invariants on the other services, so the auth branch's compose hunk never breaks this test."""
     for name, svc in doc["services"].items():
-        if name == "mcp":
+        if name in ("mcp", "mcp-http"):  # mcp-http shares the image; checked by test_mcp_http_compose_2026_12_24.py
             continue
         svc = svc or {}
         assert "mcp" not in (svc.get("profiles") or []), name

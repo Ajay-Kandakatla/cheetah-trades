@@ -112,14 +112,21 @@ def build_server(tools_impl=None) -> MCPServer:
     return srv
 
 
-def main(argv: Optional[list] = None) -> None:
-    logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+def prepare_runtime() -> None:
+    """The process set-up shared by stdio (`main`) and Streamable HTTP (`mcp_rs.http.main`) — moved here from `main`
+    (BUILD SPEC mcp-http 2026-12-24 §2.1), never copied: writable HOME, the one Accessor, the process guards (before
+    any builder import), the tools runtime."""
     from . import db as D
     from . import tools as T
     D.ensure_writable_home()
     acc = D.Accessor()
     D.install_process_guards(acc)
     T.set_runtime(T.Runtime(acc=acc))
+
+
+def main(argv: Optional[list] = None) -> None:
+    logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    prepare_runtime()
     build_server().run(transport="stdio")
 
 

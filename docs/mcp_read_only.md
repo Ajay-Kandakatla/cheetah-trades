@@ -3,10 +3,12 @@
 Ajay, 2026-12-23: "Yes to all lets build it.. Try to reduce external subscriptions for this".
 
 New external subscriptions: **none**. It uses Docker Desktop, compose and OpenSSH only.
-No Cloudflare Access, no hosted MCP, no auth service, no new domain.
+This stdio path needs no Cloudflare Access, no hosted MCP, no auth service and no new domain. The optional remote mode
+(2026-12-24) adds a Cloudflare Access app (Zero Trust Free) on its own hostname: `docs/mcp_remote_http.md`.
 
 Code: `backend/mcp_rs/` (server), `backend/Dockerfile.mcp` (image), `scripts/mcp_stdio.sh` (the one entry),
 service `mcp` in `docker-compose.yml` (profile `mcp`).
+Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see `docs/mcp_remote_http.md`.
 
 ---
 
@@ -16,7 +18,8 @@ service `mcp` in `docker-compose.yml` (profile `mcp`).
 - It is **not an order path**. It has no write tool and no scan trigger.
 - It serves **no live price**.
 - It **never calls the api**. It reads the Gajjala and Luk boards as they are stored in Mongo.
-- It runs over **stdio only**. There is no `/mcp` web endpoint and no port.
+- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same three tools
+  over Streamable HTTP on `127.0.0.1:8765` behind Cloudflare Access (`docs/mcp_remote_http.md`).
 - Each Claude Code session starts its own short-lived container (`docker compose run --rm`).
   The container ends when the session closes stdin.
 
