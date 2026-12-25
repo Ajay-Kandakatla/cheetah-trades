@@ -25,6 +25,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from tests import _sst_fixtures as FX
+from tests import split_market_fixture as MF
+from tests.split_market_fixture import put_market  # noqa: F401
 from sepa import deal_status as DS
 from sepa import eligibility as E
 from sepa.antonacci import build as AB
@@ -112,10 +114,11 @@ def _bill(value=TEST_BILL):
 def splits_on_file(syms):
     """Fixture updated 2026-12-25 (R2 refix): a good `si_share_basis` splits read (none on file) for every asked name,
     through the one shared reader (`sepa.dual_momentum.read_splits`), so each name's rows carry its per-name record.
-    The judge now blocks a name whose rows carry none (a plain `{}` reader = never looked up)."""
+    The judge now blocks a name whose rows carry none (a plain `{}` reader = never looked up). 2026-12-25: the proof is
+    the synthetic market-wide read, never the stored record."""
     from sepa import dual_momentum as DM
     return DM.read_splits(syms, db={SB.SPLITS_COLL: DM._Served([_split_doc(s) for s in syms]),
-                                    SSR_COLL: DM._Served([])})
+                                    SSR_COLL: DM._Served([])}, market=MF.market())
 
 
 def _split_doc(sym):
@@ -819,36 +822,38 @@ def test_the_default_splits_reader_is_the_record_carrying_one():
     assert AB.default_readers().splits is not SB.load_splits, "plain lists carry no record: every name blocked"
 
 
-def test_default_splits_reader_with_records_on_file_judges_the_names_as_before(W, monkeypatch):
+def test_default_splits_reader_with_the_market_read_on_file_judges_the_names_as_before(W, monkeypatch, put_market):  # noqa: F811,E501
+    """Pin updated 2026-12-25: the market-wide read is the proof; a name with no stored record (CART here) is judged."""
     base = W()
-    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES])
+    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES if s != "CART"])
+    put_market()
     r = W(splits=read)
     assert _elig(r) == _elig(base) and _elig(r), "same verdicts as the shared reader's fixture"
     assert _syms(r) == _syms(base) == ["CART"] and r["splits_reason"] is None
     assert len(coll.finds) == 1, "one read-only find"
 
 
-def test_NEGATIVE_default_splits_reader_blocks_a_name_never_looked_up(W, monkeypatch):
+def test_NEGATIVE_default_splits_reader_blocks_only_the_name_the_market_read_cannot_settle(W, monkeypatch, put_market):  # noqa: F811,E501
     base = _elig(W())
-    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES if s != "CART"])
+    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES])
+    put_market([("CART", "2026-12-21", 1, 2), ("CART", "2026-12-21", 1, 3)])
     r = W(splits=read)
     el = _u(r, "CART")["eligibility"]
-    assert el["status"] == E.BLOCKED and el["reasons"] == [E.SPLITS_NOT_READ]
+    assert el["status"] == E.BLOCKED and E.SPLITS_NOT_READ in el["reasons"]
     assert E.SPLITS_NOT_READ_TAG in el["tags"] and "CART" not in _syms(r)
     assert {k: v for k, v in _elig(r).items() if k != "CART"} == {k: v for k, v in base.items() if k != "CART"}
     assert len(coll.finds) == 1
 
 
-def test_NEGATIVE_a_good_status_that_does_not_cover_the_judged_days_blocks_the_card_with_the_plain_reason(W,
-                                                                                                          monkeypatch):
-    """Dot's record: status ok, read 12-20 .. 12-21, a later lookup failed. The name was never read before 12-20."""
-    dot = {"_id": "CART", "splits": {"status": "ok", "since": "2026-12-20", "read_at": "2026-12-21T15:00:00Z",
-                                     "rows": [], "error": "Timeout", "error_at": "2026-12-24T15:00:00Z"}}
-    read, _ = _default_splits(monkeypatch, [_split_doc("MOD"), dot])
+def test_NEGATIVE_with_no_market_read_on_file_good_old_records_block_every_card_with_the_plain_reason(W, monkeypatch):
+    """What runs live today: nothing sets the path, so the default reader proves no day and no card can show."""
+    from sepa import split_market_read as MR
+    monkeypatch.delenv(MR.ENV, raising=False)
+    read, _ = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES])
     r = W(splits=read)
     row = _u(r, "CART")
     assert row["eligibility"]["status"] == E.BLOCKED and row["eligibility"]["reasons"] == [E.SPLITS_NOT_READ]
-    assert "does not go back far enough: from 2026-12-20" in row["reason"] and "CART" not in _syms(r)
+    assert "old split record: its reader is not known to be complete" in row["reason"] and _syms(r) == []
 
 
 def _calendar(monkeypatch, mode):

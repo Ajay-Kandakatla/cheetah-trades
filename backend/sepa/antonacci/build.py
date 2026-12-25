@@ -7,7 +7,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     (spec §3.3 C20: SST's own hidden filters are switched off here; RS is shown, $20M is applied by eligibility).
   * the latest scan through `scanner.load_latest_shared` (the read SST already does; never mutated) for the
     industry / sector label, the Stockbee fields and the scan's volume read;
-  * `price_cache` through `sepa.short_term.bars.load` + `closed` (one find for the mapped ETFs and SPY, one for the
+  * `price_cache` through `sepa.short_term.bars.load` + `closed` (one find for the mapped ETFs, SPY and the funds of
+    the display-only "Trending funds" list (`fund_ranking`, 2026-12-25: nothing else here reads it), one for the
     stocks of qualifying industries); splits on file through `sepa.dual_momentum.read_splits` (ONE find; refix
     2026-12-25: its rows carry the evidence of which days were read, which the fail-closed shared judge needs. SST's
     plain `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
@@ -45,6 +46,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
+from sepa.antonacci import fund_ranking as FR
 from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
 
@@ -182,12 +184,23 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
         raise RuntimeError("no SEPA scan on file")
     imap = rd.imap()
     etfs = sorted({str(r["etf"]).upper() for r in imap.values() if r.get("etf")})
-    metas = rd.load(sorted(set(etfs) | {SPY})) or {}
+    try:
+        funds, funds_reason = FR.load_groups(), None
+    except (ValueError, OSError) as exc:                                 # a display list never sinks the board
+        funds, funds_reason = {}, f"fund list not read: {_safe(exc)}"
+    metas = rd.load(sorted(set(etfs) | {SPY} | set(funds))) or {}
     frames: Dict[str, Any] = {s: _closed(metas.get(s)) for s in set(etfs) | {SPY}}
     sessions, cal_src = calendar(session, frames.get(SPY))
     spy = M.series_momentum(SPY, frames.get(SPY), sessions)
     etf_states = {e: C.live_state(e, frames.get(e), sessions=sessions) for e in etfs}
     etf_mom = {e: (M.series_momentum(e, frames[e], sessions) if frames.get(e) is not None else None) for e in etfs}
+    # display only: its own key beside the view, so `candidates.assemble` (gates, cards, folds) never sees it
+    try:
+        fund_rows = FR.empty(funds_reason) if funds_reason else FR.rank(
+            funds, {f: _closed(metas.get(f)) for f in funds}, sessions=sessions, session=session, spy=spy, imap=imap)
+    except Exception as exc:                                             # noqa: BLE001 — named, never sinks the board
+        log.warning("antonacci: fund list not ranked: %s", type(exc).__name__)
+        fund_rows = FR.empty(f"fund list not ranked: {type(exc).__name__}", n=len(funds))
 
     stocks: Dict[str, dict] = {}
     no_label = 0
@@ -294,7 +307,8 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
                     "window": None if spy.window is None else {"start": spy.window.start.isoformat(),
                                                                "end": spy.window.end.isoformat(),
                                                                "last": spy.window.last.isoformat()}}}
-    return {"view": view, "frames": frames_kept, "sessions": sessions, "spy_series": spy, "bill": bill}
+    return {"view": view, "frames": frames_kept, "sessions": sessions, "spy_series": spy, "bill": bill,
+            "funds": fund_rows}
 
 
 def _dist(close, stop) -> Optional[float]:
@@ -387,7 +401,7 @@ _build_lock = threading.Lock()
 def _files_key() -> tuple:
     from sepa import deal_status as DS
     out = []
-    for p in (DS.DEALS_PATH, C.MAP_PATH, CAND.DEAL_CHECKS_PATH):
+    for p in (DS.DEALS_PATH, C.MAP_PATH, CAND.DEAL_CHECKS_PATH, FR.FUNDS_PATH):
         try:
             out.append(p.stat().st_mtime_ns)
         except OSError:
@@ -527,12 +541,43 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
             "bill": view["bill"], "spy": view["spy"], "splits_reason": view.get("splits_reason"),
             "sst": {"state": sst_state, "reason": sst_reason, "as_of": (entry or {}).get("as_of"),
                     "switches": "all off", "regime_passed": market.get("state")},
-            **board, "charts": charts,
+            **board, "charts": charts, "funds": copy.deepcopy(hv["funds"]),
             "info": {"rules": "Zarattini & Antonacci, close-based Keltner(20)/Donchian(20) entry, Keltner(40)/"
                               "Donchian(40) ratcheting stop, closed daily bars (Eq 3-7, 11, 12; p7-10)",
                      "caveat": PAPER_CAVEAT, "paper_scope": "Paper results apply to the paper's own 31 ETFs only.",
                      "volume": "no volume gate: recorded only", "stockbee": "raw fields; scores are house data",
                      "industry_filter": "off by default; when on a stock must also beat its industry ETF"}}
+
+
+# ── one fund's chart (2026-12-25, the "Trending funds" list) ──────────────────────────────────────────────────────
+def fund_chart_reply(symbol: str, *, now: Optional[datetime] = None, readers: Optional[Readers] = None) -> dict:
+    """The body of GET /sepa/antonacci/fund/{symbol} when the switch is on: the same daily chart the industry rows open.
+    Read lazily (only when a fund row is tapped), so the board reply does not carry it. Only a symbol of
+    `fund_groups.json`; any other is a named refusal and reads nothing. One cached find (the fund and SPY). Read-only."""
+    B, _, _, _ = _sst_modules()
+    now = now or datetime.now(timezone.utc)
+    sym = str(symbol or "").strip().upper()
+    try:
+        fund = FR.load_groups().get(sym)
+    except (ValueError, OSError) as exc:
+        return {"state": STATE_ERROR, "symbol": sym, "reason": f"fund list not read: {_safe(exc)}"}
+    if fund is None:
+        return {"state": "not_in_list", "symbol": sym, "text": FR.NOT_IN_LIST_TEXT.format(sym=sym or "?")}
+    session = _session_of(now)
+    if session is None:
+        return {"state": "no_chart", "symbol": sym, "text": f"No chart: {FR.SESSION_NOT_KNOWN}."}
+    rd = readers or default_readers()
+    try:
+        metas = rd.load(sorted({sym, SPY})) or {}
+    except B.BarsUnavailable as exc:
+        return {"state": STATE_ERROR, "symbol": sym, "reason": f"price store not readable: {_safe(exc)}"}
+    frame = _closed(metas.get(sym))
+    sessions, _ = calendar(session, _closed(metas.get(SPY)))
+    ch = None if frame is None else chart(sym, frame, sessions, role="etf",
+                                          mom_12_1=M.series_momentum(sym, frame, sessions).mom_12_1)
+    if ch is None:
+        return {"state": "no_chart", "symbol": sym, "text": FR.NO_BARS_TEXT.format(sym=sym)}
+    return {"state": STATE_READY, **fund, "as_of": session.isoformat(), "text": FR.TEXT, "chart": ch}
 
 
 # ── the timing tab (P5, 2026-12-25) ──────────────────────────────────────────────────────────────────────────────
@@ -764,6 +809,6 @@ def timing_reply(symbol: str, *, now: Optional[datetime] = None, readers: Option
 
 __all__ = ["build_reply", "heavy", "chart", "calendar", "Readers", "default_readers", "all_switches_off", "LEGEND",
            "STOCK_LEGEND", "CHANNEL_DISPLAY_ONLY", "CHANNEL_STOP_LEGEND_NAME", "stored_bill",
-           "SPY", "BASIS", "PAPER_CAVEAT", "timing_reply", "timing_bars", "timing_levels", "TIMING_FRAME",
+           "SPY", "BASIS", "PAPER_CAVEAT", "fund_chart_reply", "timing_reply", "timing_bars", "timing_levels", "TIMING_FRAME",
            "LEVELS_SOURCE", "TIMING_ONLY", "NOT_A_CARD_TEXT", "NO_BARS_TEXT", "FAILED_TEXT", "timing_axis",
            "timing_axis_end", "timing_frame_min", "daily_channel_stop_in_force", "HALF_DAY_EXT_CLOSE"]

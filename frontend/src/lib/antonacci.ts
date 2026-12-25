@@ -115,6 +115,18 @@ export type AntIndustryPublic = {
   entry_date?: string | null; vs_spy?: number | null; dollar_vol?: number | null; members_n?: number;
 };
 export type AntEmpty = { headline: string; code: string; text: string; counts?: Record<string, number> };
+/** One fund of the display-only "Trending funds" list (backend `fund_ranking`). Served values only. */
+export type AntFundRow = {
+  symbol: string; group: string; group_name: string; scope: 'sector' | 'broad' | 'narrow' | string; lead?: boolean;
+  trend_since?: string | null; trend_since_on_or_before?: boolean | null; mom_12_1?: number | null;
+  spy_12_1?: number | null; close?: number | null; stop?: number | null; dist_to_stop_pct?: number | null;
+  mapped_label?: string | null; holdings?: string | null;
+};
+export type AntFunds = {
+  as_of?: string | null; rows: AntFundRow[]; n?: number | null; in_trend_n?: number | null; beat_spy_n?: number | null;
+  stale?: { symbol: string; state?: string | null; reason?: string | null }[]; not_in_cache?: string[];
+  reason?: string | null; text?: string;
+};
 export type AntReply = {
   state: 'ready'; header: string; subtitle?: string; as_of?: string | null; basis?: string; basis_text?: string;
   rules_version?: string; built_at?: string;
@@ -127,7 +139,7 @@ export type AntReply = {
               no_label_n?: number; industries_all?: AntIndustryPublic[] };
   concentration?: { lines?: string[]; warning?: string | null };
   empty_reason?: AntEmpty | null; charts: Record<string, AntChart>; info?: Record<string, string>;
-  not_shown_over_max?: number; splits_reason?: string | null;
+  not_shown_over_max?: number; splits_reason?: string | null; funds?: AntFunds | null;
 };
 export type AntParsed =
   | { phase: 'loading'; reply: null; reason: null }
@@ -357,6 +369,63 @@ export function antLegend(ch: AntChart | null | undefined): { key: string; text:
 /** Card line 1 from the served fields (the symbol is a link): must read as the served face[0]. */
 export function cardTitleRest(c: AntCard): string {
   return ` · ${c.industry || 'industry unknown'} · ${c.state_label}`;
+}
+
+// ── trending funds (2026-12-25): a display-only list ─────────────────────────────────────────────────────────────────
+/* `reply.funds`: funds in trend whose 12-1 beats SPY's, by theme, each theme's best fund first. No stock, card, gate or
+ * fold reads it. A fund's chart is GET /sepa/antonacci/fund/{symbol}, asked ONLY when its row is tapped. */
+export const ANT_FUND_WORDS = {
+  title: 'Trending funds',
+  only: 'Funds only. No stock uses this list.',
+  unverified: 'holdings not verified',
+  none: 'No fund in trend beats SPY.',
+  not_ranked: 'Not ranked',
+  loading: 'Reading the chart…',
+  error: 'The fund chart did not load.',
+} as const;
+export const antonacciFundPath = (symbol: string): string => `${ANTONACCI_PATH}/fund/${encodeURIComponent(symbol)}`;
+
+/** The served list, or null when the reply has none or it is not the right shape (the section is then not drawn). */
+export function antFunds(reply: { funds?: unknown } | null | undefined): AntFunds | null {
+  const f = reply?.funds;
+  if (!isObj(f) || !Array.isArray(f.rows)) return null;
+  return { ...(f as AntFunds), rows: f.rows.filter((r: unknown) => isObj(r) && typeof r.symbol === 'string' && typeof r.group === 'string') };
+}
+
+/** The rows by theme, in the served order (the server puts each theme's best fund first). Never re-ranked here. */
+export function fundGroups(rows: AntFundRow[]): { group: string; name: string; lead: AntFundRow; more: AntFundRow[] }[] {
+  const by = new Map<string, AntFundRow[]>();
+  for (const r of rows) by.set(r.group, [...(by.get(r.group) ?? []), r]);
+  return [...by.entries()].map(([group, rs]) => ({ group, name: rs[0].group_name || group, lead: rs[0], more: rs.slice(1) }));
+}
+
+/** One fund's line. "holdings not verified" unless the server says verified. */
+export function fundLine(r: AntFundRow): string {
+  return [
+    r.symbol,
+    r.scope,
+    inTrendWords('active', r.trend_since, r.trend_since_on_or_before),
+    `12-1 ${pct(r.mom_12_1)} vs SPY ${pct(r.spy_12_1)}`,
+    `stop ${px(r.stop)} (${pctPts(r.dist_to_stop_pct)} away)`,
+    ...(r.holdings === 'verified' ? [] : [ANT_FUND_WORDS.unverified]),
+  ].join(' · ');
+}
+
+export type AntFundParsed =
+  | { phase: 'idle' | 'loading' | 'off'; chart: null; text: null }
+  | { phase: 'error' | 'none'; chart: null; text: string }
+  | { phase: 'ready'; chart: AntChart; text: null };
+
+/** The fund chart reply, or a named failure. A refusal (`not_in_list`, `no_chart`) is the served sentence. */
+export function parseAntFund(raw: unknown): AntFundParsed {
+  if (!isObj(raw)) return { phase: 'error', chart: null, text: ANT_PARSE_ERROR };
+  if (raw.state === 'off') return { phase: 'off', chart: null, text: null };
+  if (raw.state === 'error') return { phase: 'error', chart: null, text: typeof raw.reason === 'string' && raw.reason ? raw.reason : 'the build failed' };
+  if (raw.state === 'not_in_list' || raw.state === 'no_chart') {
+    return { phase: 'none', chart: null, text: typeof raw.text === 'string' && raw.text ? raw.text : 'No chart.' };
+  }
+  if (raw.state !== 'ready' || !isObj(raw.chart) || !Array.isArray(raw.chart.bars)) return { phase: 'error', chart: null, text: ANT_PARSE_ERROR };
+  return { phase: 'ready', chart: raw.chart as AntChart, text: null };
 }
 
 // ── the timing tab (P5 2026-12-25; his pick "Strategy frame + timing tab") ───────────────────────────────────────────

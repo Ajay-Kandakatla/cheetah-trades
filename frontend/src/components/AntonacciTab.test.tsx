@@ -322,10 +322,13 @@ describe('the view at 430 px (DOM guards) and on desktop', () => {
     '%s: every box fits with every fold and chart open; the chart scales to its box', async (_n, b) => {
       const g = clone(b()) as any;
       g.charts = clone(FX.good.charts);
+      g.funds = { rows: ['AAA', 'BBB'].map((symbol) => ({ symbol, group: 'g', group_name: 'X'.repeat(300), scope: 'narrow' })), stale: [{ symbol: 'CCC' }] };
       if (g.cards[0]) g.cards[0].face[5] = `${g.cards[0].face[5]} ${'X'.repeat(300)}`;
       body = () => g;
       await mount();
       for (const t of screen.queryAllByTestId(/^ant-ind-toggle-/)) fireEvent.click(t);
+      fireEvent.click(screen.getByTestId('ant-fund-more-g'));
+      for (const t of screen.queryAllByTestId(/^ant-fund-toggle-/)) fireEvent.click(t);
       for (const d of Array.from(document.querySelectorAll('details'))) (d as HTMLDetailsElement).open = true;
       await flush();
       const view = screen.getByTestId('ant-view');

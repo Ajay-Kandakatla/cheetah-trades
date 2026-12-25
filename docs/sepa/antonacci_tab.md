@@ -163,6 +163,34 @@ judge (R2) every Antonacci stock read blocked `splits_not_read`. Now a name with
 a name never looked up is blocked; a failed read blocks every name. Coverage counts:
 `backend/scripts/split_coverage_probe.py` (read-only; 160 of the 750 mapped stocks had no record on 2026-12-25).
 
+**What proves a split read (2026-12-25, package S; replaces "a name with a record on file is judged as before").**
+- **Only one file is proof:** a complete market-wide splits read, written by `backend/sepa/split_market_read.py` with its
+  reader version, its question, every page's hash and a hash of the whole. One bad row (no ticker or one with a character
+  no ticker has, no real date, no usable ratio), one failed or missing page, or a repeated row or page refuses the whole
+  read. It proves the days it asked about and no later one; the last day only when the read finished after that day's
+  09:30 ET open.
+- **A page must say it is good (reader version 2, review round).** Its status must be "OK", it may carry no error or
+  message, a count it gives must be its own number of rows, and no name in it may be given twice.
+- **A next link gives a cursor and nothing else.** It must be the one splits address with exactly one cursor. A date,
+  ticker, limit, another path or anything more ends the read with no second request. The next request is built from our
+  own address and that cursor. Only a missing or null link means "last page".
+- **Old records prove nothing,** whoever wrote them: `si_share_basis` splits (status `ok` included) and the
+  `ssr_rule_201` day docs do not say which reader wrote them, and those readers could lose a page or a row silently. A
+  split they list still counts against the name. If they and the market read do not agree, the name is unknown.
+- **Two ratios for one ticker on one day** in the market read make that name unknown, not the whole read: the judge
+  answers one name at a time and already has `conflict` for it.
+- **The one read:** `backend/scripts/split_market_read.py`, 2025-12-16 .. 2026-12-24 fixed in code, at most 5 requests, no
+  retry. `--dir` must be a new subfolder of a folder that is kept; a mount itself is refused. The "asked once" note is
+  written beside it, so "once" holds for ONE parent folder: always use the same one. Raw pages are saved first, so
+  `--validate-only` can judge them again with no request. `backend/scripts/split_market_check.py` recounts everything
+  with the standard library only, by the same rules written again, and takes what was asked and when from the read's own
+  log.
+- **A rename we know but do not splice** (VSCO, now VSXY) is looked for under both tickers. The price splice stays Ajay's
+  call. A split row dated on a closed day inside the judged days counts too.
+- **The live tab stays blocked.** The file's path comes from the env var `SPLIT_MARKET_READ`. Nothing sets it, so no day
+  is proven and no card shows. Tests: `backend/tests/test_split_market_read_2026_12_25.py`,
+  `backend/tests/test_split_coverage_2026_12_25.py`, `backend/tests/test_splits_pagination_2026_12_25.py`.
+
 **Timing tab, four fixes.**
 - **No broker module loaded.** The Watch's axis module (`chart_maps.gajjala_watch.build`) loads the Gajjala alert
   sender and, through it, the broker. The package source guard forbids that, so the timing tab now uses a small pure
@@ -181,8 +209,48 @@ a name never looked up is blocked; a failed read blocks every name. Coverage cou
   with the caller's filter, so a card shown with the filter on finds its own timing. The page's helper
   `antonacciTimingPath(symbol, {industryFilter})` builds that path; the page hook does not pass it yet.
 
-The router is exactly two GET routes, `/sepa/antonacci` and `/sepa/antonacci/timing/{symbol}`, both behind
-`ANTONACCI_ON` (False). Tests: `backend/tests/test_antonacci_build.py`, `backend/tests/test_antonacci_timing_2026_12_25.py`,
+The router is exactly three GET routes, `/sepa/antonacci`, `/sepa/antonacci/timing/{symbol}` and
+`/sepa/antonacci/fund/{symbol}` (Trending funds, below), all behind `ANTONACCI_ON` (False).
+Tests: `backend/tests/test_antonacci_build.py`, `backend/tests/test_antonacci_timing_2026_12_25.py`,
 `backend/tests/test_antonacci_source_guard.py`, `frontend/src/lib/antonacci.test.ts`,
 `frontend/src/components/AntonacciTab.test.tsx`, `frontend/src/components/PatternChart.hoverRange.test.tsx`.
 
+## 2026-12-25: Trending funds, a display-only list
+
+The tab follows only the funds `industry_map.json` maps to a house industry label. Ajay saw BUG, HACK, CIBR, the REIT
+funds and the cloud funds trending in the research and not on the tab. The new section "Trending funds" sits under the
+swing cards. **Funds only. No stock uses this list.**
+
+**What it lists.** The 91 funds of the research preview, by theme (`backend/sepa/antonacci/fund_groups.json`).
+- Ranked: funds in trend whose 12-1 is above SPY's over the same window, highest first.
+- A theme sits where its best fund sits. The page shows that fund; the theme's others are behind "+n more".
+- A fund with old bars, too few bars or no 12-1 is named under "Not ranked", with the reason.
+- SPY's 12-1 not known, or the last session not known: no ranking, with the reason in plain words. After the close,
+  until the evening price fill, it reads "the last session's bar is not in yet".
+
+**Scope is our label, not verified holdings.** `sector` = a sector SPDR, `broad` = a fund for a whole industry group,
+`narrow` = a fund for one theme. Every row says "holdings not verified" until its `industry_map.json` row is verified.
+BUG shows why: on 2026-12-24 its 12-1 was +51.0% while IGV, the fund CRWD's industry reads, was at -11.8%. CRWD still
+reads its IGV row only, and that row's holdings are not verified, so CRWD stays blocked.
+
+**No new formula, no fetch** (`backend/sepa/antonacci/fund_ranking.py`). Trend and stop are `channel.live_state`, 12-1 is
+`momentum.series_momentum`, both on the cached closed daily bars. The funds ride the build's one ETF find. Price only: no
+dividends.
+
+**Served** as `funds`: `as_of`, `rows`, `n` (funds on the list), `in_trend_n`, `beat_spy_n` (the rows), `stale`,
+`not_in_cache`, `reason`, `text`.
+
+**Charts are lazy.** `GET /sepa/antonacci/fund/{symbol}` is asked only when a row is tapped. Same sign-in and switch (off =
+`{"state":"off"}`), same chart as the industry rows. A symbol off the list is a named refusal and reads nothing.
+
+**Not changed.** The industry map, every gate, the cards, the folds, eligibility and the MCP lists. Four digests of the
+reply taken before the change still match once `funds` is removed.
+
+**Checked** on the stored bars for session 2026-12-24 (read-only, writes and outside calls blocked) against the preview's
+table: BUG +51.0, HACK +45.9, CIBR +29.6, REZ +14.7, WCLD +14.2, SPY +4.5, all equal. 81 of 91 funds agree on state, 12-1,
+trend date and stop. The other ten were stale in the preview:
+- DTCR, PHO and NUKZ have had their missing bars filled since, so they are current now.
+- KRE, IAT, KBE, KIE, XME, CUT and SEA are still stale. The preview gave them a 12-1 on their own old dates; the tab gives
+  none.
+
+Tests: `backend/tests/test_antonacci_fund_ranking_2026_12_25.py`, `frontend/src/components/AntonacciFunds.test.tsx`.

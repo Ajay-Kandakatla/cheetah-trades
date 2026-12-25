@@ -12,6 +12,10 @@
                         `industry_filter` (default off, refix 2026-12-25): the board is rebuilt with the caller's filter,
                         so a card shown with the filter on finds its own timing.
 
+  GET /sepa/antonacci/fund/{symbol}     (2026-12-25, the display-only "Trending funds" list) one fund's daily chart, read
+                        LAZILY (only when its row is tapped), so the board reply stays small (`build.fund_chart_reply`).
+                        Same switch. Only a fund of `fund_groups.json`; any other symbol is a named refusal.
+
 Signed-out requests are refused like the neighbouring /sepa routes (`auth.current_user_email`). NaN never reaches a
 reply (SEPA Short Term's `clean`, imported). Never writes, pushes or trades.
 """
@@ -77,4 +81,22 @@ async def sepa_antonacci_timing(
     return JSONResponse(body)
 
 
-__all__ = ["router", "antonacci_reply", "antonacci_timing_reply", "OFF"]
+def antonacci_fund_reply(symbol: str, *, now: Optional[datetime] = None, readers=None) -> dict:
+    """The body of GET /sepa/antonacci/fund/{symbol} (sync; the route runs it in a thread)."""
+    if not K.antonacci_on():
+        return dict(OFF)
+    from sepa.antonacci import build as BLD
+    from sepa.short_term.api import clean
+    return clean(BLD.fund_chart_reply(symbol, now=now, readers=readers))
+
+
+@router.get("/sepa/antonacci/fund/{symbol}")
+async def sepa_antonacci_fund(symbol: str, email: str = Depends(current_user_email)):
+    """One fund's daily chart from the display-only "Trending funds" list. Cached bars only. Read-only."""
+    if not K.antonacci_on():
+        return JSONResponse(dict(OFF))
+    body = await asyncio.to_thread(antonacci_fund_reply, symbol)
+    return JSONResponse(body)
+
+
+__all__ = ["router", "antonacci_reply", "antonacci_timing_reply", "antonacci_fund_reply", "OFF"]

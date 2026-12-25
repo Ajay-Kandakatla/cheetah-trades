@@ -8,6 +8,7 @@
  *     in every state including loading, error and off.
  *  2. Top Swing Candidates: 0 to 5 served cards, never padded; "n of n are {sector}" lines and the one-sector warning.
  *     Empty = the served "No qualified setup." and its ONE reason with counts.
+ *     Then "Trending funds" (2026-12-25): a display-only fund list; no stock, card, gate or fold reads it.
  *  3. Leading industries: rows; a tap opens the ETF chart.
  *  4. Fold "Blocked only by the market (n)": one-line rows naming which market read stops each.
  *  5. "Needs a deal check (n)": VISIBLE and open whenever it has a name (his answer: unknown deal status belongs here,
@@ -17,13 +18,14 @@
  * A failed load is an ERROR with a retry, never an empty board. No order, alert or size control anywhere.
  */
 import { AntonacciCard } from './AntonacciCard';
+import { AntonacciFunds } from './AntonacciFunds';
 import { AntonacciIndustries } from './AntonacciIndustries';
 import { AntonacciUniverse } from './AntonacciUniverse';
 import { SstSymbolLink } from './BrokenTrendSection';
 import { useAntonacci } from '../hooks/useAntonacci';
 import {
   ANT_FIT, ANT_LOAD_ERROR, ANT_OFF_WORDS, ANT_WORDS, ANTONACCI_CAVEAT_FALLBACK, ANTONACCI_HEADER_FALLBACK,
-  ANTONACCI_SUBTITLE, ANTONACCI_TITLE, houseMarketLine, px, spyBillLine, type AntFoldRow, type AntReply,
+  ANTONACCI_SUBTITLE, ANTONACCI_TITLE, antFunds, houseMarketLine, px, spyBillLine, type AntFoldRow, type AntReply,
 } from '../lib/antonacci';
 
 const grid = { display: 'grid', gap: '0.5rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 26rem), 1fr))' } as const;
@@ -82,6 +84,8 @@ function Board({ reply }: { reply: AntReply }) {
           <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{reply.not_shown_over_max} more qualified, not shown (five at most): see the research universe.</div>
         )}
       </section>
+
+      <AntonacciFunds funds={antFunds(reply)} />
 
       <AntonacciIndustries rows={reply.industries} charts={reply.charts} qualifyingN={reply.industries_qualifying_n}
                            unverified={reply.industries_unverified_in_trend ?? []}

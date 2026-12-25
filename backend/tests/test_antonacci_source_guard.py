@@ -141,11 +141,12 @@ def test_NEGATIVE_a_main_without_the_include_registers_no_antonacci_route():
 
 
 def test_the_router_is_one_get_route():
-    """Pin updated 2026-12-25 (P5): the router is exactly the two intended GET routes, the board and the swing card's
-    lazy timing tab; both answer {"state": "off"} while ANTONACCI_ON is False (tests/test_antonacci_timing_2026_12_25)."""
+    """Pin updated 2026-12-25 (P5, then the "Trending funds" list): the router is exactly the three intended GET routes,
+    the board, the swing card's lazy timing tab and one fund's lazy chart; all answer {"state": "off"} while ANTONACCI_ON is False (tests/test_antonacci_timing_2026_12_25)."""
     from sepa.antonacci import api as A
     assert [(r.path, sorted(r.methods)) for r in A.router.routes] == [(ROUTE, ["GET"]),
-                                                                       (ROUTE + "/timing/{symbol}", ["GET"])]
+                                                                       (ROUTE + "/timing/{symbol}", ["GET"]),
+                                                                       (ROUTE + "/fund/{symbol}", ["GET"])]
 
 
 def test_NEGATIVE_both_routes_answer_off_with_the_switch_off(client, monkeypatch):
@@ -156,8 +157,9 @@ def test_NEGATIVE_both_routes_answer_off_with_the_switch_off(client, monkeypatch
         raise AssertionError("built with the switch off")
     monkeypatch.setattr(BLD, "build_reply", boom)
     monkeypatch.setattr(BLD, "timing_reply", boom)
+    monkeypatch.setattr(BLD, "fund_chart_reply", boom)
     assert K.ANTONACCI_ON is False
-    for url in (ROUTE, ROUTE + "/timing/CART", ROUTE + "/timing/CART?industry_filter=true"):
+    for url in (ROUTE, ROUTE + "/timing/CART", ROUTE + "/timing/CART?industry_filter=true", ROUTE + "/fund/BUG"):
         assert client.get(url, headers=HDR).json() == {"state": "off"}, url
 
 
@@ -383,32 +385,4 @@ def test_NEGATIVE_the_probe_never_counts_a_state_row_or_an_etf(monkeypatch):
     assert _probe().antonacci_stocks(rows, imap) == ["NVDA"]
 
 
-def test_the_probe_reports_interval_coverage_the_reasons_and_the_read_that_would_close_the_gap():
-    """2026-12-25: a good status is not coverage. Pure part of the probe, on the engine's own evidence shape."""
-    from datetime import date
-
-    from sepa import eligibility as E
-    from sepa import split_coverage as SC
-    P = _probe()
-
-    def ev(sym, since=None, read="2026-12-24T19:00:00Z", status="ok"):
-        rec = None if since is None else {"status": status, "since": since, "read_at": read, "rows": []}
-        return E.SplitRows([], SC.Evidence(sym, rec, {}))
-    after = date(2026, 12, 11)
-    rows = {"AA": ev("AA", "2026-01-02"), "BB": ev("BB", "2026-12-20"), "CC": ev("CC"), "SATS": ev("SATS", "2026-01-02"),
-            "DD": ev("DD", "2026-01-02", read="2026-12-22T19:00:00Z"), "NOBARS": ev("NOBARS", "2026-01-02")}
-    got = P.coverage(list(rows), {s: after for s in rows if s != "NOBARS"}, date(2026, 12, 24), rows)
-    assert (got["n"], got["covered"], got["blocked"]) == (6, 1, 5)
-    assert got["reasons"] == {"starts_late": 1, "never_looked_up": 1, "unmapped": 1, "not_read_since": 1,
-                              "no_closed_bars": 1}
-    g = got["gap"]
-    assert g["names_closed_by_a_market_wide_read"] == 3 and g["names_left_blocked"] == 1      # SATS: unmapped
-    assert g["from_for_all_of_them"] == "2026-12-14" and g["from_for_the_not_read_since_names_only"] == "2026-12-23"
-
-
-def test_NEGATIVE_the_probe_counts_only_day_docs_that_prove_their_day():
-    doc = {"_id": "corp|2026-12-23", "date": "2026-12-23", "splits": [["A", 1, 2]], "n_split": 1, "after_open": True,
-           "read_at": "2026-12-23T18:00:00+00:00"}
-    early = dict(doc, _id="corp|2026-12-24", date="2026-12-24", read_at="2026-12-24T12:00:00+00:00", after_open=False)
-    assert _probe().days_on_file([doc, early]) == {"stored": 2, "proving": ["2026-12-23"], "splits": 1,
-                                                   "splits_a_day": 1.0}
+# Interval coverage per universe and the export of the stored day docs: tests/test_split_market_read_2026_12_25.py.
