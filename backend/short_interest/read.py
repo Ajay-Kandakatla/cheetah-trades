@@ -1230,7 +1230,8 @@ def rules_section() -> dict:
             "and is not this number.",
         ],
         "stops": ["No stop, no target, no size: a number and its date."],
-        "alerts": ["Pushes nothing, gates nothing, sorts nothing and enters no lane."],
+        "alerts": ["Pushes nothing, gates nothing, sorts nothing and enters no live lane; the isolated Pounce "
+                   "simulator (off) reads it to refuse simulated shorts."],
         "note": "A data label, not a rule or a signal. Not financial advice.",
     }
     # 🩳 2026-11-24 — the float-dilution / split sentence FOLDS onto the END of the '% of float = ' pick (index 1): the

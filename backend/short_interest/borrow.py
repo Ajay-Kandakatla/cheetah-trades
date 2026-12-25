@@ -15,8 +15,9 @@ company names in one content-addressed doc, and one state doc. It serves ONE
 batched read, `GET /short-interest/borrow?symbols=A,B,C`. Every word the front
 end prints is built here; it types none.
 
-DISPLAY ONLY. Nothing here gates, sorts, sizes, pushes or enters a lane.
-UNMEASURED. IBKR calls its rates "indicative": one broker's file, not the fee
+DISPLAY ONLY in the app. One reader gates: the isolated Pounce simulator
+(`trading/pounce/shortability.py`, off by default) refuses SIMULATED shorts on
+it. Nothing live. UNMEASURED. IBKR calls its rates "indicative": one broker's file, not the fee
 another broker charges.
 
 The read never makes an outside call: a due file is fetched by ONE

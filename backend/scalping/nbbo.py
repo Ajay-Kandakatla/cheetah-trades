@@ -70,6 +70,61 @@ def fetch_nbbo_bulk(symbols: list, max_workers: int = 8) -> dict:
     return out
 
 
+_NS_EPOCH_MIN = 10 ** 18      # lastQuote.t is a Unix-epoch NANOSECOND stamp (VERIFY-LIVE); a value outside
+_NS_EPOCH_MAX = 10 ** 19      # [1e18, 1e19) — years 2001..2286 in ns — is not read as one (quote_t None, unknown)
+
+
+def _ns_to_utc(t):
+    from datetime import datetime, timezone
+    if isinstance(t, bool) or not isinstance(t, int) or not (_NS_EPOCH_MIN <= t < _NS_EPOCH_MAX):
+        return None
+    sec, ns = divmod(t, 10 ** 9)
+    return datetime.fromtimestamp(sec, tz=timezone.utc).replace(microsecond=ns // 1000)
+
+
+def _num(x) -> Optional[float]:
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return float(x)
+
+
+def fetch_quote(symbol: str) -> Optional[dict]:
+    """The same snapshot's lastQuote WITH its own time (spec_CDE §E2, Pounce): {bid, ask, bid_size, ask_size, spread,
+    spread_pct, quote_t}. Fields p / P / s / S / t (VERIFY-LIVE). Nothing is repaired: a missing or unreadable field
+    is None (quote_t None when `t` is absent — the Pounce revalidation then refuses quote_no_timestamp); no key, a
+    non-200 answer or any failure → None. fetch_nbbo is untouched."""
+    key = _key()
+    if not key:
+        return None
+    try:
+        import requests
+    except ImportError:
+        return None
+    try:
+        r = requests.get(
+            f"{BASE_URL}/v2/snapshot/locale/us/markets/stocks/tickers/{symbol.upper()}",
+            params={"apiKey": key}, timeout=_TIMEOUT,
+        )
+        if r.status_code != 200:
+            return None
+        t = (r.json() or {}).get("ticker") or {}
+        q = t.get("lastQuote")
+        if not isinstance(q, dict):
+            return None
+        bid, ask = _num(q.get("p")), _num(q.get("P"))
+        spread = ask - bid if bid is not None and ask is not None else None
+        mid = (bid + ask) / 2.0 if spread is not None else None
+        return {
+            "bid": bid, "ask": ask, "bid_size": _num(q.get("s")), "ask_size": _num(q.get("S")),
+            "spread": spread,
+            "spread_pct": spread / mid * 100.0 if mid is not None and mid > 0 else None,
+            "quote_t": _ns_to_utc(q.get("t")),
+        }
+    except Exception as exc:
+        log.debug("quote fetch failed for %s: %s", symbol, exc)
+        return None
+
+
 # Spread kill-switch thresholds (CONFIGURED — realism survey, not a book rule).
 # A scalp targeting ~0.5-1% can't absorb a spread that's a large fraction of it.
 SPREAD_PCT_CAUTION = 0.10     # spread > 0.10% of price → caution

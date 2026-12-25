@@ -1061,7 +1061,8 @@ def test_rules_line_is_the_last_alert_and_the_picks_are_untouched():
 def test_NEGATIVE_a_raising_rules_line_leaves_alerts_as_they_were(monkeypatch):
     monkeypatch.setattr(SSR, "rules_line", lambda: 1 / 0)
     sec = SR.rules_section()
-    assert sec["alerts"] == ["Pushes nothing, gates nothing, sorts nothing and enters no lane."]
+    assert sec["alerts"] == ["Pushes nothing, gates nothing, sorts nothing and enters no live lane; the isolated "
+                             "Pounce simulator (off) reads it to refuse simulated shorts."]
 
 
 # ═════════════════════════════════════════════ golden

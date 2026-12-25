@@ -1165,6 +1165,11 @@ REG_SHO_READERS_2026_11_24 = ("chart_maps/gajjala/si_ssr_names.py",)
 # fields through the SAME stored payload(kick=False) — display only; aliases the module RSH; read-only pin in
 # test_gajjala_si_track_guards_2026_11_26. Nothing else may join.
 REG_SHO_READERS_2026_11_26 = ("chart_maps/gajjala/si_track.py",)
+# WIDENED 2026-12-23 (spec_CDE rev 4 §C3 "House pins", HC-C29 — OWNER'S CALL, it reverses this file's display-only pin;
+# Ajay HIS-A2 "Support them in the isolated simulator, including borrow/shortability assumptions"): the isolated Pounce
+# simulator's shortability.py (off by default) reads the SAME stored payload(kick=False) to refuse SIMULATED shorts on a
+# threshold-list name; read-only, pinned in test_reg_sho_closeout_day_2026_11_24 (DISPLAY_READERS). Nothing else may join.
+REG_SHO_READERS_2026_12_23 = ("trading/pounce/shortability.py",)
 
 
 def test_NEGATIVE_display_only_nothing_in_the_trading_paths_reads_it():
@@ -1176,7 +1181,8 @@ def test_NEGATIVE_display_only_nothing_in_the_trading_paths_reads_it():
         for f in (BACKEND / sub).rglob("*.py"):
             if "__pycache__" not in f.parts and "reg_sho" in f.read_text(errors="ignore"):
                 hits.append(f.relative_to(BACKEND).as_posix())
-    assert sorted(hits) == sorted(REG_SHO_READERS_2026_11_23 + REG_SHO_READERS_2026_11_24 + REG_SHO_READERS_2026_11_26)
+    assert sorted(hits) == sorted(REG_SHO_READERS_2026_11_23 + REG_SHO_READERS_2026_11_24 + REG_SHO_READERS_2026_11_26
+                                  + REG_SHO_READERS_2026_12_23)
     assert "reg_sho" not in (BACKEND / "crontab").read_text()
     ua = RS.HTTP_HEADERS["User-Agent"]
     assert "cheetah" not in ua.lower() and "@" not in ua
