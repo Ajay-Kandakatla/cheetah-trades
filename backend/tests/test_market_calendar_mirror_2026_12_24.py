@@ -5,8 +5,10 @@
 and `market_hours.session_hours`. These tests fail on any drift, on a hand edit,
 and on a frontend holiday list that no longer equals the backend's.
 
-2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending. Nothing
-here asserts that date is correct: the mirror copies whatever HALF_DAYS holds.
+2027-12-23 was removed 2026-12-24 (his word): the NYSE page
+https://www.nyse.com/trade/hours-calendars (read 2026-12-24) lists one 2027
+early close, Friday 2027-11-26; 2027-12-24 (Christmas observed) is a full
+closure. The UNCONFIRMED note mechanism stays, empty.
 """
 from __future__ import annotations
 
@@ -24,7 +26,9 @@ GEN_PATH = BACKEND / "scripts" / "gen_market_calendar.py"
 TS_PATH = REPO / "frontend" / "src" / "lib" / "marketCalendar.generated.ts"
 SESSION_TS = REPO / "frontend" / "src" / "lib" / "marketSession.ts"
 
-UNCONFIRMED_NOTE = "2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending"
+OLD_NOTE = "2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending"
+# Early closes the NYSE page lists for 2026 and 2027 (read 2026-12-24).
+NYSE_EARLY_CLOSES_2026_2027 = ["2026-11-27", "2026-12-24", "2027-11-26"]
 
 
 def _gen():
@@ -65,18 +69,44 @@ def test_header_says_generated():
     assert TS_PATH.read_text(encoding="utf-8").startswith("// GENERATED — do not edit.")
 
 
-def test_unconfirmed_note_follows_the_set(monkeypatch):
-    """The 2027-12-23 note is in the header exactly while the date is in HALF_DAYS."""
+def test_2027_12_23_is_not_a_half_day_and_the_note_is_gone():
+    """His word 2026-12-24: 2027-12-23 is a full day. The pending note left the
+    generator, the backend set and the generated file together."""
     from supply_demand import timeframes
     gen = _gen()
-    assert gen.UNCONFIRMED["2027-12-23"] == UNCONFIRMED_NOTE
-    text = gen.render()
-    if "2027-12-23" in timeframes.HALF_DAYS:
-        assert f"// NOTE: {UNCONFIRMED_NOTE}." in text
-    monkeypatch.setattr(timeframes, "HALF_DAYS", set(timeframes.HALF_DAYS) - {"2027-12-23"})
-    removed = gen.render()
-    assert UNCONFIRMED_NOTE not in removed
-    assert "'2027-12-23'" not in removed
+    assert gen.UNCONFIRMED == {}
+    assert "2027-12-23" not in timeframes.HALF_DAYS
+    text = TS_PATH.read_text(encoding="utf-8")
+    assert "'2027-12-23'" not in text and OLD_NOTE not in text and "// NOTE:" not in text
+
+
+def test_2026_2027_half_days_equal_the_nyse_page():
+    from supply_demand import timeframes
+    got = sorted(d for d in timeframes.HALF_DAYS if d[:4] in ("2026", "2027"))
+    assert got == NYSE_EARLY_CLOSES_2026_2027
+
+
+def test_2027_12_23_reads_a_full_session():
+    """NEGATIVE: 2027-12-23 closes 16:00 / 20:00, a 390-minute day."""
+    from datetime import date, time
+    from market_hours import session_hours as SH
+    d = date(2027, 12, 23)
+    assert not SH.is_half_day(d)
+    assert SH.regular_close(d) == time(16, 0) and SH.extended_close(d) == time(20, 0)
+    assert SH.session_minutes(d) == 390
+    assert SH.is_half_day(date(2027, 11, 26))
+
+
+def test_unconfirmed_note_still_follows_the_set(monkeypatch):
+    """The note mechanism survives: a date in UNCONFIRMED prints its line only
+    while it is in HALF_DAYS (NEGATIVE: no line once it leaves)."""
+    from supply_demand import timeframes
+    gen = _gen()
+    monkeypatch.setattr(gen, "UNCONFIRMED", {"2028-11-24": "test note"})
+    monkeypatch.setattr(timeframes, "HALF_DAYS", set(timeframes.HALF_DAYS) | {"2028-11-24"})
+    assert "// NOTE: test note." in gen.render()
+    monkeypatch.setattr(timeframes, "HALF_DAYS", set(timeframes.HALF_DAYS) - {"2028-11-24"})
+    assert "test note" not in gen.render()
 
 
 def test_drift_is_detected(monkeypatch):

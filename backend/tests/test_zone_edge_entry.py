@@ -458,8 +458,9 @@ def test_fresh_signal_inside_max_age_is_accepted(env):
 
 
 def test_after_last_entry_time_places_nothing(env):
-    """No NEW entries at/after 15:45 ET; the 15:44 tick still can."""
-    late = datetime.combine(date.fromisoformat(DAY), ZE.LAST_ENTRY_ET, tzinfo=ET)
+    """No NEW entries at/after 15:45 ET; the 15:44 tick still can. DAY is the
+    wall-clock day, so on a half day the cut-off is 12:45 (2026-12-24)."""
+    late = datetime.combine(date.fromisoformat(DAY), ZE.last_entry_et(date.fromisoformat(DAY)), tzinfo=ET)
     _, db, enter_calls, _, _ = env(
         latest=latest_doc(near_demand=[demand_row()], as_of=late.isoformat()),
         now=late, zones={"AAA": zone_doc("AAA", supply_los=(120.0,))})

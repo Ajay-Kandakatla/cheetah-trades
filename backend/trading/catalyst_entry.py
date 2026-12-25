@@ -706,7 +706,7 @@ def run(broker=None, cfg: Optional[dict] = None) -> dict:
         return out
     out["ran"] = True
     now_et = _now_et()
-    if now_et.time() >= LAST_ENTRY_ET:
+    if now_et.time() >= zone_edge_entry.last_entry_et(zone_edge_entry._day_of(now_et)):   # 12:45 on a half day
         out["reason"] = "after_last_entry_time"
         return out
 

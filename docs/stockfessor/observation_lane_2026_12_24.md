@@ -44,7 +44,9 @@ branch now uses `run._observe_deps()`, whose minute reader is the existing read-
   news (StockTwits requests).
 - The host change is an ADDITIVE patch built against the 1,265-line host file read 2026-12-24: the
   three lines after `chart_maps.gajjala.nightly`, and the 12:45 line as a separate hunk he can drop.
-  `patch --dry-run` passed on a copy, both whole and Stock-Fessor-only.
+  `patch --dry-run` passed on a copy, both whole and Stock-Fessor-only. The patch is kept in the repo
+  at `backend/tests/fixtures/stockfessor/host_crontab_2026_12_24.patch` (moved 2026-12-24 out of the
+  session scratchpad, byte-identical, so its test always runs).
 
 ## Install — HIS step, after the deploy that carries the half-day fix and this lane
 

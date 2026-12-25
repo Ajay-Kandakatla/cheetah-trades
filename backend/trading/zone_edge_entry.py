@@ -142,6 +142,8 @@ STOP_BUFFER_PCT = 0.5
 # journaled as strategy `quick_bounce` and flattened at QB_EOD_FLATTEN_ET the
 # same day when it is still open — owner switch `quick_bounce_eod_flatten`
 # (default ON). Same entry rules, same stop; only the tag and the clock differ.
+# On a half day the flatten keeps its 5 minutes before the exchange close:
+# qb_eod_flatten_et(day) -> 12:55 (2026-12-24).
 QB_STRATEGY = "quick_bounce"
 QB_EOD_FLATTEN_ET = dtime(15, 55)
 # Bands with fewer touches are not proven structure — same floor the board's
@@ -175,7 +177,8 @@ RISK_STOP_FLOOR_PCT = 1.0
 # dead, and a 3-min-old print is not "now". No entries on a stale doc.
 SIGNAL_MAX_AGE_SEC = 180
 # No NEW entries at or after this ET time (the 15:44 tick is the last one);
-# exits keep running to the close as always.
+# exits keep running to the close as always. On a half day the same 15 minutes
+# before the 13:00 close apply (last_entry_et(day) -> 12:45, 2026-12-24).
 LAST_ENTRY_ET = dtime(15, 45)
 STATE_COLL = "zone_edge_entry_state"
 RACE_COLL = "execution_race"
@@ -246,6 +249,28 @@ def _secs(later, earlier) -> Optional[float]:
 
 def _now_et() -> datetime:
     return datetime.now(ET)
+
+
+def _day_of(now_et) -> Optional[date]:
+    """The ET exchange date of a clock reading; None for a bare time (= a full session)."""
+    if isinstance(now_et, datetime):
+        return (now_et.astimezone(ET) if now_et.tzinfo is not None else now_et).date()
+    return None
+
+
+def last_entry_et(day=None) -> dtime:
+    """No NEW entries at or after this minute: LAST_ENTRY_ET (15:45) on a full
+    day; the same 15 minutes before the exchange close on a half day (12:45),
+    via market_hours.session_hours.before_close (2026-12-24)."""
+    from market_hours.session_hours import before_close
+    return before_close(day, LAST_ENTRY_ET)
+
+
+def qb_eod_flatten_et(day=None) -> dtime:
+    """The quick_bounce same-day close: QB_EOD_FLATTEN_ET (15:55) on a full day;
+    the same 5 minutes before the exchange close on a half day (12:55)."""
+    from market_hours.session_hours import before_close
+    return before_close(day, QB_EOD_FLATTEN_ET)
 
 
 def _recent_days(now_et: datetime, n: int) -> list:
@@ -349,7 +374,8 @@ def quick_bounce_eod(broker=None, cfg: Optional[dict] = None,
     day = day or _et_day()
     out = {"ran": False, "flattened": [], "skipped": [], "errors": [],
            "enabled": bool(cfg.get("quick_bounce_eod_flatten", True))}
-    if not out["enabled"] or now_et.time() < QB_EOD_FLATTEN_ET:
+    flat_t = qb_eod_flatten_et(_day_of(now_et))
+    if not out["enabled"] or now_et.time() < flat_t:
         return out
     coll = _coll(STATE_COLL)
     if coll is None:
@@ -377,7 +403,7 @@ def quick_bounce_eod(broker=None, cfg: Optional[dict] = None,
             _set_state(r.get("key"), eod_flattened=True, eod_note="not held")
             continue
         try:
-            res = EE.flatten(sym, "quick_bounce day-trade close at %s ET" % QB_EOD_FLATTEN_ET.strftime("%H:%M"))
+            res = EE.flatten(sym, "quick_bounce day-trade close at %s ET" % flat_t.strftime("%H:%M"))
         except Exception as exc:                   # noqa: BLE001
             out["errors"].append("%s: %s" % (sym, exc))
             continue
@@ -1169,8 +1195,8 @@ def run(broker=None, cfg: Optional[dict] = None) -> dict:
         return _finish("stale_signal")
     qb_names = _quick_bounce_names()
     out["quick_bounce_names"] = len(qb_names)
-    # Entry window — no NEW entries at/after LAST_ENTRY_ET.
-    if now_et.time() >= LAST_ENTRY_ET:
+    # Entry window — no NEW entries at/after LAST_ENTRY_ET (12:45 on a half day).
+    if now_et.time() >= last_entry_et(_day_of(now_et)):
         return _finish("after_last_entry_time")
 
     rules = active_rules(cfg)

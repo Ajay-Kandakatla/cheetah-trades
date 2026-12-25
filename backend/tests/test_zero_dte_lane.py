@@ -30,6 +30,10 @@ NOW_UTC = NOW_ET.astimezone(timezone.utc)
 EXP = TODAY.isoformat()
 OCC_C = "SPY%sC00650000" % TODAY.strftime("%y%m%d")
 OCC_P = "SPY%sP00646000" % TODAY.strftime("%y%m%d")
+# TODAY is the wall-clock day: on a half day the lane's clock keeps its minutes
+# before the 13:00 close (11:30 / 12:45, 2026-12-24); "15:45" / "14:30" otherwise.
+_FLAT = "flatten %s" % ZD.flatten_et(TODAY).strftime("%H:%M")
+_OUTSIDE = "outside 09:45–%s ET" % ZD.last_entry_et(TODAY).strftime("%H:%M")
 
 ROW = {"symbol": "SPY", "expiry": EXP, "spot": 648.2, "regime": "AMPLIFYING", "expected_move_pct": 0.9,
        "call": {"ticker": "O:" + OCC_C, "strike": 650.0, "bid": 1.20, "ask": 1.25, "delta": 0.36,
@@ -170,7 +174,7 @@ def test_exit_reason_order_clock_stock_premium():
     assert ZD.exit_reason(call, 648.5, 0.63, t) is None                       # -49.6%: hold
     # the clock beats everything, even a stock sitting on its target
     late = datetime.combine(TODAY, dtime(15, 45), tzinfo=ET)
-    assert ZD.exit_reason(call, 650.5, 2.50, late).startswith("flatten 15:45")
+    assert ZD.exit_reason(call, 650.5, 2.50, late).startswith(_FLAT)          # 12:45 on a half day (2026-12-24)
     # NEGATIVE: no stock print and no mark -> hold, never a crash
     assert ZD.exit_reason(call, None, None, t) is None
 
@@ -294,9 +298,9 @@ def test_no_same_day_chain_pin_or_budget_are_journaled_skips(zenv):
 
 def test_entry_window_and_daily_cap_and_open_cap(zenv):
     fake, db = zenv(now_et=datetime.combine(TODAY, dtime(9, 44), tzinfo=ET))
-    assert ZD.run()["entry_reason"] == "outside 09:45–14:30 ET" and fake.orders == []
+    assert ZD.run()["entry_reason"] == _OUTSIDE and fake.orders == []
     fake, db = zenv(now_et=datetime.combine(TODAY, dtime(14, 30), tzinfo=ET))
-    assert ZD.run()["entry_reason"] == "outside 09:45–14:30 ET" and fake.orders == []
+    assert ZD.run()["entry_reason"] == _OUTSIDE and fake.orders == []
     day = EE._et_day()
     att = [{"key": "%s:%s:k%d" % (s, day, i), "date": day, "symbol": s, "result": "entered"}
            for i, s in enumerate(("QQQ", "IWM", "NVDA"))]
@@ -359,8 +363,8 @@ def test_flatten_time_closes_a_winner_too(zenv):
     late = datetime.combine(TODAY, dtime(15, 46), tzinfo=ET)
     fake, db = zenv(open_docs=[_open_doc()], signal=None, now_et=late, last={"SPY": 649.0})
     out = ZD.run()
-    assert out["closing"] == ["SPY"] and _pos(db)["close_reason"].startswith("flatten 15:45")
-    assert out["entry_reason"] == "outside 09:45–14:30 ET"
+    assert out["closing"] == ["SPY"] and _pos(db)["close_reason"].startswith(_FLAT)
+    assert out["entry_reason"] == _OUTSIDE
 
 
 def test_premium_take_and_stop_close_on_the_bid(zenv):

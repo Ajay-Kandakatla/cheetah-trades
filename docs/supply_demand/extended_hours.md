@@ -117,6 +117,41 @@ On 2026-12-24 at 15:40 ET the strip said "Market open" and the 15:45 reminder pi
   (12:45 ET, half days only, "Early close today, 13:00 ET.") is the half-day close ping — its
   cron line is his call. `_now_et` uses `America/New_York`, not a fixed −5 h.
 - `daytrading.data._classify_session` (the stored minute-bar tag) is unchanged.
-- **2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending.** It stays in
-  `HALF_DAYS` until he decides.
+- **2027-12-23 is NOT a half day (removed 2026-12-24, his word).** The NYSE page
+  (https://www.nyse.com/trade/hours-calendars, read 2026-12-24) lists one 2027 early close,
+  Friday 2027-11-26 (1:00 p.m., the day after Thanksgiving); Christmas is observed Friday
+  2027-12-24, a full closure; no December 2027 early close is listed. Removed from
+  `HALF_DAYS`, `frontend/src/lib/marketCalendar.generated.ts` regenerated.
 - Tests: `backend/tests/test_half_day_clocks_2026_12_24.py`.
+
+## Same-day close-outs follow the exchange close (2026-12-24)
+
+His words: "correct exchange-based close-outs". Every same-day flatten and entry cut-off on an
+order path now keeps its minutes before the exchange close, through one helper,
+`market_hours.session_hours.before_close(day, full_day_time)` (a full day returns the constant
+itself; a calendar fault logs a warning and reads ordinary hours). No constant moved, no lane
+switched on or off.
+
+| Path | Full day | Half day |
+|---|---|---|
+| `zone_edge_entry` quick_bounce same-day flatten (`qb_eod_flatten_et`) | 15:55 | 12:55 |
+| `zone_edge_entry` / `catalyst_entry` / `options_lane` last new entry (`last_entry_et`) | 15:45 | 12:45 |
+| `zero_dte_lane` flatten (`flatten_et`) | 15:45 | 12:45 |
+| `zero_dte_lane` last new entry (`last_entry_et`) | 14:30 | 11:30 |
+| `broker_sim.clock` is_open | until 16:00 | until 13:00 |
+| `demand_reentry._session_fraction` (RVOL pace, today's-bar split, `index_zones._bar_closed`) | /390 | /210 |
+
+Already on the exchange close before this: the 🚩 Gajjala lane (`cutoff_et` / `flatten_et`),
+`auto_entry` volume pace, `sepa.live_gate.session_fraction`. The engine's flatten queue and
+`exit_engine` read the broker clock (Alpaca knows half days), no hard-coded time.
+
+Found and NOT changed (no order, flatten or sizing): push / alert windows
+(`demand_alerts`, `zone_bounce_alerts`, `bounce_room`, `zone_edge` push window, `sepa/alerts`
+9:30-16:00 with a fixed −4 h offset, `portfolio/alerts`), board / label clocks
+(`session_board`, `flow`, `portfolio/supply_watch`, `sepa/earnings_watch` AMC), rules text
+(`rules_info` "15:55", the lanes' `rules_list` / status `last_entry_et` / `flatten_et` strings,
+which still print the full-day times), and `trading/autopsy.session_frac` (post-trade tags,
+390-minute day). `momentum_burst.session_frac` already returns None on a half day.
+
+Tests: `backend/tests/test_halfday_closeouts_2026_12_24.py` (every 2026-2027 full day pinned to
+the base behaviour, every minute for the 0DTE window and the session fraction).

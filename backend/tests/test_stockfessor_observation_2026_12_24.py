@@ -35,7 +35,7 @@ ET = ZoneInfo("America/New_York")
 BACKEND = Path(__file__).resolve().parents[1]
 PKG = BACKEND / "chart_maps" / "stockfessor"
 CRONTAB = BACKEND / "crontab"
-PATCH = Path("/private/tmp/claude-501/s/154734064009/scratchpad/halfday/host_crontab.patch")
+PATCH = BACKEND / "tests" / "fixtures" / "stockfessor" / "host_crontab_2026_12_24.patch"   # in the repo, never a scratchpad
 FOUR = {"stockfessor_runners", "stockfessor_days", "stockfessor_pass", "stockfessor_state"}
 HIS_SENTENCE = ("Stock Fessor's missing cron means no coverage, not no edge. Enable only in an isolated observation "
                 "lane after calendar fixes; leave execution disabled.")
@@ -250,7 +250,13 @@ def test_repo_crontab_three_lines_byte_identical_and_close_early():
     assert HIS_SENTENCE in flat
 
 
-@pytest.mark.skipif(not PATCH.exists(), reason="host patch lives in the session scratchpad")
+def test_host_patch_fixture_is_in_the_repo():
+    """NEG: the patch is a repo fixture — no skip, no path outside the worktree."""
+    assert PATCH.is_file()
+    assert BACKEND in PATCH.resolve().parents
+    assert "scratchpad" not in str(PATCH) and "/tmp/" not in str(PATCH)
+
+
 def test_host_patch_only_adds_and_every_job_is_in_the_repo_once():
     text = PATCH.read_text(encoding="utf-8")
     body = [ln for ln in text.splitlines() if not ln.startswith(("---", "+++"))]

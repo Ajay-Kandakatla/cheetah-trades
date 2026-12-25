@@ -1,0 +1,27 @@
+--- a/crontab	2026-12-24 16:12:43
++++ b/crontab	2026-12-24 16:12:43
+@@ -815,6 +815,9 @@
+ # CLOSE — 3:45 PM ET, 15 min before the 4:00 PM ET close.
+ # Routes to /sepa for position management + tomorrow's buy-stop setup.
+ 45     15    *    *    1-5  /usr/local/bin/python -m market_hours.reminder close
++# CLOSE-EARLY — 12:45 PM ET, half days only (supply_demand.timeframes.HALF_DAYS);
++# every other day it sends nothing. Added 2026-12-24 (his call).
++45     12    *    *    1-5  /usr/local/bin/python -m market_hours.reminder close-early
+ 
+ #
+ # Hourly 7am-8pm ET — refresh the Macro Risk read (regime + major-news events +
+@@ -1250,6 +1253,14 @@
+ # 20:15 ET — float (shares_cache, 7-day) + 30-session halt-history backfill + 🎾 squeeze-history warm.
+ 15     20    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.gajjala.nightly
+ 
++# ── 🎓 Stock Fessor OBSERVATION LANE (chart_maps/stockfessor/) — added to the HOST crontab 2026-12-24 ──
++# Ajay: "Stock Fessor's missing cron means no coverage, not no edge. Enable only in an isolated observation
++# lane after calendar fixes; leave execution disabled." SHADOW: writes only stockfessor_runners / _days /
++# _pass / _state; never a push, order, Auto-Pilot lane, Watch seat or GG doc. Off: STOCKFESSOR_ENABLED=0.
++10     21    *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
++2      4     *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.nightly
++3-58/5 4-16  *    *    1-5  /usr/local/bin/python -m market_hours.gate chart_maps.stockfessor.run --cron
++
+ # ── 🌙 Overnight session read (overnight/scan.py, 2026-10-19) — added to the HOST crontab 2026-11-30 ──
+ # Ajay 2026-11-30: "Over night it pumped, I need similar ones to my watch list in the monring" · "Run the cron mainly
+ # for GG only ... Everything GG should be intact". These two lines were on origin/main since 10-19 but never reached

@@ -775,7 +775,7 @@ def _try_entries(brk, cfg: dict, out: dict, now_et: datetime, day: str,
     if not sig["fresh"]:
         out["entry_reason"] = "stale_signal"
         return
-    if now_et.time() >= LAST_ENTRY_ET:
+    if now_et.time() >= ZEE.last_entry_et(ZEE._day_of(now_et)):   # 12:45 on a half day
         out["entry_reason"] = "after_last_entry_time"
         return
     attempts = _attempts_today(day)

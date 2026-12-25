@@ -17,6 +17,8 @@ OWNER RULES — no book, no cites (day-trading options scope, not Minervini):
              volume >= 500, ask >= $0.20). Signal must be fresh: the tag's bar
              closed <= SIGNAL_MAX_AGE_SEC ago. Dealers PINNED -> skip.
   Window     entries 09:45–14:30 ET; everything flat by FLATTEN_ET (15:45).
+             On a half day both keep their minutes before the 13:00 close
+             (11:30 / 12:45; last_entry_et / flatten_et, 2026-12-24).
   Size       premium at risk = min(RISK_PCT_OF_EQUITY % of equity, $MAX_PREMIUM)
              -> whole contracts at the ask; one contract over budget = skip.
   Caps       MAX_ENTRIES_PER_DAY, one entry per name per day, MAX_OPEN open.
@@ -133,14 +135,35 @@ def round_up_tick(price: float) -> float:
 
 # ── PURE pieces (unit-tested) ────────────────────────────────────────────────
 
+def _day_of(now_et) -> Optional[date]:
+    """The ET date of a clock reading; None for a bare time (= a full session)."""
+    if isinstance(now_et, datetime):
+        return now_et.date()
+    return None
+
+
+def last_entry_et(day=None) -> dtime:
+    """LAST_ENTRY_ET (14:30) on a full day; on a half day the same 90 minutes
+    before the exchange close (11:30), via market_hours.session_hours (2026-12-24)."""
+    from market_hours.session_hours import before_close
+    return before_close(day, LAST_ENTRY_ET)
+
+
+def flatten_et(day=None) -> dtime:
+    """FLATTEN_ET (15:45) on a full day; on a half day the same 15 minutes
+    before the exchange close (12:45)."""
+    from market_hours.session_hours import before_close
+    return before_close(day, FLATTEN_ET)
+
+
 def in_entry_window(now_et) -> bool:
     t = now_et.time() if hasattr(now_et, "time") else now_et
-    return ENTRY_OPEN_ET <= t < LAST_ENTRY_ET
+    return ENTRY_OPEN_ET <= t < last_entry_et(_day_of(now_et))
 
 
 def past_flatten(now_et) -> bool:
     t = now_et.time() if hasattr(now_et, "time") else now_et
-    return t >= FLATTEN_ET
+    return t >= flatten_et(_day_of(now_et))
 
 
 def fresh_signal(events: list, frame_index, now_utc: datetime) -> Optional[dict]:
@@ -207,7 +230,8 @@ def exit_reason(pos: dict, stock_last: Optional[float], mark: Optional[float],
     """First matching exit, in the owner's order: clock, stock stop, stock
     target, premium stop, premium take. None = hold."""
     if past_flatten(now_et):
-        return "flatten %s ET (0DTE never held into the last 15 minutes)" % FLATTEN_ET.strftime("%H:%M")
+        return ("flatten %s ET (0DTE never held into the last 15 minutes)"
+                % flatten_et(_day_of(now_et)).strftime("%H:%M"))
     sig = pos.get("signal") or {}
     stop, target = _f(sig.get("stop")), _f(sig.get("target"))
     side = pos.get("side")
@@ -562,7 +586,7 @@ def _try_entries(brk, cfg: dict, out: dict, now_et: datetime, day: str,
     from options import zero_dte as ZD
     if not in_entry_window(now_et):
         out["entry_reason"] = "outside %s–%s ET" % (ENTRY_OPEN_ET.strftime("%H:%M"),
-                                                    LAST_ENTRY_ET.strftime("%H:%M"))
+                                                    last_entry_et(_day_of(now_et)).strftime("%H:%M"))
         return
     attempts = _attempts_today(day)
     if attempts is None:

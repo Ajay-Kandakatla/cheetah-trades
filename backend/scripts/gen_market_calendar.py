@@ -28,10 +28,10 @@ OUT = BACKEND.parent / "frontend" / "src" / "lib" / "marketCalendar.generated.ts
 
 # Dates that ARE in HALF_DAYS but that the NYSE page does not list. A note, not
 # a list of days: the header carries a line only while the date is still in the
-# set, so removing it is one edit to HALF_DAYS plus a regenerate.
-UNCONFIRMED = {
-    "2027-12-23": "2027-12-23 is not on the NYSE page (read 2026-12-24); his call pending",
-}
+# set, so removing it is one edit to HALF_DAYS plus a regenerate. Empty since
+# 2026-12-24: 2027-12-23 left HALF_DAYS (his word; the NYSE page lists
+# 2027-11-26 as the only 2027 early close).
+UNCONFIRMED: dict = {}
 
 
 def _minutes(t) -> int:

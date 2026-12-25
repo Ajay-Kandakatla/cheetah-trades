@@ -502,8 +502,12 @@ LIVE_REFRESH_SEC = 30
 # NYSE half days — 13:00 ET close, extended session ends 17:00 ET.
 # 2025's three added 2026-10-13: the Gajjala study's 250-session window reaches
 # back past them, and without them a 14:05 bar on 2025-11-28 read as RTH.
+# 2027-12-23 removed 2026-12-24 (his word): the NYSE page
+# (https://www.nyse.com/trade/hours-calendars, read 2026-12-24) lists one 2027
+# early close, Friday 2027-11-26; Christmas is observed Friday 2027-12-24, a
+# full closure, and no December 2027 early close is listed.
 HALF_DAYS = {"2025-07-03", "2025-11-28", "2025-12-24",
-             "2026-11-27", "2026-12-24", "2027-11-26", "2027-12-23"}
+             "2026-11-27", "2026-12-24", "2027-11-26"}
 
 
 def _is_holiday(et) -> bool:

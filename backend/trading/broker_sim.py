@@ -282,13 +282,22 @@ def mode() -> str:
 
 
 def clock() -> dict:
-    """Local ET market clock: weekday 9:30-16:00. NO holiday calendar — on a
-    market holiday the sim believes the market is open but quotes barely
-    move, so fills just don't happen (documented coarseness)."""
+    """Local ET market clock: weekday 9:30-16:00, 9:30-13:00 on an NYSE half
+    day (market_hours.session_hours, 2026-12-24; a calendar fault reads
+    16:00). NO full-holiday calendar — on a market holiday the sim believes
+    the market is open but quotes barely move, so fills just don't happen
+    (documented coarseness)."""
     now = _now_et()
     mins = now.hour * 60 + now.minute
+    close_m = 16 * 60
+    try:
+        from market_hours.session_hours import regular_close
+        c = regular_close(now.date())
+        close_m = c.hour * 60 + c.minute
+    except Exception as exc:                       # noqa: BLE001
+        log.warning("broker_sim.clock: half-day calendar unavailable, 16:00 close: %s", exc)
     is_open = (now.weekday() < 5
-               and (9 * 60 + 30) <= mins < (16 * 60))
+               and (9 * 60 + 30) <= mins < close_m)
     return {"is_open": is_open, "timestamp": now.isoformat()}
 
 

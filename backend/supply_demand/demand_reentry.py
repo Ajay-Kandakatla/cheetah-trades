@@ -240,6 +240,10 @@ def _session_fraction(now_et=None) -> float:
     frames were INCONSISTENT: some names' last bar was the prior COMPLETE
     session, others' was today's partial one, so the column compared different
     things across rows. Projecting to a full session makes them comparable.
+
+    On an NYSE half day the session is 09:30-13:00 (210 minutes,
+    `market_hours.session_hours.session_minutes`, 2026-12-24): 1.0 from the
+    13:00 close. A calendar fault logs a warning and reads SESSION_MINUTES.
     """
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -247,7 +251,14 @@ def _session_fraction(now_et=None) -> float:
     mins = (now.hour - 9) * 60 + now.minute - 30
     if mins <= 0:
         return 0.0
-    return min(1.0, mins / SESSION_MINUTES)
+    span = SESSION_MINUTES
+    try:
+        from market_hours.session_hours import session_minutes
+        span = session_minutes(now.date())
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("_session_fraction: half-day calendar unavailable, %d-minute session: %s",
+                    SESSION_MINUTES, exc)
+    return min(1.0, mins / span)
 
 _CACHE_TTL_SEC = 3 * 60 * 60
 _cache: dict = {}
