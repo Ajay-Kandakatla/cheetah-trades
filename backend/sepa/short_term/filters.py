@@ -8,7 +8,10 @@ TWO SEPARATE THINGS (spec §2, C1)
   Visibility  — `apply(section, capped_rows, switches, regime)`. Does the row show? It hides or folds, and counts what
                 it hid. It never changes a state, so switching a filter off never makes a blocked name Buy-ready.
 
-ALWAYS CAPPED AT WATCH, whatever the switches say (spec §2): a pending, contested or suspect cash deal; a tripwire hit;
+ALWAYS CAPPED AT WATCH, whatever the switches say (spec §2): a pending target of a cash, stock or mixed deal, a
+contested or suspect one, a completed one; a deal NOT CHECKED [his answer 4, 2026-12-24: "unknown deal status belongs in
+Needs a Deal Check, never top card" — such a row, when nothing else holds it, is a Watch row flagged
+`needs_deal_check`; the page draws those apart in a visible "Needs a deal check" fold]; a tripwire hit (a separate tag: it never replaces the check);
 over 3% OR over `EXT_MAX_R` above the pivot; spread over `SPREAD_MAX_R`; stop over 10% away; no stop below the pivot;
 price under a falling 200-day; a market in correction. A possible split keeps a row from Buy-ready (spec §5.3).
 
@@ -27,11 +30,13 @@ import copy
 import math
 from typing import Dict, Iterable, List, Optional
 
+from sepa import deal_status as DS
 from sepa.short_term import deals as D
 from sepa.short_term import rules as R
 
 BUY_READY, READY, WATCH, FORMING, POOL = "buy_ready", "ready", "watch", "forming", "pool"
 LISTED = (BUY_READY, READY, WATCH, FORMING, POOL)
+NEEDS_DEAL_CHECK = "needs_deal_check"           # a flag on a Watch row (the page's fold), not a state
 ELIGIBLE = (BUY_READY, READY)
 
 REGIME_CORRECTION, REGIME_OK, REGIME_UNKNOWN = "correction", "not_correction", "unknown"
@@ -51,9 +56,14 @@ SPREAD_NOT_CHECKED = "not checked"
 
 # Cap codes. F1* = the deal record and its tripwire; F2 = chasing; F4 = falling 200-day; F6* = risk; REGIME = market.
 C_DEAL, C_CONTESTED, C_SUSPECT, C_TRIP = "F1", "F1_contested", "F1_suspect", "F1_tripwire"
+C_STOCK, C_MIXED, C_COMPLETED, C_UNCHECKED = "F1_stock", "F1_mixed", "F1_completed", "F1_not_checked"
 C_EXT, C_FALL, C_STOP, C_NOSTOP, C_SPREAD = "F2", "F4", "F6_stop", "F6_no_stop", "F6_spread"
 C_SPLIT, C_REGIME = "split", "REGIME"
-_DEAL_CODE = {D.CONFIRMED_CASH: C_DEAL, D.CONTESTED: C_CONTESTED, D.SUSPECT: C_SUSPECT}
+_DEAL_CODE = {D.CONFIRMED_CASH: C_DEAL, D.CONTESTED: C_CONTESTED, D.SUSPECT: C_SUSPECT, D.STOCK: C_STOCK,
+              D.MIXED: C_MIXED, D.COMPLETED: C_COMPLETED}
+DEAL_CODES = tuple(_DEAL_CODE.values()) + (C_TRIP, C_UNCHECKED)
+# The caps that a deal check would answer: a row held by these alone waits in "Needs a deal check".
+_CHECK_CODES = (C_UNCHECKED, C_TRIP)
 
 # Visibility switches. True = that filter's hide / fold is active. F1, F3, F5 hide by default; F2 and F4 rows are
 # shown by default (moved to Watch either way) and their switch can only fold them away (spec §2 table).
@@ -131,8 +141,12 @@ def risk_numbers(row: dict, spread: Optional[dict] = None) -> dict:
 def cap(row: dict, deal: Optional[dict], regime, spread: Optional[dict] = None) -> dict:
     """The row with every eligibility cap applied. No switch argument. Adds: state_detected, state_uncapped, caps
     [{code, text}], ext_pct, ext_r, stop_pct, spread_r, spread_status, max_buy, max_spread, buy_above, risk_r,
-    market_only_block, deal_status, regime. Never raises a state. Raises ValueError on a state the rule may not
-    return (spec §1.2 legal states)."""
+    market_only_block, deal_status, deal_check, needs_deal_check, regime. Never raises a state. Raises ValueError on a
+    state the rule may not return (spec §1.2 legal states).
+
+    `deal_check` = `deal["check"]` (`sepa.deal_status.deal_status`, as-of and price-free) when served, else the same
+    classification of the file status. `needs_deal_check` = the detector said Ready or Buy-ready, the deal is NOT
+    CHECKED, and nothing but the missing check (and the tripwire, its tag) holds the row: it waits in the fold."""
     r = copy.deepcopy(row)
     rid, st = r.get("rule"), r.get("state")
     if rid not in R.RULES or rid not in R.LEGAL_STATES:
@@ -149,18 +163,22 @@ def cap(row: dict, deal: Optional[dict], regime, spread: Optional[dict] = None) 
     def add(code: str, text: str) -> None:
         caps.append({"code": code, "text": text})
 
-    # F1 — the deal record, then the tripwire for a name not in the file (all sections).
+    # F1 — the deal record [his answer 4, 2026-12-24]: a pending target (cash, stock or mixed), a suspect or a completed
+    # deal caps the row; so does NO check at all ("Needs a deal check"). The tripwire is its own tag on top.
     dst = (deal or {}).get("status") or D.NOT_CHECKED
+    chk = deal_check(deal, dst)
     if dst in _DEAL_CODE:
         txt = D.ROW_TEXT[dst]
         if dst == D.CONTESTED and (deal or {}).get("last_vs_terms_pct") is not None:
             txt += f" ({deal['last_vs_terms_pct']:+.1f}% vs terms)"
         add(_DEAL_CODE[dst], txt)
     elif dst == D.NOT_CHECKED:
+        # A no-deal review that does not count for this row's pivot day names its day [2026-12-25, `deals.for_row`].
+        rt = (deal or {}).get("row_text")
+        add(C_UNCHECKED, rt if isinstance(rt, str) and rt.startswith(D.ROW_TEXT[D.NOT_CHECKED])
+            else D.ROW_TEXT[D.NOT_CHECKED])
         if ((deal or {}).get("tripwire") or {}).get("fired"):
             add(C_TRIP, D.TRIPWIRE_TEXT)
-        elif D.ROW_TEXT[D.NOT_CHECKED] not in tags:
-            tags.append(D.ROW_TEXT[D.NOT_CHECKED])
 
     # F6 — risk at the entry (no switch).
     if _applies(rid, "SST-F6"):
@@ -199,6 +217,8 @@ def cap(row: dict, deal: Optional[dict], regime, spread: Optional[dict] = None) 
 
     # The state.
     blocking = [c for c in caps if c["code"] != C_SPLIT]
+    needs_check = (dst == D.NOT_CHECKED and st in ELIGIBLE
+                   and not [c for c in blocking if c["code"] not in _CHECK_CODES])
     if st in ELIGIBLE:
         uncapped = WATCH if blocking else st
         if uncapped == BUY_READY and any(c["code"] == C_SPLIT for c in caps):
@@ -220,11 +240,25 @@ def cap(row: dict, deal: Optional[dict], regime, spread: Optional[dict] = None) 
         for t in texts:
             if t not in reasons:
                 reasons.append(t)
+        if D.ROW_TEXT[D.NOT_CHECKED] in reasons and D.ROW_TEXT[D.NOT_CHECKED] in tags:
+            tags.remove(D.ROW_TEXT[D.NOT_CHECKED])
         if market_only and MARKET_ONLY_TEXT not in reasons:
             reasons.append(MARKET_ONLY_TEXT)
     r.update(state=final, state_detected=st, state_uncapped=uncapped, caps=caps, reasons=reasons, tags=tags,
-             market_only_block=market_only, deal_status=dst, regime=reg)
+             market_only_block=market_only, deal_status=dst, deal_check=chk, needs_deal_check=needs_check, regime=reg)
     return r
+
+
+def deal_check(deal: Optional[dict], dst: str) -> dict:
+    """{status, kind, evidence, text} — `deal["check"]` when the caller served it (`deals.status` does), else the one
+    classification (`deal_status.classify`) of the file status, with no evidence."""
+    got = (deal or {}).get("check")
+    if isinstance(got, dict) and got.get("status") in DS.STATUSES:
+        return {k: got.get(k) for k in ("status", "kind", "evidence", "text", "known_from")}
+    rec = (deal or {}).get("record") or {}
+    st, kind = DS.classify(None if dst == D.NOT_CHECKED else dst, rec.get("role"), rec.get("type"))
+    return {"status": st, "kind": kind, "evidence": None,
+            "text": DS.KIND_TEXT[kind] if st == DS.PENDING_TARGET else DS.TEXT[st], "known_from": None}
 
 
 # ── visibility ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -259,13 +293,16 @@ def rank_key(section: str, row: dict) -> tuple:
 
 
 def apply(section: str, capped_rows: Iterable[dict], switches: Optional[dict], regime) -> dict:
-    """{buy_ready, ready, watch, forming, pool, hidden_by, hidden_n, unknown, market_only_n, moved_to_watch, total,
-    shown_n, switches, count_line}. Shown + distinct hidden = total. Never changes a row's state."""
+    """{buy_ready, ready, watch, forming, pool, hidden_by, hidden_n, unknown, market_only_n, needs_deal_check_n,
+    moved_to_watch, total, shown_n, switches, count_line}. Shown + distinct hidden = total. Never changes a row's
+    state: a `needs_deal_check` row is a Watch row (listed under `watch`, flagged); `needs_deal_check_n` counts the
+    shown ones."""
     sw = _switches(switches)
     reg = regime_state(regime)
     rs_min = R.param("SST-F3", "rs_min")
     floor = R.param("SST-F5", "min_dollar_vol")
     out: Dict[str, object] = {s: [] for s in LISTED}
+    needs_n = 0
     hidden_by = {k: 0 for k in ("F1", "F1_contested", "F2", "F3", "F4", "F5", "in_8_8")}
     unknown = {"rs": 0, "liquidity": 0}
     moved = {k: 0 for k in ("F1", "F2", "F4", "F6", "REGIME")}
@@ -312,7 +349,8 @@ def apply(section: str, capped_rows: Iterable[dict], switches: Optional[dict], r
         if rid == "SST-S5W" and r.get("in_8_8") and sw["S5W_NEW_ONLY"]:
             why.append("in_8_8")
         if r.get("state_detected") in ELIGIBLE:
-            for code, key in ((C_DEAL, "F1"), (C_CONTESTED, "F1"), (C_SUSPECT, "F1"), (C_TRIP, "F1"),
+            for code, key in ((C_DEAL, "F1"), (C_CONTESTED, "F1"), (C_SUSPECT, "F1"), (C_STOCK, "F1"), (C_MIXED, "F1"),
+                              (C_COMPLETED, "F1"), (C_TRIP, "F1"), (C_UNCHECKED, "F1"),
                               (C_EXT, "F2"), (C_FALL, "F4"), (C_STOP, "F6"), (C_NOSTOP, "F6"), (C_SPREAD, "F6")):
                 if code in codes:
                     moved[key] += 1
@@ -326,11 +364,14 @@ def apply(section: str, capped_rows: Iterable[dict], switches: Optional[dict], r
             continue
         if r.get("market_only_block"):
             market_only_n += 1
+        if r.get(NEEDS_DEAL_CHECK):
+            needs_n += 1
         out[r["state"]].append(r)
     for s in LISTED:
         out[s].sort(key=lambda x: rank_key(section, x))
     shown = sum(len(out[s]) for s in LISTED)
     out.update(hidden_by=hidden_by, hidden_n=hidden_n, unknown=unknown, market_only_n=market_only_n,
+               needs_deal_check_n=needs_n,
                moved_to_watch=moved, total=total, shown_n=shown, switches=sw, regime=reg,
                count_line=count_line(shown, total, hidden_by, hidden_n, unknown))
     return out
@@ -353,6 +394,6 @@ def count_line(shown: int, total: int, hidden_by: dict, hidden_n: int, unknown: 
     return " · ".join(parts)
 
 
-__all__ = ["cap", "apply", "risk_numbers", "rank_key", "regime_state", "count_line", "DEFAULT_SWITCHES", "SWITCHES",
+__all__ = ["cap", "apply", "deal_check", "NEEDS_DEAL_CHECK", "DEAL_CODES", "risk_numbers", "rank_key", "regime_state", "count_line", "DEFAULT_SWITCHES", "SWITCHES",
            "BANNER", "MARKET_ONLY_TEXT", "MARKET_TEXT", "FALLING_TAG", "REGIME_CORRECTION", "REGIME_OK",
            "REGIME_UNKNOWN", "LISTED", "ELIGIBLE"]

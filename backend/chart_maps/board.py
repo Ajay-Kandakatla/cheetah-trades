@@ -4362,9 +4362,12 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
     if ctx is not None:
         ctx.update(snaps=raw, now=now_et, first_seen=first_seen)
 
+    # v2 (DM_V2_ON, spec 2026-12-24 §5.1): the entry says which version built it. A research name is unranked: a
+    # muted chip, never the rank chip coloured good; status / reasons / tags are the engine's, copied.
+    v2 = entry.get("served_version") == DMT.V2
     tiles = []
     by_sym: dict = {}
-    for p in picks:
+    for i, p in enumerate(picks):
         sym = str(p["symbol"]).upper()
         row = scan_rows.get(sym) or {}
         m = tile_metrics(row)
@@ -4372,7 +4375,8 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
              "href": _href(sym), "theme": _theme(sym),
              "last_close": _f(row.get("last_close")),
              "bars": [], "lines": [], "markers": [], "bands": [],
-             "badges": [{"text": DMT.RANK_CHIP_FMT.format(rank=p.get("rank")), "tone": "good"}],
+             "badges": [DMT.rank_badge_v2(p) if v2 else
+                        {"text": DMT.RANK_CHIP_FMT.format(rank=p.get("rank")), "tone": "good"}],
              "stats": DMT.dm_stats(p),
              "dual_momentum": {k: (_num(p.get(k)) if isinstance(p.get(k), float) else p.get(k))
                                for k in (
@@ -4381,6 +4385,11 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
                  "is_sepa_candidate")},
              **published_metrics(m),
              "_m": dict(m)}
+        if v2:
+            t["dual_momentum"].update(
+                status=p.get("status"), reasons=list(p.get("reasons") or []), tags=list(p.get("tags") or []),
+                rank_12_1=p.get("rank_12_1"), return_12_1=_num(p.get("return_12_1")),
+                order=p.get("rank") if p.get("rank") is not None else i + 1)
         tiles.append(t)
         by_sym[sym] = p
 
@@ -4409,7 +4418,7 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
             t["_bars"] = {"days": _zone_window(_stored_band(doc, dem), days)}
         t["badges"].append(DMT.zone_badge(zone, _dist_badge))
         t["stats"].extend(DMT.zone_stats(zone))
-        t["why"] = DMT.why_text(by_sym[sym], zone)
+        t["why"] = (DMT.why_text_v2 if v2 else DMT.why_text)(by_sym[sym], zone)
         t["dm_zone"] = zone
 
     # The counts are over the WHOLE pool, before any filter.
@@ -4455,7 +4464,7 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
     cap_sort = None
     if nearest:
         tiles.sort(key=lambda x: DMT.nearest_demand_key(
-            x["dm_zone"], x["dual_momentum"]["rank"], x["symbol"]))
+            x["dm_zone"], x["dual_momentum"].get("order", x["dual_momentum"]["rank"]), x["symbol"]))
         if not any(isinstance(x["dm_zone"].get("demand"), dict) for x in tiles):
             sort_unavailable = DMT.NEAREST_SORT_UNAVAILABLE
     elif sort in DMT.CAP_SORTS:
@@ -4467,14 +4476,15 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
         caps = DMT.market_caps([x["symbol"] for x in tiles])
         largest = sort == DMT.SORT_MARKET_CAP
         tiles.sort(key=lambda x: DMT.market_cap_key(
-            caps.get(x["symbol"]), x["dual_momentum"]["rank"], x["symbol"],
+            caps.get(x["symbol"]), x["dual_momentum"].get("order", x["dual_momentum"]["rank"]), x["symbol"],
             largest_first=largest))
         for x in tiles:
             x["dm_market_cap"] = caps.get(x["symbol"])
             x["stats"].append({"k": "Cap", "v": _usd_short(caps.get(x["symbol"]))})
         cap_sort = DMT.cap_block(caps, [x["symbol"] for x in tiles], sort)
     else:
-        tiles.sort(key=lambda x: DMT.rank_key(x["dual_momentum"]["rank"], x["symbol"]))
+        tiles.sort(key=lambda x: DMT.rank_key(x["dual_momentum"].get("order", x["dual_momentum"]["rank"]),
+                                              x["symbol"]))
     for i, t in enumerate(tiles):
         t["_score"] = float(len(tiles) - i)
 
@@ -4497,9 +4507,14 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
     # ⏭️ Next in line (Ajay 2026-12-19, "for 2 Yes"): ranks LIMIT_MAX+1 .. off the
     # SAME memo entry — a fact block; no filter, sort, cut, snapshot or zone read.
     from chart_maps import dm_next as DN
-    nxt = DN.block(entry.get("next") or [], pool=LIMIT_MAX,
-                   streak=entry.get("next_streak"), href_fn=_href,
-                   top=entry.get("picks") or [])
+    if v2:
+        nxt = DN.block(entry.get("next") or [], pool=LIMIT_MAX,
+                       streak=entry.get("next_streak"), href_fn=_href,
+                       top=entry.get("picks") or [], old_ranking=True)
+    else:
+        nxt = DN.block(entry.get("next") or [], pool=LIMIT_MAX,
+                       streak=entry.get("next_streak"), href_fn=_href,
+                       top=entry.get("picks") or [])
     return {"tiles": out, **meta,
             "sort_unavailable": meta.get("sort_unavailable") or sort_unavailable,
             "matched": len(tiles) - meta["dropped_thin"],
@@ -4509,7 +4524,7 @@ def dual_momentum_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
             "gex_as_of": gex_as_of,
             "note": (DMT.filter_empty_note(active, counts["pool"], mode)
                      if (active and picks and filters["shown"] == 0)
-                     else (DMT.NOTE if picks else DMT.EMPTY_NOTE)),
+                     else (DMT.NOTE if picks else (DMT.V2_EMPTY_NOTE if v2 else DMT.EMPTY_NOTE))),
             "disclaimer": DMT.DISCLAIMER,
             "dual_momentum_board": DMT.ready_block(counts, entry=entry, sort=sort,
                                                    themes_first=themes_first,

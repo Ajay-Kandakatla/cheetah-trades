@@ -72,7 +72,7 @@ EVENT_TYPES = ("aplus", "aplus_again", "aplus_not_rung", "potential", "potential
 ENTRY_STRATEGIES = ("gajjala", "luk_long", "luk_short", "stockfessor")
 TICKER_SECTIONS = ("summary", "daily_bars", "weekly_bars", "short_term")   # short_term: spec sepa_short_term §7 WP-6
 TICKER_CURSOR_SECTIONS = ("daily_bars", "weekly_bars")
-LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth")
+LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth", "antonacci", "antonacci_industries")  # = lists.BOARDS
 SIDES = ("long", "short")
 EVENTS_LIMIT = (1, 100, 20)             # SPEC v2 §2.2 — `limit` 1..100, default 20
 LIST_LIMIT_DEFAULT = 20                 # SPEC v2 §2.6 — `list_board(board, limit=20, …)`; max = GC.TILE_LIMIT_MAX (MINE)
@@ -93,6 +93,7 @@ STRAY_NOTE = ("{n} reader(s) that open their own Mongo client were refused (read
 EGRESS_NOTE = getattr(D, "EGRESS_NOTE", "{n} reader(s) tried to fetch; refused")
 NOT_SERVED = "not served by the {board} tile"
 COUNTS_NOTE = "Luk counts are int(... or 0) (luk/tab.py counts_block): a 0 may mean unknown"
+COUNTS_SCOPE_NOTE = "a null Luk count is not known for this side; its word is in counts_scope.null_words"
 ENDED_NOTE = "ended cards are not listed; see list_signal_events"
 EXPIRED_TEXT = "the board moved on; start again without a cursor"
 SNAPSHOT_NOTE = "page of one snapshot built at {at}: the cards do not move under the cursor"
@@ -688,6 +689,10 @@ def _card_of(board: str, sub: str, tile: dict, payload: dict, pass_doc, now: dat
     """The slim card + `plan` (fresh.plan) + `symbol_freshness` (fresh.symbol_freshness). `fresh_in` (a list) gets
     the card's symbol_freshness inputs (all but `now`) appended, so a later snapshot page re-asks it on its clock."""
     card = slim_card(board, tile, null_reasons)
+    if board == "luk":                                              # 2026-12-25: watch ended / history only, as served
+        card["watch"] = tile.get("watch") if isinstance(tile.get("watch"), dict) else None
+        if card["watch"] is None:
+            null_reasons.setdefault("watch", NOT_SERVED.format(board=board))
     side = "short" if _side_of(board, sub) == "short" else "long"
     card["plan"] = FR.plan(card.get("trigger"), card.get("stop"), side)
     if card["plan"]["state"] != "ok":
@@ -703,6 +708,12 @@ def _card_of(board: str, sub: str, tile: dict, payload: dict, pass_doc, now: dat
     if fresh_in is not None:
         fresh_in.append(fin)
     return card
+
+
+def _luk_scope(payload: dict) -> dict:
+    """2026-12-25 — the Luk board's own `counts_scope` (whose numbers `counts` holds) and `watch` (the session's watch
+    ended, never a trade exit), as served."""
+    return {k: payload.get(k) if isinstance(payload.get(k), dict) else None for k in ("counts_scope", "watch")}
 
 
 def _track_rows(tr: dict, side: str) -> list:
@@ -964,7 +975,10 @@ def _snapshot_cards(b: str, s: str, sd: str, built: dict, now: datetime) -> dict
         cov.update(shown_n=len(tiles), counts=payload.get("counts"), cap=cap)
         if b == "luk":
             cov["counts_zero_may_mean_unknown"] = True
+            cov.update(_luk_scope(payload))
             mid.append(COUNTS_NOTE)
+            if (cov["counts_scope"] or {}).get("null_words"):
+                mid.append(COUNTS_SCOPE_NOTE)
             ended = payload.get("ended") if isinstance(payload.get("ended"), dict) else None
             cov["ended_n"] = ended.get("n") if ended else None
             if ended is None:
@@ -1118,6 +1132,8 @@ def get_setup(board=_MISSING, sub="", symbol=_MISSING, cursor="", **extra) -> di
     cov, cov_r = FR.coverage(b, s, built.get("pass_doc"), _session_iso(payload))
     null_reasons.update(cov_r)
     cov.update(shown_n=len(tiles), counts=payload.get("counts"), cap=_cap_of(b, s), truncated_n=truncated)
+    if b == "luk":
+        cov.update(_luk_scope(payload))
     env = E.make(tool, status, error=error, source=source, freshness=fresh, coverage=cov, data=data,
                  notes=notes + _extra_notes(built, dropped), null_reasons=null_reasons, now=now,
                  market_session=_ms(_strategy_of(b, s), now))
@@ -1385,7 +1401,8 @@ def get_breakout_history(symbol=_MISSING, cursor="", **extra) -> dict:
 
 
 def list_board(board=_MISSING, limit=_MISSING, cursor="", **extra) -> dict:
-    """A stored list (stockfessor | dual_momentum | explosive_growth), paged; see mcp_rs.lists."""
+    """A stored list (stockfessor | dual_momentum | explosive_growth | antonacci | antonacci_industries), paged; see
+    mcp_rs.lists."""
     rt, t0, tool = _RT, time.monotonic(), "list_board"
     try:
         _check_keys(tool, extra)

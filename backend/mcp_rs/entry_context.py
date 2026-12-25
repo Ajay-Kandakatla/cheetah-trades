@@ -2,7 +2,8 @@
 (spec mcp-ctx 2026-12-24 §2.3).
 
 Sections, each `{status: ok|no_data, …}`:
-  setups       the scanner's read doc of today, as stored (gajjala_reads / luk_reads / luk_short_reads)
+  setups       the scanner's read doc of today, as stored (gajjala_reads / luk_reads / luk_short_reads); a Luk row
+               serves the board's own `state` + history words (2026-12-25), the stored state = `native_state`
   daily        last CLOSED daily bar by `bars_ro` rule 6 (+ `closed_basis`), a partial bar apart, EMA 9/21/50/150,
                their slopes, close vs each, the ordering in words
   weekly       completed week (EMA 9/21 through it) and the developing week apart
@@ -35,6 +36,7 @@ NOT_READ_REASON = "not read by this scanner today — not a no-signal"
 NO_SETUP_READ = "this setup has no stored read for the name today — not a no-signal"
 SF_NOT_STORED = "Stock Fessor stores no reads (its pass has never run on schedule)"
 NO_ENTRY_BAR = "no entry bar on this card"
+NOT_HISTORY = "the entry bar is inside the session, or nothing triggered"
 REFORMED = "the card re-formed; no open entry"
 PLAN_NOT_OK = "the entry's plan is not usable ({state})"
 NO_ENTRY_PLAN = "no stored A+ plan for this entry bar (a later cycle of this card; its plan is not stored)"
@@ -162,6 +164,17 @@ def _tile_bars(doc: dict, frame: str) -> Optional[list]:
 
 
 # ── sections ──────────────────────────────────────────────────────────────────────────────────────────────────────
+def _luk_served(doc: dict, read: dict, nr: _NR) -> dict:
+    """2026-12-25 — a Luk row as `list_setups` serves its card: luk.tab's own state and history words over the read's
+    session (one rule, luk.alerts.outside_rth), beside the stored state."""
+    from chart_maps.luk import tab as LT
+    text = LT.history_text(read, doc.get("date"))
+    if text is None:
+        nr["setups[].history_text"] = NOT_HISTORY
+    return {"state": LT.served_state(read, doc.get("date")), "native_state": read.get("state"),
+            "history_only": text is not None, "history_text": text}
+
+
 def _setup_rows(strategy: str, doc: dict, want: list, nr: _NR) -> list:
     from mcp_rs import fresh as F
     side = _side(strategy)
@@ -185,6 +198,8 @@ def _setup_rows(strategy: str, doc: dict, want: list, nr: _NR) -> list:
                     "entry_bar": entry, "criteria": list(r.get("criteria") or []),
                     "missed": list(r.get("missed") or []), "unjudged": list(r.get("unjudged") or []),
                     "as_of_bar": as_of})
+        if strategy in ("luk_long", "luk_short"):
+            out[-1].update(_luk_served(doc, r, nr))
     return out
 
 
@@ -272,7 +287,7 @@ def _stop_touch_section(strategy: str, doc: Optional[dict], rows: list, alerts: 
     for r in rows:
         s = r["setup"]
         ebt = (r.get("entry_bar") or {}).get("t")
-        scanner_state = r.get("state")
+        scanner_state = r.get("native_state", r.get("state"))         # the scanner's own word, as stored
         item = {"scanner_state": scanner_state, "scanner_stopped": scanner_state == "stopped", "plan": None,
                 "plan_basis": None}
         if not ebt:

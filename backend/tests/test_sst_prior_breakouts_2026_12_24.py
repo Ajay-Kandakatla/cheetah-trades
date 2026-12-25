@@ -135,11 +135,13 @@ def test_a_fresh_window_after_the_failed_break_is_judged_alone_on_the_frozen_bar
 def test_the_current_windows_own_failed_cross_stays_its_state(sym):
     """Monthly: the current month's own failed break is the row, not history. [HIS CALL #15 "yes", 2026-12-24] the
     earlier months are handed to the read too: SXT's 2026-07 pivot broke on 08-11 and was stopped on 10-30, before the
-    current month began, so it is history that holds nothing."""
+    current month began, so it is history that holds nothing. [his answer 1, 2026-12-24] YUM: October's high 157.49 (a
+    month that missed the cut) broke on 11-02 and failed on 11-03, inside November, so November also holds it."""
     r = CT.read_mo(_closed(sym), _ctx(sym))
     assert r["cross"]["state"] == "crossed_and_lost" and r["state"] == "watch"
-    assert [p["first_cross"] for p in r["prior_breakouts"]] == {"SXT": ["2026-08-11"]}.get(sym, [])
-    assert r["cross"]["holds_failed_breakout"] is None
+    assert [p["first_cross"] for p in r["prior_breakouts"]] == {"SXT": ["2026-08-11"], "YUM": ["2026-11-02"]}.get(sym, [])
+    held = r["cross"]["holds_failed_breakout"]
+    assert (held and held["failed_on"]) == {"YUM": "2026-11-03"}.get(sym)
 
 
 @pytest.mark.parametrize("sym", FX.names())
@@ -308,8 +310,8 @@ def test_the_mcp_section_carries_the_history_and_says_what_it_is():
     ch = [r for r in M.rows_of(env) if r["rule"] == "SST-CH-MID"][0]
     assert [p["outcome"] for p in ch["prior_breakouts"]] == ["crossed_and_lost"] * 3
     assert TC.SST_PRIOR_NOTE in env["notes"]
-    none = M.st("CUZ")
-    assert all(r.get("prior_breakouts") == [] for r in M.rows_of(none) if r["rule"] != "SST-BT")
+    none = M.st("ICUI")              # [2026-12-24, his answer 1] CUZ's monthly row now holds October's failed break
+    assert M.rows_of(none) and all(r.get("prior_breakouts") == [] for r in M.rows_of(none) if r["rule"] != "SST-BT")
     assert TC.SST_PRIOR_NOTE not in none["notes"], "the note only when a row has history"
 
 

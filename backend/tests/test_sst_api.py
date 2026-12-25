@@ -54,6 +54,13 @@ def mk(sym="AAA", rule="SST-PP", state="ready", pivot=100.0, stop=95.0, last=98.
 
 
 def nodeal():
+    """A name a dated review found no deal for. [2026-12-24, his answer 4] A name NOT CHECKED is never Ready or
+    Buy-ready any more, so the rows these tests call clean carry a reviewed no-deal record (`unchecked()` is the old
+    input, kept for the tests about it)."""
+    return {"status": D.NO_DEAL_FOUND, "tripwire": {"fired": False}}
+
+
+def unchecked():
     return {"status": D.NOT_CHECKED, "tripwire": {"fired": False}}
 
 
@@ -142,7 +149,7 @@ def rows_of(reply, state=None):
 def test_deals_file_validates_and_holds_the_first_entries():
     doc = D.load()
     recs = {r["symbol"]: r for r in doc["records"]}
-    assert doc["schema"] == D.SCHEMA and doc["reviewed_at"] == "2026-12-24"
+    assert doc["schema"] == D.SCHEMA and doc["reviewed_at"] == "2026-12-25", "the newest review (the 12-25 sweep)"
     assert recs["BRZE"]["cash_per_share"] == 47.50 and recs["BRZE"]["first_public_at"] == "2026-10-20T13:11:21Z"
     assert recs["BMBL"]["cash_per_share"] == 6.05 and recs["BMBL"]["first_public_at"] == "2026-10-13T12:56:00Z"
     assert recs["SGRY"]["first_public_at"] == "2026-10-26T13:03:42Z"
@@ -387,7 +394,10 @@ def test_tripwire_hit_on_an_unchecked_name_is_watch_and_a_terminated_deal_is_eli
     t = F.cap(mk(state="ready"), deal(D.TERMINATED), "x")
     assert t["state"] == "ready"
     n = F.cap(mk(state="ready"), nodeal(), "x")
-    assert n["state"] == "ready" and "deal not checked" in n["tags"]
+    assert n["state"] == "ready" and "deal not checked" not in n["tags"] + n["reasons"]
+    # [2026-12-24, his answer 4] Not checked is no longer a tag on a Ready row: it is Watch, in its own fold.
+    u = F.cap(mk(state="ready"), unchecked(), "x")
+    assert u["state"] == "watch" and "deal not checked" in u["reasons"] and u["needs_deal_check"] is True
 
 
 def test_correction_caps_at_watch_and_says_only_the_market_blocks_this():
@@ -1014,8 +1024,10 @@ def test_main_registers_the_router_lines():
     assert "from sepa.short_term.api import router as sepa_short_term_router" in src
     assert "app.include_router(sepa_short_term_router)" in src
     from sepa.short_term import api as A
+    # pin updated 2026-12-25: P6 adds the lazy one-symbol chart route (docs/sepa/short_term_charts.md).
     assert {r.path for r in A.router.routes} == {"/sepa/short-term", "/sepa/short-term/rules",
-                                                 "/sepa/short-term/deals"}
+                                                 "/sepa/short-term/deals",
+                                                 "/sepa/short-term/chart/{rule}/{symbol}"}
     assert all(m == {"GET"} for r in A.router.routes for m in [r.methods])
 
 

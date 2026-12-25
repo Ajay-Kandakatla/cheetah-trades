@@ -36,7 +36,12 @@
  * 🥇 2026-12-23 (luk charts spec §3.7; his words are quoted in LukCardChart.tsx). A tile with a served `chart` block
  * (lib/lukCharts.parseLukChart) draws through LukCardChart — the 👀 Watch tile with its frames menu, ⤢ and the setup's
  * own averages; no block (or junk) → the PatternChart above exactly as before. `chart` and the block are memoised so an
- * equal live answer rebuilds nothing. */
+ * equal live answer rebuilds nothing.
+ *
+ * 2026-12-25 (early-close review). A served `watch` block prints its words: the history words (an entry bar outside the
+ * session, `history_only` strictly true) and the watch words (`ended` strictly true; skipped when the served
+ * `trade_text` pill already says it) as pills, the exit words as a line — never on an ended card (served or latched by
+ * the live poll), which states its own exit. Never folds or moves a card. */
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PatternChart } from './PatternChart';
@@ -73,10 +78,15 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
   const endedVs = ended ? lukText(t.ended_vs_text) : null;
   const sideText = lukText(t.side_text);
   const setupLabel = lukText(t.setup_label);
+  const history = t.watch?.history_only === true ? lukText(t.watch.history_text) : null;
+  const watchEnded = t.watch?.ended === true;
+  const watchText = watchEnded && !tradeText ? lukText(t.watch?.ended_text) : null;
+  const exitText = watchEnded && !ended ? lukText(t.watch?.exit_text) : null;
   return (
     <div className={`luk-card luk-state-${(t.state || '').replace(/[^a-z_]/gi, '')}${lukIsShort(t) ? ' luk-card-short' : ''}${focus ? ' luk-focus' : ''}`}
          data-testid={`luk-tile-${t.symbol}`} data-state={t.state} data-side={lukText(t.side) ?? undefined}
-         data-not-reread={notReread ? 'true' : undefined} data-ended={ended ? 'true' : undefined}>
+         data-not-reread={notReread ? 'true' : undefined} data-ended={ended ? 'true' : undefined}
+         data-history-only={history ? 'true' : undefined} data-watch-ended={watchEnded ? 'true' : undefined}>
       {chart.bars.length ? (
         <>
           {house}
@@ -101,7 +111,10 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
           {notReread ? <span className="luk-not-reread" data-testid={`luk-not-reread-${t.symbol}`}>{notReread}</span> : null}
           {notRung ? <span className="luk-not-rung" data-testid={`luk-not-rung-${t.symbol}`}>{notRung}</span> : null}
           {tradeText ? <span className="luk-trade" data-testid={`luk-trade-${t.symbol}`}>{tradeText}</span> : null}
+          {history ? <span className="luk-not-reread" data-testid={`luk-history-${t.symbol}`}>{history}</span> : null}
+          {watchText ? <span className="luk-trade" data-testid={`luk-watch-${t.symbol}`}>{watchText}</span> : null}
         </div>
+        {exitText ? <p className="luk-line luk-muted" data-testid={`luk-watch-exit-${t.symbol}`}>{exitText}</p> : null}
         {lukText(t.trigger_text) ? <p className="luk-plan" data-testid={`luk-trigger-${t.symbol}`}>{t.trigger_text}</p> : null}
         {lukText(t.stop_text) ? <p className="luk-plan" data-testid={`luk-stop-${t.symbol}`}>{t.stop_text}</p> : null}
         {liveVs ? <p className="luk-line luk-live" data-testid={`luk-live-${t.symbol}`}>{liveVs}</p> : null}

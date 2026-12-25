@@ -45,6 +45,15 @@
     "word": "no setup"
    }
   ],
+  "counts_scope": {
+   "null_words": {},
+   "setups": [
+    "pullback_reversal",
+    "opening_range_high",
+    "inside_day_pdh"
+   ],
+   "side": "long"
+  },
   "counts_text": "1 A+ · 1 triggered earlier · 1 forming · 3 listed · 1 stopped — over 6 shortlisted of 1200 screened",
   "day_read": null,
   "ended": {
@@ -510,6 +519,13 @@
     "trigger_text": "trigger 12.40 · broke on the 1-minute candle closing 09:42 ET",
     "vol_avg": null,
     "vol_avg5": null,
+    "watch": {
+     "ended": false,
+     "ended_text": null,
+     "exit_text": null,
+     "history_only": false,
+     "history_text": null
+    },
     "why": null
    },
    {
@@ -822,6 +838,13 @@
     "trigger_text": "trigger 50.00 · broke on the 5-minute candle closing 09:55 ET",
     "vol_avg": null,
     "vol_avg5": null,
+    "watch": {
+     "ended": false,
+     "ended_text": null,
+     "exit_text": null,
+     "history_only": false,
+     "history_text": null
+    },
     "why": "stop too wide by his rule — 6.2% > 5% of the trigger"
    },
    {
@@ -1139,6 +1162,13 @@
     "trigger_text": "trigger 20.00 · broke on the 5-minute candle closing 09:50 ET",
     "vol_avg": null,
     "vol_avg5": null,
+    "watch": {
+     "ended": false,
+     "ended_text": null,
+     "exit_text": null,
+     "history_only": false,
+     "history_text": null
+    },
     "why": "more than 3% above the low of day — his no-chase rule"
    }
   ],
@@ -1157,6 +1187,11 @@
     "5m",
     "60m"
    ]
+  },
+  "watch": {
+   "ended": false,
+   "ended_text": null,
+   "note_text": null
   }
  },
  "premarket": {
@@ -1205,6 +1240,15 @@
     "word": "no setup"
    }
   ],
+  "counts_scope": {
+   "null_words": {},
+   "setups": [
+    "pullback_reversal",
+    "opening_range_high",
+    "inside_day_pdh"
+   ],
+   "side": "long"
+  },
   "counts_text": "1 A+ · 1 triggered earlier · 1 forming · 3 listed · 1 stopped — over 6 shortlisted of 1200 screened",
   "day_read": null,
   "ended": null,
@@ -1505,6 +1549,11 @@
     "5m",
     "60m"
    ]
+  },
+  "watch": {
+   "ended": false,
+   "ended_text": null,
+   "note_text": null
   }
  },
  "track_record": {
@@ -1553,6 +1602,15 @@
     "word": "no setup"
    }
   ],
+  "counts_scope": {
+   "null_words": {},
+   "setups": [
+    "pullback_reversal",
+    "opening_range_high",
+    "inside_day_pdh"
+   ],
+   "side": "long"
+  },
   "counts_text": "1 A+ · 1 triggered earlier · 1 forming · 3 listed · 1 stopped — over 6 shortlisted of 1200 screened",
   "day_read": null,
   "ended": null,
@@ -2062,6 +2120,11 @@
     "5m",
     "60m"
    ]
+  },
+  "watch": {
+   "ended": false,
+   "ended_text": null,
+   "note_text": null
   }
  }
 }

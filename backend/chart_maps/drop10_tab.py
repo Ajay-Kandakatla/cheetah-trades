@@ -29,7 +29,8 @@ have been listed); a low or print the price layer's own guard calls impossible
 one by more than `PREV_CLOSE_TOL_PCT` (a split or a bad print); a split Massive
 lists as executed on the session (`fetch_splits_strict` — Massive
 /v3/reference/splits, read once per listed name per session; unlike
-`portfolio.corporate_actions.fetch_splits` it RAISES on a non-200, so an
+`portfolio.corporate_actions.fetch_splits` it RAISES on a non-200 and, since
+2026-12-25, on any page of the answer it could not read whole, so an
 outage is counted `split_unchecked`, never read as "no split"). Named under the grid — a real collapse can
 look like any of them; check the chart.
 
@@ -79,6 +80,7 @@ CLOSED_TTL_SEC = 30 * 60                 # cache freshness outside RTH, NOT a ru
 BASE_TTL_SEC = 60 * 60                   # the per-session base, NOT a rule
 FAIL_RETRY_SEC = 2 * 60                  # retry cadence, NOT a rule
 SPLIT_WORKERS = 8                        # parallel split reads (listed names only)
+SPLITS_PAGE_LIMIT = 50                   # rows asked per page of the split read (`fetch_splits_strict`), NOT a rule
 STATE_DOWN = "down"
 STATE_RECLAIMED = "reclaimed"
 MODE_LIVE = "live"
@@ -333,27 +335,74 @@ def suspect_reason(row: dict, day: dict, base: dict) -> Optional[str]:
     return None
 
 
+def _splits_page(url: str, params: dict) -> dict:
+    """One page of the split read, checked. RAISES on a transport error (the same exception type, a fixed text: the
+    original's text and request carry the key), a non-200, or a body / `results` / row of the wrong shape."""
+    failed, r = None, None
+    try:
+        r = prices._http().get(url, params=params, timeout=15)
+    except Exception as exc:                                    # noqa: BLE001
+        failed = type(exc)
+    if failed is not None:                                      # outside the except block: no __context__ is kept
+        try:
+            clean = failed("splits transport error")
+        except Exception:                                       # noqa: BLE001
+            clean = None
+        if clean is None:
+            clean = RuntimeError(f"splits transport error: {failed.__name__}")
+        raise clean
+    if r.status_code != 200:
+        raise RuntimeError(f"splits HTTP {r.status_code}")
+    try:
+        body = r.json()
+    except Exception:                                           # noqa: BLE001
+        body = None
+    res = body.get("results") if isinstance(body, dict) else None
+    if not isinstance(res, list) or not all(isinstance(x, dict) for x in res):
+        raise RuntimeError("splits malformed answer")
+    return body
+
+
 def fetch_splits_strict(sym: str, since_iso: str) -> list:
-    """Every split Massive lists for `sym` executed on/after `since_iso`.
-    [] = Massive answered with none. RAISES on no key, a non-200 or a
-    transport error (the caller counts it; the URL carries the key, so the
-    exception is never logged)."""
+    """Every split Massive lists for `sym` executed on/after `since_iso`, in
+    the order served, EVERY page read. [] = Massive answered in full with none.
+    RAISES (never a partial list) on no key, a non-200, a transport error, a
+    malformed page, a `next_url` that is not ours to follow, a repeated one, or
+    more than `ssr_corp.CA_MAX_PAGES` pages. The host rule, the key stripping
+    and the cap are `short_interest.ssr_corp`'s. No raised text holds the key.
+    A split an EARLIER page already listed is not listed twice (2026-12-25)."""
     from massive_keys import stocks_key
     from sepa import symbols
+    from short_interest import ssr_corp as SC
     key = stocks_key()
     if not key:
         raise RuntimeError("no stocks key")
-    r = prices._http().get(
-        "https://api.massive.com/v3/reference/splits",
-        params={"ticker": symbols.for_massive(symbols.resolve(str(sym).upper())),
-                "execution_date.gte": since_iso, "order": "asc", "limit": 50, "apiKey": key},
-        timeout=15)
-    if r.status_code != 200:
-        raise RuntimeError(f"splits HTTP {r.status_code}")
-    return [{"execution_date": x.get("execution_date"),
-             "split_from": _f(x.get("split_from")) or 1.0,
-             "split_to": _f(x.get("split_to")) or 1.0}
-            for x in ((r.json() or {}).get("results") or []) if isinstance(x, dict)]
+    url = SC.BASE_URL + SC.SPLITS_PATH
+    params = {"ticker": symbols.for_massive(symbols.resolve(str(sym).upper())),
+              "execution_date.gte": since_iso, "order": "asc", "limit": SPLITS_PAGE_LIMIT, "apiKey": key}
+    asked, listed, out = {url}, set(), []
+    for _ in range(SC.CA_MAX_PAGES):
+        body = _splits_page(url, params)
+        rows = [{"execution_date": x.get("execution_date"),
+                 "split_from": _f(x.get("split_from")) or 1.0,
+                 "split_to": _f(x.get("split_to")) or 1.0} for x in body["results"]]
+        fresh = [r for r in rows if _split_key(r) not in listed]
+        out.extend(fresh)
+        listed.update(_split_key(r) for r in fresh)
+        nxt = body.get("next_url")
+        if nxt is None or nxt == "":
+            return out
+        if not isinstance(nxt, str) or not nxt.startswith(SC.BASE_URL + "/"):
+            raise RuntimeError("splits bad next_url")           # the key is never sent to another host
+        url, params = SC._strip_key(nxt), {"apiKey": key}
+        if url in asked:
+            raise RuntimeError("splits repeated next_url")
+        asked.add(url)
+    raise RuntimeError("splits truncated at the page cap")
+
+
+def _split_key(r: dict) -> tuple:
+    return str(r["execution_date"]), r["split_from"], r["split_to"]
 
 
 def split_on(splits, session_iso: str) -> Optional[dict]:

@@ -361,7 +361,7 @@ read, the `ReadColl` allow-list and the read-only guard unchanged.
 | `get_setup` | `board, sub, symbol, cursor=""` | `not_on_board` is not "not screened". **The first reply has no bars; follow `next_cursor` for them.** |
 | `source_status` | none | runs no scan; it reads the stored pass docs |
 | `list_signal_events` | `since, strategy="all", types="", symbol="", limit=20, cursor=""` | a missing event is not proof nothing happened: `coverage.not_stored` lists what is never stored |
-| `get_entry_context` | `symbol, strategy, setup=""` | `no_data` = not read by this scanner today, not a no-signal; `quote` is always null (no quote source here) |
+| `get_entry_context` | `symbol, strategy, setup=""` | `no_data` = not read by this scanner today, not a no-signal; `quote` is always null (no quote source here) **Luk rows (2026-12-25):** `state` is the served state, the same as `list_setups`; `native_state` is the stored one; `history_only` / `history_text` mark an entry bar after the close. |
 | `get_ticker_context` | `symbol, section="summary", cursor=""` | news covers medical catalysts and the overnight watch only; absence is not no news |
 | `get_breakout_history` | `symbol, cursor=""` | none listed = none in the stored window; `institutional` is a volume label, not ownership |
 | `list_board` | `board, limit=20, cursor=""` | `no_data` (nothing stored, e.g. Stock Fessor never ran) is never `empty` |
@@ -377,7 +377,8 @@ read, the `ReadColl` allow-list and the read-only guard unchanged.
   time. `limit` 1..100.
 - `get_entry_context`: `strategy` ∈ `gajjala | luk_long | luk_short | stockfessor`.
 - `get_ticker_context`: `section` ∈ `summary | daily_bars | weekly_bars` (the bar sections page).
-- `list_board`: `board` ∈ `stockfessor | dual_momentum | explosive_growth`.
+- `list_board`: `board` ∈ `stockfessor | dual_momentum | explosive_growth | antonacci | antonacci_industries` (the
+  last two: §10, 2026-12-25).
 
 ### 8.2 `no_data`
 A new status, not an error: the source has nothing stored for this question. Its note: "nothing stored — this is not
@@ -482,3 +483,132 @@ cd /Users/ajay/clinet-test/cheetah-market-app/backend && .venv/bin/python ../scr
 
 - Deploy is HIS step, after `api` and `frontend`: rebuild the `mcp` image and recreate `mcp-http`. **ChatGPT must
   refresh the connector** to see the ninth tool.
+
+---
+
+## 10. 2026-12-25: Antonacci boards on `list_board` (spec antonacci 2026-12-24 §7, WP-M)
+
+Research. Unmeasured. No proven edge. Two new names in the **existing** `list_board` tool, not a new tool:
+`antonacci` (the candidate cards) and `antonacci_industries` (the industry ETFs). `tools.LIST_BOARDS` = `lists.BOARDS`.
+
+- **Switch off = nothing read.** With `ANTONACCI_ON` False (the default, read on every call) both boards answer
+  `no_data` with `data.state: "off"`; the database is not touched.
+- **A stored snapshot only.** One `find_one` on `antonacci_snapshot`, newest `built_at` first, charts projected out.
+  The doc is the page's own reply (`sepa.antonacci.api.antonacci_reply`, state `ready`) plus its `_id`. Nothing is
+  rebuilt, re-ranked or re-gated here, and no market state is read. **No writer exists yet** (WP-L, needs HC-11), so
+  today both boards answer `no_data` ("no Antonacci snapshot is stored") even with the switch on.
+- States: no doc → `no_data`; a stored `error` board → `fault` (`source_fault` with its reason); built with no card
+  → `empty` with the page's own `empty_reason`; else `ok`.
+- **Rows.** `antonacci`: the page's cards, then its two folds, each row with `group` = `card | blocked_by_market |
+  needs_deal_check` (the row's own `section` is SEPA Short Term's and is kept). `antonacci_industries`: every mapped
+  ETF of the page's table, the shown ones first in the page's order (`shown`, and `detail` = the page's shown row).
+  The card's `entry.size` words are dropped (no size field on this server); nothing else is changed. No chart series.
+- **Ids** (spec §7, C25): `ant:{rules_version}:{SYMBOL}:{SST rule}:{pivot date}` and
+  `ant-ind:{rules_version}:{basis}:{ETF}:{first confirmed date}`. The same setup keeps its id across rebuilds; a new
+  rules version or basis is a new id. A row without its date gets `id: null` with a reason ("no stable id"), never a
+  guessed date. **Today's page cards carry no `pivot_set_on`, so every candidate id is null** until the card carries
+  it (an open item for WP-I / WP-L).
+- **Header and freshness:** `snapshot_id, rules_version, basis, as_of, scan_generated_at, built_at, built_age_sec,
+  bill_as_of, etf_as_of` (oldest shown ETF bar day, unless the snapshot carries its own), `spy_vs_bill`,
+  `house_market_state`, `measured` ("UNMEASURED" unless the snapshot names a study verdict). Every null has a
+  `null_reasons` entry. The page reply carries no scan stamp, so `scan_generated_at` is null with a reason.
+- Dual Momentum on the same tool keeps WP-C's `served_version` and `id = dm:{version}:{scan_run_id}:{SYMBOL}`.
+- Read-only guards, HTTP limits and the tool count are unchanged. No Massive module is loaded by these reads (a test
+  runs them in a fresh process and compares `sys.modules`). Tests: `backend/tests/test_mcp_antonacci.py`.
+- Deploy is HIS step. **ChatGPT must refresh the connector** to see the two new board names.
+
+---
+
+## 11. 2026-12-25: Dual Momentum v2 memo and fail-closed coverage (R2, package P2_dm_memo_r2)
+
+Research. Unmeasured. Only while `DM_V2_ON` is on (False). Strict SEPA 8/8, the Gajjala lane, broker and risk code
+are untouched.
+
+**Superseded in part by §12:** a good stored status is no longer enough; the splits must have been read for every
+judged day.
+
+- **Memo key.** The v2 `dual_momentum` memo was keyed by the scan id and version only, so a new session or a split
+  row stored after the first read was not seen until a new scan. v2 now also keys on the house calendar's last
+  session at the call's `now` (`sepa.dual_momentum.last_session`, the engine's own reader), the newest
+  `price_cache.cached_at`, and the `si_share_basis` record count + newest `splits.read_at` (`lists._dm_v2_key`). No
+  time limit was added (none exists for this memo). A stamp that cannot be read = nothing served from, or kept in,
+  the memo. **v1's memo is unchanged.**
+- **Missing coverage never promotes a name (fail closed).** The one shared judge (`sepa.eligibility.judge`) blocks:
+  no house session given → `session_not_read` (tag "last session not checked"); no splits read (no reader, or the
+  read failed) → `splits_not_read` (tag "splits not read"); a per-name `split_record` that is not `on_file` (the name
+  was never looked up in `si_share_basis`, or its lookup failed) → `splits_not_read`. Before this, the last two were a
+  tag on an otherwise eligible name. A caller that passes no per-name record is blocked too (refix below; it was the
+  tag "split lookup not checked" with no block).
+- **The record comes from the one reader.** `sepa.dual_momentum.read_splits` (one find on `si_share_basis`) now
+  returns the rows exactly as before plus `records` per asked name: `on_file` (a good splits read held, rows or none),
+  `never_looked_up`, `lookup_failed` (the store's own status rule, `short_interest.share_basis.GOOD_STATUSES`). The
+  page, Chart Maps and this server pass it; the Antonacci build does not yet (it reads
+  `sepa.short_term.build.load_splits`), so its names carry "split lookup not checked".
+- Measured 2026-12-25 (read-only): of the 2,105 names of the latest scan run, 684 have no `si_share_basis` record
+  (never looked up) and are now blocked under v2; Antonacci's 750 mapped stocks: 160 with no record. Script:
+  `backend/scripts/split_coverage_probe.py` (read-only finds, prints the counts; the run line is in its docstring;
+  re-run 2026-12-25 gave the same 684 / 160).
+- Tests: `backend/tests/test_r2_coverage_2026_12_25.py`.
+- **Refix 2026-12-25 (review round): no per-name record = blocked.** The "split lookup not checked" tag above was a
+  hole: the Antonacci build passed no record, so its 160 never-looked-up stocks could still be eligible and reach the
+  `antonacci` board here. The judge now blocks (`splits_not_read`, tags "splits not read" + "split lookup not
+  checked") any name with no record. The record is accepted two ways, both minted by `read_splits` only: the facts
+  key `split_record`, or the rows themselves: `read_splits` now keys EVERY asked name with a
+  `sepa.eligibility.SplitRows` list (its rows, `[]` = none on file) carrying that name's record, so a caller that
+  copies `reader(syms).get(sym, [])` into facts "splits" (the Antonacci build's shape) carries it without a new
+  fact. A plain list (`sepa.short_term.build.load_splits`, a test's `{}`) carries none. Until the Antonacci build's
+  default reader is switched to `sepa.dual_momentum.read_splits` (`sepa/antonacci/build.py` `default_readers`, not in
+  this package), **every Antonacci stock is blocked `splits_not_read`**: fail closed, never a pass. An explicit
+  `split_record` fact wins over the rows' record.
+- **Refix 2026-12-25 (final round): the Antonacci build's default splits reader is now
+  `sepa.dual_momentum.read_splits`** (`sepa/antonacci/build.py` `default_readers`; still one read-only find). Names
+  with a record on file are judged as before; a name never looked up (160 of 750 on the last probe) stays blocked
+  `splits_not_read`; a failed read blocks every name. Tests: `backend/tests/test_antonacci_build.py`
+  (`test_default_splits_reader_*`).
+
+---
+
+## 12. 2026-12-25: calendar and split coverage (Dot review, package B)
+
+Research. Unmeasured. Only while `DM_V2_ON` / `ANTONACCI_ON` are on (both False). v1 is unchanged. This replaces what
+§11 says about the per-name record: `split_record` / `SplitsOnFile.records` are gone.
+
+- **No house session = market state not known.** When `last_session` gives nothing or raises, v2 served `risk_on` over
+  stale prices (picks were already blocked). Now: state `unknown`, `risk_on` false, reason `session_not_read`, picks `[]`,
+  "Research only: market state not known", on the page, Chart Maps and here (with a note). The same when SPY has no
+  closed bar. The Antonacci build: no session = no industry active, no name eligible, no card; an SST entry's own session no
+  longer stands in for the calendar's.
+- **A splits read proves DAYS, not a name, and only a complete market-wide read is proof (2026-12-25, package S).**
+  `sepa/split_coverage.py` (pure) asks: was every market day after the first judged bar, through the last session, read for
+  splits? The one proof is the validated file of `sepa/split_market_read.py` (path in env `SPLIT_MARKET_READ`, set nowhere:
+  every name is blocked). `si_share_basis.splits` (status `ok` included) and `ssr_rule_201` `corp|<day>` docs carry no reader
+  version, so they never prove a day; a split they list still counts against the name.
+  - Unknown otherwise, with one of: `old_record`, `old_day_reads`, `never_looked_up`, `lookup_failed`, `undated`,
+    `malformed`, `page_full` (no market read on file; what is there instead), `market_refused` (the file failed a check),
+    `starts_late`, `not_read_since` (the file does not reach that far), `unmapped` (a retired ticker, a spelling the stores
+    do not share), `conflict` (the sources, or two rows of one day, do not agree).
+  - A renamed ticker is looked for under its former and its own name over the whole interval. So are VSCO and VSXY, a rename
+    the house knows but does not splice.
+  - A row dated on a closed day inside the interval counts: it can make the name `conflict` or `malformed`.
+  - Rows of all sources are merged and counted once. No price is adjusted.
+- The judge blocks `splits_not_read`; its plain text is in the checks and in the row's `tags`. `data.splits.not_covered`
+  counts blocked names by reason, and a note says so.
+- **Memo keys.** `sepa.dual_momentum.splits_stamp` (all split records with their dates and errors + the day docs + the
+  market read's hash) is in the
+  key of this memo, the Chart Maps tab and the Antonacci build. A failed splits read is never kept here or in the Antonacci build.
+- **An old day's answer is never shown as today's (2026-12-25, review round).**
+  - Chart Maps, v2 only: a held entry of another session or other split evidence is no longer shown while a rebuild runs or
+    fails. The tab says warming, or the recorded error. Before, an old risk-on market and its picks stayed up. v1, a new
+    scan and the 30-minute refresh still show the held entry.
+  - Antonacci build: it always judges against the calendar's session. A SEPA Short Term list built for another session is
+    "SST list failed: it was built for session X, the last session is Y", with no card. Before, the list's older session
+    replaced the calendar's and a stale SPY read fresh.
+- **Measured 2026-12-25, before package S, when old records still counted** (read-only, `backend/scripts/split_coverage_probe.py`, session 12-24): Dual Momentum here 58 of
+  2,105 names covered, 2,047 blocked (1,359 `starts_late`, 684 `never_looked_up`, 4 `unmapped`); the page 58 of 2,107;
+  Antonacci stocks 21 of 750 (568 / 160 / 1). Day docs on file: the 23 market days 2026-11-23 .. 2026-12-24.
+  **Since package S no name is covered until the market read is on file.** The smallest read that closes it: every split
+  executed 2025-12-16 .. 2026-12-24, market-wide by date (258 market days; about 3 pages of 1,000 at the 10.4
+  splits a day the 23 stored docs hold: an estimate). Ajay approved that one read on
+  2026-12-25, into a research folder only.
+- Tests: `backend/tests/test_split_coverage_2026_12_25.py`, `backend/tests/test_split_market_read_2026_12_25.py`,
+  `backend/tests/test_antonacci_build.py`.

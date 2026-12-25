@@ -89,6 +89,13 @@ describe('the ticker → the SEPA detail page', () => {
       expect(a.getAttribute('href')).toBe(`/sepa/${sym}`);
       expect(a.textContent).toBe(sym);
     }
+    // 2026-12-25: CBOE (a failed break) sits in a closed fold; opened, its own link still opens its own detail.
+    for (const t of screen.queryAllByTestId(/^sst-fold-toggle-/)) fireEvent.click(t);
+    await flush();
+    for (const r of screen.getAllByTestId(/^sst-row-/)) {
+      const sym = r.getAttribute('data-testid')!.split('-').at(-1)!;
+      expect(link(r).getAttribute('href')).toBe(`/sepa/${sym}`);
+    }
     fireEvent.click(link(screen.getByTestId('sst-row-SST-MO-CBOE')));
     expect(loc).toBe('/sepa/CBOE');
     expect(loc).not.toBe('/sepa/CUZ');

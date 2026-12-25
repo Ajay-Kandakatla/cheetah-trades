@@ -1,0 +1,5 @@
+{
+ "schema": "antonacci-deal-checks-1",
+ "_about": "Antonacci tab gate 7 (spec antonacci 2026-12-24 §3.3, §3.4, HC-18): a person's dated 'no deal found' check of one symbol. It NEVER overrides sepa/short_term/deals_reviewed.json: a pending, completed or suspect deal there blocks whatever this file says. A record counts only from its checked_at (no look-ahead) and only when checked_at is on or after the day the card's SEPA Short Term pivot was set, so an old check cannot clear a new setup. No expiry is set: the date prints on the card. Fields per record: symbol, result ('no_deal_found' is the only result), checked_at (ISO time with its zone), source (what was searched, e.g. the EDGAR full-text search URL), reviewer, and an optional note. No record is entered without a person's review.",
+ "records": []
+}

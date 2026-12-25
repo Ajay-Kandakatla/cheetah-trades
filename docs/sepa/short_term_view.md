@@ -93,8 +93,8 @@ correction: "Watch only", with the count of rows kept at Watch by the market alo
 **ⓘ Rules / Playbook** panel.
 
 **Sections**, top to bottom: 1 Tight contraction (5 weeks, months), 2 Power Play, 3 Cheats, 4 the alternate screens
-(pool), 5 Broken Trend (pool, folded). Sections 1–3 list Buy-ready, Ready, Watch, then Forming (folded, not
-ranked). A Ready row prints "Trigger not hit", "Buy only above $X", "No higher than $Y" and the spread limit; it never
+(pool), 5 Broken Trend (pool, folded). Sections 1–3 list Buy-ready and Ready open; every other row is folded by
+reason (2026-12-25, "The page tightened" below). A Ready row prints "Trigger not hit", "Buy only above $X", "No higher than $Y" and the spread limit; it never
 says Buy-ready. A pool row has no levels; it points at its own pattern row or says "no setup yet".
 
 **A row**: symbol, rule and sub-type, state; then close and date, pivot, stop, risk %, distance to the pivot,
@@ -119,8 +119,10 @@ The monthly section now hands it the earlier months too (2026-12-24, his "Yes to
 read used to record a failed break only when it was the earliest cross; with an older break still holding it went
 to the windows that start after it and dropped a later look-back window whose break had failed inside the winning
 pattern, so CBOE's cheat row read Ready on 2026-08-03 with no history. Now, when the winner has not crossed, every
-(for a crossed winner see round 3 below) earlier window whose break failed on or after the winner's start joins the list (one entry per break session, oldest
-first) and the row is Watch, "holds the breakout of 2026-07-29 that failed on 2026-07-30". Over the last 160
+(for a crossed winner see round 3 below) earlier window whose break came on or after the winner's start (for the
+monthly section: the earlier break must have broken on or after the last month's start) and has since failed joins
+the list (one entry per break session, oldest first; `cross._later_failed` tests the break session, not the failure;
+the monthly section's extra hold on a break that FAILED inside the month is his answer 1, below) and the row is Watch, "holds the breakout of 2026-07-29 that failed on 2026-07-30". Over the last 160
 sessions of every frozen name that changes one row's state (CBOE, Ready → Watch) and none at the as-of day.
 [Fix 2026-12-24, round 3] The same gap stayed open for a winner that HAS crossed: an older break still holding sent
 the read past a failed look-back break inside the winner's span, and the winner's own later break read Buy-ready
@@ -189,3 +191,119 @@ holds (the scan replaced since this list was built) is analysed on demand by the
 into the scan file — the detail page's own behaviour, unchanged here. Built once in `lib/sepaShortTerm.ts`
 (`sstDetailHref`, `SST_DETAIL_BACK`), drawn by `SstSymbolLink` (components/BrokenTrendSection.tsx). Pinned in
 `frontend/src/components/SepaShortTerm.ticker_detail_2026_12_24.test.tsx` and the 📐 contract.
+
+## 2026-12-24 (his answers 1 and 4) — a break that fails inside the month · deal status on every row
+
+**Monthly: a break that fails inside the candidate month holds it** [his answer 1: "hold Watch when an earlier
+breakout fails inside the candidate month's actual base window, even if the breakout began before it. Preserve the
+earlier failed event; a genuinely fresh base starting after failure may independently qualify"]. The refix above
+(the break date counts) is reversed for the monthly section only. `contraction.read_mo` now marks its windows
+`hold_failed_inside`: a window also holds an earlier break that FAILED inside its own sessions, whatever day it broke.
+An earlier month that missed the monthly cut is handed too, as `history_only`: its high is read for a break and kept
+in `prior_breakouts`, but it is never the row's pivot. A break that closed back under and later closed above again
+still failed on that day. A break that failed before the month began holds nothing (the month is a fresh base); one
+that fails after the month ended holds nothing either. `cross.read_all` keeps the shared rule when the marks are
+absent: no other section sets them (pinned by a spy over 5W, power play, cheat and monthly). The deciding case:
+BMBL 2026-12-24 read Ready on November (pivot 6.04, stop 5.96) while October's 6.00 high, a month that missed the cut
+(the 10-13 deal gap), broke on 11-12 and closed back under on 11-13; it now reads Watch, "holds the breakout of
+2026-11-12 that failed on 2026-11-13", on geometry alone. Sweep (every frozen name × every session, ALL sections, the
+read against the read before this answer): 85 rows change, all SST-MO, all Ready → Watch, none in any other section —
+BMBL 19 (11-30 … 12-24), CUZ 18, FAST 12, GILD 8, SPY 8, IMVT 6, PGR 6, EXEL 3, DT 3, MPC 1, WTRG 1; every one a
+hold on an earlier month's failed break, pivot and stop unchanged. 1,228 more SST-MO rows gain only history. The SPY
+2026-09 rows and the PGR round-3 shape read as before. HIS CALL: whether a month that missed the cut should count as
+history (it is what makes BMBL hold; without it October is not read at all). Pinned in
+`backend/tests/test_sst_mo_prior_2026_12_24.py`.
+
+**Deal status: as-of evidence, every pending target blocked, unchecked names in their own fold** [his answer 4: "Deal
+filter needs as-of evidence and pending target classification across SST, DM and Antonacci, independent of price
+pinning. Skip-the-month is not a fix for outstanding mergers"; "unknown deal status belongs in Needs a Deal Check,
+never top card"]. One pure reader, `backend/sepa/deal_status.py` (`deal_status(symbol, as_of)`; imports neither this
+view nor the scanner, reads no price): status `clear_reviewed` (a dated no-deal review, or the name is the acquirer),
+`pending_target`, `completed`, `terminated` or `not_checked`; kind `cash`, `stock`, `mixed` or none; evidence = the
+earliest SEC filing (form, accession, acceptance time in ET, link, consideration). A filing counts from its SEC
+acceptance time; one accepted later is invisible. `short_term/deals.py` now reads the file through it. On this view a
+pending target of any kind (cash, stock, mixed, terms not read) and a completed deal are never Ready or Buy-ready; a
+pending cash deal is hidden by F1 as before, a stock or mixed deal always shows at Watch with its reason ("stock deal
+pending", "cash-and-stock deal pending"). A name nobody checked is never Ready or Buy-ready either: it is Watch with
+"deal not checked" and `needs_deal_check`, drawn in the "Needs a deal check" fold on the page face (never the drawer).
+A row held by its own geometry is not put in the fold. The price-pinned tripwire stays a separate tag on top.
+Added to `deals_reviewed.json` from the filings (read 2026-12-24): MOD, Samsung, $267.35 cash, 8-K 0001104659-26-135799
+accepted 2026-12-09 09:17 ET; CART, DoorDash, $65.00 per share in cash and DoorDash stock (at least 75% cash), DoorDash's
+8-K 0001792789-26-000062 accepted 2026-10-29 07:21 ET. BMBL was already on file and matches its filing. Both MOD (SST-PP
+254.36 / 251.34) and CART (SST-5W 58.34 / 55.59) read "only the market blocks this" on 2026-12-24; now they are
+deal-blocked with the filing. HIS CALLS: (1) today no name carries a dated no-deal review, so every SST Ready list is
+empty until a review sweep files `no_deal_found` records; (2) MOD's press release (17:56 ET 12-08) is reported by
+secondary sources only, so the record counts from the SEC acceptance; (3) in a correction an unchecked row stays in the
+fold (the check is still owed). The strict 8/8 chip now shows for MOD (data, not code). Pinned in
+`backend/tests/test_deal_status_2026_12_24.py`, `backend/tests/test_sst_deals_2026_12_24.py` (frozen bars in
+`backend/tests/fixtures/deals/`).
+
+## 2026-12-25 — the page tightened, not the rules
+
+*This section covers the page change only. The same release also changes which names can be Ready: the deal check and the
+monthly failed-break hold (see the 2026-12-24 sections). No switch guards those rules.*
+
+[his ask 2026-12-25: "Only issue is 500+ is a big number that its qualifying hoping the list is more tighter with new
+criteria now"] The live list showed 712 rows / 522 names in sections 1–3. No rule, cap or number changed; only what
+the page opens. Each row of sections 1–3 has ONE home, the first that fits, read from served fields and cap codes only
+(never the reason text, never a re-derived number; Common Watch spec §1.10). Built once in `lib/sepaShortTerm.ts`
+(`sstHome`, `sectionPage`):
+
+| Home | Test | Drawn |
+|---|---|---|
+| Needs a deal check | `needs_deal_check` true | open fold (his answer 4, unchanged) |
+| Deal | cap code `F1`, `F1_contested`, `F1_suspect`, `F1_tripwire`, `F1_stock`, `F1_mixed`, `F1_completed` | closed fold |
+| Market-blocked | `market_only_block` true, or `state_uncapped` Ready / Buy-ready while the row is not (or the market is in correction) | closed list, one line per ticker |
+| Failed | `cross.state` `stop_broken` / `crossed_and_lost` / `touched`, or `cross.lost_since_on` / `cross.holds_failed_breakout` set | closed fold |
+| Extended | cap code `F2` | closed fold |
+| Wide risk | cap code `F6_stop`, `F6_no_stop`, `F6_spread` | closed fold |
+| Stale | `cross.sessions_ago` over the rule's own served `recent_breakout_max_sessions` (else SST-STATE's; none served → nothing is Stale) | closed fold |
+| Buy-ready / Ready | served Buy-ready / Ready, no correction, no `REGIME` / `F4` / `F1_not_checked` code (a split only stops Buy-ready) | open |
+| Forming | served Forming, or cap code `F4` / `split` | closed fold |
+| Other | anything else: a row with no fold code is never Ready | closed fold |
+
+Per section, top to bottom: Buy-ready, Ready, the market-blocked list ("only the market holds these"), Needs a deal
+check, then one wrapped line "Folded (N): ▸ Failed (n) · ▸ Extended (n) …", each fold closed by default and drawn
+only when it has a row. A folded row is drawn at Watch whatever its served state, so it never prints the Ready line
+or the buy limits. A market-blocked line prints symbol (→ `/sepa/:symbol`), rule, pivot, stop and stop %, distance to
+the pivot and RS — no share count, no "armed", no limits. Under the filters a headline counts rows (not names):
+for example "Rows: 0 Buy-ready · 3 Ready · 13 folded (13 by reason)" on the frozen fixture. Order inside each
+list is the served order (`filters.rank_key`). Folded rows are only closed, never dropped: the counts add up to the
+served rows.
+
+**Chart per row.** Each pattern row, market-blocked line, pool row (section 4) and Broken Trend row (section 5) has a
+"chart" toggle that mounts `SstRuleChart` (rule, symbol) from `components/SstRuleChart.tsx` through `React.lazy`
+(`components/SstChartToggle.tsx`, shared by `SepaShortTerm.tsx` and `BrokenTrendSection.tsx`): the module and its data
+load on the first tap, never on page load. Refix 2026-12-25: the pool rows and the Broken Trend rows had no toggle, so
+their charts (S1M / S5M / S5W: 50 / 150 / 200, S5W also 8% and 10% under the 50; BT: 35 ours / 50 / 150 / 200, his line
+picks, `docs/sepa/short_term_charts.md`) could not be opened from the page. Each toggle asks only for its own row's rule
+and symbol.
+
+**Phone (430 px).** Every fold, line and chart box carries `min-width: 0`, `max-width: 100%`, `overflow-wrap:
+anywhere`; every flex row wraps.
+
+Judgement calls: the Deal fold also takes `F1_stock`, `F1_mixed`, `F1_completed` (spec §1.11: a pending target of any
+kind is "shown in the Deal fold"); a Watch row with no fold code goes to Other, where the spec table would call it
+Forming; "Needs a deal check" comes before Deal, so an unchecked row whose tripwire fired stays in that fold (as
+before). Pinned in `frontend/src/components/SepaShortTerm.fold_2026_12_25.test.tsx`; the earlier view tests open the
+folds before reading a Watch row.
+
+## 2026-12-25: GSAT and ZS are pending deal targets
+
+Two records added to `deals_reviewed.json` from terms Ajay's agent Dot gave us. The press releases were not opened here and
+no SEC filing was read, so neither record has an accession or an acceptance time.
+
+| Name | Acquirer | Kind | Terms |
+|---|---|---|---|
+| GSAT | Amazon.com, Inc. | cash and stock | cash, or 0.3210 Amazon share capped at $90; conditional; close expected in 2027. The cash amount per share was not given |
+| ZS | CrowdStrike Holdings, Inc. | stock | 1.135 CrowdStrike share per Zscaler share |
+
+- **They count from 2026-12-25 18:00 UTC,** the day we learned it. The real announcements were earlier and are not dated
+  here, so an older as-of read says "deal not checked", which is never Ready either.
+- **From then on neither is ever Ready, Buy-ready or Almost,** a card, in the market-only list or on the Top 10, whatever
+  the row's pivot day. Only a dated `terminated` or `completed` entry in `status_history` can change that, and only from
+  its day: before it the record still reads as pending.
+- **The file is refused** when a deal target's status, history or role is changed to "no deal found" or "acquirer".
+- **CRWD is the buyer, not a target.** It has no record and stays "deal not checked".
+
+Pinned in `backend/tests/test_top10_stage2_2026_12_25.py`.

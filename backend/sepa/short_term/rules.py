@@ -94,8 +94,9 @@ _STATE = _rule(
           "blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars "
           "only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is "
           "kept apart as history and the row is the fresh read. Every section hands the cross read its earlier "
-          "patterns too (the look-back days, the earlier 5-week windows, and the earlier months that passed the "
-          "monthly cut), so an earlier failed break holds a fresh pattern that started on or before it. Each state "
+          "patterns too (the look-back days, the earlier 5-week windows, and the earlier months), so an earlier "
+          "failed break holds a fresh pattern that started on or before it; a monthly pattern also holds one that "
+          "failed inside its own sessions. Each state "
           "is ranked on its own: RS, then "
           "distance to the pivot, then symbol. No combined score."),
     sources=[_book("tlsw", 229, "let the stock break above the pivot and prove itself",
@@ -151,13 +152,20 @@ _STATE = _rule(
            "break came after the failed one). One exception: a break that fails AFTER the window's own cross, while "
            "that cross still holds, does not hold it; the row stays crossed with no history from it (PGR "
            "2025-05-01).",
-           "Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3']: the earlier months the last finished month is "
-           "compared with are handed to the same cross read, each only when it passed the monthly cut against its "
-           "own earlier months. An earlier month's pivot that broke on or after the last month's start and has "
-           "since failed holds the row at Watch; an earlier month's cross that still holds is the row (crossed, no "
-           "fresh setup) (SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot). The date that counts is the "
-           "break, not the failure (the shared rule above): a break before the last month began is history only, "
-           "even when it fails inside that month. HIS CALL: hold on the date it failed instead.",
+           "Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3'; his answer 1, 2026-12-24 late: 'hold Watch "
+           "when an earlier breakout fails inside the candidate month's actual base window, even if the breakout "
+           "began before it. Preserve the earlier failed event; a genuinely fresh base starting after failure may "
+           "independently qualify']: the earlier months the last finished month is compared with are handed to the "
+           "same cross read. A month that passed the monthly cut against its own earlier months is a pattern and "
+           "may be the row; a month that missed the cut is read for its break as history only and is never the "
+           "row's pivot. A monthly pattern holds the row at Watch when an earlier month's pivot broke on or after "
+           "its start and has since failed, or when that break FAILED inside the pattern's own sessions even though "
+           "it broke before them; the failed break stays in prior_breakouts. A break that closed back under and "
+           "then above again still failed on that day. A break that failed before the month began is history only, "
+           "and a month that starts after the failure stands alone. An earlier month's cross that still holds is "
+           "the row (crossed, no fresh setup). Seen: SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot; BMBL "
+           "2026-12-24 was Ready on November's 6.04 pivot while October's 6.00 high broke on 11-12 and closed back "
+           "under on 11-13. Other sections keep the shared rule: there the date that counts is the break.",
            "Each ticker opens the same SEPA detail page as the strict list [his ask 2026-12-24: 'for short term tab "
            "can you add SEPA detail navigation for the tickers please']. Every name here comes from the latest scan, "
            "so the page shows that scan's row; a name the scan no longer holds is analysed on demand by the detail "
@@ -243,9 +251,11 @@ _MO = _rule(
     entry="Buy only above the last finished month's high, on at least the breakout volume floor (SST-STATE).",
     invalidation="A close under that month's low before a cross; any trade at or under it after one.",
     notes=["Search for the cross from the end of the last finished month.",
-           "The earlier months it is compared with are read as windows too, each only when it passed this cut "
-           "itself, so an earlier month's failed break is history and holds the row (SST-STATE) [his answer "
-           "2026-12-24, 'Yes to #3']."])
+           "The earlier months it is compared with are read as windows too: a month that passed this cut is a "
+           "pattern; one that missed it is history only, never the row's pivot [his answer 2026-12-24, 'Yes to "
+           "#3'; his answer 1, 2026-12-24 late].",
+           "An earlier break that failed inside the month's own sessions holds the row at Watch even when it broke "
+           "before the month began; the failed break is kept under prior_breakouts (SST-STATE)."])
 
 
 # ── section 2: power play ──────────────────────────────────────────────────────────────────────────────────────
@@ -469,13 +479,18 @@ _BT = _rule(
 _F1 = _rule(
     "SST-F1", section="filters", status="house", applies_to=_ALL_SECTIONS,
     title="Price-pinned (pending cash deal)",
-    text=("Never Ready or Buy-ready when a dated filing confirms a pending cash deal. Hidden by default; with the "
-          "switch off it shows in Watch, never higher. A contested deal or one trading above its terms has its own "
-          "count and is never called pinned. A deal form with terms not read reads 'cash deal not confirmed'. A "
-          "deal counts only from its SEC acceptance time. A tripwire catches new deals that are not on file yet: a "
-          "flat range is a hint, not proof."),
+    text=("Never Ready or Buy-ready while a dated filing shows the name is the target of a pending deal: cash, "
+          "stock, or mixed cash and stock, whatever the price does. A pending cash deal is hidden by default; with "
+          "the switch off it shows in Watch, never higher. A stock or mixed deal always shows in Watch with its "
+          "reason. A contested deal or one trading above its terms has its own count and is never called pinned. "
+          "A deal form with terms not read reads 'cash deal not confirmed'. A deal counts only from its SEC "
+          "acceptance time. A name whose deal status nobody has checked is never Ready or Buy-ready either: it "
+          "waits in the 'Needs a deal check' fold, never in the top list. A tripwire catches new deals that are "
+          "not on file yet: a flat range is a hint, not proof, and it is a separate tag."),
     sources=[_ajay(_HIS, "Exclude confirmed cash-deal-pinned stocks from trade-ready lists",
-                   "never Ready or Buy-ready")],
+                   "never Ready or Buy-ready"),
+             _ajay(_HIS, "unknown deal status belongs in Needs a Deal Check, never top card",
+                   "a name not checked is never Ready or Buy-ready; pending targets of any kind are blocked")],
     params={
         "tripwire_a_sessions": _p(15, "sessions", "UNMEASURED", None, "(a) the last 15 sessions' high-low range"),
         "tripwire_a_range_max_pct": _p(2, "%", "UNMEASURED", None, "(a) under this = looks price-pinned"),
@@ -486,7 +501,22 @@ _F1 = _rule(
     },
     notes=["Strict 8/8 is not changed: a warning chip only, joined in the browser. The template, is_candidate, "
            "lists and counts stay byte-identical.",
-           "A terminated deal is eligible again from that filing; the deal-gap day may not supply a power-play run."])
+           "A terminated deal is eligible again from that filing; the deal-gap day may not supply a power-play run.",
+           "The deal status is read when the list is served (live: at each request, not when the list was built), "
+           "or at the list's day (23:59:59 ET) when the list is fixed to a past day, and never from a price: "
+           "clear_reviewed (a dated no-deal review, or the "
+           "name is the acquirer: a note only), pending_target (cash, stock, mixed, or terms not read), completed, "
+           "terminated, not_checked. A filing accepted after that moment is not seen (sepa/deal_status.py, shared "
+           "with Dual Momentum and Antonacci).",
+           "2026-12-25: a dated no-deal review clears a row only when it is dated on or after the day the row's "
+           "current pivot was set; an older review, or a row with no pivot date (the power-play and cheat rows "
+           "store none), reads 'deal not checked' and names the review day. A cleared row reads 'no deal found as "
+           "of' the review day. No expiry is set.",
+           "Skipping the last month is not a fix for an outstanding merger [his answer 4, 2026-12-24]: the deal "
+           "record decides, not a momentum window.",
+           "Seen 2026-12-24: MOD (Samsung, $267.35 cash, SEC acceptance 2026-12-09 09:17 ET) and CART (DoorDash, "
+           "$65.00 mixed, at least 75% cash, 2026-10-29 07:21 ET) read 'only the market blocks this' with no deal "
+           "on file; both are now on file and blocked."])
 _F2 = _rule(
     "SST-F2", section="filters", status="original_with_house_numbers", applies_to=_SECTIONS_1_TO_3,
     title="No chasing",

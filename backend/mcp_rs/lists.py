@@ -17,9 +17,41 @@ Boards (BOARDS):
                          ONE memo entry per `scan_runs._id`; a new scan id drops it. A result built while any
                          price read FAILED (a name or SPY) is served once, with the failure named in the notes, and
                          never memoised — the next read rebuilds it (missing data is not "no signal").
+                         Every answer names its `served_version` and every row carries a stable
+                         `id` = `dm:{version}:{scan_run_id}:{SYMBOL}` (spec 2026-12-24 §7); nothing else in the v1
+                         answer changed (golden-pinned). v2 (only while DM_V2_ON is on, read per call; spec §5.1-5.2):
+                         the engine's `version="v2"` over full OHLCV frames handed over as `{frame, cached_at}` (closed
+                         by the store stamp), the bill from `antonacci_inputs` (`sepa.bills.read_stored`, read-only),
+                         `at` = the call's `now`, the splits on file through the engine's one shared reader
+                         (`sepa.dual_momentum.read_splits(db=rdb)`, one find on `si_share_basis` and one on the
+                         by-day docs of `ssr_rule_201`; a failed read is never memoised). The v2 memo is ALSO keyed (`_dm_v2_key`, re-keyed
+                         2026-12-25) by the house calendar's last session at `now`, a CLOSED-bar stamp (each price-cache
+                         doc's newest closed bar day by `bars_ro.closed_split`'s own rule — store stamp past that day's
+                         close + the house settle, else the bar before — or "bad"; one projected find, last two bars),
+                         the splits stamp (record count, newest `splits.read_at`, total split-row count and a digest of
+                         all split evidence: `sepa.dual_momentum.splits_stamp`) and the bill stamp (the stored series as read), all
+                         read before the build. An intraday rewrite of an unfinished bar leaves the key as it was; a
+                         bar that becomes closed, a new session, a split row or a new bill changes it. Any stamp that
+                         cannot be read = nothing served from, or kept in, the memo. v1's memo is unchanged.
+                         Missing coverage never promotes a name: the shared judge fails closed (no session, or splits
+                         not read for every judged day = blocked; docs/mcp_read_only.md §12). Rows = the engine's picks, then its research names, then the names
+                         that need a deal check, each with its `section`, `status`, `reasons`, `tags`,
+                         `tbill_hurdle`, `spy_benchmark` and `rank_12_1` copied from the engine, never recomputed.
   * `explosive_growth` — the stored `growth_board` `latest` doc + `sepa.board_metrics.attach(rows, db=rdb)` +
                          `growth.earnings_fresh.attach(rows, db=…, today=<ET date of now>)`; `built_at` is served
                          whatever its age.
+  * `antonacci` / `antonacci_industries` (spec antonacci 2026-12-24 §7, WP-M; research, UNMEASURED) — the newest
+                         stored `antonacci_snapshot` doc (one `find_one`, charts projected out), served as it is:
+                         nothing is rebuilt, ranked or re-gated here, and no market state is read (CW §8). The doc is
+                         the page's own reply (`sepa.antonacci.api.antonacci_reply`, state `ready`) plus its `_id`;
+                         its writer is WP-L (not built). `ANTONACCI_ON` False (read per call) → `no_data` with
+                         `data.state` = "off" and NOTHING is read. No doc → `no_data`; a stored `error` board →
+                         `fault`; no card → `empty` with the page's `empty_reason`. Candidate rows = the page's cards,
+                         then its two folds (`group`); industry rows = every mapped ETF of the page's table, the
+                         shown ones first (`shown`, `detail`). Ids (spec §7, C25):
+                         `ant:{rules_version}:{SYMBOL}:{SST rule}:{pivot date}` and
+                         `ant-ind:{rules_version}:{basis}:{ETF}:{first confirmed date}`; a row without its date gets
+                         a null id with a reason ("no stable id"), never a guessed one.
 
 Paging (rule 7): by VALUE — the cursor holds the list's stamp (Stock Fessor pass `at`, the scan id + memo time, the
 growth `built_at`) and the last row key served; a changed stamp, or a key no longer in the list → `cursor_expired`.
@@ -29,6 +61,7 @@ Pure reader: never builds an envelope, takes the lock or logs; never writes, nev
 """
 from __future__ import annotations
 
+import copy
 import math
 import types
 from datetime import date, datetime, timezone
@@ -38,7 +71,7 @@ from zoneinfo import ZoneInfo
 ET = ZoneInfo("America/New_York")
 
 TOOL = "list_board"
-BOARDS = ("stockfessor", "dual_momentum", "explosive_growth")
+BOARDS = ("stockfessor", "dual_momentum", "explosive_growth", "antonacci", "antonacci_industries")
 DEFAULT_LIMIT = 20                                           # spec §2.6 signature `limit=20`
 
 # ── served words (spec §2.6; MINE where the spec says so) ────────────────────────────────────────────────────────
@@ -92,9 +125,37 @@ DM_NULL_REASONS = {
     "rs_rank": "not stored on the scan row", "stage": "not stored on the scan row",
     "entry_setup": "not stored on the scan row", "is_sepa_candidate": DM_CAND_REASON,
 }
+# v2 (spec 2026-12-24 §5.2 "Same answer on MCP"): the tripwire reads high and low, so v2 projects them; v1 keeps its own
+# projection and frame columns, so its answer cannot move.
+DM_PRICE_PROJ_V2 = dict(DM_PRICE_PROJ, **{"bars.high": 1, "bars.low": 1})
+DM_V1_COLS = ("open", "close", "volume")
+DM_ID_FMT = "dm:{version}:{run_id}:{symbol}"                 # spec 2026-12-24 §7 (C25: the version is in the id)
+DM_V2_ROW_KEYS = DM_ROW_KEYS + ("section", "status", "reasons", "tags", "tbill_hurdle", "spy_benchmark", "return_12_1",
+                                "rank_12_1", "bars_basis")
+DM_SECTIONS = ("pick", "research", "needs_deal_check")
+DM_V2_NULL_REASONS = dict(DM_NULL_REASONS, **{
+    "rank": "only a pick is ranked: research names and names that need a deal check are not",
+    "abs_mom_pass": "not known: the Treasury bill is not loaded, or the price return is at or below it",
+    "beats_spy": "SPY's return over the same dates is not known",
+    "rank_12_1": "ranked only over the names that pass every check",
+    "return_12_1": "fewer stored bars than the 12-minus-1 window",
+    "bars_basis": "no closed stored bar",
+})
+DM_BILL_NOTE = ("the Treasury-bill series is not stored, so no name can pass the hurdle and the market state is not "
+                "known; names are shown as research only")
+DM_BILL_READ_FAILED_NOTE = ("the Treasury-bill series could not be read from the database: the market state is not "
+                            "known; the list is rebuilt on the next read")
+DM_NOT_STORED_NOTE = "{n} scanned names not stored"
+DM_SPLITS_READ_FAILED_NOTE = ("the splits on file (si_share_basis) could not be read: every name is blocked "
+                              "\"splits not read\" (never a pick); the list is rebuilt on the next read")
+DM_SPLITS_NOT_COVERED_NOTE = "{n} names are blocked: their splits were not read for every day judged ({why})"
+DM_SESSION_NOT_READ_NOTE = ("the last market session could not be read from the house calendar: the market state is not "
+                            "known and every name is blocked")
+DM_SPY_STALE_NOTE = "SPY's last closed bar {spy} is older than the last session {session}: the market state is not known"
 
 EXPIRED_TEXT = "the board moved on; start again without a cursor"                         # spec §2.7
-_DM_MEMO: dict = {}             # ONE entry: {"run_id": str, "result": dict} (spec §2.6 "memo per scan_runs._id")
+_DM_MEMO: dict = {}             # ONE entry: {"run_id": str, "result": dict} (spec §2.6 "memo per scan_runs._id");
+#                                 v2 adds "key" = `_dm_v2_key` (the house session + the store stamps, 2026-12-25)
 
 
 # ── small helpers ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -310,15 +371,21 @@ def _is_partial(df, cached_at: float) -> Optional[bool]:
     return out.get("partial") is not None
 
 
-def _frame_from_doc(doc: Optional[dict], sym: str):
+def _bad_cached_at(cached_at) -> bool:
+    """Rule 6: a store stamp that is not a positive number (0 / missing / a bool / NaN) marks the history bad."""
+    return isinstance(cached_at, bool) or not isinstance(cached_at, (int, float)) or not cached_at > 0
+
+
+def _frame_from_doc(doc: Optional[dict], sym: str, cols_wanted=DM_V1_COLS):
     """The page's frame of one projected price_cache doc: DatetimeIndex, then `_cut_foreign_head` and
-    `_drop_phantom_tail` (prices.cached_frame_meta's read-time cuts). → (df | None, cached_at | None, bad: bool)."""
+    `_drop_phantom_tail` (prices.cached_frame_meta's read-time cuts). → (df | None, cached_at | None, bad: bool).
+    `cols_wanted`: v1's three columns by default; v2 asks for OHLCV."""
     import pandas as pd
     from sepa import prices as P
     if not isinstance(doc, dict):
         return None, None, False
     cached_at = doc.get("cached_at")
-    if isinstance(cached_at, bool) or not isinstance(cached_at, (int, float)) or not cached_at > 0:
+    if _bad_cached_at(cached_at):
         return None, None, True                         # rule 6: 0 / missing = marked bad, waiting for a refetch
     bars = doc.get("bars") or []
     if not isinstance(bars, list) or not bars:
@@ -327,7 +394,7 @@ def _frame_from_doc(doc: Optional[dict], sym: str):
     if "date" not in df.columns or "close" not in df.columns:
         return None, float(cached_at), False
     df["date"] = pd.to_datetime(df["date"])
-    cols = [c for c in ("open", "close", "volume") if c in df.columns]
+    cols = [c for c in cols_wanted if c in df.columns]
     df = df.set_index("date")[cols]
     df = P._drop_phantom_tail(P._cut_foreign_head(df, sym))
     if df is None or len(df) == 0:
@@ -335,7 +402,14 @@ def _frame_from_doc(doc: Optional[dict], sym: str):
     return df, float(cached_at), False
 
 
-def _dm_compute(rdb, run: dict, snaps: list, now: datetime) -> dict:
+def _dm_version() -> str:
+    from sepa import dual_momentum as DM
+    return DM.served_version()
+
+
+def _dm_compute(rdb, run: dict, snaps: list, now: datetime, version: str = "v1") -> dict:
+    if version == "v2":
+        return _dm_compute_v2(rdb, run, snaps, now)
     from chart_maps import board as CB
     from sepa import dual_momentum as DM
     scan_rows = []
@@ -391,6 +465,191 @@ def _dm_compute(rdb, run: dict, snaps: list, now: datetime) -> dict:
             "computed_at": now.isoformat()}
 
 
+def _dm_scan_rows(snaps) -> list:
+    out = []
+    for s in snaps:
+        sym = str((s or {}).get("symbol") or "").strip().upper()
+        if not sym:
+            continue
+        st = s.get("stage")
+        stage = st if isinstance(st, dict) else ({"stage": st} if st is not None else {})
+        out.append({"symbol": sym, "name": sym, "rs_rank": s.get("rs_rank"), "stage": stage,
+                    "entry_setup": s.get("entry_setup")})
+    return out
+
+
+def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
+    """v2: the engine over OHLCV `{frame, cached_at}` frames, the stored bill, `at` = now. See the module text."""
+    from chart_maps import board as CB
+    from sepa import dual_momentum as DM
+    from sepa import eligibility as EL
+    scan_rows = _dm_scan_rows(snaps)
+    partial: dict = {}
+    bad: set = set()
+    failed: set = set()
+
+    def frame_fn(sym: str):
+        try:
+            doc = rdb["price_cache"].find_one({"symbol": str(sym).upper()}, DM_PRICE_PROJ_V2)
+        except Exception:                                           # noqa: BLE001 — recorded in the ReadLog
+            failed.add(sym)
+            return None
+        df, cached_at, is_bad = _frame_from_doc(doc, str(sym).upper(), OHLCV)
+        if is_bad:
+            bad.add(sym)
+        if df is None or cached_at is None:
+            return None
+        partial[sym] = _is_partial(df, cached_at)
+        return {"frame": df, "cached_at": cached_at}
+
+    bill, bill_failed = _dm_read_bill(rdb)
+    splits_failed: list = []
+
+    def splits_fn(syms):
+        try:
+            return DM.read_splits(syms, db=rdb)
+        except Exception:                                           # noqa: BLE001 — the engine tags every row
+            splits_failed.append(True)
+            raise
+    res = DM.compute(top_n=CB.LIMIT_MAX, scan={"all_results": scan_rows, "generated_at": run.get("generated_at")},
+                     frame_fn=frame_fn, version="v2", bill=bill, at=now, splits_fn=splits_fn)
+    rows = [r for r in (res.get("rows") or []) if isinstance(r, dict)]
+    ranked = {r["symbol"] for r in rows if EL.NO_FRAME not in (r.get("reasons") or [])}
+    served = []
+    for section, key in zip(DM_SECTIONS, ("picks", "research", "needs_deal_check")):
+        for p in res.get(key) or []:
+            if isinstance(p, dict):
+                served.append(dict(p, section=section))
+    syms = [p["symbol"] for p in served]
+    names: dict = {}
+    if syms:
+        for d in rdb["company_names_cache"].find({"symbol": {"$in": syms}}, {"_id": 0, "symbol": 1, "name": 1}):
+            if isinstance(d, dict) and isinstance(d.get("name"), str) and d["name"].strip():
+                names[str(d.get("symbol") or "").upper()] = d["name"].strip()
+    from_symbol = 0
+    for p in served:
+        p["name"] = names.get(p["symbol"]) or p["symbol"]
+        from_symbol += p["symbol"] not in names
+        p["is_sepa_candidate"] = None
+    universe = {r["symbol"] for r in scan_rows}
+    flags = [partial.get(s) for s in ranked]
+    head = {k: copy.deepcopy(res.get(k)) for k in ("as_of", "gate_lookback_days", "gate_label", "order_note",
+                                                   "rank_12_1_note", "bill", "research_header",
+                                                   "needs_deal_check_count", "counts", "splits")}
+    return {"picks": [{k: copy.deepcopy(p.get(k)) for k in DM_V2_ROW_KEYS} for p in served],
+            "regime": dict(res.get("regime") or {}), "v2": head,
+            "read_n": len(scan_rows), "ranked_n": len(ranked), "skipped_n": len(scan_rows) - len(ranked),
+            "bad_history_n": len(bad & universe), "read_failed_n": len(failed & universe),
+            "spy_read_failed": "SPY" in failed, "bill_read_failed": bill_failed,
+            "splits_read_failed": bool(splits_failed),
+            "bill_loaded": bool((res.get("bill") or {}).get("loaded")),
+            "partial_n": sum(1 for f in flags if f is True),
+            "partial_unknown_n": sum(1 for f in flags if f is None), "names_from_symbol_n": from_symbol,
+            "computed_at": now.isoformat()}
+
+
+DM_CLOSED_PROJ = {"_id": 0, "symbol": 1, "cached_at": 1, "bars": {"$slice": -2}}   # the last two bars decide it
+DM_STAMP_BAD = "bad"                    # a history marked bad (rule 6): the engine skips the name
+DM_STAMP_NONE = "none"                  # no bar, or no closed bar, on file
+
+
+def _digest(obj) -> str:
+    """A short, order-stable digest of a JSON-able value (dates / datetimes by `str`)."""
+    import hashlib
+    import json
+    return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _closed_day(doc, close_at=None) -> str:
+    """One price-cache doc's newest CLOSED bar day, by `bars_ro.closed_split`'s own rule on its last bar: closed when the
+    store stamp is at or past that day's close (`bars_ro.close_epoch`, 13:00 on a half day) + the house settle
+    (`bars_ro.settle_sec`); else the bar before it is the newest closed one. `DM_STAMP_BAD` when the stamp marks the
+    history bad (rule 6), `DM_STAMP_NONE` when no closed bar is on file. A rewrite of an unfinished bar keeps the day; a
+    bar that becomes closed (or a newer bar on file) moves it. `close_at`: an optional {day: epoch} cache."""
+    from mcp_rs import bars_ro
+    c = (doc or {}).get("cached_at") if isinstance(doc, dict) else None
+    if _bad_cached_at(c):
+        return DM_STAMP_BAD
+    bars = doc.get("bars")
+    if not isinstance(bars, list) or not bars:
+        return DM_STAMP_NONE
+    last = bars[-1] if isinstance(bars[-1], dict) else {}
+    d = bars_ro.stored_day(last.get("date"))
+    if d is not None:
+        cut = close_at.get(d) if close_at is not None else None
+        if cut is None:
+            cut = bars_ro.close_epoch(d) + bars_ro.settle_sec()
+            if close_at is not None:
+                close_at[d] = cut
+        if float(c) >= cut:
+            return d.isoformat()
+    if len(bars) < 2 or not isinstance(bars[-2], dict):
+        return DM_STAMP_NONE
+    prev = bars_ro.stored_day(bars[-2].get("date"))
+    return prev.isoformat() if prev is not None else DM_STAMP_NONE
+
+
+def _dm_closed_stamp(rdb) -> tuple:
+    """(doc count, digest of every (SYMBOL, newest closed bar day | bad | none)) — ONE projected find on `price_cache`
+    (the last two bars of each doc). Raises when the store cannot be read."""
+    close_at: dict = {}
+    pairs = []
+    for d in rdb["price_cache"].find({}, DM_CLOSED_PROJ):
+        if isinstance(d, dict):
+            pairs.append([str(d.get("symbol") or "").strip().upper(), _closed_day(d, close_at)])
+    pairs.sort()
+    return len(pairs), _digest(pairs)
+
+
+def _dm_splits_stamp(rdb) -> tuple:
+    """(record count, newest `splits.read_at`, split-row count, digest) of ALL split evidence (2026-12-25): every
+    `si_share_basis` splits record (status, dates, rows, last error) and every stored by-day corporate-action doc —
+    the engine's own `sepa.dual_momentum.splits_stamp`, one find each. Raises when a store cannot be read."""
+    from sepa import dual_momentum as DM
+    return DM.splits_stamp(rdb)
+
+
+def _dm_read_bill(rdb) -> tuple:
+    """(bill | None, failed: bool) — `sepa.bills.read_stored(rdb)`, the reader of the memo key AND the build (the key
+    reads first, so a bill stored in between leaves the memo keyed by the older stamp: the next read rebuilds)."""
+    from sepa import bills as BL
+    try:
+        return BL.read_stored(rdb), False
+    except Exception:                                               # noqa: BLE001 — recorded in the ReadLog
+        return None, True
+
+
+def _dm_bill_stamp(bill) -> Optional[str]:
+    """The stored bill as read (series, observations, covered-to day, read stamp, source); None = not loaded."""
+    if bill is None:
+        return None
+    return _digest([bill.series, [[d, v] for d, v in bill.observations], bill.covered_to, bill.read_at, bill.source])
+
+
+def _dm_v2_key(rdb, now: datetime) -> Optional[tuple]:
+    """The v2 memo key beside the scan id (re-keyed 2026-12-25): the house calendar's last session at `now` (the engine's
+    own `sepa.dual_momentum.last_session`), the closed-bar stamp (`_dm_closed_stamp`), the splits stamp
+    (`_dm_splits_stamp`) and the bill stamp (`_dm_bill_stamp` of `_dm_read_bill`). Every stamp is read BEFORE the
+    build, so a store write in between leaves the memo under the older key and the next read rebuilds. The judge
+    counts only CLOSED bars, so an intraday rewrite of an unfinished bar keeps the key; a bar that becomes closed, a new
+    session, a split row or a new bill changes it. No time limit: none exists for this memo. None = a stamp could not
+    be read (or no session is on the calendar): nothing is served from, or kept in, the memo."""
+    from sepa import dual_momentum as DM
+    bill, bill_failed = _dm_read_bill(rdb)
+    if bill_failed:
+        return None
+    try:
+        session = DM.last_session(now)
+        if session is None:
+            return None
+        closed = _dm_closed_stamp(rdb)
+        splits = _dm_splits_stamp(rdb)
+        bill_st = _dm_bill_stamp(bill)
+    except Exception:                                               # noqa: BLE001 — recorded in the ReadLog
+        return None
+    return session.isoformat(), closed, splits, bill_st
+
+
 def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) -> dict:
     source = {"board": "dual_momentum", "sub": None, "side": None,
               "collections": ["scan_runs", "candidate_snapshots", "price_cache", "company_names_cache"],
@@ -408,20 +667,31 @@ def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) ->
         return _result("no_data", data=empty_data(), source=source, notes=[DM_NO_RUN, DM_MEASURED],
                        null_reasons={"data.rows": DM_NO_RUN})
     run_id = str(run["_id"])
+    version = _dm_version()                                         # DM_V2_ON, read on every call
     memo = _DM_MEMO.get("entry")
-    if not (isinstance(memo, dict) and memo.get("run_id") == run_id):
-        _DM_MEMO.clear()                                            # a new scan id drops the old entry
+    v2_key = _dm_v2_key(rdb, now) if version == "v2" else None    # v1: keyed by scan id + version only, unchanged
+    hit = isinstance(memo, dict) and memo.get("run_id") == run_id and memo.get("version", "v1") == version
+    if hit and version == "v2":
+        hit = v2_key is not None and memo.get("key") == v2_key
+    if not hit:
+        _DM_MEMO.clear()                                            # a new scan id, flag flip, session or stamp drops it
         snaps = rdb["candidate_snapshots"].find({"scan_run_id": run["_id"]}, DM_SNAP_PROJ)
         if not snaps:
             if body is not None:
                 raise _paging().CursorError("cursor_expired", EXPIRED_TEXT)
             return _result("no_data", data=empty_data(), source=source, notes=[DM_NO_ROWS, DM_MEASURED],
                            null_reasons={"data.rows": DM_NO_ROWS})
-        memo = {"run_id": run_id, "result": _dm_compute(rdb, run, snaps, now)}
-        if not (memo["result"]["read_failed_n"] or memo["result"]["spy_read_failed"]):
+        memo = {"run_id": run_id, "version": version, "result": _dm_compute(rdb, run, snaps, now, version)}
+        if version == "v2":
+            memo["key"] = v2_key
+        if not (memo["result"]["read_failed_n"] or memo["result"]["spy_read_failed"]
+                or memo["result"].get("bill_read_failed") or memo["result"].get("splits_read_failed")
+                or (version == "v2" and v2_key is None)):
             _DM_MEMO["entry"] = memo                                # a failed read is never kept as a clean answer
     r = memo["result"]
     stamp = f"{run_id}|{r['computed_at']}"
+    if version == "v2":
+        return _serve_dm_v2(r, run, run_id, stamp, source, now, limit, body)
 
     null_reasons: dict = {}
     regime = dict(r["regime"])
@@ -458,8 +728,10 @@ def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) ->
     freshness = {"scan_generated_at": _iso(run.get("generated_at")), "scan_date_et": run.get("date_et"),
                  "scan_age_sec": _age_sec(run.get("generated_at"), now), "computed_at": r["computed_at"],
                  "scan_run_id": run_id}
-    picks = list(r["picks"])
-    header = {"board": "dual_momentum", "regime": regime, "scan_generated_at": freshness["scan_generated_at"],
+    picks = [dict(p, id=DM_ID_FMT.format(version=version, run_id=run_id, symbol=p.get("symbol")))
+             for p in r["picks"]]
+    header = {"board": "dual_momentum", "served_version": version, "regime": regime,
+              "scan_generated_at": freshness["scan_generated_at"],
               "partial_bar_n": r["partial_n"], "measured": DM_MEASURED,
               "computed_by": {"rows[].rank": "mcp", "rows[].return_*": "mcp", "rows[].score": "mcp",
                               "regime": "mcp"}}
@@ -472,6 +744,77 @@ def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) ->
     status = "ok" if picks else "empty"
     return _result(status, data=data, coverage=coverage, freshness=freshness, source=source, notes=notes,
                    null_reasons=null_reasons)
+
+
+def _serve_dm_v2(r: dict, run: dict, run_id: str, stamp: str, source: dict, now: datetime, limit: int,
+                 body: Optional[dict]) -> dict:
+    """The v2 answer: the engine's regime as it is (state risk_on / defensive / unknown), its sections, its words."""
+    uni, ana = run.get("universe_size"), run.get("analyzed")
+    ints = all(isinstance(x, int) and not isinstance(x, bool) for x in (uni, ana))
+    known = bool(ints and uni >= ana >= 0)
+    not_stored = (ana - r["read_n"]) if (ints and ana > r["read_n"]) else 0
+    coverage = {"universe_n": uni if ints else None, "screened_n": ana if ints else None,
+                "unscreened_n": (uni - ana) if known else None, "read_n": r["read_n"], "ranked_n": r["ranked_n"],
+                "skipped_n": r["skipped_n"], "bad_history_n": r["bad_history_n"], "read_failed_n": r["read_failed_n"],
+                "not_stored_n": not_stored if ints else None, "capped_n": None, "coverage_known": known}
+    null_reasons: dict = {"coverage.capped_n": "the engine judges every stored row; the served list is its top names"}
+    if not known:
+        null_reasons["coverage.unscreened_n"] = COVERAGE_UNKNOWN
+        if not ints:
+            for k in ("universe_n", "screened_n", "not_stored_n"):
+                null_reasons[f"coverage.{k}"] = COVERAGE_UNKNOWN
+    notes = [DM_RETURNS_NOTE.format(n=r["partial_n"]), DM_MEASURED, r["v2"].get("order_note") or ""]
+    notes = [n for n in notes if n]
+    if r.get("bill_read_failed"):
+        notes.append(DM_BILL_READ_FAILED_NOTE)
+    elif not r.get("bill_loaded"):
+        notes.append(DM_BILL_NOTE)
+    if r.get("splits_read_failed"):
+        notes.append(DM_SPLITS_READ_FAILED_NOTE)
+    gaps = (r["v2"].get("splits") or {}).get("not_covered") or {}
+    if gaps:
+        notes.append(DM_SPLITS_NOT_COVERED_NOTE.format(
+            n=sum(gaps.values()), why=", ".join(f"{k} {n}" for k, n in sorted(gaps.items()))))
+    from sepa import eligibility as EL
+    from sepa.antonacci import momentum as AM
+    reg = r.get("regime") or {}
+    if reg.get("reason") == EL.SESSION_NOT_READ:
+        notes.append(DM_SESSION_NOT_READ_NOTE)
+    if reg.get("reason") == AM.R_STALE:
+        notes.append(DM_SPY_STALE_NOTE.format(spy=reg.get("spy_last_bar"), session=reg.get("session")))
+    if r["partial_unknown_n"]:
+        notes.append(DM_PARTIAL_UNKNOWN_NOTE.format(n=r["partial_unknown_n"]))
+    if r["read_failed_n"]:
+        notes.append(DM_READ_FAILED_NOTE.format(n=r["read_failed_n"]))
+    if r["spy_read_failed"]:
+        notes.append(DM_SPY_READ_FAILED_NOTE)
+    if r["skipped_n"] - r["read_failed_n"] > 0:
+        notes.append(DM_SKIPPED_NOTE.format(n=r["skipped_n"] - r["read_failed_n"]))
+    if not_stored:
+        notes.append(DM_NOT_STORED_NOTE.format(n=not_stored))
+    if r["names_from_symbol_n"]:
+        notes.append(DM_NAME_NOTE.format(n=r["names_from_symbol_n"]))
+    freshness = {"scan_generated_at": _iso(run.get("generated_at")), "scan_date_et": run.get("date_et"),
+                 "scan_age_sec": _age_sec(run.get("generated_at"), now), "computed_at": r["computed_at"],
+                 "scan_run_id": run_id, "as_of": r["v2"].get("as_of"),
+                 "bill_covered_to": (r["v2"].get("bill") or {}).get("covered_to")}
+    rows = [dict(p, id=DM_ID_FMT.format(version="v2", run_id=run_id, symbol=p.get("symbol"))) for p in r["picks"]]
+    header = {"board": "dual_momentum", "served_version": "v2", "regime": dict(r["regime"]),
+              "scan_generated_at": freshness["scan_generated_at"], "partial_bar_n": r["partial_n"],
+              "measured": DM_MEASURED, **{k: v for k, v in r["v2"].items() if k != "as_of"},
+              "computed_by": {"rows[].rank": "mcp", "rows[].return_*": "mcp", "rows[].score": "mcp",
+                              "rows[].status": "mcp", "rows[].tbill_hurdle": "mcp", "rows[].spy_benchmark": "mcp",
+                              "rows[].rank_12_1": "mcp", "regime": "mcp"}}
+
+    def make_data(sl: list, page: dict) -> dict:
+        return {**header, "rows": sl, "page": page}
+
+    served, page, data = _page("dual_momentum", rows, lambda x: x.get("symbol"), stamp, limit, body, make_data)
+    null_reasons.update(_null_reasons(served, DM_V2_NULL_REASONS))
+    status = "ok" if rows else "empty"
+    return _result(status, data=data, coverage=coverage, freshness=freshness, source=dict(source, version="v2", collections=list(source["collections"]) + ["antonacci_inputs", "si_share_basis", "ssr_rule_201"],
+                               engine="sepa.dual_momentum.compute(version='v2')"),
+                   notes=notes, null_reasons=null_reasons)
 
 
 # ── 🚀 Explosive Growth ──────────────────────────────────────────────────────────────────────────────────────────
@@ -527,8 +870,261 @@ def _read_growth(rdb, now: datetime, limit: int, body: Optional[dict]) -> dict:
                    notes=[GROWTH_REBUILT], null_reasons=null_reasons)
 
 
+# ── 📈 Antonacci (spec antonacci 2026-12-24 §7, WP-M) ────────────────────────────────────────────────────────────
+ANT_COLL = "antonacci_snapshot"            # spec §7: the page and the MCP read the same stored snapshot (writer: WP-L)
+ANT_BOARDS = ("antonacci", "antonacci_industries")
+ANT_PROJ = {"charts": 0}                   # chart series never ride a list row (the card's words only)
+ANT_DROP_ENTRY_KEYS = ("size",)            # spec §7: no size, account, order or push field
+ANT_STATE_READY, ANT_STATE_ERROR, ANT_STATE_OFF = "ready", "error", "off"   # = sepa.antonacci.build / api states
+ANT_MEASURED = "UNMEASURED"                # spec §7: "UNMEASURED", or the study verdict with its date
+ANT_CAND_ID = "ant:{rules_version}:{symbol}:{rule}:{pivot_date}"              # spec §7 (C25)
+ANT_IND_ID = "ant-ind:{rules_version}:{basis}:{etf}:{first_confirmed}"        # spec §7 (C25)
+ANT_GROUPS = (("card", "cards"), ("blocked_by_market", "blocked_by_market"), ("needs_deal_check", "needs_deal_check"))
+ANT_ENGINE = "sepa.antonacci.build.build_reply (stored snapshot, served as stored)"
+ANT_OFF_NOTE = "the Antonacci switch (ANTONACCI_ON) is off: nothing was read"
+ANT_NO_SNAPSHOT = ("no Antonacci snapshot is stored: until the store is approved (HC-11) the page builds in memory "
+                   "and this board has nothing to serve")
+ANT_NOT_READY = "the stored Antonacci snapshot is not a finished board (state {state})"
+ANT_FAULT_TEXT = "the stored Antonacci board is an error board"
+ANT_NO_PIVOT_DATE = ("no stable id: the row carries no pivot date (the cheat and power-play rules store none), or no "
+                     "rule, or the snapshot names no rules_version; never journaled")
+ANT_NO_TREND_DATE = ("no stable id: no trend in force, so no first confirmed date (or the snapshot names no "
+                     "rules_version or basis)")
+ANT_NO_DETAIL = "only the shown industries (qualifying, at most five) carry the page's detail"
+ANT_NO_EMPTY_REASON = "the stored board has no card and names no empty reason"
+ANT_HEAD_NULL = {
+    "snapshot_id": "the stored snapshot has no id",
+    "rules_version": "the stored snapshot names no rules_version",
+    "basis": "the stored snapshot names no basis",
+    "as_of": "the stored snapshot names no session",
+    "scan_generated_at": "the stored snapshot does not carry the SEPA scan's build time",
+    "built_at": "the stored snapshot has no build time",
+    "built_age_sec": "the stored snapshot has no build time",
+    "bill_as_of": "the Treasury-bill rate is not loaded in this snapshot",
+    "etf_as_of": "no industry ETF is shown in this snapshot, so no ETF bar date",
+    "spy_vs_bill": "the stored snapshot carries no SPY-vs-bill read",
+    "house_market_state": "the stored snapshot carries no house market read",
+}
+ANT_HAS_CARDS = "the board has cards, so no empty reason"
+
+
+def _ant_on() -> bool:
+    from sepa.antonacci import constants as AK                      # stdlib only; the switch is read per call
+    return AK.antonacci_on()
+
+
+def _ant_day(v) -> Optional[str]:
+    """'YYYY-MM-DD' from a date, a datetime or an ISO string; None when there is no readable day."""
+    if isinstance(v, datetime):
+        return v.date().isoformat()
+    if isinstance(v, date):
+        return v.isoformat()
+    if isinstance(v, str) and len(v.strip()) >= 10:
+        try:
+            return date.fromisoformat(v.strip()[:10]).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
+def ant_candidate_id(rules_version, row: dict) -> Optional[str]:
+    """`ant:{rules_version}:{SYMBOL}:{SST rule}:{pivot date}` (spec §7). The pivot date is the row's own
+    `pivot_set_on`; a row without one has no stable id (None), never a guessed date."""
+    sym = str((row or {}).get("symbol") or "").strip().upper()
+    rule = (row or {}).get("rule")
+    piv = _ant_day((row or {}).get("pivot_set_on"))
+    if not (isinstance(rules_version, str) and rules_version and sym and isinstance(rule, str) and rule and piv):
+        return None
+    return ANT_CAND_ID.format(rules_version=rules_version, symbol=sym, rule=rule, pivot_date=piv)
+
+
+def ant_industry_id(rules_version, basis, row: dict) -> Optional[str]:
+    """`ant-ind:{rules_version}:{basis}:{ETF}:{first confirmed date}` (spec §7); None without a trend in force."""
+    etf = str((row or {}).get("etf") or "").strip().upper()
+    first = _ant_day((row or {}).get("entry_date"))
+    if not (isinstance(rules_version, str) and rules_version and isinstance(basis, str) and basis and etf and first):
+        return None
+    return ANT_IND_ID.format(rules_version=rules_version, basis=basis, etf=etf, first_confirmed=first)
+
+
+def _ant_row(r: dict, group: str, rules_version) -> dict:
+    """The page's row as stored, plus `group` (card / blocked_by_market / needs_deal_check; the row's own `section`
+    is SEPA Short Term's and is kept) and `id`; spec §7 "no size field": the card's `entry.size` words
+    ("no budget set") are dropped, nothing else."""
+    out = dict(r, group=group, id=ant_candidate_id(rules_version, r))
+    if isinstance(out.get("entry"), dict):
+        out["entry"] = {k: v for k, v in out["entry"].items() if k not in ANT_DROP_ENTRY_KEYS}
+    return out
+
+
+def _ant_source(board: str, rules_version=None) -> dict:
+    return {"board": board, "sub": None, "side": None, "collections": [ANT_COLL], "engine": ANT_ENGINE,
+            "version": rules_version}
+
+
+def _ant_empty_page(limit: int) -> dict:
+    return _paging().page_block(limit, 0, 0, False, None)
+
+
+def _ant_etf_as_of(doc: dict) -> Optional[str]:
+    """The snapshot's own `etf_as_of` when it carries one, else the OLDEST last-bar day of the shown industry ETFs."""
+    own = _ant_day(doc.get("etf_as_of"))
+    if own:
+        return own
+    days = [_ant_day(((r or {}).get("state") or {}).get("as_of")) for r in doc.get("industries") or []
+            if isinstance(r, dict)]
+    days = [d for d in days if d]
+    return min(days) if days else None
+
+
+def _ant_header(doc: dict, board: str, now: datetime) -> dict:
+    reads = doc.get("reads") if isinstance(doc.get("reads"), dict) else {}
+    bill = doc.get("bill") if isinstance(doc.get("bill"), dict) else {}
+    measured = doc.get("measured") if isinstance(doc.get("measured"), str) and doc.get("measured").strip() \
+        else ANT_MEASURED
+    sid = doc.get("snapshot_id") or doc.get("_id")
+    return {"board": board, "state": doc.get("state"), "snapshot_id": None if sid is None else str(sid),
+            "rules_version": doc.get("rules_version"), "basis": doc.get("basis"), "basis_text": doc.get("basis_text"),
+            "as_of": doc.get("as_of"), "scan_generated_at": _iso(doc.get("scan_generated_at")),
+            "built_at": _iso(doc.get("built_at")), "built_age_sec": _age_sec(doc.get("built_at"), now),
+            "bill_as_of": bill.get("as_of"), "bill_loaded": bill.get("loaded"), "bill_reason": bill.get("reason"),
+            "etf_as_of": _ant_etf_as_of(doc), "spy_vs_bill": reads.get("spy_vs_bill"),
+            "house_market_state": reads.get("house_market"), "measured": measured,
+            "header": doc.get("header"), "subtitle": doc.get("subtitle"), "industry_filter": doc.get("industry_filter"),
+            "computed_by": {"built_age_sec": "mcp", "etf_as_of": "mcp", "rows[].id": "mcp"}}
+
+
+def _ant_head_nulls(header: dict) -> dict:
+    out = {}
+    for k, why in ANT_HEAD_NULL.items():
+        if k in header and header[k] is None:
+            if k == "bill_as_of" and header.get("bill_reason"):
+                why = header["bill_reason"]
+            out[f"data.{k}"] = why
+    return out
+
+
+def _ant_notes(doc: dict, measured: str) -> list:
+    info = doc.get("info") if isinstance(doc.get("info"), dict) else {}
+    out = [doc.get("header"), doc.get("subtitle"), f"measured: {measured}", doc.get("basis_text"), info.get("caveat")]
+    return [n for n in out if isinstance(n, str) and n]
+
+
+def _ant_snapshot(rdb, board: str, limit: int, body: Optional[dict]) -> tuple:
+    """(doc | None, early result | None). The switch is checked BEFORE any read: off → nothing is read."""
+    if not _ant_on():
+        data = {"board": board, "state": ANT_STATE_OFF, "rows": [], "page": _ant_empty_page(limit)}
+        return None, _result("no_data", data=data, source=_ant_source(board), notes=[ANT_OFF_NOTE],
+                             null_reasons={"data.rows": ANT_OFF_NOTE})
+    doc = rdb[ANT_COLL].find_one({}, ANT_PROJ, sort=[("built_at", -1)])
+    if not isinstance(doc, dict) or doc.get("state") not in (ANT_STATE_READY, ANT_STATE_ERROR):
+        if body is not None:
+            raise _paging().CursorError("cursor_expired", EXPIRED_TEXT)
+        why = ANT_NO_SNAPSHOT if not isinstance(doc, dict) else ANT_NOT_READY.format(state=doc.get("state"))
+        data = {"board": board, "state": None if not isinstance(doc, dict) else doc.get("state"), "rows": [],
+                "page": _ant_empty_page(limit)}
+        return None, _result("no_data", data=data, source=_ant_source(board), notes=[why],
+                             null_reasons={"data.rows": why})
+    doc = {k: v for k, v in doc.items() if k != "charts"}           # the projection, again (a store may ignore it)
+    return doc, None
+
+
+def _ant_fault(doc: dict, board: str, now: datetime, limit: int) -> dict:
+    from mcp_rs import envelope as E
+    header = _ant_header(doc, board, now)
+    data = {**header, "reason": doc.get("reason"), "rows": [], "page": _ant_empty_page(limit)}
+    why = doc.get("reason") if isinstance(doc.get("reason"), str) and doc.get("reason") else ANT_FAULT_TEXT
+    return _result("fault", data=data, source=_ant_source(board, doc.get("rules_version")),
+                   freshness=_ant_freshness(header), notes=[ANT_FAULT_TEXT],
+                   null_reasons={"data.rows": ANT_FAULT_TEXT}, error=E.err("source_fault", why))
+
+
+def _ant_freshness(header: dict) -> dict:
+    return {k: header.get(k) for k in ("snapshot_id", "built_at", "built_age_sec", "as_of", "scan_generated_at",
+                                       "bill_as_of", "etf_as_of")}
+
+
+def _read_antonacci(rdb, now: datetime, limit: int, body: Optional[dict]) -> dict:
+    board = "antonacci"
+    doc, early = _ant_snapshot(rdb, board, limit, body)
+    if early is not None:
+        return early
+    if doc.get("state") == ANT_STATE_ERROR:
+        return _ant_fault(doc, board, now, limit)
+    header = _ant_header(doc, board, now)
+    rv = header["rules_version"]
+    folds = doc.get("folds") if isinstance(doc.get("folds"), dict) else {}
+    rows = []
+    for group, key in ANT_GROUPS:
+        src = doc.get("cards") if group == "card" else folds.get(key)
+        for r in src or []:
+            if isinstance(r, dict):
+                rows.append(_ant_row(r, group, rv))
+    cards = [r for r in rows if r["group"] == "card"]
+    funnel = doc.get("funnel") if isinstance(doc.get("funnel"), dict) else {}
+    universe = doc.get("universe") if isinstance(doc.get("universe"), dict) else {}
+    coverage = {"names_n": funnel.get("names"), "funnel": dict(funnel), "qualified_n": doc.get("qualified_n"),
+                "cards_n": len(cards), "not_shown_over_max": doc.get("not_shown_over_max"),
+                "blocked_by_market_n": len([r for r in rows if r["group"] == "blocked_by_market"]),
+                "needs_deal_check_n": len([r for r in rows if r["group"] == "needs_deal_check"]),
+                "universe_n": universe.get("n"), "no_label_n": universe.get("no_label_n"),
+                "coverage_known": isinstance(funnel.get("names"), int)}
+    head = {**header, "empty_reason": doc.get("empty_reason"), "concentration": doc.get("concentration"),
+            "gates": doc.get("gates"), "groups": [g for g, _ in ANT_GROUPS]}
+    stamp = f"{header['snapshot_id']}|{header['built_at']}"
+
+    def make_data(sl: list, page: dict) -> dict:
+        return {**head, "rows": sl, "page": page}
+
+    served, page, data = _page(board, rows, lambda x: f"{x.get('group')}:{x.get('symbol')}", stamp, limit, body,
+                               make_data)
+    null_reasons = _ant_head_nulls(head)
+    if head.get("empty_reason") is None:
+        null_reasons["data.empty_reason"] = ANT_HAS_CARDS if cards else ANT_NO_EMPTY_REASON
+    null_reasons.update(_null_reasons(served, {"id": ANT_NO_PIVOT_DATE}))
+    return _result("ok" if cards else "empty", data=data, coverage=coverage, freshness=_ant_freshness(header),
+                   source=_ant_source(board, rv), notes=_ant_notes(doc, header["measured"]),
+                   null_reasons=null_reasons)
+
+
+def _read_antonacci_industries(rdb, now: datetime, limit: int, body: Optional[dict]) -> dict:
+    board = "antonacci_industries"
+    doc, early = _ant_snapshot(rdb, board, limit, body)
+    if early is not None:
+        return early
+    if doc.get("state") == ANT_STATE_ERROR:
+        return _ant_fault(doc, board, now, limit)
+    header = _ant_header(doc, board, now)
+    rv, basis = header["rules_version"], header["basis"]
+    universe = doc.get("universe") if isinstance(doc.get("universe"), dict) else {}
+    every = [r for r in universe.get("industries_all") or [] if isinstance(r, dict)]
+    shown = [r for r in doc.get("industries") or [] if isinstance(r, dict)]
+    shown_by = {str(r.get("etf")): r for r in shown}
+    order = {str(r.get("etf")): i for i, r in enumerate(shown)}
+    first = sorted([r for r in every if str(r.get("etf")) in shown_by], key=lambda r: order[str(r.get("etf"))])
+    rest = [r for r in every if str(r.get("etf")) not in shown_by]
+    rows = [dict(r, shown=str(r.get("etf")) in shown_by, detail=shown_by.get(str(r.get("etf"))),
+                 id=ant_industry_id(rv, basis, r)) for r in first + rest]
+    coverage = {"industries_n": len(every), "qualifying_n": doc.get("industries_qualifying_n"),
+                "shown_n": len(shown), "no_etf_industries_n": len(universe.get("no_etf_industries") or []),
+                "no_label_n": universe.get("no_label_n"), "coverage_known": bool(every)}
+    head = {**header, "no_etf_industries": universe.get("no_etf_industries")}
+    stamp = f"{header['snapshot_id']}|{header['built_at']}"
+
+    def make_data(sl: list, page: dict) -> dict:
+        return {**head, "rows": sl, "page": page}
+
+    served, page, data = _page(board, rows, lambda x: x.get("etf"), stamp, limit, body, make_data)
+    null_reasons = _ant_head_nulls(head)
+    null_reasons.update(_null_reasons(served, {"id": ANT_NO_TREND_DATE, "detail": ANT_NO_DETAIL}))
+    return _result("ok" if rows else "empty", data=data, coverage=coverage, freshness=_ant_freshness(header),
+                   source=_ant_source(board, rv), notes=_ant_notes(doc, header["measured"]),
+                   null_reasons=null_reasons)
+
+
 _READERS = {"stockfessor": _read_stockfessor, "dual_momentum": _read_dual_momentum,
-            "explosive_growth": _read_growth}
+            "explosive_growth": _read_growth, "antonacci": _read_antonacci,
+            "antonacci_industries": _read_antonacci_industries}
 
 
 def read(rdb, now: datetime, args: dict) -> dict:
@@ -551,4 +1147,5 @@ def reset_memo() -> None:
 
 
 __all__ = ["TOOL", "BOARDS", "DEFAULT_LIMIT", "read", "reset_memo", "growth_disclaimer", "SF_MEASURED", "DM_MEASURED",
-           "GROWTH_REBUILT", "DM_RETURNS_NOTE"]
+           "GROWTH_REBUILT", "DM_RETURNS_NOTE", "ANT_BOARDS", "ANT_COLL", "ANT_MEASURED", "ant_candidate_id",
+           "ant_industry_id"]

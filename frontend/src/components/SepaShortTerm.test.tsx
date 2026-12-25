@@ -46,6 +46,11 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 let loc = '';
 function Probe() { const l = useLocation(); loc = l.pathname + l.search; return null; }
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); });
+/** 2026-12-25 [his ask "hoping the list is more tighter"]: Watch rows now sit in closed folds; open them all. */
+async function openFolds() {
+  for (const b of screen.queryAllByTestId(/^sst-fold-toggle-/)) if (b.getAttribute('aria-expanded') !== 'true') fireEvent.click(b);
+  await flush();
+}
 
 function mountGate(entry = '/sepa') {
   render(
@@ -96,6 +101,7 @@ describe('the view — market in correction', () => {
     const banner = await screen.findByTestId('sst-banner');
     expect(banner.textContent).toContain('Market in correction. Watch only. The live setup scans sit out.');
     expect(banner.textContent).toMatch(/3 row\(s\) kept at Watch by the market alone/);
+    await openFolds();
     for (const n of ['1', '2', '3']) {
       const s = screen.getByTestId(`sst-section-${n}`);
       expect(within(s).getAllByText(/^(Watch|Forming)$/).length).toBeGreaterThan(0);
@@ -103,9 +109,11 @@ describe('the view — market in correction', () => {
       expect(within(screen.getByTestId(`sst-group-${n}-ready`)).queryAllByTestId(/^sst-row-/).length).toBe(0);
       expect(within(screen.getByTestId(`sst-group-${n}-buy_ready`)).queryAllByTestId(/^sst-row-/).length).toBe(0);
     }
-    expect(within(screen.getByTestId('sst-group-1-watch')).getAllByTestId(/^sst-row-/).length).toBeGreaterThan(0);
-    const exel = screen.getByTestId('sst-row-SST-5W-EXEL');
-    expect(exel.textContent).toContain('only the market blocks this');
+    // 2026-12-25: the row only the market holds is a line of the closed market-blocked list, never a full row.
+    expect(within(screen.getByTestId('sst-folds-1')).getAllByTestId(/^sst-row-/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('sst-row-SST-5W-EXEL')).toBeNull();
+    expect(screen.getByTestId('sst-fold-1-market').textContent).toContain('only the market holds these');
+    const exel = screen.getByTestId('sst-mkt-SST-5W-EXEL');
     expect(exel.getAttribute('data-state')).toBe('watch');
     expect(exel.textContent).not.toMatch(/state_uncapped|Buy only above/);
     expect(within(exel).queryByTestId('sst-ready-line')).toBeNull();
@@ -120,10 +128,13 @@ describe('the view — market in correction', () => {
     mountView();
     await flush();
     await screen.findByTestId('sst-banner');
+    await openFolds();
     expect(document.querySelectorAll('[data-state="ready"], [data-state="buy_ready"]').length).toBe(0);
     expect(screen.queryByTestId('sst-ready-line')).toBeNull();
     expect(screen.queryByTestId('sst-limits')).toBeNull();
-    expect(screen.getByTestId('sst-row-SST-MO-CUZ').getAttribute('data-state')).toBe('watch');
+    // 2026-12-25: technically Ready (served uncapped) under a correction = the market-blocked list, drawn at Watch.
+    expect(screen.queryByTestId('sst-row-SST-MO-CUZ')).toBeNull();
+    expect(screen.getByTestId('sst-mkt-SST-MO-CUZ').getAttribute('data-state')).toBe('watch');
     expect(within(screen.getByTestId('sst-group-1-buy_ready')).queryAllByTestId(/^sst-row-/).length).toBe(0);
   });
 });
@@ -146,6 +157,8 @@ describe('the view — no correction', () => {
   it('N: a stop over 10% away sits in Watch with its reason and no buy limits', async () => {
     mountView();
     await flush();
+    await screen.findByTestId('sst-row-SST-MO-CUZ');
+    await openFolds();
     const cboe = await screen.findByTestId('sst-row-SST-MO-CBOE');
     expect(cboe.getAttribute('data-state')).toBe('watch');
     expect(cboe.textContent).toMatch(/stop 12\.2% away, over 10%/);
@@ -203,6 +216,8 @@ describe('the view — switches', () => {
     await flush();
     expect(viewCalls().at(-1)).toContain('F1=false');
     expect(JSON.parse(localStorage.getItem(SST_FILTERS_KEY)!)).toEqual({ F1: false });
+    await screen.findByTestId('sst-fold-toggle-1-deal');
+    await openFolds();
     const brze = await screen.findByTestId('sst-row-SST-5W-BRZE');
     expect(brze.getAttribute('data-state')).toBe('watch');
     expect(brze.textContent).toContain('cash deal pending');
@@ -215,7 +230,9 @@ describe('the view — switches', () => {
     reply = withPools(FX.f1_off as any);
     mountView();
     await flush();
-    await screen.findByTestId('sst-row-SST-5W-BRZE');
+    await screen.findByTestId('sst-section-1');
+    await openFolds();
+    expect(within(screen.getByTestId('sst-fold-1-deal')).getByTestId('sst-row-SST-5W-BRZE')).toBeTruthy();
     for (const el of Array.from(document.querySelectorAll('[data-state="ready"], [data-state="buy_ready"]'))) {
       expect(el.textContent).not.toMatch(/cash deal/);
     }

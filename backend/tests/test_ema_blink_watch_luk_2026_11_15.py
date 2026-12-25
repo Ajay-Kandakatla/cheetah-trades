@@ -190,7 +190,7 @@ def test_luk_payload_keys_unchanged_and_no_other_tile_key_appeared():
     for t in out["tiles"]:
         # WIDENED 2026-12-23 (🥇 strategy charts, SPEC lukcharts §3.2): + chart
         assert set(t) - LNR.PRE_CHANGE_TILE_KEYS - set(T.FOLD_KEYS) == {"not_reread", "not_reread_text", "live_level",
-                                                                         "not_rung_text", "ema_blink"} | {"chart"}
+                                                                         "not_rung_text", "ema_blink"} | {"chart"} | {"watch"}   # + 2026-12-25
 
 
 def test_NEGATIVE_the_luk_order_never_reads_the_block(monkeypatch):

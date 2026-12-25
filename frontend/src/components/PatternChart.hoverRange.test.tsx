@@ -192,6 +192,7 @@ describe('barMin is passed by the 🚩 board and the 👀 Watch tile only', () =
       .filter((f) => /barMin=/.test(fs.readFileSync(`${dir}/${f}`, 'utf8')))
       .sort();
     // WIDENED 2026-11-28 — 🎯 POC after 🩳 — the 🎯 POC card draws its 5-min chart with the house barMin (spec sipoc §3.6); every other tab unchanged
-    expect(hits).toEqual(['GajjalaBoard.tsx', 'GajjalaWatchTile.tsx', 'GgPoc.tsx']);
+    // WIDENED 2026-12-25 — Antonacci swing card's "Timing (5-min)" tab passes the served frame_min, the same as the Watch tile
+    expect(hits).toEqual(['AntonacciCard.tsx', 'GajjalaBoard.tsx', 'GajjalaWatchTile.tsx', 'GgPoc.tsx']);
   });
 });

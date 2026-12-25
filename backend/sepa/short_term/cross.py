@@ -26,8 +26,9 @@ setups"]: when the earliest cross belongs to an EARLIER window (not `current`) a
 (`crossed_and_lost`, or `stop_broken` after the cross), it no longer decides the row. It is kept in a separate
 `prior_breakouts` list — {rule, pivot, stop, window_end, first_cross, outcome: crossed_and_lost | stopped, failed_on}
 — and every window that first crossed on that same session (the same break) leaves the candidates; the rest are
-judged again by the same rule, so the row's state describes the FRESH setup. Every earlier window whose break failed
-on or after the winner's start (and, when the winner has crossed, before its own cross) is listed too, even behind an older cross that
+judged again by the same rule, so the row's state describes the FRESH setup. Every earlier window whose break BROKE
+(its first cross) on or after the winner's start (for SST-MO: the last month's start) and has since failed (and, when
+the winner has crossed, broke before its own cross) is listed too, even behind an older cross that
 still holds (`_later_failed`, fix 2026-12-24 late night: CBOE SST-CH-MID 2026-08-03 read Ready). History only: an entry never makes a
 row Ready or Buy-ready and never hides a fresh setup. An earlier cross still holding (`crossed`) keeps the row
 crossed / extended: that is no fresh setup. The current window's own failed cross stays its state (Watch). Every
@@ -37,6 +38,17 @@ it ended: the same pause or flag re-read with the failed day inside, or a weekly
 before the break and so never saw it) is shown with its own pivot and reasons, and never above Watch: reason
 "holds the breakout of DATE that failed on DATE". Only a pattern that starts after the failed cross is a new setup
 — the §1.2 "new pattern" test, reused, no new number. The same read serves every section (5W, MO, PP, cheats).
+
+Two window marks, set by the MONTHLY read only (SST-MO) [his answer 1, 2026-12-24: "hold Watch when an earlier
+breakout fails inside the candidate month's actual base window, even if the breakout began before it. Preserve the
+earlier failed event; a genuinely fresh base starting after failure may independently qualify"]:
+  * `hold_failed_inside: True` on a window: it ALSO holds an earlier failed break whose FAILURE session falls inside
+    its own [start, end], wherever that break began (`_failed_inside`). A break that failed before the window began
+    never holds it; a pattern that starts after the failure is a fresh setup.
+  * `history_only: True` on a window: an earlier month that did not pass the monthly cut. It is never a candidate
+    (it never sets the row's pivot, stop or state); its break, when it failed, is history and may hold the winner
+    by the two rules above (BMBL: October's 6.00 high, a deal-gap month, broke 11-12 and failed 11-13).
+No other section sets either mark, so their reads are the same call as before.
 
 `decide(...)` turns the cross read into the row state by the §1.2 table: Buy-ready needs the break at most
 `recent_breakout_max_sessions` ago, never lost since, not extended (SST-F2: % and R), the stop close enough (SST-F6)
@@ -352,12 +364,21 @@ def _failed_cross(j: dict) -> bool:
     return j["first_cross_i"] is not None and not j["broken_before_cross"] and j["state"] in FAILED_STATES
 
 
+def _fail_i(j: dict) -> Optional[int]:
+    """The session a failed cross failed: the stop session when it was stopped, else the first close back under."""
+    return j["stop_broken_i"] if j["state"] == STOP_BROKEN else j["lost_since_i"]
+
+
 def _prior_entry(w: dict, j: dict, b: Bars, rule: Optional[str]) -> dict:
     stopped = j["state"] == STOP_BROKEN
-    fail_i = j["stop_broken_i"] if stopped else j["lost_since_i"]
     return {"rule": w.get("rule") or rule, "pivot": num(w.get("pivot")), "stop": num(w.get("stop")),
             "window_end": b.day(int(w["end"])), "first_cross": b.day(j["first_cross_i"]),
-            "outcome": PRIOR_STOPPED if stopped else PRIOR_LOST, "failed_on": b.day(fail_i)}
+            "outcome": PRIOR_STOPPED if stopped else PRIOR_LOST, "failed_on": b.day(_fail_i(j))}
+
+
+def _entry(w: dict, j: dict, b: Bars, rule: Optional[str], e: int) -> dict:
+    """A `prior` entry with its two private positions (dropped before the list is returned)."""
+    return {**_prior_entry(w, j, b, rule), "_cross_i": e, "_fail_i": _fail_i(j)}
 
 
 def _pick(cands: list, prior: Optional[list] = None, b: Optional[Bars] = None, rule: Optional[str] = None
@@ -382,7 +403,7 @@ def _pick(cands: list, prior: Optional[list] = None, b: Optional[Bars] = None, r
     e, _neg_end, k = min(ev)
     w0, j0 = cands[k]
     if prior is not None and _failed_cross(j0) and not w0.get("current"):
-        prior.append({**_prior_entry(w0, j0, b, rule), "_cross_i": e})
+        prior.append(_entry(w0, j0, b, rule, e))
         rest = [(w, j) for w, j in cands if j["first_cross_i"] != e or j["broken_before_cross"]]
         return _pick(rest, prior, b, rule)
     later = [(w, j) for w, j in cands if int(w["start"]) > e]
@@ -397,8 +418,9 @@ def _later_failed(kept: list, got: tuple, prior: list, b: Bars, rule: Optional[s
     """[fix 2026-12-24 late night] `_pick` records a failed break only when it is the EARLIEST cross. When an older
     cross still holds, `_pick` goes to the windows that start after it and never sees a later look-back window whose
     break failed inside the winner's span (CBOE SST-CH-MID 2026-08-03). Every earlier (not current) window whose break
-    failed on or after the winner's start joins `prior` (round 3: for a crossed winner, only breaks before its own
-    cross; a break failing after a still-holding cross does not hold it): one entry per cross
+    BROKE (its first cross) on or after the winner's start (for SST-MO: the last month's start) and has since failed
+    joins `prior` (round 3: for a crossed winner, only breaks before its own cross; a break failing after a
+    still-holding cross does not hold it): one entry per cross
     session (the tie rule: the window that ended last before the break), sorted by the break, so the hold sees it."""
     s0 = int(got[0]["start"])
     e0 = got[1]["first_cross_i"]
@@ -411,8 +433,44 @@ def _later_failed(kept: list, got: tuple, prior: list, b: Bars, rule: Optional[s
             continue
         have.add(e)
         w, j = kept[k]
-        prior.append({**_prior_entry(w, j, b, rule), "_cross_i": e})
+        prior.append(_entry(w, j, b, rule, e))
     prior.sort(key=lambda p: p["_cross_i"])
+
+
+def _lost_cross(j: dict) -> bool:
+    """A cross that FAILED at some session: `_failed_cross`, or a cross that closed back at or under its pivot and has
+    since closed above it again (state `crossed`, `lost_since_i` set) — the break still failed on that session."""
+    return _failed_cross(j) or (j["first_cross_i"] is not None and not j["broken_before_cross"]
+                                and j["lost_since_i"] is not None)
+
+
+def _failed_inside(cands: list, got: tuple, prior: list, b: Bars, rule: Optional[str]) -> None:
+    """[his answer 1, 2026-12-24; SST-MO only, through `hold_failed_inside`] Every earlier (not current) window whose
+    break FAILED inside the winner's own [start, end] joins `prior`, wherever the break began — one entry per cross
+    session (the tie rule of `_later_failed`), sorted by the break. A failure inside the window comes before the
+    winner's own first cross (a cross is after the window's end), so the PGR 2025-05-01 exception is untouched. A
+    break that closed back under and then above again still failed on that session (`_lost_cross`)."""
+    s0, e_end = int(got[0]["start"]), int(got[0]["end"])
+    have = {p["_cross_i"] for p in prior}
+    ev = sorted((j["first_cross_i"], -int(w["end"]), k) for k, (w, j) in enumerate(cands)
+                if not w.get("current") and _lost_cross(j) and _fail_i(j) is not None
+                and s0 <= _fail_i(j) <= e_end)
+    for e, _neg_end, k in ev:
+        if e in have:
+            continue
+        have.add(e)
+        w, j = cands[k]
+        prior.append(_entry(w, j, b, rule, e))
+    prior.sort(key=lambda p: p["_cross_i"])
+
+
+def _holds(p: dict, w: dict) -> bool:
+    """Does window `w` hold the failed break `p`? Its break came on or after the window's start (every section); or,
+    for a window marked `hold_failed_inside` (SST-MO), it failed inside the window's [start, end]."""
+    s0 = int(w["start"])
+    if s0 <= p["_cross_i"]:
+        return True
+    return bool(w.get("hold_failed_inside")) and p["_fail_i"] is not None and s0 <= p["_fail_i"] <= int(w["end"])
 
 
 def read_all(windows: List[dict], closed, rule: Optional[str] = None) -> tuple:
@@ -425,19 +483,22 @@ def read_all(windows: List[dict], closed, rule: Optional[str] = None) -> tuple:
         return None, []
     ws = sorted(windows, key=lambda w: (int(w["end"]), int(w["start"])))
     judged = [(w, _judge(w, b)) for w in ws]
+    hist = [(w, j) for w, j in judged if w.get("history_only") and not w.get("current")]
     kept = [(w, j) for w, j in judged
-            if w.get("current") or not (j["state"] == STOP_BROKEN and
-                                         (j["first_cross_i"] is None or j["broken_before_cross"]))]
+            if not (w.get("history_only") and not w.get("current"))
+            and (w.get("current") or not (j["state"] == STOP_BROKEN and
+                                          (j["first_cross_i"] is None or j["broken_before_cross"])))]
     prior: List[dict] = []
     got = _pick(kept, prior, b, rule)
     if got is not None:
-        _later_failed(kept, got, prior, b, rule)
+        _later_failed(kept + hist if hist else kept, got, prior, b, rule)
+        if got[0].get("hold_failed_inside"):
+            _failed_inside(kept + hist, got, prior, b, rule)
     held = None
     if got is not None:
-        s0 = int(got[0]["start"])
-        inside = [p for p in prior if s0 <= p["_cross_i"]]
+        inside = [p for p in prior if _holds(p, got[0])]
         held = inside[-1] if inside else None
-    prior = [{k: v for k, v in p.items() if k != "_cross_i"} for p in prior]
+    prior = [{k: v for k, v in p.items() if k not in ("_cross_i", "_fail_i")} for p in prior]
     if got is None:
         return None, prior
     cx = _shape(got[0], got[1], b)

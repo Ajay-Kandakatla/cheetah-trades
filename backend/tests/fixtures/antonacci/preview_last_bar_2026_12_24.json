@@ -1,0 +1,92 @@
+{
+ "_about": "Last-bar values from the independently checked preview (scratchpad antonacci/preview/table.json, generated 2026-12-25 04:22 UTC on the same cached bars as etf_bars_2026_12_24.json). Values rounded to cents by the preview.",
+ "source_sha256": "bd56dd8b5cdd7dd84589eeda3122da102357c760ffeb774a39638cc6cd2ffbce",
+ "last_session": "2026-12-24",
+ "params": {
+  "entry_n": 20,
+  "exit_n": 40,
+  "k": 2.0,
+  "atr_proxy": 1.4,
+  "source": "Zarattini & Antonacci Eq 3-7, 11-12 (p7-10)",
+  "not_printed": "EMA seed = first close; warm-up 40 bars; stop after entry = LowerBand(entry day); exit strict <"
+ },
+ "rows": {
+  "XBI": {
+   "status": "active",
+   "bars": 503,
+   "first_bar": "2024-12-23",
+   "last_bar": "2026-12-24",
+   "close": 157.14,
+   "trend_since": "2026-11-30",
+   "stop_next_session": 148.79,
+   "upper_band_today": 162.08,
+   "lower_band_today": 148.79
+  },
+  "SMH": {
+   "status": "active",
+   "bars": 503,
+   "first_bar": "2024-12-23",
+   "last_bar": "2026-12-24",
+   "close": 448.65,
+   "trend_since": "2026-12-18",
+   "stop_next_session": 420.45,
+   "upper_band_today": 470.61,
+   "lower_band_today": 417.81
+  },
+  "MLPX": {
+   "status": "active",
+   "bars": 503,
+   "first_bar": "2024-12-23",
+   "last_bar": "2026-12-24",
+   "close": 75.35,
+   "trend_since": "2026-12-24",
+   "stop_next_session": 69.94,
+   "upper_band_today": 75.1,
+   "lower_band_today": 69.94
+  },
+  "XOP": {
+   "status": "inactive",
+   "bars": 503,
+   "first_bar": "2024-12-23",
+   "last_bar": "2026-12-24",
+   "close": 164.92,
+   "trend_since": null,
+   "stop_next_session": null,
+   "upper_band_today": 171.16,
+   "lower_band_today": 162.57
+  },
+  "GDX": {
+   "status": "inactive",
+   "bars": 502,
+   "first_bar": "2024-12-24",
+   "last_bar": "2026-12-24",
+   "close": 77.72,
+   "trend_since": null,
+   "stop_next_session": null,
+   "upper_band_today": 82.23,
+   "lower_band_today": 73.53
+  },
+  "KRE": {
+   "status": "stale",
+   "bars": 500,
+   "first_bar": "2024-08-16",
+   "last_bar": "2026-08-14",
+   "close": 77.93,
+   "trend_since": "2026-04-06",
+   "stop_next_session": 73.53,
+   "upper_band_today": 77.93,
+   "lower_band_today": 73.53
+  },
+  "SPY": {
+   "status": "active",
+   "bars": 502,
+   "first_bar": "2024-12-24",
+   "last_bar": "2026-12-24",
+   "close": 740.23,
+   "trend_since": "2026-12-24",
+   "stop_next_session": 706.86,
+   "upper_band_today": 740.23,
+   "lower_band_today": 706.86
+  }
+ }
+}

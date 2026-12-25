@@ -726,7 +726,8 @@ def test_reader_contract_keys_on_every_board(egress):
     rdbs = {"dual_momentum": rdb_of(F.fake_db(dm_docs())), "explosive_growth": rdb_of(F.fake_db(growth_docs())),
             "stockfessor": rdb_of(sf_db())}
     nows = {"dual_momentum": DM_NOW, "explosive_growth": G_NOW, "stockfessor": SF_NOW}
-    for board in L.BOARDS:
+    assert set(rdbs) | set(L.ANT_BOARDS) == set(L.BOARDS)     # the two Antonacci boards: tests/test_mcp_antonacci.py
+    for board in rdbs:
         r = read(rdbs[board], nows[board], board=board)
         assert set(r) == {"status", "data", "coverage", "freshness", "source", "notes", "null_reasons", "error"}
         assert r["source"]["board"] == board and r["data"]["board"] == board

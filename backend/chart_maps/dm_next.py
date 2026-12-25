@@ -18,6 +18,12 @@ means the list is NOT served (fail closed).
 
 PURE: no Mongo, no clock, no network, no file write. The only read is the
 extract file (cached per file stamp).
+
+V2 (DM_V2_ON, spec 2026-12-24 §5.1 "Next in line"). The sessions ledger
+(`dm_next_store`) and the study both counted v1's ranks. While v2 is served
+the board asks `block(..., old_ranking=True)`: every "Sessions here" cell is a
+dash, the sessions note says the counts are on the old ranking, and the
+headline and limits carry OLD_RANKING_TEXT. No v2 ledger is built here.
 """
 from __future__ import annotations
 
@@ -384,6 +390,9 @@ def _row(p: dict, *, streak_ok: bool, counts: dict, capped: set, href_fn) -> dic
             "sessions": n, "sessions_text": txt}
 
 
+OLD_RANKING_TEXT = "measured on the old ranking"
+OLD_RANKING_SESSIONS_NOTE = ("Sessions here: \u2014 counted on the old ranking. The ledger and the study counted the "
+                             "v1 list; this list is ranked by v2, and nothing has counted it yet.")
 ON_LIST_TEXT = "on the list"        # the Sessions cell of a rank 1..pool row (Ajay 2026-12-22 "show me all from rank 1")
 
 
@@ -417,9 +426,13 @@ def top_rows(top, *, pool: int, href_fn=None) -> list:
         return []
 
 
-def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=None) -> Optional[dict]:
+def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=None,
+          old_ranking: bool = False) -> Optional[dict]:
     """The served ⏭️ block, or None (no names in the band, no usable verdict,
-    or the study's pool is not this pool). Never raises."""
+    or the study's pool is not this pool). Never raises.
+
+    `old_ranking=True` (v2 served): no session count is shown and the verdict is
+    labelled OLD_RANKING_TEXT (see the module text)."""
     try:
         pool = int(pool)
         rows_in = _in_band(near if isinstance(near, list) else list(near or []), pool)
@@ -429,7 +442,7 @@ def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=No
         if not isinstance(v, dict) or v.get("top_n") != pool:
             return None
         s = streak if isinstance(streak, dict) else {}
-        streak_ok = s.get("available") is True
+        streak_ok = s.get("available") is True and not old_ranking
         counts = s.get("sessions") if isinstance(s.get("sessions"), dict) else {}
         capped = {str(x).upper() for x in (s.get("capped") or []) if isinstance(x, str)}
         rows = [_row(p, streak_ok=streak_ok, counts=counts, capped=capped, href_fn=href_fn)
@@ -438,7 +451,10 @@ def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=No
         txt = sentences(v, pool=pool, first=first, last=last, n=len(rows))
         lo, hi = band(pool)
         tops = top_rows(top, pool=pool, href_fn=href_fn)
-        return {"kind": KIND, "is_signal": False, "lo": lo, "hi": hi, "n": len(rows),
+        if old_ranking:
+            txt = dict(txt, headline=f"{txt['headline']} · {OLD_RANKING_TEXT}",
+                       limits=f"{txt['limits']} Every figure here was {OLD_RANKING_TEXT}.")
+        out = {"kind": KIND, "is_signal": False, "lo": lo, "hi": hi, "n": len(rows),
                 "first_rank": first, "last_rank": last,
                 "headline": txt["headline"], "lines": list(txt["lines"]),
                 "limits": txt["limits"], "sessions_note": sessions_note(s, pool=pool),
@@ -455,6 +471,11 @@ def block(near, *, pool: int, streak=None, href_fn=None, verdict_fn=None, top=No
                                 if tops else None),
                 "band_divider": (f"Ranks {lo + 1}–{hi}: next in line ({len(rows)} names)"
                                  if tops else None)}
+        if old_ranking:
+            out["sessions_note"] = OLD_RANKING_SESSIONS_NOTE
+            out["ranking_note"] = OLD_RANKING_TEXT
+            out["sessions"]["reason"] = "counted_on_old_ranking"
+        return out
     except Exception as exc:                                    # noqa: BLE001
         log.warning("dm next in line: block failed: %s", exc)
         return None

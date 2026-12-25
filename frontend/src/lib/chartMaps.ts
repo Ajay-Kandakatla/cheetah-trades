@@ -1022,7 +1022,20 @@ export type CmBadge = {
  *  wrong for a Keltner channel — an EMA plus an ATR multiple moves every bar.
  *  `values` is aligned 1:1 with `tile.bars`; a null is a GAP in the drawn
  *  path, never a point joined through. */
-export type CmCurve = { tone: CmLineTone; label: string; values: (number | null)[] };
+export type CmCurve = {
+  tone: CmLineTone; label: string; values: (number | null)[];
+  /** Opt-in looks (Antonacci charts, 2026-12-25: a shaded Keltner band, a dashed Donchian upper, a stepped ratcheting
+   *  stop). Absent = the curve draws exactly as before (pinned byte for byte by
+   *  PatternChart.curveStyle_2026_12_25.snapshot.test.tsx).
+   *  - `fillTo`: a second series aligned 1:1 with `values`; the area between the two is shaded in the curve's tone on
+   *    every run of bars where BOTH are numbers (a null in either is a gap, never shaded through). Draws, decides nothing.
+   *  - `dash`: an SVG stroke-dasharray for this curve's line.
+   *  - `step`: each bar's value is held flat across its own slot, with a vertical riser at the slot edge (a level that
+   *    changes once a bar, never a slope between bars). A one-bar run still draws its flat segment. */
+  fillTo?: (number | null)[];
+  dash?: string;
+  step?: boolean;
+};
 
 /** 🔑 One key-level MEMBER as supply_demand/key_levels.tile_block serves it
  *  (2026-09-25). A prior-period regular-session high or low, frozen at its
@@ -3058,6 +3071,9 @@ export function boldNowLines(lines: CmLine[] | undefined, bars: ReadonlyArray<{ 
  *  yellow-ish line was the 21, the reverse of the videos. Now 9 = yellow, 21 = purple (EMA_BOLD's colours) and both
  *  are drawn at EMA_LINE_W on the ordinary charts (was 1.1); the 👀 bold charts went 2 → 3 px, then back to 2 (2026-11-16). */
 export const EMA_LINE_W = 2;
+/** Opt-in CmCurve.fillTo shade (Antonacci's Keltner band, 2026-12-25). A LOOK value, MINE, not a rule: light enough
+ *  that candles and volume read through it in light and dark. */
+export const CURVE_FILL_OPACITY = 0.12;
 
 /** 📈 The 👀 Watch VWAP line's width under `emaStyle="bold"` (2026-11-23): thin, solid, non-scaling — drawn over the
  *  candles and under the two bold EMAs. MINE (layout) — HIS CALL #8 to move. */

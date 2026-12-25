@@ -1,0 +1,528 @@
+{
+ "served_version": "v2",
+ "as_of": "2026-12-24T15:00:00Z",
+ "gate_lookback_days": 252,
+ "gate_label": "12-month",
+ "order_note": "Order: old blend, unproven",
+ "rank_12_1_note": "12-minus-1 rank over the same names, for testing; it orders nothing until the study passes (spec §6)",
+ "bill": {
+  "series": "DGS1MO",
+  "basis": "1-month constant maturity, investment basis, percent per year",
+  "covered_to": "2026-12-24",
+  "last_observation": "2026-12-23",
+  "read_at": "2026-12-24T07:05:00-05:00",
+  "loaded": true,
+  "text": null
+ },
+ "generated_at": 1798150000,
+ "generated_at_iso": "2026-12-24T15:00:00Z",
+ "duration_sec": 0.5,
+ "regime": {
+  "spy_return_12m": -4.92,
+  "spy_return_gate": -4.92,
+  "bill_return_gate": 3.93,
+  "excess": -8.85,
+  "basis": "price_close_ratio",
+  "window": {
+   "start": "2026-01-05",
+   "end": "2026-12-23"
+  },
+  "lookback_label": "12-month",
+  "state": "unknown",
+  "risk_on": false,
+  "reason": "price_return_dividends_not_counted",
+  "label": "NOT KNOWN — SPY 12-month price return at or below the Treasury bill; dividends not counted"
+ },
+ "rows": [
+  {
+   "symbol": "ZAA",
+   "name": "ZAA",
+   "return_1m": 8.74,
+   "return_3m": 28.59,
+   "return_6m": 65.37,
+   "return_12m": 173.46,
+   "return_gate": 173.46,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 173.46,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 90,
+   "stage": 2,
+   "score": 108.23,
+   "return_12_1": 151.47,
+   "rank_12_1": 1,
+   "rank": null,
+   "status": "eligible",
+   "reasons": [],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "ZLO",
+   "name": "ZLO",
+   "return_1m": 8.74,
+   "return_3m": 28.59,
+   "return_6m": 65.37,
+   "return_12m": 173.46,
+   "return_gate": 173.46,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 173.46,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 85,
+   "stage": 2,
+   "score": 108.23,
+   "return_12_1": 151.47,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "blocked",
+   "reasons": [
+    "liquidity"
+   ],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "ZTW",
+   "name": "ZTW",
+   "return_1m": 0.6,
+   "return_3m": 18.96,
+   "return_6m": 52.98,
+   "return_12m": 152.98,
+   "return_gate": 152.98,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 152.98,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 87,
+   "stage": 2,
+   "score": 92.64,
+   "return_12_1": 151.47,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "blocked",
+   "reasons": [
+    "tripwire"
+   ],
+   "tags": [
+    "deal not checked",
+    "looks price-pinned, deal not checked",
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "ZCC",
+   "name": "ZCC",
+   "return_1m": 7.61,
+   "return_3m": 24.62,
+   "return_6m": 55.31,
+   "return_12m": 141.2,
+   "return_gate": 141.2,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 141.2,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 88,
+   "stage": 2,
+   "score": 88.88,
+   "return_12_1": 124.14,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "needs_deal_check",
+   "reasons": [
+    "deal_not_checked"
+   ],
+   "tags": [
+    "deal not checked",
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "XLK",
+   "name": "XLK",
+   "return_1m": 6.49,
+   "return_3m": 20.77,
+   "return_6m": 45.85,
+   "return_12m": 112.73,
+   "return_gate": 112.73,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 112.73,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 86,
+   "stage": 2,
+   "score": 71.59,
+   "return_12_1": 99.76,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "blocked",
+   "reasons": [
+    "etf"
+   ],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "ZBB",
+   "name": "ZBB",
+   "return_1m": 6.49,
+   "return_3m": 20.77,
+   "return_6m": 45.85,
+   "return_12m": 112.73,
+   "return_gate": 112.73,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 112.73,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 89,
+   "stage": 2,
+   "score": 71.59,
+   "return_12_1": 99.76,
+   "rank_12_1": 2,
+   "rank": null,
+   "status": "eligible",
+   "reasons": [],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "MOD",
+   "name": "MOD",
+   "return_1m": 84.62,
+   "return_3m": 28.79,
+   "return_6m": -10.58,
+   "return_12m": 85.11,
+   "return_gate": 85.11,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 4.09,
+    "stock": 85.11,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2025-12-22",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": null,
+    "basis": null,
+    "reason": "window_differs_from_spy"
+   },
+   "beats_spy": null,
+   "rs_rank": 84,
+   "stage": 2,
+   "score": 52.69,
+   "return_12_1": -6.63,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "blocked",
+   "reasons": [
+    "deal"
+   ],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  }
+ ],
+ "picks": [],
+ "research": [
+  {
+   "symbol": "ZAA",
+   "name": "ZAA",
+   "return_1m": 8.74,
+   "return_3m": 28.59,
+   "return_6m": 65.37,
+   "return_12m": 173.46,
+   "return_gate": 173.46,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 173.46,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 90,
+   "stage": 2,
+   "score": 108.23,
+   "return_12_1": 151.47,
+   "rank_12_1": 1,
+   "rank": null,
+   "status": "eligible",
+   "reasons": [],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  },
+  {
+   "symbol": "ZBB",
+   "name": "ZBB",
+   "return_1m": 6.49,
+   "return_3m": 20.77,
+   "return_6m": 45.85,
+   "return_12m": 112.73,
+   "return_gate": 112.73,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 112.73,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 89,
+   "stage": 2,
+   "score": 71.59,
+   "return_12_1": 99.76,
+   "rank_12_1": 2,
+   "rank": null,
+   "status": "eligible",
+   "reasons": [],
+   "tags": [
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  }
+ ],
+ "research_header": "Research only: market state not known",
+ "needs_deal_check": [
+  {
+   "symbol": "ZCC",
+   "name": "ZCC",
+   "return_1m": 7.61,
+   "return_3m": 24.62,
+   "return_6m": 55.31,
+   "return_12m": 141.2,
+   "return_gate": 141.2,
+   "abs_mom_pass": true,
+   "tbill_hurdle": {
+    "state": "pass",
+    "pass": true,
+    "value": 3.93,
+    "stock": 141.2,
+    "basis": "price_close_ratio",
+    "bill_basis": "bill_yield_accrual",
+    "as_of": "2026-12-24",
+    "series": "DGS1MO",
+    "window": {
+     "start": "2026-01-05",
+     "end": "2026-12-23"
+    },
+    "reason": null
+   },
+   "spy_benchmark": {
+    "value": -4.92,
+    "beats": true,
+    "basis": "price_close_ratio",
+    "reason": null
+   },
+   "beats_spy": true,
+   "rs_rank": 88,
+   "stage": 2,
+   "score": 88.88,
+   "return_12_1": 124.14,
+   "rank_12_1": null,
+   "rank": null,
+   "status": "needs_deal_check",
+   "reasons": [
+    "deal_not_checked"
+   ],
+   "tags": [
+    "deal not checked",
+    "splits not read"
+   ],
+   "bars_basis": "clock_after_close",
+   "is_sepa_candidate": false,
+   "entry_setup": null
+  }
+ ],
+ "needs_deal_check_count": 1,
+ "counts": {
+  "eligible": 2,
+  "blocked": 4,
+  "needs_deal_check": 1
+ },
+ "universe_size": 7,
+ "scan_generated_at": 1766584800
+}

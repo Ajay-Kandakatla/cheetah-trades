@@ -159,7 +159,8 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
             props = by["list_signal_events"].input_schema["properties"]
             self.assertEqual(set(props), {"since", "strategy", "types", "symbol", "limit", "cursor"})
             self.assertEqual(by["list_board"].input_schema["properties"]["board"]["enum"],
-                             ["stockfessor", "dual_momentum", "explosive_growth"])
+                             ["stockfessor", "dual_momentum", "explosive_growth", "antonacci",
+                              "antonacci_industries"])
 
     async def test_an_unknown_key_reaches_the_tool_as_a_bad_argument(self):
         async with Client(params(), raise_exceptions=False) as client:

@@ -6,9 +6,12 @@
  * - Reclaim-window and origin-window chips (W, L) come from the served `by_chip` keys; opening values from the row.
  * - No pivot or stop in the closed row (all levels sit in the tap-open facts, titled "Base levels, not an entry").
  * - The ticker opens the strict list's SEPA detail page (`SstSymbolLink`, his ask 2026-12-24); no order or alert
- *   control. A name reaches Ready only through its own row in sections 1–3. */
+ *   control. A name reaches Ready only through its own row in sections 1–3.
+ * - Each row has a "chart" toggle [refix 2026-12-25]: the SST-BT chart (35 ours / 50 / 150 / 200, his picks) loads
+ *   only on the tap (`./SstChartToggle`). */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SstChartToggle, SstRuleChartPanel } from './SstChartToggle';
 import {
   BT_ANY, BT_EITHER, CHIP_NOTE, NO_SETUP_YET, SETUP_ROW_WORD, SST_DETAIL_BACK, STATE_WORDS, UNKNOWN_WORD,
   btAverages, btChips, btGroups, btPassedOptions, factLines, oursLine, setupLinks, sstDetailHref, sstDetailLabel,
@@ -117,6 +120,7 @@ export function BrokenTrendSection({ section, reply, rules }: Props) {
 
 function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRules | null }) {
   const [open, setOpen] = useState(false);
+  const [chart, setChart] = useState(false);
   const links = setupLinks(row, reply, rules);
   const stageNow = (row.facts as any)?.stage?.now;
   const stage = stageNow && stageNow.value != null ? String(stageNow.value) : `${UNKNOWN_WORD}${stageNow?.reason ? ` (${stageNow.reason})` : ''}`;
@@ -129,8 +133,9 @@ function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: Sst
         <span>RS {row.rs ?? UNKNOWN_WORD}</span>
         <span>Stage {stage}</span>
         {(row.tags ?? []).map((t) => <span key={t} className="sepa-tag sepa-tag-muted" style={{ fontSize: '0.68rem' }}>{t}</span>)}
+        <span style={{ marginLeft: 'auto' }}><SstChartToggle open={chart} onToggle={() => setChart((o) => !o)} /></span>
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-                style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: 'var(--cm-slate, #94a3b8)', cursor: 'pointer', fontSize: '0.72rem' }}>
+                style={{ background: 'transparent', border: 'none', color: 'var(--cm-slate, #94a3b8)', cursor: 'pointer', fontSize: '0.72rem' }}>
           {open ? 'less ▴' : 'details ▾'}
         </button>
       </div>
@@ -144,6 +149,7 @@ function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: Sst
             </span>
           ))}
       </div>
+      {chart && <SstRuleChartPanel rule={row.rule} symbol={row.symbol} />}
       {open && (
         <ul className="mono" data-testid="sst-bt-facts" style={{ margin: '0.3rem 0 0', paddingLeft: '1rem', fontSize: '0.7rem', maxHeight: 320, overflow: 'auto' }}>
           {factLines(row.facts).map((f, i) => <li key={i}>{f}</li>)}

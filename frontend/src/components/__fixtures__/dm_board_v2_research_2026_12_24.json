@@ -1,0 +1,104 @@
+{
+ "state": "ready",
+ "regime": {
+  "state": "defensive",
+  "risk_on": false,
+  "label": "DEFENSIVE — x",
+  "lookback_label": "12-month",
+  "spy_return_gate": 9.5,
+  "bill_return_gate": 4.1,
+  "spy_return_12m": 9.5
+ },
+ "regime_line": "🏎️ DEFENSIVE — x · SPY 12-month +9.50% · Treasury bill +4.10% over the same dates (the hurdle)",
+ "gate_lookback_days": 252,
+ "pool": 2,
+ "eligible": null,
+ "universe": 500,
+ "counts": {
+  "pool": 2,
+  "with_band": 0,
+  "no_band": 0,
+  "no_doc": 2,
+  "no_print": 0,
+  "held": 0,
+  "swept": 0,
+  "broken": 0,
+  "floor_unknown": 0,
+  "dropped_thin": 0,
+  "shown": 2
+ },
+ "sort": "default",
+ "header": "🏎️ Research only: market defensive: 2 names pass every other check, shown unranked in the page's order (Order: old blend, unproven), never as picks. 0 sit above a demand band (0 with the floor intact, 0 swept, 0 broken, 0 unknown), 0 have no demand band under the price, 2 have no stored bands (the store covers names at or above $700M cap), 0 had no print. 0 under the liquidity floor; showing 2. Ranked 2026-12-25T01:06:29-05:00 from the 2025-09-29T06:00-04:00 scan.",
+ "note": "🏎️ UNMEASURED — no study in this app says a dual-momentum leader sitting near a demand band does better than one that is not. The zone read, the 🎯 gate read and the 📍 order are the same ones the demand boards use; nothing here gates a scan, pushes a phone, sizes a position or enters a lane.",
+ "built_at": "2026-12-25T01:06:29-05:00",
+ "scan_generated_at": 1759140000,
+ "page_route": "/dual-momentum",
+ "measured": false,
+ "filters": {
+  "keys": [
+   "amd",
+   "zone",
+   "level"
+  ],
+  "active": [],
+  "pool": 2,
+  "mode": "any",
+  "mode_param": "dm_mode",
+  "mode_all_label": "must match all",
+  "passed_all": null,
+  "passed_any": null,
+  "shown": null,
+  "hidden": 0,
+  "items": [
+   {
+    "key": "amd",
+    "label": "🌀 AMD raided",
+    "on": false,
+    "pass": 0,
+    "fail": 0,
+    "no_read": 2,
+    "hidden": 0,
+    "note": "🌀 The nightly AMD sweep could not be read, so no leader has an AMD state right now — ticked, this box passes no leader. MEASURED INVERTED on its own claim (2026-09-14): 51.9% vs 56.1%, −4.2pp [−6.92, −1.89] — a narrowing, not a pick."
+   },
+   {
+    "key": "zone",
+    "label": "📍 Near demand zone",
+    "on": false,
+    "pass": 0,
+    "fail": 0,
+    "no_read": 2,
+    "hidden": 0,
+    "note": "📍 In the demand band or at most 1% above its top — the 🎯 gate's own proximity read, the same number the phone alerts use. UNMEASURED on these leaders."
+   },
+   {
+    "key": "level",
+    "label": "🔑 Near a lower key level",
+    "on": false,
+    "pass": 0,
+    "fail": 0,
+    "no_read": 2,
+    "hidden": 0,
+    "note": "🔑 The Key Levels tab's nearest PWL / PML / 52wL not yet broken, at most 1% from the print — a display cut-off awaiting your call. UNMEASURED."
+   }
+  ],
+  "line": null,
+  "note": "Ticked boxes narrow the leaders — a leader passing ANY ticked box shows, with a badge for each ticked box it passes; tick “must match all” to need every one. They sort nothing, push nothing, gate nothing and enter no lane.",
+  "near_demand_pct": 1.0,
+  "near_level_pct": 1.0,
+  "measured": false
+ },
+ "cap_sort": null,
+ "next_in_line": null,
+ "surge_notes": null,
+ "served_version": "v2",
+ "pool_kind": "research",
+ "research_header": "Research only: market defensive",
+ "needs_deal_check_count": 1,
+ "needs_deal_check_line": "Needs a deal check: 1 — they pass every other check, but nobody has checked them for a pending deal. They are listed on the Dual Momentum page and never drawn here.",
+ "status_counts": {
+  "eligible": 2,
+  "needs_deal_check": 1
+ },
+ "order_note": "Order: old blend, unproven",
+ "gate_label": "12-month"
+}

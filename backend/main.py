@@ -779,6 +779,9 @@ app.include_router(chart_maps_router)
 # 📐 SEPA Short Term (2026-12-24): research view beside the strict 8/8 list. Read-only; built in memory; never writes.
 from sepa.short_term.api import router as sepa_short_term_router  # noqa: E402
 app.include_router(sepa_short_term_router)
+# Antonacci tab (2026-12-24): research view on /sepa. ANTONACCI_ON is False (read per call): {"state":"off"}, reads nothing.
+from sepa.antonacci.api import router as sepa_antonacci_router  # noqa: E402
+app.include_router(sepa_antonacci_router)
 
 from rotation.api import router as rotation_router  # noqa: E402
 app.include_router(rotation_router)
@@ -2326,11 +2329,28 @@ async def sepa_dual_momentum_get(
     Reuses the most recent /sepa/scan results — universe, names, RS rank — and
     recomputes 1/3/6/12-month returns from cached daily bars (no extra fetches).
     Run /sepa/scan first if you've never scanned.
+
+    v2 (spec 2026-12-24 §5.1) only while `sepa.antonacci.constants.DM_V2_ON`
+    is on (False, read on every request): the engine's v2 with the
+    Treasury-bill series read by `chart_maps.dual_momentum_tab.engine_kwargs`,
+    the same reader the Chart Maps tab uses — with it the stamped price-cache
+    frames and the shared splits reader (refix 2026-12-25), so the page closes
+    bars and reads splits as MCP does. Off: this call, unchanged.
     """
+    if sepa_dual_momentum.served_version() == "v2":
+        result = await asyncio.to_thread(_sepa_dual_momentum_v2, top_n, lookback_days, min_rs_rank)
+        return JSONResponse(_clean_json_floats(result))
     result = await asyncio.to_thread(
         sepa_dual_momentum.compute, top_n, lookback_days, min_rs_rank
     )
     return JSONResponse(result)
+
+
+def _sepa_dual_momentum_v2(top_n: int, lookback_days: int, min_rs_rank: int) -> dict:
+    """Dual Momentum v2 for the page (worker thread: the bill read is a Mongo find)."""
+    from chart_maps import dual_momentum_tab as _dm_tab
+    return sepa_dual_momentum.compute(top_n, lookback_days, min_rs_rank,
+                                      **_dm_tab.engine_kwargs("v2"))
 
 
 @app.get("/sepa/pullback-ma")

@@ -84,6 +84,11 @@ NO_CARD_TEXT = "no short card — "
 COUNTS_TEXT = ("{aplus} A+ short · {triggered} broke down earlier · {forming} forming · {listed} listed · {stopped} "
                "stopped — recorded in shadow, never sent · ")
 COVER_KEYS = ("read_n", "candidates_n", "cut_n", "parabolic_n", "facts_n", "universe_n")
+# 2026-12-25 (Dot review): the ↓ shorts counts are the short setups' own; a count with no short number is None + a word
+COUNTS_OWN = {"read": "read_n", "candidates": "candidates_n"}           # count key → the short step's own block key
+COUNTS_NULL_WORDS = {"screened": "shared — the three screens are the long side's; the short step has its own pool",
+                     "shortlist": "unknown — the shortlist is the long side's; see read and candidates"}
+COUNTS_NOT_READ_WORD = "unknown — the short side was not read"
 
 
 # ── words ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -194,11 +199,14 @@ def _fold(read: dict) -> dict:
 
 
 # ── one card ───────────────────────────────────────────────────────────────────────────────────────────────────────
-def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] = None) -> dict:
+def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] = None,
+            ctx: Optional[dict] = None) -> dict:
     """One short card in the long tile's shape (luk.tab.tile_of's keys) + side / side_text / setup_label. No BUY line,
-    a `sell` marker labelled "short", no live level, no live fold, no 🔀 blinker, no not-rung words."""
+    a `sell` marker labelled "short", no live level, no live fold, no 🔀 blinker, no not-rung words. `ctx` (2026-12-25)
+    = build's {now, session, is_today, …} for the `watch` block and the served state (luk.tab's, shared)."""
     from chart_maps import board as board_mod
-    read = dict((doc.get("setups") or {}).get(setup) or {})
+    read = LT._served_read(dict((doc.get("setups") or {}).get(setup) or {}), ctx)
+    fold = _fold(read)
     read.setdefault("setup", setup)
     sym = str(doc.get("symbol") or "").upper()
     tile = doc.get("tile") if isinstance(doc.get("tile"), dict) else {}
@@ -229,13 +237,14 @@ def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] 
             "not_reread": old,
             "not_reread_text": LT.NOT_REREAD_TEXT.format(hhmm=GT._et(at).strftime("%H:%M")) if old else None,
             "live_level": None, "not_rung_text": None,
-            **_fold(read),
+            **fold,
+            "watch": LT.watch_of(doc, setup, read, ctx, exited=fold["ended"]),  # 2026-12-25 watch ended ≠ trade exit
             "ema_blink": None,
             "chart": LCH.board_block(doc, setup, read, bars),                   # 2026-12-23 🥇 strategy charts (§3.2)
             "gajjala": {"setup": setup, "state": st}}
 
 
-def tiles_for(reads: list, *, caps: dict, latest_at: Optional[datetime] = None) -> list:
+def tiles_for(reads: list, *, caps: dict, latest_at: Optional[datetime] = None, ctx: Optional[dict] = None) -> list:
     """Both short setups in ONE list: every read in a carded state (a `none` read is never carded), ordered by state
     rank, the newest breakdown first, then symbol (luk.tab._order_key — the long order's one engine)."""
     out = []
@@ -246,7 +255,7 @@ def tiles_for(reads: list, *, caps: dict, latest_at: Optional[datetime] = None) 
         for setup in LC.LUK_SHORT_SETUPS:
             r = setups.get(setup)
             if isinstance(r, dict) and r.get("state") in LT.TILE_STATES:
-                out.append(tile_of(doc, setup, caps=caps, latest_at=latest_at))
+                out.append(tile_of(doc, setup, caps=caps, latest_at=latest_at, ctx=ctx))
     out.sort(key=LT._order_key)
     return out
 
@@ -264,6 +273,32 @@ def cover_text(shorts) -> Optional[str]:
                              parabolic_n=n["parabolic_n"], mult=LC.LUK_PARABOLIC_ADR_MULT, wema=LC.LUK_WEEKLY_EMA,
                              facts_n=n["facts_n"], universe_n=n["universe_n"],
                              per_pass=LC.LUK_DAILY_MAX_NEW_PER_PASS)
+
+
+def counts_block(reads: list, shorts, session: date, *, read_ok: bool = True) -> tuple:
+    """(counts, counts_scope) of the ↓ shorts sub: the states of the SHORT setups in the short reads, the short step's
+    own read / candidates numbers, and None + a word where this side has no number (never the long side's). The reads
+    could not be read, or none is on file and the step did not run → every count None."""
+    ran = isinstance(shorts, dict) and not shorts.get("skipped")
+    c = {k: 0 for k in LT.COUNT_STATES}
+    words = dict(COUNTS_NULL_WORDS)
+    for doc in reads or []:
+        setups = doc.get("setups") if isinstance(doc.get("setups"), dict) else {}
+        for setup in LC.LUK_SHORT_SETUPS:
+            r = setups.get(setup)
+            st = LT.served_state(r, session) if isinstance(r, dict) else None
+            if st in c:
+                c[st] += 1
+    if not read_ok or not (reads or ran):
+        c = {k: None for k in c}
+    for k, src in COUNTS_OWN.items():
+        n = GT._f(shorts.get(src)) if ran else None
+        c[k] = int(n) if n is not None else None
+    c.update(dict.fromkeys(COUNTS_NULL_WORDS))
+    for k, v in c.items():
+        if v is None:
+            words.setdefault(k, COUNTS_NOT_READ_WORD)
+    return c, LT.counts_scope(SIDE, LC.LUK_SHORT_SETUPS, words)
 
 
 def counts_text(tiles: list, shorts) -> str:
@@ -304,5 +339,5 @@ def ended_block(ended: list, focus: str, limit: int, *, is_today: bool, session:
 
 __all__ = ["TITLE", "STATE_LABEL", "ORDER_NOTE", "NOT_RUN_TEXT", "SKIPPED_TEXT", "SKIPPED_WHY", "lines",
            "stop_text",
-           "trigger_text", "chips", "tile_of", "tiles_for", "cover_text", "counts_text", "legend", "ended_block",
+           "trigger_text", "chips", "tile_of", "tiles_for", "cover_text", "counts_text", "counts_block", "legend", "ended_block",
            "setup_label"]

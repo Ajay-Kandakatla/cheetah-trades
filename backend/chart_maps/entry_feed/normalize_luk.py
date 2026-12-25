@@ -17,6 +17,9 @@ Numbers, all by name:
   expiry_t    = min(fresh_until, the regular open + LUK_TRIGGER_WINDOW_END_MIN (pullback / ORH / pullback short) or
                 + LUK_PARABOLIC_WINDOW_MIN (parabolic short); the inside-day PDH (LUK_PDH_WINDOW "rth") ends at the
                 house regular close); an entry bar luk.alerts.outside_rth refuses expires at its close;
+  the session's close (2026-12-25): an entry bar luk.alerts.outside_rth refuses, or a clock at / after the session's
+              regular close (the house calendar), is never current_aplus — an A+ reads previous_aplus with the
+              invalidation "window_ended". That is the watch ending, never a stop and never a trade exit;
   max_entry   long: the low of day × (1 + LUK_NO_CHASE_PCT / 100) (his 3%, constants.py:100);
               short: null — no chase bound in his words (HIS CALL #13), so a short is never ok.
 UNMEASURED.
@@ -56,6 +59,7 @@ MAX_ENTRY_CITE = "LUK VKNEJA5r8zw [0:24:39] \"more than 3% from the low of day\"
 SHORT_NO_BOUND_WHY = "no chase bound in his words for a short (HIS CALL #13) — never an execution candidate"
 NO_LOD_WHY = "no low of day on the read — no bound"
 OWNER_5M_MODE = "owner_5m"
+SESSION_CLOSED = "session_closed"                              # the window_ended detail once the session is over
 PER_SYMBOL_ERRORS = ("read:", "short:")
 OK_ERRORS = {LONG: ("shorts",), SHORT: ("alerts",)}          # the other side's step failing never fails this side
 SETUP_WINDOW = {"pullback_reversal": "LUK_TRIGGER_WINDOW_END_MIN", "opening_range_high": "LUK_TRIGGER_WINDOW_END_MIN",
@@ -84,6 +88,17 @@ def window_end(setup: str, session) -> Optional[dict]:
     if B.num(mins) is None:
         return None
     return B.stamp(datetime.combine(d, ET_RTH_OPEN, tzinfo=GA.ET) + timedelta(minutes=float(mins)))
+
+
+def session_closed(session, now) -> bool:
+    """`now` is at or after the session's regular close (13:00 on a half day). An unreadable clock / session → True
+    (nothing is current on an unknown clock)."""
+    n = B.aware(now)
+    try:
+        d = date.fromisoformat(str(session)[:10])
+    except ValueError:
+        return True
+    return n is None or n >= datetime.combine(d, rth_close_time(d), tzinfo=GA.ET)
 
 
 def max_entry(side: str, r: dict) -> tuple:
@@ -127,7 +142,8 @@ def _by_id(coll_fn, iso: str) -> Optional[dict]:
     return {d.get("_id"): d for d in docs if isinstance(d, dict) and d.get("_id")}
 
 
-def _invalidation(native, r: dict, state: str, chase: bool, outside: bool, pc: dict, at) -> Optional[dict]:
+def _invalidation(native, r: dict, state: str, chase: bool, outside: bool, pc: dict, at,
+                  closed: bool = False) -> Optional[dict]:
     if native == "stopped":
         return {"reason": "stop_printed", "at": at, "detail": r.get("entry_bar_t")}
     if native == "listed":
@@ -135,6 +151,8 @@ def _invalidation(native, r: dict, state: str, chase: bool, outside: bool, pc: d
     if state in ("current_aplus", "previous_aplus"):
         if outside:
             return {"reason": "window_ended", "at": at, "detail": LA.SUPPRESSED_OUTSIDE_RTH}
+        if closed:
+            return {"reason": "window_ended", "at": at, "detail": SESSION_CLOSED}
         if r.get("r_usd") is None and LG.plan_of(*_plan_args(r))[0] != LG.PLANS[0]:
             return {"reason": "no_plan", "at": at, "detail": None}
         if state == "current_aplus" and pc.get("failed"):
@@ -170,11 +188,13 @@ def one(doc: dict, setup: str, r, side: str, *, iso: str, now, cron: bool, pc: d
         push = bool(GA.pushable(dict(r, setup=setup), frames, now=now, variant=LUK))
     except Exception:                                               # noqa: BLE001
         push = False
+    outside = bool(entry_t) and LA.outside_rth(entry_t, iso, frame)
+    closed = session_closed(iso, now)
+    push = push and not outside and not closed                      # 2026-12-25: never current after the close
     chase = native == "listed" and r.get("listed_why") == LDT.chase_why()
     state = SC.feed_state(EC.LUK, side, native, pushable=push, chase=chase)
     bar_close = B.bar_stamp(entry_t) if entry_t else None
     fresh = B.plus(bar_close, GA.max_entry_age_sec(LUK)) if bar_close else None
-    outside = bool(entry_t) and LA.outside_rth(entry_t, iso, frame)
     if bar_close is None:
         expiry = None
     elif outside:
@@ -204,7 +224,8 @@ def one(doc: dict, setup: str, r, side: str, *, iso: str, now, cron: bool, pc: d
                "doc_id": doc.get("_id") or f"{iso}|{sym}", "pass_id": pass_id,
                "cron": bool(cron) and not doc.get("on_demand"), "read_at": observed, "push_mode": mode,
                "claim": claim_of(side, alerts, iso, sym, setup), "modeled": False},
-        coverage=cov, invalidation=_invalidation(native, r, state, chase, outside, pc, observed), signal_ok=None)
+        coverage=cov, invalidation=_invalidation(native, r, state, chase, outside, pc, observed, closed),
+        signal_ok=None)
 
 
 def fill(doc: dict, *, iso: str, pc: dict, mode: str) -> Optional[dict]:
@@ -276,4 +297,4 @@ def candidates(st, session, now, *, cron: bool, extra: dict, log_=None) -> dict:
     return out
 
 
-__all__ = ["candidates", "one", "fill", "claim_of", "max_entry", "window_end", "vehicle_of"]
+__all__ = ["candidates", "one", "fill", "claim_of", "max_entry", "window_end", "session_closed", "vehicle_of"]

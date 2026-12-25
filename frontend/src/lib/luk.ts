@@ -111,6 +111,14 @@ export type LukTile = {
   /** 🥇 2026-12-23 (luk charts spec §3.5): the served chart block (backend luk/charts.board_block) — read ONLY through
    *  lib/lukCharts.parseLukChart; absent / junk → the card draws exactly the chart it drew before. */
   chart?: unknown;
+  /** 2026-12-25: the served watch block (backend luk/tab.watch_of) — the watch ending, and an entry bar outside the
+   *  session, each in served words. Never a trade exit (that is `ended` above). */
+  watch?: LukWatch | null;
+};
+/** 2026-12-25 the served watch block of one card: `ended` null = not judged; every *_text is served, null = none. */
+export type LukWatch = {
+  ended?: boolean | null; ended_text?: string | null; exit_text?: string | null;
+  history_only?: boolean | null; history_text?: string | null;
 };
 /** 🏁 the served live-fold rule of one trade card (tab.fold_of rule 4): fold when a FRESH poll answer's `vs.kind` equals
  *  `kind`, the answer's session equals `session` and its `as_of_epoch` is before `until_epoch`. `text` = the served
@@ -211,6 +219,10 @@ export type LukBoard = {
   /** 🌫️ 2026-11-15: the served day read (🚩 GG5's ONE state doc, day_read.served_block) — the primary owner only; null
    *  for anyone else; absent on an older API. Information only; printed by DayReadLine. */
   day_read?: DayRead | null;
+  /** 2026-12-25: whose numbers `counts` holds (a null count has its word in `null_words`), and the board's served watch
+   *  line once the session's own close has passed. */
+  counts_scope?: { side: string; setups: string[]; null_words: Record<string, string> } | null;
+  watch?: { ended?: boolean | null; ended_text?: string | null; note_text?: string | null } | null;
 };
 export type LukTapePayload = GgTapePayload;
 

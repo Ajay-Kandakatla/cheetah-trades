@@ -1,0 +1,23 @@
+{
+ "names": [
+  "MOD",
+  "CART"
+ ],
+ "source": "price_cache docs read 2026-12-24 ~23:35 ET in a throwaway read-only container (one find_one per name; the last 503 bars)",
+ "cached_at_utc": "2026-12-24T21:30:05Z",
+ "frozen_rows_2026_12_24": {
+  "MOD": {
+   "rule": "SST-PP",
+   "pivot": 254.36,
+   "stop": 251.34,
+   "rs": 89
+  },
+  "CART": {
+   "rule": "SST-5W",
+   "pivot": 58.34,
+   "stop": 55.59,
+   "rs": 90
+  }
+ },
+ "note": "The rows the deployed snapshot served 'only the market blocks this' (short_term_live.json built 2026-12-24 23:29 ET). THESE NAMES CANNOT CHOOSE A NUMBER."
+}
