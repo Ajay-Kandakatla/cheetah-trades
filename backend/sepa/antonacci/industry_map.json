@@ -1,0 +1,303 @@
+{
+ "_about": "Industry label -> ETF (spec antonacci 2026-12-24 \u00a71.5, HC-2). Closest fund wins; 'in_paper' is only a label. Sector SPDRs are never an industry stand-in (the loader refuses them). A label not listed, a row with no ETF, or a row whose holdings are not 'verified' does NOT qualify: no member basket or other ETF is substituted. Every row is 'unverified' until a person opens the fund's holdings and sets holdings='verified' with reviewed_at.",
+ "proposed_at": "2026-12-24",
+ "rows": [
+  {
+   "label": "Biotechnology",
+   "etf": "XBI",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Semiconductors",
+   "etf": "XSD",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. SMH and SOXX also hold equipment makers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Software - Application",
+   "etf": "IGV",
+   "alternative": "XSW",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XSW is not cached. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Software - Infrastructure",
+   "etf": "IGV",
+   "alternative": "XSW",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XSW is not cached. One ETF for two labels. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Medical Devices",
+   "etf": "IHI",
+   "alternative": "XHE",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XHE ($2.0M a day) shows the same state on 12-24. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Medical Instruments & Supplies",
+   "etf": "IHI",
+   "alternative": "XHE",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Same fund as Medical Devices. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Medical Care Facilities",
+   "etf": "IHF",
+   "alternative": "XHS",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XHS ($2.6M a day) shows the same state on 12-24. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Healthcare Plans",
+   "etf": "IHF",
+   "alternative": "XHS",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Same fund as Medical Care Facilities. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Drug Manufacturers - General",
+   "etf": "XPH",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Drug Manufacturers - Specialty & Generic",
+   "etf": "XPH",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Aerospace & Defense",
+   "etf": "ITA",
+   "alternative": "XAR",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XAR ($66M a day) shows the same state on 12-24. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Oil & Gas E&P",
+   "etf": "XOP",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Oil & Gas Equipment & Services",
+   "etf": "OIH",
+   "alternative": "XES",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XES is not cached. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Banks - Regional",
+   "etf": "KRE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14 (not in etf_universe.py; spec \u00a70.3). Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Banks - Diversified",
+   "etf": "KBE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14 (spec \u00a70.3). Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance - Diversified",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance - Life",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance - Property & Casualty",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance - Reinsurance",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance - Specialty",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Insurance Brokers",
+   "etf": "KIE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Bars stale since 2026-08-14. Which insurance labels KIE covers: VERIFY. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Capital Markets",
+   "etf": "KCE",
+   "alternative": null,
+   "in_paper": true,
+   "holdings": "unverified",
+   "note": "Paper's fund. Not cached. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Residential Construction",
+   "etf": "ITB",
+   "alternative": "XHB",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XHB adds building suppliers; same state on 12-24. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Airlines",
+   "etf": "JETS",
+   "alternative": "XTN",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XTN is all transport ($4.5M a day) and is INACTIVE on 12-24 while JETS is active: the one label whose state differs (HC-2). Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Telecom Services",
+   "etf": "IYZ",
+   "alternative": "XTL",
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Paper's fund XTL ($0.19M a day, p24) is not cached. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Oil & Gas Midstream",
+   "etf": "MLPX",
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Not a paper fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Gold",
+   "etf": "GDX",
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "Not a paper fund. Fund holdings not opened (spec \u00a71.5 VERIFY). Not qualified until verified and reviewed (HIS ANSWERS 2026-12-24: closest fund only after holdings verification).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Trucking",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF. XTN is all transport, not truckers (spec \u00a71.5).",
+   "reviewed_at": null
+  },
+  {
+   "label": "Restaurants",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF.",
+   "reviewed_at": null
+  },
+  {
+   "label": "Auto Parts",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF.",
+   "reviewed_at": null
+  },
+  {
+   "label": "Specialty Industrial Machinery",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF.",
+   "reviewed_at": null
+  },
+  {
+   "label": "Information Technology Services",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF.",
+   "reviewed_at": null
+  },
+  {
+   "label": "Semiconductor Equipment & Materials",
+   "etf": null,
+   "alternative": null,
+   "in_paper": false,
+   "holdings": "unverified",
+   "note": "No industry ETF.",
+   "reviewed_at": null
+  }
+ ]
+}
