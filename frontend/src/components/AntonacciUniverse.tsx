@@ -1,4 +1,5 @@
-/* Antonacci tab — the "Research universe" fold (spec antonacci 2026-12-24 §3.1 #6, WP-J).
+/* Antonacci tab — the reference fold "n names checked for the cards (reference, A to Z)" (spec antonacci 2026-12-24 §3.1 #6, WP-J;
+ * 2026-12-25 S2-1: last on the page, closed, sorted by ticker so the title is true).
  *
  * Every ranked and blocked name with its outcome and the FIRST gate it fails (served), plus every mapped industry ETF
  * with its state, and the industries with no ETF. A table in its own horizontal scroll (430 px). No chart data here:
@@ -6,18 +7,18 @@
  */
 import { SstSymbolLink } from './BrokenTrendSection';
 import {
-  ANT_FIT, ANT_WORDS, GATE_WORDS, OUTCOME_WORDS, dollars, pct, type AntReply,
+  ANT_FIT, GATE_WORDS, OUTCOME_WORDS, dollars, pct, universeTitle, type AntReply,
 } from '../lib/antonacci';
 
 const cell = { ...ANT_FIT, padding: '2px 6px', borderBottom: '1px solid var(--hairline,#2a2a2a)', textAlign: 'left' as const, verticalAlign: 'top' as const };
 
 export function AntonacciUniverse({ universe }: { universe: AntReply['universe'] }) {
-  const rows = universe.rows || [];
+  const rows = [...(universe.rows || [])].sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
   const inds = universe.industries_all || [];
   const noEtf = universe.no_etf_industries || [];
   return (
     <details data-testid="ant-universe" style={{ ...ANT_FIT, marginTop: '0.6rem' }}>
-      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.86rem' }}>{ANT_WORDS.universe} ({universe.n ?? rows.length})</summary>
+      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.86rem' }}>{universeTitle(universe.n ?? rows.length)}</summary>
       <div style={{ ...ANT_FIT, overflowX: 'auto', maxHeight: '28rem', overflowY: 'auto' }}>
         <table data-testid="ant-universe-table" className="mono" style={{ borderCollapse: 'collapse', fontSize: '0.72rem' }}>
           <thead>

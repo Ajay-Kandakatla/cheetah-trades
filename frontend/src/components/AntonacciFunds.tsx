@@ -7,27 +7,30 @@
  */
 import { useState } from 'react';
 import { AntonacciChart } from './AntonacciCard';
-import { useAntFund } from '../hooks/useAntonacci';
+import { useAntFund, type AntLazyChart } from '../hooks/useAntonacci';
 import { ANT_FIT, ANT_FUND_WORDS, ANT_OFF_WORDS, fundGroups, fundLine, type AntFundRow, type AntFunds } from '../lib/antonacci';
 
 const plain = { background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, textAlign: 'left' } as const;
 const small = { ...ANT_FIT, fontSize: '0.74rem', opacity: 0.8 } as const;
 
-/** Mounted only while its row is open, so nothing is read before the tap. */
-function FundChart({ symbol }: { symbol: string }) {
-  const f = useAntFund(symbol, true);
-  const id = `ant-fund-chart-${symbol}`;
+/** The body of a row's lazily read chart: loading, error with a retry, the served sentence, or the chart. */
+export function LazyChart({ f, id, error }: { f: AntLazyChart; id: string; error: string }) {
   if (f.phase === 'ready') return <AntonacciChart chart={f.chart} testid={id} />;
   if (f.phase === 'error') {
     return (
       <div role="alert" data-testid={`${id}-error`} style={{ ...ANT_FIT, fontSize: '0.74rem' }}>
-        {ANT_FUND_WORDS.error} ({f.text}){' '}
+        {error} ({f.text}){' '}
         <button type="button" onClick={f.reload} style={{ fontSize: '0.72rem' }}>Try again</button>
       </div>
     );
   }
   if (f.phase === 'none' || f.phase === 'off') return <div data-testid={`${id}-none`} style={small}>{f.text ?? ANT_OFF_WORDS}</div>;
   return <div data-testid={`${id}-loading`} style={small}>{ANT_FUND_WORDS.loading}</div>;
+}
+
+/** Mounted only while its row is open, so nothing is read before the tap. */
+function FundChart({ symbol }: { symbol: string }) {
+  return <LazyChart f={useAntFund(symbol, true)} id={`ant-fund-chart-${symbol}`} error={ANT_FUND_WORDS.error} />;
 }
 
 function Fund({ r, name }: { r: AntFundRow; name?: string }) {

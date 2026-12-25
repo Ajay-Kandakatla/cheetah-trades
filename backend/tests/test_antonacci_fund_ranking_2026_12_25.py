@@ -129,7 +129,7 @@ def test_ranked_by_12_1_with_each_theme_under_its_best_fund(frames):
     assert [(r["symbol"], r["lead"]) for r in got["rows"]] == [("BUG", True), ("HACK", False), ("IBB", True),
                                                                ("XBI", False), ("REZ", True)]
     assert (got["n"], got["in_trend_n"], got["beat_spy_n"]) == (91, 5, 5) and got["reason"] is None
-    assert got["as_of"] == "2026-12-24" and got["text"] == "Funds only. No stock uses this list."
+    assert got["as_of"] == "2026-12-24" and got["text"] == "Funds only. No card uses this list."
     b = got["rows"][0]
     assert (b["group"], b["group_name"], b["scope"], b["mapped_label"]) == ("cyber", "Cybersecurity", "narrow", None)
     assert b["holdings"] == "unverified" and b["spy_12_1"] == pytest.approx(0.0448, abs=1e-4)
@@ -236,6 +236,7 @@ def _kw(world):
 def _bytes(r):
     r = dict(r)
     r.pop("funds")
+    r.pop("top_watch")                                                     # stage 2 (2026-12-25): its own key too
     return json.dumps(clean(r), allow_nan=False).encode()
 
 
@@ -273,7 +274,7 @@ def test_NEGATIVE_bug_in_trend_never_qualifies_crwd_its_igv_row_still_blocks(W, 
     assert u["etf"] == "IGV" and u["first_fail"] == "industry" and u["gates"]["industry"]["pass"] is False
     assert u["outcome"] == "blocked" and r["cards"] == [] and r["industries"] == []
     assert r["folds"]["blocked_by_market"] == [] and r["folds"]["needs_deal_check"] == []
-    assert "BUG" not in json.dumps({k: v for k, v in r.items() if k != "funds"})
+    assert "BUG" not in json.dumps({k: v for k, v in r.items() if k not in ("funds", "top_watch")})
 
 
 def test_NEGATIVE_bug_never_stands_in_for_an_igv_row_whose_holdings_are_not_verified(W, etf_metas):  # noqa: F811

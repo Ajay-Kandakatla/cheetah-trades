@@ -97,6 +97,11 @@ NO_PIVOT_DATE = "no pivot date"
 REVIEW_OLDER = "review older than the pivot"
 # A record that DOUBLES as a dated status change must carry it in status_history (no look-ahead) [2026-12-25].
 NEEDS_DATED_HISTORY = (TERMINATED, COMPLETED)
+# A TARGET leaves the pending state only by a dated end above [2026-12-25]. These words name a signed deal for the name
+# as the target, whatever `role` says; `suspect` does not (a review may read the form and find no deal).
+TARGET_WORDS = (CONFIRMED_CASH, CONTESTED, STOCK, MIXED, TERMINATED, COMPLETED)
+NOT_A_TARGET = (NO_DEAL_FOUND, ACQUIRER)                      # refused on a target's status and in its history
+_PENDING_OF_TYPE = {"cash": CONFIRMED_CASH, "stock": STOCK, "mixed": MIXED}
 _DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -181,7 +186,9 @@ def validate(doc: dict) -> dict:
     status_history entry carrying that status (else the end of the deal would show before it happened); free-text
     terms on the record itself (`consideration`: undated, it would leak later terms into an earlier as-of; the words
     belong in a dated `terms_history` entry); a terms_history entry with no time; an `open_reads` entry that names no
-    symbol or a symbol that also has a record."""
+    symbol or a symbol that also has a record. A target's record (`role` target, or a status word that names a deal for
+    it) is refused when its status, its history or its role says no deal or acquirer: only a dated terminated or
+    completed entry ends it."""
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         raise ValueError(f"deals file: schema must be {SCHEMA!r}")
     recs = doc.get("records")
@@ -200,6 +207,11 @@ def validate(doc: dict) -> dict:
         for h in r.get("status_history") or []:
             if h.get("status") not in FILE_STATUSES or not h.get("at"):
                 raise ValueError(f"deals file: {sym} has a bad status_history entry")
+        words = [r["status"], *(h["status"] for h in r.get("status_history") or [])]
+        if (r.get("role") == "target" or any(w in TARGET_WORDS for w in words)) and (
+                r.get("role") == ACQUIRER or any(w in NOT_A_TARGET for w in words)):
+            raise ValueError(f"deals file: {sym} is a deal target; only a dated terminated or completed "
+                             f"status_history entry can end that")
         if r.get("status") in NEEDS_DATED_HISTORY and not any(
                 h.get("status") == r["status"] and _when(h.get("at")) for h in r.get("status_history") or []):
             raise ValueError(f"deals file: {sym} is {r['status']} with no dated status_history entry for it "
@@ -260,9 +272,17 @@ def cut(rec: dict, at: datetime) -> dict:
 
 
 def file_status(rec: dict, at: datetime) -> str:
-    """The record's own status word at `at` (the latest status-history entry public by then, else its status)."""
-    hist = sorted(rec.get("status_history") or [], key=lambda h: _when(h["at"]))
-    return hist[-1]["status"] if hist else rec["status"]
+    """The record's own status word at `at`: the latest status-history entry public by then, else its status. The one
+    reader of it (`short_term.deals.status` calls it too). A terminated or completed record with no entry public yet
+    was still pending then: its type's pending word, `suspect` when the type is not known [2026-12-25: before, the
+    end of the deal showed before its day]."""
+    hist = sorted((h for h in rec.get("status_history") or [] if _when(h.get("at")) and _when(h["at"]) <= at),
+                  key=lambda h: _when(h["at"]))
+    if hist:
+        return hist[-1]["status"]
+    if rec["status"] in NEEDS_DATED_HISTORY:
+        return _PENDING_OF_TYPE.get(rec.get("type"), SUSPECT)
+    return rec["status"]
 
 
 def _num(x) -> Optional[float]:
@@ -412,6 +432,6 @@ def deal_status(symbol: str, as_of=None, *, doc: Optional[dict] = None) -> dict:
 
 
 __all__ = ["deal_status", "classify", "consideration", "load", "validate", "records", "cut", "file_status",
-           "as_moment", "known_from", "text_from", "REVIEW_TEXT_KEYS", "EVIDENCE_REVIEW_KEYS", "review_counts", "for_pivot", "REVIEW_TEXT", "NEEDS_DATED_HISTORY", "STATUSES", "FILE_STATUSES", "KINDS", "NEVER_READY", "CLEAR_REVIEWED",
+           "as_moment", "known_from", "text_from", "REVIEW_TEXT_KEYS", "EVIDENCE_REVIEW_KEYS", "review_counts", "for_pivot", "REVIEW_TEXT", "NEEDS_DATED_HISTORY", "TARGET_WORDS", "NOT_A_TARGET", "STATUSES", "FILE_STATUSES", "KINDS", "NEVER_READY", "CLEAR_REVIEWED",
            "PENDING_TARGET", "COMPLETED", "TERMINATED", "NOT_CHECKED", "CONFIRMED_CASH", "CONTESTED", "SUSPECT",
            "STOCK", "MIXED", "ACQUIRER", "NO_DEAL_FOUND", "TEXT", "KIND_TEXT", "DEALS_PATH", "ET"]

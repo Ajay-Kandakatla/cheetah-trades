@@ -16,6 +16,10 @@
                         LAZILY (only when its row is tapped), so the board reply stays small (`build.fund_chart_reply`).
                         Same switch. Only a fund of `fund_groups.json`; any other symbol is a named refusal.
 
+  GET /sepa/antonacci/stock/{symbol}    (2026-12-25, the watch-only "Top 10 to watch" list) one listed stock's daily
+                        chart, read LAZILY (only when its row is opened; `build.stock_chart_reply`). Same switch. Only a
+                        stock on the current list; any other symbol is a named refusal. No minute bars.
+
 Signed-out requests are refused like the neighbouring /sepa routes (`auth.current_user_email`). NaN never reaches a
 reply (SEPA Short Term's `clean`, imported). Never writes, pushes or trades.
 """
@@ -99,4 +103,22 @@ async def sepa_antonacci_fund(symbol: str, email: str = Depends(current_user_ema
     return JSONResponse(body)
 
 
-__all__ = ["router", "antonacci_reply", "antonacci_timing_reply", "antonacci_fund_reply", "OFF"]
+def antonacci_stock_reply(symbol: str, *, now: Optional[datetime] = None, readers=None) -> dict:
+    """The body of GET /sepa/antonacci/stock/{symbol} (sync; the route runs it in a thread)."""
+    if not K.antonacci_on():
+        return dict(OFF)
+    from sepa.antonacci import build as BLD
+    from sepa.short_term.api import clean
+    return clean(BLD.stock_chart_reply(symbol, now=now, readers=readers))
+
+
+@router.get("/sepa/antonacci/stock/{symbol}")
+async def sepa_antonacci_stock(symbol: str, email: str = Depends(current_user_email)):
+    """One stock's daily chart from the watch-only "Top 10 to watch" list. Cached daily bars only. Read-only."""
+    if not K.antonacci_on():
+        return JSONResponse(dict(OFF))
+    body = await asyncio.to_thread(antonacci_stock_reply, symbol)
+    return JSONResponse(body)
+
+
+__all__ = ["router", "antonacci_reply", "antonacci_timing_reply", "antonacci_fund_reply", "antonacci_stock_reply", "OFF"]

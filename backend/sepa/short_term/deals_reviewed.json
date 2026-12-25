@@ -2,7 +2,7 @@
  "schema": "sst-deals-1",
  "reviewed_at": "2026-12-25",
  "reviewed_by": "WP-4 build of SEPA Short Term: SEC EDGAR documents opened read-only with a generic client name; INV lines marked as such",
- "note": "Run scripts/sst_deal_sweep.py by hand to list new deal forms for review. Nothing writes this file but a reviewed edit. 2026-12-25: the 53 market-blocked SEPA Short Term names were swept (SEC filing index + full-text search): QGEN filed as a pending cash target, 49 filed as dated no-deal reviews, A left not checked (open_reads), MOD and CART agree with the file. Free-text terms now live only in dated terms_history entries.",
+ "note": "Run scripts/sst_deal_sweep.py by hand to list new deal forms for review. Nothing writes this file but a reviewed edit. 2026-12-25: the 53 market-blocked SEPA Short Term names were swept (SEC filing index + full-text search): QGEN filed as a pending cash target, 49 filed as dated no-deal reviews, A left not checked (open_reads), MOD and CART agree with the file. Free-text terms now live only in dated terms_history entries. 2026-12-25: GSAT and ZS filed as pending targets from terms given by Ajay's agent Dot (press releases not opened here, no SEC filing read).",
  "records": [
   {
    "symbol": "BRZE",
@@ -2222,6 +2222,74 @@
    "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
    "reviewed_at": "2026-12-25",
    "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "GSAT",
+   "cik": null,
+   "role": "target",
+   "type": "mixed",
+   "cash_per_share": null,
+   "acquirer": "Amazon.com, Inc.",
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T18:00:00Z",
+   "status": "mixed",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [
+    {
+     "at": "2026-12-25T18:00:00Z",
+     "cash_per_share": null,
+     "extra": null,
+     "accession": null,
+     "consideration": "cash, or 0.3210 Amazon share capped at $90; conditional; close expected in 2027"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "press release",
+     "accession": null,
+     "url": "https://press.aboutamazon.com/2026/4/amazon-to-acquire-globalstar-and-expand-amazon-leo-satellite-network",
+     "accepted_at": null,
+     "read": "2026-12-25: terms given by Ajay's agent Dot; the page was not opened here"
+    }
+   ],
+   "note": "Pending. known_from is the day we learned it: the real announcement was earlier and is not dated here. The cash amount per share was not given to us.",
+   "reviewed_at": "2026-12-25"
+  },
+  {
+   "symbol": "ZS",
+   "cik": null,
+   "role": "target",
+   "type": "stock",
+   "cash_per_share": null,
+   "acquirer": "CrowdStrike Holdings, Inc.",
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T18:00:00Z",
+   "status": "stock",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [
+    {
+     "at": "2026-12-25T18:00:00Z",
+     "cash_per_share": null,
+     "extra": null,
+     "accession": null,
+     "consideration": "all stock: 1.135 CrowdStrike share per Zscaler share"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "press release",
+     "accession": null,
+     "url": "https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-acquire-zscaler-bringing-network-security-and-zero/",
+     "accepted_at": null,
+     "read": "2026-12-25: terms given by Ajay's agent Dot; the page was not opened here"
+    }
+   ],
+   "note": "Pending. known_from is the day we learned it: the real announcement was earlier and is not dated here.",
+   "reviewed_at": "2026-12-25"
   }
  ],
  "open_reads": [

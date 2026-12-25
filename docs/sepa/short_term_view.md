@@ -287,3 +287,23 @@ kind is "shown in the Deal fold"); a Watch row with no fold code goes to Other, 
 Forming; "Needs a deal check" comes before Deal, so an unchecked row whose tripwire fired stays in that fold (as
 before). Pinned in `frontend/src/components/SepaShortTerm.fold_2026_12_25.test.tsx`; the earlier view tests open the
 folds before reading a Watch row.
+
+## 2026-12-25: GSAT and ZS are pending deal targets
+
+Two records added to `deals_reviewed.json` from terms Ajay's agent Dot gave us. The press releases were not opened here and
+no SEC filing was read, so neither record has an accession or an acceptance time.
+
+| Name | Acquirer | Kind | Terms |
+|---|---|---|---|
+| GSAT | Amazon.com, Inc. | cash and stock | cash, or 0.3210 Amazon share capped at $90; conditional; close expected in 2027. The cash amount per share was not given |
+| ZS | CrowdStrike Holdings, Inc. | stock | 1.135 CrowdStrike share per Zscaler share |
+
+- **They count from 2026-12-25 18:00 UTC,** the day we learned it. The real announcements were earlier and are not dated
+  here, so an older as-of read says "deal not checked", which is never Ready either.
+- **From then on neither is ever Ready, Buy-ready or Almost,** a card, in the market-only list or on the Top 10, whatever
+  the row's pivot day. Only a dated `terminated` or `completed` entry in `status_history` can change that, and only from
+  its day: before it the record still reads as pending.
+- **The file is refused** when a deal target's status, history or role is changed to "no deal found" or "acquirer".
+- **CRWD is the buyer, not a target.** It has no record and stays "deal not checked".
+
+Pinned in `backend/tests/test_top10_stage2_2026_12_25.py`.

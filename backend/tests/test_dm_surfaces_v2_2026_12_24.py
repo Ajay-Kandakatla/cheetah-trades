@@ -262,7 +262,7 @@ def reviewed(tmp_path, monkeypatch):
     """The shipped reviewed file plus dated "no deal found" reviews of the INVENTED ZAA, ZBB and ZLO."""
     doc = json.loads(DS.DEALS_PATH.read_text())
     for s in ("ZAA", "ZBB", "ZLO"):
-        doc["records"].append({"symbol": s, "role": "target", "type": None, "status": DS.NO_DEAL_FOUND,
+        doc["records"].append({"symbol": s, "role": "unknown", "type": None, "status": DS.NO_DEAL_FOUND,
                                "known_from": "2026-12-20T15:00:00Z", "status_history": [], "terms_history": [],
                                "evidence": []})
     p = tmp_path / "deals_reviewed.json"

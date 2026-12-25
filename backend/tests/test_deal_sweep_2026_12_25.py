@@ -392,7 +392,7 @@ AT_REFIX = datetime(2026, 12, 25, 22, 0, tzinfo=UTC)
 
 
 def _rv(sym="ABC", status=DS.NO_DEAL_FOUND, at=REVIEW_AT, **kw):
-    r = {"symbol": sym, "role": "target", "type": None, "status": status, "known_from": at,
+    r = {"symbol": sym, "role": "unknown" if status in DS.NOT_A_TARGET else "target", "type": None, "status": status, "known_from": at,
          "status_history": ([{"status": status, "at": at}] if status in DS.NEEDS_DATED_HISTORY else []),
          "terms_history": [], "evidence": []}
     r.update(kw)

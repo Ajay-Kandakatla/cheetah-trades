@@ -1326,6 +1326,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-25',
     route: '/sepa?view=short_term',
   },
+  // 📈 Antonacci tab: Top 10 to watch + Trending funds (Ajay 2026-12-25, verbatim in the label). BE sepa/antonacci/
+  // top_watch.py + fund_ranking.py, GET /sepa/antonacci/{stock,fund}/{symbol}; FE AntonacciTop10.tsx, AntonacciFunds.tsx.
+  // The tab is behind ANTONACCI_ON (False in the repo). Watch only. Docs docs/sepa/antonacci_tab.md.
+  {
+    id: 'antonacci-top10-2026-12-25',
+    label: "📈 Antonacci opens with a Top 10 to watch — you said: “I was expecting a watch list of entry list for me like top 10 or soemthing”. The strongest stocks in trending funds, closest to a complete setup first, each with its buy level, stop, risk and what holds it back. Tap a row for its chart. Trending funds lists the funds in trend that beat SPY. Watch only, not tested. No alert, order or card. Not advice.",
+    addedAt: '2026-12-25',
+    route: '/sepa?view=antonacci',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

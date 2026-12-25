@@ -14,7 +14,7 @@ const row = (symbol: string, group: string, name: string, m: number, over: Parti
   mom_12_1: m, spy_12_1: 0.045, stop: 48.79, dist_to_stop_pct: 20.5, mapped_label: null, holdings: 'unverified', ...over,
 });
 const FUNDS = {
-  as_of: '2026-12-24', n: 91, in_trend_n: 6, beat_spy_n: 4, reason: null, text: 'Funds only. No stock uses this list.',
+  as_of: '2026-12-24', n: 91, in_trend_n: 6, beat_spy_n: 4, reason: null, text: 'Funds only. No card uses this list.',
   rows: [row('BUG', 'cyber', 'Cybersecurity', 0.51), row('HACK', 'cyber', 'Cybersecurity', 0.459), row('CIBR', 'cyber', 'Cybersecurity', 0.296),
     row('XBI', 'biotech', 'Biotechnology', 0.35, { scope: 'broad', holdings: 'verified', mapped_label: 'Biotechnology' })],
   stale: [{ symbol: 'KRE', state: 'stale', reason: 'last bar 2026-08-14 is older than the session of 2026-12-24' }], not_in_cache: ['XYZ'],
@@ -41,7 +41,7 @@ describe('the list', () => {
     await mount();
     const sec = screen.getByTestId('ant-funds');
     expect(sec.textContent).toContain('Trending funds (4)');
-    expect(screen.getByTestId('ant-funds-only').textContent).toBe('Funds only. No stock uses this list.');
+    expect(screen.getByTestId('ant-funds-only').textContent).toBe('Funds only. No card uses this list.');
     expect(within(sec).getAllByTestId(/^ant-fund-group-/).map((x) => x.getAttribute('data-testid'))).toEqual(['ant-fund-group-cyber', 'ant-fund-group-biotech']);
     expect(screen.getByTestId('ant-fund-toggle-BUG').textContent).toBe(
       '▸ Cybersecurity · BUG · narrow · in trend since 2026-11-30 · 12-1 +51.0% vs SPY +4.5% · stop 48.79 (20.5% away) · holdings not verified');

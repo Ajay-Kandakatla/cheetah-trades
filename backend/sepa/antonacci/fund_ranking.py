@@ -29,7 +29,7 @@ from sepa.antonacci import momentum as M
 FUNDS_PATH = Path(__file__).with_name("fund_groups.json")
 SCHEMA = 1
 SCOPES = ("sector", "broad", "narrow")
-TEXT = "Funds only. No stock uses this list."
+TEXT = "Funds only. No card uses this list."
 SESSION_NOT_KNOWN = "the last session is not known"
 SPY_NOT_KNOWN = "SPY 12-1 not known"
 NOT_IN_LIST_TEXT = "{sym} is not a fund on this list: no chart."

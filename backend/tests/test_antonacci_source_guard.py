@@ -141,12 +141,13 @@ def test_NEGATIVE_a_main_without_the_include_registers_no_antonacci_route():
 
 
 def test_the_router_is_one_get_route():
-    """Pin updated 2026-12-25 (P5, then the "Trending funds" list): the router is exactly the three intended GET routes,
-    the board, the swing card's lazy timing tab and one fund's lazy chart; all answer {"state": "off"} while ANTONACCI_ON is False (tests/test_antonacci_timing_2026_12_25)."""
+    """Pin updated 2026-12-25 (P5, the "Trending funds" list, then the Top 10): the router is exactly the four intended GET
+    routes, the board, the swing card's lazy timing tab, one fund's lazy chart and one Top 10 stock's lazy chart; all answer {"state": "off"} while ANTONACCI_ON is False (tests/test_antonacci_timing_2026_12_25)."""
     from sepa.antonacci import api as A
     assert [(r.path, sorted(r.methods)) for r in A.router.routes] == [(ROUTE, ["GET"]),
                                                                        (ROUTE + "/timing/{symbol}", ["GET"]),
-                                                                       (ROUTE + "/fund/{symbol}", ["GET"])]
+                                                                       (ROUTE + "/fund/{symbol}", ["GET"]),
+                                                                       (ROUTE + "/stock/{symbol}", ["GET"])]
 
 
 def test_NEGATIVE_both_routes_answer_off_with_the_switch_off(client, monkeypatch):
@@ -158,8 +159,10 @@ def test_NEGATIVE_both_routes_answer_off_with_the_switch_off(client, monkeypatch
     monkeypatch.setattr(BLD, "build_reply", boom)
     monkeypatch.setattr(BLD, "timing_reply", boom)
     monkeypatch.setattr(BLD, "fund_chart_reply", boom)
+    monkeypatch.setattr(BLD, "stock_chart_reply", boom)
     assert K.ANTONACCI_ON is False
-    for url in (ROUTE, ROUTE + "/timing/CART", ROUTE + "/timing/CART?industry_filter=true", ROUTE + "/fund/BUG"):
+    for url in (ROUTE, ROUTE + "/timing/CART", ROUTE + "/timing/CART?industry_filter=true", ROUTE + "/fund/BUG",
+                ROUTE + "/stock/CART"):
         assert client.get(url, headers=HDR).json() == {"state": "off"}, url
 
 

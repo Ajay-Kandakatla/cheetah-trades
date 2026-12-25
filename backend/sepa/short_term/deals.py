@@ -145,8 +145,7 @@ def status(sym: str, at=None, *, last: Optional[float] = None, doc: Optional[dic
     if rec is None or kf is None or kf > t:
         return out
     r = _cut(rec, t)
-    hist = sorted(r["status_history"], key=lambda h: _when(h["at"]))
-    st = hist[-1]["status"] if hist else rec["status"]
+    st = DS.file_status(r, t)
     terms = sorted(r["terms_history"], key=lambda x: _when(x["at"]))
     cash = _f(terms[-1].get("cash_per_share")) if terms else None
     basis = BASIS_FILE

@@ -209,8 +209,8 @@ a name never looked up is blocked; a failed read blocks every name. Coverage cou
   with the caller's filter, so a card shown with the filter on finds its own timing. The page's helper
   `antonacciTimingPath(symbol, {industryFilter})` builds that path; the page hook does not pass it yet.
 
-The router is exactly three GET routes, `/sepa/antonacci`, `/sepa/antonacci/timing/{symbol}` and
-`/sepa/antonacci/fund/{symbol}` (Trending funds, below), all behind `ANTONACCI_ON` (False).
+The router is exactly four GET routes, `/sepa/antonacci`, `/sepa/antonacci/timing/{symbol}`,
+`/sepa/antonacci/fund/{symbol}` (Trending funds, below) and `/sepa/antonacci/stock/{symbol}` (Top 10, below), all behind `ANTONACCI_ON` (False).
 Tests: `backend/tests/test_antonacci_build.py`, `backend/tests/test_antonacci_timing_2026_12_25.py`,
 `backend/tests/test_antonacci_source_guard.py`, `frontend/src/lib/antonacci.test.ts`,
 `frontend/src/components/AntonacciTab.test.tsx`, `frontend/src/components/PatternChart.hoverRange.test.tsx`.
@@ -219,7 +219,7 @@ Tests: `backend/tests/test_antonacci_build.py`, `backend/tests/test_antonacci_ti
 
 The tab follows only the funds `industry_map.json` maps to a house industry label. Ajay saw BUG, HACK, CIBR, the REIT
 funds and the cloud funds trending in the research and not on the tab. The new section "Trending funds" sits under the
-swing cards. **Funds only. No stock uses this list.**
+swing cards. **Funds only. No card uses this list.**
 
 **What it lists.** The 91 funds of the research preview, by theme (`backend/sepa/antonacci/fund_groups.json`).
 - Ranked: funds in trend whose 12-1 is above SPY's over the same window, highest first.
@@ -254,3 +254,48 @@ trend date and stop. The other ten were stale in the preview:
   none.
 
 Tests: `backend/tests/test_antonacci_fund_ranking_2026_12_25.py`, `frontend/src/components/AntonacciFunds.test.tsx`.
+
+## 2026-12-25: Top 10 to watch
+
+Ajay: "It just a bunch of tickets alphabetically I was expecting a watch list of entry list for me like top 10". The list
+is now first on the tab, right under the reads line. **Watch only, not tested.** It is not a card, passes no gate and feeds
+no push, lane or MCP list.
+
+**Who is on it** (`backend/sepa/antonacci/top_watch.py`; every rule is one the app already has):
+- The stock's group is our industry label or our cybersecurity theme list, not a fund's verified holdings.
+- The group's fund is in trend and its 12-1 is above SPY's. The stock's own 12-1 is above SPY's too, and it passes SEPA
+  Short Term's dollar-volume floor.
+- Its setup is SEPA Short Term's. Setup done comes first, then one thing missing; inside each, 12-1 high to low. At most
+  ten, never padded. A known deal target is never listed.
+
+**One tag a row, the first that applies:**
+
+| Tag | When |
+|---|---|
+| Check deal | nobody checked the name for a deal, or the check cannot be dated against this setup |
+| Watch only | the split history is not proven; or the setup is done but the market is in correction or not known |
+| Almost | one thing is missing |
+| Ready | the deal is checked, the splits are proven, and the market is known and not in correction |
+
+**"Holding it back"** says where the setup stands ("setup done", or the one thing missing), then "deal not checked", "splits
+not proven" and a short caution when the default SEPA Short Term page hides the row ("RS 65"). Nothing is dropped for a
+caution. The whole deal sentence is in the opened row.
+
+**Splits.** The live app sets no split file (`SPLIT_MARKET_READ`), so every name reads "splits not proven" and no row can
+read Ready.
+
+**Chart.** `GET /sepa/antonacci/stock/{symbol}`, asked only when a row is opened. It is the card's own daily chart: channel
+lines, the buy level and SEPA Short Term's stop. Only a stock on the list now; any other is a named refusal. No minute bars.
+Same sign-in and switch as the board. When the list itself could not be built (SEPA Short Term still building, say), the
+answer is an error with that reason and a "Try again", never "not on the list".
+
+**After an api restart** SEPA Short Term's list takes a while to build. The page asks again by itself on that page's own
+timer (`SST_WARM_RETRY_MS`, at most `SST_WARM_MAX_TRIES` times) and has a "Try again" button beside the reason.
+
+**Cost.** Same memo, scan and Short Term entry as the board. One more find, only for stocks the board did not read already.
+
+**Page order.** The full list of checked names is now last, closed, titled "n names checked for the cards (reference, A to Z)" and
+sorted by ticker.
+
+Tests: `backend/tests/test_antonacci_top_watch_2026_12_25.py`, `backend/tests/test_top10_stage2_2026_12_25.py`,
+`frontend/src/components/AntonacciTop10.test.tsx`, `frontend/src/components/AntonacciTab.top10_2026_12_25.test.tsx`.

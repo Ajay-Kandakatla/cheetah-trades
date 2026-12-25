@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FX from '../components/__fixtures__/antonacci_2026_12_24.json';
+import { SST_WARM_MAX_TRIES, SST_WARM_RETRY_MS } from './useSepaShortTerm';
 import { antonacciTimingUrl, antonacciUrl, useAntTiming, useAntonacci } from './useAntonacci';
 
 let resp: () => Promise<Response>;
@@ -54,6 +55,60 @@ describe('useAntonacci', () => {
     act(() => result.current.reload());
     await flush();
     expect(result.current.phase).toBe('ready');
+  });
+});
+
+// fix round 2026-12-25: after an api restart the setups list is still building, and the page fills in by itself
+describe('useAntonacci: asks again while SEPA Short Term is still building', () => {
+  const n = () => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+  const say = (state: string | null) => ok({ ...FX.good, sst: state ? { state } : null });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  beforeEach(() => { vi.useFakeTimers(); resp = async () => say('warming'); });
+  afterEach(() => { vi.useRealTimers(); });
+  it('keeps the board on screen, asks on the timer, and stops once the list is ready', async () => {
+    const { result } = renderHook(() => useAntonacci());
+    await pass(0);
+    expect([result.current.phase, n()]).toEqual(['ready', 1]);
+    await pass(SST_WARM_RETRY_MS - 1);
+    expect(n()).toBe(1);
+    resp = async () => say('ready');
+    await pass(1);
+    expect([result.current.phase, result.current.reply?.sst?.state, n()]).toEqual(['ready', 'ready', 2]);
+    await pass(SST_WARM_RETRY_MS * 5);
+    expect(n()).toBe(2);
+  });
+  it('N: it is bounded', async () => {
+    renderHook(() => useAntonacci());
+    await pass(SST_WARM_RETRY_MS * (SST_WARM_MAX_TRIES + 20));
+    expect(n()).toBe(SST_WARM_MAX_TRIES);
+  });
+  it('N: a failed re-ask keeps the board and asks again; a first ask that fails is still an error, asked once', async () => {
+    const { result, unmount } = renderHook(() => useAntonacci());
+    await pass(0);
+    resp = async () => { throw new Error('Failed to fetch'); };
+    await pass(SST_WARM_RETRY_MS);
+    expect([result.current.phase, n()]).toEqual(['ready', 2]);
+    resp = async () => say('ready');
+    await pass(SST_WARM_RETRY_MS);
+    expect([result.current.reply?.sst?.state, n()]).toEqual(['ready', 3]);
+    unmount();
+    resp = async () => { throw new Error('Failed to fetch'); };
+    const b = renderHook(() => useAntonacci());
+    await pass(SST_WARM_RETRY_MS * 3);
+    expect([b.result.current.phase, n()]).toEqual(['error', 4]);
+  });
+  it.each([['ready'], ['error'], [null]])('N: list state %s asks once', async (state) => {
+    resp = async () => say(state);
+    renderHook(() => useAntonacci());
+    await pass(SST_WARM_RETRY_MS * 3);
+    expect(n()).toBe(1);
+  });
+  it('N: leaving the page stops it', async () => {
+    const { unmount } = renderHook(() => useAntonacci());
+    await pass(0);
+    unmount();
+    await pass(SST_WARM_RETRY_MS * 3);
+    expect(n()).toBe(1);
   });
 });
 

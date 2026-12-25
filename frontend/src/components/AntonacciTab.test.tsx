@@ -279,7 +279,7 @@ describe('empty board and the folds', () => {
     await mount();
     const u = screen.getByTestId('ant-universe') as HTMLDetailsElement;
     expect(u.open).toBe(false);
-    expect(u.querySelector('summary')!.textContent).toBe(`Research universe (${FX.correction.universe.n})`);
+    expect(u.querySelector('summary')!.textContent).toBe(`${FX.correction.universe.n} names checked for the cards (reference, A to Z)`);
     expect(within(u).getByTestId('ant-u-CART').getAttribute('data-outcome')).toBe('blocked_by_market');
     expect(within(u).getByTestId('ant-u-CART').textContent).toMatch(/house market: house market in correction/);
     expect(within(u).getByTestId('ant-u-etf-XOP').textContent).toMatch(/inactive.*industry ETF inactive/);

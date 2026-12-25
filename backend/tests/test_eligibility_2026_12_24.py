@@ -71,7 +71,7 @@ EMPTY = doc()
 
 
 def review(sym, status=DS.NO_DEAL_FOUND, at="2026-12-20T15:00:00Z", **kw):
-    r = {"symbol": sym, "role": "target", "type": None, "status": status, "known_from": at,
+    r = {"symbol": sym, "role": "unknown" if status in DS.NOT_A_TARGET else "target", "type": None, "status": status, "known_from": at,
          "status_history": [], "terms_history": [], "evidence": []}
     r.update(kw)
     return r

@@ -12,6 +12,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     stocks of qualifying industries); splits on file through `sepa.dual_momentum.read_splits` (ONE find; refix
     2026-12-25: its rows carry the evidence of which days were read, which the fail-closed shared judge needs. SST's
     plain `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
+  * the watch-only "Top 10 to watch" list (`top_watch`, 2026-12-25) rides the same memo, scan parse and SST entry: one
+    more find, for the stocks of its trending groups that the board did not read already;
   * the house market state through `market.house_market_state` (no fetch: spec §3.5);
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
@@ -49,6 +51,7 @@ from sepa.antonacci import channel as C
 from sepa.antonacci import fund_ranking as FR
 from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
+from sepa.antonacci import top_watch as TW
 
 log = logging.getLogger("sepa.antonacci.build")
 
@@ -188,7 +191,7 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
         funds, funds_reason = FR.load_groups(), None
     except (ValueError, OSError) as exc:                                 # a display list never sinks the board
         funds, funds_reason = {}, f"fund list not read: {_safe(exc)}"
-    metas = rd.load(sorted(set(etfs) | {SPY} | set(funds))) or {}
+    metas = rd.load(sorted(set(etfs) | {SPY} | set(funds) | set(TW.FUNDS))) or {}
     frames: Dict[str, Any] = {s: _closed(metas.get(s)) for s in set(etfs) | {SPY}}
     sessions, cal_src = calendar(session, frames.get(SPY))
     spy = M.series_momentum(SPY, frames.get(SPY), sessions)
@@ -228,12 +231,16 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
                                               "rs_rank": row.get("rs_rank")})}
     read_syms = sorted(s for s, x in stocks.items() if x["industry_q"]["qualified"])
     smetas = rd.load(read_syms) if read_syms else {}
-    splits, splits_reason = {}, None
-    if read_syms:
+    top = _top_inputs(scan, metas, smetas, sessions=sessions, spy=spy, rd=rd)
+    splits, splits_reason, splits_failed = {}, None, False
+    split_syms = sorted(set(read_syms) | set(top["frames"]))
+    if split_syms:
         try:
-            splits = {str(k).upper(): v for k, v in (rd.splits(read_syms) or {}).items()}
+            splits = {str(k).upper(): v for k, v in (rd.splits(split_syms) or {}).items()}
         except Exception as exc:                                         # noqa: BLE001 — named, never silent
-            splits, splits_reason = None, f"splits on file not read: {type(exc).__name__}"
+            splits, splits_failed = None, True
+            splits_reason = f"splits on file not read: {type(exc).__name__}" if read_syms else None
+    top["splits"] = {s: (splits or {}).get(s) for s in top["frames"]}
 
     bill, bill_reason = None, None
     if spy.window is not None:
@@ -308,7 +315,29 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
                                                                "end": spy.window.end.isoformat(),
                                                                "last": spy.window.last.isoformat()}}}
     return {"view": view, "frames": frames_kept, "sessions": sessions, "spy_series": spy, "bill": bill,
-            "funds": fund_rows}
+            "funds": fund_rows, "top": top, "retry": splits_failed or top["reason"] is not None}
+
+
+def _top_inputs(scan: dict, metas: Mapping, smetas: Mapping, *, sessions, spy, rd: Readers) -> dict:
+    """What the Top 10 list needs from the stores, for the memo: the pool rows (copies), its funds' reads, each stock's
+    own read, and the closed frames of the stocks that pass it (the chart and the split check read those). One find, only
+    for stocks the board did not load. A failure is named and never sinks the board."""
+    out = {"rows": [{k: (r or {}).get(k) for k in ("symbol", "industry", "is_etf")}
+                    for r in scan.get("all_results") or []], "funds": {}, "reads": {}, "frames": {}, "reason": None}
+    try:
+        out["funds"] = TW.read_funds({f: _closed(metas.get(f)) for f in TW.FUNDS}, sessions)
+        names = TW.wanted(out["rows"], out["funds"], spy)
+        extra = [s for s in names if s not in smetas]
+        got = {**smetas, **((rd.load(extra) or {}) if extra else {})}
+        for s in names:
+            fr = _closed(got.get(s))
+            out["reads"][s] = TW.own_read(s, fr, sessions=sessions, spy=spy)
+            if out["reads"][s][1] is None:
+                out["frames"][s] = fr
+    except Exception as exc:                                             # noqa: BLE001 — named, never sinks the board
+        log.warning("antonacci: top 10 not read: %s", type(exc).__name__)
+        out.update(reads={}, frames={}, reason=type(exc).__name__)
+    return out
 
 
 def _dist(close, stop) -> Optional[float]:
@@ -436,8 +465,8 @@ def _heavy_cached(key: tuple, fn: Callable[[], dict]) -> dict:
         if got is not None:
             return got
         got = fn()
-        if (got.get("view") or {}).get("splits_reason"):
-            return got                                                   # a failed splits read is never kept
+        if (got.get("view") or {}).get("splits_reason") or got.get("retry"):
+            return got                                                   # a failed read is never kept
         with _lock:
             _memo.clear()
             _memo[key] = got
@@ -476,11 +505,10 @@ def _safe(exc: BaseException) -> str:
     return s[:200]
 
 
-def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False,
-                readers: Optional[Readers] = None) -> dict:
-    """The body of GET /sepa/antonacci when the switch is on. Read-only."""
-    B, SB, F, _ = _sst_modules()
-    now = now or datetime.now(timezone.utc)
+def _reads(now: datetime, readers: Optional[Readers]) -> dict:
+    """Everything the board and the Top 10 list are made from: {error} or {rd, session, entry, sst_state, sst_reason,
+    market, deal_checks, hv (the memo), served}."""
+    B, _, _, _ = _sst_modules()
     rd = readers or default_readers()
     use_memo = readers is None
     try:
@@ -499,16 +527,16 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
     try:
         deal_checks = rd.deal_checks()
     except (ValueError, OSError) as exc:
-        return _error(f"deal_checks.json refused: {_safe(exc)}")
+        return {"error": _error(f"deal_checks.json refused: {_safe(exc)}")}
     try:
         if use_memo:
             hv = _heavy_cached(_memo_key(session, entry), lambda: heavy(session=session, at=now, rd=rd))
         else:
             hv = heavy(session=session, at=now, rd=rd)
     except B.BarsUnavailable as exc:
-        return _error(f"price store not readable: {_safe(exc)}")
+        return {"error": _error(f"price store not readable: {_safe(exc)}")}
     except (RuntimeError, ValueError) as exc:
-        return _error(_safe(exc))
+        return {"error": _error(_safe(exc))}
     served = None
     if sst_state == STATE_READY:
         try:
@@ -516,6 +544,59 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
                               deals_doc=rd.deals_doc)
         except Exception as exc:                                         # noqa: BLE001 — named in the reply
             sst_state, sst_reason = STATE_ERROR, _safe(exc)
+    return {"error": None, "rd": rd, "session": session, "entry": entry, "sst_state": sst_state,
+            "sst_reason": sst_reason, "market": market, "deal_checks": deal_checks, "hv": hv, "served": served}
+
+
+def _split_proof(got: Mapping, now: datetime) -> Callable[[str], bool]:
+    """True only when the shared judge finds every split day of the name's 12 months read and no split problem in its
+    bars. No proof file set (the live app), an unread store or an unclear answer = not proven."""
+    from sepa import eligibility as E
+    rd, top = got["rd"], got["hv"]["top"]
+    judge = rd.judge or E.judge
+
+    def proven(sym: str) -> bool:
+        rows = (top.get("splits") or {}).get(sym)
+        if rows is None:
+            return False
+        facts = {"session": got["session"], "splits": rows}
+        if rd.deals_doc is not None:
+            facts["deals_doc"] = rd.deals_doc
+        checks = (judge(sym, top["frames"].get(sym), facts, now) or {}).get("checks") or {}
+        read, price = checks.get(E.SPLITS_NOT_READ) or {}, checks.get(E.SPLIT) or {}
+        return all(c.get("known") is True and c.get("blocks") is False for c in (read, price)) \
+            and not price.get("possible")
+    return proven
+
+
+def _top_watch(got: Mapping, now: datetime) -> dict:
+    """The Top 10 block (`top_watch.build`) from the same reads. WATCH ONLY: no card, gate or fold sees it. A failure is
+    its own named empty list."""
+    session, market, hv = got["session"], got["market"], got["hv"]
+    top = hv["top"]
+    try:
+        if top["reason"]:
+            raise RuntimeError(top["reason"])
+        reason = got["sst_reason"] or (None if got["sst_state"] == STATE_ERROR else "still building")
+        return TW.build(scan_rows=top["rows"], session=session, sessions=hv["sessions"], spy=hv["spy_series"],
+                        funds=top["funds"], reads=top["reads"], market=market, deal_checks=got["deal_checks"], at=now,
+                        sst_rows=None if got["served"] is None else CAND.sst_rows_by_symbol(got["served"]),
+                        sst_reason=reason, split_proof=_split_proof(got, now))
+    except Exception as exc:                                             # noqa: BLE001 — named, never sinks the board
+        log.warning("antonacci: top 10 not built: %s", _safe(exc))
+        return TW.empty(TW.NOT_BUILT.format(why=top["reason"] or type(exc).__name__), session=session, market=market)
+
+
+def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False,
+                readers: Optional[Readers] = None) -> dict:
+    """The body of GET /sepa/antonacci when the switch is on. Read-only."""
+    now = now or datetime.now(timezone.utc)
+    got = _reads(now, readers)
+    if got["error"]:
+        return got["error"]
+    rd, hv, served, market, deal_checks, entry = (got[k] for k in ("rd", "hv", "served", "market", "deal_checks",
+                                                                   "entry"))
+    sst_state, sst_reason = got["sst_state"], got["sst_reason"]
     spy_bill = rd.spy_bill(hv["spy_series"], hv["bill"])
     board = CAND.assemble(hv["view"], served, sst_state=sst_state, sst_reason=sst_reason, market=market,
                           spy_bill=spy_bill, deal_checks=deal_checks, at=now, industry_filter=industry_filter)
@@ -542,6 +623,7 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
             "sst": {"state": sst_state, "reason": sst_reason, "as_of": (entry or {}).get("as_of"),
                     "switches": "all off", "regime_passed": market.get("state")},
             **board, "charts": charts, "funds": copy.deepcopy(hv["funds"]),
+            "top_watch": _top_watch(got, now),
             "info": {"rules": "Zarattini & Antonacci, close-based Keltner(20)/Donchian(20) entry, Keltner(40)/"
                               "Donchian(40) ratcheting stop, closed daily bars (Eq 3-7, 11, 12; p7-10)",
                      "caveat": PAPER_CAVEAT, "paper_scope": "Paper results apply to the paper's own 31 ETFs only.",
@@ -578,6 +660,31 @@ def fund_chart_reply(symbol: str, *, now: Optional[datetime] = None, readers: Op
     if ch is None:
         return {"state": "no_chart", "symbol": sym, "text": FR.NO_BARS_TEXT.format(sym=sym)}
     return {"state": STATE_READY, **fund, "as_of": session.isoformat(), "text": FR.TEXT, "chart": ch}
+
+
+# ── one Top 10 stock's chart (2026-12-25, S2-2) ───────────────────────────────────────────────────────────────────
+def stock_chart_reply(symbol: str, *, now: Optional[datetime] = None, readers: Optional[Readers] = None) -> dict:
+    """The body of GET /sepa/antonacci/stock/{symbol} when the switch is on: a card's own daily chart (`chart`, role
+    stock: channel lines, the buy level, SEPA Short Term's stop) for ONE row of the current Top 10 list. Lazy, daily bars
+    only, from the board's memo. Any other symbol is a named refusal; a list that could not be built is an error with its
+    reason. The header says the row's own tag, never more."""
+    now = now or datetime.now(timezone.utc)
+    sym = str(symbol or "").strip().upper()
+    got = _reads(now, readers)
+    if got["error"]:
+        return {"state": STATE_ERROR, "symbol": sym, "reason": got["error"]["reason"]}
+    top = _top_watch(got, now)
+    if top["reason"] not in (None, TW.NONE_LEFT):                        # no list to look in: say why, never "not on it"
+        return {"state": STATE_ERROR, "symbol": sym, "reason": top["reason"]}
+    row = next((r for r in top["rows"] if r["symbol"] == sym), None)
+    if row is None:
+        return {"state": "not_in_list", "symbol": sym, "text": TW.NOT_LISTED_TEXT.format(sym=sym or "?")}
+    ch = chart(sym, got["hv"]["top"]["frames"].get(sym), got["hv"]["sessions"], role="stock", mom_12_1=row["mom_12_1"],
+               levels={"pivot": row["buy_above"], "stop": row["stop"], "state": row["tag"],
+                       "stop_source": "SEPA Short Term structural stop"})
+    if ch is None:
+        return {"state": "no_chart", "symbol": sym, "text": TW.NO_CHART_TEXT.format(sym=sym)}
+    return {"state": STATE_READY, "symbol": sym, "as_of": top["as_of"], "text": TW.FOOTER, "chart": ch}
 
 
 # ── the timing tab (P5, 2026-12-25) ──────────────────────────────────────────────────────────────────────────────
@@ -809,6 +916,6 @@ def timing_reply(symbol: str, *, now: Optional[datetime] = None, readers: Option
 
 __all__ = ["build_reply", "heavy", "chart", "calendar", "Readers", "default_readers", "all_switches_off", "LEGEND",
            "STOCK_LEGEND", "CHANNEL_DISPLAY_ONLY", "CHANNEL_STOP_LEGEND_NAME", "stored_bill",
-           "SPY", "BASIS", "PAPER_CAVEAT", "fund_chart_reply", "timing_reply", "timing_bars", "timing_levels", "TIMING_FRAME",
+           "SPY", "BASIS", "PAPER_CAVEAT", "fund_chart_reply", "stock_chart_reply", "timing_reply", "timing_bars", "timing_levels", "TIMING_FRAME",
            "LEVELS_SOURCE", "TIMING_ONLY", "NOT_A_CARD_TEXT", "NO_BARS_TEXT", "FAILED_TEXT", "timing_axis",
            "timing_axis_end", "timing_frame_min", "daily_channel_stop_in_force", "HALF_DAY_EXT_CLOSE"]

@@ -42,7 +42,6 @@ export const ANT_WORDS = {
   industries: 'Leading industries',
   market_fold: 'Blocked only by the market',
   deal_fold: 'Needs a deal check',
-  universe: 'Research universe',
   info: 'ⓘ Rules and caveats',
   drawer: '⋯ more',
   no_industry: 'No industry in trend.',
@@ -51,6 +50,9 @@ export const ANT_WORDS = {
   unverified_row: 'holdings not verified: not a qualifying industry',
   deal_fold_line: 'Never a card until someone checks the filings for a pending deal (his answer: unknown deal = no card).',
 } as const;
+
+/** The reference fold's title (2026-12-25, S2-1): every name the board checked, closed, last on the page, A to Z. */
+export const universeTitle = (n: number): string => `${n} names checked for the cards (reference, A to Z)`;
 
 /** Chart box. Look values, MINE, not a rule: the shared engine's default viewBox width and a taller pane so 12 months
  *  of candles plus the volume pane stay readable at 430 px. */
@@ -140,6 +142,10 @@ export type AntReply = {
   concentration?: { lines?: string[]; warning?: string | null };
   empty_reason?: AntEmpty | null; charts: Record<string, AntChart>; info?: Record<string, string>;
   not_shown_over_max?: number; splits_reason?: string | null; funds?: AntFunds | null;
+  /** SEPA Short Term's list, which the cards and the Top 10 read: ready | warming | error. */
+  sst?: { state?: string | null; reason?: string | null } | null;
+  /** "Top 10 to watch": guarded by its own component (`parseTopWatch`). Watch only. */
+  top_watch?: unknown;
 };
 export type AntParsed =
   | { phase: 'loading'; reply: null; reason: null }
@@ -376,13 +382,15 @@ export function cardTitleRest(c: AntCard): string {
  * fold reads it. A fund's chart is GET /sepa/antonacci/fund/{symbol}, asked ONLY when its row is tapped. */
 export const ANT_FUND_WORDS = {
   title: 'Trending funds',
-  only: 'Funds only. No stock uses this list.',
+  only: 'Funds only. No card uses this list.',
   unverified: 'holdings not verified',
   none: 'No fund in trend beats SPY.',
   not_ranked: 'Not ranked',
   loading: 'Reading the chart…',
   error: 'The fund chart did not load.',
 } as const;
+export const ANT_STOCK_ERROR = 'The stock chart did not load.';
+export const antonacciStockPath = (symbol: string): string => `${ANTONACCI_PATH}/stock/${encodeURIComponent(symbol)}`;
 export const antonacciFundPath = (symbol: string): string => `${ANTONACCI_PATH}/fund/${encodeURIComponent(symbol)}`;
 
 /** The served list, or null when the reply has none or it is not the right shape (the section is then not drawn). */
@@ -416,7 +424,7 @@ export type AntFundParsed =
   | { phase: 'error' | 'none'; chart: null; text: string }
   | { phase: 'ready'; chart: AntChart; text: null };
 
-/** The fund chart reply, or a named failure. A refusal (`not_in_list`, `no_chart`) is the served sentence. */
+/** A lazy chart reply (one fund's, one Top 10 stock's), or a named failure. A refusal (`not_in_list`, `no_chart`) is the served sentence. */
 export function parseAntFund(raw: unknown): AntFundParsed {
   if (!isObj(raw)) return { phase: 'error', chart: null, text: ANT_PARSE_ERROR };
   if (raw.state === 'off') return { phase: 'off', chart: null, text: null };

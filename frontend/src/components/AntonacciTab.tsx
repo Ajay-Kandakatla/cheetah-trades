@@ -6,6 +6,8 @@
  *     ("Research. Unmeasured. No proven edge."), as-of, basis, BOTH market reads by name ("SPY vs bill: …", "House market
  *     state: …"), and the paper caveat (the ETF version 7.7% a year against SPY 10.0%, p25) — visible, not drawer-only,
  *     in every state including loading, error and off.
+ *     Right under the reads line: "Top 10 to watch" (2026-12-25), the served watch-only list; a row opens its daily chart,
+ *     read only then. A reply with no `top_watch` key (an older server) draws no section.
  *  2. Top Swing Candidates: 0 to 5 served cards, never padded; "n of n are {sector}" lines and the one-sector warning.
  *     Empty = the served "No qualified setup." and its ONE reason with counts.
  *     Then "Trending funds" (2026-12-25): a display-only fund list; no stock, card, gate or fold reads it.
@@ -13,18 +15,19 @@
  *  4. Fold "Blocked only by the market (n)": one-line rows naming which market read stops each.
  *  5. "Needs a deal check (n)": VISIBLE and open whenever it has a name (his answer: unknown deal status belongs here,
  *     never on a card); gone when empty (§3.6).
- *  6. Fold "Research universe (n)".
- *  7. ⓘ: the served rules, paper scope, volume and Stockbee words, the caveat again.
+ *  6. ⓘ: the served rules, paper scope, volume and Stockbee words, the caveat again.
+ *  7. Last, closed: "n names checked for the cards (reference, A to Z)".
  * A failed load is an ERROR with a retry, never an empty board. No order, alert or size control anywhere.
  */
 import { AntonacciCard } from './AntonacciCard';
-import { AntonacciFunds } from './AntonacciFunds';
+import { AntonacciFunds, LazyChart } from './AntonacciFunds';
 import { AntonacciIndustries } from './AntonacciIndustries';
+import { AntonacciTop10 } from './AntonacciTop10';
 import { AntonacciUniverse } from './AntonacciUniverse';
 import { SstSymbolLink } from './BrokenTrendSection';
-import { useAntonacci } from '../hooks/useAntonacci';
+import { useAntStock, useAntonacci } from '../hooks/useAntonacci';
 import {
-  ANT_FIT, ANT_LOAD_ERROR, ANT_OFF_WORDS, ANT_WORDS, ANTONACCI_CAVEAT_FALLBACK, ANTONACCI_HEADER_FALLBACK,
+  ANT_FIT, ANT_LOAD_ERROR, ANT_OFF_WORDS, ANT_STOCK_ERROR, ANT_WORDS, ANTONACCI_CAVEAT_FALLBACK, ANTONACCI_HEADER_FALLBACK,
   ANTONACCI_SUBTITLE, ANTONACCI_TITLE, antFunds, houseMarketLine, px, spyBillLine, type AntFoldRow, type AntReply,
 } from '../lib/antonacci';
 
@@ -49,6 +52,11 @@ function FoldRow({ r, kind }: { r: AntFoldRow; kind: 'market' | 'deal' }) {
       <span data-testid="ant-deal-text" style={{ color: r.deal && !r.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}> · {r.deal?.text ?? 'deal not checked'}</span>
     </li>
   );
+}
+
+/** Mounted only while its Top 10 row is open, so nothing is read before the tap. */
+function StockChart({ symbol }: { symbol: string }) {
+  return <LazyChart f={useAntStock(symbol, true)} id={`ant-stock-chart-${symbol}`} error={ANT_STOCK_ERROR} />;
 }
 
 function Board({ reply }: { reply: AntReply }) {
@@ -81,7 +89,7 @@ function Board({ reply }: { reply: AntReply }) {
           </div>
         )}
         {(reply.not_shown_over_max ?? 0) > 0 && (
-          <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{reply.not_shown_over_max} more qualified, not shown (five at most): see the research universe.</div>
+          <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{reply.not_shown_over_max} more qualified, not shown (five at most): see the A to Z list at the bottom.</div>
         )}
       </section>
 
@@ -104,8 +112,6 @@ function Board({ reply }: { reply: AntReply }) {
         </details>
       )}
 
-      <AntonacciUniverse universe={reply.universe} />
-
       <details data-testid="ant-info" style={{ ...ANT_FIT, marginTop: '0.6rem' }}>
         <summary style={{ cursor: 'pointer', fontSize: '0.8rem' }}>{ANT_WORDS.info}</summary>
         <ul style={{ ...ANT_FIT, fontSize: '0.74rem', paddingLeft: '1rem', margin: '0.2rem 0 0' }}>
@@ -116,6 +122,8 @@ function Board({ reply }: { reply: AntReply }) {
           {reply.rules_version && <li className="mono" style={ANT_FIT}>{reply.rules_version}</li>}
         </ul>
       </details>
+
+      <AntonacciUniverse universe={reply.universe} />
     </>
   );
 }
@@ -134,6 +142,10 @@ export function AntonacciTab() {
           {' · '}<span data-testid="ant-read-spy">{spyBillLine(reply.reads.spy_vs_bill)}</span>
           {' · '}<span data-testid="ant-read-house">{houseMarketLine(reply.reads.house_market)}</span>
         </div>
+      )}
+      {reply?.top_watch !== undefined && (
+        <AntonacciTop10 top={reply?.top_watch} onOpen={(s) => <StockChart symbol={s} />}
+                        onRetry={reply?.sst && reply.sst.state !== 'ready' ? st.reload : undefined} />
       )}
       <Caveat text={reply?.info?.caveat || ANTONACCI_CAVEAT_FALLBACK} />
 

@@ -133,7 +133,7 @@ def doc(*recs):
 
 
 def review(sym, at="2026-12-20T15:00:00Z"):
-    return {"symbol": sym, "role": "target", "type": None, "status": DS.NO_DEAL_FOUND, "known_from": at,
+    return {"symbol": sym, "role": "unknown", "type": None, "status": DS.NO_DEAL_FOUND, "known_from": at,
             "status_history": [], "terms_history": [], "evidence": []}
 
 
