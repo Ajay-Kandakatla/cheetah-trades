@@ -1108,8 +1108,13 @@ def test_the_pick_moves_with_the_rule_days(monkeypatch):
 # WIDENED 2026-11-26 (spec sitrack WP5, main-session suite gate): si_track.py (the 🏁 SI track record) records the 🔒
 # fields with the SAME payload(kick=False) on the session's own night — display only; it never kicks, never reads the
 # run engine; pinned by test_gajjala_si_track_guards_2026_11_26.
+# WIDENED 2026-12-23 (spec_CDE rev 4 §C3 "House pins", HC-C29 — OWNER'S CALL; Ajay HIS-A2 "Support them in the isolated
+# simulator, including borrow/shortability assumptions"): trading/pounce/shortability.py (the isolated Pounce simulator,
+# off by default) reads the SAME payload(kick=False) to refuse SIMULATED shorts on a listed name — it never kicks the
+# worker and never reads the run engine. Nothing else may join.
 DISPLAY_READERS = {"chart_maps/gajjala/high_si.py", "chart_maps/gajjala/high_si_cross.py",
-                   "chart_maps/gajjala/si_ssr_names.py", "chart_maps/gajjala/si_track.py"}
+                   "chart_maps/gajjala/si_ssr_names.py", "chart_maps/gajjala/si_track.py",
+                   "trading/pounce/shortability.py"}
 
 
 def test_NEGATIVE_display_only_nothing_in_the_trading_paths_reads_it():

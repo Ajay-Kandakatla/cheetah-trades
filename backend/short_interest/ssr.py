@@ -22,8 +22,9 @@ prints is built here; it types none.
     exchange lists are complete, and is withheld on a dividend or split day.
     Anything unproven reads `unknown`, never `off`.
 
-DISPLAY ONLY. Nothing here gates, sorts, sizes, pushes or enters a lane.
-UNMEASURED. Docs: docs/short_interest/ssr_rule_201_2026_11_24.md.
+DISPLAY ONLY in the app. One reader gates: the isolated Pounce simulator
+(`trading/pounce/shortability.py`, off by default) refuses SIMULATED shorts on
+it. Nothing live. UNMEASURED. Docs: docs/short_interest/ssr_rule_201_2026_11_24.md.
 
 Python 3.9-safe (the host venv): no `X | None` at runtime, no `match`.
 """
@@ -1408,5 +1409,6 @@ def rules_line() -> str:
             "computed = this app's own read of the %d%% line from its 1-minute bars (names on the Gajjala cards) or "
             "the 5-minute scan's day low (every other stock), marked 'computed'. A computed tag comes off once both "
             "exchange lists are complete without the name; no computed tag on a dividend or split day. A tag only: "
-            "it pushes nothing, gates nothing, sorts nothing and enters no lane. UNMEASURED."
+            "it pushes nothing, gates nothing, sorts nothing and enters no live lane; the isolated Pounce simulator (off) "
+            "reads it to refuse simulated shorts. UNMEASURED."
             % (GLYPH, TAG, TAG_WORDS, SSR_RULE, pct, pct, _and_list(names), pct))

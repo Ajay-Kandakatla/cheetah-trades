@@ -4,9 +4,11 @@
     edit of this build: `trend_template.evaluate`, `vcp.detect`, `power_play.detect`, `sepa.cheat.detect`,
     `setups.cheat._detect_cheat_variant`, `high_tight_flag._detect_htf`, `scanner._determine_setup` and
     `scanner._is_buyable`. The test recomputes them and compares BYTES of the canonical JSON.
-#2  `git diff --name-only 35ff3adb` holds none of the protected live files (strict 8/8 scanner and its inputs, the
-    live setup tabs, trading, push, chart_maps, supply_demand, crontab). The branch base, not origin/main: the MCP
-    commit under it already touches `backend/chart_maps/`.
+#2  `git diff --name-only 35ff3adb 74961ad1` holds none of the protected live files (strict 8/8 scanner and its
+    inputs, the live setup tabs, trading, push, chart_maps, supply_demand, crontab). The branch base, not
+    origin/main: the MCP commit under it already touches `backend/chart_maps/`. Capped (2026-12-24 refix) at the
+    last SEPA Short Term commit, so later work on other branches (e.g. `trading/pounce/`, `chart_maps/entry_feed/`)
+    neither turns it red nor hides inside it; it checks exactly the SEPA Short Term build and stays meaningful.
 #3  Nothing under trading/, push/, setups/, chart_maps/ or sepa/scanner.py imports `sepa.short_term`.
 
 Re-record ONLY on the base commit, never to make a red test green:
@@ -30,6 +32,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 GOLDEN = FX.FIXTURE_DIR / "live_golden.json"
 BASE_COMMIT = "35ff3adb"
+SST_LAST_COMMIT = "74961ad1"  # last commit of the SEPA Short Term build (feat/sepa-short-term-2026-12-24 tip)
+SST_PACKAGE = "backend/sepa/short_term/"
 
 PROTECTED_FILES = tuple(f"backend/sepa/{m}.py" for m in (
     "scanner", "trend_template", "vcp", "power_play", "cheat", "stage", "stage_turn", "rs_rank", "adr", "volume",
@@ -196,10 +200,14 @@ def _git(*args):
     return r.stdout
 
 
-def _changed_since_base() -> list:
-    tracked = _git("diff", "--name-only", BASE_COMMIT).split()
-    untracked = _git("ls-files", "--others", "--exclude-standard").split()
-    return sorted(set(tracked) | set(untracked))
+def _changed_between(a: str, b: str) -> list:
+    """Files changed from commit `a` to commit `b`. Two commits, never the working tree: what lands after `b` on
+    any branch is outside the SEPA Short Term build and is not this test's business."""
+    return sorted(set(_git("diff", "--name-only", a, b).split()))
+
+
+def _changed_in_sst_build() -> list:
+    return _changed_between(BASE_COMMIT, SST_LAST_COMMIT)
 
 
 def _protected_hits(paths) -> list:
@@ -207,8 +215,42 @@ def _protected_hits(paths) -> list:
 
 
 def test_no_protected_live_file_changed_since_branch_base():
-    hits = _protected_hits(_changed_since_base())
-    assert not hits, f"protected live files changed since {BASE_COMMIT}: {hits}"
+    hits = _protected_hits(_changed_in_sst_build())
+    assert not hits, f"protected live files changed in {BASE_COMMIT}..{SST_LAST_COMMIT}: {hits}"
+
+
+def test_sst_range_is_the_real_build_not_empty():
+    """Negative: a cap equal to the base, or a cap off the base's line, would pass vacuously. The cap descends from
+    the base and the range carries the SEPA Short Term package itself."""
+    _git("merge-base", "--is-ancestor", BASE_COMMIT, SST_LAST_COMMIT)
+    assert _git("rev-parse", BASE_COMMIT).strip() != _git("rev-parse", SST_LAST_COMMIT).strip()
+    changed = _changed_in_sst_build()
+    assert any(p.startswith(SST_PACKAGE) for p in changed), changed[:20]
+    assert "backend/tests/test_sst_live_unchanged.py" in changed
+
+
+def test_range_diff_catches_a_protected_change():
+    """Negative: the range diff + matcher really go red on a range that touched a protected dir. The MCP commit
+    under the base edits `backend/chart_maps/` (module docstring #2)."""
+    hits = _protected_hits(_changed_between(f"{BASE_COMMIT}~1", BASE_COMMIT))
+    assert any(h.startswith("backend/chart_maps/") for h in hits), hits
+
+
+def test_range_diff_ignores_the_working_tree(monkeypatch):
+    """Negative: the check reads two commits only. The old one added `ls-files --others` and a bare `diff <base>`
+    (working tree), so every later slice's new or edited file under a protected dir turned it red for good."""
+    calls = []
+
+    def fake_git(*args):
+        calls.append(args)
+        if args[0] == "ls-files":
+            return "backend/trading/pounce/new.py\n"
+        if args == ("diff", "--name-only", BASE_COMMIT):
+            return "backend/chart_maps/entry_feed/x.py\n"
+        return "backend/sepa/short_term/rules.py\n"
+    monkeypatch.setattr(sys.modules[__name__], "_git", fake_git)
+    assert _protected_hits(_changed_in_sst_build()) == []
+    assert calls == [("diff", "--name-only", BASE_COMMIT, SST_LAST_COMMIT)]
 
 
 def test_protected_matcher_catches_each_kind():

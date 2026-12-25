@@ -1646,6 +1646,10 @@ A research view beside the strict 8/8 list. It never changes the strict list, th
 tabs or their regime gate, A+ gates, the scanner, trades, the broker or pushes
 (`tests/test_sst_live_unchanged.py`).
 
+2026-12-24 refix: the protected-file check (#2) diffs the fixed range `35ff3adb..74961ad1` (the SEPA Short Term
+build), not `35ff3adb..working tree`. The open-ended form went red for good once any later slice touched
+`trading/` or `chart_maps/`, and then hid a real change. Later work on protected files is guarded by its own tests.
+
 ### Locked
 
 * Eligibility (`sepa/short_term/filters.cap`, no switch) is apart from visibility (`filters.apply`, the switches).

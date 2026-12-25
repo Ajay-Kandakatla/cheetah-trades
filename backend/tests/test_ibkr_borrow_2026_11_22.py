@@ -1029,14 +1029,25 @@ def test_NEGATIVE_a_raising_borrow_pick_leaves_pick_6_as_it_was(monkeypatch):
 
 
 # ═════════════════════════════════════════════ display only
+# WIDENED 2026-12-23 (spec_CDE rev 4 §C3 "House pins", HC-C29 — OWNER'S CALL, it reverses this file's display-only pin;
+# Ajay HIS-A2 "Support them in the isolated simulator, including borrow/shortability assumptions"): the isolated Pounce
+# simulator's trading/pounce/shortability.py (off by default) reads the SAME payload(kick=False) to refuse SIMULATED
+# shorts. Exactly that one file, read-only: it never starts the worker and never fetches. Nothing else may join.
+BORROW_READERS_2026_12_23 = ["trading/pounce/shortability.py"]
+
+
 def test_NEGATIVE_display_only_nothing_in_the_trading_paths_reads_it():
     hits = []
     for sub in ("chart_maps", "push", "trading"):
         for f in (BACKEND / sub).rglob("*.py"):
             t = f.read_text(errors="ignore")
             if "ibkr_borrow" in t or "short_interest.borrow" in t or "import borrow" in t:
-                hits.append(str(f))
-    assert hits == []
+                hits.append(f.relative_to(BACKEND).as_posix())
+    assert sorted(hits) == BORROW_READERS_2026_12_23
+    for rel in hits:
+        t = (BACKEND / rel).read_text(errors="ignore")
+        assert "payload(" in t and len(re.findall(r"payload\(", t)) == len(re.findall(r"payload\(kick=False", t))
+        assert "kick_refresh" not in t and "_fetch" not in t
     assert "borrow" not in (BACKEND / "crontab").read_text().lower()
 
 
