@@ -11,6 +11,7 @@ sector graph build (the supply_demand tracker will pick it up on next refresh).
 from __future__ import annotations
 
 import logging
+import math
 from typing import Optional
 
 from watchlist import store
@@ -21,6 +22,12 @@ log = logging.getLogger("watchlist.research")
 PEER_LIMIT = 5  # how many competitors to auto-add per primary ticker
 
 
+def _null_if_nonfinite(v):
+    """NaN / ±inf → None; anything else unchanged. NaN is truthy, so a plain
+    ``if price`` check does not catch it."""
+    return None if isinstance(v, float) and not math.isfinite(v) else v
+
+
 def _yfinance_info(ticker: str) -> dict:
     try:
         import yfinance as yf
@@ -29,8 +36,12 @@ def _yfinance_info(ticker: str) -> dict:
         # Pull the most recent close as a fallback if regularMarketPrice missing
         try:
             hist = t.history(period="5d", auto_adjust=False)
-            last_close = float(hist["Close"].iloc[-1]) if not hist.empty else None
-            prev_close = float(hist["Close"].iloc[-2]) if len(hist) >= 2 else None
+            # yfinance can return a NaN Close (e.g. a session with no print); that
+            # leaves day_pct unknown (None), never NaN and never 0.
+            last_close = (_null_if_nonfinite(float(hist["Close"].iloc[-1]))
+                          if not hist.empty else None)
+            prev_close = (_null_if_nonfinite(float(hist["Close"].iloc[-2]))
+                          if len(hist) >= 2 else None)
             day_pct = ((last_close - prev_close) / prev_close * 100.0
                        if last_close and prev_close else None)
         except Exception:
@@ -40,8 +51,9 @@ def _yfinance_info(ticker: str) -> dict:
             "name": info.get("longName") or info.get("shortName"),
             "sector": info.get("sector"),
             "industry": info.get("industry"),
-            "market_cap": info.get("marketCap"),
-            "last_price": (info.get("regularMarketPrice") or last_close),
+            "market_cap": _null_if_nonfinite(info.get("marketCap")),
+            "last_price": (_null_if_nonfinite(info.get("regularMarketPrice"))
+                           or last_close),
             "day_change_pct": day_pct,
             "exchange": info.get("exchange"),
             "currency": info.get("currency"),
