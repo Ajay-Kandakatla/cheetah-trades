@@ -17,9 +17,19 @@ for outstanding mergers."
   evidence {form, accession, accepted_at (ET), accepted_at_utc, url, consideration} of the filing the status rests on,
            read only from filings accepted at or before `as_of`; None when the record has no dated filing
 
-AS-OF ONLY. A filing accepted after `as_of` is invisible: the record, its status history, its terms and its evidence are
-cut at `as_of` first. A `date` means 23:59:59 ET of that day (a list built after that close may count a filing accepted
-that evening; one accepted the next day never counts).
+AS-OF ONLY. A filing accepted after `as_of` is invisible: the record, its status history, its terms (and the terms in
+words, which live only in dated `terms_history` entries) and its evidence are cut at `as_of` first. A `date` means
+23:59:59 ET of that day (a list built after that close may count a filing accepted that evening; one accepted the next
+day never counts). A date-only string 'YYYY-MM-DD' is read exactly like that `date` [2026-12-25: before, it was read as
+00:00 UTC, i.e. 19:00 ET of the day BEFORE], both as `as_of` and as a time IN the file (`_when`: a record known from
+'2026-12-25' counts from 23:59:59 ET that day); any other `as_of` string must parse as an ISO time, or it is refused
+(ValueError). The record's UNDATED free text (its note, and evidence with no acceptance time) counts only from its
+review (`text_from`): a past as-of never serves words written later [2026-12-25].
+
+A NO-DEAL REVIEW HAS A DATE [2026-12-25]. `deal_status` says `clear_reviewed` from the review's moment on and carries
+`reviewed_on` (its ET day). A setup row may count it only when `reviewed_on` is on or after the day the row's CURRENT
+pivot was set (`review_counts(check, pivot_set_on)`, the rule the Antonacci tab already uses for its own checks); a
+row with no pivot date cannot be dated against the review, so the review does not count for it. No expiry is invented.
 
 INDEPENDENT OF PRICE. Nothing here reads a price. The price-pinned tripwire (`sepa.short_term.deals.tripwire`) and the
 "trading above terms" read (`deals.status(..., last=)`) stay separate tags.
@@ -34,6 +44,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import re
 import threading
 from datetime import date, datetime, time as dtime, timezone
 from pathlib import Path
@@ -78,6 +89,15 @@ TEXT = {
 }
 KIND_TEXT = {"cash": "cash deal pending", "stock": "stock deal pending", "mixed": "cash-and-stock deal pending",
              None: "deal form on file, terms not read"}
+# A dated no-deal review against a setup row's pivot day [2026-12-25].
+REVIEW_TEXT = "no deal found as of {d}"                       # d = the review's ET day, MM-DD (the Antonacci wording)
+REVIEW_OLDER_TEXT = "deal not checked: the review of {d} is older than the pivot set on {p}"
+REVIEW_NO_PIVOT_TEXT = "deal not checked: the review of {d} cannot be dated against this setup (no pivot date)"
+NO_PIVOT_DATE = "no pivot date"
+REVIEW_OLDER = "review older than the pivot"
+# A record that DOUBLES as a dated status change must carry it in status_history (no look-ahead) [2026-12-25].
+NEEDS_DATED_HISTORY = (TERMINATED, COMPLETED)
+_DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 # ── time (one clock for every reader) ─────────────────────────────────────────────────────────────────────────────
@@ -90,8 +110,9 @@ def _parse(s: str) -> datetime:
 
 
 def as_moment(at) -> datetime:
-    """An aware UTC moment. None → now. A `date` → 23:59:59 ET of that day. A naive datetime is read as UTC. A number is
-    epoch seconds."""
+    """An aware UTC moment. None → now. A `date` → 23:59:59 ET of that day. A date-only string 'YYYY-MM-DD' → the same
+    as that `date` (never 00:00 UTC). A naive datetime is read as UTC. A number is epoch seconds. Any other string must
+    parse as an ISO time, else ValueError (refused, never guessed)."""
     if at is None:
         return datetime.now(timezone.utc)
     if isinstance(at, datetime):
@@ -100,13 +121,21 @@ def as_moment(at) -> datetime:
         return datetime.combine(at, dtime(23, 59, 59), tzinfo=ET).astimezone(timezone.utc)
     if isinstance(at, (int, float)) and not isinstance(at, bool):
         return datetime.fromtimestamp(float(at), tz=timezone.utc)
+    if isinstance(at, str) and _DATE_ONLY.match(at.strip()):
+        return as_moment(date.fromisoformat(at.strip()))
     return as_moment(_parse(str(at)))
 
 
 def _when(s) -> Optional[datetime]:
+    """A record time (first_public_at, known_from, reviewed_at, status / terms history `at`, evidence `accepted_at`)
+    as an aware UTC moment, else None. A date-only 'YYYY-MM-DD' is the END of that ET day (23:59:59 ET, `as_moment`)
+    [2026-12-25: before, it was read as 00:00 UTC, so a record known from '2026-12-25' counted from 19:00 ET on
+    12-24]."""
     if not s:
         return None
     try:
+        if isinstance(s, str) and _DATE_ONLY.match(s.strip()):
+            return as_moment(date.fromisoformat(s.strip()))
         return _parse(str(s))
     except ValueError:
         return None
@@ -115,6 +144,22 @@ def _when(s) -> Optional[datetime]:
 def known_from(rec: dict) -> Optional[datetime]:
     """The first moment the record may count: its SEC acceptance time, else the day it was reviewed."""
     return _when(rec.get("first_public_at")) or _when(rec.get("known_from"))
+
+
+# The record's undated free text: written at its review, so never served before it [2026-12-25].
+REVIEW_TEXT_KEYS = ("note", "caveats", "method", "checked_through", "reviewed_at", "reviewed_by")
+EVIDENCE_REVIEW_KEYS = ("read",)          # on a DATED filing: who opened it, and when (the review day)
+
+
+def text_from(rec: dict) -> Optional[datetime]:
+    """The first moment the record's UNDATED free text may be served: its `note` (and caveats, method, reviewer) and
+    every evidence entry with no `accepted_at` (its `proves` words). That text was written at the review, and may name
+    later events (SGRY's "27.75 on 2026-12-24", BRZE's "definitive proxy filed 2026-11-30"), so it counts from the
+    review only: `known_from` for a record with no SEC acceptance time (the record IS the review), else the record's
+    `reviewed_at` (a date-only day = 23:59:59 ET). None = never served."""
+    if not _when(rec.get("first_public_at")):
+        return _when(rec.get("known_from"))
+    return _when(rec.get("reviewed_at"))
 
 
 def _iso_utc(t: Optional[datetime]) -> Optional[str]:
@@ -131,8 +176,12 @@ _cache: Dict[str, object] = {"key": None, "value": None}
 
 
 def validate(doc: dict) -> dict:
-    """Refuses a file a reader could misread: wrong schema, a duplicate symbol, an unknown status, or a record with no
-    moment to count from (no look-ahead)."""
+    """Refuses a file a reader could misread: wrong schema, a duplicate symbol, an unknown status, a record with no
+    moment to count from (no look-ahead). Since 2026-12-25 also: a terminated or completed record with no dated
+    status_history entry carrying that status (else the end of the deal would show before it happened); free-text
+    terms on the record itself (`consideration`: undated, it would leak later terms into an earlier as-of; the words
+    belong in a dated `terms_history` entry); a terms_history entry with no time; an `open_reads` entry that names no
+    symbol or a symbol that also has a record."""
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         raise ValueError(f"deals file: schema must be {SCHEMA!r}")
     recs = doc.get("records")
@@ -151,6 +200,20 @@ def validate(doc: dict) -> dict:
         for h in r.get("status_history") or []:
             if h.get("status") not in FILE_STATUSES or not h.get("at"):
                 raise ValueError(f"deals file: {sym} has a bad status_history entry")
+        if r.get("status") in NEEDS_DATED_HISTORY and not any(
+                h.get("status") == r["status"] and _when(h.get("at")) for h in r.get("status_history") or []):
+            raise ValueError(f"deals file: {sym} is {r['status']} with no dated status_history entry for it "
+                             f"(no look-ahead)")
+        if r.get("consideration") is not None:
+            raise ValueError(f"deals file: {sym} carries undated consideration text; put it in a dated terms_history "
+                             f"entry (no look-ahead)")
+        for t in r.get("terms_history") or []:
+            if not _when(t.get("at")):
+                raise ValueError(f"deals file: {sym} has a terms_history entry with no time")
+    for o in doc.get("open_reads") or []:
+        sym = str((o or {}).get("symbol") or "").strip().upper()
+        if not sym or sym in seen:
+            raise ValueError(f"deals file: open_reads entry {sym!r} is empty or also has a record")
     return doc
 
 
@@ -173,13 +236,26 @@ def records(doc: dict) -> Dict[str, dict]:
 
 
 def cut(rec: dict, at: datetime) -> dict:
-    """The record as it stood at `at`: status history, terms and evidence accepted later are dropped. Evidence with no
-    acceptance time stays (it counts with the record, from its own `known_from`)."""
+    """The record as it stood at `at`: status history, terms and evidence accepted later are dropped. Undated free text
+    (the note and the other `REVIEW_TEXT_KEYS`, a dated filing's `read` line, and evidence with no acceptance time)
+    counts only from the review, `text_from(rec)`; before it, those fields read None and that evidence is dropped [2026-12-25: before, it stayed
+    at every as-of, so a past read showed words about later events]."""
     r = copy.deepcopy(rec)
+    tf = text_from(rec)
+    shown = tf is not None and tf <= at
     r["status_history"] = [h for h in rec.get("status_history") or [] if _when(h.get("at")) and _when(h["at"]) <= at]
     r["terms_history"] = [t for t in rec.get("terms_history") or [] if _when(t.get("at")) and _when(t["at"]) <= at]
     r["evidence"] = [e for e in rec.get("evidence") or []
-                     if not e.get("accepted_at") or (_when(e["accepted_at"]) and _when(e["accepted_at"]) <= at)]
+                     if (shown if not e.get("accepted_at") else
+                         (_when(e["accepted_at"]) is not None and _when(e["accepted_at"]) <= at))]
+    if not shown:
+        for k in REVIEW_TEXT_KEYS:
+            if k in r:
+                r[k] = None
+        for e in r["evidence"]:
+            for k in EVIDENCE_REVIEW_KEYS:
+                if k in e:
+                    e[k] = None
     return r
 
 
@@ -216,14 +292,19 @@ def classify(fstatus: Optional[str], role: Optional[str] = None, rtype: Optional
 
 
 def consideration(rec: dict) -> Optional[str]:
-    """The terms in words, as of the cut record: its own `consideration` text, else the latest cash per share."""
-    if rec.get("consideration"):
-        return str(rec["consideration"])
-    terms = sorted(rec.get("terms_history") or [], key=lambda t: _when(t["at"]))
-    cash = _num(terms[-1].get("cash_per_share")) if terms else None
+    """The terms in words, as of the CUT record: the latest dated terms_history entry's own `consideration` text, else
+    its cash per share (and `extra`). Nothing undated is read [2026-12-25: a record-level text could carry terms
+    agreed later into an earlier as-of; the validator now refuses it]."""
+    terms = sorted((t for t in rec.get("terms_history") or [] if _when(t.get("at"))), key=lambda t: _when(t["at"]))
+    if not terms:
+        return None
+    last = terms[-1]
+    if last.get("consideration"):
+        return str(last["consideration"])
+    cash = _num(last.get("cash_per_share"))
     if cash is None:
         return None
-    extra = terms[-1].get("extra")
+    extra = last.get("extra")
     return f"${cash:.2f} per share" + (f"; {extra}" if extra else "")
 
 
@@ -245,8 +326,67 @@ def _evidence(rec: dict) -> Optional[dict]:
             "accepted_at_utc": _iso_utc(t), "url": pick.get("url"), "consideration": consideration(rec)}
 
 
+def _day(x) -> Optional[date]:
+    """A calendar day from a date, a datetime (its ET day) or an ISO string ('YYYY-MM-DD' or a time); else None."""
+    if x is None or isinstance(x, bool):
+        return None
+    if isinstance(x, datetime):
+        return as_moment(x).astimezone(ET).date()
+    if isinstance(x, date):
+        return x
+    s = str(x).strip()
+    try:
+        return date.fromisoformat(s) if _DATE_ONLY.match(s) else _parse(s).astimezone(ET).date()
+    except ValueError:
+        return None
+
+
+def review_counts(check: Optional[dict], pivot_set_on) -> dict:
+    """{counts, reviewed_on, pivot_set_on, reason, text} — may a dated no-deal review clear ONE setup row?
+
+    `check` = a `deal_status(...)` answer. Only a no-deal review is dated against the row: it counts when its ET day
+    (`reviewed_on`) is on or after `pivot_set_on`, the day the row's current pivot was set. No pivot date, or a review
+    older than the pivot → does not count (the row reads not_checked), and `text` names the review day. Any other
+    answer (a pending deal, a terminated one, an acquirer note, not_checked) is not a review: counts=None."""
+    c = check or {}
+    out = {"counts": None, "reviewed_on": None, "pivot_set_on": None, "reason": None, "text": None}
+    if c.get("file_status") != NO_DEAL_FOUND or c.get("status") != CLEAR_REVIEWED:
+        return out
+    rv = _day(c.get("reviewed_on")) or _day(c.get("known_from"))
+    pv = _day(pivot_set_on)
+    out.update(reviewed_on=rv.isoformat() if rv else None, pivot_set_on=pv.isoformat() if pv else None)
+    d = rv.strftime("%m-%d") if rv else "unknown day"
+    if rv is None:
+        out.update(counts=False, reason="review has no date", text=TEXT[NOT_CHECKED])
+    elif pv is None:
+        out.update(counts=False, reason=NO_PIVOT_DATE, text=REVIEW_NO_PIVOT_TEXT.format(d=d))
+    elif rv < pv:
+        out.update(counts=False, reason=REVIEW_OLDER, text=REVIEW_OLDER_TEXT.format(d=d, p=pv.strftime("%m-%d")))
+    else:
+        out.update(counts=True, text=REVIEW_TEXT.format(d=d))
+    return out
+
+
+def for_pivot(check: dict, pivot_set_on) -> dict:
+    """The `deal_status` answer for one setup row: a no-deal review that does not count for this row's pivot day is
+    `not_checked` (no kind, no evidence, never ready), carrying `review` = `review_counts(...)` so the row can say
+    which review it was. Anything else is returned unchanged (a copy); a counted review keeps its `text` and adds
+    `review` (whose `text` is "no deal found as of MM-DD")."""
+    out = dict(check or {})
+    rc = review_counts(out, pivot_set_on)
+    if rc["counts"] is None:
+        return out
+    out["review"] = rc
+    if rc["counts"]:
+        return out                                  # the dated words are `review.text`; `text` stays the check's
+    out.update(status=NOT_CHECKED, kind=None, evidence=None, text=rc["text"], never_ready=True)
+    return out
+
+
 def deal_status(symbol: str, as_of=None, *, doc: Optional[dict] = None) -> dict:
-    """{symbol, as_of, status, kind, file_status, role, acquirer, known_from, evidence, text, never_ready}.
+    """{symbol, as_of, status, kind, file_status, role, acquirer, known_from, reviewed_on, evidence, text,
+    never_ready}. `reviewed_on` = the ET day of a no-deal review (None otherwise); the review is not dated against a
+    pivot here (no row is known): a setup row does that with `for_pivot`.
 
     `as_of` = the moment (None = now; a `date` = 23:59:59 ET). A record not public yet at `as_of` reads `not_checked`,
     exactly as if it were absent. `doc` = an injected reviewed file (tests, studies); default the repo file."""
@@ -255,8 +395,8 @@ def deal_status(symbol: str, as_of=None, *, doc: Optional[dict] = None) -> dict:
     d = doc if doc is not None else load()
     rec = records(d).get(sym)
     out = {"symbol": sym, "as_of": _iso_utc(t), "status": NOT_CHECKED, "kind": None, "file_status": None, "role": None,
-           "acquirer": None, "known_from": None, "evidence": None, "text": TEXT[NOT_CHECKED], "never_ready": True,
-           "reviewed_at": d.get("reviewed_at")}
+           "acquirer": None, "known_from": None, "reviewed_on": None, "evidence": None, "text": TEXT[NOT_CHECKED],
+           "never_ready": True, "reviewed_at": d.get("reviewed_at")}
     kf = known_from(rec) if rec else None
     if rec is None or kf is None or kf > t:
         return out
@@ -265,11 +405,13 @@ def deal_status(symbol: str, as_of=None, *, doc: Optional[dict] = None) -> dict:
     st, kind = classify(fs, rec.get("role"), rec.get("type"))
     text = KIND_TEXT[kind] if st == PENDING_TARGET else TEXT[st]
     out.update(status=st, kind=kind, file_status=fs, role=rec.get("role"), acquirer=rec.get("acquirer"),
-               known_from=_iso_utc(kf), evidence=_evidence(r), text=text, never_ready=st in NEVER_READY)
+               known_from=_iso_utc(kf), evidence=_evidence(r), text=text, never_ready=st in NEVER_READY,
+               reviewed_on=(kf.astimezone(ET).date().isoformat() if fs == NO_DEAL_FOUND and st == CLEAR_REVIEWED
+                            else None))
     return out
 
 
 __all__ = ["deal_status", "classify", "consideration", "load", "validate", "records", "cut", "file_status",
-           "as_moment", "known_from", "STATUSES", "FILE_STATUSES", "KINDS", "NEVER_READY", "CLEAR_REVIEWED",
+           "as_moment", "known_from", "text_from", "REVIEW_TEXT_KEYS", "EVIDENCE_REVIEW_KEYS", "review_counts", "for_pivot", "REVIEW_TEXT", "NEEDS_DATED_HISTORY", "STATUSES", "FILE_STATUSES", "KINDS", "NEVER_READY", "CLEAR_REVIEWED",
            "PENDING_TARGET", "COMPLETED", "TERMINATED", "NOT_CHECKED", "CONFIRMED_CASH", "CONTESTED", "SUSPECT",
            "STOCK", "MIXED", "ACQUIRER", "NO_DEAL_FOUND", "TEXT", "KIND_TEXT", "DEALS_PATH", "ET"]

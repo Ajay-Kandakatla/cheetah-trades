@@ -1,8 +1,8 @@
 {
  "schema": "sst-deals-1",
- "reviewed_at": "2026-12-24",
+ "reviewed_at": "2026-12-25",
  "reviewed_by": "WP-4 build of SEPA Short Term: SEC EDGAR documents opened read-only with a generic client name; INV lines marked as such",
- "note": "Run scripts/sst_deal_sweep.py by hand to list new deal forms for review. Nothing writes this file but a reviewed edit.",
+ "note": "Run scripts/sst_deal_sweep.py by hand to list new deal forms for review. Nothing writes this file but a reviewed edit. 2026-12-25: the 53 market-blocked SEPA Short Term names were swept (SEC filing index + full-text search): QGEN filed as a pending cash target, 49 filed as dated no-deal reviews, A left not checked (open_reads), MOD and CART agree with the file. Free-text terms now live only in dated terms_history entries.",
  "records": [
   {
    "symbol": "BRZE",
@@ -578,7 +578,8 @@
      "at": "2026-12-09T14:17:00Z",
      "cash_per_share": 267.35,
      "extra": null,
-     "accession": "0001104659-26-135799"
+     "accession": "0001104659-26-135799",
+     "consideration": "$267.35 in cash per share, without interest (Samsung Electronics, via Santana WI Holdings Inc.)"
     }
    ],
    "evidence": [
@@ -601,7 +602,6 @@
    ],
    "note": "Pending. Modine renamed Modexus Solutions in November 2026; ticker still MOD. A press release before the first SEC filing is reported by secondary sources only (not on file); the record counts from the SEC acceptance (HIS CALL).",
    "reviewed_at": "2026-12-24",
-   "consideration": "$267.35 in cash per share, without interest (Samsung Electronics, via Santana WI Holdings Inc.)",
    "reviewed_by": "2026-12-24 deal-evidence read: EDGAR index pages and documents opened read-only; times are the index page 'Accepted' field, equal to data.sec.gov acceptanceDateTime"
   },
   {
@@ -628,7 +628,8 @@
      "at": "2026-10-29T11:21:00Z",
      "cash_per_share": 65.0,
      "extra": "holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 share; no valid election = $65.00 cash; stock capped at 25% of the total, excess stock elections paid in cash pro rata",
-     "accession": "0001792789-26-000062"
+     "accession": "0001792789-26-000062",
+     "consideration": "$65.00 per share; holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 DoorDash share; no valid election = $65.00 cash; stock capped at 25% of the total"
     }
    ],
    "evidence": [
@@ -657,10 +658,1584 @@
      "read": "2026-12-24: document and index page opened on SEC EDGAR"
     }
    ],
-   "note": "Pending mixed cash-and-stock deal (at least 75% cash). Blocks as a pending target [his answer 4, 2026-12-24]. first_public_at = the EARLIEST SEC acceptance found: DoorDash's 8-K, 71 minutes before Instacart's own 8-K (08:32:02 ET).",
+   "note": "Pending mixed cash-and-stock deal (at least 75% cash). Blocks as a pending target [his answer 4, 2026-12-24]. first_public_at = the EARLIEST SEC acceptance found: DoorDash's 8-K, 71 minutes before Instacart's own 8-K (08:32:02 ET). 2026-12-25: the deal sweep's first deal filing seen was the DoorDash 425 at 07:28:55 ET; the record keeps the earlier DoorDash 8-K 0001792789-26-000062 at 07:21 ET (safer, earlier).",
    "reviewed_at": "2026-12-24",
-   "consideration": "$65.00 per share; holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 DoorDash share; no valid election = $65.00 cash; stock capped at 25% of the total",
    "reviewed_by": "2026-12-24 deal-evidence read: EDGAR index pages and documents opened read-only; times are the index page 'Accepted' field, equal to data.sec.gov acceptanceDateTime"
+  },
+  {
+   "symbol": "AJG",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Fresh filing list (newest 2026-12-23): no 8-K 1.01, no target-type form. No 'merger agreement' text in its 2026 8-Ks. Other companies' merger forms naming it are for Baldwin and Accelerant deals (hits not opened). Filing bodies not opened: sec.gov/Archives returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "BAX",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-03. No DEFM14A/PREM14A, SC TO-T, SC 14D9, 425 or S-4 since 2026-01-01. Zero hits for 'to be acquired by', 'unsolicited proposal', 'proposal to acquire' (this query errored in the first pass, now ran clean), 'offer to acquire', 'take-private', 'strategic alternatives'. Tender/merger/S-4 filings by others that mention Baxter have other companies as registrant. 'Agreement and plan of merger' hits are only the 10-K and annual report. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "BBIO",
+   "cik": "0001743881",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001743881&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-15",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-15",
+   "caveats": "RECHECK: no missed deal. EDGAR filing list and full-text search show no 425, SC TO, 14D9, DEFM/PREM14A or merger 8-K for it since 2026-01-01; name hits are other companies' filings (Apellis, Arcellx, Crinetics). Sweeper's 1.01 8-K reads (Jan 21, May 8, Jul 2, Aug 17: notes, ATM, preferred, KKR secondary) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CCK",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-11-03. One 8-K 1.01 (2026-03-23); 'merger agreement' and 'Merger Sub' get no hits in its 2026 8-Ks. The credit-refinancing description is the first sweep's, not re-read. S-4/A is filed by Crown itself. Other merger forms naming it belong to Sealed Air, Ultralife and Enzon. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CURB",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-11-16. No target-side deal form since 2026-01-01; zero hits for 'agreement and plan of merger', 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. The 2026-08-18 8-K (1.02/3.03) matches 'SITE Centers' but not 'merger'. The 2026-08-14 SCHEDULE 13D/A matches 'Otto' and has no hit for 'merger', 'acquire' or 'proposal'. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CUZ",
+   "cik": "0000025232",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000025232&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-02",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-02",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; name hits are Kennedy-Wilson's proxy. Sweeper's 1.01 8-K reads (Feb 20, Apr 1: senior notes, credit facility) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CVSA",
+   "cik": "0000730464",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000730464.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-11-19",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-11-19",
+   "caveats": "Formerly Adtalem (ATGE). Recheck: no target form on its 2026 list and no 'merger agreement' text in its 2026 filings; searches on 'Covista' found no bidder. The 1.01 8-Ks (Mar 3, Sep 23) also carry item 2.03 (debt); their text is still unread by either pass (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CWST",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-12-04. One 8-K 1.01/2.03 (2026-04-22); the equipment-lease description is the first sweep's, not re-read. No merger-agreement text in its 8-Ks, no target-type form. Only outside merger proxy naming it is Enviri's. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "CXT",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-01. No target-side deal form and no 8-K item 1.01 in 2026. 'Agreement and plan of merger' hits only the 10-K; 'to be acquired by' hits only a 10-K exhibit (EX-10.1), context not read. First pass read Crane NXT as ACQUIRER of Antares Vision (tender-offer hits), so not a target. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "DFTX",
+   "cik": "0001813814",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001813814&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-17",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-17",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01, and no hits on the name in others' deal filings. Formerly MindMed (old name not searched separately; the CIK search covers its own filings). Sweeper's 1.01 8-K read (Jun 24: share offering) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "ECL",
+   "cik": "0000031462",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000031462.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-23",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-23",
+   "caveats": "ACQUIRER, not target, per first sweep: Frigeo Holdings LLC, from KKR (8-K 0001104659-26-043821; text not re-read, 403). Recheck: no 425, SC TO, 14D9 or DEFM/PREM14A on its 2026 list; name searches found no filing with Ecolab as target.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "ELVN",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. 8-K 1.01 (2026-06-12) matches 424B5 offering prospectuses of 2026-06-11/12. No merger-agreement text in 2026 8-Ks, no target-type form. S-4s and proxies naming it are filed by other companies (Gazelle Parent, Sonic Holdco, InMed, Boundless, Skye, Synlogic); hits not opened. Two June 13D/As not opened. Bodies blocked (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "EW",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-11. No target-side deal form. 'Agreement and plan of merger' hits are only periodic/annual reports, which the first pass tied to JenaValve (Edwards as ACQUIRER). Zero hits for 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. S-4/As by others naming Edwards belong to Boston Scientific and Pulmatrix. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "EXEL",
+   "cik": "0000939767",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000939767&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-11-09",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-11-09",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form and no 1.01 8-K since 2026-01-01; name hits are other companies' deals (Generation Bio, Apellis, Senti). Sweeper's Sep 11 8.01 read (FDA review extension) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "EXPD",
+   "cik": "0000746515",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000746515.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-17",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-17",
+   "caveats": "Recheck: no target form and no 8-K item 1.01 on its 2026 list; no merger-agreement or tender-offer text since June; no outside filing found about acquiring it. 8-K item 8.01 of 2026-11-03 = dividend per first sweep, not re-read.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "EXPO",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-11-25. No 8-K 1.01, no target-type form, no merger text in its 8-Ks. 'Exponent, Inc.' gets zero hits in others' 425, SC TO-T, SC 14D9, DEFM14A, PREM14A and S-4. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "EXR",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-08. No target-side deal form, and no tender, 425 or S-4 by anyone else names Extra Space Storage. 'Agreement and plan of merger' hits are only periodic/annual reports (Life Storage, older deal, EXR as ACQUIRER per first pass). Zero hits for 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "FAST",
+   "cik": "0000815556",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000815556&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-10-19",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-10-19",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; name hits are Distribution Solutions Group's proxy. Sweeper's 1.01 8-K read (Jun 23: credit agreement) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "FCN",
+   "cik": "0000887936",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000887936.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-22",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-22",
+   "caveats": "Recheck: no target form on its 2026 list and no merger-agreement text in its filings; no outside filing found about acquiring it. Both 1.01 8-Ks (2026-03-18 and 2026-07-01) also carry item 2.03 (debt); the March one was not in the first note. July = credit facility per first sweep; neither text re-read.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "FTRE",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-11-24. No 8-K 1.01, no target-type form; 'merger agreement' and 'unsolicited' get no hits in its 8-Ks. Zero hits in others' 425, SC TO-T, SC 14D9, DEFM14A, PREM14A and S-4. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "GPN",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld, one item to read by hand. Latest filing on list is the 2026-11-20 SCHEDULE 13D (0001193125-26-470458, GTCR holder). It contains the phrase 'proposal to acquire', but also 'standstill', 'lock-up', 'plans or proposals' and 'Worldpay'; 'standstill' is also in exhibits of the 2026-01-12 Worldpay closing 8-K. This looks like standstill wording from the Worldpay deal, NOT a bid, but that is an inference: text not read. 'Take private' and 'extraordinary corporate transaction' have zero hits. No target-side deal form, no 'agreement and plan of merger' or 'strategic alternatives' hit. GPN was the ACQUIRER of Worldpay. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "HALO",
+   "cik": "0001159036",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001159036&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-10",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-10",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01. Sweeper recorded it as ACQUIRER of Elektrofi, not a target. Its 1.01 8-K read (Sep 22: $1.5B convertible notes) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "HURN",
+   "cik": "0001289848",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001289848.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-17",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-17",
+   "caveats": "Recheck: no target form and no 8-K item 1.01 or 8.01 on its 2026 list; no merger-agreement text in its filings; no outside filing found about acquiring it.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "IDXX",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-12-03 (8-K 8.01). No 8-K 1.01, no target-type form, no merger text in its 8-Ks. Only outside merger form naming it is Cyclerion's S-4. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "IEX",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-15. No target-side deal form, by IDEX or by others naming 'IDEX Corporation'. Zero hits for 'agreement and plan of merger', 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. Only 8-K 1.01 (2026-09-03) is paired with item 2.03 (debt). Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "ILMN",
+   "cik": "0001110803",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001110803&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-08",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-08",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; 425 name hits are filed under Standard BioTools, Personalis and Aethlon, not Illumina. Also has a Jan 30 8-K with item 2.01, not opened. Sweeper's 1.01 8-K reads (Aug 13, Oct 13: credit agreement, commercial paper) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "LIVN",
+   "cik": "0001639691",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001639691.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-16",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-16",
+   "caveats": "Recheck: no target form and no 8-K item 1.01 or 8.01 on its 2026 list; no merger-agreement text in its filings; no outside filing found about acquiring it. 8-K of 2026-12-14 = board change per first sweep, not re-read.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MANE",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. 8-K 1.01/3.02 (2026-05-01) fits a securities sale; warrant details are the first sweep's. No hits for 'merger agreement' or 'strategic alternatives' in 8-Ks, no target-type form. Only outside S-4 naming it is Werewolf's. Schedule 13D/As through 2026-11-13 still not opened, so holder intentions are unchecked. Bodies blocked (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MEDP",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-02. No target-side deal form, by Medpace or by others naming it; no 8-K item 1.01 in 2026. Zero hits for 'agreement and plan of merger', 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. The 2026-09-28 SCHEDULE 13D/A has no hit for 'proposal', 'merger' or 'going private'. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "META",
+   "cik": "0001326801",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001326801&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-23",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-23",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; name hits are other companies' deals (Roku, ProCap, Eagle Nuclear). Sweeper's 1.01 8-K reads (Oct 21, Oct 29: founder agreement/recapitalization, securities offerings) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MMM",
+   "cik": "0000066740",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000066740.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-11-09",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-11-09",
+   "caveats": "Recheck: no target form on its 2026 list; no 'merger agreement' text in its filings; no outside filing found about acquiring it. The 1.01 8-Ks of May 6 and Aug 19 also carry item 2.03 (debt). Per first sweep, not re-read (403): 1.01 8-K of 2026-11-03 = PFAS settlement; 25-NSE of 2026-11-09 = 1.500% Notes due 2026, not the stock.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MO",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. Newest filing 2026-10-29. One 8-K 1.01 (2026-10-09); the credit-extension description is the first sweep's, not re-read. No merger text in its 8-Ks, no target-type form. Outside merger forms naming it belong to WaFd and Churchill SPACs. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MRSH",
+   "cik": "0000062709",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000062709&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-15",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-15",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; the hits shown on 'Marsh' are other companies' proxies. The Sep 21 25-NSE (0000876661-26-000777) is still unopened, so which security it delists is unknown; no deal filing accompanies it. Sweeper's 1.01 8-K read (Jun 4: revolver) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MSCI",
+   "cik": "0001408198",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001408198.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-08",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-08",
+   "caveats": "Recheck: no target form on its 2026 list; no merger-agreement text in its filings; no outside filing found about acquiring it. Its only 1.01 8-K (2026-01-28) = BlackRock index licence per first sweep, not re-read.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "MTD",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees, with one correction of coverage: other companies' merger forms do name it (Waters 425s, a Pacira tender offer, a Pulmatrix S-4), but each has a different subject company. Hits not opened. No 8-K 1.01, no target-type form, no merger text in its 8-Ks. Newest filing 2026-12-14. Bodies blocked (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "PFGC",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-11. No target-side deal form; zero hits for 'agreement and plan of merger', 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. Both 2026-02-09 8.01 8-Ks match a senior-notes offering. The 2026-08-20 8-K (5.02/8.01) has no hit for 'merger', 'US Foods' or 'clean team'; its 8.01 subject was not identified. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "QGEN",
+   "cik": "0001015820",
+   "role": "target",
+   "type": "cash",
+   "cash_per_share": null,
+   "acquirer": "Crown NL Bidco B.V. (EQT XI Investments and CPP Investment Board Europe among filing persons)",
+   "agreement_date": null,
+   "first_public_at": "2026-10-21T22:11:13Z",
+   "status": "confirmed_cash",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-10-21T22:11:13Z",
+     "status": "confirmed_cash",
+     "accession": "0000950103-26-015981",
+     "why": "SC14D9C: tender offer, business combination agreement, EUR 46.50 cash per share (Crown NL Bidco)"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-10-21T22:11:13Z",
+     "cash_per_share": null,
+     "extra": "terms are in EUR; not compared with the USD last price",
+     "accession": "0000950103-26-015981",
+     "consideration": "EUR 46.50 cash per share"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "SC14D9C",
+     "accession": "0000950103-26-015981",
+     "url": "https://www.sec.gov/Archives/edgar/data/1015820/000095010326015981/dp255365_sc14d9c.htm",
+     "accepted_at": "2026-10-21T22:11:13Z",
+     "proves": "tender offer, business combination agreement: EUR 46.50 cash per share; bidder Crown NL Bidco B.V. (EQT XI Investments and CPP Investment Board Europe among filing persons)",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search); checked through 2026-11-06. Caveat: RECHECK: form, accession and acceptance time confirmed from EDGAR filing data (22:11:13 UTC). Full-text search finds 46.50, Crown NL Bidco, Business Combination Agreement and BaFin in this filing; filing itself not re-opened (www.sec.gov 403), so EUR/cash wording, agreement date and the EQT/CPP names rest on the sweeper. No SC TO-T, full 14D9 or termination on QIAGEN's or the bidder's list; the Nov 6 6-K exhibit still contains \"has not yet commenced\". A later step filed only in Germany would not show."
+    }
+   ],
+   "note": "Pending tender offer. Terms are EUR 46.50 cash per the sweep (the task text said $46.50; the sweep's source text says EUR): no USD cash per share is filed, so the 'trading above terms' read is not made. Agreement date not on file.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "SIGI",
+   "cik": "0000230557",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0000230557.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-11-10",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-11-10",
+   "caveats": "Recheck: no target form and no 8-K item 1.01 or 8.01 on its 2026 list; no merger-agreement text in its filings; no outside filing found about acquiring it.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "SMA",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees, not a target on its filing list. 8-K 1.01s on 2026-02-18 and 2026-03-19 carry no merger-agreement hit. 'Agreement and Plan of Merger' appears only in Aug and Nov earnings exhibits; an S-4 naming it is by Strategic Storage Trust VI. Public Storage S-4 and National Storage proxy also name it but are filed under those companies. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "SNX",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-16. No target-side deal form. 'Agreement and plan of merger' hits only the 2026-06-29 424B7 prospectus (context not read). Zero hits for 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. S-4/As by others naming TD SYNNEX are SPAC deals for EigenQ and Agility Robotics. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "SPGI",
+   "cik": "0000064040",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000064040&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-03",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-03",
+   "caveats": "RECHECK: no missed deal found. The only deal-type form since 2026-01-01 is its own Jul 9 S-4, co-filed with a Standard & Poor's subsidiary; sweeper read it as a note exchange. The name appears in 72 other-company deal documents; only the top 9 were looked at, all other companies. Sweeper's 1.01 8-K reads (Jul 2 Mobility Global spin-off, Nov 18 senior notes) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "SPHR",
+   "cik": "0001795250",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001795250.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-11-13",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-11-13",
+   "caveats": "Recheck: no 425, SC TO, 14D9, 13E-3 or DEFM/PREM14A on its 2026 list; no filing found naming it as a target. The 1.01 8-K of 2026-02-03 also carries item 2.03 (debt); not in the first note, text unread (403). First sweep read the four 2026 13D/As and the 2026-10-27 8-K and reported no bid; I could not re-read them.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "STE",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "ACQUIRER of Xodus Medical, not a target. 8-K 1.01 accepted 2026-10-13; completion 8-K 2.01 accepted 2026-12-09. Price terms are the first sweep's, not re-read. The search that failed earlier now works: STERIS is named in merger proxies of Avanos, Masimo and Sanara, not as their filer. No target-type form for STE. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "TFX",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld; keep on WATCH (activist Irenic). Latest filing on list 2026-11-16. No target-side deal form, by Teleflex or by others naming it. Zero hits for 'agreement and plan of merger', 'to be acquired by', 'offer to acquire', 'proposal to acquire', 'take-private', 'exploring a sale'. 'Potential acquirers' appears only in the 2026-03-27 press release about Irenic (0000096943-26-000036); 'strategic alternatives' recurs in 10-Qs through 2026-11-05. The 2026-08-03 item 2.01 is a divestiture BY Teleflex per first pass. The 2026-08-07 8.01 8-K was not characterised. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "USFD",
+   "cik": "0001665918",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001665918&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-09",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-09",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form or merger 8-K since 2026-01-01; name hits are Farmer Brothers' proxy. Sweeper's 1.01 8-K reads (Jun 2, Oct 2: ABL and term loan amendments) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "VEEV",
+   "cik": "0001393052",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001393052.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-21",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-21",
+   "caveats": "Recheck: no target form and no 8-K item 1.01 on its 2026 list; no merger-agreement text in its filings; no outside filing found about acquiring it. 8-K item 8.01 of 2026-01-05 = buyback per first sweep, not re-read.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "WEC",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck agrees. One 8-K 1.01 (2026-08-18); the power-purchase description is the first sweep's. 'Merger' in 2026 8-Ks appears only in 2026-11-04 exhibits 1.1, 4.1 and 4.2 (securities-offering exhibit types). Outside merger forms naming it belong to Dominion/NextEra, AES and Puget. No target-type form. Bodies not opened (403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "WM",
+   "cik": null,
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": null,
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-24",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-24",
+   "caveats": "Recheck upheld. Latest filing on list 2026-12-11 (8-K/A, no deal item codes). No target-side deal form. 'Agreement and plan of merger' hits only the 10-K and annual report (Stericycle, older deal, WM as ACQUIRER per first pass). Zero hits for 'to be acquired by', 'unsolicited proposal', 'proposal to acquire'. S-4/PREM14A/DEFM14A search for 'Waste Management' returned 51 hits, a common phrase; only the first 6 were looked at, none with WM as registrant. Basis: EDGAR submissions API + full-text search; documents not opened (www.sec.gov 403).",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "XMTR",
+   "cik": "0001657573",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001657573&type=&dateb=&owner=include&count=100",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-16",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-16",
+   "caveats": "RECHECK: no missed deal. Filing list and full-text search show no target-side deal form and no 1.01 8-K since 2026-01-01; the one name hit is Thermon's proxy. Sweeper's Nov 5 8.01 read (convertible note redemption) not re-opened: www.sec.gov returned 403.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  },
+  {
+   "symbol": "ZBH",
+   "cik": "0001136869",
+   "role": "unknown",
+   "type": null,
+   "cash_per_share": null,
+   "acquirer": null,
+   "agreement_date": null,
+   "first_public_at": null,
+   "known_from": "2026-12-25T06:14:53Z",
+   "status": "no_deal_found",
+   "terminated_at": null,
+   "status_history": [],
+   "terms_history": [],
+   "evidence": [
+    {
+     "form": "review",
+     "accession": null,
+     "url": "https://data.sec.gov/submissions/CIK0001136869.json",
+     "accepted_at": null,
+     "proves": "no target-side deal filing found; filing list checked through 2026-12-14",
+     "read": "2026-12-25 deal sweep (SEC filing index + full-text search)"
+    }
+   ],
+   "method": "SEC filing index + full-text search",
+   "checked_through": "2026-12-14",
+   "caveats": "Recheck: no target form on its 2026 list; no outside filing found about acquiring it. The 1.01 8-Ks of Jun 29 and Nov 12 both carry item 2.03 (debt). Per first sweep, not re-read (403): merger-agreement text in its 10-Qs concerns businesses ZBH bought (10-Q read in part only); 25-NSE of 2026-12-14 = 2.425% Notes due 2026, not the stock.",
+   "note": "Dated no-deal review. It clears a setup row only when dated on or after the day that row's pivot was set; no expiry is set.",
+   "reviewed_at": "2026-12-25",
+   "reviewed_by": "2026-12-25 deal sweep of the 53 market-blocked SEPA Short Term names: EDGAR submissions lists (data.sec.gov) and EDGAR full-text search, read-only with a generic client name; documents on www.sec.gov returned 403 and were not opened unless the caveat says so"
+  }
+ ],
+ "open_reads": [
+  {
+   "symbol": "A",
+   "status": "not_checked",
+   "form": "8-K",
+   "items": "5.01",
+   "filed": "2026-04-03",
+   "accession": "0001193125-26-142101",
+   "url": "https://data.sec.gov/submissions/CIK0001090872.json",
+   "found": "2026-12-25 deal sweep (SEC filing index + full-text search)",
+   "why": "Needs a manual read: an 8-K tagged item 5.01 (change in control) nobody could open (www.sec.gov 403). Not filed as a no-deal review until it is read.",
+   "sweep_note": "Recheck: no target form (425, SC TO, 14D9, DEFM/PREM14A) on its 2026 list; name searches found no bidder. CAVEAT: an 8-K of 2026-04-03 (0001193125-26-142101) is tagged item 5.01 (change in control). The first sweep did not mention it and I could not open it (www.sec.gov returned 403). Full-text search shows no merger-agreement text in any 2026 Agilent filing, so a real deal looks unlikely, but read it by hand. S-4 = own notes exchange per first sweep, not re-read."
   }
  ]
 }

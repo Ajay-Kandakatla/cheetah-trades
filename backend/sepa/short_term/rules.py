@@ -502,10 +502,16 @@ _F1 = _rule(
     notes=["Strict 8/8 is not changed: a warning chip only, joined in the browser. The template, is_candidate, "
            "lists and counts stay byte-identical.",
            "A terminated deal is eligible again from that filing; the deal-gap day may not supply a power-play run.",
-           "The deal status is read as of the list's day and never from a price: clear_reviewed (a dated no-deal "
-           "review, or the name is the acquirer: a note only), pending_target (cash, stock, mixed, or terms not "
-           "read), completed, terminated, not_checked. A filing accepted after that day is not seen "
-           "(sepa/deal_status.py, shared with Dual Momentum and Antonacci).",
+           "The deal status is read when the list is served (live: at each request, not when the list was built), "
+           "or at the list's day (23:59:59 ET) when the list is fixed to a past day, and never from a price: "
+           "clear_reviewed (a dated no-deal review, or the "
+           "name is the acquirer: a note only), pending_target (cash, stock, mixed, or terms not read), completed, "
+           "terminated, not_checked. A filing accepted after that moment is not seen (sepa/deal_status.py, shared "
+           "with Dual Momentum and Antonacci).",
+           "2026-12-25: a dated no-deal review clears a row only when it is dated on or after the day the row's "
+           "current pivot was set; an older review, or a row with no pivot date (the power-play and cheat rows "
+           "store none), reads 'deal not checked' and names the review day. A cleared row reads 'no deal found as "
+           "of' the review day. No expiry is set.",
            "Skipping the last month is not a fix for an outstanding merger [his answer 4, 2026-12-24]: the deal "
            "record decides, not a momentum window.",
            "Seen 2026-12-24: MOD (Samsung, $267.35 cash, SEC acceptance 2026-12-09 09:17 ET) and CART (DoorDash, "

@@ -61,8 +61,10 @@ def _row(reply, sym, rule):
 
 
 def _cleared():
-    """MOD and CART with a dated no-deal review: the geometry alone, as the deployed list read them."""
-    recs = [{"symbol": s, "status": D.NO_DEAL_FOUND, "role": "unknown", "known_from": "2026-12-01T00:00:00Z",
+    """MOD and CART with a record that never blocks: the geometry alone, as the deployed list read them. [2026-12-25: an
+    acquirer note, not a dated no-deal review: a review clears a row only from the day its pivot was set, and MOD's
+    SST-PP row stores no pivot date, so a review could not clear it (tests/test_deal_sweep_2026_12_25.py).]"""
+    recs = [{"symbol": s, "status": D.ACQUIRER, "role": "acquirer", "known_from": "2026-12-01T00:00:00Z",
              "evidence": []} for s in NAMES]
     return {"schema": D.SCHEMA, "reviewed_at": "2026-12-24", "records": recs}
 

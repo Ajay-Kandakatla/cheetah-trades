@@ -26,8 +26,9 @@ setups"]: when the earliest cross belongs to an EARLIER window (not `current`) a
 (`crossed_and_lost`, or `stop_broken` after the cross), it no longer decides the row. It is kept in a separate
 `prior_breakouts` list — {rule, pivot, stop, window_end, first_cross, outcome: crossed_and_lost | stopped, failed_on}
 — and every window that first crossed on that same session (the same break) leaves the candidates; the rest are
-judged again by the same rule, so the row's state describes the FRESH setup. Every earlier window whose break failed
-on or after the winner's start (and, when the winner has crossed, before its own cross) is listed too, even behind an older cross that
+judged again by the same rule, so the row's state describes the FRESH setup. Every earlier window whose break BROKE
+(its first cross) on or after the winner's start (for SST-MO: the last month's start) and has since failed (and, when
+the winner has crossed, broke before its own cross) is listed too, even behind an older cross that
 still holds (`_later_failed`, fix 2026-12-24 late night: CBOE SST-CH-MID 2026-08-03 read Ready). History only: an entry never makes a
 row Ready or Buy-ready and never hides a fresh setup. An earlier cross still holding (`crossed`) keeps the row
 crossed / extended: that is no fresh setup. The current window's own failed cross stays its state (Watch). Every
@@ -417,8 +418,9 @@ def _later_failed(kept: list, got: tuple, prior: list, b: Bars, rule: Optional[s
     """[fix 2026-12-24 late night] `_pick` records a failed break only when it is the EARLIEST cross. When an older
     cross still holds, `_pick` goes to the windows that start after it and never sees a later look-back window whose
     break failed inside the winner's span (CBOE SST-CH-MID 2026-08-03). Every earlier (not current) window whose break
-    failed on or after the winner's start joins `prior` (round 3: for a crossed winner, only breaks before its own
-    cross; a break failing after a still-holding cross does not hold it): one entry per cross
+    BROKE (its first cross) on or after the winner's start (for SST-MO: the last month's start) and has since failed
+    joins `prior` (round 3: for a crossed winner, only breaks before its own cross; a break failing after a
+    still-holding cross does not hold it): one entry per cross
     session (the tie rule: the window that ended last before the break), sorted by the break, so the hold sees it."""
     s0 = int(got[0]["start"])
     e0 = got[1]["first_cross_i"]

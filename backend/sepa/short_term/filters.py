@@ -173,7 +173,10 @@ def cap(row: dict, deal: Optional[dict], regime, spread: Optional[dict] = None) 
             txt += f" ({deal['last_vs_terms_pct']:+.1f}% vs terms)"
         add(_DEAL_CODE[dst], txt)
     elif dst == D.NOT_CHECKED:
-        add(C_UNCHECKED, D.ROW_TEXT[D.NOT_CHECKED])
+        # A no-deal review that does not count for this row's pivot day names its day [2026-12-25, `deals.for_row`].
+        rt = (deal or {}).get("row_text")
+        add(C_UNCHECKED, rt if isinstance(rt, str) and rt.startswith(D.ROW_TEXT[D.NOT_CHECKED])
+            else D.ROW_TEXT[D.NOT_CHECKED])
         if ((deal or {}).get("tripwire") or {}).get("fired"):
             add(C_TRIP, D.TRIPWIRE_TEXT)
 

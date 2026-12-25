@@ -13,7 +13,10 @@ STATUSES (spec §2.2; the status word of the reviewed file)
   stock / mixed             a pending STOCK or MIXED cash-and-stock deal for this name as the target → never Ready or
                             Buy-ready, shown in Watch [his answer 4, 2026-12-24: pending targets are blocked whatever
                             the consideration; CART, DoorDash, at least 75% cash]. Before 2026-12-24 a note only.
-  acquirer / no_deal_found  a note only (the name is not a target, or a dated review found no deal).
+  acquirer / no_deal_found  a note only (the name is not a target, or a dated review found no deal). A no-deal review
+                            clears a setup row only when dated on or after the day that row's current pivot was set
+                            (`for_row`; a row with no pivot date cannot be dated against it): else the row reads
+                            not_checked, and its text names the review day [2026-12-25].
   completed                 the deal closed → never Ready or Buy-ready.
   terminated                eligible again from that filing; the deal-gap day may not supply a power-play run.
   not_checked               not in the file (or not public yet at `at`). Never Ready or Buy-ready either [his answer 4:
@@ -75,6 +78,9 @@ CHIP_TEXT = {
     CONFIRMED_CASH: "⚠ Pending cash deal",
     CONTESTED: "⚠ Pending cash deal, trading above terms",
     SUSPECT: "Deal form on file, terms not confirmed",
+    STOCK: "⚠ Pending stock deal",                      # 2026-12-25: a pending target of any kind gets the warning
+    MIXED: "⚠ Pending cash-and-stock deal",             # CART (DoorDash) on a strict card, like MOD
+    COMPLETED: "⚠ Deal completed",
 }
 BASIS_FILE = "reviewed file"
 BASIS_ABOVE_TERMS = "last price above the cash terms"
@@ -155,9 +161,32 @@ def status(sym: str, at=None, *, last: Optional[float] = None, doc: Optional[dic
     return out
 
 
+def for_row(st: dict, row: dict) -> dict:
+    """`status(...)` for ONE setup row [2026-12-25]. A no-deal review counts for the row only when dated on or after
+    the day the row's current pivot was set (`row.facts.pivot_set_on`, `sepa.deal_status.review_counts`). When it does
+    not (no pivot date, or the review is older), the row reads `not_checked`: no evidence, its `check` not_checked,
+    and `row_text` names the review day. When it does, `row_text` = "no deal found as of MM-DD". Every other status is
+    returned as it is (a copy). The per-symbol answer `status(...)` itself never changes."""
+    out = dict(st or {})
+    if out.get("status") != NO_DEAL_FOUND:
+        return out
+    pv = (row.get("facts") or {}).get("pivot_set_on")
+    chk = DS.for_pivot(out.get("check") or {}, pv)
+    rc = chk.get("review") or DS.review_counts(out.get("check"), pv)
+    out["check"], out["review"] = chk, rc
+    if rc.get("counts"):
+        out["row_text"] = rc["text"]
+        return out
+    out.update(status=NOT_CHECKED, basis=None, evidence=[], row_text=rc.get("text") or ROW_TEXT[NOT_CHECKED],
+               chip=None)
+    return out
+
+
 def public(at=None, *, last_by_symbol: Optional[Dict[str, float]] = None, doc: Optional[dict] = None) -> dict:
     """The deals endpoint body: every record as it stood at `at`, with terms and the last price against them, and the
-    strict-card chip. Records not yet public at `at` are left out."""
+    strict-card chip. Records not yet public at `at` are left out. The note and any evidence with no acceptance time
+    are the review's words: before the review (`sepa.deal_status.text_from`) the note reads None and that evidence is
+    left out, so a past as-of never shows words about later events [2026-12-25]."""
     d = doc if doc is not None else load()
     lb = {str(k).upper(): v for k, v in (last_by_symbol or {}).items()}
     rows = []
@@ -220,7 +249,7 @@ def tripwire(frame) -> dict:
     return out
 
 
-__all__ = ["status", "public", "load", "tripwire", "as_moment", "known_from", "gap_day", "STATUSES", "FILE_STATUSES",
+__all__ = ["status", "for_row", "public", "load", "tripwire", "as_moment", "known_from", "gap_day", "STATUSES", "FILE_STATUSES",
            "BLOCKING", "NOTE_ONLY", "CONFIRMED_CASH", "CONTESTED", "SUSPECT", "STOCK", "MIXED", "ACQUIRER", "COMPLETED",
            "NO_DEAL_FOUND", "TERMINATED", "NOT_CHECKED", "ROW_TEXT",
            "TRIPWIRE_TEXT", "CHIP_TEXT", "DEALS_PATH"]

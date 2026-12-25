@@ -14,7 +14,8 @@ TWO HALVES
               `read(closed, ctx)`; Broken Trend's `read`; the price-pinned tripwire. An empty price read for a
               non-empty universe RAISES (an error state, never "0 names").
   serve(...)  the light part, per request: the deal record as of now (`deals.status`, with its as-of, price-free
-              `check` from `sepa.deal_status`), eligibility (`filters.cap`, no switch), the market state, visibility
+              `check` from `sepa.deal_status`; a dated no-deal review counts for a row only when it is on or after the
+              day that row's pivot was set, `deals.for_row` [2026-12-25]), eligibility (`filters.cap`, no switch), the market state, visibility
               (`filters.apply`, the switches), "Also in". Switching a filter never rebuilds. A row the detector called
               Ready or Buy-ready whose deal is NOT CHECKED is a Watch row flagged `needs_deal_check` (the page's "Needs
               a deal check" fold), never Ready [his answer 4, 2026-12-24]; the reply counts them.
@@ -447,7 +448,9 @@ def current_regime() -> str:
 
 def serve(entry: dict, *, switches: Optional[dict] = None, regime=None, regime_fn: Optional[Callable] = None,
           now: Optional[datetime] = None, deals_doc: Optional[dict] = None, quotes: Optional[dict] = None) -> dict:
-    """The reply. Light: deals as of now (or the build's as-of day), caps, the market state, the switches."""
+    """The reply. Light: deals as of now (or the build's as-of day), caps, the market state, the switches. A row's deal
+    is `deals.for_row(status, row)`: a no-deal review older than the row's pivot day, or on a row with no pivot date,
+    reads not_checked (the "Needs a deal check" fold)."""
     reg = F.regime_state(regime if regime is not None else (regime_fn or current_regime)())
     dd = deals_doc if deals_doc is not None else D.load()
     at = date.fromisoformat(entry["as_of_fixed"]) if entry.get("as_of_fixed") else (now or datetime.now(timezone.utc))
@@ -461,7 +464,7 @@ def serve(entry: dict, *, switches: Optional[dict] = None, regime=None, regime_f
             d = D.status(sym, at, last=row.get("last_close"), doc=dd)
             d["tripwire"] = (entry.get("names") or {}).get(sym, {}).get("tripwire")
             deal_of[sym] = d
-        d = deal_of[sym]
+        d = D.for_row(deal_of[sym], row)       # a no-deal review counts only from this row's pivot day [2026-12-25]
         if d["status"] == D.TERMINATED and _gap_in_run(row, d.get("gap_day")):
             dropped_gap += 1
             continue
