@@ -139,6 +139,22 @@ ATR20 is at row 20 and the first ATR40 at row 40 (rows counted from 0). The pape
 every fixture ETF, taken before the fix, still match. Dot's fixture now gives `keltner_up` None in the ATR form; the
 paper form still gives 100.322764672521. Tests: `backend/tests/test_antonacci_channel_atr_2026_12_25.py`.
 
+**Entry needs a known stop; an impossible price is unknown (2026-12-25, second Dot review).** Research form only.
+- The ATR is the **simple mean** of the true range over 20 (entry) and 40 (exit) rows, times k = 2. It is not Wilder's
+  smoothing. True range = max(high - low, |high - previous close|, |low - previous close|).
+- **Refused entry.** The first stop is the entry day's lower band, known only after that close. If that band is
+  unknown, the entry is refused: no ENTRY event and not in trend. The refusal goes in a separate `refused` list (date,
+  close, level, reason `stop_not_known`), never in `events`. A later bar enters normally once both bands are known.
+- **Impossible prices** read as missing: not finite, zero or below, an open or close outside the row's own low-high
+  range by more than half a cent (`CENT`), or a high below its low (then all four prices are unknown). The open counts
+  as part of a complete row. The next row's true range needs a valid previous close. A row with no valid close is no
+  bar, as before: no signal and no exit check. An impossible open is never the fill price.
+- **Separate outputs.** `run` returns `form: paper_close_change`; `bands_true_atr` returns `form: true_atr_research`
+  and is the only one with `refused`. Nothing serves the research form. The paper form's results are byte-identical
+  before and after, on clean and on damaged bars.
+- The tests recompute true range, both means, both bands and the whole walk with an independent implementation, over
+  complete, missing and invalid histories. Tests: `backend/tests/test_antonacci_true_atr_2026_12_25.py`.
+
 ## 2026-12-25: final round, the splits reader and the timing tab
 
 **Splits reader.** The build's default splits reader is now `sepa.dual_momentum.read_splits` (one read-only find on

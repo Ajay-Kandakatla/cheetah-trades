@@ -17,9 +17,12 @@ replicate paper's close-based Donchian and EMA +/- 2.8 x mean absolute daily clo
 
 The p9 prose and Eq 12 disagree on which day's lower band applies; Eq 12 (day t, the same one-day lag as the entry)
 is followed (spec §1.3). True ATR is NOT the rule: `bands_true_atr` is a separately labelled research variant.
-In that variant a band whose true-range window is incomplete (a high, low or close missing on any row of the window,
-or the window's first row has no previous close) is UNKNOWN (None): it fires no entry and moves no stop, and the
-paper close-change width is never put in its place (review R1, 2026-12-25).
+Its ATR is the SIMPLE MEAN of the true range over n rows, not Wilder's smoothing. In that variant:
+  * a band whose true-range window is incomplete (an open, high, low or close missing or impossible on any row of the
+    window, or the window's first row has no valid previous close) is UNKNOWN (None): it fires no entry and moves no
+    stop, and the paper close-change width is never put in its place (review R1, 2026-12-25);
+  * an entry needs a KNOWN stop. The first stop is the entry day's LowerBand; when that is unknown the entry is
+    REFUSED: no event, not in trend, one row in the separate `refused` list (2026-12-25).
 
 GAPS THE PAPER LEAVES (OURS, spec §1.3, fixed once):
   * EMA alpha = 2/(n+1), seeded with the first close on file.
@@ -70,6 +73,7 @@ SEED_NO_OVERLAP = "seed does not match prices: no overlapping bar"
 CENT = 0.005            # spec §1.4 "equal to the cent": half a cent either way
 
 ENTRY, EXIT = "entry", "exit"
+REFUSED_NO_STOP = "stop_not_known"      # research form only: the entry day's lower band (the first stop) is unknown
 
 
 # ── small helpers ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -158,7 +162,9 @@ def _new_state() -> dict:
 
 def _step(st: dict, d: date, close: float, *, warmup: int, widths=None) -> Optional[dict]:
     """Process one closed bar. Returns the event it produced (or None). Uses the PREVIOUS bar's bands for the
-    decision (Eq 7/12 lag), then updates the EMAs, the window and the bands with this close."""
+    decision (Eq 7/12 lag), then updates the EMAs, the window and the bands with this close.
+    Research form (`widths` given): an entry whose own day's lower band is unknown has no stop, so it is undone and
+    noted in `st["refusal"]` instead of returned."""
     prev = st["bands"]
     ev = None
     stop_today = None
@@ -185,6 +191,12 @@ def _step(st: dict, d: date, close: float, *, warmup: int, widths=None) -> Optio
     if widths is not None:
         w20, w40 = widths
     st["bands"] = _bands_from(st["ema20"], st["ema40"], st["closes"], w20, w40, atr=widths is not None)
+    if widths is not None:
+        st["refusal"] = None
+        if ev is not None and ev["kind"] == ENTRY and st["bands"]["lower"] is None:
+            st["refusal"] = {"date": d, "close": close, "level": ev["level"], "reason": REFUSED_NO_STOP}
+            st["in_trend"], st["entry_date"], st["entry_bar"], st["stop"] = False, None, None, None
+            ev = None
     st["bars_seen"] += 1
     st["stop_today"] = stop_today
     return ev
@@ -210,7 +222,8 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
     `frame`: a pandas DataFrame indexed by day with `close` (and `open` for fills; `high`/`low` only for the ATR
     research form). Highs and lows never enter the paper form. `sessions`: expected market days (for `gappy`).
     `seed_state`: a reconciled seed (see `reconcile_seed`); bars on or before its date are skipped.
-    Returns {events, last, bars, seeded, form, first_signal_bar_date, gappy_events}."""
+    Returns {events, state, bars, seeded, form, first_signal_bar_date}; the research form adds `refused`, the
+    entries it did not take because the stop was not known. A refusal is never in `events`."""
     if form not in (FORM_PAPER, FORM_TRUE_ATR):
         raise ValueError(f"unknown form {form!r}")
     if form == FORM_TRUE_ATR and seed_state is not None:
@@ -219,7 +232,11 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
     days = [_day(x) for x in frame.index]
     closes = [_fin(x) for x in frame["close"].tolist()]
     opens = [_fin(x) for x in frame["open"].tolist()] if "open" in frame.columns else [None] * len(days)
-    widths = _atr_widths(frame) if form == FORM_TRUE_ATR else None
+    widths = None
+    if form == FORM_TRUE_ATR:
+        widths = _atr_widths(frame)
+        clean = _clean_ohlc(frame)                    # an impossible price is a missing price, here only
+        opens, closes = [r[0] for r in clean], [r[3] for r in clean]
 
     st = _new_state()
     start = 0
@@ -229,6 +246,7 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
         while start < len(days) and days[start] <= sd:
             start += 1
     events: List[dict] = []
+    refused: List[dict] = []
     first_signal = None
     bar_rows: List[dict] = []
     for i in range(start, len(days)):
@@ -238,6 +256,8 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
         if first_signal is None and st["bars_seen"] >= warmup:
             first_signal = days[i]
         ev = _step(st, days[i], c, warmup=warmup, widths=(widths[i] if widths is not None else None))
+        if st.get("refusal"):
+            refused.append(st["refusal"])
         win = st["dates"][-EXIT_N:]
         miss = _missing_in(win, ss)
         if ev is not None:
@@ -254,29 +274,60 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
                 ev["fill_date"], ev["fill_open"] = days[j], opens[j]
                 break
         ev["fill_pending"] = ev["fill_date"] is None
-    return {"events": events, "state": st, "bars": bar_rows, "seeded": st["seeded"], "form": form,
-            "first_signal_bar_date": first_signal}
+    out = {"events": events, "state": st, "bars": bar_rows, "seeded": st["seeded"], "form": form,
+           "first_signal_bar_date": first_signal}
+    if form == FORM_TRUE_ATR:
+        out["refused"] = refused
+    return out
+
+
+def _clean_ohlc(frame) -> List[tuple]:
+    """RESEARCH VARIANT ONLY. One (open, high, low, close) per frame row, with None for every price that is missing
+    or impossible: not finite, <= 0, or an open / close outside the row's own [low, high] by more than CENT. A row
+    whose high is below its low says nothing reliable: all four are None."""
+    for col in ("open", "high", "low", "close"):
+        if col not in frame.columns:
+            raise ValueError("the true-ATR research form needs open, high, low and close")
+
+    def price(x):
+        v = _fin(x)
+        return v if v is not None and v > 0 else None
+
+    rows: List[tuple] = []
+    for raw in zip(*(frame[col].tolist() for col in ("open", "high", "low", "close"))):
+        o, h, lo, c = (price(x) for x in raw)
+        if h is not None and lo is not None and h < lo:
+            rows.append((None, None, None, None))
+            continue
+
+        def inside(x):
+            bad = x is None or (h is not None and x > h + CENT) or (lo is not None and x < lo - CENT)
+            return None if bad else x
+        rows.append((inside(o), h, lo, inside(c)))
+    return rows
+
+
+def _true_ranges(rows: Sequence[tuple]) -> List[Optional[float]]:
+    """max(high - low, |high - previous close|, |low - previous close|) per `_clean_ohlc` row. None (UNKNOWN) unless
+    the row is whole AND the previous row has a valid close."""
+    tr: List[Optional[float]] = []
+    for i, (o, h, lo, c) in enumerate(rows):
+        pc = rows[i - 1][3] if i else None
+        if None in (o, h, lo, c, pc):
+            tr.append(None)
+        else:
+            tr.append(max(h, pc) - min(lo, pc))
+    return tr
 
 
 def _atr_widths(frame) -> List[Optional[tuple]]:
-    """RESEARCH VARIANT ONLY (HIS ANSWER 3): k x simple mean of Wilder's true range over n, in place of
-    1.4 x k x mean |close change|. Never the served rule. Returns one (width20, width40) per frame row; a width is
-    None (UNKNOWN) unless all n rows of its window carry a finite high, low and close AND a finite previous close
-    (review R1: no high-low stand-in for a missing previous close, no paper width for a missing high or low)."""
-    for col in ("high", "low", "close"):
-        if col not in frame.columns:
-            raise ValueError("the true-ATR research form needs high, low and close")
-    h = [_fin(x) for x in frame["high"].tolist()]
-    lo = [_fin(x) for x in frame["low"].tolist()]
-    c = [_fin(x) for x in frame["close"].tolist()]
-    tr: List[Optional[float]] = []
-    for i in range(len(c)):
-        if i == 0 or h[i] is None or lo[i] is None or c[i] is None or c[i - 1] is None:
-            tr.append(None)                                  # incomplete OHLC: this row's true range is unknown
-        else:
-            tr.append(max(h[i], c[i - 1]) - min(lo[i], c[i - 1]))
+    """RESEARCH VARIANT ONLY (HIS ANSWER 3): k x SIMPLE MEAN of the true range over n (not Wilder's smoothing), in
+    place of 1.4 x k x mean |close change|. Never the served rule. Returns one (width20, width40) per frame row; a
+    width is None (UNKNOWN) unless all n rows of its window have a known true range (review R1: no high-low stand-in
+    for a missing previous close, no paper width for a missing or impossible price)."""
+    tr = _true_ranges(_clean_ohlc(frame))
     out: List[Optional[tuple]] = []
-    for i in range(len(c)):
+    for i in range(len(tr)):
         def w(n):
             seg = tr[i - n + 1:i + 1] if i - n + 1 >= 0 else []
             if len(seg) < n or any(x is None for x in seg):
@@ -535,7 +586,8 @@ def industry_qualifies(label: Optional[str], imap: Dict[str, dict], etf_states: 
 
 
 __all__ = ["ENTRY_N", "EXIT_N", "K_MULT", "ATR_PROXY", "BAND_MULT", "VOL_N", "PAPER_ETFS", "WARMUP_BARS",
-           "FORM_PAPER", "FORM_TRUE_ATR", "BASIS_PRICE", "BASIS_TOTAL_RETURN", "RULES_VERSION", "STATES",
+           "FORM_PAPER", "FORM_TRUE_ATR", "REFUSED_NO_STOP", "BASIS_PRICE", "BASIS_TOTAL_RETURN",
+           "RULES_VERSION", "STATES",
            "ACTIVE", "INACTIVE", "STALE", "NO_HISTORY", "NO_ETF", "run", "bands_true_atr", "vol_14",
            "seed_from_run", "reconcile_seed", "load_seed_file", "live_state", "qualifies", "load_industry_map",
            "industry_etf", "industry_qualifies", "rules_version"]

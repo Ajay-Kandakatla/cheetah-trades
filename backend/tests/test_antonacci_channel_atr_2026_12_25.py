@@ -214,12 +214,14 @@ def test_unknown_lower_band_never_moves_the_stop():
     assert len({paper[i]["stop"] for i in range(51, len(paper))}) > 1    # the paper stop does move here
 
 
-def test_unknown_lower_band_on_entry_day_leaves_no_stop_not_a_paper_stop():
+def test_unknown_lower_band_on_entry_day_refuses_the_entry_no_paper_stop():
     closes = [100.0] * 45 + [110.0, 111.0, 112.0]
     df = ohlc(closes, spread=0.1)
     df.iloc[24, df.columns.get_loc("low")] = NAN          # in every 40-row window through row 63, no 20-row at 44
     res = C.bands_true_atr(df, warmup=JUMP_BAR)
-    assert [(e["kind"], e["bar"]) for e in res["events"]] == [(C.ENTRY, JUMP_BAR)]
+    # until 2026-12-25 (package A) this entered with no stop; an entry now needs a known stop
+    assert res["events"] == [] and not any(b["in_trend"] for b in res["bars"])
+    assert [x["reason"] for x in res["refused"]] == [C.REFUSED_NO_STOP] * 3
     assert all(b["lower"] is None for b in res["bars"][24:])
     assert all(b["stop"] is None for b in res["bars"][46:])
     assert C.run(df, warmup=JUMP_BAR)["bars"][-1]["stop"] is not None    # the paper form has one
