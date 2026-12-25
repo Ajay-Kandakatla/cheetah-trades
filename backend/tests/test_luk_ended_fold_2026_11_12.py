@@ -252,7 +252,8 @@ def test_NEGATIVE_inside_his_window_no_window_words(hhmm):
 
 
 def test_NEGATIVE_an_aplus_card_never_gets_window_words_or_folds_by_time():
-    d = _doc("AAA", PR, "aplus", trigger=12.40, stop=11.98, criteria=WIN)
+    # 2026-12-25: + its entry bar (an A+ always has one; a card without one is history only, never an A+)
+    d = _doc("AAA", PR, "aplus", trigger=12.40, stop=11.98, criteria=WIN, entry_bar_t="2026-11-03 09:45")
     t = T.tile_of(d, PR, caps={}, ctx=_ctx(et(S, 10, 31)))
     assert t["trade_text"] is None and t["ended"] is False
 

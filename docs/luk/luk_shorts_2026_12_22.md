@@ -8,6 +8,35 @@ found (P1–P5). Package `backend/chart_maps/luk/`. Tag: 🔴 outside Gajjala. N
 prior on a new signal here is null (see "UNMEASURED" below). Nothing in this build sizes, orders or enters a lane, and
 no sentence here or on any surface says a short pays. Not advice.
 
+## 2026-12-25 — after an early close: history, watch ended, each side's own counts
+
+2026-12-24 closed at 13:00 ET, but the pass runs to 16:05, so the archived board carried short cards broken after the
+close: Z (entry bar 13:15), CBUS and ZG (13:05). GDX broke at 10:20 and stayed "broke down earlier". Alerts already
+refused the late bars (`luk/alerts.py` `outside_rth`); the board and the entry feed did not say so. Long and short:
+
+- **History only.** A card whose entry bar `outside_rth` refuses serves `watch.history_only` and
+  "after the 13:00 ET close, history only" (the hour from the house calendar). The same function decides; there is no
+  second close rule. Such a card is never served or counted as an A+ (it reads "earlier"), and the entry feed never
+  calls it `current_aplus`. A trade card with no readable entry bar is treated the same way. The stored read is
+  untouched, and the pass's own card list still uses the stored state.
+- **Watch ended is not a trade exit.** `watch.ended_text` says his entry window closed (the setup's own window) or the
+  session closed. `watch.exit_text` ("paper trade exit not known here") prints only where the board cannot know: a short
+  card (this board does not read the short 🏁), or a long A+ the 🏁 recorded and has not graded. A long card with an
+  open or graded 🏁 row, or with no row at all, never prints it, nor does a card folded at its stop by the live poll.
+  The 🏁 "ended" words stay the only exit words. The board has its own `watch` line once the session closed. In the
+  entry feed nothing is current at or after the session's close; the row reads `window_ended` / `session_closed`,
+  never stopped.
+- **Counts.** The ↓ Shorts sub used to serve the long side's `counts`. It now counts the short setups in the short
+  reads, plus the short step's own `read` and `candidates`. `screened` (shared) and `shortlist` (unknown) are null with
+  a word in `counts_scope.null_words`; a short side that was not read is null, never 0. The read-only MCP passes
+  `counts_scope` and `watch` through.
+- **One answer to an agent.** `get_entry_context` serves a Luk row with the board's own `state`, `history_only` and
+  `history_text` (the same functions as `list_setups`), and keeps the stored state as `native_state`. 🚩 rows are
+  unchanged.
+
+No scan, gate, threshold, push mode, stored doc or cron path changed. Tests:
+`backend/tests/test_luk_early_close_2026_12_25.py`, `frontend/src/components/LukCard.watch.test.tsx`. UNMEASURED.
+
 ## The ask, verbatim
 
 Ajay, 2026-12-22 (the video https://youtu.be/-XRflzsd2H0):

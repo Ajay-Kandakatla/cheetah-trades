@@ -167,6 +167,7 @@ PAYLOAD_KEYS = ("tab", "label", "title", "honesty", "variant", "session", "pass"
                 "counts_text", "counts_legend", "tiles", "order_note", "screens", "playbook", "track_record", "focus",
                 "fault", "fault_text", "scan",                                    # + "scan" 2026-11-11 (🔄 scan now)
                 "day_read",                                                       # + "day_read" 2026-11-15 (🌫️ owner only)
+                "counts_scope", "watch",                                          # 2026-12-25 whose counts · watch ended
                 "ended")                                                          # + "ended" 2026-11-12 (🏁 fold)
 UNIT_SEC_PER_MIN = 60                                                       # a unit, not a rule
 
@@ -221,6 +222,22 @@ TRADE_STATES = ("aplus", "triggered")   # the trigger traded and no closed bar t
 FOLD_KEYS = ("ended", "ended_why", "ended_text", "trade_text", "live_fold")
 ENDED_KEYS = ("n", "emoji", "head_text", "toggle_text", "note_text", "more_text", "open", "tiles")
 WINDOW_CRIT_KEY = "in_window"      # the detectors' criterion key — served ONLY for setups with his candle window
+
+# ── 2026-12-25 the watch block (Dot review, the 2026-12-24 13:00 ET close: Z 13:15, CBUS / ZG 13:05) ────────────────
+# "watch ended" = his entry window or the session is over. It is NEVER a trade exit: an exit has its own words (the 🏁
+# fold above). A card says the exit is not known only where that is so (`_exit_not_known`): the ↓ shorts, whose 🏁 this
+# board does not read, and a long A+ the 🏁 recorded and has not graded. Display only: nothing here changes a read, a
+# gate, a push or the cards the pass picks.
+WATCH_KEYS = ("ended", "ended_text", "exit_text", "history_only", "history_text")
+WATCH_SESSION_TEXT = "watch ended — the {md} session closed {hhmm} ET"
+WATCH_WINDOW_TEXT = "watch ended — entry window closed {hhmm} ET"
+WATCH_EXIT_TEXT = "paper trade exit not known here — a watch that ended is not a trade exit"
+WATCH_NOTE_TEXT = "The watch ending is not a trade exit."
+WATCH_NOTE_SHORT_TEXT = "The watch ending is not a trade exit: this board does not know whether a paper trade was closed."
+TRADE_NOT_GRADED = "pending"                                        # luk.ledger.state_of's word (pinned equal in the tests)
+WATCH_AFTER_CLOSE_TEXT = "after the {hhmm} ET close, history only"
+WATCH_BEFORE_OPEN_TEXT = "started before the {hhmm} ET open, history only"
+WATCH_UNREADABLE_TEXT = "entry bar time not readable, history only"
 
 _STATE_RANK = {s: i for i, s in enumerate(TILE_STATES)}
 
@@ -476,14 +493,22 @@ def _listed_kind(why) -> Optional[str]:
     return "stop_wide"
 
 
+def counts_scope(side: str, setups, null_words: Optional[dict] = None) -> dict:
+    """Whose numbers `counts` holds (2026-12-25): the side, its setups and one word per count that side has no number
+    for (that count is None, never the other side's number)."""
+    return {"side": side, "setups": list(setups), "null_words": dict(null_words or {})}
+
+
 def counts_block(reads: list, latest: Optional[dict], session: date) -> tuple:
-    """(counts, counts_text) over every setup read of the session's reads (each setup counted once per symbol)."""
+    """(counts, counts_text) over every LONG setup read of the session's reads (each setup counted once per symbol; an
+    A+ whose entry bar is outside the session counts as `served_state` serves it). The ↓ shorts sub serves its own
+    (luk.short_cards.counts_block)."""
     c = {k: 0 for k in COUNT_STATES}
     c.update(listed_chase=0, listed_stop_wide=0, listed_window=0)
     for doc in reads:
         for setup in SETUP_SUBS:
             r = ((doc.get("setups") or {}) if isinstance(doc, dict) else {}).get(setup)
-            st = r.get("state") if isinstance(r, dict) else None
+            st = served_state(r, session) if isinstance(r, dict) else None
             if st in c:
                 c[st] += 1
             if st == "listed":
@@ -607,15 +632,108 @@ def live_level(read: dict) -> Optional[dict]:
     return {"trigger": trig, "stop": stop, "tf": LUK.primary}
 
 
+# ── 2026-12-25 the watch block ─────────────────────────────────────────────────────────────────────────────────────
+def history_text(read: dict, session) -> Optional[str]:
+    """Why this card's entry bar is history only, or None. The rule is `luk.alerts.outside_rth` (the alert gate's own;
+    no second close rule here) — only the words are picked here, from the house calendar. A card with no entry bar yet
+    (forming, or a listing with none) has nothing to refuse; a TRADE_STATES / stopped card without one fails closed."""
+    from chart_maps.gajjala import alerts as GA
+    from daytrading.data import ET_RTH_OPEN
+    from . import alerts as AL
+    bar = read.get("entry_bar_t")
+    if not bar and read.get("state") not in TRADE_STATES + ("stopped",):
+        return None
+    try:
+        if not AL.outside_rth(bar, session, read.get("frame") or LUK.primary):
+            return None
+        label = GA.bar_close_et(bar)
+        close = GA._closes(session)[0]
+        if label is None:
+            return WATCH_UNREADABLE_TEXT
+        if label.time() > close:
+            return WATCH_AFTER_CLOSE_TEXT.format(hhmm=close.strftime("%H:%M"))
+        return WATCH_BEFORE_OPEN_TEXT.format(hhmm=ET_RTH_OPEN.strftime("%H:%M"))
+    except Exception:                                               # noqa: BLE001 — an unjudged bar is history
+        return WATCH_UNREADABLE_TEXT
+
+
+def served_state(read: dict, session) -> Optional[str]:
+    """The state a card serves: the read's own, except that an A+ whose entry bar is outside the session is served as
+    `triggered` — history, never an A+. The stored read is never touched."""
+    st = read.get("state")
+    return TRADE_STATES[1] if st == TRADE_STATES[0] and history_text(read, session) else st
+
+
+def _served_read(read: dict, ctx: Optional[dict]) -> dict:
+    """`read` with its served state. No ctx (the pass's own card list, luk.run._board_names) → unchanged."""
+    if not isinstance(ctx, dict) or not isinstance(ctx.get("session"), date):
+        return read
+    return dict(read, state=served_state(read, ctx["session"]))
+
+
+def session_ended_text(ctx: Optional[dict]) -> Optional[str]:
+    """The session's own "watch ended" words once its regular close (the house calendar) has passed, else None."""
+    if not isinstance(ctx, dict) or not isinstance(ctx.get("session"), date):
+        return None
+    from . import ledger as LG
+    d = ctx["session"]
+    close = LG.close_utc(d)
+    if GT._et(ctx.get("now")) < close:
+        return None
+    return WATCH_SESSION_TEXT.format(md=f"{d:%m-%d}", hhmm=GT._et(close).strftime("%H:%M"))
+
+
+def _window_ended_text(setup: str, ctx: dict) -> Optional[str]:
+    """His entry window of THIS setup (entry_feed.normalize_luk.window_end — the one per-setup window, long and short)
+    when it has passed (strictly: a break closing at the end is inside), else None."""
+    from chart_maps.entry_feed import build as EFB, normalize_luk as NLK          # lazy: that module reads luk.*
+    end = EFB.aware(NLK.window_end(setup, ctx["session"]))
+    if end is None or GT._et(ctx.get("now")) <= end:
+        return None
+    return WATCH_WINDOW_TEXT.format(hhmm=GT._et(end).strftime("%H:%M"))
+
+
+def _exit_not_known(doc: dict, setup: str, ctx: dict) -> bool:
+    """Does this board NOT know how this card's paper trade ended? A ↓ short: yes, `ctx["trades"]` holds the long 🏁
+    rows only. A long card: only when the 🏁 recorded its A+ and has not graded it yet. An open or graded row is known
+    (fold_of words it), a row with no fill had no trade, and no row = no paper trade was recorded."""
+    if setup not in SETUP_SUBS:
+        return True
+    trades = ctx.get("trades") if isinstance(ctx.get("trades"), dict) else {}
+    trade = trades.get((str(doc.get("symbol") or "").upper(), setup))
+    return isinstance(trade, dict) and trade.get("state") == TRADE_NOT_GRADED
+
+
+def watch_of(doc: dict, setup: str, read: dict, ctx: Optional[dict], *, exited: bool) -> dict:
+    """WATCH_KEYS of one card, long or short. `ended` None = not judged (no ctx). `exit_text` only on a card whose
+    trigger traded, whose watch ended, which carries no exit of its own (`exited`) and whose exit this board cannot
+    know (`_exit_not_known`)."""
+    has = isinstance(ctx, dict) and isinstance(ctx.get("session"), date)
+    hist = history_text(read, ctx["session"] if has else doc.get("date"))
+    text = (session_ended_text(ctx) or _window_ended_text(setup, ctx)) if has else None
+    return {"ended": bool(text) if has else None, "ended_text": text,
+            "exit_text": (WATCH_EXIT_TEXT if text and not exited and read.get("state") in TRADE_STATES
+                          and _exit_not_known(doc, setup, ctx) else None),
+            "history_only": hist is not None, "history_text": hist}
+
+
+def board_watch(ctx: dict, *, note: str = WATCH_NOTE_TEXT) -> dict:
+    """The board's own line: the session's close only (each card says its own window). `note` = WATCH_NOTE_SHORT_TEXT
+    on the ↓ shorts sub, whose 🏁 this board does not read."""
+    text = session_ended_text(ctx)
+    return {"ended": text is not None, "ended_text": text, "note_text": note if text else None}
+
+
 def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] = None,
             ctx: Optional[dict] = None) -> dict:
     """One card in the tile shape PatternChart draws off a 🚩 tile (symbol, href, tf, bars, curves, vol_avg, lines,
     markers, bands, badges, stats, why) + Luk's own read in words. `bars5/curves5/vol_avg5` are the stored names.
     `latest_at` (2026-11-11) = the latest pass's raw `at` (aware UTC): a card whose read is older is tagged.
     `ctx` (2026-11-12, 🏁 fold) = build's {trades, now, session, is_today}; None (the pass's re-read names) → only the
-    read's own `stopped` folds (fold_of)."""
+    read's own `stopped` folds (fold_of) and the state is the stored one (_served_read)."""
     from chart_maps import board as board_mod
-    read = dict((doc.get("setups") or {}).get(setup) or {})
+    read = _served_read(dict((doc.get("setups") or {}).get(setup) or {}), ctx)
+    fold = fold_of(doc, setup, read, ctx)
     sym = str(doc.get("symbol") or "").upper()
     tile = doc.get("tile") if isinstance(doc.get("tile"), dict) else {}
     bars = list(tile.get("bars5") or [])
@@ -657,7 +775,8 @@ def tile_of(doc: dict, setup: str, *, caps: dict, latest_at: Optional[datetime] 
             "not_reread_text": NOT_REREAD_TEXT.format(hhmm=GT._et(at).strftime("%H:%M")) if old else None,
             "live_level": live_level(read),                                     # 2026-11-12 realtime cards
             "not_rung_text": not_rung_text(doc, setup, st),                     # 2026-11-12 (critique C2)
-            **fold_of(doc, setup, read, ctx),                                   # 2026-11-12 🏁 ended cards fold
+            **fold,                                                             # 2026-11-12 🏁 ended cards fold
+            "watch": watch_of(doc, setup, read, ctx, exited=fold["ended"]),     # 2026-12-25 watch ended ≠ trade exit
             "ema_blink": _ema_blink(curves, bars),                              # 2026-11-15 🔀 blinker (§3.6)
             "chart": LCH.board_block(doc, setup, read, bars),                   # 2026-12-23 🥇 strategy charts (§3.2)
             "gajjala": {"setup": setup, "state": st}}
@@ -974,6 +1093,7 @@ def fault_payload(sub: str = "") -> dict:
             "counts_legend": counts_legend(), "tiles": [], "order_note": ORDER_NOTE, "screens": None,
             "playbook": None, "track_record": None, "focus": None, "fault": True, "fault_text": FAULT_TEXT,
             "day_read": None,                                                # + "day_read" 2026-11-15 (🌫️)
+            "counts_scope": None, "watch": None,                             # 2026-12-25
             "scan": None, "ended": None}                                     # + "ended" 2026-11-12 [C4]
 
 
@@ -1016,9 +1136,10 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
     ctx = {"trades": trades, "now": now, "session": session, "is_today": is_today}
     all_by = {s: tiles_for(reads, s, caps=caps, latest_at=latest_at, ctx=ctx) for s in SETUP_SUBS}
     from . import short_cards as SCD                                  # 2026-12-22 ↓ shorts (own collection, own cards)
-    short_reads = [d for d in (_soft("short reads", lambda: st.short_reads(session), default=[]) or [])
-                   if isinstance(d, dict)]
-    short_all = _soft("short cards", SCD.tiles_for, short_reads, caps=caps, latest_at=latest_at, default=[]) or []
+    short_raw = _soft("short reads", lambda: st.short_reads(session))              # None = the read raised
+    short_reads = [d for d in short_raw or [] if isinstance(d, dict)]
+    short_all = _soft("short cards", SCD.tiles_for, short_reads, caps=caps, latest_at=latest_at, ctx=ctx,
+                      default=[]) or []
     sub_k = resolve_sub(sub, focus, tiles_by=all_by, screens_doc=screens_doc,
                         short_tiles=short_all)                                     # over ALL cards (ended included)
     lim = limit if isinstance(limit, int) and not isinstance(limit, bool) else GC.TILE_LIMIT_DEFAULT
@@ -1058,6 +1179,7 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
            "pass": pass_block(latest, cron, now, session, in_window), "strip": strip_block(latest, session),
            "subs": subs, "sub": sub_k, "counts": counts, "counts_text": counts_text,
            "counts_legend": counts_legend(),
+           "counts_scope": counts_scope(LC.LUK_LEDGER_SIDES[0], SETUP_SUBS), "watch": board_watch(ctx),
            "tiles": shown[sub_k] if sub_k in SETUP_SUBS else [], "order_note": ORDER_NOTE,
            "screens": screens_by[sub_k] if sub_k in SCREEN_SUBS else None,
            "playbook": pb if sub_k == PLAYBOOK_SUB else None,
@@ -1071,6 +1193,9 @@ def build(sub: str = "", *, span: str = "", side: str = "", focus: str = "", lim
         shorts = latest.get("shorts") if this else None
         out["tiles"] = short_cut
         out["ended"] = SCD.ended_block(short_ended, focus, lim, is_today=is_today, session=session)
+        out["counts"], out["counts_scope"] = SCD.counts_block(short_reads, shorts, session,
+                                                              read_ok=short_raw is not None)
+        out["watch"] = board_watch(ctx, note=WATCH_NOTE_SHORT_TEXT)
         out["counts_text"] = SCD.counts_text(short_all, shorts)
         out["counts_legend"] = SCD.legend()
         out["order_note"] = SCD.ORDER_NOTE
@@ -1094,4 +1219,5 @@ __all__ = ["TITLE", "HONESTY_LIVE", "HONESTY_SHADOW", "PUSH_TEXT_LIVE", "PUSH_TE
            "PASS_REREAD_TAIL", "COST_REREAD_TEXT", "COST_REREAD_LAST_TEXT", "COST_MISSED_TEXT", "PUSH_REREAD_TAIL",
            "NOT_RUNG_TEXT", "LIVE_LEVEL_STATES", "next_read_sec", "not_rung_text", "live_level",
            "CARD_CLOSE_EXIT_ON", "FOLD_KEYS", "ENDED_KEYS", "TRADE_STATES", "LIVE_FOLD_SESSION", "window_end",
-           "window_closed_hhmm", "close_exit", "fold_of", "live_tiles", "ended_block"]
+           "window_closed_hhmm", "close_exit", "fold_of", "live_tiles", "ended_block", "WATCH_KEYS", "history_text",
+           "served_state", "watch_of", "board_watch", "counts_scope"]

@@ -52,8 +52,9 @@ LATEST = et(15, 36)
 NOW = et(15, 40)
 
 
-def _doc(sym, setup, state, *, read_at, entry=None, stamps=True):
-    r = _read(setup, state, trigger=10.0, stop=9.5, risk_pct=5.0, r_usd=0.5,
+def _doc(sym, setup, state, *, read_at, entry=None, stamps=True, frame="5m"):
+    # `frame` 2026-12-25: a 09:33 label is a 1-minute bar (a 5-minute one would start before the open → history only)
+    r = _read(setup, state, frame=frame, trigger=10.0, stop=9.5, risk_pct=5.0, r_usd=0.5,
               entry_bar_t=f"{S.isoformat()} {entry}" if entry else None)
     d = _read_doc(sym, {setup: r})
     if stamps:
@@ -68,7 +69,7 @@ def toy(setup=ORH):
     return [
         _doc("HQ", setup, "aplus", read_at=et(9, 46), entry="09:45"),
         _doc("IONR", setup, "aplus", read_at=et(9, 41), entry="09:40"),
-        _doc("NCEL", setup, "aplus", read_at=et(9, 36), entry="09:33"),
+        _doc("NCEL", setup, "aplus", read_at=et(9, 36), entry="09:33", frame="1m"),
         _doc("ASYS", setup, "triggered", read_at=et(12, 41), entry="10:30"),
         _doc("DIOD", setup, "triggered", read_at=LATEST, entry="10:25"),
         _doc("RDDT", setup, "triggered", read_at=LATEST, entry="09:55"),
@@ -89,7 +90,7 @@ def live_shape(setup=ORH):
     out = [
         _doc("HQ", setup, "aplus", read_at=et(9, 46), entry="09:45"),
         _doc("IONR", setup, "aplus", read_at=et(9, 41), entry="09:40"),
-        _doc("NCEL", setup, "aplus", read_at=et(9, 36), entry="09:33"),
+        _doc("NCEL", setup, "aplus", read_at=et(9, 36), entry="09:33", frame="1m"),
     ]
     base = datetime(S.year, S.month, S.day, 12, 30)
     out.append(_doc(_t(1), setup, "triggered", read_at=et(12, 41), entry=base.strftime("%H:%M")))
@@ -345,7 +346,8 @@ def test_NEGATIVE_no_internal_key_and_no_new_top_level_key():
         # WIDENED 2026-11-15 (🔀 blinker, SPEC blinker §3.6): + ema_blink
         # WIDENED 2026-12-23 (🥇 strategy charts, SPEC lukcharts §3.2): + chart
         assert set(t) == (PRE_CHANGE_TILE_KEYS | {"not_reread", "not_reread_text", "live_level", "not_rung_text"}
-                          | set(T.FOLD_KEYS) | {"ema_blink"} | {"chart"})
+                          | set(T.FOLD_KEYS) | {"ema_blink"} | {"chart"}
+                          | {"watch"})                      # WIDENED 2026-12-25 (watch ended ≠ trade exit)
     assert set(out) == set(T.PAYLOAD_KEYS)
     assert set(T.fault_payload()) == set(T.PAYLOAD_KEYS)
 

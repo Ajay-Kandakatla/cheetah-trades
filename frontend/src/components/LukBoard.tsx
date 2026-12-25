@@ -358,6 +358,10 @@ export default function LukBoard() {
             {pass?.stale && lukText(pass.stale_text) ? (
               <span className="luk-stale" data-testid="luk-stale">{pass.stale_text}</span>
             ) : null}
+            {/* 2026-12-25: the served watch line once the session's own close has passed; the note says what it is not. */}
+            {board.watch?.ended === true && lukText(board.watch.ended_text) ? (
+              <span className="luk-trade" data-testid="luk-watch-ended" title={lukText(board.watch.note_text) ?? undefined}>{board.watch.ended_text}</span>
+            ) : null}
             {liveFooter ? <span className="luk-muted" data-testid="luk-live-footer">{liveFooter}</span> : null}
           </div>
           <LukStrip strip={board.strip} />

@@ -232,7 +232,11 @@ def test_counts_text_with_cards_is_the_counts_and_the_cover_sentence():
     assert out["counts_text"] == ("1 A+ short · 1 broke down earlier · 1 forming · 2 listed · 1 stopped — recorded in "
                                   "shadow, never sent · " + _cover())
     assert "(43 over the 25-name cap not read)" in out["counts_text"]
-    assert out["counts"] == _build("pullback_reversal")["counts"]               # the dict stays the long counts
+    # RE-PINNED 2026-12-25 (Dot review): the dict was the long side's copy; it is the short setups' own now
+    assert {k: out["counts"][k] for k in T.COUNT_STATES} == {"aplus": 1, "triggered": 1, "forming": 1, "listed": 2,
+                                                             "stopped": 1, "none": 8}
+    assert out["counts"]["screened"] is None and out["counts"]["shortlist"] is None
+    assert _build("pullback_reversal")["counts"]["screened"] == 1200            # NEGATIVE: the long side keeps its own
 
 
 def test_counts_text_with_a_block_and_no_card_is_the_cover_sentence():
@@ -358,7 +362,8 @@ def test_the_short_sub_title_is_the_modules_title():
 def test_NEGATIVE_payload_keys_are_unchanged():
     assert T.PAYLOAD_KEYS == ("tab", "label", "title", "honesty", "variant", "session", "pass", "strip", "subs", "sub",
                               "counts", "counts_text", "counts_legend", "tiles", "order_note", "screens", "playbook",
-                              "track_record", "focus", "fault", "fault_text", "scan", "day_read", "ended")
+                              "track_record", "focus", "fault", "fault_text", "scan", "day_read", "counts_scope", "watch",
+                              "ended")                              # + counts_scope, watch 2026-12-25
     for sub in ("", SHORT, T.TRACK_SUB):
         assert set(_build(sub)) == set(T.PAYLOAD_KEYS)
     assert set(T.fault_payload(SHORT)) == set(T.PAYLOAD_KEYS) and T.fault_payload(SHORT)["sub"] == SHORT
