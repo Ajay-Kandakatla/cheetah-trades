@@ -29,7 +29,8 @@ started. Those wait for his yes on the fetch scope (HIS CALL #10).
 ```bash
 cd backend
 .venv/bin/python -m scripts.research_context_study latency --latency <latency.jsonl>
-.venv/bin/python -m scripts.research_context_study dry-run --signals <alerts.jsonl> --latency <latency.jsonl> --cache <study cache>
+.venv/bin/python -m scripts.research_context_study dry-run --signals <alerts.jsonl> --latency <latency.jsonl> --cache <study cache> --local-bars
+.venv/bin/python scripts/research_context_study.py --help        # runs as a file too (refix 2026-12-24 night)
 .venv/bin/python -m scripts.research_context_study study --freeze <freeze folder>
 ```
 
@@ -51,7 +52,10 @@ cd backend
 
 - `entry_bar_t` is a naive ET stamp of the bar's close (`chart_maps/gajjala/latency.close_of`). Every other stamp is UTC.
 - Publication P = `claimed_at`. `at` (the pass start) is never publication.
-- Gajjala signals = `GG:` rows only. `GGD:`, `GGX:`, `GGS:` and `SHADOW:GG:` are never Gajjala signals.
+- One signal definition for WP-5 and WP-6 (`research_context.snapshot.is_signal`, refix 2026-12-24 night): Gajjala
+  `GG:` or `SHADOW:GG:` without `#`, never `GGD:` / `GGX:` / `GGS:`; Luk long `LUK:` / `SHADOW:LUK:` without `#`;
+  every Luk short row without `#`. A `SHADOW:` claim is the same gate's A+ recorded while the push mode was shadow:
+  a signal, labelled `shadow`, and never in a "pushed" latency group whatever its `state` says.
 
 ## Trade model (§4.4)
 
@@ -162,6 +166,55 @@ No local study cache exists today, so every bar file reads as missing. 0 request
   95%, Luk short 100%. The rest have no `claimed_at` (suppressed or late rows) and would need modeled P.
 - **Unknown until one approved call:** whether the Massive plan serves dated quotes that far back; how many pages busy
   names need; the unit of displayed size.
+
+## Refix 2026-12-24 (night): local grouped-daily bars first, then the dry run again
+
+His words: "use existing grouped daily bars before approving 7,650+ historical calls".
+
+**Inventory, read-only** (one 0.15 s Mongo sample of 400 docs, file listings, no fetch):
+
+| Source | Span | Symbols | Basis | As-of | Study use |
+|---|---|---|---|---|---|
+| Mongo `price_cache` (also the SEPA scan input) | first bar p50 2024-12-23 (min 2024-05-28) → last bar 2026-12-24 | 7,061 docs; bars p50 502 | split-adjusted as of each doc's `cached_at` | `cached_at` 2026-05-30 → 2026-12-24 | **never** (spec §2.2 #5) |
+| `~/.cheetah/prices/*.parquet` | first 2024-09-12 → last 2026-12-24 (sample of 150) | 3,150 files | split-adjusted (same loader) | file mtimes to 2026-12-24 | **never** (§2.2 #5) |
+| SI extreme study, `grouped/raw` | 2023-08-30 → 2026-11-23 | ~12.9k a day | as printed (manifest `GROUPED_PARAMS`) | written 2026-11-23 | accepted |
+| SI extreme study, `grouped/adj` | 2023-08-30 → 2026-11-23 | ~12.9k a day | split-adjusted as of 2026-11-23 | written 2026-11-23 | refused (basis) |
+| SI track record study | 2026-01-12 → 2026-11-23 | ~12.9k a day | as printed (manifest) | written 2026-11-23 | accepted |
+| Insider-buys study, `massive/grouped` | 2017-01-03 → 2026-12-15 (2,502 sessions) | 12,798 on 12-15 | not declared; **equal** to the two above on 672 final days (7,966,046 symbol-days) | written 2026-12-16 | accepted by agreement |
+| DM-ahead older study | 2003-09-10 → 2016-12-30 | 7,957 on the last day | not declared, no overlap | written 2026-12-19 | refused (unknown) |
+
+- **Finality, measured today:** both SI studies' 2026-11-23 files, written 19:57 and 22:20 ET that day, differ from the
+  insider-buys copy (written 12-16) on 1,393 of 12,852 names (volume, plus 7 opens). So a file counts only when it was
+  written on a **later ET day** than the session it holds (my rule, from that evidence; HIS CALL to change).
+- `research_context/bar_sources.py`: a source is used only with a declared as-printed basis (marker or manifest) or
+  proven equal to one on every overlapping final day; a split-adjusted or unproven source is refused; the first
+  accepted final file serves a session and keeps its source and as-of; a name absent from a served file is **not**
+  covered. A daily need = the 60 sessions before D (`USABLE_PRIOR_SESSIONS`; Luk short 252, `PRIOR_LEADER_SESSIONS`)
+  plus, for Luk, D+1..D+10 (`LUK_HORIZON_SESSIONS`); sessions from today on are left out and counted.
+
+**Dry run again** (`--local-bars`, sockets blocked, 0 socket attempts, 0 requests; the WP-5 recorder file, 1,478 lines):
+
+| | Before | After local bars |
+|---|---|---|
+| Daily range calls (one per name) | 684 | **333** (130 + 221 + 0 names covered) |
+| … or per-name calls if the 6 missing sessions are fetched as grouped days | — | **39** + 6 grouped days |
+| Grouped days for the DEV and OLDER rebuilds | 429 | **0** (all 429 on file) |
+| Grouped days missing, distinct (2026-12-16 → 12-23) | — | 6 |
+| Minute-days (signals) / logged `rvol_same_clock` | 841 / 3,634 | 841 / 3,634 (unchanged) |
+| Quote calls, 1 page / page cap | 1,744 / 13,952 | 1,744 / 13,952 (unchanged) |
+
+**Minute bars and quotes cannot come from daily bars**; they remain the bulk of the bill. The 39 names absent from a
+served file are new listings, renames and no-print days (e.g. AMRO, AVZO, NTZ); a per-name call may return nothing for
+them either.
+
+**Other refixes the same night:**
+- `python scripts/research_context_study.py` works: backend goes first on `sys.path` and the scripts folder leaves it,
+  so `scripts/research_context.py` no longer shadows the package (it failed with a circular import).
+- Halt: only `halted_before_P` is stored. A first halt after P no longer reaches `as_of` (now P) or
+  `inputs.first_halt_time`, and the driver's inputs blob keeps `{halted_before_P, reason}` instead of the halt row.
+- Two missing tests added: an edited value in the LAST line fails `verify` (a full rehash of it shows at the head),
+  and a bar still open at the fill never feeds slippage.
+- Tests: `backend/tests/test_research_ctx_bars_2026_12_24.py`.
 
 ## Prior readers of OLDER (critique C24, repeated here)
 

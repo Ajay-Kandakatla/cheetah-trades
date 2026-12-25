@@ -320,11 +320,12 @@ def _halt(rows: dict, P: datetime) -> dict:
         return out
     first = _halt_first(row)
     if first is None:
-        out[name] = S.field(name, None, kind="copied", source=src, as_of=None, reason="not_captured_live",
-                            inputs={"first_halt_time": row.get("first_halt_time")})
+        out[name] = S.field(name, None, kind="copied", source=src, as_of=None, reason="not_captured_live")
         return out
-    out[name] = S.field(name, bool(first <= P), kind="copied", source=src, as_of=first,
-                        inputs={"first_halt_time": first, "P": P})
+    # Refix 2026-12-24: ONLY halted_before_P is stored. A first halt after P is a later fact: its time never reaches
+    # `as_of` or `inputs` (it used to, as `inputs.first_halt_time`). Halted → as_of = the halt (≤ P); not → as_of = P.
+    halted = bool(first <= P)
+    out[name] = S.field(name, halted, kind="copied", source=src, as_of=first if halted else P, inputs={"P": P})
     return out
 
 

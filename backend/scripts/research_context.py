@@ -354,7 +354,9 @@ def build_rows(dump: dict, bars_dir: str, *, now: Optional[datetime] = None,
                 counts["no_segment"] += 1
                 continue
             rows.append(r)
-            inputs[r["_id"]] = {"signal": sig, "halt": halts.get(sym), "levels": lv, "level_gaps": gaps,
+            hb = fl["flags.halt.halted_before_P"]       # ONLY halted_before_P: a first halt after P is a later fact
+            inputs[r["_id"]] = {"signal": sig, "halt": {"halted_before_P": hb["value"], "reason": hb["reason"]},
+                                "levels": lv, "level_gaps": gaps,
                                 "closed_daily_reason": cd["reason"], "closed_basis": cd["closed_basis"],
                                 "minutes_to_T": closed, "rule_segment": segs.get(strat),
                                 "company": (companies or {}).get(sym), "companies_read": companies is not None,

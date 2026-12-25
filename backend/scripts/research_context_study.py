@@ -35,10 +35,21 @@ from statistics import NormalDist
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
-import numpy as np
+# `python scripts/research_context_study.py` puts backend/scripts FIRST on sys.path, where scripts/research_context.py
+# (the WP-5 recorder) would shadow the `research_context` package. Backend goes first and the scripts folder leaves the
+# path, so the package always wins; `python -m scripts.research_context_study` is unchanged.
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+_BACKEND_DIR = str(_SCRIPTS_DIR.parent)
+sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != _SCRIPTS_DIR]
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
-from research_context import constants as RC
-from research_context import sessions as SS
+import numpy as np                                              # noqa: E402
+
+from research_context import bar_sources as BS                  # noqa: E402 — local bars before any fetch
+from research_context import constants as RC                    # noqa: E402
+from research_context import sessions as SS                     # noqa: E402
+from research_context import snapshot as SN                     # noqa: E402 — ONE signal definition (WP-5 = WP-6)
 from scripts.gajjala_study import cluster_ci, cluster_delta_ci, trim_mean   # §5 WP-6: reused, never retyped
 from scripts import research_context_probe as PROBE            # the WP-5 recorder's source names, never retyped
 from chart_maps.gajjala import break_rule as BR                 # `break_on` / "body_close", never retyped
@@ -193,12 +204,13 @@ LAT_LIMITS = (
 
 
 def _pushed(row: dict) -> str:
-    """pushed / shadow / the stored state word (unknown when none)."""
+    """pushed / shadow / the stored state word (unknown when none). A SHADOW: claim is shadow whatever its state says:
+    the shadow sender is never called (chart_maps/gajjala/alerts.py), so it was never pushed."""
     st = str(row.get("state") or "").lower()
+    if st == "shadow" or str(row.get("claim") or row.get("_id") or "").startswith(PROBE.SHADOW):
+        return "shadow"
     if st == "pushed":
         return "pushed"
-    if st == "shadow" or str(row.get("claim") or row.get("_id") or "").startswith("SHADOW:"):
-        return "shadow"
     return st or "unknown"
 
 
@@ -210,9 +222,17 @@ def _luk_group(row: dict) -> Tuple[str, str]:
     return f"frame:{fr}", _pushed(row)
 
 
+def is_signal_row(row: dict, strategy: str) -> bool:
+    """ONE signal definition for WP-5 and WP-6: `research_context.snapshot.is_signal` on the stored `_id` (the claim).
+    Gajjala `GG:` or `SHADOW:GG:` without `#`, never `GGD:` / `GGX:` / `GGS:`; Luk long `LUK:` / `SHADOW:LUK:` without
+    `#`; every Luk short row without `#`. A SHADOW claim is the same gate's A+ recorded while the push mode was shadow:
+    a signal, labelled shadow (the latency table keeps pushed and shadow apart). Refix 2026-12-24: WP-6 had its own
+    `GG:`-only test that dropped SHADOW:GG: rows (WP-5 kept them) and kept `#` rows (WP-5 dropped them)."""
+    return SN.is_signal((row or {}).get("_id") or (row or {}).get("claim"), strategy)
+
+
 def _gg_signal(row: dict) -> bool:
-    cid = str(row.get("_id") or row.get("claim") or "")
-    return cid.startswith(RC.GG_SIGNAL_PREFIX) and not cid.startswith(RC.GG_NON_SIGNAL_PREFIXES)
+    return is_signal_row(row, "gajjala")
 
 
 def latency_rows_of(lines: Iterable[dict]) -> List[dict]:
@@ -1103,8 +1123,8 @@ def load_jsonl(p, *, must_exist: bool = False) -> List[dict]:
 
 
 def signals_from_rows(rows: Iterable[dict]) -> List[dict]:
-    """Dumped alert rows → signals {strategy, symbol, D, P, bar_close}. Gajjala: `GG:` rows only (never `GGD:` /
-    `GGX:` / `GGS:`)."""
+    """Dumped alert rows → signals {strategy, symbol, D, P, bar_close, shadow}. A row is a signal only under the ONE
+    shared definition (`is_signal_row` = `research_context.snapshot.is_signal`), for every strategy."""
     out = []
     for r in rows:
         if isinstance(r, dict) and set(r) == {"source", "row"} and isinstance(r.get("row"), dict):
@@ -1116,13 +1136,14 @@ def signals_from_rows(rows: Iterable[dict]) -> List[dict]:
         strat = r.get("strategy") or STRATEGY_OF_SOURCE.get(r.get("source"))
         if strat not in ("gajjala", "luk_long", "luk_short"):
             continue
-        if strat == "gajjala" and not _gg_signal(r):
+        if not is_signal_row(r, strat):
             continue
         close = bar_close_et(r.get("entry_bar_t"))
         sym = str(r.get("symbol") or "").upper()
         if close is None or not sym:
             continue
-        out.append({"strategy": strat, "symbol": sym, "D": close.date(), "P": published_utc(r), "bar_close": close})
+        out.append({"strategy": strat, "symbol": sym, "D": close.date(), "P": published_utc(r), "bar_close": close,
+                    "shadow": str(r.get("_id") or r.get("claim") or "").startswith(PROBE.SHADOW)})
     return out
 
 
@@ -1151,13 +1172,49 @@ def _sessions_between(a: date, b: date) -> List[date]:
     return out
 
 
+def daily_need(strategy: str, D: date, today: Optional[date] = None) -> Tuple[List[date], List[date], Optional[str]]:
+    """The sessions whose DAILY bar one signal's tested fields and outcomes read -> (sessions, not_printed_yet, reason).
+
+    Prior: the `sessions.window` of max(`USABLE_PRIOR_SESSIONS`) sessions ending the session before D (spec §4.2
+    "Usable = 60 prior sessions on file for beta and 20 for excess"; ADV 50 and the prior-week levels sit inside it);
+    Luk short widens it to `PRIOR_LEADER_SESSIONS` (its S1 test). Forward, Luk only: D+1 .. D+max(`LUK_HORIZON_SESSIONS`)
+    (its outcome closes, §6 #4); Gajjala's outcomes are intraday (minute bars). Sessions on or after `today` cannot have
+    a final file yet: left out of the need and returned apart. A window outside the calendar tables -> reason
+    "calendar" (never a guessed session)."""
+    from catalysts.medical.reaction import add_market_days
+    n = max(RC.USABLE_PRIOR_SESSIONS.values())
+    if strategy == "luk_short":
+        n = max(n, RC.PRIOR_LEADER_SESSIONS)
+    try:
+        anchor, end = SS.window(D, n)
+        days = _sessions_between(anchor, end)
+        if strategy in ("luk_long", "luk_short"):
+            days += _sessions_between(add_market_days(D, 1), add_market_days(D, max(RC.LUK_HORIZON_SESSIONS)))
+    except (SS.CalendarError, ValueError, KeyError):
+        return [], [], "calendar"
+    later = [d for d in days if today is not None and d >= today]
+    return [d for d in days if not (today is not None and d >= today)], later, None
+
+
+def _massive_key(sym: str) -> str:
+    from sepa import symbols
+    return symbols.for_massive(str(sym).upper())
+
+
 def dry_run(signals: Sequence[dict], cache_root, *, freeze_day: Optional[date] = None,
             publish_delays: Optional[Dict[str, Sequence[float]]] = None, fill_delays_s: Optional[Sequence[float]] = None,
-            quotes_file=None, today: Optional[date] = None) -> dict:
-    """§4.10: what the study WOULD fetch, from local files only. No HTTP call, no key read, no Mongo client."""
+            quotes_file=None, today: Optional[date] = None, grouped_sources: Optional[Sequence] = None) -> dict:
+    """§4.10: what the study WOULD fetch, from local files only. No HTTP call, no key read, no Mongo client.
+
+    Daily and grouped-day needs are read from LOCAL grouped-daily files first (`research_context.bar_sources`: the
+    `--cache` study cache, then `grouped_sources` in order; as printed only, final files only, agreement-checked). A
+    name's daily need counts as covered only when every session it needs is served AND the name is in each served
+    file. Minute-days and quote windows cannot come from daily bars and are counted exactly as before."""
     from catalysts.medical.reaction import add_market_days
     from orderflow.quotes import QUOTE_PAGES_PER_WINDOW
     cache = Path(cache_root) if cache_root else None
+    sources = ([BS.GroupedSource("study_cache", "gst_cache", cache)] if cache is not None else []) + \
+        list(grouped_sources or [])
     quoted = {(q.get("symbol"), q.get("P")) for q in load_jsonl(quotes_file)} if quotes_file else set()
     by = defaultdict(list)
     for s in signals:
@@ -1178,12 +1235,12 @@ def dry_run(signals: Sequence[dict], cache_root, *, freeze_day: Optional[date] =
             if w == "OLDER" and strat != "gajjala":
                 continue
             if w == "OLDER" and not sigs:
-                out["rows"].append(_older_range(by.get(("gajjala", "DEV"), []), cache, today))
+                out["rows"].append(_older_range(by.get(("gajjala", "DEV"), []), today))
                 continue
             if w == "DEV" and strat == "gajjala" and sigs:
                 first = min(s["D"] for s in sigs)
                 if first > RC.DEV_START["gajjala"]:
-                    out["rows"].append(_older_range(sigs, cache, today, start=RC.DEV_START["gajjala"],
+                    out["rows"].append(_older_range(sigs, today, start=RC.DEV_START["gajjala"],
                                                     end=first - timedelta(days=1),
                                                     label="DEV rebuilt (before the first stored alert)"))
             names = {s["symbol"] for s in sigs}
@@ -1224,14 +1281,25 @@ def dry_run(signals: Sequence[dict], cache_root, *, freeze_day: Optional[date] =
             windows = entry_windows + exit_windows
             ready = sum(1 for s in sigs if (s["symbol"], s["D"]) in on_file
                         and (s["symbol"], s["P"].isoformat() if s["P"] else None) in quoted)
-            daily_names = names | set(RC.INDEX_BENCHMARKS) if sigs else set()
+            need: Dict[str, set] = defaultdict(set)
+            outside, later = set(), set()
+            for s in sigs:
+                ds, nxt, why = daily_need(strat, s["D"], today)
+                if why:
+                    outside.add(s["symbol"])
+                need[s["symbol"]] |= set(ds)
+                later |= set(nxt)
+            if sigs:
+                union = set().union(*need.values()) if need else set()
+                for b in RC.INDEX_BENCHMARKS:
+                    need[b] |= union
             out["rows"].append({
                 "strategy": strat, "window": w, "signals": len(sigs), "names": len(names), "sessions": len(days),
+                "shadow_signals": sum(1 for s in sigs if s.get("shadow")),
                 "minute_days_needed": len(name_days), "minute_days_on_file": len(on_file),
                 "minute_days_missing": len(name_days) - len(on_file),
                 "logged_rvol_minute_days_missing": len(extra) - len(extra_on),
-                "daily_calls_at_least": len(daily_names), "daily_note": "one range call per name + SPY / QQQ / IWM; "
-                "sector ETFs per mapped sector",
+                "_need": need, "_outside": outside, "_later": later,
                 "quote_windows": windows, "entry_windows_merged": entry_windows, "exit_windows": exit_windows,
                 "signals_without_P": no_p, "quote_calls_one_page": windows,
                 "quote_calls_page_cap": windows * QUOTE_PAGES_PER_WINDOW,
@@ -1239,16 +1307,69 @@ def dry_run(signals: Sequence[dict], cache_root, *, freeze_day: Optional[date] =
                 "coverage_after": ((len(sigs) - no_p) / len(sigs)) if sigs else None,
                 "coverage_after_note": "if every call answers; OLDER / no-P signals use modeled P",
             })
+    _local_daily(out, sources)
     return out
 
 
-def _older_range(dev_sigs: Sequence[dict], cache: Optional[Path], today: Optional[date], *,
-                 start: date = RC.OLDER_START, end: date = RC.OLDER_END, label: str = "OLDER") -> dict:
+def _local_daily(out: dict, sources: Sequence) -> None:
+    """Fill each row's daily / grouped counts from the local grouped-daily panel (`bar_sources.Panel`)."""
+    need_days, syms_by_day = set(), defaultdict(set)
+    for r in out["rows"]:
+        need_days |= set(r.get("_span", ()))
+        for sym, ds in (r.get("_need") or {}).items():
+            k = _massive_key(sym)
+            for d in ds:
+                syms_by_day[d].add(k)
+            need_days |= ds
+    panel = BS.Panel(sources, need_days, syms_by_day)
+    missing_any = set()
+    for r in out["rows"]:
+        if "_span" in r:
+            sp = r.pop("_span")
+            on = [d for d in sp if panel.on_file(d)]
+            missing_any |= {d for d in sp if not panel.on_file(d)}
+            r.update(grouped_files_before_local=len(sp), grouped_files_on_file=len(on),
+                     grouped_files_missing=len(sp) - len(on))
+        if "_need" not in r:
+            continue
+        need, outside, later = r.pop("_need"), r.pop("_outside"), r.pop("_later")
+        covered, off, absent, gap_days = 0, 0, 0, set()
+        for sym, ds in need.items():
+            if sym in outside:
+                continue
+            k = _massive_key(sym)
+            miss = {d for d in ds if not panel.on_file(d)}
+            gone = [d for d in ds if panel.on_file(d) and not panel.has(k, d)]
+            gap_days |= miss
+            if not miss and not gone:
+                covered += 1
+            elif gone:
+                absent += 1
+            else:
+                off += 1
+        missing_any |= gap_days
+        r.update(daily_calls_before_local=len(need), daily_names_covered_local=covered,
+                 daily_calls_at_least=len(need) - covered,
+                 daily_uncovered={"sessions_not_on_file": off, "name_absent_from_a_served_file": absent,
+                                  "outside_calendar": len(outside)},
+                 daily_sessions_missing=len(gap_days), daily_sessions_not_printed_yet=len(later),
+                 daily_calls_if_missing_sessions_grouped=absent + len(outside),
+                 daily_note="one range call per name not covered by local as-printed grouped files (or one grouped "
+                            "call per missing session); SPY / QQQ / IWM over the row's sessions; sector ETFs not "
+                            "counted")
+    out["local_sources"] = panel.status
+    out["never_sources"] = dict(BS.NEVER_SOURCES)
+    out["grouped_days_missing_distinct"] = len(missing_any)
+    out["daily_basis"] = BS.STUDY_BASIS
+
+
+def _older_range(dev_sigs: Sequence[dict], today: Optional[date], *, start: date = RC.OLDER_START,
+                 end: date = RC.OLDER_END, label: str = "OLDER") -> dict:
     """OLDER signals are not known before the rebuild: a stated range = OLDER sessions × the p10..p90 of stored DEV
     signals per session, over the sessions from the FIRST stored signal to the last (the alert store starts long after
-    the DEV window does, so earlier DEV sessions hold no stored rows). The basis is printed; a dry-run estimate only."""
+    the DEV window does, so earlier DEV sessions hold no stored rows). The basis is printed; a dry-run estimate only.
+    The rebuild needs one grouped file per session (`_span`, counted against the local panel)."""
     older = _sessions_between(start, end)
-    grouped_on = sum(1 for d in older if cache is not None and (cache / "grouped" / f"{d.isoformat()}.json").is_file())
     per = Counter(s["D"] for s in dev_sigs)
     dev_days = _sessions_between(min(per), max(per)) if per else []
     counts = [per.get(d, 0) for d in dev_days]
@@ -1259,7 +1380,7 @@ def _older_range(dev_sigs: Sequence[dict], cache: Optional[Path], today: Optiona
             "signals_range": [lo, hi], "sessions": len(older),
             "basis": f"{label} sessions x p10..p90 of stored signals per session, first to last stored signal "
                      f"({len(dev_days)} sessions; estimate, signals unknown until rebuilt)",
-            "grouped_files_on_file": grouped_on, "grouped_files_missing": len(older) - grouped_on,
+            "_span": older,
             "minute_days": "unknown until the rebuild names the signals (at least one per signal)",
             "note": ("descriptive window: never a verdict word" if label == "OLDER"
                      else "rebuilt by replay; the match check decides whether these rows are used")}
@@ -1267,17 +1388,34 @@ def _older_range(dev_sigs: Sequence[dict], cache: Optional[Path], today: Optiona
 
 def render_dry_run(d: dict) -> str:
     out = ["Massive history DRY RUN (§4.10) — nothing fetched, no key read, 0 requests.",
-           f"page cap per quote window {d['page_cap']} · freeze {d['freeze_day'] or 'none (HOLDOUT not started)'}"]
+           f"page cap per quote window {d['page_cap']} · freeze {d['freeze_day'] or 'none (HOLDOUT not started)'}",
+           f"Local daily bars read first ({d.get('daily_basis')} only; final = written on a later ET day; "
+           "agreement-checked):"]
+    for st in d.get("local_sources") or []:
+        state = "ACCEPTED" if st["accepted"] else "REFUSED"
+        out.append(f"  {state} {st['name']} [{st['layout']}] files {st['files']} span {st['span']} · basis "
+                   f"{st['basis']} · {st['proof'] if st['accepted'] else st['reason']} · served {st['served_days']} "
+                   f"needed sessions · same-day (not final) {st['not_final_days']} · as-of {st.get('as_of')}")
+    if not d.get("local_sources"):
+        out.append("  (none given: every daily and grouped need is counted as missing)")
+    for k, why in (d.get("never_sources") or {}).items():
+        out.append(f"  NEVER {k}: {why}")
     for r in d["rows"]:
         out.append("  " + " · ".join(f"{k} {v}" for k, v in r.items()))
     tot = Counter()
     for r in d["rows"]:
-        for k in ("minute_days_missing", "logged_rvol_minute_days_missing", "daily_calls_at_least",
-                  "quote_calls_one_page", "quote_calls_page_cap", "grouped_files_missing"):
+        for k in ("minute_days_missing", "logged_rvol_minute_days_missing", "daily_calls_before_local",
+                  "daily_calls_at_least", "daily_calls_if_missing_sessions_grouped", "quote_calls_one_page", "quote_calls_page_cap", "grouped_files_before_local",
+                  "grouped_files_missing"):
             if isinstance(r.get(k), int):
                 tot[k] += r[k]
     out.append("Totals, summed over the rows above (a name shared by two strategies counts once per row; one call "
-               "per minute-day, per daily name, per grouped day; quotes at one page and at the page cap): " + " · ".join(f"{k} {v}" for k, v in sorted(tot.items())))
+               "per minute-day, per daily name, per grouped day; quotes at one page and at the page cap): "
+               + " · ".join(f"{k} {v}" for k, v in sorted(tot.items())))
+    if "grouped_days_missing_distinct" in d:
+        out.append(f"Grouped days missing, distinct over every row (rebuild spans + daily gaps; one call each serves "
+                   f"every name that day): {d['grouped_days_missing_distinct']}")
+    out.append("Minute bars and quotes cannot come from daily bars: those counts are unchanged by local daily files.")
     out.append("Unknown until one approved call:")
     out.extend(f"  - {k}: {v}" for k, v in d["unknowns"].items())
     out.append(f"requests made: {d['requests_made']}")
@@ -1294,6 +1432,9 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--quotes", help="study quotes.jsonl (none until the fetch is approved)")
     ap.add_argument("--freeze", help="freeze folder with design / prereg and their .sha256")
     ap.add_argument("--freeze-day", help="ISO day of the freeze (none yet)")
+    ap.add_argument("--local-bars", action="store_true",
+                    help="dry run: read the inventoried grouped-daily folders (research_context.bar_sources."
+                         "DEFAULT_SOURCES) before counting any daily or grouped call")
     ap.add_argument("--fetch", action="store_true", help="refused: scope not approved (exit 3)")
     return ap
 
@@ -1330,8 +1471,9 @@ def main(argv: Optional[Sequence[str]] = None, *, now: Optional[datetime] = None
             ttf = measured_time_to_fill(tab)
             fd = [ttf[k] for k in ("p10", "p50", "p90")]
         fz = date.fromisoformat(a.freeze_day) if a.freeze_day else None
+        srcs = BS.default_sources() if a.local_bars else None
         print(render_dry_run(dry_run(sigs, a.cache, freeze_day=fz, fill_delays_s=fd, quotes_file=a.quotes,
-                                     today=now.astimezone(ET).date())))
+                                     today=now.astimezone(ET).date(), grouped_sources=srcs)))
         return EXIT_OK
     except StudyRefused as exc:
         print(f"refused: {exc}", file=sys.stderr)
