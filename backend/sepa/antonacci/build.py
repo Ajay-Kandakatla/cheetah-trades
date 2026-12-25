@@ -9,8 +9,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     industry / sector label, the Stockbee fields and the scan's volume read;
   * `price_cache` through `sepa.short_term.bars.load` + `closed` (one find for the mapped ETFs and SPY, one for the
     stocks of qualifying industries); splits on file through `sepa.dual_momentum.read_splits` (ONE find; refix
-    2026-12-25: its rows carry each name's per-name record, which the fail-closed shared judge needs. SST's plain
-    `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
+    2026-12-25: its rows carry the evidence of which days were read, which the fail-closed shared judge needs. SST's
+    plain `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
   * the house market state through `market.house_market_state` (no fetch: spec §3.5);
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
@@ -18,7 +18,12 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     he turns the rows on (HIS CALL); the board reads "Treasury-bill rate not loaded" until then (spec §2.1). Never
     BIL / SGOV / SHV prices.
 
-ONE MEMO per (session, scan, SST entry, reviewed files): the heavy reads (bars, channel states, 12-1, eligibility).
+THE SESSION is the house calendar's. When the calendar gives none (or its read raises), nothing is read as current: no
+ETF state is active, no name is judged eligible, no card (Dot R2, 2026-12-25). An SST entry's own session never stands
+in for it: a stale SPY could not be seen. An entry of ANOTHER session (SST keeps serving its held one while a rebuild
+runs or fails) is "SST list not ready", with both dates in the reason: no card.
+
+ONE MEMO per (session, scan, SST entry, reviewed files, split evidence): the heavy reads (bars, channel states, 12-1, eligibility).
 The light part runs per request: SST `serve`, the market read, SPY against the bill, the deal checks, the gates.
 
 CHARTS (spec §12, his words of 2026-12-25): for each shown industry ETF and each card, 12 months of closed daily
@@ -390,10 +395,20 @@ def _files_key() -> tuple:
     return tuple(out)
 
 
+def _splits_key():
+    """The digest of all stored split evidence (`sepa.dual_momentum.splits_stamp`); None when it cannot be read."""
+    from sepa import dual_momentum as DM
+    try:
+        return DM.splits_stamp()[-1]
+    except Exception as exc:                                             # noqa: BLE001 — the build names the failed read
+        log.warning("antonacci: split evidence stamp unreadable: %s", type(exc).__name__)
+        return None
+
+
 def _memo_key(session: Optional[date], entry: Optional[dict]) -> tuple:
     _, SB, _, _ = _sst_modules()
     return (session.isoformat() if session else None, str(SB._scan_key()),
-            (entry or {}).get("built_ts"), _files_key())
+            (entry or {}).get("built_ts"), _files_key(), _splits_key())
 
 
 def _heavy_cached(key: tuple, fn: Callable[[], dict]) -> dict:
@@ -407,6 +422,8 @@ def _heavy_cached(key: tuple, fn: Callable[[], dict]) -> dict:
         if got is not None:
             return got
         got = fn()
+        if (got.get("view") or {}).get("splits_reason"):
+            return got                                                   # a failed splits read is never kept
         with _lock:
             _memo.clear()
             _memo[key] = got
@@ -414,11 +431,23 @@ def _heavy_cached(key: tuple, fn: Callable[[], dict]) -> dict:
 
 
 # ── the reply ────────────────────────────────────────────────────────────────────────────────────────────────────
-def _session_of(entry: Optional[dict], now: datetime) -> Optional[date]:
-    _, SB, _, _ = _sst_modules()
-    if entry and entry.get("session"):
-        return date.fromisoformat(str(entry["session"])[:10])
-    return SB.last_session(now)
+def _session_of(now: datetime) -> Optional[date]:
+    """The house calendar's last session, always; None when it cannot say. Never the SST entry's own."""
+    from sepa import dual_momentum as DM
+    return DM.session_or_none(now)
+
+
+SST_OTHER_SESSION_TEXT = "it was built for session {got}, the last session is {want}"
+
+
+def _entry_session_reason(entry: Mapping, session: Optional[date]) -> Optional[str]:
+    """Why the SST entry is not the calendar session's list (another session, or none named); None = it is. With no
+    calendar session there is nothing to compare: the board then reads session_not_read."""
+    if session is None:
+        return None
+    got = str(entry.get("session") or "")[:10]
+    want = session.isoformat()
+    return None if got == want else SST_OTHER_SESSION_TEXT.format(got=got or "not known", want=want)
 
 
 def _error(reason: str, **extra) -> dict:
@@ -447,7 +476,11 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
     sst_state, sst_reason, entry = got.get("state") or STATE_ERROR, got.get("reason"), got.get("entry")
     if sst_state == STATE_READY and not entry:
         sst_state, sst_reason = STATE_ERROR, sst_reason or "no SEPA Short Term entry"
-    session = _session_of(entry, now)
+    session = _session_of(now)
+    if sst_state == STATE_READY:
+        other = _entry_session_reason(entry, session)
+        if other:                                                        # its rows are another day's: not this board's
+            sst_state, sst_reason = STATE_ERROR, other
     market = rd.market()
     try:
         deal_checks = rd.deal_checks()

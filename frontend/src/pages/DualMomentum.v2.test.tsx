@@ -101,6 +101,21 @@ describe('v2', () => {
     expect(within(r).getAllByText('—').length).toBeGreaterThan(0);          // unranked
   });
 
+  it('NEGATIVE: no house session (Dot R2, 2026-12-25) shows NOT KNOWN, never the green risk-on banner, no picks', async () => {
+    const label = 'NOT KNOWN — the last market session could not be read, so stale prices cannot be ruled out';
+    serve({ ...clone(V2_RESEARCH), picks: [], research: [], needs_deal_check: [], needs_deal_check_count: 0,
+      research_header: 'Research only: market state not known',
+      regime: { ...clone(V2_RESEARCH).regime, state: 'unknown', risk_on: false, reason: 'session_not_read', label } });
+    const a = mount();
+    await waitFor(() => a.getByText(label));
+    const banner = a.container.querySelector('.dm-regime') as HTMLElement;
+    expect(banner.className).not.toContain('dm-regime--on');
+    expect(a.getByTestId('dm-v2-no-picks').textContent).toContain('market state not known');
+    expect(a.queryByTestId('dm-v2-research')).toBeNull();
+    expect(a.container.textContent).not.toContain('RISK-ON');
+    expect(a.container.textContent).not.toContain('defensive regime');
+  });
+
   it('NEGATIVE: the full universe shows the engine reasons, blocked names included', async () => {
     serve(V2_ON);
     const a = mount();

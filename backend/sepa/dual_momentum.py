@@ -129,11 +129,10 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
                       accepted after it are invisible
         facts_fn      `facts_fn(symbol) -> dict` extra `sepa.eligibility.judge` facts (splits, deals_doc)
         spy_dividends `sepa.antonacci.momentum.Dividends` for SPY: lets the regime read `defensive`
-        splits_fn     `splits_fn(symbols) -> {SYM: [split rows]}`, called ONCE with the universe (`read_splits`, the
-                      one shared reader). Each name then gets facts "splits" (its rows, [] = none on file) and, when
-                      the answer carries `records` (`SplitsOnFile`), facts "split_record". None, or a read that raises
-                      = facts without "splits": blocked `splits_not_read`, tag "splits not read" (fail closed, R2
-                      2026-12-25)
+        splits_fn     `splits_fn(symbols) -> {SYM: sepa.eligibility.SplitRows}`, called ONCE with the universe
+                      (`read_splits`, the one shared reader). Each name then gets facts "splits" (its rows and the
+                      evidence of which days were read). None, a read that raises, or rows without evidence = blocked
+                      `splits_not_read`, tag "splits not read" (fail closed, R2 2026-12-25)
     The v2-only keywords are refused under v1, so a caller cannot believe it asked for v2.
 
     Pulls every symbol from the latest persisted scan (so universe + names + RS
@@ -298,13 +297,15 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
 #               the Antonacci build's reader), never SPY's own last bar: a stale SPY cannot hide its own staleness.
 #               SPY's last closed bar older than that session = regime unknown (`momentum.R_STALE`); every name is
 #               judged against the same session (eligibility `history`). (refix 2026-12-25)
-#   splits      `read_splits` (= `sepa.short_term.build.load_splits`' rows, one find on `si_share_basis`, never a write)
-#               is the ONE splits reader of the page, Chart Maps and MCP, so a split on file that the price jump matches
-#               blocks the same name everywhere. (refix 2026-12-25)
-#   coverage    FAIL CLOSED in the judge (R2, 2026-12-25): no session, no splits read (no reader, or the read failed)
-#               = every name blocked `session_not_read` / `splits_not_read`, never a pick. `read_splits` also hands
-#               over each name's `si_share_basis` record: a name never looked up (or whose lookup failed) is blocked
-#               `splits_not_read`, tag "splits not read".
+#               NO session (the calendar gives none, or its read raises) = regime unknown, `session_not_read`: with no
+#               session a stale SPY would read risk-on (Dot R2, 2026-12-25).
+#   splits      `read_splits` (one find each on `si_share_basis` and the by-day corporate-action docs, never a write) is
+#               the ONE splits reader of the page, Chart Maps, MCP and the Antonacci build, so a split on file that the
+#               price jump matches blocks the same name everywhere.
+#   coverage    FAIL CLOSED in the judge (R2, 2026-12-25): no session, no splits read = every name blocked
+#               `session_not_read` / `splits_not_read`, never a pick. A name also needs its splits READ for every market
+#               day from its first judged bar to the session (`sepa.split_coverage`); a stored status "ok" is no proof.
+#               `splits.not_covered` counts the blocked names by reason.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 VERSIONS = ("v1", "v2")
 
@@ -334,16 +335,7 @@ def served_version() -> str:
     return "v2" if dm_v2_on() else "v1"
 
 
-class SplitsOnFile(dict):
-    """{SYM: `sepa.eligibility.SplitRows`} for EVERY asked name (rows = `sepa.short_term.build.load_splits`' own parse,
-    [] = none on file) plus `records`: {SYM: one of `sepa.eligibility.SPLIT_RECORDS`}, so the judge can tell "looked
-    up, none on file" from "never looked up" (R2, 2026-12-25). Refix 2026-12-25: each name's rows carry its record, so a
-    caller that copies the rows into facts "splits" (the Antonacci build) needs no extra fact. A plain dict from an
-    injected reader has no `records` and its rows carry none: those names are blocked splits_not_read."""
-
-    def __init__(self, *a, **k):
-        super().__init__(*a, **k)
-        self.records: dict = {}
+SPLIT_FIELDS = ("status", "since", "rows", "read_at", "error", "error_at")   # what `sepa.split_coverage` reads
 
 
 class _Served:
@@ -356,43 +348,54 @@ class _Served:
         return list(self._docs)
 
 
-def _split_record(doc) -> str:
-    """What `si_share_basis` holds for one name: a good splits read (`short_interest.share_basis.GOOD_STATUSES`, the
-    store's own status rule), a failed one, or none at all."""
-    from sepa import eligibility as E
-    from short_interest.share_basis import GOOD_STATUSES
-    sp = doc.get("splits") if isinstance(doc, dict) else None
-    if not isinstance(sp, dict):
-        return E.SPLIT_RECORD_NONE
-    return E.SPLIT_RECORD_ON_FILE if sp.get("status") in GOOD_STATUSES else E.SPLIT_RECORD_FAILED
-
-
-def read_splits(symbols, db=None) -> SplitsOnFile:
-    """{SYM: [split rows]} on file (`SplitsOnFile`, rows = `sepa.short_term.build.load_splits`' own parse) with the
-    per-name `records`. ONE find on `si_share_basis`, READ ONLY, never a fetch. `db` = a database handle (MCP passes
-    its read-only one); default the price cache's own database (`load_splits`' default). Raises when the store cannot
-    be read: the engine then blocks every name "splits_not_read". Imported here, inside the function, so importing this
-    module loads no `sepa.short_term`."""
+def _split_docs(db=None, ids=None) -> tuple:
+    """(`si_share_basis` splits sub-docs of `ids`, or all, the stored by-day corporate-action docs): ONE find each, READ
+    ONLY, never a fetch. Default database: the price cache's own. Raises when either store cannot be read."""
+    from sepa import split_coverage as SC
     from sepa.short_term import build as SB
-    syms = sorted({str(s or "").strip().upper() for s in symbols or [] if s})
-    out = SplitsOnFile()
-    if not syms:
-        return out
+    from short_interest.ssr_lists import SSR_COLL
     if db is None:
-        from sepa import prices
         from sepa.short_term import bars as SBARS
         coll = prices._get_mongo()
         if coll is None:
             raise SBARS.BarsUnavailable(SBARS.STORE_UNAVAILABLE)
         db = coll.database
-    docs = [d for d in db[SB.SPLITS_COLL].find({"_id": {"$in": syms}},
-                                               {"_id": 1, "splits.rows": 1, "splits.status": 1}) if isinstance(d, dict)]
+    proj = dict({"_id": 1}, **{f"splits.{k}": 1 for k in SPLIT_FIELDS})
+    recs = db[SB.SPLITS_COLL].find({} if ids is None else {"_id": {"$in": ids}}, proj)
+    # "}" is the character after "|": every "corp|<day>" id and nothing else of that collection
+    days = db[SSR_COLL].find({"_id": {"$gte": SC.DAY_ID, "$lt": "corp}"}},
+                             {"_id": 1, "date": 1, "splits": 1, "n_split": 1, "read_at": 1, "after_open": 1})
+    return [d for d in recs if isinstance(d, dict)], [d for d in days if isinstance(d, dict)]
+
+
+def read_splits(symbols, db=None) -> dict:
+    """{SYM: `sepa.eligibility.SplitRows`} for EVERY asked name: its split rows on file (`sepa.short_term.build.
+    load_splits`' own parse, [] = none) with the evidence of which days were read (`sepa.split_coverage.Evidence`: the
+    name's `si_share_basis` record plus the by-day corporate-action docs). READ ONLY (`_split_docs`). `db` = a database
+    handle (MCP passes its read-only one). Raises when a store cannot be read: the engine then blocks every name
+    "splits_not_read". Imported here, inside the function, so importing this module loads no `sepa.short_term`."""
+    syms = sorted({str(s or "").strip().upper() for s in symbols or [] if s})
+    if not syms:
+        return {}
     from sepa import eligibility as E
-    rows = SB.load_splits(syms, db={SB.SPLITS_COLL: _Served(docs)})
+    from sepa import split_coverage as SC
+    from sepa.short_term import build as SB
+    docs, day_docs = _split_docs(db, sorted({x for s in syms for x in SC.spellings(s)}))
     by_id = {str(d.get("_id") or "").upper(): d for d in docs}
-    out.records = {s: _split_record(by_id.get(s)) for s in syms}
-    out.update({s: E.SplitRows(rows.get(s) or [], out.records[s]) for s in syms})
+    days = SC.day_reads(day_docs)
+    rows = SB.load_splits(list(by_id), db={SB.SPLITS_COLL: _Served(docs)}) if by_id else {}
+    out = {}
+    for s in syms:
+        held = next((x for x in [s] + SC.spellings(s) if x in by_id), None)      # its own spelling first
+        out[s] = E.SplitRows(rows.get(held) or [], SC.Evidence(s, (by_id.get(held) or {}).get("splits"), days))
     return out
+
+
+def splits_stamp(db=None) -> tuple:
+    """`sepa.split_coverage.stamp` of everything `read_splits` can read: the part of every v2 / Antonacci memo key that
+    moves when any coverage evidence changes. Raises when a store cannot be read."""
+    from sepa import split_coverage as SC
+    return SC.stamp(*_split_docs(db))
 
 
 def last_session(t):
@@ -400,6 +403,15 @@ def last_session(t):
     (`sepa.short_term.build.last_session`: market days, the 13:00 half-day close, plus the house settle)."""
     from sepa.short_term import build as SB
     return SB.last_session(t)
+
+
+def session_or_none(t):
+    """`last_session(t)`, None when the calendar cannot be read: the regime is then not known and no name qualifies."""
+    try:
+        return last_session(t)
+    except Exception as exc:                                    # noqa: BLE001 — served as session_not_read
+        log.warning("dual_momentum v2: last session not read: %s", type(exc).__name__)
+        return None
 
 
 def gate_label(lookback_days: int) -> str:
@@ -509,17 +521,21 @@ def _benchmark(sm, spy_sm) -> dict:
 
 def _regime(spy_sm, bill_ret, label: str, spy_12m: Optional[float], session=None, spy_last=None) -> dict:
     from sepa import bills as B
+    from sepa import eligibility as E
     from sepa.antonacci import momentum as M
     base = {"spy_return_12m": spy_12m, "spy_return_gate": None, "bill_return_gate": None, "excess": None,
             "basis": None, "window": None, "lookback_label": label,
             "session": session.isoformat() if session is not None else None,
             "spy_last_bar": spy_last.isoformat() if spy_last is not None else None}
-    if spy_sm is None or spy_sm.price.value is None:
+    if session is None:
+        return dict(base, state=REGIME_UNKNOWN, risk_on=False, reason=E.SESSION_NOT_READ,
+                    label="NOT KNOWN — the last market session could not be read, so stale prices cannot be ruled out")
+    if spy_sm is None or spy_sm.price.value is None or spy_last is None:
         return dict(base, state=REGIME_UNKNOWN, risk_on=False, reason=M.R_SPY_MISSING,
                     label=f"NOT KNOWN — SPY {label} return not loaded")
     base.update(spy_return_gate=_pct(spy_sm.price.value),
                 window={"start": spy_sm.window.start.isoformat(), "end": spy_sm.window.end.isoformat()})
-    if session is not None and spy_last is not None and spy_last < session:
+    if spy_last < session:
         return dict(base, state=REGIME_UNKNOWN, risk_on=False, reason=M.R_STALE,
                     label=(f"NOT KNOWN — SPY's last closed bar {spy_last.isoformat()} is older than the last "
                            f"session {session.isoformat()}"))
@@ -586,25 +602,23 @@ def _compute_v2(top_n: int, gate_lookback_days: int, min_rs_rank: int, *, scan, 
     spy_sm = (_series("SPY", spy_df, spy_win, _frac(spy_df, L), spy_dividends)
               if spy_win is not None and _frac(spy_df, L) is not None else None)
     spy_bill = B.bill_return(bill, *spy_win) if spy_win is not None else None
-    session = last_session(t)                                   # the house calendar, never SPY's own last bar
+    session = session_or_none(t)                                # the house calendar, never SPY's own last bar
     spy_last = M._d(spy_df.index[-1]) if spy_df is not None else None
     regime = _regime(spy_sm, spy_bill, label, _return_pct(spy_df, LOOKBACKS["return_12m"]), session, spy_last)
     calendar = M.sessions_from(spy_df, spy_last) if spy_last is not None else []
 
-    splits, splits_reason, records = None, None, None
+    splits, splits_reason = None, None
     if splits_fn is None:
         splits_reason = "no splits reader"
     else:
         try:
             got = splits_fn([rec["symbol"] for rec in universe_results])
-            got = {} if got is None else got                    # never `or {}`: an empty answer still has records
-            splits = {str(k).upper(): v for k, v in got.items()}
-            rec_map = getattr(got, "records", None)
-            records = ({str(k).upper(): v for k, v in rec_map.items()} if isinstance(rec_map, dict) else None)
+            splits = {str(k).upper(): v for k, v in (got or {}).items()}
         except Exception as exc:                                # noqa: BLE001 — a tag on every row, never a pass
             log.warning("dual_momentum v2: splits on file not read: %s", type(exc).__name__)
             splits, splits_reason = None, f"splits on file not read: {type(exc).__name__}"
-    head["splits"] = {"read": splits is not None, "reason": splits_reason}
+    not_covered: dict = {}
+    head["splits"] = {"read": splits is not None, "reason": splits_reason, "not_covered": not_covered}
     head["session"] = session.isoformat() if session is not None else None
 
     rows: list = []
@@ -620,16 +634,17 @@ def _compute_v2(top_n: int, gate_lookback_days: int, min_rs_rank: int, *, scan, 
         bench = _benchmark(sm, spy_sm)
 
         fx = {"legs": dict(returns), "bill": bill_ret.value if bill_ret is not None else None,
-              "spy": spy_sm.price.value if spy_sm is not None else None}
+              "spy": spy_sm.price.value if spy_sm is not None else None, "window_bars": L + 1}
         if session is not None:
             fx["session"] = session
         if splits is not None:
-            fx["splits"] = splits.get(str(sym).upper(), [])
-            if records is not None:                             # a name the reader did not answer = never looked up
-                fx["split_record"] = records.get(str(sym).upper(), E.SPLIT_RECORD_NONE)
+            fx["splits"] = splits.get(str(sym).upper(), [])     # a name the reader did not answer has no evidence
         if facts_fn is not None:
             fx.update(facts_fn(sym) or {})
         verdict = E.judge(sym, df, fx, t)
+        why = verdict["checks"][E.SPLITS_NOT_READ].get("reason")
+        if why:
+            not_covered[why] = not_covered.get(why, 0) + 1
 
         r121 = None
         if df is not None and calendar:

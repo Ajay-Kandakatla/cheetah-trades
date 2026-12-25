@@ -37,6 +37,7 @@ from sepa.short_term import bars as B
 from sepa.short_term import build as SB
 from sepa.short_term import deals as D
 from sepa.short_term import filters as F
+from short_interest.ssr_lists import SSR_COLL
 
 ET = ZoneInfo("America/New_York")
 AS_OF = date(2026, 12, 24)
@@ -113,8 +114,14 @@ def splits_on_file(syms):
     through the one shared reader (`sepa.dual_momentum.read_splits`), so each name's rows carry its per-name record.
     The judge now blocks a name whose rows carry none (a plain `{}` reader = never looked up)."""
     from sepa import dual_momentum as DM
-    docs = [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in syms]
-    return DM.read_splits(syms, db={SB.SPLITS_COLL: DM._Served(docs)})
+    return DM.read_splits(syms, db={SB.SPLITS_COLL: DM._Served([_split_doc(s) for s in syms]),
+                                    SSR_COLL: DM._Served([])})
+
+
+def _split_doc(sym):
+    """A stored splits read of the whole judged interval, none on file."""
+    return {"_id": sym, "splits": {"status": "ok", "since": "2024-01-02", "rows": [],
+                                   "read_at": "2026-12-31T21:00:00Z"}}
 
 
 def world(entry, stock_metas, etf_metas, **kw):
@@ -776,7 +783,7 @@ def test_NEGATIVE_a_plain_splits_reader_with_no_per_name_record_blocks_the_card(
     r = W(splits=lambda syms: {})
     el = _u(r, "CART")["eligibility"]
     assert el["status"] == E.BLOCKED and el["reasons"] == [E.SPLITS_NOT_READ]
-    assert E.SPLIT_RECORD_NOT_GIVEN_TAG in el["tags"] and "CART" not in _syms(r)
+    assert E.SPLIT_EVIDENCE_NOT_GIVEN_TAG in el["tags"] and "CART" not in _syms(r)
     assert "CART" in _syms(W())                                          # the control: the shared reader's records
 
 
@@ -796,7 +803,8 @@ class _SplitsColl:
 def _default_splits(monkeypatch, docs):
     from sepa import prices
     coll = _SplitsColl(docs)
-    handle = type("H", (), {"database": {SB.SPLITS_COLL: coll}})()
+    handle = type("H", (), {"database": {SB.SPLITS_COLL: coll, SSR_COLL: type("C", (), {
+        "find": lambda self, q, proj=None: []})()}})()
     monkeypatch.setattr(prices, "_get_mongo", lambda: handle)
     return AB.default_readers().splits, coll
 
@@ -813,7 +821,7 @@ def test_the_default_splits_reader_is_the_record_carrying_one():
 
 def test_default_splits_reader_with_records_on_file_judges_the_names_as_before(W, monkeypatch):
     base = W()
-    read, coll = _default_splits(monkeypatch, [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in NAMES])
+    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES])
     r = W(splits=read)
     assert _elig(r) == _elig(base) and _elig(r), "same verdicts as the shared reader's fixture"
     assert _syms(r) == _syms(base) == ["CART"] and r["splits_reason"] is None
@@ -822,14 +830,105 @@ def test_default_splits_reader_with_records_on_file_judges_the_names_as_before(W
 
 def test_NEGATIVE_default_splits_reader_blocks_a_name_never_looked_up(W, monkeypatch):
     base = _elig(W())
-    read, coll = _default_splits(monkeypatch, [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in NAMES
-                                               if s != "CART"])
+    read, coll = _default_splits(monkeypatch, [_split_doc(s) for s in NAMES if s != "CART"])
     r = W(splits=read)
     el = _u(r, "CART")["eligibility"]
     assert el["status"] == E.BLOCKED and el["reasons"] == [E.SPLITS_NOT_READ]
     assert E.SPLITS_NOT_READ_TAG in el["tags"] and "CART" not in _syms(r)
     assert {k: v for k, v in _elig(r).items() if k != "CART"} == {k: v for k, v in base.items() if k != "CART"}
     assert len(coll.finds) == 1
+
+
+def test_NEGATIVE_a_good_status_that_does_not_cover_the_judged_days_blocks_the_card_with_the_plain_reason(W,
+                                                                                                          monkeypatch):
+    """Dot's record: status ok, read 12-20 .. 12-21, a later lookup failed. The name was never read before 12-20."""
+    dot = {"_id": "CART", "splits": {"status": "ok", "since": "2026-12-20", "read_at": "2026-12-21T15:00:00Z",
+                                     "rows": [], "error": "Timeout", "error_at": "2026-12-24T15:00:00Z"}}
+    read, _ = _default_splits(monkeypatch, [_split_doc("MOD"), dot])
+    r = W(splits=read)
+    row = _u(r, "CART")
+    assert row["eligibility"]["status"] == E.BLOCKED and row["eligibility"]["reasons"] == [E.SPLITS_NOT_READ]
+    assert "does not go back far enough: from 2026-12-20" in row["reason"] and "CART" not in _syms(r)
+
+
+def _calendar(monkeypatch, mode):
+    def boom(now):
+        raise RuntimeError("calendar down")
+    monkeypatch.setattr(SB, "last_session", boom if mode == "raise" else (lambda now: None))
+
+
+@pytest.mark.parametrize("mode", ["none", "raise"])
+def test_NEGATIVE_no_house_session_reads_no_industry_active_and_no_card(W, monkeypatch, mode):
+    """Dot R2 2026-12-25: the SST entry still names its own session; with no calendar that is not proof of freshness."""
+    assert _syms(W()) == ["CART"]                                         # the control
+    _calendar(monkeypatch, mode)
+    r = W()
+    assert r["state"] == "ready" and r["as_of"] is None and r["cards"] == [] and r["industries"] == []
+    assert r["industries_unverified_in_trend"] == [] and r["charts"] == {}
+    assert not [x for x in r["universe"]["industries_all"] if x["qualified"] or x["state"] == C.ACTIVE]
+    assert not [x for x in r["universe"]["rows"] if (x["eligibility"] or {}).get("status") == E.ELIGIBLE]
+    assert r["reads"]["spy_vs_bill"]["state"] == MK.UNKNOWN
+    assert r["empty_reason"]["code"] == "session_not_read" and "not known" in r["empty_reason"]["text"]
+
+
+def _cut(metas, last):
+    """The same stored docs with every bar after `last` removed: the store was not updated that day."""
+    return {s: {**m, "frame": m["frame"][[d <= last for d in B._days(m["frame"])]]} for s, m in metas.items()}
+
+
+def _entry_of(entry, session):
+    return {**copy.deepcopy(entry), "session": session}
+
+
+@pytest.mark.parametrize("session", ["2026-12-23", "2026-12-23T00:00:00", "2026-12-28", None])
+def test_NEGATIVE_an_sst_entry_of_another_session_never_replaces_the_calendars(session, entry, stock_metas, etf_metas):
+    """Review 2026-12-25: with every price frame ended 12-23 and an SST entry of 12-23, the board read as of 12-23, SPY
+    green, CART a card, SMH and XBI active, while the calendar said 12-24."""
+    day = date(2026, 12, 23)
+    r = reply(entry, _cut(stock_metas, day), _cut(etf_metas, day), sst_entry=_entry_of(entry, session))
+    assert r["as_of"] == AS_OF.isoformat() and r["cards"] == [] and r["industries"] == []
+    assert r["reads"]["spy_vs_bill"]["state"] == MK.UNKNOWN
+    assert not [x for x in r["universe"]["industries_all"] if x["state"] == C.ACTIVE]
+    got = session[:10] if session else "not known"
+    assert r["sst"]["state"] == "error" and r["sst"]["reason"] == (
+        f"it was built for session {got}, the last session is 2026-12-24")
+    assert r["empty_reason"]["code"] == "sst_failed" and r["sst"]["reason"] in r["empty_reason"]["text"]
+
+
+def test_NEGATIVE_fresh_prices_do_not_make_another_sessions_sst_list_current(W, entry):
+    served = []
+
+    def serve(e, **k):
+        served.append(e)
+        return SB.serve(e, **k)
+    r = W(sst_entry=_entry_of(entry, "2026-12-23"), serve=serve)
+    assert served == [] and r["cards"] == [] and r["sst"]["state"] == "error"
+    assert r["reads"]["spy_vs_bill"]["state"] == MK.RISK_ON, "only the setups are old: the market read is today's"
+    assert _u(r, "CART")["gates"]["structure"]["pass"] is False
+    assert _syms(W(serve=serve)) == ["CART"] and len(served) == 1          # the control: the same entry of 12-24
+
+
+def test_NEGATIVE_an_sst_entry_held_while_every_rebuild_fails_gives_no_card(entry, stock_metas, etf_metas, monkeypatch):
+    """The real SST memo: it keeps answering "ready" with the 12-23 entry while each rebuild raises."""
+    import time
+    monkeypatch.setattr(SB, "_scan_key", lambda: (1, 2))
+    monkeypatch.setattr(SB, "_memo", {("2026-12-23", "(1, 2)"): {**_entry_of(entry, "2026-12-23"),
+                                                                "built_ts": time.time()}})
+    monkeypatch.setattr(SB, "_failures", {})
+    monkeypatch.setattr(SB, "_spawn", lambda fn, name: fn())
+
+    def down():
+        raise RuntimeError("store down")
+    states = []
+
+    def sst(now):
+        got = SB.cached_or_warm(now=now, builder=down)
+        states.append((got["state"], got["entry"]["session"]))
+        return got
+    for _ in range(3):
+        r = reply(entry, stock_metas, etf_metas, sst=sst)
+        assert r["cards"] == [] and r["as_of"] == AS_OF.isoformat() and r["empty_reason"]["code"] == "sst_failed"
+    assert states == [("ready", "2026-12-23")] * 3
 
 
 def test_NEGATIVE_default_splits_reader_failed_read_blocks_every_name(W, monkeypatch):
@@ -890,6 +989,21 @@ def test_the_memo_builds_once_per_key(entry, stock_metas, etf_metas, monkeypatch
     monkeypatch.setattr(SB, "_scan_key", lambda: (1, 3))
     AB.build_reply(now=NOW)
     assert len(n) == 2 and len(AB._memo) == 1
+    monkeypatch.setattr(AB, "_splits_key", lambda: "other evidence")        # stored split evidence changed
+    AB.build_reply(now=NOW)
+    assert len(n) == 3 and len(AB._memo) == 1
+
+
+def test_NEGATIVE_a_failed_splits_read_is_never_kept_in_the_memo(entry, stock_metas, etf_metas, monkeypatch):
+    def down(syms):
+        raise RuntimeError("down")
+    rd = world(entry, stock_metas, etf_metas, splits=down)
+    monkeypatch.setattr(AB, "default_readers", lambda: rd)
+    monkeypatch.setattr(AB, "_memo", {})
+    monkeypatch.setattr(SB, "_scan_key", lambda: (1, 2))
+    assert AB.build_reply(now=NOW)["cards"] == [] and AB._memo == {}
+    rd.splits = splits_on_file
+    assert _syms(AB.build_reply(now=NOW)) == ["CART"]
 
 
 # ═══════════════════════════════════════════════ the market reads ═════════════════════════════════════════════════

@@ -114,7 +114,7 @@ def _spy_stale_docs():
     return docs
 
 
-def _records(docs, read_at="2026-12-20T00:00:00Z"):
+def _records(docs, read_at=S.SPLITS_READ_AT):
     """R2 (2026-12-25): a good `si_share_basis` splits read (none on file) for every stored name, so the shared judge's
     per-name rule (a name never looked up is blocked) leaves these fixtures' names as they were. Rows already there
     keep theirs."""
@@ -123,6 +123,7 @@ def _records(docs, read_at="2026-12-20T00:00:00Z"):
     for d in docs["price_cache"]:
         rec = copy.deepcopy(held.get(d["symbol"])) or {"_id": d["symbol"], "splits": {"rows": []}}
         rec["splits"].setdefault("status", "ok")
+        rec["splits"].setdefault("since", S.SPLITS_SINCE)
         rec["splits"].setdefault("read_at", read_at)
         out.append(rec)
     docs["si_share_basis"] = out
@@ -166,21 +167,17 @@ def _split_run(splits_fn):
 
 
 def _on_file(rows_by_sym):
-    """Fixture updated 2026-12-25 (R2 refix): a reader whose answer says every asked name was looked up (records
-    `on_file`), so the judge's fail-closed per-name rule leaves the names as they were. Keys kept as given (the engine
-    upper-cases them)."""
-    def reader(syms):
-        out = DM.SplitsOnFile(rows_by_sym)
-        out.records = {str(s).upper(): E.SPLIT_RECORD_ON_FILE for s in syms}
-        return out
-    return reader
+    """Fixture updated 2026-12-25 (R2): a reader whose answer carries, for every asked name, a splits read of the whole
+    judged interval. Lower-case keys on purpose (the engine upper-cases them)."""
+    held = {k.upper(): v for k, v in rows_by_sym.items()}
+    return lambda syms: {s.lower(): T.split_rows(s, held.get(s.upper(), ())) for s in syms}
 
 
 def test_NEGATIVE_an_unadjusted_split_with_no_row_on_file_is_rank_1_the_finding_reproduced():
     out = _split_run(_on_file({}))
     cart = T.row(out, "CART")
     assert cart["status"] == E.ELIGIBLE and cart["rank"] == 1 and _picks(out)[0] == "CART"
-    assert out["splits"] == {"read": True, "reason": None}
+    assert out["splits"] == {"read": True, "reason": None, "not_covered": {}}
     assert E.SPLITS_NOT_READ_TAG not in cart["tags"]
 
 
@@ -218,14 +215,14 @@ def test_NEGATIVE_v1_refuses_the_splits_reader():
 
 
 def test_read_splits_is_short_terms_load_splits_one_find_never_a_write():
-    db = S.F.fake_db({"si_share_basis": [{"_id": "ZBB", "splits": {"status": "ok", "rows": [
-        {"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}]}},
+    row = {"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}
+    db = S.F.fake_db({"si_share_basis": [{"_id": "ZBB", "splits": {"status": "ok", "rows": [row]}},
                                         {"_id": "ZAA", "splits": {"status": "ok", "rows": []}}]})
     got = DM.read_splits(["zbb", "ZAA", "NOPE"], db=db)
-    # pin updated 2026-12-25 (R2 refix): every asked name is keyed, its rows carrying its record (`E.SplitRows`)
-    assert got == {"ZBB": [{"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}], "ZAA": [], "NOPE": []}
-    assert {s: v.split_record for s, v in got.items()} == got.records
-    assert got.records == {"ZBB": E.SPLIT_RECORD_ON_FILE, "ZAA": E.SPLIT_RECORD_ON_FILE, "NOPE": E.SPLIT_RECORD_NONE}
+    # pin updated 2026-12-25 (R2): every asked name is keyed, its rows carrying what the store holds for it
+    assert got == {"ZBB": [row], "ZAA": [], "NOPE": []}
+    assert {s: v.evidence.record for s, v in got.items()} == {
+        "ZBB": {"status": "ok", "rows": [row]}, "ZAA": {"status": "ok", "rows": []}, "NOPE": None}
     c = db["si_share_basis"]
     assert c.read_calls == ["find"] and c.write_calls == []
 

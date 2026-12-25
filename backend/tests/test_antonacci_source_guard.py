@@ -381,3 +381,34 @@ def test_NEGATIVE_the_probe_never_counts_a_state_row_or_an_etf(monkeypatch):
             {"symbol": "X", "industry": "Semiconductors", "is_etf": True}, {"symbol": "Y", "industry": None},
             {"symbol": "Z", "industry": "Unmapped"}]
     assert _probe().antonacci_stocks(rows, imap) == ["NVDA"]
+
+
+def test_the_probe_reports_interval_coverage_the_reasons_and_the_read_that_would_close_the_gap():
+    """2026-12-25: a good status is not coverage. Pure part of the probe, on the engine's own evidence shape."""
+    from datetime import date
+
+    from sepa import eligibility as E
+    from sepa import split_coverage as SC
+    P = _probe()
+
+    def ev(sym, since=None, read="2026-12-24T19:00:00Z", status="ok"):
+        rec = None if since is None else {"status": status, "since": since, "read_at": read, "rows": []}
+        return E.SplitRows([], SC.Evidence(sym, rec, {}))
+    after = date(2026, 12, 11)
+    rows = {"AA": ev("AA", "2026-01-02"), "BB": ev("BB", "2026-12-20"), "CC": ev("CC"), "SATS": ev("SATS", "2026-01-02"),
+            "DD": ev("DD", "2026-01-02", read="2026-12-22T19:00:00Z"), "NOBARS": ev("NOBARS", "2026-01-02")}
+    got = P.coverage(list(rows), {s: after for s in rows if s != "NOBARS"}, date(2026, 12, 24), rows)
+    assert (got["n"], got["covered"], got["blocked"]) == (6, 1, 5)
+    assert got["reasons"] == {"starts_late": 1, "never_looked_up": 1, "unmapped": 1, "not_read_since": 1,
+                              "no_closed_bars": 1}
+    g = got["gap"]
+    assert g["names_closed_by_a_market_wide_read"] == 3 and g["names_left_blocked"] == 1      # SATS: unmapped
+    assert g["from_for_all_of_them"] == "2026-12-14" and g["from_for_the_not_read_since_names_only"] == "2026-12-23"
+
+
+def test_NEGATIVE_the_probe_counts_only_day_docs_that_prove_their_day():
+    doc = {"_id": "corp|2026-12-23", "date": "2026-12-23", "splits": [["A", 1, 2]], "n_split": 1, "after_open": True,
+           "read_at": "2026-12-23T18:00:00+00:00"}
+    early = dict(doc, _id="corp|2026-12-24", date="2026-12-24", read_at="2026-12-24T12:00:00+00:00", after_open=False)
+    assert _probe().days_on_file([doc, early]) == {"stored": 2, "proving": ["2026-12-23"], "splits": 1,
+                                                   "splits_a_day": 1.0}

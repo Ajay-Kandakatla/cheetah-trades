@@ -56,7 +56,8 @@ after the bar attach and never mutates them. UNMEASURED, display only.
 
 V2 (spec 2026-12-24 §5.1, WP-C). Only while `sepa.antonacci.constants.DM_V2_ON`
 is on (False; read at call time through `sepa.dual_momentum.served_version`):
-the memo key gains "v2", `build` asks the engine for `version="v2"` with the
+the memo key gains "v2", the last session and the split-evidence stamp
+(`v2_key`), `build` asks the engine for `version="v2"` with the
 Treasury-bill series read here (`read_bill`, read-only, one find on
 `antonacci_inputs` through the price cache's own handle; nothing stored = "bill
 not loaded" = regime unknown, no active picks) and keeps the engine's
@@ -238,10 +239,28 @@ def read_frame(symbol: str):
 
 def read_splits(symbols):
     """The splits on file of `symbols` — the engine's one shared reader (`sepa.dual_momentum.read_splits`), on the
-    price cache's own database, with each name's `si_share_basis` record (`records`). Raises when the store cannot be
+    price cache's own database, each name with the evidence of which days were read. Raises when the store cannot be
     read (the engine then blocks every name "splits_not_read", fail closed, R2 2026-12-25)."""
     from sepa import dual_momentum as DM
     return DM.read_splits(symbols)
+
+
+KEY_UNREAD = "unread"
+
+
+def v2_key(now: Optional[datetime] = None) -> tuple:
+    """(V2, last session, split-evidence digest): the v2 part of the memo key (2026-12-25). A new session or any change
+    of the stored split evidence (`sepa.dual_momentum.splits_stamp`) makes the held entry another key's, so it is
+    rebuilt. A session or a stamp that cannot be read is its own value, so its answer is replaced once it can be."""
+    from sepa import deal_status as DS
+    from sepa import dual_momentum as DM
+    session = DM.session_or_none(DS.as_moment(now))
+    try:
+        digest = DM.splits_stamp()[-1]
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dual momentum v2: split evidence stamp unreadable: %s", type(exc).__name__)
+        digest = KEY_UNREAD
+    return V2, session.isoformat() if session is not None else KEY_UNREAD, digest
 
 
 def engine_kwargs(version: str) -> dict:
@@ -451,12 +470,26 @@ def _warm(key: tuple) -> None:
     _spawn(_work, f"dual-momentum-tab-{key[0]}-{key[1]}")
 
 
+def _servable(held_key: Optional[tuple], entry: Optional[dict], key: tuple) -> bool:
+    """May the held entry be shown for `key`, fresh or not? v1: always. v2: only when its version, session and split
+    evidence are `key`'s own, so an old day's green market or picks never outlive them while a rebuild runs or fails;
+    and never a risk-on entry while the session is not known (a build that saw the calendar come back)."""
+    if entry is None:
+        return False
+    if len(key) <= 3:
+        return True
+    if tuple(held_key or ())[3:] != key[3:]:
+        return False
+    return not (key[4] == KEY_UNREAD and (entry.get("regime") or {}).get("risk_on"))
+
+
 def cached_or_warm(*, now: datetime, pool_n: int, sync: bool = False) -> dict:
     """{"state": "ready"|"warming"|"no_scan"|"error", "entry"[, "reason"]}.
-    Key = (scan generation, ET date, pool_n). No scan on disk -> no_scan (the
+    Key = (scan generation, ET date, pool_n), under v2 + `v2_key`. No scan on disk -> no_scan (the
     engine is never called). Held + same key + fresh -> ready. Held but
     another key or older than MEMO_TTL_SEC -> ready with the HELD entry and
     ONE background rebuild. Nothing held -> ONE background build, warming.
+    Under v2 a held entry of another version, session or split evidence counts as nothing held (`_servable`).
 
     A FAILED build for this key is served as the failure — "no_scan" when the
     engine answered `no_scan`, else "error" with the reason — never as
@@ -468,9 +501,11 @@ def cached_or_warm(*, now: datetime, pool_n: int, sync: bool = False) -> dict:
         return {"state": "no_scan", "entry": None}
     key = (gen, _et(now).date().isoformat(), int(pool_n))
     if served_version() == V2:
-        key = key + (V2,)                       # a flag flip never serves the other version's entry as fresh
+        key = key + v2_key(_et(now))                 # a flag flip never serves the other version's entry as fresh
     with _lock:
         held_key, entry = _memo.get("key"), _memo.get("entry")
+    if not _servable(held_key, entry, key):
+        entry = None
     fresh = (entry is not None and held_key == key
              and (time.time() - float(entry.get("built_ts") or 0)) < MEMO_TTL_SEC)
     if fresh:

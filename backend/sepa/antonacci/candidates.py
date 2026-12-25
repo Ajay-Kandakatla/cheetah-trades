@@ -63,6 +63,7 @@ OUTCOMES = (OUT_CARD, OUT_MARKET, OUT_DEAL, OUT_BLOCKED)
 
 FRAME_OF = {"SST-5W": "weekly", "SST-MO": "monthly"}       # every other SST section 1-3 rule reads daily bars
 NOT_READ = "not read: its industry does not qualify"
+SESSION_NOT_READ_TEXT = "market state not known: the last market session could not be read"
 NO_SST_ROW = "no SEPA Short Term setup in sections 1-3"
 NO_PIVOT_DATE = "pivot date unknown: a deal check cannot be dated against it"
 DEAL_NOT_CHECKED = DS.TEXT[DS.NOT_CHECKED]                 # "deal not checked"
@@ -232,7 +233,8 @@ def _eligibility_gate(elig: Optional[Mapping]) -> Tuple[bool, str, List[str]]:
     st = elig.get("status")
     if st in (E.ELIGIBLE, E.NEEDS_DEAL_CHECK):
         return True, "eligible" if st == E.ELIGIBLE else "eligible but for the deal review", []
-    why = [f"{st}: {r}" for r in (elig.get("reasons") or [])] or [str(st)]
+    plain = {E.SPLITS_NOT_READ: ((elig.get("checks") or {}).get(E.SPLITS_NOT_READ) or {}).get("text")}
+    why = [f"{st}: {plain.get(r) or r}" for r in (elig.get("reasons") or [])] or [str(st)]
     return False, why[0], why
 
 
@@ -645,6 +647,8 @@ def empty_reason(view: Mapping, *, sst_state: str, sst_reason: Optional[str], ma
         return r("still_building", "still building")
     if sst_state != "ready":
         return r("sst_failed", "SST list failed" + (f": {sst_reason}" if sst_reason else ""))
+    if "session" in view and view["session"] is None:
+        return r("session_not_read", SESSION_NOT_READ_TEXT)
     bill = view.get("bill") or {}
     if not bill.get("loaded"):
         return r("bill_not_loaded", MK.BILL_NOT_LOADED_TEXT)

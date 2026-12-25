@@ -22,6 +22,7 @@ import pytest
 
 from sepa import deal_status as DS
 from sepa import eligibility as E
+from sepa import split_coverage as SC
 from sepa.antonacci import constants as K
 from sepa.antonacci import momentum as M
 
@@ -75,9 +76,15 @@ def review(sym, status=DS.NO_DEAL_FOUND, at="2026-12-20T15:00:00Z", **kw):
     return r
 
 
+def split_rows(sym="APP", rows=(), since="2024-01-02", read_at="2027-12-31T21:00:00Z", days=None, **sub):
+    """`E.SplitRows` whose stored read covers every bar of these fixtures unless `since` / `read_at` say otherwise."""
+    rec = dict({"status": "ok", "since": since, "read_at": read_at, "rows": list(rows)}, **sub)
+    return E.SplitRows(rows, SC.Evidence(sym, rec, days or {}))
+
+
 def facts(session=D24, **kw):
-    """Fixture pin updated 2026-12-25 (refix R2): the judge now also needs the per-name split record, else it blocks."""
-    f = {"session": session, "splits": [], "split_record": E.SPLIT_RECORD_ON_FILE}
+    """Fixture updated 2026-12-25 (R2): the judge needs the splits READ for the whole judged interval, else it blocks."""
+    f = {"session": session, "splits": split_rows()}
     f.update(kw)
     return f
 
@@ -282,13 +289,13 @@ ON_FILE = [{"execution_date": SPLIT_DAY.isoformat(), "split_from": 1, "split_to"
 
 
 def test_an_adjusted_2_for_1_split_stays_eligible():
-    r = E.judge("APP", real("APP"), dict(clean(), splits=ON_FILE), D24)
+    r = E.judge("APP", real("APP"), dict(clean(), splits=split_rows(rows=ON_FILE)), D24)
     assert r["status"] == E.ELIGIBLE and r["checks"][E.SPLIT]["blocks"] is False
 
 
 def test_NEGATIVE_the_same_split_unadjusted_is_blocked():
     f = _split_at(real("APP"), SPLIT_DAY, 2)
-    r = E.judge("APP", f, dict(clean(), splits=ON_FILE), D24)
+    r = E.judge("APP", f, dict(clean(), splits=split_rows(rows=ON_FILE)), D24)
     assert r["status"] == E.BLOCKED and r["reasons"] == [E.SPLIT]
     assert "not adjusted" in r["checks"][E.SPLIT]["text"]
 

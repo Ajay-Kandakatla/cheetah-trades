@@ -270,7 +270,7 @@ def reviewed(tmp_path, monkeypatch):
     return p
 
 
-SPLITS_READ_AT = "2026-12-20T00:00:00Z"
+SPLITS_SINCE, SPLITS_READ_AT = "2024-01-02", "2026-12-24T15:00:00Z"      # 10:00 ET: 12-24 itself is covered
 
 
 def _docs(bars=None, fail=(), records=True):
@@ -279,7 +279,8 @@ def _docs(bars=None, fail=(), records=True):
     names as they were. `records=False` = no record at all (the never-looked-up case)."""
     bars = bars or PARITY_BARS
     prices = [{"_id": s, "symbol": s, "cached_at": CLOSED_AT, "bars": copy.deepcopy(b)} for s, b in bars.items()]
-    basis = [{"_id": s, "splits": {"rows": [], "status": "ok", "read_at": SPLITS_READ_AT}} for s in bars] \
+    basis = [{"_id": s, "splits": {"rows": [], "status": "ok", "since": SPLITS_SINCE,
+                                      "read_at": SPLITS_READ_AT}} for s in bars] \
         if records else []
     snaps = [{"_id": f"run1:{s}", "scan_run_id": "run1", "symbol": s, "rs_rank": 90 - i, "stage": 2,
               "entry_setup": None} for i, s in enumerate(UNIVERSE)]
@@ -570,7 +571,8 @@ def test_memo_key_carries_the_version_so_a_flip_never_serves_the_other_entry(sca
     flag(True)
     DMT.cached_or_warm(now=now, pool_n=80, sync=True)
     assert seen == [None, "v2"]
-    assert DMT._memo["key"][-1] == "v2" and len(DMT._memo["key"]) == 4
+    # pin updated 2026-12-25 (R2): + the last session and the split-evidence stamp (no store here = "unread")
+    assert DMT._memo["key"][3:] == ("v2", "2026-12-23", DMT.KEY_UNREAD)
     flag(False)
     got = DMT.cached_or_warm(now=now, pool_n=80, sync=True)
     assert seen == [None, "v2", None] and len(DMT._memo["key"]) == 3 and got["state"] == "ready"

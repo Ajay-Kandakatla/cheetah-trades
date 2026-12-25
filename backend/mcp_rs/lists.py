@@ -23,18 +23,18 @@ Boards (BOARDS):
                          the engine's `version="v2"` over full OHLCV frames handed over as `{frame, cached_at}` (closed
                          by the store stamp), the bill from `antonacci_inputs` (`sepa.bills.read_stored`, read-only),
                          `at` = the call's `now`, the splits on file through the engine's one shared reader
-                         (`sepa.dual_momentum.read_splits(db=rdb)`, one find on `si_share_basis`; refix 2026-12-25;
-                         a failed read is never memoised). The v2 memo is ALSO keyed (`_dm_v2_key`, re-keyed
+                         (`sepa.dual_momentum.read_splits(db=rdb)`, one find on `si_share_basis` and one on the
+                         by-day docs of `ssr_rule_201`; a failed read is never memoised). The v2 memo is ALSO keyed (`_dm_v2_key`, re-keyed
                          2026-12-25) by the house calendar's last session at `now`, a CLOSED-bar stamp (each price-cache
                          doc's newest closed bar day by `bars_ro.closed_split`'s own rule — store stamp past that day's
                          close + the house settle, else the bar before — or "bad"; one projected find, last two bars),
                          the splits stamp (record count, newest `splits.read_at`, total split-row count and a digest of
-                         every record's rows + status; one find) and the bill stamp (the stored series as read), all
+                         all split evidence: `sepa.dual_momentum.splits_stamp`) and the bill stamp (the stored series as read), all
                          read before the build. An intraday rewrite of an unfinished bar leaves the key as it was; a
                          bar that becomes closed, a new session, a split row or a new bill changes it. Any stamp that
                          cannot be read = nothing served from, or kept in, the memo. v1's memo is unchanged.
-                         Missing coverage never promotes a name: the shared judge fails closed (no session, no splits
-                         read, or a name never looked up = blocked; docs/mcp_read_only.md). Rows = the engine's picks, then its research names, then the names
+                         Missing coverage never promotes a name: the shared judge fails closed (no session, or splits
+                         not read for every judged day = blocked; docs/mcp_read_only.md §12). Rows = the engine's picks, then its research names, then the names
                          that need a deal check, each with its `section`, `status`, `reasons`, `tags`,
                          `tbill_hurdle`, `spy_benchmark` and `rank_12_1` copied from the engine, never recomputed.
   * `explosive_growth` — the stored `growth_board` `latest` doc + `sepa.board_metrics.attach(rows, db=rdb)` +
@@ -148,6 +148,9 @@ DM_BILL_READ_FAILED_NOTE = ("the Treasury-bill series could not be read from the
 DM_NOT_STORED_NOTE = "{n} scanned names not stored"
 DM_SPLITS_READ_FAILED_NOTE = ("the splits on file (si_share_basis) could not be read: every name is blocked "
                               "\"splits not read\" (never a pick); the list is rebuilt on the next read")
+DM_SPLITS_NOT_COVERED_NOTE = "{n} names are blocked: their splits were not read for every day judged ({why})"
+DM_SESSION_NOT_READ_NOTE = ("the last market session could not be read from the house calendar: the market state is not "
+                            "known and every name is blocked")
 DM_SPY_STALE_NOTE = "SPY's last closed bar {spy} is older than the last session {session}: the market state is not known"
 
 EXPIRED_TEXT = "the board moved on; start again without a cursor"                         # spec §2.7
@@ -532,7 +535,7 @@ def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
     flags = [partial.get(s) for s in ranked]
     head = {k: copy.deepcopy(res.get(k)) for k in ("as_of", "gate_lookback_days", "gate_label", "order_note",
                                                    "rank_12_1_note", "bill", "research_header",
-                                                   "needs_deal_check_count", "counts")}
+                                                   "needs_deal_check_count", "counts", "splits")}
     return {"picks": [{k: copy.deepcopy(p.get(k)) for k in DM_V2_ROW_KEYS} for p in served],
             "regime": dict(res.get("regime") or {}), "v2": head,
             "read_n": len(scan_rows), "ranked_n": len(ranked), "skipped_n": len(scan_rows) - len(ranked),
@@ -546,13 +549,8 @@ def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
 
 
 DM_CLOSED_PROJ = {"_id": 0, "symbol": 1, "cached_at": 1, "bars": {"$slice": -2}}   # the last two bars decide it
-DM_SPLITS_STAMP_PROJ = {"_id": 1, "splits.rows": 1, "splits.status": 1, "splits.read_at": 1}
 DM_STAMP_BAD = "bad"                    # a history marked bad (rule 6): the engine skips the name
 DM_STAMP_NONE = "none"                  # no bar, or no closed bar, on file
-
-
-def _stamp(x) -> Optional[str]:
-    return None if x is None else repr(x)
 
 
 def _digest(obj) -> str:
@@ -604,22 +602,11 @@ def _dm_closed_stamp(rdb) -> tuple:
 
 
 def _dm_splits_stamp(rdb) -> tuple:
-    """(record count, newest `splits.read_at`, total split-row count, digest of every record's rows + status) — ONE
-    projected find on `si_share_basis`. The row count and digest also catch a split row written into an existing
-    record without a newer `read_at` (nit, 2026-12-25). Raises when the store cannot be read."""
-    read_ats, rows_n, recs = [], 0, []
-    for d in rdb["si_share_basis"].find({}, DM_SPLITS_STAMP_PROJ):
-        if not isinstance(d, dict):
-            continue
-        sp = d.get("splits") if isinstance(d.get("splits"), dict) else {}
-        rows = sp.get("rows")
-        rows_n += len(rows) if isinstance(rows, list) else 0
-        if sp.get("read_at") is not None:
-            read_ats.append(sp["read_at"])
-        recs.append([str(d.get("_id") or "").upper(), sp.get("status"), rows, sp.get("read_at")])
-    recs.sort(key=lambda r: r[0])
-    newest = max(read_ats, key=lambda v: (type(v).__name__, v)) if read_ats else None
-    return len(recs), _stamp(newest), rows_n, _digest(recs)
+    """(record count, newest `splits.read_at`, split-row count, digest) of ALL split evidence (2026-12-25): every
+    `si_share_basis` splits record (status, dates, rows, last error) and every stored by-day corporate-action doc —
+    the engine's own `sepa.dual_momentum.splits_stamp`, one find each. Raises when a store cannot be read."""
+    from sepa import dual_momentum as DM
+    return DM.splits_stamp(rdb)
 
 
 def _dm_read_bill(rdb) -> tuple:
@@ -784,8 +771,15 @@ def _serve_dm_v2(r: dict, run: dict, run_id: str, stamp: str, source: dict, now:
         notes.append(DM_BILL_NOTE)
     if r.get("splits_read_failed"):
         notes.append(DM_SPLITS_READ_FAILED_NOTE)
+    gaps = (r["v2"].get("splits") or {}).get("not_covered") or {}
+    if gaps:
+        notes.append(DM_SPLITS_NOT_COVERED_NOTE.format(
+            n=sum(gaps.values()), why=", ".join(f"{k} {n}" for k, n in sorted(gaps.items()))))
+    from sepa import eligibility as EL
     from sepa.antonacci import momentum as AM
     reg = r.get("regime") or {}
+    if reg.get("reason") == EL.SESSION_NOT_READ:
+        notes.append(DM_SESSION_NOT_READ_NOTE)
     if reg.get("reason") == AM.R_STALE:
         notes.append(DM_SPY_STALE_NOTE.format(spy=reg.get("spy_last_bar"), session=reg.get("session")))
     if r["partial_unknown_n"]:
@@ -818,7 +812,7 @@ def _serve_dm_v2(r: dict, run: dict, run_id: str, stamp: str, source: dict, now:
     served, page, data = _page("dual_momentum", rows, lambda x: x.get("symbol"), stamp, limit, body, make_data)
     null_reasons.update(_null_reasons(served, DM_V2_NULL_REASONS))
     status = "ok" if rows else "empty"
-    return _result(status, data=data, coverage=coverage, freshness=freshness, source=dict(source, version="v2", collections=list(source["collections"]) + ["antonacci_inputs", "si_share_basis"],
+    return _result(status, data=data, coverage=coverage, freshness=freshness, source=dict(source, version="v2", collections=list(source["collections"]) + ["antonacci_inputs", "si_share_basis", "ssr_rule_201"],
                                engine="sepa.dual_momentum.compute(version='v2')"),
                    notes=notes, null_reasons=null_reasons)
 

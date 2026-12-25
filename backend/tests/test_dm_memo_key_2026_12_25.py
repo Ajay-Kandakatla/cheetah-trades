@@ -227,7 +227,23 @@ def test_NEGATIVE_a_new_split_record_or_a_newer_read_at_moves_the_splits_stamp()
     c = L._dm_splits_stamp(rdb)
     assert c[0] == n + 1 and c[1] == b[1]                           # an OLDER read_at: the count still moves
     fake["si_share_basis"].docs["ZQQ"]["splits"]["status"] = "failed"
-    assert L._dm_splits_stamp(rdb) != c                             # a record's status is in the digest
+    d = L._dm_splits_stamp(rdb)
+    assert d != c                                                   # a record's status is in the digest
+    for k, v in (("since", "2026-01-01"), ("error", "Timeout"), ("error_at", "2026-12-24T18:00:00Z")):
+        fake["si_share_basis"].docs["ZQQ"]["splits"][k] = v         # 2026-12-25: so are its dates and last failure
+        e = L._dm_splits_stamp(rdb)
+        assert e != d, k
+        d = e
+    doc = {"_id": "corp|2026-12-23", "date": "2026-12-23", "splits": [], "n_split": 0, "after_open": False,
+           "read_at": "2026-12-23T12:00:00+00:00"}
+    fake["ssr_rule_201"].docs[doc["_id"]] = doc                     # and the by-day corporate-action docs
+    e = L._dm_splits_stamp(rdb)
+    assert e != d
+    fake["ssr_rule_201"].docs[doc["_id"]] = dict(doc, after_open=True, read_at="2026-12-23T18:00:00+00:00")
+    f = L._dm_splits_stamp(rdb)
+    assert f != e
+    fake["ssr_rule_201"].docs["corpstate|2026-12-23"] = {"_id": "corpstate|2026-12-23", "attempt_at": "x"}
+    assert L._dm_splits_stamp(rdb) == f                             # a try that proved nothing is not evidence
 
 
 # ═════════════════════════════════════════════ the bill ══════════════════════════════════════════════════════════
@@ -278,7 +294,7 @@ def test_NEGATIVE_a_failed_stamp_read_serves_fresh_and_keeps_nothing(reviewed, f
     assert len(calls) == 3 and L._DM_MEMO == {}                     # nothing served from, or kept in, the memo
 
 
-@pytest.mark.parametrize("coll", ["price_cache", "si_share_basis", "antonacci_inputs"])
+@pytest.mark.parametrize("coll", ["price_cache", "si_share_basis", "ssr_rule_201", "antonacci_inputs"])
 def test_NEGATIVE_a_failing_store_gives_no_key(coll):
     bad = TL.rdb_of(S.F.fake_db(R._records(S._docs()), fail_names=(coll,)))
     assert L._dm_v2_key(bad, S.NOW) is None
@@ -293,7 +309,7 @@ def test_the_key_is_session_closed_splits_bill_and_reads_once_each_collection():
     assert k[3] == L._dm_bill_stamp(BL.read_stored(rdb)) and k[1][0] == len(docs["price_cache"])
     fake2 = S.F.fake_db(copy.deepcopy(docs))
     L._dm_v2_key(TL.rdb_of(fake2), S.NOW)
-    for c in ("price_cache", "si_share_basis", "antonacci_inputs"):
+    for c in ("price_cache", "si_share_basis", "ssr_rule_201", "antonacci_inputs"):
         assert fake2[c].read_calls == ["find"], c
     assert fake2.write_calls() == []
     assert L.DM_CLOSED_PROJ["bars"] == {"$slice": -2} and L.DM_CLOSED_PROJ["_id"] == 0

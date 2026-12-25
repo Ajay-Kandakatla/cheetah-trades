@@ -32,6 +32,7 @@ from sepa import bills as B
 from sepa import deal_status as DS
 from sepa import dual_momentum as DM
 from sepa import eligibility as E
+from sepa import split_coverage as SC
 from sepa.antonacci import constants as K
 from sepa.antonacci import momentum as M
 
@@ -140,9 +141,14 @@ REVIEWED = doc(review("SGRY"), review("CART"), review("LIND"), review("APP"), re
 
 
 def facts_with(d):
-    """Fixture updated 2026-12-25 (R2 refix): the judge blocks a name with no per-name split record, so the injected
-    facts say "looked up, none on file" (`sepa.eligibility.SPLIT_RECORD_ON_FILE`)."""
-    return lambda s: {"splits": [], "split_record": E.SPLIT_RECORD_ON_FILE, "deals_doc": d}
+    """Fixture updated 2026-12-25 (R2): the judge blocks a name whose splits were not read for every judged day, so the
+    injected facts say "read from 2024 through 12-31, none on file"."""
+    return lambda s: {"splits": split_rows(s), "deals_doc": d}
+
+
+def split_rows(sym, rows=(), **sub):
+    rec = dict({"status": "ok", "since": "2024-01-02", "read_at": "2026-12-31T21:00:00Z", "rows": list(rows)}, **sub)
+    return E.SplitRows(rows, SC.Evidence(sym, rec, {}))
 
 
 def v2(bill="flat", d=REVIEWED, fx=None, **kw):
@@ -474,7 +480,7 @@ def test_NEGATIVE_a_name_nobody_deal_checked_is_never_a_pick():
 
 
 def test_mod_with_the_reviewed_record_is_blocked_after_its_filing_and_not_before():
-    fx = lambda s: {"splits": [], "split_record": E.SPLIT_RECORD_ON_FILE}  # the shipped reviewed file (R2 refix)
+    fx = lambda s: {"splits": split_rows(s)}  # the shipped reviewed file (R2 refix)
     after = row(v2(fx=fx), "MOD")
     assert after["status"] == E.BLOCKED and after["reasons"] == [E.DEAL]
     before = row(v2(fx=fx, at=date(2026, 12, 8), bill=flat_bill(b=date(2026, 12, 7), covered=date(2026, 12, 8))),

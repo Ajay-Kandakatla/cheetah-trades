@@ -363,12 +363,14 @@ def test_N_a_holiday_reads_the_prior_session_from_the_cache_only_and_names_it(RD
 
 
 def test_N_before_4am_names_the_prior_session_and_fetches_nothing(RD, monkeypatch):
-    early = datetime(2026, 12, 24, 3, 30, tzinfo=ET)
+    # fixture updated 2026-12-25: Monday 12-28, whose last session IS the world's 12-24. At 12-24 03:30 the world's SST
+    # entry (session 12-24) would come from a session that had not happened, and the build now refuses such a list.
+    early = datetime(2026, 12, 28, 3, 30, tzinfo=ET)
     monkeypatch.setattr(DD, "_fetch_massive_minute", boom)
     monkeypatch.setattr(DD, "_mongo_get_day", lambda s, d: None)
     monkeypatch.setattr(DD, "_mongo_put_day", boom)
     j = AB.timing_reply("CART", now=early, readers=RD())
-    assert j["state"] == "no_bars" and j["session"] == "2026-12-23" and "on 2026-12-23" in j["text"]
+    assert j["state"] == "no_bars" and j["session"] == "2026-12-24" and "on 2026-12-24" in j["text"]
 
 
 # ════════════════════════════ refix 2026-12-25: the caller's industry filter rides through ═══════════════════════
