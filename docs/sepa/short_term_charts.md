@@ -13,11 +13,12 @@ none of this. An unknown or non-section rule gets a 404, a malformed ticker a 40
 the row is not in the list, the bars are not on file, or the stored last close no longer equals the row's, the reply
 gives a plain reason and draws nothing. If the price store is down, the reply is an error.
 
-**Frames.** 5W is weekly and MO is monthly (`contraction.read_5w` / `read_mo` read `bars.weeks` / `bars.months`). Every
-other rule is daily. The weeks and months are the app's own (`bars.weeks` / `bars.months`): volume per full session,
-and gaps skipped and named. An unfinished week or month is drawn **hollow**. It counts closed sessions only, and no
-mark or range label is ever drawn on it; an event inside it is listed in the notes. Spans shown: 189 sessions, 39 weeks
-or 18 months. These are display choices, and a daily chart reaches back to the oldest dated anchor of the row.
+**Frames.** 5W is weekly and MO is monthly (`contraction.read_5w` / `read_mo` read `bars.weeks` / `bars.months`). S5W is
+weekly as context (see "review answers" below). Every other rule is daily. The weeks and months are the app's own
+(`bars.weeks` / `bars.months`): volume per full session, and gaps skipped and named. On 5W and MO an unfinished week or
+month is drawn **hollow**. It counts closed sessions only, and no mark or range label is ever drawn on it; an event
+inside it is listed in the notes. Spans shown: 189 sessions, 39 completed weeks or 18 completed months. These are
+display choices, and a daily chart reaches back to the oldest dated anchor of the row.
 
 **Lines (his picks, 2026-12-25).** All are simple averages of closes, with lengths read from `rules.py`:
 
@@ -47,3 +48,20 @@ to bars and computes no number. It draws with the shared `PatternChart` through 
 bars, spans, dated segments, marks, bar labels, colours per curve). Without that prop, PatternChart renders byte for
 byte as before. The legend lists only what is drawn. Light and dark themes come from CSS variables, and a phone
 (≤ 600 px) gets a narrower viewBox.
+
+## 2026-12-25 — review answers: weekly S5W, 18 months, two stops, a euro offer
+
+- **S5W is weekly context.** Weekly candles, completed weeks only. The unfinished week is not drawn, and a note says so.
+  The 50, 150 and 200 are still the averages of **daily** closes, read at each week's last session. They are never
+  10-week or 50-week averages, and the line labels say so. The 8% and 10% lines hang from that same 50-day. The screen
+  itself reads daily closes and is unchanged. A holiday or half-day week ends on its real last session (2026-12-24, for
+  example). A week with a missing session is left out and named.
+- **Monthly = 18 completed months**, then the unfinished month, hollow. A month with a gap is named and not counted. A
+  short history shows what it has.
+- **Two stops on an Antonacci card.** Beside the SEPA Short Term trade stop (CART 55.59), the channel's own stop (56.00)
+  reads "channel stop, display only" in the header and both legends, in its own colour. If either one is missing it
+  stays missing; the other never fills in for it. On the plot itself the tags stay short: "ch stop" / "CH STOP" and
+  "SST STOP".
+- **QGEN's offer stays in euros** ("EUR 46.50 cash per share"). No dollar cash price is filed, so no "above terms" read
+  and no percent against terms is ever made from the dollar price.
+- **Timing tab.** The Antonacci 5-minute request carries the board's `industry_filter` when it is on (default off).

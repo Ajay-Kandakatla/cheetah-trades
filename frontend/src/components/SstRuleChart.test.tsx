@@ -194,6 +194,38 @@ describe('frames: the unfinished period is hollow and never a signal', () => {
   });
 });
 
+describe('S5W: weekly context (package E 2026-12-25)', () => {
+  const sampled = 'average of daily closes, read at each week\'s last session; not a weekly average';
+  const weekly = (): Record<string, unknown> => {
+    const t = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'];
+    const t1 = ['2026-11-27', '2026-12-04', '2026-12-11', '2026-12-18', '2026-12-24'];
+    return {
+      ...dailyChart(), symbol: 'BMBL', rule: 'SST-S5W', title: 'S5W', frame: 'W',
+      frame_text: 'Weekly candles (context) · 5 weeks, completed weeks only',
+      bars: t.map((d, i) => ({ t: d, t1: t1[i], o: 6, h: 6.4, l: 5.6, c: 6 + i * 0.05, v: 1e6, dev: false })),
+      lines: [{ id: 'ma50', n: 50, kind: 'sma', label: `50-day · the 8/8 template · ${sampled}`, short: '50d', role: 'template', values: [5.7, 5.8, 5.85, 5.9, 5.99] },
+              { id: 'under50_max', pct: 10, kind: 'under_ma50', label: "10% under the 50-day · the screen's limit", short: '-10%', role: 'gate', values: [5.13, 5.22, 5.27, 5.31, 5.39] }],
+      volume_avg: null, boxes: [], levels: [], marks: [], bar_labels: [], notes: [], missing: [],
+    };
+  };
+  it('weekly candles, the served sampled 50-day as is, and its label in the legend; no hollow candle', async () => {
+    answer(ready(weekly()));
+    const { container } = mount('SST-S5W', 'BMBL');
+    await waitFor(() => expect(container.querySelector('svg.cm-svg')).not.toBeNull());
+    expect(screen.getByTestId('sst-rule-chart-SST-S5W-BMBL')).toHaveAttribute('data-frame', 'W');
+    expect(container.querySelector('svg.cm-svg')!.getAttribute('aria-label')).toBe('BMBL SST-S5W weekly chart, 5 bars');
+    expect(Array.from(container.querySelectorAll('[data-legend]')).map((x) => x.getAttribute('data-legend'))).toEqual(['ma50', 'under50_max']);
+    expect(container.querySelector('[data-legend="ma50"]')!.textContent).toContain(sampled);
+    expect(container.querySelectorAll('g.pc-candle-hollow')).toHaveLength(0);
+  });
+  it('N: the browser computes no weekly average: the curve is exactly the served values', () => {
+    const p = parseSstChartReply(ready(weekly()));
+    if (p.phase !== 'ready') throw new Error('parse');
+    expect(toPlot(p.chart).tile.curves!.map((c) => [c.label, c.values])).toEqual([
+      ['50d', [5.7, 5.8, 5.85, 5.9, 5.99]], ['-10%', [5.13, 5.22, 5.27, 5.31, 5.39]]]);
+  });
+});
+
 describe('phone 430 px', () => {
   it('a narrower viewBox on a phone so the text stays legible; desktop otherwise', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }));

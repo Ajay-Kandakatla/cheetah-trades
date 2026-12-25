@@ -1306,15 +1306,23 @@ export const NEW_FEATURES: NewFeature[] = [
   // SEPA Short Term page folds + per-rule charts (Ajay 2026-12-24/25, verbatim in the labels). Branch
   // feat/antonacci-2026-12-24, review round P4/P6. FE SepaShortTerm.tsx, SstChartToggle.tsx, SstRuleChart.tsx;
   // BE sepa/short_term/charts.py + GET /sepa/short-term/chart/{rule}/{symbol}. Docs short_term_view.md, short_term_charts.md.
+  // The folds note also lists the branch's rule changes (deal check, stock / mixed deals, monthly failed break): no switch
+  // guards them. Words pinned to the backend source by newFeatures.sst_rules_frames_2026_12_25.test.ts.
   {
     id: 'sepa-short-term-folds-2026-12-25',
-    label: "📐 SEPA Short Term is tighter — you said: “500+ is a big number … hoping the list is more tighter”. Each section now shows Buy-ready and Ready first; the names held back only by the market sit in one closed list, one line each; every other row is folded under a count by reason (deal, failed, extended, wide risk, stale, forming). Rules are unchanged — only the page. A dated SEC deal check now shows its day on the row. Research view only. Not advice.",
+    label: "📐 SEPA Short Term is tighter — you said: “500+ is a big number … hoping the list is more tighter”. Each section now shows Buy-ready and Ready first; the names held back only by the market sit in one closed list, one line each; every other row is folded under a count by reason (deal, failed, extended, wide risk, stale, forming). Rules changed too, so fewer names can be Ready: a name with no deal check on file is never Ready or Buy-ready (when only that holds it, it waits in “Needs a deal check”); the target of a pending stock or mixed deal is now held at Watch like a cash deal, and so is one whose deal has completed; a no-deal review counts only when it is dated on or after the day the row's pivot was set, so Power Play and cheat rows, which store no pivot day, stay unchecked; and a monthly row now also stays at Watch when an earlier month's break failed during the month the row is built on, even if it broke before that month. A counted no-deal review shows its day on the row. UNMEASURED. Research view only — no order, alert or push. Not advice.",
     addedAt: '2026-12-25',
     route: '/sepa?view=short_term',
   },
   {
+    id: 'luk-early-close-labels-2026-12-25',
+    label: "🥇 Luk cards say when they are history: an entry bar after the close (13:00 ET on a half day) now reads “after the 13:00 ET close, history only”, and “watch ended” is kept apart from a trade exit. The shorts board counts its own setups instead of repeating the long side's. No rule, alert or order changed.",
+    addedAt: '2026-12-25',
+    route: '/chart-maps?tab=luk',
+  },
+  {
     id: 'sepa-short-term-rule-charts-2026-12-25',
-    label: "📈 SEPA Short Term rows open their own chart — you said: “Can you also update the charts in Minervini's too please?” and “each strategy only have the required EMAs”. Tap chart on a row: 5-week rows draw weekly candles, monthly rows monthly candles, the rest daily; an unfinished week or month is hollow and never a signal. Lines are your picks only: 20 and 50 (his post-breakout warning lines) plus the 200 on 5W/MO/PP/cheats, the 50 from the start on the low cheat, 50/150/200 on the screens, 35 (ours) + 50/150/200 on Broken Trend. Pivot and stop equal the row's. Not advice.",
+    label: "📈 SEPA Short Term rows open their own chart — you said: “Can you also update the charts in Minervini's too please?” and “each strategy only have the required EMAs”. Tap chart on a row: 5-week and 5-month wide rows draw weekly candles, monthly rows monthly candles, the rest daily; the unfinished week or month is hollow and never a signal, and on the 5-month wide screen it is left out (completed weeks only). Lines are your picks only: 20 and 50 (his post-breakout warning lines) plus the 200 on 5W/MO/PP/cheats, the 50 from the start on the low cheat, 50/150/200 on the screens, 35 (ours) + 50/150/200 on Broken Trend. Pivot and stop equal the row's. Not advice.",
     addedAt: '2026-12-25',
     route: '/sepa?view=short_term',
   },

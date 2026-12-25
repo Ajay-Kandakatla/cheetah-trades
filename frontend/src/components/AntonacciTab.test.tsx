@@ -435,7 +435,7 @@ describe('the swing card\'s Timing (5-min) tab', () => {
     const leg = within(fig).getByTestId('ant-timing-CART-legend').textContent ?? '';
     expect(leg).toContain('pivot 58.34, copied from the daily (swing) frame');
     expect(leg).toContain('SEPA Short Term structural stop 55.59 (the trade stop), copied from the daily (swing) frame');
-    expect(leg).toContain('channel stop (display only) 56.00, copied from the daily (swing) frame');
+    expect(leg).toContain('channel stop, display only: 56.00, copied from the daily (swing) frame');
     expect(screen.queryByTestId('ant-timing-CART-moved')).toBeNull();
     /* the 5-minute chart creates nothing: no curve, no marker tag, no volume average */
     expect(fig.querySelectorAll('polyline').length).toBe(0);
@@ -465,7 +465,7 @@ describe('the swing card\'s Timing (5-min) tab', () => {
     expect(screen.getByTestId('ant-timing-CART-none').textContent).toMatch(/cache holds no bars for CART on 2026-12-24/);
     expect(screen.queryByTestId('ant-timing-CART')).toBeNull();
   });
-  it('the violet line is the daily step line\'s last value, labelled "channel stop (display only)", never the header\'s', async () => {
+  it('the violet line is the daily step line\'s last value, labelled "channel stop, display only", never the header\'s', async () => {
     /* refix 2026-12-25: the header's channel stop = stop_next_session = max(stop, lower[T]); the daily step ends on
      * max(stop, lower[T-1]). Test values: header 57.25, step 56.10. */
     body = () => {
@@ -481,7 +481,7 @@ describe('the swing card\'s Timing (5-min) tab', () => {
     const labels = svgLabels(fig);
     expect(labels.some((l) => l.startsWith('CH STOP 56.10'))).toBe(true);
     expect(labels.some((l) => l.includes('57.25'))).toBe(false);
-    expect(within(fig).getByTestId('ant-timing-CART-legend').textContent).toContain('channel stop (display only) 56.10, copied from the daily (swing) frame');
+    expect(within(fig).getByTestId('ant-timing-CART-legend').textContent).toContain('channel stop, display only: 56.10, copied from the daily (swing) frame');
     expect(screen.queryByTestId('ant-timing-CART-moved')).toBeNull();
   });
   it('N: served levels that differ from this page\'s daily card are named; the lines drawn stay the daily card\'s', async () => {

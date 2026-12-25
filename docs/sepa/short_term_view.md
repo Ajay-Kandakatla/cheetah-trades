@@ -240,6 +240,9 @@ fold (the check is still owed). The strict 8/8 chip now shows for MOD (data, not
 
 ## 2026-12-25 — the page tightened, not the rules
 
+*This section covers the page change only. The same release also changes which names can be Ready: the deal check and the
+monthly failed-break hold (see the 2026-12-24 sections). No switch guards those rules.*
+
 [his ask 2026-12-25: "Only issue is 500+ is a big number that its qualifying hoping the list is more tighter with new
 criteria now"] The live list showed 712 rows / 522 names in sections 1–3. No rule, cap or number changed; only what
 the page opens. Each row of sections 1–3 has ONE home, the first that fits, read from served fields and cap codes only

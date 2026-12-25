@@ -58,9 +58,10 @@ export function AntonacciChart({ chart, testid }: { chart: AntChart | null | und
   );
 }
 
-/** The "Timing (5-min)" tab body. Mounted only while the tab is open, so nothing is read before. */
-export function AntonacciTiming({ symbol, daily }: { symbol: string; daily: AntChart | null | undefined }) {
-  const t = useAntTiming(symbol, true);
+/** The "Timing (5-min)" tab body. Mounted only while the tab is open, so nothing is read before. `industryFilter` = the
+ *  filter the board was read with (default off), sent along so the server rebuilds the same board. */
+export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: string; daily: AntChart | null | undefined; industryFilter?: boolean }) {
+  const t = useAntTiming(symbol, true, { industryFilter });
   const tile = useMemo(() => (t.phase === 'ready' ? antTimingTile(t.reply, daily) : null), [t, daily]);
   const legend = useMemo(() => antTimingLegend(daily), [daily]);
   const id = `ant-timing-${symbol}`;
@@ -146,7 +147,7 @@ const tabBtn = (on: boolean) => ({
   border: '1px solid var(--hairline,#2a2a2a)', background: on ? 'var(--hairline,#2a2a2a)' : 'transparent', color: 'inherit',
 }) as const;
 
-export function AntonacciCard({ card, chart }: { card: AntCard; chart: AntChart | null | undefined }) {
+export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; chart: AntChart | null | undefined; industryFilter?: boolean }) {
   const face = card.face || [];
   const [tab, setTab] = useState<'daily' | 'timing'>('daily');
   return (
@@ -172,7 +173,7 @@ export function AntonacciCard({ card, chart }: { card: AntCard; chart: AntChart 
       </div>
       {tab === 'daily'
         ? <AntonacciChart chart={chart} testid={`ant-chart-${card.symbol}`} />
-        : <AntonacciTiming symbol={card.symbol} daily={chart} />}
+        : <AntonacciTiming symbol={card.symbol} daily={chart} industryFilter={industryFilter} />}
       <Drawer c={card} />
     </article>
   );

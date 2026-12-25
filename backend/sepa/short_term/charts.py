@@ -10,10 +10,13 @@ never fetches, never writes. Nothing here is added to `GET /sepa/short-term`.
 
 FRAME = the frame the rule reads (never a frame switch in v1):
   SST-5W           weekly candles — `contraction.read_5w` bins `bars.weeks`
-  SST-MO           monthly candles — `contraction.read_mo` bins `bars.months`
+  SST-MO           monthly candles — `contraction.read_mo` bins `bars.months`; 18 completed months
+  SST-S5W          weekly candles, COMPLETED weeks only, as context (review answers 2026-12-25). The screen itself reads
+                   daily closes, so its averages stay DAILY averages (50 sessions, never 10 or 50 weeks), read at each
+                   week's last session
   every other rule daily candles — power play, cheats, the screens (`trend_template`) and Broken Trend read sessions
-The unfinished week or month is served `dev: true` (drawn hollow) and never carries a mark: a mark whose day falls
-inside it is listed in `notes`, not drawn.
+On 5W and MO the unfinished week or month is served `dev: true` (drawn hollow) and never carries a mark: a mark whose
+day falls inside it is listed in `notes`, not drawn. On S5W it is not drawn at all, and `notes` says so.
 
 LINES = his picks of 2026-12-25 ~01:30 ET, and nothing else (`LINES_BY_RULE`, a test pins each set):
   5W / MO / PP / cheats  the 20 and the 50 (Minervini's post-breakout warning lines, no gate) + the 200 the rule
@@ -59,9 +62,11 @@ WARN_MA_SOURCE = {
     "note": "display only: no SEPA Short Term rule reads a 20-day; it changes no state, pivot or stop"}
 
 FRAME_D, FRAME_W, FRAME_M = "D", "W", "M"
-FRAME_OF = {"SST-5W": FRAME_W, "SST-MO": FRAME_M}
-FRAME_SOURCE = {FRAME_W: "contraction.read_5w reads bars.weeks", FRAME_M: "contraction.read_mo reads bars.months",
-                FRAME_D: "the rule reads daily sessions"}
+FRAME_OF = {"SST-5W": FRAME_W, "SST-MO": FRAME_M, "SST-S5W": FRAME_W}
+FRAME_SOURCE = {"SST-5W": "contraction.read_5w reads bars.weeks", "SST-MO": "contraction.read_mo reads bars.months",
+                "SST-S5W": "weekly context (bars.weeks); the screen itself reads daily closes"}
+FRAME_SOURCE_DAILY = "the rule reads daily sessions"
+COMPLETED_ONLY = ("SST-S5W",)   # the unfinished period is not drawn, not even hollow
 
 _WARN_RULES = ("SST-5W", "SST-MO", "SST-PP", "SST-CH-LOW", "SST-CH-MID", "SST-CH-HANDLE")
 _TEMPLATE_RULES = ("SST-S1M", "SST-S5M", "SST-S5W")
@@ -75,6 +80,8 @@ BARS_CHANGED = "bars changed since this list was built"
 LIST_WARMING = "the list is still building"
 POOL_NOTE = "A pool: no pivot and no stop of its own (by design)."
 DEV_NOTE = "unfinished {what}: drawn hollow, closed sessions only, never a signal"
+DEV_SKIPPED_NOTE = "the unfinished {what} of {start} is not drawn: completed {what}s only"
+SAMPLED_WORDS = "average of daily closes, read at each week's last session; not a weekly average"
 CONTRACTION_NOTE = "contraction depths are served without dates: listed, not drawn"
 
 
@@ -109,7 +116,8 @@ def lines_for(rule_id: str) -> List[dict]:
             out.append(_ma(n200, f"{n200}-day · the rule's trend gate reads it", f"{n200}d", "gate"))
         return out
     if rule_id in _TEMPLATE_RULES:
-        return [_ma(n, f"{n}-day · the 8/8 template", f"{n}d", "template") for n in (n50, n150, n200)]
+        words = f" · {SAMPLED_WORDS}" if frame_of(rule_id) == FRAME_W else ""
+        return [_ma(n, f"{n}-day · the 8/8 template{words}", f"{n}d", "template") for n in (n50, n150, n200)]
     if rule_id == "SST-BT":
         fast = int(R.param("SST-BT", "ma_fast_sessions"))
         out = []
@@ -257,14 +265,18 @@ def _daily_bars(df, row: dict) -> Tuple[List[dict], List[int]]:
 
 def _period_bars(c: dict, df, frame: str) -> Tuple[List[dict], List[Optional[int]], List[str]]:
     """([{t, t1, o, h, l, c, v, dev}], the frame position of each bar's last closed session, missing notes).
-    The last WEEKS_SHOWN / MONTHS_SHOWN periods that are not developing; a `data_gap` / `calendar_unknown` one is left
-    out and named. The developing period after them is added `dev: true` (hollow), its `t1` = its last closed session.
+    The last WEEKS_SHOWN / MONTHS_SHOWN COMPLETE periods (fewer on a short history, never padded); a `data_gap` /
+    `calendar_unknown` one between them is left out, named, and not counted. The developing period after them is added
+    `dev: true` (hollow), its `t1` = its last closed session.
     Volume = the average per full session (`vol_per_full_session`); None when unknown."""
     allp = B.weeks(c) if frame == FRAME_W else B.months(c)
     n_show = WEEKS_SHOWN if frame == FRAME_W else MONTHS_SHOWN
     what = "week" if frame == FRAME_W else "month"
     dev = allp[-1] if allp and allp[-1]["kind"] == B.KIND_DEVELOPING else None
-    done = [p for p in allp if p["kind"] != B.KIND_DEVELOPING][-n_show:]
+    done = [p for p in allp if p["kind"] != B.KIND_DEVELOPING]
+    complete_at = [i for i, p in enumerate(done) if p["kind"] == B.KIND_COMPLETE]
+    if len(complete_at) >= n_show:
+        done = done[complete_at[-n_show]:]
     days = [d.isoformat() for d in B._days(df)]
     pos_of = {d: i for i, d in enumerate(days)}
     out, pos, missing = [], [], []
@@ -329,6 +341,9 @@ def _draw(row: dict, c: dict, df, rid: str, sym: str) -> dict:
         bars, pos, gaps = _period_bars(c, df, frame)
         missing += gaps
     what = {FRAME_W: "week", FRAME_M: "month"}.get(frame)
+    if rid in COMPLETED_ONLY and bars and bars[-1].get("dev"):
+        notes.append(DEV_SKIPPED_NOTE.format(what=what, start=bars[-1]["t"]))
+        bars, pos = bars[:-1], pos[:-1]
     if any(b.get("dev") for b in bars):
         notes.append(DEV_NOTE.format(what=what))
 
@@ -360,15 +375,19 @@ def _draw(row: dict, c: dict, df, rid: str, sym: str) -> dict:
     ov = _overlays(row, bars, rid, notes, missing)
     title = R.rule(rid)["title"]
     return {"v": CHART_VERSION, "strategy": STRATEGY, "symbol": sym, "rule": rid, "rule_ref": row.get("rule_ref"),
-            "title": title, "frame": frame, "frame_text": _frame_text(frame, bars), "frame_source": FRAME_SOURCE[frame],
+            "title": title, "frame": frame, "frame_text": _frame_text(frame, bars, rid),
+            "frame_source": FRAME_SOURCE.get(rid, FRAME_SOURCE_DAILY),
             "as_of": row.get("close_date"), "last_close": row.get("last_close"),
             "bars": bars, "lines": lines, "volume_avg": volume_avg, **ov,
             "facts": _facts(row, rid), "notes": notes, "missing": missing,
             "sources": {"ma20": WARN_MA_SOURCE} if any(x["n"] == WARN_MA_SESSIONS for x in lines if "n" in x) else {}}
 
 
-def _frame_text(frame: str, bars: List[dict]) -> str:
+def _frame_text(frame: str, bars: List[dict], rid: str) -> str:
     n = sum(1 for b in bars if not b.get("dev"))
+    if frame == FRAME_W and rid in COMPLETED_ONLY:
+        return (f"Weekly candles (context) · {n} weeks, completed weeks only · averages = the daily average "
+                f"at each week's last session · volume = average per full session")
     if frame == FRAME_W:
         return (f"Weekly candles · {n} completed weeks; the unfinished week hollow · averages = the daily average at "
                 f"each week's last session · volume = average per full session")
@@ -499,7 +518,8 @@ def _overlays(row: dict, bars: List[dict], rid: str, notes: List[str], missing: 
         if isinstance(v, dict) and _d(v.get("date")):
             dd = _d(v["date"])
             if bars and dd > last_t:
-                notes.append(f"next earnings {dd} {v.get('when') or ''}".strip())
+                notes.append(f"next earnings {dd} {v.get('when') or ''}".strip() if k == "next" else
+                             f"earnings {dd} {v.get('when') or ''}".strip() + ": after the last bar here, not drawn")
             else:
                 mark(f"earn_{k}", dd, "text", "E", f"earnings {dd} {v.get('when') or ''}".strip(), place="above")
     con = f.get("contraction") if isinstance(f.get("contraction"), dict) else None

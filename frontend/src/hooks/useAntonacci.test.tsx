@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FX from '../components/__fixtures__/antonacci_2026_12_24.json';
-import { antonacciUrl, useAntonacci } from './useAntonacci';
+import { antonacciTimingUrl, antonacciUrl, useAntTiming, useAntonacci } from './useAntonacci';
 
 let resp: () => Promise<Response>;
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(body)) } as unknown as Response);
@@ -54,5 +54,32 @@ describe('useAntonacci', () => {
     act(() => result.current.reload());
     await flush();
     expect(result.current.phase).toBe('ready');
+  });
+});
+
+// package E 2026-12-25: the timing read asks with the board's own industry filter
+describe('useAntTiming: the industry filter rides the timing request', () => {
+  const urls = () => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]));
+  beforeEach(() => { resp = async () => ok({ state: 'off' }); });
+  it('the url: no query by default, industry_filter=true only when on', () => {
+    expect(antonacciTimingUrl('CART')).toMatch(/\/sepa\/antonacci\/timing\/CART$/);
+    expect(antonacciTimingUrl('CART', { industryFilter: false })).toMatch(/\/timing\/CART$/);
+    expect(antonacciTimingUrl('CART', { industryFilter: true })).toMatch(/\/timing\/CART\?industry_filter=true$/);
+  });
+  it('the hook asks with the filter it was given, and again when the filter changes', async () => {
+    const { rerender } = renderHook(({ f }) => useAntTiming('CART', true, { industryFilter: f }), { initialProps: { f: true } });
+    await flush();
+    expect(urls()).toEqual([expect.stringMatching(/\/timing\/CART\?industry_filter=true$/)]);
+    rerender({ f: true });                       // a new options object with the same value asks nothing
+    await flush();
+    expect(urls()).toHaveLength(1);
+    rerender({ f: false });
+    await flush();
+    expect(urls()[1]).toMatch(/\/timing\/CART$/);
+  });
+  it('N: a closed tab asks nothing, filter or not', async () => {
+    renderHook(() => useAntTiming('CART', false, { industryFilter: true }));
+    await flush();
+    expect(urls()).toEqual([]);
   });
 });

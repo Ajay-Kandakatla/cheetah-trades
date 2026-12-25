@@ -13,7 +13,7 @@
  * SHADED between its edges, the Donchian 20 upper is DASHED and the ratcheting stop is a STEP (PatternChart's opt-in
  * CmCurve `fillTo` / `dash` / `step`, refix 2026-12-25). On a stock card the trade stop is SEPA Short Term's
  * structural stop, drawn as a level; the channel's own stop (`channel_stop`) and its exits are drawn too, labelled
- * "channel, display only".
+ * "channel stop, display only". Neither stop is ever drawn or printed in the other's place.
  *
  * Wording: "Pounce stock-selection adaptation — not Antonacci's original ETF strategy", and the paper caveat (the ETF
  * version earned 7.7% a year against SPY's 10.0%, p25) is shown on the page itself, in every state, never drawer-only.
@@ -232,7 +232,7 @@ export function chartHeaderLine(ch: AntChart): string {
       `channel ${inTrendWords(h.channel_status, h.first_confirmed, h.first_confirmed_on_or_before)}`,
     ];
     if (h.channel_status === 'active' && fin(h.channel_stop)) {
-      parts.push(`channel stop ${px(h.channel_stop)} (${h.channel_stop_role || 'channel, display only'})`);
+      parts.push(`${ANT_CHANNEL_STOP_NAME}: ${px(h.channel_stop)}`);
     }
     return parts.join(' · ');
   }
@@ -325,11 +325,15 @@ export function antChartTile(ch: AntChart | null | undefined): CmTile | null {
   return { symbol: String(ch.symbol || ''), href: '', bars, bands: [], lines, curves, markers, stats: [], why: '' };
 }
 
-/** P5 2026-12-25: the violet channel-stop line's legend entry opens with its name (the server's
- *  build.CHANNEL_STOP_LEGEND_NAME, the same words); a served text that does not yet open with it gets it in front. */
-export const ANT_CHANNEL_STOP_NAME = 'channel stop (display only)';
+/** The one name of a stock's channel stop wherever it is drawn beside SST's trade stop (header, both legends; package E
+ *  2026-12-25). The server's own legend opens with an older spelling (build.CHANNEL_STOP_LEGEND_NAME): it is replaced,
+ *  never doubled. A served text that opens with neither gets the name in front. */
+export const ANT_CHANNEL_STOP_NAME = 'channel stop, display only';
+const SERVED_CHANNEL_STOP_NAME = 'channel stop (display only)';
 export function channelStopLegend(served: string): string {
-  return served.startsWith(ANT_CHANNEL_STOP_NAME) ? served : `${ANT_CHANNEL_STOP_NAME}: ${served}`;
+  if (served.startsWith(ANT_CHANNEL_STOP_NAME)) return served;
+  if (served.startsWith(SERVED_CHANNEL_STOP_NAME)) return ANT_CHANNEL_STOP_NAME + served.slice(SERVED_CHANNEL_STOP_NAME.length);
+  return `${ANT_CHANNEL_STOP_NAME}: ${served}`;
 }
 
 /** The legend under a chart: one entry per drawn series, in the served words, then the markers. The served legend
@@ -430,7 +434,7 @@ export function dailyChannelStop(daily: AntChart | null | undefined): number | n
 }
 
 /** The lines the timing tab draws: the daily tile's own PIVOT / SST STOP lines (same price, label and tone) and the
- *  daily chart's in-force channel stop (`dailyChannelStop`: violet, "channel stop (display only)" in the legend). Copied,
+ *  daily chart's in-force channel stop (`dailyChannelStop`: violet, "channel stop, display only" in the legend). Copied,
  *  never computed. */
 export function antTimingLines(daily: AntChart | null | undefined): CmLine[] {
   const base = antChartTile(daily);
@@ -465,7 +469,7 @@ export function antTimingLegend(daily: AntChart | null | undefined): { key: stri
   if (fin(lv.pivot) && lv.pivot > 0) out.push({ key: 'pivot', text: `pivot ${px(lv.pivot)}, ${ANT_TIMING_WORDS.copied}`, swatch: toneColor('buy') });
   if (fin(lv.stop) && lv.stop > 0) out.push({ key: 'sst_stop', text: `SEPA Short Term structural stop ${px(lv.stop)} (the trade stop), ${ANT_TIMING_WORDS.copied}`, swatch: toneColor('stop') });
   const cs = dailyChannelStop(daily);
-  if (cs != null) out.push({ key: 'channel_stop', text: `${ANT_CHANNEL_STOP_NAME} ${px(cs)}, ${ANT_TIMING_WORDS.copied}`, swatch: toneColor(ANT_SERIES.channel_stop.tone) });
+  if (cs != null) out.push({ key: 'channel_stop', text: `${ANT_CHANNEL_STOP_NAME}: ${px(cs)}, ${ANT_TIMING_WORDS.copied}`, swatch: toneColor(ANT_SERIES.channel_stop.tone) });
   out.push({ key: 'frame', text: 'closed 5-minute bars from 04:00 ET, one session; timing only', swatch: 'transparent' });
   return out;
 }

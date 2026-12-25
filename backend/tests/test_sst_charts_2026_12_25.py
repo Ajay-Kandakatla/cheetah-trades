@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -141,8 +142,9 @@ def test_labels_say_what_each_line_is():
 
 def test_frames_follow_the_rule():
     assert CH.frame_of("SST-5W") == "W" and CH.frame_of("SST-MO") == "M"
+    assert CH.frame_of("SST-S5W") == "W"          # weekly context (review answers 2026-12-25)
     for r in PICKS:
-        if r not in ("SST-5W", "SST-MO"):
+        if r not in ("SST-5W", "SST-MO", "SST-S5W"):
             assert CH.frame_of(r) == "D", r
 
 
@@ -279,6 +281,144 @@ def test_cheat_and_power_play_boxes_and_breaks_are_the_rows(entry):
 def test_twenty_day_is_cited_where_drawn_only(entry):
     assert chart_of(entry, "SST-PP", "VRDN")["chart"]["sources"]["ma20"] is CH.WARN_MA_SOURCE
     assert chart_of(entry, "SST-BT", "CXW")["chart"]["sources"] == {}
+
+
+# ════════════════════════════════════════════ S5W: weekly context, the DAILY 50-day sampled (package E) ═════════
+def _pool_row(df, sym="SYN", rule="SST-S5W", **extra):
+    return {"symbol": sym, "rule": rule, "close_date": B._days(df)[-1].isoformat(),
+            "last_close": float(df["close"].iloc[-1]), "pivot": None, "stop": None, "facts": {}, **extra}
+
+
+def _synth_chart(start, end, rule="SST-S5W", drop=(), row_extra=None):
+    days = [d for d in FX.market_days(start, end) if d not in drop]
+    # a price that moves every day, so a weekly average can never equal the daily one by accident
+    df = FX.synth(days, [100 + 0.3 * i + 7 * ((i * i) % 11) for i in range(len(days))])
+    row = _pool_row(df, rule=rule, **(row_extra or {}))
+    meta = {"frame": df, "cached_at": FX.epoch_et(days[-1], 20)}
+    return df, CH.chart({"rows": [row]}, rule, "SYN", load_fn=lambda s: {"SYN": meta})["chart"]
+
+
+def test_s5w_weekly_candles_with_the_daily_averages_sampled_at_each_weeks_last_session(entry):
+    c = chart_of(entry, "SST-S5W", "BMBL")["chart"]
+    df = FX.frame("BMBL")
+    wk = B.completed(B.weeks(B.closed(FX.meta("BMBL"), as_of=FX.AS_OF)))[-CH.WEEKS_SHOWN:]
+    assert c["frame"] == "W" and len(c["bars"]) == CH.WEEKS_SHOWN
+    assert [(b["t"], b["t1"], b["c"]) for b in c["bars"]] == [(w["start"], w["end"], w["c"]) for w in wk]
+    cl = df["close"].astype(float).tolist()
+    at = {d.isoformat(): i for i, d in enumerate(B._days(df))}
+    for ln in c["lines"]:
+        n = ln.get("n") or R.param("SST-STATE", "ma_short_sessions")
+        k = 1 - ln["pct"] / 100 if "pct" in ln else 1.0
+        want = [(sum(cl[at[w["end"]] - n + 1:at[w["end"]] + 1]) / n * k) if at[w["end"]] >= n - 1 else None for w in wk]
+        assert ln["values"] == pytest.approx(want, rel=1e-9), ln["id"]
+
+
+def test_NEGATIVE_the_s5w_50_is_never_a_10_week_or_50_week_average():
+    df, c = _synth_chart(date(2025, 6, 2), date(2026, 12, 24))
+    ma50 = next(x for x in c["lines"] if x["id"] == "ma50")
+    closes = [w["c"] for w in B.completed(B.weeks(df))]
+    assert ma50["values"][-1] == pytest.approx(df["close"].iloc[-50:].mean(), rel=1e-12)
+    for n in (10, 50):
+        assert len(closes) >= n and abs(ma50["values"][-1] - sum(closes[-n:]) / n) > 1e-3, n
+
+
+def test_s5w_labels_say_the_averages_are_daily_and_when_they_are_read(entry):
+    c = chart_of(entry, "SST-S5W", "BMBL")["chart"]
+    for x in c["lines"][:3]:
+        assert x["label"].startswith(f"{x['n']}-day") and "daily closes" in x["label"]
+        assert "each week's last session" in x["label"] and "not a weekly average" in x["label"]
+    assert "completed weeks only" in c["frame_text"] and "hollow" not in c["frame_text"]
+    assert "read_5w" not in c["frame_source"] and "daily" in c["frame_source"]
+    # the daily screens keep their own frame and words
+    for rule in SCREENS:
+        assert CH.frame_of(rule) == "D" and not any("week" in x["label"] for x in CH.lines_for(rule))
+
+
+def test_NEGATIVE_s5w_never_draws_the_unfinished_week_and_says_so():
+    _, c = _synth_chart(date(2025, 6, 2), date(2026, 12, 23))          # Wednesday: 12-24 still to come
+    assert c["bars"][-1]["t"] == "2026-12-14" and c["bars"][-1]["t1"] == "2026-12-18"
+    assert not any(b["dev"] for b in c["bars"])
+    assert any("week of 2026-12-21" in n and "not drawn" in n for n in c["notes"])
+    assert not any("hollow" in n for n in c["notes"])
+    assert c["as_of"] == "2026-12-23"
+
+
+@pytest.mark.parametrize("week,last,n", [
+    ("2026-11-23", "2026-11-27", 4),      # Thanksgiving off, Friday a half day
+    ("2026-12-21", "2026-12-24", 4),      # Thursday a half day, Friday closed
+    ("2026-06-29", "2026-07-02", 4),      # Friday 07-03 closed: the week ends on Thursday
+    ("2026-09-07", "2026-09-11", 4)])     # Monday closed
+def test_s5w_holiday_and_half_day_weeks_end_on_their_real_last_session(week, last, n):
+    df, c = _synth_chart(date(2025, 6, 2), date(2026, 12, 24))
+    b = next(x for x in c["bars"] if x["t"] == week)
+    days = [d.isoformat() for d in B._days(df)]
+    assert b["t1"] == last and b["dev"] is False
+    assert sum(1 for d in days if week <= d <= last) == n
+    k = days.index(last)
+    i = c["bars"].index(b)
+    assert b["c"] == df["close"].iloc[k]
+    assert c["lines"][0]["values"][i] == pytest.approx(df["close"].iloc[k - 49:k + 1].mean(), rel=1e-12)
+
+
+def test_NEGATIVE_s5w_a_week_with_a_missing_session_is_not_drawn_and_is_named():
+    _, c = _synth_chart(date(2025, 6, 2), date(2026, 12, 24), drop=(date(2026, 10, 14),))
+    assert "2026-10-12" not in [b["t"] for b in c["bars"]]
+    assert any("week of 2026-10-12 not drawn" in m and "2026-10-14" in m for m in c["missing"])
+    assert len(c["bars"]) == CH.WEEKS_SHOWN
+
+
+def test_NEGATIVE_s5w_a_report_inside_the_undrawn_week_is_not_called_the_next_one():
+    ctx = {"context": {"earnings": {"last_report": {"value": {"date": "2026-12-22", "when": "after close"}},
+                                    "next": {"value": {"date": "2027-03-23", "when": None}}}}}
+    _, c = _synth_chart(date(2025, 6, 2), date(2026, 12, 23), row_extra=ctx)
+    assert not any("next earnings 2026-12-22" in n for n in c["notes"])
+    assert any("earnings 2026-12-22" in n and "not drawn" in n for n in c["notes"])
+    assert any(n.startswith("next earnings 2027-03-23") for n in c["notes"])
+    assert not c["marks"]
+
+
+# ════════════════════════════════════════════ monthly: 18 completed months ═════════════════════════════════════
+def test_monthly_chart_shows_18_completed_months_then_the_unfinished_one(entry):
+    c = chart_of(entry, "SST-MO", "YUM")["chart"]
+    done = [b for b in c["bars"] if not b["dev"]]
+    assert CH.MONTHS_SHOWN == 18 and len(done) == 18
+    assert (done[0]["t"], done[-1]["t"], done[-1]["t1"]) == ("2025-06-01", "2026-11-01", "2026-11-30")
+    assert "18 completed months" in c["frame_text"]
+
+
+def test_NEGATIVE_a_month_with_a_gap_is_not_counted_among_the_18():
+    _, c = _synth_chart(date(2024, 6, 3), date(2026, 12, 24), rule="SST-MO", drop=(date(2026, 8, 12),))
+    done = [b["t"] for b in c["bars"] if not b["dev"]]
+    assert "2026-08-01" not in done and len(done) == 18 and done[0] == "2025-05-01"
+    assert any("month of 2026-08-01 not drawn" in m for m in c["missing"])
+
+
+def test_NEGATIVE_a_short_history_shows_what_it_has_never_a_padded_18():
+    _, c = _synth_chart(date(2026, 4, 1), date(2026, 12, 24), rule="SST-MO")
+    assert [b["t"] for b in c["bars"] if not b["dev"]] == [f"2026-{m:02d}-01" for m in range(4, 12)]
+
+
+# ════════════════════════════════════════════ QGEN: a EUR offer is never read against the USD price ════════════
+@pytest.mark.parametrize("last", [40.0, 46.49, 46.51, 99.0])
+def test_NEGATIVE_qgen_eur_offer_stays_in_eur_whatever_the_dollar_price(entry, last):
+    from sepa import deal_status as DS
+    from sepa.short_term import deals as D
+    row = {**copy.deepcopy(row_of(entry, "SST-CH-MID", "CXW")), "symbol": "QGEN", "last_close": last}
+    e = {**entry, "as_of_fixed": None, "rows": [row], "names": {}}
+    served = BLD.serve(e, switches={"F1": False}, regime="not_correction", deals_doc=DS.load(),      # F1 hides a cash deal
+                       now=datetime(2026, 12, 25, 12, tzinfo=UTC))
+    got = [r for s in served["sections"] for k in ("buy_ready", "ready", "watch", "forming", "pool")
+           for r in s.get(k) or [] if r["symbol"] == "QGEN"]
+    assert len(got) == 1
+    d = got[0]["deal"]
+    assert d["evidence"]["consideration"] == "EUR 46.50 cash per share"
+    assert d["status"] == D.CONFIRMED_CASH and d["row_text"] == "cash deal pending"      # never "above terms"
+    assert d["cash_per_share"] is None and d["last_vs_terms_pct"] is None
+    pub = next(x for x in D.public(date(2026, 12, 25), last_by_symbol={"QGEN": last})["deals"] if x["symbol"] == "QGEN")
+    assert pub["terms_history"][-1]["consideration"] == "EUR 46.50 cash per share"
+    assert pub["cash_per_share"] is None and pub["last_vs_terms_pct"] is None
+    assert not re.search(r"(\$|USD )\s*46\.50|vs terms", json.dumps([d, {k: pub[k] for k in ("chip", "row_text",
+                                                                                              "terms_history")}]))
 
 
 # ════════════════════════════════════════════ negatives on the read ════════════════════════════════════════════

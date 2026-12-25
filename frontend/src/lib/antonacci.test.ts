@@ -77,7 +77,7 @@ describe('words', () => {
   it('the chart header: status, first confirmed date, stop, distance to stop, 12-1', () => {
     expect(chartHeaderLine(etf())).toBe('ACTIVE · in trend since 2026-11-30 · stop next session 148.79 (5.3% below close) · 12-1 +25.6%');
     expect(chartHeaderLine(stock())).toBe('Ready · SST stop 55.59 (1.6% below close) · 12-1 +27.4% · channel in trend since 2026-10-09'
-      + ' · channel stop 56.00 (channel, display only)');
+      + ' · channel stop, display only: 56.00');
   });
   it('N: an inactive ETF prints no stop and no trend date', () => {
     const c = etf();
@@ -255,9 +255,11 @@ describe('nits: ETF header "stop next session"; the channel-stop legend entry na
     c.header = { ...c.header, status: 'inactive' };
     expect(chartHeaderLine(c)).not.toMatch(/stop/);
   });
-  it('the stock legend\'s violet entry opens with "channel stop (display only)"', () => {
+  it('the stock legend\'s violet entry opens with "channel stop, display only", once', () => {
     const e = antLegend(stock()).find((x) => x.key === 'channel_stop')!;
-    expect(e.text.startsWith('channel stop (display only)')).toBe(true);
+    expect(ANT_CHANNEL_STOP_NAME).toBe('channel stop, display only');
+    expect(e.text.startsWith('channel stop, display only: ')).toBe(true);
+    expect(e.text).not.toMatch(/channel stop \(display only\)/);
     expect(e.swatch).toBe(ANT_SERIES.channel_stop.swatch);
     expect(e.text).toMatch(/NOT the trade stop/);
   });
@@ -265,6 +267,8 @@ describe('nits: ETF header "stop next session"; the channel-stop legend entry na
     expect(channelStopLegend('x')).toBe(`${ANT_CHANNEL_STOP_NAME}: x`);
     const already = `${ANT_CHANNEL_STOP_NAME}: the channel's ratcheting stop`;
     expect(channelStopLegend(already)).toBe(already);
+    /* the server's older spelling of the name is replaced, not doubled */
+    expect(channelStopLegend('channel stop (display only): the ratchet')).toBe(`${ANT_CHANNEL_STOP_NAME}: the ratchet`);
   });
   it('N: no other legend entry is renamed', () => {
     const leg = antLegend(stock());
@@ -347,7 +351,7 @@ describe('antTimingTile: the 5-minute bars, and ONLY the daily card\'s levels', 
     expect(dailyChannelStop(d)).toBe(56.1);
     expect(step[step.length - 1]).toBe(56.1);
     expect(antTimingLines(d).map((l) => l.price)).toEqual([58.34, 55.59, 56.1]);
-    expect(antTimingLegend(d)[2].text.startsWith('channel stop (display only) 56.10')).toBe(true);
+    expect(antTimingLegend(d)[2].text.startsWith('channel stop, display only: 56.10')).toBe(true);
     expect(timingLevelsMatch({ ...timingReply().levels, channel_stop: 56.1 }, d)).toBe(true);
     expect(timingLevelsMatch({ ...timingReply().levels, channel_stop: 57.25 }, d)).toBe(false);
   });
@@ -391,8 +395,40 @@ describe('antTimingTile: the 5-minute bars, and ONLY the daily card\'s levels', 
     const leg = antTimingLegend(stock());
     expect(leg.map((x) => x.key)).toEqual(['pivot', 'sst_stop', 'channel_stop', 'frame']);
     leg.slice(0, 3).forEach((x) => expect(x.text).toMatch(/copied from the daily \(swing\) frame$/));
-    expect(leg[2].text.startsWith('channel stop (display only) 56.00')).toBe(true);
+    expect(leg[2].text.startsWith('channel stop, display only: 56.00')).toBe(true);
     expect(leg.slice(0, 3).map((x) => x.swatch)).toEqual([toneColor('buy'), toneColor('stop'), toneColor(ANT_SERIES.channel_stop.tone)]);
     expect(leg[3].text).toMatch(/04:00 ET.*timing only/);
+  });
+});
+
+// ── package E 2026-12-25: CART's channel stop (56.00) beside SST's trade stop (55.59): two stops, never one for the other ──
+describe('the channel stop never stands in for the trade stop, nor the trade stop for it', () => {
+  const lines = (c: AntChart) => antTimingLines(c).map((l) => [l.label, l.price, l.tone]);
+  it('CART: both are drawn, under their own names, prices and colours, on the daily and the timing tab', () => {
+    const t = antChartTile(stock())!;
+    const cs = t.curves!.find((c) => c.label === 'ch stop')!;
+    expect(cs.values[cs.values.length - 1]).toBe(56);
+    expect(t.lines.find((l) => l.tone === 'stop')).toEqual({ price: 55.59, label: 'SST STOP 55.59', tone: 'stop' });
+    expect(lines(stock())).toEqual([['PIVOT 58.34', 58.34, 'buy'], ['SST STOP 55.59', 55.59, 'stop'], ['CH STOP 56.00', 56, 'amd']]);
+    const h = chartHeaderLine(stock());
+    expect(h).toContain('SST stop 55.59');
+    expect(h).toContain('channel stop, display only: 56.00');
+  });
+  it('N: no SST stop served = no trade stop drawn or printed; the channel stop is not promoted to it', () => {
+    const ch = stock();
+    ch.levels = { ...ch.levels, stop: null };
+    ch.header = { ...ch.header, stop: null, dist_to_stop_pct: null };
+    expect(antChartTile(ch)!.lines.map((l) => l.label)).toEqual(['PIVOT 58.34']);
+    expect(lines(ch)).toEqual([['PIVOT 58.34', 58.34, 'buy'], ['CH STOP 56.00', 56, 'amd']]);
+    expect(chartHeaderLine(ch)).toContain('SST stop n/a');
+    expect(antTimingLegend(ch).map((x) => x.key)).toEqual(['pivot', 'channel_stop', 'frame']);
+  });
+  it('N: no channel stop in force = no channel stop; the SST stop does not fill it', () => {
+    const ch = stock();
+    ch.bars = ch.bars.map((b) => ({ ...b, channel_stop: null, in_trend: false }));
+    ch.header = { ...ch.header, channel_stop: null, channel_status: 'inactive' };
+    expect(antChartTile(ch)!.curves!.map((c) => c.label)).not.toContain('ch stop');
+    expect(lines(ch)).toEqual([['PIVOT 58.34', 58.34, 'buy'], ['SST STOP 55.59', 55.59, 'stop']]);
+    expect(chartHeaderLine(ch)).not.toMatch(/channel stop/);
   });
 });
