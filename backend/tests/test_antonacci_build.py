@@ -108,6 +108,15 @@ def _bill(value=TEST_BILL):
     return lambda w: M.BillReturn(w.start, w.end, value, "2026-12-24", "test bill")
 
 
+def splits_on_file(syms):
+    """Fixture updated 2026-12-25 (R2 refix): a good `si_share_basis` splits read (none on file) for every asked name,
+    through the one shared reader (`sepa.dual_momentum.read_splits`), so each name's rows carry its per-name record.
+    The judge now blocks a name whose rows carry none (a plain `{}` reader = never looked up)."""
+    from sepa import dual_momentum as DM
+    docs = [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in syms]
+    return DM.read_splits(syms, db={SB.SPLITS_COLL: DM._Served(docs)})
+
+
 def world(entry, stock_metas, etf_metas, **kw):
     """Readers for the good world (one card: CART). Every keyword replaces one input."""
     allm = dict(etf_metas)
@@ -124,7 +133,7 @@ def world(entry, stock_metas, etf_metas, **kw):
         return {s: allm[s] for s in syms if s in allm}
 
     base = dict(sst=lambda now: {"state": "ready", "entry": sst_entry, "reason": None}, serve=serve,
-                scan=lambda: scan, imap=lambda: imap, load=load, splits=lambda syms: {},
+                scan=lambda: scan, imap=lambda: imap, load=load, splits=splits_on_file,
                 market=lambda: {"state": F.REGIME_OK, "read": True, "reason": None}, bill=_bill(),
                 deal_checks=lambda: [], deals_doc=CLEARED)
     base.update(kw)
@@ -749,13 +758,88 @@ def test_default_bill_reader_reads_wp_b_stored_rows_over_the_exact_window(W):
     assert r["cards"] == [] and r["bill"]["loaded"] is False and "not read" in r["bill"]["reason"]
 
 
-def test_NEGATIVE_splits_read_failure_is_a_tag_not_a_pass_or_a_silent_drop(W):
+def test_NEGATIVE_splits_read_failure_blocks_with_the_tag_never_a_pass_or_a_silent_drop(W):
+    """Pin updated 2026-12-25 (R2 refix): a failed splits read now BLOCKS the name (fail closed in the shared judge);
+    it was a tag on a card. The name stays visible in the universe with the reason, never silently dropped."""
     def down(syms):
         raise RuntimeError("si_share_basis down")
     r = W(splits=down)
     assert "splits on file not read" in r["splits_reason"]
-    assert E.SPLITS_NOT_READ_TAG in _u(r, "CART")["eligibility"]["tags"]
-    assert r["cards"][0]["splits_text"] == "splits not read"
+    el = _u(r, "CART")["eligibility"]
+    assert E.SPLITS_NOT_READ_TAG in el["tags"] and el["status"] == E.BLOCKED and E.SPLITS_NOT_READ in el["reasons"]
+    assert "CART" not in _syms(r)
+
+
+def test_NEGATIVE_a_plain_splits_reader_with_no_per_name_record_blocks_the_card(W):
+    """R2 refix 2026-12-25: `sepa.short_term.build.load_splits`-shaped answers ({SYM: rows}, no record) cannot tell a
+    name never looked up from one looked up and clean, so the judge blocks it."""
+    r = W(splits=lambda syms: {})
+    el = _u(r, "CART")["eligibility"]
+    assert el["status"] == E.BLOCKED and el["reasons"] == [E.SPLITS_NOT_READ]
+    assert E.SPLIT_RECORD_NOT_GIVEN_TAG in el["tags"] and "CART" not in _syms(r)
+    assert "CART" in _syms(W())                                          # the control: the shared reader's records
+
+
+# ── refix 2026-12-25: the DEFAULT splits reader is the one that carries the per-name record ───────────────────────
+class _SplitsColl:
+    """A read-only stand-in for `si_share_basis`: answers the one `$in` find, counts finds. A test input."""
+
+    def __init__(self, docs):
+        self.docs, self.finds = list(docs), []
+
+    def find(self, q, proj=None):
+        self.finds.append(q)
+        ids = set(q["_id"]["$in"])
+        return [copy.deepcopy(d) for d in self.docs if d["_id"] in ids]
+
+
+def _default_splits(monkeypatch, docs):
+    from sepa import prices
+    coll = _SplitsColl(docs)
+    handle = type("H", (), {"database": {SB.SPLITS_COLL: coll}})()
+    monkeypatch.setattr(prices, "_get_mongo", lambda: handle)
+    return AB.default_readers().splits, coll
+
+
+def _elig(r):
+    return {x["symbol"]: x["eligibility"] for x in r["universe"]["rows"] if x.get("eligibility") is not None}
+
+
+def test_the_default_splits_reader_is_the_record_carrying_one():
+    from sepa import dual_momentum as DM
+    assert AB.default_readers().splits is DM.read_splits
+    assert AB.default_readers().splits is not SB.load_splits, "plain lists carry no record: every name blocked"
+
+
+def test_default_splits_reader_with_records_on_file_judges_the_names_as_before(W, monkeypatch):
+    base = W()
+    read, coll = _default_splits(monkeypatch, [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in NAMES])
+    r = W(splits=read)
+    assert _elig(r) == _elig(base) and _elig(r), "same verdicts as the shared reader's fixture"
+    assert _syms(r) == _syms(base) == ["CART"] and r["splits_reason"] is None
+    assert len(coll.finds) == 1, "one read-only find"
+
+
+def test_NEGATIVE_default_splits_reader_blocks_a_name_never_looked_up(W, monkeypatch):
+    base = _elig(W())
+    read, coll = _default_splits(monkeypatch, [{"_id": s, "splits": {"status": "ok", "rows": []}} for s in NAMES
+                                               if s != "CART"])
+    r = W(splits=read)
+    el = _u(r, "CART")["eligibility"]
+    assert el["status"] == E.BLOCKED and el["reasons"] == [E.SPLITS_NOT_READ]
+    assert E.SPLITS_NOT_READ_TAG in el["tags"] and "CART" not in _syms(r)
+    assert {k: v for k, v in _elig(r).items() if k != "CART"} == {k: v for k, v in base.items() if k != "CART"}
+    assert len(coll.finds) == 1
+
+
+def test_NEGATIVE_default_splits_reader_failed_read_blocks_every_name(W, monkeypatch):
+    from sepa import prices
+    monkeypatch.setattr(prices, "_get_mongo", lambda: None)               # the store cannot be read
+    r = W(splits=AB.default_readers().splits)
+    assert "splits on file not read" in r["splits_reason"]
+    got = _elig(r)
+    assert got and all(v["status"] == E.BLOCKED and E.SPLITS_NOT_READ in v["reasons"] for v in got.values())
+    assert r["cards"] == []
 
 
 def test_build_fetches_nothing_and_writes_nothing(entry, stock_metas, etf_metas, monkeypatch):
@@ -972,8 +1056,12 @@ def test_NEGATIVE_a_row_without_a_pivot_day_serves_none_never_a_guess(W, entry):
                 sub["facts"].pop("pivot_set_on", None)
     assert "pivot_set_on" not in json.dumps(e, default=str)
     r = W(sst_entry=e)
-    assert [c["symbol"] for c in r["cards"]] == ["CART"], "the card still stands (its deal is in the reviewed file)"
-    assert r["cards"][0]["pivot_set_on"] is None
+    # Pin updated 2026-12-25 (refix: one deal answer, one reading). The file's no-deal review cannot be dated against
+    # a row with no pivot day (`sepa.deal_status.for_pivot`), so CART waits in "Needs a deal check", as on SST.
+    assert r["cards"] == [], "a no-deal review never clears a row with no pivot day"
+    f = [x for x in r["folds"]["needs_deal_check"] if x["symbol"] == "CART"]
+    assert len(f) == 1 and f[0]["pivot_set_on"] is None
+    assert "cannot be dated" in _u(r, "CART")["gates"]["deal_check"]["reason"]
 
 
 def test_NEGATIVE_iso_day_reads_none_and_garbage_as_none():

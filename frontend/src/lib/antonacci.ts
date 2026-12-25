@@ -19,7 +19,8 @@
  * version earned 7.7% a year against SPY's 10.0%, p25) is shown on the page itself, in every state, never drawer-only.
  */
 import type { CmBar, CmCurve, CmLine, CmLineTone, CmMarker, CmTile } from './chartMaps';
-import { pxText } from './chartMaps';
+import { pxText, toneColor } from './chartMaps';
+import type { CmAxis } from './chartMaps';
 
 export const ANTONACCI_PATH = '/sepa/antonacci';
 export const ANTONACCI_TITLE = 'Antonacci';
@@ -217,6 +218,9 @@ export function inTrendWords(state: string | null | undefined, since: string | n
   return since ? `in trend since ${oob ? 'on or before ' : ''}${since}` : 'in trend (date unknown)';
 }
 
+/** The ETF chart header's words for its served `stop` (= the channel's `stop_next_session`). */
+export const ETF_HEADER_STOP_WORDS = 'stop next session';
+
 /** One line under the chart's title: status · first confirmed · stop · distance to stop · 12-1 (his 12-25 list). */
 export function chartHeaderLine(ch: AntChart): string {
   const h = ch.header || {};
@@ -233,7 +237,9 @@ export function chartHeaderLine(ch: AntChart): string {
     return parts.join(' · ');
   }
   const parts = [(h.status || 'state unknown').toUpperCase(), inTrendWords(h.status, h.first_confirmed, h.first_confirmed_on_or_before)];
-  if (h.status === 'active') parts.push(`stop ${px(h.stop)} (${pctPts(h.dist_to_stop_pct)} below close)`);
+  /* P5 2026-12-25: the ETF header's stop is the served `stop_next_session` — "stop next session", so it is never read
+   * as the step line's in-force stop of the last bar. */
+  if (h.status === 'active') parts.push(`${ETF_HEADER_STOP_WORDS} ${px(h.stop)} (${pctPts(h.dist_to_stop_pct)} below close)`);
   parts.push(`12-1 ${pct(h.mom_12_1)}`);
   return parts.join(' · ');
 }
@@ -319,6 +325,13 @@ export function antChartTile(ch: AntChart | null | undefined): CmTile | null {
   return { symbol: String(ch.symbol || ''), href: '', bars, bands: [], lines, curves, markers, stats: [], why: '' };
 }
 
+/** P5 2026-12-25: the violet channel-stop line's legend entry opens with its name (the server's
+ *  build.CHANNEL_STOP_LEGEND_NAME, the same words); a served text that does not yet open with it gets it in front. */
+export const ANT_CHANNEL_STOP_NAME = 'channel stop (display only)';
+export function channelStopLegend(served: string): string {
+  return served.startsWith(ANT_CHANNEL_STOP_NAME) ? served : `${ANT_CHANNEL_STOP_NAME}: ${served}`;
+}
+
 /** The legend under a chart: one entry per drawn series, in the served words, then the markers. The served legend
  *  already names the lower Keltner edge "display only, NOT the stop"; on a stock the channel stop says "channel,
  *  display only" and SST's structural stop (a level) has its own served entry. */
@@ -329,7 +342,7 @@ export function antLegend(ch: AntChart | null | undefined): { key: string; text:
   for (const key of Array.isArray(ch.lines) ? ch.lines : []) {
     const spec = ANT_SERIES[key];
     if (!spec || typeof leg[key] !== 'string') continue;
-    out.push({ key, text: leg[key], swatch: spec.swatch });
+    out.push({ key, text: key === 'channel_stop' ? channelStopLegend(leg[key]) : leg[key], swatch: spec.swatch });
   }
   if (ch.role === 'stock' && typeof leg.sst_stop === 'string') out.push({ key: 'sst_stop', text: leg.sst_stop, swatch: ANT_SERIES.stop.swatch });
   if (typeof leg.markers === 'string') out.push({ key: 'markers', text: `${ENTRY_MARK} / ${EXIT_MARK} ${leg.markers}`, swatch: 'transparent' });
@@ -340,4 +353,119 @@ export function antLegend(ch: AntChart | null | undefined): { key: string; text:
 /** Card line 1 from the served fields (the symbol is a link): must read as the served face[0]. */
 export function cardTitleRest(c: AntCard): string {
   return ` · ${c.industry || 'industry unknown'} · ${c.state_label}`;
+}
+
+// ── the timing tab (P5 2026-12-25; his pick "Strategy frame + timing tab") ───────────────────────────────────────────
+/* A swing card's second tab: GET /sepa/antonacci/timing/{symbol}, asked ONLY when the tab opens. One session of 5-minute
+ * bars from 04:00 ET for TIMING ONLY. The levels drawn on it are the DAILY card's own (its tile's PIVOT / SST STOP lines,
+ * the same objects, and the value its channel-stop step line ends on), labelled as copied from the daily (swing) frame: the 5-minute chart
+ * makes no signal, no level and no stop. No bars = a plain sentence, never an empty chart. */
+export const ANTONACCI_TIMING_PATH = '/sepa/antonacci/timing';
+/** Refix 2026-12-25: `industryFilter` (the board's filter as the card was shown) rides the query only when on, the same
+ *  as the board's own path, so a card shown with the filter on finds its own timing. */
+export const antonacciTimingPath = (symbol: string, opts?: { industryFilter?: boolean }): string =>
+  `${ANTONACCI_TIMING_PATH}/${encodeURIComponent(symbol)}${opts?.industryFilter ? '?industry_filter=true' : ''}`;
+export const ANT_TIMING_WORDS = {
+  tab_daily: 'Daily channel',
+  tab_timing: 'Timing (5-min)',
+  loading: 'Reading 5-minute bars…',
+  only: 'Timing only: 5-minute bars from 04:00 ET. The pivot and stops are the daily (swing) frame\'s, copied; this '
+    + 'chart makes no signal, no level and no stop.',
+  copied: 'copied from the daily (swing) frame',
+  moved: 'The daily levels changed since this page loaded; the lines drawn are this page\'s. Reload for the new ones.',
+  error: 'The timing chart did not load — this is an error, not "no bars".',
+  off: 'Antonacci is switched off on the server.',
+} as const;
+/** Bar size of the timing tab, in minutes (the served `frame_min`; this is only the fallback when it is missing). */
+export const ANT_TIMING_MIN = 5;
+
+export type AntTimingLevels = {
+  pivot?: number | null; stop?: number | null; stop_source?: string | null; state?: string | null;
+  channel_stop?: number | null; channel_stop_label?: string | null; channel_status?: string | null;
+  channel_stop_role?: string | null;
+};
+export type AntTimingReply = {
+  state: 'ready'; symbol: string; frame: string; session: string; from_et?: string; frame_min?: number;
+  bars: CmBar[]; axis?: CmAxis | null; levels: AntTimingLevels; levels_source?: string;
+  words?: string; daily_as_of?: string | null;
+};
+export type AntTimingParsed =
+  | { phase: 'idle' | 'loading' | 'off'; reply: null; text: null }
+  | { phase: 'error'; reply: null; text: string }
+  | { phase: 'none'; reply: null; text: string }
+  | { phase: 'ready'; reply: AntTimingReply; text: null };
+
+/** The timing reply, or a named failure. `not_a_card` / `no_bars` are the served plain sentence (phase `none`); a
+ *  reply that says `ready` with no drawable bar is `none` too (never an empty chart). */
+export function parseAntTiming(raw: unknown): AntTimingParsed {
+  if (!isObj(raw)) return { phase: 'error', reply: null, text: ANT_PARSE_ERROR };
+  if (raw.state === 'off') return { phase: 'off', reply: null, text: null };
+  if (raw.state === 'error') return { phase: 'error', reply: null, text: typeof raw.reason === 'string' && raw.reason ? raw.reason : 'the build failed' };
+  if (raw.state === 'not_a_card' || raw.state === 'no_bars') {
+    return { phase: 'none', reply: null, text: typeof raw.text === 'string' && raw.text ? raw.text : 'No 5-minute bars. No timing chart.' };
+  }
+  if (raw.state !== 'ready' || !Array.isArray(raw.bars) || !isObj(raw.levels)) return { phase: 'error', reply: null, text: ANT_PARSE_ERROR };
+  const bars = raw.bars.filter((b: unknown) => isObj(b) && typeof b.t === 'string' && fin(b.o) && fin(b.h) && fin(b.l) && fin(b.c));
+  if (!bars.length) return { phase: 'none', reply: null, text: timingNoBarsText(String(raw.symbol || ''), raw.session) };
+  return { phase: 'ready', reply: { ...(raw as AntTimingReply), bars }, text: null };
+}
+
+/** Refix 2026-12-25: the no-bars sentence names the session the tab shows and says the cache holds no bars for it (the
+ *  server's build.NO_BARS_TEXT words); never an empty chart. */
+export function timingNoBarsText(symbol: string, session: unknown): string {
+  return typeof session === 'string' && session
+    ? `The 5-minute cache holds no bars for ${symbol} on ${session} (for example a holiday, or before 04:00 ET). No timing chart.`
+    : `No 5-minute bars on file for ${symbol}. No timing chart.`;
+}
+
+/** The value the daily chart's violet channel-stop step line ENDS on: the last value of the daily tile's own
+ *  `channel_stop` curve (drawn only on in-trend bars), or null when the step is not in force on the last bar. Refix
+ *  2026-12-25: it was the header's `channel_stop` = stop_next_session = max(stop, lower[T]), while the step's last value
+ *  is max(stop, lower[T-1]); the timing tab now draws exactly the daily line. Read from the tile, never computed. */
+export function dailyChannelStop(daily: AntChart | null | undefined): number | null {
+  const tile = antChartTile(daily);
+  const curve = (tile?.curves ?? []).find((c) => c.label === ANT_SERIES.channel_stop.label && c.tone === ANT_SERIES.channel_stop.tone);
+  const last = curve && curve.values.length ? curve.values[curve.values.length - 1] : null;
+  return fin(last) ? last : null;
+}
+
+/** The lines the timing tab draws: the daily tile's own PIVOT / SST STOP lines (same price, label and tone) and the
+ *  daily chart's in-force channel stop (`dailyChannelStop`: violet, "channel stop (display only)" in the legend). Copied,
+ *  never computed. */
+export function antTimingLines(daily: AntChart | null | undefined): CmLine[] {
+  const base = antChartTile(daily);
+  const out: CmLine[] = base ? base.lines.map((l) => ({ ...l })) : [];
+  const cs = dailyChannelStop(daily);
+  if (cs != null) out.push({ price: cs, label: `CH STOP ${px(cs)}`, tone: ANT_SERIES.channel_stop.tone });
+  return out;
+}
+
+/** True when the served timing levels are the daily chart's (pivot, SST stop, channel stop as drawn). */
+export function timingLevelsMatch(lv: AntTimingLevels | null | undefined, daily: AntChart | null | undefined): boolean {
+  if (!isObj(lv) || !isObj(daily)) return false;
+  const d = isObj(daily.levels) ? daily.levels : {};
+  const same = (a: unknown, b: unknown) => (fin(a) ? a : null) === (fin(b) ? b : null);
+  const servedCs = fin(lv.channel_stop) ? lv.channel_stop : null;
+  return same(lv.pivot, d.pivot) && same(lv.stop, d.stop) && same(servedCs, dailyChannelStop(daily));
+}
+
+/** The tile the shared engine draws on the timing tab: the served 5-minute bars, NO curve, NO marker, the daily lines. */
+export function antTimingTile(t: AntTimingReply | null | undefined, daily: AntChart | null | undefined): CmTile | null {
+  if (!isObj(t) || !Array.isArray(t.bars) || !t.bars.length) return null;
+  const bars: CmBar[] = t.bars.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: fin(b.v) && b.v >= 0 ? b.v : 0,
+    ...(typeof b.s === 'string' ? { s: b.s } : {}) }));
+  return { symbol: String(t.symbol || ''), href: '', bars, bands: [], lines: antTimingLines(daily), curves: [], markers: [],
+    stats: [], why: '' };
+}
+
+/** The timing tab's legend: one entry per copied level, each saying where it came from. */
+export function antTimingLegend(daily: AntChart | null | undefined): { key: string; text: string; swatch: string }[] {
+  const lv = isObj(daily) && isObj(daily.levels) ? daily.levels : {};
+  const out: { key: string; text: string; swatch: string }[] = [];
+  if (fin(lv.pivot) && lv.pivot > 0) out.push({ key: 'pivot', text: `pivot ${px(lv.pivot)}, ${ANT_TIMING_WORDS.copied}`, swatch: toneColor('buy') });
+  if (fin(lv.stop) && lv.stop > 0) out.push({ key: 'sst_stop', text: `SEPA Short Term structural stop ${px(lv.stop)} (the trade stop), ${ANT_TIMING_WORDS.copied}`, swatch: toneColor('stop') });
+  const cs = dailyChannelStop(daily);
+  if (cs != null) out.push({ key: 'channel_stop', text: `${ANT_CHANNEL_STOP_NAME} ${px(cs)}, ${ANT_TIMING_WORDS.copied}`, swatch: toneColor(ANT_SERIES.channel_stop.tone) });
+  out.push({ key: 'frame', text: 'closed 5-minute bars from 04:00 ET, one session; timing only', swatch: 'transparent' });
+  return out;
 }

@@ -75,6 +75,98 @@ still never a qualifying industry. The board now names it instead of saying "no 
 **MCP id.** Cards and fold rows carry SST's own `pivot_set_on`, so `ant_candidate_id` is no longer null. A row
 without a pivot date serves None. Nothing guesses a date.
 
+**Deal gate reads the review by pivot day (2026-12-25).** The tab used to take the reviewed deal file's answer per
+symbol, so a "no deal found" review cleared a row with no pivot date, a row SEPA Short Term holds as "deal not
+checked". Now gate 7 sends the file's answer through `sepa.deal_status.for_pivot` with the row's `pivot_set_on`
+(`candidates.file_deal_for_row`), the same reading Short Term serves (`deals.for_row`):
+- A no-deal review counts only when dated on or after the day the row's pivot was set.
+- With no pivot date, or an older review, the row waits in "Needs a deal check". The gate reason names the review day.
+- A pending, completed or ended deal, and an acquirer note, read exactly as before: they are not dated reviews.
+- A name with no Short Term row already fails gate 4, so its deal gate shows the file's answer unchanged.
+
 **Scan audit.** `sepa/antonacci/build.py` is registered in `AUDITED_SHARED_CALLERS`. It deep-copies the scan
 fields it keeps, and a test pins that no reply field aliases the shared scan. The bill tripwire in
 `test_antonacci_fetch.py` is now a real parity test: the script's written file reads back through `sepa.bills`.
+
+## 2026-12-25: the Timing (5-min) tab on each swing card
+
+His pick: "Strategy frame + timing tab". Each swing card (at most 5) has two tabs:
+- **Daily channel**: the daily channel chart. This is the main tab and opens by default.
+- **Timing (5-min)**: one session of 5-minute bars from 04:00 ET. It is for timing only.
+
+**What the timing tab draws.** The bars, plus three lines copied from the daily (swing) frame of the same build:
+- the pivot;
+- SEPA Short Term's structural stop (the trade stop);
+- the channel stop, drawn only while the daily channel is active.
+
+The legend says each line was copied from the daily (swing) frame. The 5-minute chart makes no signal, no level and
+no stop. It has no curve, no marker and no volume average. The page draws the levels from its own daily chart. If the
+served copy differs from them (the board was rebuilt after the page loaded), the tab says so and asks for a reload.
+
+**How it is read.** `GET /sepa/antonacci/timing/{symbol}` (`build.timing_reply`). The page asks only when the tab
+opens, and nothing before that. It is behind the same `ANTONACCI_ON` switch: off returns `{"state": "off"}` and
+imports nothing.
+- One symbol per request. A symbol that is not a card on the board reads no bar and answers `not_a_card`.
+- The reader is the Watch's own: `chart_maps.gajjala.bars.frames_for` with the Watch's 5-minute rule,
+  `bars.tile_payload` (bars only), and the Watch's 04:00 axis (since the final round, `build.timing_axis`, pinned
+  equal to `gajjala_watch.build.axis`; see below).
+- The loader never writes the cache. A past session is a minute-cache read only (`daytrading.data._mongo_get_day`),
+  never a fetch. The live ET session, from 04:00, is the loader's own one-day fetch (`_fetch_massive_minute`), which
+  writes nothing.
+- Sessions tried: the live session, then the market day before it.
+- No bars returns `no_bars` with a plain sentence that names the sessions tried, never an empty chart. A failed read
+  says it failed.
+
+**Two label fixes.**
+- The ETF chart header's stop is the channel's `stop_next_session`. It now reads "stop next session", so it is not
+  mistaken for the step line's in-force stop.
+- On stock cards, the violet channel-stop line's legend entry opens with "channel stop (display only)"
+  (`build.CHANNEL_STOP_LEGEND_NAME`; the page adds the words if an older reply lacks them).
+
+**Not changed.** Whether the channel stop or SST's structural stop is the trade stop is his call. On CART the
+channel stop is 56.00, above SST's structural stop of 55.59.
+
+Tests: `backend/tests/test_antonacci_timing_2026_12_25.py`, `frontend/src/lib/antonacci.test.ts`,
+`frontend/src/components/AntonacciTab.test.tsx`.
+
+## 2026-12-25: R1, the true-ATR research form never borrows the paper width
+
+Review R1 (relayed by Dot). In the true-ATR research form (`channel.bands_true_atr`, labelled `true_atr_research`;
+never the served rule), an incomplete OHLC window (a missing high, low or close on any row of the window, or a missing
+previous close) makes that ATR band UNKNOWN (None). An unknown band fires no entry and moves no stop. Before the fix the
+form silently fell back to the paper's close-change width. The first true range needs the previous close, so the first
+ATR20 is at row 20 and the first ATR40 at row 40 (rows counted from 0). The paper form is unchanged: golden digests of
+every fixture ETF, taken before the fix, still match. Dot's fixture now gives `keltner_up` None in the ATR form; the
+paper form still gives 100.322764672521. Tests: `backend/tests/test_antonacci_channel_atr_2026_12_25.py`.
+
+## 2026-12-25: final round, the splits reader and the timing tab
+
+**Splits reader.** The build's default splits reader is now `sepa.dual_momentum.read_splits` (one read-only find on
+`si_share_basis`). SST's `load_splits` returned plain lists with no per-name record, so under the fail-closed shared
+judge (R2) every Antonacci stock read blocked `splits_not_read`. Now a name with a record on file is judged as before;
+a name never looked up is blocked; a failed read blocks every name. Coverage counts:
+`backend/scripts/split_coverage_probe.py` (read-only; 160 of the 750 mapped stocks had no record on 2026-12-25).
+
+**Timing tab, four fixes.**
+- **No broker module loaded.** The Watch's axis module (`chart_maps.gajjala_watch.build`) loads the Gajjala alert
+  sender and, through it, the broker. The package source guard forbids that, so the timing tab now uses a small pure
+  axis helper in `build.py` (`timing_axis`, `timing_axis_end`) over the same clean pieces. A test pins it equal to the
+  Watch's `axis` / `axis_end` on a full day, a half day and after-hours days. The 04:00 ET axis and the no-cache-write
+  loader are unchanged. The half day's extended close (17:00) is copied from `chart_maps.gajjala.alerts` and pinned
+  equal by a test, because that module cannot be imported here.
+- **The violet line is the daily line.** The tab drew the header's channel stop, `stop_next_session` =
+  max(stop, lower[T]). The daily chart's step line ends on max(stop, lower[T-1]). The tab now draws exactly the value
+  the daily step line ends on, labelled "channel stop (display only)", and nothing when the step is not in force on the
+  last daily bar.
+- **No bars names the session.** When the 5-minute cache holds no bars, the sentence names the session the tab shows
+  (the last one tried) and says the cache holds no bars for it, for example a holiday or before 04:00 ET. Never an
+  empty chart; a past day is never fetched.
+- **The industry filter rides through.** `GET /sepa/antonacci/timing/{symbol}?industry_filter=true` rebuilds the board
+  with the caller's filter, so a card shown with the filter on finds its own timing. The page's helper
+  `antonacciTimingPath(symbol, {industryFilter})` builds that path; the page hook does not pass it yet.
+
+The router is exactly two GET routes, `/sepa/antonacci` and `/sepa/antonacci/timing/{symbol}`, both behind
+`ANTONACCI_ON` (False). Tests: `backend/tests/test_antonacci_build.py`, `backend/tests/test_antonacci_timing_2026_12_25.py`,
+`backend/tests/test_antonacci_source_guard.py`, `frontend/src/lib/antonacci.test.ts`,
+`frontend/src/components/AntonacciTab.test.tsx`, `frontend/src/components/PatternChart.hoverRange.test.tsx`.
+

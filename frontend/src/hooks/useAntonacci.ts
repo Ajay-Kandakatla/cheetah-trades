@@ -4,11 +4,16 @@
  *                                      of the wrong shape is `error` (with the reason), never an empty board.
  *                                      `{"state":"off"}` is `off`. `industry_filter` rides the query only when on (the
  *                                      server's default is off).
+ *   useAntTiming(symbol, enabled)       P5 2026-12-25: GET /sepa/antonacci/timing/{symbol}, a swing card's "Timing
+ *                                      (5-min)" tab. Asks NOTHING until `enabled` (the tab is open); asks once per
+ *                                      symbol while it stays open. Same failure rule: a failed read is `error`.
  * A read. Nothing here writes, pushes or trades.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { API } from '../lib/apiBase';
-import { ANTONACCI_PATH, parseAntonacci, type AntParsed } from '../lib/antonacci';
+import {
+  ANTONACCI_PATH, antonacciTimingPath, parseAntTiming, parseAntonacci, type AntParsed, type AntTimingParsed,
+} from '../lib/antonacci';
 
 export type AntState = AntParsed & { reload: () => void };
 
@@ -35,6 +40,34 @@ export function useAntonacci(opts?: { industryFilter?: boolean }): AntState {
       });
     return () => { alive = false; ctl.abort(); };
   }, [url, tick]);
+
+  return { ...st, reload };
+}
+
+export function antonacciTimingUrl(symbol: string): string {
+  return `${API}${antonacciTimingPath(symbol)}`;
+}
+
+export function useAntTiming(symbol: string, enabled: boolean): AntTimingParsed & { reload: () => void } {
+  const [st, setSt] = useState<AntTimingParsed>({ phase: 'idle', reply: null, text: null });
+  const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  const url = antonacciTimingUrl(symbol);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const ctl = new AbortController();
+    let alive = true;
+    setSt({ phase: 'loading', reply: null, text: null });
+    fetch(url, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((raw: unknown) => { if (alive) setSt(parseAntTiming(raw)); })
+      .catch((e: unknown) => {
+        if (!alive || ctl.signal.aborted) return;
+        setSt({ phase: 'error', reply: null, text: e instanceof Error ? e.message : 'the read failed' });
+      });
+    return () => { alive = false; ctl.abort(); };
+  }, [url, enabled, tick]);
 
   return { ...st, reload };
 }

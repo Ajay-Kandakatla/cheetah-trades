@@ -15,7 +15,9 @@ THE SEVEN GATES (spec §3.3). All must hold; unknown never passes; each alone ca
                  check answered, and nothing else is changed
   5 house market known and not a correction (`market.house_market_state`)
   6 SPY vs bill  `risk_on` (`market.spy_vs_bill` until Dual Momentum v2 lands)
-  7 deal check   a reviewed deal-file record that does not block (`deal_status` clear_reviewed / terminated), or a
+  7 deal check   a reviewed deal-file record that does not block (`deal_status` clear_reviewed / terminated; a
+                 no-deal review dated against the row's pivot day by `deal_status.for_pivot`, the reading SEPA Short
+                 Term serves, so with no pivot date or an older review it reads not_checked [2026-12-25]), or a
                  dated "no deal found" record in `deal_checks.json`, counted only from its `checked_at` and only when
                  dated on or after the day the row's pivot was set (`facts.pivot_set_on`). A row with no pivot date
                  cannot be dated against a check, so the check does not count for it (unknown never passes)
@@ -267,22 +269,41 @@ def recap_checked(row: Mapping, regime: str, check_text: str, known_from: Option
     return out
 
 
-def _row_read(row: dict, sym: str, file_deal: Optional[str], deal_checks: Sequence[dict], at: datetime,
+def file_deal_for_row(file_check: Optional[Mapping], pivot_set_on: Any) -> Optional[dict]:
+    """The reviewed deal file's answer for ONE setup row [2026-12-25]: `sepa.deal_status.for_pivot` on the judge's
+    deal check, so a dated no-deal review counts only when dated on or after the day the row's pivot was set (no pivot
+    date = it does not count, the row reads not_checked). The same reading SEPA Short Term serves (`deals.for_row`):
+    one deal answer, one reading. None when the judge carried no deal check (an ETF, or no judge read)."""
+    if not file_check or file_check.get("status") is None:
+        return None
+    return DS.for_pivot(dict(file_check), pivot_set_on)
+
+
+def _row_read(row: dict, sym: str, file_check: Optional[Mapping], deal_checks: Sequence[dict], at: datetime,
               regime: str) -> dict:
-    """{row (the one to show), struct (state with every cap but the market), deal {ok, text, source, reason, ...}}."""
+    """{row (the one to show), struct (state with every cap but the market), deal {ok, text, source, reason, ...}}.
+    `file_check` = the judge's deal check (`elig.checks.deal`), dated against this row's pivot (`file_deal_for_row`)
+    before any branch reads it [2026-12-25]."""
     F, _ = _sst()
     pivot_day = ((row.get("facts") or {}).get("pivot_set_on"))
+    fchk = file_deal_for_row(file_check, pivot_day)
+    file_deal = fchk.get("status") if fchk is not None else None
+    review = (fchk or {}).get("review") or {}
     dstat = file_deal if file_deal is not None else ((row.get("deal") or {}).get("check") or DS.NOT_CHECKED)
     if dstat in (DS.CLEAR_REVIEWED, DS.TERMINATED):
         deal = {"ok": True, "source": "reviewed deal file",
-                "text": ((row.get("deal") or {}).get("check_text")) or DS.TEXT[DS.CLEAR_REVIEWED], "reason": None}
+                "text": ((row.get("deal") or {}).get("check_text")) or DS.TEXT[DS.CLEAR_REVIEWED], "reason": None,
+                "review": review or None}
     elif dstat in (DS.PENDING_TARGET, DS.COMPLETED):
         deal = {"ok": False, "source": "reviewed deal file",
                 "text": ((row.get("deal") or {}).get("check_text")) or DS.TEXT[dstat], "reason": DS.TEXT[dstat]}
     else:
         dc = deal_check_for(sym, at, pivot_day, deal_checks)
+        why = dc["reason"]
+        if not dc["ok"] and review.get("counts") is False and dc["record"] is None and why == DEAL_NOT_CHECKED:
+            why = review.get("text") or why          # the file's review, named with its day, did not count here
         deal = {"ok": dc["ok"], "source": "antonacci deal_checks.json" if dc["ok"] else None, "text": dc["text"],
-                "reason": dc["reason"], "record": dc["record"]}
+                "reason": why, "record": dc["record"]}
     show = row
     struct = row.get("state_uncapped")
     if struct not in F.ELIGIBLE and row.get("needs_deal_check"):
@@ -487,12 +508,15 @@ def assemble(view: Mapping, served: Optional[Mapping], *, sst_state: str, sst_re
         g[G_MOMENTUM] = {"pass": ok, "reason": None if ok else txt, "all": why}
         ok, txt, why = _eligibility_gate(nm.get("elig"))
         g[G_ELIGIBILITY] = {"pass": ok, "reason": None if ok else txt, "all": why}
-        file_deal = (((nm.get("elig") or {}).get("checks") or {}).get("deal") or {}).get("status")
-        reads = [_row_read(r, sym, file_deal, deal_checks, at, reg) for r in sst_by.get(sym, [])]
+        file_check = ((nm.get("elig") or {}).get("checks") or {}).get("deal") or None
+        reads = [_row_read(r, sym, file_check, deal_checks, at, reg) for r in sst_by.get(sym, [])]
         best = _best(reads)
         if best is None:
             g[G_STRUCTURE] = {"pass": False, "reason": NO_SST_ROW if sst_state == "ready" else
                               f"SEPA Short Term list {sst_state}"}
+            # No SST row = no setup to date a review against; gate 4 already fails, so this name is never a card or
+            # a fold row. The file's per-symbol answer is shown as it is (each gate alone empties the board).
+            file_deal = (file_check or {}).get("status")
             if file_deal in (DS.CLEAR_REVIEWED, DS.TERMINATED):
                 g[G_DEAL] = {"pass": True, "reason": None}
             elif file_deal in (DS.PENDING_TARGET, DS.COMPLETED):

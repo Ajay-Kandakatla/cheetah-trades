@@ -141,8 +141,24 @@ def test_NEGATIVE_a_main_without_the_include_registers_no_antonacci_route():
 
 
 def test_the_router_is_one_get_route():
+    """Pin updated 2026-12-25 (P5): the router is exactly the two intended GET routes, the board and the swing card's
+    lazy timing tab; both answer {"state": "off"} while ANTONACCI_ON is False (tests/test_antonacci_timing_2026_12_25)."""
     from sepa.antonacci import api as A
-    assert [(r.path, sorted(r.methods)) for r in A.router.routes] == [(ROUTE, ["GET"])]
+    assert [(r.path, sorted(r.methods)) for r in A.router.routes] == [(ROUTE, ["GET"]),
+                                                                       (ROUTE + "/timing/{symbol}", ["GET"])]
+
+
+def test_NEGATIVE_both_routes_answer_off_with_the_switch_off(client, monkeypatch):
+    from sepa.antonacci import build as BLD
+    from sepa.antonacci import constants as K
+
+    def boom(*a, **k):
+        raise AssertionError("built with the switch off")
+    monkeypatch.setattr(BLD, "build_reply", boom)
+    monkeypatch.setattr(BLD, "timing_reply", boom)
+    assert K.ANTONACCI_ON is False
+    for url in (ROUTE, ROUTE + "/timing/CART", ROUTE + "/timing/CART?industry_filter=true"):
+        assert client.get(url, headers=HDR).json() == {"state": "off"}, url
 
 
 # ═════════════════════════════════════════ 2. through the wired router ═════════════════════════════════════════════
@@ -314,3 +330,54 @@ def test_no_b_word_in_the_package(path):
 
 def test_NEGATIVE_the_b_word_guard_sees_it():
     assert B_WORD.search("a quick " + "B" + "ounce") and not B_WORD.search("a reversal")
+
+
+# ═════════════════════════════════════ 5. the split-coverage probe (2026-12-25) ════════════════════════════════════
+PROBE = BACKEND / "scripts" / "split_coverage_probe.py"
+
+
+def _probe():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("split_coverage_probe", PROBE)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_split_coverage_probe_is_read_only():
+    tree = ast.parse(PROBE.read_text(encoding="utf-8"))
+    assert _write_calls(tree) == []
+    # its one Mongo client is the probe's own read-only handle (finds only); nothing else banned
+    assert sorted(m for m in _imports(tree) if banned_module(m) and not m.startswith("pymongo")) == []
+
+
+class _Coll:
+    def __init__(self, docs):
+        self.docs, self.finds = docs, 0
+
+    def find(self, q, proj=None):
+        self.finds += 1
+        ids = (q.get("_id") or {}).get("$in")
+        return [d for d in self.docs if ids is None or d["_id"] in ids]
+
+
+def test_the_probe_counts_by_record_with_one_find():
+    db = {"si_share_basis": _Coll([{"_id": "A", "splits": {"status": "ok", "rows": []}},
+                                   {"_id": "B", "splits": {"status": "ok", "rows": [{"x": 1}]}},
+                                   {"_id": "C"}, {"_id": "state|x"}])}
+    got = _probe().classify(db, ["a", "B", "C", "D", "", None])
+    assert got["n"] == 4 and db["si_share_basis"].finds == 1
+    assert got["counts"] == {"splits_status=ok|rows=none": 1, "splits_status=ok|rows=yes": 1,
+                             "record_no_splits_subdoc": 1, "no_record": 1}
+
+
+def test_NEGATIVE_the_probe_never_counts_a_state_row_or_an_etf(monkeypatch):
+    db = {"si_share_basis": _Coll([{"_id": "A", "splits": {"status": "failed"}}, {"_id": "state|x", "splits": {}}])}
+    assert _probe().by_status(db) == {"failed": 1}
+    from sepa.antonacci import channel as C
+    monkeypatch.setattr(C, "industry_etf", lambda lab, imap: {"etf": imap.get(lab)})
+    imap = {"Semiconductors": "SMH"}
+    rows = [{"symbol": "NVDA", "industry": "Semiconductors"}, {"symbol": "SMH", "industry": "Semiconductors"},
+            {"symbol": "X", "industry": "Semiconductors", "is_etf": True}, {"symbol": "Y", "industry": None},
+            {"symbol": "Z", "industry": "Unmapped"}]
+    assert _probe().antonacci_stocks(rows, imap) == ["NVDA"]

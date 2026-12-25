@@ -11,13 +11,20 @@
  * tile `antChartTile` builds from the SERVED series — closed daily candles, volume, only the channel lines this rule
  * uses, entry / exit markers; on a stock the channel draws no stop and SST's structural stop is a level. The chart
  * draws; it computes nothing. No order or alert control anywhere.
+ *
+ * Tabs (P5 2026-12-25, his pick "Strategy frame + timing tab"): the daily channel chart is the card's main tab; a second
+ * tab "Timing (5-min)" shows one session of 5-minute bars from 04:00 ET for TIMING ONLY, read LAZILY (useAntTiming asks
+ * only once the tab is open). The levels on it are the daily chart's own lines, copied and labelled so; the 5-minute
+ * chart makes no signal, no level and no stop. No bars = the served plain sentence, never an empty chart.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { PatternChart } from './PatternChart';
 import { SstSymbolLink } from './BrokenTrendSection';
+import { useAntTiming } from '../hooks/useAntonacci';
 import {
-  ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_WORDS, antChartTile, antLegend, cardTitleRest, chartHeaderLine,
-  dollars, pct, px, type AntCard, type AntChart,
+  ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_TIMING_MIN, ANT_TIMING_WORDS, ANT_WORDS, antChartTile, antLegend,
+  antTimingLegend, antTimingTile, cardTitleRest, chartHeaderLine, dollars, pct, px, timingLevelsMatch,
+  type AntCard, type AntChart,
 } from '../lib/antonacci';
 
 const muted = { fontSize: '0.72rem', opacity: 0.8 } as const;
@@ -40,6 +47,50 @@ export function AntonacciChart({ chart, testid }: { chart: AntChart | null | und
         <div data-testid={`${testid}-role`} style={{ ...ANT_FIT, ...muted }}>{chart.header.channel_role}</div>
       )}
       <ul data-testid={`${testid}-legend`} style={{ ...ANT_FIT, listStyle: 'none', padding: 0, margin: '0.2rem 0 0', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.8rem', fontSize: '0.68rem', opacity: 0.85 }}>
+        {legend.map((l) => (
+          <li key={l.key} data-key={l.key} style={{ ...ANT_FIT, display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
+            {l.swatch !== 'transparent' && <span aria-hidden style={{ display: 'inline-block', width: '1em', height: 2, background: l.swatch }} />}
+            {l.text}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+/** The "Timing (5-min)" tab body. Mounted only while the tab is open, so nothing is read before. */
+export function AntonacciTiming({ symbol, daily }: { symbol: string; daily: AntChart | null | undefined }) {
+  const t = useAntTiming(symbol, true);
+  const tile = useMemo(() => (t.phase === 'ready' ? antTimingTile(t.reply, daily) : null), [t, daily]);
+  const legend = useMemo(() => antTimingLegend(daily), [daily]);
+  const id = `ant-timing-${symbol}`;
+  if (t.phase === 'idle' || t.phase === 'loading') return <div data-testid={`${id}-loading`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.loading}</div>;
+  if (t.phase === 'off') return <div data-testid={`${id}-off`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.off}</div>;
+  if (t.phase === 'error') {
+    return (
+      <div data-testid={`${id}-error`} role="alert" style={{ ...ANT_FIT, fontSize: '0.74rem' }}>
+        {ANT_TIMING_WORDS.error} ({t.text}){' '}
+        <button type="button" onClick={t.reload} style={{ fontSize: '0.72rem' }}>Try again</button>
+      </div>
+    );
+  }
+  if (t.phase !== 'ready' || !tile) {
+    return <div data-testid={`${id}-none`} style={{ ...ANT_FIT, fontSize: '0.74rem' }}>{t.text ?? 'No 5-minute bars. No timing chart.'}</div>;
+  }
+  const r = t.reply;
+  const moved = !timingLevelsMatch(r.levels, daily);
+  return (
+    <figure data-testid={id} data-frame="5m" style={{ ...ANT_FIT, margin: '0.3rem 0 0' }}>
+      <figcaption data-testid={`${id}-header`} className="mono" style={{ ...ANT_FIT, fontSize: '0.72rem' }}>
+        <b>{symbol}</b> · 5-min · {r.session} from {r.from_et ?? '04:00'} ET · timing only
+      </figcaption>
+      <div style={{ ...ANT_FIT, width: '100%' }}>
+        <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false}
+                      axis={r.axis ?? null} barMin={r.frame_min ?? ANT_TIMING_MIN} />
+      </div>
+      <div data-testid={`${id}-only`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.only}</div>
+      {moved && <div data-testid={`${id}-moved`} role="status" style={{ ...ANT_FIT, fontSize: '0.72rem', color: 'var(--warn, #e8a33d)' }}>{ANT_TIMING_WORDS.moved}</div>}
+      <ul data-testid={`${id}-legend`} style={{ ...ANT_FIT, listStyle: 'none', padding: 0, margin: '0.2rem 0 0', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.8rem', fontSize: '0.68rem', opacity: 0.85 }}>
         {legend.map((l) => (
           <li key={l.key} data-key={l.key} style={{ ...ANT_FIT, display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
             {l.swatch !== 'transparent' && <span aria-hidden style={{ display: 'inline-block', width: '1em', height: 2, background: l.swatch }} />}
@@ -90,8 +141,14 @@ function Drawer({ c }: { c: AntCard }) {
   );
 }
 
+const tabBtn = (on: boolean) => ({
+  fontSize: '0.72rem', padding: '1px 8px', borderRadius: 8, cursor: 'pointer',
+  border: '1px solid var(--hairline,#2a2a2a)', background: on ? 'var(--hairline,#2a2a2a)' : 'transparent', color: 'inherit',
+}) as const;
+
 export function AntonacciCard({ card, chart }: { card: AntCard; chart: AntChart | null | undefined }) {
   const face = card.face || [];
+  const [tab, setTab] = useState<'daily' | 'timing'>('daily');
   return (
     <article data-testid={`ant-card-${card.symbol}`} data-state={card.state}
              style={{ ...ANT_FIT, border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 10, padding: '0.5rem 0.6rem' }}>
@@ -107,7 +164,15 @@ export function AntonacciCard({ card, chart }: { card: AntCard; chart: AntChart 
                style={{ ...ANT_FIT, opacity: i === 4 ? 0.8 : 1, color: i === 3 && !card.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}>{l}</div>
         ))}
       </div>
-      <AntonacciChart chart={chart} testid={`ant-chart-${card.symbol}`} />
+      <div role="tablist" data-testid={`ant-tabs-${card.symbol}`} style={{ ...ANT_FIT, display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.3rem' }}>
+        <button type="button" role="tab" aria-selected={tab === 'daily'} data-testid={`ant-tab-daily-${card.symbol}`}
+                onClick={() => setTab('daily')} style={tabBtn(tab === 'daily')}>{ANT_TIMING_WORDS.tab_daily}</button>
+        <button type="button" role="tab" aria-selected={tab === 'timing'} data-testid={`ant-tab-timing-${card.symbol}`}
+                onClick={() => setTab('timing')} style={tabBtn(tab === 'timing')}>{ANT_TIMING_WORDS.tab_timing}</button>
+      </div>
+      {tab === 'daily'
+        ? <AntonacciChart chart={chart} testid={`ant-chart-${card.symbol}`} />
+        : <AntonacciTiming symbol={card.symbol} daily={chart} />}
       <Drawer c={card} />
     </article>
   );

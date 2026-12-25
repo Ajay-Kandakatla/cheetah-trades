@@ -5,8 +5,11 @@ import FX from '../components/__fixtures__/antonacci_2026_12_24.json';
 import {
   ANT_DASH, ANT_SERIES, ANTONACCI_CAVEAT_FALLBACK, ANTONACCI_SUBTITLE, ANT_PARSE_ERROR, ENTRY_MARK, EXIT_CHANNEL_TAG, EXIT_MARK,
   antChartTile, antLegend, cardTitleRest, chartHeaderLine, houseMarketLine, parseAntonacci, spyBillLine,
-  type AntChart,
+  ANT_CHANNEL_STOP_NAME, ETF_HEADER_STOP_WORDS, ANTONACCI_TIMING_PATH, antonacciTimingPath, antTimingLegend, antTimingLines,
+  antTimingTile, channelStopLegend, dailyChannelStop, parseAntTiming, timingLevelsMatch, timingNoBarsText,
+  type AntChart, type AntTimingReply,
 } from './antonacci';
+import { toneColor } from './chartMaps';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const good = () => clone(FX.good) as any;
@@ -72,7 +75,7 @@ describe('words', () => {
     expect(c.symbol + cardTitleRest(c)).toBe(c.face[0]);
   });
   it('the chart header: status, first confirmed date, stop, distance to stop, 12-1', () => {
-    expect(chartHeaderLine(etf())).toBe('ACTIVE · in trend since 2026-11-30 · stop 148.79 (5.3% below close) · 12-1 +25.6%');
+    expect(chartHeaderLine(etf())).toBe('ACTIVE · in trend since 2026-11-30 · stop next session 148.79 (5.3% below close) · 12-1 +25.6%');
     expect(chartHeaderLine(stock())).toBe('Ready · SST stop 55.59 (1.6% below close) · 12-1 +27.4% · channel in trend since 2026-10-09'
       + ' · channel stop 56.00 (channel, display only)');
   });
@@ -234,5 +237,162 @@ describe('antLegend', () => {
     const leg = antLegend(etf());
     expect(leg.map((x) => x.key)).not.toContain('sst_stop');
     expect(leg.map((x) => x.key)).not.toContain('channel_stop');
+  });
+});
+
+// ── P5 2026-12-25: the two nits and the timing tab ──────────────────────────────────────────────────────────────────
+describe('nits: ETF header "stop next session"; the channel-stop legend entry names the line', () => {
+  it('the ETF header labels its served stop (stop_next_session) "stop next session"', () => {
+    expect(ETF_HEADER_STOP_WORDS).toBe('stop next session');
+    expect(chartHeaderLine(etf())).toContain(`stop next session ${'148.79'}`);
+  });
+  it('N: the stock header keeps "SST stop" and never says "stop next session"', () => {
+    expect(chartHeaderLine(stock())).not.toContain('stop next session');
+    expect(chartHeaderLine(stock())).toMatch(/^Ready · SST stop 55\.59/);
+  });
+  it('N: an inactive ETF still prints no stop at all', () => {
+    const c = etf();
+    c.header = { ...c.header, status: 'inactive' };
+    expect(chartHeaderLine(c)).not.toMatch(/stop/);
+  });
+  it('the stock legend\'s violet entry opens with "channel stop (display only)"', () => {
+    const e = antLegend(stock()).find((x) => x.key === 'channel_stop')!;
+    expect(e.text.startsWith('channel stop (display only)')).toBe(true);
+    expect(e.swatch).toBe(ANT_SERIES.channel_stop.swatch);
+    expect(e.text).toMatch(/NOT the trade stop/);
+  });
+  it('channelStopLegend: prefixes an older served text once, never twice', () => {
+    expect(channelStopLegend('x')).toBe(`${ANT_CHANNEL_STOP_NAME}: x`);
+    const already = `${ANT_CHANNEL_STOP_NAME}: the channel's ratcheting stop`;
+    expect(channelStopLegend(already)).toBe(already);
+  });
+  it('N: no other legend entry is renamed', () => {
+    const leg = antLegend(stock());
+    expect(leg.filter((x) => x.text.startsWith(ANT_CHANNEL_STOP_NAME)).map((x) => x.key)).toEqual(['channel_stop']);
+    expect(antLegend(etf()).some((x) => x.text.startsWith(ANT_CHANNEL_STOP_NAME))).toBe(false);
+  });
+});
+
+const TBARS = [
+  { t: '2026-12-24 04:05', o: 57, h: 57.2, l: 56.9, c: 57.1, v: 1200, s: 'pre' },
+  { t: '2026-12-24 09:35', o: 57.1, h: 57.5, l: 57, c: 57.4, v: 9000 },
+  { t: '2026-12-24 09:40', o: 57.4, h: 58.5, l: 57.3, c: 58.4, v: 12000 },
+];
+const timingReply = (over: Partial<AntTimingReply> = {}): AntTimingReply => {
+  const d = stock();
+  return {
+    state: 'ready', symbol: 'CART', frame: '5m', session: '2026-12-24', from_et: '04:00', frame_min: 5, bars: clone(TBARS),
+    axis: { slots: 108, x: [0, 66, 67] }, levels: { ...(d.levels as any), channel_stop: (d.bars as any[])[d.bars.length - 1].channel_stop,
+      channel_stop_label: 'channel stop (display only)',
+      channel_status: d.header.channel_status, channel_stop_role: d.header.channel_stop_role },
+    levels_source: 'copied from the daily (swing) frame', ...over,
+  } as AntTimingReply;
+};
+
+describe('parseAntTiming', () => {
+  it('ready keeps the served bars', () => {
+    const p = parseAntTiming(timingReply());
+    expect(p.phase).toBe('ready');
+    expect(p.reply!.bars).toHaveLength(3);
+  });
+  it('off is its own phase; a served error carries its reason', () => {
+    expect(parseAntTiming({ state: 'off' }).phase).toBe('off');
+    expect(parseAntTiming({ state: 'error', reason: 'no SEPA scan on file' })).toEqual({ phase: 'error', reply: null, text: 'no SEPA scan on file' });
+  });
+  it.each([['no_bars'], ['not_a_card']])('N: %s is the served plain sentence, never a chart', (state) => {
+    expect(parseAntTiming({ state, text: 'No 5-minute bars on file for CART (sessions tried: 2026-12-24).' }))
+      .toEqual({ phase: 'none', reply: null, text: 'No 5-minute bars on file for CART (sessions tried: 2026-12-24).' });
+  });
+  it('N: ready with no drawable bar is "none", never an empty chart, and names the session', () => {
+    const p = parseAntTiming(timingReply({ bars: [{ t: 'x', o: null, h: 1, l: 1, c: 1, v: 1 } as any] }));
+    expect(p.phase).toBe('none');
+    expect(p.text).toBe('The 5-minute cache holds no bars for CART on 2026-12-24 (for example a holiday, or before 04:00 ET). No timing chart.');
+  });
+  it('N: the no-bars sentence names the session; with no session served it says so plainly', () => {
+    expect(timingNoBarsText('CART', '2026-12-23')).toMatch(/cache holds no bars for CART on 2026-12-23 .*holiday.*04:00 ET/);
+    for (const s of [undefined, null, '', 5]) expect(timingNoBarsText('CART', s)).toBe('No 5-minute bars on file for CART. No timing chart.');
+  });
+  it.each([[null], ['x'], [{ state: 'ready' }], [{ state: 'odd' }]])('N: junk %j is an error', (raw) => {
+    expect(parseAntTiming(raw).phase).toBe('error');
+  });
+  it('the path is the board path + /timing/{symbol}, encoded', () => {
+    expect(ANTONACCI_TIMING_PATH).toBe('/sepa/antonacci/timing');
+    expect(antonacciTimingPath('BRK.B')).toBe('/sepa/antonacci/timing/BRK.B');
+    expect(antonacciTimingPath('A/B')).toBe('/sepa/antonacci/timing/A%2FB');
+  });
+  it('the industry filter rides the query only when on (the board\'s own rule)', () => {
+    expect(antonacciTimingPath('CART', { industryFilter: true })).toBe('/sepa/antonacci/timing/CART?industry_filter=true');
+    expect(antonacciTimingPath('CART', { industryFilter: false })).toBe('/sepa/antonacci/timing/CART');
+    expect(antonacciTimingPath('CART', {})).toBe('/sepa/antonacci/timing/CART');
+  });
+});
+
+describe('antTimingTile: the 5-minute bars, and ONLY the daily card\'s levels', () => {
+  it('the lines equal the daily tile\'s PIVOT / SST STOP lines exactly, plus the value the daily step line ends on', () => {
+    const d = stock();
+    const t = antTimingTile(timingReply(), d)!;
+    const daily = antChartTile(d)!;
+    const step = (daily.curves ?? []).find((c) => c.tone === ANT_SERIES.channel_stop.tone)!.values;
+    expect(t.lines.slice(0, daily.lines.length)).toEqual(daily.lines);
+    expect(t.lines.map((l) => l.price)).toEqual([58.34, 55.59, 56]);
+    expect(t.lines[2]).toEqual({ price: step[step.length - 1], label: 'CH STOP 56.00', tone: ANT_SERIES.channel_stop.tone });
+    expect(dailyChannelStop(d)).toBe(step[step.length - 1]);
+  });
+  it('the violet line is the daily step\'s last value, never the header\'s next-session stop', () => {
+    const d = stock();
+    const last = (d.bars as any[])[d.bars.length - 1];
+    d.header = { ...d.header, channel_stop: 57.25 };            // stop_next_session = max(stop, lower[T]) above the step
+    last.channel_stop = 56.1;                                  // the step's in-force value max(stop, lower[T-1])
+    const step = (antChartTile(d)!.curves ?? []).find((c) => c.tone === ANT_SERIES.channel_stop.tone)!.values;
+    expect(dailyChannelStop(d)).toBe(56.1);
+    expect(step[step.length - 1]).toBe(56.1);
+    expect(antTimingLines(d).map((l) => l.price)).toEqual([58.34, 55.59, 56.1]);
+    expect(antTimingLegend(d)[2].text.startsWith('channel stop (display only) 56.10')).toBe(true);
+    expect(timingLevelsMatch({ ...timingReply().levels, channel_stop: 56.1 }, d)).toBe(true);
+    expect(timingLevelsMatch({ ...timingReply().levels, channel_stop: 57.25 }, d)).toBe(false);
+  });
+  it('bars pass through (session flag kept); NO curve, NO marker, NO band of its own', () => {
+    const t = antTimingTile(timingReply(), stock())!;
+    expect(t.bars.map((b) => b.t)).toEqual(TBARS.map((b) => b.t));
+    expect(t.bars[0].s).toBe('pre');
+    expect(t.bars[1].s).toBeUndefined();
+    expect(t.curves).toEqual([]);
+    expect(t.markers).toEqual([]);
+    expect(t.bands).toEqual([]);
+  });
+  it('N: bars far above the pivot never move a level', () => {
+    const hi = timingReply({ bars: TBARS.map((b) => ({ ...b, o: 900, h: 901, l: 899, c: 900 })) as any });
+    expect(antTimingTile(hi, stock())!.lines).toEqual(antTimingTile(timingReply(), stock())!.lines);
+  });
+  it('N: no step in force on the last daily bar draws no channel stop on the timing tab', () => {
+    /* pin updated 2026-12-25 (refix): the line follows the daily step line (drawn only on in-trend bars), so "off" is
+     * the last daily bar out of trend (or no stop served on it), not the header's status alone */
+    for (const over of [{ in_trend: false }, { channel_stop: null }]) {
+      const d = stock();
+      Object.assign((d.bars as any[])[d.bars.length - 1], over);
+      expect(antTimingLines(d).map((l) => l.label)).toEqual(['PIVOT 58.34', 'SST STOP 55.59']);
+      expect(dailyChannelStop(d)).toBeNull();
+      expect(antTimingLegend(d).map((x) => x.key)).toEqual(['pivot', 'sst_stop', 'frame']);
+    }
+  });
+  it('N: no daily chart = no line at all (nothing is computed from the 5-minute bars)', () => {
+    expect(antTimingTile(timingReply(), null)!.lines).toEqual([]);
+    expect(antTimingTile(timingReply({ bars: [] }), stock())).toBeNull();
+  });
+  it('timingLevelsMatch: the served copy equals the daily chart; a moved pivot, stop or channel stop does not', () => {
+    const d = stock();
+    expect(timingLevelsMatch(timingReply().levels, d)).toBe(true);
+    expect(timingLevelsMatch({ ...timingReply().levels, pivot: 58.35 }, d)).toBe(false);
+    expect(timingLevelsMatch({ ...timingReply().levels, stop: 55.6 }, d)).toBe(false);
+    expect(timingLevelsMatch({ ...timingReply().levels, channel_stop: 56.5 }, d)).toBe(false);
+    expect(timingLevelsMatch(null, d)).toBe(false);
+  });
+  it('the legend names every copied level as copied from the daily (swing) frame, in the drawn colours', () => {
+    const leg = antTimingLegend(stock());
+    expect(leg.map((x) => x.key)).toEqual(['pivot', 'sst_stop', 'channel_stop', 'frame']);
+    leg.slice(0, 3).forEach((x) => expect(x.text).toMatch(/copied from the daily \(swing\) frame$/));
+    expect(leg[2].text.startsWith('channel stop (display only) 56.00')).toBe(true);
+    expect(leg.slice(0, 3).map((x) => x.swatch)).toEqual([toneColor('buy'), toneColor('stop'), toneColor(ANT_SERIES.channel_stop.tone)]);
+    expect(leg[3].text).toMatch(/04:00 ET.*timing only/);
   });
 });

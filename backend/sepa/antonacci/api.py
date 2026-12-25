@@ -5,6 +5,13 @@
                         built in a worker thread. `industry_filter` (default off) adds "beats its industry ETF" as an
                         extra gate; the industry comparison is shown either way.
 
+  GET /sepa/antonacci/timing/{symbol}   (P5, 2026-12-25: his pick "Strategy frame + timing tab") the swing card's
+                        second tab, read LAZILY (the page asks only when the tab opens): one session of 5-minute bars from
+                        04:00 ET for timing only, with the daily card's pivot / SST stop / channel stop COPIED from the
+                        same build (`build.timing_reply`). Same switch: off -> {"state": "off"}, nothing read or imported.
+                        `industry_filter` (default off, refix 2026-12-25): the board is rebuilt with the caller's filter,
+                        so a card shown with the filter on finds its own timing.
+
 Signed-out requests are refused like the neighbouring /sepa routes (`auth.current_user_email`). NaN never reaches a
 reply (SEPA Short Term's `clean`, imported). Never writes, pushes or trades.
 """
@@ -46,4 +53,28 @@ async def sepa_antonacci(
     return JSONResponse(body)
 
 
-__all__ = ["router", "antonacci_reply", "OFF"]
+def antonacci_timing_reply(symbol: str, *, now: Optional[datetime] = None, readers=None, load_day=None,
+                           sessions=None, industry_filter: bool = False) -> dict:
+    """The body of GET /sepa/antonacci/timing/{symbol} (sync; the route runs it in a thread)."""
+    if not K.antonacci_on():
+        return dict(OFF)
+    from sepa.antonacci import build as BLD
+    from sepa.short_term.api import clean
+    return clean(BLD.timing_reply(symbol, now=now, readers=readers, load_day=load_day, sessions=sessions,
+                                  industry_filter=bool(industry_filter)))
+
+
+@router.get("/sepa/antonacci/timing/{symbol}")
+async def sepa_antonacci_timing(
+    symbol: str,
+    industry_filter: bool = Query(False, description="the board's industry filter, as the card was shown (default off)"),
+    email: str = Depends(current_user_email),
+):
+    """A swing card's 5-minute timing tab: timing only, levels copied from the daily frame. Read-only."""
+    if not K.antonacci_on():
+        return JSONResponse(dict(OFF))
+    body = await asyncio.to_thread(antonacci_timing_reply, symbol, industry_filter=industry_filter)
+    return JSONResponse(body)
+
+
+__all__ = ["router", "antonacci_reply", "antonacci_timing_reply", "OFF"]

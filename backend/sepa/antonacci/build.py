@@ -8,7 +8,9 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
   * the latest scan through `scanner.load_latest_shared` (the read SST already does; never mutated) for the
     industry / sector label, the Stockbee fields and the scan's volume read;
   * `price_cache` through `sepa.short_term.bars.load` + `closed` (one find for the mapped ETFs and SPY, one for the
-    stocks of qualifying industries); splits on file through SST's `load_splits` (a find);
+    stocks of qualifying industries); splits on file through `sepa.dual_momentum.read_splits` (ONE find; refix
+    2026-12-25: its rows carry each name's per-name record, which the fail-closed shared judge needs. SST's plain
+    `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
   * the house market state through `market.house_market_state` (no fetch: spec §3.5);
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
@@ -34,7 +36,7 @@ import logging
 import threading
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
@@ -105,9 +107,10 @@ class Readers:
 
 def default_readers() -> Readers:
     B, SB, _, _ = _sst_modules()
+    from sepa import dual_momentum as DM
     from sepa import eligibility as E
     return Readers(sst=lambda now: SB.cached_or_warm(now=now), serve=SB.serve, scan=SB._load_scan,
-                   imap=C.load_industry_map, load=B.load, splits=SB.load_splits, market=MK.house_market_state,
+                   imap=C.load_industry_map, load=B.load, splits=DM.read_splits, market=MK.house_market_state,
                    bill=_no_bill, judge=E.judge)
 
 
@@ -305,9 +308,11 @@ LEGEND = {
     "markers": "entry = close at or above yesterday's upper band; exit = close below the stop",
 }
 CHANNEL_DISPLAY_ONLY = "channel, display only"
+# Refix 2026-12-25 (P5): the violet line's legend entry opens with its name, "channel stop (display only)".
+CHANNEL_STOP_LEGEND_NAME = "channel stop (display only)"
 STOCK_LEGEND = {
-    "channel_stop": (f"channel ratcheting stop (Eq 12), {CHANNEL_DISPLAY_ONLY}: NOT the trade stop; drawn only while "
-                     "the channel's trend holds"),
+    "channel_stop": (f"{CHANNEL_STOP_LEGEND_NAME}: the channel's ratcheting stop (Eq 12), {CHANNEL_DISPLAY_ONLY}: "
+                     "NOT the trade stop; drawn only while the channel's trend holds"),
     "sst_stop": "SEPA Short Term structural stop: the trade stop",
     "markers": (f"entry = close at or above yesterday's upper band; exit = close below the channel stop "
                 f"({CHANNEL_DISPLAY_ONLY})"),
@@ -497,6 +502,235 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
                      "industry_filter": "off by default; when on a stock must also beat its industry ETF"}}
 
 
+# ── the timing tab (P5, 2026-12-25) ──────────────────────────────────────────────────────────────────────────────
+# His pick for the swing cards: "Strategy frame + timing tab". The daily channel chart stays the card's main tab; a
+# second tab shows one session of 5-minute bars from 04:00 ET for TIMING ONLY. Every level on it (the pivot, SST's
+# structural stop, the channel stop) is COPIED from the daily card's own chart in the same build: the 5-minute chart
+# makes no signal, no level and no stop. Read lazily (GET /sepa/antonacci/timing/{symbol}, only when the tab opens), one
+# symbol per request, through the Watch's own 5-minute reader (`chart_maps.gajjala.bars.frames_for` with the Watch's
+# 5-minute rule, `bars.tile_payload`) on the Watch's 04:00 ET axis (`timing_axis`, below). No cache write ever: a past
+# session is a cached read only (`daytrading.data._mongo_get_day`, never a fetch, so never the loader's cache write);
+# the live session is the loader's own one-day fetch (`_fetch_massive_minute`), which writes nothing.
+#
+# Refix 2026-12-25 (source guard): the Watch's axis lives in `chart_maps.gajjala_watch.build`, whose imports load the
+# Gajjala alert sender and, through it, the broker. This package loads no broker, push or lane module, so the axis is
+# the small pure helper below over the same clean pieces (the house calendar `catalysts.medical.reaction.rth_close_time`,
+# `supply_demand.timeframes.HALF_DAYS`, `daytrading.data`'s session times, `chart_maps.support`'s served session words);
+# a test pins it equal to `gajjala_watch.build.axis` / `axis_end` on a full day, a half day and an after-hours day.
+TIMING_FRAME = "5m"
+LEVELS_SOURCE = "copied from the daily (swing) frame"
+TIMING_ONLY = ("Timing only: 5-minute bars from 04:00 ET. The pivot and stops are the daily (swing) frame's, copied; "
+               "this chart makes no signal, no level and no stop.")
+NOT_A_CARD_TEXT = "{sym} is not a swing card on the board now: no timing chart."
+# Refix 2026-12-25: names the session the tab shows (the last one tried: its fallback, a cache read) and says the
+# cache holds no bars for it. Never an empty chart, never a fetch for a past day.
+NO_BARS_TEXT = ("The 5-minute cache holds no bars for {sym} on {session} (for example a holiday, or before 04:00 ET). "
+                "Sessions tried: {tried}. No timing chart.")
+FAILED_TEXT = "5-minute bars for {sym} could not be read (sessions tried: {tried}). No timing chart."
+# == chart_maps.gajjala.alerts.HALF_DAY_AH_CLOSE (pinned by a test): the extended session's end on a half day. Not
+# imported: that module is an alert sender and loads the broker (see above). Display only: the axis end, never a gate.
+HALF_DAY_EXT_CLOSE = (17, 0)
+
+
+def _et():
+    from zoneinfo import ZoneInfo
+    return ZoneInfo("America/New_York")
+
+
+def _session_day(session) -> date:
+    return session if isinstance(session, date) and not isinstance(session, datetime) else \
+        date.fromisoformat(str(session)[:10])
+
+
+def _at_et(session, t) -> datetime:
+    return datetime.combine(_session_day(session), t, tzinfo=_et())
+
+
+def _bar_close_et(stamp) -> Optional[datetime]:
+    """An ET bar stamp ("YYYY-MM-DD HH:MM" = the bar's CLOSE) or a datetime -> an aware ET datetime."""
+    if isinstance(stamp, datetime):
+        return stamp.replace(tzinfo=_et()) if stamp.tzinfo is None else stamp.astimezone(_et())
+    if isinstance(stamp, str) and len(stamp) >= 16:
+        try:
+            return datetime.strptime(stamp[:16], "%Y-%m-%d %H:%M").replace(tzinfo=_et())
+        except ValueError:
+            return None
+    return None
+
+
+def _closes(session) -> tuple:
+    """(regular close, extended close) of `session` as ET times: half days per the house table."""
+    from datetime import time as dtime
+
+    from catalysts.medical.reaction import rth_close_time
+    from daytrading.data import ET_AFTERHOURS_CLOSE
+    from supply_demand.timeframes import HALF_DAYS
+    d = _session_day(session)
+    return rth_close_time(d), (dtime(*HALF_DAY_EXT_CLOSE) if d.isoformat() in HALF_DAYS else ET_AFTERHOURS_CLOSE)
+
+
+def timing_axis_end(session, bars):
+    """The axis end: the regular close unless a served bar closes after it (then the extended close)."""
+    rth, ext = _closes(session)
+    cut = _at_et(session, rth)
+    for b in bars or []:
+        t = _bar_close_et(b.get("t") if isinstance(b, dict) else b)
+        if t is not None and t > cut:
+            return ext
+    return rth
+
+
+def timing_frame_min(tf: str) -> int:
+    import pandas as pd
+
+    from chart_maps.gajjala_watch import constants as WC
+    return int(pd.Timedelta(dict(WC.FRAMES)[tf]).total_seconds() // 60)
+
+
+def timing_axis(session, frame_min: int, bars, end) -> dict:
+    """The 04:00 ET axis of the timing chart (display only): `slots` = (end - 04:00) / frame_min; a bar's slot = (its
+    close - frame_min - 04:00) / frame_min; pre-market shaded [04:00, 09:30); after-hours shaded [regular close, end)
+    when `end` is the extended close; hourly ticks from 04:00. Same output as the Watch's `gajjala_watch.build.axis`."""
+    from datetime import timedelta
+
+    from chart_maps.support import _SESSION_FLAG
+    from daytrading.data import ET_PREMARKET_OPEN, ET_RTH_OPEN
+    fm = max(1, int(frame_min))
+    start = _at_et(session, ET_PREMARKET_OPEN)
+    stop = _at_et(session, end)
+
+    def slot(t: datetime) -> int:
+        return int((t - start).total_seconds() // 60) // fm
+
+    slots = slot(stop)
+    xs = []
+    for b in bars or []:
+        close = _bar_close_et(b.get("t") if isinstance(b, dict) else None)
+        xs.append(slot(close - timedelta(minutes=fm)) if close is not None else None)
+    rth, ext = _closes(session)
+    shade = [{"from_slot": 0, "to_slot": slot(_at_et(session, ET_RTH_OPEN)), "kind": _SESSION_FLAG["premarket"]}]
+    if end == ext and ext != rth:
+        shade.append({"from_slot": slot(_at_et(session, rth)), "to_slot": slots, "kind": _SESSION_FLAG["afterhours"]})
+    ticks = []
+    h = start
+    while h <= stop:
+        ticks.append({"slot": slot(h), "label": h.strftime("%H:%M")})
+        h += timedelta(hours=1)
+    return {"from_et": start.strftime("%H:%M"), "to_et": stop.strftime("%H:%M"), "slots": slots, "x": xs,
+            "shade": shade, "ticks": ticks, "start_epoch": start.timestamp(), "frame_min": fm}
+
+
+def daily_channel_stop_in_force(chart_obj: Optional[Mapping]) -> Optional[float]:
+    """The value the daily chart's violet step line ENDS on: the last daily bar's `channel_stop` while that bar is in
+    trend (the chart draws the step only on in-trend bars), else None. This is the stop in force on the last closed bar
+    (Eq 12 with the bands of the bar before), not the header's `stop_next_session`. Pure; computes nothing."""
+    bars = (chart_obj or {}).get("bars") or []
+    last = bars[-1] if bars and isinstance(bars[-1], Mapping) else {}
+    return _f(last.get("channel_stop")) if last.get("in_trend") is True else None
+
+
+def timing_levels(board: Mapping, symbol: str) -> Optional[dict]:
+    """The daily card's levels, copied: the card chart's served `levels` (pivot, SST structural stop, its source and
+    the card state) and the channel stop exactly as the daily chart's step line ends (`daily_channel_stop_in_force`,
+    refix 2026-12-25: it was the header's next-session value), labelled "channel stop (display only)". None when
+    `symbol` is not a card or has no daily chart. Pure; never computes a level."""
+    sym = str(symbol or "").strip().upper()
+    if not sym or not any(c.get("symbol") == sym for c in board.get("cards") or []):
+        return None
+    ch = (board.get("charts") or {}).get(sym)
+    if not isinstance(ch, Mapping):
+        return None
+    h = ch.get("header") or {}
+    return {**copy.deepcopy(dict(ch.get("levels") or {})),
+            "channel_stop": daily_channel_stop_in_force(ch), "channel_stop_label": CHANNEL_STOP_LEGEND_NAME,
+            "channel_status": h.get("channel_status"), "channel_stop_role": h.get("channel_stop_role")}
+
+
+def _minute_loader(live_day: date) -> Callable[..., Any]:
+    """The Watch loader's call shape (`load(sym, day, force=..., include_premarket=..., include_afterhours=...)`),
+    WITHOUT its cache write: `live_day` (the ET session of the request) is the loader's own one-day fetch, which never
+    writes; any other day is the minute cache's read only, never a fetch."""
+    def load(sym, day, force=False, include_premarket=True, include_afterhours=False):
+        from daytrading import data as DD
+        if day == live_day:
+            df = DD._fetch_massive_minute(sym, day, day)
+        else:
+            df = DD._mongo_get_day(sym, day)
+        if df is None or df.empty:
+            return None
+        return DD._filter_sessions(df, include_premarket, include_afterhours)
+    return load
+
+
+def _timing_sessions(now: datetime) -> List[date]:
+    """The live ET session (a market day, from 04:00 ET) then the market day before it."""
+    from catalysts.medical.reaction import is_market_day, prev_market_day
+    from daytrading.data import ET_PREMARKET_OPEN
+    et = now.astimezone(_et())
+    d = et.date()
+    out = [d] if (is_market_day(d) and et.time() >= ET_PREMARKET_OPEN) else []
+    out.append(prev_market_day(d))
+    return out
+
+
+def timing_bars(symbol: str, *, now: datetime, load_day: Optional[Callable[..., Any]] = None,
+                sessions: Optional[List[date]] = None) -> dict:
+    """{"state": ready | no_bars | failed, "session", "bars", "axis", "tried"} for ONE symbol: the first session of
+    `sessions` with a closed 5-minute bar. Bars carry no curve, no marker and no volume average."""
+    from chart_maps.gajjala import bars as GB
+    from chart_maps.gajjala_watch import constants as WC
+    rule = ((TIMING_FRAME, dict(WC.FRAMES)[TIMING_FRAME]),)
+    sess = list(sessions) if sessions is not None else _timing_sessions(now)
+    load = load_day or _minute_loader(now.astimezone(_et()).date())
+    tried, failed = [], False
+    for d in sess:
+        tried.append(d.isoformat())
+        per: Dict[str, dict] = {}
+        got = GB.frames_for([symbol], d, now, load_day=load, workers=1, rules=rule, per_name=per)
+        fr = got.get(symbol)
+        if fr is None:
+            failed = failed or (per.get(symbol) or {}).get("status") == "failed"
+            continue
+        bars = GB.tile_payload(fr, TIMING_FRAME, max_bars=None)["bars"]
+        if not bars:
+            continue
+        fm = timing_frame_min(TIMING_FRAME)
+        ax = timing_axis(fr.session, fm, bars, timing_axis_end(fr.session, bars))
+        return {"state": "ready", "session": fr.session, "bars": bars, "axis": ax, "frame_min": fm, "tried": tried}
+    return {"state": "failed" if failed else "no_bars", "session": None, "bars": [], "axis": None, "tried": tried}
+
+
+def timing_reply(symbol: str, *, now: Optional[datetime] = None, readers: Optional[Readers] = None,
+                 load_day: Optional[Callable[..., Any]] = None, sessions: Optional[List[date]] = None,
+                 industry_filter: bool = False) -> dict:
+    """The body of GET /sepa/antonacci/timing/{symbol} when the switch is on. Read-only. The board first (the memo:
+    the daily card's levels), built with the CALLER's `industry_filter` (refix 2026-12-25: a card shown with the filter
+    on finds its own timing); a symbol that is not a card reads no bar."""
+    now = now or datetime.now(timezone.utc)
+    sym = str(symbol or "").strip().upper()
+    board = build_reply(now=now, readers=readers, industry_filter=bool(industry_filter))
+    if board.get("state") != STATE_READY:
+        return {"state": STATE_ERROR, "symbol": sym, "reason": board.get("reason") or "the board did not build"}
+    lv = timing_levels(board, sym)
+    base = {"symbol": sym, "frame": TIMING_FRAME, "role": "timing only", "words": TIMING_ONLY,
+            "levels_source": LEVELS_SOURCE, "daily_as_of": board.get("as_of"),
+            "industry_filter": bool(industry_filter)}
+    if lv is None:
+        return {**base, "state": "not_a_card", "text": NOT_A_CARD_TEXT.format(sym=sym or "?")}
+    tb = timing_bars(sym, now=now, load_day=load_day, sessions=sessions)
+    tried = ", ".join(tb["tried"]) or "none"
+    if tb["state"] != "ready":
+        shown = tb["tried"][-1] if tb["tried"] else None
+        text = (FAILED_TEXT.format(sym=sym, tried=tried) if tb["state"] == "failed"
+                else NO_BARS_TEXT.format(sym=sym, session=shown or "no session", tried=tried))
+        return {**base, "state": "no_bars", "reason": tb["state"], "session": shown, "text": text, "levels": lv,
+                "tried": tb["tried"]}
+    return {**base, "state": STATE_READY, "session": tb["session"], "from_et": tb["axis"]["from_et"],
+            "frame_min": tb["frame_min"], "bars": tb["bars"], "axis": tb["axis"], "levels": lv, "tried": tb["tried"]}
+
+
 __all__ = ["build_reply", "heavy", "chart", "calendar", "Readers", "default_readers", "all_switches_off", "LEGEND",
-           "STOCK_LEGEND", "CHANNEL_DISPLAY_ONLY", "stored_bill",
-           "SPY", "BASIS", "PAPER_CAVEAT"]
+           "STOCK_LEGEND", "CHANNEL_DISPLAY_ONLY", "CHANNEL_STOP_LEGEND_NAME", "stored_bill",
+           "SPY", "BASIS", "PAPER_CAVEAT", "timing_reply", "timing_bars", "timing_levels", "TIMING_FRAME",
+           "LEVELS_SOURCE", "TIMING_ONLY", "NOT_A_CARD_TEXT", "NO_BARS_TEXT", "FAILED_TEXT", "timing_axis",
+           "timing_axis_end", "timing_frame_min", "daily_channel_stop_in_force", "HALF_DAY_EXT_CLOSE"]
