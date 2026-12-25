@@ -25,6 +25,7 @@ from sepa import eligibility as E
 from sepa import split_coverage as SC
 from sepa.antonacci import constants as K
 from sepa.antonacci import momentum as M
+from tests import split_market_fixture as MF
 
 BACKEND = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).resolve().parent / "fixtures"
@@ -76,10 +77,10 @@ def review(sym, status=DS.NO_DEAL_FOUND, at="2026-12-20T15:00:00Z", **kw):
     return r
 
 
-def split_rows(sym="APP", rows=(), since="2024-01-02", read_at="2027-12-31T21:00:00Z", days=None, **sub):
-    """`E.SplitRows` whose stored read covers every bar of these fixtures unless `since` / `read_at` say otherwise."""
+def split_rows(sym="APP", rows=(), since="2024-01-02", read_at="2027-12-31T21:00:00Z", days=None, market=None, **sub):
+    """`E.SplitRows` with a complete synthetic market read (the only proof, 2026-12-25) unless `market` says otherwise."""
     rec = dict({"status": "ok", "since": since, "read_at": read_at, "rows": list(rows)}, **sub)
-    return E.SplitRows(rows, SC.Evidence(sym, rec, days or {}))
+    return E.SplitRows(rows, SC.Evidence(sym, rec, days or {}, MF.wide(sym, rows) if market is None else market))
 
 
 def facts(session=D24, **kw):

@@ -1,31 +1,32 @@
 """Split-coverage probe (R2, 2026-12-25): for how many names of each universe were the splits READ for every judged day.
 
-READ ONLY. Finds only: no write, no fetch, no cache write. Prints counts as JSON. Moved here from the review round's
-session scratch (P2_dm_memo_r2/probe_splits.py) so `docs/mcp_read_only.md` §11 cites a script in the repo.
+READ ONLY. Finds only: no write, no fetch, no cache write. Prints counts as JSON.
 
-`coverage` per universe = the shared judge's own answer (`sepa.split_coverage.cover` over the first judged bar's day ..
-the last session, closed bars as the MCP reads them): `covered`, `blocked` by reason, and the `gap`: from which day a
-market-wide splits read (every ticker, by execution date, to the last session) would have to start to cover the blocked
-names, and how many it would leave blocked (a full page, an unreadable or conflicting row, a retired ticker). `days_on_file` =
-the stored by-day corporate-action docs (`ssr_rule_201` "corp|<day>") that prove their day. `pages_estimate` = the splits
-a day those docs hold, over the range, at the by-day reader's page size: an ESTIMATE from few days, never a count.
+`market` = the market-wide splits read given with `--artifact` (default: the path in `SPLIT_MARKET_READ`), the only
+proof there is: its days, its hash, or why it was refused. `coverage` per universe = the shared judge's own answer
+(`sepa.split_coverage.cover` over the first judged bar's day .. the last session, closed bars as the MCP reads them):
+`covered`, `blocked` by reason, and `split_in_window`: every name with a split on file inside its judged days.
 
-What it also counts, per universe, by what `si_share_basis` holds for each name (a good status is NOT coverage):
-  * `no_record`                  the name was never looked up (the shared judge blocks it `splits_not_read`);
-  * `record_no_splits_subdoc`    a record with no splits read (blocked too);
-  * `splits_status=<s>|rows=<yes|none>`  a splits read with its stored status (`short_interest.share_basis`'s rule
-                                  decides which statuses are good; this probe only reports them).
+What it also counts, per universe, by what `si_share_basis` holds for each name (NEVER proof, whatever its status):
+  * `no_record`                  the name was never looked up;
+  * `record_no_splits_subdoc`    a record with no splits read;
+  * `splits_status=<s>|rows=<yes|none>`  a splits read with its stored status.
 Universes: the MCP's Dual Momentum universe (the latest `scan_runs` row's `candidate_snapshots`), the page's (the
 latest scan's `all_results`), the Antonacci stock universe before the industry gate (non-ETF rows whose industry maps
 to an ETF), and every `si_share_basis` record by splits status.
 
-Run (read-only, a throwaway container on the app network; the scans volume mounted read-only for the latest scan):
+`--export-days` prints instead the splits the stored by-day docs hold, {"days": [...], "rows": [[ticker, day, from,
+to]]}, the input of `scripts/split_market_check.py --compare`.
+
+Run (read-only, a throwaway container on the app network; the scans volume and the research folder mounted read-only):
   docker run --rm --network cheetah-market-app_default --env-file backend/.env -e MONGO_URL=mongodb://mongo:27017 \
-    -e MONGO_DB=cheetah -v cheetah-market-app_cheetah-scans:/root/.cheetah:ro -v "$PWD/backend:/app:ro" -w /app \
-    cheetah-api:latest python scripts/split_coverage_probe.py
+    -e MONGO_DB=cheetah -v cheetah-market-app_cheetah-scans:/root/.cheetah:ro -v "$PWD/backend:/app:ro" \
+    -v "<research folder>:/read:ro" -w /app cheetah-api:latest \
+    python scripts/split_coverage_probe.py --artifact /read/split_market_read.json
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import os
@@ -60,45 +61,39 @@ def classify(db, syms) -> dict:
 
 
 def coverage(syms, starts: dict, session, rows: dict) -> dict:
-    """{n, covered, blocked, reasons, examples, gap} for `syms`: `starts` = {SYM: first judged bar's day}, `rows` =
-    `sepa.dual_momentum.read_splits`. Pure."""
+    """{n, covered, blocked, reasons, examples, split_in_window} for `syms`: `starts` = {SYM: first judged bar's day},
+    `rows` = `sepa.dual_momentum.read_splits`. Pure."""
     from sepa import split_coverage as SC
     syms = sorted({str(s or "").strip().upper() for s in syms if s})
     reasons: collections.Counter = collections.Counter()
     examples: dict = collections.defaultdict(list)
-    covered, starts_at, left = 0, [], 0
+    covered, splits = 0, {}
     for s in syms:
         if s not in starts:
             reasons["no_closed_bars"] += 1                       # blocked or unknown for that reason already
             continue
         c = SC.cover(rows[s].evidence, starts[s], session)
+        held = [[r["execution_date"], r["split_from"], r["split_to"]] for r in c["rows"]
+                if starts[s].isoformat() < r["execution_date"] <= session.isoformat()]
+        if held:
+            splits[s] = held
         if c["status"] == SC.COVERED:
             covered += 1
             continue
         reasons[c["reason"]] += 1
         if len(examples[c["reason"]]) < 3:
             examples[c["reason"]].append([s, c["text"]])
-        wide = {d: {} for d in SC.needed_days(starts[s], session)}   # as if every needed day had been read, none found
-        if SC.cover(rows[s].evidence._replace(days={**wide, **rows[s].evidence.days}), starts[s],
-                    session)["status"] == SC.COVERED:
-            starts_at.append((c["missing"][0][0], c["reason"]))
-        else:
-            left += 1
-    tail = [d for d, why in starts_at if why == SC.NOT_READ_SINCE]
-    gap = {"to": session.isoformat(), "names_closed_by_a_market_wide_read": len(starts_at), "names_left_blocked": left,
-           "from_for_all_of_them": min((d for d, _ in starts_at), default=None),
-           "from_for_the_not_read_since_names_only": min(tail, default=None), "not_read_since_names": len(tail)}
     return {"n": len(syms), "covered": covered, "blocked": len(syms) - covered, "reasons": dict(reasons),
-            "examples": dict(examples), "gap": gap}
+            "examples": dict(examples), "split_in_window_n": len(splits), "split_in_window": splits}
 
 
-def days_on_file(day_docs) -> dict:
-    """The stored by-day docs that prove their day, and the splits a day they hold. Pure."""
+def export_days(day_docs) -> dict:
+    """The splits the stored by-day docs list: {days, rows}. Pure."""
     from sepa import split_coverage as SC
-    good = SC.day_reads(day_docs)
-    n = [int(d["n_split"]) for d in day_docs if str(d.get("_id"))[len(SC.DAY_ID):] in {x.isoformat() for x in good}]
-    return {"stored": len(day_docs), "proving": [d.isoformat() for d in sorted(good)], "splits": sum(n),
-            "splits_a_day": round(sum(n) / len(n), 1) if n else None}
+    by = SC.day_reads(day_docs)
+    return {"days": [d.isoformat() for d in sorted(by)],
+            "rows": [[s, d.isoformat(), fr, to] for d in sorted(by) for s in sorted(by[d])
+                     for fr, to in by[d][s] or [(None, None)]]}
 
 
 def first_judged_days(db, syms, now) -> dict:
@@ -119,25 +114,18 @@ def first_judged_days(db, syms, now) -> dict:
     return out
 
 
-def add_coverage(db, out: dict, names: dict, now) -> dict:
-    """`coverage` on each universe of `out` (names[key] = its symbols), and the market-wide read that would close it."""
+def add_coverage(db, out: dict, names: dict, now, market) -> dict:
+    """`coverage` on each universe of `out` (names[key] = its symbols), judged with `market`."""
     from sepa import dual_momentum as DM
-    from sepa import split_coverage as SC
-    from short_interest import ssr_corp as CORP
     session = DM.last_session(now)
     every = sorted({str(s).strip().upper() for v in names.values() for s in v if s})
-    starts, rows = first_judged_days(db, every, now), DM.read_splits(every, db=db)
-    _, day_docs = DM._split_docs(db, [])
-    days = days_on_file(day_docs)
+    starts, rows = first_judged_days(db, every, now), DM.read_splits(every, db=db, market=market)
     for key, syms in names.items():
-        c = out[key]["coverage"] = coverage(syms, starts, session, rows)
-        for k in ("from_for_all_of_them", "from_for_the_not_read_since_names_only"):
-            if c["gap"][k] and days["splits_a_day"] is not None:
-                a = SC._day(c["gap"][k])
-                n = len([d for d in SC.needed_days(a, session)]) + 1
-                c["gap"][k + "_market_days"] = n
-                c["gap"][k + "_pages_estimate"] = -(-round(n * days["splits_a_day"]) // CORP.CA_PAGE_LIMIT)
-    out["session"], out["days_on_file"] = session.isoformat(), days
+        out[key]["coverage"] = coverage(syms, starts, session, rows)
+    out["session"] = session.isoformat()
+    out["market"] = {"ok": market.ok, "reason": market.reason, "text": market.text, "from": str(market.gte),
+                     "through": str(market.through), "sha256": market.sha,
+                     "names": len(market.rows), "names_with_two_ratios": sorted(market.conflicts)}
     return out
 
 
@@ -167,7 +155,7 @@ def by_status(db) -> dict:
     return {str(k): v for k, v in c.items()}
 
 
-def probe(db, latest: dict, imap: dict) -> dict:
+def probe(db, latest: dict, imap: dict, market) -> dict:
     out: dict = {}
     names: dict = {}
     run = db["scan_runs"].find_one({}, {"_id": 1, "generated_at": 1, "date_et": 1}, sort=[("generated_at", -1)])
@@ -185,16 +173,26 @@ def probe(db, latest: dict, imap: dict) -> dict:
     names["antonacci_stock_universe_pre_industry_gate"] = antonacci_stocks(rows, imap)
     out["antonacci_stock_universe_pre_industry_gate"] = classify(db, names["antonacci_stock_universe_pre_industry_gate"])
     out["si_share_basis_all_records_by_splits_status"] = by_status(db)
-    return add_coverage(db, out, names, datetime.now(timezone.utc))
+    return add_coverage(db, out, names, datetime.now(timezone.utc), market)
 
 
-def main() -> None:
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description="Split coverage per universe (read only)")
+    ap.add_argument("--artifact", help="the finished market-wide read; default the path in SPLIT_MARKET_READ")
+    ap.add_argument("--export-days", action="store_true", help="print the stored by-day splits and nothing else")
+    a = ap.parse_args(argv)
     from pymongo import MongoClient
 
+    from sepa import dual_momentum as DM
     from sepa import scanner
+    from sepa import split_market_read as MR
     from sepa.antonacci import channel as C
     db = MongoClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=8000)[os.environ.get("MONGO_DB", "cheetah")]
-    print(json.dumps(probe(db, scanner.load_latest() or {}, C.load_industry_map()), indent=1, default=str))
+    if a.export_days:
+        print(json.dumps(export_days(DM._split_docs(db, [])[1])))
+        return
+    market = MR.load(a.artifact) if a.artifact else MR.on_file()
+    print(json.dumps(probe(db, scanner.load_latest() or {}, C.load_industry_map(), market), indent=1, default=str))
 
 
 if __name__ == "__main__":

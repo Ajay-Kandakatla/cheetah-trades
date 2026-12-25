@@ -52,6 +52,7 @@ from sepa.antonacci import constants as K
 from sepa.short_term import rules as SR
 from tests import _mcp_rs_fakes as F
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
+from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dual_momentum_tab import _clean_memo, _pick, _snap, _std, dm_board, scan_file  # noqa: F401
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 

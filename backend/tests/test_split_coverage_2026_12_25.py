@@ -5,6 +5,8 @@
               closed bar.
   2 coverage  a stored splits read counted for any day because its status was "ok". Dot's record (since 12-20, read
               12-21, no rows, a later Timeout on 12-24) now blocks; `sepa.split_coverage` proves days, not names.
+              Pins updated 2026-12-25 (package S): NO stored record or day doc proves a day any more, whatever it says;
+              only the market-wide read does. The reads here are synthetic, through the shipped reader and validator.
 NEGATIVE cases are mandatory (Rule #6). Tickers ZZ* and every split row are INVENTED.
 """
 from __future__ import annotations
@@ -23,15 +25,18 @@ from sepa import eligibility as E
 from sepa import prices as P
 from sepa import scanner
 from sepa import split_coverage as SC
+from sepa import split_market_read as MR
 from sepa.antonacci import momentum as M
 from sepa.short_term import build as SB
 from short_interest import ssr_corp as CORP
 from short_interest import ssr_lists
+from tests import split_market_fixture as MF
 from tests import test_dm_refix_2026_12_25 as R
 from tests import test_dm_surfaces_v2_2026_12_24 as S
 from tests import test_dual_momentum_v2_2026_12_24 as T
 from tests import test_eligibility_2026_12_24 as TE
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
+from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, patch_handle, reviewed  # noqa: F401
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
@@ -54,8 +59,14 @@ def day_doc(day, splits=(), **kw):
                  "n_split": len(splits), "after_open": True, "read_at": f"{day}T18:00:00+00:00"}, **kw)
 
 
-def cover(record, days=(), sym="ZZA", after=AFTER, through=THROUGH):
-    return SC.cover(SC.Evidence(sym, record, SC.day_reads(days)), after, through)
+def cover(record, days=(), sym="ZZA", after=AFTER, through=THROUGH, market=SC.NONE_ON_FILE):
+    """`market` default: no market-wide read on file, so nothing is proven."""
+    return SC.cover(SC.Evidence(sym, record, SC.day_reads(days), market), after, through)
+
+
+def listed(*rows, **kw):
+    """A complete synthetic market-wide read that lists `rows` = (ticker, day, from, to)."""
+    return MF.market(tuple(rows), **kw)
 
 
 DOT = rec(since="2026-12-20", read_at="2026-12-21T15:00:00Z", error="Timeout", error_at="2026-12-24T15:00:00Z")
@@ -118,49 +129,26 @@ def test_NEGATIVE_no_house_session_is_unknown_on_the_page_the_tab_and_mcp(review
     assert L.DM_SESSION_NOT_READ_NOTE in mcp["notes"] and L._DM_MEMO == {}
 
 
-# ═════════════════════════════════════════════ 2. what one stored read proves ════════════════════════════════════
+# ═════════════════════════════════════════════ 2. a stored record proves nothing ═════════════════════════════════
 def test_NEGATIVE_dots_record_blocks_though_its_status_is_ok():
     c = cover(DOT)
-    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.STARTS_LATE
-    assert c["text"] == "the splits read does not go back far enough: from 2026-12-20, needed 2026-12-14"
-    assert c["record"] == {"from": "2026-12-20", "through": "2026-12-21"}
-    assert c["intervals"] == [["2026-12-21", "2026-12-21"]]
-    assert c["missing"] == [["2026-12-14", "2026-12-18"], ["2026-12-22", "2026-12-24"]]
+    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.OLD_RECORD
+    assert c["text"] == "old split record: its reader is not known to be complete"
+    assert c["record"] == {"from": "2026-12-20", "read_on": "2026-12-21"} and c["market"] is None
+    assert c["intervals"] == [] and c["missing"] == [["2026-12-14", "2026-12-24"]]
     r = E.judge("APP", TE.real("APP"), dict(TE.clean(), splits=E.SplitRows([], SC.Evidence("APP", DOT))), TE.D24)
     assert r["status"] == E.BLOCKED and r["reasons"] == [E.SPLITS_NOT_READ]
     ck = r["checks"][E.SPLITS_NOT_READ]
-    assert ck["reason"] == SC.STARTS_LATE and "from 2026-12-20" in ck["text"] and ck["text"] in r["tags"]
-    assert ck["need"]["through"] == "2026-12-24"
+    assert ck["reason"] == SC.OLD_RECORD and ck["text"] in r["tags"] and ck["need"]["through"] == "2026-12-24"
 
 
-def test_NEGATIVE_a_later_failure_never_extends_and_is_named():
-    late = cover(rec(read_at="2026-12-21T15:00:00Z", error="Timeout", error_at="2026-12-24T15:00:00Z"))
-    assert late["status"] == SC.UNKNOWN and late["reason"] == SC.NOT_READ_SINCE
-    assert late["text"] == "splits not read since 2026-12-21 (a lookup on 2026-12-24 failed)"
-    assert cover(rec(read_at="2026-12-21T15:00:00Z"))["text"] == "splits not read since 2026-12-21"
-
-
-def test_a_later_failure_never_erases_an_interval_the_good_read_already_proved():
-    ok = cover(rec(error="Timeout", error_at="2026-12-28T15:00:00Z", strikes=3))
-    assert ok["status"] == SC.COVERED and ok["reason"] is None and ok["missing"] == []
-    assert ok["intervals"] == [["2026-12-14", "2026-12-24"]] and ok["need"]["days"] == 9
-
-
-@pytest.mark.parametrize("read_at, status", [
-    ("2026-12-24T14:30:00Z", SC.COVERED),              # 09:30:00 ET
-    ("2026-12-24T14:29:59Z", SC.UNKNOWN),              # one second before the open: proves 12-23 only
-    ("2026-12-25T04:59:00Z", SC.COVERED),              # 23:59 ET of 12-24, not 12-25
-    ("2026-12-25T05:01:00Z", SC.COVERED),              # 00:01 ET of 12-25: 12-24 is proved
-])
-def test_the_read_day_counts_only_from_its_open(read_at, status):
-    assert cover(rec(read_at=read_at))["status"] == status
-
-
-def test_the_interval_is_first_judged_day_exclusive_and_session_inclusive():
-    assert cover(rec(since="2026-12-14"))["status"] == SC.COVERED
-    c = cover(rec(since="2026-12-15"))
-    assert c["reason"] == SC.STARTS_LATE and c["missing"] == [["2026-12-14", "2026-12-14"]]
-    assert cover(rec(since="2026-12-12"))["status"] == SC.COVERED        # a Saturday start: no session is missed
+@pytest.mark.parametrize("record", [
+    rec(), rec(since="2001-01-02"), rec(since="2001-01-02", read_at="2027-06-01T20:00:00Z"),
+    rec(error="Timeout", error_at="2026-12-28T15:00:00Z", strikes=3), rec(rows=[row("2026-06-01", 1, 2)]),
+    dict(rec(), reader="sepa.split_market_read", reader_version=1, complete=True)])
+def test_NEGATIVE_a_good_old_record_is_never_covered_whatever_it_claims(record):
+    c = cover(record)
+    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.OLD_RECORD and c["intervals"] == []
 
 
 @pytest.mark.parametrize("record, reason", [
@@ -178,15 +166,54 @@ def test_NEGATIVE_an_unusable_record_proves_no_day(record, reason):
     assert c["status"] == SC.UNKNOWN and c["reason"] == reason and c["text"] and c["intervals"] == []
 
 
-def test_NEGATIVE_a_full_page_may_be_cut_off_one_row_less_is_whole():
+def test_NEGATIVE_a_full_page_is_named_as_one():
     n = D10.SPLITS_PAGE_LIMIT
     rows = [row((D(2010, 1, 4) + timedelta(days=7 * i)).isoformat(), 1, 2) for i in range(n)]
     assert SC.page_rows() == n == 50
-    assert cover(rec(rows=rows))["reason"] == SC.PAGE_FULL and cover(rec(rows=rows[1:]))["status"] == SC.COVERED
+    assert cover(rec(rows=rows))["reason"] == SC.PAGE_FULL and cover(rec(rows=rows[1:]))["reason"] == SC.OLD_RECORD
 
 
-def test_an_empty_full_read_is_covered_the_same_empty_answer_with_no_read_is_not():
-    assert cover(rec(rows=[]))["status"] == SC.COVERED and cover(None)["status"] == SC.UNKNOWN
+# ═════════════════════════════════════════════ the market-wide read, the only proof ══════════════════════════════
+@pytest.mark.parametrize("record", [None, DOT, rec(), rec(status="failed", read_at=None), dict(rec(), rows=None)])
+def test_a_genuine_complete_read_with_no_split_of_the_name_is_covered(record):
+    c = cover(record, market=listed())
+    assert c["status"] == SC.COVERED and c["reason"] is None and c["missing"] == [] and c["rows"] == []
+    assert c["intervals"] == [["2026-12-14", "2026-12-24"]] and c["need"]["days"] == 9
+    assert c["market"] == {"from": "2025-12-16", "through": "2026-12-24", "sha256": listed().sha}
+
+
+def test_the_interval_is_first_judged_day_exclusive_and_session_inclusive():
+    m = listed()
+    assert cover(None, market=m, after=D(2025, 12, 15))["status"] == SC.COVERED
+    c = cover(None, market=m, after=D(2025, 12, 12))
+    assert c["reason"] == SC.STARTS_LATE and c["missing"] == [["2025-12-15", "2025-12-15"]]
+    assert c["text"] == "the splits read does not go back far enough: from 2025-12-16, needed 2025-12-15"
+
+
+def test_NEGATIVE_the_next_session_is_not_covered():
+    c = cover(rec(read_at="2026-12-28T20:00:00Z"), [day_doc("2026-12-28")], market=listed(), through=D(2026, 12, 28))
+    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.NOT_READ_SINCE
+    assert c["text"] == "splits not read since 2026-12-24" and c["missing"] == [["2026-12-28", "2026-12-28"]]
+
+
+@pytest.mark.parametrize("end, last", [
+    ("2026-12-24T14:30:00+00:00", "2026-12-24"),       # 09:30:00 ET
+    ("2026-12-24T14:29:59+00:00", "2026-12-23"),       # one second before the open: proves 12-23 only
+    ("2026-12-25T04:59:00+00:00", "2026-12-24"),       # 23:59 ET of 12-24
+    ("2026-12-25T05:01:00+00:00", "2026-12-24"),       # 00:01 ET of 12-25
+])
+def test_the_last_day_counts_only_when_the_read_finished_after_its_open(end, last, monkeypatch):
+    monkeypatch.setattr(MF, "START", "2026-12-24T14:00:00+00:00")
+    m = listed(end=end)
+    assert m.through.isoformat() == last
+    assert cover(None, market=m)["status"] == (SC.COVERED if last == "2026-12-24" else SC.UNKNOWN)
+
+
+def test_NEGATIVE_a_refused_file_is_the_reason_for_every_name():
+    bad = SC.MarketRead(False, SC.REFUSED, "the market-wide splits read was refused: x")
+    for record in (None, rec(), DOT):
+        c = cover(record, market=bad)
+        assert (c["status"], c["reason"], c["text"], c["market"]) == (SC.UNKNOWN, SC.REFUSED, bad.text, None)
 
 
 # ═════════════════════════════════════════════ the by-day corporate-action docs ══════════════════════════════════
@@ -200,40 +227,44 @@ def test_the_needed_days_are_market_days_holiday_and_weekend_left_out():
     assert SC.needed_days(THROUGH, THROUGH) == ()
 
 
-def test_day_docs_extend_a_records_end_and_can_prove_the_interval_alone():
-    ends = rec(read_at="2026-12-21T15:00:00Z")
-    assert cover(ends, [day_doc(d) for d in DAYS[-3:]])["status"] == SC.COVERED
-    alone = cover(None, [day_doc(d) for d in DAYS])
-    assert alone["status"] == SC.COVERED and alone["record"] is None
+def test_NEGATIVE_old_day_docs_for_every_day_prove_none_of_them():
+    docs = [day_doc(d) for d in DAYS]
+    c = cover(None, docs)
+    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.OLD_DAY_READS and c["intervals"] == []
+    assert c["text"] == "old by-day split reads: their reader is not known to be complete"
+    assert cover(rec(), docs)["reason"] == SC.OLD_RECORD
+    assert cover(None, docs[1:])["reason"] == SC.NEVER_LOOKED_UP
 
 
-@pytest.mark.parametrize("gone", DAYS)
-def test_NEGATIVE_one_missing_market_day_breaks_the_run(gone):
-    c = cover(None, [day_doc(d) for d in DAYS if d != gone])
-    assert c["status"] == SC.UNKNOWN and c["missing"] == [[gone, gone]] and c["reason"] == SC.NEVER_LOOKED_UP
+def test_NEGATIVE_old_day_docs_never_extend_the_market_read():
+    m = listed(lte="2026-12-22")
+    c = cover(rec(), [day_doc(d) for d in DAYS], market=m)
+    assert c["reason"] == SC.NOT_READ_SINCE and c["missing"] == [["2026-12-23", "2026-12-24"]]
 
 
-@pytest.mark.parametrize("bad", [
-    {"after_open": False}, {"after_open": None}, {"n_split": 1}, {"n_split": None}, {"splits": None}, {"splits": {}},
-    {"read_at": None}, {"read_at": "2026-12-24"}, {"read_at": "2026-12-24T14:29:00+00:00"}, {"date": "2026-12-23"},
-    {"_id": "corpstate|2026-12-24"}, {"splits": [["ZZA"]], "n_split": 1}, {"splits": [[None, 1, 2]], "n_split": 1},
-    {"splits": ["ZZA"], "n_split": 1},
-])
-def test_NEGATIVE_a_day_doc_that_does_not_say_the_day_was_read_in_full_proves_nothing(bad):
-    ends = rec(read_at="2026-12-23T15:00:00Z")
-    assert cover(ends, [day_doc("2026-12-24")])["status"] == SC.COVERED
-    c = cover(ends, [dict(day_doc("2026-12-24"), **bad)])
-    assert c["status"] == SC.UNKNOWN and c["missing"] == [["2026-12-24", "2026-12-24"]]
+@pytest.mark.parametrize("odd", [{}, {"after_open": False}, {"n_split": 7}, {"n_split": None}, {"read_at": None},
+                                 {"read_at": "2026-12-24T14:29:00+00:00"}])
+def test_NEGATIVE_a_split_an_old_day_doc_lists_counts_against_the_name_however_the_doc_was_read(odd):
+    c = cover(None, [dict(day_doc("2026-12-24", [["ZZA", 1, 2]]), **odd)], market=listed())
+    assert c["reason"] == SC.CONFLICT and c["rows"] == [row("2026-12-24", 1.0, 2.0)]
 
 
-def test_NEGATIVE_a_day_doc_with_no_usable_ratio_blocks_that_name_only():
-    docs = [day_doc("2026-12-24", [["ZZA", None, 2], ["ZZB", 1, 2]])]
-    ends = rec(read_at="2026-12-23T15:00:00Z")
-    assert cover(ends, docs)["reason"] == SC.MALFORMED and cover(ends, docs, sym="ZZB")["status"] == SC.COVERED
-    assert cover(rec(), docs)["reason"] == SC.MALFORMED             # the record misses a split the day doc lists
+@pytest.mark.parametrize("bad", [{"splits": None}, {"splits": {}}, {"date": "2026-12-23"},
+                                 {"_id": "corpstate|2026-12-24"}, {"splits": [[None, 1, 2]]}, {"splits": ["ZZA", 3]}])
+def test_a_day_doc_that_says_nothing_readable_changes_nothing(bad):
+    doc = dict(day_doc("2026-12-24", [["ZZA", 1, 2]]), **bad)
+    assert cover(None, [doc], market=listed())["status"] == SC.COVERED
+    assert cover(None, [doc])["status"] == SC.UNKNOWN
 
 
-def test_the_real_writers_doc_is_read_and_a_pre_open_one_is_not(monkeypatch):
+@pytest.mark.parametrize("bad", [["ZZA", None, 2], ["ZZA"], ["ZZA", 0, 0], ["ZZA", 1, True]])
+def test_NEGATIVE_a_day_doc_with_no_usable_ratio_blocks_that_name_only(bad):
+    docs, m = [day_doc("2026-12-24", [bad, ["ZZB", 1, 2]])], listed(("ZZB", "2026-12-24", 1, 2))
+    assert cover(None, docs, market=m)["reason"] == SC.MALFORMED
+    assert cover(None, docs, sym="ZZB", market=m)["status"] == SC.COVERED
+
+
+def test_the_real_writers_doc_is_read_for_its_rows_only(monkeypatch):
     """`ssr_corp.refresh_due` writes, this module reads: one shape. No outside call (`fetch_day` is stubbed)."""
     db = S.F.fake_db({})
     coll = db[ssr_lists.SSR_COLL]
@@ -242,33 +273,56 @@ def test_the_real_writers_doc_is_read_and_a_pre_open_one_is_not(monkeypatch):
                                                                                     "split_to": 1},
                                                                                    {"ticker": "ZZ.B", "split_from": 1,
                                                                                     "split_to": 3}])})
-    CORP.refresh_due(coll, [D(2026, 12, 23)], datetime(2026, 12, 23, 15, 0, tzinfo=timezone.utc))      # 10:00 ET
-    CORP.refresh_due(coll, [D(2026, 12, 24)], datetime(2026, 12, 24, 13, 0, tzinfo=timezone.utc))      # 08:00 ET
-    got = DM.read_splits(["ZZA", "ZZ-B"], db=db)
+    CORP.refresh_due(coll, [D(2026, 12, 23)], datetime(2026, 12, 23, 15, 0, tzinfo=timezone.utc))
+    got = DM.read_splits(["ZZA", "ZZ-B"], db=db, market=SC.NONE_ON_FILE)
     assert dict(got["ZZA"].evidence.days) == {D(2026, 12, 23): {"ZZA": ((10.0, 1.0),), "ZZ-B": ((1.0, 3.0),)}}
+    c = SC.cover(got["ZZA"].evidence, D(2026, 12, 22), D(2026, 12, 23))
+    assert c["status"] == SC.UNKNOWN and c["rows"] == [row("2026-12-23", 10.0, 1.0)]
 
 
 # ═════════════════════════════════════════════ rows: merged once, never adjusted twice ═══════════════════════════
-def test_rows_of_both_sources_are_listed_once_forward_and_reverse_kept():
+def test_rows_of_every_source_are_listed_once_forward_and_reverse_kept():
     record = rec(rows=[row("2026-12-15", 10, 1), row("2026-12-21", 1, 4), row("2026-12-21", 1, 4)])
     docs = [day_doc("2026-12-15", [["ZZA", 10, 1]]), day_doc("2026-12-21", [["ZZA", 2, 8]]),
             day_doc("2026-12-23", [["ZZA", 1, 2], ["ZZQ", 1, 9]])]
-    c = cover(record, docs)
+    m = listed(("ZZA", "2026-12-15", 10, 1), ("ZZA", "2026-12-21", 1, 4), ("ZZA", "2026-12-23", 1, 2),
+               ("ZZA", "2026-12-24", 1, 5))
+    c = cover(record, docs, market=m)
     assert c["status"] == SC.COVERED
-    assert c["rows"] == [row("2026-12-15", 10.0, 1.0), row("2026-12-21", 1.0, 4.0), row("2026-12-23", 1.0, 2.0)]
+    assert c["rows"] == [row("2026-12-15", 10.0, 1.0), row("2026-12-21", 1.0, 4.0), row("2026-12-23", 1.0, 2.0),
+                         row("2026-12-24", 1.0, 5.0)]
 
 
-@pytest.mark.parametrize("record, docs", [
-    (rec(rows=[row("2026-12-15", 1, 2), row("2026-12-15", 1, 3)]), ()),
-    (rec(rows=[row("2026-12-15", 1, 2)]), [day_doc("2026-12-15", [["ZZA", 2, 1]])]),
+ONE_TWO = ("ZZA", "2026-12-15", 1, 2)
+
+
+@pytest.mark.parametrize("record, docs, market", [
+    (rec(rows=[row("2026-12-15", 1, 2), row("2026-12-15", 1, 3)]), (), (ONE_TWO,)),
+    (rec(rows=[row("2026-12-15", 1, 2)]), [day_doc("2026-12-15", [["ZZA", 2, 1]])], (ONE_TWO,)),
+    (rec(rows=[row("2026-12-15", 2, 1)]), (), (ONE_TWO,)),                      # the record says another ratio
+    (rec(rows=[row("2026-12-15", 1, 2)]), (), ()),                              # the market read does not list it
+    (rec(rows=[row("2026-12-14", 1, 2)]), (), (ONE_TWO,)),                      # ... on that day
+    (rec(status="failed", rows=[row("2026-12-15", 1, 2)]), (), ()),             # a failed lookup's rows still count
+    (rec(rows=[row("2026-12-15", 1, 2)]), (), (("ZZA", "2026-12-15", 1, 1),)),  # listed as no change at all
+    (None, (), (ONE_TWO, ("ZZA", "2026-12-15", 1, 3))),                         # the market read itself: two ratios
+    (None, (), (ONE_TWO, ("ZZA", "2026-12-15", 1, 1))),
 ])
-def test_NEGATIVE_two_ratios_on_one_day_are_unknown(record, docs):
-    c = cover(record, docs)
-    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.CONFLICT and "2026-12-15" in c["text"]
+def test_NEGATIVE_sources_that_do_not_agree_are_unknown_for_that_name_only(record, docs, market):
+    c = cover(record, docs, market=listed(*market))
+    assert c["status"] == SC.UNKNOWN and c["reason"] == SC.CONFLICT and "2026-12-1" in c["text"]
+    assert cover(None, docs, sym="ZZC", market=listed(*market))["status"] == SC.COVERED
+
+
+@pytest.mark.parametrize("bad, blocks", [(row("2026-12-15", None, 2), True), (row(None, 1, 2), True), ("x", True),
+                                         (row("2015-01-05", None, 2), False)])
+def test_NEGATIVE_an_unreadable_row_on_file_blocks_unless_its_day_is_not_judged(bad, blocks):
+    c = cover(rec(rows=[bad]), market=listed())
+    assert c["status"] == (SC.UNKNOWN if blocks else SC.COVERED) and (c["reason"] == SC.MALFORMED) is blocks
 
 
 def test_two_ratios_on_a_day_nobody_judges_do_not_matter():
-    assert cover(rec(rows=[row("2015-01-05", 1, 2), row("2015-01-05", 1, 3)]))["status"] == SC.COVERED
+    old = rec(rows=[row("2015-01-05", 1, 2), row("2015-01-05", 1, 3)])
+    assert cover(old, market=listed(("ZZA", "2026-06-01", 1, 2), ("ZZA", "2026-06-01", 1, 3)))["status"] == SC.COVERED
 
 
 def _split_app(ratio, **kw):
@@ -276,7 +330,7 @@ def _split_app(ratio, **kw):
     f = TE._split_at(TE.real("APP"), TE.SPLIT_DAY, ratio)
     day = TE.SPLIT_DAY.isoformat() if isinstance(TE.SPLIT_DAY, date) else str(TE.SPLIT_DAY)[:10]
     days = SC.day_reads([day_doc(day, [["APP", 1, ratio]])])
-    return f, TE.split_rows(days=days, **kw)
+    return f, TE.split_rows(days=days, market=listed(("APP", day, 1, ratio), **kw))
 
 
 def test_a_split_only_the_day_doc_knows_blocks_the_unadjusted_price_as_split():
@@ -288,43 +342,80 @@ def test_a_split_only_the_day_doc_knows_blocks_the_unadjusted_price_as_split():
 
 
 def test_NEGATIVE_a_known_split_still_blocks_as_split_when_the_rest_is_not_covered():
-    f, rows = _split_app(2, read_at="2026-12-21T15:00:00Z")
+    f, rows = _split_app(2, lte="2026-12-21")
     assert E.judge("APP", f, dict(TE.clean(), splits=rows), TE.D24)["reasons"] == [E.SPLIT, E.SPLITS_NOT_READ]
 
 
 # ═════════════════════════════════════════════ names the stores cannot match ═════════════════════════════════════
 def test_NEGATIVE_a_name_that_trades_under_another_ticker_is_unmapped():
-    c = cover(rec(), [day_doc(d) for d in DAYS], sym="SATS")
+    c = cover(rec(), [day_doc(d) for d in DAYS], sym="SATS", market=listed())
     assert c["status"] == SC.UNKNOWN and c["reason"] == SC.UNMAPPED and "ECHO" in c["text"]
 
 
 @pytest.mark.parametrize("sym", ["ZZ/A", "ZZ-PA", "ZZ.PRA", ""])
 def test_NEGATIVE_a_spelling_the_stores_do_not_share_is_unmapped(sym):
-    assert cover(rec(), sym=sym)["reason"] == SC.UNMAPPED
+    assert cover(rec(), sym=sym, market=listed())["reason"] == SC.UNMAPPED
 
 
 def test_a_share_class_matches_in_either_spelling():
     docs = [day_doc("2026-12-24", [["ZZ-B", 1, 2]])]
     for s in ("ZZ.B", "ZZ-B"):
-        assert cover(rec(read_at="2026-12-23T15:00:00Z"), docs, sym=s)["rows"] == [row("2026-12-24", 1.0, 2.0)]
+        c = cover(None, docs, sym=s, market=listed(("ZZ.B", "2026-12-24", 1, 2)))
+        assert c["status"] == SC.COVERED and c["rows"] == [row("2026-12-24", 1.0, 2.0)]
 
 
-def test_NEGATIVE_a_renamed_ticker_is_not_proven_before_its_rename_by_its_own_ticker():
-    """HUCK was DOMO until 2026-09-24: its record asked for HUCK only."""
-    span = dict(sym="HUCK", after=D(2026, 9, 21), through=D(2026, 9, 25))
-    c = cover(rec(since="2025-01-01"), **span)
-    assert c["reason"] == SC.UNMAPPED and "DOMO" in c["text"] and c["missing"] == [["2026-09-22", "2026-09-23"]]
-    docs = [day_doc("2026-09-22", [["DOMO", 1, 2], ["HUCK", 1, 7]]), day_doc("2026-09-23")]
-    c = cover(rec(since="2025-01-01", rows=[row("2026-09-22", 1, 7)]), docs, **span)
-    assert c["status"] == SC.COVERED and c["rows"] == [row("2026-09-22", 1.0, 2.0)]    # DOMO's, never the other HUCK's
-    assert cover(rec(since="2025-01-01"), sym="HUCK")["status"] == SC.COVERED          # a window after the rename
+@pytest.mark.parametrize("rows, status, got", [
+    ((), SC.COVERED, []),
+    ((("DOMO", "2026-09-22", 1, 2),), SC.COVERED, [row("2026-09-22", 1.0, 2.0)]),          # its former ticker
+    ((("HUCK", "2026-09-22", 1, 7),), SC.COVERED, [row("2026-09-22", 1.0, 7.0)]),          # its own, before the rename
+    ((("DOMO", "2026-09-25", 1, 2),), SC.COVERED, [row("2026-09-25", 1.0, 2.0)]),          # listed late under the old one
+    ((("DOMO", "2026-09-22", 1, 2), ("HUCK", "2026-09-22", 1, 7)), SC.UNKNOWN, None),
+])
+def test_a_renamed_ticker_is_looked_for_under_both_names(rows, status, got):
+    """HUCK was DOMO until 2026-09-24. Any split of either name in the window counts."""
+    c = cover(None, sym="HUCK", after=D(2026, 9, 21), through=D(2026, 9, 25), market=listed(*rows))
+    assert c["status"] == status and (got is None or c["rows"] == got)
+    assert status == SC.COVERED or c["reason"] == SC.CONFLICT
+
+
+@pytest.mark.parametrize("sym", ["VSXY", "VSCO"])
+@pytest.mark.parametrize("listed_as", ["VSXY", "VSCO"])
+def test_a_rename_the_house_knows_but_does_not_splice_is_looked_for_under_both_names(sym, listed_as):
+    """VSCO became VSXY on 2026-06-02 and is kept out of RENAMES (his call). The ratio is INVENTED."""
+    c = cover(None, sym=sym, after=D(2025, 12, 22), market=listed((listed_as, "2026-03-02", 1, 10)))
+    assert c["status"] == SC.COVERED and c["rows"] == [row("2026-03-02", 1.0, 10.0)]
+    assert cover(None, sym="ZZA", after=D(2025, 12, 22), market=listed((listed_as, "2026-03-02", 1, 10)))["rows"] == []
+
+
+def test_the_known_renames_are_not_in_the_splice_map():
+    from sepa import symbols
+    assert SC.NOT_SPLICED == (("VSCO", "VSXY"),)
+    assert all(s not in symbols.RENAMES and symbols.former_names(s) == [] for p in SC.NOT_SPLICED for s in p)
+
+
+CLOSED = "2026-07-03"                                               # a weekday the market was closed
+
+
+@pytest.mark.parametrize("record, docs, market, reason", [
+    (None, (), (("ZZA", CLOSED, 1, 2), ("ZZA", CLOSED, 1, 9)), SC.CONFLICT),
+    (None, (), (("ZZA", CLOSED, 1, 2), ("ZZA", CLOSED, 1, 1)), SC.CONFLICT),
+    (rec(rows=[row(CLOSED, 1, 3)]), (), (("ZZA", CLOSED, 1, 2),), SC.CONFLICT),
+    (rec(rows=[row(CLOSED, 1, 3)]), (), (), SC.CONFLICT),
+    (None, [day_doc(CLOSED, [["ZZA", 1, 3]])], (), SC.CONFLICT),
+    (rec(rows=[row(CLOSED, None, 5)]), (), (), SC.MALFORMED),
+    (None, [day_doc(CLOSED, [["ZZA", None, 5]])], (), SC.MALFORMED)])
+def test_NEGATIVE_a_row_dated_on_a_closed_day_inside_the_interval_still_counts(record, docs, market, reason):
+    after = D(2026, 6, 26)
+    assert D(2026, 7, 3) not in SC.needed_days(after, THROUGH)
+    c = cover(record, docs, after=after, market=listed(*market))
+    assert c["status"] == SC.UNKNOWN and c["reason"] == reason and CLOSED in c["text"]
+    assert cover(record, docs, after=D(2026, 7, 3), market=listed(*market))["status"] == SC.COVERED      # before the interval
 
 
 # ═════════════════════════════════════════════ the judge, the engine, the surfaces ═══════════════════════════════
 def test_a_longer_gate_needs_its_splits_read_further_back():
     f, base = TE.real("APP"), TE.clean()
-    first = f.index[-253].date().isoformat()
-    rows = TE.split_rows(since=first)
+    rows = TE.split_rows(market=listed())                            # from 2025-12-16
     assert E.judge("APP", f, dict(base, splits=rows), TE.D24)["status"] == E.ELIGIBLE
     r = E.judge("APP", f, dict(base, splits=rows, window_bars=300), TE.D24)
     assert r["reasons"] == [E.SPLITS_NOT_READ] and r["checks"][E.SPLITS_NOT_READ]["reason"] == SC.STARTS_LATE
@@ -337,22 +428,22 @@ def _with(docs, sym, sub):
     return docs
 
 
-def test_NEGATIVE_dots_record_is_blocked_on_the_page_the_tab_and_mcp_with_a_count(reviewed, flag, egress_off,
-                                                                                  monkeypatch):
+def test_NEGATIVE_with_no_market_read_every_old_record_is_blocked_on_the_page_the_tab_and_mcp(reviewed, flag,
+                                                                                              egress_off, monkeypatch):
     flag(True)
+    monkeypatch.delenv(MR.ENV)
     page, tab, mcp = R._three(monkeypatch, _with(R._records(S._docs()), "ZAA", DOT))
     zaa = S._held(page["rows"])["ZAA"]
     assert zaa["status"] == E.BLOCKED and zaa["reasons"] == [E.SPLITS_NOT_READ]
-    assert any("does not go back far enough" in t for t in zaa["tags"])
-    assert R._picks(page) == [p["symbol"] for p in tab["picks"]] == \
-        [x["symbol"] for x in mcp["data"]["rows"] if x["section"] == "pick"] == ["ZBB"]
+    assert "old split record: its reader is not known to be complete" in zaa["tags"]
+    assert R._picks(page) == tab["picks"] == mcp["data"]["rows"] == []
     n = page["splits"]["not_covered"]
-    assert n[SC.STARTS_LATE] == 1 and mcp["data"]["splits"]["not_covered"] == n
+    assert set(n) == {SC.OLD_RECORD} and mcp["data"]["splits"]["not_covered"] == n
     assert L.DM_SPLITS_NOT_COVERED_NOTE.format(n=sum(n.values()), why=", ".join(
         f"{k} {v}" for k, v in sorted(n.items()))) in mcp["notes"]
 
 
-def test_the_chart_maps_key_moves_with_the_evidence_and_with_the_session(flag, monkeypatch):
+def test_the_chart_maps_key_moves_with_the_evidence_and_with_the_session(flag, monkeypatch, put_market):  # noqa: F811
     flag(True)
     docs = R._records(S._docs())
     db = patch_handle(monkeypatch, docs)
@@ -365,6 +456,11 @@ def test_the_chart_maps_key_moves_with_the_evidence_and_with_the_session(flag, m
     db[ssr_lists.SSR_COLL].docs["corp|2026-12-23"] = day_doc("2026-12-23")
     k3 = DMT.v2_key(now)
     assert k3 != k2 and db.write_calls() == []
+    put_market([("ZZA", "2026-06-01", 1, 2)])
+    k4 = DMT.v2_key(now)
+    assert k4 not in (k, k2, k3)
+    monkeypatch.delenv(MR.ENV)
+    assert DMT.v2_key(now) not in (k, k2, k3, k4)
     assert DMT.v2_key(now + timedelta(days=4))[1] != k3[1]
     _calendar(monkeypatch, "raise")
     assert DMT.v2_key(now)[1] == DMT.KEY_UNREAD

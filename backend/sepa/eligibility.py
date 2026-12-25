@@ -25,8 +25,8 @@ BLOCKING CODES
   session_not_read   FAIL CLOSED (R2, 2026-12-25): facts "session" not supplied (or None). Without the house calendar's
                last session the `history` check cannot see a stale frame, so the name can never be eligible
   splits_not_read    FAIL CLOSED (R2, 2026-12-25): the splits of THIS name were not read for every market day after its
-               first judged bar through facts "session" (`sepa.split_coverage.cover`; a good stored status alone is no
-               proof). checks["splits_not_read"] holds the reason, its plain text and the covered / missing days.
+               first judged bar through facts "session" (`sepa.split_coverage.cover`; only the market-wide read is proof,
+               a stored record never is). checks["splits_not_read"] holds the reason, its plain text and the covered / missing days.
                Facts "splits" absent, None (the read failed) or a plain list (no evidence: never looked up cannot be
                told from clean) block too; only the `SplitRows` of `sepa.dual_momentum.read_splits` can pass.
                Tags: "splits not read" + the plain text
@@ -260,7 +260,7 @@ def _splits_cover(facts: Mapping[str, Any], cover: Optional[dict]) -> dict:
         return _check(True, True, SPLIT_EVIDENCE_NOT_GIVEN_TEXT, splits_read=True, evidence_given=False, reason=None)
     if cover is None:                                            # no bars or no session: never eligible for that reason
         return _check(False, False, None, splits_read=True, evidence_given=True, reason=None)
-    detail = {k: cover[k] for k in ("reason", "need", "record", "intervals", "missing")}
+    detail = {k: cover[k] for k in ("reason", "need", "record", "market", "intervals", "missing")}
     return _check(cover["status"] != SC.COVERED, True, cover["text"], splits_read=True, evidence_given=True, **detail)
 
 

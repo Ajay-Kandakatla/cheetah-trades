@@ -1,29 +1,28 @@
 """Split coverage of ONE name over ONE needed interval (Dot R2, 2026-12-25). Pure: no fetch, no database, no write.
 
 THE QUESTION. The judge compares prices from its first judged bar to the last session. Was every execution day in
-between read for splits? The status "ok" of a stored read is NOT the answer: a read made on 12-21 says nothing about
-12-24, and a read that starts on 12-20 says nothing about last summer. The SI board's own status is a different
-question and is not used here beyond "was this read good".
+between read for splits?
 
 THE NEEDED DAYS are the house calendar's market days after the first judged bar's day, through the last session. (Years
 the holiday table does not cover: every weekday, which only asks for more.)
 
-TWO KINDS OF EVIDENCE, each proving days; a day neither proves is not covered
-  record   `si_share_basis.splits` {status, since, rows, read_at, error, error_at, strikes}, one ticker, from a date.
-           A good one (status "ok") proves [since .. the ET day of read_at]; that last day only when read_at is at or
-           after its 09:30 ET open, else the day before. A missing or unreadable since / read_at, any other status, a
-           malformed row, or a full page (`page_rows()` rows: it may be cut off) proves nothing. A later failure
-           (`error_at`) neither extends the interval nor takes away what the good read proved.
-  day doc  `ssr_rule_201` "corp|YYYY-MM-DD" (`short_interest.ssr_corp`): every ticker's splits executed that ONE day.
-           It proves the day only when it was written after a full read made at or after that day's open.
+ONE KIND OF PROOF (2026-12-25): a versioned, complete, validated market-wide read (`sepa.split_market_read`). It proves
+the days [its first .. its last proven day] for every ticker, and no other day.
 
-NAMES. A name `sepa.symbols.resolve` maps to another ticker is `unmapped`. A renamed ticker's days before the rename
-belong to its former ticker (its own ticker may then have been another company's: GOLD was Barrick), so its record
-proves nothing before the rename and day docs are matched on the former ticker. A spelling the stores cannot share is
-`unmapped`.
+NOT PROOF, whoever wrote them: `si_share_basis.splits` (one ticker's stored lookup, status "ok" included) and the
+`ssr_rule_201` "corp|YYYY-MM-DD" docs (one day's stored lookup). Neither says which reader wrote it, and the readers that
+wrote them could lose a page or a row without saying so. Their readable split rows still count AGAINST a name:
+  a split on file     is listed with the market read's rows, so the judge's price check sees it;
+  a disagreement      with the market read on a day it proves (another ratio, or a split it does not list) = conflict;
+  an unreadable row   on a needed day, or on no readable day = malformed.
+Rows are de-duplicated on (execution day, ratio): never counted twice, forward and reverse splits both kept.
 
-ROWS of both sources are merged and de-duplicated on (execution day, from, to): never counted twice, forward and
-reverse splits both kept. Two different ratios on one needed day = unknown. NOTHING here adjusts a price.
+NAMES. A name `sepa.symbols.resolve` maps to another ticker is `unmapped`. For a renamed ticker the rows of its former AND
+its own ticker count over the whole interval (its own ticker may have been another company's before: GOLD was Barrick,
+so this can only block more). `NOT_SPLICED` holds the renames the house knows but keeps out of the rename map: both names
+are looked at, under either. A spelling the stores cannot share is `unmapped`. NOTHING here adjusts a price.
+
+EVERY DATE COUNTS. A row, a conflict or an unreadable row dated inside the interval counts on a closed day too.
 """
 from __future__ import annotations
 
@@ -35,6 +34,8 @@ from datetime import date, datetime, timedelta
 from functools import lru_cache
 from typing import Any, Dict, Iterable, List, Mapping, NamedTuple, Optional, Tuple
 from zoneinfo import ZoneInfo
+
+from sepa.split_market_read import NONE_ON_FILE, REFUSED, MarketRead
 
 ET = ZoneInfo("America/New_York")
 
@@ -50,19 +51,26 @@ STARTS_LATE = "starts_late"
 NOT_READ_SINCE = "not_read_since"
 UNMAPPED = "unmapped"
 CONFLICT = "conflict"
+OLD_RECORD = "old_record"                # a stored per-name lookup: no proof
+OLD_DAY_READS = "old_day_reads"          # stored by-day lookups for every needed day: no proof
 REASONS = (NEVER_LOOKED_UP, LOOKUP_FAILED, UNDATED, MALFORMED, PAGE_FULL, STARTS_LATE, NOT_READ_SINCE, UNMAPPED,
-           CONFLICT)
+           CONFLICT, OLD_RECORD, OLD_DAY_READS, REFUSED)
 
 RECORD_OK = "ok"                         # the one status `share_basis._splits_sub` writes for a good read
 DAY_ID = "corp|"                         # `ssr_corp.refresh_due`'s id: "corp|YYYY-MM-DD"
+# (old, new) of a rename known but not in `symbols.RENAMES`. Read here only; adding it there (the price splice) is Ajay's
+# call. VSCO -> VSXY 2026-06-02, same company (docs/sepa/symbol_fates_audit.md).
+NOT_SPLICED = (("VSCO", "VSXY"),)
 _CLASS_SHAPE = re.compile(r"[A-Z0-9]+(-[A-Z])?")      # the one spelling `symbols.for_yahoo` / `for_massive` convert
 
 
 class Evidence(NamedTuple):
-    """What the stores hold for one name: its `splits` sub-doc (None = never looked up) and the shared day docs."""
+    """What is on file for one name: its `splits` sub-doc (None = never looked up), the shared day docs' rows, and the
+    market-wide read, the only one of the three that proves a day."""
     symbol: str
     record: Optional[Mapping[str, Any]]
     days: Mapping[date, Mapping[str, Optional[tuple]]] = {}
+    market: MarketRead = NONE_ON_FILE
 
 
 # ── small readers ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -124,18 +132,18 @@ def _pos(x) -> Optional[float]:
     return v if math.isfinite(v) and v > 0 else None
 
 
-def _record_rows(rows) -> Optional[List[tuple]]:
-    """[(day, from, to)], None when any row cannot be read."""
-    if not isinstance(rows, list):
-        return None
-    out = []
-    for r in rows:
+def _record_rows(rows) -> Tuple[List[tuple], List[Optional[date]]]:
+    """([(day, from, to)] of the rows that can be read, the day of each row that cannot: None = no readable day)."""
+    out: List[tuple] = []
+    bad: List[Optional[date]] = []
+    for r in rows if isinstance(rows, list) else ():
         d = _day(r.get("execution_date")) if isinstance(r, Mapping) else None
         fr, to = (_pos(r.get("split_from")), _pos(r.get("split_to"))) if d else (None, None)
-        if d is None or fr is None or to is None:
-            return None
-        out.append((d, fr, to))
-    return out
+        if fr is None or to is None:
+            bad.append(d)
+        else:
+            out.append((d, fr, to))
+    return out, bad
 
 
 @lru_cache(maxsize=512)
@@ -154,55 +162,48 @@ def needed_days(after: date, through: date) -> Tuple[date, ...]:
 
 # ── the day docs ──────────────────────────────────────────────────────────────────────────────────────────────────
 def day_reads(docs: Iterable) -> Dict[date, Dict[str, Optional[tuple]]]:
-    """{day: {SYM: ((from, to), ...) | None}} for each doc that proves its day. None = that name's row has no usable
-    ratio. A doc is dropped (its day unproven for every name) when its date, count, read time or any row's ticker
-    cannot be trusted, or it was read before the day's open."""
+    """{day: {SYM: ((from, to), ...) | None}}: the splits each stored day doc lists. None = that name's row has no usable
+    ratio. A row with no ticker is left out. NO doc proves its day, so nothing is said here about when it was read."""
     out: Dict[date, Dict[str, Optional[tuple]]] = {}
     for doc in docs or ():
         if not isinstance(doc, Mapping):
             continue
-        d, rows, read = _day(doc.get("date")), doc.get("splits"), _moment(doc.get("read_at"))
-        if d is None or doc.get("_id") != DAY_ID + d.isoformat() or not isinstance(rows, list) or read is None:
-            continue
-        if doc.get("n_split") != len(rows) or doc.get("after_open") is not True:
-            continue
-        if read.date() < d or (read.date() == d and not _after_open(read)):
+        d, rows = _day(doc.get("date")), doc.get("splits")
+        if d is None or doc.get("_id") != DAY_ID + d.isoformat() or not isinstance(rows, list):
             continue
         got: Dict[str, Optional[tuple]] = {}
         for r in rows:
-            if not isinstance(r, (list, tuple)) or len(r) < 3 or not isinstance(r[0], str) or not r[0].strip():
-                break
-            s, fr, to = canon(r[0]), _pos(r[1]), _pos(r[2])
+            if not isinstance(r, (list, tuple)) or not r or not isinstance(r[0], str) or not r[0].strip():
+                continue
+            s, fr, to = canon(r[0]), _pos(r[1]) if len(r) > 1 else None, _pos(r[2]) if len(r) > 2 else None
             if fr is None or to is None or (s in got and got[s] is None):
                 got[s] = None
             else:
                 got[s] = (got.get(s) or ()) + ((fr, to),)
-        else:
-            out[d] = got
+        out[d] = got
     return out
 
 
 # ── the record ────────────────────────────────────────────────────────────────────────────────────────────────────
 def _record(sub) -> dict:
-    """{lo, hi, rows, reason, text, failed_on}: the days one stored read proves, or why it proves none."""
-    out = {"lo": None, "hi": None, "rows": [], "reason": None, "text": None, "failed_on": None}
+    """{rows, bad, claims, reason, text}: the rows of one stored lookup, the dates it claims, and why it proves none."""
+    out = {"rows": [], "bad": [], "claims": None}
     if not isinstance(sub, Mapping):
         return dict(out, reason=NEVER_LOOKED_UP, text="splits never looked up for this name")
-    err = _moment(sub.get("error_at")) if sub.get("error") else None
-    out["failed_on"] = err.date() if err else None
+    out["rows"], out["bad"] = _record_rows(sub.get("rows"))
     if sub.get("status") != RECORD_OK:
         return dict(out, reason=LOOKUP_FAILED, text="the splits lookup failed: no good read is on file")
-    since, read, rows = _day(sub.get("since")), _moment(sub.get("read_at")), _record_rows(sub.get("rows"))
-    if rows is None:
+    if out["bad"] or not isinstance(sub.get("rows"), list):
         return dict(out, reason=MALFORMED, text="a split row on file cannot be read")
-    out["rows"] = rows
+    since, read = _day(sub.get("since")), _moment(sub.get("read_at"))
     if since is None or read is None:
         return dict(out, reason=UNDATED, text="the splits read on file does not say which dates it covers")
+    out["claims"] = {"from": since.isoformat(), "read_on": read.date().isoformat()}
     n = page_rows()
-    if len(rows) >= n:
+    if len(out["rows"]) >= n:
         return dict(out, reason=PAGE_FULL, text=f"the splits read on file is a full page of {n} rows: it may be cut "
                                                 "off")
-    return dict(out, lo=since, hi=read.date() if _after_open(read) else read.date() - timedelta(days=1))
+    return dict(out, reason=OLD_RECORD, text="old split record: its reader is not known to be complete")
 
 
 def _merge(rows: Iterable[tuple]) -> Tuple[List[tuple], List[date]]:
@@ -230,15 +231,16 @@ def _runs(days: Iterable[date], order: Dict[date, int]) -> List[List[str]]:
 
 # ── the answer ────────────────────────────────────────────────────────────────────────────────────────────────────
 def cover(ev: Evidence, after: date, through: date) -> dict:
-    """{status, reason, text, need, record, intervals, missing, rows}: were the splits of `ev.symbol` read for every
-    market day after `after` through `through`? `rows` = the merged split rows (`split_read`'s shape), also when the
-    answer is unknown: a split on file still blocks."""
+    """{status, reason, text, need, record, market, intervals, missing, rows}: were the splits of `ev.symbol` read for
+    every market day after `after` through `through`? `rows` = the merged split rows (`split_read`'s shape), also when
+    the answer is unknown: a split on file still blocks. `record` = what the old record claims, never proof."""
     from sepa import symbols
     sym = str(ev.symbol or "").strip().upper()
     days = needed_days(after, through)
+    mkt = ev.market
     out: dict = {"status": UNKNOWN, "reason": None, "text": None,
                  "need": {"after": after.isoformat(), "through": through.isoformat(), "days": len(days)},
-                 "record": None, "intervals": [], "missing": [], "rows": []}
+                 "record": None, "market": None, "intervals": [], "missing": [], "rows": []}
     now = symbols.resolve(sym)
     if now != sym:
         return dict(out, reason=UNMAPPED, text=f"splits not matched: {sym} now trades as {now}")
@@ -246,58 +248,62 @@ def cover(ev: Evidence, after: date, through: date) -> dict:
     if not _CLASS_SHAPE.fullmatch(name):
         return dict(out, reason=UNMAPPED, text=f"splits not matched: the stores do not share the spelling {sym}")
 
-    rec = _record(ev.record)
-    renamed = _day(symbols.rename_effective(sym))
-    former = {canon(s) for s in symbols.former_names(sym)}
-    lo, hi = rec["lo"], rec["hi"]
-    if renamed is not None:
-        rec["rows"] = [r for r in rec["rows"] if r[0] >= renamed]
-        lo = max(lo, renamed) if lo is not None else None
-    if lo is not None and lo <= hi:
-        out["record"] = {"from": lo.isoformat(), "through": hi.isoformat()}
+    names = sorted({name} | {canon(s) for s in symbols.former_names(sym)}
+                   | {s for pair in NOT_SPLICED if name in pair for s in pair})
+    order = {d: i for i, d in enumerate(days)}
 
-    rows, bad, proven = list(rec["rows"]), [], set()
-    for d in days:
-        if lo is not None and lo <= d <= hi:
-            proven.add(d)
-        read = ev.days.get(d)
-        if read is None:
-            continue
-        proven.add(d)
-        for s in (former if renamed is not None and d < renamed else {name}):
+    def judged(d) -> bool:
+        return after < d <= through
+    rec = _record(ev.record)
+    out["record"] = rec["claims"]
+    filed, bad = list(rec["rows"]), [d for d in rec["bad"] if d is None or judged(d)]
+    for d in sorted(d for d in ev.days if judged(d)):
+        read = ev.days[d] or {}
+        for s in names:
             got = read.get(s, ())
             if got is None:
                 bad.append(d)
-            rows.extend((d, fr, to) for fr, to in got or ())
-    merged, clash = _merge(rows)
+            filed.extend((d, fr, to) for fr, to in got or ())
+
+    listed: List[tuple] = []
+    proven, clash = set(), set()
+    if mkt.ok:
+        out["market"] = {"from": mkt.gte.isoformat(), "through": mkt.through.isoformat(), "sha256": mkt.sha}
+        listed = [r for s in names for r in mkt.rows.get(s, ())]
+        proven = {d for d in days if mkt.gte <= d <= mkt.through}
+        clash = {d for s in names for d in mkt.conflicts.get(s, ()) if judged(d)}
+        held = {d for d, fr, to in listed if fr != to}
+        clash |= {d for d, fr, to in filed
+                  if judged(d) and mkt.gte <= d <= mkt.through and d not in held and fr != to}
+    merged, two = _merge(listed + filed)
+    clash |= {d for d in two if judged(d)}
     out["rows"] = [{"execution_date": d.isoformat(), "split_from": fr, "split_to": to} for d, fr, to in merged]
-    order = {d: i for i, d in enumerate(days)}
     gone = [d for d in days if d not in proven]
     out["intervals"], out["missing"] = _runs((d for d in days if d in proven), order), _runs(gone, order)
 
-    clash = [d for d in clash if d in order]
     if clash:
-        return dict(out, reason=CONFLICT, text=f"two different split ratios on file for {clash[0].isoformat()}")
+        return dict(out, reason=CONFLICT, text=f"the splits on file do not agree for {min(clash).isoformat()}")
     if bad:
-        return dict(out, reason=MALFORMED, text=f"a split of {bad[0].isoformat()} is on file with no usable ratio")
+        on = min((d for d in bad if d is not None), default=None)
+        return dict(out, reason=MALFORMED, text="a split row on file cannot be read" if on is None else
+                    f"a split of {on.isoformat()} is on file with no usable ratio")
     if not gone:
         return dict(out, status=COVERED)
-    if lo is None:
-        return dict(out, reason=rec["reason"], text=rec["text"])
-    if renamed is not None and gone[0] < renamed:
-        return dict(out, reason=UNMAPPED, text=f"splits not matched before {renamed.isoformat()}: the name then "
-                                               f"traded as {', '.join(sorted(former))}")
-    if gone[0] < lo:
+    if mkt.ok and gone[0] < mkt.gte:
         return dict(out, reason=STARTS_LATE, text=f"the splits read does not go back far enough: from "
-                                                  f"{lo.isoformat()}, needed {gone[0].isoformat()}")
-    late = rec["failed_on"]
-    return dict(out, reason=NOT_READ_SINCE, text=f"splits not read since {hi.isoformat()}"
-                + (f" (a lookup on {late.isoformat()} failed)" if late is not None and late >= hi else ""))
+                                                  f"{mkt.gte.isoformat()}, needed {gone[0].isoformat()}")
+    if mkt.ok:
+        return dict(out, reason=NOT_READ_SINCE, text=f"splits not read since {mkt.through.isoformat()}")
+    if mkt.reason == REFUSED:
+        return dict(out, reason=REFUSED, text=mkt.text)
+    if rec["reason"] == NEVER_LOOKED_UP and all(d in ev.days for d in days):
+        return dict(out, reason=OLD_DAY_READS, text="old by-day split reads: their reader is not known to be complete")
+    return dict(out, reason=rec["reason"], text=rec["text"])
 
 
-def stamp(records: Iterable[Mapping], day_docs: Iterable[Mapping]) -> tuple:
-    """(record count, newest read_at, split-row count, digest): changes with ANY change of the evidence above. The one
-    stamp every Dual Momentum v2 and Antonacci memo key carries."""
+def stamp(records: Iterable[Mapping], day_docs: Iterable[Mapping], market: MarketRead = NONE_ON_FILE) -> tuple:
+    """(record count, newest read_at, split-row count, digest): changes with ANY change of the evidence above, the market
+    read's own hash included. The one stamp every Dual Momentum v2 and Antonacci memo key carries."""
     recs, read_ats, rows_n = [], [], 0
     for d in records:
         sp = d.get("splits") if isinstance(d.get("splits"), Mapping) else {}
@@ -312,10 +318,11 @@ def stamp(records: Iterable[Mapping], day_docs: Iterable[Mapping]) -> tuple:
     recs.sort(key=lambda r: r[0])
     days.sort(key=lambda r: r[0])
     newest = max(read_ats, key=lambda v: (type(v).__name__, v)) if read_ats else None
-    blob = json.dumps([recs, days], sort_keys=True, default=str).encode("utf-8")
+    blob = json.dumps([recs, days, market.key()], sort_keys=True, default=str).encode("utf-8")
     return len(recs), None if newest is None else repr(newest), rows_n, hashlib.sha1(blob).hexdigest()
 
 
 __all__ = ["Evidence", "cover", "day_reads", "stamp", "canon", "spellings", "needed_days", "page_rows", "COVERED",
            "UNKNOWN", "REASONS", "NEVER_LOOKED_UP", "LOOKUP_FAILED", "UNDATED", "MALFORMED", "PAGE_FULL",
-           "STARTS_LATE", "NOT_READ_SINCE", "UNMAPPED", "CONFLICT", "DAY_ID"]
+           "STARTS_LATE", "NOT_READ_SINCE", "UNMAPPED", "CONFLICT", "OLD_RECORD", "OLD_DAY_READS", "REFUSED",
+           "DAY_ID"]

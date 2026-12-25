@@ -578,20 +578,23 @@ Research. Unmeasured. Only while `DM_V2_ON` / `ANTONACCI_ON` are on (both False)
   "Research only: market state not known", on the page, Chart Maps and here (with a note). The same when SPY has no
   closed bar. The Antonacci build: no session = no industry active, no name eligible, no card; an SST entry's own session no
   longer stands in for the calendar's.
-- **A stored splits read proves DAYS, not a name.** `sepa/split_coverage.py` (pure) asks: was every market day after the
-  first judged bar, through the last session, read for splits? Evidence:
-  - `si_share_basis.splits` with status `ok`: [`since` .. the ET day of `read_at`], that last day only when read at or after
-    09:30 ET. No usable dates, a malformed row or a full page (the fetcher's page size) proves nothing. A later failure
-    (`error_at`) neither extends nor erases it.
-  - `ssr_rule_201` `corp|<day>`: that one day for every ticker, only when stored after a full read at or after that day's open.
-    The needed market days must all be proved: one gap = unknown.
-  - Unknown otherwise, with one of: `never_looked_up`, `lookup_failed`, `undated`, `malformed`, `page_full`, `starts_late`,
-    `not_read_since`, `unmapped` (a retired ticker, a renamed ticker's days before its rename, a spelling the stores do
-    not share), `conflict` (two ratios on one day).
-  - Rows of both sources are merged and counted once. No price is adjusted.
+- **A splits read proves DAYS, not a name, and only a complete market-wide read is proof (2026-12-25, package S).**
+  `sepa/split_coverage.py` (pure) asks: was every market day after the first judged bar, through the last session, read for
+  splits? The one proof is the validated file of `sepa/split_market_read.py` (path in env `SPLIT_MARKET_READ`, set nowhere:
+  every name is blocked). `si_share_basis.splits` (status `ok` included) and `ssr_rule_201` `corp|<day>` docs carry no reader
+  version, so they never prove a day; a split they list still counts against the name.
+  - Unknown otherwise, with one of: `old_record`, `old_day_reads`, `never_looked_up`, `lookup_failed`, `undated`,
+    `malformed`, `page_full` (no market read on file; what is there instead), `market_refused` (the file failed a check),
+    `starts_late`, `not_read_since` (the file does not reach that far), `unmapped` (a retired ticker, a spelling the stores
+    do not share), `conflict` (the sources, or two rows of one day, do not agree).
+  - A renamed ticker is looked for under its former and its own name over the whole interval. So are VSCO and VSXY, a rename
+    the house knows but does not splice.
+  - A row dated on a closed day inside the interval counts: it can make the name `conflict` or `malformed`.
+  - Rows of all sources are merged and counted once. No price is adjusted.
 - The judge blocks `splits_not_read`; its plain text is in the checks and in the row's `tags`. `data.splits.not_covered`
   counts blocked names by reason, and a note says so.
-- **Memo keys.** `sepa.dual_momentum.splits_stamp` (all split records with their dates and errors + the day docs) is in the
+- **Memo keys.** `sepa.dual_momentum.splits_stamp` (all split records with their dates and errors + the day docs + the
+  market read's hash) is in the
   key of this memo, the Chart Maps tab and the Antonacci build. A failed splits read is never kept here or in the Antonacci build.
 - **An old day's answer is never shown as today's (2026-12-25, review round).**
   - Chart Maps, v2 only: a held entry of another session or other split evidence is no longer shown while a rebuild runs or
@@ -600,10 +603,12 @@ Research. Unmeasured. Only while `DM_V2_ON` / `ANTONACCI_ON` are on (both False)
   - Antonacci build: it always judges against the calendar's session. A SEPA Short Term list built for another session is
     "SST list failed: it was built for session X, the last session is Y", with no card. Before, the list's older session
     replaced the calendar's and a stale SPY read fresh.
-- **Measured 2026-12-25** (read-only, `backend/scripts/split_coverage_probe.py`, session 12-24): Dual Momentum here 58 of
+- **Measured 2026-12-25, before package S, when old records still counted** (read-only, `backend/scripts/split_coverage_probe.py`, session 12-24): Dual Momentum here 58 of
   2,105 names covered, 2,047 blocked (1,359 `starts_late`, 684 `never_looked_up`, 4 `unmapped`); the page 58 of 2,107;
   Antonacci stocks 21 of 750 (568 / 160 / 1). Day docs on file: the 23 market days 2026-11-23 .. 2026-12-24.
-  **Until an older splits read is stored, v2 shows almost no name.** The smallest read that closes it: every split
+  **Since package S no name is covered until the market read is on file.** The smallest read that closes it: every split
   executed 2025-12-16 .. 2026-12-24, market-wide by date (258 market days; about 3 pages of 1,000 at the 10.4
-  splits a day the 23 stored docs hold: an estimate). Not fetched: HIS CALL.
-- Tests: `backend/tests/test_split_coverage_2026_12_25.py`, `backend/tests/test_antonacci_build.py`.
+  splits a day the 23 stored docs hold: an estimate). Ajay approved that one read on
+  2026-12-25, into a research folder only.
+- Tests: `backend/tests/test_split_coverage_2026_12_25.py`, `backend/tests/test_split_market_read_2026_12_25.py`,
+  `backend/tests/test_antonacci_build.py`.

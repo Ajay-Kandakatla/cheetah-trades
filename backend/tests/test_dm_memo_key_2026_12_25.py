@@ -31,6 +31,7 @@ from sepa import dual_momentum as DM
 from tests import test_dm_refix_2026_12_25 as R
 from tests import test_dm_surfaces_v2_2026_12_24 as S
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
+from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, reviewed  # noqa: F401
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 

@@ -36,6 +36,7 @@ from sepa.short_term import filters as SF
 from tests import test_dm_surfaces_v2_2026_12_24 as S
 from tests import test_dual_momentum_v2_2026_12_24 as T
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
+from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, patch_handle, reviewed  # noqa: F401
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
@@ -267,9 +268,13 @@ def test_NEGATIVE_without_the_split_row_zbb_is_a_pick_on_all_three_surfaces(revi
     assert S._held(mcp["data"]["rows"])["ZBB"]["section"] == "pick"
 
 
-def test_the_split_row_on_file_blocks_zbb_on_the_page_the_tab_and_mcp(reviewed, flag, egress_off, monkeypatch):
+def test_the_split_row_on_file_blocks_zbb_on_the_page_the_tab_and_mcp(reviewed, flag, egress_off, monkeypatch,
+                                                                      put_market):  # noqa: F811
     flag(True)
-    page, tab, mcp = _three(monkeypatch, _split_docs(on_file=True))
+    docs = _split_docs(on_file=True)
+    on = next(d for d in docs["si_share_basis"] if d["_id"] == "ZBB")["splits"]["rows"][0]
+    put_market([("ZBB", on["execution_date"], on["split_from"], on["split_to"])])     # the market read lists it too
+    page, tab, mcp = _three(monkeypatch, docs)
     pg = S._held(page["rows"])
     assert pg["ZBB"]["status"] == E.BLOCKED and pg["ZBB"]["reasons"] == [E.SPLIT]
     assert "ZBB" not in _picks(page) and "ZBB" not in _tab_held(tab)

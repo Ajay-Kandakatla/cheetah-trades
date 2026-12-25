@@ -304,7 +304,8 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
 #               price jump matches blocks the same name everywhere.
 #   coverage    FAIL CLOSED in the judge (R2, 2026-12-25): no session, no splits read = every name blocked
 #               `session_not_read` / `splits_not_read`, never a pick. A name also needs its splits READ for every market
-#               day from its first judged bar to the session (`sepa.split_coverage`); a stored status "ok" is no proof.
+#               day from its first judged bar to the session (`sepa.split_coverage`). Only the market-wide read
+#               (`sepa.split_market_read`) proves a day; a stored record, status "ok" included, is no proof.
 #               `splits.not_covered` counts the blocked names by reason.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 VERSIONS = ("v1", "v2")
@@ -368,18 +369,22 @@ def _split_docs(db=None, ids=None) -> tuple:
     return [d for d in recs if isinstance(d, dict)], [d for d in days if isinstance(d, dict)]
 
 
-def read_splits(symbols, db=None) -> dict:
+def read_splits(symbols, db=None, market=None) -> dict:
     """{SYM: `sepa.eligibility.SplitRows`} for EVERY asked name: its split rows on file (`sepa.short_term.build.
     load_splits`' own parse, [] = none) with the evidence of which days were read (`sepa.split_coverage.Evidence`: the
-    name's `si_share_basis` record plus the by-day corporate-action docs). READ ONLY (`_split_docs`). `db` = a database
-    handle (MCP passes its read-only one). Raises when a store cannot be read: the engine then blocks every name
-    "splits_not_read". Imported here, inside the function, so importing this module loads no `sepa.short_term`."""
+    market-wide read, the only proof, plus the name's `si_share_basis` record and the by-day corporate-action docs, which
+    only count against it). READ ONLY (`_split_docs`). `db` = a database handle (MCP passes its read-only one). `market` =
+    a `sepa.split_market_read.MarketRead`; default the file its `ENV` names (unset = no proof = blocked). Raises when a
+    store cannot be read: the engine then blocks every name "splits_not_read". Imported here, inside the function, so
+    importing this module loads no `sepa.short_term`."""
     syms = sorted({str(s or "").strip().upper() for s in symbols or [] if s})
     if not syms:
         return {}
     from sepa import eligibility as E
     from sepa import split_coverage as SC
+    from sepa import split_market_read as MR
     from sepa.short_term import build as SB
+    market = MR.on_file() if market is None else market
     docs, day_docs = _split_docs(db, sorted({x for s in syms for x in SC.spellings(s)}))
     by_id = {str(d.get("_id") or "").upper(): d for d in docs}
     days = SC.day_reads(day_docs)
@@ -387,15 +392,18 @@ def read_splits(symbols, db=None) -> dict:
     out = {}
     for s in syms:
         held = next((x for x in [s] + SC.spellings(s) if x in by_id), None)      # its own spelling first
-        out[s] = E.SplitRows(rows.get(held) or [], SC.Evidence(s, (by_id.get(held) or {}).get("splits"), days))
+        out[s] = E.SplitRows(rows.get(held) or [], SC.Evidence(s, (by_id.get(held) or {}).get("splits"), days,
+                                                              market))
     return out
 
 
 def splits_stamp(db=None) -> tuple:
     """`sepa.split_coverage.stamp` of everything `read_splits` can read: the part of every v2 / Antonacci memo key that
-    moves when any coverage evidence changes. Raises when a store cannot be read."""
+    moves when any coverage evidence changes, the market-wide read's hash included. Raises when a store cannot be
+    read."""
     from sepa import split_coverage as SC
-    return SC.stamp(*_split_docs(db))
+    from sepa import split_market_read as MR
+    return SC.stamp(*_split_docs(db), market=MR.on_file())
 
 
 def last_session(t):

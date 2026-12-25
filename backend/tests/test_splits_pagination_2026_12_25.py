@@ -16,6 +16,7 @@ from chart_maps import drop10_tab as D10
 from sepa import split_coverage as COV
 from short_interest import share_basis as SB
 from short_interest import ssr_corp as SC
+from tests import split_market_fixture as MF
 
 KEY = "SECRETKEY123"
 SPLITS = "https://api.massive.com/v3/reference/splits"
@@ -245,9 +246,9 @@ def test_the_down_10_tab_counts_an_incomplete_read_as_unchecked(http):
             D10._splits_memo.pop(("AAA", SINCE), None)
 
 
-# ── KNOWN GAPS, open (review 2026-12-25). Each fix changes a stored record or what the 🚩 / 🩳 readers are served, or
-#    sits in `sepa/split_coverage.py`: HIS CALL. strict: the day a fix lands the mark fails and must be removed. Until
-#    then coverage is NOT proven, so DM_V2_ON / ANTONACCI_ON stay off.
+# ── the gaps those stored reads still have (review 2026-12-25), and why they no longer matter to the judge: a stored
+#    record or day doc proves nothing (`sepa.split_coverage`), only the market-wide read does. These six were strict
+#    expected failures; they pass now, each against the record the REAL writer stores.
 READ_AT = "2026-12-24T21:30:00Z"
 UNREADABLE = [
     pytest.param({"ticker": "AAA", "execution_date": "2026-06-01"}, id="no-ratio"),
@@ -256,27 +257,26 @@ UNREADABLE = [
     pytest.param({"ticker": "AAA", "execution_date": "2026-06-01", "split_from": 0, "split_to": 0}, id="zero-ratio")]
 
 
-def judged(sub):
-    return COV.cover(COV.Evidence("AAA", sub, {}), date(2025, 12, 24), date(2026, 12, 24))
+def judged(sub, market=COV.NONE_ON_FILE):
+    return COV.cover(COV.Evidence("AAA", sub, {}, market), date(2025, 12, 24), date(2026, 12, 24))
 
 
 def test_a_readable_split_is_on_the_record_the_judge_reads(http):
     http({"results": [raw("2026-06-01", 10, 1)]})
-    got = judged(SB._splits_sub("AAA", None, SINCE, READ_AT))
-    assert got["status"] == COV.COVERED
-    assert got["rows"] == [{"execution_date": "2026-06-01", "split_from": 10.0, "split_to": 1.0}]
+    sub = SB._splits_sub("AAA", None, SINCE, READ_AT)
+    rows = [{"execution_date": "2026-06-01", "split_from": 10.0, "split_to": 1.0}]
+    old, whole = judged(sub), judged(sub, MF.market((("AAA", "2026-06-01", 10, 1),)))
+    assert old["status"] == COV.UNKNOWN and old["rows"] == rows             # no proof, but it still counts against AAA
+    assert whole["status"] == COV.COVERED and whole["rows"] == rows
+    assert judged(sub, MF.market())["reason"] == COV.CONFLICT
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="share_basis.fetch_splits drops the row and the stored record does not say so")
 @pytest.mark.parametrize("bad", UNREADABLE)
 def test_a_split_row_that_cannot_be_read_is_never_covered(http, bad):
     http({"results": [bad]})
     assert judged(SB._splits_sub("AAA", None, SINCE, READ_AT))["status"] == COV.UNKNOWN
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="ssr_corp._split_rows drops the row and n_split counts only the rows left")
 def test_a_day_doc_that_lost_a_tickerless_split_does_not_prove_its_day():
     class Coll(dict):
         def find_one(self, q):
@@ -295,8 +295,10 @@ def test_a_day_doc_that_lost_a_tickerless_split_does_not_prove_its_day():
         mp.setattr(SC, "_key", lambda: KEY)
         ran = SC.refresh_due(coll, [day], datetime(2026, 12, 21, 17, 0, tzinfo=COV.ET), http=ByDay())
     if ran["results"] != {"2026-12-21": "found"}:
-        raise RuntimeError("the day was not read: %r" % ran)            # not the gap: xfail must not hide it
-    assert day not in COV.day_reads([coll["corp|2026-12-21"]])
+        raise RuntimeError("the day was not read: %r" % ran)            # not what is tested here
+    days = COV.day_reads([coll["corp|2026-12-21"]])
+    got = COV.cover(COV.Evidence("AAA", None, days), date(2026, 12, 18), day)
+    assert got["status"] == COV.UNKNOWN and got["reason"] == COV.OLD_DAY_READS and got["intervals"] == []
 
 
 def old_one_page_reader(sym, since):
@@ -306,15 +308,13 @@ def old_one_page_reader(sym, since):
 
 
 def test_the_old_reader_and_a_genuine_empty_answer_leave_the_same_record(http):
-    """Why no rule on the stored fields alone can tell them apart: it takes a reader mark or a read_at cutoff."""
+    """Why no rule on the stored fields alone can tell them apart, so none of these records is ever proof."""
     http({"results": [], "next_url": cur("p2")})
     old = SB._splits_sub("AAA", None, SINCE, READ_AT, old_one_page_reader)
     http({"results": []})
     assert old == SB._splits_sub("AAA", None, SINCE, READ_AT)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="split_coverage._record takes a record of the old one-page reader as proof")
 def test_a_record_of_the_old_one_page_reader_is_never_covered(http):
     http({"results": [], "next_url": cur("p2")})
     assert judged(SB._splits_sub("AAA", None, SINCE, READ_AT, old_one_page_reader))["status"] == COV.UNKNOWN

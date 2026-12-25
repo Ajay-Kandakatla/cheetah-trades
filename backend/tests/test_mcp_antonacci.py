@@ -32,6 +32,7 @@ from tests import test_antonacci_build as TB
 from tests import test_dm_surfaces_v2_2026_12_24 as DV
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
 from tests.test_antonacci_build import entry, etf_metas, stock_metas  # noqa: F401 — pytest fixtures (WP-I's world)
+from tests.split_market_fixture import put_market  # noqa: F401 — pytest fixture
 from tests.test_dm_surfaces_v2_2026_12_24 import reviewed  # noqa: F401 — pytest fixture (WP-C's reviewed deal file)
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -513,10 +514,11 @@ def test_paging_walks_every_row_once_and_a_new_snapshot_expires_the_cursor(board
 
 
 # ═══════════════════════════════════════════ Dual Momentum ids (WP-C's, pinned here) ════════════════════════════
-def test_dual_momentum_ids_are_versioned_stable_across_rebuilds_and_stamped(reviewed, monkeypatch):
+def test_dual_momentum_ids_are_versioned_stable_across_rebuilds_and_stamped(reviewed, monkeypatch, put_market):  # noqa: F811,E501
     """WP-C built the ids (`dm:{version}:{scan_run_id}:{SYMBOL}`); pinned here as spec §7 asks: the same id on a
     rebuild (memo dropped), a different id per version, and the scan stamp and build time served beside them."""
     docs = DV._docs()
+    put_market()                                                               # 2026-12-25: the only proof of splits
     out = {}
     for ver, flag in (("v1", False), ("v2", True)):
         monkeypatch.setattr(K, "DM_V2_ON", flag)

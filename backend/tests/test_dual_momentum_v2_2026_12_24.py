@@ -35,6 +35,7 @@ from sepa import eligibility as E
 from sepa import split_coverage as SC
 from sepa.antonacci import constants as K
 from sepa.antonacci import momentum as M
+from tests import split_market_fixture as MF
 
 BACKEND = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).resolve().parent / "fixtures"
@@ -148,7 +149,7 @@ def facts_with(d):
 
 def split_rows(sym, rows=(), **sub):
     rec = dict({"status": "ok", "since": "2024-01-02", "read_at": "2026-12-31T21:00:00Z", "rows": list(rows)}, **sub)
-    return E.SplitRows(rows, SC.Evidence(sym, rec, {}))
+    return E.SplitRows(rows, SC.Evidence(sym, rec, {}, MF.wide(sym, rows)))
 
 
 def v2(bill="flat", d=REVIEWED, fx=None, **kw):
