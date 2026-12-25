@@ -270,15 +270,23 @@ def reviewed(tmp_path, monkeypatch):
     return p
 
 
-def _docs(bars=None, fail=()):
+SPLITS_READ_AT = "2026-12-20T00:00:00Z"
+
+
+def _docs(bars=None, fail=(), records=True):
+    """Fixture updated 2026-12-25 (R2 refix): `records=True` stores a good `si_share_basis` splits read (none on file)
+    for every priced name, so the shared judge's fail-closed rule (a name never looked up is blocked) leaves these
+    names as they were. `records=False` = no record at all (the never-looked-up case)."""
     bars = bars or PARITY_BARS
     prices = [{"_id": s, "symbol": s, "cached_at": CLOSED_AT, "bars": copy.deepcopy(b)} for s, b in bars.items()]
+    basis = [{"_id": s, "splits": {"rows": [], "status": "ok", "read_at": SPLITS_READ_AT}} for s in bars] \
+        if records else []
     snaps = [{"_id": f"run1:{s}", "scan_run_id": "run1", "symbol": s, "rs_rank": 90 - i, "stage": 2,
               "entry_setup": None} for i, s in enumerate(UNIVERSE)]
     runs = [{"_id": "run1", "generated_at": GENERATED_AT, "date_et": "2026-12-24", "universe_size": 9,
              "analyzed": 9}]
     return {"scan_runs": runs, "candidate_snapshots": snaps, "price_cache": prices, "company_names_cache": [],
-            "antonacci_inputs": [dict(r) for r in BILL_ROWS]}
+            "antonacci_inputs": [dict(r) for r in BILL_ROWS], "si_share_basis": basis}
 
 
 def _frame(sym, bars=None):

@@ -140,7 +140,9 @@ REVIEWED = doc(review("SGRY"), review("CART"), review("LIND"), review("APP"), re
 
 
 def facts_with(d):
-    return lambda s: {"splits": [], "deals_doc": d}
+    """Fixture updated 2026-12-25 (R2 refix): the judge blocks a name with no per-name split record, so the injected
+    facts say "looked up, none on file" (`sepa.eligibility.SPLIT_RECORD_ON_FILE`)."""
+    return lambda s: {"splits": [], "split_record": E.SPLIT_RECORD_ON_FILE, "deals_doc": d}
 
 
 def v2(bill="flat", d=REVIEWED, fx=None, **kw):
@@ -472,7 +474,7 @@ def test_NEGATIVE_a_name_nobody_deal_checked_is_never_a_pick():
 
 
 def test_mod_with_the_reviewed_record_is_blocked_after_its_filing_and_not_before():
-    fx = lambda s: {"splits": []}                                         # the shipped reviewed file
+    fx = lambda s: {"splits": [], "split_record": E.SPLIT_RECORD_ON_FILE}  # the shipped reviewed file (R2 refix)
     after = row(v2(fx=fx), "MOD")
     assert after["status"] == E.BLOCKED and after["reasons"] == [E.DEAL]
     before = row(v2(fx=fx, at=date(2026, 12, 8), bill=flat_bill(b=date(2026, 12, 7), covered=date(2026, 12, 8))),

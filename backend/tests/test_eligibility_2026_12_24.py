@@ -76,7 +76,8 @@ def review(sym, status=DS.NO_DEAL_FOUND, at="2026-12-20T15:00:00Z", **kw):
 
 
 def facts(session=D24, **kw):
-    f = {"session": session, "splits": []}
+    """Fixture pin updated 2026-12-25 (refix R2): the judge now also needs the per-name split record, else it blocks."""
+    f = {"session": session, "splits": [], "split_record": E.SPLIT_RECORD_ON_FILE}
     f.update(kw)
     return f
 
@@ -135,14 +136,17 @@ def test_a_declared_input_that_is_none_reads_unknown_never_eligible(kw, want):
 def test_NEGATIVE_no_closed_frame_is_unknown_never_eligible(frame):
     f = {"empty": real("APP").iloc[:0], "all_later": real("APP")}.get(frame)
     at = date(2020, 1, 2) if frame == "all_later" else D24
-    r = E.judge("APP", f, dict(clean(), session=None), at)
+    r = E.judge("APP", f, dict(clean(), session=at), at)     # pin updated 2026-12-25 (R2): a session is required
     assert r["status"] == E.UNKNOWN and r["reasons"] == [E.NO_FRAME] and r["bars_n"] == 0
+    r = E.judge("APP", f, dict(clean(), session=None), at)
+    assert r["status"] == E.BLOCKED and r["reasons"] == [E.SESSION_NOT_READ] and r["bars_n"] == 0
 
 
 def test_NEGATIVE_no_frame_still_blocks_an_etf_and_a_deal():
-    assert E.judge("SPY", None, {}, D24)["reasons"] == [E.ETF]
-    r = E.judge("MOD", None, {}, D24)
+    assert E.judge("SPY", None, facts(), D24)["reasons"] == [E.ETF]
+    r = E.judge("MOD", None, facts(), D24)
     assert r["status"] == E.BLOCKED and r["reasons"] == [E.DEAL]
+    assert E.judge("SPY", None, {}, D24)["reasons"] == [E.ETF, E.SESSION_NOT_READ, E.SPLITS_NOT_READ]   # R2
 
 
 # ═════════════════════════════════════════════ etf ═══════════════════════════════════════════════════════════════════
@@ -196,7 +200,10 @@ def test_sgry_above_terms_is_still_a_pending_target_without_any_price():
     (DS.TERMINATED, E.ELIGIBLE), (DS.NO_DEAL_FOUND, E.ELIGIBLE), (DS.ACQUIRER, E.ELIGIBLE),
 ])
 def test_every_file_status_maps_to_one_status(status, want):
-    r = E.judge("APP", real("APP"), facts(deals_doc=doc(review("APP", status))), D24)
+    """Fixture updated 2026-12-25: a completed or terminated record must carry a dated status_history entry for that
+    status (`sepa.deal_status.NEEDS_DATED_HISTORY`, the no-look-ahead rule), else the file is refused."""
+    hist = [{"status": status, "at": "2026-12-20T15:00:00Z"}] if status in DS.NEEDS_DATED_HISTORY else []
+    r = E.judge("APP", real("APP"), facts(deals_doc=doc(review("APP", status, status_history=hist))), D24)
     assert r["status"] == want
     assert (r["reasons"] == [E.DEAL]) is (want == E.BLOCKED)
 
@@ -304,11 +311,12 @@ def test_a_cliff_before_the_12_month_window_does_not_block():
     assert E.judge("APP", _split_at(f, old, 6), clean(), D24)["checks"][E.SPLIT]["blocks"] is False
 
 
-def test_NEGATIVE_splits_not_read_is_a_visible_tag_never_a_status():
+def test_NEGATIVE_splits_not_read_blocks_fail_closed_with_the_visible_tag():
+    """Pin updated 2026-12-25 (R2): a missing splits read no longer passes with a tag; it blocks."""
     f = dict(clean())
     f.pop("splits")
     r = E.judge("APP", real("APP"), f, D24)
-    assert r["status"] == E.ELIGIBLE and E.SPLITS_NOT_READ_TAG in r["tags"]
+    assert r["status"] == E.BLOCKED and r["reasons"] == [E.SPLITS_NOT_READ] and E.SPLITS_NOT_READ_TAG in r["tags"]
 
 
 # ═════════════════════════════════════════════ history ═══════════════════════════════════════════════════════════════
@@ -327,10 +335,11 @@ def test_NEGATIVE_a_stale_last_bar_is_blocked():
     assert E.judge("APP", f, dict(clean(), session=date(2026, 12, 22)), D24)["status"] == E.ELIGIBLE
 
 
-def test_no_session_given_is_a_tag_not_a_pass_in_silence():
+def test_NEGATIVE_no_session_given_blocks_fail_closed_never_a_pass():
+    """Pin updated 2026-12-25 (R2): without the house session a stale frame cannot be seen, so the name is blocked."""
     r = E.judge("APP", real("APP"), dict(clean(), session=None), D24)
-    assert r["status"] == E.ELIGIBLE and E.SESSION_NOT_CHECKED_TAG in r["tags"]
-    assert r["checks"][E.HISTORY]["stale"] is None
+    assert r["status"] == E.BLOCKED and r["reasons"] == [E.SESSION_NOT_READ]
+    assert E.SESSION_NOT_CHECKED_TAG in r["tags"] and r["checks"][E.HISTORY]["stale"] is None
 
 
 def test_NEGATIVE_a_session_after_the_as_of_day_is_refused():

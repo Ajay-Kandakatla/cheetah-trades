@@ -238,7 +238,8 @@ def read_frame(symbol: str):
 
 def read_splits(symbols):
     """The splits on file of `symbols` — the engine's one shared reader (`sepa.dual_momentum.read_splits`), on the
-    price cache's own database. Raises when the store cannot be read (the engine then tags "splits not read")."""
+    price cache's own database, with each name's `si_share_basis` record (`records`). Raises when the store cannot be
+    read (the engine then blocks every name "splits_not_read", fail closed, R2 2026-12-25)."""
     from sepa import dual_momentum as DM
     return DM.read_splits(symbols)
 

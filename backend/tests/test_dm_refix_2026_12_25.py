@@ -114,9 +114,24 @@ def _spy_stale_docs():
     return docs
 
 
+def _records(docs, read_at="2026-12-20T00:00:00Z"):
+    """R2 (2026-12-25): a good `si_share_basis` splits read (none on file) for every stored name, so the shared judge's
+    per-name rule (a name never looked up is blocked) leaves these fixtures' names as they were. Rows already there
+    keep theirs."""
+    held = {d["_id"]: d for d in docs.get("si_share_basis") or []}
+    out = []
+    for d in docs["price_cache"]:
+        rec = copy.deepcopy(held.get(d["symbol"])) or {"_id": d["symbol"], "splits": {"rows": []}}
+        rec["splits"].setdefault("status", "ok")
+        rec["splits"].setdefault("read_at", read_at)
+        out.append(rec)
+    docs["si_share_basis"] = out
+    return docs
+
+
 def test_NEGATIVE_mcp_with_spy_15_sessions_old_is_unknown_no_pick_and_says_why(reviewed, flag, egress_off):
     flag(True)
-    r, rdb = S._mcp(_spy_stale_docs())
+    r, rdb = S._mcp(_records(_spy_stale_docs()))
     TL.clean(rdb)
     reg = r["data"]["regime"]
     assert reg["state"] == DM.REGIME_UNKNOWN and reg["risk_on"] is False and reg["reason"] == M.R_STALE
@@ -127,7 +142,7 @@ def test_NEGATIVE_mcp_with_spy_15_sessions_old_is_unknown_no_pick_and_says_why(r
 
 def test_mcp_with_fresh_spy_has_no_staleness_note_the_control(reviewed, flag, egress_off):
     flag(True)
-    r, _ = S._mcp()
+    r, _ = S._mcp(_records(S._docs()))
     assert r["data"]["regime"]["state"] == DM.REGIME_RISK_ON
     assert not any("older than the last session" in n for n in r["notes"])
 
@@ -150,8 +165,19 @@ def _split_run(splits_fn):
                       facts_fn=lambda s: {"deals_doc": T.REVIEWED}, splits_fn=splits_fn)
 
 
+def _on_file(rows_by_sym):
+    """Fixture updated 2026-12-25 (R2 refix): a reader whose answer says every asked name was looked up (records
+    `on_file`), so the judge's fail-closed per-name rule leaves the names as they were. Keys kept as given (the engine
+    upper-cases them)."""
+    def reader(syms):
+        out = DM.SplitsOnFile(rows_by_sym)
+        out.records = {str(s).upper(): E.SPLIT_RECORD_ON_FILE for s in syms}
+        return out
+    return reader
+
+
 def test_NEGATIVE_an_unadjusted_split_with_no_row_on_file_is_rank_1_the_finding_reproduced():
-    out = _split_run(lambda syms: {})
+    out = _split_run(_on_file({}))
     cart = T.row(out, "CART")
     assert cart["status"] == E.ELIGIBLE and cart["rank"] == 1 and _picks(out)[0] == "CART"
     assert out["splits"] == {"read": True, "reason": None}
@@ -160,7 +186,7 @@ def test_NEGATIVE_an_unadjusted_split_with_no_row_on_file_is_rank_1_the_finding_
 
 def test_an_unadjusted_split_on_file_is_blocked_split_and_never_a_pick():
     calls = []
-    out = _split_run(lambda syms: calls.append(list(syms)) or {"cart": [CART_SPLIT]})
+    out = _split_run(lambda syms: calls.append(list(syms)) or _on_file({"cart": [CART_SPLIT]})(syms))
     cart = T.row(out, "CART")
     assert cart["status"] == E.BLOCKED and cart["reasons"] == [E.SPLIT] and "CART" not in _picks(out)
     assert len(calls) == 1 and calls[0] == [r["symbol"] for r in T.SCAN["all_results"]]      # one read, the universe
@@ -169,19 +195,21 @@ def test_an_unadjusted_split_on_file_is_blocked_split_and_never_a_pick():
 
 def test_NEGATIVE_an_adjusted_split_on_file_stays_eligible():
     out = DM.compute(scan=T.SCAN, version="v2", bill=T.flat_bill(), at=D24, frame_fn=T.frames(),
-                     facts_fn=lambda s: {"deals_doc": T.REVIEWED}, splits_fn=lambda syms: {"CART": [CART_SPLIT]})
+                     facts_fn=lambda s: {"deals_doc": T.REVIEWED}, splits_fn=_on_file({"CART": [CART_SPLIT]}))
     assert T.row(out, "CART")["status"] == E.ELIGIBLE and "CART" in _picks(out)
 
 
 @pytest.mark.parametrize("fn", [None, "raise"])
-def test_NEGATIVE_no_reader_or_a_failed_read_tags_every_name_splits_not_read(fn):
+def test_NEGATIVE_no_reader_or_a_failed_read_blocks_every_name_splits_not_read(fn):
+    """Pin updated 2026-12-25 (R2): the judge fails closed — no splits read = blocked, never a pick (was a tag)."""
     def boom(syms):
         raise RuntimeError("store down")
     out = _split_run(None if fn is None else boom)
     assert out["splits"]["read"] is False and out["splits"]["reason"]
     for r in out["rows"]:
         assert E.SPLITS_NOT_READ_TAG in r["tags"], r["symbol"]
-    assert T.row(out, "CART")["status"] == E.ELIGIBLE                 # a tag never changes the status
+        assert r["status"] == E.BLOCKED and E.SPLITS_NOT_READ in r["reasons"], r["symbol"]
+    assert out["picks"] == [] and out["research"] == [] and out["needs_deal_check"] == []
 
 
 def test_NEGATIVE_v1_refuses_the_splits_reader():
@@ -190,11 +218,14 @@ def test_NEGATIVE_v1_refuses_the_splits_reader():
 
 
 def test_read_splits_is_short_terms_load_splits_one_find_never_a_write():
-    db = S.F.fake_db({"si_share_basis": [{"_id": "ZBB", "splits": {"rows": [{"execution_date": "2026-07-01",
-                                                                            "split_from": 3, "split_to": 1}]}},
-                                        {"_id": "ZAA", "splits": {"rows": []}}]})
+    db = S.F.fake_db({"si_share_basis": [{"_id": "ZBB", "splits": {"status": "ok", "rows": [
+        {"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}]}},
+                                        {"_id": "ZAA", "splits": {"status": "ok", "rows": []}}]})
     got = DM.read_splits(["zbb", "ZAA", "NOPE"], db=db)
-    assert got == {"ZBB": [{"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}]}
+    # pin updated 2026-12-25 (R2 refix): every asked name is keyed, its rows carrying its record (`E.SplitRows`)
+    assert got == {"ZBB": [{"execution_date": "2026-07-01", "split_from": 3, "split_to": 1}], "ZAA": [], "NOPE": []}
+    assert {s: v.split_record for s, v in got.items()} == got.records
+    assert got.records == {"ZBB": E.SPLIT_RECORD_ON_FILE, "ZAA": E.SPLIT_RECORD_ON_FILE, "NOPE": E.SPLIT_RECORD_NONE}
     c = db["si_share_basis"]
     assert c.read_calls == ["find"] and c.write_calls == []
 
@@ -212,7 +243,7 @@ def _split_docs(on_file: bool):
     if on_file:
         docs["si_share_basis"] = [{"_id": "ZBB", "splits": {"rows": [
             {"execution_date": zbb[-back]["date"][:10], "split_from": 3, "split_to": 1}]}}]
-    return docs
+    return _records(docs)
 
 
 def _three(monkeypatch, docs, now=None):
@@ -276,7 +307,7 @@ def test_NEGATIVE_mcp_splits_read_fault_tags_names_says_so_and_is_not_memoised(r
     rdb = TL.rdb_of(S.F.fake_db(S._docs(), fail_names=("si_share_basis",)))
     r = TL.read(rdb, S.NOW, board="dual_momentum", limit=50)
     assert L.DM_SPLITS_READ_FAILED_NOTE in r["notes"] and L._DM_MEMO == {}
-    assert r["data"]["rows"] and all(E.SPLITS_NOT_READ_TAG in x["tags"] for x in r["data"]["rows"])
+    assert r["data"]["rows"] == [] and r["status"] == "empty"        # R2: every name blocked, none served
 
 
 def test_NEGATIVE_page_splits_read_fault_is_a_tag_never_a_pass(reviewed, flag, egress_off, monkeypatch):
@@ -287,6 +318,7 @@ def test_NEGATIVE_page_splits_read_fault_is_a_tag_never_a_pass(reviewed, flag, e
     page = S._page()
     assert page["splits"]["read"] is False
     assert all(E.SPLITS_NOT_READ_TAG in r["tags"] for r in page["rows"])
+    assert all(r["status"] == E.BLOCKED for r in page["rows"]) and page["picks"] == []     # R2: fail closed
 
 
 # ═════════════════════════════════════════════ F3: closed by the store stamp ═════════════════════════════════════
@@ -335,7 +367,7 @@ def _mixed_docs():
     docs = S._docs(bars)
     for d in docs["price_cache"]:
         d["cached_at"] = after if d["symbol"] in ("SPY", "ZAA") else before
-    return docs
+    return _records(docs)
 
 
 def test_mixed_stamps_give_the_same_status_and_picks_on_the_page_the_tab_and_mcp(reviewed, flag, egress_off,

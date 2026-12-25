@@ -24,7 +24,17 @@ Boards (BOARDS):
                          by the store stamp), the bill from `antonacci_inputs` (`sepa.bills.read_stored`, read-only),
                          `at` = the call's `now`, the splits on file through the engine's one shared reader
                          (`sepa.dual_momentum.read_splits(db=rdb)`, one find on `si_share_basis`; refix 2026-12-25;
-                         a failed read is never memoised). Rows = the engine's picks, then its research names, then the names
+                         a failed read is never memoised). The v2 memo is ALSO keyed (`_dm_v2_key`, re-keyed
+                         2026-12-25) by the house calendar's last session at `now`, a CLOSED-bar stamp (each price-cache
+                         doc's newest closed bar day by `bars_ro.closed_split`'s own rule — store stamp past that day's
+                         close + the house settle, else the bar before — or "bad"; one projected find, last two bars),
+                         the splits stamp (record count, newest `splits.read_at`, total split-row count and a digest of
+                         every record's rows + status; one find) and the bill stamp (the stored series as read), all
+                         read before the build. An intraday rewrite of an unfinished bar leaves the key as it was; a
+                         bar that becomes closed, a new session, a split row or a new bill changes it. Any stamp that
+                         cannot be read = nothing served from, or kept in, the memo. v1's memo is unchanged.
+                         Missing coverage never promotes a name: the shared judge fails closed (no session, no splits
+                         read, or a name never looked up = blocked; docs/mcp_read_only.md). Rows = the engine's picks, then its research names, then the names
                          that need a deal check, each with its `section`, `status`, `reasons`, `tags`,
                          `tbill_hurdle`, `spy_benchmark` and `rank_12_1` copied from the engine, never recomputed.
   * `explosive_growth` — the stored `growth_board` `latest` doc + `sepa.board_metrics.attach(rows, db=rdb)` +
@@ -136,12 +146,13 @@ DM_BILL_NOTE = ("the Treasury-bill series is not stored, so no name can pass the
 DM_BILL_READ_FAILED_NOTE = ("the Treasury-bill series could not be read from the database: the market state is not "
                             "known; the list is rebuilt on the next read")
 DM_NOT_STORED_NOTE = "{n} scanned names not stored"
-DM_SPLITS_READ_FAILED_NOTE = ("the splits on file (si_share_basis) could not be read: every name carries "
-                              "\"splits not read\"; the list is rebuilt on the next read")
+DM_SPLITS_READ_FAILED_NOTE = ("the splits on file (si_share_basis) could not be read: every name is blocked "
+                              "\"splits not read\" (never a pick); the list is rebuilt on the next read")
 DM_SPY_STALE_NOTE = "SPY's last closed bar {spy} is older than the last session {session}: the market state is not known"
 
 EXPIRED_TEXT = "the board moved on; start again without a cursor"                         # spec §2.7
-_DM_MEMO: dict = {}             # ONE entry: {"run_id": str, "result": dict} (spec §2.6 "memo per scan_runs._id")
+_DM_MEMO: dict = {}             # ONE entry: {"run_id": str, "result": dict} (spec §2.6 "memo per scan_runs._id");
+#                                 v2 adds "key" = `_dm_v2_key` (the house session + the store stamps, 2026-12-25)
 
 
 # ── small helpers ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -357,6 +368,11 @@ def _is_partial(df, cached_at: float) -> Optional[bool]:
     return out.get("partial") is not None
 
 
+def _bad_cached_at(cached_at) -> bool:
+    """Rule 6: a store stamp that is not a positive number (0 / missing / a bool / NaN) marks the history bad."""
+    return isinstance(cached_at, bool) or not isinstance(cached_at, (int, float)) or not cached_at > 0
+
+
 def _frame_from_doc(doc: Optional[dict], sym: str, cols_wanted=DM_V1_COLS):
     """The page's frame of one projected price_cache doc: DatetimeIndex, then `_cut_foreign_head` and
     `_drop_phantom_tail` (prices.cached_frame_meta's read-time cuts). → (df | None, cached_at | None, bad: bool).
@@ -366,7 +382,7 @@ def _frame_from_doc(doc: Optional[dict], sym: str, cols_wanted=DM_V1_COLS):
     if not isinstance(doc, dict):
         return None, None, False
     cached_at = doc.get("cached_at")
-    if isinstance(cached_at, bool) or not isinstance(cached_at, (int, float)) or not cached_at > 0:
+    if _bad_cached_at(cached_at):
         return None, None, True                         # rule 6: 0 / missing = marked bad, waiting for a refetch
     bars = doc.get("bars") or []
     if not isinstance(bars, list) or not bars:
@@ -462,7 +478,6 @@ def _dm_scan_rows(snaps) -> list:
 def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
     """v2: the engine over OHLCV `{frame, cached_at}` frames, the stored bill, `at` = now. See the module text."""
     from chart_maps import board as CB
-    from sepa import bills as BL
     from sepa import dual_momentum as DM
     from sepa import eligibility as EL
     scan_rows = _dm_scan_rows(snaps)
@@ -484,11 +499,7 @@ def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
         partial[sym] = _is_partial(df, cached_at)
         return {"frame": df, "cached_at": cached_at}
 
-    bill_failed = False
-    try:
-        bill = BL.read_stored(rdb)
-    except Exception:                                               # noqa: BLE001 — recorded in the ReadLog
-        bill, bill_failed = None, True
+    bill, bill_failed = _dm_read_bill(rdb)
     splits_failed: list = []
 
     def splits_fn(syms):
@@ -534,6 +545,124 @@ def _dm_compute_v2(rdb, run: dict, snaps: list, now: datetime) -> dict:
             "computed_at": now.isoformat()}
 
 
+DM_CLOSED_PROJ = {"_id": 0, "symbol": 1, "cached_at": 1, "bars": {"$slice": -2}}   # the last two bars decide it
+DM_SPLITS_STAMP_PROJ = {"_id": 1, "splits.rows": 1, "splits.status": 1, "splits.read_at": 1}
+DM_STAMP_BAD = "bad"                    # a history marked bad (rule 6): the engine skips the name
+DM_STAMP_NONE = "none"                  # no bar, or no closed bar, on file
+
+
+def _stamp(x) -> Optional[str]:
+    return None if x is None else repr(x)
+
+
+def _digest(obj) -> str:
+    """A short, order-stable digest of a JSON-able value (dates / datetimes by `str`)."""
+    import hashlib
+    import json
+    return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _closed_day(doc, close_at=None) -> str:
+    """One price-cache doc's newest CLOSED bar day, by `bars_ro.closed_split`'s own rule on its last bar: closed when the
+    store stamp is at or past that day's close (`bars_ro.close_epoch`, 13:00 on a half day) + the house settle
+    (`bars_ro.settle_sec`); else the bar before it is the newest closed one. `DM_STAMP_BAD` when the stamp marks the
+    history bad (rule 6), `DM_STAMP_NONE` when no closed bar is on file. A rewrite of an unfinished bar keeps the day; a
+    bar that becomes closed (or a newer bar on file) moves it. `close_at`: an optional {day: epoch} cache."""
+    from mcp_rs import bars_ro
+    c = (doc or {}).get("cached_at") if isinstance(doc, dict) else None
+    if _bad_cached_at(c):
+        return DM_STAMP_BAD
+    bars = doc.get("bars")
+    if not isinstance(bars, list) or not bars:
+        return DM_STAMP_NONE
+    last = bars[-1] if isinstance(bars[-1], dict) else {}
+    d = bars_ro.stored_day(last.get("date"))
+    if d is not None:
+        cut = close_at.get(d) if close_at is not None else None
+        if cut is None:
+            cut = bars_ro.close_epoch(d) + bars_ro.settle_sec()
+            if close_at is not None:
+                close_at[d] = cut
+        if float(c) >= cut:
+            return d.isoformat()
+    if len(bars) < 2 or not isinstance(bars[-2], dict):
+        return DM_STAMP_NONE
+    prev = bars_ro.stored_day(bars[-2].get("date"))
+    return prev.isoformat() if prev is not None else DM_STAMP_NONE
+
+
+def _dm_closed_stamp(rdb) -> tuple:
+    """(doc count, digest of every (SYMBOL, newest closed bar day | bad | none)) — ONE projected find on `price_cache`
+    (the last two bars of each doc). Raises when the store cannot be read."""
+    close_at: dict = {}
+    pairs = []
+    for d in rdb["price_cache"].find({}, DM_CLOSED_PROJ):
+        if isinstance(d, dict):
+            pairs.append([str(d.get("symbol") or "").strip().upper(), _closed_day(d, close_at)])
+    pairs.sort()
+    return len(pairs), _digest(pairs)
+
+
+def _dm_splits_stamp(rdb) -> tuple:
+    """(record count, newest `splits.read_at`, total split-row count, digest of every record's rows + status) — ONE
+    projected find on `si_share_basis`. The row count and digest also catch a split row written into an existing
+    record without a newer `read_at` (nit, 2026-12-25). Raises when the store cannot be read."""
+    read_ats, rows_n, recs = [], 0, []
+    for d in rdb["si_share_basis"].find({}, DM_SPLITS_STAMP_PROJ):
+        if not isinstance(d, dict):
+            continue
+        sp = d.get("splits") if isinstance(d.get("splits"), dict) else {}
+        rows = sp.get("rows")
+        rows_n += len(rows) if isinstance(rows, list) else 0
+        if sp.get("read_at") is not None:
+            read_ats.append(sp["read_at"])
+        recs.append([str(d.get("_id") or "").upper(), sp.get("status"), rows, sp.get("read_at")])
+    recs.sort(key=lambda r: r[0])
+    newest = max(read_ats, key=lambda v: (type(v).__name__, v)) if read_ats else None
+    return len(recs), _stamp(newest), rows_n, _digest(recs)
+
+
+def _dm_read_bill(rdb) -> tuple:
+    """(bill | None, failed: bool) — `sepa.bills.read_stored(rdb)`, the reader of the memo key AND the build (the key
+    reads first, so a bill stored in between leaves the memo keyed by the older stamp: the next read rebuilds)."""
+    from sepa import bills as BL
+    try:
+        return BL.read_stored(rdb), False
+    except Exception:                                               # noqa: BLE001 — recorded in the ReadLog
+        return None, True
+
+
+def _dm_bill_stamp(bill) -> Optional[str]:
+    """The stored bill as read (series, observations, covered-to day, read stamp, source); None = not loaded."""
+    if bill is None:
+        return None
+    return _digest([bill.series, [[d, v] for d, v in bill.observations], bill.covered_to, bill.read_at, bill.source])
+
+
+def _dm_v2_key(rdb, now: datetime) -> Optional[tuple]:
+    """The v2 memo key beside the scan id (re-keyed 2026-12-25): the house calendar's last session at `now` (the engine's
+    own `sepa.dual_momentum.last_session`), the closed-bar stamp (`_dm_closed_stamp`), the splits stamp
+    (`_dm_splits_stamp`) and the bill stamp (`_dm_bill_stamp` of `_dm_read_bill`). Every stamp is read BEFORE the
+    build, so a store write in between leaves the memo under the older key and the next read rebuilds. The judge
+    counts only CLOSED bars, so an intraday rewrite of an unfinished bar keeps the key; a bar that becomes closed, a new
+    session, a split row or a new bill changes it. No time limit: none exists for this memo. None = a stamp could not
+    be read (or no session is on the calendar): nothing is served from, or kept in, the memo."""
+    from sepa import dual_momentum as DM
+    bill, bill_failed = _dm_read_bill(rdb)
+    if bill_failed:
+        return None
+    try:
+        session = DM.last_session(now)
+        if session is None:
+            return None
+        closed = _dm_closed_stamp(rdb)
+        splits = _dm_splits_stamp(rdb)
+        bill_st = _dm_bill_stamp(bill)
+    except Exception:                                               # noqa: BLE001 — recorded in the ReadLog
+        return None
+    return session.isoformat(), closed, splits, bill_st
+
+
 def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) -> dict:
     source = {"board": "dual_momentum", "sub": None, "side": None,
               "collections": ["scan_runs", "candidate_snapshots", "price_cache", "company_names_cache"],
@@ -553,8 +682,12 @@ def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) ->
     run_id = str(run["_id"])
     version = _dm_version()                                         # DM_V2_ON, read on every call
     memo = _DM_MEMO.get("entry")
-    if not (isinstance(memo, dict) and memo.get("run_id") == run_id and memo.get("version", "v1") == version):
-        _DM_MEMO.clear()                                            # a new scan id (or a flag flip) drops the entry
+    v2_key = _dm_v2_key(rdb, now) if version == "v2" else None    # v1: keyed by scan id + version only, unchanged
+    hit = isinstance(memo, dict) and memo.get("run_id") == run_id and memo.get("version", "v1") == version
+    if hit and version == "v2":
+        hit = v2_key is not None and memo.get("key") == v2_key
+    if not hit:
+        _DM_MEMO.clear()                                            # a new scan id, flag flip, session or stamp drops it
         snaps = rdb["candidate_snapshots"].find({"scan_run_id": run["_id"]}, DM_SNAP_PROJ)
         if not snaps:
             if body is not None:
@@ -562,8 +695,11 @@ def _read_dual_momentum(rdb, now: datetime, limit: int, body: Optional[dict]) ->
             return _result("no_data", data=empty_data(), source=source, notes=[DM_NO_ROWS, DM_MEASURED],
                            null_reasons={"data.rows": DM_NO_ROWS})
         memo = {"run_id": run_id, "version": version, "result": _dm_compute(rdb, run, snaps, now, version)}
+        if version == "v2":
+            memo["key"] = v2_key
         if not (memo["result"]["read_failed_n"] or memo["result"]["spy_read_failed"]
-                or memo["result"].get("bill_read_failed") or memo["result"].get("splits_read_failed")):
+                or memo["result"].get("bill_read_failed") or memo["result"].get("splits_read_failed")
+                or (version == "v2" and v2_key is None)):
             _DM_MEMO["entry"] = memo                                # a failed read is never kept as a clean answer
     r = memo["result"]
     stamp = f"{run_id}|{r['computed_at']}"

@@ -516,3 +516,49 @@ Research. Unmeasured. No proven edge. Two new names in the **existing** `list_bo
 - Read-only guards, HTTP limits and the tool count are unchanged. No Massive module is loaded by these reads (a test
   runs them in a fresh process and compares `sys.modules`). Tests: `backend/tests/test_mcp_antonacci.py`.
 - Deploy is HIS step. **ChatGPT must refresh the connector** to see the two new board names.
+
+---
+
+## 11. 2026-12-25: Dual Momentum v2 memo and fail-closed coverage (R2, package P2_dm_memo_r2)
+
+Research. Unmeasured. Only while `DM_V2_ON` is on (False). Strict SEPA 8/8, the Gajjala lane, broker and risk code
+are untouched.
+
+- **Memo key.** The v2 `dual_momentum` memo was keyed by the scan id and version only, so a new session or a split
+  row stored after the first read was not seen until a new scan. v2 now also keys on the house calendar's last
+  session at the call's `now` (`sepa.dual_momentum.last_session`, the engine's own reader), the newest
+  `price_cache.cached_at`, and the `si_share_basis` record count + newest `splits.read_at` (`lists._dm_v2_key`). No
+  time limit was added (none exists for this memo). A stamp that cannot be read = nothing served from, or kept in,
+  the memo. **v1's memo is unchanged.**
+- **Missing coverage never promotes a name (fail closed).** The one shared judge (`sepa.eligibility.judge`) blocks:
+  no house session given → `session_not_read` (tag "last session not checked"); no splits read (no reader, or the
+  read failed) → `splits_not_read` (tag "splits not read"); a per-name `split_record` that is not `on_file` (the name
+  was never looked up in `si_share_basis`, or its lookup failed) → `splits_not_read`. Before this, the last two were a
+  tag on an otherwise eligible name. A caller that passes no per-name record is blocked too (refix below; it was the
+  tag "split lookup not checked" with no block).
+- **The record comes from the one reader.** `sepa.dual_momentum.read_splits` (one find on `si_share_basis`) now
+  returns the rows exactly as before plus `records` per asked name: `on_file` (a good splits read held, rows or none),
+  `never_looked_up`, `lookup_failed` (the store's own status rule, `short_interest.share_basis.GOOD_STATUSES`). The
+  page, Chart Maps and this server pass it; the Antonacci build does not yet (it reads
+  `sepa.short_term.build.load_splits`), so its names carry "split lookup not checked".
+- Measured 2026-12-25 (read-only): of the 2,105 names of the latest scan run, 684 have no `si_share_basis` record
+  (never looked up) and are now blocked under v2; Antonacci's 750 mapped stocks: 160 with no record. Script:
+  `backend/scripts/split_coverage_probe.py` (read-only finds, prints the counts; the run line is in its docstring;
+  re-run 2026-12-25 gave the same 684 / 160).
+- Tests: `backend/tests/test_r2_coverage_2026_12_25.py`.
+- **Refix 2026-12-25 (review round): no per-name record = blocked.** The "split lookup not checked" tag above was a
+  hole: the Antonacci build passed no record, so its 160 never-looked-up stocks could still be eligible and reach the
+  `antonacci` board here. The judge now blocks (`splits_not_read`, tags "splits not read" + "split lookup not
+  checked") any name with no record. The record is accepted two ways, both minted by `read_splits` only: the facts
+  key `split_record`, or the rows themselves: `read_splits` now keys EVERY asked name with a
+  `sepa.eligibility.SplitRows` list (its rows, `[]` = none on file) carrying that name's record, so a caller that
+  copies `reader(syms).get(sym, [])` into facts "splits" (the Antonacci build's shape) carries it without a new
+  fact. A plain list (`sepa.short_term.build.load_splits`, a test's `{}`) carries none. Until the Antonacci build's
+  default reader is switched to `sepa.dual_momentum.read_splits` (`sepa/antonacci/build.py` `default_readers`, not in
+  this package), **every Antonacci stock is blocked `splits_not_read`**: fail closed, never a pass. An explicit
+  `split_record` fact wins over the rows' record.
+- **Refix 2026-12-25 (final round): the Antonacci build's default splits reader is now
+  `sepa.dual_momentum.read_splits`** (`sepa/antonacci/build.py` `default_readers`; still one read-only find). Names
+  with a record on file are judged as before; a name never looked up (160 of 750 on the last probe) stays blocked
+  `splits_not_read`; a failed read blocks every name. Tests: `backend/tests/test_antonacci_build.py`
+  (`test_default_splits_reader_*`).

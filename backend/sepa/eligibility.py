@@ -22,13 +22,25 @@ BLOCKING CODES
   liquidity    50-day average dollar volume under the SST-F5 floor, from the same frame (`sepa.adr.liquidity_check`).
                Under 50 bars = unknown, never illiquid
   missing_leg  facts "legs" given (the blended rank) and any of the four LOOKBACKS returns missing
+  session_not_read   FAIL CLOSED (R2, 2026-12-25): facts "session" not supplied (or None). Without the house calendar's
+               last session the `history` check cannot see a stale frame, so the name can never be eligible
+  splits_not_read    FAIL CLOSED (R2, 2026-12-25): facts "splits" not supplied (or None: the read failed, or the caller
+               has no reader), OR facts "split_record" not supplied, OR supplied and not SPLIT_RECORD_ON_FILE (the
+               name was never looked up in `si_share_basis`, or its lookup failed). Without a splits read the `split`
+               check cannot see an unadjusted split, so the name can never be eligible. Refix 2026-12-25: a caller
+               that passes no "split_record" is BLOCKED too (it was a tag): the judge cannot tell a name never looked
+               up from one looked up and clean, so only the per-name record of `sepa.dual_momentum.read_splits`
+               (`SplitsOnFile.records`, or the `SplitRows` it keys every asked name with) lets a name through.
+               Tags: "splits not read" + "split lookup not checked"
 
 AS-OF. `at` (None = now; a `date` = 23:59:59 ET, `sepa.deal_status.as_moment`). Every bar dated after the ET day of
 `at` is cut before any check; a filing accepted after `at` is invisible. `frame` must already be CLOSED bars
 (`sepa.short_term.bars.closed`). A facts "session" after the as-of day is refused (ValueError): it would be look-ahead.
 
-FACTS (all optional): session (the last completed session), splits (si_share_basis rows; absent = tag "splits not
-read"), legs ({return_1m, return_3m, return_6m, return_12m}), bill, spy (declare an input: None = unknown),
+FACTS: session (the last completed session; REQUIRED, absent = blocked session_not_read), splits (si_share_basis
+rows of this name, [] = none on file; REQUIRED, absent = blocked splits_not_read + tag "splits not read"), split_record
+(one of SPLIT_RECORDS, from `sepa.dual_momentum.read_splits`: was this name looked up at all; REQUIRED, absent =
+blocked splits_not_read), legs ({return_1m, return_3m, return_6m, return_12m}), bill, spy (declare an input: None = unknown),
 deals_doc (an injected reviewed file: tests and studies).
 
 No fetch, no database, no write. `sepa.short_term` is imported inside the functions only, so importing this module
@@ -59,7 +71,9 @@ SPLIT = "split"
 HISTORY = "history"
 LIQUIDITY = "liquidity"
 MISSING_LEG = "missing_leg"
-CODES = (ETF, DEAL, TRIPWIRE, SPLIT, HISTORY, LIQUIDITY, MISSING_LEG)
+SESSION_NOT_READ = "session_not_read"            # fail closed: no house-calendar session supplied (R2, 2026-12-25)
+SPLITS_NOT_READ = "splits_not_read"              # fail closed: no splits read, or this name never looked up (R2)
+CODES = (ETF, DEAL, TRIPWIRE, SPLIT, HISTORY, LIQUIDITY, MISSING_LEG, SESSION_NOT_READ, SPLITS_NOT_READ)
 
 # reasons of a status that is not `blocked`
 NO_FRAME = M.R_NO_FRAME
@@ -70,6 +84,27 @@ DEAL_NOT_CHECKED = "deal_not_checked"
 DEAL_NOT_CHECKED_TAG = DS.TEXT[DS.NOT_CHECKED]  # "deal not checked"
 SPLITS_NOT_READ_TAG = "splits not read"
 SESSION_NOT_CHECKED_TAG = "last session not checked"
+SPLIT_RECORD_NOT_GIVEN_TAG = "split lookup not checked"      # with a block since the 12-25 refix
+
+# facts "split_record": what `si_share_basis` holds for this ONE name (`sepa.dual_momentum.read_splits` records)
+SPLIT_RECORD_ON_FILE = "on_file"                 # a good splits read is stored (rows or none)
+SPLIT_RECORD_NONE = "never_looked_up"            # no record, or a record with no splits read
+SPLIT_RECORD_FAILED = "lookup_failed"            # a record whose splits read never succeeded
+SPLIT_RECORDS = (SPLIT_RECORD_ON_FILE, SPLIT_RECORD_NONE, SPLIT_RECORD_FAILED)
+SPLIT_RECORD_TEXT = {SPLIT_RECORD_NONE: "this name was never looked up for splits on file",
+                     SPLIT_RECORD_FAILED: "the splits lookup on file for this name failed"}
+SPLIT_RECORD_NOT_GIVEN_TEXT = "no per-name splits lookup record given: never-looked-up cannot be told from clean"
+
+
+class SplitRows(list):
+    """One name's split rows WITH its per-name record (`split_record`, one of SPLIT_RECORDS). Minted only by
+    `sepa.dual_momentum.read_splits`, which keys EVERY asked name, so a caller that hands the judge facts
+    "splits" = `reader(syms).get(sym, [])` carries the record without passing facts "split_record" (refix 2026-12-25:
+    the Antonacci build's facts shape). A plain list carries no record: blocked splits_not_read."""
+
+    def __init__(self, rows=(), split_record: Optional[str] = None):
+        super().__init__(rows)
+        self.split_record = split_record
 
 DEAL_BLOCKS = (DS.PENDING_TARGET, DS.COMPLETED)
 
@@ -206,6 +241,29 @@ def _legs(facts: Mapping[str, Any]) -> dict:
     return _check(bool(miss), True, ("missing: " + ", ".join(miss)) if miss else None, applies=True, missing=miss)
 
 
+def _session_cover(session: Optional[date]) -> dict:
+    miss = session is None
+    return _check(miss, True, "no last session supplied: a stale frame cannot be seen" if miss else None,
+                  supplied=not miss)
+
+
+def _splits_cover(facts: Mapping[str, Any]) -> dict:
+    rows = facts.get("splits")
+    read = rows is not None
+    given = "split_record" in facts
+    rec = facts.get("split_record") if given else None
+    if not given and isinstance(rows, SplitRows):                # the record rides with the rows (`read_splits`)
+        given, rec = True, rows.split_record
+    if not read:
+        return _check(True, True, "splits on file not read", splits_read=False, record=rec, record_given=given)
+    if not given:
+        return _check(True, True, SPLIT_RECORD_NOT_GIVEN_TEXT, splits_read=True, record=None, record_given=False)
+    if rec != SPLIT_RECORD_ON_FILE:
+        text = SPLIT_RECORD_TEXT.get(rec, f"split lookup status not known: {rec!r}")
+        return _check(True, True, text, splits_read=True, record=rec, record_given=True)
+    return _check(False, True, None, splits_read=True, record=rec, record_given=True)
+
+
 # ── the answer ────────────────────────────────────────────────────────────────────────────────────────────────────
 def judge(symbol: str, frame, facts: Optional[Mapping[str, Any]], at) -> dict:
     """The shared eligibility answer for one name as of `at`. See the module text for the rule."""
@@ -235,13 +293,17 @@ def judge(symbol: str, frame, facts: Optional[Mapping[str, Any]], at) -> dict:
             tags.append(checks[TRIPWIRE]["text"])
     checks[SPLIT] = _split(df, fx)
     tags.extend(checks[SPLIT].pop("tags", []))
-    if "splits" not in fx:
-        tags.append(SPLITS_NOT_READ_TAG)
     checks[HISTORY] = _history(df, session)
-    if session is None and df is not None:
-        tags.append(SESSION_NOT_CHECKED_TAG)
     checks[LIQUIDITY] = _liquidity(df)
     checks[MISSING_LEG] = _legs(fx)
+    checks[SESSION_NOT_READ] = _session_cover(session)
+    if checks[SESSION_NOT_READ]["blocks"]:
+        tags.append(SESSION_NOT_CHECKED_TAG)
+    checks[SPLITS_NOT_READ] = _splits_cover(fx)
+    if checks[SPLITS_NOT_READ]["blocks"]:
+        tags.append(SPLITS_NOT_READ_TAG)
+        if checks[SPLITS_NOT_READ]["splits_read"] and not checks[SPLITS_NOT_READ]["record_given"]:
+            tags.append(SPLIT_RECORD_NOT_GIVEN_TAG)
 
     blocking = [c for c in CODES if checks[c]["blocks"]]
     missing = []
@@ -266,4 +328,6 @@ def judge(symbol: str, frame, facts: Optional[Mapping[str, Any]], at) -> dict:
 __all__ = ["judge", "STATUSES", "BLOCKED", "UNKNOWN", "NEEDS_DEAL_CHECK", "ELIGIBLE", "CODES", "ETF", "DEAL",
            "TRIPWIRE", "SPLIT", "HISTORY", "LIQUIDITY", "MISSING_LEG", "NO_FRAME", "BILL_NOT_LOADED",
            "SPY_NOT_KNOWN", "DEAL_NOT_CHECKED", "DEAL_NOT_CHECKED_TAG", "SPLITS_NOT_READ_TAG",
-           "SESSION_NOT_CHECKED_TAG", "DEAL_BLOCKS"]
+           "SESSION_NOT_CHECKED_TAG", "DEAL_BLOCKS", "SESSION_NOT_READ", "SPLITS_NOT_READ",
+           "SPLIT_RECORD_NOT_GIVEN_TAG", "SPLIT_RECORD_ON_FILE", "SPLIT_RECORD_NONE", "SPLIT_RECORD_FAILED",
+           "SPLIT_RECORDS", "SPLIT_RECORD_NOT_GIVEN_TEXT", "SplitRows"]
