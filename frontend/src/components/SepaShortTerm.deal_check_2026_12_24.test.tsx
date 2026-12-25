@@ -3,7 +3,7 @@
  * on file (fixture key `needs_deal_check`): CART SST-5W and MOD SST-PP were Ready on geometry; nobody checked them, so
  * they are Watch rows flagged `needs_deal_check`, drawn on the page face in their own fold. CART SST-MO is Watch on its
  * own geometry (stop already hit) and stays in Watch. Negative cases marked N. */
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FX from './__fixtures__/sst_2026_12_24.json';
@@ -95,11 +95,14 @@ describe('the fold on the page', () => {
       expect(row.textContent).toContain('deal not checked');
     }
   });
-  it('N: a flagged row is drawn once, never in the Watch or Ready group', async () => {
+  it('N: a flagged row is drawn once, never in a fold or the Ready group', async () => {
     await mount();
+    // 2026-12-25: there is no open Watch group any more; CART SST-MO (stop already hit) sits in the closed Failed fold.
+    for (const b of screen.queryAllByTestId(/^sst-fold-toggle-/)) fireEvent.click(b);
+    await flush();
     expect(screen.getAllByTestId('sst-row-SST-5W-CART')).toHaveLength(1);
-    expect(within(screen.getByTestId('sst-group-1-watch')).queryByTestId('sst-row-SST-5W-CART')).toBeNull();
-    expect(within(screen.getByTestId('sst-group-1-watch')).getByTestId('sst-row-SST-MO-CART')).toBeTruthy();
+    expect(within(screen.getByTestId('sst-folds-1')).queryByTestId('sst-row-SST-5W-CART')).toBeNull();
+    expect(within(screen.getByTestId('sst-fold-1-failed')).getByTestId('sst-row-SST-MO-CART')).toBeTruthy();
     expect(within(screen.getByTestId('sst-group-2-ready')).queryByTestId('sst-row-SST-PP-MOD')).toBeNull();
   });
   it('N: a section with nothing flagged draws no fold', async () => {

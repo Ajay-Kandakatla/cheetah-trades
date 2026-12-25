@@ -97,7 +97,10 @@ export const SWITCH_VERB: Record<SwitchId, string> = {
 
 // ── served shapes (loose: the API is the source of truth) ─────────────────────────────────────────────────────
 export type Cap = { code: string; text: string };
-export type Cross = { state?: string | null; first_cross?: string | null; sessions_ago?: number | null } | null;
+export type Cross = {
+  state?: string | null; first_cross?: string | null; sessions_ago?: number | null; lost_since_on?: string | null;
+  holds_failed_breakout?: Record<string, unknown> | null;
+} | null;
 /** An earlier break of the same rule that failed (backend `cross.read_all`). History only: it never sets the state. */
 export type SstPrior = {
   rule?: string | null; pivot?: number | null; stop?: number | null; window_end?: string | null;
@@ -132,6 +135,8 @@ export type SstRow = {
   caps?: Cap[];
   also_in?: string[];
   market_only_block?: boolean;
+  /** The state with ONLY the market cap lifted (backend `filters.cap`); read for the market-blocked list, never printed. */
+  state_uncapped?: RowState | string | null;
   deal?: { status?: string; row_text?: string | null; evidence_url?: string | null; check?: string | null; kind?: string | null } | null;
   /** [his answer 4, 2026-12-24] Nobody checked this name for a deal: Watch, drawn in the "Needs a deal check" fold. */
   needs_deal_check?: boolean;
@@ -286,6 +291,128 @@ export const NEEDS_DEAL_CHECK_LINE = 'nobody has checked these for a pending dea
 export function needsDealCheck(s: SstSection): SstRow[] {
   if (isPoolSection(s)) return [];
   return [...s.buy_ready, ...s.ready, ...s.watch].filter((r) => r.needs_deal_check === true);
+}
+
+// ── the page's folds [his ask 2026-12-25: "500+ is a big number … hoping the list is more tighter"] ───────────────
+/* The PAGE is tightened, not the rules (Common Watch spec §1.10). Each row of sections 1–3 has ONE home, the first
+ * that fits, tested on served fields and cap codes only (never the reason text, never a re-derived number):
+ *   needs_deal_check flag → "Needs a deal check" (the open fold of his answer 4, unchanged)
+ *   a deal cap code      → Deal
+ *   only the market holds it (`market_only_block`, or `state_uncapped` Ready / Buy-ready while the row is not) →
+ *                          the closed one-line "Market-blocked" list
+ *   cross failed         → Failed    (`cross.state` stop_broken / crossed_and_lost / touched, `lost_since_on`,
+ *                                     `holds_failed_breakout`)
+ *   F2                   → Extended
+ *   F6_*                 → Wide risk
+ *   `cross.sessions_ago` over the rule's own served `recent_breakout_max_sessions` → Stale
+ *   served Buy-ready / Ready, no market correction, no blocking code → Buy-ready / Ready (the open list)
+ *   served Forming, or F4 / split → Forming
+ *   anything else        → Other (a row with no fold code is never Ready)
+ * The codes are the backend's (`filters.py` C_*); the list order is the spec's. Every fold is closed by default and
+ * a fold with no row draws nothing. */
+export type SstFoldKey = 'deal' | 'failed' | 'extended' | 'wide_risk' | 'stale' | 'forming' | 'other';
+export type SstHome = 'buy_ready' | 'ready' | 'market' | 'needs_deal_check' | SstFoldKey;
+export const FOLD_ORDER: SstFoldKey[] = ['deal', 'failed', 'extended', 'wide_risk', 'stale', 'forming', 'other'];
+export const FOLD_WORDS: Record<SstFoldKey, string> = {
+  deal: 'Deal', failed: 'Failed', extended: 'Extended', wide_risk: 'Wide risk', stale: 'Stale', forming: 'Forming',
+  other: 'Other',
+};
+/** Backend cap codes (sepa/short_term/filters.py). A pending / contested / suspect / completed deal and the tripwire;
+ *  `F1_not_checked` is NOT here: an unchecked row is "Needs a deal check" when nothing else holds it. */
+export const DEAL_FOLD_CODES = ['F1', 'F1_contested', 'F1_suspect', 'F1_tripwire', 'F1_stock', 'F1_mixed', 'F1_completed'];
+export const EXTENDED_CODE = 'F2';
+export const WIDE_RISK_CODES = ['F6_stop', 'F6_no_stop', 'F6_spread'];
+export const FALLING_200_CODE = 'F4';
+export const SPLIT_CODE = 'split';
+export const MARKET_CODE = 'REGIME';
+export const NOT_CHECKED_CODE = 'F1_not_checked';
+/** backend sepa/short_term/cross.py STOP_BROKEN, CROSSED_AND_LOST, TOUCHED */
+export const FAILED_CROSS_STATES = ['stop_broken', 'crossed_and_lost', 'touched'];
+export const STALE_PARAM = 'recent_breakout_max_sessions';
+export const STATE_RULE = 'SST-STATE';
+export const MARKET_TITLE = 'Market-blocked';
+export const MARKET_LINE = 'only the market holds these: technically ready, market in correction';
+export const FOLDED_TITLE = 'Folded';
+
+/** The rule's own served `recent_breakout_max_sessions`, else the shared SST-STATE one; null when not served (then no
+ *  row is called Stale). */
+export function staleMaxOf(rule: string, rules: SstRules | null): number | null {
+  const pick = (id: string) => num(rules?.rules.find((x) => x.id === id)?.params?.[STALE_PARAM]?.value);
+  return pick(rule.split('@')[0]) ?? pick(STATE_RULE);
+}
+
+const codesOf = (row: SstRow): Set<string> => new Set((row.caps ?? []).map((c) => c?.code).filter((c): c is string => typeof c === 'string'));
+
+/** Does only the market hold this row? The served flag, or the served uncapped state is Ready / Buy-ready while the
+ *  row is not (or the market is in correction). */
+export function marketOnly(row: SstRow, regime: SstRegime | null): boolean {
+  if (row.market_only_block === true) return true;
+  const un = row.state_uncapped;
+  return !!un && ELIGIBLE.includes(un as RowState) && (!ELIGIBLE.includes(row.state) || regime?.state === 'correction');
+}
+
+export function crossFailed(row: SstRow): boolean {
+  const cx = row.cross;
+  if (!cx) return false;
+  return FAILED_CROSS_STATES.includes(String(cx.state)) || !!cx.lost_since_on || !!cx.holds_failed_breakout;
+}
+
+/** The one home of a row of sections 1–3 (see the table above). */
+export function sstHome(row: SstRow, regime: SstRegime | null, staleMax: number | null): SstHome {
+  const codes = codesOf(row);
+  if (row.needs_deal_check === true) return 'needs_deal_check';
+  if (DEAL_FOLD_CODES.some((c) => codes.has(c))) return 'deal';
+  if (marketOnly(row, regime)) return 'market';
+  if (crossFailed(row)) return 'failed';
+  if (codes.has(EXTENDED_CODE)) return 'extended';
+  if (WIDE_RISK_CODES.some((c) => codes.has(c))) return 'wide_risk';
+  const ago = num(row.cross?.sessions_ago);
+  if (ago != null && staleMax != null && ago > staleMax) return 'stale';
+  if (ELIGIBLE.includes(row.state) && regime?.state !== 'correction'
+      && ![MARKET_CODE, FALLING_200_CODE, NOT_CHECKED_CODE].some((c) => codes.has(c))
+      && !(row.state === 'buy_ready' && codes.has(SPLIT_CODE))) return row.state as 'buy_ready' | 'ready';
+  if (row.state === 'forming' || codes.has(FALLING_200_CODE) || codes.has(SPLIT_CODE)) return 'forming';
+  return 'other';
+}
+
+export type SstPage = {
+  buy_ready: SstRow[]; ready: SstRow[]; market: SstRow[]; needs_deal_check: SstRow[];
+  folds: { key: SstFoldKey; rows: SstRow[] }[];
+  folded_n: number;
+};
+/** A pattern section laid out for the page: the open list, the market-blocked list, the deal-check fold, and the
+ *  folds by reason (only those with rows, in FOLD_ORDER). Served order is kept inside each. A pool section has none. */
+export function sectionPage(s: SstSection, regime: SstRegime | null, rules: SstRules | null): SstPage {
+  const out: SstPage = { buy_ready: [], ready: [], market: [], needs_deal_check: [], folds: [], folded_n: 0 };
+  if (isPoolSection(s)) return out;
+  const by = new Map<SstFoldKey, SstRow[]>();
+  for (const st of PATTERN_STATES) for (const r of s[st] ?? []) {
+    const h = sstHome(r, regime, staleMaxOf(r.rule, rules));
+    if (h === 'buy_ready' || h === 'ready' || h === 'market' || h === 'needs_deal_check') out[h].push(r);
+    else by.set(h, [...(by.get(h) ?? []), r]);
+  }
+  out.folds = FOLD_ORDER.filter((k) => (by.get(k) ?? []).length > 0).map((k) => ({ key: k, rows: by.get(k)! }));
+  out.folded_n = out.folds.reduce((n, f) => n + f.rows.length, 0);
+  return out;
+}
+
+/** The page headline: rows (not names) open as Buy-ready / Ready vs folded, over sections 1–3. */
+export function headlineCounts(reply: SstReply, rules: SstRules | null) {
+  const c = { buy_ready: 0, ready: 0, market: 0, needs_deal_check: 0, by_reason: 0 };
+  for (const s of reply.sections) {
+    if (isPoolSection(s)) continue;
+    const p = sectionPage(s, reply.regime, rules);
+    c.buy_ready += p.buy_ready.length; c.ready += p.ready.length; c.market += p.market.length;
+    c.needs_deal_check += p.needs_deal_check.length; c.by_reason += p.folded_n;
+  }
+  return { ...c, folded: c.market + c.by_reason };
+}
+/** "Rows: 0 Buy-ready · 3 Ready · 2 need a deal check · 13 folded (1 market-blocked · 12 by reason)". The deal-check
+ *  fold is on the page face, so it is counted apart from the folded rows. */
+export function headlineText(c: ReturnType<typeof headlineCounts>): string {
+  const parts = [c.market ? `${c.market} market-blocked` : '', c.by_reason ? `${c.by_reason} by reason` : ''].filter(Boolean);
+  const needs = c.needs_deal_check ? ` · ${c.needs_deal_check} need a deal check` : '';
+  return `Rows: ${c.buy_ready} Buy-ready · ${c.ready} Ready${needs} · ${c.folded} folded${parts.length ? ` (${parts.join(' · ')})` : ''}`;
 }
 
 export const money = (x: unknown): string => { const v = num(x); return v == null ? '—' : `$${v.toFixed(2)}`; };

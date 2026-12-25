@@ -55,6 +55,10 @@ const flush = () => act(async () => { for (let i = 0; i < 4; i++) await new Prom
 async function mount() {
   render(<MemoryRouter initialEntries={['/sepa?view=short_term']}><SepaShortTerm /></MemoryRouter>);
   await flush();
+  await screen.findByTestId('sst-section-3');
+  // 2026-12-25 [his ask "hoping the list is more tighter"]: Watch rows sit in closed folds; open every one.
+  for (const b of screen.queryAllByTestId(/^sst-fold-toggle-/)) fireEvent.click(b);
+  await flush();
   await screen.findByTestId('sst-row-SST-CH-MID-CXW');
 }
 
@@ -75,7 +79,7 @@ describe('earlier failed breakouts on the row', () => {
     expect(row.getAttribute('data-state')).toBe('watch');
     expect(within(row).queryByTestId('sst-ready-line')).toBeNull();
     expect(within(row).queryByTestId('sst-limits')).toBeNull();
-    expect(row.parentElement!.closest('[data-testid="sst-group-3-watch"]')).toBeTruthy();
+    expect(row.parentElement!.closest('[data-testid="sst-fold-3-failed"]')).toBeTruthy();
   });
   it('N: a row with no history has no history line', async () => {
     await mount();

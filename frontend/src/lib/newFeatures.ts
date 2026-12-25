@@ -1303,6 +1303,21 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-24',
     route: '/sepa?view=short_term',
   },
+  // SEPA Short Term page folds + per-rule charts (Ajay 2026-12-24/25, verbatim in the labels). Branch
+  // feat/antonacci-2026-12-24, review round P4/P6. FE SepaShortTerm.tsx, SstChartToggle.tsx, SstRuleChart.tsx;
+  // BE sepa/short_term/charts.py + GET /sepa/short-term/chart/{rule}/{symbol}. Docs short_term_view.md, short_term_charts.md.
+  {
+    id: 'sepa-short-term-folds-2026-12-25',
+    label: "📐 SEPA Short Term is tighter — you said: “500+ is a big number … hoping the list is more tighter”. Each section now shows Buy-ready and Ready first; the names held back only by the market sit in one closed list, one line each; every other row is folded under a count by reason (deal, failed, extended, wide risk, stale, forming). Rules are unchanged — only the page. A dated SEC deal check now shows its day on the row. Research view only. Not advice.",
+    addedAt: '2026-12-25',
+    route: '/sepa?view=short_term',
+  },
+  {
+    id: 'sepa-short-term-rule-charts-2026-12-25',
+    label: "📈 SEPA Short Term rows open their own chart — you said: “Can you also update the charts in Minervini's too please?” and “each strategy only have the required EMAs”. Tap chart on a row: 5-week rows draw weekly candles, monthly rows monthly candles, the rest daily; an unfinished week or month is hollow and never a signal. Lines are your picks only: 20 and 50 (his post-breakout warning lines) plus the 200 on 5W/MO/PP/cheats, the 50 from the start on the low cheat, 50/150/200 on the screens, 35 (ours) + 50/150/200 on Broken Trend. Pivot and stop equal the row's. Not advice.",
+    addedAt: '2026-12-25',
+    route: '/sepa?view=short_term',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

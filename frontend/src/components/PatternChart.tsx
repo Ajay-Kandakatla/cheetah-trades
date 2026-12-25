@@ -165,8 +165,43 @@ const ctxGutterTone = (kind: string): 'zone_demand' | 'zone_supply' | null =>
   kind === 'board_demand' || kind === 'demand' ? 'zone_demand'
     : kind === 'board_supply' || kind === 'supply' ? 'zone_supply' : null;
 
+/** 📐 2026-12-25 (SEPA Short Term rule charts, Ajay: "I am hoping our app charts can also show this detailed"): an OPT-IN
+ *  layer of dated shapes, all by bar index into `tile.bars`. It holds no strategy, length or rule — the caller passes
+ *  what its server served. Absent → every render is byte-identical (SstRuleChart.test.tsx pins it).
+ *  - `hollow`: bars drawn hollow (an unfinished week or month — never a signal).
+ *  - `spans`: a dated box (`base`, with lo/hi when served), a full-height column (`window`), or a thin top strip.
+ *  - `segs`: a level from bar i0 to bar i1 with no gutter label (an earlier pivot).
+ *  - `marks`: a glyph on a bar, above or below it (▲ △ ✕ ○ ■ or a short text).
+ *  - `barLabels`: a short text over a bar (a week's or month's range).
+ *  - `colors`: a stroke colour per curve LABEL, used for the curve and its right-edge label.
+ *  - `aria`: the svg's label (default "SYM daily chart, N bars"). */
+export type PcSpan = {
+  i0: number; i1: number; kind: 'base' | 'window' | 'strip'; lo?: number | null; hi?: number | null;
+  label?: string; color?: string; title?: string;
+};
+export type PcSeg = { i0: number; i1: number; price: number; color: string; dash?: string; title?: string };
+export type PcMarkShape = 'up' | 'up_old' | 'x' | 'lost' | 'stop' | 'text';
+export type PcMark = { i: number; shape: PcMarkShape; text?: string; title: string; place: 'above' | 'below'; color?: string };
+export type PcOverlay = {
+  hollow?: ReadonlyArray<number>;
+  spans?: ReadonlyArray<PcSpan>;
+  segs?: ReadonlyArray<PcSeg>;
+  marks?: ReadonlyArray<PcMark>;
+  barLabels?: ReadonlyArray<{ i: number; text: string }>;
+  colors?: Readonly<Record<string, string>>;
+  aria?: string;
+};
+/** The look of the opt-in shapes. Look values, MINE — not a rule. */
+export const PC_SPAN_BASE_OPACITY = 0.09;
+export const PC_SPAN_WINDOW_OPACITY = 0.13;
+export const PC_MARK_STEP = 9;
+const PC_MARK_COLOR: Record<PcMarkShape, string> = {
+  up: 'var(--positive, #22c55e)', up_old: 'var(--text-muted, #94a3b8)', x: 'var(--negative, #ef4444)',
+  lost: 'var(--negative, #ef4444)', stop: 'var(--negative, #ef4444)', text: 'var(--text-muted, #94a3b8)',
+};
+
 export const PatternChart = memo(function PatternChart(
-  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat }: {
+  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay }: {
     tile: CmTile; height?: number;
     /** 👀 The viewBox width (default PATTERN_CHART_VIEW_W). Gajjala's Watch passes its box's width / GGW_TEXT_SCALE so a
      *  full-width chart keeps its text and markers at their size (2026-11-16: "All the charts are shrinked too much"). */
@@ -231,6 +266,8 @@ export const PatternChart = memo(function PatternChart(
      *  right BEFORE the candles, pointer-events none. Needs the served `axis` (no axis -> nothing drawn). DISPLAY ONLY,
      *  UNMEASURED, READ-ONLY. Absent / null → byte-identical. */
     depthHeat?: DepthHeatInput | null;
+    /** 📐 2026-12-25 opt-in dated shapes (PcOverlay above). Absent / null → byte-identical. */
+    overlay?: PcOverlay | null;
   },
 ) {
   const location = useLocation();
@@ -357,8 +394,18 @@ export const PatternChart = memo(function PatternChart(
     const tone = ctxGutterTone(String(b.kind));
     if (tone) ctxGutters.push({ price: (b.lo + b.hi) / 2, label: b.gutter, tone, quiet: true });
   }
-  const labels = boldEmaLabels(lineLabels(
+  const labels0 = boldEmaLabels(lineLabels(
     [...(lines || []), ...curveLabels(layers.curves), ...ctxGutters], domain, H, PAD_Y, LABEL_FS), layers.curves, ema);
+  /* 📐 overlay.colors: a curve's right-edge label wears its curve's colour (matched on the label text curveLabels made). */
+  const ovColors = overlay?.colors;
+  const labels = ovColors ? (() => {
+    const byText = new Map<string, string>();
+    for (const l of curveLabels(layers.curves)) {
+      const c = (layers.curves || []).find((x) => l.label.startsWith(`${x.label} `) && ovColors[x.label]);
+      if (c) byText.set(l.label, ovColors[c.label]);
+    }
+    return labels0.map((l) => (byText.has(l.text) ? { ...l, color: byText.get(l.text)! } : l));
+  })() : labels0;
   const axis = priceTicks(domain, H, PAD_Y);
   // The gutter is sized from the labels it has to hold. Ajay 2026-08-19 sent a
   // META tile reading "overhead 553" and "support 527." — a fixed 62 units
@@ -402,6 +449,8 @@ export const PatternChart = memo(function PatternChart(
     }
   }
   const bold = ema === 'bold';
+  /* 📐 overlay.hollow: the bars drawn as outlines (an unfinished week / month). null without the prop. */
+  const hollowSet = overlay?.hollow?.length ? new Set(overlay.hollow) : null;
   const isBoldCurve = (c: CmCurve) => bold && (c.tone === 'ema9' || c.tone === 'ema21' || c.tone === 'vwap');
   const isCross = (m: CmMarker) => m.kind === 'ema_cross_up' || m.kind === 'ema_cross_dn';
   /** A curve's drawn runs — split on nulls (a gap is never joined through). */
@@ -678,7 +727,7 @@ export const PatternChart = memo(function PatternChart(
     'data-look': look === 'video' ? 'video' : undefined,
     style: look === 'video' ? VIDEO_PANEL_STYLE : undefined,
     onMouseMove: onMove, onMouseLeave: onLeave,
-    'aria-label': `${tile.symbol} daily chart, ${bars.length} bars`,
+    'aria-label': overlay?.aria || `${tile.symbol} daily chart, ${bars.length} bars`,
   };
   const svgLayers = (
         <>
@@ -873,6 +922,13 @@ export const PatternChart = memo(function PatternChart(
                   const x = sx(i);
                   const w = Math.max(bw * 0.64, 1.4);
                   const y = yV(v);
+                  if (hollowSet && hollowSet.has(i)) {
+                    return (
+                      <rect key={`vol-${b.t}-${i}`} className="pc-vol pc-vol-hollow" data-vol={v} data-hollow="1"
+                            x={x - w / 2} y={y} width={w} height={Math.max(pane.volBot - y, 0.6)}
+                            fill="none" stroke={fill} strokeWidth={0.9} />
+                    );
+                  }
                   return (
                     <rect key={`vol-${b.t}-${i}`} className="pc-vol" data-vol={v}
                           x={x - w / 2} y={y} width={w} height={Math.max(pane.volBot - y, 0.6)}
@@ -1057,6 +1113,62 @@ export const PatternChart = memo(function PatternChart(
             );
           })}
 
+          {/* 📐 overlay segments, marks and bar labels (2026-12-25): a level with dates, a glyph per event, a range per bar. */}
+          {overlay?.segs?.length ? overlay.segs.map((g, k) => {
+            if (!(g.i0 >= 0 && g.i1 >= g.i0 && g.i1 < bars.length) || !Number.isFinite(g.price)
+                || g.price < domain.lo || g.price > domain.hi) return null;
+            const y = yFor(g.price, domain, H, PAD_Y);
+            return (
+              <line key={`ovg-${k}`} className="pc-ov-seg" x1={sx(g.i0) - bw / 2} y1={y} x2={sx(g.i1) + bw / 2} y2={y}
+                    stroke={g.color} strokeWidth={1.1} strokeDasharray={g.dash} opacity={0.85}>
+                {g.title ? <title>{g.title}</title> : null}
+              </line>
+            );
+          }) : null}
+          {overlay?.barLabels?.length ? overlay.barLabels.map((bl, k) => {
+            const b = bars[bl.i];
+            if (!b) return null;
+            return (
+              <text key={`ovl-${k}`} className="pc-ov-barlabel" x={sx(bl.i)} y={Math.max(yFor(b.h, domain, H, PAD_Y) - 4, PAD_Y + 6)}
+                    fontSize="8" fontWeight={600} textAnchor="middle" fill="var(--ink, #e7e7e7)">{bl.text}</text>
+            );
+          }) : null}
+          {overlay?.marks?.length ? (() => {
+            const used = new Map<string, number>();
+            return overlay.marks.map((m, k) => {
+              const b = bars[m.i];
+              if (!b) return null;
+              const key = `${m.i}:${m.place}`;
+              const n = used.get(key) || 0;
+              used.set(key, n + 1);
+              const x = sx(m.i);
+              const off = 6 + n * PC_MARK_STEP;
+              const y = m.place === 'above' ? yFor(b.h, domain, H, PAD_Y) - off : yFor(b.l, domain, H, PAD_Y) + off;
+              const colour = m.color || PC_MARK_COLOR[m.shape] || PC_MARK_COLOR.text;
+              const r = 3.2;
+              let glyph: JSX.Element;
+              if (m.shape === 'up' || m.shape === 'up_old') {
+                glyph = <polygon points={`${x - r},${y + r} ${x + r},${y + r} ${x},${y - r}`}
+                                 fill={m.shape === 'up' ? colour : 'none'} stroke={colour} strokeWidth={1.1} />;
+              } else if (m.shape === 'x') {
+                glyph = <path d={`M${x - r},${y - r} L${x + r},${y + r} M${x + r},${y - r} L${x - r},${y + r}`}
+                              stroke={colour} strokeWidth={1.6} fill="none" />;
+              } else if (m.shape === 'lost') {
+                glyph = <circle cx={x} cy={y} r={r} fill="none" stroke={colour} strokeWidth={1.3} />;
+              } else if (m.shape === 'stop') {
+                glyph = <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill={colour} />;
+              } else {
+                glyph = <text x={x} y={y + 3} fontSize="8.5" fontWeight={700} textAnchor="middle" fill={colour}>{m.text || ''}</text>;
+              }
+              return (
+                <g key={`ovm-${k}`} className={`pc-ov-mark pc-ov-mark-${m.shape}`} data-mark-shape={m.shape} data-mark-i={m.i}>
+                  <title>{m.title}</title>
+                  {glyph}
+                </g>
+              );
+            });
+          })() : null}
+
           {/* 🌀 numbered AMD raid circles (2026-09-24) — one per drawn raid,
               the served mark inside (3·2 = a re-sweep of raid 3's base).
               Dashed = today, not closed; ? = beyond the edge now, not a raid.
@@ -1093,6 +1205,41 @@ export const PatternChart = memo(function PatternChart(
               </rect>
             );
           })}
+
+          {/* 📐 overlay spans (2026-12-25): dated boxes / columns / a top strip, under the curves and candles. */}
+          {overlay?.spans?.length ? (
+            <g className="pc-ov-spans">
+              {overlay.spans.map((sp, k) => {
+                if (!(sp.i0 >= 0 && sp.i1 >= sp.i0 && sp.i1 < bars.length)) return null;
+                const x0 = sx(sp.i0) - bw / 2;
+                const x1 = sx(sp.i1) + bw / 2;
+                const colour = sp.color || (sp.kind === 'window' ? 'var(--info, #38bdf8)' : 'var(--text-muted, #94a3b8)');
+                if (sp.kind === 'strip') {
+                  return (
+                    <g key={`ovs-${k}`} data-span-kind="strip">
+                      {sp.title || sp.label ? <title>{sp.title || sp.label}</title> : null}
+                      <rect x={x0} y={PAD_Y - 6} width={Math.max(x1 - x0, 1)} height={4} fill={colour} opacity={0.65} />
+                    </g>
+                  );
+                }
+                const boxed = sp.kind === 'base' && typeof sp.lo === 'number' && typeof sp.hi === 'number'
+                  && Number.isFinite(sp.lo) && Number.isFinite(sp.hi);
+                const yTop = boxed ? Math.max(yFor(sp.hi as number, domain, H, PAD_Y), PAD_Y) : PAD_Y;
+                const yBot = boxed ? Math.min(yFor(sp.lo as number, domain, H, PAD_Y), H - PAD_Y) : H - PAD_Y;
+                return (
+                  <g key={`ovs-${k}`} data-span-kind={sp.kind}>
+                    {sp.title || sp.label ? <title>{sp.title || sp.label}</title> : null}
+                    <rect x={x0} y={yTop} width={Math.max(x1 - x0, 1)} height={Math.max(yBot - yTop, 1)} fill={colour}
+                          opacity={sp.kind === 'window' ? PC_SPAN_WINDOW_OPACITY : PC_SPAN_BASE_OPACITY} />
+                    {sp.label ? (
+                      <text x={x0 + 2} y={sp.kind === 'window' ? PAD_Y + 9 : yBot - 3} fontSize="8.5"
+                            fill="var(--text-muted, #94a3b8)" className="pc-ov-span-label">{sp.label}</text>
+                    ) : null}
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
 
           {/* plan levels */}
           {(lines || [])
@@ -1131,7 +1278,7 @@ export const PatternChart = memo(function PatternChart(
             return segs.map((pts, si) => (
               <polyline key={`cv-${ci}-${c.label}-${si}`} points={pts} fill="none"
                         className={c.step ? 'pc-curve-step' : undefined}
-                        stroke={toneColor(c.tone)}
+                        stroke={ovColors?.[c.label] ?? toneColor(c.tone)}
                         strokeWidth={c.tone === 'ema9' || c.tone === 'ema21' ? EMA_LINE_W : 1.1}
                         strokeDasharray={c.dash ?? ((c.label || '').includes('mid') ? '5,4' : undefined)}
                         opacity={0.85} />
@@ -1181,6 +1328,18 @@ export const PatternChart = memo(function PatternChart(
               );
             }
             const col = up ? 'var(--positive, #22c55e)' : 'var(--negative, #ef4444)';
+            if (hollowSet && hollowSet.has(i)) {
+              /* 📐 an unfinished week / month: outline only, dashed wick — never a filled (finished) candle. */
+              return (
+                <g key={b.t} className="pc-candle-hollow" data-hollow="1" opacity={hIdx >= 0 && hIdx !== i ? 0.82 : 1}>
+                  <title>unfinished period: closed sessions only, never a signal</title>
+                  <line x1={x} y1={yFor(b.h, domain, H, PAD_Y)} x2={x} y2={yFor(b.l, domain, H, PAD_Y)}
+                        stroke={col} strokeWidth={0.9} strokeDasharray="2,2" />
+                  <rect x={bodyX} y={Math.min(yo, yc)} width={bodyW} height={Math.max(Math.abs(yo - yc), 0.9)}
+                        fill="none" stroke={col} strokeWidth={1.1} />
+                </g>
+              );
+            }
             return (
               <g key={b.t} opacity={(hIdx >= 0 && hIdx !== i ? 0.82 : 1) * (b.s ? 0.7 : 1) * (bold ? EMA_BOLD_CANDLE_OPACITY : 1)}>
                 <line x1={x} y1={yFor(b.h, domain, H, PAD_Y)}

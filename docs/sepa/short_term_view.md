@@ -93,8 +93,8 @@ correction: "Watch only", with the count of rows kept at Watch by the market alo
 **ⓘ Rules / Playbook** panel.
 
 **Sections**, top to bottom: 1 Tight contraction (5 weeks, months), 2 Power Play, 3 Cheats, 4 the alternate screens
-(pool), 5 Broken Trend (pool, folded). Sections 1–3 list Buy-ready, Ready, Watch, then Forming (folded, not
-ranked). A Ready row prints "Trigger not hit", "Buy only above $X", "No higher than $Y" and the spread limit; it never
+(pool), 5 Broken Trend (pool, folded). Sections 1–3 list Buy-ready and Ready open; every other row is folded by
+reason (2026-12-25, "The page tightened" below). A Ready row prints "Trigger not hit", "Buy only above $X", "No higher than $Y" and the spread limit; it never
 says Buy-ready. A pool row has no levels; it points at its own pattern row or says "no setup yet".
 
 **A row**: symbol, rule and sub-type, state; then close and date, pivot, stop, risk %, distance to the pivot,
@@ -119,8 +119,10 @@ The monthly section now hands it the earlier months too (2026-12-24, his "Yes to
 read used to record a failed break only when it was the earliest cross; with an older break still holding it went
 to the windows that start after it and dropped a later look-back window whose break had failed inside the winning
 pattern, so CBOE's cheat row read Ready on 2026-08-03 with no history. Now, when the winner has not crossed, every
-(for a crossed winner see round 3 below) earlier window whose break failed on or after the winner's start joins the list (one entry per break session, oldest
-first) and the row is Watch, "holds the breakout of 2026-07-29 that failed on 2026-07-30". Over the last 160
+(for a crossed winner see round 3 below) earlier window whose break came on or after the winner's start (for the
+monthly section: the earlier break must have broken on or after the last month's start) and has since failed joins
+the list (one entry per break session, oldest first; `cross._later_failed` tests the break session, not the failure;
+the monthly section's extra hold on a break that FAILED inside the month is his answer 1, below) and the row is Watch, "holds the breakout of 2026-07-29 that failed on 2026-07-30". Over the last 160
 sessions of every frozen name that changes one row's state (CBOE, Ready → Watch) and none at the as-of day.
 [Fix 2026-12-24, round 3] The same gap stayed open for a winner that HAS crossed: an older break still holding sent
 the read past a failed look-back break inside the winner's span, and the winner's own later break read Buy-ready
@@ -235,3 +237,50 @@ secondary sources only, so the record counts from the SEC acceptance; (3) in a c
 fold (the check is still owed). The strict 8/8 chip now shows for MOD (data, not code). Pinned in
 `backend/tests/test_deal_status_2026_12_24.py`, `backend/tests/test_sst_deals_2026_12_24.py` (frozen bars in
 `backend/tests/fixtures/deals/`).
+
+## 2026-12-25 — the page tightened, not the rules
+
+[his ask 2026-12-25: "Only issue is 500+ is a big number that its qualifying hoping the list is more tighter with new
+criteria now"] The live list showed 712 rows / 522 names in sections 1–3. No rule, cap or number changed; only what
+the page opens. Each row of sections 1–3 has ONE home, the first that fits, read from served fields and cap codes only
+(never the reason text, never a re-derived number; Common Watch spec §1.10). Built once in `lib/sepaShortTerm.ts`
+(`sstHome`, `sectionPage`):
+
+| Home | Test | Drawn |
+|---|---|---|
+| Needs a deal check | `needs_deal_check` true | open fold (his answer 4, unchanged) |
+| Deal | cap code `F1`, `F1_contested`, `F1_suspect`, `F1_tripwire`, `F1_stock`, `F1_mixed`, `F1_completed` | closed fold |
+| Market-blocked | `market_only_block` true, or `state_uncapped` Ready / Buy-ready while the row is not (or the market is in correction) | closed list, one line per ticker |
+| Failed | `cross.state` `stop_broken` / `crossed_and_lost` / `touched`, or `cross.lost_since_on` / `cross.holds_failed_breakout` set | closed fold |
+| Extended | cap code `F2` | closed fold |
+| Wide risk | cap code `F6_stop`, `F6_no_stop`, `F6_spread` | closed fold |
+| Stale | `cross.sessions_ago` over the rule's own served `recent_breakout_max_sessions` (else SST-STATE's; none served → nothing is Stale) | closed fold |
+| Buy-ready / Ready | served Buy-ready / Ready, no correction, no `REGIME` / `F4` / `F1_not_checked` code (a split only stops Buy-ready) | open |
+| Forming | served Forming, or cap code `F4` / `split` | closed fold |
+| Other | anything else: a row with no fold code is never Ready | closed fold |
+
+Per section, top to bottom: Buy-ready, Ready, the market-blocked list ("only the market holds these"), Needs a deal
+check, then one wrapped line "Folded (N): ▸ Failed (n) · ▸ Extended (n) …", each fold closed by default and drawn
+only when it has a row. A folded row is drawn at Watch whatever its served state, so it never prints the Ready line
+or the buy limits. A market-blocked line prints symbol (→ `/sepa/:symbol`), rule, pivot, stop and stop %, distance to
+the pivot and RS — no share count, no "armed", no limits. Under the filters a headline counts rows (not names):
+for example "Rows: 0 Buy-ready · 3 Ready · 13 folded (13 by reason)" on the frozen fixture. Order inside each
+list is the served order (`filters.rank_key`). Folded rows are only closed, never dropped: the counts add up to the
+served rows.
+
+**Chart per row.** Each pattern row, market-blocked line, pool row (section 4) and Broken Trend row (section 5) has a
+"chart" toggle that mounts `SstRuleChart` (rule, symbol) from `components/SstRuleChart.tsx` through `React.lazy`
+(`components/SstChartToggle.tsx`, shared by `SepaShortTerm.tsx` and `BrokenTrendSection.tsx`): the module and its data
+load on the first tap, never on page load. Refix 2026-12-25: the pool rows and the Broken Trend rows had no toggle, so
+their charts (S1M / S5M / S5W: 50 / 150 / 200, S5W also 8% and 10% under the 50; BT: 35 ours / 50 / 150 / 200, his line
+picks, `docs/sepa/short_term_charts.md`) could not be opened from the page. Each toggle asks only for its own row's rule
+and symbol.
+
+**Phone (430 px).** Every fold, line and chart box carries `min-width: 0`, `max-width: 100%`, `overflow-wrap:
+anywhere`; every flex row wraps.
+
+Judgement calls: the Deal fold also takes `F1_stock`, `F1_mixed`, `F1_completed` (spec §1.11: a pending target of any
+kind is "shown in the Deal fold"); a Watch row with no fold code goes to Other, where the spec table would call it
+Forming; "Needs a deal check" comes before Deal, so an unchecked row whose tripwire fired stays in that fold (as
+before). Pinned in `frontend/src/components/SepaShortTerm.fold_2026_12_25.test.tsx`; the earlier view tests open the
+folds before reading a Watch row.

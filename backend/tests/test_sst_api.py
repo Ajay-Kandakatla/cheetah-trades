@@ -149,7 +149,7 @@ def rows_of(reply, state=None):
 def test_deals_file_validates_and_holds_the_first_entries():
     doc = D.load()
     recs = {r["symbol"]: r for r in doc["records"]}
-    assert doc["schema"] == D.SCHEMA and doc["reviewed_at"] == "2026-12-24"
+    assert doc["schema"] == D.SCHEMA and doc["reviewed_at"] == "2026-12-25", "the newest review (the 12-25 sweep)"
     assert recs["BRZE"]["cash_per_share"] == 47.50 and recs["BRZE"]["first_public_at"] == "2026-10-20T13:11:21Z"
     assert recs["BMBL"]["cash_per_share"] == 6.05 and recs["BMBL"]["first_public_at"] == "2026-10-13T12:56:00Z"
     assert recs["SGRY"]["first_public_at"] == "2026-10-26T13:03:42Z"
@@ -1024,8 +1024,10 @@ def test_main_registers_the_router_lines():
     assert "from sepa.short_term.api import router as sepa_short_term_router" in src
     assert "app.include_router(sepa_short_term_router)" in src
     from sepa.short_term import api as A
+    # pin updated 2026-12-25: P6 adds the lazy one-symbol chart route (docs/sepa/short_term_charts.md).
     assert {r.path for r in A.router.routes} == {"/sepa/short-term", "/sepa/short-term/rules",
-                                                 "/sepa/short-term/deals"}
+                                                 "/sepa/short-term/deals",
+                                                 "/sepa/short-term/chart/{rule}/{symbol}"}
     assert all(m == {"GET"} for r in A.router.routes for m in [r.methods])
 
 

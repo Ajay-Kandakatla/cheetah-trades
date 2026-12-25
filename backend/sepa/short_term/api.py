@@ -6,6 +6,11 @@
   GET /sepa/short-term/rules    `rules.public()` — the one definitions module, with `rules_sha`.
   GET /sepa/short-term/deals    the reviewed deal record as of now, with the strict-card chip text. The strict 8/8
                                 scan response is never changed; the chip is joined in the browser.
+  GET /sepa/short-term/chart/{rule}/{symbol}
+                                one row's chart, lazily (P6 2026-12-25, `charts.chart`): the bars of the rule's own frame
+                                and only that rule's lines, read from the HELD list entry (never built inline) and ONE
+                                `bars.load([symbol])`. Unknown rule → 404; a malformed symbol → 400. Nothing is added
+                                to the list reply.
 
 Signed-out requests are refused like the neighbouring /sepa routes: the app's auth middleware first, then
 `auth.current_user_email` (401 inside an HTTP request with no identity). NaN never reaches a reply (`clean`).
@@ -21,7 +26,9 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 
 from auth import current_user_email
+from sepa.short_term import bars as B
 from sepa.short_term import build as BLD
+from sepa.short_term import charts as CH
 from sepa.short_term import deals as D
 from sepa.short_term import rules as R
 
@@ -86,6 +93,30 @@ def deals_reply(*, now: Optional[datetime] = None) -> dict:
     return clean(D.public(now, last_by_symbol=last))
 
 
+def chart_reply(rule: str, symbol: str, *, now: Optional[datetime] = None, load_fn=None) -> dict:
+    """The body of GET /sepa/short-term/chart/{rule}/{symbol}: {v, state, reason, rules_sha, built_at, as_of, chart,
+    missing}. `state` = the LIST's state (warming / error → no chart). `chart` None with a plain `missing` = no row, no
+    bars, or bars that changed since the list was built. The store down → state error, never an empty chart."""
+    now = now or datetime.now(timezone.utc)
+    got = BLD.cached_or_warm(now=now, sync=False)
+    base = {"v": CH.CHART_VERSION, "state": got["state"], "reason": got.get("reason"), "rules_sha": R.sha(),
+            "rule": str(rule or "").upper(), "symbol": str(symbol or "").strip().upper(), "built_at": None,
+            "as_of": None, "chart": None, "missing": None}
+    if got["state"] != BLD.STATE_READY or not got.get("entry"):
+        if got["state"] == BLD.STATE_WARMING:
+            base["missing"] = CH.LIST_WARMING
+        return clean(base)
+    e = got["entry"]
+    base.update(built_at=e.get("built_at"), as_of=e.get("as_of"))
+    try:
+        res = CH.chart(e, rule, symbol, load_fn=load_fn)
+    except B.BarsUnavailable as exc:
+        base.update(state=BLD.STATE_ERROR, reason=BLD._safe_reason(exc))
+        return clean(base)
+    base.update(chart=res["chart"], missing=res["missing"])
+    return clean(base)
+
+
 @router.get("/sepa/short-term")
 async def sepa_short_term(
     F1: Optional[bool] = Query(None, description="hide pending cash deals (default on)"),
@@ -115,4 +146,15 @@ async def sepa_short_term_deals(email: str = Depends(current_user_email)):
     return JSONResponse(body)
 
 
-__all__ = ["router", "clean", "short_term_reply", "deals_reply"]
+@router.get("/sepa/short-term/chart/{rule}/{symbol}")
+async def sepa_short_term_chart(rule: str, symbol: str, email: str = Depends(current_user_email)):
+    """One SEPA Short Term row's chart: the rule's own frame and lines, read-only, one name per call."""
+    if not CH.known_rule(rule):
+        return JSONResponse({"detail": f"unknown SEPA Short Term rule {str(rule)[:40]!r}"}, status_code=404)
+    if not CH.valid_symbol(symbol):
+        return JSONResponse({"detail": "not a ticker symbol"}, status_code=400)
+    body = await asyncio.to_thread(chart_reply, rule, symbol)
+    return JSONResponse(body)
+
+
+__all__ = ["router", "clean", "short_term_reply", "deals_reply", "chart_reply"]
