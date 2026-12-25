@@ -21,6 +21,19 @@ PEER = "203.0.113.77"
 HVALUE = "hdr-secret-QQ9"
 GOOD_ORIGIN = "https://claude.ai"
 MODULE = Path(G.__file__)
+# 2026-12-24 (reliable MCP data): every event loop of this module is bounded, so a mutation that leaves a waiter or a
+# receive() pending FAILS (asyncio.TimeoutError) instead of hanging the suite. Above any wait a passing test makes
+# (the queue tests use 0.05 s waits or release at once) and below the 20 s default queue wait.
+LOOP_TIMEOUT_SEC = 10.0
+
+
+def run_bounded(coro, timeout: float = LOOP_TIMEOUT_SEC):
+    return asyncio.run(asyncio.wait_for(coro, timeout))
+
+
+ZERO_QUEUE = {"since_start_sec": 0, "queued_n": 0, "served_after_wait_n": 0,
+              "wait_ms": {"p50": None, "p95": None, "max": None}, "busy": {"queue_full": 0, "wait_expired": 0},
+              "left_while_queued_n": 0, "cancelled_while_queued_n": 0, "inflight": 0, "queued_now": 0}
 
 
 class StubRefusal(Exception):
@@ -147,7 +160,7 @@ def request(guard, body=b"", method="POST", path="/mcp", headers=None, ctype=b"a
     async def go():
         await guard(scope, recv, send)
 
-    asyncio.run(go())
+    run_bounded(go())
     return Resp(sent, recv)
 
 
@@ -194,8 +207,9 @@ class PathAndHealth(GuardTestBase):
         g, app, v, _ = self.mk(certs_state=lambda: "ok")
         r = request(g, method="GET", path="/healthz")
         self.assertEqual(r.status, 200)
-        self.assertEqual(r.json(), {"ok": True, "configured": True, "tools": 3, "certs": "ok"})
-        self.assertEqual(set(r.json()), {"ok", "configured", "tools", "certs"})
+        # 2026-12-24 (reliable MCP data, pin predicted): health also serves the queue counters as `queue`
+        self.assertEqual(r.json(), {"ok": True, "configured": True, "tools": 3, "certs": "ok", "queue": ZERO_QUEUE})
+        self.assertEqual(set(r.json()), {"ok", "configured", "tools", "certs", "queue"})
         self.assertEqual((app.calls, v.calls), (0, 0))
 
     def test_health_certs_default_empty_and_bad_values(self):
@@ -703,7 +717,7 @@ class InFlight(GuardTestBase):
             await asyncio.gather(*tasks)
             return fifth
 
-        return asyncio.run(go()), results
+        return run_bounded(go()), results
 
     def test_fifth_concurrent_waits_and_returns_200(self):
         """spec mcp-ctx §3.2 (pin predicted): the 5th call no longer gets an instant 503 — it queues and is served."""
@@ -717,7 +731,7 @@ class InFlight(GuardTestBase):
             self.assertEqual((app.entered, g.inflight, g.queued), (4, 4, 1))
             blk.set()
             return await asyncio.gather(*tasks)
-        res = asyncio.run(go())
+        res = run_bounded(go())
         self.assertEqual([r.status for r in res], [200] * 5)
         self.assertEqual((g.inflight, g.queued, app.entered), (0, 0, 5))
         waits = [int(re.search(r"wait_ms=(\d+)", ln).group(1)) for ln in logs.lines]
@@ -735,7 +749,7 @@ class InFlight(GuardTestBase):
             thirteenth = await _one(g)
             blk.set()
             return thirteenth, await asyncio.gather(*tasks)
-        thirteenth, res = asyncio.run(go())
+        thirteenth, res = run_bounded(go())
         self.assertEqual(thirteenth.status, 503)
         self.assertEqual(thirteenth.json(), {"error": "busy"})
         self.assertTrue(thirteenth.headers["retry-after"].isdigit())
@@ -758,7 +772,7 @@ class InFlight(GuardTestBase):
             blk.set()
             await asyncio.gather(*tasks)
             return late
-        late = asyncio.run(go())
+        late = run_bounded(go())
         self.assertEqual((late.status, late.json()), (503, {"error": "busy"}))
         self.assertEqual(app.entered, 4)
         self.assertEqual((g.inflight, g.queued), (0, 0))
@@ -781,7 +795,7 @@ class InFlight(GuardTestBase):
             blk.set()
             others = await asyncio.gather(*tasks[:-1], refill)
             return victim, over, others
-        victim, over, others = asyncio.run(go())
+        victim, over, others = run_bounded(go())
         self.assertTrue(victim.cancelled() or isinstance(victim.result(), str))
         self.assertEqual(over.status, 503)
         self.assertEqual([r.status for r in others], [200] * 12)
@@ -807,7 +821,7 @@ class InFlight(GuardTestBase):
             self.assertEqual(g.queued, 1)
             blk.set()
             return await leaver, await stayer, await asyncio.gather(*tasks)
-        left, stayed, firsts = asyncio.run(go())
+        left, stayed, firsts = run_bounded(go())
         self.assertIsNone(left.status)                          # nothing sent to a client that is gone
         self.assertEqual(stayed.status, 200)
         self.assertEqual([r.status for r in firsts], [200] * 4)
@@ -829,7 +843,7 @@ class InFlight(GuardTestBase):
             g._release()                                        # grant to the leaver in the same loop turn
             await _until(lambda: leaver.done())
             return await leaver, await stayer
-        left, stayed = asyncio.run(go())
+        left, stayed = run_bounded(go())
         self.assertIsNone(left.status)
         self.assertEqual(stayed.status, 200)
         self.assertEqual(app.entered, 1)
@@ -849,7 +863,7 @@ class InFlight(GuardTestBase):
             await _until(lambda: app.entered == 1 or len(app.bodies) == 1)
             gone.set()                                          # … then the pending receive() resolves
             return await t
-        r = asyncio.run(go())
+        r = run_bounded(go())
         self.assertEqual(r.status, 200)
         self.assertEqual(app.second, [{"type": "http.disconnect", "marker": "late"}])
 
@@ -905,7 +919,7 @@ class InFlight(GuardTestBase):
             t.cancel()
             with self.assertRaises(asyncio.CancelledError):
                 await t
-        asyncio.run(go())
+        run_bounded(go())
         self.assertEqual(g.inflight, 0)
         self.assertIn("outcome=refused:cancelled", logs.lines[-1])
 
@@ -935,7 +949,7 @@ class Replay(GuardTestBase):
 
         async def send(m):
             pass
-        asyncio.run(g(scope, Recv(body), send))
+        run_bounded(g(scope, Recv(body), send))
         self.assertEqual(scope["headers"], hs)
         self.assertEqual(scope["path"], "/")
         self.assertIsNot(app.scopes[0], scope)
@@ -1008,7 +1022,7 @@ class ScopeTypes(GuardTestBase):
         async def fake_app(s, r, se):
             seen.update(scope=s, recv=r, send=se)
         g.app = fake_app
-        asyncio.run(g(scope, recv, send))
+        run_bounded(g(scope, recv, send))
         self.assertIs(seen["scope"], scope)
         self.assertIs(seen["recv"], recv)
         self.assertIs(seen["send"], send)
@@ -1024,7 +1038,7 @@ class ScopeTypes(GuardTestBase):
         async def recv():
             return {"type": "websocket.connect"}
         scope = {"type": "websocket", "path": "/mcp", "headers": [(b"cf-access-jwt-assertion", JWT.encode())]}
-        asyncio.run(g(scope, recv, send))
+        run_bounded(g(scope, recv, send))
         self.assertEqual(sent, [{"type": "websocket.close", "code": 1008}])
         self.assertEqual((app.calls, v.calls), (0, 0))
 
@@ -1038,7 +1052,7 @@ class ScopeTypes(GuardTestBase):
 
             async def recv():
                 return {}
-            asyncio.run(g({"type": t, "path": "/mcp"}, recv, send))
+            run_bounded(g({"type": t, "path": "/mcp"}, recv, send))
             self.assertEqual((app.calls, v.calls, sent), (0, 0, []))
 
 

@@ -27,6 +27,15 @@ message is `http.disconnect`): a client that left gives up its place and no buil
 pending `receive()` is handed to the replay step, so no message is lost. A released slot goes to exactly one waiter.
 No asyncio primitive is created in `__init__` (Python 3.9 binds a loop at creation): each waiter's future is created
 in the running loop.
+
+2026-12-24 (reliable MCP data, his words "Retain bounded concurrency and instrument queued calls"): the caps are
+unchanged. `QueueStats` counts since start — calls queued, the wait of each call served after a wait (p50 / p95 /
+max, nearest rank, whole ms), busy refusals by reason (`queue_full`, `wait_expired`), calls that left or were
+cancelled while queued. Logged once a minute (`STATS_LOG_SEC`, a daemon thread started on the first request) and
+served as `queue` in /healthz. No principal, no config value, no secret in either.
+The audit outcome is the REAL one (it was `ok` whenever the app returned): an SDK answer of HTTP >= 400 is
+`refused:sdk_http_<status>`, a JSON-RPC `error` body is `refused:sdk_rpc_error`, a tools/call result with
+`isError: true` is `tool_error`, an app that sent nothing is `refused:no_response`.
 """
 from __future__ import annotations
 
@@ -55,6 +64,10 @@ PRE_AUTH_RETRY_AFTER = 1                # spec §2.6 — `Retry-After: 1`
 BUSY_RETRY_AFTER = 5                    # spec §2.6 — `Retry-After: 5`
 VERIFY_THREAD_PREFIX = "mcp-guard-verify"
 WEBSOCKET_POLICY_CLOSE = 1008
+STATS_LOG_SEC = 60                      # his words "instrument queued calls": the counters, logged once a minute
+OUTCOME_PEEK_BYTES = 131072             # MINE — the response bytes kept to read the real outcome (errors are small)
+STATS_THREAD_NAME = "mcp-guard-stats"
+BUSY_REASONS = ("queue_full", "wait_expired")
 
 _CODE_RE = re.compile(r"[a-z][a-z0-9_]{0,47}")
 _REF_RE = re.compile(r"[0-9a-f]{10}")
@@ -165,6 +178,94 @@ class _Bucket:
         return max(1, int(math.ceil((1.0 - self.tokens) / self.refill)))
 
 
+def _nearest_rank(hist: dict, n: int, pct: float) -> Optional[int]:
+    """The nearest-rank percentile of a {ms: count} histogram holding n values (None when n == 0)."""
+    if n <= 0:
+        return None
+    rank = max(1, int(math.ceil(pct / 100.0 * n)))
+    seen = 0
+    for ms in sorted(hist):
+        seen += hist[ms]
+        if seen >= rank:
+            return ms
+    return max(hist)
+
+
+class QueueStats:
+    """Counters since start of the in-flight queue (thread-safe). The wait histogram is keyed by whole ms, clamped
+    at the queue wait (so it is bounded: at most queue_wait*1000 + 1 keys); `max` is the exact largest wait."""
+
+    def __init__(self, clock, wait_cap_ms: int) -> None:
+        self._clock = clock
+        self._t0 = clock()
+        self._cap = max(0, int(wait_cap_ms))
+        self._lock = threading.Lock()
+        self.queued_n = 0
+        self.served_after_wait_n = 0
+        self.left_while_queued_n = 0
+        self.cancelled_while_queued_n = 0
+        self.busy = {r: 0 for r in BUSY_REASONS}
+        self._hist: dict = {}
+        self._max: Optional[int] = None
+
+    def queued(self) -> None:
+        with self._lock:
+            self.queued_n += 1
+
+    def served(self, wait_ms: float) -> None:
+        ms = max(0, int(round(wait_ms)))
+        with self._lock:
+            self.served_after_wait_n += 1
+            k = min(ms, self._cap)
+            self._hist[k] = self._hist.get(k, 0) + 1
+            self._max = ms if self._max is None else max(self._max, ms)
+
+    def refused(self, reason: str) -> None:
+        if reason not in self.busy:
+            raise ValueError("unknown busy reason")
+        with self._lock:
+            self.busy[reason] += 1
+
+    def left(self) -> None:
+        with self._lock:
+            self.left_while_queued_n += 1
+
+    def cancelled(self) -> None:
+        with self._lock:
+            self.cancelled_while_queued_n += 1
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            n = self.served_after_wait_n
+            return {"since_start_sec": max(0, int(self._clock() - self._t0)), "queued_n": self.queued_n,
+                    "served_after_wait_n": n,
+                    "wait_ms": {"p50": _nearest_rank(self._hist, n, 50), "p95": _nearest_rank(self._hist, n, 95),
+                                "max": self._max},
+                    "busy": dict(self.busy), "left_while_queued_n": self.left_while_queued_n,
+                    "cancelled_while_queued_n": self.cancelled_while_queued_n}
+
+
+def _real_outcome(status: int, peek: bytes, truncated: bool, rpc: str) -> str:
+    """The audit outcome of an app answer that returned normally (module docstring)."""
+    if not status:
+        return "refused:no_response"
+    if status >= 400:
+        return "refused:sdk_http_%d" % status if 400 <= status <= 599 else "refused:sdk_http_other"
+    if truncated or not peek:
+        return "ok"
+    try:
+        doc = json.loads(peek.decode("utf-8"))
+    except Exception:                                               # noqa: BLE001 — not JSON (e.g. SSE): no read
+        return "ok"
+    if isinstance(doc, dict):
+        if "error" in doc:
+            return "refused:sdk_rpc_error"
+        res = doc.get("result")
+        if rpc == "tools/call" and isinstance(res, dict) and res.get("isError") is True:
+            return "tool_error"
+    return "ok"
+
+
 class _Refused(Exception):
     def __init__(self, status: int, code: str, headers: Sequence[Tuple[bytes, bytes]] = (), rpc_code: Optional[int] = None,
                  rpc_id: Any = None) -> None:
@@ -236,6 +337,10 @@ class Guard:
         self._buckets: "OrderedDict[str, _Bucket]" = OrderedDict()
         self._inflight = 0
         self._waiters: deque = deque()          # FIFO of asyncio futures, each created in the running loop
+        self.stats = QueueStats(clock, int(math.ceil(cfg.queue_wait * 1000)))
+        self._stats_stop: Any = None              # a threading stop flag, made with the thread (first request)
+        self._stats_thread: Optional[threading.Thread] = None
+        self._closed = False
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -251,7 +356,52 @@ class Guard:
         return sum(1 for w in self._waiters if not w.done())
 
     def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            stop = self._stats_stop
+        if stop is not None:
+            stop.set()
         self._pool.shutdown(wait=False)
+
+    def queue_stats(self) -> dict:
+        """The counters since start + the in-flight and queued counts now (served in /healthz as `queue`)."""
+        snap = self.stats.snapshot()
+        with self._lock:
+            snap["inflight"] = self._inflight
+            snap["queued_now"] = sum(1 for w in self._waiters if not w.done())
+        return snap
+
+    def log_queue_stats(self) -> None:
+        """ONE line of counters (no principal, no config value)."""
+        q = self.queue_stats()
+        w = q["wait_ms"]
+        try:
+            self._log.info("mcp_http_queue since_start_sec=%d queued_n=%d served_after_wait_n=%d wait_ms_p50=%s "
+                           "wait_ms_p95=%s wait_ms_max=%s busy_queue_full=%d busy_wait_expired=%d "
+                           "left_while_queued_n=%d cancelled_while_queued_n=%d inflight=%d queued_now=%d",
+                           q["since_start_sec"], q["queued_n"], q["served_after_wait_n"],
+                           "-" if w["p50"] is None else w["p50"], "-" if w["p95"] is None else w["p95"],
+                           "-" if w["max"] is None else w["max"], q["busy"]["queue_full"],
+                           q["busy"]["wait_expired"], q["left_while_queued_n"], q["cancelled_while_queued_n"],
+                           q["inflight"], q["queued_now"])
+        except Exception:                                           # noqa: BLE001 — logging never breaks a request
+            pass
+
+    def _stats_loop(self, stop) -> None:
+        while not stop.wait(STATS_LOG_SEC):
+            self.log_queue_stats()
+
+    def _start_stats(self) -> None:
+        """The once-a-minute logger, started on the first request (never in `__init__`), once; never after close."""
+        if self._stats_thread is not None:
+            return
+        with self._lock:
+            if self._stats_thread is not None or self._closed:
+                return
+            stop = threading.Event()
+            t = threading.Thread(target=self._stats_loop, args=(stop,), name=STATS_THREAD_NAME, daemon=True)
+            self._stats_stop, self._stats_thread = stop, t
+        t.start()
 
     def _take_pre_auth(self) -> Optional[int]:
         with self._lock:
@@ -305,9 +455,16 @@ class Guard:
                 self._inflight += 1
                 return None, None
             if sum(1 for w in self._waiters if not w.done()) >= cfg.max_queue:
-                return "busy", None
-            fut = asyncio.get_running_loop().create_future()
-            self._waiters.append(fut)
+                full = True
+            else:
+                full = False
+                fut = asyncio.get_running_loop().create_future()
+                self._waiters.append(fut)
+        if full:
+            self.stats.refused("queue_full")
+            return "busy", None
+        self.stats.queued()
+        tq = time.perf_counter()
         recv_task = asyncio.ensure_future(receive())
         pending: Any = recv_task
         try:
@@ -327,20 +484,25 @@ class Guard:
                     if not isinstance(msg, dict) or msg.get("type") == "http.disconnect":
                         if self._forget(fut):                       # both finished together: disconnect wins
                             self._release()
+                        self.stats.left()
                         return "client_disconnect", None
                     pending = msg                                   # not a disconnect: keep it for the replay
                 if fut in done:
+                    self.stats.served((time.perf_counter() - tq) * 1000.0)
                     return None, pending
             if self._forget(fut):                                   # granted at the deadline: keep the slot
+                self.stats.served((time.perf_counter() - tq) * 1000.0)
                 return None, pending
             if isinstance(pending, asyncio.Future):
                 pending.cancel()
+            self.stats.refused("wait_expired")
             return "busy", None
         except asyncio.CancelledError:
             if self._forget(fut):
                 self._release()
             if isinstance(pending, asyncio.Future):
                 pending.cancel()
+            self.stats.cancelled()
             raise
 
     def _certs(self) -> str:
@@ -390,9 +552,11 @@ class Guard:
         await self._http(scope, receive, send)
 
     async def _http(self, scope, receive, send) -> None:
+        self._start_stats()
         t0 = time.perf_counter()
         rid = secrets.token_hex(4)
-        st = {"principal": "none:-", "rpc": "-", "tool": "-", "status": 0, "outcome": "ok", "bytes": 0, "wait_ms": 0}
+        st = {"principal": "none:-", "rpc": "-", "tool": "-", "status": 0, "outcome": "ok", "bytes": 0, "wait_ms": 0,
+              "peek": [], "peek_cut": False}
         cfg = self.cfg
         rpc_id: Any = None
 
@@ -417,7 +581,7 @@ class Guard:
                     if method != "GET":
                         raise _Refused(405, "method_not_allowed", [(b"allow", b"GET")])
                     payload = {"ok": True, "configured": self._configured, "tools": len(cfg.tool_names),
-                               "certs": self._certs()}
+                               "certs": self._certs(), "queue": self.queue_stats()}
                     st["bytes"] = await self._respond(send, 200, payload)
                     st["status"] = 200
                     return
@@ -542,6 +706,7 @@ class Guard:
             # 14 replay
             try:
                 await self._call_app(scope, path, headers, body, receive, send, st, pending)
+                st["outcome"] = _real_outcome(st["status"], b"".join(st["peek"]), st["peek_cut"], st["rpc"])
             except asyncio.CancelledError:
                 st["outcome"] = "refused:cancelled"
                 raise
@@ -586,7 +751,13 @@ class Guard:
             if t == "http.response.start":
                 st["status"] = int(message.get("status") or 0)
             elif t == "http.response.body":
-                st["bytes"] += len(message.get("body") or b"")
+                part = message.get("body") or b""
+                st["bytes"] += len(part)
+                if not st["peek_cut"]:
+                    if st["bytes"] <= OUTCOME_PEEK_BYTES:
+                        st["peek"].append(bytes(part))
+                    else:
+                        st["peek"], st["peek_cut"] = [], True
             await send(message)
 
         try:

@@ -50,8 +50,8 @@ Code:
 - Only `POST` reaches the MCP endpoint. `GET` and `DELETE` get 405.
 - MCP endpoint = `/mcp` **and** `/` (the guard maps the exact path `/` to `/mcp`). Which one clients use is fixed by
   V4 (§5).
-- `GET /healthz` → `{"ok": true, "configured": <bool>, "tools": 3, "certs": "ok"|"empty"}`. Exactly these four keys.
-  No auth, no Mongo call, no board data.
+- `GET /healthz` → `{"ok": true, "configured": <bool>, "tools": 8, "certs": "ok"|"empty", "queue": {...}}`.
+  Exactly these five keys (`queue` from 2026-12-24 night, §10). No auth, no Mongo call, no board data.
   - `configured` = Access config valid **and** `MCP_HTTP_PUBLIC_HOST` valid.
   - `certs` = `"ok"` when the cert cache holds a usable key right now (it never fetches), else `"empty"`.
 - Every other path gets 404.
@@ -98,7 +98,7 @@ One uvicorn worker only: the tool lock is per process.
 One line per request on stderr (docker json-file, `max-size 10m`, `max-file 3`). Nothing goes to Mongo.
 
 ```
-mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_name, or '-'> rpc=<allow-listed method|other|-> tool=<allow-listed tool|-> http=<code> outcome=<ok|refused:<code>> ms=<n> wait_ms=<n> resp_bytes=<n>
+mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_name, or '-'> rpc=<allow-listed method|other|-> tool=<allow-listed tool|-> http=<code> outcome=<ok|tool_error|refused:<code>> ms=<n> wait_ms=<n> resp_bytes=<n>
 ```
 
 - The guard's line never contains the email, the JWT, any header value, the body or argument values, a client ID in
@@ -110,6 +110,9 @@ mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_n
 - `mcp_rs.tools` keeps its own per-call line, so one call gives two lines, both secret-free.
 - `wait_ms` = the time the call spent in the queue (0 when a slot was free). A client that leaves while queued logs
   `outcome=refused:client_disconnect` and no tool runs.
+- The outcome is the REAL one (2026-12-24 night, §10): an SDK answer of HTTP ≥ 400 is `refused:sdk_http_<status>`
+  (e.g. 421 for a foreign Host, 406 for a bad Accept), a JSON-RPC `error` body is `refused:sdk_rpc_error`, a
+  `tools/call` result with `isError: true` is `tool_error`, an app that sent nothing is `refused:no_response`.
 
 ---
 
@@ -459,3 +462,27 @@ His follow-ups #2 and #4 on the first ChatGPT session: 5 calls overlapped at 14:
 - **HIS CALLs** of this change: the spec's §7 (stored events on the live side, bid / ask, Stock Fessor's crontab
   lines, the stdio cap, the queue numbers, the rate limit, the reply cap and the changed `get_setup`). Nothing here
   needs an api or cron deploy: rebuild the `mcp` image and recreate `mcp-http`.
+
+## 10. 2026-12-24 (night): reliable MCP data — real outcomes, no exception text, queue counters
+
+His words: "Id prioritize the live-feed instability (32 disconnects/hour), correct exchange-based close-outs and
+reliable MCP data before adding more scans", and "Retain bounded concurrency and instrument queued calls".
+
+- **Caps unchanged**: in-flight 4, queue 8, wait 20 s, every bucket as in §2.4.
+- **Real audit outcome.** Until now a request the SDK itself refused (foreign Host 421, bad Accept 406, a JSON-RPC
+  error) was audited `outcome=ok`. It now says what happened (§2.5). The guard keeps at most 131,072 B of the reply
+  (`OUTCOME_PEEK_BYTES`, MINE) to read it; a longer reply is a result, so it stays `ok`.
+- **No exception text to the client.** A tool that raises used to have its exception text echoed by the SDK
+  (`str(exc)`: a message can carry a path, a URL or a value). It now answers `isError: true` with one fixed text
+  (`server.TOOL_ERROR_TEXT`), on stdio and HTTP alike. The server log carries `tool <name> raised exc=<Class>` only.
+  The audit line says `outcome=tool_error`.
+- **Queue counters since start** (`http_guard.QueueStats`): `queued_n` (calls that had to wait), `served_after_wait_n`
+  and their wait `wait_ms.p50 / p95 / max` (nearest rank, whole ms), `busy.queue_full`, `busy.wait_expired`,
+  `left_while_queued_n`, `cancelled_while_queued_n`, plus `inflight` and `queued_now`. Served as `queue` in `/healthz`
+  and logged once a minute as one `mcp_http_queue …` line (a daemon thread started by the first request). No
+  principal, no config value, no secret in either. They reset when the container restarts.
+- **No Massive key in `mcp-http`**: the service env, `Dockerfile.mcp` and its base `backend/Dockerfile` name no
+  `MASSIVE*` variable, `.dockerignore` keeps `.env` out of the image, and `mcp_rs` reads no such name
+  (`tests/test_mcp_reliable_data_2026_12_24.py`). Read-only, as before.
+- Public tool behaviour is identical except the error text of a raising tool. Deploy = rebuild the `mcp` image and
+  `up -d --no-deps --force-recreate mcp-http` (HIS step); no api or cron deploy.

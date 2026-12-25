@@ -32,25 +32,37 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
 
 ### 2.1 The envelope (one shape for every tool)
 
+Updated 2026-12-24 (night) to the built contract, `backend/mcp_rs/envelope.py` (`SCHEMA_VERSION`, `STATUSES`,
+`LIMITS`, `DATA_CAP_BYTES`, `WIRE_CAP_BYTES`). `tests/test_mcp_reliable_data_2026_12_24.py` pins this section to
+those constants, so it cannot drift again.
+
 ```
-{ "schema_version": "1", "tool": str, "as_of": "<UTC ISO, server clock at serve>", "status": STATUS,
-  "error": {"code": str, "message": str} | null,
-  "source": {"board": "gajjala"|"luk"|null, "sub": str|null, "side": "long"|"short"|null},
-  "freshness": {...} | null, "coverage": {...} | null, "data": {...} | null,
+{ "schema_version": "2", "tool": str, "as_of": "<UTC ISO, server clock at serve>", "status": STATUS,
+  "error": {"code": str, "message": str, ...} | null,
+  "source": {"board": "gajjala"|"luk"|null, "sub": str|null, "side": "long"|"short"|null, ...},
+  "freshness": {...} | null, "coverage": {...} | null, "market_session": {...} | null, "data": {...} | null,
   "limits": [str, ...], "notes": [str, ...], "null_reasons": {field: reason} }
 ```
 
-- STATUS ∈ `ok | stale | empty | partial | fault | unavailable | unsupported_sub | not_on_board | bad_argument`.
+- STATUS ∈ `ok | stale | empty | partial | fault | unavailable | unsupported_sub | not_on_board | bad_argument | no_data`.
 - Statuses that set `is_error=True` on the result: `unavailable`, `fault` and `bad_argument`.
+- **`no_data`** (not an error): the source has nothing stored for this question. Its note: "nothing stored — this
+  is not a no-signal". It is never a no-signal, and never `empty`.
 - **`unavailable`, `partial` and `fault` are never reported as `empty`.**
   - `empty` means a valid read with zero rows and zero read faults.
   - `partial` means the build returned, but its `ReadLog.faults` is non-empty. The faults are listed as `[{coll, op, error_class}]` with no messages.
   - `fault` means the builder raised, timed out, or Luk returned `fault: True`.
   - **A refused write is a `fault`**, code `write_refused`, with `error.message` listing `[{coll, op}]` only. A builder that tried a write and swallowed the `PermissionError` must never read `ok`. Precedence: `write_refused` beats every other code.
-- `limits` holds these fixed sentences:
+- `error` may carry extra keys beside `code` and `message` (`allowed`, `did_you_mean`, `retry_after_sec`).
+- `market_session` = the ET calendar day of the serve time (not the board's session): `date, market_day,
+  closed_reason, half_day, regular_open_utc, regular_close_utc, extended_close_utc, phase, scanner_window {open_utc,
+  close_utc, is_open}, trade_window {open_utc, close_utc, is_open, rule}, note, reason`. On a closed day the times and
+  both windows are null and `reason` says why. `null` only when the calendar read itself failed.
+- `limits` holds these fixed sentences (`envelope.LIMITS`):
   - "stale trips only inside the window".
   - "Gajjala window closes 20:05, Luk 16:05; after close `stale` is always false".
-  - "Luk longs cap 40, no capped_n served".
+  - "Luk longs cap 40; capped_n is served from the pass doc of the served session only".
+  - "no_data = nothing stored for the question — this is not a no-signal".
   - "names not on the board were not necessarily screened".
   - "a Luk pass whose loads all failed can still read ok".
   - "Mongo can drop mid-build after a good ping".
@@ -58,10 +70,13 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
   - "pass age is computed by this server at serve time".
 - NaN and ±Inf become `null`. Datetimes become ISO UTC strings.
 - Output must pass `json.dumps(allow_nan=False)`.
-- **Size cap (2026-12-24 evening, §8.4):** at most 24,000 B of serialized `data`, and the whole HTTP body ≤ 60,000 B.
-  A list that does not fit ends its page at the cut and `next_cursor` goes on from there, so nothing is lost.
-  (Until then: 200 KB, and cards past the cap were dropped with `coverage.truncated_n`.)
-- `schema_version` is `"2"` from §8 (the eight tools).
+- **Size caps:** at most 24,000 B of serialized `data` (`DATA_CAP_BYTES`), and the whole serialized tool result
+  (the envelope as text AND as structured content) at most 60,000 B (`WIRE_CAP_BYTES`). A list that does not fit
+  ends its page at the cut and `next_cursor` goes on from there, so nothing is lost. A reply still over the cap is a
+  `fault`, code `reply_too_large`. (Until 2026-12-24 evening: schema `"1"`, 200 KB, cards past the cap dropped.)
+- **A tool that raises** (2026-12-24 night) answers one text item with `isError: true` and the fixed text "the tool
+  failed on the server; nothing was served (the detail is in the server log only)" (`server.TOOL_ERROR_TEXT`). The
+  exception's own text is never sent; the server log carries the tool name and the exception class only.
 
 ### 2.2 How every tool runs
 
@@ -73,7 +88,7 @@ Argument rules:
 - A float that is a whole number, such as `24.0`, counts as 24. A string such as `"24"` is refused.
 - **There is no `owner`, `live`, `today` or `variant` parameter.** Any such key is an unknown key, so `bad_argument`.
 
-### 2.3 `list_setups(board: str, sub: str = "", limit: int = 24)`
+### 2.3 `list_setups(board: str, sub: str = "", limit: int = 24, cursor: str = "", side: str = "")`
 
 - Allowlist, read at call time from the source constants, never typed twice:
   - gajjala = `GC.SETUPS + ("potential",)`, i.e. bull_flag, kiss_fly, horizontal_fade, intraday_vcp, reversal_squeeze, potential.
@@ -88,13 +103,13 @@ Argument rules:
   - A key the tile does not serve → `null` plus a `null_reasons` entry. It is never 0.
 - Any `live*` key (`live_price`, `live_level`, …) is **dropped** from the output, with a note. No live price is ever served.
 - `freshness` is copied from the payload's `pass` / `scan` blocks: `pass_at`, `stale`, `stale_after_sec`, `bars_through_et`, `window_open`/`in_window`, `session`, `warming`. The server adds `pass_age_sec` with `computed_by: "mcp"`.
-- `coverage` holds `shown_n`, `limit`, `at_limit`, the served counts (raw), `cap` and `capped_n: null`, `unscreened_n: null`, `coverage_known: false`, and `truncated_n`.
+- `coverage` holds `shown_n`, the served counts (raw), `cap`, `truncated_n` and the pass coverage of `mcp_rs/fresh.py` (`COVERAGE_KEYS`: `capped_n` from the pass doc of the served session only, else `null` with a `null_reasons` entry). Paging is in `data.page` (§8.3).
 - Luk counts are `int(... or 0)`, so they get `counts_zero_may_mean_unknown: true`.
 - **Luk with 0 cards and all counts 0 → status `empty`, plus the note "possibly failed pass: 0 cards and 0 counts (a Luk pass whose loads all failed reads ok)".**
 - A served sub ≠ the requested sub → `fault`, code `sub_mismatch`.
 - Status precedence: fault > partial > stale (the payload's own `stale` is true) > empty > ok.
 
-### 2.4 `get_setup(board: str, sub: str, symbol: str)`
+### 2.4 `get_setup(board: str, sub: str, symbol: str, cursor: str = "")`
 
 - `symbol` must match `^[A-Z][A-Z0-9.\-]{0,9}$` after `strip().upper()`. Anything else → `bad_argument`.
 - Builds with `focus=symbol, limit=GC.TILE_LIMIT_MAX` and returns the ONE matching tile.
@@ -115,13 +130,14 @@ Values in `<…>` are placeholders, not real board data. Lists are shortened wit
 
 `list_setups(board="gajjala", sub="bull_flag", limit=24)`:
 ```json
-{"schema_version": "1", "tool": "list_setups", "as_of": "<UTC ISO>", "status": "ok", "error": null,
+{"schema_version": "2", "tool": "list_setups", "as_of": "<UTC ISO>", "status": "ok", "error": null,
  "source": {"board": "gajjala", "sub": "bull_flag", "side": null},
  "freshness": {"pass_at": "<ISO>", "stale": false, "stale_after_sec": "<n>", "bars_through_et": "<ISO>",
                "window_open": true, "session": "<session>", "warming": false,
                "pass_age_sec": "<n>", "computed_by": "mcp"},
  "coverage": {"shown_n": "<n>", "limit": 24, "at_limit": false, "cap": null, "capped_n": null,
               "unscreened_n": null, "coverage_known": false, "truncated_n": 0},
+ "market_session": {"date": "<YYYY-MM-DD>", "market_day": true, "phase": "<phase>", "…": "…"},
  "data": {"cards": [{"symbol": "<SYM>", "setup": "bull_flag", "state": "<state>", "state_label": "<label>",
                      "trigger": "<as served>", "stop": "<as served>", "side": "long", "entry_bar_t": "<as served>",
                      "read_at_text": "<as served>", "read_at_from": "<as served>", "not_reread": false,
@@ -131,20 +147,21 @@ Values in `<…>` are placeholders, not real board data. Lists are shortened wit
 
 `get_setup(board="luk", sub="pullback_reversal", symbol="<SYM>")` when the name is not on the board:
 ```json
-{"schema_version": "1", "tool": "get_setup", "as_of": "<UTC ISO>", "status": "not_on_board", "error": null,
+{"schema_version": "2", "tool": "get_setup", "as_of": "<UTC ISO>", "status": "not_on_board", "error": null,
  "source": {"board": "luk", "sub": "pullback_reversal", "side": "long"},
  "freshness": {"pass_at": "<ISO>", "stale": false, "pass_age_sec": "<n>", "computed_by": "mcp", "…": "…"},
- "coverage": null, "data": null,
+ "coverage": null, "market_session": {"date": "<YYYY-MM-DD>", "…": "…"}, "data": null,
  "limits": ["…"], "notes": ["not on this board — says nothing about whether the name was screened"],
  "null_reasons": {}}
 ```
 
 `source_status()` when Mongo does not answer:
 ```json
-{"schema_version": "1", "tool": "source_status", "as_of": "<UTC ISO>", "status": "unavailable",
+{"schema_version": "2", "tool": "source_status", "as_of": "<UTC ISO>", "status": "unavailable",
  "error": {"code": "mongo_unreachable", "message": "<coded text, no host, no URL>"},
  "source": {"board": null, "sub": null, "side": null},
- "freshness": null, "coverage": null, "data": {"mongo_ping": false, "error_code": "mongo_unreachable"},
+ "freshness": null, "coverage": null, "market_session": {"date": "<YYYY-MM-DD>", "…": "…"},
+ "data": {"mongo_ping": false, "error_code": "mongo_unreachable"},
  "limits": ["…"], "notes": [], "null_reasons": {}}
 ```
 

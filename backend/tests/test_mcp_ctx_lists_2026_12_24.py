@@ -25,10 +25,39 @@ CLOSED_AT = datetime(2026, 12, 24, 5, 0, tzinfo=timezone.utc).timestamp()   # af
 PARTIAL_AT = datetime(2026, 12, 24, 15, 30, tzinfo=timezone.utc).timestamp()  # 10:30 ET, before the 13:00 close
 
 
+# ── hermetic: the genuine reader functions, captured at collection (2026-12-24, reliable MCP data) ─────────────────
+# In a FULL run tests/test_board_metrics.py::test_attach_puts_FLAT_keys_on_a_row_and_leaves_an_unknown_row_alone
+# assigns `BM.snapshot = lambda …` without monkeypatch (it runs before this module and is never undone), so the growth
+# rows lost their balance sheet here (KeyError 'shares_yoy_pct'). Collection imports this module before any test
+# runs, so these are the module's own functions; the autouse fixture below puts them back for every test here.
+# Hermetic too: `sepa.dual_momentum` → `sepa.scanner` → `sepa.insider` makes an `asyncio.Lock()` at import, which on
+# Python 3.9 needs a current event loop. Imported lazily by lists.py, it raised RuntimeError when a test before this
+# module had run `asyncio.run` (which leaves no current loop), e.g. tests/test_mcp_http_guard_2026_12_24.py. Importing
+# it here, at collection, binds it before any test runs.
+import sepa.dual_momentum  # noqa: E402,F401
+
+
+def _genuine_readers() -> dict:
+    from growth import earnings_fresh as EF
+    from sepa import board_metrics as BM
+    return {(BM, "snapshot"): BM.snapshot, (BM, "attach"): BM.attach, (EF, "attach"): EF.attach,
+            (EF, "read_one"): EF.read_one}
+
+
+_GENUINE = _genuine_readers()
+
+
+def _is_own(mod, fn) -> bool:
+    return getattr(fn, "__module__", None) == mod.__name__ and "<" not in getattr(fn, "__qualname__", "<")
+
+
 # ── shared fixtures ──────────────────────────────────────────────────────────────────────────────────────────────
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch):
     from chart_maps.stockfessor import rules as SFR
+    for (mod, name), fn in _GENUINE.items():
+        assert _is_own(mod, fn), (mod.__name__, name)              # captured before any test could replace it
+        monkeypatch.setattr(mod, name, fn)
     monkeypatch.delenv(SFR.SF_ENV_SWITCH, raising=False)
     monkeypatch.delenv("CHEETAH_IGNORE_HOLIDAY", raising=False)
     monkeypatch.setattr(SFR, "SF_RECORD_FROM", "2026-12-07")
@@ -709,3 +738,22 @@ def test_reader_contract_keys_on_every_board(egress):
 def test_NEGATIVE_no_tool_name_or_served_word_names_an_order_or_a_push():
     for w in (L.SF_MEASURED, L.DM_MEASURED, L.GROWTH_REBUILT, L.DM_RETURNS_NOTE, L.EXPIRED_TEXT):
         assert not any(x in w.lower() for x in ("order", "push", "alert", "seat", "trade"))
+
+
+# ── hermetic (2026-12-24): a leaked replacement of a reader never reaches these tests ──────────────────────────────
+def test_the_genuine_readers_were_captured_at_collection():
+    for (mod, name), fn in _GENUINE.items():
+        assert _is_own(mod, fn), (mod.__name__, name)
+        assert getattr(mod, name) is fn                            # the autouse fixture put it back
+
+
+def test_NEGATIVE_a_leaked_snapshot_lambda_is_not_genuine_and_is_undone(egress):
+    from sepa import board_metrics as BM
+    leaked = lambda syms, db=None, max_age_sec=None: {"AAA": {}}   # noqa: E731 — the test_board_metrics shape
+    assert not _is_own(BM, leaked)
+    BM.snapshot = leaked                                           # the leak, planted without monkeypatch …
+    try:
+        r = read(rdb_of(F.fake_db(growth_docs())), G_NOW, board="explosive_growth", limit=50)
+        assert "shares_yoy_pct" not in {x["symbol"]: x for x in r["data"]["rows"]}["GR0"]   # … does break the read
+    finally:
+        BM.snapshot = _GENUINE[(BM, "snapshot")]                   # … and is undone here, as the fixture does

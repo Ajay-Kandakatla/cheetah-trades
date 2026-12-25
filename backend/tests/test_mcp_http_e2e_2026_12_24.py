@@ -34,7 +34,7 @@ HTTP_PY = BACKEND / "mcp_rs" / "http.py"
 SERVER_PY = BACKEND / "mcp_rs" / "server.py"
 NAMES = sorted(["list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
                 "get_ticker_context", "get_breakout_history", "list_board"])
-HEALTH_KEYS = {"ok", "configured", "tools", "certs"}
+HEALTH_KEYS = {"ok", "configured", "tools", "certs", "queue"}   # `queue` 2026-12-24 (pin predicted)
 
 try:
     import cryptography  # noqa: F401
@@ -51,11 +51,36 @@ CAPTURE = io.StringIO()
 _SAVED = {}
 
 
+# Hermetic (2026-12-24, reliable MCP data): in a FULL run an earlier test starts uvicorn with its DEFAULT log_config
+# (tests/test_depth_api_2026_11_29.py: `uvicorn.Config(..., log_level="critical")` → dictConfig(LOGGING_CONFIG)), which
+# leaves the `uvicorn` logger with its own stderr handler and propagate=False for the rest of the process — so a
+# `uvicorn.error` record never reached the one root handler (`exc=KeyError` missing). `mcp_rs.http.main` passes
+# log_config=None, so production never has that state. Every logger these tests use is saved, reset to a plain
+# propagating logger, and restored.
+LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access", "x", "mcp", "mcp.server", "mcp.server.streamable_http",
+           "mcp_rs", "mcp_rs.http", "mcp_rs.http_guard", "mcp_rs.server", "e2e.unfiltered")
+
+
 def _save_logging():
     root = logging.getLogger()
-    return {"handlers": list(root.handlers), "level": root.level,
-            "uv_err": logging.getLogger("uvicorn.error").level,
-            "uv_acc": logging.getLogger("uvicorn.access").disabled}
+    named = {}
+    for name in LOGGERS:
+        lg = logging.getLogger(name)
+        named[name] = (list(lg.handlers), list(lg.filters), lg.level, lg.propagate, lg.disabled)
+    return {"handlers": list(root.handlers), "level": root.level, "named": named}
+
+
+def _clean_loggers():
+    """Each logger of LOGGERS: no own handler / filter, NOTSET, propagating, enabled (as in a fresh process)."""
+    for name in LOGGERS:
+        lg = logging.getLogger(name)
+        for h in list(lg.handlers):
+            lg.removeHandler(h)
+        for f in list(lg.filters):
+            lg.removeFilter(f)
+        lg.setLevel(logging.NOTSET)
+        lg.propagate = True
+        lg.disabled = False
 
 
 def _restore_logging(saved):
@@ -65,12 +90,23 @@ def _restore_logging(saved):
     for h in saved["handlers"]:
         root.addHandler(h)
     root.setLevel(saved["level"])
-    logging.getLogger("uvicorn.error").setLevel(saved["uv_err"])
-    logging.getLogger("uvicorn.access").disabled = saved["uv_acc"]
+    for name, (handlers, filters, level, propagate, disabled) in saved["named"].items():
+        lg = logging.getLogger(name)
+        for h in list(lg.handlers):
+            lg.removeHandler(h)
+        for h in handlers:
+            lg.addHandler(h)
+        for f in list(lg.filters):
+            lg.removeFilter(f)
+        for f in filters:
+            lg.addFilter(f)
+        lg.setLevel(level)
+        lg.propagate, lg.disabled = propagate, disabled
 
 
 def setUpModule():
     _SAVED.update(_save_logging())
+    _clean_loggers()
     H.configure_logging(stream=CAPTURE)
 
 
@@ -143,6 +179,7 @@ class OneEngineTests(unittest.TestCase):
 class LoggingTests(unittest.TestCase):
     def setUp(self):
         self.saved = _save_logging()
+        _clean_loggers()
 
     def tearDown(self):
         _restore_logging(self.saved)
@@ -187,6 +224,21 @@ class LoggingTests(unittest.TestCase):
             lg.propagate = True
         self.assertIn("ZZTOP", buf.getvalue())
 
+    def test_NEGATIVE_the_leaked_uvicorn_logging_state_hides_the_record_and_the_reset_restores_it(self):
+        uv = logging.getLogger("uvicorn")
+        uv.addHandler(logging.StreamHandler(io.StringIO()))      # what uvicorn's LOGGING_CONFIG leaves behind
+        uv.propagate = False
+        buf = io.StringIO()
+        H.configure_logging(stream=buf)
+        logging.getLogger("uvicorn.error").error("leaked", exc_info=KeyError("ZZTOP"))
+        self.assertNotIn("leaked", buf.getvalue())                # the full-run failure, reproduced
+        _clean_loggers()
+        buf2 = io.StringIO()
+        H.configure_logging(stream=buf2)
+        logging.getLogger("uvicorn.error").error("leaked", exc_info=KeyError("ZZTOP"))
+        self.assertIn("leaked exc=KeyError", buf2.getvalue())
+        self.assertNotIn("ZZTOP", buf2.getvalue())
+
     def test_one_root_handler_info_level_uvicorn_error_warning_access_off(self):
         logging.getLogger().addHandler(logging.StreamHandler(io.StringIO()))
         H.configure_logging(stream=io.StringIO())
@@ -227,6 +279,18 @@ class UvicornArgsTests(unittest.TestCase):
 
 
 # ── 2. the image stack ────────────────────────────────────────────────────────────────────────────────────────────
+QUEUE_KEYS = {"since_start_sec", "queued_n", "served_after_wait_n", "wait_ms", "busy", "left_while_queued_n",
+              "cancelled_while_queued_n", "inflight", "queued_now"}
+
+
+def _no_queue(h: dict) -> dict:
+    """The health body minus its `queue` counters (2026-12-24), after checking their key set."""
+    h = dict(h)
+    q = h.pop("queue")
+    assert set(q) == QUEUE_KEYS, sorted(q)
+    return h
+
+
 def _wait_for(pattern: str, timeout: float = 3.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -405,10 +469,10 @@ class E2ETests(unittest.TestCase):
         self.assertEqual(self.tools.calls, before)
 
     # ---- health
-    def test_health_without_a_jwt_has_exactly_four_keys(self):
+    def test_health_without_a_jwt_has_exactly_five_keys(self):
         r = X.raw(self.port, "GET", "/healthz", host="127.0.0.1")
         self.assertEqual(r.status, 200)
-        self.assertEqual(r.json(), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "ok"})
+        self.assertEqual(_no_queue(r.json()), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "ok"})
 
     # ---- the real SDK client (C11)
     def test_the_real_sdk_client_in_auto_mode_lists_and_calls(self):
@@ -483,12 +547,18 @@ class QueueTests(unittest.TestCase):
         app, _ = H.app_from_env(X.env(**X.HIGH_LIMITS), fetch=X.FakeFetch(), tools_impl=tools)
         with X.ServerThread(app) as srv:
             ts, out = self._fill(srv, tools, 5)
-            self._until(lambda: tools.entered == 4 and app.queued == 1)
-            time.sleep(0.3)
-            self.assertEqual((tools.entered, app.queued), (4, 1))   # still queued: receive() did not end it
-            tools.gate.set()
+            try:                                                    # a failed check never leaves the tools held
+                self._until(lambda: tools.entered == 4 and app.queued == 1)
+                time.sleep(0.3)
+                self.assertEqual((tools.entered, app.queued), (4, 1))   # still queued: receive() did not end it
+            finally:
+                tools.gate.set()
             for t in ts:
                 t.join(40)
+            self.assertFalse(any(t.is_alive() for t in ts), "a request thread never finished")
+            q = app.queue_stats()
+            self.assertEqual((q["queued_n"], q["served_after_wait_n"]), (1, 1))
+            self.assertGreater(q["wait_ms"]["max"], 0)
         self.assertEqual([r.status for r in out], [200] * 5)
         self.assertEqual(tools.entered, 5)
         self.assertTrue(_wait_for(r"outcome=ok ms=\d+ wait_ms=[1-9]\d* resp_bytes"))
@@ -504,15 +574,19 @@ class QueueTests(unittest.TestCase):
             head = "".join(f"{k}: {v}\r\n" for k, v in X.mcp_headers(X.mint()))
             req = (f"POST /mcp HTTP/1.1\r\nHost: {X.PUBLIC_HOST}\r\n{head}Content-Length: {len(body)}\r\n\r\n"
                    ).encode() + body
-            s = socket.create_connection(("127.0.0.1", srv.port))
-            s.sendall(req)
-            self._until(lambda: app.queued == 1)
-            s.close()                                               # the client leaves while queued
-            self._until(lambda: app.queued == 0)
-            self.assertTrue(_wait_for(r"outcome=refused:client_disconnect"))
-            tools.gate.set()
+            try:                                                    # a failed check never leaves the tools held
+                s = socket.create_connection(("127.0.0.1", srv.port), timeout=10)
+                s.sendall(req)
+                self._until(lambda: app.queued == 1)
+                s.close()                                           # the client leaves while queued
+                self._until(lambda: app.queued == 0)
+                self.assertTrue(_wait_for(r"outcome=refused:client_disconnect"))
+                self.assertEqual(app.queue_stats()["left_while_queued_n"], 1)
+            finally:
+                tools.gate.set()
             for t in ts:
                 t.join(40)
+            self.assertFalse(any(t.is_alive() for t in ts), "a request thread never finished")
         self.assertEqual([r.status for r in out], [200] * 4)
         self.assertEqual(tools.entered, 4)                          # the leaver never reached a tool
 
@@ -538,7 +612,7 @@ class ConfiguredTests(unittest.TestCase):
     def test_NEGATIVE_no_access_config_is_not_configured_certs_empty_and_503(self):
         info, h, p = self._health_and_post(X.env(CF_ACCESS_TEAM_DOMAIN="evil.com"))
         self.assertEqual(info["certs_prewarm"], "not_configured")
-        self.assertEqual(h.json(), {"ok": True, "configured": False, "tools": len(NAMES), "certs": "empty"})
+        self.assertEqual(_no_queue(h.json()), {"ok": True, "configured": False, "tools": len(NAMES), "certs": "empty"})
         self.assertEqual((p.status, p.json()), (503, {"error": "not_configured"}))
 
     def test_NEGATIVE_a_failing_cert_prewarm_reports_its_code_and_certs_empty(self):
@@ -548,7 +622,7 @@ class ConfiguredTests(unittest.TestCase):
         self.assertEqual(info["certs_prewarm"], "certs_unavailable")
         with X.ServerThread(app) as srv:
             h = X.raw(srv.port, "GET", "/healthz", host="127.0.0.1")
-        self.assertEqual(h.json(), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "empty"})
+        self.assertEqual(_no_queue(h.json()), {"ok": True, "configured": True, "tools": len(NAMES), "certs": "empty"})
 
     def test_prepare_runtime_runs_the_four_steps_in_order(self):
         from unittest import mock
@@ -581,6 +655,11 @@ class ZZLogSentinelTests(unittest.TestCase):
             r = post(X.rpc("tools/call", {"name": "list_setups", "arguments": {"board": "ZZTOP", "sub": "ZZTOP"}}))
             self.assertEqual(r.status, 200)
             self.assertTrue(r.json()["result"]["isError"])
+            # 2026-12-24: the fixed text only — never the exception's own text (was echoed by the SDK)
+            self.assertEqual([c.get("text") for c in r.json()["result"]["content"]], [S.TOOL_ERROR_TEXT])
+            for bad in X.SENTINELS + ("RuntimeError", "Traceback", "/app/"):
+                self.assertNotIn(bad, r.body.decode("utf-8"))
+            self.assertTrue(_wait_for(r"outcome=tool_error"))
             post(X.rpc("tools/call", {"name": "list_setups", "arguments": {"ZZTOP": "ZZTOP"}}))
             post(X.rpc("tools/call", {"name": "get_setup", "arguments": {"board": "luk", "symbol": "ZZTOP"}}))
             self.assertEqual(post(X.rpc("tools/list"), extra=[("Origin", "https://ZZTOP.example")]).status, 403)

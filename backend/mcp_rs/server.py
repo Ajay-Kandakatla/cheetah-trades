@@ -68,9 +68,22 @@ DESCRIPTIONS = {
 BOARD_SCHEMA = {"type": "string", "enum": ["gajjala", "luk"]}
 
 
+log = logging.getLogger("mcp_rs.server")
+
+# 2026-12-24 (reliable MCP data): a tool that RAISES answers this fixed text, never the exception's own text (the
+# SDK's `_handle_call_tool` would echo `str(exc)` to the client — a message can carry a path, a URL or a value).
+# The server log carries the tool name and the exception CLASS only.
+TOOL_ERROR_TEXT = "the tool failed on the server; nothing was served (the detail is in the server log only)"
+
+
 def result_of(env: dict) -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=json.dumps(env, allow_nan=False))],
                           structured_content=env, is_error=env.get("status") in E.ERROR_STATUSES)
+
+
+def tool_error_result() -> CallToolResult:
+    """The SDK's own error shape (one text item, isError true) with the fixed text — no exception text."""
+    return CallToolResult(content=[TextContent(type="text", text=TOOL_ERROR_TEXT)], is_error=True)
 
 
 def _default_impl():
@@ -93,8 +106,12 @@ class _ReadOnlyServer(MCPServer):
             return await super().call_tool(name, arguments, context)
         impl = self._tools()
         args = dict(arguments or {}) if isinstance(arguments, dict) else {"_": arguments}
-        env = await anyio.to_thread.run_sync(lambda: getattr(impl, name)(**args))
-        return result_of(env)
+        try:
+            env = await anyio.to_thread.run_sync(lambda: getattr(impl, name)(**args))
+            return result_of(env)
+        except Exception as exc:                                    # noqa: BLE001 — class only, never the message
+            log.warning("tool %s raised exc=%s", name, type(exc).__name__)
+            return tool_error_result()
 
 
 def _limit_schema() -> tuple:
