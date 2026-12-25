@@ -17,6 +17,9 @@ replicate paper's close-based Donchian and EMA +/- 2.8 x mean absolute daily clo
 
 The p9 prose and Eq 12 disagree on which day's lower band applies; Eq 12 (day t, the same one-day lag as the entry)
 is followed (spec §1.3). True ATR is NOT the rule: `bands_true_atr` is a separately labelled research variant.
+In that variant a band whose true-range window is incomplete (a high, low or close missing on any row of the window,
+or the window's first row has no previous close) is UNKNOWN (None): it fires no entry and moves no stop, and the
+paper close-change width is never put in its place (review R1, 2026-12-25).
 
 GAPS THE PAPER LEAVES (OURS, spec §1.3, fixed once):
   * EMA alpha = 2/(n+1), seeded with the first close on file.
@@ -95,11 +98,25 @@ def rules_version(basis: str) -> str:
 
 
 def _bands_from(ema20: float, ema40: float, closes: Sequence[float], width20: Optional[float] = None,
-                width40: Optional[float] = None) -> dict:
-    """Bands at the last close of `closes` (oldest first). Paper form unless widths are given (research variant)."""
+                width40: Optional[float] = None, *, atr: bool = False) -> dict:
+    """Bands at the last close of `closes` (oldest first). Paper form unless `atr` (the research variant), where
+    `width20` / `width40` are the true-ATR widths and None means UNKNOWN: that Keltner line and its band stay None,
+    never the paper close-change width (review R1)."""
     out = {"ema20": ema20, "ema40": ema40, "keltner_up": None, "donchian_up": None, "upper": None,
            "keltner_dn": None, "donchian_dn": None, "lower": None}
     n = len(closes)
+    if atr:
+        if n >= ENTRY_N:
+            out["donchian_up"] = max(closes[-ENTRY_N:])
+            if width20 is not None:
+                out["keltner_up"] = ema20 + width20
+                out["upper"] = min(out["donchian_up"], out["keltner_up"])
+        if n >= EXIT_N:
+            out["donchian_dn"] = min(closes[-EXIT_N:])
+            if width40 is not None:
+                out["keltner_dn"] = ema40 - width40
+                out["lower"] = max(out["donchian_dn"], out["keltner_dn"])
+        return out
     if n >= ENTRY_N + 1:
         if width20 is None:
             w = closes[-(ENTRY_N + 1):]
@@ -167,7 +184,7 @@ def _step(st: dict, d: date, close: float, *, warmup: int, widths=None) -> Optio
     w20 = w40 = None
     if widths is not None:
         w20, w40 = widths
-    st["bands"] = _bands_from(st["ema20"], st["ema40"], st["closes"], w20, w40)
+    st["bands"] = _bands_from(st["ema20"], st["ema40"], st["closes"], w20, w40, atr=widths is not None)
     st["bars_seen"] += 1
     st["stop_today"] = stop_today
     return ev
@@ -243,7 +260,9 @@ def run(frame, *, warmup: int = WARMUP_BARS, sessions: Optional[Iterable] = None
 
 def _atr_widths(frame) -> List[Optional[tuple]]:
     """RESEARCH VARIANT ONLY (HIS ANSWER 3): k x simple mean of Wilder's true range over n, in place of
-    1.4 x k x mean |close change|. Never the served rule."""
+    1.4 x k x mean |close change|. Never the served rule. Returns one (width20, width40) per frame row; a width is
+    None (UNKNOWN) unless all n rows of its window carry a finite high, low and close AND a finite previous close
+    (review R1: no high-low stand-in for a missing previous close, no paper width for a missing high or low)."""
     for col in ("high", "low", "close"):
         if col not in frame.columns:
             raise ValueError("the true-ATR research form needs high, low and close")
@@ -252,10 +271,8 @@ def _atr_widths(frame) -> List[Optional[tuple]]:
     c = [_fin(x) for x in frame["close"].tolist()]
     tr: List[Optional[float]] = []
     for i in range(len(c)):
-        if h[i] is None or lo[i] is None:
-            tr.append(None)
-        elif i == 0 or c[i - 1] is None:
-            tr.append(h[i] - lo[i])
+        if i == 0 or h[i] is None or lo[i] is None or c[i] is None or c[i - 1] is None:
+            tr.append(None)                                  # incomplete OHLC: this row's true range is unknown
         else:
             tr.append(max(h[i], c[i - 1]) - min(lo[i], c[i - 1]))
     out: List[Optional[tuple]] = []
