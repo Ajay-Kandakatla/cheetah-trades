@@ -8,6 +8,8 @@
  * detail navigation for the tickers please"] — `sstDetailHref`, the one place that route is built here.
  */
 
+import { ANTONACCI_TITLE } from './antonacci';
+
 // ── routes and keys ─────────────────────────────────────────────────────────────────────────────────────────────
 export const SST_PATH = '/sepa/short-term';
 export const SST_RULES_PATH = '/sepa/short-term/rules';
@@ -19,13 +21,32 @@ export const SST_VIEW = 'short_term';
 export const SST_FILTERS_KEY = 'sepa_short_term_filters_v1';
 export const SST_FEATURE_ID = 'sepa-short-term-2026-12-24';
 
-export type SepaView = 'strict' | 'short_term';
-export function sepaViewOf(v: string | null | undefined): SepaView {
-  return v === SST_VIEW ? 'short_term' : 'strict';
+/** `/sepa?view=antonacci` — the third view (spec antonacci 2026-12-24 §3, WP-K). It exists only while the server says the
+ *  Antonacci switch is on (GET /sepa/antonacci answers anything but `{"state":"off"}`); off, the value is the strict
+ *  default and the switch keeps today's two buttons. */
+export const ANT_VIEW = 'antonacci';
+
+export type SepaView = 'strict' | 'short_term' | 'antonacci';
+export function sepaViewOf(v: string | null | undefined, antonacciOn = false): SepaView {
+  if (v === SST_VIEW) return 'short_term';
+  if (v === ANT_VIEW && antonacciOn) return 'antonacci';
+  return 'strict';
+}
+/** The buttons of the switch, in order. Off = today's two, exactly. */
+export function sepaViews(antonacciOn = false): SepaView[] {
+  return antonacciOn ? ['strict', 'short_term', 'antonacci'] : ['strict', 'short_term'];
+}
+/** The served answer of GET /sepa/antonacci read as the switch: on only for an object whose `state` is a string other
+ *  than "off" (a served build error is still "on": the tab shows that error). Anything else (a failed read, a non-2xx,
+ *  a non-object, no state) is OFF, so a broken read keeps today's page. */
+export function antonacciServedOn(raw: unknown): boolean {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const st = (raw as Record<string, unknown>).state;
+  return typeof st === 'string' && st !== '' && st !== 'off';
 }
 
 // ── screen words (chrome, not rules) ───────────────────────────────────────────────────────────────────────────
-export const VIEW_WORDS: Record<SepaView, string> = { strict: 'Strict 8/8', short_term: 'SEPA Short Term' };
+export const VIEW_WORDS: Record<SepaView, string> = { strict: 'Strict 8/8', short_term: 'SEPA Short Term', antonacci: ANTONACCI_TITLE };
 
 // ── the ticker → the SEPA detail page ──────────────────────────────────────────────────────────────────────────
 /** The SAME detail the strict 8/8 list opens (pages/Sepa.tsx `openSymbol`, SepaCandidateCard's symbol link):
@@ -111,7 +132,9 @@ export type SstRow = {
   caps?: Cap[];
   also_in?: string[];
   market_only_block?: boolean;
-  deal?: { status?: string; row_text?: string | null; evidence_url?: string | null } | null;
+  deal?: { status?: string; row_text?: string | null; evidence_url?: string | null; check?: string | null; kind?: string | null } | null;
+  /** [his answer 4, 2026-12-24] Nobody checked this name for a deal: Watch, drawn in the "Needs a deal check" fold. */
+  needs_deal_check?: boolean;
   // Broken Trend (section 5)
   section?: string | null;
   title?: string;
@@ -137,6 +160,7 @@ export type SstSection = {
   count_line?: string;
   moved_to_watch?: Record<string, number>;
   market_only_n?: number;
+  needs_deal_check_n?: number;
   total?: number;
   shown_n?: number;
 };
@@ -245,12 +269,23 @@ export function isPoolSection(s: SstSection): boolean {
  * Watch, whatever arrives (the backend caps them already). Nothing is hidden for the market. */
 export function sectionGroups(s: SstSection, regime: SstRegime | null): { state: RowState; rows: SstRow[] }[] {
   if (isPoolSection(s)) return [{ state: 'pool', rows: s.pool }];
+  const keep = (rows: SstRow[]) => rows.filter((r) => r.needs_deal_check !== true);
   if (regime?.state === 'correction') {
-    const watch = [...s.buy_ready, ...s.ready, ...s.watch];
+    const watch = keep([...s.buy_ready, ...s.ready, ...s.watch]);
     return [{ state: 'buy_ready', rows: [] }, { state: 'ready', rows: [] }, { state: 'watch', rows: watch },
       { state: 'forming', rows: s.forming }];
   }
-  return PATTERN_STATES.map((st) => ({ state: st, rows: s[st] }));
+  return PATTERN_STATES.map((st) => ({ state: st, rows: st === 'forming' ? s[st] : keep(s[st]) }));
+}
+
+/** [his answer 4, 2026-12-24: "unknown deal status belongs in Needs a Deal Check, never top card"] The rows nobody
+ * checked for a deal. Drawn on the page face in their own fold, as Watch, never in Ready or Buy-ready (the backend
+ * caps them already; a flagged row in a higher list is drawn here too, never above). */
+export const NEEDS_DEAL_CHECK_TITLE = 'Needs a deal check';
+export const NEEDS_DEAL_CHECK_LINE = 'nobody has checked these for a pending deal yet: never Ready until a dated review clears them';
+export function needsDealCheck(s: SstSection): SstRow[] {
+  if (isPoolSection(s)) return [];
+  return [...s.buy_ready, ...s.ready, ...s.watch].filter((r) => r.needs_deal_check === true);
 }
 
 export const money = (x: unknown): string => { const v = num(x); return v == null ? '—' : `$${v.toFixed(2)}`; };

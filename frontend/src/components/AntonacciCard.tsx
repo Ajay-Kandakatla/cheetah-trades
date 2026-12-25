@@ -1,0 +1,116 @@
+/* Antonacci tab — one Top Swing Candidate card, and the chart block both the cards and the industry rows use
+ * (spec antonacci 2026-12-24 §3.4, §12, WP-J; his answers 2026-12-24 / 12-25).
+ *
+ * Face: six short lines (HC-19), served verbatim (candidates._card `face`); line 1's symbol is the SEPA detail link
+ * (`SstSymbolLink`, the same page every /sepa list opens). The deal words ("deal not checked", "no deal found as of …",
+ * or the deal text) are on line 5 of the FACE, never drawer-only. A second setup of the same ticker is a badge.
+ * ⋯ drawer: 12-1 vs bill / SPY / industry ETF, 1/3/6/12-month, RS, the Stockbee fields raw (scores labelled house data),
+ * volume (recorded, not a gate), dollar volume, SST caps, and Common Watch's timing words (shadow, not wired).
+ *
+ * Chart: the app's shared chart engine (PatternChart, the engine of the /sepa cards and the Dual Momentum tiles) on the
+ * tile `antChartTile` builds from the SERVED series — closed daily candles, volume, only the channel lines this rule
+ * uses, entry / exit markers; on a stock the channel draws no stop and SST's structural stop is a level. The chart
+ * draws; it computes nothing. No order or alert control anywhere.
+ */
+import { useMemo } from 'react';
+import { PatternChart } from './PatternChart';
+import { SstSymbolLink } from './BrokenTrendSection';
+import {
+  ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_WORDS, antChartTile, antLegend, cardTitleRest, chartHeaderLine,
+  dollars, pct, px, type AntCard, type AntChart,
+} from '../lib/antonacci';
+
+const muted = { fontSize: '0.72rem', opacity: 0.8 } as const;
+
+export function AntonacciChart({ chart, testid }: { chart: AntChart | null | undefined; testid: string }) {
+  const tile = useMemo(() => antChartTile(chart), [chart]);
+  const legend = useMemo(() => antLegend(chart), [chart]);
+  if (!chart || !tile) {
+    return <div data-testid={`${testid}-none`} style={{ ...ANT_FIT, ...muted }}>No chart served for this name.</div>;
+  }
+  return (
+    <figure data-testid={testid} data-role={chart.role} style={{ ...ANT_FIT, margin: '0.3rem 0 0' }}>
+      <figcaption data-testid={`${testid}-header`} className="mono" style={{ ...ANT_FIT, fontSize: '0.72rem' }}>
+        <b>{chart.symbol}</b> · {chartHeaderLine(chart)}
+      </figcaption>
+      <div style={{ ...ANT_FIT, width: '100%' }}>
+        <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false} />
+      </div>
+      {chart.role === 'stock' && chart.header?.channel_role && (
+        <div data-testid={`${testid}-role`} style={{ ...ANT_FIT, ...muted }}>{chart.header.channel_role}</div>
+      )}
+      <ul data-testid={`${testid}-legend`} style={{ ...ANT_FIT, listStyle: 'none', padding: 0, margin: '0.2rem 0 0', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.8rem', fontSize: '0.68rem', opacity: 0.85 }}>
+        {legend.map((l) => (
+          <li key={l.key} data-key={l.key} style={{ ...ANT_FIT, display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
+            {l.swatch !== 'transparent' && <span aria-hidden style={{ display: 'inline-block', width: '1em', height: 2, background: l.swatch }} />}
+            {l.text}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+function Kv({ k, v }: { k: string; v: string }) {
+  return <li style={ANT_FIT}><span style={{ opacity: 0.7 }}>{k}:</span> {v}</li>;
+}
+
+function Drawer({ c }: { c: AntCard }) {
+  const d = c.drawer || {};
+  const ctx = d.context_returns || {};
+  const sb = d.stockbee || {};
+  const e = c.entry || {};
+  const caps: string[] = (d.sst_caps || []).map((x: any) => (x && typeof x.text === 'string' ? x.text : String(x)));
+  return (
+    <details data-testid={`ant-drawer-${c.symbol}`} style={{ ...ANT_FIT, marginTop: '0.3rem' }}>
+      <summary style={{ cursor: 'pointer', fontSize: '0.76rem' }}>{ANT_WORDS.drawer}</summary>
+      <ul className="mono" style={{ ...ANT_FIT, margin: '0.25rem 0 0', paddingLeft: '1rem', fontSize: '0.72rem', maxHeight: '22rem', overflow: 'auto' }}>
+        <Kv k="12-1 vs bill" v={`${pct(d.vs_bill?.stock)} vs ${pct(d.vs_bill?.bill)} (${d.vs_bill?.state ?? 'n/a'}, ${d.vs_bill?.basis ?? 'basis n/a'})`} />
+        <Kv k="12-1 vs SPY" v={`${pct(d.vs_spy?.stock)} vs ${pct(d.vs_spy?.spy)} (${d.vs_spy?.state ?? 'n/a'})`} />
+        <Kv k={`12-1 vs ${c.etf ?? 'industry ETF'}`} v={`${pct(d.vs_industry?.diff)} (${d.vs_industry?.gate ?? 'shown only'})`} />
+        <Kv k="1 / 3 / 6 / 12 month" v={[ctx.return_1m, ctx.return_3m, ctx.return_6m, ctx.return_12m].map((x) => pct(x)).join(' / ')} />
+        <Kv k="RS" v={d.rs != null ? String(d.rs) : 'n/a'} />
+        {sb.loaded ? (
+          <>
+            <Kv k="Sales (Pradeep Bonde · Stockbee panel)" v={`tier ${sb.sales?.tier ?? 'n/a'} · YoY ${sb.sales?.growth_yoy_pct ?? 'n/a'}% · prior ${sb.acceleration?.prior_yoy_pct ?? 'n/a'}% · accelerating ${sb.acceleration?.accelerating ? 'yes' : 'no'}`} />
+            <Kv k="EPS growth" v={`${sb.earnings_quality?.eps_growth_yoy_pct ?? 'n/a'}% YoY · prior ${sb.earnings_quality?.eps_prior_yoy_pct ?? 'n/a'}% · quality tier ${sb.earnings_quality?.tier ?? 'n/a'}`} />
+            <Kv k={`Scores (${sb.house_scores?.label ?? 'house data'})`} v={`sales ${sb.house_scores?.sales_score ?? 'n/a'} · earnings quality ${sb.house_scores?.earnings_quality_score ?? 'n/a'}`} />
+          </>
+        ) : <Kv k="Stockbee fields" v={sb.reason || 'not loaded'} />}
+        <Kv k="Volume" v={`${d.volume?.scan ? `up/down ${d.volume.scan.up_down_vol_ratio ?? 'n/a'} · dry-up ${d.volume.scan.vol_dryup ?? 'n/a'}` : 'not in the scan row'} (${d.volume?.gate ?? 'recorded, not a gate'})`} />
+        <Kv k="Dollar volume" v={dollars(d.liquidity?.avg_dollar_vol)} />
+        <Kv k="SST caps" v={caps.length ? caps.join('; ') : 'none'} />
+        <Kv k="Entry" v={`${e.structure ?? 'n/a'} · pivot ${px(e.pivot)} · stop ${px(e.stop)} (${e.stop_source ?? 'SST'}) · max buy ${px(e.max_buy)}`} />
+        <Kv k="Timing" v={`${e.timing ?? 'n/a'} — ${e.timing_status ?? ''}`} />
+        <Kv k="Size" v={e.size ?? 'no budget set'} />
+        <Kv k="Result" v={e.result ?? 'no result claimed'} />
+        {c.hidden_on_sst && <Kv k="SEPA Short Term" v={c.hidden_on_sst} />}
+      </ul>
+    </details>
+  );
+}
+
+export function AntonacciCard({ card, chart }: { card: AntCard; chart: AntChart | null | undefined }) {
+  const face = card.face || [];
+  return (
+    <article data-testid={`ant-card-${card.symbol}`} data-state={card.state}
+             style={{ ...ANT_FIT, border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 10, padding: '0.5rem 0.6rem' }}>
+      <div data-testid="ant-face" style={{ ...ANT_FIT, display: 'grid', gap: '0.1rem', fontSize: '0.8rem' }}>
+        <div data-line="1" style={ANT_FIT}>
+          <SstSymbolLink symbol={card.symbol} />{cardTitleRest(card)}
+          {(card.also || []).map((a) => (
+            <span key={a} data-testid="ant-also" className="mono" style={{ marginLeft: '0.4rem', fontSize: '0.68rem', padding: '0 5px', borderRadius: 8, border: '1px solid var(--hairline,#2a2a2a)' }}>also: {a}</span>
+          ))}
+        </div>
+        {face.slice(1).map((l, i) => (
+          <div key={i} data-line={i + 2} className={i === 1 ? 'mono' : undefined}
+               style={{ ...ANT_FIT, opacity: i === 4 ? 0.8 : 1, color: i === 3 && !card.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}>{l}</div>
+        ))}
+      </div>
+      <AntonacciChart chart={chart} testid={`ant-chart-${card.symbol}`} />
+      <Drawer c={card} />
+    </article>
+  );
+}
+
+export default AntonacciCard;

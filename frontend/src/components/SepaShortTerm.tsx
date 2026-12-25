@@ -15,24 +15,27 @@
  *    2026-12-24: "for short term tab can you add SEPA detail navigation for the tickers please"]. Only the symbol
  *    links; the rule title, state badge and tags do not.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { NewBadge } from './NewBadge';
 import { SstRulesPanel } from './SstRulesPanel';
 import { BrokenTrendSection, SstSymbolLink } from './BrokenTrendSection';
 import { useSepaShortTerm, useSstRules } from '../hooks/useSepaShortTerm';
+import { AntonacciTab } from './AntonacciTab';
+import { API } from '../lib/apiBase';
+import { ANTONACCI_PATH } from '../lib/antonacci';
 import {
   LOAD_ERROR_WORDS, LOOKS_AT_WORDS, NO_SETUP_YET, NO_SWITCH_WORDS, PRIOR_NOTE, READY_LINE, SETUP_ROW_WORD, SST_FEATURE_ID,
-  SST_VIEW, SST_VIEW_PARAM, STATE_WORDS, SWITCH_IDS, VIEW_WORDS, WARMING_WORDS,
+  ANT_VIEW, SST_VIEW, SST_VIEW_PARAM, STATE_WORDS, SWITCH_IDS, VIEW_WORDS, WARMING_WORDS, antonacciServedOn, sepaViews,
   anchorId, buyLimits, factLines, isPoolSection, loadSwitches, movedLine, priorLines, priorSummary, rowLines, ruleTitle, saveSwitches,
-  sectionGroups, sepaViewOf, setupLinks, switchLabel,
+  NEEDS_DEAL_CHECK_LINE, NEEDS_DEAL_CHECK_TITLE, needsDealCheck, sectionGroups, sepaViewOf, setupLinks, switchLabel,
   type SepaView, type SstReply, type SstRow, type SstRules, type SstSection, type Switches,
 } from '../lib/sepaShortTerm';
 
 // ── the switch at the top of /sepa ────────────────────────────────────────────────────────────────────────────
-export function SepaViewSwitch({ view, onChange }: { view: SepaView; onChange: (v: SepaView) => void }) {
+export function SepaViewSwitch({ view, onChange, views = sepaViews(false) }: { view: SepaView; onChange: (v: SepaView) => void; views?: SepaView[] }) {
   const btn = (v: SepaView) => (
-    <button type="button" aria-pressed={view === v} data-testid={`sepa-view-${v}`} onClick={() => { if (view !== v) onChange(v); }}
+    <button key={v} type="button" aria-pressed={view === v} data-testid={`sepa-view-${v}`} onClick={() => { if (view !== v) onChange(v); }}
             style={{ padding: '4px 12px', fontSize: '0.78rem', border: 'none', cursor: view === v ? 'default' : 'pointer',
                      background: view === v ? 'var(--gold-faint, rgba(201,162,39,0.14))' : 'transparent',
                      color: view === v ? 'var(--gold, #c9a227)' : 'var(--cm-slate, #94a3b8)', fontWeight: view === v ? 700 : 400 }}>
@@ -43,26 +46,47 @@ export function SepaViewSwitch({ view, onChange }: { view: SepaView; onChange: (
     <div className="sepa-view-switch" role="group" aria-label="SEPA view"
          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', margin: '0.4rem 0' }}>
       <div style={{ display: 'inline-flex', border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 8, overflow: 'hidden' }}>
-        {btn('strict')}{btn('short_term')}
+        {views.map(btn)}
       </div>
       <NewBadge id={SST_FEATURE_ID} label="SEPA Short Term — research view beside the strict 8/8 list" />
     </div>
   );
 }
 
-/** Renders the switch, then the strict page (default, untouched) or this view. */
+/** Is the Antonacci switch on? One read of GET /sepa/antonacci; on only when the server answers a state other than
+ *  "off" (`antonacciServedOn`). Until it answers, and on any failure, it is off: today's two buttons. */
+export function useAntonacciServed(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const ctl = new AbortController();
+    let alive = true;
+    fetch(`${API}${ANTONACCI_PATH}`, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw: unknown) => { if (alive) setOn(antonacciServedOn(raw)); })
+      .catch(() => { if (alive) setOn(false); });
+    return () => { alive = false; ctl.abort(); };
+  }, []);
+  return on;
+}
+
+/** Renders the switch, then the strict page (default, untouched), this view, or the Antonacci tab (only while the
+ *  server says it is on; `/sepa?view=antonacci` with the switch off is the strict default, as before). */
 export function SepaViewGate({ strict }: { strict: ReactNode }) {
   const [sp, setSp] = useSearchParams();
-  const view = sepaViewOf(sp.get(SST_VIEW_PARAM));
+  const antOn = useAntonacciServed();
+  const view = sepaViewOf(sp.get(SST_VIEW_PARAM), antOn);
   const onChange = (v: SepaView) => {
     const next = new URLSearchParams(sp);
-    if (v === 'short_term') next.set(SST_VIEW_PARAM, SST_VIEW); else next.delete(SST_VIEW_PARAM);
+    if (v === 'short_term') next.set(SST_VIEW_PARAM, SST_VIEW);
+    else if (v === 'antonacci') next.set(SST_VIEW_PARAM, ANT_VIEW);
+    else next.delete(SST_VIEW_PARAM);
     setSp(next);
   };
   return (
     <>
-      <SepaViewSwitch view={view} onChange={onChange} />
-      {view === 'short_term' ? <div className="sepa-page"><SepaShortTerm /></div> : strict}
+      <SepaViewSwitch view={view} onChange={onChange} views={sepaViews(antOn)} />
+      {view === 'short_term' ? <div className="sepa-page"><SepaShortTerm /></div>
+        : view === 'antonacci' ? <div className="sepa-page"><AntonacciTab /></div> : strict}
     </>
   );
 }
@@ -163,6 +187,7 @@ function SectionHead({ s }: { s: SstSection }) {
 
 function PatternSection({ section, reply, rules }: { section: SstSection; reply: SstReply; rules: SstRules | null }) {
   const groups = sectionGroups(section, reply.regime);
+  const needs = needsDealCheck(section);
   const [formingOpen, setFormingOpen] = useState(false);
   return (
     <section className="sst-section" data-testid={`sst-section-${section.section}`}>
@@ -188,6 +213,15 @@ function PatternSection({ section, reply, rules }: { section: SstSection; reply:
           </div>
         );
       })}
+      {needs.length > 0 && (
+        <div data-testid={`sst-group-${section.section}-needs_deal_check`} style={{ ...FIT, marginTop: '0.4rem' }}>
+          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{NEEDS_DEAL_CHECK_TITLE} <span className="mono" style={{ opacity: 0.6 }}>({needs.length})</span></div>
+          <div style={{ ...FIT, fontSize: '0.72rem', opacity: 0.75 }}>{NEEDS_DEAL_CHECK_LINE}</div>
+          <div style={{ display: 'grid', gap: '0.35rem', marginTop: '0.25rem' }}>
+            {needs.map((r) => <Row key={`${r.rule}|${r.symbol}`} row={r.state !== 'watch' ? { ...r, state: 'watch' } : r} reply={reply} rules={rules} />)}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

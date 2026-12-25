@@ -280,6 +280,11 @@ AUDITED_SHARED_CALLERS = {
     # writes to the payload or a row; pinned by test_bnf_dip_2026_12_10.py T12
     # (deep-copy compare); the study script reads it through `BT._scan_source`.
     "chart_maps/bnf_dip_tab.py": 1,
+    # Antonacci tab (2026-12-25 audit): the one hit is the docstring naming the read; the scan comes through SST's
+    # `_load_scan` (= load_latest_shared). `heavy` reads rows and deep-copies the fields it keeps into NEW dicts;
+    # nothing writes to the payload or a row. Pinned by test_antonacci_build.py
+    # test_build_never_mutates_the_shared_scan_parse (deep-copy compare, and no reply field aliases a row).
+    "sepa/antonacci/build.py": 1,
 }
 
 

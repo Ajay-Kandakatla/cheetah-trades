@@ -1,0 +1,343 @@
+/* Antonacci tab — the page's pure helpers (spec antonacci 2026-12-24 §3, §12, WP-J; his answers 2026-12-24 / 12-25).
+ *
+ * GET /sepa/antonacci (WP-I, backend/sepa/antonacci/{api,build,candidates}.py) serves the whole board: cards, leading
+ * industries, the two folds, the research universe, the reads, and one chart per shown ETF and card. This file only
+ * GUARDS that shape and turns a served chart into the tile the app's shared chart engine draws (PatternChart, the same
+ * engine the /sepa cards and the Dual Momentum tiles use). Nothing here computes a band, a stop, a level, a gate or a
+ * rank: every number is served. No fetch, no state.
+ *
+ * Charts (his words 2026-12-25): daily candles for 12 months with a volume pane, ONLY the lines this rule uses (EMA20,
+ * Keltner 20 upper / lower, Donchian 20 upper, Donchian 40 lower, the ratcheting stop drawn only while in trend), entry /
+ * exit markers, a header line and a legend that names the lower Keltner edge as display only. The chart draws the
+ * served `lines` list and nothing else: no 50 / 150 / 200, no 9 / 21, no volume average line. The Keltner band is
+ * SHADED between its edges, the Donchian 20 upper is DASHED and the ratcheting stop is a STEP (PatternChart's opt-in
+ * CmCurve `fillTo` / `dash` / `step`, refix 2026-12-25). On a stock card the trade stop is SEPA Short Term's
+ * structural stop, drawn as a level; the channel's own stop (`channel_stop`) and its exits are drawn too, labelled
+ * "channel, display only".
+ *
+ * Wording: "Pounce stock-selection adaptation — not Antonacci's original ETF strategy", and the paper caveat (the ETF
+ * version earned 7.7% a year against SPY's 10.0%, p25) is shown on the page itself, in every state, never drawer-only.
+ */
+import type { CmBar, CmCurve, CmLine, CmLineTone, CmMarker, CmTile } from './chartMaps';
+import { pxText } from './chartMaps';
+
+export const ANTONACCI_PATH = '/sepa/antonacci';
+export const ANTONACCI_TITLE = 'Antonacci';
+/** The task's subtitle, verbatim. Shown in every state (loading, error, off, ready). */
+export const ANTONACCI_SUBTITLE = 'Pounce stock-selection adaptation — not Antonacci\'s original ETF strategy';
+/** Shown before a reply arrives and on an error. The ready page prints the served `header`. */
+export const ANTONACCI_HEADER_FALLBACK = 'Research. Unmeasured. No proven edge.';
+/** The paper caveat for the states with no reply (loading / error / off). When a reply is in, the served
+ *  `info.caveat` is printed instead (a test pins that both carry 7.7%, 10.0% and p25). */
+export const ANTONACCI_CAVEAT_FALLBACK = 'Paper caveat: the paper\'s tradable ETF version earned 7.7% a year against '
+  + 'SPY\'s 10.0% (2005-2024), p25. No guaranteed return.';
+export const ANT_LOAD_ERROR = 'Antonacci did not load — this is an error, not an empty board.';
+export const ANT_OFF_WORDS = 'Antonacci is switched off on the server.';
+export const ANT_PARSE_ERROR = 'the reply did not parse';
+
+/** Section words (spec §3.1). */
+export const ANT_WORDS = {
+  cards: 'Top Swing Candidates',
+  industries: 'Leading industries',
+  market_fold: 'Blocked only by the market',
+  deal_fold: 'Needs a deal check',
+  universe: 'Research universe',
+  info: 'ⓘ Rules and caveats',
+  drawer: '⋯ more',
+  no_industry: 'No industry in trend.',
+  /** Refix 2026-12-25: ETFs in trend whose map rows are not holdings-verified are named, never "no industry". */
+  unverified_in_trend: 'in trend, holdings not verified',
+  unverified_row: 'holdings not verified: not a qualifying industry',
+  deal_fold_line: 'Never a card until someone checks the filings for a pending deal (his answer: unknown deal = no card).',
+} as const;
+
+/** Chart box. Look values, MINE, not a rule: the shared engine's default viewBox width and a taller pane so 12 months
+ *  of candles plus the volume pane stay readable at 430 px. */
+export const ANT_CHART_VIEW_W = 620;
+export const ANT_CHART_H = 260;
+/** The house 430 px pattern (SepaShortTerm's FIT): a box that shrinks and wraps a long word. */
+export const ANT_FIT = { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } as const;
+
+// ── served shape ─────────────────────────────────────────────────────────────────────────────────────────────────
+export type AntChartBar = {
+  d: string; o: number | null; h: number | null; l: number | null; c: number | null; v: number | null;
+  ema20?: number | null; keltner_up?: number | null; keltner_lo?: number | null; donchian_up?: number | null;
+  donchian_dn40?: number | null; stop?: number | null; channel_stop?: number | null; in_trend?: boolean;
+};
+export type AntChartMarker = {
+  kind: string; date: string; close?: number | null; level?: number | null; on_or_before?: boolean;
+  /** On a stock chart's exits: "channel, display only" (the card's stop is SST's). */
+  display?: string;
+};
+export type AntChartHeader = {
+  status?: string | null; status_reason?: string | null; first_confirmed?: string | null;
+  first_confirmed_on_or_before?: boolean | null; stop?: number | null; dist_to_stop_pct?: number | null;
+  mom_12_1?: number | null; as_of?: string | null; basis?: string | null; rules_version?: string | null;
+  channel_status?: string | null; channel_role?: string | null; stop_source?: string | null;
+  channel_stop?: number | null; channel_stop_role?: string | null;
+};
+export type AntChart = {
+  symbol: string; role: 'etf' | 'stock' | string; bars: AntChartBar[]; markers: AntChartMarker[];
+  header: AntChartHeader; legend: Record<string, string>; levels: Record<string, unknown>; lines: string[];
+  closed_only?: boolean;
+};
+export type AntDeal = { ok: boolean; text: string; reason?: string | null; source?: string | null };
+export type AntCard = {
+  symbol: string; industry?: string | null; sector?: string | null; etf?: string | null; state: string;
+  state_label: string; rule?: string | null; rule_title?: string | null; frame?: string | null;
+  pivot?: number | null; stop?: number | null; mom_12_1?: number | null; spy_12_1?: number | null;
+  industry_12_1?: number | null; industry_diff?: number | null; etf_in_trend_since?: string | null;
+  earnings?: { date?: string | null; text: string } | null; deal: AntDeal; splits_text?: string | null;
+  also?: string[]; hidden_on_sst?: string | null; face: string[]; why?: string;
+  drawer?: Record<string, any>; entry?: Record<string, any>;
+};
+export type AntIndustry = {
+  labels: string[]; etf: string; qualified: boolean; reason?: string | null; holdings?: string[];
+  state?: Record<string, any>; mom_12_1?: number | null; ret_12m?: number | null; spy_12m?: number | null;
+  vs_spy?: number | null; dollar_vol?: number | null; vol_14?: number | null; members_n?: number;
+  dist_to_stop_pct?: number | null; rotation?: unknown; note?: string | null;
+};
+export type AntFoldRow = {
+  symbol: string; industry?: string | null; sector?: string | null; etf?: string | null;
+  state_if_clear?: string | null; rule?: string | null; pivot?: number | null; stop?: number | null;
+  mom_12_1?: number | null; deal?: AntDeal | null; blocked_by?: string[]; line: string;
+};
+export type AntGate = { pass: boolean; reason?: string | null };
+export type AntUniverseRow = {
+  symbol: string; industry?: string | null; sector?: string | null; etf?: string | null; outcome: string;
+  first_fail?: string | null; reason?: string | null; gates?: Record<string, AntGate>; mom_12_1?: number | null;
+  vs_bill?: string | null; vs_spy?: string | null; industry_diff?: number | null;
+  eligibility?: { status?: string | null }; sst?: { rule?: string | null; state?: string | null } | null;
+};
+export type AntIndustryPublic = {
+  labels: string[]; etf: string; qualified: boolean; reason?: string | null; state?: string | null;
+  entry_date?: string | null; vs_spy?: number | null; dollar_vol?: number | null; members_n?: number;
+};
+export type AntEmpty = { headline: string; code: string; text: string; counts?: Record<string, number> };
+export type AntReply = {
+  state: 'ready'; header: string; subtitle?: string; as_of?: string | null; basis?: string; basis_text?: string;
+  rules_version?: string; built_at?: string;
+  reads: { spy_vs_bill: { state: string; text?: string; reason?: string | null };
+           house_market: { state: string; reason?: string | null } };
+  cards: AntCard[]; industries: AntIndustry[]; industries_qualifying_n?: number;
+  industries_unverified_in_trend?: AntIndustry[]; industries_unverified_in_trend_n?: number;
+  folds: { blocked_by_market: AntFoldRow[]; needs_deal_check: AntFoldRow[] };
+  universe: { rows: AntUniverseRow[]; n: number; no_etf_industries?: { label: string; n: number }[];
+              no_label_n?: number; industries_all?: AntIndustryPublic[] };
+  concentration?: { lines?: string[]; warning?: string | null };
+  empty_reason?: AntEmpty | null; charts: Record<string, AntChart>; info?: Record<string, string>;
+  not_shown_over_max?: number; splits_reason?: string | null;
+};
+export type AntParsed =
+  | { phase: 'loading'; reply: null; reason: null }
+  | { phase: 'off'; reply: null; reason: null }
+  | { phase: 'error'; reply: null; reason: string }
+  | { phase: 'ready'; reply: AntReply; reason: null };
+
+function isObj(v: unknown): v is Record<string, any> {
+  return v != null && typeof v === 'object' && !Array.isArray(v);
+}
+function fin(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/** The reply, or a named failure. A served error, a reply of the wrong shape, or a non-object is an ERROR — never an
+ *  empty board (spec WP-J "failed load = error not empty"). `{"state":"off"}` is its own phase. */
+export function parseAntonacci(raw: unknown): AntParsed {
+  if (!isObj(raw)) return { phase: 'error', reply: null, reason: ANT_PARSE_ERROR };
+  if (raw.state === 'off') return { phase: 'off', reply: null, reason: null };
+  if (raw.state === 'error') {
+    return { phase: 'error', reply: null, reason: typeof raw.reason === 'string' && raw.reason ? raw.reason : 'the build failed' };
+  }
+  if (raw.state !== 'ready') return { phase: 'error', reply: null, reason: ANT_PARSE_ERROR };
+  const f = raw.folds;
+  const u = raw.universe;
+  const ok = Array.isArray(raw.cards) && Array.isArray(raw.industries) && isObj(f)
+    && Array.isArray(f.blocked_by_market) && Array.isArray(f.needs_deal_check)
+    && isObj(u) && Array.isArray(u.rows) && isObj(raw.reads) && isObj(raw.reads.spy_vs_bill)
+    && isObj(raw.reads.house_market)
+    && raw.cards.every((c: unknown) => isObj(c) && typeof c.symbol === 'string' && Array.isArray(c.face)
+      && isObj(c.deal) && typeof c.deal.text === 'string');
+  if (!ok) return { phase: 'error', reply: null, reason: ANT_PARSE_ERROR };
+  return { phase: 'ready', reply: { ...(raw as AntReply), charts: isObj(raw.charts) ? raw.charts : {} }, reason: null };
+}
+
+// ── words ────────────────────────────────────────────────────────────────────────────────────────────────────────
+export function pct(x: number | null | undefined, dp = 1): string {
+  return fin(x) ? `${x >= 0 ? '+' : ''}${(x * 100).toFixed(dp)}%` : 'n/a';
+}
+/** A value that is already a percent (dist_to_stop_pct, risk_pct_at_pivot). */
+export function pctPts(x: number | null | undefined, dp = 1): string {
+  return fin(x) ? `${x.toFixed(dp)}%` : 'n/a';
+}
+export function px(x: number | null | undefined): string {
+  return fin(x) ? (pxText(x) ?? String(x)) : 'n/a';
+}
+export function dollars(x: number | null | undefined): string {
+  if (!fin(x)) return 'n/a';
+  if (x >= 1e9) return `$${(x / 1e9).toFixed(1)}B`;
+  if (x >= 1e6) return `$${(x / 1e6).toFixed(0)}M`;
+  return `$${Math.round(x).toLocaleString('en-US')}`;
+}
+
+/** "House market state: correction" — the house read by name (spec §3.1 #1). */
+export function houseMarketLine(m: { state: string; reason?: string | null } | null | undefined): string {
+  if (!m) return 'House market state: not read';
+  if (m.state === 'correction') return 'House market state: correction';
+  if (m.state === 'not_correction') return 'House market state: no correction';
+  return `House market state: ${m.reason || 'unknown'}`;
+}
+/** "SPY vs bill: risk-on" — the served words; unknown never reads as risk-on. */
+export function spyBillLine(s: { state: string; text?: string; reason?: string | null } | null | undefined): string {
+  if (!s) return 'SPY vs bill not known';
+  if (s.state === 'risk_on') return s.text || 'SPY vs bill: risk-on';
+  if (s.state === 'defensive') return s.text || 'SPY below the bill';
+  return `SPY vs bill not known${s.reason ? ` (${s.reason})` : ''}`;
+}
+
+export const GATE_WORDS: Record<string, string> = {
+  industry: 'industry ETF in trend',
+  momentum: '12-1 above bill and SPY',
+  eligibility: 'eligible',
+  structure: 'SST structure Ready',
+  house_market: 'house market',
+  spy_vs_bill: 'SPY vs bill',
+  deal_check: 'deal checked',
+};
+export const OUTCOME_WORDS: Record<string, string> = {
+  card: 'card',
+  blocked_by_market: 'blocked only by the market',
+  needs_deal_check: 'needs a deal check',
+  blocked: 'blocked',
+};
+
+/** "XBI in trend since 11-30" style words for an ETF state (served dates only). */
+export function inTrendWords(state: string | null | undefined, since: string | null | undefined, oob?: boolean | null): string {
+  if (state !== 'active') return state ? state.replace('_', ' ') : 'state unknown';
+  return since ? `in trend since ${oob ? 'on or before ' : ''}${since}` : 'in trend (date unknown)';
+}
+
+/** One line under the chart's title: status · first confirmed · stop · distance to stop · 12-1 (his 12-25 list). */
+export function chartHeaderLine(ch: AntChart): string {
+  const h = ch.header || {};
+  if (ch.role === 'stock') {
+    const parts = [
+      `${h.status === 'buy_ready' ? 'Buy-ready' : h.status === 'ready' ? 'Ready' : (h.status || 'state unknown')}`,
+      `SST stop ${px(h.stop)} (${pctPts(h.dist_to_stop_pct)} below close)`,
+      `12-1 ${pct(h.mom_12_1)}`,
+      `channel ${inTrendWords(h.channel_status, h.first_confirmed, h.first_confirmed_on_or_before)}`,
+    ];
+    if (h.channel_status === 'active' && fin(h.channel_stop)) {
+      parts.push(`channel stop ${px(h.channel_stop)} (${h.channel_stop_role || 'channel, display only'})`);
+    }
+    return parts.join(' · ');
+  }
+  const parts = [(h.status || 'state unknown').toUpperCase(), inTrendWords(h.status, h.first_confirmed, h.first_confirmed_on_or_before)];
+  if (h.status === 'active') parts.push(`stop ${px(h.stop)} (${pctPts(h.dist_to_stop_pct)} below close)`);
+  parts.push(`12-1 ${pct(h.mom_12_1)}`);
+  return parts.join(' · ');
+}
+
+// ── the chart tile ───────────────────────────────────────────────────────────────────────────────────────────────
+/** The served series keys this rule draws, with their engine tone and right-edge label. Look values (colour family),
+ *  MINE: existing tones only, no new colour. The Keltner lower edge is NOT the stop: a different colour from the stop,
+ *  and the legend says so. */
+export const ANT_SERIES: Record<string, { tone: CmLineTone; label: string; swatch: string }> = {
+  ema20: { tone: 'sma50', label: 'EMA20', swatch: 'var(--cm-vcp, #2563eb)' },
+  keltner_up: { tone: 'keltner', label: 'KC up', swatch: 'var(--cm-amberlt, #f59e0b)' },
+  keltner_lo: { tone: 'keltner', label: 'KC lo', swatch: 'var(--cm-amberlt, #f59e0b)' },
+  donchian_up: { tone: 'fib', label: 'DC20 hi', swatch: 'var(--cm-teal, #14b8a6)' },
+  donchian_dn40: { tone: 'meanrev', label: 'DC40 lo', swatch: 'var(--cm-slate, #64748b)' },
+  stop: { tone: 'stop', label: 'stop', swatch: 'var(--negative, #ef4444)' },
+  /** A stock's channel stop: display only, so NOT the trade stop's red (that is SST's level). An existing tone whose
+   *  colour no other line on this chart uses (violet); a look value, MINE. */
+  channel_stop: { tone: 'amd', label: 'ch stop', swatch: 'var(--cm-violet, #8b5cf6)' },
+};
+/** Curve looks (his 12-25 list, the preview): the Keltner band shaded between its served edges, the Donchian 20 upper
+ *  dashed, both stops stepped. ANT_DASH is a LOOK value, MINE (the preview's 5 3 dash). */
+export const ANT_DASH = '5,3';
+export const ANT_STEP_KEYS = new Set(['stop', 'channel_stop']);
+export const ANT_DASH_KEYS = new Set(['donchian_up']);
+export const ENTRY_MARK = '▲';
+export const EXIT_MARK = '▼';
+/** A stock chart's channel exit (served `display` = "channel, display only") is tagged "▼ ch", the same "ch" as the
+ *  channel stop's right-edge label; the served legend spells the words out. A short tag: five exits in 12 months must
+ *  stay readable at 430 px (a tag's width grows with its text). */
+export const EXIT_CHANNEL_TAG = 'ch';
+export const exitLabel = (m: { display?: string }): string => (m.display ? `${EXIT_MARK} ${EXIT_CHANNEL_TAG}` : EXIT_MARK);
+
+function goodBar(b: unknown): b is AntChartBar & { d: string; o: number; h: number; l: number; c: number } {
+  return isObj(b) && typeof b.d === 'string' && fin(b.o) && fin(b.h) && fin(b.l) && fin(b.c);
+}
+
+/** The tile the shared chart engine draws, or null when nothing can be drawn. Pure; never mutates `ch`.
+ *  - bars: the served closed daily bars (a bar with a missing o/h/l/c is dropped; every curve is read from the SAME
+ *    kept bars, so nothing shifts);
+ *  - curves: only the keys in the served `lines` list that this file knows; a stop (`stop`, or a stock's
+ *    `channel_stop`) only on bars with `in_trend` true (a gap elsewhere, never joined through), drawn as a step; the
+ *    Keltner upper carries `fillTo` = the served lower edge (shaded only where both are served); Donchian 20 dashed;
+ *  - markers: entry ▲ under the bar, exit ▼ over it (the engine's buy / sell tags), joined by date; a stock's exit
+ *    (served "channel, display only") is tagged "▼ ch";
+ *  - lines: on a stock, SST's pivot and structural stop from the served `levels`; none on an ETF. */
+export function antChartTile(ch: AntChart | null | undefined): CmTile | null {
+  if (!isObj(ch) || !Array.isArray(ch.bars)) return null;
+  const kept = ch.bars.filter(goodBar);
+  if (!kept.length) return null;
+  const bars: CmBar[] = kept.map((b) => ({ t: b.d, o: b.o, h: b.h, l: b.l, c: b.c, v: fin(b.v) && b.v >= 0 ? b.v : 0 }));
+  const lineKeys = Array.isArray(ch.lines) ? ch.lines : [];
+  const series = (key: string) => kept.map((b) => {
+    const v = (b as Record<string, unknown>)[key];
+    if (ANT_STEP_KEYS.has(key) && b.in_trend !== true) return null;
+    return fin(v) ? v : null;
+  });
+  const curves: CmCurve[] = [];
+  for (const key of lineKeys) {
+    const spec = ANT_SERIES[key];
+    if (!spec) continue;
+    if (key === 'stop' && ch.role === 'stock') continue;      // a stock's stop is SST's level; the channel's is channel_stop
+    const values = series(key);
+    if (!values.some((v) => v != null)) continue;
+    const curve: CmCurve = { tone: spec.tone, label: spec.label, values };
+    if (key === 'keltner_up' && lineKeys.includes('keltner_lo')) curve.fillTo = series('keltner_lo');
+    if (ANT_DASH_KEYS.has(key)) curve.dash = ANT_DASH;
+    if (ANT_STEP_KEYS.has(key)) curve.step = true;
+    curves.push(curve);
+  }
+  const dates = new Set(bars.map((b) => b.t));
+  const markers: CmMarker[] = [];
+  for (const m of Array.isArray(ch.markers) ? ch.markers : []) {
+    if (!isObj(m) || typeof m.date !== 'string' || !dates.has(m.date)) continue;
+    if (m.kind === 'entry') markers.push({ date: m.date, kind: 'buy', label: ENTRY_MARK });
+    else if (m.kind === 'exit') markers.push({ date: m.date, kind: 'sell', label: exitLabel(m) });
+  }
+  const lines: CmLine[] = [];
+  if (ch.role === 'stock') {
+    const lv = isObj(ch.levels) ? ch.levels : {};
+    if (fin(lv.pivot) && lv.pivot > 0) lines.push({ price: lv.pivot, label: `PIVOT ${px(lv.pivot)}`, tone: 'buy' });
+    if (fin(lv.stop) && lv.stop > 0) lines.push({ price: lv.stop, label: `SST STOP ${px(lv.stop)}`, tone: 'stop' });
+  }
+  return { symbol: String(ch.symbol || ''), href: '', bars, bands: [], lines, curves, markers, stats: [], why: '' };
+}
+
+/** The legend under a chart: one entry per drawn series, in the served words, then the markers. The served legend
+ *  already names the lower Keltner edge "display only, NOT the stop"; on a stock the channel stop says "channel,
+ *  display only" and SST's structural stop (a level) has its own served entry. */
+export function antLegend(ch: AntChart | null | undefined): { key: string; text: string; swatch: string }[] {
+  if (!isObj(ch)) return [];
+  const leg = isObj(ch.legend) ? ch.legend : {};
+  const out: { key: string; text: string; swatch: string }[] = [];
+  for (const key of Array.isArray(ch.lines) ? ch.lines : []) {
+    const spec = ANT_SERIES[key];
+    if (!spec || typeof leg[key] !== 'string') continue;
+    out.push({ key, text: leg[key], swatch: spec.swatch });
+  }
+  if (ch.role === 'stock' && typeof leg.sst_stop === 'string') out.push({ key: 'sst_stop', text: leg.sst_stop, swatch: ANT_SERIES.stop.swatch });
+  if (typeof leg.markers === 'string') out.push({ key: 'markers', text: `${ENTRY_MARK} / ${EXIT_MARK} ${leg.markers}`, swatch: 'transparent' });
+  out.push({ key: 'frame', text: 'closed daily bars, 12 months (the paper reads daily closes); volume below', swatch: 'transparent' });
+  return out;
+}
+
+/** Card line 1 from the served fields (the symbol is a link): must read as the served face[0]. */
+export function cardTitleRest(c: AntCard): string {
+  return ` · ${c.industry || 'industry unknown'} · ${c.state_label}`;
+}

@@ -15,7 +15,7 @@ import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo
 import { Link, useLocation } from 'react-router-dom';
 import {
   bandAt, barDomain, barIndexAt, barWidth, clipBands, curveLabels, dropCollidingTicks,
-  EMA_BOLD, EMA_BOLD_CANDLE_BODY, EMA_BOLD_CANDLE_OPACITY, EMA_BOLD_DIAMOND_R, EMA_LINE_W,
+  EMA_BOLD, EMA_BOLD_CANDLE_BODY, EMA_BOLD_CANDLE_OPACITY, EMA_BOLD_DIAMOND_R, EMA_LINE_W, CURVE_FILL_OPACITY,
   ONE_MIN_CANDLE_DN, ONE_MIN_CANDLE_UP, ONE_MIN_EXT_OPACITY, ONE_MIN_WICK_PX, oneMinBodyWidth, oneMinDpr, VWAP_LINE_W, boldNowLines, gutterWidth, hoverLines, hoverTipWidth, lineLabels, markerIndex, nearestAxisBar, offDomainBands, priceAt,
   timeTicks,
   priceTicks, pxText, shortVol, themeLabel, toneColor, tooltipPos, xFor, yFor,
@@ -418,6 +418,46 @@ export const PatternChart = memo(function PatternChart(
     });
     if (cur.length > 1) segs.push(cur.join(' '));
     return segs;
+  };
+  /** Opt-in `step` (CmCurve): each run of numbers held flat across its bars' slots, risers at the slot edges. */
+  const stepSegs = (c: CmCurve): string[] => {
+    const segs: string[] = [];
+    let cur: string[] = [];
+    const half = bw / 2;
+    (c.values || []).forEach((v, i) => {
+      if (v == null || !Number.isFinite(v)) {
+        if (cur.length) segs.push(cur.join(' '));
+        cur = [];
+        return;
+      }
+      const y = yFor(v, domain, H, PAD_Y);
+      cur.push(`${sx(i) - half},${y}`, `${sx(i) + half},${y}`);
+    });
+    if (cur.length) segs.push(cur.join(' '));
+    return segs;
+  };
+  /** Opt-in `fillTo` (CmCurve): one closed polygon per run of bars where the curve AND `fillTo` are both numbers. */
+  const fillSegs = (c: CmCurve): string[] => {
+    const to = c.fillTo || [];
+    const out: string[] = [];
+    let up: string[] = [];
+    let dn: string[] = [];
+    const flush = () => {
+      if (up.length > 1) out.push([...up, ...dn.reverse()].join(' '));
+      up = [];
+      dn = [];
+    };
+    (c.values || []).forEach((v, i) => {
+      const w = to[i];
+      if (v == null || !Number.isFinite(v) || w == null || !Number.isFinite(w)) {
+        flush();
+        return;
+      }
+      up.push(`${sx(i)},${yFor(v, domain, H, PAD_Y)}`);
+      dn.push(`${sx(i)},${yFor(w, domain, H, PAD_Y)}`);
+    });
+    flush();
+    return out;
   };
   /* 🔀 2026-11-15 (Gajjala ➖ Fade): a 9 / 21 EMA cross — a small diamond ON the served EMA value at the
    * cross bar (the bar's close when none is served); green up, red down. The served sentence is its
@@ -1077,15 +1117,23 @@ export const PatternChart = memo(function PatternChart(
             * split on nulls: the EMA/ATR warm-up leaves the left edge empty
             * on a long frame, and joining across that gap would draw a
             * straight segment through a channel that did not exist yet. */}
+          {/* Opt-in shaded areas (CmCurve.fillTo, Antonacci's Keltner band 2026-12-25): all fills first, so no fill
+              ever covers a line. Nothing here when no curve sets `fillTo`. */}
+          {(layers.curves || []).map((c, ci) => (c.fillTo && !isBoldCurve(c)
+            ? fillSegs(c).map((pts, si) => (
+              <polygon key={`cf-${ci}-${c.label}-${si}`} className="pc-curve-fill" data-tone={c.tone}
+                       points={pts} fill={toneColor(c.tone)} stroke="none" opacity={CURVE_FILL_OPACITY} />
+            )) : null))}
           {(layers.curves || []).map((c, ci) => {
             // 👀 bold 9 / 21 EMAs are drawn after the candles instead (below).
             if (isBoldCurve(c)) return null;
-            const segs = curveSegs(c);
+            const segs = c.step ? stepSegs(c) : curveSegs(c);
             return segs.map((pts, si) => (
               <polyline key={`cv-${ci}-${c.label}-${si}`} points={pts} fill="none"
+                        className={c.step ? 'pc-curve-step' : undefined}
                         stroke={toneColor(c.tone)}
                         strokeWidth={c.tone === 'ema9' || c.tone === 'ema21' ? EMA_LINE_W : 1.1}
-                        strokeDasharray={(c.label || '').includes('mid') ? '5,4' : undefined}
+                        strokeDasharray={c.dash ?? ((c.label || '').includes('mid') ? '5,4' : undefined)}
                         opacity={0.85} />
             ));
           })}
