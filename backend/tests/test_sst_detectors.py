@@ -333,11 +333,14 @@ def test_wtrg_monthly_broke_out_fifteen_sessions_ago():
     assert r["cross"]["dist_pct"] == pytest.approx(0.1, abs=0.05)
 
 
-def test_cuz_monthly_not_crossed_is_ready_before_the_market_cap():
+def test_cuz_monthly_not_crossed_is_held_by_octobers_failed_break():
+    """[his answer 1, 2026-12-24] Was Ready. October's high 29.58 (a month that missed the cut) broke on 11-02 and
+    closed back under on 11-03, inside November's own sessions: November holds it, Watch, pivot unchanged."""
     r = CT.read_mo(_closed("CUZ"), _ctx("CUZ"))
-    assert r["state"] == "ready" and r["cross"]["state"] == "not_crossed"
+    assert r["state"] == "watch" and r["cross"]["state"] == "not_crossed"
     assert r["cross"]["dist_pct"] == pytest.approx(-2.3, abs=0.05)
-    assert X.TRIGGER_NOT_HIT in r["tags"] and X.WAITING_FOR_DEMAND in r["tags"]
+    assert r["reasons"] == ["holds the breakout of 2026-11-02 that failed on 2026-11-03"]
+    assert X.TRIGGER_NOT_HIT not in r["tags"]
 
 
 def test_monthly_stop_broken_on_the_frozen_bars():

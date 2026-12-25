@@ -4,15 +4,25 @@ Research only. A reviewed file in the repo (`deals_reviewed.json`, next to this 
 write. `status(sym, at)` answers what the file said AT THAT MOMENT — a filing counts only from its SEC acceptance time,
 so an as-of read can never see a deal that was not public yet (no look-ahead).
 
-STATUSES (spec §2.2)
+STATUSES (spec §2.2; the status word of the reviewed file)
   confirmed_cash            pending fixed-cash deal, terms read from a dated filing → never Ready or Buy-ready;
                             hidden by default (F1); shown: Watch, "cash deal pending".
   contested_or_above_terms  pending, but a rival offer is on file or the last price is above the terms → its OWN count,
                             "cash deal pending, trading above terms". Never called "pinned".
   suspect                   a deal form on file, terms not read → shown in Watch, "cash deal not confirmed".
-  stock / mixed / acquirer  a note only.
+  stock / mixed             a pending STOCK or MIXED cash-and-stock deal for this name as the target → never Ready or
+                            Buy-ready, shown in Watch [his answer 4, 2026-12-24: pending targets are blocked whatever
+                            the consideration; CART, DoorDash, at least 75% cash]. Before 2026-12-24 a note only.
+  acquirer / no_deal_found  a note only (the name is not a target, or a dated review found no deal).
+  completed                 the deal closed → never Ready or Buy-ready.
   terminated                eligible again from that filing; the deal-gap day may not supply a power-play run.
-  not_checked               not in the file (or not public yet at `at`). Allowed unless the tripwire fires.
+  not_checked               not in the file (or not public yet at `at`). Never Ready or Buy-ready either [his answer 4:
+                            "unknown deal status belongs in Needs a Deal Check, never top card"]: the row waits in the
+                            "Needs a deal check" fold. The tripwire below is a separate tag.
+
+`status(...)` also carries `check` = `sepa.deal_status.deal_status(sym, at)` — the as-of, price-free classification
+(clear_reviewed / pending_target / completed / terminated / not_checked, kind cash / stock / mixed) that SST, Dual
+Momentum and Antonacci share. The file reader and the clock live there (one reader); this module re-exports them.
 
 THE TRIPWIRE (spec §2.2, C2) — for a name that is `not_checked`. Either one → Watch, "looks price-pinned, deal not
 checked". A flat range is a hint, not proof: it misses SGRY, and a jump under 5 sessions old is not covered.
@@ -24,39 +34,40 @@ checked". A flat range is a hint, not proof: it misses SGRY, and a jump under 5 
 """
 from __future__ import annotations
 
-import copy
-import json
 import math
-import threading
-from datetime import date, datetime, time as dtime, timezone
-from pathlib import Path
-from typing import Dict, Iterable, List, Optional
-from zoneinfo import ZoneInfo
+from datetime import date, time as dtime
+from typing import Dict, List, Optional
 
+from sepa import deal_status as DS
 from sepa.short_term import rules as R
 
-ET = ZoneInfo("America/New_York")
-DEALS_PATH = Path(__file__).resolve().parent / "deals_reviewed.json"
-SCHEMA = "sst-deals-1"
+ET = DS.ET
+DEALS_PATH = DS.DEALS_PATH
+SCHEMA = DS.SCHEMA
 
-CONFIRMED_CASH = "confirmed_cash"
-CONTESTED = "contested_or_above_terms"
-SUSPECT = "suspect"
-STOCK = "stock"
-MIXED = "mixed"
-ACQUIRER = "acquirer"
-TERMINATED = "terminated"
-NOT_CHECKED = "not_checked"
-STATUSES = (CONFIRMED_CASH, CONTESTED, SUSPECT, STOCK, MIXED, ACQUIRER, TERMINATED, NOT_CHECKED)
-FILE_STATUSES = (CONFIRMED_CASH, CONTESTED, SUSPECT, STOCK, MIXED, ACQUIRER, TERMINATED)
-NOTE_ONLY = (STOCK, MIXED, ACQUIRER)
-BLOCKING = (CONFIRMED_CASH, CONTESTED, SUSPECT)          # never Ready or Buy-ready
+CONFIRMED_CASH = DS.CONFIRMED_CASH
+CONTESTED = DS.CONTESTED
+SUSPECT = DS.SUSPECT
+STOCK = DS.STOCK
+MIXED = DS.MIXED
+ACQUIRER = DS.ACQUIRER
+TERMINATED = DS.TERMINATED
+COMPLETED = DS.COMPLETED
+NO_DEAL_FOUND = DS.NO_DEAL_FOUND
+NOT_CHECKED = DS.NOT_CHECKED
+FILE_STATUSES = DS.FILE_STATUSES
+STATUSES = FILE_STATUSES + (NOT_CHECKED,)
+NOTE_ONLY = (ACQUIRER, NO_DEAL_FOUND)
+BLOCKING = (CONFIRMED_CASH, CONTESTED, SUSPECT, STOCK, MIXED, COMPLETED)   # never Ready or Buy-ready
 
 ROW_TEXT = {
     CONFIRMED_CASH: "cash deal pending",
     CONTESTED: "cash deal pending, trading above terms",
     SUSPECT: "cash deal not confirmed",
-    NOT_CHECKED: "deal not checked",
+    STOCK: DS.KIND_TEXT["stock"],
+    MIXED: DS.KIND_TEXT["mixed"],
+    COMPLETED: DS.TEXT[DS.COMPLETED],
+    NOT_CHECKED: DS.TEXT[DS.NOT_CHECKED],
 }
 TRIPWIRE_TEXT = "looks price-pinned, deal not checked"
 # The chip on the STRICT 8/8 cards (spec §3): a warning only, joined in the browser. The scan is never changed.
@@ -69,87 +80,14 @@ BASIS_FILE = "reviewed file"
 BASIS_ABOVE_TERMS = "last price above the cash terms"
 
 
-# ── the file ───────────────────────────────────────────────────────────────────────────────────────────────────
-_lock = threading.Lock()
-_cache: Dict[str, object] = {"key": None, "value": None}
-
-
-def _validate(doc: dict) -> dict:
-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
-        raise ValueError(f"deals file: schema must be {SCHEMA!r}")
-    recs = doc.get("records")
-    if not isinstance(recs, list):
-        raise ValueError("deals file: records must be a list")
-    seen = set()
-    for r in recs:
-        sym = str(r.get("symbol") or "").strip().upper()
-        if not sym or sym in seen:
-            raise ValueError(f"deals file: empty or duplicate symbol {sym!r}")
-        seen.add(sym)
-        if r.get("status") not in FILE_STATUSES:
-            raise ValueError(f"deals file: {sym} has unknown status {r.get('status')!r}")
-        if not (r.get("first_public_at") or r.get("known_from")):
-            raise ValueError(f"deals file: {sym} needs first_public_at or known_from (no look-ahead)")
-        for h in r.get("status_history") or []:
-            if h.get("status") not in FILE_STATUSES or not h.get("at"):
-                raise ValueError(f"deals file: {sym} has a bad status_history entry")
-    return doc
-
-
-def load(path: Optional[Path] = None) -> dict:
-    """The reviewed file, validated, cached by (path, mtime, size). A deep copy: changing it changes nothing here."""
-    p = Path(path) if path is not None else DEALS_PATH
-    st = p.stat()
-    key = (str(p), st.st_mtime_ns, st.st_size)
-    with _lock:
-        if _cache["key"] == key:
-            return copy.deepcopy(_cache["value"])
-    doc = _validate(json.loads(p.read_text()))
-    with _lock:
-        _cache["key"], _cache["value"] = key, doc
-    return copy.deepcopy(doc)
-
-
-def _records(doc: dict) -> Dict[str, dict]:
-    return {str(r["symbol"]).strip().upper(): r for r in doc.get("records") or []}
-
-
-# ── time ───────────────────────────────────────────────────────────────────────────────────────────────────────
-def as_moment(at) -> datetime:
-    """An aware UTC moment. None → now. A `date` → 23:59:59 ET of that day: a list built after that close may count a
-    filing accepted that evening (it is public before the next open); one accepted the next day never counts. A naive
-    datetime is read as UTC. A number is epoch seconds."""
-    if at is None:
-        return datetime.now(timezone.utc)
-    if isinstance(at, datetime):
-        return at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
-    if isinstance(at, date):
-        return datetime.combine(at, dtime(23, 59, 59), tzinfo=ET).astimezone(timezone.utc)
-    if isinstance(at, (int, float)) and not isinstance(at, bool):
-        return datetime.fromtimestamp(float(at), tz=timezone.utc)
-    return as_moment(_parse(str(at)))
-
-
-def _parse(s: str) -> datetime:
-    s = s.strip()
-    if s.endswith("Z"):
-        s = s[:-1] + "+00:00"
-    d = datetime.fromisoformat(s)
-    return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
-
-
-def _when(s) -> Optional[datetime]:
-    if not s:
-        return None
-    try:
-        return _parse(str(s))
-    except ValueError:
-        return None
-
-
-def known_from(rec: dict) -> Optional[datetime]:
-    """The first moment the record may count: its SEC acceptance time, else the day it was reviewed."""
-    return _when(rec.get("first_public_at")) or _when(rec.get("known_from"))
+# ── the file and the clock: one reader, `sepa.deal_status` ─────────────────────────────────────────────────────
+_validate = DS.validate
+load = DS.load
+_records = DS.records
+as_moment = DS.as_moment
+_parse = DS._parse
+_when = DS._when
+known_from = DS.known_from
 
 
 def gap_day(rec: dict) -> Optional[date]:
@@ -178,18 +116,12 @@ def _f(x) -> Optional[float]:
 
 
 # ── the answer ─────────────────────────────────────────────────────────────────────────────────────────────────
-def _cut(rec: dict, at: datetime) -> dict:
-    """The record as it stood at `at`: history, terms and evidence accepted later are dropped."""
-    r = copy.deepcopy(rec)
-    r["status_history"] = [h for h in rec.get("status_history") or [] if _when(h.get("at")) and _when(h["at"]) <= at]
-    r["terms_history"] = [t for t in rec.get("terms_history") or [] if _when(t.get("at")) and _when(t["at"]) <= at]
-    r["evidence"] = [e for e in rec.get("evidence") or []
-                     if not e.get("accepted_at") or (_when(e["accepted_at"]) and _when(e["accepted_at"]) <= at)]
-    return r
+_cut = DS.cut
 
 
 def status(sym: str, at=None, *, last: Optional[float] = None, doc: Optional[dict] = None) -> dict:
-    """{status, basis, record, evidence, cash_per_share, last, last_vs_terms_pct, known_from, gap_day, row_text, chip}.
+    """{status, basis, record, evidence, cash_per_share, last, last_vs_terms_pct, known_from, gap_day, row_text, chip,
+    check}. `check` = `sepa.deal_status.deal_status(sym, at)` (as-of, price-free).
 
     `at` = the moment the answer is for (None = now). A record not yet public at `at` → `not_checked`, exactly as if
     it were absent. `last` = the last closed price; a confirmed cash deal with `last` above its terms reads
@@ -201,7 +133,8 @@ def status(sym: str, at=None, *, last: Optional[float] = None, doc: Optional[dic
     lst = _f(last)
     out = {"symbol": sym, "status": NOT_CHECKED, "basis": None, "record": None, "evidence": [],
            "cash_per_share": None, "last": lst, "last_vs_terms_pct": None, "known_from": None, "gap_day": None,
-           "row_text": ROW_TEXT[NOT_CHECKED], "chip": None, "reviewed_at": d.get("reviewed_at")}
+           "row_text": ROW_TEXT[NOT_CHECKED], "chip": None, "reviewed_at": d.get("reviewed_at"),
+           "check": DS.deal_status(sym, t, doc=d)}
     kf = known_from(rec) if rec else None
     if rec is None or kf is None or kf > t:
         return out
@@ -288,5 +221,6 @@ def tripwire(frame) -> dict:
 
 
 __all__ = ["status", "public", "load", "tripwire", "as_moment", "known_from", "gap_day", "STATUSES", "FILE_STATUSES",
-           "BLOCKING", "NOTE_ONLY", "CONFIRMED_CASH", "CONTESTED", "SUSPECT", "TERMINATED", "NOT_CHECKED", "ROW_TEXT",
+           "BLOCKING", "NOTE_ONLY", "CONFIRMED_CASH", "CONTESTED", "SUSPECT", "STOCK", "MIXED", "ACQUIRER", "COMPLETED",
+           "NO_DEAL_FOUND", "TERMINATED", "NOT_CHECKED", "ROW_TEXT",
            "TRIPWIRE_TEXT", "CHIP_TEXT", "DEALS_PATH"]

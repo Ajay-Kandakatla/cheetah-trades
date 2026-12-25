@@ -189,3 +189,49 @@ holds (the scan replaced since this list was built) is analysed on demand by the
 into the scan file — the detail page's own behaviour, unchanged here. Built once in `lib/sepaShortTerm.ts`
 (`sstDetailHref`, `SST_DETAIL_BACK`), drawn by `SstSymbolLink` (components/BrokenTrendSection.tsx). Pinned in
 `frontend/src/components/SepaShortTerm.ticker_detail_2026_12_24.test.tsx` and the 📐 contract.
+
+## 2026-12-24 (his answers 1 and 4) — a break that fails inside the month · deal status on every row
+
+**Monthly: a break that fails inside the candidate month holds it** [his answer 1: "hold Watch when an earlier
+breakout fails inside the candidate month's actual base window, even if the breakout began before it. Preserve the
+earlier failed event; a genuinely fresh base starting after failure may independently qualify"]. The refix above
+(the break date counts) is reversed for the monthly section only. `contraction.read_mo` now marks its windows
+`hold_failed_inside`: a window also holds an earlier break that FAILED inside its own sessions, whatever day it broke.
+An earlier month that missed the monthly cut is handed too, as `history_only`: its high is read for a break and kept
+in `prior_breakouts`, but it is never the row's pivot. A break that closed back under and later closed above again
+still failed on that day. A break that failed before the month began holds nothing (the month is a fresh base); one
+that fails after the month ended holds nothing either. `cross.read_all` keeps the shared rule when the marks are
+absent: no other section sets them (pinned by a spy over 5W, power play, cheat and monthly). The deciding case:
+BMBL 2026-12-24 read Ready on November (pivot 6.04, stop 5.96) while October's 6.00 high, a month that missed the cut
+(the 10-13 deal gap), broke on 11-12 and closed back under on 11-13; it now reads Watch, "holds the breakout of
+2026-11-12 that failed on 2026-11-13", on geometry alone. Sweep (every frozen name × every session, ALL sections, the
+read against the read before this answer): 85 rows change, all SST-MO, all Ready → Watch, none in any other section —
+BMBL 19 (11-30 … 12-24), CUZ 18, FAST 12, GILD 8, SPY 8, IMVT 6, PGR 6, EXEL 3, DT 3, MPC 1, WTRG 1; every one a
+hold on an earlier month's failed break, pivot and stop unchanged. 1,228 more SST-MO rows gain only history. The SPY
+2026-09 rows and the PGR round-3 shape read as before. HIS CALL: whether a month that missed the cut should count as
+history (it is what makes BMBL hold; without it October is not read at all). Pinned in
+`backend/tests/test_sst_mo_prior_2026_12_24.py`.
+
+**Deal status: as-of evidence, every pending target blocked, unchecked names in their own fold** [his answer 4: "Deal
+filter needs as-of evidence and pending target classification across SST, DM and Antonacci, independent of price
+pinning. Skip-the-month is not a fix for outstanding mergers"; "unknown deal status belongs in Needs a Deal Check,
+never top card"]. One pure reader, `backend/sepa/deal_status.py` (`deal_status(symbol, as_of)`; imports neither this
+view nor the scanner, reads no price): status `clear_reviewed` (a dated no-deal review, or the name is the acquirer),
+`pending_target`, `completed`, `terminated` or `not_checked`; kind `cash`, `stock`, `mixed` or none; evidence = the
+earliest SEC filing (form, accession, acceptance time in ET, link, consideration). A filing counts from its SEC
+acceptance time; one accepted later is invisible. `short_term/deals.py` now reads the file through it. On this view a
+pending target of any kind (cash, stock, mixed, terms not read) and a completed deal are never Ready or Buy-ready; a
+pending cash deal is hidden by F1 as before, a stock or mixed deal always shows at Watch with its reason ("stock deal
+pending", "cash-and-stock deal pending"). A name nobody checked is never Ready or Buy-ready either: it is Watch with
+"deal not checked" and `needs_deal_check`, drawn in the "Needs a deal check" fold on the page face (never the drawer).
+A row held by its own geometry is not put in the fold. The price-pinned tripwire stays a separate tag on top.
+Added to `deals_reviewed.json` from the filings (read 2026-12-24): MOD, Samsung, $267.35 cash, 8-K 0001104659-26-135799
+accepted 2026-12-09 09:17 ET; CART, DoorDash, $65.00 per share in cash and DoorDash stock (at least 75% cash), DoorDash's
+8-K 0001792789-26-000062 accepted 2026-10-29 07:21 ET. BMBL was already on file and matches its filing. Both MOD (SST-PP
+254.36 / 251.34) and CART (SST-5W 58.34 / 55.59) read "only the market blocks this" on 2026-12-24; now they are
+deal-blocked with the filing. HIS CALLS: (1) today no name carries a dated no-deal review, so every SST Ready list is
+empty until a review sweep files `no_deal_found` records; (2) MOD's press release (17:56 ET 12-08) is reported by
+secondary sources only, so the record counts from the SEC acceptance; (3) in a correction an unchecked row stays in the
+fold (the check is still owed). The strict 8/8 chip now shows for MOD (data, not code). Pinned in
+`backend/tests/test_deal_status_2026_12_24.py`, `backend/tests/test_sst_deals_2026_12_24.py` (frozen bars in
+`backend/tests/fixtures/deals/`).

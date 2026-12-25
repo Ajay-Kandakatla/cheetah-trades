@@ -183,9 +183,11 @@ def _trend_gate(m: dict) -> tuple:
     return False, tags, "200-day not rising"
 
 
-def _finish(rule_id, sym, b, wins, chosen_facts, ctx, tags, split, gap_tag):
-    """Cross read over the windows, then the §1.2 state."""
-    cx, prior = X.read_all(wins, b, rule=rule_id)
+def _finish(rule_id, sym, b, wins, chosen_facts, ctx, tags, split, gap_tag, history=None):
+    """Cross read over the windows, then the §1.2 state. `history` = windows read for their failed breaks only
+    (SST-MO's months that missed the cut); they are handed to the same cross read, marked, and never listed as
+    `windows_checked`."""
+    cx, prior = X.read_all(list(wins) + list(history or []), b, rule=rule_id)
     if cx is None:
         cur = wins[-1]
         return X.row(rule_id, symbol=sym, b=b, state="none", facts={**chosen_facts, **cur["facts"]},
@@ -389,16 +391,26 @@ def read_mo(closed, ctx: Optional[dict] = None) -> dict:
     # [his answer 2026-12-24, HIS CALL #15 "yes"] The earlier months the read already compares with (`prior_months`)
     # are handed to the one cross read too, each only when it passed the monthly cut itself (as 5W's look-back
     # windows), so an earlier month's failed break is history and holds the row (cross.read_all, not forked).
+    # [his answer 1, 2026-12-24] Every monthly window holds an earlier break that FAILED inside its own sessions,
+    # even one that began before it (`hold_failed_inside`); an earlier month that missed the cut is still read for its
+    # break, as history only (`history_only`: never the row's pivot). A fresh month after the failure stands alone.
     wins = []
     for back in range(prior_n, 0, -1):
         k = len(done) - 1 - back
-        if not _month_passes(done, k, prior_n, mult):
+        if k < 0:
             continue
-        w = _month_window(b, done[k], done[k - prior_n:k], dry, current=False)
+        if _month_passes(done, k, prior_n, mult):
+            w = _month_window(b, done[k], done[k - prior_n:k], dry, current=False)
+        else:
+            w = _history_month(b, done[k])
         if w is not None:
             wins.append(w)
     wins.append(_month_window(b, last, prior, dry, current=True))
-    return _finish(rid, sym, b, wins, facts, ctx, tags, split, None if gap["checked"] else X.CAL_UNCHECKED_TAG)
+    for w in wins:
+        if not w.get("history_only"):
+            w["hold_failed_inside"] = True
+    return _finish(rid, sym, b, [w for w in wins if not w.get("history_only")], facts, ctx, tags, split,
+                   None if gap["checked"] else X.CAL_UNCHECKED_TAG, history=[w for w in wins if w.get("history_only")])
 
 
 def _month_passes(done: List[dict], k: int, prior_n: int, mult: float) -> bool:
@@ -412,6 +424,20 @@ def _month_passes(done: List[dict], k: int, prior_n: int, mult: float) -> bool:
     if any(r is None for r in rng):
         return False
     return X.le(rng[-1], mult * max(rng[:-1]))
+
+
+def _history_month(b: X.Bars, month: dict) -> Optional[dict]:
+    """An earlier COMPLETE month that missed the monthly cut, for the cross read as history only [his answer 1,
+    2026-12-24]: its high is the level a break is measured against, its low the stop. It never decides the row (no
+    blockers, no facts). None for a month that is not complete or has no daily bars."""
+    if month.get("kind") != BR.KIND_COMPLETE:
+        return None
+    i, j = _idx_span(b, month["start"], month["end"])
+    piv, stop = X.num(month.get("h")), X.num(month.get("l"))
+    if i is None or piv is None or stop is None or not piv > stop:
+        return None
+    return {"start": i, "end": j, "pivot": piv, "stop": stop, "label": f"month of {month['start'].rsplit('-', 1)[0]}",
+            "blockers": [], "tags": [], "facts": {}, "current": False, "history_only": True}
 
 
 def _month_window(b: X.Bars, last: dict, prior: List[dict], dry: float, current: bool) -> Optional[dict]:

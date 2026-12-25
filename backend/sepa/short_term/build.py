@@ -13,9 +13,11 @@ TWO HALVES
               mutated; ONE find on `price_cache` (`bars.load`); closed bars only (`bars.closed`); every detector's
               `read(closed, ctx)`; Broken Trend's `read`; the price-pinned tripwire. An empty price read for a
               non-empty universe RAISES (an error state, never "0 names").
-  serve(...)  the light part, per request: the deal record as of now (`deals.status`), eligibility (`filters.cap`,
-              no switch), the market state, visibility (`filters.apply`, the switches), "Also in". Switching a filter
-              never rebuilds.
+  serve(...)  the light part, per request: the deal record as of now (`deals.status`, with its as-of, price-free
+              `check` from `sepa.deal_status`), eligibility (`filters.cap`, no switch), the market state, visibility
+              (`filters.apply`, the switches), "Also in". Switching a filter never rebuilds. A row the detector called
+              Ready or Buy-ready whose deal is NOT CHECKED is a Watch row flagged `needs_deal_check` (the page's "Needs
+              a deal check" fold), never Ready [his answer 4, 2026-12-24]; the reply counts them.
 
 UNIVERSE (spec §2.1, BT §2.7): the scan's rows plus every name it could not row (`permanent_failures`), read from the
 price cache. ETFs are left out and counted (`is_etf`; the scan's excluded benchmarks). A name with no scan row reads RS
@@ -471,9 +473,14 @@ def serve(entry: dict, *, switches: Optional[dict] = None, regime=None, regime_f
         except ValueError as exc:
             errors.append(f"{sym} {row.get('rule')}: {exc}")
             continue
+        chk = c.get("deal_check") or {}
+        ev = chk.get("evidence") or {}
         c["deal"] = {"status": d["status"], "row_text": d.get("row_text"), "cash_per_share": d.get("cash_per_share"),
                      "last_vs_terms_pct": d.get("last_vs_terms_pct"),
-                     "evidence_url": next((e.get("url") for e in d.get("evidence") or [] if e.get("url")), None)}
+                     "evidence_url": ev.get("url") or next((e.get("url") for e in d.get("evidence") or []
+                                                            if e.get("url")), None),
+                     "check": chk.get("status"), "kind": chk.get("kind"), "check_text": chk.get("text"),
+                     "evidence": ev or None}
         capped[sec].append(c)
     rules_of: Dict[str, List[str]] = {}
     for sec in SECTION_ORDER:
@@ -485,10 +492,11 @@ def serve(entry: dict, *, switches: Optional[dict] = None, regime=None, regime_f
         for c in capped[sec]:
             c["also_in"] = [x for x in rules_of.get(c["symbol"], []) if x != c["rule"]]
     sections = []
-    market_only = 0
+    market_only = needs_check = 0
     for sec in SECTION_ORDER:
         res = F.apply(sec, capped[sec], switches, reg)
         market_only += res["market_only_n"]
+        needs_check += res["needs_deal_check_n"]
         sections.append({"section": sec, "title": SECTION_TITLES[sec], "line": SECTION_LINES.get(sec),
                          "rule_ids": _rule_ids(sec), "rules": [R.ref(x) for x in _rule_ids(sec)],
                          "legal_states": sorted({s for x in _rule_ids(sec) for s in R.LEGAL_STATES[x]}), **res})
@@ -499,6 +507,7 @@ def serve(entry: dict, *, switches: Optional[dict] = None, regime=None, regime_f
             "regime": {"state": reg, "banner": F.BANNER[reg], "market_only_n": market_only, "source": REGIME_SOURCE},
             "switches": F._switches(switches), "default_switches": dict(F.DEFAULT_SWITCHES),
             "sections": sections, "counts": {**entry.get("counts", {}), "deal_gap_run": dropped_gap},
+            "needs_deal_check_n": needs_check,
             "detectors": entry.get("detectors"), "deals_reviewed_at": dd.get("reviewed_at"),
             "spread": "not checked: this build reads no bid/ask",
             "splits_on_file": entry.get("splits_on_file") or {"checked": False, "reason": SPLITS_NOT_CHECKED},

@@ -1,0 +1,153 @@
+{
+ "schema": "sst-deal-events-1",
+ "generated": "2026-12-24",
+ "source": "deal-evidence read 2026-12-24: SEC EDGAR index pages and documents opened read-only; times = the index page 'Accepted' field, equal to data.sec.gov acceptanceDateTime",
+ "acceptance_time_basis": "EDGAR index page 'Accepted' (ET). accepted_at is the same moment in UTC and equals data.sec.gov acceptanceDateTime.",
+ "note": "Research fixture. Only SEC-verified events are here; `unverified` lists what was seen in secondary sources and is kept OUT of deals_reviewed.json.",
+ "events": [
+  {
+   "symbol": "MOD",
+   "status": "verified",
+   "company": "Modexus Solutions, Inc. (renamed from Modine in November 2026)",
+   "acquirer": "Samsung Electronics Co., Ltd. (via Santana WI Holdings Inc.)",
+   "deal_type": "cash",
+   "consideration": "$267.35 cash per share",
+   "signed": "2026-12-08",
+   "announced": "2026-12-08",
+   "earliest_sec_filing": "0001104659-26-135799",
+   "earliest_sec_accepted_at": "2026-12-09T14:17:00Z",
+   "expected_close": "mid-2027",
+   "outside_date": "2027-12-08, extendable to 2028-06-08",
+   "filings": [
+    {
+     "form": "8-K (1.01, 5.02, 8.01, 9.01)",
+     "filer": "Modexus Solutions, Inc. (formerly Modine)",
+     "accession": "0001104659-26-135799",
+     "accepted_at_et": "2026-12-09T09:17:00",
+     "accepted_at": "2026-12-09T14:17:00Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135799/0001104659-26-135799-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135799/tm2631533d1_8k.htm",
+     "proves": "Item 1.01 merger agreement dated 2026-12-08, $267.35 cash; Ex. 99.1 is the 2026-12-08 press release",
+     "quote": null
+    },
+    {
+     "form": "DEFA14A",
+     "filer": "Modexus Solutions, Inc. (formerly Modine)",
+     "accession": "0001104659-26-135801",
+     "accepted_at_et": "2026-12-09T09:18:31",
+     "accepted_at": "2026-12-09T14:18:31Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135801/0001104659-26-135801-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135801/tm2631533d6_defa14a.htm",
+     "proves": "the filing named in his answer; same terms",
+     "quote": "the right to receive $267.35 in cash, without interest"
+    }
+   ]
+  },
+  {
+   "symbol": "CART",
+   "status": "verified",
+   "company": "Maplebear Inc. (Instacart)",
+   "acquirer": "DoorDash, Inc.",
+   "deal_type": "mixed",
+   "consideration": "$65.00 per share headline",
+   "election_terms": "holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 share; no valid election = $65.00 cash; stock capped at 25% of the total, excess stock elections paid in cash pro rata",
+   "min_cash_pct_of_total": 75,
+   "signed": "2026-10-28",
+   "announced": "2026-10-29",
+   "earliest_sec_filing": "0001792789-26-000062",
+   "earliest_sec_accepted_at": "2026-10-29T11:21:00Z",
+   "expected_close": "end of 2027 or first half of 2028",
+   "outside_date": "12 months after signing, auto-extends up to four times by 3 months for antitrust",
+   "filings": [
+    {
+     "form": "8-K (2.02, 7.01, 9.01)",
+     "filer": "DoorDash, Inc.",
+     "accession": "0001792789-26-000062",
+     "accepted_at_et": "2026-10-29T07:21:00",
+     "accepted_at": "2026-10-29T11:21:00Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000062/0001792789-26-000062-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000062/proddashex991-pressrelease.htm",
+     "proves": "EARLIEST filing found: DoorDash results release announces the signed agreement with full terms",
+     "quote": null
+    },
+    {
+     "form": "425",
+     "filer": "DoorDash, Inc. (subject: Maplebear)",
+     "accession": "0001792789-26-000065",
+     "accepted_at_et": "2026-10-29T07:28:55",
+     "accepted_at": "2026-10-29T11:28:55Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000065/0001792789-26-000065-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000065/dashform425combined.htm",
+     "proves": "earliest filing indexed under CART's own CIK; same terms",
+     "quote": null
+    },
+    {
+     "form": "8-K (1.01, 8.01, 9.01)",
+     "filer": "Maplebear Inc.",
+     "accession": "0001193125-26-437075",
+     "accepted_at_et": "2026-10-29T08:32:02",
+     "accepted_at": "2026-10-29T12:32:02Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/1579091/000119312526437075/0001193125-26-437075-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/1579091/000119312526437075/d171568d8k.htm",
+     "proves": "Item 1.01 merger agreement dated 2026-10-28; Ex. 99.1 (d171568dex991.htm) is the document named in his answer",
+     "quote": "neither a Cash Election nor a Stock Election has been properly made"
+    }
+   ]
+  },
+  {
+   "symbol": "BMBL",
+   "status": "verified",
+   "company": "Bumble Inc.",
+   "acquirer": "Ithaca Holdco, Inc. (equity commitment: Greenoaks Prime Radiant LP)",
+   "deal_type": "cash",
+   "consideration": "$6.05 cash per Class A share; founder and Beehive Holdings III roll shares over",
+   "signed": "2026-10-12",
+   "announced": "2026-10-13",
+   "press_release_time_et": "2026-10-13T08:24:00",
+   "press_release_time_basis": "primary: Ex. 99.1 to the 8-K",
+   "earliest_sec_filing": "0000950103-26-015480",
+   "earliest_sec_accepted_at": "2026-10-13T12:56:00Z",
+   "outside_date": "2027-07-12",
+   "filings": [
+    {
+     "form": "8-K (1.01, 7.01, 9.01)",
+     "filer": "Bumble Inc.",
+     "accession": "0000950103-26-015480",
+     "accepted_at_et": "2026-10-13T08:56:00",
+     "accepted_at": "2026-10-13T12:56:00Z",
+     "index_url": "https://www.sec.gov/Archives/edgar/data/1830043/000095010326015480/0000950103-26-015480-index.htm",
+     "url": "https://www.sec.gov/Archives/edgar/data/1830043/000095010326015480/dp254907_8k.htm",
+     "proves": "Item 1.01 merger agreement dated 2026-10-12, $6.05 cash per Class A share",
+     "quote": "will be converted into the right to receive $6.05 in cash"
+    }
+   ]
+  }
+ ],
+ "unverified": [
+  {
+   "symbol": "MOD",
+   "field": "press_release_time_et",
+   "value": "2026-12-08T17:56:00"
+  },
+  {
+   "symbol": "MOD",
+   "field": "press_release_time_basis",
+   "value": "secondary: PR Newswire stamp on Finviz, and 24/7 Wall St.; not on an SEC document"
+  },
+  {
+   "symbol": "MOD",
+   "field": "pre_deal_reports",
+   "value": "secondary only: Bloomberg report of talks late Fri 2026-12-04; exact time not established; price +32.6% on 2026-12-07"
+  },
+  {
+   "symbol": "CART",
+   "field": "pre_deal_reports",
+   "value": "release calls 2026-10-22 the last trading day before media reports; exact report time not established"
+  },
+  {
+   "symbol": "CART",
+   "field": "press_release_time_et",
+   "value": "not established"
+  }
+ ]
+}

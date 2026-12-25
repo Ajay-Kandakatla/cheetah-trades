@@ -54,6 +54,13 @@ def mk(sym="AAA", rule="SST-PP", state="ready", pivot=100.0, stop=95.0, last=98.
 
 
 def nodeal():
+    """A name a dated review found no deal for. [2026-12-24, his answer 4] A name NOT CHECKED is never Ready or
+    Buy-ready any more, so the rows these tests call clean carry a reviewed no-deal record (`unchecked()` is the old
+    input, kept for the tests about it)."""
+    return {"status": D.NO_DEAL_FOUND, "tripwire": {"fired": False}}
+
+
+def unchecked():
     return {"status": D.NOT_CHECKED, "tripwire": {"fired": False}}
 
 
@@ -387,7 +394,10 @@ def test_tripwire_hit_on_an_unchecked_name_is_watch_and_a_terminated_deal_is_eli
     t = F.cap(mk(state="ready"), deal(D.TERMINATED), "x")
     assert t["state"] == "ready"
     n = F.cap(mk(state="ready"), nodeal(), "x")
-    assert n["state"] == "ready" and "deal not checked" in n["tags"]
+    assert n["state"] == "ready" and "deal not checked" not in n["tags"] + n["reasons"]
+    # [2026-12-24, his answer 4] Not checked is no longer a tag on a Ready row: it is Watch, in its own fold.
+    u = F.cap(mk(state="ready"), unchecked(), "x")
+    assert u["state"] == "watch" and "deal not checked" in u["reasons"] and u["needs_deal_check"] is True
 
 
 def test_correction_caps_at_watch_and_says_only_the_market_blocks_this():

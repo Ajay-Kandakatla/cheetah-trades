@@ -184,12 +184,21 @@ def test_NEGATIVE_the_market_state_is_null_with_a_reason_and_never_invented():
     assert bad["status"] == "bad_argument" and bad["error"]["code"] == "unknown_key"
 
 
-def test_the_note_is_true_in_a_correction_the_page_caps_the_same_rows_at_watch():
-    mcp = {(r["rule"], r["state"]) for r in rows_of(st("CUZ"))}
-    assert ("SST-MO", "ready") in mcp, "before the market cap"
-    corr = engine_rows("CUZ", F.REGIME_CORRECTION)
+def test_the_note_is_true_in_a_correction_the_page_caps_the_same_rows_at_watch(monkeypatch):
+    """EXEL SST-5W (CUZ SST-MO until his answer 1, 2026-12-24: October's failed break now holds that row)."""
+    from sepa.short_term import deals as DL
+    unchecked = {(r["rule"], r["state"]) for r in rows_of(st("EXEL"))}
+    assert ("SST-5W", "watch") in unchecked and ("SST-5W", "ready") not in unchecked, \
+        "[2026-12-24, his answer 4] a name with no deal check is never Ready"
+    real = DL.load()
+    cleared = {**real, "records": real["records"] + [{"symbol": "EXEL", "status": "no_deal_found", "role": "unknown",
+                                                     "known_from": "2026-12-24T00:00:00Z", "evidence": []}]}
+    monkeypatch.setattr(DL, "load", lambda *a, **k: copy.deepcopy(cleared))
+    mcp = {(r["rule"], r["state"]) for r in rows_of(st("EXEL"))}
+    assert ("SST-5W", "ready") in mcp, "before the market cap (a dated no-deal review on file)"
+    corr = engine_rows("EXEL", F.REGIME_CORRECTION)
     assert {r["state"] for r in corr if BLD.section_of(r["rule"]) in ("1", "2", "3")} <= {"watch", "forming"}
-    assert any(F.MARKET_ONLY_TEXT in r["reasons"] for r in corr if r["rule"] == "SST-MO")
+    assert any(F.MARKET_ONLY_TEXT in r["reasons"] for r in corr if r["rule"] == "SST-5W")
 
 
 def test_NEGATIVE_a_pinned_name_is_never_ready_and_the_page_hides_it():

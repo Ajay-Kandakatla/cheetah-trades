@@ -3,7 +3,7 @@
 **2026-12-24.** Generated from `backend/sepa/short_term/rules.py` by `scripts/sst_rules_doc.py`. Do not edit by hand: a test fails when this file is stale. Research only. Unmeasured. Not the strict 8/8 list. The live scanner, the live Cheat / High Tight Flag tabs and every trade path do not read these rules.
 
 - Ruleset `sst-1.0.0`, effective 2026-12-24
-- `rules_sha` `9a07b7d6f7f5ea88d3a21d37b0fd3bf2e4206d5c1e22c97143590a92dc551df7` (the API reply and the MCP reply carry the same value)
+- `rules_sha` `e3c9c2e81d819fe2d2f86e3ceeb2fad28f5c2be1f817088d4a2affd2311b1580` (the API reply and the MCP reply carry the same value)
 - Labels: **BOOK** printed in a Minervini book (page and phrase pinned by a test) · **VIDEO** said in a Minervini video, read from auto-captions (wording and speaker to be confirmed by ear) · **HOUSE** a number the app already uses (pinned to its live source by a test) · **UNMEASURED** printed in no source; never tuned on today's names, tested only on unseen years.
 - The 35-day average is our experimental metric, not a Minervini rule. A reclaim by itself is not a setup.
 
@@ -48,7 +48,8 @@ Your research layer, not a Minervini scan; no monthly rule was found in either b
 - Entry: Buy only above the last finished month's high, on at least the breakout volume floor (SST-STATE).
 - Invalidation: A close under that month's low before a cross; any trade at or under it after one.
 - Search for the cross from the end of the last finished month.
-- The earlier months it is compared with are read as windows too, each only when it passed this cut itself, so an earlier month's failed break is history and holds the row (SST-STATE) [his answer 2026-12-24, 'Yes to #3'].
+- The earlier months it is compared with are read as windows too: a month that passed this cut is a pattern; one that missed it is history only, never the row's pivot [his answer 2026-12-24, 'Yes to #3'; his answer 1, 2026-12-24 late].
+- An earlier break that failed inside the month's own sessions holds the row at Watch even when it broke before the month began; the failed break is kept under prior_breakouts (SST-STATE).
 
 | Parameter | Value | Unit | Label | Source | Note |
 |---|---|---|---|---|---|
@@ -294,10 +295,13 @@ Sources:
 
 Section filters · status `house` · dated 2026-12-24 · applies to `SST-5W`, `SST-MO`, `SST-PP`, `SST-CH-LOW`, `SST-CH-MID`, `SST-CH-HANDLE`, `SST-S1M`, `SST-S5M`, `SST-S5W`, `SST-BT`
 
-Never Ready or Buy-ready when a dated filing confirms a pending cash deal. Hidden by default; with the switch off it shows in Watch, never higher. A contested deal or one trading above its terms has its own count and is never called pinned. A deal form with terms not read reads 'cash deal not confirmed'. A deal counts only from its SEC acceptance time. A tripwire catches new deals that are not on file yet: a flat range is a hint, not proof.
+Never Ready or Buy-ready while a dated filing shows the name is the target of a pending deal: cash, stock, or mixed cash and stock, whatever the price does. A pending cash deal is hidden by default; with the switch off it shows in Watch, never higher. A stock or mixed deal always shows in Watch with its reason. A contested deal or one trading above its terms has its own count and is never called pinned. A deal form with terms not read reads 'cash deal not confirmed'. A deal counts only from its SEC acceptance time. A name whose deal status nobody has checked is never Ready or Buy-ready either: it waits in the 'Needs a deal check' fold, never in the top list. A tripwire catches new deals that are not on file yet: a flat range is a hint, not proof, and it is a separate tag.
 
 - Strict 8/8 is not changed: a warning chip only, joined in the browser. The template, is_candidate, lists and counts stay byte-identical.
 - A terminated deal is eligible again from that filing; the deal-gap day may not supply a power-play run.
+- The deal status is read as of the list's day and never from a price: clear_reviewed (a dated no-deal review, or the name is the acquirer: a note only), pending_target (cash, stock, mixed, or terms not read), completed, terminated, not_checked. A filing accepted after that day is not seen (sepa/deal_status.py, shared with Dual Momentum and Antonacci).
+- Skipping the last month is not a fix for an outstanding merger [his answer 4, 2026-12-24]: the deal record decides, not a momentum window.
+- Seen 2026-12-24: MOD (Samsung, $267.35 cash, SEC acceptance 2026-12-09 09:17 ET) and CART (DoorDash, $65.00 mixed, at least 75% cash, 2026-10-29 07:21 ET) read 'only the market blocks this' with no deal on file; both are now on file and blocked.
 
 | Parameter | Value | Unit | Label | Source | Note |
 |---|---|---|---|---|---|
@@ -309,6 +313,7 @@ Never Ready or Buy-ready when a dated filing confirms a pending cash deal. Hidde
 
 Sources:
 - Ajay 2026-12-24: “Exclude confirmed cash-deal-pinned stocks from trade-ready lists” — never Ready or Buy-ready
+- Ajay 2026-12-24: “unknown deal status belongs in Needs a Deal Check, never top card” — a name not checked is never Ready or Buy-ready; pending targets of any kind are blocked
 
 ## No chasing — `SST-F2@1.0.0`
 
@@ -403,13 +408,13 @@ Sources:
 
 Section states · status `house` · dated 2026-12-24
 
-Buy-ready means the break already happened: the first close above the pivot was at most a few sessions ago, it was never lost, the close is not extended, the stop is close enough and breakout volume was heavy. Ready means the pattern is complete and price sits just under a pivot it has never crossed; the row says to buy only above the pivot. Watch means the pattern is there but something is missing or blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is kept apart as history and the row is the fresh read. Every section hands the cross read its earlier patterns too (the look-back days, the earlier 5-week windows, and the earlier months that passed the monthly cut), so an earlier failed break holds a fresh pattern that started on or before it. Each state is ranked on its own: RS, then distance to the pivot, then symbol. No combined score.
+Buy-ready means the break already happened: the first close above the pivot was at most a few sessions ago, it was never lost, the close is not extended, the stop is close enough and breakout volume was heavy. Ready means the pattern is complete and price sits just under a pivot it has never crossed; the row says to buy only above the pivot. Watch means the pattern is there but something is missing or blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is kept apart as history and the row is the fresh read. Every section hands the cross read its earlier patterns too (the look-back days, the earlier 5-week windows, and the earlier months), so an earlier failed break holds a fresh pattern that started on or before it; a monthly pattern also holds one that failed inside its own sessions. Each state is ranked on its own: RS, then distance to the pivot, then symbol. No combined score.
 
 - Closed bars only: an after-close list; it does not follow live prices.
 - Break on light volume → Watch 'light volume'. Volume unknown (half day, zero volume) → Watch 'breakout volume unknown'. Never counted as a failed breakout.
 - Cross states: not_crossed, touched, crossed, crossed_and_lost, stop_broken (stop_broken outranks the others). The earliest cross wins; a new pattern whose pause starts after that cross is judged alone.
 - Earlier failed breakouts [his answer 2026-12-24 evening: 'retain earlier failed breakouts separately from fresh setups']: an earlier window whose break closed back under its pivot or hit its stop is listed on the row under prior_breakouts (history only) and never sets the state. A window that started on or before that failed break (wherever it ended) still holds it and is never above Watch: 'holds the breakout of DATE that failed on DATE'; only a pattern that starts after the failed break is a fresh setup. This holds behind an older cross that still holds too, and for a window that has crossed since (its break came after the failed one). One exception: a break that fails AFTER the window's own cross, while that cross still holds, does not hold it; the row stays crossed with no history from it (PGR 2025-05-01).
-- Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3']: the earlier months the last finished month is compared with are handed to the same cross read, each only when it passed the monthly cut against its own earlier months. An earlier month's pivot that broke on or after the last month's start and has since failed holds the row at Watch; an earlier month's cross that still holds is the row (crossed, no fresh setup) (SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot). The date that counts is the break, not the failure (the shared rule above): a break before the last month began is history only, even when it fails inside that month. HIS CALL: hold on the date it failed instead.
+- Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3'; his answer 1, 2026-12-24 late: 'hold Watch when an earlier breakout fails inside the candidate month's actual base window, even if the breakout began before it. Preserve the earlier failed event; a genuinely fresh base starting after failure may independently qualify']: the earlier months the last finished month is compared with are handed to the same cross read. A month that passed the monthly cut against its own earlier months is a pattern and may be the row; a month that missed the cut is read for its break as history only and is never the row's pivot. A monthly pattern holds the row at Watch when an earlier month's pivot broke on or after its start and has since failed, or when that break FAILED inside the pattern's own sessions even though it broke before them; the failed break stays in prior_breakouts. A break that closed back under and then above again still failed on that day. A break that failed before the month began is history only, and a month that starts after the failure stands alone. An earlier month's cross that still holds is the row (crossed, no fresh setup). Seen: SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot; BMBL 2026-12-24 was Ready on November's 6.04 pivot while October's 6.00 high broke on 11-12 and closed back under on 11-13. Other sections keep the shared rule: there the date that counts is the break.
 - Each ticker opens the same SEPA detail page as the strict list [his ask 2026-12-24: 'for short term tab can you add SEPA detail navigation for the tickers please']. Every name here comes from the latest scan, so the page shows that scan's row; a name the scan no longer holds is analysed on demand by the detail page and written into the scan file (the page's own behaviour, unchanged).
 
 | Parameter | Value | Unit | Label | Source | Note |

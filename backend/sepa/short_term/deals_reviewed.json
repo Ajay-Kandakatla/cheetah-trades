@@ -553,6 +553,114 @@
    ],
    "note": "Terms not read. No acceptance time on file, so it counts only from the review day (no look-ahead).",
    "reviewed_at": "2026-12-24"
+  },
+  {
+   "symbol": "MOD",
+   "cik": "0000067347",
+   "role": "target",
+   "type": "cash",
+   "cash_per_share": 267.35,
+   "acquirer": "Samsung Electronics Co., Ltd.",
+   "agreement_date": "2026-12-08",
+   "first_public_at": "2026-12-09T14:17:00Z",
+   "status": "confirmed_cash",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-12-09T14:17:00Z",
+     "status": "confirmed_cash",
+     "accession": "0001104659-26-135799",
+     "why": "8-K item 1.01: merger agreement, $267.35 per share in cash"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-12-09T14:17:00Z",
+     "cash_per_share": 267.35,
+     "extra": null,
+     "accession": "0001104659-26-135799"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "8-K",
+     "accession": "0001104659-26-135799",
+     "url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135799/tm2631533d1_8k.htm",
+     "accepted_at": "2026-12-09T14:17:00Z",
+     "proves": "Item 1.01 merger agreement dated 2026-12-08, $267.35 cash; Ex. 99.1 is the 2026-12-08 press release",
+     "read": "2026-12-24: document and index page opened on SEC EDGAR"
+    },
+    {
+     "form": "DEFA14A",
+     "accession": "0001104659-26-135801",
+     "url": "https://www.sec.gov/Archives/edgar/data/67347/000110465926135801/tm2631533d6_defa14a.htm",
+     "accepted_at": "2026-12-09T14:18:31Z",
+     "proves": "the filing named in his answer; same terms",
+     "read": "2026-12-24: document and index page opened on SEC EDGAR"
+    }
+   ],
+   "note": "Pending. Modine renamed Modexus Solutions in November 2026; ticker still MOD. A press release before the first SEC filing is reported by secondary sources only (not on file); the record counts from the SEC acceptance (HIS CALL).",
+   "reviewed_at": "2026-12-24",
+   "consideration": "$267.35 in cash per share, without interest (Samsung Electronics, via Santana WI Holdings Inc.)",
+   "reviewed_by": "2026-12-24 deal-evidence read: EDGAR index pages and documents opened read-only; times are the index page 'Accepted' field, equal to data.sec.gov acceptanceDateTime"
+  },
+  {
+   "symbol": "CART",
+   "cik": "0001579091",
+   "role": "target",
+   "type": "mixed",
+   "cash_per_share": 65.0,
+   "acquirer": "DoorDash, Inc.",
+   "agreement_date": "2026-10-28",
+   "first_public_at": "2026-10-29T11:21:00Z",
+   "status": "mixed",
+   "terminated_at": null,
+   "status_history": [
+    {
+     "at": "2026-10-29T11:21:00Z",
+     "status": "mixed",
+     "accession": "0001792789-26-000062",
+     "why": "DoorDash 8-K Ex. 99.1: definitive agreement, $65.00 per share, at least 75% cash"
+    }
+   ],
+   "terms_history": [
+    {
+     "at": "2026-10-29T11:21:00Z",
+     "cash_per_share": 65.0,
+     "extra": "holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 share; no valid election = $65.00 cash; stock capped at 25% of the total, excess stock elections paid in cash pro rata",
+     "accession": "0001792789-26-000062"
+    }
+   ],
+   "evidence": [
+    {
+     "form": "8-K",
+     "accession": "0001792789-26-000062",
+     "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000062/proddashex991-pressrelease.htm",
+     "accepted_at": "2026-10-29T11:21:00Z",
+     "proves": "EARLIEST filing found: DoorDash results release announces the signed agreement with full terms",
+     "read": "2026-12-24: document and index page opened on SEC EDGAR"
+    },
+    {
+     "form": "425",
+     "accession": "0001792789-26-000065",
+     "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000065/dashform425combined.htm",
+     "accepted_at": "2026-10-29T11:28:55Z",
+     "proves": "earliest filing indexed under CART's own CIK; same terms",
+     "read": "2026-12-24: document and index page opened on SEC EDGAR"
+    },
+    {
+     "form": "8-K",
+     "accession": "0001193125-26-437075",
+     "url": "https://www.sec.gov/Archives/edgar/data/1579091/000119312526437075/d171568d8k.htm",
+     "accepted_at": "2026-10-29T12:32:02Z",
+     "proves": "Item 1.01 merger agreement dated 2026-10-28; Ex. 99.1 (d171568dex991.htm) is the document named in his answer",
+     "read": "2026-12-24: document and index page opened on SEC EDGAR"
+    }
+   ],
+   "note": "Pending mixed cash-and-stock deal (at least 75% cash). Blocks as a pending target [his answer 4, 2026-12-24]. first_public_at = the EARLIEST SEC acceptance found: DoorDash's 8-K, 71 minutes before Instacart's own 8-K (08:32:02 ET).",
+   "reviewed_at": "2026-12-24",
+   "consideration": "$65.00 per share; holder elects $65.00 cash, or 0.3372 DoorDash share, or $48.75 cash + 0.0843 DoorDash share; no valid election = $65.00 cash; stock capped at 25% of the total",
+   "reviewed_by": "2026-12-24 deal-evidence read: EDGAR index pages and documents opened read-only; times are the index page 'Accepted' field, equal to data.sec.gov acceptanceDateTime"
   }
  ]
 }
