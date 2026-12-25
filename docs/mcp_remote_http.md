@@ -7,7 +7,7 @@ Also: "I wanna give the MCO access too few apps", "Please setu pin cloudflare an
   One engine: `mcp_rs.http` calls `server.prepare_runtime()` and `server.build_server()`. No tool code is copied.
 - **Where:** compose service `mcp-http` (profile `mcp-http`, image `cheetah-mcp:latest`), published on
   `127.0.0.1:8765` only. The `pounce` tunnel reaches it on its own hostname, behind a Cloudflare Access app.
-- **Still read-only.** The same nine tools (three until 2026-12-24 evening, §9; eight until the SEPA Short Term build, §10), the same `ReadColl` allow-list, the same container hardening as `mcp`.
+- **Still read-only.** The same nine tools (three until 2026-12-24 evening, §9; eight until the SEPA Short Term build, §11), the same `ReadColl` allow-list, the same container hardening as `mcp`.
 - **New subscription:** Cloudflare Zero Trust **Free** ($0 for fewer than 50 users; it asks for a payment card at
   onboarding, **HIS CALL**).
 - **Status after the build:** code and compose only. Nothing in Cloudflare, DNS, the tunnel, launchd or sshd is
@@ -74,7 +74,7 @@ in-flight cap → the FIFO queue → the SDK → one audit line.
   Anything else (`resources/read`, `prompts/get`, `logging/setLevel`, `sampling/*`, unknown) → 400, JSON-RPC `-32601`.
 - A batch (JSON array), a non-object, non-JSON, a duplicate key at any depth, or `NaN`/`Infinity` → 400.
 - `method` not a string → 400 / `-32600`. `params` not absent or an object → 400 / `-32602`.
-- `tools/call`: the name must be one of the nine tools (`tools.TOOL_ARGS`, §9, §10), else 400 / `-32602`
+- `tools/call`: the name must be one of the nine tools (`tools.TOOL_ARGS`, §9, §11), else 400 / `-32602`
   `unknown_tool`. `arguments` must be absent or an object, else 400 / `-32602` `bad_arguments`. It never reaches the SDK.
 
 ### 2.4 Limits (all MINE, env-tunable, **HIS CALL**)
