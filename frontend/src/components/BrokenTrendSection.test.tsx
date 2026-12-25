@@ -1,6 +1,7 @@
 /* 📐 SEPA Short Term — section 5, Broken Trend Recovery (spec v2.1 §1.7, BT §2). Negative cases marked N.
  * The reply is the WP-4 build's own (components/__fixtures__/sst_2026_12_24.json). */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import FX from './__fixtures__/sst_2026_12_24.json';
 import { BrokenTrendSection } from './BrokenTrendSection';
@@ -15,7 +16,8 @@ afterEach(cleanup);
 
 function mount(section?: SstSection, rules = RULES) {
   const r = REPLY();
-  render(<BrokenTrendSection section={section ?? bt(r)} reply={r} rules={rules} />);
+  // A router since 2026-12-24: each ticker is a link to the SEPA detail page (his ask).
+  render(<MemoryRouter><BrokenTrendSection section={section ?? bt(r)} reply={r} rules={rules} /></MemoryRouter>);
 }
 
 describe('Broken Trend section', () => {
@@ -47,14 +49,16 @@ describe('Broken Trend section', () => {
     for (const el of screen.getAllByTestId(/^sst-bt-row-/)) {
       expect(el.getAttribute('data-state')).toBe('pool');
       expect(el.textContent).not.toMatch(/Pivot|Stop \$|Buy only above|No higher than|Ready|Buy-ready|Trigger not hit/);
-      expect(el.querySelectorAll('a[href*="/sepa/"]').length).toBe(0);
+      // 2026-12-24: the one /sepa/ link is the ticker → its SEPA detail page (his ask); no other ticker-page link.
+      const sepa = Array.from(el.querySelectorAll('a[href*="/sepa/"]'));
+      expect(sepa.map((a) => a.getAttribute('href'))).toEqual([`/sepa/${el.getAttribute('data-testid')!.replace('sst-bt-row-', '')}`]);
     }
   });
   it('a row links to its own setup row in sections 1–3, or says no setup yet', () => {
     mount();
     fireEvent.click(screen.getByTestId('sst-bt-toggle'));
     const cxw = screen.getByTestId('sst-bt-row-CXW');
-    expect(within(cxw).getByRole('link').getAttribute('href')).toBe('#sst-SST-CH-MID-CXW');
+    expect(within(cxw).getByRole('link', { name: /Mid cheat/ }).getAttribute('href')).toBe('#sst-SST-CH-MID-CXW');
     expect(cxw.textContent).toMatch(/Setup row: Mid cheat \(the classic cheat\) · Watch/);
     expect(within(screen.getByTestId('sst-bt-row-ONDS')).getByTestId('sst-no-setup').textContent).toBe('no setup yet');
   });

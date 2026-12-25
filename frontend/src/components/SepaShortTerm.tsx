@@ -10,13 +10,16 @@
  *  - Ready rows print "Trigger not hit" and "Buy only above $X", never the words Buy-ready. Ready and Buy-ready rows
  *    print the buy limits; the R caps are UNMEASURED and say so.
  *  - Visibility switches (F1–F5, wide-screen) are remembered in this browser; eligibility has no switch.
- *  - A failed load is an error, never an empty list. No ticker link, no order or alert control anywhere.
+ *  - A failed load is an error, never an empty list. No order or alert control anywhere.
+ *  - Each ticker opens the SAME SEPA detail page the strict 8/8 list opens (`SstSymbolLink`, `/sepa/:symbol`) [his ask
+ *    2026-12-24: "for short term tab can you add SEPA detail navigation for the tickers please"]. Only the symbol
+ *    links; the rule title, state badge and tags do not.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { NewBadge } from './NewBadge';
 import { SstRulesPanel } from './SstRulesPanel';
-import { BrokenTrendSection } from './BrokenTrendSection';
+import { BrokenTrendSection, SstSymbolLink } from './BrokenTrendSection';
 import { useSepaShortTerm, useSstRules } from '../hooks/useSepaShortTerm';
 import {
   LOAD_ERROR_WORDS, LOOKS_AT_WORDS, NO_SETUP_YET, NO_SWITCH_WORDS, PRIOR_NOTE, READY_LINE, SETUP_ROW_WORD, SST_FEATURE_ID,
@@ -217,7 +220,7 @@ function Row({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRu
     <div id={anchorId(row.rule, row.symbol)} className={`sst-row sst-row--${row.state}`} data-testid={`sst-row-${row.rule}-${row.symbol}`} data-state={row.state}
          style={{ ...FIT, border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.7rem', alignItems: 'baseline' }}>
-        <strong className="mono">{row.symbol}</strong>
+        <SstSymbolLink symbol={row.symbol} />
         <span style={{ opacity: 0.8 }}>{ruleTitle(row.rule, rules)}{sub}</span>
         <span className="sepa-tag sepa-tag-muted" style={{ fontSize: '0.68rem' }}>{STATE_WORDS[row.state]}</span>
         {row.state === 'ready' && <span data-testid="sst-ready-line" style={{ fontWeight: 700 }}>{READY_LINE}</span>}

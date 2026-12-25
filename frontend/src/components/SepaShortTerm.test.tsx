@@ -151,7 +151,7 @@ describe('the view — no correction', () => {
     expect(cboe.textContent).toMatch(/stop 12\.2% away, over 10%/);
     expect(within(cboe).queryByTestId('sst-limits')).toBeNull();
   });
-  it('N: no order, alert, watchlist or trade control and no ticker link anywhere in the view', async () => {
+  it('N: no order, alert, watchlist or trade control; the only ticker-page links are the symbols (to their SEPA detail)', async () => {
     mountView();
     await flush();
     await screen.findByTestId('sst-row-SST-MO-CUZ');
@@ -162,7 +162,13 @@ describe('the view — no correction', () => {
     }
     for (const a of Array.from(view.querySelectorAll('a'))) {
       const href = a.getAttribute('href') ?? '';
-      expect(href).not.toMatch(/\/sepa\//);
+      // 2026-12-24 (his ask): a symbol opens the strict list's SEPA detail page, `/sepa/<SYMBOL>`; nothing else does.
+      if (href.startsWith('/sepa/')) {
+        expect(a.getAttribute('data-testid')).toBe('sst-detail-link');
+        expect(href).toBe(`/sepa/${encodeURIComponent(a.textContent ?? '')}`);
+        expect(href).not.toMatch(/\/sepa\/candidate|[?#]/);
+        continue;
+      }
       expect(href.startsWith('#') || /^https:\/\/(www|data)\.sec\.gov\//.test(href)).toBe(true);
     }
     expect(view.textContent).not.toMatch(/b[o]unce/i);
@@ -178,7 +184,7 @@ describe('the view — no correction', () => {
     const s4 = await screen.findByTestId('sst-section-4');
     const repl = within(s4).getByTestId('sst-row-SST-S5M-REPL');
     expect(repl.getAttribute('data-state')).toBe('pool');
-    expect(within(repl).getByRole('link').getAttribute('href')).toBe('#sst-SST-PP-REPL');
+    expect(within(repl).getByRole('link', { name: /Power Play/ }).getAttribute('href')).toBe('#sst-SST-PP-REPL');
     expect(within(repl).queryByTestId('sst-limits')).toBeNull();
     expect(repl.textContent).toContain('possible split');
     const lind = within(s4).getByTestId('sst-row-SST-S5M-LIND');
@@ -200,7 +206,7 @@ describe('the view — switches', () => {
     const brze = await screen.findByTestId('sst-row-SST-5W-BRZE');
     expect(brze.getAttribute('data-state')).toBe('watch');
     expect(brze.textContent).toContain('cash deal pending');
-    expect(within(brze).getByRole('link').getAttribute('href')).toMatch(/^https:\/\/www\.sec\.gov\//);
+    expect(within(brze).getByRole('link', { name: 'SEC filing' }).getAttribute('href')).toMatch(/^https:\/\/www\.sec\.gov\//);
     const sgry = screen.getByTestId('sst-row-SST-5W-SGRY');
     expect(sgry.getAttribute('data-state')).toBe('watch');
     expect(sgry.textContent).not.toMatch(/pinned/i);

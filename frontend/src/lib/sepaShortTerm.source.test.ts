@@ -1,9 +1,10 @@
 /* 📐 SEPA Short Term — source pins (spec sepa_short_term v2.1 §4 parity, §5.4, §7 WP-5). Negative cases marked N.
  *  1. N: the new frontend files hold none of the rule numbers (every number is served by rules.py);
- *  2. N: no ticker link (`/sepa/…`), no order / alert / watchlist control, no b-word, no write verb in the reads;
+ *  2. N: no order / alert / watchlist control, no b-word, no write verb in the reads; the only ticker-page route is
+ *     `sstDetailHref` (the strict list's `/sepa/:symbol` detail, his ask 2026-12-24), never the `/sepa/candidate` API;
  *  3. /sepa: SepaPage = the switch over the untouched strict page; the deal chip is one prop on the three card mounts;
  *  4. the card takes the chip before `chart = false, onSelect` (the 📈 pin) and renders it once;
- *  5. the ✨ entry quotes his words. */
+ *  5. the ✨ entries quote his words. */
 import { describe, expect, it } from 'vitest';
 
 async function readSrc(rel: string): Promise<string> {
@@ -30,11 +31,13 @@ describe('📐 SEPA Short Term — source', () => {
       });
     }
   });
-  it('N: no ticker link, no order / alert / watchlist control, no b-word, reads only', async () => {
+  it('N: one ticker route (the detail page), no order / alert / watchlist control, no b-word, reads only', async () => {
     for (const f of NEW_FILES) {
       const src = await readSrc(f);
       const code = stripComments(src);
       expect(code).not.toMatch(/to=\{?[`'"]\/sepa\/|href=\{?[`'"]\/sepa\/|\/sepa\/candidate/);
+      const routes = code.match(/[`'"]\/sepa\/\$\{/g) ?? [];
+      expect([f, routes.length]).toEqual([f, f === 'src/lib/sepaShortTerm.ts' ? 1 : 0]);
       expect(code).not.toMatch(/WatchlistButton|PriceAlert|AlertButton|placeOrder|\/orders|\/trading|\/alerts/);
       expect(src).not.toMatch(/b[o]unc/i);
       expect(code).not.toMatch(/method:\s*['"](POST|PUT|PATCH|DELETE)/i);
@@ -66,5 +69,16 @@ describe('📐 SEPA Short Term — source', () => {
       '“Show cheats in corrections as Watch only.”', '“A reclaim by itself is not a setup.”',
       "route: '/sepa?view=short_term'", "addedAt: '2026-12-24'", 'UNMEASURED', 'Not advice.']) expect(e).toContain(w);
     expect(e).not.toMatch(/b[o]unc|\bedges?\b/i);
+  });
+  it('the ticker-detail ✨ entry quotes his words, routes to the view and promises no new page', async () => {
+    const nf = await readSrc('src/lib/newFeatures.ts');
+    const at = nf.indexOf("id: 'sepa-short-term-ticker-detail-2026-12-24'");
+    expect(at).toBeGreaterThan(0);
+    const e = nf.slice(at, nf.indexOf('\n  },', at));
+    for (const w of ['“for short term tab can you add SEPA detail navigation for the tickers please”',
+      "route: '/sepa?view=short_term'", "addedAt: '2026-12-24'", 'Not advice.']) expect(e).toContain(w);
+    expect(e).not.toMatch(/b[o]unc|\bedges?\b/i);
+    expect(nf.indexOf("id: 'sepa-short-term-ticker-detail-2026-12-24'")).toBeGreaterThan(nf.indexOf("id: 'sepa-short-term-2026-12-24'"));
+    expect(nf.indexOf("id: 'sepa-short-term-ticker-detail-2026-12-24'")).toBeLessThan(nf.indexOf("id: 'sepa-big-winners-2026-12-18'"));
   });
 });

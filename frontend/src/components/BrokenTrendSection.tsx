@@ -5,13 +5,30 @@
  * - RS is printed and sorted on (served order); RS 70 is not applied here.
  * - Reclaim-window and origin-window chips (W, L) come from the served `by_chip` keys; opening values from the row.
  * - No pivot or stop in the closed row (all levels sit in the tap-open facts, titled "Base levels, not an entry").
- * - No ticker link, no order or alert control. A name reaches Ready only through its own row in sections 1–3. */
+ * - The ticker opens the strict list's SEPA detail page (`SstSymbolLink`, his ask 2026-12-24); no order or alert
+ *   control. A name reaches Ready only through its own row in sections 1–3. */
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  BT_ANY, BT_EITHER, CHIP_NOTE, NO_SETUP_YET, SETUP_ROW_WORD, STATE_WORDS, UNKNOWN_WORD,
-  btAverages, btChips, btGroups, btPassedOptions, factLines, oursLine, setupLinks,
+  BT_ANY, BT_EITHER, CHIP_NOTE, NO_SETUP_YET, SETUP_ROW_WORD, SST_DETAIL_BACK, STATE_WORDS, UNKNOWN_WORD,
+  btAverages, btChips, btGroups, btPassedOptions, factLines, oursLine, setupLinks, sstDetailHref, sstDetailLabel,
   type SstReply, type SstRow, type SstRules, type SstSection,
 } from '../lib/sepaShortTerm';
+
+/** The ticker as a link to the SAME SEPA detail the strict 8/8 list opens (`/sepa/:symbol`, router state for the
+ * "← Back to SEPA Short Term" button, as pages/Sepa.tsx passes `{ from, label }`). A real anchor: Tab focuses it,
+ * Enter opens it, Cmd/Ctrl/middle-click opens a new tab. Only the symbol links; the rule, state and chips do not.
+ * Shared by the pattern rows (SepaShortTerm.tsx) and the Broken Trend rows; lives here so neither file imports the
+ * other in a loop. */
+export function SstSymbolLink({ symbol }: { symbol: string }) {
+  return (
+    <Link to={sstDetailHref(symbol)} state={SST_DETAIL_BACK} className="sst-sym-link" data-testid="sst-detail-link"
+          aria-label={sstDetailLabel(symbol)} title={sstDetailLabel(symbol)}
+          style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, overflowWrap: 'anywhere' }}>
+      <strong className="mono">{symbol}</strong>
+    </Link>
+  );
+}
 
 type Props = { section: SstSection; reply: SstReply; rules: SstRules | null };
 
@@ -107,7 +124,7 @@ function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: Sst
     <div className="sst-row sst-row--pool" data-testid={`sst-bt-row-${row.symbol}`} data-state={row.state}
          style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere', border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.7rem', alignItems: 'baseline' }}>
-        <strong className="mono">{row.symbol}</strong>
+        <SstSymbolLink symbol={row.symbol} />
         {row.which && <span>{row.which}</span>}
         <span>RS {row.rs ?? UNKNOWN_WORD}</span>
         <span>Stage {stage}</span>

@@ -1292,6 +1292,17 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-24',
     route: '/sepa?view=short_term',
   },
+  // 📐 SEPA Short Term → the SEPA detail page (Ajay 2026-12-24, verbatim in the label). Spec sepa_short_term v2.1, his
+  // ask after the build. FE components/BrokenTrendSection.tsx `SstSymbolLink` (shared by SepaShortTerm.tsx rows and the
+  // Broken Trend rows), lib/sepaShortTerm.ts `sstDetailHref` + `SST_DETAIL_BACK`: the strict list's own `/sepa/:symbol`
+  // route and `{ from, label }` back state, no new page. Placed right after the 📐 entry, above 🏆 Big winners (the
+  // same slot rule as that entry). Docs docs/sepa/short_term_view.md.
+  {
+    id: 'sepa-short-term-ticker-detail-2026-12-24',
+    label: "📐 SEPA Short Term tickers open the SEPA detail — you said: “for short term tab can you add SEPA detail navigation for the tickers please”. Tap any ticker on SEPA Short Term — tight contraction, Power Play, cheats, the alternate screens and Broken Trend — and it opens the same SEPA detail page the Strict 8/8 list opens, with ← Back to SEPA Short Term. A name that is not on the 8/8 list opens too: the page shows that name's own row from the latest scan (its template count, stage, chart and tabs). Only the ticker is a link; the rule names and states are not. Research view only — no order, alert or push. Not advice.",
+    addedAt: '2026-12-24',
+    route: '/sepa?view=short_term',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

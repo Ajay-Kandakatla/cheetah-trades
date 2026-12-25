@@ -23858,13 +23858,16 @@ const CONTRACTS = [
       if (/sstDeals\.(forEach|size|keys|values|entries)|filter\([^)]*sstDeals|sort\([^)]*sstDeals/.test(page)) errs.push('Sepa.tsx: the deal map may only feed the chip — never a filter, sort or count');
       const card = quiet('src/components/SepaCandidateCard.tsx');
       if (!/stageTurnTag = false, dealChip, chart = false, onSelect \}: Props\)/.test(card)) errs.push('SepaCandidateCard must take dealChip ahead of `chart = false, onSelect`');
-      // 3. the new screen files: no ticker link, no order / alert control, no write, no b-word, no typed rule number
+      // 3. the new screen files: one ticker route — the strict list's own `/sepa/:symbol` detail page, built once in
+      //    lib `sstDetailHref` (his ask 2026-12-24: "for short term tab can you add SEPA detail navigation for the
+      //    tickers please") — never the /sepa/candidate API; no order / alert control, no write, no b-word, no typed rule number
+      if (!lib.includes('export function sstDetailHref(symbol: string): string {\n  return `/sepa/${encodeURIComponent(symbol)}`;\n}')) errs.push('lib/sepaShortTerm.ts must build the ticker route once: sstDetailHref → `/sepa/${encodeURIComponent(symbol)}` (the strict detail page)');
       for (const f of ['src/components/SepaShortTerm.tsx', 'src/components/SstRulesPanel.tsx', 'src/components/BrokenTrendSection.tsx',
         'src/hooks/useSepaShortTerm.ts', 'src/lib/sepaShortTerm.ts']) {
         const raw = quiet(f);
         if (!raw) { errs.push(`${f} is missing`); continue; }
         const b = noComments(raw);
-        if (/\/sepa\/candidate|to=\{?[`'"]\/sepa\/|href=\{?[`'"]\/sepa\//.test(b)) errs.push(`${f} links to a ticker page — /sepa/candidate writes unlisted names into the scan file`);
+        if (/\/sepa\/candidate|to=\{?[`'"]\/sepa\/|href=\{?[`'"]\/sepa\//.test(b)) errs.push(`${f} types a /sepa/ link or the /sepa/candidate API — the ticker route is lib sstDetailHref only`);
         if (/WatchlistButton|PriceAlert|placeOrder|\/orders|\/trading/.test(b)) errs.push(`${f} holds an order / alert / watchlist control`);
         if (/method:\s*['"](POST|PUT|PATCH|DELETE)/i.test(b)) errs.push(`${f} writes — the view only reads`);
         if (/b[o]unc/i.test(raw)) errs.push(`${f} says the b-word`);

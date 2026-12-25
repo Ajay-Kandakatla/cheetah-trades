@@ -3,8 +3,9 @@
  * Research only. Unmeasured. Not the strict 8/8 list. The page reads three routes (GET /sepa/short-term, /rules,
  * /deals) and draws what they serve. NO rule number and NO rule text lives in this file: every pivot, stop, cut,
  * count line, banner, reason and label is served (backend sepa/short_term/rules.py is the one definitions module).
- * The words here are screen chrome only. A row never links to a ticker page (`/sepa/candidate/…` writes unlisted
- * names into the scan file), never offers an order or an alert, and a Ready row never says Buy-ready.
+ * The words here are screen chrome only. A row never offers an order or an alert, and a Ready row never says Buy-ready.
+ * Each ticker opens the strict list's own SEPA detail page [his ask 2026-12-24: "for short term tab can you add SEPA
+ * detail navigation for the tickers please"] — `sstDetailHref`, the one place that route is built here.
  */
 
 // ── routes and keys ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -25,6 +26,16 @@ export function sepaViewOf(v: string | null | undefined): SepaView {
 
 // ── screen words (chrome, not rules) ───────────────────────────────────────────────────────────────────────────
 export const VIEW_WORDS: Record<SepaView, string> = { strict: 'Strict 8/8', short_term: 'SEPA Short Term' };
+
+// ── the ticker → the SEPA detail page ──────────────────────────────────────────────────────────────────────────
+/** The SAME detail the strict 8/8 list opens (pages/Sepa.tsx `openSymbol`, SepaCandidateCard's symbol link):
+ * `/sepa/:symbol` → pages/SepaCandidate.tsx. No new page. */
+export function sstDetailHref(symbol: string): string {
+  return `/sepa/${encodeURIComponent(symbol)}`;
+}
+/** Router state the detail page reads for "← Back to SEPA Short Term" (lib/navSource.resolveBack: state wins). */
+export const SST_DETAIL_BACK = { from: `/sepa?${SST_VIEW_PARAM}=${SST_VIEW}`, label: VIEW_WORDS.short_term } as const;
+export const sstDetailLabel = (symbol: string) => `Open the SEPA detail for ${symbol}`;
 export type RowState = 'buy_ready' | 'ready' | 'watch' | 'forming' | 'pool';
 export const ROW_STATES: RowState[] = ['buy_ready', 'ready', 'watch', 'forming', 'pool'];
 export const PATTERN_STATES: RowState[] = ['buy_ready', 'ready', 'watch', 'forming'];
