@@ -182,11 +182,12 @@ def _trend_gate(m: dict) -> tuple:
 
 def _finish(rule_id, sym, b, wins, chosen_facts, ctx, tags, split, gap_tag):
     """Cross read over the windows, then the §1.2 state."""
-    cx = X.read(wins, b)
+    cx, prior = X.read_all(wins, b, rule=rule_id)
     if cx is None:
         cur = wins[-1]
         return X.row(rule_id, symbol=sym, b=b, state="none", facts={**chosen_facts, **cur["facts"]},
-                     reasons=["no current window and no break from an earlier one"], tags=tags)
+                     reasons=["no current window and no break from an earlier one"], tags=tags,
+                     prior_breakouts=prior)
     w = next(x for x in wins if int(x["end"]) == cx["window_end_i"] and int(x["start"]) == cx["window_start_i"])
     blockers = list(w["blockers"])
     nbr = [f"possible split on {p['date']} ({p['ratio']:.2f}×)" for p in split["possible"]]
@@ -202,7 +203,7 @@ def _finish(rule_id, sym, b, wins, chosen_facts, ctx, tags, split, gap_tag):
     if gap_tag:
         t.append(gap_tag)
     return X.row(rule_id, symbol=sym, b=b, state=state, sub=w["label"], pivot=cx["pivot"], stop=cx["stop"],
-                 cross=cx, facts=facts, reasons=reasons, tags=t)
+                 cross=cx, facts=facts, reasons=reasons, tags=t, prior_breakouts=prior)
 
 
 # ── section 1a: 5 completed weeks ──────────────────────────────────────────────────────────────────────────────

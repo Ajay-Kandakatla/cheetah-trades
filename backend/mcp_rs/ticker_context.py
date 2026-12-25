@@ -69,6 +69,8 @@ SST_STALE = ("stale: the last closed bar is older than the last session, so sect
              "name (refix 2026-12-24); not listed is not a failed screen")
 SST_ONE_NAME = "one name per call; there is no list of every name (it would need a stored daily document)"
 SST_FACTS_CUT = "cut to fit the reply cap: the facts of {rules} (the rule itself: get_scan_rules)"
+SST_PRIOR_NOTE = ("prior_breakouts on a row: earlier breaks of that rule that failed (closed back under the pivot or "
+                  "hit the stop); history only, never the row's state or a buy signal [2026-12-24]")
 # Per-name fields `build` copies onto every row: served once under `name`, not once per row.
 SST_NAME_KEYS = ("last_close", "close", "close_date", "closed_basis", "rs", "rs_source", "template", "stage", "in_8_8",
                  "type", "trend200", "liquidity", "developing", "bars_n", "context", "deal", "deal_status", "regime")
@@ -545,6 +547,8 @@ def _short_term(rdb, sym: str, now: datetime) -> dict:
     sof = entry.get("splits_on_file") or {}
     if not sof.get("checked"):
         notes.append(sof.get("reason") or BLD.SPLITS_NOT_CHECKED)
+    if any(r.get("prior_breakouts") for sec in sections for r in sec["rows"]):
+        notes.append(SST_PRIOR_NOTE)
     if not n:
         notes.append(SST_EMPTY)
         nr["data.name"] = SST_EMPTY

@@ -19,9 +19,9 @@ import { SstRulesPanel } from './SstRulesPanel';
 import { BrokenTrendSection } from './BrokenTrendSection';
 import { useSepaShortTerm, useSstRules } from '../hooks/useSepaShortTerm';
 import {
-  LOAD_ERROR_WORDS, LOOKS_AT_WORDS, NO_SETUP_YET, NO_SWITCH_WORDS, READY_LINE, SETUP_ROW_WORD, SST_FEATURE_ID,
+  LOAD_ERROR_WORDS, LOOKS_AT_WORDS, NO_SETUP_YET, NO_SWITCH_WORDS, PRIOR_NOTE, READY_LINE, SETUP_ROW_WORD, SST_FEATURE_ID,
   SST_VIEW, SST_VIEW_PARAM, STATE_WORDS, SWITCH_IDS, VIEW_WORDS, WARMING_WORDS,
-  anchorId, buyLimits, factLines, isPoolSection, loadSwitches, movedLine, rowLines, ruleTitle, saveSwitches,
+  anchorId, buyLimits, factLines, isPoolSection, loadSwitches, movedLine, priorLines, priorSummary, rowLines, ruleTitle, saveSwitches,
   sectionGroups, sepaViewOf, setupLinks, switchLabel,
   type SepaView, type SstReply, type SstRow, type SstRules, type SstSection, type Switches,
 } from '../lib/sepaShortTerm';
@@ -78,7 +78,7 @@ export function SepaShortTerm() {
   };
 
   return (
-    <div className="sst-view" data-testid="sst-view">
+    <div className="sst-view" data-testid="sst-view" style={FIT}>
       <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.2rem' }}>{VIEW_WORDS.short_term}</h2>
       <div data-testid="sst-header" style={{ fontWeight: 700, fontSize: '0.86rem' }}>{reply?.header ?? st.header ?? 'Research. Unmeasured. Not the strict 8/8 list.'}</div>
       <div style={{ fontSize: '0.74rem', opacity: 0.8 }}>{LOOKS_AT_WORDS}</div>
@@ -200,6 +200,10 @@ function PoolSection({ section, reply, rules }: { section: SstSection; reply: Ss
   );
 }
 
+/** A grid item that never sets the page width at 430 px: an unbreakable served word wraps instead (house phone
+ * lesson 2026-10-19: a grid item's default `min-width: auto` lets one long word push the page sideways). */
+export const FIT = { minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' } as const;
+
 function Row({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRules | null }) {
   const [open, setOpen] = useState(false);
   const pool = row.state === 'pool';
@@ -208,9 +212,10 @@ function Row({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRu
   const links = pool ? setupLinks(row, reply, rules) : [];
   const also = (row.also_in ?? []).map((r) => ruleTitle(r, rules));
   const sub = row.sub ? ` · ${row.sub}` : '';
+  const history = priorSummary(row);
   return (
     <div id={anchorId(row.rule, row.symbol)} className={`sst-row sst-row--${row.state}`} data-testid={`sst-row-${row.rule}-${row.symbol}`} data-state={row.state}
-         style={{ border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
+         style={{ ...FIT, border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.7rem', alignItems: 'baseline' }}>
         <strong className="mono">{row.symbol}</strong>
         <span style={{ opacity: 0.8 }}>{ruleTitle(row.rule, rules)}{sub}</span>
@@ -260,6 +265,15 @@ function Row({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRu
         </div>
       )}
       {!pool && also.length > 0 && <div style={{ fontSize: '0.7rem', opacity: 0.75, marginTop: '0.1rem' }}>Also in: {also.join(' · ')}</div>}
+      {!pool && history && (
+        <details data-testid="sst-prior" style={{ fontSize: '0.7rem', opacity: 0.8, marginTop: '0.1rem' }}>
+          <summary style={{ cursor: 'pointer' }}>{history}</summary>
+          <ul className="mono" style={{ margin: '0.15rem 0 0', paddingLeft: '1rem', overflowWrap: 'anywhere' }}>
+            {priorLines(row).map((t, i) => <li key={i}>{t}</li>)}
+          </ul>
+          <div style={{ opacity: 0.8 }}>{PRIOR_NOTE}</div>
+        </details>
+      )}
       {open && (
         <ul className="mono" style={{ margin: '0.3rem 0 0', paddingLeft: '1rem', fontSize: '0.7rem', maxHeight: 320, overflow: 'auto' }}>
           {row.rule_ref && <li>rule: {row.rule_ref}</li>}

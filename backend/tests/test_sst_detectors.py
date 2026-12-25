@@ -515,13 +515,18 @@ def test_pp_touched():
 
 
 def test_pp_crossed_and_lost():
+    """[his answer 2026-12-24 evening] An earlier flag that broke and closed back under is history, not the row: the
+    row is the current read (no power play today), the failed break sits in prior_breakouts."""
     r = PP.read(add(pp_base(), [(44.7, 43.9, 44.6, 6e6), (44.6, 43.8, 44.0, 1e6)]), {"symbol": "SYN"})
-    assert r["cross"]["state"] == "crossed_and_lost" and r["state"] == "watch"
+    assert r["cross"] is None and r["state"] not in ("ready", "buy_ready")
+    assert [(p["outcome"], p["pivot"]) for p in r["prior_breakouts"]] == [("crossed_and_lost", pytest.approx(PP_H))]
 
 
 def test_pp_stop_broken_after_a_cross():
+    """[his answer 2026-12-24 evening] A stop hit after the break: history (`stopped`), never the row's state."""
     r = PP.read(add(pp_base(), [(44.7, 43.9, 44.6, 6e6), (44.8, 42.0, 44.5, 1e6)]), {"symbol": "SYN"})
-    assert r["cross"]["state"] == "stop_broken" and r["state"] == "watch"
+    assert r["cross"] is None and r["state"] not in ("ready", "buy_ready")
+    assert [p["outcome"] for p in r["prior_breakouts"]] == ["stopped"]
 
 
 def test_pp_cross_five_and_six_sessions_old():
@@ -577,13 +582,20 @@ def test_cheat_touched_then_the_pause_ends():
 
 
 def test_cheat_crossed_and_lost():
+    """[his answer 2026-12-24 evening] The failed break is history; the row is the pause as read today (pivot now the
+    break day's high), held at Watch because it still holds the failed break."""
     r = _ch_post([(91.6, 90.2, 91.4, 4e6), (91.0, 89.5, 89.8, 1e6)])
-    assert r["cross"]["state"] == "crossed_and_lost" and r["state"] == "watch"
+    assert r["state"] == "watch" and r["cross"]["state"] == "not_crossed" and r["pivot"] == pytest.approx(91.6)
+    assert [p["outcome"] for p in r["prior_breakouts"]] == ["crossed_and_lost"]
+    assert any(x.startswith(X.HOLDS_FAILED) for x in r["reasons"])
 
 
 def test_cheat_stop_broken_after_a_cross():
+    """[his answer 2026-12-24 evening] Stopped out after the break: history, and the re-read pause is never Ready."""
     r = _ch_post([(91.6, 90.2, 91.4, 4e6), (91.0, 86.0, 90.6, 1e6)])
-    assert r["cross"]["state"] == "stop_broken" and r["state"] == "watch"
+    assert r["state"] == "watch" and r["cross"]["state"] == "not_crossed"
+    assert [p["outcome"] for p in r["prior_breakouts"]] == ["stopped"]
+    assert any(x.startswith(X.HOLDS_FAILED) for x in r["reasons"])
 
 
 def test_cheat_extended_is_watch():

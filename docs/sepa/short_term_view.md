@@ -82,3 +82,71 @@ public JSON with a generic User-Agent. It prints; it never edits the file. A per
   span could miss a one-day double in the real run. No number changed.
 
 Tests: `backend/tests/test_sst_api.py`.
+
+## 2026-12-24 — the screen
+
+**Where.** `/sepa` has a switch at the top: **Strict 8/8 | SEPA Short Term**. The strict page is the default and
+is not changed; the research view lives at `/sepa?view=short_term`, under the same `sepa` page permission. Under the
+title, always: "Research. Unmeasured. Not the strict 8/8 list." and "Closed bars only…". Then the market banner (in a
+correction: "Watch only", with the count of rows kept at Watch by the market alone), the switches F1–F5 and
+`S5W_NEW_ONLY` (they only hide; the count line under each section says what is hidden), and the folded
+**ⓘ Rules / Playbook** panel.
+
+**Sections**, top to bottom: 1 Tight contraction (5 weeks, months), 2 Power Play, 3 Cheats, 4 the alternate screens
+(pool), 5 Broken Trend (pool, folded). Sections 1–3 list Buy-ready, Ready, Watch, then Forming (folded, not
+ranked). A Ready row prints "Trigger not hit", "Buy only above $X", "No higher than $Y" and the spread limit; it never
+says Buy-ready. A pool row has no levels; it points at its own pattern row or says "no setup yet".
+
+**A row**: symbol, rule and sub-type, state; then close and date, pivot, stop, risk %, distance to the pivot,
+extension in R, RS, template count and stage; the buy limits (Ready and Buy-ready only); the reasons; the tags;
+the deal line with its SEC link; "Also in"; one folded history line when the rule has earlier failed breakouts;
+and "details ▾" with the rule id, the cross read and every fact. No order, alert, watchlist or ticker link.
+
+**Earlier failed breakouts** [his answer 2026-12-24 evening: "retain earlier failed breakouts separately from fresh
+setups"]. The row's state is the fresh read. An earlier window of the same rule whose break failed — closed back at
+or under its pivot, or hit its stop after the break — is moved out of the way into `prior_breakouts`
+`{rule, pivot, stop, window_end, first_cross, outcome: crossed_and_lost | stopped, failed_on}`, oldest first. The
+screen shows it as one folded line, "History: N earlier breakouts failed · last DATE"; opening it lists each break
+("$31.60 · broke 2026-12-02 · closed back under 2026-12-07 · SST-CH-LOW") and "History only: an earlier break that
+failed never sets this row or makes it Ready." An earlier break that still holds is not history: the row stays
+crossed (Watch when it is old, extended or lost ground since). A window that still holds a failed break (it
+began on or before that break, wherever it ended — also a weekly or look-back window that ended before the break) is
+shown on its own pivot and kept at Watch: "holds the breakout of DATE that failed on DATE". Only a pattern that starts
+after the failed break is a fresh setup. Every section (5-week, monthly, power play, cheats) uses this one read,
+but the monthly section hands it one window only (the latest completed month, marked current): it keeps no
+earlier-month history, and only its own month's failed break blocks it (Watch, "broke out on DATE, closed back
+under"). An earlier month's pivot that broke and failed inside the current month does not hold the monthly row
+(SPY 2026-09-10: Ready on 779.37 while the 760.40 break of 08-04 had closed back under) [his call, unchanged].
+[Fix 2026-12-24 late night] A failed break behind an older cross that still holds is now listed and held too. The
+read used to record a failed break only when it was the earliest cross; with an older break still holding it went
+to the windows that start after it and dropped a later look-back window whose break had failed inside the winning
+pattern, so CBOE's cheat row read Ready on 2026-08-03 with no history. Now, when the winner has not crossed, every
+(for a crossed winner see round 3 below) earlier window whose break failed on or after the winner's start joins the list (one entry per break session, oldest
+first) and the row is Watch, "holds the breakout of 2026-07-29 that failed on 2026-07-30". Over the last 160
+sessions of every frozen name that changes one row's state (CBOE, Ready → Watch) and none at the as-of day.
+[Fix 2026-12-24, round 3] The same gap stayed open for a winner that HAS crossed: an older break still holding sent
+the read past a failed look-back break inside the winner's span, and the winner's own later break read Buy-ready
+with no history (COMP 2025-07-23 with 07-22 edited to a shakeout to the 6.12 stop and 07-23 to a re-break of 7.02 on
+4× volume: SST-CH-LOW Buy-ready, prior []). Now every winner collects them: a winner that has not crossed takes every
+failed break on or after its start; a winner that has crossed takes the failed breaks from its start up to the
+session before its own first cross. That row now reads Watch, "holds the breakout of 2025-07-21 that failed on
+2025-07-22". **The exception, plainly:** a break that fails AFTER the winner's own cross, while that cross still
+holds, does not block it and is not listed. The row stays crossed on its own pivot (Buy-ready when recent, on volume
+and not extended). PGR SST-CH-MID on 2025-05-01 is that shape: the 274.44 break of 04-29 holds, the 281.43 break of 04-30 closed back under; the row stays crossed on 274.44 (Watch there only for light volume). Pinned in `tests/test_sst_prior_breakouts_2026_12_24.py`.
+[Fix 2026-12-24 night] Before, the hold only fired when the window also ended on or after the break, so a 5-week
+window that ended the week before a failed break could read Ready on the day the break failed. The list is read from closed bars to the as-of day only. The API reply and the MCP `short_term` section
+carry the same list on each row; the MCP adds a note when any row has one.
+
+**Rules / Playbook.** Every rule, number, label and source is served by `/sepa/short-term/rules`. A video source
+prints its clip (`start`–`end`) and its phrase, and links to the clip start on YouTube; the caption basis is the link
+title. Before this fix the panel read only `at` and dropped every timestamp and link. A book source prints its page
+and has no link.
+
+**Phone (430 px).** Every row, rule card and Broken Trend row is a grid item with `min-width: 0`, `max-width: 100%`
+and `overflow-wrap: anywhere`, so one long served word wraps instead of pushing the page sideways; every flex row
+wraps; the details list scrolls inside its own box. Pinned by
+`frontend/src/components/SepaShortTerm.prior_phone_2026_12_24.test.tsx` (DOM guards: jsdom has no layout).
+
+Tests: `backend/tests/test_sst_prior_breakouts_2026_12_24.py`, `frontend/src/lib/sepaShortTerm.prior_2026_12_24.test.ts`,
+`frontend/src/components/SstRulesPanel.sources_2026_12_24.test.tsx`,
+`frontend/src/components/SepaShortTerm.prior_phone_2026_12_24.test.tsx`.

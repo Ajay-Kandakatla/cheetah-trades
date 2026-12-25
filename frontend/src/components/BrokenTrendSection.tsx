@@ -105,7 +105,7 @@ function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: Sst
   const stage = stageNow && stageNow.value != null ? String(stageNow.value) : `${UNKNOWN_WORD}${stageNow?.reason ? ` (${stageNow.reason})` : ''}`;
   return (
     <div className="sst-row sst-row--pool" data-testid={`sst-bt-row-${row.symbol}`} data-state={row.state}
-         style={{ border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
+         style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere', border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 6, padding: '0.35rem 0.5rem', fontSize: '0.78rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.7rem', alignItems: 'baseline' }}>
         <strong className="mono">{row.symbol}</strong>
         {row.which && <span>{row.which}</span>}

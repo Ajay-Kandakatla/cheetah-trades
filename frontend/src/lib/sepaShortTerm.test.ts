@@ -127,9 +127,9 @@ describe('setup links from a pool row', () => {
     const r = COR();
     const bt = sec(r, '5').pool;
     const cxw = setupLinks(bt.find((x) => x.symbol === 'CXW')!, r, RULES);
-    expect(cxw.map((x) => x.rule)).toEqual(['SST-CH-LOW']);
+    expect(cxw.map((x) => x.rule)).toEqual(['SST-CH-MID']);
     expect(cxw[0].state).toBe('watch');
-    expect(cxw[0].anchor).toBe('sst-SST-CH-LOW-CXW');
+    expect(cxw[0].anchor).toBe('sst-SST-CH-MID-CXW');
     expect(setupLinks(bt.find((x) => x.symbol === 'ONDS')!, r, RULES)).toEqual([]);
   });
   it('N: pool rules (screens, Broken Trend) are never offered as a setup', () => {

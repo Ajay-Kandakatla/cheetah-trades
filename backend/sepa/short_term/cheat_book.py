@@ -192,7 +192,7 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
         if pt["kind"] != "pattern":
             continue
         wins.append({"start": pt["pause_start"], "end": end, "pivot": pt["pivot"], "stop": pt["stop"],
-                     "label": f"pause to {b.day(end)}", "pt": pt, "current": j == 0})
+                     "label": f"pause to {b.day(end)}", "pt": pt, "current": j == 0, "rule": ZONES[pt["zone"]]})
     # The split and gap reads span the EARLIEST base high of every window the cross read may pick (refix 2026-12-24,
     # finding WP-2 #2, the same fix as the power play): never only the current window's.
     highs = [x["pt"]["high_i"] for x in wins] + ([cur["high_i"]] if cur.get("high_i") is not None else [])
@@ -208,10 +208,11 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
             return X.row(PARAM_RULE, symbol=sym, b=b, state="unreadable", facts=base_facts, reasons=[gap["reason"]])
         if not gap["checked"]:
             tags.append(X.CAL_UNCHECKED_TAG)
-    cx = X.read(wins, b)
+    cx, prior = X.read_all(wins, b, rule=PARAM_RULE)
     if cx is None:
         facts = {**base_facts, **{k: cur.get(k) for k in ("age", "depth_pct", "advance_pct")}}
-        return X.row(PARAM_RULE, symbol=sym, b=b, state="none", facts=facts, reasons=[cur["why"]], tags=tags)
+        return X.row(PARAM_RULE, symbol=sym, b=b, state="none", facts=facts, reasons=[cur["why"]], tags=tags,
+                     prior_breakouts=prior)
     w = next(x for x in wins if x["end"] == cx["window_end_i"] and x["start"] == cx["window_start_i"])
     blockers, ptags, pfacts = _parts(b, w["pt"])
     nbr = [f"possible split on {s['date']} ({s['ratio']:.2f}×)" for s in split["possible"]]
@@ -222,7 +223,7 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
         t += [X.TRIGGER_NOT_HIT, X.WAITING_FOR_DEMAND]
     facts = {**base_facts, **pfacts, "windows_checked": len(wins), "current": cur["kind"]}
     return X.row(rid, symbol=sym, b=b, state=state, sub=w["pt"]["zone"], pivot=cx["pivot"], stop=cx["stop"],
-                 cross=cx, facts=facts, reasons=reasons, tags=t)
+                 cross=cx, facts=facts, reasons=reasons, tags=t, prior_breakouts=prior)
 
 
 __all__ = ["read", "pattern_at", "ZONES", "ZONE_LABEL", "NO_RALLY", "NO_CONTRACTION", "DEEP_TAG", "SHAKEOUT_TAG"]

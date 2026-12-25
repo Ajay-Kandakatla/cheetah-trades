@@ -232,7 +232,7 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
     else:
         split = {"possible": []}
     base_facts.update(_live_marks(b))
-    cx = X.read(wins, b)
+    cx, prior = X.read_all(wins, b, rule=RID)
     if cx is None:
         facts = {**base_facts, **{k: cur.get(k) for k in ("flag_sessions", "run_sessions", "gain_pct", "depth_pct")}}
         if cur.get("low_i") is not None:
@@ -240,9 +240,10 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
             facts.update(_quiet_before(b, cur["low_i"]))
         if cur["kind"] == "forming":
             return X.row(RID, symbol=sym, b=b, state="forming", sub="forming", facts=facts, reasons=[cur["why"]],
-                         tags=tags)
+                         tags=tags, prior_breakouts=prior)
         sub = "flag_too_long" if cur["kind"] == "too_long" else None
-        return X.row(RID, symbol=sym, b=b, state="none", sub=sub, facts=facts, reasons=[cur["why"]], tags=tags)
+        return X.row(RID, symbol=sym, b=b, state="none", sub=sub, facts=facts, reasons=[cur["why"]], tags=tags,
+                     prior_breakouts=prior)
     w = next(x for x in wins if x["end"] == cx["window_end_i"] and x["start"] == cx["window_start_i"])
     blockers, ptags, pfacts = _parts(b, w["pt"])
     nbr = [f"possible split on {s['date']} ({s['ratio']:.2f}×)" for s in split["possible"]]
@@ -254,7 +255,7 @@ def read(closed, ctx: Optional[dict] = None) -> dict:
     if state == "ready":
         t += [X.TRIGGER_NOT_HIT, X.WAITING_FOR_DEMAND]
     return X.row(RID, symbol=sym, b=b, state=state, sub="power_play", pivot=cx["pivot"], stop=cx["stop"], cross=cx,
-                 facts=facts, reasons=reasons, tags=t)
+                 facts=facts, reasons=reasons, tags=t, prior_breakouts=prior)
 
 
 __all__ = ["read", "pattern_at", "RID", "FORTY_TAG", "EARLY_TAG", "DEEP_TAG"]

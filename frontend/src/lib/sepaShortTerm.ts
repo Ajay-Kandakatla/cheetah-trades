@@ -66,6 +66,11 @@ export const SWITCH_VERB: Record<SwitchId, string> = {
 // ── served shapes (loose: the API is the source of truth) ─────────────────────────────────────────────────────
 export type Cap = { code: string; text: string };
 export type Cross = { state?: string | null; first_cross?: string | null; sessions_ago?: number | null } | null;
+/** An earlier break of the same rule that failed (backend `cross.read_all`). History only: it never sets the state. */
+export type SstPrior = {
+  rule?: string | null; pivot?: number | null; stop?: number | null; window_end?: string | null;
+  first_cross?: string | null; outcome?: 'crossed_and_lost' | 'stopped' | string | null; failed_on?: string | null;
+};
 export type SstRow = {
   symbol: string;
   rule: string;
@@ -88,6 +93,7 @@ export type SstRow = {
   buy_above?: number | null;
   spread_status?: string | null;
   cross?: Cross;
+  prior_breakouts?: SstPrior[] | null;
   facts?: Record<string, unknown>;
   reasons?: string[];
   tags?: string[];
@@ -142,7 +148,7 @@ export type SstReply = {
   errors?: string[];
 };
 export type SstParam = { value: unknown; unit?: string | null; label: string; source?: SstSource | null; note?: string | null };
-export type SstSource = { kind: string; page?: number | string | null; url?: string | null; at?: string | null; date?: string | null; phrase?: string | null; supports?: string | null; file?: string | null };
+export type SstSource = { kind: string; page?: number | string | null; url?: string | null; at?: string | null; start?: string | null; end?: string | null; basis?: string | null; date?: string | null; phrase?: string | null; supports?: string | null; file?: string | null };
 export type SstRule = {
   id: string; version: string; date?: string; section: string; title: string; text: string; status: string;
   sources?: SstSource[]; params: Record<string, SstParam>; entry?: string | null; invalidation?: string | null;
@@ -285,6 +291,27 @@ export function buyLimits(row: SstRow): string[] {
   return out;
 }
 
+// ── earlier failed breakouts (history, folded) [his answer 2026-12-24 evening] ───────────────────────────────────
+export const PRIOR_OUTCOME_WORDS: Record<string, string> = { crossed_and_lost: 'closed back under', stopped: 'stop hit' };
+export const PRIOR_NOTE = 'History only: an earlier break that failed never sets this row or makes it Ready.';
+const priors = (row: SstRow): SstPrior[] => (Array.isArray(row.prior_breakouts) ? row.prior_breakouts : []);
+/** The one short history line: "History: 2 earlier breakouts failed · last 2026-12-23". Null when there is none. */
+export function priorSummary(row: SstRow): string | null {
+  const p = priors(row);
+  if (!p.length) return null;
+  const last = p[p.length - 1];
+  const word = p.length === 1 ? 'earlier breakout failed' : 'earlier breakouts failed';
+  return `History: ${p.length} ${word}${last.first_cross ? ` · last ${last.first_cross}` : ''}`;
+}
+/** One line per entry, oldest first: "$31.60 · broke 2026-12-02 · closed back under 2026-12-07 · SST-CH-LOW". */
+export function priorLines(row: SstRow): string[] {
+  return priors(row).map((p) => {
+    const how = PRIOR_OUTCOME_WORDS[String(p.outcome)] ?? String(p.outcome ?? UNKNOWN_WORD);
+    return [money(p.pivot), `broke ${p.first_cross ?? UNKNOWN_WORD}`, `${how} ${p.failed_on ?? UNKNOWN_WORD}`, p.rule ?? '']
+      .filter(Boolean).join(' · ');
+  });
+}
+
 export const anchorId = (rule: string, symbol: string): string => `sst-${rule}-${symbol}`.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export type SetupLink = { rule: string; title: string; state: RowState | null; anchor: string | null };
@@ -352,10 +379,30 @@ export function paramValue(p: SstParam): string {
   const s = Array.isArray(v) ? v.map(leaf).join(' / ') : leaf(v);
   return p.unit ? `${s} ${p.unit}` : s;
 }
+/** A video source's stamp as served: `start`–`end` (the rules module), or the older `at`. */
+export function sourceStamp(s: SstSource | null | undefined): string {
+  if (!s) return '';
+  if (s.start) return s.end && s.end !== s.start ? `${s.start}–${s.end}` : s.start;
+  return s.at ?? '';
+}
 export function sourceText(s: SstSource | null | undefined): string {
   if (!s) return '';
-  const where = s.page != null ? ` p.${s.page}` : s.at ? ` ${s.at}` : s.date ? ` ${s.date}` : s.file ? ` ${s.file}` : '';
+  const stamp = sourceStamp(s);
+  const where = s.page != null ? ` p.${s.page}` : stamp ? ` ${stamp}` : s.date ? ` ${s.date}` : s.file ? ` ${s.file}` : '';
   return `${s.kind}${where}${s.phrase ? ` “${s.phrase}”` : ''}`;
+}
+/** "m:ss" or "h:mm:ss" → seconds; anything else → null. */
+export function stampSeconds(t: string | null | undefined): number | null {
+  if (!t || !/^\d+(:\d{1,2}){1,2}$/.test(t)) return null;
+  return t.split(':').reduce((acc, x) => acc * 60 + Number(x), 0);
+}
+/** The served link, opened at the clip's start on YouTube; null when no http(s) link is served. */
+export function sourceHref(s: SstSource | null | undefined): string | null {
+  const u = s?.url;
+  if (!u || !/^https?:\/\//.test(u)) return null;
+  const sec = stampSeconds(s?.start ?? s?.at);
+  if (sec == null || !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) || /[?&]t=/.test(u)) return u;
+  return `${u}${u.includes('?') ? '&' : '?'}t=${sec}s`;
 }
 /** (rule id, param name) of every UNMEASURED number in the served rules. */
 export function unmeasuredParams(rules: SstRules | null): [string, string][] {

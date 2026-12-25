@@ -92,7 +92,8 @@ _STATE = _rule(
           "heavy. Ready means the pattern is complete and price sits just under a pivot it has never crossed; the "
           "row says to buy only above the pivot. Watch means the pattern is there but something is missing or "
           "blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars "
-          "only. The earliest cross wins and its pivot is frozen. Each state is ranked on its own: RS, then "
+          "only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is "
+          "kept apart as history and the row is the fresh read. Each state is ranked on its own: RS, then "
           "distance to the pivot, then symbol. No combined score."),
     sources=[_book("tlsw", 229, "let the stock break above the pivot and prove itself",
                    "wait for the break before buying; Ready is never called Buy-ready"),
@@ -138,6 +139,15 @@ _STATE = _rule(
            "volume unknown'. Never counted as a failed breakout.",
            "Cross states: not_crossed, touched, crossed, crossed_and_lost, stop_broken (stop_broken outranks the "
            "others). The earliest cross wins; a new pattern whose pause starts after that cross is judged alone.",
+           "Earlier failed breakouts [his answer 2026-12-24 evening: 'retain earlier failed breakouts separately "
+           "from fresh setups']: an earlier window whose break closed back under its pivot or hit its stop is listed "
+           "on the row under prior_breakouts (history only) and never sets the state. A window that started on or "
+           "before that failed break (wherever it ended) still holds it and is never above Watch: 'holds the "
+           "breakout of DATE that failed on DATE'; only a pattern that starts after the failed break is a fresh setup. "
+           "This holds behind an older cross that still holds too, and for a window that has crossed since (its "
+           "break came after the failed one). One exception: a break that fails AFTER the window's own cross, while "
+           "that cross still holds, does not hold it; the row stays crossed with no history from it (PGR "
+           "2025-05-01).",
            "No link to /sepa/candidate/…: that route writes unlisted names into the scan file."])
 
 _CONTRACTION = _rule(

@@ -54,8 +54,8 @@ describe('Broken Trend section', () => {
     mount();
     fireEvent.click(screen.getByTestId('sst-bt-toggle'));
     const cxw = screen.getByTestId('sst-bt-row-CXW');
-    expect(within(cxw).getByRole('link').getAttribute('href')).toBe('#sst-SST-CH-LOW-CXW');
-    expect(cxw.textContent).toMatch(/Setup row: Low cheat · Watch/);
+    expect(within(cxw).getByRole('link').getAttribute('href')).toBe('#sst-SST-CH-MID-CXW');
+    expect(cxw.textContent).toMatch(/Setup row: Mid cheat \(the classic cheat\) · Watch/);
     expect(within(screen.getByTestId('sst-bt-row-ONDS')).getByTestId('sst-no-setup').textContent).toBe('no setup yet');
   });
   it('details open the served facts; a null field prints unknown and its reason', () => {
