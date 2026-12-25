@@ -377,7 +377,8 @@ read, the `ReadColl` allow-list and the read-only guard unchanged.
   time. `limit` 1..100.
 - `get_entry_context`: `strategy` ∈ `gajjala | luk_long | luk_short | stockfessor`.
 - `get_ticker_context`: `section` ∈ `summary | daily_bars | weekly_bars` (the bar sections page).
-- `list_board`: `board` ∈ `stockfessor | dual_momentum | explosive_growth`.
+- `list_board`: `board` ∈ `stockfessor | dual_momentum | explosive_growth | antonacci | antonacci_industries` (the
+  last two: §10, 2026-12-25).
 
 ### 8.2 `no_data`
 A new status, not an error: the source has nothing stored for this question. Its note: "nothing stored — this is not
@@ -482,3 +483,36 @@ cd /Users/ajay/clinet-test/cheetah-market-app/backend && .venv/bin/python ../scr
 
 - Deploy is HIS step, after `api` and `frontend`: rebuild the `mcp` image and recreate `mcp-http`. **ChatGPT must
   refresh the connector** to see the ninth tool.
+
+---
+
+## 10. 2026-12-25: Antonacci boards on `list_board` (spec antonacci 2026-12-24 §7, WP-M)
+
+Research. Unmeasured. No proven edge. Two new names in the **existing** `list_board` tool, not a new tool:
+`antonacci` (the candidate cards) and `antonacci_industries` (the industry ETFs). `tools.LIST_BOARDS` = `lists.BOARDS`.
+
+- **Switch off = nothing read.** With `ANTONACCI_ON` False (the default, read on every call) both boards answer
+  `no_data` with `data.state: "off"`; the database is not touched.
+- **A stored snapshot only.** One `find_one` on `antonacci_snapshot`, newest `built_at` first, charts projected out.
+  The doc is the page's own reply (`sepa.antonacci.api.antonacci_reply`, state `ready`) plus its `_id`. Nothing is
+  rebuilt, re-ranked or re-gated here, and no market state is read. **No writer exists yet** (WP-L, needs HC-11), so
+  today both boards answer `no_data` ("no Antonacci snapshot is stored") even with the switch on.
+- States: no doc → `no_data`; a stored `error` board → `fault` (`source_fault` with its reason); built with no card
+  → `empty` with the page's own `empty_reason`; else `ok`.
+- **Rows.** `antonacci`: the page's cards, then its two folds, each row with `group` = `card | blocked_by_market |
+  needs_deal_check` (the row's own `section` is SEPA Short Term's and is kept). `antonacci_industries`: every mapped
+  ETF of the page's table, the shown ones first in the page's order (`shown`, and `detail` = the page's shown row).
+  The card's `entry.size` words are dropped (no size field on this server); nothing else is changed. No chart series.
+- **Ids** (spec §7, C25): `ant:{rules_version}:{SYMBOL}:{SST rule}:{pivot date}` and
+  `ant-ind:{rules_version}:{basis}:{ETF}:{first confirmed date}`. The same setup keeps its id across rebuilds; a new
+  rules version or basis is a new id. A row without its date gets `id: null` with a reason ("no stable id"), never a
+  guessed date. **Today's page cards carry no `pivot_set_on`, so every candidate id is null** until the card carries
+  it (an open item for WP-I / WP-L).
+- **Header and freshness:** `snapshot_id, rules_version, basis, as_of, scan_generated_at, built_at, built_age_sec,
+  bill_as_of, etf_as_of` (oldest shown ETF bar day, unless the snapshot carries its own), `spy_vs_bill`,
+  `house_market_state`, `measured` ("UNMEASURED" unless the snapshot names a study verdict). Every null has a
+  `null_reasons` entry. The page reply carries no scan stamp, so `scan_generated_at` is null with a reason.
+- Dual Momentum on the same tool keeps WP-C's `served_version` and `id = dm:{version}:{scan_run_id}:{SYMBOL}`.
+- Read-only guards, HTTP limits and the tool count are unchanged. No Massive module is loaded by these reads (a test
+  runs them in a fresh process and compares `sys.modules`). Tests: `backend/tests/test_mcp_antonacci.py`.
+- Deploy is HIS step. **ChatGPT must refresh the connector** to see the two new board names.

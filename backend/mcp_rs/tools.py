@@ -72,7 +72,7 @@ EVENT_TYPES = ("aplus", "aplus_again", "aplus_not_rung", "potential", "potential
 ENTRY_STRATEGIES = ("gajjala", "luk_long", "luk_short", "stockfessor")
 TICKER_SECTIONS = ("summary", "daily_bars", "weekly_bars", "short_term")   # short_term: spec sepa_short_term §7 WP-6
 TICKER_CURSOR_SECTIONS = ("daily_bars", "weekly_bars")
-LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth")
+LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth", "antonacci", "antonacci_industries")  # = lists.BOARDS
 SIDES = ("long", "short")
 EVENTS_LIMIT = (1, 100, 20)             # SPEC v2 §2.2 — `limit` 1..100, default 20
 LIST_LIMIT_DEFAULT = 20                 # SPEC v2 §2.6 — `list_board(board, limit=20, …)`; max = GC.TILE_LIMIT_MAX (MINE)
@@ -1385,7 +1385,8 @@ def get_breakout_history(symbol=_MISSING, cursor="", **extra) -> dict:
 
 
 def list_board(board=_MISSING, limit=_MISSING, cursor="", **extra) -> dict:
-    """A stored list (stockfessor | dual_momentum | explosive_growth), paged; see mcp_rs.lists."""
+    """A stored list (stockfessor | dual_momentum | explosive_growth | antonacci | antonacci_industries), paged; see
+    mcp_rs.lists."""
     rt, t0, tool = _RT, time.monotonic(), "list_board"
     try:
         _check_keys(tool, extra)

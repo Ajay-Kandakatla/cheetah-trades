@@ -442,7 +442,9 @@ His follow-ups #2 and #4 on the first ChatGPT session: 5 calls overlapped at 14:
 - **Eight tools**, all read-only, served over HTTP and stdio from the same `server.build_server`:
   `list_setups`, `get_setup`, `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`,
   `get_breakout_history`, `list_board`. The schemas, `no_data`, cursors and `closed_basis` are in
-  `docs/mcp_read_only.md` §8. The guard's tool allow-list is still built from `tools.TOOL_ARGS`, so a ninth name is
+  `docs/mcp_read_only.md` §8. 2026-12-25: `list_board` also takes `antonacci` and `antonacci_industries` (research,
+  switch off by default: `no_data` / `state: "off"`; `docs/mcp_read_only.md` §10); no new tool. The guard's tool
+  allow-list is still built from `tools.TOOL_ARGS`, so a ninth name is
   refused until it is registered there. Health answers `"tools": 8`. **ChatGPT must refresh the connector** to see
   the new tools.
 - **The queue** (code: `http_guard.Guard._acquire`). In-flight stays 4. A 5th call waits in one FIFO queue of 8, for at

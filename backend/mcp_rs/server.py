@@ -67,9 +67,11 @@ DESCRIPTIONS = {
                              "one, climax / distribution, from the same functions on the same stored bars. "
                              "'institutional' is a volume-pattern label, not ownership data. No breakout listed "
                              "means none in the stored window, not none ever. Read-only."),
-    "list_board": ("One stored list: stockfessor, dual_momentum or explosive_growth, with its build time, coverage "
-                   "and what was measured. no_data means the list has nothing stored (it never ran or was not "
-                   "read), never an empty list. A name not listed was not necessarily screened. Read-only."),
+    "list_board": ("One stored list: stockfessor, dual_momentum, explosive_growth, antonacci or "
+                   "antonacci_industries, with its build time, coverage and what was measured. no_data means the "
+                   "list has nothing stored (it never ran, was not read, or its switch is off), never an empty "
+                   "list. A name not listed was not necessarily screened. The two antonacci boards are research, "
+                   "unmeasured, with no proven edge: the stored snapshot as the page built it. Read-only."),
     "get_scan_rules": ("The SEPA Short Term ruleset (research, unmeasured, not the strict 8/8 list): empty rule_id = "
                        "the index (id, version, section, labels, the UNMEASURED numbers); one id = its text, params, "
                        "labels and sources. The same rules_sha as the app's rules route. A rule here is not a buy "
