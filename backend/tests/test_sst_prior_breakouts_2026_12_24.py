@@ -89,8 +89,12 @@ def test_sgry_earlier_flag_break_still_holds_so_it_stays_crossed_with_no_history
     assert r["pivot"] == pytest.approx(27.225) and r["cross"]["window"]["end"] == "2026-12-17"
     assert "closed back under $27.23 on 2026-12-22 since the break" in r["reasons"]
     assert r["prior_breakouts"] == [] and r["cross"]["holds_failed_breakout"] is None
+    # [HIS CALL #15 "yes", 2026-12-24] the monthly read is handed the earlier months too: SGRY's 2026-06 monthly pivot
+    # broke on 07-02 and was stopped on 08-31, so that row (only) now carries it as history.
+    mo_hist = {"SST-MO": [("2026-07-02", X.PRIOR_STOPPED, "2026-08-31")]}
     for row in _rows(_closed("SGRY"), _ctx("SGRY")):
-        assert row["prior_breakouts"] == [] and row["state"] not in BUY_STATES, (row["rule"], row["state"])
+        got = [(p["first_cross"], p["outcome"], p["failed_on"]) for p in row["prior_breakouts"]]
+        assert got == mo_hist.get(row["rule"], []) and row["state"] not in BUY_STATES, (row["rule"], row["state"])
 
 
 def test_vrdn_earlier_flag_break_still_holds_so_it_stays_crossed_with_no_history():
@@ -129,9 +133,13 @@ def test_a_fresh_window_after_the_failed_break_is_judged_alone_on_the_frozen_bar
 
 @pytest.mark.parametrize("sym", ["CBOE", "SXT", "YUM"])
 def test_the_current_windows_own_failed_cross_stays_its_state(sym):
-    """Monthly: the one window IS the current one; its failed break is the row, not history."""
+    """Monthly: the current month's own failed break is the row, not history. [HIS CALL #15 "yes", 2026-12-24] the
+    earlier months are handed to the read too: SXT's 2026-07 pivot broke on 08-11 and was stopped on 10-30, before the
+    current month began, so it is history that holds nothing."""
     r = CT.read_mo(_closed(sym), _ctx(sym))
-    assert r["cross"]["state"] == "crossed_and_lost" and r["state"] == "watch" and r["prior_breakouts"] == []
+    assert r["cross"]["state"] == "crossed_and_lost" and r["state"] == "watch"
+    assert [p["first_cross"] for p in r["prior_breakouts"]] == {"SXT": ["2026-08-11"]}.get(sym, [])
+    assert r["cross"]["holds_failed_breakout"] is None
 
 
 @pytest.mark.parametrize("sym", FX.names())

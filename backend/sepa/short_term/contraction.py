@@ -9,6 +9,9 @@ fitted to today's names (his answer 2026-12-24), and is tested only on years not
                     from the deepest one on there must be at least `min_pullbacks`, each no larger than the one before.
                     yes / no / unknown — unknown (too few bars, no swing yet) is a tag, never a fail.
 `read_5w(closed, ctx)` / `read_mo(closed, ctx)`  one row each; `read(closed, ctx)` → [5-week row, monthly row].
+                    Both hand the one cross read (`cross.read_all`) their earlier windows too, each only when it
+                    passed its own cut: 5W the look-back weeks, MO the earlier months it compares with [his answer
+                    2026-12-24 to HIS CALL #15, "Yes to #3"], so an earlier failed break is history and holds the row.
 
 Bars: only `complete` weeks / months from `bars.weeks` / `bars.months` enter a measure; the developing one is shown
 apart. A gap inside a window blanks that window only. Volume is per FULL session.
@@ -376,13 +379,48 @@ def read_mo(closed, ctx: Optional[dict] = None) -> dict:
     i, j = _idx_span(b, last["start"], last["end"])
     if i is None:
         return _unreadable(rid, sym, b, "no daily bars in the last finished month", facts=facts)
-    pi, pj = _idx_span(b, prior[0]["start"], prior[-1]["end"])
+    pi, _pj = _idx_span(b, prior[0]["start"], prior[-1]["end"])
     gap = X.gap_read(b, pi if pi is not None else i, j, sessions=ctx.get("sessions"))
     if gap["gap"]:
         return _unreadable(rid, sym, b, gap["reason"], facts=facts)
     split = X.split_read(b, pi if pi is not None else i, ctx.get("splits"))
     if split["unreadable"]:
         return _unreadable(rid, sym, b, split["reason"], facts=facts)
+    # [his answer 2026-12-24, HIS CALL #15 "yes"] The earlier months the read already compares with (`prior_months`)
+    # are handed to the one cross read too, each only when it passed the monthly cut itself (as 5W's look-back
+    # windows), so an earlier month's failed break is history and holds the row (cross.read_all, not forked).
+    wins = []
+    for back in range(prior_n, 0, -1):
+        k = len(done) - 1 - back
+        if not _month_passes(done, k, prior_n, mult):
+            continue
+        w = _month_window(b, done[k], done[k - prior_n:k], dry, current=False)
+        if w is not None:
+            wins.append(w)
+    wins.append(_month_window(b, last, prior, dry, current=True))
+    return _finish(rid, sym, b, wins, facts, ctx, tags, split, None if gap["checked"] else X.CAL_UNCHECKED_TAG)
+
+
+def _month_passes(done: List[dict], k: int, prior_n: int, mult: float) -> bool:
+    """Month `done[k]` passed the monthly cut against its own `prior_n` completed months before it (all complete)."""
+    if k - prior_n < 0:
+        return False
+    use = done[k - prior_n:k + 1]
+    if any(x["kind"] != BR.KIND_COMPLETE for x in use):
+        return False
+    rng = [_range_pct(x) for x in use]
+    if any(r is None for r in rng):
+        return False
+    return X.le(rng[-1], mult * max(rng[:-1]))
+
+
+def _month_window(b: X.Bars, last: dict, prior: List[dict], dry: float, current: bool) -> Optional[dict]:
+    """One monthly window for the cross read: pivot / stop = the month's high / low, its blockers and facts. None
+    when the month has no daily bars (an earlier month only: the current one is checked before)."""
+    i, j = _idx_span(b, last["start"], last["end"])
+    if i is None:
+        return None
+    pi, pj = _idx_span(b, prior[0]["start"], prior[-1]["end"]) if prior else (None, None)
     pf = {"pivot": X.num(last["h"]), "stop": X.num(last["l"])}
     hi_i = next((k for k in range(i, j + 1) if b.h[k] == last["h"]), j)
     pf.update(pivot_set_on=b.day(hi_i), pivot_age_sessions=b.n - 1 - hi_i, pivot_just_set=hi_i == j)
@@ -399,9 +437,9 @@ def read_mo(closed, ctx: Optional[dict] = None) -> dict:
     if pf["pivot_just_set"]:
         wtags.append("pivot just set")
     wfacts = {**pf, "vol_per_full_session": wvol, "run_up": ru, "vol_vs_run_up": vmult, "shrinking": True}
-    wins = [{"start": i, "end": j, "pivot": pf["pivot"], "stop": pf["stop"], "label": f"month of {last['start'].rsplit('-', 1)[0]}",
-             "blockers": blockers, "tags": wtags, "facts": wfacts, "current": True}]
-    return _finish(rid, sym, b, wins, facts, ctx, tags, split, None if gap["checked"] else X.CAL_UNCHECKED_TAG)
+    return {"start": i, "end": j, "pivot": pf["pivot"], "stop": pf["stop"],
+            "label": f"month of {last['start'].rsplit('-', 1)[0]}", "blockers": blockers, "tags": wtags,
+            "facts": wfacts, "current": current}
 
 
 def read(closed, ctx: Optional[dict] = None) -> List[dict]:

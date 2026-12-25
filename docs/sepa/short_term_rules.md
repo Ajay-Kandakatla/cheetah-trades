@@ -3,7 +3,7 @@
 **2026-12-24.** Generated from `backend/sepa/short_term/rules.py` by `scripts/sst_rules_doc.py`. Do not edit by hand: a test fails when this file is stale. Research only. Unmeasured. Not the strict 8/8 list. The live scanner, the live Cheat / High Tight Flag tabs and every trade path do not read these rules.
 
 - Ruleset `sst-1.0.0`, effective 2026-12-24
-- `rules_sha` `8f7454abc3a0ef9a2c91edfb7cb8bb0c32595c28224bd648e50fd224f2ba7297` (the API reply and the MCP reply carry the same value)
+- `rules_sha` `9a07b7d6f7f5ea88d3a21d37b0fd3bf2e4206d5c1e22c97143590a92dc551df7` (the API reply and the MCP reply carry the same value)
 - Labels: **BOOK** printed in a Minervini book (page and phrase pinned by a test) · **VIDEO** said in a Minervini video, read from auto-captions (wording and speaker to be confirmed by ear) · **HOUSE** a number the app already uses (pinned to its live source by a test) · **UNMEASURED** printed in no source; never tuned on today's names, tested only on unseen years.
 - The 35-day average is our experimental metric, not a Minervini rule. A reclaim by itself is not a setup.
 
@@ -48,6 +48,7 @@ Your research layer, not a Minervini scan; no monthly rule was found in either b
 - Entry: Buy only above the last finished month's high, on at least the breakout volume floor (SST-STATE).
 - Invalidation: A close under that month's low before a cross; any trade at or under it after one.
 - Search for the cross from the end of the last finished month.
+- The earlier months it is compared with are read as windows too, each only when it passed this cut itself, so an earlier month's failed break is history and holds the row (SST-STATE) [his answer 2026-12-24, 'Yes to #3'].
 
 | Parameter | Value | Unit | Label | Source | Note |
 |---|---|---|---|---|---|
@@ -402,13 +403,14 @@ Sources:
 
 Section states · status `house` · dated 2026-12-24
 
-Buy-ready means the break already happened: the first close above the pivot was at most a few sessions ago, it was never lost, the close is not extended, the stop is close enough and breakout volume was heavy. Ready means the pattern is complete and price sits just under a pivot it has never crossed; the row says to buy only above the pivot. Watch means the pattern is there but something is missing or blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is kept apart as history and the row is the fresh read. Each state is ranked on its own: RS, then distance to the pivot, then symbol. No combined score.
+Buy-ready means the break already happened: the first close above the pivot was at most a few sessions ago, it was never lost, the close is not extended, the stop is close enough and breakout volume was heavy. Ready means the pattern is complete and price sits just under a pivot it has never crossed; the row says to buy only above the pivot. Watch means the pattern is there but something is missing or blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is kept apart as history and the row is the fresh read. Every section hands the cross read its earlier patterns too (the look-back days, the earlier 5-week windows, and the earlier months that passed the monthly cut), so an earlier failed break holds a fresh pattern that started on or before it. Each state is ranked on its own: RS, then distance to the pivot, then symbol. No combined score.
 
 - Closed bars only: an after-close list; it does not follow live prices.
 - Break on light volume → Watch 'light volume'. Volume unknown (half day, zero volume) → Watch 'breakout volume unknown'. Never counted as a failed breakout.
 - Cross states: not_crossed, touched, crossed, crossed_and_lost, stop_broken (stop_broken outranks the others). The earliest cross wins; a new pattern whose pause starts after that cross is judged alone.
 - Earlier failed breakouts [his answer 2026-12-24 evening: 'retain earlier failed breakouts separately from fresh setups']: an earlier window whose break closed back under its pivot or hit its stop is listed on the row under prior_breakouts (history only) and never sets the state. A window that started on or before that failed break (wherever it ended) still holds it and is never above Watch: 'holds the breakout of DATE that failed on DATE'; only a pattern that starts after the failed break is a fresh setup. This holds behind an older cross that still holds too, and for a window that has crossed since (its break came after the failed one). One exception: a break that fails AFTER the window's own cross, while that cross still holds, does not hold it; the row stays crossed with no history from it (PGR 2025-05-01).
-- No link to /sepa/candidate/…: that route writes unlisted names into the scan file.
+- Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3']: the earlier months the last finished month is compared with are handed to the same cross read, each only when it passed the monthly cut against its own earlier months. An earlier month's pivot that broke on or after the last month's start and has since failed holds the row at Watch; an earlier month's cross that still holds is the row (crossed, no fresh setup) (SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot). The date that counts is the break, not the failure (the shared rule above): a break before the last month began is history only, even when it fails inside that month. HIS CALL: hold on the date it failed instead.
+- Each ticker opens the same SEPA detail page as the strict list [his ask 2026-12-24: 'for short term tab can you add SEPA detail navigation for the tickers please']. Every name here comes from the latest scan, so the page shows that scan's row; a name the scan no longer holds is analysed on demand by the detail page and written into the scan file (the page's own behaviour, unchanged).
 
 | Parameter | Value | Unit | Label | Source | Note |
 |---|---|---|---|---|---|

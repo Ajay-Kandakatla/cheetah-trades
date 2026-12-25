@@ -93,7 +93,10 @@ _STATE = _rule(
           "row says to buy only above the pivot. Watch means the pattern is there but something is missing or "
           "blocks it, and the row prints why. Forming is a counted fold that is not a pattern yet. Closed bars "
           "only. The earliest cross wins and its pivot is frozen while it holds; an earlier break that failed is "
-          "kept apart as history and the row is the fresh read. Each state is ranked on its own: RS, then "
+          "kept apart as history and the row is the fresh read. Every section hands the cross read its earlier "
+          "patterns too (the look-back days, the earlier 5-week windows, and the earlier months that passed the "
+          "monthly cut), so an earlier failed break holds a fresh pattern that started on or before it. Each state "
+          "is ranked on its own: RS, then "
           "distance to the pivot, then symbol. No combined score."),
     sources=[_book("tlsw", 229, "let the stock break above the pivot and prove itself",
                    "wait for the break before buying; Ready is never called Buy-ready"),
@@ -148,7 +151,17 @@ _STATE = _rule(
            "break came after the failed one). One exception: a break that fails AFTER the window's own cross, while "
            "that cross still holds, does not hold it; the row stays crossed with no history from it (PGR "
            "2025-05-01).",
-           "No link to /sepa/candidate/…: that route writes unlisted names into the scan file."])
+           "Monthly [his answer 2026-12-24 to HIS CALL #15, 'Yes to #3']: the earlier months the last finished month is "
+           "compared with are handed to the same cross read, each only when it passed the monthly cut against its "
+           "own earlier months. An earlier month's pivot that broke on or after the last month's start and has "
+           "since failed holds the row at Watch; an earlier month's cross that still holds is the row (crossed, no "
+           "fresh setup) (SPY 2026-09-10 → 09-16 were Ready on the 779.37 pivot). The date that counts is the "
+           "break, not the failure (the shared rule above): a break before the last month began is history only, "
+           "even when it fails inside that month. HIS CALL: hold on the date it failed instead.",
+           "Each ticker opens the same SEPA detail page as the strict list [his ask 2026-12-24: 'for short term tab "
+           "can you add SEPA detail navigation for the tickers please']. Every name here comes from the latest scan, "
+           "so the page shows that scan's row; a name the scan no longer holds is analysed on demand by the detail "
+           "page and written into the scan file (the page's own behaviour, unchanged)."])
 
 _CONTRACTION = _rule(
     "SST-CONTRACTION", section="contraction", status="research_unmeasured",
@@ -229,7 +242,10 @@ _MO = _rule(
     },
     entry="Buy only above the last finished month's high, on at least the breakout volume floor (SST-STATE).",
     invalidation="A close under that month's low before a cross; any trade at or under it after one.",
-    notes=["Search for the cross from the end of the last finished month."])
+    notes=["Search for the cross from the end of the last finished month.",
+           "The earlier months it is compared with are read as windows too, each only when it passed this cut "
+           "itself, so an earlier month's failed break is history and holds the row (SST-STATE) [his answer "
+           "2026-12-24, 'Yes to #3']."])
 
 
 # ── section 2: power play ──────────────────────────────────────────────────────────────────────────────────────

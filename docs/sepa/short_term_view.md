@@ -100,7 +100,8 @@ says Buy-ready. A pool row has no levels; it points at its own pattern row or sa
 **A row**: symbol, rule and sub-type, state; then close and date, pivot, stop, risk %, distance to the pivot,
 extension in R, RS, template count and stage; the buy limits (Ready and Buy-ready only); the reasons; the tags;
 the deal line with its SEC link; "Also in"; one folded history line when the rule has earlier failed breakouts;
-and "details ▾" with the rule id, the cross read and every fact. No order, alert, watchlist or ticker link.
+and "details ▾" with the rule id, the cross read and every fact. No order, alert or watchlist control. The ticker is
+a link to the SEPA detail page (2026-12-24, below).
 
 **Earlier failed breakouts** [his answer 2026-12-24 evening: "retain earlier failed breakouts separately from fresh
 setups"]. The row's state is the fresh read. An earlier window of the same rule whose break failed — closed back at
@@ -112,11 +113,8 @@ failed never sets this row or makes it Ready." An earlier break that still holds
 crossed (Watch when it is old, extended or lost ground since). A window that still holds a failed break (it
 began on or before that break, wherever it ended — also a weekly or look-back window that ended before the break) is
 shown on its own pivot and kept at Watch: "holds the breakout of DATE that failed on DATE". Only a pattern that starts
-after the failed break is a fresh setup. Every section (5-week, monthly, power play, cheats) uses this one read,
-but the monthly section hands it one window only (the latest completed month, marked current): it keeps no
-earlier-month history, and only its own month's failed break blocks it (Watch, "broke out on DATE, closed back
-under"). An earlier month's pivot that broke and failed inside the current month does not hold the monthly row
-(SPY 2026-09-10: Ready on 779.37 while the 760.40 break of 08-04 had closed back under) [his call, unchanged].
+after the failed break is a fresh setup. Every section (5-week, monthly, power play, cheats) uses this one read.
+The monthly section now hands it the earlier months too (2026-12-24, his "Yes to #3", below).
 [Fix 2026-12-24 late night] A failed break behind an older cross that still holds is now listed and held too. The
 read used to record a failed break only when it was the earliest cross; with an older break still holding it went
 to the windows that start after it and dropped a later look-back window whose break had failed inside the winning
@@ -150,3 +148,44 @@ wraps; the details list scrolls inside its own box. Pinned by
 Tests: `backend/tests/test_sst_prior_breakouts_2026_12_24.py`, `frontend/src/lib/sepaShortTerm.prior_2026_12_24.test.ts`,
 `frontend/src/components/SstRulesPanel.sources_2026_12_24.test.tsx`,
 `frontend/src/components/SepaShortTerm.prior_phone_2026_12_24.test.tsx`.
+
+## 2026-12-24 (late) — the monthly section reads the earlier months · tickers open the SEPA detail
+
+**Monthly and an earlier month's failed break** [HIS CALL #15, his answer "Yes to #3"]. Before, `contraction.read_mo`
+handed the one cross read (`cross.read_all`) a single window, the last finished month, so an earlier month's pivot that
+broke and failed inside it never held the row: SPY SST-MO read Ready on 2026-09-10, 09-15 and 09-16 (pivot 779.37)
+while the June pivot 760.40 broke on 08-04 and was back under by 09-10. Now the earlier months the read already
+compares with (`SST-MO.prior_months`) are handed to `cross.read_all` too, each only when it passed the monthly cut
+against its own earlier months (as the 5-week look-back windows); no new number. The rule is not forked: the earliest
+cross wins while it holds; an earlier month's failed break is `prior_breakouts` history; a month that started on or
+before that failed break holds it ("holds the breakout of DATE that failed on DATE", Watch).
+[refix 2026-12-24] The date that counts is the BREAK, not the failure: an earlier month's pivot that broke before the
+last finished month began is history only, even when it fails inside that month (a June pivot broken 2025-07-02 and
+lost 2025-08-05 leaves an August month Ready, with the break in `prior_breakouts`). The SST-STATE text said "failed on
+or after the last month's start"; that was false and now reads "broke on or after". Behaviour unchanged. HIS CALL:
+hold on the date it failed instead (that changes the shared rule for every section).
+What SPY reads now: 09-16 — Watch, "holds the breakout of 2026-08-04 that failed on 2026-09-10" (the 760.40 break is in
+the history). 09-10 and 09-15 — Watch, but on July's pivot 755.58: that month's break of 08-03 still held (757.83),
+so it decides the row ("broke out 27 / 30 sessions ago", light volume), and the 760.40 break, which came after that
+holding cross, is not listed (the PGR 2025-05-01 exception of round 3, unchanged).
+Sweep (every frozen name × every session, SST-MO): 40 rows change state, all Ready / Buy-ready → Watch, none the other
+way. 5 by the hold (GILD 2025-07-31, 08-01, 08-05; YUM 2025-08-04; SPY 2026-09-16); 35 because an earlier month's
+cross still holds (GILD 2025-08-04 … 08-15 incl. 3 Buy-ready; CBOE 2025-07-31; SXT 2026-02-10/11 Buy-ready; SPY
+2025-07-31 … 08-11 and 2026-08-31 … 09-29 apart from 09-16). On the 2026-12-24 as-of no state changes; CALY and COMP
+now read on an earlier month's pivot (still Watch) and SGRY, SXT, COMP carry an earlier month in their history.
+The monthly row is still listed only when the last finished month passes the cut. Pinned in
+`backend/tests/test_sst_mo_prior_2026_12_24.py`; the frontend fixture was regenerated from the build.
+
+**Tickers open the SEPA detail page** [his ask 2026-12-24: "for short term tab can you add SEPA detail navigation for
+the tickers please"]. Every symbol on this view — sections 1–4 rows and the Broken Trend rows — is a link to
+`/sepa/:symbol`, the same detail page the strict 8/8 list opens (pages/Sepa.tsx `openSymbol`, SepaCandidateCard's symbol
+link), with the same router state shape `{ from: '/sepa?view=short_term', label: 'SEPA Short Term' }`, so the detail
+page's button reads "← Back to SEPA Short Term". No new page. A real anchor: Tab focuses it, Enter opens it, Cmd /
+Ctrl / middle-click open a new tab (that tab has no router state, so its back button falls back to history, then
+/sepa — the detail page's own rule). Only the symbol links; the rule title, state, tags and "details" do not. The back
+lands on the top of the view, not the row. Every name here comes from the latest scan, so a name that is not on the
+8/8 list opens with its own scan row (template count, failing checks, stage, chart, tabs). A name the scan no longer
+holds (the scan replaced since this list was built) is analysed on demand by the detail route, which writes that row
+into the scan file — the detail page's own behaviour, unchanged here. Built once in `lib/sepaShortTerm.ts`
+(`sstDetailHref`, `SST_DETAIL_BACK`), drawn by `SstSymbolLink` (components/BrokenTrendSection.tsx). Pinned in
+`frontend/src/components/SepaShortTerm.ticker_detail_2026_12_24.test.tsx` and the 📐 contract.
