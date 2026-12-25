@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 
 DM_V2_ON = False
-ANTONACCI_ON = False
+ANTONACCI_ON = True                      # REVIEW BRANCH ONLY: Ajay 2026-12-25 "Can you also deploy it for me to reviews". Never merge this line
 ANTONACCI_STORE_ON = False
 
 FLAGS = ("DM_V2_ON", "ANTONACCI_ON", "ANTONACCI_STORE_ON")
