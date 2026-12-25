@@ -4,6 +4,13 @@ import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
 import { InfoButton } from '../components/InfoButton';
 import { API } from '../lib/apiBase';
 
+/* v2 (spec 2026-12-24 §5.1, WP-C): every v2 element below renders only when the payload says
+ * `served_version: 'v2'` (the backend's DM_V2_ON, off). An absent `served_version` reads as v1 and the page's DOM is
+ * byte-identical to before (pinned by DualMomentum.v2.test.tsx against a DOM captured from the untouched page). Status,
+ * reasons and tags are the engine's (`sepa.eligibility.judge`); this page prints them, it never recomputes them. */
+
+
+type DmStatus = 'eligible' | 'needs_deal_check' | 'blocked' | 'unknown';
 
 type DualMomentumRow = {
   symbol: string;
@@ -21,19 +28,41 @@ type DualMomentumRow = {
   is_sepa_candidate: boolean;
   entry_setup: { type: string; pivot: number; stop: number } | null;
   rank?: number;
+  // v2 only
+  status?: DmStatus | string;
+  reasons?: string[];
+  tags?: string[];
+  tbill_hurdle?: { state?: string | null; pass?: boolean | null; value?: number | null; stock?: number | null } | null;
+  spy_benchmark?: { value?: number | null; beats?: boolean | null } | null;
+  rank_12_1?: number | null;
+  return_12_1?: number | null;
 };
 
 type DualMomentumPayload = {
   generated_at: number;
   generated_at_iso: string;
   duration_sec: number;
-  regime: { spy_return_12m: number | null; risk_on: boolean; label: string };
+  regime: {
+    spy_return_12m: number | null; risk_on: boolean; label: string;
+    // v2 only
+    state?: string; spy_return_gate?: number | null; bill_return_gate?: number | null; lookback_label?: string;
+  };
   gate_lookback_days: number;
   rows: DualMomentumRow[];
   picks: DualMomentumRow[];
   universe_size: number;
   scan_generated_at?: number;
   error?: string;
+  // v2 only
+  served_version?: string;
+  gate_label?: string;
+  order_note?: string;
+  rank_12_1_note?: string;
+  research?: DualMomentumRow[];
+  research_header?: string | null;
+  needs_deal_check?: DualMomentumRow[];
+  needs_deal_check_count?: number;
+  bill?: { loaded?: boolean; text?: string | null; covered_to?: string | null } | null;
 };
 
 const PageInfo = (
@@ -75,6 +104,67 @@ const PageInfo = (
     </p>
   </>
 );
+
+/* v2: the corrected text (spec §5.1: SPY is not the bill hurdle). Shown only when the page serves v2. */
+const PageInfoV2 = (
+  <>
+    <p>
+      <strong>Dual Momentum</strong> is Gary Antonacci's two-gate ranking from
+      his 2014 book <em>Dual Momentum Investing</em>.
+    </p>
+    <ul>
+      <li>
+        <strong>Absolute momentum</strong> — the trend filter. A stock's own
+        return over the lookback must beat the Treasury bill over the same
+        dates. A price return at or below the bill reads "not known", because
+        dividends are not counted yet; a missing bill is never a pass.
+      </li>
+      <li>
+        <strong>Market state</strong> — SPY's return over the same dates minus
+        the Treasury bill. Above the bill = risk-on. Otherwise the names are
+        shown as research only, never as picks.
+      </li>
+      <li>
+        <strong>SPY</strong> is shown beside each name as a benchmark. It is
+        not a gate.
+      </li>
+      <li>
+        <strong>Order</strong> — the old 50/25/15/10 blend of the 12, 6, 3 and
+        1-month returns, unproven. The 12-minus-1 rank sits beside it for
+        testing and orders nothing.
+      </li>
+      <li>
+        <strong>Eligibility</strong> — ETFs, pending deals, price-pinned names,
+        split errors, short or stale history and names under the liquidity
+        floor are blocked. A name nobody has checked for a pending deal waits
+        under <em>Needs a deal check</em>.
+      </li>
+    </ul>
+    <p>
+      <strong>Acronyms used on this page:</strong> SPY = the SPDR S&amp;P 500
+      Exchange-Traded Fund (ETF) · RS = Relative Strength (rank 1–99) · ETF =
+      Exchange-Traded Fund (a basket of stocks that trades like one share).
+    </p>
+    <p>
+      <em>The universe + RS rank are reused from the latest /sepa/scan — run a
+      SEPA scan first if you've never scanned.</em>
+    </p>
+  </>
+);
+
+const STATUS_WORD: Record<string, string> = {
+  eligible: 'eligible',
+  needs_deal_check: 'needs a deal check',
+  blocked: 'blocked',
+  unknown: 'not known',
+};
+
+/** v2: the engine's status and reason codes, printed as served (codes joined, never recomputed). */
+export function dmStatusText(row: { status?: string; reasons?: string[] }): string {
+  const word = (row.status && STATUS_WORD[row.status]) || row.status || '—';
+  const why = Array.isArray(row.reasons) ? row.reasons.filter((r) => typeof r === 'string' && r) : [];
+  return why.length && row.status !== 'needs_deal_check' ? `${word}: ${why.join(', ')}` : word;
+}
 
 const LookbackOptions = [
   { label: '3 months', days: 63 },
@@ -140,11 +230,64 @@ export function DualMomentumPage() {
   }, [data, showAll]);
 
   const noScan = data?.error === 'no_scan';
+  const v2 = data?.served_version === 'v2';
+
+  const renderRow = (row: DualMomentumRow, idx: number) => (
+    <tr
+      key={row.symbol}
+      className={`dm-row ${row.abs_mom_pass ? 'dm-row--pass' : 'dm-row--fail'} ${row.is_sepa_candidate ? 'dm-row--sepa' : ''}`}
+      onClick={(e) => {
+        const url = `/sepa/${encodeURIComponent(row.symbol)}`;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        navigate(url, { state: { from: '/dual-momentum', label: 'Dual Momentum' } });
+      }}
+      title="Cmd/Ctrl-click to open in new tab"
+    >
+      <td className="mono">{v2 ? (row.rank ?? '—') : (row.rank ?? idx + 1)}</td>
+      <td className="mono dm-sym">
+        <strong>{row.symbol}</strong>
+      </td>
+      <td className="dm-name" title={row.name ?? ''}>{row.name ?? '—'}</td>
+      <td className={`num ${pctClass(row.return_12m)}`}>{fmtPct(row.return_12m)}</td>
+      <td className={`num ${pctClass(row.return_6m)}`}>{fmtPct(row.return_6m)}</td>
+      <td className={`num ${pctClass(row.return_3m)}`}>{fmtPct(row.return_3m)}</td>
+      <td className={`num ${pctClass(row.return_1m)}`}>{fmtPct(row.return_1m)}</td>
+      <td className="num mono">{row.rs_rank ?? '—'}</td>
+      <td>
+        {row.stage != null && (
+          <span className={`sepa-stage sepa-stage--${row.stage}`}>S{row.stage}</span>
+        )}
+      </td>
+      <td className="dm-flags">
+        {!v2 && row.abs_mom_pass && <span className="dm-flag dm-flag--good" title="12m return positive">abs</span>}
+        {!v2 && row.beats_spy && <span className="dm-flag dm-flag--good" title="Beats SPY 12m return">vs SPY</span>}
+        {v2 && row.tbill_hurdle?.pass === true && (
+          <span className="dm-flag dm-flag--good" title="Above the Treasury bill over the same dates">bill</span>
+        )}
+        {v2 && row.beats_spy === true && (
+          <span className="dm-flag dm-flag--neutral" title="Beats SPY over the same dates (shown, not a gate)">vs SPY</span>
+        )}
+        {row.is_sepa_candidate && <span className="dm-flag dm-flag--sepa" title="Also a SEPA candidate">SEPA</span>}
+        {row.entry_setup && (
+          <span className="dm-flag dm-flag--neutral" title="SEPA entry setup">{row.entry_setup.type}</span>
+        )}
+      </td>
+      {v2 && (
+        <td className="dm-status" data-testid={`dm-status-${row.symbol}`}
+            title={(row.tags ?? []).join(' · ') || undefined}>
+          {dmStatusText(row)}
+        </td>
+      )}
+    </tr>
+  );
 
   return (
     <div className="sepa-page dm-page">
       <div className="sepa-page__title">
-        <InfoButton title="Dual Momentum">{PageInfo}</InfoButton>
+        <InfoButton title="Dual Momentum">{v2 ? PageInfoV2 : PageInfo}</InfoButton>
         <div>
           <div className="eyebrow">Methodology</div>
           <h1 className="display sepa-page__h1">Dual Momentum</h1>
@@ -164,12 +307,30 @@ export function DualMomentumPage() {
           <div className="eyebrow">Market regime</div>
           <div className="dm-regime__label">{data?.regime.label ?? 'Loading…'}</div>
         </div>
-        <div className="dm-regime__metric">
-          <div className="eyebrow">SPY · 12m</div>
-          <div className={pctClass(data?.regime.spy_return_12m ?? null) + ' dm-regime__pct'}>
-            {fmtPct(data?.regime.spy_return_12m ?? null)}
+        {!v2 && (
+          <div className="dm-regime__metric">
+            <div className="eyebrow">SPY · 12m</div>
+            <div className={pctClass(data?.regime.spy_return_12m ?? null) + ' dm-regime__pct'}>
+              {fmtPct(data?.regime.spy_return_12m ?? null)}
+            </div>
           </div>
-        </div>
+        )}
+        {v2 && data && (
+          <>
+            <div className="dm-regime__metric" data-testid="dm-v2-spy">
+              <div className="eyebrow">SPY · {data.gate_label ?? `${data.gate_lookback_days}d`}</div>
+              <div className={pctClass(data.regime.spy_return_gate ?? null) + ' dm-regime__pct'}>
+                {fmtPct(data.regime.spy_return_gate ?? null)}
+              </div>
+            </div>
+            <div className="dm-regime__metric" data-testid="dm-v2-bill">
+              <div className="eyebrow">Treasury bill · same dates</div>
+              <div className="dm-pct dm-regime__pct">
+                {data.regime.bill_return_gate == null ? 'not loaded' : fmtPct(data.regime.bill_return_gate)}
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
       {/* Controls */}
@@ -241,6 +402,9 @@ export function DualMomentumPage() {
               gate {data.gate_lookback_days}d · {data.duration_sec}s
             </div>
           </div>
+          {v2 && data.order_note && (
+            <p className="dm-results__note" data-testid="dm-v2-order-note">{data.order_note}</p>
+          )}
 
           <div className="dm-table-wrap">
             <table className="dm-table">
@@ -256,53 +420,16 @@ export function DualMomentumPage() {
                   <th className="num">RS</th>
                   <th>Stage</th>
                   <th>Flags</th>
+                  {v2 && <th>Status</th>}
                 </tr>
               </thead>
               <tbody>
-                {display.map((row, idx) => (
-                  <tr
-                    key={row.symbol}
-                    className={`dm-row ${row.abs_mom_pass ? 'dm-row--pass' : 'dm-row--fail'} ${row.is_sepa_candidate ? 'dm-row--sepa' : ''}`}
-                    onClick={(e) => {
-                      const url = `/sepa/${encodeURIComponent(row.symbol)}`;
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) {
-                        window.open(url, '_blank', 'noopener,noreferrer');
-                        return;
-                      }
-                      navigate(url, { state: { from: '/dual-momentum', label: 'Dual Momentum' } });
-                    }}
-                    title="Cmd/Ctrl-click to open in new tab"
-                  >
-                    <td className="mono">{row.rank ?? idx + 1}</td>
-                    <td className="mono dm-sym">
-                      <strong>{row.symbol}</strong>
-                    </td>
-                    <td className="dm-name" title={row.name ?? ''}>{row.name ?? '—'}</td>
-                    <td className={`num ${pctClass(row.return_12m)}`}>{fmtPct(row.return_12m)}</td>
-                    <td className={`num ${pctClass(row.return_6m)}`}>{fmtPct(row.return_6m)}</td>
-                    <td className={`num ${pctClass(row.return_3m)}`}>{fmtPct(row.return_3m)}</td>
-                    <td className={`num ${pctClass(row.return_1m)}`}>{fmtPct(row.return_1m)}</td>
-                    <td className="num mono">{row.rs_rank ?? '—'}</td>
-                    <td>
-                      {row.stage != null && (
-                        <span className={`sepa-stage sepa-stage--${row.stage}`}>S{row.stage}</span>
-                      )}
-                    </td>
-                    <td className="dm-flags">
-                      {row.abs_mom_pass && <span className="dm-flag dm-flag--good" title="12m return positive">abs</span>}
-                      {row.beats_spy && <span className="dm-flag dm-flag--good" title="Beats SPY 12m return">vs SPY</span>}
-                      {row.is_sepa_candidate && <span className="dm-flag dm-flag--sepa" title="Also a SEPA candidate">SEPA</span>}
-                      {row.entry_setup && (
-                        <span className="dm-flag dm-flag--neutral" title="SEPA entry setup">{row.entry_setup.type}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {display.map((row, idx) => renderRow(row, idx))}
               </tbody>
             </table>
           </div>
 
-          {!showAll && data.picks.length === 0 && (
+          {!v2 && !showAll && data.picks.length === 0 && (
             <div className="sepa-empty-card">
               <div className="eyebrow">No picks</div>
               <p>
@@ -310,6 +437,45 @@ export function DualMomentumPage() {
                 {!data.regime.risk_on && ' SPY 12m return is negative — defensive regime.'}
               </p>
             </div>
+          )}
+
+          {v2 && !showAll && data.picks.length === 0 && (
+            <div className="sepa-empty-card" data-testid="dm-v2-no-picks">
+              <div className="eyebrow">No picks</div>
+              <p>
+                {data.regime.risk_on
+                  ? 'No name passes every check at this lookback.'
+                  : (data.research_header ?? data.regime.label)}
+                {data.bill && data.bill.loaded === false && data.bill.text ? ` ${data.bill.text}.` : ''}
+              </p>
+            </div>
+          )}
+
+          {v2 && !showAll && (data.research?.length ?? 0) > 0 && (
+            <section className="dm-v2-section" data-testid="dm-v2-research">
+              <div className="eyebrow">{data.research_header ?? 'Research only'}</div>
+              <div className="dm-table-wrap">
+                <table className="dm-table">
+                  <tbody>{(data.research ?? []).map((row, idx) => renderRow(row, idx))}</tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {v2 && !showAll && (data.needs_deal_check_count ?? 0) > 0 && (
+            <section className="dm-v2-section" data-testid="dm-v2-needs-deal-check">
+              <div className="eyebrow">
+                Needs a deal check ({data.needs_deal_check_count})
+              </div>
+              <p className="dm-results__note">
+                These pass every other check, but nobody has checked them for a pending deal. They are never picks.
+              </p>
+              <div className="dm-table-wrap">
+                <table className="dm-table">
+                  <tbody>{(data.needs_deal_check ?? []).map((row, idx) => renderRow(row, idx))}</tbody>
+                </table>
+              </div>
+            </section>
           )}
         </section>
       )}

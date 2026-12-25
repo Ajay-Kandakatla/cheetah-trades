@@ -45,6 +45,13 @@
  * served keys, written to `?sort=` through the same one setter. The served
  * `cap_sort.line` (which way, how many had no cap and sit last) is printed
  * verbatim while the order is on.
+ *
+ * V2 (spec 2026-12-24 §5.1, WP-C; the backend's DM_V2_ON, off). Only a board
+ * that says `served_version: 'v2'` adds three SERVED lines: the research
+ * header (defensive / not-known market: the tiles are research names, never
+ * picks) with role="status", the needs-a-deal-check line and the order note.
+ * A v1 board renders exactly as before (DOM pinned by
+ * DualMomentumBoardNote.v2.test.tsx against a capture of the untouched file).
  */
 import { Link } from 'react-router-dom';
 import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
@@ -198,9 +205,16 @@ export default function DualMomentumBoardNote({ board, sorts, sort, onSort, onTo
   const note = text((board as { note?: unknown }).note);
   const raw = (board as { state?: unknown }).state;
   const state = raw === 'warming' || raw === 'no_scan' || raw === 'error' ? raw : 'ready';
+  const v2 = (board as { served_version?: unknown }).served_version === 'v2';
+  const researchHeader = v2 ? text((board as { research_header?: unknown }).research_header) : null;
+  const ndcLine = v2 ? text((board as { needs_deal_check_line?: unknown }).needs_deal_check_line) : null;
+  const orderNote = v2 ? text((board as { order_note?: unknown }).order_note) : null;
   return (
     <div data-testid="cm-dm-board" data-state={state}>
       {regimeLine ? <p className="cm-note" data-testid="cm-dm-regime">{regimeLine}</p> : null}
+      {researchHeader
+        ? <p className="cm-note" data-testid="cm-dm-research-header" role="status">{researchHeader}</p>
+        : null}
       <DualMomentumSortToggle sorts={sorts} sort={sort} onSort={onSort} />
       {capLine ? <p className="cm-note" data-testid="cm-dm-cap-line" role="status">{capLine}</p> : null}
       {onToggleFilter
@@ -210,6 +224,8 @@ export default function DualMomentumBoardNote({ board, sorts, sort, onSort, onTo
       <p className="cm-note" data-testid="cm-dm-header"
          role={state === 'warming' ? 'status' : undefined}>{header}</p>
       {note && note !== header ? <p className="cm-note" data-testid="cm-dm-note">{note}</p> : null}
+      {orderNote ? <p className="cm-note cm-dim" data-testid="cm-dm-order-note">{orderNote}</p> : null}
+      {ndcLine ? <p className="cm-note" data-testid="cm-dm-ndc-line">{ndcLine}</p> : null}
       <p className="cm-note cm-dim">
         <Link to={DM_PAGE_ROUTE} data-testid="cm-dm-page-link">Open the Dual Momentum page</Link>
         {' · '}

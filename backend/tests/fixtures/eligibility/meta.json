@@ -1,0 +1,27 @@
+{
+ "names": [
+  "BMBL",
+  "SGRY",
+  "LIND",
+  "BRZE",
+  "APP"
+ ],
+ "source": "price_cache docs read 2026-12-24 in a throwaway read-only container (one find over the names; the last 503 bars). No fetch, no write.",
+ "real": [
+  "BMBL",
+  "SGRY",
+  "LIND",
+  "BRZE",
+  "APP"
+ ],
+ "reused": {
+  "MOD": "tests/fixtures/deals/MOD.json",
+  "CART": "tests/fixtures/deals/CART.json",
+  "ETF": "tests/fixtures/antonacci/etf_bars_2026_12_24.json"
+ },
+ "synthetic": [
+  "mod_synthetic_continuation_2026_12_24.json"
+ ],
+ "APP": "the ordinary gapper: largest one-day close rise in the last 71 sessions +31.0% on 2026-11-05, no record in deals_reviewed.json",
+ "BMBL": "50-day dollar volume about $17.9M on 2026-12-24, under the SST-F5 floor"
+}

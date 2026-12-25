@@ -1,0 +1,269 @@
+"""One eligibility answer for Dual Momentum v2, Chart Maps, MCP and Antonacci (spec 2026-12-24 §5.2). Pure.
+
+`judge(symbol, frame, facts, at) -> {symbol, as_of, status, reasons[], checks{}, tags[], bars_n}`
+
+STATUS (first match wins)
+  1. blocked           any check below blocks; `reasons` = every blocking code, in CODES order
+  2. unknown           no closed price frame at `at`, or an input the caller declared (facts "bill" / "spy") is None
+  3. needs_deal_check  nothing blocks, every input is there, but nobody reviewed the deal at `at` [his answer 4:
+                       "unknown deal status belongs in Needs a Deal Check, never top card"]. Never eligible
+  4. eligible
+
+BLOCKING CODES
+  etf          on `sepa.etf_universe.ETF_UNIVERSE` (the scan's own list). An ETF is not read for a deal
+  deal         `sepa.deal_status.deal_status(symbol, at)` is `pending_target` (cash, stock, mixed, or a deal form whose
+               terms are not read) or `completed`; the filing it rests on is in checks["deal"]["evidence"]
+  tripwire     `sepa.short_term.deals.tripwire` fired on the closed bars, for a name whose deal is NOT CHECKED (the
+               same scope SEPA Short Term gives it; a reviewed record answers the question the tripwire guesses at)
+  split        `sepa.short_term.cross.split_read` over the 12-month window says unreadable: a 5× one-day cliff, or a
+               split on file (facts "splits") that the price jump matches. An ordinary split in ADJUSTED bars never
+               blocks; "possible split" is a tag
+  history      under LOOKBACKS["return_12m"] + 1 closed bars, or the last bar older than facts "session"
+  liquidity    50-day average dollar volume under the SST-F5 floor, from the same frame (`sepa.adr.liquidity_check`).
+               Under 50 bars = unknown, never illiquid
+  missing_leg  facts "legs" given (the blended rank) and any of the four LOOKBACKS returns missing
+
+AS-OF. `at` (None = now; a `date` = 23:59:59 ET, `sepa.deal_status.as_moment`). Every bar dated after the ET day of
+`at` is cut before any check; a filing accepted after `at` is invisible. `frame` must already be CLOSED bars
+(`sepa.short_term.bars.closed`). A facts "session" after the as-of day is refused (ValueError): it would be look-ahead.
+
+FACTS (all optional): session (the last completed session), splits (si_share_basis rows; absent = tag "splits not
+read"), legs ({return_1m, return_3m, return_6m, return_12m}), bill, spy (declare an input: None = unknown),
+deals_doc (an injected reviewed file: tests and studies).
+
+No fetch, no database, no write. `sepa.short_term` is imported inside the functions only, so importing this module
+(or `sepa.scanner`) loads no SEPA Short Term module. Surfaces receive `status` and `reasons` from here and never
+recompute them.
+"""
+from __future__ import annotations
+
+import math
+from datetime import date, datetime
+from typing import Any, Dict, List, Mapping, Optional
+
+from sepa import deal_status as DS
+from sepa.antonacci import momentum as M
+from sepa.etf_universe import ETF_UNIVERSE
+
+# ── the answer ────────────────────────────────────────────────────────────────────────────────────────────────────
+BLOCKED = "blocked"
+UNKNOWN = M.UNKNOWN
+NEEDS_DEAL_CHECK = "needs_deal_check"          # == sepa.short_term.filters.NEEDS_DEAL_CHECK (pinned by a test)
+ELIGIBLE = M.ELIGIBLE
+STATUSES = (BLOCKED, UNKNOWN, NEEDS_DEAL_CHECK, ELIGIBLE)
+
+ETF = "etf"
+DEAL = "deal"
+TRIPWIRE = "tripwire"
+SPLIT = "split"
+HISTORY = "history"
+LIQUIDITY = "liquidity"
+MISSING_LEG = "missing_leg"
+CODES = (ETF, DEAL, TRIPWIRE, SPLIT, HISTORY, LIQUIDITY, MISSING_LEG)
+
+# reasons of a status that is not `blocked`
+NO_FRAME = M.R_NO_FRAME
+BILL_NOT_LOADED = M.R_BILL_NOT_LOADED
+SPY_NOT_KNOWN = M.R_SPY_MISSING
+DEAL_NOT_CHECKED = "deal_not_checked"
+
+DEAL_NOT_CHECKED_TAG = DS.TEXT[DS.NOT_CHECKED]  # "deal not checked"
+SPLITS_NOT_READ_TAG = "splits not read"
+SESSION_NOT_CHECKED_TAG = "last session not checked"
+
+DEAL_BLOCKS = (DS.PENDING_TARGET, DS.COMPLETED)
+
+
+# ── small readers ─────────────────────────────────────────────────────────────────────────────────────────────────
+def _num(x) -> Optional[float]:
+    if x is None or isinstance(x, bool):
+        return None
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _day(x) -> date:
+    if isinstance(x, datetime):
+        return x.date()
+    if isinstance(x, date):
+        return x
+    return date.fromisoformat(str(x)[:10])
+
+
+def _window_bars() -> int:
+    """253: LOOKBACKS["return_12m"] (HOUSE 252) sessions back plus the start bar (`momentum.bars_needed`)."""
+    return M.bars_needed()
+
+
+def _cut(frame, as_of_day: date):
+    """The frame with every bar dated after `as_of_day` removed (the date part of the stamp, as SST reads it)."""
+    import pandas as pd
+    from sepa.short_term import cross as X
+    if frame is None or len(frame) == 0:
+        return None
+    df = frame.copy()
+    for col in ("open", "high", "low", "close", "volume"):
+        if col not in df.columns:
+            df[col] = float("nan")
+    df = df[["open", "high", "low", "close", "volume"]]
+    df.index = pd.DatetimeIndex(df.index)
+    keep = [d <= as_of_day for d in X.days_of(df)]
+    df = df[keep]
+    return df if len(df) else None
+
+
+def _check(blocks: bool = False, known: bool = True, text: Optional[str] = None, **detail) -> dict:
+    out = {"blocks": bool(blocks), "known": bool(known), "text": text}
+    out.update(detail)
+    return out
+
+
+# ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────
+def _etf(sym: str) -> dict:
+    hit = sym in ETF_UNIVERSE
+    return _check(hit, True, "an ETF, not a stock" if hit else None, source="sepa.etf_universe")
+
+
+def _deal(sym: str, t: datetime, doc: Optional[dict]) -> dict:
+    ds = DS.deal_status(sym, t, doc=doc)
+    st = ds["status"]
+    return _check(st in DEAL_BLOCKS, st != DS.NOT_CHECKED, ds["text"], status=st, kind=ds["kind"],
+                  file_status=ds["file_status"], evidence=ds["evidence"], known_from=ds["known_from"],
+                  acquirer=ds["acquirer"], reviewed_at=ds.get("reviewed_at"))
+
+
+def _tripwire(df, deal_unchecked: bool) -> dict:
+    from sepa.short_term import deals as D
+    if df is None:
+        return _check(False, False, None, fired=None, applies=deal_unchecked)
+    if df["high"].isna().all() or df["low"].isna().all():
+        return _check(False, False, "no high or low in the bars", fired=None, applies=deal_unchecked)
+    tw = D.tripwire(df)
+    fired = bool(tw.get("fired"))
+    blocks = fired and deal_unchecked
+    return _check(blocks, True, D.TRIPWIRE_TEXT if blocks else None, fired=fired, applies=deal_unchecked,
+                  leg=tw.get("reason"), a=tw.get("a"), b=tw.get("b"))
+
+
+def _split(df, facts: Mapping[str, Any]) -> dict:
+    from sepa.short_term import cross as X
+    from sepa.short_term import filters as F
+    if df is None:
+        return _check(False, False, None, possible=[], splits_read=("splits" in facts))
+    b = X.Bars(df)
+    start = max(b.n - _window_bars(), 0)
+    sr = X.split_read(b, start, facts.get("splits"))
+    tags = [F.SPLIT_TEXT] if sr["possible"] else []
+    return _check(sr["unreadable"], True, sr["reason"], possible=sr["possible"], splits_read=("splits" in facts),
+                  window_start=b.day(start), tags=tags)
+
+
+def _history(df, session: Optional[date]) -> dict:
+    need = _window_bars()
+    n = 0 if df is None else len(df)
+    if df is None:
+        return _check(False, False, None, bars=0, need=need, last_bar=None, session=None, stale=None)
+    from sepa.short_term import cross as X
+    last = X.days_of(df)[-1]
+    short = n < need
+    stale = None if session is None else last < session
+    why = []
+    if short:
+        why.append(f"{n} closed bars: under {need}")
+    if stale:
+        why.append(f"last closed bar {last.isoformat()} is older than the last session {session.isoformat()}")
+    return _check(short or bool(stale), True, "; ".join(why) or None, bars=n, need=need, last_bar=last.isoformat(),
+                  session=session.isoformat() if session else None, stale=stale)
+
+
+def _liquidity(df) -> dict:
+    from sepa.adr import liquidity_check
+    from sepa.short_term import rules as R
+    floor = R.param("SST-F5", "min_dollar_vol")
+    period = int(R.param("SST-F5", "period_sessions"))
+    if df is None or len(df) < period:
+        return _check(False, False, f"under {period} bars: liquidity unknown", floor=floor, period=period,
+                      avg_dollar_vol=None)
+    tail = df.iloc[-period:]
+    if not all(_num(x) is not None for x in tail["close"].tolist() + tail["volume"].tolist()):
+        return _check(False, False, "a close or volume is missing: liquidity unknown", floor=floor, period=period,
+                      avg_dollar_vol=None)
+    lc = liquidity_check(df, min_dollar_vol=floor, period=period)
+    low = not lc["liquid"]
+    return _check(low, True, f"under ${floor / 1e6:g}M a day ({period}-day average)" if low else None, floor=floor,
+                  period=period, avg_dollar_vol=lc["avg_dollar_vol"])
+
+
+def _legs(facts: Mapping[str, Any]) -> dict:
+    if "legs" not in facts:
+        return _check(False, True, None, applies=False, missing=[])
+    legs = facts.get("legs") or {}
+    names = list(M._lookbacks())
+    miss = [k for k in names if _num(legs.get(k)) is None]
+    return _check(bool(miss), True, ("missing: " + ", ".join(miss)) if miss else None, applies=True, missing=miss)
+
+
+# ── the answer ────────────────────────────────────────────────────────────────────────────────────────────────────
+def judge(symbol: str, frame, facts: Optional[Mapping[str, Any]], at) -> dict:
+    """The shared eligibility answer for one name as of `at`. See the module text for the rule."""
+    sym = str(symbol or "").strip().upper()
+    fx: Mapping[str, Any] = facts or {}
+    t = DS.as_moment(at)
+    as_of_day = t.astimezone(DS.ET).date()
+    session = _day(fx["session"]) if fx.get("session") is not None else None
+    if session is not None and session > as_of_day:
+        raise ValueError(f"session {session.isoformat()} is after the as-of day {as_of_day.isoformat()}: look-ahead")
+    df = _cut(frame, as_of_day)
+
+    checks: Dict[str, dict] = {}
+    tags: List[str] = []
+    checks[ETF] = _etf(sym)
+    is_etf = checks[ETF]["blocks"]
+    if is_etf:
+        checks[DEAL] = _check(False, True, None, status=None, applies=False)
+        checks[TRIPWIRE] = _check(False, True, None, fired=None, applies=False)
+    else:
+        checks[DEAL] = _deal(sym, t, fx.get("deals_doc"))
+        unchecked = checks[DEAL]["status"] == DS.NOT_CHECKED
+        checks[TRIPWIRE] = _tripwire(df, unchecked)
+        if unchecked:
+            tags.append(DEAL_NOT_CHECKED_TAG)
+        if checks[TRIPWIRE]["blocks"]:
+            tags.append(checks[TRIPWIRE]["text"])
+    checks[SPLIT] = _split(df, fx)
+    tags.extend(checks[SPLIT].pop("tags", []))
+    if "splits" not in fx:
+        tags.append(SPLITS_NOT_READ_TAG)
+    checks[HISTORY] = _history(df, session)
+    if session is None and df is not None:
+        tags.append(SESSION_NOT_CHECKED_TAG)
+    checks[LIQUIDITY] = _liquidity(df)
+    checks[MISSING_LEG] = _legs(fx)
+
+    blocking = [c for c in CODES if checks[c]["blocks"]]
+    missing = []
+    if df is None:
+        missing.append(NO_FRAME)
+    if "bill" in fx and fx.get("bill") is None:
+        missing.append(BILL_NOT_LOADED)
+    if "spy" in fx and fx.get("spy") is None:
+        missing.append(SPY_NOT_KNOWN)
+    if blocking:
+        status, reasons = BLOCKED, blocking
+    elif missing:
+        status, reasons = UNKNOWN, missing
+    elif not is_etf and checks[DEAL]["status"] == DS.NOT_CHECKED:
+        status, reasons = NEEDS_DEAL_CHECK, [DEAL_NOT_CHECKED]
+    else:
+        status, reasons = ELIGIBLE, []
+    return {"symbol": sym, "as_of": t.isoformat().replace("+00:00", "Z"), "status": status, "reasons": reasons,
+            "checks": checks, "tags": list(dict.fromkeys(tags)), "bars_n": 0 if df is None else len(df)}
+
+
+__all__ = ["judge", "STATUSES", "BLOCKED", "UNKNOWN", "NEEDS_DEAL_CHECK", "ELIGIBLE", "CODES", "ETF", "DEAL",
+           "TRIPWIRE", "SPLIT", "HISTORY", "LIQUIDITY", "MISSING_LEG", "NO_FRAME", "BILL_NOT_LOADED",
+           "SPY_NOT_KNOWN", "DEAL_NOT_CHECKED", "DEAL_NOT_CHECKED_TAG", "SPLITS_NOT_READ_TAG",
+           "SESSION_NOT_CHECKED_TAG", "DEAL_BLOCKS"]

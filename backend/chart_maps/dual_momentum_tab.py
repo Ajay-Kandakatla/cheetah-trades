@@ -53,6 +53,26 @@ and cached catalyst sources only, never a fetch, never a write), stored on the
 entry as `surges` + `surge_read_ms`. A failure is a warning and `surges: None`;
 the tab still builds. The board copies the stored notes onto the shown tiles
 after the bar attach and never mutates them. UNMEASURED, display only.
+
+V2 (spec 2026-12-24 §5.1, WP-C). Only while `sepa.antonacci.constants.DM_V2_ON`
+is on (False; read at call time through `sepa.dual_momentum.served_version`):
+the memo key gains "v2", `build` asks the engine for `version="v2"` with the
+Treasury-bill series read here (`read_bill`, read-only, one find on
+`antonacci_inputs` through the price cache's own handle; nothing stored = "bill
+not loaded" = regime unknown, no active picks) and keeps the engine's
+`research[]`, `needs_deal_check[]` and status counts on the entry. The tiles
+are the engine's picks when the market is risk-on, else its research names
+(unranked, a muted "research only" chip, never a rank chip coloured good).
+Status, reasons and tags are the engine's (`sepa.eligibility.judge`), copied,
+never recomputed. Names nobody has deal-checked are counted in one line and
+never drawn [his answer 4]. Flag off: every byte of the payload is v1's.
+
+V2 READS (refix 2026-12-25). `engine_kwargs("v2")` also hands the engine the
+price cache's `{frame, cached_at}` docs (`read_frame` = `prices.
+cached_frame_meta`, a read, never a fetch) so a bar is closed by the store
+stamp — the same proof MCP uses — and the one shared splits reader
+(`sepa.dual_momentum.read_splits`), so a split on file blocks the same name on
+the page, this tab and MCP.
 """
 from __future__ import annotations
 
@@ -125,6 +145,15 @@ DISCLAIMER = ("Leaders ranked by the Dual Momentum page's own engine; bands from
 
 _NO_TEXT = {"no_band": NO_BAND_TEXT, "no_doc": NO_DOC_TEXT, "no_print": NO_PRINT_TEXT}
 
+# ── v2 (DM_V2_ON) words — served only when the engine answered v2 ─────────────────────────────────────────────────
+V2 = "v2"
+POOL_PICKS = "picks"                          # risk-on: the engine's ranked picks
+POOL_RESEARCH = "research"                    # defensive / not known: the engine's research names, unranked
+RESEARCH_CHIP = MARK + " research only"
+V2_EMPTY_NOTE = f"{MARK} No name passes every Dual Momentum check right now."
+NDC_LINE_FMT = ("Needs a deal check: {n} — they pass every other check, but nobody has checked them for a pending "
+                "deal. They are listed on the Dual Momentum page and never drawn here.")
+
 # ONE newest entry: {"key": (generation, et_date_iso, pool_n), "entry": {...}}
 _memo: dict = {}
 _warming: set = set()
@@ -177,6 +206,58 @@ def _engine_min_rs(fn) -> float:
         return 0.0
 
 
+def served_version() -> str:
+    """"v2" only while DM_V2_ON is on, read now — the same answer as `sepa.dual_momentum.served_version` (test-pinned),
+    read off the switch module so a v1 request never imports the engine early."""
+    from sepa.antonacci.constants import dm_v2_on
+    return V2 if dm_v2_on() else "v1"
+
+
+def read_bill():
+    """The Treasury-bill series stored in `antonacci_inputs` (`sepa.bills.read_stored`), read through the price
+    cache's own Mongo handle. READ ONLY. None when nothing is stored, Mongo is down or the read fails: the engine then
+    says "Treasury-bill rate not loaded" (regime unknown, no active pick) — a missing bill is never a pass."""
+    try:
+        from sepa import bills
+        from sepa import prices
+        coll = prices._get_mongo()
+        if coll is None:
+            return None
+        return bills.read_stored(coll.database)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("dual momentum v2: Treasury-bill read failed: %s", exc)
+        return None
+
+
+def read_frame(symbol: str):
+    """`{frame, cached_at}` of the symbol's ONE price-cache doc (`sepa.prices.cached_frame_meta`): a read, never a
+    fetch, never a write. None when nothing is stored. The engine closes its bars by the stamp, as MCP does."""
+    from sepa import prices
+    return prices.cached_frame_meta(symbol)
+
+
+def read_splits(symbols):
+    """The splits on file of `symbols` — the engine's one shared reader (`sepa.dual_momentum.read_splits`), on the
+    price cache's own database. Raises when the store cannot be read (the engine then tags "splits not read")."""
+    from sepa import dual_momentum as DM
+    return DM.read_splits(symbols)
+
+
+def engine_kwargs(version: str) -> dict:
+    """The extra engine keywords of a served version: none for v1; for v2 `version`, the bill, the stamped frames
+    (`read_frame`) and the splits reader (`read_splits`). ONE reader for the page (`main.py` /sepa/dual-momentum)
+    and this tab, so the two ask the engine the same question MCP asks."""
+    if version != V2:
+        return {}
+    return {"version": V2, "bill": read_bill(), "frame_fn": read_frame, "splits_fn": read_splits}
+
+
+def _v2_row(p: dict) -> dict:
+    """The few fields a needs-deal-check name keeps on the entry (the engine's, copied)."""
+    return {k: copy.deepcopy(p.get(k)) for k in ("symbol", "name", "score", "return_12m", "rs_rank", "status",
+                                                  "reasons", "tags", "rank", "rank_12_1", "return_12_1")}
+
+
 class EngineNoScan(RuntimeError):
     """The engine answered `error: "no_scan"` (a scan file with no rows)."""
 
@@ -194,7 +275,7 @@ def _surge_notes(syms):
 
 
 def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
-          surge_fn=None) -> dict:
+          surge_fn=None, version: Optional[str] = None) -> dict:
     """ONE engine call with the page's defaults (only `top_n` differs; the
     rank does not depend on it) + ONE scan read for the pool's rows.
     WIDENED 2026-12-19 (⏭️ next in line): the call asks for
@@ -203,7 +284,10 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
 
     Raises RuntimeError on an engine error or an empty engine answer (no rows
     or no picks list), so a failed build is never memoised. An engine answer
-    with rows but no pick is a real answer (EMPTY_NOTE), not an error."""
+    with rows but no pick is a real answer (EMPTY_NOTE), not an error.
+
+    `version` (None = `served_version()` now): "v2" asks the engine for v2 (see the module text) and keeps its
+    research / needs-deal-check lists; anything else is the v1 call, unchanged."""
     from chart_maps import dm_next as DN
     t0 = time.time()
     pool = int(pool_n)
@@ -212,7 +296,11 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
         from sepa import dual_momentum as DM
         compute_fn = DM.compute
         min_rs_fn = DM.compute
-    res = compute_fn(top_n=DN.engine_top_n(pool))
+    ver = served_version() if version is None else version
+    if ver == V2:
+        res = compute_fn(top_n=DN.engine_top_n(pool), **engine_kwargs(V2))
+    else:
+        res = compute_fn(top_n=DN.engine_top_n(pool))
     if isinstance(res, dict) and res.get("error") == "no_scan":
         raise EngineNoScan("dual momentum tab: the engine answered 'no_scan' — not memoising")
     if not isinstance(res, dict) or res.get("error"):
@@ -225,7 +313,15 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
     if scan_fn is None:
         from sepa import scanner
         scan_fn = scanner.load_latest
-    top, near = DN.split(picks, pool)
+    v2 = ver == V2 and res.get("served_version") == V2
+    pool_kind = None
+    if v2:
+        state = (res.get("regime") or {}).get("state")
+        pool_kind = POOL_PICKS if state == "risk_on" else POOL_RESEARCH
+        source = picks if pool_kind == POOL_PICKS else [r for r in (res.get("research") or []) if isinstance(r, dict)]
+        top, near = DN.split(source, pool)
+    else:
+        top, near = DN.split(picks, pool)
     want = {str(p.get("symbol") or "").upper() for p in top}
     scan_rows: dict = {}
     try:
@@ -239,6 +335,8 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
     min_rs = _engine_min_rs(min_rs_fn or compute_fn)
     eligible = sum(1 for r in rows if isinstance(r, dict) and r.get("abs_mom_pass")
                    and (_f(r.get("rs_rank")) or 0.0) >= min_rs)
+    if v2:
+        eligible = None                         # v2 serves the engine's own status counts instead
     streak = None
     next_ms = 0.0
     if near:
@@ -263,7 +361,7 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
     now_ts = time.time()
     log.info("dual momentum tab: built in %.2fs — %d in the pool, %d next in line, "
              "next-in-line read %.1f ms", now_ts - t0, len(top), len(near), next_ms)
-    return {"key": None, "built_ts": now_ts,
+    entry = {"key": None, "built_ts": now_ts,
             "built_at": datetime.fromtimestamp(now_ts, tz=ET).isoformat(timespec="seconds"),
             "generated_at": res.get("generated_at"),
             "generated_at_iso": res.get("generated_at_iso"),
@@ -279,6 +377,15 @@ def build(pool_n: int, *, compute_fn=None, scan_fn=None, streak_fn=None,
             "surges": surges,
             "surge_read_ms": float(surge_ms),
             "scan_rows": scan_rows}
+    if v2:
+        ndc = [_v2_row(r) for r in (res.get("needs_deal_check") or []) if isinstance(r, dict)]
+        entry.update(served_version=V2, pool_kind=pool_kind,
+                     research_header=res.get("research_header") if pool_kind == POOL_RESEARCH else None,
+                     needs_deal_check=ndc, needs_deal_check_count=int(res.get("needs_deal_check_count") or 0),
+                     status_counts=dict(res.get("counts") or {}), order_note=res.get("order_note"),
+                     rank_12_1_note=res.get("rank_12_1_note"), gate_label=res.get("gate_label"),
+                     bill=copy.deepcopy(res.get("bill")), as_of=res.get("as_of"))
+    return entry
 
 
 def _spawn(target, name: str) -> None:
@@ -324,7 +431,7 @@ def _failure(key: tuple) -> Optional[dict]:
 def _warm(key: tuple) -> None:
     def _work():
         try:
-            entry = build(key[2])
+            entry = build(key[2], version=V2) if len(key) > 3 and key[3] == V2 else build(key[2])
             with _lock:
                 _store(key, entry)
                 _clear_failure(key)
@@ -359,6 +466,8 @@ def cached_or_warm(*, now: datetime, pool_n: int, sync: bool = False) -> dict:
     if gen is None:
         return {"state": "no_scan", "entry": None}
     key = (gen, _et(now).date().isoformat(), int(pool_n))
+    if served_version() == V2:
+        key = key + (V2,)                       # a flag flip never serves the other version's entry as fresh
     with _lock:
         held_key, entry = _memo.get("key"), _memo.get("entry")
     fresh = (entry is not None and held_key == key
@@ -367,7 +476,7 @@ def cached_or_warm(*, now: datetime, pool_n: int, sync: bool = False) -> dict:
         return {"state": "ready", "entry": entry}
     if sync:
         try:
-            built = build(key[2])
+            built = build(key[2], version=V2) if len(key) > 3 else build(key[2])
         except Exception as exc:
             with _lock:
                 _record_failure(key, exc)
@@ -578,6 +687,40 @@ def why_text(pick: dict, zone: dict) -> str:
             f"{_pct(p.get('return_12m'))} · {zone_text(zone)}")
 
 
+def why_text_v2(pick: dict, zone: dict) -> str:
+    """v2: a ranked pick reads as v1; an unranked research name says so instead of a rank."""
+    p = pick or {}
+    if p.get("rank") is not None:
+        return why_text(p, zone)
+    return f"{RESEARCH_CHIP} · 12m {_pct(p.get('return_12m'))} · {zone_text(zone)}"
+
+
+def rank_badge_v2(pick: dict) -> dict:
+    """v2: the v1 rank chip for a ranked pick; a muted "research only" chip for an unranked research name."""
+    p = pick or {}
+    if p.get("rank") is not None:
+        return {"text": RANK_CHIP_FMT.format(rank=p.get("rank")), "tone": "good"}
+    return {"text": RESEARCH_CHIP, "tone": "muted"}
+
+
+def regime_line_v2(regime) -> str:
+    """v2: the engine's label, SPY over the real lookback and the Treasury bill over the SAME dates."""
+    if not isinstance(regime, dict):
+        return f"{MARK} regime unavailable"
+    lab = regime.get("lookback_label") or ""
+    spy = _f(regime.get("spy_return_gate"))
+    bill = _f(regime.get("bill_return_gate"))
+    spy_txt = SPY_MISSING if spy is None else f"{spy:+.2f}%"
+    bill_txt = "not loaded" if bill is None else f"{bill:+.2f}%"
+    return (f"{MARK} {regime.get('label') or ''} · SPY {lab} {spy_txt} · Treasury bill {bill_txt} over the same "
+            "dates (the hurdle)")
+
+
+def ndc_line(entry: Optional[dict]) -> Optional[str]:
+    n = int((entry or {}).get("needs_deal_check_count") or 0)
+    return NDC_LINE_FMT.format(n=_n(n)) if n > 0 else None
+
+
 def regime_line(regime) -> str:
     if not isinstance(regime, dict):
         return f"{MARK} regime unavailable"
@@ -601,10 +744,7 @@ def _min_cap_txt() -> str:
         return "the store's"
 
 
-def header_text(counts: dict, *, entry: dict, sort: str, themes_first: bool) -> str:
-    c = counts or {}
-    e = entry or {}
-    built = e.get("built_at") or "\u2014"
+def _order_text(sort: str, themes_first: bool) -> str:
     order = ("" if sort != SORT_NEAREST_DEMAND else
              " — reordered \U0001F4CD nearest demand first (floor intact, then unknown, "
              "then swept, then broken; closest first; rank breaks ties)")
@@ -614,9 +754,12 @@ def header_text(counts: dict, *, entry: dict, sort: str, themes_first: bool) -> 
                  "(no cached cap last; rank breaks ties)")
     if themes_first:
         order += " — theme names lead (themes box)"
-    return (f"{MARK} Ranks 1–{_n(c.get('pool'))} of the {_n(e.get('eligible'))} names "
-            f"with a positive 12-month return, in the Dual Momentum page's own order{order}. "
-            f"{_n(c.get('with_band'))} sit above a demand band ({_n(c.get('held'))} with the "
+    return order
+
+
+def _zone_counts_text(c: dict, e: dict) -> str:
+    built = e.get("built_at") or "\u2014"
+    return (f"{_n(c.get('with_band'))} sit above a demand band ({_n(c.get('held'))} with the "
             f"floor intact, {_n(c.get('swept'))} swept, {_n(c.get('broken'))} broken, "
             f"{_n(c.get('floor_unknown'))} unknown), {_n(c.get('no_band'))} have no demand band "
             f"under the price, {_n(c.get('no_doc'))} have no stored bands (the store covers "
@@ -624,6 +767,30 @@ def header_text(counts: dict, *, entry: dict, sort: str, themes_first: bool) -> 
             f"{_n(c.get('dropped_thin'))} under the liquidity floor; showing "
             f"{_n(c.get('shown'))}. Ranked {built} from the "
             f"{_scan_txt(e.get('scan_generated_at'))} scan.")
+
+
+def header_text(counts: dict, *, entry: dict, sort: str, themes_first: bool) -> str:
+    c = counts or {}
+    e = entry or {}
+    order = _order_text(sort, themes_first)
+    return (f"{MARK} Ranks 1–{_n(c.get('pool'))} of the {_n(e.get('eligible'))} names "
+            f"with a positive 12-month return, in the Dual Momentum page's own order{order}. "
+            f"{_zone_counts_text(c, e)}")
+
+
+def header_text_v2(counts: dict, *, entry: dict, sort: str, themes_first: bool) -> str:
+    """v2: what the pool is (ranked picks, or unranked research names), then v1's own zone sentence."""
+    c = counts or {}
+    e = entry or {}
+    note = e.get("order_note") or ""
+    if e.get("pool_kind") == POOL_PICKS:
+        head = (f"{MARK} Ranks 1–{_n(c.get('pool'))} of the names that pass every Dual Momentum check "
+                f"(above the Treasury bill, no pending deal, enough history and liquidity), in the page's own "
+                f"order ({note})")
+    else:
+        head = (f"{MARK} {e.get('research_header') or ''}: {_n(c.get('pool'))} names pass every other check, shown "
+                f"unranked in the page's order ({note}), never as picks")
+    return f"{head}{_order_text(sort, themes_first)}. {_zone_counts_text(c, e)}"
 
 
 def _scan_txt(v) -> str:
@@ -638,6 +805,18 @@ def _block(state: str, *, entry: Optional[dict], counts, sort, header: str,
            next_in_line: Optional[dict] = None,
            surge_notes: Optional[dict] = None) -> dict:
     e = entry or {}
+    if e.get("served_version") == V2:
+        return dict(_block_v1(state, e, entry, counts, sort, header, filters, cap_sort, next_in_line, surge_notes),
+                    regime_line=regime_line_v2(e.get("regime")),
+                    served_version=V2, pool_kind=e.get("pool_kind"),
+                    research_header=e.get("research_header"),
+                    needs_deal_check_count=int(e.get("needs_deal_check_count") or 0),
+                    needs_deal_check_line=ndc_line(e), status_counts=dict(e.get("status_counts") or {}),
+                    order_note=e.get("order_note"), gate_label=e.get("gate_label"))
+    return _block_v1(state, e, entry, counts, sort, header, filters, cap_sort, next_in_line, surge_notes)
+
+
+def _block_v1(state, e, entry, counts, sort, header, filters, cap_sort, next_in_line, surge_notes) -> dict:
     return {"state": state, "regime": e.get("regime"),
             "regime_line": regime_line(e.get("regime")) if entry else None,
             "gate_lookback_days": e.get("gate_lookback_days"),
@@ -656,9 +835,10 @@ def ready_block(counts: dict, *, entry: dict, sort: str, themes_first: bool,
                 filters: Optional[dict] = None, cap_sort: Optional[dict] = None,
                 next_in_line: Optional[dict] = None,
                 surge_notes: Optional[dict] = None) -> dict:
+    head = header_text_v2 if (entry or {}).get("served_version") == V2 else header_text
     return _block("ready", entry=entry, counts=counts, sort=sort,
-                  header=header_text(counts, entry=entry, sort=sort,
-                                     themes_first=themes_first), filters=filters,
+                  header=head(counts, entry=entry, sort=sort,
+                              themes_first=themes_first), filters=filters,
                   cap_sort=cap_sort, next_in_line=next_in_line,
                   surge_notes=surge_notes)
 
