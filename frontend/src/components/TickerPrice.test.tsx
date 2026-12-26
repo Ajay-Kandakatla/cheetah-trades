@@ -51,6 +51,22 @@ describe('TickerPrice', () => {
     expect(container.textContent).not.toContain('$0.00');
   });
 
+  // 2026-12-25 (/watchlist 500 on a NaN day change): an unknown day change is
+  // null, and null shows the price alone — never "0.00%".
+  it.each([['null', null], ['missing', undefined]])(
+    'NEGATIVE %s day change shows the price with no %%', (_l, day_pct) => {
+      h.q = { ticker: 'RCAT', ok: true, last_price: 2.51, day_pct };
+      const { container } = render(<TickerPrice ticker="RCAT" />);
+      expect(container.textContent).toBe('$2.51');
+      expect(container.querySelector('.ticker-price__day')).toBeNull();
+    });
+
+  it('a real flat day still shows 0.00%', () => {
+    h.q = { ticker: 'RCAT', ok: true, last_price: 2.51, day_pct: 0 };
+    const { container } = render(<TickerPrice ticker="RCAT" />);
+    expect(container.textContent).toContain('0.00%');
+  });
+
   it('NEGATIVE no quote yet renders nothing', () => {
     const { container } = render(<TickerPrice ticker="MU" />);
     expect(container.innerHTML).toBe('');

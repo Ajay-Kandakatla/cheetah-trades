@@ -484,8 +484,9 @@ def test_it_imports_only_the_read_engines():
 
 
 def test_NEGATIVE_no_trading_push_mcp_or_feed_module_names_it():
-    """Only this tab's own build and route may read the list."""
-    allowed = {"sepa/antonacci/build.py", "sepa/antonacci/api.py"}
+    """Only this tab's own build and route may read the list, and (2026-12-26, WIDENED) Common Watch's display-only adapter,
+    which never arms a row of it."""
+    allowed = {"sepa/antonacci/build.py", "sepa/antonacci/api.py", "common_watch/adapters/antonacci.py"}
     walked, naming = set(), set()
     for p in BACKEND.rglob("*.py"):
         rel = p.relative_to(BACKEND).as_posix()

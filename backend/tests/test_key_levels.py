@@ -791,7 +791,13 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # 🔌 MCP entry context (2026-12-24, WIDENED — mcp-ctx spec §2.3 levels): READ-ONLY MCP display —
            # KL.levels_session for the read day and KL.closed_levels on the frame already cut by rule 6 (lazy
            # import) — the same levels the 🔑 tab shows; never on a push, lane, gate or writer path
-           "mcp_rs/entry_context.py"}
+           "mcp_rs/entry_context.py",
+           # 👀 Common Watch (2026-12-26, WIDENED — decisions D16): a read-only display package, no push / lane / broker import
+           # (its own guard: test_common_watch_source_guard). bnf: KL.prev_market_day for the bar day its tab's build
+           # reads · frames: KL.levels_session / closed_frame / _norm_index, so an unfinished bar is never drawn — no
+           # level, chip or tile read
+           "common_watch/adapters/bnf.py",
+           "common_watch/frames.py"}
 
 
 def test_import_guard_display_only():

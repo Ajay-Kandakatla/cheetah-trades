@@ -40,6 +40,7 @@ import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
 import type { CmGoldenCrossBoard, CmGoldenCrossRead } from './goldenCross';   // 📈 2026-12-20 (golden_cross spec §3.6)
 import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
+import { CW_OWN_PARAMS } from './commonWatch';
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
 export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
@@ -600,8 +601,9 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
     blurb: 'Ajay 2026-12-07: "Research the best way others are using order flow and create a new tab for order flow for strategy to pick stock give me the top list of 5 based on most monstrous order book.. Looks for other traders who use this concept and how they use it and create the strategy" Owner only. \u{1F534} outside Gajjala. UNMEASURED. Not advice.',
   },
   // 👀 Gajjala's Watch (Ajay 2026-11-15, gajjala-watch spec §3.8). Every word and number on the BOARD is served by
-  // backend chart_maps/gajjala_watch/payload.py; this blurb carries his ask verbatim and no rule number. Label =
-  // backend chart_maps/gajjala_watch/constants.TAB_LABEL (contracts). Owner only. UNMEASURED.
+  // backend chart_maps/gajjala_watch/payload.py; this blurb carries his ask verbatim and no rule number. Owner only. UNMEASURED.
+  // 2026-12-26 (Ajay: "rename the combined feature's visible navigation and title to 'Watch List'"): label = backend
+  // common_watch/constants.TITLE (contracts). The blurb is the OLD board's: CommonWatchGate draws it with that board only.
   // 📏 High ADR (Ajay 2026-12-07). Every number on the TABLE is served by backend chart_maps/high_adr_tab.py; the
   // floor is sepa.adr.ADR_LEADER_MIN. This blurb carries his asks verbatim and no rule number. MEASURED: no edge.
   high_adr: {
@@ -636,7 +638,7 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
     blurb: '\u{1F4D1} Every post of the StockTwits @FilingTracker channel since 2026-12-16 in one table \u2014 who bought or sold, how much, the price when the post went out, the price now and the high / low since, beside the \u{1F525} Hottest columns. It is a list of what the channel posted and where price went since \u2014 nothing here is measured. Ajay 2026-12-16: "track all the filings by this channels notification ... add them to a new tab and track their progress from today in that tab keep track of the price create a table". Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
-    label: "\u{1F440} Gajjala's Watch",
+    label: '\u{1F440} Watch List',   // RENAMED 2026-12-26, was "👀 Gajjala's Watch"
     blurb: '\u{1F440} Your own tickers on 1-, 5- and 15-minute charts with a bold 9 and 21 EMA, every 9 / 21 cross marked. Ajay 2026-11-15: "I need dashboard to add tickers to Gajjalas watch dashboard. I wanna be able to remove and add remove tickers from the dashboard. When I add a ticker I need 1 min 3 min and 5 min charts... Not the SEPA and I need clear distinction or may be a brighter and thicker 21 EMA and 9 EMA, from the videos I notice that when ever 9 EMA crosses over 21 EMA on uptrend is where the bullish momentum started I need alerts on these from 1 min to I can be ready... I think the cross over is slow but once it picks up its very rapid.." Shown to the account owner only. UNMEASURED \u2014 a cross is information, not an entry. Not advice.',
   },
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §3.3): his asks verbatim, no rule number (every number on the page is served).
@@ -2237,6 +2239,11 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   // crossing into or out of news, kept on a click on the tab it is already on.
   if (from !== t && (from === 'news' || t === 'news')) {
     for (const k of NEWS_OWN_PARAMS) next.delete(k);
+  }
+  // 👀 the Watch route's own params (`view`, `focus`, `cw`, 2026-12-26 Common Watch): carried away and back they opened the old
+  // board, or Swing, again. Dropped crossing into or out of the tab, kept on a click on the tab it is already on.
+  if (from !== t && (from === 'gajjala_watch' || t === 'gajjala_watch')) {
+    for (const k of CW_OWN_PARAMS) next.delete(k);
   }
   // 🧭 `iz_open` (the open macro row on the strip, 2026-10-15) lives on zones
   // only. Keyed on the DESTINATION, never on `from`: zones is DEFAULT_TAB, so a

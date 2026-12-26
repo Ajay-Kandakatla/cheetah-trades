@@ -1,0 +1,8 @@
+[{"name":"confirmed inside","state":"confirmed","fresh_until":"2026-12-28T11:05:30-05:00","now":"2026-12-28T11:02:10-05:00","expect":"confirmed"},
+ {"name":"confirmed on the second","state":"confirmed","fresh_until":"2026-12-28T11:05:30-05:00","now":"2026-12-28T11:05:30-05:00","expect":"confirmed"},
+ {"name":"confirmed past","state":"confirmed","fresh_until":"2026-12-28T11:05:30-05:00","now":"2026-12-28T11:05:31-05:00","expect":"missed"},
+ {"name":"confirmed no clock","state":"confirmed","fresh_until":null,"now":"2026-12-28T11:02:10-05:00","expect":"missed"},
+ {"name":"armed swing","state":"armed","fresh_until":null,"now":"2026-12-28T11:02:10-05:00","expect":"armed"},
+ {"name":"armed dead pass","state":"armed","fresh_until":"2026-12-28T11:16:03-05:00","now":"2026-12-28T11:16:04-05:00","expect":"missed"},
+ {"name":"observed","state":"observed","fresh_until":null,"now":"2026-12-28T11:02:10-05:00","expect":"observed"},
+ {"name":"other zone","state":"confirmed","fresh_until":"2026-12-28T16:05:30+00:00","now":"2026-12-28T11:05:31-05:00","expect":"missed"}]

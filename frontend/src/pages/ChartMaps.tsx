@@ -86,6 +86,7 @@ import { GG_PAST_APLUS_SUB, GG_STOCKFESSOR_SUB } from '../lib/gajjala';   // �
 import LukBoard from '../components/LukBoard';
 import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
+import CommonWatchGate from '../components/CommonWatchGate';   // 👀 2026-12-26 (common_watch build contract §6)
 import QqqFlowChip from '../components/QqqFlowChip';   // 🚦 2026-12-07 (spec qqqflow §3.8): owner-only, Watch head
 import { GgTimeWindow } from '../components/GgTimeWindow';
 import ReplaysBoard from '../components/ReplaysBoard';
@@ -1394,7 +1395,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       </div>
 
       {/* The blurb (built above as blurbEl) — on 🚩 it rides the board's ⓘ header fold instead (2026-11-24). */}
-      {ggHeadTab ? null : blurbEl}
+      {/* 👀 2026-12-26: at the Watch route the gate draws it, with the old board only: the Watch List has its own line. */}
+      {ggHeadTab || tab === 'gajjala_watch' ? null : blurbEl}
 
       {/* 🧭 SPY · QQQ, PINNED to the Back in Demand tab (Ajay 2026-09-16:
         * "Can you create a SPY demand and supply zone please for me? and also
@@ -1932,8 +1934,12 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            able to remove and add remove tickers from the dashboard. When I add a ticker I need 1 min 3 min and 5 min
            charts... Not the SEPA"). His own tickers on its own owner-only endpoint (GET /chart-maps/gajjala-watch),
            filled by the watch's minute loop; the page is wide on this tab only (3×3 on his 27-inch
-           monitor). Must sit BEFORE the SupportLevels fallback below. */
-        <GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />
+           monitor). Must sit BEFORE the SupportLevels fallback below.
+           2026-12-26 (common_watch build contract §6): the gate draws Common Watch when the server says it is on, else
+           this board exactly as before. A prop is not mounted until it is drawn, so the old board asks nothing meanwhile. */
+        <CommonWatchGate legacy={
+          <GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />
+        } legacyHead={blurbEl} />
       ) : tab === 'gajjala_aplus' ? (
         /* 🅰️ Gajjala's A+ (Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." · "Next to Gajjala's watch
            gajjala A+ and need to sort it by activity again on previous day.."). The SAME 🚩 board locked to the off-strip

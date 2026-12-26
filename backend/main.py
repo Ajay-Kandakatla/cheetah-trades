@@ -801,6 +801,8 @@ from chart_maps.gajjala.accountability_api import router as gajjala_my_trades_ro
 app.include_router(gajjala_my_trades_router)
 from chart_maps.gajjala.loud_api import router as gajjala_loud_router  # noqa: E402  🔊 loud Mac alerts feed (2026-11-30), owner-only
 app.include_router(gajjala_loud_router)
+from common_watch.api import router as common_watch_router  # noqa: E402  Common Watch (2026-12-26), owner-only, display only
+app.include_router(common_watch_router)
 from chart_maps.gg_tags.api import router as gg_tape_tags_router  # noqa: E402  🏷 tape + premarket tags (2026-12-10), owner-only
 app.include_router(gg_tape_tags_router)
 from chart_maps.replays.api import router as replays_router  # noqa: E402  🎬 Replays (2026-11-17), owner-only
@@ -4556,7 +4558,9 @@ async def sepa_breakouts_dismiss_all():
 async def watchlist_list():
     """Return every ticker on the watchlist plus its research status."""
     from watchlist import store
-    return JSONResponse({"rows": store.list_entries()})
+    # Stored rows can hold NaN (2026-12-25: RCAT / TE day_change_pct) and one
+    # bad float 500s the whole list, so scrub to null on the way out.
+    return JSONResponse(_clean_json_floats({"rows": store.list_entries()}))
 
 
 @app.post("/watchlist")
@@ -4583,7 +4587,8 @@ async def watchlist_add(ticker: str = Query(...),
             ticker.upper(),
             expand_competitors=expand_competitors,
         )
-    return JSONResponse(result)
+    # Re-adding an existing ticker echoes its stored row, NaN included.
+    return JSONResponse(_clean_json_floats(result))
 
 
 @app.delete("/watchlist/{ticker}")

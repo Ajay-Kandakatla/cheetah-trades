@@ -1,0 +1,32 @@
+"""Common Watch: names, order and switches (Ajay via Dot, 2026-12-26: a DISPLAY-ONLY review page at the Watch route).
+Nothing here is a trading rule. Read at CALL time as CC.NAME so a test can monkeypatch. Order is ours, not measured."""
+from chart_maps.gajjala import constants as GC
+
+COMMON_WATCH_ON = False                       # the review commit flips this one line
+API_PATH = "/chart-maps/common-watch"
+CHART_PATH = API_PATH + "/chart/{source}/{symbol}"
+VERSION = 1
+CARDS_MAX = 5                                 # his ask: "max five cards per strategy"
+FOLD_ROWS_MAX = GC.TILE_LIMIT_DEFAULT         # derived (24): rows sent per fold; the true total is always served
+
+GAJJALA, LUK, STOCKFESSOR = "gajjala", "luk", "stockfessor"
+MINERVINI, BNF, ANTONACCI, PATTERNS = "minervini", "bnf", "antonacci", "patterns"
+BLOCKS = (("intraday", "Intraday", (GAJJALA, LUK, STOCKFESSOR)),
+          ("swing", "Swing", (MINERVINI, BNF, ANTONACCI, PATTERNS)))
+SOURCES = tuple(s for _k, _t, ss in BLOCKS for s in ss)
+STORED = (GAJJALA, LUK, STOCKFESSOR, PATTERNS)      # small Mongo reads, built first
+HEAVY = (BNF, MINERVINI, ANTONACCI)                 # their tabs' own memos, warmed one after another in this order
+NAMES = {GAJJALA: "Gajjala", LUK: "Luk (shadow)", STOCKFESSOR: "Stock Fessor", MINERVINI: "Minervini (SEPA Short Term)",
+         BNF: "BNF 25-day dip", ANTONACCI: "Antonacci Top 10", PATTERNS: "Chart Patterns"}
+PLAYBOOK = {s: ("day" if k == "intraday" else "swing") for k, _t, ss in BLOCKS for s in ss}
+TABS = {GAJJALA: "/chart-maps?tab=gajjala", LUK: "/chart-maps?tab=luk", STOCKFESSOR: "/chart-maps?tab=stockfessor",
+        MINERVINI: "/sepa?view=short_term", BNF: "/chart-maps?tab=bnf_dip", ANTONACCI: "/sepa?view=antonacci",
+        PATTERNS: "/chart-maps?tab=patterns"}
+GG_WATCH_TO = "/chart-maps?tab=gajjala_watch&view=gg"
+SLOT_STATES = {GAJJALA: ("confirmed",), LUK: ("confirmed",), MINERVINI: ("armed",)}   # a source not named never holds a slot
+SLOT_SIDES = {LUK: ("long",)}                 # a source not named: long only as well (every other source is long)
+BLOCKED_CARDS = (MINERVINI,)                  # Ajay 2026-12-26: rows only the market blocks are drawn too, never a pick
+
+HONESTY = "Display only. No proven edge. Not a buy list."
+ORDER_NOTE = "Order is ours, not measured."
+TITLE = "👀 Watch List"                       # Ajay 2026-12-26: the visible name (key, route and paths stay)

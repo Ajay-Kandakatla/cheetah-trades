@@ -107,6 +107,18 @@ describe('WatchlistRail Row — never prints $0.00', () => {
     expect(container.textContent).toContain('1.48%');
   });
 
+  // 2026-12-25: the API now serves research.day_change_pct null for an unknown
+  // day change; the row must stay blank there, never "0.00%".
+  it('NEGATIVE a null day change (row and quote) shows the price with no %', () => {
+    h.quote = { symbol: 'RCAT', ok: true, last_price: 2.51, day_pct: null };
+    localStorage.setItem('wl_rail_open', '1');
+    setViewport(false);
+    h.rows = [{ ticker: 'RCAT', research: { name: 'Red Cat', day_change_pct: null } }];
+    const { container } = renderRail();
+    expect(container.textContent).toContain('$2.51');
+    expect(container.textContent).not.toMatch(/[▲▼%]/);
+  });
+
   it.each([
     ['last_price 0', { symbol: 'MU', ok: true, last_price: 0, day_pct: -100 }],
     ['negative', { symbol: 'MU', ok: true, last_price: -2, day_pct: 3 }],

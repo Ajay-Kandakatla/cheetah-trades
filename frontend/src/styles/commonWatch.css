@@ -1,0 +1,117 @@
+/* 👀 Common Watch (2026-12-26, common_watch build contract §6). Chart Maps' own tokens, both themes. One column under
+ * 720 px, then as many cards as fit (five in a row on his 27-inch screen). Nothing scrolls sideways at 430 px: every
+ * flex and grid child is min-width 0 and every served line wraps. */
+.cw-board, .cw-board * { min-width: 0; }
+.cw-board { max-width: 100%; color: var(--ink); overflow-wrap: anywhere; font-size: 0.82rem; }
+.cw-board p { margin: 0; }
+.cw-loading, .cw-back { font-size: 0.8rem; margin: 0 0 0.5rem; color: var(--ink-muted); }
+
+.cw-head, .cw-source-head, .cw-card-head, .cw-row-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
+.cw-head h2 { font-size: 1.05rem; margin: 0; }
+.cw-tools { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.cw-switch, .cw-frames { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.cw-honesty, .cw-meta, .cw-muted { color: var(--ink-subtle); font-size: 0.76rem; }
+.cw-honesty { margin: 0.15rem 0 0.6rem !important; }
+.cw-warn { color: var(--warn); }
+.cw-link { color: inherit; font-size: 0.76rem; text-decoration: underline; text-underline-offset: 2px; }
+
+.cw-btn {
+  background: none; color: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 0.15rem 0.55rem;
+  font: inherit; font-size: 0.75rem; cursor: pointer;
+}
+.cw-btn[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+
+/* The strip: one compact row; a phone stacks it. */
+.cw-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.cw-slot {
+  flex: 1 1 16rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; padding: 0.35rem 0.6rem;
+  border: 1px solid var(--rule); border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left;
+}
+button.cw-slot { cursor: pointer; background: var(--bg-surface); }
+.cw-slot-name { font-size: 0.74rem; color: var(--ink-subtle); }
+.cw-listonly { flex: 1 1 100%; }
+
+/* The two subviews (layout L1, L7): underlined words, filling the width on a phone. */
+.cw-tabs { display: flex; gap: 0.25rem; margin: 0.4rem 0 0.6rem; border-bottom: 1px solid var(--rule); }
+.cw-tab {
+  min-height: 40px; padding: 0.3rem 0.9rem; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--ink-muted); font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.cw-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+
+/* One strategy: the whole header is the button, the link to its own tab sits beside it. */
+.cw-source { border-top: 1px solid var(--rule); }
+.cw-source-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+.cw-source-top h3 { flex: 1 1 auto; margin: 0; font: inherit; }
+.cw-source-top > .cw-link { flex: none; padding: 0.7rem 0; }
+.cw-source-head {
+  width: 100%; min-height: 40px; padding: 0.55rem 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 400;
+  text-align: left; cursor: pointer;
+}
+.cw-source-name { font-size: 0.88rem; font-weight: 600; }
+.cw-facts { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
+.cw-counts { font-size: 0.76rem; }
+.cw-body { padding-bottom: 0.6rem; }
+.cw-body[hidden], .cw-block[hidden] { display: none; }
+.cw-tab:focus-visible, .cw-source-head:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.cw-status { font-size: 0.75rem; font-weight: 600; }
+.cw-status[data-status="live"] { color: var(--positive); }
+.cw-status[data-status="last_session"], .cw-status[data-status="not_running"], .cw-status[data-status="no_data"] { color: var(--ink-muted); }
+.cw-status[data-status="stale"], .cw-status[data-status="building"] { color: var(--warn); }
+.cw-status[data-status="error"] { color: var(--negative); }
+
+.cw-grid { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); margin: 0.5rem 0; }
+@media (min-width: 720px) { .cw-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); } }
+.cw-card {
+  border: 1px solid var(--rule); border-radius: 10px; padding: 0.55rem 0.65rem; background: var(--bg-surface);
+  scroll-margin-top: calc(var(--sticky-top, 0px) + 0.5rem);
+}
+.cw-row { scroll-margin-top: calc(var(--sticky-top, 0px) + 0.5rem); }
+/* the one green look on the page: confirmed on the clock right now */
+.cw-card[data-state="confirmed"] { border-color: var(--positive); }
+.cw-card[data-state="missed"], .cw-card[data-state="invalidated"] { opacity: 0.75; }
+.cw-card[data-focus="1"], .cw-row[data-focus="1"] { outline: 2px solid var(--gold); outline-offset: 2px; }
+.cw-sym { font-size: 0.95rem; }
+.cw-state { font-size: 0.75rem; color: var(--ink-muted); border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.5rem; }
+.cw-state[data-state="confirmed"] { color: var(--positive); border-color: var(--positive); background: var(--positive-bg); font-weight: 700; }
+.cw-chip { font-size: 0.72rem; color: var(--ink-subtle); }
+.cw-chip.cw-warn { color: var(--warn); }
+.cw-more { margin-left: auto; line-height: 1; }
+.cw-chart { min-height: 14rem; margin: 0.35rem 0; }
+.cw-row .cw-chart { max-width: 46rem; }
+.cw-frame-word { font-size: 0.72rem; color: var(--ink-subtle); margin-bottom: 0.2rem !important; }
+.cw-frames { margin-bottom: 0.25rem; }
+.cw-legend { font-size: 0.72rem; color: var(--ink-subtle); }
+.cw-legend i { display: inline-block; width: 1rem; height: 2px; margin-right: 0.35rem; vertical-align: middle; }
+.cw-lines { display: grid; gap: 0.2rem; }
+.cw-lines[hidden] { display: none; }
+.cw-drawer { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--rule); font-size: 0.76rem; }
+.cw-drawer ul { margin: 0; padding: 0; list-style: none; }
+
+.cw-fold-head { background: none; border: 0; color: inherit; font: inherit; font-size: 0.78rem; padding: 0.3rem 0; cursor: pointer; text-align: left; }
+.cw-rows { list-style: none; margin: 0.2rem 0; padding: 0; }
+.cw-row { border-top: 1px solid var(--hairline-faint); }
+.cw-row-line { width: 100%; padding: 0.35rem 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+button.cw-row-line { cursor: pointer; }
+
+/* Minervini's and Antonacci's own charts carry long reading notes: closed here until "Chart notes" is tapped. The frame
+ * line (it names an unfinished week) and every drawn line stay. */
+.cw-own[data-words="0"] :is([data-testid$="-legend"], [data-testid$="-role"], [data-testid="sst-rule-chart-facts"],
+  [data-testid="sst-rule-chart-notes"], [data-testid="sst-rule-chart-missing"]) { display: none !important; }
+.cw-own > .cw-btn { margin-top: 0.25rem; }
+
+/* This page is read only: the ➕ list buttons in Luk's shared chart head are his 🥇 tab's, not this page's. */
+.cw-chart .ggw-card-btn, .cw-chart .ggw-card-msg, .cw-chart .cm-watch { display: none; }
+
+@media (max-width: 640px) {
+  .cw-btn, .cw-fold-head, button.cw-slot, button.cw-row-line { min-height: 40px; }
+  .cw-btn { min-width: 40px; }
+  /* Luk's chart head is the shared 👀 Watch tile's: bigger taps on this page only */
+  .cw-chart .ggw-btn, .cw-chart a.ggw-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
+  .cw-chart .ggw-frames-item { min-height: 40px; }
+  .cw-board .cw-link { display: inline-flex; align-items: center; min-height: 40px; }
+  .cw-source-top > .cw-link { padding: 0; }
+  .cw-tab { flex: 1 1 0; }
+  .cw-tools { margin-left: 0; }
+  .cw-chart { min-height: 11rem; }
+}

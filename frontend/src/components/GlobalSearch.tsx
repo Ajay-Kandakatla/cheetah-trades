@@ -320,7 +320,9 @@ export function GlobalSearch({ compact = false, subgroupOf }: Props) {
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => choose(r)}
                     >
-                      <span className="cm-search__label">{r.entry.label}</span>
+                      <span className="cm-search__label">
+                        {r.entry.label}{r.entry.hint ? <span className="cm-search__hint"> · {r.entry.hint}</span> : null}
+                      </span>
                       <span className="cm-search__group">{r.entry.group}</span>
                     </li>
                   ) : (
