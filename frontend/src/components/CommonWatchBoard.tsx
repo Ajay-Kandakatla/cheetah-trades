@@ -19,6 +19,9 @@ import {
 } from '../lib/commonWatch';
 import '../styles/commonWatch.css';
 
+/** `mine` = the sections he tapped (remembered); `sent` = the ones a landing opened (this visit only). */
+type Taps = { mine: Record<string, boolean>; sent: Record<string, boolean> };
+
 const NO_TV = { on: false, watch: false, owner: false };
 
 /** Scroll to a card and give it the keyboard focus. */
@@ -53,24 +56,28 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
   }, { replace: true });
 
   /* sections: his own tap (remembered), over what a landing opened (this visit only), over the page's default */
-  const [mine, setMine] = useState(readCwOpen);
-  const [sent, setSent] = useState<Record<string, boolean>>({});
+  const [taps, setTaps] = useState<Taps>(() => ({ mine: readCwOpen(), sent: {} }));
   const [held, setHeld] = useState<CwAuto>(() => cwAutoOpen({}, d));
-  const openIn = (a: CwAuto, key: string): boolean => key === landSource || (sent[key] ?? mine[key] ?? a[key]?.open ?? false);
+  const openIn = (a: CwAuto, key: string, t: Taps = taps): boolean => key === landSource || (t.sent[key] ?? t.mine[key] ?? a[key]?.open ?? false);
   const auto = cwAutoOpen(held, d, { block: active.key, isOpen: (key) => openIn(held, key) });
   if (auto !== held) setHeld(auto);
   const isOpen = (key: string): boolean => openIn(auto, key);
-  const toggle = (key: string) => {
-    const next = { ...mine, [key]: !isOpen(key) };
-    setMine(next);
-    saveCwOpen(next);
-    setSent(({ [key]: _gone, ...rest }) => rest);
-  };
+  /* each tap starts from the tap before it, not from what was last drawn: two in the same instant both count */
+  const toggle = (key: string) => setTaps((was) => {
+    const { [key]: _gone, ...sent } = was.sent;
+    return { mine: { ...was.mine, [key]: !openIn(auto, key, was) }, sent };
+  });
+  const saved = useRef(taps.mine);
+  useEffect(() => {
+    if (saved.current === taps.mine) return;
+    saved.current = taps.mine;
+    saveCwOpen(taps.mine);
+  }, [taps.mine]);
 
   useEffect(() => {
     if (!landSource || !landId) return;
     if (active.key !== asked.key) { show(active.key, false); return; }   // back here once the address says so
-    setSent((was) => ({ ...was, [landSource]: true }));
+    setTaps((was) => ({ ...was, sent: { ...was.sent, [landSource]: true } }));
     setLit(landId);
     goTo(landId);
     if (tapped) setTapped(null); else setLanded(focus);
@@ -110,6 +117,7 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
             {d.gg_watch ? <Link className="cw-link" to={d.gg_watch.to}>{d.gg_watch.label}</Link> : null}
           </span>
         </header>
+        <p className="cw-meta" data-testid="cw-blurb">{CW_WORDS.blurb}</p>
         {d.honesty ? <p className="cw-honesty" data-testid="cw-honesty">{d.honesty}</p> : null}
         <CwFoldBox title={`ⓘ ${CW_WORDS.about}`} testid="cw-about">
           {() => (

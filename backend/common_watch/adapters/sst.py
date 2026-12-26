@@ -9,7 +9,8 @@ THREE RULES
     `sepa.antonacci.market.house_market_state` answers only from a fresh memory, else "unknown" = no top pick.
   Every row is as of the last closed daily bar. Ready is "armed". A Buy-ready row broke out at that close; nothing here
     checks the live tape, so it is "observed", never confirmed.
-  Market-blocked rows and rows that need a deal check have their own folds and are never cards (his 12-24 answers).
+  Market-blocked rows and rows that need a deal check have their own folds (his 12-24 answers). The first five blocked ones
+    are also drawn, labelled blocked (his 12-26 ask; `folds.blocked`). None of them is ever armed or a pick.
 
 The stamp also carries the last session and, ONLY while the held list is behind it, whether the tab's own memo time has
 passed: the list then repairs itself once the new bars land. A current list is never rebuilt because this page is open:
@@ -185,7 +186,7 @@ def _row(r: dict, regime: str, split_read: bool) -> dict:
     missing = [] if set_on else [FR.NO_STABLE_ID]
     if state == "armed" and pivot is not None:
         missing.insert(0, f"a break over {FR.px(pivot)}")
-    ev = _evidence(r) if fold is None else []
+    ev = _evidence(r) if fold in (None, "market_blocked") else []       # the rows that can be drawn as a card
     known = [e for e in ev if e["ok"] is not None]
     fr, fr_label = FRAME_WORDS[SCH.frame_of(rid)]
     zone = None

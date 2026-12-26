@@ -19,6 +19,8 @@ export type NavEntry = {
   feature?: string;
   /** "Primary" / "Scanners" / "Tools ▸ <subgroup>" / "Profile" / "Admin". */
   group: string;
+  /** Two or three words printed beside the label where two pages have near-same names. Never searched. */
+  hint?: string;
   /** Lower-cased search terms beyond the label (synonyms, group, deep-link words). */
   keywords: string[];
 };
@@ -70,6 +72,12 @@ export const NAV_SYNONYMS: Record<string, string[]> = {
   chatter:         ['stocktwits', 'social'],
   'chatter-india': ['stocktwits', 'social', 'india'],
   health:          ['scans', 'status'],
+};
+
+/** 👀 Watch List and the personal Watchlist read alike in a result list (Ajay 2026-12-26: "not the separate personal /watchlist"). */
+export const NAV_HINTS: Record<string, string> = {
+  '/chart-maps?tab=gajjala_watch': 'every strategy',
+  '/watchlist': '⭐ your own names',
 };
 
 export type ExtraEntry = {
@@ -150,9 +158,9 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
   ...GAJJALA_ENTRIES,
   // 👀 Watch + 🎬 Replays (2026-11-18) — Ajay: "Can you put replays tab next to the Gajjala's please I cant find it in search
   // either". Both tabs are owner-only on the page; a non-owner following the row lands on the first tab (the page's own rule).
-  { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_watch', label: "Chart Maps ▸ 👀 Gajjala's Watch",
+  { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_watch', label: 'Chart Maps ▸ 👀 Watch List',
     keywords: ['watch', 'gajjala watch', "gajjala's watch", 'watch list', 'watchlist', 'gg', 'one minute', '1 minute', 'dashboard',
-      'common watch', 'top picks'] },   // 2026-12-26: Common Watch lives at the same route
+      'common watch', 'top picks'] },   // 2026-12-26: renamed 👀 Watch List (every strategy); the old names still find it
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §4.6) — Ajay: "Can you add an A+ page in Gajjalas like SI.." · "Next to
   // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Owner-only on the page like 👀 / 🎬
   // (the 11-18 "I cant find it in search" precedent); a non-owner following the row lands on the first tab.
@@ -251,8 +259,9 @@ export function buildIndex(
       dup.keywords.push(...extra);
       return;
     }
-    byTo.set(key, e);
-    out.push(e);
+    const kept = NAV_HINTS[key] ? { ...e, hint: NAV_HINTS[key] } : e;
+    byTo.set(key, kept);
+    out.push(kept);
   };
 
   for (const { it, group } of ordered) {

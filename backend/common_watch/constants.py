@@ -25,7 +25,8 @@ TABS = {GAJJALA: "/chart-maps?tab=gajjala", LUK: "/chart-maps?tab=luk", STOCKFES
 GG_WATCH_TO = "/chart-maps?tab=gajjala_watch&view=gg"
 SLOT_STATES = {GAJJALA: ("confirmed",), LUK: ("confirmed",), MINERVINI: ("armed",)}   # a source not named never holds a slot
 SLOT_SIDES = {LUK: ("long",)}                 # a source not named: long only as well (every other source is long)
+BLOCKED_CARDS = (MINERVINI,)                  # Ajay 2026-12-26: rows only the market blocks are drawn too, never a pick
 
 HONESTY = "Display only. No proven edge. Not a buy list."
 ORDER_NOTE = "Order is ours, not measured."
-TITLE = "Common Watch"
+TITLE = "👀 Watch List"                       # Ajay 2026-12-26: the visible name (key, route and paths stay)

@@ -34,7 +34,41 @@ async function mount(q: string, primary = true) {
 }
 const wanted = () => asked.filter((u) => u.endsWith(PATH)).length;
 
+const OLD = /1-, 5- and 15-minute/;
+const tabText = (c: HTMLElement) => c.querySelector('.cm-tabs a[aria-selected="true"]')!.textContent;
+
 describe('👀 the Watch route', () => {
+  it('on: the tab and the title read 👀 Watch List, over its own line and not the old description', async () => {
+    served = fixture.on;
+    const { container, getByTestId, queryByTestId } = await mount('gajjala_watch');
+    expect(tabText(container)).toBe('👀 Watch List');
+    expect(container.querySelector('.cw-head h2')!.textContent).toBe('👀 Watch List');
+    expect(getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday and Swing.');
+    expect(queryByTestId('cm-blurb')).toBeNull();
+    expect(container.textContent).not.toMatch(OLD);
+  });
+  it.each([['off', 'gajjala_watch', () => ({ state: 'off' })], ['view=gg', 'gajjala_watch&view=gg', () => fixture.on],
+    ['a focus with no card', 'gajjala_watch&focus=ZZZZ', () => fixture.on]])('the old board (%s) keeps its own description, once', async (_n, q, s) => {
+    served = s();
+    const { container, queryAllByTestId, queryByTestId } = await mount(q);
+    expect(queryByTestId('ggw-stub')).not.toBeNull();
+    expect(queryAllByTestId('cm-blurb')).toHaveLength(1);
+    expect(container.textContent).toMatch(OLD);
+    expect(queryByTestId('cw-blurb')).toBeNull();
+  });
+  it('NEGATIVE: while the answer is on its way neither description is drawn', async () => {
+    vi.stubGlobal('fetch', vi.fn((u: RequestInfo | URL) => (String(u).endsWith(PATH) ? new Promise(() => {})
+      : Promise.resolve({ ok: true, json: async () => ({}) } as unknown as Response))));
+    const { container, queryByTestId } = await mount('gajjala_watch');
+    expect(queryByTestId('cw-loading')).not.toBeNull();
+    expect(queryByTestId('cm-blurb')).toBeNull();
+    expect(container.textContent).not.toMatch(OLD);
+  });
+  it('NEGATIVE: another tab still draws its description in its own place', async () => {
+    served = fixture.on;
+    const { queryAllByTestId } = await mount('vcp');
+    expect(queryAllByTestId('cm-blurb')).toHaveLength(1);
+  });
   it('on: Common Watch, and the old board is not mounted', async () => {
     served = fixture.on;
     const { queryByTestId } = await mount('gajjala_watch');

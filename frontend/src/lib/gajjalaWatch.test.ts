@@ -141,8 +141,9 @@ describe('👀 tab registry', () => {
     expect(parseTab('gajjala-watch')).not.toBe('gajjala_watch');
     expect(parseTab('watch')).not.toBe('gajjala_watch');
   });
-  it('TAB_META: label (== backend TAB_LABEL) and his ask verbatim + owner-only + UNMEASURED', () => {
-    expect(TAB_META.gajjala_watch.label).toBe("\u{1F440} Gajjala's Watch");
+  // RE-PINNED 2026-12-26 — label "👀 Watch List" (Ajay: "rename the combined feature's visible navigation and title to 'Watch List'"); the blurb stays the old board's own
+  it('TAB_META: label (== common_watch TITLE) and his ask verbatim + owner-only + UNMEASURED', () => {
+    expect(TAB_META.gajjala_watch.label).toBe('\u{1F440} Watch List');
     const b = TAB_META.gajjala_watch.blurb;
     expect(b).toContain('I need dashboard to add tickers to Gajjalas watch dashboard. I wanna be able to remove and add remove tickers from the dashboard.');
     expect(b).toContain('I think the cross over is slow but once it picks up its very rapid..');

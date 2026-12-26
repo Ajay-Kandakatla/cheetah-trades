@@ -343,3 +343,75 @@ describe('landing on a card', () => {
       expect(kept.get('cw.open')).toBe('{"minervini":false}');
     });
 });
+
+/** Minervini as the server sends it in a correction: nothing ready, five of 27 blocked rows drawn, the fold whole. */
+const correction = (r: Any) => {
+  const s = JSON.parse(JSON.stringify(S(fixture.on, 'minervini')));
+  const row = s.folds.find((f: Any) => f.key === 'market_blocked').rows[0];
+  s.cards = Array.from({ length: 5 }, (_, i) => ({ ...row, symbol: `W${i}`, setup_key: `w${i}`, fold: 'market_blocked', state_label: 'blocked: market in correction' }));
+  Object.assign(s, { list_total: 0, blocked_total: 27 });
+  s.folds[0].total = 27;
+  Object.assign(S(r, 'minervini'), s);
+};
+
+describe('first visit: nothing in storage (2026-12-26 R3)', () => {
+  it('Intraday, cards with their charts, the first strategy with cards open; nothing is written', async () => {
+    body = raw(noDayPick);
+    await open();
+    expect(tab('intraday').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed')).toBe('true');
+    expect([isOpen('gajjala'), isOpen('luk'), isOpen('stockfessor')]).toEqual([true, false, false]);
+    expect(screen.getByTestId('cw-card-gajjala-AAAA')).toBeTruthy();
+    expect(seen.charts).toContain('AAAA');
+    expect(kept.size).toBe(0);
+  });
+  it('Swing in a correction opens on Minervini, as charts', async () => {
+    body = raw(correction);
+    await open('&cw=swing');
+    expect([isOpen('minervini'), isOpen('patterns')]).toEqual([true, false]);
+    expect([...new Set(seen.charts)]).toEqual(['W0', 'W1', 'W2', 'W3', 'W4']);
+  });
+});
+
+describe('Minervini in a correction (2026-12-26 R2)', () => {
+  it('five cards that say blocked, a slot that says why it is empty, true counts, the fold still closed and whole', async () => {
+    body = raw(correction);
+    await open('&cw=swing');
+    for (let i = 0; i < 5; i += 1) expect(screen.getByTestId(`cw-card-minervini-W${i}`).querySelector('.cw-state')!.textContent).toBe('blocked: market in correction');
+    expect(screen.getByTestId('cw-counts-minervini').textContent).toMatch(/^0 ready · 5 of 27 blocked shown · /);
+    expect(screen.getByTestId('cw-slot-minervini').textContent).toContain('No qualified setup: market in correction');
+    expect(screen.getByTestId('cw-fold-minervini-market_blocked').textContent).toBe('▸ Ready, only the market blocks (27)');
+    expect(screen.queryByText(/more on its tab/)).toBeNull();
+  });
+  it('NEGATIVE: never A+, armed, confirmed or a top pick, not even when the row says so; Rows says blocked too', async () => {
+    body = raw((r) => { correction(r); S(r, 'minervini').cards[0].state_label = 'A+'; });
+    await open('&cw=swing');
+    const s = screen.getByTestId('cw-source-minervini');
+    expect(s.textContent).not.toMatch(/A\+|armed|confirmed/);
+    expect(s.querySelector('[data-top], [data-state="armed"], [data-state="confirmed"]')).toBeNull();
+    expect(head('minervini').textContent).not.toContain('top pick');
+    expect(tab('swing').textContent).toBe('Swing');
+    fireEvent.click(screen.getByRole('button', { name: 'Rows' }));
+    expect(screen.getByTestId('cw-row-minervini-W1').textContent).toContain('blocked: market in correction');
+  });
+});
+
+describe('two taps in the same instant (2026-12-26 R4)', () => {
+  it('on two sections: both count, on screen and in storage', async () => {
+    await open();
+    act(() => { head('gajjala').click(); head('luk').click(); });
+    expect([isOpen('gajjala'), isOpen('luk')]).toEqual([false, true]);
+    expect(JSON.parse(kept.get('cw.open')!)).toEqual({ gajjala: false, luk: true });
+  });
+  it('on one section: open, closed, as it was', async () => {
+    await open();
+    act(() => { head('luk').click(); head('luk').click(); });
+    expect(isOpen('luk')).toBe(false);
+    act(() => { head('luk').click(); head('luk').click(); head('luk').click(); });
+    expect(isOpen('luk')).toBe(true);
+  });
+  it('NEGATIVE: a landing alone writes nothing', async () => {
+    await open('&focus=BBBB');
+    expect(kept.has('cw.open')).toBe(false);
+  });
+});
