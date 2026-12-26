@@ -34,6 +34,25 @@ describe('tabSearch — the address of one tab', () => {
     expect(live.toString()).toBe('tab=winners&pattern=cup_handle');
   });
 
+  // 👀 2026-12-26 Common Watch: `view` / `focus` / `cw` pick the board and the subview at the Watch route
+  it('leaving the Watch and coming back opens Common Watch, not the old board', () => {
+    const go = (from: string, t: Parameters<typeof tabSearch>[1]) => tabSearch(new URLSearchParams(from), t);
+    for (const via of ['patterns', 'luk', 'gajjala', 'bnf_dip'] as const) {
+      const away = go('tab=gajjala_watch&view=gg&focus=GP&cw=swing&per=6', via);
+      expect(new URLSearchParams(away).has('view')).toBe(false);
+      expect(new URLSearchParams(away).has('focus')).toBe(false);
+      expect(new URLSearchParams(away).has('cw')).toBe(false);
+      expect(go(away, 'gajjala_watch')).toBe('tab=gajjala_watch&per=6');
+    }
+    expect(go('tab=growth&focus=GP', 'gajjala_watch')).toBe('tab=gajjala_watch');
+  });
+
+  it('NEGATIVE: a click on the Watch itself keeps them, and other borders are untouched', () => {
+    expect(tabSearch(new URLSearchParams('tab=gajjala_watch&view=gg&focus=GP'), 'gajjala_watch')).toBe('tab=gajjala_watch&view=gg&focus=GP');
+    expect(tabSearch(new URLSearchParams('tab=gajjala_watch&cw=swing'), 'gajjala_watch')).toBe('tab=gajjala_watch&cw=swing');
+    expect(new URLSearchParams(tabSearch(new URLSearchParams('tab=growth&focus=GP'), 'vcp')).get('focus')).toBe('GP');
+  });
+
   it('replaces an existing tab rather than appending a second one', () => {
     expect(new URLSearchParams(tabSearch(new URLSearchParams('tab=vcp'), 'ict'))
       .getAll('tab')).toEqual(['ict']);

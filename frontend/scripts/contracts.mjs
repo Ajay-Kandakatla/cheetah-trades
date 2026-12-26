@@ -23893,6 +23893,73 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '👀 Common Watch at the Watch route (2026-12-26)',
+    file: 'src/components/CommonWatchGate.tsx',
+    // Ajay (relayed 2026-12-26 12:04 CT): "get the repurposed Gajjala's Watch / Common Watch deployed for him to review" ·
+    // "at most one qualified daily top pick per source, and max five cards per strategy" · "Preserve individual strategy
+    // boards." DISPLAY ONLY: the gate wraps the old board untouched; the page reads and writes nothing.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const noComments = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // 1. the gate wraps the pinned old mount, once
+      const page = quiet('src/pages/ChartMaps.tsx');
+      const MOUNT = '<GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />';
+      const at = page.indexOf('<CommonWatchGate legacy={');
+      if (at < 0 || page.split('<CommonWatchGate').length !== 2) errs.push('ChartMaps.tsx must mount <CommonWatchGate legacy={…} /> exactly once');
+      else if (!page.slice(at).replace('<CommonWatchGate legacy={', '').trimStart().startsWith(MOUNT)) errs.push('the gate must be handed the old Watch board, byte for byte');
+      if (/GajjalaWatchBoard/.test(noComments(src))) errs.push('CommonWatchGate.tsx must draw the board it is handed, never its own');
+      // 2. the route, the card cap and the switch are the server's
+      const lib = quiet('src/lib/commonWatch.ts');
+      const cc = quiet('../backend/common_watch/constants.py');
+      const b = /^API_PATH = "([^"]+)"$/m.exec(cc)?.[1], f = /export const CW_PATH = '([^']+)';/.exec(lib)?.[1];
+      if (!b || b !== f) errs.push(`CW_PATH (FE '${f}') must equal common_watch.constants.API_PATH (BE '${b}')`);
+      const bMax = /^CARDS_MAX = (\d+)/m.exec(cc)?.[1], fMax = /export const CW_CARDS_MAX = (\d+);/.exec(lib)?.[1];
+      if (!bMax || bMax !== fMax) errs.push(`CW_CARDS_MAX (${fMax}) must equal common_watch.constants.CARDS_MAX (${bMax})`);
+      if (!/^COMMON_WATCH_ON = (True|False)\b/m.test(cc)) errs.push('common_watch/constants.py must hold the COMMON_WATCH_ON switch');
+      const statuses = /^STATUSES = \(([^)]*)\)/m.exec(quiet('../backend/common_watch/schema.py'))?.[1] ?? '';
+      for (const [, k] of statuses.matchAll(/"([a-z_]+)"/g)) if (!new RegExp(`\\b${k}: '`).test(lib)) errs.push(`lib/commonWatch.ts has no word for the served status "${k}"`);
+      // 3. read only; its own storage key; no typed honesty words
+      const FILES = ['src/components/CommonWatchGate.tsx', 'src/components/CommonWatchBoard.tsx', 'src/components/CommonWatchStrip.tsx',
+        'src/components/CommonWatchSource.tsx', 'src/components/CommonWatchCard.tsx', 'src/components/CommonWatchChart.tsx',
+        'src/hooks/useCommonWatch.ts', 'src/lib/commonWatch.ts'];
+      const honesty = /^HONESTY = "([^"]+)"$/m.exec(cc)?.[1], order = /^ORDER_NOTE = "([^"]+)"$/m.exec(cc)?.[1];
+      if (!honesty || !order) errs.push('common_watch/constants.py must serve HONESTY and ORDER_NOTE');
+      for (const rel of FILES) {
+        const raw = quiet(rel);
+        if (!raw) { errs.push(`${rel} is missing`); continue; }
+        const body = noComments(raw);
+        if (/['"`]ggw\./.test(body)) errs.push(`${rel} touches a ggw.* storage key`);
+        if (/method:|sendBeacon|EventSource|WebSocket/.test(body)) errs.push(`${rel} writes or opens a stream; the page only reads`);
+        if (/GgWatchButton|SignalWatchButton|WatchlistButton|PriceAlert|placeOrder|useGgwLive|useCardLive|\/orders|\/trading|\/push/.test(body)) errs.push(`${rel} holds a list / push / order / live-quote control`);
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(raw)) errs.push(`${rel} carries an e-mail address`);
+        if (/b[o]unc/i.test(raw)) errs.push(`${rel} says the b-word`);
+        for (const w of [honesty, order]) if (w && body.includes(w)) errs.push(`${rel} types "${w}"; it is served`);
+      }
+      if (!/setItem\(CW_VIEW_KEY,/.test(lib) || !/export const CW_VIEW_KEY = 'cw\./.test(lib)) errs.push('the remembered view must live under a cw.* key');
+      // 3b. two subviews, one expandable section per strategy (2026-12-26 13:18 CT: "I wanna see expandable sections per
+      //     strategy ... intraday in it and another for Swing tab.."): inside this board, never a new Chart Maps tab
+      if (!/export const CW_OPEN_KEY = 'cw\./.test(lib) || !/setItem\(CW_OPEN_KEY,/.test(lib)) errs.push('the remembered sections must live under a cw.* key');
+      if (!/export const CW_SUB_PARAM = 'cw';/.test(lib) || !/CW_OWN_PARAMS[^;]*CW_SUB_PARAM\]/.test(lib)) errs.push("?cw= must be one of the Watch route's own params (chartMaps.tabSearch drops them)");
+      const board = noComments(quiet('src/components/CommonWatchBoard.tsx')), section = noComments(quiet('src/components/CommonWatchSource.tsx'));
+      if (!/role="tablist"/.test(board) || !/\{b === active \? \(/.test(board)) errs.push('CommonWatchBoard.tsx must draw the subviews as tabs and mount only the one on screen');
+      if (!/aria-expanded=\{open\}/.test(section) || !/\{open \? <Body /.test(section)) errs.push('CommonWatchSource.tsx: a closed strategy must not mount its cards');
+      if (/'common_watch'/.test(noComments(quiet('src/lib/chartMaps.ts')))) errs.push('Common Watch lives at the Watch route, never as a Chart Maps tab of its own');
+      // 4. Luk's shared chart head brings ➕ buttons: this page hides them. The TV-style chart is off here.
+      const css = quiet('src/styles/commonWatch.css');
+      if (!/\.cw-chart \.ggw-card-btn[^{]*\.cw-chart \.cm-watch \{ display: none; \}/.test(css)) errs.push('commonWatch.css must hide the list buttons inside a Common Watch chart');
+      if (!/on: false, watch: false, owner: false/.test(quiet('src/components/CommonWatchBoard.tsx'))) errs.push('CommonWatchBoard.tsx must switch the TV-style chart off for its cards');
+      // 5. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf("id: 'common-watch-2026-12-26'");
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'common-watch-2026-12-26'");
+      else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", 'Display only, no proven edge', 'For you only', 'Not advice.']) if (!e.includes(w)) errs.push(`the 👀 Common Watch ✨ must say ${w}`);
+      if (!quiet('../docs/common_watch/common_watch_stage1_2026_12_26.md')) errs.push('docs/common_watch/common_watch_stage1_2026_12_26.md is missing');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

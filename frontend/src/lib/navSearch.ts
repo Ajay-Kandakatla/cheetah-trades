@@ -151,7 +151,8 @@ export const EXTRA_ENTRIES: ExtraEntry[] = [
   // 👀 Watch + 🎬 Replays (2026-11-18) — Ajay: "Can you put replays tab next to the Gajjala's please I cant find it in search
   // either". Both tabs are owner-only on the page; a non-owner following the row lands on the first tab (the page's own rule).
   { parent: 'chart-maps', to: '/chart-maps?tab=gajjala_watch', label: "Chart Maps ▸ 👀 Gajjala's Watch",
-    keywords: ['watch', 'gajjala watch', "gajjala's watch", 'watch list', 'watchlist', 'gg', 'one minute', '1 minute', 'dashboard'] },
+    keywords: ['watch', 'gajjala watch', "gajjala's watch", 'watch list', 'watchlist', 'gg', 'one minute', '1 minute', 'dashboard',
+      'common watch', 'top picks'] },   // 2026-12-26: Common Watch lives at the same route
   // 🅰️ Gajjala's A+ (2026-12-13, ptag spec §4.6) — Ajay: "Can you add an A+ page in Gajjalas like SI.." · "Next to
   // Gajjala's watch gajjala A+ and need to sort it by activity again on previous day..". Owner-only on the page like 👀 / 🎬
   // (the 11-18 "I cant find it in search" precedent); a non-owner following the row lands on the first tab.

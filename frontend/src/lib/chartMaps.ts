@@ -40,6 +40,7 @@ import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
 import type { CmGoldenCrossBoard, CmGoldenCrossRead } from './goldenCross';   // 📈 2026-12-20 (golden_cross spec §3.6)
 import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
+import { CW_OWN_PARAMS } from './commonWatch';
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
 export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
@@ -2237,6 +2238,11 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   // crossing into or out of news, kept on a click on the tab it is already on.
   if (from !== t && (from === 'news' || t === 'news')) {
     for (const k of NEWS_OWN_PARAMS) next.delete(k);
+  }
+  // 👀 the Watch route's own params (`view`, `focus`, `cw`, 2026-12-26 Common Watch): carried away and back they opened the old
+  // board, or Swing, again. Dropped crossing into or out of the tab, kept on a click on the tab it is already on.
+  if (from !== t && (from === 'gajjala_watch' || t === 'gajjala_watch')) {
+    for (const k of CW_OWN_PARAMS) next.delete(k);
   }
   // 🧭 `iz_open` (the open macro row on the strip, 2026-10-15) lives on zones
   // only. Keyed on the DESTINATION, never on `from`: zones is DEFAULT_TAB, so a

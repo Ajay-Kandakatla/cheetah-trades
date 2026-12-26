@@ -527,4 +527,5 @@ def test_NEGATIVE_no_alert_push_or_gate_module_imports_card_frames():
             continue
         if pat.search(f.read_text(encoding="utf-8", errors="ignore")):
             hits.append(rel)
-    assert hits == ["chart_maps/api.py"]                       # the route only — no alert / push / gate / pass module
+    # the route, and (2026-12-26, WIDENED) Common Watch's read-only Gajjala card — no alert / push / gate / pass module
+    assert sorted(hits) == ["chart_maps/api.py", "common_watch/adapters/gajjala.py"]
