@@ -222,7 +222,7 @@ def test_fred_400_is_an_error_row_and_leaves_the_api_fred_state_alone(keys, tmp_
     assert rc == 1 and "bill DGS1MO: HTTP 400" in capsys.readouterr().out
     assert fred._disabled is before_disabled is False
     assert fred._CACHE == before_cache
-    assert not (tmp_path / "bill_DGS1MO.json").exists()
+    assert not (tmp_path / "bill_DGS1MO_12-1.json").exists()
     assert len(get.calls) == 1 and get.calls[0][1]["series_id"] == "DGS1MO"
 
 
@@ -278,7 +278,7 @@ def test_approved_run_writes_study_files_only_and_rerun_adds_nothing(keys, tmp_p
     first = capsys.readouterr().out
     assert "calls 503 · files written 273" in first               # 1 bill + 42 tickers + 230 days
     assert len(get.calls) == 1 and len(sess.calls) == 42 + 460
-    bill = json.loads((tmp_path / "bill_DGS1MO.json").read_text())
+    bill = json.loads((tmp_path / "bill_DGS1MO_12-1.json").read_text())
     assert bill["observations"] == [["2026-12-21", 4.3], ["2026-12-22", 4.34]] and bill["dropped_missing"] == 1
     spy = json.loads((tmp_path / "etf_dividends" / "SPY.json").read_text())
     assert spy["dividends"][0]["ex_dividend_date"] == "2026-12-18" and spy["dividends"][0]["cash_amount"] == 1.5
@@ -351,18 +351,20 @@ def test_wp_b_bill_shape_parity_the_written_file_reads_back_through_sepa_bills(k
     get = _fred_fn(lambda url, p: _ok_fred(url, p))
     assert AF.main(["--approved", "--out", str(tmp_path), "--jobs", "bill"], fred_http=get) == 0
     capsys.readouterr()
-    doc = json.loads((tmp_path / "bill_DGS1MO.json").read_text(encoding="utf-8"))
+    doc = json.loads((tmp_path / "bill_DGS1MO_12-1.json").read_text(encoding="utf-8"))
+    doc["fetched_at"] = "2026-12-28T17:00:00-05:00"                # the file carries the wall clock: pinned here
     assert doc["kind"] == BL.QUOTE and doc["series"] == "DGS1MO" and doc["result"] == "found"
     assert FRED_KEY not in json.dumps(doc) and "api_key" not in json.dumps(doc)
     from_file = BL.from_fetch_file(doc)
     assert from_file is not None
     assert from_file.observations == ((date(2026, 12, 21), 4.30), (date(2026, 12, 22), 4.34))
     rows = BL.rows_from_parsed(doc, doc["fetched_at"])
-    assert [r["_id"] for r in rows] == ["bill|2026-12-21", "bill|2026-12-22", BL.READ_ID]
+    assert [r["_id"] for r in rows] == ["bill|2026-12-21", "bill|2026-12-22", "bill|2026-12-23", BL.READ_ID]
+    assert rows[2]["no_rate"] is True and from_file.no_rate_days == (date(2026, 12, 23),)
     assert doc["source"] == AF.FRED_OBS_URL + "?series_id=DGS1MO"
     assert all(r["source"] == doc["source"] for r in rows) and from_file.source == doc["source"]
     assert BL.from_rows(rows) == from_file
-    acc = BL.accrue(from_file, date(2026, 12, 21), date(2026, 12, 23))
+    acc = BL.accrue(from_file, date(2026, 12, 21), date(2026, 12, 23), doc["fetched_at"])
     assert acc.value == pytest.approx((1 + 4.30 / 100 / BL.DAY_COUNT) * (1 + 4.34 / 100 / BL.DAY_COUNT) - 1)
 
 
@@ -372,7 +374,7 @@ def test_NEGATIVE_bill_file_that_drifts_from_the_stored_shape_is_refused_not_rea
     get = _fred_fn(lambda url, p: _ok_fred(url, p))
     assert AF.main(["--approved", "--out", str(tmp_path), "--jobs", "bill"], fred_http=get) == 0
     capsys.readouterr()
-    doc = json.loads((tmp_path / "bill_DGS1MO.json").read_text(encoding="utf-8"))
+    doc = json.loads((tmp_path / "bill_DGS1MO_12-1.json").read_text(encoding="utf-8"))
     if bad == "kind":
         doc["kind"] = "price_return"
     elif bad == "series":

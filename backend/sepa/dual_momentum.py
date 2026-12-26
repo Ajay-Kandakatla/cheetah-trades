@@ -276,7 +276,8 @@ def compute(top_n: int = 15, gate_lookback_days: int = 252,
 #   hurdle      each stock's gate-lookback return against the Treasury-bill return accrued over THE SAME DATES
 #               (`sepa.bills.accrue`), read by `sepa.antonacci.momentum.absolute_check`: a price return above the bill
 #               passes (dividends could only add); at or below reads UNKNOWN, "price return, dividends not counted";
-#               bill missing = unknown. Never a pass.
+#               bill missing = unknown. Never a pass. 2026-12-26: judged at the engine's own moment `t`: a rate not
+#               out by then, or a bill read made after it, blocks; `bill.text` / `regime.label` say why and the day.
 #   regime      SPY's gate return minus the bill (FAQ), same reader: risk_on / defensive / unknown. `defensive` needs
 #               SPY's total return (pass `spy_dividends`); on price alone SPY at or below the bill reads unknown.
 #               SPY or bill missing = unknown.
@@ -509,7 +510,17 @@ def _hurdle(sm, bill_ret) -> dict:
         "window": ({"start": sm.window.start.isoformat(), "end": sm.window.end.isoformat()}
                    if sm.window is not None else None),
         "reason": chk.reason,
+        **_bill_why(bill_ret),
     }
+
+
+def _bill_why(bill_ret) -> dict:
+    """Why a LOADED bill is not known over the window: code, words, first missing day. {} when it is known, or when no
+    bill is loaded (the reply is then exactly the old one)."""
+    if bill_ret is None or not bill_ret.blocked:
+        return {}
+    return {"bill_reason": bill_ret.reason, "bill_text": bill_ret.text,
+            "bill_missing_date": bill_ret.missing_date.isoformat() if bill_ret.missing_date else None}
 
 
 def _benchmark(sm, spy_sm) -> dict:
@@ -549,6 +560,7 @@ def _regime(spy_sm, bill_ret, label: str, spy_12m: Optional[float], session=None
                            f"session {session.isoformat()}"))
     chk = M.absolute_check(spy_sm, bill_ret)
     base.update(bill_return_gate=_pct(bill_ret.value) if bill_ret is not None else None, basis=chk.basis)
+    base.update(_bill_why(bill_ret))
     if chk.stock is not None and chk.other is not None:
         base["excess"] = _pct(chk.stock - chk.other)
     if chk.state == M.PASS:
@@ -557,7 +569,7 @@ def _regime(spy_sm, bill_ret, label: str, spy_12m: Optional[float], session=None
     if chk.state == M.FAIL:
         return dict(base, state=REGIME_DEFENSIVE, risk_on=False, reason=chk.reason,
                     label=f"DEFENSIVE — SPY {label} total return at or below the Treasury bill")
-    why = {M.R_BILL_NOT_LOADED: B.TEXT[B.R_NOT_LOADED],
+    why = {M.R_BILL_NOT_LOADED: base.get("bill_text") or B.TEXT[B.R_NOT_LOADED],
            M.R_PRICE_NOT_ABOVE_BILL: (f"SPY {label} price return at or below the Treasury bill; "
                                       "dividends not counted")}.get(chk.reason, chk.reason)
     return dict(base, state=REGIME_UNKNOWN, risk_on=False, reason=chk.reason, label=f"NOT KNOWN — {why}")
@@ -591,6 +603,8 @@ def _compute_v2(top_n: int, gate_lookback_days: int, min_rs_rank: int, *, scan, 
                  "read_at": bill.read_at if bill is not None else None,
                  "loaded": bill is not None and bool(bill.observations),
                  "text": None if (bill is not None and bill.observations) else B.TEXT[B.R_NOT_LOADED]}
+    if bill is not None:
+        bill_meta["label"] = bill.label                          # what the number is: a proxy, not an observed return
     head = {"served_version": "v2", "as_of": t.isoformat().replace("+00:00", "Z"),
             "gate_lookback_days": L, "gate_label": label, "order_note": ORDER_NOTE,
             "rank_12_1_note": RANK_12_1_NOTE, "bill": bill_meta}
@@ -609,7 +623,11 @@ def _compute_v2(top_n: int, gate_lookback_days: int, min_rs_rank: int, *, scan, 
     spy_win = _window(spy_df, L)
     spy_sm = (_series("SPY", spy_df, spy_win, _frac(spy_df, L), spy_dividends)
               if spy_win is not None and _frac(spy_df, L) is not None else None)
-    spy_bill = B.bill_return(bill, *spy_win) if spy_win is not None else None
+    spy_bill = B.bill_return(bill, *spy_win, t) if spy_win is not None else None
+    why_not = _bill_why(spy_bill)                                # over SPY's window, the regime's
+    if why_not:
+        bill_meta.update(text=why_not["bill_text"], reason=why_not["bill_reason"],
+                         missing_date=why_not["bill_missing_date"])
     session = session_or_none(t)                                # the house calendar, never SPY's own last bar
     spy_last = M._d(spy_df.index[-1]) if spy_df is not None else None
     regime = _regime(spy_sm, spy_bill, label, _return_pct(spy_df, LOOKBACKS["return_12m"]), session, spy_last)
@@ -637,7 +655,7 @@ def _compute_v2(top_n: int, gate_lookback_days: int, min_rs_rank: int, *, scan, 
         ret_gate = returns.get("return_12m") if L == LOOKBACKS["return_12m"] else _return_pct(df, L)
         win = _window(df, L)
         sm = _series(sym, df, win, _frac(df, L))
-        bill_ret = B.bill_return(bill, *win) if win is not None else None
+        bill_ret = B.bill_return(bill, *win, t) if win is not None else None
         hurdle = _hurdle(sm, bill_ret)
         bench = _benchmark(sm, spy_sm)
 

@@ -108,7 +108,7 @@ def entry(stock_metas):
 
 
 def _bill(value=TEST_BILL):
-    return lambda w: M.BillReturn(w.start, w.end, value, "2026-12-24", "test bill")
+    return lambda w, at: M.BillReturn(w.start, w.end, value, "2026-12-24", "test bill")
 
 
 def splits_on_file(syms):
@@ -720,7 +720,7 @@ def test_NEGATIVE_an_unreadable_price_store_or_missing_scan_is_an_error_not_an_e
 
 
 def test_NEGATIVE_a_bill_on_another_window_is_refused(W):
-    r = W(bill=lambda w: M.BillReturn(w.start - timedelta(days=1), w.end, 0.01, "x", "x"))
+    r = W(bill=lambda w, at: M.BillReturn(w.start - timedelta(days=1), w.end, 0.01, "x", "x"))
     assert r["cards"] == [] and r["bill"]["loaded"] is False and "differs" in r["bill"]["reason"]
 
 
@@ -741,6 +741,9 @@ class _BillDB:
         return Coll()
 
 
+BILL_READ_AT = "2026-12-24T16:30:00-05:00"      # before NOW. It was 12-31, a week after the moment judged (2026-12-26)
+
+
 def _bill_rows(start, end, pct):
     from sepa import bills as BL
     d, obs = start, []
@@ -748,24 +751,93 @@ def _bill_rows(start, end, pct):
         obs.append((d.isoformat(), pct))
         d += timedelta(days=1)
     return BL.rows_from_parsed({"kind": BL.QUOTE, "series": "DGS1MO", "observations": obs, "source": "test"},
-                               f"{end.isoformat()}T07:00:00-05:00")
+                               BILL_READ_AT)
 
 
 def test_default_bill_reader_reads_wp_b_stored_rows_over_the_exact_window(W):
     w = M.Window(date(2025, 12, 23), date(2026, 11, 24), date(2026, 12, 24))
-    assert AB.stored_bill(lambda: None)(w).value is None, "no handle = not loaded"
-    assert AB.stored_bill(lambda: _BillDB([]))(w).value is None, "no rows = not loaded, never zero"
-    br = AB.stored_bill(lambda: _BillDB(_bill_rows(date(2025, 12, 1), date(2026, 12, 24), 3.65)))(w)
+    assert AB.stored_bill(lambda: None)(w, NOW).value is None, "no handle = not loaded"
+    assert AB.stored_bill(lambda: _BillDB([]))(w, NOW).value is None, "no rows = not loaded, never zero"
+    br = AB.stored_bill(lambda: _BillDB(_bill_rows(date(2025, 12, 1), date(2026, 12, 24), 3.65)))(w, NOW)
     assert (br.start, br.end) == (w.start, w.end) and br.value == pytest.approx((1 + 0.0365 / 365) ** 336 - 1)
-    stale = AB.stored_bill(lambda: _BillDB(_bill_rows(date(2025, 12, 1), date(2026, 6, 1), 3.65)))(w)
+    stale = AB.stored_bill(lambda: _BillDB(_bill_rows(date(2025, 12, 1), date(2026, 6, 1), 3.65)))(w, NOW)
     assert stale.value is None, "a read that stops before the window end is not known"
     r = W(bill=AB.stored_bill(lambda: _BillDB(_bill_rows(date(2025, 12, 1), date(2026, 12, 24), 3.65))))
     assert _syms(r) == ["CART"] and r["bill"]["loaded"] is True
+    assert (r["bill"]["reason_code"], r["bill"]["missing_date"], r["bill"]["label"]) == (None, None, PROXY)
 
-    def down(w):
+    def down(w, at):
         raise RuntimeError("store down")
     r = W(bill=down)
     assert r["cards"] == [] and r["bill"]["loaded"] is False and "not read" in r["bill"]["reason"]
+
+
+PROXY = "operational proxy: 1-month Treasury yield accrued, not an observed bill total return"
+
+
+def _texts(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from _texts(v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            yield from _texts(v)
+    elif isinstance(x, str):
+        yield x
+
+
+@pytest.mark.parametrize("read_at,drop,code,day,text", [
+    ("2026-12-24T16:30:00-05:00", date(2026, 3, 10), "bill_expected_rate_missing", "2026-03-10",
+     "an expected Treasury-bill rate is missing: 2026-03-10"),
+    ("2026-12-24T22:00:01-05:00", None, "bill_read_after_moment_judged", None,
+     "the Treasury-bill read was made after the moment judged"),
+    ("2026-11-24T16:00:00-05:00", None, "bill_read_before_window_end", "2026-11-23",
+     "Treasury-bill rate not read up to the window end: 2026-11-23"),
+])
+def test_NEGATIVE_a_bill_that_is_loaded_but_blocked_says_why_everywhere_never_not_loaded(W, read_at, drop, code, day,
+                                                                                       text):
+    """The board is judged at NOW (12-24 22:00 ET). The words change; every gate stays where "not loaded" put it."""
+    from sepa import bills as BL
+    d, obs = date(2025, 12, 1), []
+    while d.isoformat() <= min("2026-12-22", read_at[:10]):
+        if d.weekday() < 5 and d not in BL.BOND_CLOSED and d != drop:
+            obs.append((d.isoformat(), 3.65))
+        d += timedelta(days=1)
+    rows = BL.rows_from_parsed({"kind": BL.QUOTE, "series": "DGS1MO", "observations": obs, "source": "test",
+                                "no_rate_days": [x.isoformat() for x in sorted(BL.BOND_CLOSED)
+                                                 if "2025-12-01" <= x.isoformat() <= obs[-1][0]]}, read_at)
+    r, none = W(bill=AB.stored_bill(lambda: _BillDB(rows))), W(bill=AB._no_bill)
+    b = r["bill"]
+    assert b["loaded"] is False and b["value"] is None and b["source"] == "DGS1MO"
+    assert (b["reason"], b["reason_code"], b["missing_date"], b["label"]) == (text, code, day, PROXY)
+    assert r["empty_reason"]["code"] == "bill_not_loaded" and r["empty_reason"]["text"] == text
+    assert r["reads"]["spy_vs_bill"]["state"] == MK.UNKNOWN and r["reads"]["spy_vs_bill"]["reason"] == text
+    assert _u(r, "CART")["gates"]["momentum"]["reason"] == _u(r, "CART")["gates"]["spy_vs_bill"]["reason"] == text
+    assert MK.BILL_NOT_LOADED_TEXT not in set(_texts(r)) and MK.BILL_NOT_LOADED_TEXT in set(_texts(none))
+    for x in r["top_watch"]["rows"]:
+        assert x["bill_ok"] is False and x["bill_text"] == text and text in x["holding"] and x["tag"] != "Ready"
+    # words only: with the sentence put back and the bill block aside, the two boards are the same
+    same = json.loads(json.dumps(r).replace(json.dumps(text), json.dumps(MK.BILL_NOT_LOADED_TEXT)))
+    a, z = {k: v for k, v in same.items() if k != "bill"}, json.loads(json.dumps(none))
+    assert a == {k: v for k, v in z.items() if k != "bill"}
+
+
+def test_NEGATIVE_with_no_bill_loaded_the_bill_block_is_the_old_one(W):
+    old = {"loaded": False, "reason": MK.BILL_NOT_LOADED_TEXT, "value": None, "as_of": None, "source": None}
+    assert W(bill=AB._no_bill)["bill"] == old == W(bill=AB.stored_bill(lambda: None))["bill"]
+    x = {"a": [MK.BILL_NOT_LOADED_TEXT]}
+    assert AB._say_why(x, None) is x                                    # no walk, no copy, on the live path
+
+
+def test_NEGATIVE_a_reader_that_does_not_take_the_moment_is_refused_not_run_without_it(W):
+    r = W(bill=lambda w: M.BillReturn(w.start, w.end, 0.0, "x", "x"))
+    assert r["cards"] == [] and r["bill"]["loaded"] is False and "TypeError" in r["bill"]["reason"]
+
+
+def test_the_board_hands_the_moment_it_is_judged_at_to_the_bill_reader(W):
+    seen = []
+    W(bill=lambda w, at: seen.append(at))
+    assert seen == [NOW]
 
 
 def test_NEGATIVE_splits_read_failure_blocks_with_the_tag_never_a_pass_or_a_silent_drop(W):

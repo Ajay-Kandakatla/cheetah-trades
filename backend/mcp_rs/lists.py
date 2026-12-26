@@ -620,10 +620,13 @@ def _dm_read_bill(rdb) -> tuple:
 
 
 def _dm_bill_stamp(bill) -> Optional[str]:
-    """The stored bill as read (series, observations, covered-to day, read stamp, source); None = not loaded."""
+    """The stored bill as read (series, observations, the days FRED printed as ".", covered-to day, read stamp, source);
+    None = not loaded. 2026-12-26: the "." days are in it, because the accrual carries a rate over a closed day only when
+    its "." is in the read."""
     if bill is None:
         return None
-    return _digest([bill.series, [[d, v] for d, v in bill.observations], bill.covered_to, bill.read_at, bill.source])
+    return _digest([bill.series, [[d, v] for d, v in bill.observations], list(bill.no_rate_days), bill.covered_to,
+                    bill.read_at, bill.source])
 
 
 def _dm_v2_key(rdb, now: datetime) -> Optional[tuple]:

@@ -38,6 +38,7 @@ from tests import test_dual_momentum_v2_2026_12_24 as T
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
 from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, patch_handle, reviewed  # noqa: F401
+from tests.test_dual_momentum_v2_2026_12_24 import h15_on_dec_24  # noqa: F401  autouse: see its note
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
 ET = T.ET
@@ -87,9 +88,9 @@ def test_NEGATIVE_one_stale_stock_is_blocked_history_while_the_market_stays_risk
 
 
 def test_the_session_is_the_house_calendar_not_spys_last_bar_holiday_and_next_monday():
-    xmas = T.v2(at=date(2026, 12, 25), bill=T.flat_bill(covered=date(2026, 12, 25)))
+    xmas = T.v2(at=date(2026, 12, 25), bill=T.flat_bill())
     assert xmas["session"] == "2026-12-24" and xmas["regime"]["state"] == DM.REGIME_RISK_ON   # market closed 12-25
-    mon = T.v2(at=date(2026, 12, 28), bill=T.flat_bill(covered=date(2026, 12, 28)))
+    mon = T.v2(at=date(2026, 12, 28), bill=T.flat_bill())
     assert mon["session"] == "2026-12-28" and mon["regime"]["state"] == DM.REGIME_UNKNOWN
     assert mon["regime"]["reason"] == M.R_STALE and mon["picks"] == []
 
@@ -103,7 +104,8 @@ def test_the_engine_reads_the_antonacci_builds_calendar_reader(monkeypatch):
 
 
 def test_NEGATIVE_before_the_half_day_close_the_last_session_is_the_day_before():
-    out = T.v2(at=datetime(2026, 12, 24, 12, 0, tzinfo=ET))
+    morning = T.flat_bill(b=date(2026, 12, 22), read_at="2026-12-24T07:05:00-05:00")       # a read noon could have
+    out = T.v2(at=datetime(2026, 12, 24, 12, 0, tzinfo=ET), bill=morning)
     assert out["session"] == "2026-12-23" and out["regime"]["state"] == DM.REGIME_RISK_ON
 
 
@@ -367,6 +369,7 @@ def _mixed_docs():
             row_["date"] = d.strftime("%Y-%m-%dT05:00:00")
         bars[s] = b
     docs = S._docs(bars)
+    docs["antonacci_inputs"] = S._bill_rows(b=date(2026, 12, 23), read_at=T.READ_AT)      # read by NOW_1700
     for d in docs["price_cache"]:
         d["cached_at"] = after if d["symbol"] in ("SPY", "ZAA") else before
     return _records(docs)
@@ -387,6 +390,22 @@ def test_mixed_stamps_give_the_same_status_and_picks_on_the_page_the_tab_and_mcp
         for k in ("status", "reasons", "rank", "score"):
             assert pg[s][k] == tb[s][k] == mc[s][k], (s, k)
     assert "ZBB" not in mc and "ZBB" not in tb
+
+
+def test_NEGATIVE_a_blocked_bill_says_why_on_the_page_the_tab_and_mcp(reviewed, flag, egress_off, monkeypatch):
+    """The real H.15 calendar: on the evening of 12-24 the 12-23 rate was not out. A bill IS loaded, so no surface may
+    say "not loaded"; each says the reason, the day and what the number is."""
+    from sepa import bills as BL
+    flag(True)
+    monkeypatch.setattr(BL, "NO_H15", T.REAL_NO_H15)
+    page, tab, mcp = _three(monkeypatch, _mixed_docs(), now=NOW_1700)
+    text = "a Treasury-bill rate was not out yet at the moment judged: 2026-12-23"
+    for d in (page, tab, mcp["data"]):
+        assert d["regime"]["state"] == DM.REGIME_UNKNOWN and d["regime"]["label"] == f"NOT KNOWN — {text}"
+        b = d["bill"]
+        assert (b["loaded"], b["text"], b["reason"], b["missing_date"]) == (True, text, BL.R_NOT_OUT, "2026-12-23")
+        assert b["label"] == BL.OPERATIONAL_LABEL
+    assert _picks(page) == [] and L.DM_BILL_NOTE not in mcp["notes"]
 
 
 def test_NEGATIVE_the_mixed_stamp_fixture_does_differ_on_bare_frames(reviewed, flag, egress_off, monkeypatch):

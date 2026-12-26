@@ -34,6 +34,7 @@ from tests import test_eligibility_2026_12_24 as TE
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
 from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, patch_handle, reviewed  # noqa: F401
+from tests.test_dual_momentum_v2_2026_12_24 import h15_on_dec_24  # noqa: F401  autouse: see its note
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
 LATER = datetime(2026, 12, 31, 20, 0, tzinfo=S.NOW.tzinfo)     # 15:00 ET on 12-31: the last session is 12-30
@@ -293,6 +294,15 @@ def test_the_shared_reader_keeps_the_picks_the_control():
     out = _engine(reader)
     assert [p["symbol"] for p in out["picks"]] == ["LIND", "SGRY", "CART"]
     assert all(E.SPLITS_NOT_READ_TAG not in r["tags"] for r in out["rows"]) and out["splits"]["not_covered"] == {}
+
+
+def test_NEGATIVE_the_picks_above_stand_only_on_the_pretended_release_of_dec_24(monkeypatch):
+    """`h15_on_dec_24` is a test device. On the real calendar the same good splits give no pick: the 12-23 rate is not
+    out."""
+    monkeypatch.setattr(T.B, "NO_H15", T.REAL_NO_H15)
+    out = _engine(lambda syms: {s: T.split_rows(s) for s in syms})
+    assert out["picks"] == [] and out["splits"]["not_covered"] == {}
+    assert (out["bill"]["reason"], out["bill"]["missing_date"]) == (T.B.R_NOT_OUT, "2026-12-23")
 
 
 def test_NEGATIVE_a_name_the_market_read_cannot_settle_is_blocked_on_the_page_the_tab_and_mcp(

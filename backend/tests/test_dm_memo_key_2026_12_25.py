@@ -33,6 +33,7 @@ from tests import test_dm_surfaces_v2_2026_12_24 as S
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
 from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, reviewed  # noqa: F401
+from tests.test_dual_momentum_v2_2026_12_24 import h15_on_dec_24  # noqa: F401  autouse: see its note
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
 def _et(y, mo, d, h, mi, s=0):
@@ -268,6 +269,20 @@ def test_the_bill_stamp_is_none_when_not_loaded_and_the_same_series_gives_the_sa
     assert L._dm_bill_stamp(None) is None
     assert L._dm_bill_stamp(S.BILL) == L._dm_bill_stamp(BL.from_rows(copy.deepcopy(S.BILL_ROWS)))
     assert L._dm_bill_stamp(S.BILL) != L._dm_bill_stamp(BL.from_rows(S._bill_rows(pct=4.5)))
+
+
+def test_NEGATIVE_two_series_that_differ_only_in_the_days_printed_as_a_dot_have_different_stamps():
+    """The accrual carries a rate over a closed day only when its "." is in the read, so the "." days are part of it."""
+    obs = [("2026-11-10", 4.0), ("2026-11-12", 4.0)]
+    at = "2026-12-24T07:05:00-05:00"
+    shown, not_shown = BL.make_series("DGS1MO", obs, at, "x", ["2026-11-11"]), BL.make_series("DGS1MO", obs, at, "x")
+    # the coverage moves too, so a pair with one coverage is compared as well: only the "." day differs there
+    same = BL.BillSeries(shown.series, shown.observations, shown.covered_to, at, "x", (), shown.covered_from)
+    w = (date(2026, 11, 10), date(2026, 11, 13), "2026-12-24T10:00:00-05:00")
+    assert BL.accrue(shown, *w).value is not None and BL.accrue(same, *w).value is None
+    assert len({L._dm_bill_stamp(s) for s in (shown, not_shown)}) == 2
+    assert L._dm_bill_stamp(shown) != L._dm_bill_stamp(same)
+    assert L._dm_bill_stamp(shown) == L._dm_bill_stamp(BL.make_series("DGS1MO", obs, at, "x", ["2026-11-11"]))
 
 
 # ═════════════════════════════════════════════ a failed stamp read serves fresh ══════════════════════════════════

@@ -127,7 +127,10 @@ def test_a_ready_row_carries_the_setups_own_levels():
                  "mom_12_1": pytest.approx(0.30), "setup": R.RULES["SST-5W"]["title"], "rule": "SST-5W",
                  "setup_state": "ready", "status": "ready", "missing": None, "deal_ok": False, "deal_text": "deal not checked",
                  "split_ok": False, "split_text": "split history not proven", "tag": "Check deal", "caution": None,
-                 "holding": ["setup done", "deal not checked", "splits not proven"]}
+                 "holding": ["setup done", "deal not checked", "splits not proven", "Treasury-bill rate not loaded",
+                             "fund holdings not verified"],
+                 "bill_ok": False, "bill_text": "Treasury-bill rate not loaded",
+                 "holdings_ok": False, "holdings_text": "fund holdings not verified"}
     assert (r["as_of"], r["n_ready"], r["n_almost"], r["pool_n"]) == ("2026-12-24", 1, 0, 1)
     assert r["reason"] is None and r["text"] == T.FOOTER
 
@@ -478,14 +481,15 @@ def _imported(path):
 def test_it_imports_only_the_read_engines():
     assert {m for m in _imported(Path(T.__file__)) if m.split(".")[0] not in ("typing", "datetime", "__future__")} == {
         "sepa", "sepa.deal_status", "sepa.antonacci", "sepa.antonacci.candidates", "sepa.antonacci.channel",
-        "sepa.antonacci.momentum", "sepa.etf_universe", "sepa.etf_universe.ETF_UNIVERSE", "sepa.short_term",
+        "sepa.antonacci.holdings", "sepa.antonacci.market", "sepa.antonacci.momentum", "sepa.etf_universe", "sepa.etf_universe.ETF_UNIVERSE", "sepa.short_term",
         "sepa.short_term.build", "sepa.short_term.cross", "supply_demand.sectors",
         "supply_demand.sectors.SECTOR_BY_ID"}
 
 
 def test_NEGATIVE_no_trading_push_mcp_or_feed_module_names_it():
-    """Only this tab's own build and route may read the list."""
-    allowed = {"sepa/antonacci/build.py", "sepa/antonacci/api.py"}
+    """Only this tab's own build and route may read the list, and one offline dry-run script (2026-12-26) that compares
+    it with and without the split proof."""
+    allowed = {"sepa/antonacci/build.py", "sepa/antonacci/api.py", "scripts/split_proof_compare.py"}
     walked, naming = set(), set()
     for p in BACKEND.rglob("*.py"):
         rel = p.relative_to(BACKEND).as_posix()

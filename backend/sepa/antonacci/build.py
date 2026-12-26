@@ -18,7 +18,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
     (`sepa.bills.read_stored` + `bill_return` over the exact momentum window), ready to pass as `Readers.bill` when
-    he turns the rows on (HIS CALL); the board reads "Treasury-bill rate not loaded" until then (spec §2.1). Never
+    he turns the rows on (HIS CALL); the board reads "Treasury-bill rate not loaded" until then (spec §2.1). The
+    reader is handed the moment judged; a bill that is loaded but blocked says its own reason (2026-12-26). Never
     BIL / SGOV / SHV prices.
 
 THE SESSION is the house calendar's. When the calendar gives none (or its read raises), nothing is read as current: no
@@ -49,6 +50,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
 from sepa.antonacci import fund_ranking as FR
+from sepa.antonacci import holdings as HD
 from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
 from sepa.antonacci import top_watch as TW
@@ -77,8 +79,13 @@ def all_switches_off() -> Dict[str, bool]:
 
 
 # ── readers (every one injectable) ───────────────────────────────────────────────────────────────────────────────
-def _no_bill(window) -> Optional[M.BillReturn]:
+def _no_bill(window, at) -> Optional[M.BillReturn]:
     """No bill reader: the bill is not loaded."""
+    return None
+
+
+def _no_holdings(fund: str, symbol: str, at: Any) -> Optional[HD.Answer]:
+    """No holdings reader: not verified."""
     return None
 
 
@@ -88,13 +95,14 @@ def _price_db():
     return None if coll is None else coll.database
 
 
-def stored_bill(db_fn: Optional[Callable[[], Any]] = None) -> Callable[[Any], Optional[M.BillReturn]]:
+def stored_bill(db_fn: Optional[Callable[[], Any]] = None) -> Callable[[Any, Any], Optional[M.BillReturn]]:
     """The default bill reader: WP-B's stored rows (`sepa.bills.read_stored`, a find) accrued over the momentum
-    window's own two dates (`sepa.bills.bill_return`). A value of None = not known (not loaded, stale, wrong basis)."""
-    def read(window) -> Optional[M.BillReturn]:
+    window's own two dates (`sepa.bills.bill_return`) as known at `at`, the moment the board is judged. A value of None
+    = not known (not loaded, stale, wrong basis, not out yet at `at`); its `text` says which."""
+    def read(window, at) -> Optional[M.BillReturn]:
         from sepa import bills as BL
         series = BL.read_stored((db_fn or _price_db)())
-        return BL.bill_return(series, window.start, window.end)
+        return BL.bill_return(series, window.start, window.end, at)
     return read
 
 
@@ -107,12 +115,13 @@ class Readers:
     load: Callable[[List[str]], Dict[str, dict]]
     splits: Callable[[List[str]], Dict[str, list]]
     market: Callable[[], dict]
-    bill: Callable[[Any], Optional[M.BillReturn]] = _no_bill
+    bill: Callable[[Any, Any], Optional[M.BillReturn]] = _no_bill      # (window, the moment judged)
     spy_bill: Callable[..., dict] = MK.spy_vs_bill
     deal_checks: Callable[[], list] = CAND.load_deal_checks
     judge: Optional[Callable[..., dict]] = None
     deals_doc: Optional[dict] = None            # None = the reviewed file (`sepa/short_term/deals_reviewed.json`)
     extra: dict = field(default_factory=dict)
+    holdings: Callable[[str, str, Any], Optional[HD.Answer]] = _no_holdings    # Top 10 badge only (2026-12-26)
 
 
 def default_readers() -> Readers:
@@ -121,7 +130,7 @@ def default_readers() -> Readers:
     from sepa import eligibility as E
     return Readers(sst=lambda now: SB.cached_or_warm(now=now), serve=SB.serve, scan=SB._load_scan,
                    imap=C.load_industry_map, load=B.load, splits=DM.read_splits, market=MK.house_market_state,
-                   bill=_no_bill, judge=E.judge)
+                   bill=_no_bill, judge=E.judge, holdings=HD.reader())
 
 
 # ── small helpers ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -245,13 +254,14 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
     bill, bill_reason = None, None
     if spy.window is not None:
         try:
-            bill = rd.bill(spy.window)
+            bill = rd.bill(spy.window, at)
         except Exception as exc:                                         # noqa: BLE001 — named, never a pass
             bill, bill_reason = None, f"Treasury-bill rate not read: {type(exc).__name__}"
         if bill is not None and (bill.start, bill.end) != (spy.window.start, spy.window.end):
             bill, bill_reason = None, "bill window differs from the momentum window"
+    bill_why = bill.text if bill is not None and bill.blocked else None     # a bill IS loaded, but blocked: its words
     if bill is None or bill.value is None:
-        bill_reason = bill_reason or MK.BILL_NOT_LOADED_TEXT
+        bill_reason = bill_reason or bill_why or MK.BILL_NOT_LOADED_TEXT
     judge = rd.judge
     if judge is None:
         from sepa import eligibility as E
@@ -309,13 +319,34 @@ def heavy(*, session: Optional[date], at: datetime, rd: Readers) -> dict:
             "etf_rows_skipped": etf_rows_skipped, "splits_reason": splits_reason,
             "bill": {"loaded": bill is not None and bill.value is not None, "reason": bill_reason,
                      "value": None if bill is None else bill.value, "as_of": None if bill is None else bill.as_of,
-                     "source": None if bill is None else bill.source},
+                     "source": None if bill is None else bill.source, **_bill_more(bill)},
             "spy": {"mom_12_1": spy.mom_12_1, "ret_12m": spy12, "reason": spy.reason,
                     "window": None if spy.window is None else {"start": spy.window.start.isoformat(),
                                                                "end": spy.window.end.isoformat(),
                                                                "last": spy.window.last.isoformat()}}}
     return {"view": view, "frames": frames_kept, "sessions": sessions, "spy_series": spy, "bill": bill,
-            "funds": fund_rows, "top": top, "retry": splits_failed or top["reason"] is not None}
+            "bill_why": bill_why, "funds": fund_rows, "top": top, "retry": splits_failed or top["reason"] is not None}
+
+
+def _bill_more(bill: Optional[M.BillReturn]) -> dict:
+    """Only when a bill series was read: the block code, its first missing day, and what the number is (a proxy). With
+    no bill loaded the block is exactly the old one."""
+    if bill is None or bill.source is None or (bill.reason is None and bill.label is None):
+        return {}
+    return {"reason_code": bill.reason, "missing_date": bill.missing_date.isoformat() if bill.missing_date else None,
+            "label": bill.label}
+
+
+def _say_why(x: Any, why: Optional[str]) -> Any:
+    """The reply with every "Treasury-bill rate not loaded" sentence replaced by `why`, for a bill that is loaded but
+    blocked. Words only: no gate, state, tag or code changes. No `why` = the same object, untouched."""
+    if why is None:
+        return x
+    if isinstance(x, dict):
+        return {k: _say_why(v, why) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return type(x)(_say_why(v, why) for v in x)
+    return why if x == MK.BILL_NOT_LOADED_TEXT else x
 
 
 def _top_inputs(scan: dict, metas: Mapping, smetas: Mapping, *, sessions, spy, rd: Readers) -> dict:
@@ -569,6 +600,17 @@ def _split_proof(got: Mapping, now: datetime) -> Callable[[str], bool]:
     return proven
 
 
+def _bill_check(got: Mapping) -> Callable[[str], Optional[M.Check]]:
+    """The stock against the board's own bill (`momentum.absolute_check`, the cards' check) over the same window."""
+    hv = got["hv"]
+
+    def check(sym: str) -> Optional[M.Check]:
+        if hv["bill"] is None:
+            return None
+        return M.absolute_check(M.series_momentum(sym, hv["top"]["frames"].get(sym), hv["sessions"]), hv["bill"])
+    return check
+
+
 def _top_watch(got: Mapping, now: datetime) -> dict:
     """The Top 10 block (`top_watch.build`) from the same reads. WATCH ONLY: no card, gate or fold sees it. A failure is
     its own named empty list."""
@@ -578,10 +620,12 @@ def _top_watch(got: Mapping, now: datetime) -> dict:
         if top["reason"]:
             raise RuntimeError(top["reason"])
         reason = got["sst_reason"] or (None if got["sst_state"] == STATE_ERROR else "still building")
-        return TW.build(scan_rows=top["rows"], session=session, sessions=hv["sessions"], spy=hv["spy_series"],
-                        funds=top["funds"], reads=top["reads"], market=market, deal_checks=got["deal_checks"], at=now,
-                        sst_rows=None if got["served"] is None else CAND.sst_rows_by_symbol(got["served"]),
-                        sst_reason=reason, split_proof=_split_proof(got, now))
+        block = TW.build(scan_rows=top["rows"], session=session, sessions=hv["sessions"], spy=hv["spy_series"],
+                         funds=top["funds"], reads=top["reads"], market=market, deal_checks=got["deal_checks"], at=now,
+                         sst_rows=None if got["served"] is None else CAND.sst_rows_by_symbol(got["served"]),
+                         sst_reason=reason, split_proof=_split_proof(got, now), bill_check=_bill_check(got),
+                         holdings=lambda fund, sym: got["rd"].holdings(fund, sym, session))
+        return _say_why(block, hv["bill_why"])
     except Exception as exc:                                             # noqa: BLE001 — named, never sinks the board
         log.warning("antonacci: top 10 not built: %s", _safe(exc))
         return TW.empty(TW.NOT_BUILT.format(why=top["reason"] or type(exc).__name__), session=session, market=market)
@@ -597,9 +641,10 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
     rd, hv, served, market, deal_checks, entry = (got[k] for k in ("rd", "hv", "served", "market", "deal_checks",
                                                                    "entry"))
     sst_state, sst_reason = got["sst_state"], got["sst_reason"]
-    spy_bill = rd.spy_bill(hv["spy_series"], hv["bill"])
-    board = CAND.assemble(hv["view"], served, sst_state=sst_state, sst_reason=sst_reason, market=market,
-                          spy_bill=spy_bill, deal_checks=deal_checks, at=now, industry_filter=industry_filter)
+    spy_bill = _say_why(rd.spy_bill(hv["spy_series"], hv["bill"]), hv["bill_why"])
+    board = _say_why(CAND.assemble(hv["view"], served, sst_state=sst_state, sst_reason=sst_reason, market=market,
+                                   spy_bill=spy_bill, deal_checks=deal_checks, at=now, industry_filter=industry_filter),
+                     hv["bill_why"])
     charts: Dict[str, dict] = {}
     for ind in list(board["industries"]) + list(board.get("industries_unverified_in_trend") or []):
         e = ind["etf"]
