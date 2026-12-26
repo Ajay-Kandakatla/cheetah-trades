@@ -4,14 +4,19 @@
  * mapped to a house industry label. One line per theme (its best fund); the theme's other funds sit behind "+n more".
  * Order and every number are served (backend `fund_ranking`); nothing is ranked or computed here. A tap opens the
  * fund's daily chart, read lazily (useAntFund), in the same chart block the industry rows use. No reply = no section.
+ * 2026-12-26: the ticker opens its SEPA page; the arrow and the theme name open the chart.
  */
 import { useState } from 'react';
 import { AntonacciChart } from './AntonacciCard';
+import { SymbolLink, SymbolText } from './SymbolLink';
 import { useAntFund, type AntLazyChart } from '../hooks/useAntonacci';
 import { ANT_FIT, ANT_FUND_WORDS, ANT_OFF_WORDS, fundGroups, fundLine, type AntFundRow, type AntFunds } from '../lib/antonacci';
 
 const plain = { background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, textAlign: 'left' } as const;
 const small = { ...ANT_FIT, fontSize: '0.74rem', opacity: 0.8 } as const;
+
+/** The chart button of a fund or industry line: `SymbolGo`'s look, at the line's own size, with the arrow and the name in it. */
+export const ANT_CHART_GO = { ...ANT_FIT, flexWrap: 'wrap', gap: '0.3em', color: 'inherit', fontSize: 'inherit', textAlign: 'left' } as const;
 
 /** The body of a row's lazily read chart: loading, error with a retry, the served sentence, or the chart. */
 export function LazyChart({ f, id, error }: { f: AntLazyChart; id: string; error: string }) {
@@ -37,10 +42,14 @@ function Fund({ r, name }: { r: AntFundRow; name?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div data-testid={`ant-fund-${r.symbol}`} style={ANT_FIT}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid={`ant-fund-toggle-${r.symbol}`}
-              style={{ ...ANT_FIT, ...plain, fontSize: '0.8rem' }}>
-        {open ? '▾' : '▸'} {name && <b>{name} · </b>}<span className="mono">{fundLine(r)}</span>
-      </button>
+      <div data-testid={`ant-fund-line-${r.symbol}`} style={{ ...ANT_FIT, fontSize: '0.8rem' }}>
+        <button type="button" aria-expanded={open} aria-label={`${r.symbol} chart`} onClick={() => setOpen((o) => !o)}
+                className="sym-go" data-word="chart" data-testid={`ant-fund-toggle-${r.symbol}`} style={ANT_CHART_GO}>
+          {open ? '▾' : '▸'}{name && <b> {name}</b>}
+        </button>
+        {name ? <b> · </b> : ' '}
+        <span className="mono"><SymbolLink symbol={r.symbol} testid={`ant-fund-link-${r.symbol}`} tap />{fundLine(r).slice(r.symbol.length)}</span>
+      </div>
       {open && <FundChart symbol={r.symbol} />}
     </div>
   );
@@ -66,8 +75,8 @@ export function AntonacciFunds({ funds }: { funds: AntFunds | null }) {
   if (!funds) return null;
   const groups = fundGroups(funds.rows);
   const out = [
-    ...(funds.stale ?? []).map((s) => `${s.symbol}: ${s.reason || s.state || 'not current'}`),
-    ...(funds.not_in_cache ?? []).map((s) => `${s}: no bars on file`),
+    ...(funds.stale ?? []).map((s) => ({ symbol: s.symbol, text: `${s.symbol}: ${s.reason || s.state || 'not current'}` })),
+    ...(funds.not_in_cache ?? []).map((s) => ({ symbol: s, text: `${s}: no bars on file` })),
   ];
   return (
     <section data-testid="ant-funds" style={{ ...ANT_FIT, marginTop: '0.8rem' }}>
@@ -82,7 +91,7 @@ export function AntonacciFunds({ funds }: { funds: AntFunds | null }) {
       {out.length > 0 && (
         <details data-testid="ant-funds-out" style={{ ...ANT_FIT, marginTop: '0.2rem', fontSize: '0.72rem', opacity: 0.8 }}>
           <summary style={{ cursor: 'pointer' }}>{ANT_FUND_WORDS.not_ranked} ({out.length})</summary>
-          <ul style={{ ...ANT_FIT, margin: 0, paddingLeft: '1rem' }}>{out.map((t) => <li key={t} style={ANT_FIT}>{t}</li>)}</ul>
+          <ul style={{ ...ANT_FIT, margin: 0, paddingLeft: '1rem' }}>{out.map((o) => <li key={o.text} style={ANT_FIT}><SymbolText {...o} linkTestid={`ant-fund-link-${o.symbol}`} /></li>)}</ul>
         </details>
       )}
     </section>

@@ -178,8 +178,9 @@ describe('the view — no correction', () => {
       // 2026-12-24 (his ask): a symbol opens the strict list's SEPA detail page, `/sepa/<SYMBOL>`; nothing else does.
       if (href.startsWith('/sepa/')) {
         expect(a.getAttribute('data-testid')).toBe('sst-detail-link');
-        expect(href).toBe(`/sepa/${encodeURIComponent(a.textContent ?? '')}`);
-        expect(href).not.toMatch(/\/sepa\/candidate|[?#]/);
+        // 2026-12-26: plus where he came from, so a new tab's back button returns to this view; no other query.
+        expect(href).toBe(`/sepa/${encodeURIComponent(a.textContent ?? '')}?from=sepa-short-term&from_q=view%3Dshort_term`);
+        expect(href).not.toMatch(/\/sepa\/candidate|#/);
         continue;
       }
       expect(href.startsWith('#') || /^https:\/\/(www|data)\.sec\.gov\//.test(href)).toBe(true);

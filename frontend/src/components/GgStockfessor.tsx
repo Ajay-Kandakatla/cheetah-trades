@@ -20,6 +20,7 @@
  * undefined / null / number / empty string prints nothing). Display only — nothing here orders, filters, gates or pushes.
  * Shadow: nothing rings your phone. UNMEASURED. */
 import { Link } from 'react-router-dom';
+import { SymbolLink } from './SymbolLink';
 import {
   ggHref, GG_SF_TRACK_ROW_KEYS,
   type GgStockfessorBlock, type GgStockfessorQuiet, type GgStockfessorTrack, type GgStockfessorTrackRow,
@@ -83,7 +84,7 @@ function TrackTable({ rows }: { rows: GgStockfessorTrackRow[] }) {
           <tr key={`${i}-${servedText(r.date) ? r.date : ''}-${servedText(r.symbol) ? r.symbol : ''}`}
               data-testid={`gg-sf-track-row-${i}`}>
             {GG_SF_TRACK_ROW_KEYS.map((k) => (
-              <td key={k} data-testid={`gg-sf-track-${k}-${i}`}>{servedText(r[k]) ? r[k] : null}</td>
+              <td key={k} data-testid={`gg-sf-track-${k}-${i}`}>{servedText(r[k]) ? (k === 'symbol' ? <SymbolLink symbol={r[k]!} /> : r[k]) : null}</td>
             ))}
           </tr>
         ))}

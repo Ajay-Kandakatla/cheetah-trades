@@ -335,11 +335,13 @@ describe('🚩 Mode B (👀 Watch layout) — the 5-min default', () => {
       n.querySelectorAll('.ggw-charts').forEach((x) => x.remove());
       return n.textContent;
     });
-    const pager = (c: HTMLElement) => [...c.querySelectorAll('.ggw-pager-sym')].map((e) => e.textContent);
+    const pager = (c: HTMLElement) => [...c.querySelectorAll('.ggw-ptk')].map((e) => e.textContent);   // MOVED 2026-12-26: the chip's words are on its SEPA link
     const a = await mount();
     await modeB();
     const tA = textOf(a.container);
     const pA = pager(a.container);
+    expect(pA.length).toBeGreaterThan(0);
+    expect(pA.every(Boolean)).toBe(true);
     const oA = [...a.container.querySelectorAll('[data-testid^="gg-tile-"]')].map((e) => e.getAttribute('data-testid'));
     a.unmount();
     vi.stubGlobal('localStorage', mem({ 'gg-card-watch': '1', 'ggc.frames': '*' }));

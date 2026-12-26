@@ -16,8 +16,8 @@ import { CARD_LIVE_MS } from '../lib/cardLive';
  * changes a card's state, label, order or the counts line; a stopped card is not in `levels` and prints no live line;
  * no next_read_sec → the cadence interval as before; no bus subscription, no EventSource. */
 
-const busSubscribe = vi.fn(() => () => undefined);
-const busHook = vi.fn();
+const busSubscribe = vi.hoisted(() => vi.fn(() => () => undefined));   // hoisted 2026-12-26: the ticker link loads the bus with the board
+const busHook = vi.hoisted(() => vi.fn());
 vi.mock('../lib/eventBus', async (orig) => ({
   ...(await orig<typeof import('../lib/eventBus')>()), subscribe: busSubscribe, useBusEvent: busHook,
 }));

@@ -43,7 +43,8 @@
  * `trade_text` pill already says it) as pills, the exit words as a line — never on an ended card (served or latched by
  * the live poll), which states its own exit. Never folds or moves a card. */
 import { useMemo, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
+import { ggHref } from '../lib/gajjala';
 import { PatternChart } from './PatternChart';
 import { LukCardChart } from './LukCardChart';
 import { parseLukChart } from '../lib/lukCharts';
@@ -94,7 +95,7 @@ export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLa
         </>
       ) : (
         <div className="luk-row-head">
-          {lukText(t.href) ? <Link to={t.href!} data-testid={`luk-tile-link-${t.symbol}`}>{t.symbol}</Link>
+          {ggHref(t.href) ? <ServedLink href={ggHref(t.href)!} data-testid={`luk-tile-link-${t.symbol}`}>{t.symbol}</ServedLink>
                            : <strong>{t.symbol}</strong>}
           {house}
         </div>

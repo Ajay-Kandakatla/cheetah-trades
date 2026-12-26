@@ -68,9 +68,10 @@
 .ggr-line > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ggr-line > .ggr-more { flex: 0 0 auto; margin-left: auto; }
 /* review 11-22: the minis (the point of the fold) never shrink; the title and the count give up their room first */
-.ggr-line > .ggr-mini { flex: 0 0 auto; }
+.ggr-line > .ggr-mini-wrap { flex: 0 0 auto; font-size: 12px; }
 .ggr-line > .ggr-title, .ggr-line > .ggr-count { flex: 0 100 auto; }
-/* 📅 2026-11-26: a chip's symbol and the phone's mini open the continuous chart — buttons drawn as plain text */
+/* 📅 2026-11-26: the openers of the continuous chart. Since 2026-12-26 the symbol opens SEPA, so the chip's opener is the
+   small "chart" control beside it and the phone's is the gain. */
 .ggr-open, .ggr-mini {
   font: inherit;
   color: inherit;
@@ -83,6 +84,8 @@
 }
 .ggr-open:hover, .ggr-mini:hover { text-decoration: underline; }
 .ggr-mini { font-size: 12px; }
+.sym-go.ggr-open { font-size: 0.68rem; padding: 0 0.3rem; border: 1px solid var(--rule); }
 @media (max-width: 640px) {
+  .ggr-mini { min-height: 40px; }
   .ggr-strip { padding: 4px 6px; font-size: 12px; }
 }

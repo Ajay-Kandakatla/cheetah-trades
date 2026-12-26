@@ -137,6 +137,7 @@ import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTitle, TV_LABEL } from '../lib/tvChart';
 import { PATTERN_CHART_VIEW_W, PatternChart } from './PatternChart';
 import { EmaBlinkDot } from './EmaBlink';
+import { SymbolLink, SymbolText } from './SymbolLink';   // 2026-12-26 (ticker links): the head's symbol opens SEPA; the chart still does not
 import { emaBlinkLine } from '../lib/emaBlink';
 import { tfBarMin } from '../lib/chartMaps';
 import { useGgwVpOf, useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
@@ -366,7 +367,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
       {tags && !compact ? <GgwTagsRow row={row} room={tags.room} study={tags.study} /> : null}
       {tags && !compact ? <GgTapeTags symbol={row.symbol} form="card" testid={`ggw-tt-${row.symbol}`} /> : null}
       <div className="ggw-tile-head">
-        <b className="ggw-sym">{row.symbol}</b>
+        <b className="ggw-sym"><SymbolLink symbol={row.symbol} tap /></b>
         {extra ?? null}
         {/* 🎯 the served A+ chip (spec ggwaplus 2026-11-17) — its text verbatim, hover = the served title. No block → no chip. */}
         {row.aplus ? (
@@ -402,7 +403,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
         {/* ⏳ 2026-11-19 (watchnew2 §3.5): a pending row's words print in the BODY (GgwPendingPanel), never twice. */}
         {row.text && !ggwPendingPanelShown(row) ? (
           <span className={`ggw-line ggw-row-text${row.stale ? ' ggw-warn' : ''}`} data-testid="ggw-row-text">
-            {row.text}
+            <SymbolText symbol={row.symbol} text={row.text} />
           </span>
         ) : null}
         {row.from_session ? <span className="ggw-chip ggw-from" data-testid="ggw-from">{row.from_session}</span> : null}

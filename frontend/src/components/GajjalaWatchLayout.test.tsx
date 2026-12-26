@@ -55,7 +55,9 @@ describe('(a) the Watch board draws the SAME pick + pager DOM', () => {
     expect(screen.getByTestId('ggw-pager-prev').textContent).toBe(GGW_PAGER.prev);
     expect(screen.getByTestId('ggw-pager-next').textContent).toBe(GGW_PAGER.next);
     for (const s of SYMS) {
-      expect(screen.getByTestId(`ggw-pager-${s}`).textContent).toContain(s);
+      // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the words are on the link.
+      expect(screen.getByTestId(`ggw-ptk-${s}`).textContent).toContain(s);
+      expect(screen.getByTestId(`ggw-pager-${s}`).tagName).toBe('BUTTON');
       expect(screen.getByTestId(`ggw-pager-x-${s}`).getAttribute('title')).toBe(`${(fixture as any).remove_label} ${s}`);
     }
     fireEvent.click(screen.getByTestId('ggw-pager-x-OMH'));
@@ -85,7 +87,7 @@ describe('(b) GgwPager without onRemove', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
     expect((screen.getByTestId('ggw-pager-prev') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('ggw-pager-at').textContent).toBe('1 / 2');
-    expect(screen.getByTestId(`ggw-pager-${SYMS[0]}`).textContent).toBe(`🎯 ${SYMS[0]}`);
+    expect(screen.getByTestId(`ggw-ptk-${SYMS[0]}`).textContent).toBe(`🎯 ${SYMS[0]}`);
     expect(screen.getByTestId(`ggw-pager-${SYMS[0]}`).className).toContain('ggw-pager-sym--aplus');
   });
   it('with onRemove → the × per name, its title = removeLabel + SYM, the click passes the name', () => {

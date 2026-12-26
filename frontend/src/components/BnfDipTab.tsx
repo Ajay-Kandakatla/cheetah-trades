@@ -30,6 +30,7 @@
  * The FE types no scan sentence and no number: every word on the line, the hover and the fold is served. */
 import { API } from '../lib/apiBase';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { SymbolLink } from './SymbolLink';
 import { TickerLink } from './TickerLink';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
@@ -563,7 +564,7 @@ export default function BnfDipTab() {
                   <ul>
                     {unread.filter((u) => u.state === s).map((u) => (
                       <li key={`${s}-${u.symbol}`} data-testid={`bd-unread-${s}-${u.symbol}`}>
-                        {u.symbol}{str(u.reason) ? ` — ${u.reason}` : ''}
+                        <SymbolLink symbol={u.symbol} fromLabel="BNF dip" tap />{str(u.reason) ? ` — ${u.reason}` : ''}
                       </li>
                     ))}
                   </ul>

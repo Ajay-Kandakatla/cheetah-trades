@@ -8,10 +8,13 @@
  * /sepa/company-names map. Clicks stop propagation so it composes inside
  * clickable cards/rows without double-firing.
  *
+ * 2026-12-26 (ticker links): a string the detail page cannot open (an index, an option, a blank) prints as text.
+ *
  * For tickers that are ALREADY inside an <a>/<Link> row (no nested
  * interactives), use <TickerName/> alone to add just the tiny label. */
 import { useCompanyNames } from '../hooks/useCompanyNames';
 import { TickerLink } from './TickerLink';
+import { isTickerSymbol } from '../lib/tickerSymbol';
 
 export function TickerName({ symbol, name, width = 28 }: {
   symbol: string; name?: string | null; width?: number;
@@ -53,6 +56,8 @@ export function TickerCell({ symbol, name, onPick, size = '0.9rem', nameWidth = 
                          padding: 0, fontWeight: 800, fontSize: size, textAlign: 'left' }}>
           {sym}
         </button>
+      ) : !isTickerSymbol(sym) ? (
+        <span title={nm || undefined} style={{ fontWeight: 800, fontSize: size }}>{sym}</span>
       ) : (
         <TickerLink ticker={sym} showWatchlist={false} title={nm || sym}
                     style={{ fontWeight: 800, fontSize: size, color: 'inherit', textDecoration: 'none' }}>

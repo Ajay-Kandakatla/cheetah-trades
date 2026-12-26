@@ -9,8 +9,10 @@
   border:1px solid var(--rule, #2a2f3a);border-radius:8px;background:var(--bg-sunken, #0f1115);box-sizing:border-box}
 .ggw-newpot-chip--aplus{border-color:var(--accent, #c2ef50)}
 .ggw-newpot-chip--broke{border-color:var(--warn, #e8a33d)}
-.ggw-newpot-main{font:inherit;color:var(--ink, #e7e7e7);background:none;border:0;cursor:pointer;text-align:left;
-  padding:.25rem .45rem;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere;white-space:normal}
+.ggw-newpot-body{min-width:0;display:flex;flex-direction:column}
+.ggw-newpot-sym{padding:.25rem .45rem 0}
+.ggw-newpot-main{flex:1 1 auto;font:inherit;color:var(--ink, #e7e7e7);background:none;border:0;cursor:pointer;text-align:left;
+  padding:1px .45rem .25rem;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere;white-space:normal}
 .ggw-newpot-sym{font-size:.85rem}
 .ggw-newpot-chip--aplus .ggw-newpot-sym{color:var(--accent, #c2ef50)}
 .ggw-newpot-setup,.ggw-newpot-text{font-size:.72rem;color:var(--text-muted, #8595ad);min-width:0;overflow-wrap:anywhere}

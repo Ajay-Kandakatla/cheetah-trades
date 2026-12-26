@@ -71,6 +71,9 @@ const withRecapHref = (href: unknown, setup: unknown = 'bull_flag') => {
   b.postmarket.recap.rows = b.postmarket.recap.rows.map((r: any) => ({ ...r, setup, href }));
   return b;
 };
+/** 2026-12-26: the recap's symbols link to SEPA; nothing else in it is a link, and no card control is drawn. */
+const sepaOnly = (el: HTMLElement) => [...el.querySelectorAll('a')].every((a) => (a.getAttribute('href') || '') .startsWith(`/sepa/${a.textContent}?from=chart-maps`))
+  && el.querySelector('[data-testid^="gg-recap-card-"]') === null && el.querySelectorAll('a').length > 0;
 const UNSAFE: unknown[] = ['//evil.example/x', 'https://x.example', '', null];
 
 describe('GajjalaBoard ☀️ / 🌙 movers clickable (2026-10-16)', () => {
@@ -141,15 +144,19 @@ describe('GajjalaBoard ☀️ / 🌙 movers clickable (2026-10-16)', () => {
     expect(strong.tagName).toBe('STRONG');
   });
 
-  it('4. 🌙 a recap row with a served href is ONE router link; a click lands on the setup card (sub + focus)', async () => {
+  it('4. 🌙 a recap row: the symbol opens SEPA, the text is the router link; a click lands on the setup card (sub + focus)', async () => {
     serve('postmarket', withRecapHref(PFAI_HREF));
     mount('tab=gajjala&sub=postmarket');
     const row = await screen.findByTestId('gg-recap-row-PFAI-bull_flag');
     const links = within(row).getAllByRole('link');
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe(PFAI_HREF);
-    expect(links[0].textContent).toBe('PFAI 🚩 Bull Flag A+ at 10:25 — broke 4.12, stop 3.95');
-    fireEvent.click(links[0]);
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the row's text link is the second one.
+    expect(links).toHaveLength(2);
+    expect(links[0].textContent).toBe('PFAI');
+    expect(links[0].getAttribute('href')).toMatch(/^\/sepa\/PFAI\?from=chart-maps&/);
+    expect(row.textContent).toBe('PFAI 🚩 Bull Flag A+ at 10:25 — broke 4.12, stop 3.95');
+    expect(links[1]).toBe(screen.getByTestId('gg-recap-card-PFAI-bull_flag'));
+    expect(links[1].getAttribute('href')).toBe(PFAI_HREF);
+    fireEvent.click(links[1]);
     await waitFor(() => expect(new URLSearchParams(loc.search).get('focus')).toBe('PFAI'));
     expect(loc.pathname).toBe('/chart-maps');
     const q = new URLSearchParams(loc.search);
@@ -157,21 +164,20 @@ describe('GajjalaBoard ☀️ / 🌙 movers clickable (2026-10-16)', () => {
     expect(q.get('sub')).toBe('bull_flag');
   });
 
-  it('5. NEGATIVE: the unmodified fixture (older API, no recap href) renders the recap as text — no link', async () => {
+  it('5. NEGATIVE: the unmodified fixture (older API, no recap href) renders the recap with no card link — only the symbol, to SEPA', async () => {
     stubFetch((u) => clone(BOARDS[u.searchParams.get('sub') || 'bull_flag']));
     mount('tab=gajjala&sub=postmarket');
     const recap = await screen.findByTestId('gg-recap');
-    expect(within(recap).queryAllByRole('link')).toHaveLength(0);
+    expect(sepaOnly(recap)).toBe(true);
     const row = screen.getByTestId('gg-recap-row-PFAI-');
     expect(row.textContent).toBe('PFAI 🚩 Bull Flag A+ at 10:25 — broke 4.12, stop 3.95');
   });
 
-  it.each(['https://x', ...UNSAFE])('5b. NEGATIVE: a recap href %j renders text, never a link', async (bad) => {
+  it.each(['https://x', ...UNSAFE])('5b. NEGATIVE: a recap href %j renders text; only the symbol links, to SEPA', async (bad) => {
     serve('postmarket', withRecapHref(bad));
     mount('tab=gajjala&sub=postmarket');
     const recap = await screen.findByTestId('gg-recap');
-    expect(within(recap).queryAllByRole('link')).toHaveLength(0);
-    expect(recap.querySelector('a')).toBeNull();
+    expect(sepaOnly(recap)).toBe(true);
     expect(screen.getByTestId('gg-recap-row-PFAI-bull_flag').textContent)
       .toBe('PFAI 🚩 Bull Flag A+ at 10:25 — broke 4.12, stop 3.95');
   });
@@ -207,7 +213,10 @@ describe('GajjalaBoard ☀️ / 🌙 movers clickable (2026-10-16)', () => {
     stubFetch((u) => clone(BOARDS[u.searchParams.get('sub') || 'bull_flag']));
     const { container } = mount('tab=gajjala&sub=playbook');
     await screen.findByTestId('gg-playbook');
-    const ext = [...container.querySelectorAll('a')];
+    /* MOVED 2026-12-26 (ticker links): the strip's own "best SYM" opens SEPA; it is the one in-app link here. */
+    const app = [...container.querySelectorAll('a.sym-link')];
+    expect(app.map((a) => a.closest('[data-testid="gg-strip-text"]') !== null && a.getAttribute('href')!.startsWith(`/sepa/${a.textContent}?`))).toEqual([true]);
+    const ext = [...container.querySelectorAll('a')].filter((a) => !app.includes(a));
     expect(ext.length).toBeGreaterThan(0);
     for (const a of ext) {
       expect(a.getAttribute('target')).toBe('_blank');

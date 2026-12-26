@@ -31,6 +31,8 @@ async function readSource(rel: string): Promise<string> {
 }
 const q = (c: HTMLElement, id: string) => c.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 const card = (c: HTMLElement, s: string) => q(c, `ggw-eodpot-card-${s}`);
+// MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the tap is on the button inside the card.
+const go = (c: HTMLElement, s: string) => q(c, `ggw-eodpot-go-${s}`);
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -48,7 +50,8 @@ describe('GgwEodPotStrip', () => {
     expect(cards.map((e) => e.getAttribute('data-testid'))).toEqual(
       ['ggw-eodpot-card-LVWR', 'ggw-eodpot-card-BFRG', 'ggw-eodpot-card-VRAX']);
     for (const e of cards) {
-      expect(e.tagName).toBe('BUTTON');
+      expect(e.tagName).toBe('SPAN');
+      expect(e.querySelectorAll('button')).toHaveLength(1);
       expect(e.getAttribute('role')).toBe('listitem');
     }
     const lv = card(c, 'LVWR')!;
@@ -65,16 +68,16 @@ describe('GgwEodPotStrip', () => {
   });
   it('a seated tap → onFocus(the ROW symbol) by fold equality (BRK.B == BRK-B); never onOpen', () => {
     const { c, on } = mount(block([item('BRK.B')]), [{ symbol: 'H1' }, { symbol: 'BRK-B' }]);
-    fireEvent.click(card(c, 'BRK.B')!);
+    fireEvent.click(go(c, 'BRK.B')!);
     expect(on.focus).toHaveBeenCalledTimes(1);
     expect(on.focus).toHaveBeenCalledWith('BRK-B');
     expect(on.open).not.toHaveBeenCalled();
   });
   it('an unseated tap → onOpen(served url); NEGATIVE an unseated card with no url does nothing', () => {
     const { c, on } = mount(block([item('VRAX'), item('NOURL', { url: null })]), [{ symbol: 'H1' }]);
-    fireEvent.click(card(c, 'VRAX')!);
+    fireEvent.click(go(c, 'VRAX')!);
     expect(on.open).toHaveBeenCalledWith('/served/card/VRAX');
-    fireEvent.click(card(c, 'NOURL')!);
+    fireEvent.click(go(c, 'NOURL')!);
     expect(on.open).toHaveBeenCalledTimes(1);
     expect(on.focus).not.toHaveBeenCalled();
   });
@@ -85,8 +88,8 @@ describe('GgwEodPotStrip', () => {
     expect(c.querySelectorAll('button')).toHaveLength(2);                            // the two cards, nothing else
     expect(c.querySelector('[data-testid^="ggw-eodpot-seen"], .ggw-newpot-seen')).toBeNull();
     expect(c.textContent).not.toContain('✓');
-    fireEvent.click(card(c, 'LVWR')!);
-    fireEvent.click(card(c, 'VRAX')!);
+    fireEvent.click(go(c, 'LVWR')!);
+    fireEvent.click(go(c, 'VRAX')!);
     expect(f).not.toHaveBeenCalled();
     expect(card(c, 'LVWR')).not.toBeNull();                                          // a tap hides nothing
     expect(card(c, 'VRAX')).not.toBeNull();

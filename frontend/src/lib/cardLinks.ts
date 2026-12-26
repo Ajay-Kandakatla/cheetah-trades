@@ -12,6 +12,12 @@ export const SEPA_LINK_LABEL = 'SEPA page';
 
 export const sepaLinkTitle = (sym: string): string => `Open ${sym} on the SEPA page`;
 
+/** The control that still goes to a card, now that the ticker beside it opens SEPA (2026-12-26). */
+export const showCardTitle = (sym: string): string => `Show the ${sym} card`;
+
+/** What "← Back to …" says on the detail page for a ticker opened from the 👀 Watch List. */
+export const WATCH_LIST_LABEL = 'Watch List';
+
 export const sepaLinkTestId = (sym: string): string => `cm-sepa-link-${sym}`;
 
 /** The card body's title / aria-label when it opens the ⤢ view. Since 2026-11-28 ⤢ opens on the 5-minute chart and the

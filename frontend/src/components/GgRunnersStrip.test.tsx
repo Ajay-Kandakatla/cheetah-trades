@@ -191,7 +191,8 @@ describe('📱 strip — phone (usePhone, the Watch media query)', () => {
     const s = await screen.findByTestId('ggr-strip');
     expect(s.querySelector('.ggr-line')).not.toBeNull();
     expect(miniSyms()).toEqual(['MEDS', 'MSS', 'CIGL']);
-    expect(screen.getByTestId('ggr-mini-MEDS').textContent).toBe('MEDS +165%');
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the symbol left the button.
+    expect(screen.getByTestId('ggr-mini-MEDS').parentElement!.textContent).toBe('MEDS +165%');
     expect(chipSyms()).toEqual([]);
     expect(screen.queryAllByTestId(/^ggw-card-btn-/)).toEqual([]);
     expect(screen.queryByText('☀️ intraday')).toBeNull();
@@ -302,12 +303,15 @@ describe('📅 strip — NEGATIVES', () => {
 /* 📅 2026-11-26 — Ajay: "I want you to have continous charts for previous day runners … I wanna able to horizontal scroll
  * tp check continuity like he does". A chip's symbol and the phone's mini open the chart with the whole served list. */
 describe('📅 strip — the continuous-chart openers (2026-11-26)', () => {
-  it('desktop, folded: a click on a chip symbol → openGgRunChart(sym, every served row in served order)', async () => {
+  it('desktop, folded: a click on a chip\'s chart control → openGgRunChart(sym, every served row in served order)', async () => {
     await mount();
     const b = await screen.findByTestId('ggr-open-MEDS');
     expect(b.tagName).toBe('BUTTON');
     expect(b.getAttribute('type')).toBe('button');
-    expect(b.textContent).toBe('MEDS');
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the opener is the control beside the symbol.
+    expect(b.textContent).toBe('');
+    expect(b.getAttribute('data-word')).toBe('chart');
+    expect(b.previousElementSibling!.textContent).toBe('MEDS');
     expect(b.getAttribute('title')).toBe(ggrcOpenTitle('MEDS'));
     expect(b.getAttribute('aria-label')).toBe(ggrcOpenTitle('MEDS'));
     expect(chipSyms()).toEqual(SYMS.slice(0, 8));
@@ -323,22 +327,24 @@ describe('📅 strip — the continuous-chart openers (2026-11-26)', () => {
     expect(RC.open).toHaveBeenCalledWith('CHSN', SYMS);
   });
 
-  it('the chip keeps its own served title, its run text and the ➕; the opener holds only the symbol', async () => {
+  it('the chip keeps its own served title, its run text and the ➕; the symbol sits outside the opener', async () => {
     await mount();
     const c = await screen.findByTestId('ggr-chip-MEDS');
     expect(c).toHaveAttribute('title', 'title MEDS');
-    expect(within(c).getByTestId('ggr-open-MEDS').querySelector('b')!.textContent).toBe('MEDS');
+    expect(c.querySelector('b')!.textContent).toBe('MEDS');
+    expect(within(c).getByTestId('ggr-open-MEDS').contains(c.querySelector('b'))).toBe(false);
     expect(within(c).getByTestId('ggw-card-btn-MEDS')).toBeInTheDocument();
     expect(within(c).getByTestId('ggr-open-MEDS').contains(within(c).getByTestId('ggw-card-btn-MEDS'))).toBe(false);
   });
 
-  it('phone, folded: a mini is a button, its text still exactly "MEDS +165%", a click opens', async () => {
+  it('phone, folded: a mini still reads exactly "MEDS +165%", its gain is the button, a click opens', async () => {
     phone = true;
     await mount();
     const m = await screen.findByTestId('ggr-mini-MEDS');
     expect(m.tagName).toBe('BUTTON');
     expect(m.getAttribute('type')).toBe('button');
-    expect(m.textContent).toBe('MEDS +165%');
+    expect(m.textContent).toBe('+165%');
+    expect(m.parentElement!.textContent).toBe('MEDS +165%');
     expect(m.className).toBe('ggr-mini');
     fireEvent.click(m);
     expect(RC.open).toHaveBeenCalledWith('MEDS', SYMS);

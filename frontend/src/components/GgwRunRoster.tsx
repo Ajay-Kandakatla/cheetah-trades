@@ -4,8 +4,8 @@
  * Ajay 2026-11-26: "Ok then add them to our watch list and track them please.. I know he tracks them for two weeks
  * sometimes.. before he discards them.. Can you do that please" · "Make it 30% please after A+".
  *
- * One line per seated runner, in the SERVED order (🚫 last as served): the ticker (opens the existing continuous 📅 chart
- * with every roster name as its ‹ › list), the served day chip, the served seat chip (hover = its served title), the
+ * One line per seated runner, in the SERVED order (🚫 last as served): the ticker (its SEPA page, 2026-12-26), a small
+ * control that opens the existing continuous 📅 chart (every roster name is its ‹ › list), the served day chip, the served seat chip (hover = its served title), the
  * served 🚫 word, the served "on your Watch" words OR the shared ➕ button, a 🧾 toggle (that ticker's record, fetched
  * when opened) and the roster's OWN × on EVERY row (title = the served `remove_title`).
  * TWO ×, TWO LISTS [fixed: C4]: this × is lib/ggwRunRoster.useGgwRunSeatRemove → DELETE ggwRunSeatPath(sym) only; the row
@@ -19,9 +19,9 @@
  * 🧘 2026-11-27 (spec gglike §3.9, WP fe-watch) — Ajay: "Continue to track the runners … I want to make sure we are finding
  * similar setups to Gajjala". A row with a served `gg_like` prints its chip (a span, GgLikeChip) right after the seat chip
  * — no filter on the roster; the record's served 🧘 counts line prints ONLY inside the ⓘ fold. */
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent, type ReactNode } from 'react';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
-import { openGgRunChart, ggrcOpenTitle } from '../lib/ggRunChart';
+import { openGgRunChart } from '../lib/ggRunChart';
 import { ggrMoreText } from '../lib/ggRunners';
 import {
   GGW_RUNROSTER, ggwRunHistoryTitle, readGgwRunRosterOpen, saveGgwRunRosterOpen, useGgwRunSeatRemove, useGgwRunTrack,
@@ -29,11 +29,20 @@ import {
 } from '../lib/ggwRunRoster';
 import { GgWatchButton } from './GgWatchButton';
 import { GgLikeChip } from './GgLike';
+import { SymbolGo, SymbolLink, SymbolText } from './SymbolLink';
 import '../styles/ggwRunRoster.css';
 
-/** A served table in its own sideways scroll box (430 px: never wider than the viewport). Empty → nothing. */
-export function GgwRunTableView({ table, testid }: { table: GgwRunTable; testid: string }) {
+/** The served head of the record table's ticker column (runtrack.CLOSED_HEADS; "Name" on an older API) — matched, never
+ *  printed: the parser hands this file the served labels, not their keys. */
+const TICKER_HEADS: ReadonlyArray<string> = ['Ticker', 'Name'];
+
+/** A served table in its own sideways scroll box (430 px: never wider than the viewport). Empty → nothing. `tickerHeads` =
+ *  the served heads whose cells are tickers and link; absent, or not served → every cell is text. */
+export function GgwRunTableView({ table, testid, tickerHeads }: {
+  table: GgwRunTable; testid: string; tickerHeads?: ReadonlyArray<string>;
+}) {
   if (!table.rows.length) return null;
+  const isTicker = (j: number) => !!tickerHeads?.includes(table.heads[j]);
   return (
     <div className="ggw-rr-scroll" data-testid={`${testid}-scroll`}>
       <table className="ggw-rr-table" data-testid={testid}>
@@ -42,7 +51,7 @@ export function GgwRunTableView({ table, testid }: { table: GgwRunTable; testid:
         ) : null}
         <tbody>
           {table.rows.map((r, i) => (
-            <tr key={`r${i}`}>{r.map((c, j) => <td key={`c${j}`}>{c}</td>)}</tr>
+            <tr key={`r${i}`}>{r.map((c, j) => <td key={`c${j}`}>{isTicker(j) ? <SymbolLink symbol={c} /> : c}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -50,7 +59,7 @@ export function GgwRunTableView({ table, testid }: { table: GgwRunTable; testid:
   );
 }
 
-const line = (cls: string, t: string | null, testid?: string) =>
+const line = (cls: string, t: ReactNode, testid?: string) =>
   (t ? <p className={`ggw-line ${cls}`} data-testid={testid ?? cls}>{t}</p> : null);
 
 /** ⓘ the record of every run — read only while the fold is open. */
@@ -66,7 +75,7 @@ function TrackAll({ open }: { open: boolean }) {
       {line('ggw-rr-track-gglike', d.gg_like_text)}
       {line('ggw-rr-track-note', d.note)}
       {line('ggw-rr-track-asof', d.asof_text)}
-      <GgwRunTableView table={d.table} testid="ggw-rr-track-table" />
+      <GgwRunTableView table={d.table} testid="ggw-rr-track-table" tickerHeads={TICKER_HEADS} />
       {line('ggw-rr-track-shown', d.shown_text)}
     </div>
   );
@@ -82,7 +91,7 @@ function TrackSymbol({ row }: { row: GgwRunRosterRow }) {
       {line('ggw-rr-seat-title', row.seat_title, `ggw-rr-seat-title-${sym}`)}
       {d ? (
         <>
-          {line('ggw-rr-hist-title', d.title)}
+          {line('ggw-rr-hist-title', d.title && <SymbolText symbol={sym} text={d.title} />)}
           {line('ggw-rr-hist-text', d.text)}
           {d.docs.map((doc, i) => (
             <div key={`${doc.run_day ?? ''}-${i}`} className="ggw-rr-doc" data-testid={`ggw-rr-doc-${sym}`}>
@@ -107,8 +116,8 @@ function Row({ row, syms, onRemove }: {
   const histTitle = ggwRunHistoryTitle(sym);
   return (
     <li className="ggw-rr-row" data-testid={`ggw-rr-row-${sym}`} data-rule={row.rule ?? undefined}>
-      <button type="button" className="ggw-rr-sym" data-testid={`ggw-rr-sym-${sym}`} title={ggrcOpenTitle(sym)}
-              onClick={() => openGgRunChart(sym, syms)}>{sym}</button>
+      <b className="ggw-rr-sym"><SymbolLink symbol={sym} tap /></b>
+      <SymbolGo symbol={sym} kind="chart" testid={`ggw-rr-sym-${sym}`} onClick={() => openGgRunChart(sym, syms)} />
       {row.day_text ? <span className="ggw-chip ggw-rr-day" data-testid={`ggw-rr-day-${sym}`}>{row.day_text}</span> : null}
       {row.seat_text ? (
         <span className="ggw-chip ggw-rr-seat" data-testid={`ggw-rr-seat-${sym}`} title={row.seat_title ?? undefined}>
@@ -182,7 +191,7 @@ export default function GgwRunRoster({ block, phone, onChanged }: {
       {line('ggw-rr-hint', block.hint)}
       {block.not_seated.map((n, i) => (
         <p key={`${n.symbol ?? ''}-${n.session ?? ''}-${i}`} className="ggw-line ggw-rr-not-seated"
-           data-testid="ggw-rr-not-seated">{n.text}</p>
+           data-testid="ggw-rr-not-seated"><SymbolText symbol={n.symbol ?? ''} text={n.text} /></p>
       ))}
       <TrackAll open={info} />
     </details>

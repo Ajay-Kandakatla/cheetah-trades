@@ -5,12 +5,12 @@
  *
  * Everything is SERVED by backend chart_maps/gajjala/pot_all.block: one row per served row in the SERVED order (the FE
  * never sorts), the row's `text` verbatim, its ✅ / "listed · no 🧠 alert" / read-at chips, the 📌 / 🎪 / 🚫 tags, the
- * more / fault lines. A row links to its source card only when the server sent an href (ggHref-guarded); null / unsafe →
- * plain text. GgPotAll is the visible list (under the 🧠 cards, above 📈 Track); GgPotAllNotes carries the title, the
+ * more / fault lines. The symbol opens its SEPA page (2026-12-26); the rest of the row links to its source
+ * card only when the server sent an href (ggHref-guarded), null / unsafe → plain text. GgPotAll is the visible list (under the 🧠 cards, above 📈 Track); GgPotAllNotes carries the title, the
  * order, the rule and the as-of words and is mounted ONLY inside the 🧠 sub's ⓘ fold (no visible stamp — the board's own
  * gg-stale / gg-warming lines stay the visible ones). This file types no word. Display only — no rule, gate, count or
  * push changes; UNMEASURED. */
-import { Link } from 'react-router-dom';
+import { SymbolText } from './SymbolLink';
 import { GgTraderChip, servedChip } from './GgTraderChip';
 import { ggHref, type GgPotAllBlock, type GgPotAllRow } from '../lib/gajjala';
 import { withSource } from '../lib/navSource';
@@ -35,10 +35,11 @@ function PotAllRow({ row, search, back }: { row: GgPotAllRow; search: string; ba
   return (
     <li className="gg-potall-row" data-testid={`gg-potall-row-${id}`} data-tier={servedText(row.tier) ? row.tier : undefined}
         title={servedText(row.state_label) ? row.state_label : undefined}>
-      {href ? (
-        <Link to={withSource(href, 'chart-maps', search)} state={{ from: back, label: 'Chart Maps' }}
-              className="gg-potall-text" data-testid={`gg-potall-link-${id}`}>{row.text}</Link>
-      ) : <span className="gg-potall-text" data-testid={`gg-potall-plain-${id}`}>{row.text}</span>}
+      <span className="gg-potall-text" data-testid={href ? undefined : `gg-potall-plain-${id}`}>
+        <SymbolText symbol={row.symbol} text={row.text} card={href ? {
+          to: withSource(href, 'chart-maps', search), state: { from: back, label: 'Chart Maps' }, testid: `gg-potall-link-${id}`,
+        } : undefined} />
+      </span>
       {servedText(row.broke_text) ? (
         <span className="cm-badge gg-potall-broke" data-testid={`gg-potall-broke-${id}`}>{row.broke_text}</span>
       ) : null}

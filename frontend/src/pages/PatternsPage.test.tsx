@@ -183,7 +183,7 @@ describe('🎯 Verdict for every name — the enterable cut (M3)', () => {
       .find((el) => (el.getAttribute('title') || '').includes('verdict sweep'))!;
     expect(line.textContent).toMatch(/2 hidden \(1 no band · 1 not at band\)/);
     expect(screen.queryByText('BLK')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'NOPAT' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'NOPAT' })).not.toBeInTheDocument();
   });
 
   it('keeps WATCH with its served reason and keeps a name with no read, counted apart', async () => {
@@ -245,7 +245,7 @@ describe('🎯 Verdict for every name — the enterable cut (M3)', () => {
     expect(await screen.findByText('BLK')).toBeInTheDocument();
     expect(screen.getByText('WCH')).toBeInTheDocument();
     expect(screen.getByText('UNREAD')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'NOPAT' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'NOPAT' })).toHaveAttribute('href', '/sepa/NOPAT');   // 2026-12-26: a real link
     expect(verdictLine(container)).toBeUndefined();
   });
 

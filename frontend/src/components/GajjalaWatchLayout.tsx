@@ -17,8 +17,12 @@
  * 👀 2026-11-27 (spec watch5m §3.6, WP tile) — Ajay: "So I can look at 5 mins charts like 6 in one go...". GgwLayoutPick
  * gains opt-in `options` (the picks drawn; absent → GGW_LAYOUT_ORDER), `disabled` (picks drawn greyed, never removed, so
  * the head's width never follows the offer) + `disabledTitle`, and `layout: null` (no pick lit). Absent → the card grid's
- * and the Watch's 1 · 2 · 4 · 9 byte-identical. docs/gajjala/watch_5m_grid_2026_11_27.md. */
+ * and the Watch's 1 · 2 · 4 · 9 byte-identical. docs/gajjala/watch_5m_grid_2026_11_27.md.
+ *
+ * 2026-12-26 (ticker links) — Ajay: "Whenever I see a ticker I need it to go to our details or ticker on SEPA please IN all
+ * these tabs." A pager chip's name opens its SEPA page; the toggle / scroll it did before is the small button beside it. */
 import { useEffect, useState, type RefObject } from 'react';
+import { SymbolGo, SymbolLink } from './SymbolLink';
 import {
   GGW_LAYOUT_ORDER, GGW_PAGER, ggwFitRowHeight, type GgwLayout, type GgwRowAplus, type GgwRowAuto, type GgwSection,
 } from '../lib/gajjalaWatch';
@@ -86,7 +90,7 @@ export function GgwLayoutPick<T extends number = GgwLayout>({
   );
 }
 
-/** ◀ the tickers (each a toggle, × = remove when `onRemove` is given) ▶ and the "page / pages" stamp. */
+/** ◀ the tickers (each a SEPA link with its own toggle, × = remove when `onRemove` is given) ▶ and the "page / pages" stamp. */
 export function GgwPager({
   rows, onPage, paged, cur, pages, usePick, busy, removeLabel, onToggle, onPrev, onNext, onRemove, testidPrefix = 'ggw-pager',
   groups,
@@ -118,16 +122,16 @@ export function GgwPager({
         const rm = r.auto?.remove_title ?? (removeLabel ? `${removeLabel} ${r.symbol}` : r.symbol);
         const sec = startAt ? startAt.get(i) ?? null : null;
         const label = startAt ? [r.aplus?.tag, r.symbol] : [r.aplus?.tag, r.auto?.tag, r.symbol];
+        const lit = `${r.aplus ? ' ggw-pager-sym--aplus' : ''}${onPage(i) ? ' is-on' : ''}`;
         const item = (
           <span key={r.symbol} className={`ggw-pager-item${r.auto ? ' ggw-pager-item--auto' : ''}${onPage(i) ? ' is-on' : ''}`}>
             {/* 🎯 a name a Gajjala board reads A+ this session: the served tag first + the --aplus outline. */}
-            <button type="button"
-                    className={`ggw-btn ggw-pager-sym${r.aplus ? ' ggw-pager-sym--aplus' : ''}${onPage(i) ? ' is-on' : ''}`}
-                    aria-pressed={onPage(i)} data-testid={`${testidPrefix}-${r.symbol}`}
-                    title={r.aplus?.title ?? undefined}
-                    onClick={() => onToggle(r.symbol)}>
-              {label.filter(Boolean).join(' ')}
-            </button>
+            <span className={`ggw-ptk${lit}`} data-testid={`ggw-ptk-${r.symbol}`} title={r.aplus?.title ?? undefined}>
+              <SymbolLink symbol={r.symbol} tap>{label.filter(Boolean).join(' ')}</SymbolLink>
+            </span>
+            <SymbolGo symbol={r.symbol} kind="show" className={`ggw-btn ggw-pager-sym${lit}`} aria-pressed={onPage(i)}
+                      testid={`${testidPrefix}-${r.symbol}`} title={r.aplus?.title ?? undefined}
+                      onClick={() => onToggle(r.symbol)} />
             {onRemove ? (
               <button type="button" className="ggw-btn ggw-pager-x" title={rm} aria-label={rm} disabled={busy}
                       data-testid={`${testidPrefix}-x-${r.symbol}`} onClick={() => onRemove(r.symbol)}>

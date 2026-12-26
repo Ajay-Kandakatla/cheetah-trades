@@ -16,7 +16,9 @@ import { Frame, usePhone } from './GajjalaWatchTile';
 import { LukCardChart } from './LukCardChart';
 import { SST_CHART_VIEW, SstRuleChart } from './SstRuleChart';
 import { LazyChart } from './AntonacciFunds';
+import { SymbolFromLabel } from './SymbolLink';
 import { useAntStock } from '../hooks/useAntonacci';
+import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { CARD_CHART_PRELOAD_MARGIN, useInView } from '../hooks/useInView';
 import { parseGgc } from '../lib/gajjalaCardView';
 import { lukChartTile, type LukTile } from '../lib/luk';
@@ -218,7 +220,9 @@ export const CommonWatchChart = memo(function CommonWatchChart({ chart, symbol, 
   else body = <p className="cw-note">{CW_WORDS.chartNone}</p>;
   return (
     <div className="cw-chart" ref={ref} data-testid={`cw-chart-${symbol}`} data-kind={chart?.kind}>
-      <Boundary stamp={`${chart?.url ?? ''}|${stamp}`}>{body}</Boundary>
+      <Boundary stamp={`${chart?.url ?? ''}|${stamp}`}>
+        <SymbolFromLabel.Provider value={WATCH_LIST_LABEL}>{body}</SymbolFromLabel.Provider>
+      </Boundary>
     </div>
   );
 }, (a, b) => a.symbol === b.symbol && a.stamp === b.stamp && a.state === b.state && a.chart?.url === b.chart?.url && a.chart?.kind === b.chart?.kind

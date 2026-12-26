@@ -278,7 +278,7 @@ describe('watch only', () => {
     expect(code).not.toMatch(/fetch\(|useAntonacci|\/api\/|placeOrder|subscribe|pushKind|watchlist|gajjala/i);
     expect(SRC).not.toMatch(/bounce/i);
     const imports = Array.from(code.matchAll(/from '([^']+)'/g)).map((m) => m[1]);
-    expect(imports).toEqual(['react', './BrokenTrendSection', '../lib/antonacci']);
+    expect(imports).toEqual(['react', './BrokenTrendSection', './SymbolLink', '../lib/antonacci']);
   });
   it('N: the only buttons are the row toggles', () => {
     mount(reply(THREE));

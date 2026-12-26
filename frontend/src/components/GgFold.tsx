@@ -16,7 +16,7 @@
  * Key resolution [fixed: C5]: both hooks are called unconditionally, first lines of the body — never useContext in a
  * ternary. This file types one word, GG_FOLD_TITLE; every other printed string is served. */
 import { createContext, useContext, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref } from '../lib/gajjala';
 import { useGgFold, type GgFoldState } from '../lib/ggFold';
 import { trackFeature } from '../lib/usageTracker';
@@ -100,7 +100,7 @@ export function GgSubState({ lines }: { lines: GgSubStateLine[] }) {
         const href = l.kind === 'chartless' ? ggHref(l.href) : null;
         return (
           <p key={`${l.kind}-${key}-${i}`} className={KIND_CLASS[l.kind]} data-testid={lineTestid(l, key)}>
-            {href ? <Link to={href}>{l.text}</Link> : l.text}
+            {href ? <ServedLink href={href}>{l.text}</ServedLink> : l.text}
           </p>
         );
       })}

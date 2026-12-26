@@ -176,7 +176,7 @@ describe('the page', () => {
     const slot = screen.getByTestId('cw-slot-gajjala');
     expect(slot.textContent).toContain('trigger 4.20 · stop 4.02');
     expect(within(strip).queryByTestId('chart-AAAA')).toBeNull();
-    fireEvent.click(slot);
+    fireEvent.click(screen.getByTestId('cw-go-gajjala'));
     expect(document.activeElement).toBe(card('gajjala-AAAA'));
     expect(screen.getByTestId('cw-slot-luk').textContent).toContain('No qualified setup: 1 needs a deal check');
     expect(screen.getByTestId('cw-list-only').textContent).toBe('List only: Stock Fessor');
@@ -306,7 +306,7 @@ describe('Cards / Rows', () => {
     expect(screen.queryByTestId('chart-AAAA')).toBeNull();
     expect(screen.getByRole('button', { name: 'Rows' }).getAttribute('aria-pressed')).toBe('true');
     expect([...kept.entries()]).toEqual([['cw.view', 'rows']]);
-    fireEvent.click(screen.getByTestId('cw-slot-gajjala'));
+    fireEvent.click(screen.getByTestId('cw-go-gajjala'));
     expect(document.activeElement).toBe(screen.getByTestId('cw-row-gajjala-AAAA'));
     first.unmount();
     await open();

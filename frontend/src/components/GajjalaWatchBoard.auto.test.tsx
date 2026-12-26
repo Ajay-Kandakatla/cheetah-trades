@@ -166,13 +166,14 @@ describe('🤖 the board', { timeout: 20000 }, () => {
     const c = await mount();
     for (const s of AUTO) {
       const b = screen.getByTestId(`ggw-pager-${s}`);
-      expect(b.textContent).toBe(`🤖 ${s}`);
+      // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the words are on the SEPA link.
+      expect(screen.getByTestId(`ggw-ptk-${s}`).textContent).toBe(`🤖 ${s}`);
       expect(b.parentElement!.classList.contains('ggw-pager-item--auto')).toBe(true);
       expect(screen.getByTestId(`ggw-pager-x-${s}`).getAttribute('title')).toBe(autoRow(s).auto.remove_title);
     }
     for (const s of MANUAL) {
       const b = screen.getByTestId(`ggw-pager-${s}`);
-      expect(b.textContent).toBe(s);
+      expect(screen.getByTestId(`ggw-ptk-${s}`).textContent).toBe(s);
       expect(b.parentElement!.classList.contains('ggw-pager-item--auto')).toBe(false);
     }
     expect(c.querySelectorAll('.ggw-pager-item--auto')).toHaveLength(18);

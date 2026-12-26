@@ -3,6 +3,7 @@
  * The served `strip` block: 🧭 the QQQ / IWM state words (market_state — a state word, never a gate), then the
  * served push / record / external / cost / latency lines. FOLDED by default (`<details>` closed unless the server
  * serves `folded: false`). Every word on it is SERVED; this file types none. */
+import { SymbolText } from './SymbolLink';
 import { lukText, type LukStrip as LukStripBlock } from '../lib/luk';
 
 export function LukStrip({ strip }: { strip?: LukStripBlock | null }) {
@@ -22,8 +23,8 @@ export function LukStrip({ strip }: { strip?: LukStripBlock | null }) {
         <ul className="luk-market" data-testid="luk-market">
           {ms.rows.map((r) => (
             <li key={r.symbol} data-testid={`luk-market-${r.symbol}`}>
-              <span className="luk-market-text">{r.text}</span>
-              {lukText(r.dist_text) ? <span className="luk-muted"> {r.dist_text}</span> : null}
+              <span className="luk-market-text"><SymbolText symbol={r.symbol} text={r.text} /></span>
+              {lukText(r.dist_text) ? <span className="luk-muted"> <SymbolText symbol={r.symbol} text={r.dist_text!} /></span> : null}
             </li>
           ))}
         </ul>

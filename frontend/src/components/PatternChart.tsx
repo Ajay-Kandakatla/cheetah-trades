@@ -29,6 +29,7 @@ import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTfFromHref, tvTitle, TV_LABEL } from '../lib/tvChart';
 import { openViewTestId, openViewTitle, SEPA_LINK_LABEL, sepaLinkTestId, sepaLinkTitle } from '../lib/cardLinks';
 import { SignalWatchButton } from './SignalWatchButton';
+import { SymbolLink } from './SymbolLink';
 import { GgWatchButton } from './GgWatchButton';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
@@ -1535,7 +1536,7 @@ export const PatternChart = memo(function PatternChart(
       <>
         <div className="cm-tile-head">
           <div className="cm-tile-id">
-            <b>{tile.symbol}</b>
+            <b>{onOpenView ? <SymbolLink symbol={tile.symbol} /> : tile.symbol}</b>
             {/* 🔀 9/21 EMA cross blinker (Ajay 2026-11-15: "On All of the charts and also the tabs I need a new blinker
                 to show me EMA uptrends 9 crossing over 21 EMA please.."): the SERVED block's dot, INLINE right after
                 the symbol — a flex child of the wrapping head, never absolute, never over the svg (C9). The chartOnly

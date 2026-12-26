@@ -126,12 +126,22 @@ describe('👀 tiles', () => {
     // NEGATIVE: a fresh row's as-of carries no ⚠️
     expect(container.querySelector('[data-testid="ggw-tile-OMH"] [data-testid="ggw-asof"]')!.textContent).toBe('10:30');
   });
-  it('NEGATIVE: no <a> whose href starts /sepa/ anywhere; the Yahoo ↗ once per tile', async () => {
+  // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): only the
+  // symbol links (one per tile head, one per name chip); the chart itself still does not (his 11-15 "Not the SEPA").
+  it('each tile head and each name chip is ONE /sepa/SYM link and nothing else is; NEGATIVE: no link in a chart; Yahoo ↗ once', async () => {
     stubFetch(() => clone(fixture));
     const { container } = await mount();
-    expect(container.querySelectorAll('a[href^="/sepa/"]')).toHaveLength(0);
-    expect(container.querySelectorAll('a')).toHaveLength(0);
+    const syms = (fixture as any).rows.map((r: any) => r.symbol);
+    const links = Array.from(container.querySelectorAll('a'));
+    const said = (fixture as any).rows.filter((r: any) => (r.text || '').split(/[^A-Z0-9.-]+/).includes(r.symbol));   // a served line that names its own ticker
+    expect(said.map((r: any) => r.symbol)).toEqual(['XYZQ']);
+    expect(links).toHaveLength(2 * syms.length + 1);
+    for (const a of links) expect(a.getAttribute('href')).toMatch(new RegExp(`^/sepa/${a.textContent}\\?from=chart-maps&from_q=`));
+    expect(container.querySelector('figure a, svg a, a svg')).toBeNull();
+    for (const s of syms) expect(container.querySelectorAll(`[data-testid="ggw-ptk-${s}"] a`)).toHaveLength(1);
     for (const t of Array.from(container.querySelectorAll('.ggw-tile'))) {
+      expect(t.querySelectorAll('a')).toHaveLength(t.querySelector('[data-testid="ggw-row-text"] a') ? 2 : 1);
+      expect(t.querySelector('b.ggw-sym > a')).not.toBeNull();
       expect(t.querySelectorAll('button.ggw-yahoo')).toHaveLength(1);
     }
   });

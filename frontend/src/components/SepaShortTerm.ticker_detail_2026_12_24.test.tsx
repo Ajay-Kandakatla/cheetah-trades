@@ -60,6 +60,8 @@ async function mount() {
   await flush();
   await screen.findByTestId('sst-row-SST-MO-CUZ');
 }
+/** 2026-12-26: the way back rides in the URL too, so a link opened in a new tab returns here. */
+const SRC = '?from=sepa-short-term&from_q=view%3Dshort_term';
 const link = (row: HTMLElement) => within(row).getByTestId('sst-detail-link');
 
 describe('the ticker → the SEPA detail page', () => {
@@ -74,7 +76,7 @@ describe('the ticker → the SEPA detail page', () => {
   it('clicking a pattern row’s symbol opens that symbol’s detail, and its back button returns to this view', async () => {
     await mount();
     fireEvent.click(link(screen.getByTestId('sst-row-SST-MO-CUZ')));
-    expect(loc).toBe('/sepa/CUZ');
+    expect(loc).toBe(`/sepa/CUZ${SRC}`);
     expect(locState).toEqual(SST_DETAIL_BACK);
     expect(screen.getByTestId('detail').textContent).toBe('CUZ|/sepa?view=short_term|SEPA Short Term');
   });
@@ -86,7 +88,7 @@ describe('the ticker → the SEPA detail page', () => {
     for (const r of rows) {
       const sym = r.getAttribute('data-testid')!.split('-').at(-1)!;
       const a = link(r);
-      expect(a.getAttribute('href')).toBe(`/sepa/${sym}`);
+      expect(a.getAttribute('href')).toBe(`/sepa/${sym}${SRC}`);
       expect(a.textContent).toBe(sym);
     }
     // 2026-12-25: CBOE (a failed break) sits in a closed fold; opened, its own link still opens its own detail.
@@ -94,11 +96,11 @@ describe('the ticker → the SEPA detail page', () => {
     await flush();
     for (const r of screen.getAllByTestId(/^sst-row-/)) {
       const sym = r.getAttribute('data-testid')!.split('-').at(-1)!;
-      expect(link(r).getAttribute('href')).toBe(`/sepa/${sym}`);
+      expect(link(r).getAttribute('href')).toBe(`/sepa/${sym}${SRC}`);
     }
     fireEvent.click(link(screen.getByTestId('sst-row-SST-MO-CBOE')));
-    expect(loc).toBe('/sepa/CBOE');
-    expect(loc).not.toBe('/sepa/CUZ');
+    expect(loc).toBe(`/sepa/CBOE${SRC}`);
+    expect(loc).not.toContain('/sepa/CUZ');
   });
 
   it('keyboard: the symbol is a real, named link that takes focus (Enter follows an anchor natively)', async () => {
@@ -142,9 +144,9 @@ describe('the ticker → the SEPA detail page', () => {
     await mount();
     fireEvent.click(screen.getByTestId('sst-bt-toggle'));
     const onds = screen.getByTestId('sst-bt-row-ONDS');
-    expect(link(onds).getAttribute('href')).toBe('/sepa/ONDS');
+    expect(link(onds).getAttribute('href')).toBe(`/sepa/ONDS${SRC}`);
     fireEvent.click(link(onds));
-    expect(loc).toBe('/sepa/ONDS');
+    expect(loc).toBe(`/sepa/ONDS${SRC}`);
     expect(screen.getByTestId('detail').textContent).toBe('ONDS|/sepa?view=short_term|SEPA Short Term');
   });
 
@@ -162,14 +164,14 @@ describe('the ticker → the SEPA detail page', () => {
     fireEvent.click(screen.getByTestId('sst-bt-toggle'));
     const onds = screen.getByTestId('sst-bt-row-ONDS');
     expect(onds.textContent).toContain('RS 8');
-    expect(link(onds).getAttribute('href')).toBe('/sepa/ONDS');
+    expect(link(onds).getAttribute('href')).toBe(`/sepa/ONDS${SRC}`);
   });
 
   it('section 4 pool rows link their symbol too', async () => {
     await mount();
     const s4 = screen.getByTestId('sst-section-4');
     const repl = within(s4).getByTestId('sst-row-SST-S5M-REPL');
-    expect(link(repl).getAttribute('href')).toBe('/sepa/REPL');
+    expect(link(repl).getAttribute('href')).toBe(`/sepa/REPL${SRC}`);
   });
 
   it('430 px: the link wraps, never nowrap or fixed width', async () => {

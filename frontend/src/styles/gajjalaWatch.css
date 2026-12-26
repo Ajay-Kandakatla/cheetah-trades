@@ -151,6 +151,18 @@
 .ggw-grid.ggw-grid--cols1 { grid-template-columns: minmax(0, 1fr); }
 .ggw-pager-item { display: inline-flex; align-items: stretch; }
 .ggw-pager-item .ggw-pager-sym { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* 2026-12-26 (ticker links): the name opens SEPA, the small button after it is the old toggle / scroll. One chip to look at. */
+.ggw-ptk {
+  display: inline-flex; align-items: center; white-space: pre; padding: 0.15rem 0.45rem; font-size: 0.75rem; color: var(--ink, #e7e7e7);
+  border: 1px solid var(--rule, #2a2f3a); border-right: 0; border-radius: 6px 0 0 6px;
+}
+/* on a phone the link inside is 40 px tall already (symbolLink.css): no padding on top of it, so a chip is 42 px, not 47 */
+@media (max-width: 640px) { .ggw-ptk { padding-top: 0; padding-bottom: 0; } }
+.ggw-pager-item--auto .ggw-ptk { border-style: dashed; }
+.ggw-ptk.ggw-pager-sym--aplus { border-color: var(--positive, #22c55e); }
+.ggw-ptk.is-on { background: var(--accent, #c2ef50); color: #11160a; border-color: var(--accent, #c2ef50); }
+.ggw-pager-item .ggw-pager-sym { border-top-left-radius: 0; border-bottom-left-radius: 0; font-size: 0.68rem; }
+.ggw-pager-item .ggw-pager-sym.is-on { color: #11160a; border-color: var(--accent, #c2ef50); }
 .ggw-pager-x { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0.15rem 0.35rem;
   color: var(--text-muted, #8595ad); }
 .ggw-pager-x:hover:not(:disabled) { color: var(--negative, #ef4444); }
