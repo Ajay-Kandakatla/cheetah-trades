@@ -112,7 +112,7 @@ import Drop10BoardNote from '../components/Drop10BoardNote';
 import Drop10CardExtras from '../components/Drop10CardExtras';
 import { drop10RefreshMs } from '../lib/drop10';
 import HighBetaBoardNote from '../components/HighBetaBoardNote';
-import { HB_ALL_PARAM, HB_ALL_ON, HB_DIR_PARAM, HB_FILTER_PARAM, HB_MODE_PARAM, HB_SORT_SWING, HB_VIEW_PARAM, HB_VIEW_SALES, hbFiltersParam, parseHbAll, parseHbDir, parseHbFilters, parseHbMode, parseHbView, type HbDir, type HbFilterKey, type HbView } from '../lib/highBeta';
+import { HB_ALL_PARAM, HB_ALL_ON, HB_DIR_PARAM, HB_FILTER_PARAM, HB_MODE_PARAM, HB_SORT_SWING, HB_VIEW_PARAM, HB_VIEW_PRICE, hbActionShown, hbFiltersParam, parseHbAll, parseHbDir, parseHbFilters, parseHbMode, parseHbView, type HbDir, type HbFilterKey, type HbView } from '../lib/highBeta';
 import { depthToSend } from '../lib/fallen';
 import DojiSweepBoardNote from '../components/DojiSweepBoardNote';
 import { DJ_BODY_PARAM, DJ_FILTER_PARAM, djBodyToSend, djFiltersParam, parseDjFilters, type DjFilterKey } from '../lib/dojiSweep';
@@ -699,7 +699,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   const setHbView = useCallback((v: HbView) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (v === HB_VIEW_SALES) next.set(HB_VIEW_PARAM, HB_VIEW_SALES); else next.delete(HB_VIEW_PARAM);
+      if (v !== HB_VIEW_PRICE) next.set(HB_VIEW_PARAM, v); else next.delete(HB_VIEW_PARAM);
       return next;
     }, { replace: true });
   }, [setParams]);
@@ -798,6 +798,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   };
   const [themesFirst, setThemesFirst] = useState(THEMES_FIRST_DEFAULT);
   const [data, setData] = useState<CmBoard | null>(null);
+  // strong / weak (2026-12-26): only when the server sent them; otherwise the page is Price, unchanged.
+  const hbActionView = tab === 'high_beta' && hbActionShown(data?.high_beta_board, hbView) !== null;
   /* 📉 Down 40%+: the depth setter reads the SERVED steps (declared after
    * `data`, which it needs). See `fallenDepth` above. */
   const fallenBoard = data?.fallen_board ?? null;
@@ -2414,7 +2416,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       {/* First load = nothing to dim, so the note carries it. On a tab with no
         * control row the receipt lands here instead — exactly one `cm-fetching`
         * on screen either way. */}
-      {loading && !tiles.length
+      {!hbActionView && loading && !tiles.length
         ? <div className="cm-note">Loading charts…</div>
         : stale && !PHASE_ROW
         ? <div className="cm-note" role="status" aria-live="polite" data-testid="cm-fetching">
@@ -2431,12 +2433,13 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
         <div className="cm-note" data-testid="uv-growth-excluded-note">{data.note}</div>
       ) : null}
 
-      {!loading && !tiles.length && !data?.warming && !err ? (
+      {!hbActionView && !loading && !tiles.length && !data?.warming && !err ? (
         <div className="cm-note">
           {data?.note || 'Nothing matched on this tab right now.'}
         </div>
       ) : null}
 
+      {!hbActionView && <>
       <OverlayLegend present={overlayGroups} hidden={tabHidden}
                            locked={lockedOverlays}
                      onToggle={toggleOverlay} />
@@ -2508,6 +2511,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
           {data?.disclaimer ? <div className="cm-disclaimer">{data.disclaimer}</div> : null}
         </div>
       ) : null}
+      </>}
       {tab === 'dual_momentum' && data && !data.warming && (data.tab ?? 'dual_momentum') === 'dual_momentum' ? <DualMomentumNextInLine block={data.dual_momentum_board?.next_in_line ?? null} /> : null}
       {tab === 'dual_momentum' && data && !data.warming && (data.tab ?? 'dual_momentum') === 'dual_momentum' ? <DmSurgeBoardNote block={data.dual_momentum_board?.surge_notes ?? null} /> : null}
 

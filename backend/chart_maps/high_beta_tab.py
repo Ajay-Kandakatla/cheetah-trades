@@ -81,6 +81,7 @@ from typing import Optional
 
 from chart_maps import drop10_tab as D10
 from chart_maps import dual_momentum_tab as DMT
+from chart_maps import high_beta_price_action as PA
 from chart_maps import resiliency_tab as RES
 from rotation import hottest as HOT
 from rotation import tracker as RT
@@ -356,6 +357,12 @@ def mode_for(now: datetime) -> tuple:
     return D10.mode_for(now)
 
 
+def signal_day(mode: str, session: date) -> date:
+    """The last COMPLETED session the strong / weak views may read (2026-12-26):
+    the session itself once closed, else the market day before it."""
+    return session if mode == MODE_CLOSED else KL.prev_market_day(session)
+
+
 def ttl_for(mode: str) -> int:
     return D10.ttl_for(mode)
 
@@ -481,10 +488,11 @@ def categories(rated: dict) -> tuple:
 # the base half — once per session (warm thread)
 # ---------------------------------------------------------------------------
 def build_base(universe_key, session: date, *, universe_fn=None, frames_fn=None, qqq_fn=None,
-               etf_fn=None, is_delisted=None) -> dict:
+               etf_fn=None, is_delisted=None, price_action_end=None) -> dict:
     """ONE frames read over the universe ∪ the Nasdaq-100 + SPY / RSP / QQQ,
     then pure per-name math. Raises (never memoised) on an empty frames read
-    or no SPY bars before the session."""
+    or no SPY bars before the session. `price_action_end` (2026-12-26) = the
+    signal day of the strong / weak views; None = they are off: not computed."""
     from supply_demand import zone_store
     ukey = _ukey(universe_key)
     qqq, qblock = qqq_members(qqq_fn)
@@ -550,9 +558,20 @@ def build_base(universe_key, session: date, *, universe_fn=None, frames_fn=None,
         except Exception:                                       # noqa: BLE001
             bt = None
         bench_tail[b] = bt or None
+    # 2026-12-26: classify the full union from the same read, before the red / box / chart filters.
+    extra = {}
+    if price_action_end is not None:
+        beta_day = KL.prev_market_day(session)
+        try:
+            extra["price_action"] = PA.build(rows, frames, end=price_action_end,
+                                             beta_session=beta_day, benchmark_symbol=BENCH)
+        except Exception as exc:                                # noqa: BLE001 — never breaks Price / Sales
+            log.warning("high_beta price action unavailable: %s", type(exc).__name__)
+            extra["price_action"] = PA.unavailable(price_action_end.isoformat(), len(rows),
+                                                   "classification_unavailable", beta_day.isoformat())
     del frames
     now_ts = time.time()
-    return {"session": session.isoformat(), "ukey": ukey, "rows": rows, "bench": bench,
+    return {**extra, "session": session.isoformat(), "ukey": ukey, "rows": rows, "bench": bench,
             "bench_tail": bench_tail,
             "counts": counts, "categories": cblock, "qqq": qblock,
             "built_ts": now_ts,
@@ -891,7 +910,8 @@ def build_live(base: dict, now: datetime, *, snap_fn=None, levered_fn=None, fund
              if as_ofs else s_iso)
     suspects.sort(key=lambda x: x["symbol"])
     now_ts = time.time()
-    return {"rows": rows, "counts": counts, "summary": summary,
+    extra = {"price_action": base["price_action"]} if "price_action" in base else {}
+    return {**extra, "rows": rows, "counts": counts, "summary": summary,
             "categories": dict(base.get("categories") or {}), "qqq": dict(base.get("qqq") or {}),
             "suspects": suspects, "mode": mode, "session": s_iso, "as_of": as_of,
             "half_day": bool(half), "built_ts": now_ts,
@@ -911,9 +931,14 @@ def build(universe_key, now: datetime, *, universe_fn=None, frames_fn=None, qqq_
     read."""
     _mode, session, _t, _h = mode_for(now)
     ukey = _ukey(universe_key)
-    base = _base_for((session.isoformat(), ukey), ukey, session, universe_fn=universe_fn,
-                     frames_fn=frames_fn, qqq_fn=qqq_fn, etf_fn=etf_fn,
-                     is_delisted=is_delisted)
+    key, extra = (session.isoformat(), ukey), {}
+    if PA.enabled():
+        # keyed by the signal day too: closed mode never reuses a base read while today's bar was developing
+        day = signal_day(_mode, session)
+        key, extra = key + (day.isoformat(),), {"price_action_end": day}
+    base = _base_for(key, ukey, session,
+                     universe_fn=universe_fn, frames_fn=frames_fn, qqq_fn=qqq_fn, etf_fn=etf_fn,
+                     is_delisted=is_delisted, **extra)
     fund = _fund_for((session.isoformat(), ukey), sorted(base.get("rows") or {}), fund_fn=fund_fn)
     return build_live(base, now, snap_fn=snap_fn, levered_fn=levered_fn, fund=fund)
 
@@ -1655,14 +1680,17 @@ def last_print(r: dict) -> Optional[float]:
 def _block(state: str, *, mode: str, session_iso: str, sort: str, header: str,
            entry: Optional[dict] = None, counts: Optional[dict] = None, stale: bool = False,
            min_tier_label: Optional[str] = None, filters: Optional[dict] = None,
-           include_green: bool = False, direction=None) -> dict:
+           include_green: bool = False, direction=None, signal_iso: Optional[str] = None) -> dict:
     ready = state == "ready" and entry is not None
     need = KL.prev_market_day(date.fromisoformat(session_iso)).isoformat()
     e = entry or {}
     study = study_block()
     legs = e.get("legs") if ready else None
     rel = (legs or {}).get("rel") if isinstance(legs, dict) else None
-    return {"state": state, "mode": mode, "session": session_iso,
+    extra = {}
+    if PA.enabled():                                            # off = no key at all (2026-12-26)
+        extra["price_action"] = PA.served(e.get("price_action"), signal_iso) if ready else None
+    return {**extra, "state": state, "mode": mode, "session": session_iso,
             "as_of": e.get("as_of") if ready else None,
             "built_at": e.get("built_at") if ready else None,
             "base_built_at": e.get("base_built_at") if ready else None,
@@ -1694,7 +1722,16 @@ def _block(state: str, *, mode: str, session_iso: str, sort: str, header: str,
 
 def ready_block(counts: dict, *, entry: dict, sort: str, min_tier_label: str, filters: dict,
                 include_green: bool = False, stale: bool = False, charts: int = 0,
-                direction=None) -> dict:
+                direction=None, now: Optional[datetime] = None) -> dict:
+    """`now` = the request's clock: the strong / weak views are judged against the
+    session expected NOW, not the held entry's own mode. None = the entry's own."""
+    signal_iso = None
+    if PA.enabled():
+        if now is not None:
+            mode_now, session_now, _t, _h = mode_for(now)
+        else:
+            mode_now, session_now = str(entry.get("mode")), date.fromisoformat(str(entry["session"]))
+        signal_iso = signal_day(mode_now, session_now).isoformat()
     return _block("ready", mode=str(entry.get("mode")), session_iso=str(entry["session"]),
                   sort=sort, header=header_text(counts, entry.get("categories"),
                                                 mode=entry.get("mode"),
@@ -1703,7 +1740,8 @@ def ready_block(counts: dict, *, entry: dict, sort: str, min_tier_label: str, fi
                                                 half_day=bool(entry.get("half_day")),
                                                 charts=charts),
                   entry=entry, counts=counts, stale=stale, min_tier_label=min_tier_label,
-                  filters=filters, include_green=include_green, direction=direction)
+                  filters=filters, include_green=include_green, direction=direction,
+                  signal_iso=signal_iso)
 
 
 def warming_block(*, now: datetime, sort: str, include_green: bool = False,

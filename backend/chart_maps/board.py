@@ -5169,7 +5169,7 @@ def high_beta_tiles(limit: int = LIMIT_DEFAULT, days: int = BARS_DEFAULT,
                                               min_tier_label=tier_label, filters=filters,
                                               include_green=green,
                                               stale=bool(got.get("stale")), charts=len(out),
-                                              direction=hb_dir)}
+                                              direction=hb_dir, now=now_et)}
 
 
 def high_beta_watch(*, now: Optional[datetime] = None) -> dict:

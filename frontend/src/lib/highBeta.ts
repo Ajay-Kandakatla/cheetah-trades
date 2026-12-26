@@ -65,8 +65,14 @@ export const HB_DIR_PARAM = 'hb_dir';
 export const HB_VIEW_PARAM = 'hb_view';
 export const HB_VIEW_PRICE = 'price';
 export const HB_VIEW_SALES = 'sales';
+export const HB_VIEW_STRONG = 'strong';
+export const HB_VIEW_WEAK = 'weak';
 export type HbDir = 'asc' | 'desc';
-export type HbView = typeof HB_VIEW_PRICE | typeof HB_VIEW_SALES;
+export type HbActionView = typeof HB_VIEW_STRONG | typeof HB_VIEW_WEAK;
+export type HbView = typeof HB_VIEW_PRICE | typeof HB_VIEW_SALES | HbActionView;
+export function isHbActionView(v: HbView | undefined): v is HbActionView {
+  return v === HB_VIEW_STRONG || v === HB_VIEW_WEAK;
+}
 
 /** `?hb_dir=` -> 'asc' | 'desc' (any case / spacing); anything else -> null
  *  (the server then opens the column in its own first direction). */
@@ -76,10 +82,10 @@ export function parseHbDir(v: string | null | undefined): HbDir | null {
   return s === 'asc' || s === 'desc' ? s : null;
 }
 
-/** `?hb_view=` -> 'sales' only for sales (any case / spacing); anything else
- *  -> 'price' (the default view). */
+/** `?hb_view=` -> sales, strong or weak (any case / spacing); otherwise price. */
 export function parseHbView(v: string | null | undefined): HbView {
-  return typeof v === 'string' && v.trim().toLowerCase() === HB_VIEW_SALES ? HB_VIEW_SALES : HB_VIEW_PRICE;
+  const key = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return key === HB_VIEW_SALES || key === HB_VIEW_STRONG || key === HB_VIEW_WEAK ? key : HB_VIEW_PRICE;
 }
 
 /** What a tap on a column head asks for. A column with no served `sort` (or
@@ -328,6 +334,23 @@ export type CmHighBetaFundamentals = {
  *  SERVED state (what the server applied), `label` served. */
 export type CmHighBetaView = { param: string; on: boolean; label: string };
 
+export type HbPriceActionRow = {
+  symbol: string; beta: number | null; categories: string[]; adv50: number | null;
+  state: HbActionView; last_close: number; relative_5d_pp: number; relative_21d_pp: number;
+  ema20: number; ema50: number; prior_5_high: number; prior_5_low: number; ema20_context: string;
+  weekly: {end: string; previous_end: string; return_pct: number} | null;
+  intraday_state: 'not_read'; borrow_state: 'not_read'; execution_eligibility: 'not_evaluated';
+};
+export type HbPriceActionBlock = {
+  state: 'ready' | 'unavailable'; as_of_session: string | null; beta_reference_session: string | null;
+  coverage: {listed: number; strong: number; weak: number; mixed: number; unknown: number};
+  unknown_reasons: Record<string, number>; strong: HbPriceActionRow[]; weak: HbPriceActionRow[];
+  display_limit: number; views: Array<{key: HbActionView; label: string; order?: string}>;
+  note: string; rules: string; source: string; reason: string | null;
+  /** Only on a block whose bars end on another session than the expected one. */
+  expected_session?: string | null;
+};
+
 /** `board.high_beta_board` (high_beta_tab ready / warming / error blocks). */
 export type CmHighBetaBoard = {
   state: 'ready' | 'warming' | 'error' | string;
@@ -369,4 +392,23 @@ export type CmHighBetaBoard = {
   sort_preset?: string | null;
   returns_line?: string | null;
   fundamentals?: CmHighBetaFundamentals | null;
+  /** Absent while the backend switch (high_beta_price_action.PRICE_ACTION_ON) is off. */
+  price_action?: HbPriceActionBlock | null;
 };
+
+/** The served strong / weak block, or null (switch off, warming, malformed). */
+export function hbActionBlock(board: CmHighBetaBoard | null | undefined): HbPriceActionBlock | null {
+  const b = board?.price_action;
+  return b && typeof b === 'object' && !Array.isArray(b) && b.coverage && typeof b.coverage === 'object' ? b : null;
+}
+
+/** The served subviews this build can draw. */
+export function hbActionViews(block: HbPriceActionBlock | null): Array<{key: HbActionView; label: string; order?: string}> {
+  return (Array.isArray(block?.views) ? block.views : [])
+    .filter((v) => !!v && isHbActionView(v.key) && typeof v.label === 'string' && v.label.trim().length > 0);
+}
+
+/** strong / weak only when asked for AND served; anything else = null (the page draws Price or Sales). */
+export function hbActionShown(board: CmHighBetaBoard | null | undefined, view: HbView | undefined): HbActionView | null {
+  return isHbActionView(view) && hbActionViews(hbActionBlock(board)).some((v) => v.key === view) ? view : null;
+}

@@ -797,7 +797,11 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # reads · frames: KL.levels_session / closed_frame / _norm_index, so an unfinished bar is never drawn — no
            # level, chip or tile read
            "common_watch/adapters/bnf.py",
-           "common_watch/frames.py"}
+           "common_watch/frames.py",
+           # 🎢 High Beta strong / weak views (2026-12-26, WIDENED): display only and off by default, reuses
+           # KL.prev_market_day and KL._is_market_day for the house calendar ONLY — no level, chip or tile
+           # read, never on a push or lane path
+           "chart_maps/high_beta_price_action.py"}
 
 
 def test_import_guard_display_only():

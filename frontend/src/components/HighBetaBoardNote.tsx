@@ -77,7 +77,7 @@
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { CmSort } from '../lib/chartMaps';
-import { HB_FILTER_KEYS, HB_VIEW_PRICE, HB_VIEW_SALES, hbHeaderNext, parseHbDir } from '../lib/highBeta';
+import { HB_FILTER_KEYS, HB_VIEW_PRICE, HB_VIEW_SALES, hbActionBlock, hbActionShown, hbActionViews, hbHeaderNext, parseHbDir } from '../lib/highBeta';
 import type { CmHighBetaBoard, CmHighBetaRow, HbDir, HbView } from '../lib/highBeta';
 import { sortMark } from '../lib/hottestSort';
 import { useHScrollCue } from '../hooks/useHScrollCue';
@@ -88,6 +88,7 @@ import { HottestQualityInfo, showQualityInfo } from './HottestQualityInfo';
 import type { HsQualityInfo } from './HottestQualityInfo';
 import { InfoButton } from './InfoButton';
 import { TickerLink } from './TickerLink';
+import HighBetaPriceAction from './HighBetaPriceAction';
 
 const text = (v: unknown): string | null =>
   typeof v === 'string' && v.trim().length > 0 ? v : null;
@@ -381,19 +382,25 @@ export default function HighBetaBoardNote({ board, rows, sorts, sort, onSort, on
   const lev = ready ? obj(b.levered) : null;
   const levLine = lev ? text(lev.line) : null;
   const levLegend = lev && lev.state === 'ready' ? text(lev.legend) : null;
-  const shown = table ? drawnView(table, tableView) : HB_VIEW_PRICE;
+  /* 2026-12-26: the strong / weak views exist only while the server sends their
+   * block (off by default); otherwise ?hb_view=strong draws Price. */
+  const actionBlock = ready ? hbActionBlock(board) : null;
+  const actionView = actionBlock ? hbActionShown(board, tableView) : null;
+  const actionSelected = actionView !== null;
+  const shown = actionView ?? (table ? drawnView(table, tableView) : HB_VIEW_PRICE);
   const views = table && Array.isArray(table.views)
     ? (table.views as unknown[]).map(obj)
       .filter((v): v is Record<string, unknown> & { key: HbView } =>
         !!v && (v.key === HB_VIEW_PRICE || v.key === HB_VIEW_SALES) && !!text(v.label))
     : [];
+  if (actionBlock) views.push(...hbActionViews(actionBlock));
   const fund = ready && shown === HB_VIEW_SALES ? obj(b.fundamentals) : null;
   const fundLine = fund ? text(fund.line) : null;
   const fundNote = fund ? text(fund.note) : null;
   return (
     <div data-testid="cm-hb-board" data-state={state}
          data-mode={typeof b.mode === 'string' ? b.mode : undefined}>
-      {offered.length > 0 ? (
+      {!actionSelected && offered.length > 0 ? (
         <span className="cm-phase-sub" role="group" aria-label="Order the board"
               data-testid="cm-hb-sorts">
           {offered.map((o) => {
@@ -410,11 +417,11 @@ export default function HighBetaBoardNote({ board, rows, sorts, sort, onSort, on
           })}
         </span>
       ) : null}
-      {onToggleFilter && ready
+      {!actionSelected && onToggleFilter && ready
         ? <DualMomentumFilters filters={b.filters} onToggle={onToggleFilter} onToggleMode={onToggleMode}
                                knownKeys={HB_FILTER_KEYS} testIdPrefix="cm-hb" />
         : null}
-      {onToggleGreen && viewLabel ? (
+      {!actionSelected && onToggleGreen && viewLabel ? (
         <span className="cm-phase-sub" role="group" aria-label="Green names" data-testid="cm-hb-green-group">
           <label className="cm-ctl cm-ctl-check dm-filter">
             <input type="checkbox" data-testid="cm-hb-green" checked={greenOn}
@@ -423,8 +430,9 @@ export default function HighBetaBoardNote({ board, rows, sorts, sort, onSort, on
           </label>
         </span>
       ) : null}
-      <p className="cm-note" data-testid="cm-hb-header"
-         role={state === 'warming' ? 'status' : undefined}>{header}</p>
+      {!actionSelected && <p className="cm-note" data-testid="cm-hb-header"
+         role={state === 'warming' ? 'status' : undefined}>{header}</p>}
+      {!actionSelected && <>
       {lines.map(([k, l]) => (
         <p key={k} className="cm-note" data-testid={`cm-hb-${k}`}>{l}</p>
       ))}
@@ -441,6 +449,7 @@ export default function HighBetaBoardNote({ board, rows, sorts, sort, onSort, on
           ))}
         </details>
       ) : null}
+      </>}
       {onView && views.length > 0 ? (
         <span className="cm-phase-sub" role="group" aria-label="Table view" data-testid="cm-hb-views">
           {views.map((v) => (
@@ -455,7 +464,7 @@ export default function HighBetaBoardNote({ board, rows, sorts, sort, onSort, on
       ) : null}
       {fundLine ? <p className="cm-note cm-dim" data-testid="cm-hb-fund">{fundLine}</p> : null}
       {fundNote ? <p className="cm-note cm-dim" data-testid="cm-hb-fund-note">{fundNote}</p> : null}
-      {table ? (
+      {actionBlock && actionView ? <HighBetaPriceAction block={actionBlock} view={actionView} /> : table ? (
         <HighBetaTable board={b} table={table} rows={rows} greenOn={greenOn} legend={levLegend}
                        view={shown} onHeaderSort={onHeaderSort} />
       ) : null}
