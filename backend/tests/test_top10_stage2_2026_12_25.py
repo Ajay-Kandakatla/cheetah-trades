@@ -20,6 +20,8 @@ from sepa.antonacci import api as A
 from sepa.antonacci import build as AB
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import constants as K
+from sepa.antonacci import holdings as HD
+from sepa.antonacci import momentum as M
 from sepa.antonacci import top_watch as T
 from sepa.short_term import deals as D
 from sepa.short_term import filters as F
@@ -37,24 +39,27 @@ TARGETS = {"GSAT": ("mixed", "Amazon.com, Inc."), "ZS": ("stock", "CrowdStrike H
 
 
 # ═══════════════════════════════════════════ 1. the closed row ════════════════════════════════════════════════════
+SETUP = "Setup ready — watch only"                        # pin updated 2026-12-26: his exact words
+
+
 @pytest.mark.parametrize("deal,split,status,regime,tag", [
     (True, True, "ready", F.REGIME_OK, "Ready"),
     (True, True, "almost", F.REGIME_OK, "Almost"),
     (True, True, "almost", F.REGIME_CORRECTION, "Almost"),
-    (True, True, "ready", F.REGIME_CORRECTION, "Watch only"),
-    (True, True, "ready", F.REGIME_UNKNOWN, "Watch only"),
-    (True, True, "ready", None, "Watch only"),
-    (True, False, "ready", F.REGIME_OK, "Watch only"),
+    (True, True, "ready", F.REGIME_CORRECTION, SETUP),
+    (True, True, "ready", F.REGIME_UNKNOWN, SETUP),
+    (True, True, "ready", None, SETUP),
+    (True, False, "ready", F.REGIME_OK, SETUP),
     (True, False, "almost", F.REGIME_OK, "Watch only"),
     (False, True, "ready", F.REGIME_OK, "Check deal"),
     (False, False, "almost", F.REGIME_CORRECTION, "Check deal"),
     (None, True, "ready", F.REGIME_OK, "Check deal"),
     ("yes", True, "ready", F.REGIME_OK, "Check deal"),
-    (True, 1, "ready", F.REGIME_OK, "Watch only"),
+    (True, 1, "ready", F.REGIME_OK, SETUP),
     (True, True, "other", F.REGIME_OK, "Watch only"),
 ])
 def test_one_tag_the_first_that_applies(deal, split, status, regime, tag):
-    assert T.tag_of(deal_ok=deal, split_ok=split, status=status, regime=regime) == tag
+    assert T.tag_of(deal_ok=deal, split_ok=split, bill_ok=True, holdings_ok=True, status=status, regime=regime) == tag
 
 
 def _row(row, **kw):
@@ -62,7 +67,13 @@ def _row(row, **kw):
     return x
 
 
-PROVEN = {"split_proof": lambda s: True}
+def held(fund, sym, at=None):
+    """A synthetic verified holdings answer (2026-12-26: Ready needs it; the shipped app has none)."""
+    return HD.Answer(HD.MEMBER, fund, sym, text="held (test)", listed=True, complete=True, verified=True)
+
+
+# every input known and passing; the split, the bill and the holdings are test values
+PROVEN = {"split_proof": lambda s: True, "bill_check": lambda s: M.Check(M.PASS, "price", 0.3, 0.04), "holdings": held}
 
 
 def test_ready_needs_the_deal_the_splits_and_a_clear_market():
@@ -70,10 +81,11 @@ def test_ready_needs_the_deal_the_splits_and_a_clear_market():
     x = _row(good, **PROVEN)
     assert (x["tag"], x["holding"], x["split_ok"]) == ("Ready", ["setup done"], True)
     x = _row(good)
-    assert (x["tag"], x["holding"]) == ("Watch only", ["setup done", "splits not proven"])
+    assert (x["tag"], x["holding"]) == (SETUP, ["setup done", "splits not proven", "Treasury-bill rate not loaded",
+                                                "fund holdings not verified"])
     for st in (F.REGIME_CORRECTION, F.REGIME_UNKNOWN):
         x = _row(S1.setup(deal=D.NO_DEAL_FOUND, regime=st), market={"state": st}, **PROVEN)
-        assert (x["tag"], x["holding"]) == ("Watch only", ["setup done"])
+        assert (x["tag"], x["holding"]) == (SETUP, ["setup done"])
 
 
 def test_NEGATIVE_an_almost_name_with_an_unchecked_deal_says_check_deal_and_still_what_holds_it():
@@ -139,6 +151,7 @@ def world(entry_, stock_metas_, etf_metas_, names=None, **kw):
     kw.setdefault("sst_entry", live(entry_, **{s: "CART" for s in names}))
     kw.setdefault("scan", scan_of(**names))
     kw.setdefault("stocks", {**stock_metas_, **{s: stock_metas_["CART"] for s in names}})
+    kw.setdefault("holdings", held)
     return W.world(entry_, stock_metas_, etfs, **kw)
 
 
@@ -174,7 +187,7 @@ def test_only_a_complete_market_wide_splits_read_makes_it_ready(board):
     assert (x["split_ok"], x["split_text"], x["tag"], x["holding"]) == (True, "split history proven", "Ready",
                                                                         ["setup done"])
     x = board(splits=stored_only)["top_watch"]["rows"][0]
-    assert (x["split_ok"], x["tag"], x["holding"]) == (False, "Watch only", ["setup done", "splits not proven"])
+    assert (x["split_ok"], x["tag"], x["holding"]) == (False, SETUP, ["setup done", "splits not proven"])
 
 
 @pytest.mark.parametrize("answer", [
@@ -202,7 +215,7 @@ def test_NEGATIVE_with_no_proof_file_every_name_reads_splits_not_proven(board, m
                                         SSR_COLL: DM._Served([])})
     r = board({"PANW": SOFT}, splits=shipped, deals_doc=None)
     assert r["top_watch"]["rows"] and all(
-        x["split_ok"] is False and x["tag"] in (T.TAG_DEAL, T.TAG_WATCH) and "splits not proven" in x["holding"]
+        x["split_ok"] is False and x["tag"] in (T.TAG_DEAL, T.TAG_SETUP) and "splits not proven" in x["holding"]
         for x in r["top_watch"]["rows"])
 
 
@@ -273,7 +286,7 @@ def test_NEGATIVE_the_session_unknown_means_no_rows(board, monkeypatch):
 def test_in_a_correction_the_rows_stay_and_never_read_ready(board):
     r = board(market=lambda: {"state": F.REGIME_CORRECTION, "reason": "x"})
     assert r["cards"] == [] and _listed(r) == ["CART"]
-    assert r["top_watch"]["rows"][0]["tag"] == "Watch only" and "setup done" in r["top_watch"]["rows"][0]["holding"]
+    assert r["top_watch"]["rows"][0]["tag"] == SETUP and "setup done" in r["top_watch"]["rows"][0]["holding"]
     assert r["top_watch"]["market"]["text"].startswith("Market in correction: wait.")
 
 
@@ -292,7 +305,7 @@ def _stock(sym, rd, monkeypatch):
     return A.antonacci_stock_reply(sym, now=NOW, readers=rd)
 
 
-@pytest.mark.parametrize("regime,tag", [(F.REGIME_OK, "Ready"), (F.REGIME_CORRECTION, "Watch only")])
+@pytest.mark.parametrize("regime,tag", [(F.REGIME_OK, "Ready"), (F.REGIME_CORRECTION, SETUP)])
 def test_a_listed_stocks_chart_is_the_cards_chart_with_its_own_tag(
         regime, tag, board, monkeypatch, entry, stock_metas, etf_metas):                            # noqa: F811
     got = _stock(" cart ", world(entry, stock_metas, etf_metas, market=lambda: {"state": regime}), monkeypatch)

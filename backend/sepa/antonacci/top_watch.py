@@ -22,11 +22,18 @@ PURE: every read is handed in (`load` is one find, made only for the stocks of t
 A known pending or completed deal target is never listed. A deal that is not checked is served with `deal_ok` False and
 SEPA Short Term's own words.
 
-THE CLOSED ROW (S2-3, S2-4). `tag` = exactly one word pair, the first that applies (`tag_of`): "Check deal" (deal not
-checked), "Watch only" (splits not proven), "Almost", "Ready". "Ready" also needs a market that is known and not in
-correction; else "Watch only". `holding` = the short words of the "Holding it back" column: where the SETUP stands
-("setup done", or the one thing missing), then what else is open. The word Ready is never there. The last one is a caution
-only: why the default SEPA Short Term page hides the row (`candidates._hidden_on_sst`). Nothing is dropped for it.
+THE CLOSED ROW (S2-3, S2-4; badge 2026-12-26). `tag` = exactly one, the first that applies (`tag_of`):
+  "Check deal"                 the deal is not checked
+  "Watch only", "Almost"       the setup is not done: splits not proven, else one thing left
+  "Setup ready — watch only"  the setup is done, and any of splits, Treasury bill, fund holdings or market is not known or
+                               does not pass (his words: "even when technical scores pass but bills/holdings are
+                               unavailable")
+  "Ready"                      the setup is done and every one of those is True. A missing input is never True
+The tag speaks of the daily structure only: not of a swing card (its own gates) and not of an hourly or 5-minute entry.
+`holding` = the words of the "Holding it back" column: where the SETUP stands ("setup done", or the one thing missing),
+then what is this stock's own (deal, then the caution: why the default SEPA Short Term page hides the row,
+`candidates._hidden_on_sst`; nothing is dropped for it), then splits, bill and holdings. The word Ready is never there.
+BILL = `momentum.absolute_check` of the stock against the bill. HOLDINGS = `holdings.Answer.verified`. Both are handed in.
 
 RISK is measured from the buy level while the setup waits. Once it broke out (`setup_state` buy_ready) it is SEPA Short
 Term's own `stop_pct`, measured from the last close.
@@ -43,6 +50,8 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from sepa import deal_status as DS
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
+from sepa.antonacci import holdings as HD
+from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
 
 MAX_ROWS = 10                                    # his ask: "like top 10"
@@ -77,8 +86,13 @@ READY, ALMOST = "ready", "almost"
 FOOTER = "Research, not tested. Not a buy list."
 SPLIT_PROVEN, SPLIT_NOT_PROVEN = "split history proven", "split history not proven"
 TAG_DEAL, TAG_WATCH, TAG_ALMOST, TAG_READY = "Check deal", "Watch only", "Almost", "Ready"
-TAGS = (TAG_DEAL, TAG_WATCH, TAG_ALMOST, TAG_READY)
+TAG_SETUP = "Setup ready — watch only"                   # Dot's exact words (2026-12-26)
+TAGS = (TAG_DEAL, TAG_WATCH, TAG_ALMOST, TAG_SETUP, TAG_READY)
 SETUP_DONE, SPLIT_SHORT = "setup done", "splits not proven"
+BILL_PASSED, BILL_FAILED = "12-1 above the Treasury bill", "12-1 not above the Treasury bill"
+BILL_UNKNOWN = "Treasury-bill check not known"
+_BILL_WHY = {M.R_BILL_NOT_LOADED: MK.BILL_NOT_LOADED_TEXT, M.R_PRICE_NOT_ABOVE_BILL: BILL_FAILED,
+             M.R_BELOW_BILL: BILL_FAILED}
 NOT_BUILT = "Top 10 not built: {why}"
 NOT_LISTED_TEXT = "{sym} is not on the Top 10 list now: no chart."
 NO_CHART_TEXT = "No daily bars on file for {sym}: no chart."
@@ -320,16 +334,32 @@ def _known_deal(rows: Sequence[Mapping]) -> bool:
                or any(c.get("code") in on_file for c in r.get("caps") or []) for r in rows)
 
 
-def tag_of(*, deal_ok: Any, split_ok: Any, status: Any, regime: Any) -> str:
-    """The closed row's one tag. Anything not known reads the cautious way; "Ready" needs every input."""
+def _bill_read(check: Any) -> Tuple[bool, str]:
+    """(the stock is known to beat the bill, the words). Not handed in = the bill is not loaded."""
+    if check is None:
+        return False, MK.BILL_NOT_LOADED_TEXT
+    if not isinstance(check, M.Check):
+        return False, BILL_UNKNOWN
+    return (True, BILL_PASSED) if check.state == M.PASS else (False, _BILL_WHY.get(check.reason, BILL_UNKNOWN))
+
+
+def _held_read(answer: Any, fund: str, sym: str) -> Tuple[bool, str]:
+    """`holdings.card_words` of an answer about THIS fund and THIS stock; an answer about another one counts for nothing."""
+    if isinstance(answer, HD.Answer) and (answer.fund, answer.ticker) != (fund, sym):
+        answer = None
+    return HD.card_words(answer)
+
+
+def tag_of(*, deal_ok: Any = None, split_ok: Any = None, bill_ok: Any = None, holdings_ok: Any = None,
+           status: Any = None, regime: Any = None) -> str:
+    """The closed row's one tag. Only True counts: anything missing or not known reads the cautious way."""
     F, _ = CAND._sst()
     if deal_ok is not True:
         return TAG_DEAL
-    if split_ok is not True:
-        return TAG_WATCH
-    if status == ALMOST:
-        return TAG_ALMOST
-    return TAG_READY if status == READY and regime == F.REGIME_OK else TAG_WATCH
+    if status != READY:
+        return TAG_ALMOST if status == ALMOST and split_ok is True else TAG_WATCH
+    clear = split_ok is True and bill_ok is True and holdings_ok is True and regime == F.REGIME_OK
+    return TAG_READY if clear else TAG_SETUP
 
 
 def _caution(best: Mapping, regime: str) -> Optional[str]:
@@ -339,7 +369,7 @@ def _caution(best: Mapping, regime: str) -> Optional[str]:
 
 
 def _read_stock(sym: str, g: Mapping, own: Tuple[Optional[float], Optional[str]], *, rows, deal_checks, at, regime,
-                split_proof) -> Tuple[Optional[dict], Optional[str]]:
+                split_proof, bill_check, holdings) -> Tuple[Optional[dict], Optional[str]]:
     """(row, None) or (None, why it is not listed). `own` = `own_read`."""
     F, R = CAND._sst()
     mom, why = own
@@ -363,17 +393,22 @@ def _read_stock(sym: str, g: Mapping, own: Tuple[Optional[float], Optional[str]]
     rid = row.get("rule")
     proven = split_proof is not None and split_proof(sym) is True
     deal_ok, caution = best["deal"]["ok"] is True, _caution(best, regime)
-    holding = [SETUP_DONE if status == READY else missing, None if deal_ok else CAND.DEAL_NOT_CHECKED,
-               None if proven else SPLIT_SHORT, caution]
+    bill_ok, bill_text = _bill_read(None if bill_check is None else bill_check(sym))
+    held_ok, held_text = _held_read(None if holdings is None else holdings(g["fund"], sym), g["fund"], sym)
+    holding = [SETUP_DONE if status == READY else missing, None if deal_ok else CAND.DEAL_NOT_CHECKED, caution,
+               None if proven else SPLIT_SHORT, None if bill_ok else bill_text,
+               None if held_ok else HD.NOT_VERIFIED_TEXT]
     return {"symbol": sym, "group": g["group"], "fund": g["fund"], "group_source": g["group_source"],
             "group_note": GROUP_NOTE[g["group_source"]], "close": close, "buy_above": pivot, "stop": stop,
             "risk_pct": _r(risk), "to_go_pct": _r((pivot / close - 1) * 100),
             "mom_12_1": mom, "setup": R.RULES[rid]["title"] if rid in R.RULES else rid, "rule": rid,
             "setup_state": best["struct"], "status": status, "missing": missing,
-            "tag": tag_of(deal_ok=deal_ok, split_ok=proven, status=status, regime=regime),
+            "tag": tag_of(deal_ok=deal_ok, split_ok=proven, bill_ok=bill_ok, holdings_ok=held_ok, status=status,
+                          regime=regime),
             "holding": [x for x in holding if x], "caution": caution,
             "deal_ok": deal_ok, "deal_text": _deal_text(best),
-            "split_ok": proven, "split_text": SPLIT_PROVEN if proven else SPLIT_NOT_PROVEN}, None
+            "split_ok": proven, "split_text": SPLIT_PROVEN if proven else SPLIT_NOT_PROVEN,
+            "bill_ok": bill_ok, "bill_text": bill_text, "holdings_ok": held_ok, "holdings_text": held_text}, None
 
 
 # ── the list ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -396,11 +431,15 @@ def build(*, scan_rows: Optional[Sequence[Mapping]], load: Optional[Callable[[Li
           funds: Mapping[str, Mapping], sst_rows: Optional[Mapping[str, List[dict]]], market: Optional[Mapping],
           deal_checks: Sequence[dict], at: datetime, sst_reason: Optional[str] = None,
           split_proof: Optional[Callable[[str], bool]] = None,
+          bill_check: Optional[Callable[[str], Optional[M.Check]]] = None,
+          holdings: Optional[Callable[[str, str], Optional[HD.Answer]]] = None,
           reads: Optional[Mapping[str, Tuple[Optional[float], Optional[str]]]] = None) -> dict:
     """The served block. `load(symbols)` -> {symbol: CLOSED daily frame}, called at most once; or `reads` =
     {symbol: `own_read`} already made (then nothing is loaded; a name missing there has no bars). `funds` = `read_funds`.
     `sst_rows` = `candidates.sst_rows_by_symbol` of this session's reply, None = that list is not ready.
     `split_proof(symbol)` is True only when the split history of the 12-1 window is proven; not given = not proven.
+    `bill_check(symbol)` = the stock against the bill; not given = the bill is not loaded. `holdings(fund, symbol)` = the
+    issuer-list answer; not given = not verified.
 
     `pool_n` = every stock in a group; `n_ready` / `n_almost` = all that pass, before the cut to ten;
     pool_n = n_ready + n_almost + the sum of `dropped`. `mom_12_1` is a fraction; `*_pct` are percents. A row with
@@ -446,7 +485,8 @@ def build(*, scan_rows: Optional[Sequence[Mapping]], load: Optional[Callable[[Li
     found: List[dict] = []
     for sym in alive:
         row, why = _read_stock(sym, names[sym], reads.get(sym) or (None, D_NO_BARS), rows=sst_rows.get(sym) or [],
-                               deal_checks=deal_checks, at=at, regime=regime, split_proof=split_proof)
+                               deal_checks=deal_checks, at=at, regime=regime, split_proof=split_proof,
+                               bill_check=bill_check, holdings=holdings)
         if row is None:
             leave_out(why)
         else:

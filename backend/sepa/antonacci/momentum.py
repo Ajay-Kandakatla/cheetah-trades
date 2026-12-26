@@ -150,6 +150,16 @@ class BillReturn:
     as_of: Optional[str] = None
     source: Optional[str] = None
     basis: str = BASIS_BILL
+    # 2026-12-26: why `value` is None (code, words, first bad day) and what the number is; no check reads them
+    reason: Optional[str] = None
+    text: Optional[str] = None
+    missing_date: Optional[date] = None
+    label: Optional[str] = None
+
+    @property
+    def blocked(self) -> bool:
+        """A bill series was read (`source`), and it is not known over these dates."""
+        return self.value is None and self.source is not None
 
 
 @dataclass(frozen=True)

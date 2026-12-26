@@ -38,6 +38,7 @@ from tests import test_eligibility_2026_12_24 as TE
 from tests import test_mcp_ctx_lists_2026_12_24 as TL
 from tests.split_market_fixture import market_on_file, put_market  # noqa: F401
 from tests.test_dm_surfaces_v2_2026_12_24 import egress_off, flag, patch_handle, reviewed  # noqa: F401
+from tests.test_dual_momentum_v2_2026_12_24 import h15_on_dec_24  # noqa: F401 — the frozen bill's pretended release day
 from tests.test_mcp_ctx_lists_2026_12_24 import _reset, egress  # noqa: F401
 
 D = date
@@ -320,9 +321,28 @@ def test_NEGATIVE_an_unreadable_row_on_file_blocks_unless_its_day_is_not_judged(
     assert c["status"] == (SC.UNKNOWN if blocks else SC.COVERED) and (c["reason"] == SC.MALFORMED) is blocks
 
 
-def test_two_ratios_on_a_day_nobody_judges_do_not_matter():
+def test_two_ratios_in_an_old_record_on_a_day_nobody_judges_do_not_matter():
     old = rec(rows=[row("2015-01-05", 1, 2), row("2015-01-05", 1, 3)])
-    assert cover(old, market=listed(("ZZA", "2026-06-01", 1, 2), ("ZZA", "2026-06-01", 1, 3)))["status"] == SC.COVERED
+    assert cover(old, market=listed())["status"] == SC.COVERED
+    assert cover(rec(rows=[row("2026-06-01", 1, 2)]), market=listed())["status"] == SC.COVERED      # the file lacks it
+
+
+@pytest.mark.parametrize("day", ["2025-12-16", "2026-06-01", "2026-12-11", "2026-12-23", "2026-12-24"])
+@pytest.mark.parametrize("ratios", [(2, 3), (1, 2)])
+def test_NEGATIVE_two_ratios_in_the_market_file_block_that_name_whatever_is_asked(day, ratios):
+    """2026-12-26: the file contradicts itself, so the name fails closed: before, on and after the days asked about."""
+    m = listed(*(("ZZA", day, 1, r) for r in ratios))
+    for after, through in ((AFTER, D(2026, 12, 22)), (AFTER, THROUGH), (THROUGH, THROUGH), (D(2025, 12, 12), THROUGH)):
+        c = cover(rec(), market=m, after=after, through=through)
+        assert (c["status"], c["reason"]) == (SC.UNKNOWN, SC.CONFLICT) and day in c["text"]
+    assert cover(rec(), sym="ZZC", market=m)["status"] == SC.COVERED        # nobody else
+    assert cover(rec(), market=listed(("ZZA", day, 1, 2), ("ZZB", day, 1, 3)))["status"] == SC.COVERED
+
+
+@pytest.mark.parametrize("sym,held", [("HUCK", "DOMO"), ("VSXY", "VSCO"), ("ZZ.B", "ZZ-B")])
+def test_NEGATIVE_two_ratios_under_the_names_other_spelling_block_it_too(sym, held):
+    m = listed((held, "2026-01-07", 1, 2), (held, "2026-01-07", 1, 3))
+    assert cover(None, sym=sym, market=m)["reason"] == SC.CONFLICT
 
 
 def _split_app(ratio, **kw):
@@ -409,7 +429,8 @@ def test_NEGATIVE_a_row_dated_on_a_closed_day_inside_the_interval_still_counts(r
     assert D(2026, 7, 3) not in SC.needed_days(after, THROUGH)
     c = cover(record, docs, after=after, market=listed(*market))
     assert c["status"] == SC.UNKNOWN and c["reason"] == reason and CLOSED in c["text"]
-    assert cover(record, docs, after=D(2026, 7, 3), market=listed(*market))["status"] == SC.COVERED      # before the interval
+    later = cover(record, docs, after=D(2026, 7, 3), market=listed(*market))                # that day is before the interval
+    assert later["status"] == (SC.UNKNOWN if len(market) == 2 else SC.COVERED)              # the file's own two ratios stay
 
 
 # ═════════════════════════════════════════════ the judge, the engine, the surfaces ═══════════════════════════════

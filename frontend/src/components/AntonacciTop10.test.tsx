@@ -19,7 +19,7 @@ const reply = (rows: AntTopRow[], over: Partial<AntTopWatch> = {}): AntTopWatch 
 const THREE = [row(1, 'ZZTA'), row(2, 'AATB'), row(3, 'MMTC', { status: 'almost', missing: 'under a falling 200-day', group: 'Cybersecurity', fund: 'BUG',
   holding: ['under a falling 200-day', 'deal not checked'] })];
 /* every input known: the only row that may read Ready */
-const GOOD: Partial<AntTopRow> = { deal_ok: true, deal_text: 'no deal found as of 12-25', split_ok: true, split_text: 'split history proven', tag: 'Ready', holding: ['setup done'] };
+const GOOD: Partial<AntTopRow> = { deal_ok: true, deal_text: 'no deal found as of 12-25', split_ok: true, split_text: 'split history proven', bill_ok: true, holdings_ok: true, tag: 'Ready', holding: ['setup done'] };
 const CLEAR: Partial<AntTopWatch> = { market: { state: 'not_correction', text: 'Market not in correction. Watch only.' } };
 
 function screenIs(phone: boolean) {
@@ -189,7 +189,7 @@ describe.each([['desktop', false], ['phone', true]])('what the closed row says o
     mount(reply([row(1, 'ZZTA', over)]));
     return screen.getByTestId('ant-top10-ZZTA').textContent!;
   };
-  it.each(['Check deal', 'Watch only', 'Almost'])('prints the one served tag: %s', (tag) => {
+  it.each(['Check deal', 'Watch only', 'Almost', 'Setup ready — watch only'])('prints the one served tag: %s', (tag) => {
     text({ tag });
     expect(screen.getAllByTestId('ant-top10-tag').map((x) => x.textContent)).toEqual([tag]);
   });
@@ -211,6 +211,21 @@ describe.each([['desktop', false], ['phone', true]])('what the closed row says o
     expect(screen.getByTestId('ant-top10-tag').textContent).toBe('Ready');
     expect(screen.getByTestId('ant-top10-ZZTA').textContent!).toMatch(/setup done$/);
   });
+  it('N: six reasons stay short on the closed row ("+3 more") and are all printed in the opened one', () => {
+    const six = ['setup done', 'deal not checked', 'RS 65', 'splits not proven', 'Treasury-bill rate not loaded', 'fund holdings not verified'];
+    const t = text({ holding: six, bill_text: 'Treasury-bill rate not loaded', holdings_text: 'fund holdings not verified: no issuer list on hand' });
+    expect(t).toContain('setup done · deal not checked · RS 65 · +3 more');
+    expect(t).not.toContain('Treasury');
+    expect(screen.queryByTestId('ant-top10-held-ZZTA')).toBeNull();
+    fireEvent.click(screen.getByTestId('ant-top10-ZZTA'));
+    expect(screen.getByTestId('ant-top10-held-ZZTA').textContent).toBe(`Holding it back: ${six.join(' · ')}`);
+    expect(screen.getByTestId('ant-top10-open-ZZTA').textContent).toContain('no issuer list on hand');
+  });
+  it('N: three reasons or fewer are printed whole, with no "more" and no second line', () => {
+    expect(text({})).not.toContain('more');
+    fireEvent.click(screen.getByTestId('ant-top10-ZZTA'));
+    expect(screen.queryByTestId('ant-top10-held-ZZTA')).toBeNull();
+  });
   it('the caution is a short word at the end', () => {
     expect(text({ holding: ['setup done', 'RS 65'] })).toMatch(/setup done · RS 65$/);
   });
@@ -230,10 +245,20 @@ describe('N: a served "Ready" that its own row or the market does not back is ne
   it.each<[string, Partial<AntTopRow>, string | null | undefined]>([
     ['deal not checked', { deal_ok: false }, 'not_correction'], ['deal not said', { deal_ok: undefined }, 'not_correction'],
     ['deal said in words', { deal_ok: 'yes' as never }, 'not_correction'], ['splits not proven', { split_ok: false }, 'not_correction'],
-    ['splits not said', { split_ok: null }, 'not_correction'], ['almost', { status: 'almost' }, 'not_correction'],
+    ['splits not said', { split_ok: null }, 'not_correction'],
+    ['bill not loaded', { bill_ok: false }, 'not_correction'], ['bill not said', { bill_ok: undefined }, 'not_correction'], ['bill said in words', { bill_ok: 'pass' as never }, 'not_correction'],
+    ['holdings not verified', { holdings_ok: false }, 'not_correction'], ['holdings not said', { holdings_ok: null }, 'not_correction'],
+    ['almost', { status: 'almost' }, 'not_correction'],
     ['correction', {}, 'correction'], ['market unknown', {}, 'unknown'], ['market not served', {}, undefined],
   ])('%s', (_n, over, market) => {
     expect(tagWords(row(1, 'ZZTA', { ...GOOD, ...over }), market)).toBe('Status not known');
+  });
+  it('"Setup ready — watch only" is printed as served, whatever the market, and never on a row whose setup is not done', () => {
+    const tag = 'Setup ready \u2014 watch only';
+    expect(TOP10_WORDS.setup_ready).toBe(tag);
+    for (const m of ['correction', 'unknown', undefined, 'not_correction']) expect(tagWords(row(1, 'ZZTA', { ...GOOD, bill_ok: false, tag }), m)).toBe(tag);
+    for (const status of ['almost', 'watch', undefined]) expect(tagWords(row(1, 'ZZTA', { ...GOOD, tag, status: status as never }), 'not_correction')).toBe('Status not known');
+    for (const near of ['Setup ready - watch only', 'Setup ready', 'setup ready — watch only']) expect(tagWords(row(1, 'ZZTA', { ...GOOD, tag: near }), 'not_correction')).toBe('Status not known');
   });
   it('and an unknown or missing tag is not printed as it came', () => {
     for (const tag of [undefined, null, '', 'ready', 'Buy now']) expect(tagWords(row(1, 'ZZTA', { ...GOOD, tag }), 'not_correction')).toBe('Status not known');

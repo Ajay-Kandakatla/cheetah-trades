@@ -184,7 +184,7 @@ def test_flag_off_page_route_makes_the_same_engine_call(monkeypatch, flag):
 def test_NEGATIVE_page_route_under_v2_asks_for_v2_with_the_tabs_bill_reader(monkeypatch, flag):
     flag(True)
     calls = []
-    sentinel = BL.make_series("DGS1MO", [(date(2026, 1, 2), 4.0)], date(2026, 1, 3))
+    sentinel = BL.make_series("DGS1MO", [(date(2026, 1, 2), 4.0)], "2026-01-05T17:00:00-05:00")
     monkeypatch.setattr(DMT, "read_bill", lambda: sentinel)
     monkeypatch.setattr(DM, "compute", lambda *a, **k: calls.append((a, k)) or {"v": float("nan")})
     out = _call_route(20, 126, 5)
@@ -240,15 +240,20 @@ UNIVERSE = ["ZAA", "ZBB", "ZCC", "ZTW", "XLK", "ZLO", "MOD"]
 GENERATED_AT = 1766584800
 
 
-def _bill_rows(pct=4.0, a=date(2024, 1, 2), b=LAST, covered="2026-12-24"):
+# 2026-12-26: a read the engines could really have at their clock (NOW, 12-24): made that morning, its last rate 12-22
+# (out 12-23 16:15), which is all a window ending on the last closed bar (12-23) needs.
+BILL_READ_AT = "2026-12-24T07:05:00-05:00"
+
+
+def _bill_rows(pct=4.0, a=date(2024, 1, 2), b=date(2026, 12, 22), covered="2026-12-24", read_at=BILL_READ_AT):
     rows, d = [], a
     while d <= b:
         if d.weekday() < 5:
             rows.append({"_id": BL.row_id(d), "kind": BL.KIND_ROW, "date": d.isoformat(), "series": "DGS1MO",
                          "yield_pct": pct, "basis": BL.SERIES["DGS1MO"], "quote": BL.QUOTE, "source": "fixture",
-                         "read_at": "2026-12-24T07:05:00-05:00"})
+                         "read_at": read_at})
         d += timedelta(days=1)
-    rows.append({"_id": BL.READ_ID, "kind": BL.KIND_READ, "series": "DGS1MO", "read_at": "2026-12-24T07:05:00-05:00",
+    rows.append({"_id": BL.READ_ID, "kind": BL.KIND_READ, "series": "DGS1MO", "read_at": read_at,
                  "covered_to": covered, "observations_n": len(rows), "source": "fixture"})
     return rows
 
@@ -609,7 +614,7 @@ def test_read_bill_reads_the_stored_rows_through_the_price_caches_handle_only(mo
     coll = types.SimpleNamespace(database=db)
     monkeypatch.setattr(P, "_get_mongo", lambda: coll)
     got = DMT.read_bill()
-    assert got is not None and got.series == "DGS1MO" and got.covered_to == date(2026, 12, 24)
+    assert got is not None and got.series == "DGS1MO" and got.covered_to == date(2026, 12, 22)   # proved, not the stored claim
     assert db["antonacci_inputs"].write_calls == [] and db["antonacci_inputs"].read_calls == ["find"]
 
 

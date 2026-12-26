@@ -13,12 +13,14 @@ What this script does
   WP-B's stored bill shape. No cron line calls this script.
 
 The three jobs (docs/antonacci/data_sources.md has the sources, licences and field meanings)
-  bill     D2  FRED series observations, one series, one call (then one a day). A YIELD in percent per year, NOT a
-               return; WP-B (`sepa/bills.py`) owns the accrual into a bill return.
+  bill     D2  FRED series observations, one series, one call (then one a day), bounded to the dates the
+               momentum window needs (`bill_window`: 12-1 by default, 12m for Dual Momentum v2). A YIELD in percent per year, NOT a return; WP-B (`sepa/bills.py`) owns
+               the accrual (an operational proxy) and decides whether every expected rate is there.
   etf_div  D3  Massive dividends by ticker for SPY + the paper's 31 ETFs + the map's 10 other funds = 42 reads.
   corp     D4  Massive dividends AND splits by date over the 12-1 window, through the house engine
                `short_interest.ssr_corp.fetch_day` (2 reads a day, paged): 253 sessions less the days already stored.
   D6 (stock dividends for the whole study span) is refused here by design: "No full stock dividend-history fetch."
+  The Ken French daily RF file (historical study only) is printed as a plan; this script has no code that reads it.
 
 Safety
   * The FRED read never goes through `sepa.fred._fetch`: one HTTP 400 there disables FRED for the whole process
@@ -26,7 +28,8 @@ Safety
     series ids, and an error here is an error row, never a process-wide switch.
   * Keys are read only on the approved path and never printed: every error text passes `_scrub` (both `apiKey=` and
     `api_key=` forms, and the literal key).
-  * A file already in DIR is kept and its call is skipped, so a rerun adds nothing and spends nothing.
+  * A file already in DIR is kept and its call is skipped, so a rerun adds nothing and spends nothing. The bill file's
+    name has the window kind (`bill_DGS1MO_12-1.json`, `bill_DGS1MO_12m.json`): one never hides the other.
 """
 from __future__ import annotations
 
@@ -72,7 +75,12 @@ MAP_OTHER_ETFS = ("IGV", "IHI", "IHF", "ITA", "OIH", "ITB", "JETS", "IYZ", "MLPX
 BENCHMARK = "SPY"
 
 JOBS = ("bill", "etf_div", "corp")
-REFUSED_JOBS = {"stock_div_history": "D6 refused: HIS ANSWER 2, 'No full stock dividend-history fetch.'"}
+REFUSED_JOBS = {"stock_div_history": "D6 refused: HIS ANSWER 2, 'No full stock dividend-history fetch.'",
+                "french_rf": "plan only (2026-12-26): this script has no code that downloads the French file"}
+
+# The study file, printed as a plan beside the bill job and never read here (docs/antonacci/data_sources.md section 7).
+FRENCH_PAGE = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+FRENCH_ZIP = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip"
 
 # Where each job's rows would live once HC-11 is approved. This script writes NONE of them.
 LIVE_STORES = {
@@ -131,17 +139,59 @@ def corp_days(as_of: date, stored_since: Optional[date], holidays: Optional[set]
     return {"window": days, "stored": stored, "to_read": to_read}
 
 
+BILL_WINDOWS = ("12-1", "12m")                # 12-1 = the Antonacci board's window; 12m = Dual Momentum v2's hurdle
+
+
+def bill_window(as_of: date, holidays: Optional[set] = None, kind: str = BILL_WINDOWS[0]) -> dict:
+    """PURE: the bounded bill read for one momentum window whose last session is at or before `as_of`. "12-1" ends one
+    month of bars before that session (the house `LOOKBACKS`, as `momentum.Window.end`); "12m" ends on it.
+    `start` = the last day with a rate on or before the window's first session; `end` = the last accrued calendar day
+    (the day before the window end). `rates` / `closed` = the rows expected with a yield and with "."; both None when a
+    day's calendar is not pinned. `usable_from` = when the last needed rate can first be known (`bills.available_at`).
+    `overtaken_by` = the later session that has already closed by then (the house `last_session`): the window is never
+    judged with all its rates, so it never passes. None = it can pass, or `usable_from` is not known."""
+    from sepa import bills as BL                      # lazy: the one owner of the bill calendar
+    from sepa.dual_momentum import LOOKBACKS, last_session
+    if kind not in BILL_WINDOWS:
+        raise ValueError("unknown bill window %r" % kind)
+    days = sessions_back(window_sessions(), as_of, holidays)
+    session = days[-1]
+    if kind == "12-1":
+        days = days[:-int(LOOKBACKS["return_1m"])]
+    start, end = days[0], days[-1] - timedelta(days=1)
+    while BL.rate_expected(start) is False:
+        start -= timedelta(days=1)
+    week = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    week = [d for d in week if d.weekday() < 5]
+    marks = [BL.rate_expected(d) for d in week]
+    known = None not in marks
+    last = max((d for d, m in zip(week, marks) if m), default=None)
+    usable = BL.available_at(last) if known and last else None
+    by_then = last_session(usable) if usable else None
+    return {"kind": kind, "window_start": days[0], "window_end": days[-1], "start": start, "end": end,
+            "rates": sum(1 for m in marks if m) if known else None,
+            "closed": sum(1 for m in marks if m is False) if known else None,
+            "last_rate_day": last if known else None,
+            "usable_from": usable, "overtaken_by": by_then if by_then and by_then > session else None}
+
+
+def bill_file(series: str, kind: str) -> str:
+    """The study file of one bill read. The window kind is in the name, so the 12-1 and the 12m read can both exist."""
+    return "bill_%s_%s.json" % (series, kind)
+
+
 def plan(as_of: date, stored_since: Optional[date], jobs: Sequence[str], bill_series: str,
-         holidays: Optional[set] = None) -> List[dict]:
+         holidays: Optional[set] = None, bill_kind: str = BILL_WINDOWS[0]) -> List[dict]:
     """PURE: the call count and target store of every job. No key, no socket, no Mongo."""
     rows = []
     for job in jobs:
         if job == "bill":
-            rows.append({"job": "bill", "spec": "D2", "source": "FRED %s (%s)" % (bill_series, BILL_SERIES[bill_series]),
+            w = bill_window(as_of, holidays, bill_kind)
+            rows.append({"job": "bill", "series": bill_series, "window": w, "spec": "D2", "source": "FRED %s (%s)" % (bill_series, BILL_SERIES[bill_series]),
                          "endpoint": FRED_OBS_URL, "one_off_calls": 1, "daily_calls": 1,
-                         "pages_note": "one page: FRED limit %d covers the whole daily series" % FRED_LIMIT_MAX,
+                         "pages_note": "one page: FRED limit %d is far above the rows asked for" % FRED_LIMIT_MAX,
                          "field_meaning": "yield (percent per year), NOT a return",
-                         "study_file": "bill_%s.json" % bill_series, "live_store": LIVE_STORES["bill"]})
+                         "study_file": bill_file(bill_series, bill_kind), "live_store": LIVE_STORES["bill"]})
         elif job == "etf_div":
             t = d3_tickers()
             rows.append({"job": "etf_div", "spec": "D3", "source": "Massive dividends by ticker",
@@ -176,6 +226,21 @@ def render_plan(rows: List[dict], approved: bool) -> str:
         total += r["one_off_calls"]
         lines.append("- %s (%s) %s" % (r["job"], r["spec"], r["source"]))
         lines.append("    calls: %d one-off, %d a day · %s" % (r["one_off_calls"], r["daily_calls"], r["pages_note"]))
+        if r["job"] == "bill":
+            w = r["window"]
+            lines.append("    series_id=%s observation_start=%s observation_end=%s · for the %s window %s..%s"
+                         % (r["series"], w["start"], w["end"], w["kind"], w["window_start"], w["window_end"]))
+            if w["rates"] is None:
+                lines.append("    rows expected: not known (closed days for a year in the window not checked yet)")
+            else:
+                lines.append("    rows expected: %d = %d rates + %d closed days printed as \".\""
+                             % (w["rates"] + w["closed"], w["rates"], w["closed"]))
+                lines.append("    the rate for %s is out no earlier than %s ET; %s"
+                             % (w["last_rate_day"], w["usable_from"].strftime("%Y-%m-%d %H:%M:%S")
+                                if w["usable_from"] else "(next year's calendar not checked yet)",
+                                "the %s session has closed by then, so this window never passes"
+                                % w["overtaken_by"] if w["overtaken_by"]
+                                else "a read before that blocks the window"))
         if r["job"] == "corp":
             lines.append("    window %s..%s: %d sessions, %d already stored, %d to read%s"
                          % (r["first_session"], r["last_session"], r["window_sessions"], r["stored_sessions"],
@@ -183,6 +248,9 @@ def render_plan(rows: List[dict], approved: bool) -> str:
         lines.append("    field: %s" % r["field_meaning"])
         lines.append("    would write: <out>/%s · live store: %s" % (r["study_file"], r["live_store"]))
     lines.append("total one-off calls: %d" % total)
+    if any(r["job"] == "bill" for r in rows):
+        lines.append("study file, plan only (1 zip, by hand after Ajay's yes, never by this script): %s" % FRENCH_ZIP)
+        lines.append("    page: %s · keep outside the repo with the sha256 of the zip and of the CSV" % FRENCH_PAGE)
     for job, why in REFUSED_JOBS.items():
         lines.append("not offered: %s — %s" % (job, why))
     if not approved:
@@ -223,15 +291,19 @@ def _requests_get(url, **kw):
 
 # ───────────────────────────────────────────── the reads (approved path only)
 def parse_bill(payload: dict, series: str) -> dict:
-    """PURE: FRED body → {series, basis, kind: 'yield', observations: [[date, pct]] oldest first, dropped}."""
+    """PURE: FRED body → {series, basis, kind: 'yield', observations: [[date, pct]] oldest first, dropped,
+    no_rate_days: the dates printed as "."}. A row that is neither a number nor "." is only counted: its day then has no
+    evidence and blocks."""
     from sepa.fred import _parse_observations         # pure parser; never `_fetch` (process-wide 400 switch)
     raw = (payload or {}).get("observations") or []
     obs = sorted(_parse_observations(payload or {}), key=lambda x: x[0])
     return {"series": series, "basis": BILL_SERIES[series], "kind": "yield_percent_per_year_not_a_return",
-            "observations": [[d, v] for d, v in obs], "dropped_missing": len(raw) - len(obs)}
+            "observations": [[d, v] for d, v in obs], "dropped_missing": len(raw) - len(obs),
+            "no_rate_days": sorted({o["date"] for o in raw if o.get("value") == "." and o.get("date")})}
 
 
-def fetch_bill(series: str, *, http: Optional[Callable] = None, start: Optional[str] = None) -> dict:
+def fetch_bill(series: str, *, http: Optional[Callable] = None, start: Optional[str] = None,
+               end: Optional[str] = None) -> dict:
     """One FRED call. Never raises; never touches `sepa.fred` state. {"result": "found", ...} | {"result": "error"}."""
     if series not in BILL_SERIES:
         return {"result": "error", "error": "series not allowed"}
@@ -242,6 +314,8 @@ def fetch_bill(series: str, *, http: Optional[Callable] = None, start: Optional[
     params = {"series_id": series, "api_key": key, "file_type": "json", "sort_order": "asc", "limit": FRED_LIMIT_MAX}
     if start:
         params["observation_start"] = start
+    if end:
+        params["observation_end"] = end
     try:
         from sepa.fred import _TIMEOUT
         r = get(FRED_OBS_URL, params=params, timeout=_TIMEOUT)
@@ -326,12 +400,13 @@ def run_approved(rows: List[dict], out_dir: str, *, bill_series: str, as_of: dat
     rep = {"calls": 0, "written": 0, "skipped": 0, "errors": []}
     for r in rows:
         if r["job"] == "bill":
-            path = root / ("bill_%s.json" % bill_series)
+            w = r["window"]
+            path = root / bill_file(bill_series, w["kind"])
             if path.exists():
                 rep["skipped"] += 1
                 continue
             rep["calls"] += 1
-            got = fetch_bill(bill_series, http=fred_http)
+            got = fetch_bill(bill_series, http=fred_http, start=w["start"].isoformat(), end=w["end"].isoformat())
             if got.get("result") != "found":
                 rep["errors"].append("bill %s: %s" % (bill_series, got.get("error")))
                 continue
@@ -378,6 +453,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stored-since", type=_date, default=None,
                    help="first day already in the house corp store (sessions from it on are not re-read)")
     p.add_argument("--bill-series", default=DEFAULT_BILL_SERIES, help="one of: %s" % ", ".join(BILL_SERIES))
+    p.add_argument("--bill-window", default=BILL_WINDOWS[0], choices=BILL_WINDOWS,
+                   help="12-1 = the Antonacci board's window (default); 12m = Dual Momentum v2's")
     p.add_argument("--approved", action="store_true", help="make the reads (only after Ajay confirms the budget)")
     p.add_argument("--out", default=None, help="study folder outside the repo (approved runs only)")
     return p
@@ -398,7 +475,7 @@ def main(argv: Optional[Sequence[str]] = None, *, http=None, fred_http=None, hol
               % (a.bill_series, ", ".join(BILL_SERIES)))
         return 2
     as_of = a.as_of or datetime.now(_ET).date()
-    rows = plan(as_of, a.stored_since, jobs, a.bill_series, holidays)
+    rows = plan(as_of, a.stored_since, jobs, a.bill_series, holidays, a.bill_window)
     print(render_plan(rows, a.approved))
     if not a.approved:
         return 0

@@ -23,6 +23,10 @@ so this can only block more). `NOT_SPLICED` holds the renames the house knows bu
 are looked at, under either. A spelling the stores cannot share is `unmapped`. NOTHING here adjusts a price.
 
 EVERY DATE COUNTS. A row, a conflict or an unreadable row dated inside the interval counts on a closed day too.
+
+TWO RATIOS IN THE FILE (2026-12-26, relayed for Ajay: "six conflicting tickers must fail closed"). When the market read
+itself gives a name two different ratios for one day, that name is `conflict` whatever interval is asked, before it or
+after it too. A stored split the file does not list still counts only inside the interval.
 """
 from __future__ import annotations
 
@@ -271,7 +275,7 @@ def cover(ev: Evidence, after: date, through: date) -> dict:
         out["market"] = {"from": mkt.gte.isoformat(), "through": mkt.through.isoformat(), "sha256": mkt.sha}
         listed = [r for s in names for r in mkt.rows.get(s, ())]
         proven = {d for d in days if mkt.gte <= d <= mkt.through}
-        clash = {d for s in names for d in mkt.conflicts.get(s, ()) if judged(d)}
+        clash = {d for s in names for d in mkt.conflicts.get(s, ())}               # any day: the file contradicts itself
         held = {d for d, fr, to in listed if fr != to}
         clash |= {d for d, fr, to in filed
                   if judged(d) and mkt.gte <= d <= mkt.through and d not in held and fr != to}

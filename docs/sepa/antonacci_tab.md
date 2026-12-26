@@ -273,13 +273,14 @@ no push, lane or MCP list.
 | Tag | When |
 |---|---|
 | Check deal | nobody checked the name for a deal, or the check cannot be dated against this setup |
-| Watch only | the split history is not proven; or the setup is done but the market is in correction or not known |
+| Watch only | the setup is not done and the split history is not proven |
 | Almost | one thing is missing |
-| Ready | the deal is checked, the splits are proven, and the market is known and not in correction |
+| Setup ready — watch only | the setup is done, and something below is not known or does not pass (since 2026-12-26) |
+| Ready | the deal is checked, the splits are proven, the stock beats the Treasury bill, the fund's holdings are verified, and the market is known and not in correction |
 
-**"Holding it back"** says where the setup stands ("setup done", or the one thing missing), then "deal not checked", "splits
-not proven" and a short caution when the default SEPA Short Term page hides the row ("RS 65"). Nothing is dropped for a
-caution. The whole deal sentence is in the opened row.
+**"Holding it back"** says where the setup stands ("setup done", or the one thing missing), then "deal not checked" and a
+short caution when the default SEPA Short Term page hides the row ("RS 65"), then "splits not proven" and, since 2026-12-26,
+the bill and the holdings. Nothing is dropped for a caution. The whole deal sentence is in the opened row.
 
 **Splits.** The live app sets no split file (`SPLIT_MARKET_READ`), so every name reads "splits not proven" and no row can
 read Ready.
@@ -299,3 +300,40 @@ sorted by ticker.
 
 Tests: `backend/tests/test_antonacci_top_watch_2026_12_25.py`, `backend/tests/test_top10_stage2_2026_12_25.py`,
 `frontend/src/components/AntonacciTop10.test.tsx`, `frontend/src/components/AntonacciTab.top10_2026_12_25.test.tsx`.
+
+## 2026-12-26: the badge "Setup ready — watch only"
+
+Asked (relayed for Ajay): "The watch-only badge should read 'Setup ready — watch only' even when technical scores pass but
+bills/holdings are unavailable."
+
+**What it means.** The stock's daily setup is done, and at least one of these is not known or does not pass: split history,
+Treasury bill, fund holdings, market. "Check deal" still comes first when nobody checked the deal. A row whose setup is not
+done keeps "Watch only" or "Almost", as before.
+
+**Ready now needs every one of them to be true.** Anything missing or unclear counts as not true.
+- Bill: the stock's 12-1 against the bill over the same days (`momentum.absolute_check`, the cards' own check). No bill is
+  loaded in the app, so every row says "Treasury-bill rate not loaded".
+- Holdings: the issuer's own list (`holdings.py`, see `docs/antonacci/holdings_evidence.md`). No list is on file and no age
+  limit is set, so every row says "fund holdings not verified".
+- So **no row can read Ready today**, for three separate reasons: splits, bill, holdings.
+
+**Three different things. Do not read one as another.**
+
+| | What it says | Where |
+|---|---|---|
+| Structural watch | the daily setup is done, or nearly | this list and its badge |
+| Swing qualification | the stock passed every gate of the tab | the swing cards only |
+| Entry timing | when to act inside a day, hourly or 5-minute | the card's Timing tab, on its own; the badge says nothing about it |
+
+**On the page.** The closed row prints the first three "Holding it back" words, then "+2 more". The opened row prints them all,
+with the full bill and holdings sentences. The stock's own words come first, the ones every row shares come last. The page
+prints the served badge. It refuses "Ready" unless the row's own flags agree, and refuses the new badge on a row whose setup
+is not done; both then read "Status not known".
+
+**Not changed.** Who is on the list, the order, the levels, the cards, every gate and every switch.
+
+**Checked** on the stored 2026-12-24 session (read-only): the same ten names in the same order. EXEL, CURB, SMA and EXR read
+"Setup ready — watch only"; the other six read "Check deal".
+
+Tests: `backend/tests/test_top_watch_badge_2026_12_26.py`, `backend/tests/test_antonacci_holdings_2026_12_26.py`,
+`frontend/src/components/AntonacciTop10.test.tsx`.

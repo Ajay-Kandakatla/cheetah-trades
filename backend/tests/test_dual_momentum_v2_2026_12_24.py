@@ -124,8 +124,23 @@ def weekdays(a: date, b: date):
         d += timedelta(days=1)
 
 
-def flat_bill(pct=4.0, a=date(2024, 1, 2), b=date(2026, 12, 23), covered=D24, series="DGS1MO"):
-    return B.make_series(series, [(d, pct) for d in weekdays(a, b)], covered)
+# 2026-12-26: every weekday needs its own rate, the read needs a time, and neither may come after the moment judged.
+# These frozen bars end on 2026-12-24, a day with NO real H.15 release: the 12-23 rate is really out on 12-28 at 16:15,
+# when 12-28 is already the last session, so a real window ending 12-24 never passes
+# (`test_NEGATIVE_on_the_real_calendar_the_dec_24_window_never_passes`). For the engine tests, and only here, H.15 is
+# PRETENDED to come out on 12-24 at 16:15, so the evening of 12-24 is an ordinary evening. Nothing reads ahead.
+READ_AT = "2026-12-24T17:00:00-05:00"
+REAL_NO_H15 = B.NO_H15
+JUDGED = datetime(2026, 12, 24, 23, 59, 59, tzinfo=ET)                 # what `at=D24` means to the engine
+
+
+@pytest.fixture(autouse=True)
+def h15_on_dec_24(monkeypatch):
+    monkeypatch.setattr(B, "NO_H15", REAL_NO_H15 - {D24})
+
+
+def flat_bill(pct=4.0, a=date(2024, 1, 2), b=date(2026, 12, 23), read_at=READ_AT, series="DGS1MO"):
+    return B.make_series(series, [(d, pct) for d in weekdays(a, b)], read_at)
 
 
 def doc(*recs):
@@ -230,15 +245,17 @@ def test_fetch_output_round_trips_through_the_stored_rows():
                            "DGS1MO")
     parsed["source"] = "https://api.stlouisfed.org/fred/series/observations?series_id=DGS1MO"
     rows = B.rows_from_parsed(parsed, "2026-12-24T07:05:00-05:00")
-    assert [r["_id"] for r in rows] == ["bill|2026-12-19", "bill|2026-12-22", "bill|read"]
+    assert [r["_id"] for r in rows] == ["bill|2026-12-19", "bill|2026-12-22", "bill|2026-12-23", "bill|read"]
     assert rows[0] == {"_id": "bill|2026-12-19", "kind": "bill", "date": "2026-12-19", "series": "DGS1MO",
                        "yield_pct": 4.31, "basis": B.SERIES["DGS1MO"], "quote": B.QUOTE,
                        "source": parsed["source"], "read_at": "2026-12-24T07:05:00-05:00"}
-    assert rows[-1]["covered_to"] == "2026-12-24" and rows[-1]["observations_n"] == 2
+    assert rows[2]["yield_pct"] is None and rows[2]["no_rate"] is True              # FRED's "." is kept as a row
+    assert rows[-1]["covered_to"] == "2026-12-22" and rows[-1]["observations_n"] == 2 and rows[-1]["no_rate_n"] == 1
     assert all("api_key" not in json.dumps(r) for r in rows)
     s = B.from_rows(list(reversed(rows)))
     assert s.observations == ((date(2026, 12, 19), 4.31), (date(2026, 12, 22), 4.34))
-    assert s.covered_to == D24 and s.series == "DGS1MO"
+    assert s.covered_to == date(2026, 12, 22) and s.series == "DGS1MO"              # proved, not the read day
+    assert s.no_rate_days == (date(2026, 12, 23),)
     f = dict(parsed, result="found", fetched_at="2026-12-24T07:05:00-05:00")
     assert B.from_fetch_file(f) == s
 
@@ -308,50 +325,54 @@ def test_NEGATIVE_rows_from_parsed_and_fetch_file_refuse_what_is_not_a_yield_rea
 
 # ═════════════════════════════════════════════ bills: the accrual ═════════════════════════════════════════════════
 def test_accrual_hand_worked_constant_rate():
-    s = B.make_series("DGS1MO", [("2026-12-01", 3.65)], date(2026, 12, 31))
-    a = B.accrue(s, date(2026, 12, 1), date(2026, 12, 11))
+    s = flat_bill(3.65, date(2026, 12, 1), date(2026, 12, 10))
+    a = B.accrue(s, date(2026, 12, 1), date(2026, 12, 11), JUDGED)
     assert a.reason is None and a.days == 10
     assert a.value == pytest.approx(1.0001 ** 10 - 1, abs=1e-15)          # 3.65 / 100 / 365 = 0.0001 a day
 
 
 def test_accrual_carries_the_last_rate_over_weekends_and_never_reads_ahead():
-    s = B.make_series("DGS1MO", [("2026-12-04", 7.3), ("2026-12-07", 3.65)], date(2026, 12, 31))
-    a = B.accrue(s, date(2026, 12, 4), date(2026, 12, 9))     # Fri Sat Sun at 7.3, Mon Tue at 3.65
+    s = B.make_series("DGS1MO", [("2026-12-04", 7.3), ("2026-12-07", 3.65), ("2026-12-08", 3.65)], READ_AT)
+    a = B.accrue(s, date(2026, 12, 4), date(2026, 12, 9), JUDGED)     # Fri Sat Sun at 7.3, Mon Tue at 3.65
     assert a.value == pytest.approx(1.0002 ** 3 * 1.0001 ** 2 - 1, abs=1e-15)
-    assert a.max_carry_days == 3 and a.first_rate_date == date(2026, 12, 4) and a.last_rate_date == date(2026, 12, 7)
-    b = B.accrue(s, date(2026, 12, 5), date(2026, 12, 7))     # Sat, Sun: Friday's rate, not Monday's
+    assert a.max_carry_days == 3 and a.first_rate_date == date(2026, 12, 4) and a.last_rate_date == date(2026, 12, 8)
+    b = B.accrue(s, date(2026, 12, 5), date(2026, 12, 7), JUDGED)     # Sat, Sun: Friday's rate, not Monday's
     assert b.value == pytest.approx(1.0002 ** 2 - 1, abs=1e-15)
 
 
 def test_a_year_at_4_pct_is_4_09_pct_over_366_calendar_days():
-    a = B.accrue(flat_bill(), date(2025, 12, 23), D24)
+    a = B.accrue(flat_bill(), date(2025, 12, 23), D24, JUDGED)
     assert a.days == 366 and round(a.value * 100, 2) == 4.09
 
 
-def test_the_read_may_end_on_the_last_accrued_day():
-    s = B.make_series("DGS1MO", [("2026-12-01", 3.65)], date(2026, 12, 10))
-    assert B.accrue(s, date(2026, 12, 1), date(2026, 12, 11)).value is not None
+def test_the_read_must_follow_the_release_of_the_last_accrued_day():
+    """Pin updated 2026-12-26: it said a read ON the last accrued day was enough. The 12-10 rate is out on 12-11."""
+    w = (date(2026, 12, 1), date(2026, 12, 11))
+    assert B.accrue(flat_bill(3.65, w[0], date(2026, 12, 10), "2026-12-11T16:15:00-05:00"), *w, JUDGED).value is not None
+    early = B.accrue(flat_bill(3.65, w[0], date(2026, 12, 10), "2026-12-10T23:59:59-05:00"), *w, JUDGED)
+    assert early.value is None and early.reason == B.R_READ_STALE and early.missing_date == date(2026, 12, 10)
 
 
 @pytest.mark.parametrize("series,start,end,why", [
     (None, date(2026, 12, 1), date(2026, 12, 11), B.R_NOT_LOADED),
     (B.BillSeries("DGS1MO", (), D24), date(2026, 12, 1), date(2026, 12, 11), B.R_NOT_LOADED),
-    (B.make_series("DTB3", [("2026-01-02", 4.0)], D24), date(2026, 2, 1), date(2026, 3, 1), B.R_DISCOUNT),
-    (B.make_series("DGS1MO", [("2026-12-02", 4.0)], D24), date(2026, 12, 1), date(2026, 12, 11), B.R_STARTS_LATE),
-    (B.make_series("DGS1MO", [("2026-12-01", 4.0)], date(2026, 12, 9)), date(2026, 12, 1), date(2026, 12, 11),
-     B.R_READ_STALE),
-    (B.make_series("DGS1MO", [("2026-12-01", 4.0)], None), date(2026, 12, 1), date(2026, 12, 11), B.R_READ_STALE),
-    (B.make_series("DGS1MO", [("2026-12-01", 4.0)], D24), date(2026, 12, 11), date(2026, 12, 11), B.R_BAD_WINDOW),
+    (B.make_series("DTB3", [("2026-01-02", 4.0)], READ_AT), date(2026, 2, 1), date(2026, 3, 1), B.R_DISCOUNT),
+    (B.make_series("DGS1MO", [("2026-12-02", 4.0)], READ_AT), date(2026, 12, 1), date(2026, 12, 11),
+     B.R_STARTS_LATE),
+    (flat_bill(a=date(2026, 12, 1), b=date(2026, 12, 8), read_at="2026-12-09T17:00:00-05:00"), date(2026, 12, 1),
+     date(2026, 12, 11), B.R_READ_STALE),
+    (B.make_series("DGS1MO", [("2026-12-01", 4.0)], None), date(2026, 12, 1), date(2026, 12, 11), B.R_READ_TIME),
+    (B.make_series("DGS1MO", [("2026-12-01", 4.0)], READ_AT), date(2026, 12, 11), date(2026, 12, 11), B.R_BAD_WINDOW),
 ])
 def test_NEGATIVE_accrual_unknowns_are_none_never_zero(series, start, end, why):
-    a = B.accrue(series, start, end)
+    a = B.accrue(series, start, end, JUDGED)
     assert a.value is None and a.reason == why and a.text
 
 
 def test_bill_return_is_the_momentum_type_on_the_same_dates():
-    br = B.bill_return(flat_bill(), date(2025, 12, 23), D24)
+    br = B.bill_return(flat_bill(), date(2025, 12, 23), D24, JUDGED)
     assert isinstance(br, M.BillReturn) and (br.start, br.end) == (date(2025, 12, 23), D24)
-    assert br.basis == M.BASIS_BILL and br.as_of == "2026-12-24" and br.source == "DGS1MO"
+    assert br.basis == M.BASIS_BILL and br.as_of == "2026-12-23" and br.source == "DGS1MO"
 
 
 # ═════════════════════════════════════════════ v2: regime, hurdle, benchmark ══════════════════════════════════════
@@ -394,9 +415,68 @@ def test_NEGATIVE_bill_missing_means_no_stock_qualifies_and_the_regime_is_unknow
 
 
 def test_NEGATIVE_a_stale_bill_read_is_not_loaded():
-    out = v2(bill=flat_bill(b=date(2026, 11, 30), covered=date(2026, 12, 1)))
+    out = v2(bill=flat_bill(b=date(2026, 11, 30), read_at="2026-12-01T17:00:00-05:00"))
     assert out["regime"]["state"] == DM.REGIME_UNKNOWN and out["picks"] == []
     assert row(out, "SGRY")["tbill_hurdle"]["value"] is None
+
+
+def _blocked_reply(out, code, day, text):
+    """A loaded bill that blocks says so in the served reply: the regime's label, the bill's own text, every row."""
+    assert out["regime"]["state"] == DM.REGIME_UNKNOWN and out["regime"]["risk_on"] is False
+    assert out["picks"] == out["research"] == out["needs_deal_check"] == []
+    assert out["regime"]["label"] == f"NOT KNOWN — {text}" and out["regime"]["bill_reason"] == code
+    b = out["bill"]
+    assert b["loaded"] is True and (b["reason"], b["missing_date"], b["text"]) == (code, day, text)
+    assert b["label"] == "operational proxy: 1-month Treasury yield accrued, not an observed bill total return"
+    h = row(out, "SGRY")["tbill_hurdle"]
+    assert h["pass"] is None and (h["bill_reason"], h["bill_missing_date"], h["bill_text"]) == (code, day, text)
+    assert out["regime"]["reason"] == h["reason"] == M.R_BILL_NOT_LOADED                  # the old code field: unchanged
+    assert B.TEXT[B.R_NOT_LOADED] not in json.dumps(out)
+    return True
+
+
+NOT_OUT_1223 = "a Treasury-bill rate was not out yet at the moment judged: 2026-12-23"
+
+
+@pytest.mark.parametrize("read_at,b", [("2026-12-28T17:00:00-05:00", date(2026, 12, 23)),
+                                       ("2026-12-24T17:00:00-05:00", date(2026, 12, 22))])
+def test_NEGATIVE_on_the_real_calendar_the_dec_24_window_never_passes(monkeypatch, read_at, b):
+    """The critic's demo (a read from 12-28 judged on 12-24) and the honest read. At 12-28 16:15, when the rate is out,
+    12-28 is already the last session."""
+    monkeypatch.setattr(B, "NO_H15", REAL_NO_H15)
+    bill = flat_bill(b=b, read_at=read_at)
+    for at in (datetime(2026, 12, 24, 17, 0, tzinfo=ET), datetime(2026, 12, 28, 16, 0, tzinfo=ET)):
+        out = v2(bill=bill, at=at)
+        assert out["session"] == "2026-12-24" and _blocked_reply(out, B.R_NOT_OUT, "2026-12-23", NOT_OUT_1223)
+    late = v2(bill=bill, at=datetime(2026, 12, 28, 16, 15, tzinfo=ET))
+    assert late["session"] == "2026-12-28" and late["picks"] == []
+
+
+def test_NEGATIVE_a_read_from_after_the_engines_moment_blocks():
+    out = v2(bill=flat_bill(read_at="2026-12-24T17:00:01-05:00"), at=datetime(2026, 12, 24, 17, 0, tzinfo=ET))
+    assert _blocked_reply(out, B.R_READ_LATER, None, "the Treasury-bill read was made after the moment judged")
+    ok = v2(at=datetime(2026, 12, 24, 17, 0, tzinfo=ET))                                  # read that same second
+    assert ok["regime"]["state"] == DM.REGIME_RISK_ON and len(ok["picks"]) == 3
+
+
+def test_NEGATIVE_a_gap_in_a_loaded_bill_is_named_with_its_first_day():
+    s = B.make_series("DGS1MO", [(d, 4.0) for d in weekdays(date(2025, 12, 1), date(2026, 12, 23))
+                                 if d not in (date(2026, 3, 10), date(2026, 5, 5))], READ_AT)
+    assert _blocked_reply(v2(bill=s), B.R_MISSING, "2026-03-10", "an expected Treasury-bill rate is missing: 2026-03-10")
+
+
+OLD_BILL_KEYS = {"series", "basis", "covered_to", "last_observation", "read_at", "loaded", "text"}
+OLD_HURDLE_KEYS = {"state", "pass", "value", "stock", "basis", "bill_basis", "as_of", "series", "window", "reason"}
+OLD_REGIME_KEYS = {"spy_return_12m", "spy_return_gate", "bill_return_gate", "excess", "basis", "window",
+                   "lookback_label", "session", "spy_last_bar", "state", "risk_on", "reason", "label"}
+
+
+def test_NEGATIVE_the_new_fields_are_additive_and_absent_when_no_bill_is_loaded():
+    none, ok = v2(bill=None), v2()
+    assert set(none["bill"]) == OLD_BILL_KEYS and set(none["regime"]) == set(ok["regime"]) == OLD_REGIME_KEYS
+    assert set(ok["bill"]) == OLD_BILL_KEYS | {"label"} and ok["bill"]["text"] is None
+    for r in none["rows"] + ok["rows"]:
+        assert set(r["tbill_hurdle"]) == OLD_HURDLE_KEYS
 
 
 def test_NEGATIVE_spy_missing_never_passes():
@@ -416,7 +496,7 @@ def test_hurdle_and_benchmark_are_two_fields():
     h, b = r["tbill_hurdle"], r["spy_benchmark"]
     assert h["state"] == M.PASS and h["pass"] is True and h["value"] == 4.09 and h["stock"] == 78.69
     assert h["basis"] == M.BASIS_PRICE and h["bill_basis"] == M.BASIS_BILL and h["series"] == "DGS1MO"
-    assert h["window"] == {"start": "2025-12-23", "end": "2026-12-24"} and h["as_of"] == "2026-12-24"
+    assert h["window"] == {"start": "2025-12-23", "end": "2026-12-24"} and h["as_of"] == "2026-12-23"
     assert b == {"value": 7.6, "beats": True, "basis": M.BASIS_PRICE, "reason": None}
     assert r["beats_spy"] is True
 
@@ -484,7 +564,8 @@ def test_mod_with_the_reviewed_record_is_blocked_after_its_filing_and_not_before
     fx = lambda s: {"splits": split_rows(s)}  # the shipped reviewed file (R2 refix)
     after = row(v2(fx=fx), "MOD")
     assert after["status"] == E.BLOCKED and after["reasons"] == [E.DEAL]
-    before = row(v2(fx=fx, at=date(2026, 12, 8), bill=flat_bill(b=date(2026, 12, 7), covered=date(2026, 12, 8))),
+    before = row(v2(fx=fx, at=date(2026, 12, 8), bill=flat_bill(b=date(2026, 12, 7),
+                                                                  read_at="2026-12-08T17:00:00-05:00")),
                  "MOD")
     assert before["status"] == E.NEEDS_DEAL_CHECK and E.DEAL_NOT_CHECKED_TAG in before["tags"]
 
@@ -604,7 +685,8 @@ def test_bills_module_has_no_fetch_or_write_path():
             mods |= {a.name for a in n.names}
         elif isinstance(n, ast.ImportFrom):
             mods.add(n.module)
-    assert mods <= {"__future__", "math", "dataclasses", "datetime", "typing", "zoneinfo", "sepa.antonacci.momentum"}
+    assert mods <= {"__future__", "math", "dataclasses", "datetime", "typing", "zoneinfo", "sepa.antonacci.momentum",
+                    "hashlib", "re"}                              # 2026-12-26: the pinned French study file
     calls = {n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
     assert not calls & {"insert_one", "insert_many", "update_one", "update_many", "replace_one", "bulk_write",
                         "delete_one", "delete_many", "write_text", "post"}

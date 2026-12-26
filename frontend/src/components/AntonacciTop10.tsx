@@ -9,10 +9,12 @@
  *    when the setups list behind it is not ready the page hands in `onRetry` and a "Try again" button sits beside the reason.
  *  - A reply of the wrong shape is an ERROR, never an empty list.
  *  - Desktop = a compact table that fits its box (the app's own `table` rule asks for 1400 px: switched off here). Phone (house 720 px break) = stacked rows, no side scroll.
- *  - One served tag a row (top_watch.tag_of): Check deal, Watch only, Almost or Ready. "Ready" is printed only when the row
- *    also says its deal is checked and its splits are proven and the market is known and not in correction; a reply that
- *    does not say so reads "Status not known".
- *  - "Holding it back" prints the served short words: where the setup stands, then what is not checked, then a caution.
+ *  - One served tag a row (top_watch.tag_of): Check deal, Watch only, Almost, "Setup ready — watch only" or Ready. "Ready" is
+ *    printed only when the row also says its deal, splits, Treasury bill and fund holdings all pass and the market is known
+ *    and not in correction; "Setup ready — watch only" only on a row whose setup is done. A reply that does not agree with
+ *    itself reads "Status not known".
+ *  - "Holding it back" prints the served words, the stock's own first. The closed row shows HELD_SHOWN of them and "+n more";
+ *    the opened row prints them all.
  *  - A setup that already broke out prints "broke out" under To go, never a negative distance.
  *  - A tap on a row opens it: the setup, the fund and whose label ties the stock to it, the deal and split words, then whatever `onOpen(symbol)` returns (the chart).
  *    `onOpen` is a render prop, called only for the open row, so no chart is asked for before a tap. The ticker is the
@@ -32,6 +34,7 @@ export type AntTopRow = {
   setup?: string | null; setup_state?: string | null; status: AntTopStatus; missing?: string | null;
   tag?: string | null; holding?: string[] | null; caution?: string | null;
   deal_ok?: boolean | null; deal_text?: string | null; split_ok?: boolean | null; split_text?: string | null;
+  bill_ok?: boolean | null; bill_text?: string | null; holdings_ok?: boolean | null; holdings_text?: string | null;
 };
 export type AntTopWatch = {
   as_of?: string | null; rows: AntTopRow[]; n_ready?: number; n_almost?: number;
@@ -40,6 +43,8 @@ export type AntTopWatch = {
 };
 
 export const TOP10_MAX = 10;
+/** A LOOK value, MINE: how many "Holding it back" words the closed row prints. */
+export const HELD_SHOWN = 3;
 export const TOP10_PHONE_MQ = '(max-width: 720px)';
 export const TOP10_WORDS = {
   title: 'Top 10 to watch',
@@ -52,6 +57,7 @@ export const TOP10_WORDS = {
   almost: 'Almost',
   check_deal: 'Check deal',
   watch_only: 'Watch only',
+  setup_ready: 'Setup ready — watch only',
   status_unknown: 'Status not known',
   held: 'Holding it back',
   held_unknown: 'not known',
@@ -69,12 +75,17 @@ const PLAIN_TAGS: readonly string[] = [TOP10_WORDS.check_deal, TOP10_WORDS.watch
 /** The served tag. "Ready" is refused unless the row and the market line agree with it; an unknown word is never printed. */
 export function tagWords(r: AntTopRow, market: string | null | undefined): string {
   if (typeof r.tag === 'string' && PLAIN_TAGS.includes(r.tag)) return r.tag;
-  const clear = r.status === 'ready' && r.deal_ok === true && r.split_ok === true && market === MARKET_CLEAR;
+  if (r.tag === TOP10_WORDS.setup_ready && r.status === 'ready') return TOP10_WORDS.setup_ready;
+  const clear = r.status === 'ready' && r.deal_ok === true && r.split_ok === true && r.bill_ok === true && r.holdings_ok === true
+    && market === MARKET_CLEAR;
   return r.tag === TOP10_WORDS.ready && clear ? TOP10_WORDS.ready : TOP10_WORDS.status_unknown;
 }
-/** The served short words of the "Holding it back" column. */
+const heldWords = (r: AntTopRow): string[] => (Array.isArray(r.holding) ? r.holding : []).map(words).filter((w): w is string => w != null);
+/** The closed row's "Holding it back": the first served words, then how many more the opened row prints. */
 function heldBack(r: AntTopRow): string {
-  return (Array.isArray(r.holding) ? r.holding : []).map(words).filter(Boolean).join(' · ') || TOP10_WORDS.held_unknown;
+  const all = heldWords(r);
+  const more = all.length - HELD_SHOWN;
+  return [...all.slice(0, HELD_SHOWN), ...(more > 0 ? [`+${more} more`] : [])].join(' · ') || TOP10_WORDS.held_unknown;
 }
 const toGo = (r: AntTopRow): string => (r.setup_state === 'buy_ready' ? TOP10_WORDS.broke_out : pctPts(r.to_go_pct));
 
@@ -130,10 +141,14 @@ function Ticker({ row }: { row: AntTopRow }) {
 function Detail({ row, onOpen }: { row: AntTopRow; onOpen?: (symbol: string) => ReactNode }) {
   const note = words(row.group_note);
   const fund = words(row.fund) && `fund ${row.fund}${note ? ` (${note})` : ''}`;
-  const line = [words(row.setup), fund, words(row.deal_text), words(row.split_text)].filter(Boolean).join(' · ');
+  const line = [words(row.setup), fund, words(row.deal_text), words(row.split_text), words(row.bill_text), words(row.holdings_text)].filter(Boolean).join(' · ');
+  const held = heldWords(row);
   return (
     <div data-testid={`ant-top10-open-${row.symbol}`} onClick={(e) => e.stopPropagation()} style={{ ...ANT_FIT, padding: '0.3rem 0', cursor: 'auto' }}>
       {line && <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{line}</div>}
+      {held.length > HELD_SHOWN && (
+        <div data-testid={`ant-top10-held-${row.symbol}`} style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{TOP10_WORDS.held}: {held.join(' · ')}</div>
+      )}
       {onOpen?.(row.symbol)}
     </div>
   );
