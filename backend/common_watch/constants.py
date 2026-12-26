@@ -2,7 +2,7 @@
 Nothing here is a trading rule. Read at CALL time as CC.NAME so a test can monkeypatch. Order is ours, not measured."""
 from chart_maps.gajjala import constants as GC
 
-COMMON_WATCH_ON = False                       # the review commit flips this one line
+COMMON_WATCH_ON = True                        # the review commit flips this one line
 API_PATH = "/chart-maps/common-watch"
 CHART_PATH = API_PATH + "/chart/{source}/{symbol}"
 VERSION = 1
