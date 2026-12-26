@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { PatternChart } from './PatternChart';
+import { SymbolLink } from './SymbolLink';
 import { API } from '../lib/apiBase';
 import { SST_WARM_MAX_TRIES, SST_WARM_RETRY_MS } from '../hooks/useSepaShortTerm';
 import {
@@ -112,7 +113,7 @@ export function SstRuleChart(props: { rule: string; symbol: string }): JSX.Eleme
   return (
     <div className="sst-rule-chart" data-testid={`sst-rule-chart-${rid}-${sym}`} data-state="ready" data-frame={ch.frame} style={BOX}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.1rem 0.5rem', alignItems: 'baseline' }}>
-        <b>{ch.symbol}</b>
+        <b><SymbolLink symbol={ch.symbol} tap /></b>
         <span style={{ color: MUTED }}>{ch.rule} · {ch.title}</span>
       </div>
       <div style={{ color: MUTED }} data-testid="sst-rule-chart-frame">{ch.frame_text}</div>

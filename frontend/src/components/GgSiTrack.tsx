@@ -29,7 +29,7 @@
  * href → plain text; `follow` absent / null / not an object → nothing. The day table needs no change (its +5 column
  * arrives as a served head + cell). */
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import {
   ggHref, type GgSiFollowBlock, type GgSiFollowName, type GgSiTrackBlock, type GgSiTrackDay, type GgSiTrackHead,
   type GgSiTrackPattern, type GgSiTrackRow, type GgSiTrackShape,
@@ -137,7 +137,7 @@ function Row({ row, heads, day }: { row: GgSiTrackRow; heads: GgSiTrackHead[]; d
         }
         return (
           <td key={k} className="gg-tr-cell gg-st-sym">
-            {href ? <Link to={href}>{sym}</Link> : sym}
+            {href ? <ServedLink href={href}>{sym}</ServedLink> : sym}
             <Piece v={row.win} className="gg-tr-flag gg-tr-flag-win" />
             {chips.map((c, ci) => <span key={`${c}-${ci}`} className="gg-tr-chip">{c}</span>)}
           </td>
@@ -207,7 +207,7 @@ function FollowTable({ heads, rows, testid, rowid }: { heads: GgSiTrackHead[]; r
                     const v = cells[k];
                     return <td key={k} className="gg-tr-cell">{servedText(v) ? v : null}</td>;
                   }
-                  return <td key={k} className="gg-tr-cell gg-st-sym">{href ? <Link to={href}>{sym}</Link> : sym}</td>;
+                  return <td key={k} className="gg-tr-cell gg-st-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</td>;
                 })}
               </tr>
             );

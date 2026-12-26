@@ -10,17 +10,22 @@
  * "closest fund only after holdings verification") but it is not "no industry in trend" either. When none qualifies
  * and some are in trend unverified, the section says "{n} in trend, holdings not verified" and names them (same row,
  * same chart, marked "holdings not verified: not a qualifying industry"). "No industry in trend." only when none is.
+ * 2026-12-26: the ETF's ticker opens its SEPA page; the arrow and the industry name open the chart.
  */
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { AntonacciChart } from './AntonacciCard';
+import { ANT_CHART_GO } from './AntonacciFunds';
+import { SymbolLink } from './SymbolLink';
 import {
   ANT_FIT, ANT_WORDS, dollars, inTrendWords, pct, pctPts, px, type AntChart, type AntIndustry,
 } from '../lib/antonacci';
 
+const labelsOf = (r: AntIndustry): string => (r.labels || []).join(' / ');
+
 export function industryLine(r: AntIndustry): string {
   const st = r.state || {};
   return [
-    `${(r.labels || []).join(' / ')} · ${r.etf}`,
+    `${labelsOf(r)} · ${r.etf}`,
     inTrendWords(st.state, st.entry_date, st.entry_on_or_before),
     `upper ${px(st.upper_band)}`,
     `stop ${px(st.stop_next_session)} (${pctPts(r.dist_to_stop_pct)} away)`,
@@ -34,11 +39,14 @@ function Row({ r, chart, unverified = false }: { r: AntIndustry; chart: AntChart
   const [open, setOpen] = useState(false);
   return (
     <li data-testid={`ant-ind-${r.etf}`} style={{ ...ANT_FIT, borderBottom: '1px solid var(--hairline,#2a2a2a)', padding: '0.3rem 0' }}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid={`ant-ind-toggle-${r.etf}`}
-              style={{ ...ANT_FIT, background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, textAlign: 'left', fontSize: '0.8rem' }}>
-        {open ? '▾' : '▸'} <span className="mono">{industryLine(r)}</span>
+      <div data-testid={`ant-ind-line-${r.etf}`} style={{ ...ANT_FIT, fontSize: '0.8rem' }}>
+        <button type="button" aria-expanded={open} aria-label={`${r.etf} chart`} onClick={() => setOpen((o) => !o)} data-testid={`ant-ind-toggle-${r.etf}`}
+                className="sym-go" data-word="chart" style={ANT_CHART_GO}>
+          {open ? '▾' : '▸'} <span className="mono">{labelsOf(r)}</span>
+        </button>
+        <span className="mono"> · <SymbolLink symbol={r.etf} testid={`ant-fund-link-${r.etf}`} tap />{industryLine(r).slice(`${labelsOf(r)} · ${r.etf}`.length)}</span>
         {unverified && <span data-testid={`ant-ind-unverified-${r.etf}`} style={{ opacity: 0.75 }}> · {r.note || ANT_WORDS.unverified_row}</span>}
-      </button>
+      </div>
       {open && <AntonacciChart chart={chart} testid={`ant-ind-chart-${r.etf}`} />}
     </li>
   );
@@ -61,7 +69,7 @@ export function AntonacciIndustries({ rows, charts, qualifyingN, unverified = []
       {nUnv > 0 && (
         <div data-testid="ant-ind-unverified" style={{ ...ANT_FIT, marginTop: rows.length ? '0.3rem' : 0 }}>
           <div data-testid="ant-ind-unverified-line" style={{ ...ANT_FIT, fontSize: '0.8rem', opacity: 0.85 }}>
-            {nUnv} {ANT_WORDS.unverified_in_trend}{unverified.length ? `: ${unverified.map((r) => r.etf).join(', ')}` : ''}
+            {nUnv} {ANT_WORDS.unverified_in_trend}{unverified.map((r, i) => <Fragment key={r.etf}>{i ? ', ' : ': '}<SymbolLink symbol={r.etf} /></Fragment>)}
           </div>
           <ul style={{ ...ANT_FIT, listStyle: 'none', padding: 0, margin: 0 }}>
             {unverified.map((r) => <Row key={r.etf} r={r} chart={charts[r.etf]} unverified />)}

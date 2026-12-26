@@ -148,3 +148,62 @@ describe('openTickerWithModifier tab', () => {
     expect(nav.mock.calls[0][0]).toBe('/sepa/EOSE?tab=supply');
   });
 });
+
+/* The three props and the label the ticker links added (2026-12-26, spec §3.3). */
+import { cleanup, fireEvent } from '@testing-library/react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+
+describe('TickerLink: testid, ariaLabel, stop and the source label', () => {
+  const Detail = () => { const l = useLocation(); return <p data-testid="detail">{JSON.stringify(l.state)}</p>; };
+  const mount = (ui: React.ReactElement, at = '/chart-maps?tab=patterns') => {
+    const row = vi.fn(), key = vi.fn();
+    render(
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="/sepa/:t" element={<Detail />} />
+          <Route path="*" element={<div onClick={row} onKeyDown={key}>{ui}</div>} />
+        </Routes>
+      </MemoryRouter>);
+    return { row, key, a: screen.getByRole('link') };
+  };
+
+  it('writes the id and the name; without them neither attribute exists', () => {
+    const { a } = mount(<TickerLink ticker="CR" showWatchlist={false} testid="x" ariaLabel="Open CR" />);
+    expect([a.dataset.testid, a.getAttribute('aria-label')]).toEqual(['x', 'Open CR']);
+    cleanup();
+    const plain = mount(<TickerLink ticker="CR" showWatchlist={false} />).a;
+    expect([plain.hasAttribute('data-testid'), plain.hasAttribute('aria-label')]).toEqual([false, false]);
+  });
+  it('stop keeps the click, modified or not, and Enter from the row; it still opens the page', () => {
+    const { row, key, a } = mount(<TickerLink ticker="CR" showWatchlist={false} stop />);
+    fireEvent.click(a, { metaKey: true });
+    fireEvent.keyDown(a, { key: 'Enter' });
+    expect(key).not.toHaveBeenCalled();
+    fireEvent.keyDown(a, { key: 'Escape' });
+    expect(key).toHaveBeenCalledTimes(1);                       // Escape still closes what is around it
+    fireEvent.click(a);
+    expect(row).not.toHaveBeenCalled();
+    expect(screen.getByTestId('detail')).toBeTruthy();
+  });
+  it('NEGATIVE: without stop the row still hears the click, as before', () => {
+    const { row, a } = mount(<TickerLink ticker="CR" showWatchlist={false} />);
+    fireEvent.click(a);
+    expect(row).toHaveBeenCalledTimes(1);
+  });
+  it('the way back is named after the page, never "undefined"; a given label wins; an unknown page has none', () => {
+    const label = (ui: React.ReactElement, at?: string) => {
+      fireEvent.click(mount(ui, at).a);
+      const s = JSON.parse(screen.getByTestId('detail').textContent!);
+      cleanup();
+      return s;
+    };
+    expect(label(<TickerLink ticker="CR" showWatchlist={false} />)).toEqual({ from: '/chart-maps?tab=patterns', label: 'Chart Maps' });
+    expect(label(<TickerLink ticker="CR" showWatchlist={false} fromLabel="Patterns" />).label).toBe('Patterns');
+    expect(label(<TickerLink ticker="CR" showWatchlist={false} />, '/portfolio').label).toBeUndefined();
+  });
+  it('a SEPA view is a source: the address alone brings him back to it', () => {
+    expect(hrefAt('/sepa?view=antonacci', <TickerLink ticker="CR" />)).toBe('/sepa/CR?from=sepa-antonacci&from_q=view%3Dantonacci');
+    cleanup();
+    expect(hrefAt('/sepa', <TickerLink ticker="CR" />)).toBe('/sepa/CR');
+  });
+});

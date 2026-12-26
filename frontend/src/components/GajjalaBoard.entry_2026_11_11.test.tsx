@@ -255,7 +255,7 @@ const withDay2 = (rows: any[] = DAY2_ROWS, extra: Record<string, unknown> = {}) 
 };
 
 describe('F4 — the 🌅 Day-2 list on ☀️', () => {
-  it('prints the served title, note and rows; each row is ONE router Link (withSource + back state); a click moves the router', async () => {
+  it('prints the served title, note and rows; the text of each row is a router Link (withSource + back state) after its symbol; a click moves the router', async () => {
     boardFor = (sub) => (sub === 'premarket' ? withDay2() : clone(BOARDS[sub] || BOARDS.bull_flag));
     stubFetch();
     mount('tab=gajjala&sub=premarket');
@@ -269,9 +269,12 @@ describe('F4 — the 🌅 Day-2 list on ☀️', () => {
       const row = within(block).getByTestId(`gg-day2-row-${r.symbol}`);
       expect(row.className).toContain('gg-day2-row');
       const links = within(row).getAllByRole('link');
-      expect(links).toHaveLength(1);
-      expect(links[0].textContent).toBe(r.text);
-      const href = links[0].getAttribute('href') || '';
+      // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): two links, the symbol's (SEPA) and the rest's (the card, as before).
+      expect(links).toHaveLength(2);
+      expect(row.textContent).toBe(r.text);
+      expect(links[0].textContent).toBe(r.symbol);
+      expect(links[0].getAttribute('href')).toMatch(new RegExp(`^/sepa/${r.symbol}\\?from=chart-maps&`));
+      const href = links[1].getAttribute('href') || '';
       expect(href.startsWith(r.href.split('?')[0])).toBe(true);
       const q = new URLSearchParams(href.split('?')[1]);
       expect(q.get('focus')).toBe(r.symbol);
@@ -287,15 +290,15 @@ describe('F4 — the 🌅 Day-2 list on ☀️', () => {
     expect(window.history.length).toBe(startHistory);
   });
 
-  it.each(UNSAFE)('NEGATIVE: a row href %j renders its served text, never a link', async (bad) => {
+  it.each(UNSAFE)('NEGATIVE: a row href %j renders its served text; only the symbol links, to SEPA', async (bad) => {
     boardFor = (sub) => (sub === 'premarket'
       ? withDay2([{ ...DAY2_ROWS[0], href: bad }]) : clone(BOARDS[sub] || BOARDS.bull_flag));
     stubFetch();
     mount('tab=gajjala&sub=premarket');
     const row = await screen.findByTestId('gg-day2-row-PFAI');
     expect(row.textContent).toBe(DAY2_ROWS[0].text);
-    expect(within(row).queryAllByRole('link')).toHaveLength(0);
-    expect(row.querySelector('a')).toBeNull();
+    expect(within(row).queryByTestId('gg-day2-link-PFAI')).toBeNull();
+    expect([...row.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([expect.stringMatching(/^\/sepa\/PFAI\?/)]);
   });
 
   it('NEGATIVE: no rows → the served empty line, no list', async () => {

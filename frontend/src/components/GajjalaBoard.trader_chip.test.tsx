@@ -109,7 +109,9 @@ describe('GajjalaBoard — 📌 the served trader chip on every surface', () => 
     const chip = await screen.findByTestId(`gg-trader-pot-JJJ-${r.setup}`);
     expect(chip.textContent).toBe(TAG);
     const row = screen.getByTestId('gg-potential-row-JJJ');
-    expect(row.textContent).toBe(r.text + (r.tells || []).map((t: any) => t.text).join(''));
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the symbol is its own link before the button.
+    expect(row.textContent).toBe(r.text.replace('JJJ', '') + (r.tells || []).map((t: any) => t.text).join(''));
+    expect(row.parentElement!.textContent).toBe(r.text + (r.tells || []).map((t: any) => t.text).join('') + TAG);
     expect(row.contains(chip)).toBe(false);
     expect(traderChips(container).length).toBe(1);
     expect(screen.queryByTestId('gg-trader-pot-AAA-bull_flag')).toBeNull();   // NEGATIVE the untagged row
@@ -125,7 +127,7 @@ describe('GajjalaBoard — 📌 the served trader chip on every surface', () => 
     const id = `${tr.symbol}-${tr.setup}`;
     const chip = await screen.findByTestId(`gg-trader-track-${id}`);
     expect(chip.textContent).toBe(TAG);
-    expect(screen.getByTestId(`gg-track-row-${id}`).querySelector('a.gg-track-text')!.textContent).toBe(tr.text);
+    expect(screen.getByTestId(`gg-track-row-${id}`).querySelector('.gg-track-text')!.textContent).toBe(tr.text);
     const w = b.watch.symbols[0];
     expect(screen.getByTestId(`gg-trader-watch-${w.symbol}`).textContent).toBe(TAG);
     expect(screen.getByTestId(`gg-watch-tk-${w.symbol}`).textContent).toBe(w.symbol);

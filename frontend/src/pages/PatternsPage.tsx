@@ -27,6 +27,9 @@ import { PatternMatchCards } from '../components/PatternMatchCards';
 import { PatternAccuracyMonthly } from '../components/PatternAccuracyMonthly';
 import { ClampText } from '../components/Collapsible';
 import { TickerCell } from '../components/TickerCell';
+import { TickerLink } from '../components/TickerLink';
+import { isTickerSymbol } from '../lib/tickerSymbol';
+import '../styles/symbolLink.css';
 
 const C = { green: '#10b981', red: '#ef4444', amber: '#f59e0b', muted: '#94a3b8', sub: '#8a93a6', gold: 'var(--gold,#c9a227)' };
 
@@ -548,15 +551,15 @@ function QualifierVerdicts({ q, navigate, ex }: {
             No pattern, no notable candles ({noMatch.length}) — that's an answer too
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {noMatch.slice(0, NO_MATCH_SHOWN).map((v) => (
-              <button key={v.symbol} onClick={() => navigate(`/sepa/${encodeURIComponent(v.symbol)}`)}
-                      title={v.error ? v.error : `RS ${v.sepa?.rs_rank ?? '—'} · Stage ${v.sepa?.stage ?? '—'} — no pattern on the daily chart`}
-                      style={{ fontSize: '0.72rem', padding: '2px 9px', borderRadius: 6, cursor: 'pointer',
-                               background: 'var(--bg-sunken,#0f1115)', color: C.muted,
-                               border: '1px solid var(--hairline,#2a2a2a)' }}>
-                {v.symbol}
-              </button>
-            ))}
+            {noMatch.slice(0, NO_MATCH_SHOWN).map((v) => {
+              const title = v.error ? v.error : `RS ${v.sepa?.rs_rank ?? '—'} · Stage ${v.sepa?.stage ?? '—'} — no pattern on the daily chart`;
+              const style = { fontSize: '0.72rem', padding: '2px 9px', borderRadius: 6,
+                              background: 'var(--bg-sunken,#0f1115)', color: C.muted,
+                              border: '1px solid var(--hairline,#2a2a2a)' };
+              return isTickerSymbol(v.symbol)
+                ? <TickerLink key={v.symbol} ticker={v.symbol} showWatchlist={false} className="sym-link sym-link--tap" title={title} style={style} />
+                : <span key={v.symbol} title={title} style={style}>{v.symbol}</span>;
+            })}
             {noMatch.length > NO_MATCH_SHOWN && (
               <span data-testid="no-match-more"
                     style={{ fontSize: '0.72rem', padding: '2px 9px', color: C.sub, alignSelf: 'center' }}>

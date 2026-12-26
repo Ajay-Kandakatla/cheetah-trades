@@ -22,7 +22,7 @@
  *     A card whose tile is null or holds no bars is SKIPPED. React key `${symbol}-${date}` (a symbol repeats across days).
  * UNMEASURED. Not advice. */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref } from '../lib/gajjala';
 import { tfBarMin } from '../lib/chartMaps';
 import type {
@@ -147,7 +147,7 @@ function UnitTables({ heads, days }: { heads: GgPocHead[]; days: GgPocTableDay[]
                           const v = cellOf(r as Record<string, unknown>, k);
                           return <td key={k} className="gg-tr-cell">{servedText(v) ? v : null}</td>;
                         }
-                        return <td key={k} className="gg-tr-cell gg-poc-sym">{href ? <Link to={href}>{sym}</Link> : sym}</td>;
+                        return <td key={k} className="gg-tr-cell gg-poc-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</td>;
                       })}
                     </tr>
                   );
@@ -232,7 +232,7 @@ function Card({ c }: { c: GgPocCard & { symbol: string; tile: GgPocTile } }) {
   return (
     <article className={c.live === true ? 'gg-poc-card gg-poc-live' : 'gg-poc-card'} data-testid={`gg-poc-card-${sym}-${date}`}>
       <div className="gg-poc-card-head">
-        <span className="gg-poc-sym">{href ? <Link to={href}>{sym}</Link> : sym}</span>
+        <span className="gg-poc-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</span>
         {servedText(c.head_text) ? <span className="gg-poc-head-text">{c.head_text}</span> : null}
         {servedText(c.live_text) ? <span className="gg-poc-live-text">{c.live_text}</span> : null}
       </div>

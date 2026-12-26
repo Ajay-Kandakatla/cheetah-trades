@@ -330,7 +330,7 @@ describe('source guards — GgFold.tsx', () => {
   const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   /* the non-printing literals: module paths, class names, testids, kinds, the button type — and the glyph + the one word */
   const ALLOWED = new Set([
-    'react', 'react-router-dom', '../lib/gajjala', '../lib/ggFold', '../lib/usageTracker', '../styles/ggFold.css',
+    'react', './SymbolLink', '../lib/gajjala', '../lib/ggFold', '../lib/usageTracker', '../styles/ggFold.css',
     'ⓘ', 'details', 'button', 'gg-fold-toggle', 'gg-fold-body', 'gg-dv gg-substate', 'gg-substate',
     'gg-dv-line', 'gg-dv-line gg-dv-chartless', 'gg-dv-line cm-note', 'gg-dv-line cm-note cm-note-err',
     'gg-substate-empty', 'gg-substate-faults', 'empty', 'chartless', 'faults', 'fault', 'kind', 'string', 'object', '',

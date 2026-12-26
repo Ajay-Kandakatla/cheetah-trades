@@ -108,7 +108,8 @@ const tile = (c: HTMLElement, s: string) => q(c, `ggw-tile-${s}`);
 const isShown = (c: HTMLElement, s: string) => !!tile(c, s) && !tile(c, s)!.hidden;
 const card = (c: HTMLElement, s: string) => q(c, `ggw-eodpot-card-${s}`);
 const tapCard = async (c: HTMLElement, s: string) => {
-  fireEvent.click(card(c, s)!);
+  // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the card's own button.
+  fireEvent.click(q(c, `ggw-eodpot-go-${s}`)!);
   for (let i = 0; i < 3; i += 1) await flush();
 };
 const nonLivePosts = () => calls.filter((x) => x.method !== 'GET' && !x.url.endsWith(GGW_LIVE_PATH));

@@ -506,8 +506,11 @@ describe('GajjalaBoard — 🎯 the served A+ line', () => {
       expect(block.rows.length).toBeGreaterThan(0);
       for (const r of block.rows) {
         const el = within(banner).getByTestId(`gg-aplus-row-${r.symbol}-${r.setup}`);
-        expect(el.tagName).toBe('A');
-        expect(el.getAttribute('href')).toBe(r.href);
+        // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the served card address is on the text after the symbol.
+        const card = within(el).getByTestId(`gg-aplus-card-${r.symbol}-${r.setup}`);
+        expect(card.tagName).toBe('A');
+        expect(card.getAttribute('href')).toBe(r.href);
+        expect(el.querySelector('a.sym-link')!.textContent).toBe(r.symbol);
         expect(el.textContent).toBe(r.text);
       }
       expect(within(banner).getByTestId('gg-aplus-note').textContent).toBe(block.note);

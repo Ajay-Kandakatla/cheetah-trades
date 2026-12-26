@@ -89,6 +89,11 @@
  * first — an href that is not an in-app path renders the symbol as text. The
  * CardExtras lines stay text (the tile is the link). The FE composes no href.
  *
+ * The ticker opens SEPA (2026-12-26). Ajay: "Whenever I see a ticker I need it to go to our details or ticker on SEPA
+ * please IN all these tabs." On the 🎯 line, the 🌙 recap, 🌅 Day-2, 🧠 strip and list, 📈 Track, 👀 watch, 🏁 and 🚫 rows
+ * the symbol is a SymbolLink; the served card address (still through ggHref) moved to the rest of the line, or to one
+ * small "card" control where nothing else is left (👀, 🏁).
+ *
  * ⚡ Enter like GG (2026-11-11, entry spec WP-FE). Ajay: "Also apply your proposal too." / "Here is how he enters please
  * tell me to enter based on this" / "Can you check for any mistakes". The card's plan line is the SERVED `plan_text`
  * (tab.plan_text — "Entry above T · stop S · risk r%" on an armed / A+ read), printed verbatim; the FE joins no
@@ -221,6 +226,9 @@ import {
   ggBrokerSectionStart, ggSectionFolded, ggSectionSplice, ggSectionToggle, parseGgBrokerSection, readGgSectionFold,
   saveGgSectionFold, type GgSectionFold,
 } from '../lib/ggBrokerSection';
+import { splitAtSymbol } from './AlertItems';
+import { SymbolGo, SymbolLink, SymbolText } from './SymbolLink';   // 2026-12-26 (ticker links): the symbol opens SEPA
+import { showCardTitle } from '../lib/cardLinks';
 import { GgWatchButton } from './GgWatchButton';
 import { GgNewMark, GgSubMarksView } from './GgEntryMarks';
 import { GrowthChip } from './GrowthChip';
@@ -934,7 +942,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
       {headPage}
       {/* (1) situational-awareness strip — his read of the day (S8 43:39). */}
       <div className="gg-strip" data-testid="gg-strip" role="status">
-        {!isSf && strip?.text ? <span className="gg-strip-text" data-testid="gg-strip-text">{strip.text}</span> : null}
+        {!isSf && strip?.text ? <span className="gg-strip-text" data-testid="gg-strip-text"><SymbolText symbol={strip.best_symbol ?? ''} text={strip.text} /></span> : null}
         {!isSf && servedText(strip?.trader_text) ? (
           <span className="gg-strip-text gg-strip-trader" data-testid="gg-strip-trader">{strip?.trader_text}</span>
         ) : null}
@@ -1165,8 +1173,9 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                   const id = `${r.symbol}-${r.setup ?? ''}`;
                   return (
                     <li key={`${r.symbol}-${r.text}`} data-testid={`gg-recap-row-${id}`}>
-                      {href ? <Link to={href} className="gg-recap-link"><strong>{r.symbol}</strong> {r.text}</Link>
-                            : <><strong>{r.symbol}</strong> {r.text}</>}
+                      <strong><SymbolLink symbol={r.symbol} /></strong>{' '}
+                      {href ? <Link to={href} className="gg-recap-link" data-testid={`gg-recap-card-${id}`}
+                                    aria-label={`${showCardTitle(r.symbol)}: ${r.text}`}>{r.text}</Link> : r.text}
                       <GgTraderChip text={r.trader_text} testid={`gg-trader-recap-${id}`}
                                     promoText={r.promo_text} promoTestid={`gg-promo-recap-${id}`} />
                       <GgBrokerChip text={r.broker_text} testid={`gg-broker-recap-${id}`} />
@@ -1417,9 +1426,9 @@ function AplusBanner({ block }: { block: GgEnterable }) {
             const href = ggHref(r.href);
             return (
               <Fragment key={id}>
-                {href
-                  ? <Link to={href} className="gg-aplus-row" data-testid={`gg-aplus-row-${id}`}>{r.text}</Link>
-                  : <span className="gg-aplus-row" data-testid={`gg-aplus-row-${id}`}>{r.text}</span>}
+                <span className="gg-aplus-row" data-testid={`gg-aplus-row-${id}`}>
+                  <SymbolText symbol={r.symbol} text={r.text} card={href ? { to: href, testid: `gg-aplus-card-${id}` } : undefined} />
+                </span>
                 <GgTraderChip text={r.trader_text} testid={`gg-trader-aplus-${id}`}
                               promoText={r.promo_text} promoTestid={`gg-promo-aplus-${id}`} />
                 <GgBrokerChip text={r.broker_text} testid={`gg-broker-aplus-${id}`} />
@@ -1601,11 +1610,18 @@ function PotentialStrip({ strip, onPick }: { strip: GgPotentialStrip; onPick: (s
         <ul className="gg-pot-rows">
           {rows.map((r) => {
             const againTold = (r.tells || []).some((t) => t?.key === 'again');
+            /* 2026-12-26: the symbol leaves the button and opens SEPA; the rest of the row still jumps to the tile. */
+            const parts = splitAtSymbol(r.text, r.symbol);
+            const cut = parts && parts[2].trim() ? parts : null;
+            const kindCls = `gg-pot-kind gg-pot-kind-${r.kind}`;
+            const said = [cut?.[2] ?? r.text, ...(r.tells || []).map((t) => t?.text)].filter(servedText).join(' ');
             return (
-              <li key={`${r.symbol}-${r.setup}`}>
-                <button type="button" className={`gg-pot-row gg-pot-row-${r.kind}`}
+              <li key={`${r.symbol}-${r.setup}`} className="gg-pot-line">
+                {cut ? <span className={kindCls}>{cut[0]}<SymbolLink symbol={r.symbol} tap /></span> : null}
+                <button type="button" className={`gg-pot-row gg-pot-row-${r.kind}`} title={showCardTitle(r.symbol)}
+                        aria-label={`${showCardTitle(r.symbol)}: ${said}`}
                         data-testid={`gg-potential-row-${r.symbol}`} onClick={() => onPick(r.symbol)}>
-                  <span className={`gg-pot-kind gg-pot-kind-${r.kind}`}>{r.text}</span>
+                  <span className={kindCls}>{cut ? cut[2] : r.text}</span>
                   {/* "↻" only when no served ↻ tell already says it — no chip printed twice. */}
                   {r.again && !againTold ? <span className="gg-pot-again" data-testid="gg-pot-again">↻</span> : null}
                   <Tells tells={r.tells} />
@@ -1635,7 +1651,9 @@ function TrackRows({ block }: { block: GgTrackBlock }) {
           const tl = (r.timeline || []).filter((e) => e && typeof e.text === 'string' && e.text.trim());
           return (
             <li key={id} className="gg-track-row" data-testid={`gg-track-row-${id}`}>
-              {href ? <Link to={href} className="gg-track-text">{r.text}</Link> : <span className="gg-track-text">{r.text}</span>}
+              <span className="gg-track-text">
+                <SymbolText symbol={r.symbol} text={r.text} card={href ? { to: href, className: 'gg-track-card' } : undefined} />
+              </span>
               <GgTraderChip text={r.trader_text} testid={`gg-trader-track-${id}`}
                             promoText={r.promo_text} promoTestid={`gg-promo-track-${id}`} />
               <GgBrokerChip text={r.broker_text} testid={`gg-broker-track-${id}`} />
@@ -1714,7 +1732,7 @@ function TrRowCells({ row, head }: { row: GgTrRow; head: string }) {
       const href = ggHref(row.href);
       return (
         <td className="gg-tr-sym">
-          {href ? <Link to={href}>{row.symbol}</Link> : row.symbol}
+          <SymbolLink symbol={row.symbol} />
           {/* ✅ / ❌ 2026-10-27 (HIS CALL Q11 answered — F13 reversed by his word): the served flag, win / loss rows only. */}
           {trChip(row.flag_text) ? (
             <span className={`gg-tr-flag gg-tr-flag-${typeof row.bucket === 'string' ? row.bucket : ''}`}
@@ -1726,6 +1744,7 @@ function TrRowCells({ row, head }: { row: GgTrRow; head: string }) {
                         promoText={row.promo_text} promoTestid={`gg-tr-promo-${row.key}`} />
           <GgSfChip row={row} testid={`gg-sf-tr-${row.key}`} />
           <GgBrokerChip text={row.broker_text} testid={`gg-tr-broker-${row.key}`} />
+          {href ? <SymbolGo symbol={row.symbol} kind="card" to={href} testid={`gg-tr-card-${row.key}`} /> : null}
         </td>
       );
     }
@@ -2116,10 +2135,9 @@ function Day2Block({ block, search, back }: { block: GgDay2Block; search: string
             const href = ggHref(r.href);
             return (
               <li key={`${r.symbol}-${r.text}`} className="gg-day2-row" data-testid={`gg-day2-row-${r.symbol}`}>
-                {href ? (
-                  <Link to={withSource(href, 'chart-maps', search)} state={{ from: back, label: 'Chart Maps' }}
-                        data-testid={`gg-day2-link-${r.symbol}`}>{r.text}</Link>
-                ) : r.text}
+                <SymbolText symbol={r.symbol} text={r.text} card={href ? {
+                  to: withSource(href, 'chart-maps', search), state: { from: back, label: 'Chart Maps' }, testid: `gg-day2-link-${r.symbol}`,
+                } : undefined} />
               </li>
             );
           })}
@@ -2129,21 +2147,23 @@ function Day2Block({ block, search, back }: { block: GgDay2Block; search: string
   );
 }
 
-/** 👀 the served watch line; its served names become in-tab links. */
+/** 👀 the served watch line; its served names open SEPA, each with its own card control (2026-12-26). */
 function WatchLine({ watch }: { watch: GgWatch }) {
   const parts = watchParts(watch);
   if (!parts) return null;
-  const links = (watch.symbols || []).filter((s) => s && typeof s.symbol === 'string' && ggHref(s.href));
+  /* names cut from the end of the served text all print here; a name with no safe card address has no card control. */
+  const links = (watch.symbols || []).filter((s) => s && typeof s.symbol === 'string' && s.symbol && (parts.trailing || ggHref(s.href)));
   return (
     <div className="gg-watch" data-testid="gg-watch">
       {parts.lead}{!parts.trailing && links.length ? ' ' : ''}
       {links.map((s, i) => (
         <span key={s.symbol}>
           {i ? ', ' : ''}
-          <Link to={ggHref(s.href)!} data-testid={`gg-watch-tk-${s.symbol}`}>{s.symbol}</Link>
+          <SymbolLink symbol={s.symbol} testid={`gg-watch-tk-${s.symbol}`} />
           <GgTraderChip text={s.trader_text} testid={`gg-trader-watch-${s.symbol}`}
                         promoText={s.promo_text} promoTestid={`gg-promo-watch-${s.symbol}`} />
           <GgBrokerChip text={s.broker_text} testid={`gg-broker-watch-${s.symbol}`} />
+          {ggHref(s.href) ? <SymbolGo symbol={s.symbol} kind="card" to={ggHref(s.href)!} testid={`gg-watch-card-${s.symbol}`} /> : null}
         </span>
       ))}
     </div>
@@ -2189,7 +2209,7 @@ function BrokerFlagsStrip({ block, editable, fault, busy, err, onWrite }: {
         ? <span className="gg-muted gg-broker-order" data-testid="gg-broker-order">{block.order_text}</span> : null}
       {syms.map((s) => (
         <span key={s} className="cm-badge cm-badge-muted gg-broker-sym" data-testid={`gg-broker-sym-${s}`}>
-          {s}
+          <SymbolLink symbol={s} />
           {canEdit ? (
             <button type="button" data-testid={`gg-broker-del-${s}`} title={block.remove_title} aria-label={block.remove_title}
                     disabled={busy} onClick={() => void onWrite('DELETE', s)}>✕</button>

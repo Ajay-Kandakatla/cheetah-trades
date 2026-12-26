@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { GGW_RUN, ggwRunPath, ggwRunTitle, parseGgwRun, type GgwRunAnswer, type GgwRunSetup } from '../lib/ggwRun';
 import { GgCriteriaList } from './GgCriteria';
+import { SymbolText } from './SymbolLink';
 import '../styles/ggwRun.css';
 
 export type GgwRunState = { phase: 'busy' } | { phase: 'done'; a: GgwRunAnswer } | { phase: 'failed'; text: string };
@@ -138,7 +139,7 @@ export function GgwRunPanel({ sym, state, onClose }: {
   return (
     <aside className="ggw-run" role="region" aria-label={title} data-testid={`ggw-run-${sym}`} aria-busy={busy}>
       <div className="ggw-run-head">
-        <b className="ggw-run-title" data-testid="ggw-run-title">{title}</b>
+        <b className="ggw-run-title" data-testid="ggw-run-title"><SymbolText symbol={sym} text={title} /></b>
         <button type="button" className="ggw-btn ggw-run-close" data-testid={`ggw-run-close-${sym}`}
                 title={GGW_RUN.closeTitle} aria-label={`${GGW_RUN.closeTitle} ${title}`} onClick={() => onClose(sym)}>
           {GGW_RUN.close}

@@ -22,9 +22,7 @@
   border-bottom: 1px dashed var(--rule, #262b34); overflow-wrap: anywhere;
 }
 .ggw-rr-row > * { min-width: 0; }
-.ggw-rr-sym {
-  font: inherit; font-weight: 700; color: var(--accent, #c2ef50); background: none; border: 0; padding: 0; cursor: pointer;
-}
+.ggw-rr-sym { font-weight: 700; color: var(--accent, #c2ef50); }
 .ggw-rr-day, .ggw-rr-seat, .ggw-rr-broker { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .ggw-rr-onwatch { color: var(--text-muted, #8795a0); overflow-wrap: anywhere; min-width: 0; }
 .ggw-rr-x, .ggw-rr-hist-btn { flex: none; }

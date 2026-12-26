@@ -239,7 +239,7 @@ describe('the page', () => {
     expect(line.textContent).not.toMatch(/Buy only above|Buy-ready|Trigger not hit|shares|armed/);
     expect(within(line).queryByTestId('sst-limits')).toBeNull();
     const a = within(line).getByTestId('sst-detail-link');
-    expect(a.getAttribute('href')).toBe('/sepa/EXEL');
+    expect(a.getAttribute('href')).toBe('/sepa/EXEL?from=sepa-short-term&from_q=view%3Dshort_term');
     fireEvent.click(a);
     expect(loc).toBe('/sepa/EXEL');
   });
@@ -293,7 +293,7 @@ describe('the page', () => {
     await mount();
     await openAll();
     const a = within(screen.getByTestId('sst-row-SST-PP-REPL')).getByTestId('sst-detail-link');
-    expect(a.getAttribute('href')).toBe('/sepa/REPL');
+    expect(a.getAttribute('href')).toBe('/sepa/REPL?from=sepa-short-term&from_q=view%3Dshort_term');
     fireEvent.click(a);
     expect(loc).toBe('/sepa/REPL');
   });

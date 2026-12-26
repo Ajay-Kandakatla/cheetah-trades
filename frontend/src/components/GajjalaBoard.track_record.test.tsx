@@ -471,15 +471,21 @@ describe('GajjalaBoard — 🏁 Track record (fixture-only negatives)', () => {
     expect(screen.queryByTestId('gg-tr-today')).toBeNull();
   });
 
-  it('the ticker links to the served card href; NEGATIVE a protocol-relative href prints the ticker unlinked', async () => {
+  it('the ticker opens SEPA and the control the served card href; NEGATIVE a protocol-relative href draws no card control', async () => {
     stub(FIX);
     const { container } = mount('tab=gajjala&sub=track_record&span=today');
     await loaded(container);
-    const ok = screen.getByTestId('gg-tr-row-2026-10-16-XLAB-intraday_vcp-potential').querySelector('a')!;
-    expect(ok.getAttribute('href')).toBe('/chart-maps?tab=gajjala&sub=intraday_vcp&focus=XLAB');
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the card address moved to the control at the end of the cell.
+    const row = screen.getByTestId('gg-tr-row-2026-10-16-XLAB-intraday_vcp-potential');
+    const ok = row.querySelector('a')!;
+    expect(ok.getAttribute('href')).toMatch(/^\/sepa\/XLAB\?from=chart-maps&/);
     expect(ok.textContent).toBe('XLAB');
+    const card = within(row).getByTestId('gg-tr-card-2026-10-16-XLAB-intraday_vcp-potential');
+    expect(card.getAttribute('href')).toBe('/chart-maps?tab=gajjala&sub=intraday_vcp&focus=XLAB');
+    expect(row.querySelector('.gg-tr-sym')!.lastElementChild).toBe(card);
     const bad = screen.getByTestId('gg-tr-row-2026-10-16-NOPL-reversal_squeeze-potential');
-    expect(bad.querySelector('a')).toBeNull();
+    expect(bad.querySelector('[data-testid^="gg-tr-card-"]')).toBeNull();
+    expect([...bad.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([expect.stringMatching(/^\/sepa\/NOPL\?/)]);
     expect(bad.querySelector('.gg-tr-sym')!.textContent).toBe('NOPL');
   });
 

@@ -20,7 +20,11 @@ import golden from './__fixtures__/gajjala_potential_golden_2026_10_15.json';
  * WIDENED 2026-11-27 — Ajay: "find calmer and better setups.." (🧘 GG-like check, spec gglike §4 WP main-session). The
  * potential golden was regenerated with the served `gajjala.gg_like` block, so the `.snap` was regenerated ONCE more: the
  * only change is one `gg-like-card` chip (testid gg-like-card-SYM) on the 6 potential tiles that carry a block — 6
- * inserts, the rest byte-identical (checked by stripping them). The bull_flag grid (hand fixture) did not move. */
+ * inserts, the rest byte-identical (checked by stripping them). The bull_flag grid (hand fixture) did not move.
+ *
+ * WIDENED 2026-12-26 — Ajay: "Whenever I see a ticker I need it to go to our details or ticker on SEPA". The symbol in each
+ * card head is a link now. The `.snap` is NOT regenerated: the link is unwrapped to its text first (exactly one per charted
+ * card, inside the head's <b>), so everything else is still proved byte-identical to it. */
 
 vi.mock('./GrowthChip', () => ({ GrowthChip: () => <span /> }));
 vi.mock('./ShortInterestChip', () => ({ ShortInterestChip: () => <span /> }));
@@ -79,6 +83,15 @@ async function gridHtml(sub: string): Promise<string> {
   await waitFor(() => expect(r.container.querySelector('.cm-grid .gg-card svg.cm-svg')).not.toBeNull());
   const grid = r.container.querySelector('.cm-grid') as HTMLElement;
   expect(grid).not.toBeNull();
+  const cards = grid.querySelectorAll('.cm-tile-openview');
+  expect(cards.length).toBeGreaterThan(0);
+  for (const card of Array.from(cards)) {
+    const links = card.querySelectorAll('a.sym-link');
+    expect(links).toHaveLength(1);
+    expect(links[0].parentElement!.outerHTML.startsWith('<b><a ')).toBe(true);
+    expect(links[0].getAttribute('href')).toMatch(new RegExp(`^/sepa/${links[0].textContent}\\?from=chart-maps&`));
+    links[0].replaceWith(links[0].textContent!);
+  }
   return grid.outerHTML;
 }
 

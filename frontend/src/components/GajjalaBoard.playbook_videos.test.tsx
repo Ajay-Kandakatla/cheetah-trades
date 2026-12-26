@@ -84,7 +84,10 @@ describe('📓 🎬 Videos — the owner', () => {
     await screen.findByTestId('gg-playbook');
     const s = await screen.findByTestId('pbv-section');
     await waitFor(() => expect(s.getAttribute('data-state')).toBe('ready'));
-    const links = [...container.querySelectorAll('a')];
+    /* MOVED 2026-12-26 (ticker links): the strip's own "best SYM" opens SEPA; it is the one in-app link here. */
+    const app = [...container.querySelectorAll('a.sym-link')];
+    expect(app.map((a) => a.closest('[data-testid="gg-strip-text"]') !== null && a.getAttribute('href')!.startsWith(`/sepa/${a.textContent}?`))).toEqual([true]);
+    const links = [...container.querySelectorAll('a')].filter((a) => !app.includes(a));
     expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
       expect(a.getAttribute('target')).toBe('_blank');

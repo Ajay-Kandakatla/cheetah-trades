@@ -30,6 +30,7 @@ import {
 } from '../lib/ggRunChart';
 import { SessionsPrimitive } from './sessionsPrimitive';
 import { usePhone } from './GajjalaWatchTile';
+import { SymbolText } from './SymbolLink';
 
 type Load =
   | { key: string; kind: 'ok'; p: GgrcPayload }
@@ -366,7 +367,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
                     onClick={() => onStep(1)}>{GGRC_CTRL.nextSym}</button>
           </>
         )}
-        <span className="ggrc-title" data-testid="ggrc-title">{shown?.title ?? symbol}</span>
+        <span className="ggrc-title" data-testid="ggrc-title"><SymbolText symbol={symbol} text={shown?.title ?? symbol} /></span>
         {shown?.ran && (
           <span className="ggrc-ran" title={shown.ran.title ?? undefined}>{shown.ran.text}</span>
         )}

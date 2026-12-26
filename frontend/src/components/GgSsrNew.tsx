@@ -15,7 +15,7 @@
  * This file types no word and formats no number: it never sorts, filters (beyond the served-shape guard), counts or
  * fetches; `n` / `n_untiered` are never printed. Display only — never a gate, sort, push or lane input. UNMEASURED. */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref, type GgSsrNewBlock, type GgSsrNewGroup, type GgSsrNewRow } from '../lib/gajjala';
 import '../styles/ggSsr.css';
 
@@ -45,7 +45,7 @@ function Row({ row }: { row: GgSsrNewRow }) {
   const href = ggHref(row.href);
   return (
     <li className="gg-ssrn-row" data-testid={`gg-ssrn-row-${sym}`}>
-      <span className="gg-ssrn-sym">{href ? <Link to={href}>{sym}</Link> : sym}</span>
+      <span className="gg-ssrn-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</span>
       <Piece v={row.at_text} className="gg-ssrn-at" />
       <Piece v={row.drop_text} className="gg-ssrn-drop" />
       <Piece v={row.source_text} className="gg-ssrn-src" />

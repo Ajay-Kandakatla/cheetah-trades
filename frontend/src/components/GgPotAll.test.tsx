@@ -26,20 +26,22 @@ describe('GgPotAll', () => {
     expect(items.map((i) => i.textContent)).toEqual(['ZZZ · served kiss_fly', 'AAA · served intraday_vcp', 'MMM · served diverging']);
   });
 
-  it('a safe served href → a router link carrying the source; the row text is the link text', () => {
+  it('a safe served href → a router link carrying the source on the text after the symbol', () => {
     put(<GgPotAll block={blk({ rows: [row('AAA', 'intraday_vcp', { href: '/chart-maps?tab=gajjala&sub=intraday_vcp&focus=AAA' })] })}
                   search="?tab=gajjala&sub=potential" />);
     const a = screen.getByTestId('gg-potall-link-AAA-intraday_vcp');
     expect(a.tagName).toBe('A');
-    expect(a.textContent).toBe('AAA · served intraday_vcp');
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the symbol is its own link.
+    expect(a.textContent).toBe(' · served intraday_vcp');
+    expect(a.parentElement!.textContent).toBe('AAA · served intraday_vcp');
     expect(a.getAttribute('href')).toContain('focus=AAA');
     expect(a.getAttribute('href')).toContain('from=chart-maps');
   });
 
-  it('NEGATIVE: href null / "" / "//evil" / "https://x" / "javascript:" → plain text, no anchor', () => {
+  it('NEGATIVE: href null / "" / "//evil" / "https://x" / "javascript:" → no card link; only the symbol links, to SEPA', () => {
     const bad = [null, '', '//evil.example/x', 'https://x.example/', 'javascript:alert(1)', 42];
     const { container } = put(<GgPotAll block={blk({ rows: bad.map((h, i) => row(`S${i}`, 'kiss_fly', { href: h })) })} />);
-    expect(container.querySelector('a')).toBeNull();
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(bad.map((_, i) => `/sepa/S${i}`));
     bad.forEach((_, i) => expect(screen.getByTestId(`gg-potall-plain-S${i}-kiss_fly`).textContent).toBe(`S${i} · served kiss_fly`));
   });
 

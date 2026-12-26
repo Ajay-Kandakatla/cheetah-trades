@@ -1,13 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
-import type { CSSProperties, ReactNode, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode, MouseEvent } from 'react';
 import { WatchlistButton } from './WatchlistButton';
 import { TickerPrice } from './TickerPrice';
-import { NAV_SOURCES, sanitizeSourceQuery, sourceKeyFor, withSource } from '../lib/navSource';
+import { NAV_SOURCES, sanitizeSourceQuery, sourceKeyAt, withSource } from '../lib/navSource';
 
 type Props = {
   ticker: string;
   /** Human-readable source label for the back-button on the destination page.
-   *  Defaults to "previous" if omitted. */
+   *  Defaults to the source page's own label (NAV_SOURCES) if omitted. */
   fromLabel?: string;
   className?: string;
   style?: CSSProperties;
@@ -28,6 +28,10 @@ type Props = {
   /** A `NAV_SOURCES` key, written as `?from=` so the destination's back button
    *  still works after a tab click drops the router state. */
   fromKey?: string;
+  testid?: string;
+  ariaLabel?: string;
+  /** Keep every click on the link, modified or not, and Enter away from a row or card handler around it. */
+  stop?: boolean;
 };
 
 /**
@@ -45,7 +49,7 @@ type Props = {
  */
 export function TickerLink({
   ticker, fromLabel, className, style, title, children, onPlainClick,
-  showWatchlist = true, showPrice = false, tab, fromKey,
+  showWatchlist = true, showPrice = false, tab, fromKey, testid, ariaLabel, stop = false,
 }: Props) {
   const location = useLocation();
   // Built as a real query string rather than router state: state is dropped by
@@ -61,7 +65,7 @@ export function TickerLink({
   // (Ajay 2026-08-24: "it goes to sepa always").
   const effectiveKey = fromKey && NAV_SOURCES[fromKey]
     ? fromKey
-    : sourceKeyFor(location.pathname);
+    : sourceKeyAt(location.pathname, location.search);
   if (effectiveKey) qs.set('from', effectiveKey);
   // The source page's own query rides along (from_q) so the new-tab branch —
   // no state, no history — can come back to the same TAB, not just the same
@@ -71,6 +75,7 @@ export function TickerLink({
   if (effectiveKey && carryQ) qs.set('from_q', carryQ);
   const to = `/sepa/${encodeURIComponent(ticker)}${qs.size ? `?${qs}` : ''}`;
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (stop) e.stopPropagation();
     // Modifier keys (Cmd/Ctrl/Shift) → let the browser handle (new tab/window).
     // Middle-click is button=1 — also let browser handle.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -82,12 +87,15 @@ export function TickerLink({
       to={to}
       state={{
         from: location.pathname + location.search,
-        label: fromLabel,
+        label: fromLabel ?? (effectiveKey ? NAV_SOURCES[effectiveKey].label : undefined),
       }}
       onClick={handleClick}
+      onKeyDown={stop ? (e: KeyboardEvent) => { if (e.key === 'Enter') e.stopPropagation(); } : undefined}
       className={`tk-link${className ? ' ' + className : ''}`}
       style={style}
       title={title}
+      data-testid={testid}
+      aria-label={ariaLabel}
     >
       {children ?? ticker}
     </Link>
@@ -129,7 +137,8 @@ export function openTickerWithModifier(
   // Same derivation as the component: the new-tab branch below starts with no
   // state and no history, so ?from= is the ONLY thing its back button can use.
   const base = `/sepa/${encodeURIComponent(ticker)}${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`;
-  const url = withSource(base, sourceKeyFor(location.pathname) || '', location.search);
+  const key = sourceKeyAt(location.pathname, location.search) || '';
+  const url = withSource(base, key, location.search);
   if (e && (e.metaKey || e.ctrlKey || e.shiftKey || (e as any).button === 1)) {
     window.open(url, '_blank', 'noopener,noreferrer');
     return;
@@ -137,7 +146,7 @@ export function openTickerWithModifier(
   navigate(url, {
     state: {
       from: location.pathname + location.search,
-      label: fromLabel,
+      label: fromLabel ?? NAV_SOURCES[key]?.label,
     },
   });
 }

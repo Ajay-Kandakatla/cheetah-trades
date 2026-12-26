@@ -48,6 +48,7 @@ async function open(q = '') {
 const poll = async (next: Any) => { body = next; await flush(5_000); };
 const tab = (k: string) => screen.getByTestId(`cw-tab-${k}`);
 const head = (k: string) => screen.getByTestId(`cw-toggle-${k}`);
+const pickOf = (k: string) => screen.queryByTestId(`cw-pick-${k}`)?.textContent;
 const isOpen = (k: string) => head(k).getAttribute('aria-expanded') === 'true';
 const tap = (k: string) => fireEvent.click(head(k));
 const scrolls = () => (Element.prototype.scrollIntoView as Any).mock.calls.length;
@@ -153,8 +154,9 @@ describe('one section per strategy', () => {
     expect(screen.getByRole('button', { name: 'Luk (shadow)' })).toBe(h);
     expect(h.querySelector('a')).toBeNull();
     expect(within(screen.getByTestId('cw-source-luk')).getByRole('link').getAttribute('href')).toBe('/chart-maps?tab=luk');
-    expect(head('gajjala').textContent).toContain('top pick AAAA');
+    expect(pickOf('gajjala')).toBe('top pick AAAA');
     expect(h.textContent).not.toContain('top pick');
+    expect(pickOf('luk')).toBeUndefined();
     fireEvent.click(tab('swing'));
     expect(screen.getByTestId('cw-counts-minervini').textContent).toBe('5 of 27 listed · 376 in folds');
   });
@@ -210,7 +212,7 @@ describe('one section per strategy', () => {
     tap('luk');
     await poll(snap('b'));                                      // Gajjala now holds a pick
     expect([isOpen('gajjala'), isOpen('luk')]).toEqual([false, true]);
-    expect(head('gajjala').textContent).toContain('top pick AAAA');
+    expect(pickOf('gajjala')).toBe('top pick AAAA');
     await poll(snap('c', (r) => { noDayPick(r); S(r, 'luk').cards = []; }));
     expect([isOpen('gajjala'), isOpen('luk')]).toEqual([false, true]);
   });
@@ -244,8 +246,8 @@ describe('one section per strategy', () => {
     expect([isOpen('gajjala'), isOpen('luk')]).toEqual([false, true]);
     await poll(snap('b'));
     expect([isOpen('gajjala'), isOpen('luk')]).toEqual([false, true]);
-    expect(head('gajjala').textContent).toContain('top pick AAAA');
-    fireEvent.click(screen.getByTestId('cw-slot-gajjala'));
+    expect(pickOf('gajjala')).toBe('top pick AAAA');
+    fireEvent.click(screen.getByTestId('cw-go-gajjala'));
     expect([isOpen('gajjala'), isOpen('luk')]).toEqual([true, true]);
   });
   it('NEGATIVE: page load is not a poll: a remembered open Luk does not keep Gajjala\'s pick closed', async () => {
@@ -336,7 +338,7 @@ describe('landing on a card', () => {
       await open();
       fireEvent.click(tab('swing'));
       expect(isOpen('minervini')).toBe(false);
-      fireEvent.click(screen.getByTestId('cw-slot-minervini'));
+      fireEvent.click(screen.getByTestId('cw-go-minervini'));
       expect(isOpen('minervini')).toBe(true);
       expect(document.activeElement).toBe(screen.getByTestId(id));
       expect(scrolls()).toBe(1);
@@ -390,6 +392,7 @@ describe('Minervini in a correction (2026-12-26 R2)', () => {
     expect(s.textContent).not.toMatch(/A\+|armed|confirmed/);
     expect(s.querySelector('[data-top], [data-state="armed"], [data-state="confirmed"]')).toBeNull();
     expect(head('minervini').textContent).not.toContain('top pick');
+    expect(pickOf('minervini')).toBeUndefined();
     expect(tab('swing').textContent).toBe('Swing');
     fireEvent.click(screen.getByRole('button', { name: 'Rows' }));
     expect(screen.getByTestId('cw-row-minervini-W1').textContent).toContain('blocked: market in correction');

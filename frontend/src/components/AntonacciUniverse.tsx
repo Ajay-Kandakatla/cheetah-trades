@@ -6,6 +6,7 @@
  * the universe is a large list (chart matrix: "no chart data in large list").
  */
 import { SstSymbolLink } from './BrokenTrendSection';
+import { SymbolLink } from './SymbolLink';
 import {
   ANT_FIT, GATE_WORDS, OUTCOME_WORDS, dollars, pct, universeTitle, type AntReply,
 } from '../lib/antonacci';
@@ -29,7 +30,7 @@ export function AntonacciUniverse({ universe }: { universe: AntReply['universe']
               <tr key={r.symbol} data-testid={`ant-u-${r.symbol}`} data-outcome={r.outcome}>
                 <td style={cell}><SstSymbolLink symbol={r.symbol} /></td>
                 <td style={cell}>{r.industry ?? '—'}</td>
-                <td style={cell}>{r.etf ?? '—'}</td>
+                <td style={cell}>{r.etf ? <SymbolLink symbol={r.etf} /> : '—'}</td>
                 <td style={cell}>{OUTCOME_WORDS[r.outcome] ?? r.outcome}</td>
                 <td style={cell}>{r.first_fail ? `${GATE_WORDS[r.first_fail] ?? r.first_fail}: ${r.reason ?? ''}` : '—'}</td>
                 <td style={cell}>{pct(r.mom_12_1)}</td>
@@ -49,7 +50,7 @@ export function AntonacciUniverse({ universe }: { universe: AntReply['universe']
           <tbody>
             {inds.map((r) => (
               <tr key={r.etf} data-testid={`ant-u-etf-${r.etf}`}>
-                <td style={cell}>{r.etf}</td>
+                <td style={cell}><SymbolLink symbol={r.etf} /></td>
                 <td style={cell}>{(r.labels || []).join(' / ')}</td>
                 <td style={cell}>{r.state ?? '—'}</td>
                 <td style={cell}>{r.entry_date ?? '—'}</td>

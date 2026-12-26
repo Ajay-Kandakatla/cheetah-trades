@@ -35,6 +35,7 @@ function pager(groups?: ReturnType<typeof ggwGroupStarts>, rows = ROWS) {
 }
 afterEach(() => cleanup());
 
+// MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the chip's words are in ggw-ptk-SYM.
 describe('🗂 GgwPager groups', () => {
   it('the served labels sit inline BEFORE the first item of each section, in served order (a 4th key too)', () => {
     const c = pager(ggwGroupStarts(ROWS, SECTIONS));
@@ -54,9 +55,9 @@ describe('🗂 GgwPager groups', () => {
   });
   it('items read [🎯?, SYM] — no 🤖 tag in grouped mode; the dashed 🤖 class and the served × title stay', () => {
     const c = pager(ggwGroupStarts(ROWS, SECTIONS));
-    expect(c.querySelector('[data-testid="ggw-pager-AKAN"]')!.textContent).toBe('🎯 AKAN');
-    expect(c.querySelector('[data-testid="ggw-pager-SEGG"]')!.textContent).toBe('🎯 SEGG');
-    expect(c.querySelector('[data-testid="ggw-pager-SKYA"]')!.textContent).toBe('SKYA');
+    expect(c.querySelector('[data-testid="ggw-ptk-AKAN"]')!.textContent).toBe('🎯 AKAN');
+    expect(c.querySelector('[data-testid="ggw-ptk-SEGG"]')!.textContent).toBe('🎯 SEGG');
+    expect(c.querySelector('[data-testid="ggw-ptk-SKYA"]')!.textContent).toBe('SKYA');
     expect(c.querySelector('[data-testid="ggw-pager-SKYA"]')!.closest('.ggw-pager-item')!.classList.contains('ggw-pager-item--auto')).toBe(true);
     expect(c.querySelector('[data-testid="ggw-pager-x-SKYA"]')!.getAttribute('title')).toBe('served-auto-x');
   });
@@ -81,12 +82,12 @@ describe('🗂 GgwPager groups', () => {
     expect(a).not.toContain('ggw-pager-group');
     cleanup();
     const c = pager();
-    expect(c.querySelector('[data-testid="ggw-pager-SKYA"]')!.textContent).toBe('🤖 SKYA');
-    expect(c.querySelector('[data-testid="ggw-pager-SEGG"]')!.textContent).toBe('🎯 🤖 SEGG');
+    expect(c.querySelector('[data-testid="ggw-ptk-SKYA"]')!.textContent).toBe('🤖 SKYA');
+    expect(c.querySelector('[data-testid="ggw-ptk-SEGG"]')!.textContent).toBe('🎯 🤖 SEGG');
   });
   it('NEGATIVE: groups with no served section → items without labels; empty groups → no label', () => {
     const c = pager([]);
     expect(c.querySelector('.ggw-pager-group')).toBeNull();
-    expect(c.querySelector('[data-testid="ggw-pager-SKYA"]')!.textContent).toBe('SKYA');
+    expect(c.querySelector('[data-testid="ggw-ptk-SKYA"]')!.textContent).toBe('SKYA');
   });
 });

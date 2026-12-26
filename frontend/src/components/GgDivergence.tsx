@@ -16,6 +16,7 @@
  * A record, never a signal: no alert, no gate, no trade. This file types no word and no number; every string passes the
  * servedText guard (a NaN / undefined / non-string prints nothing). UNMEASURED. */
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import {
   GG_CAT_PARAM, GG_SORT_PARAM, GG_SPAN_PARAM, ggCatDays, ggCatOn, ggHref, ggSortRows, ggTrSort,
   type GgDivergenceBlock, type GgDivergenceTrack as GgDivergenceTrackBlock, type GgTrCell, type GgTrDay, type GgTrRow,
@@ -80,7 +81,7 @@ export function GgDivergencePanel({ block }: { block: GgDivergenceBlock | null |
         const key = servedText(c.symbol) ? c.symbol : String(i);
         return (
           <p key={`${key}-${i}`} className="gg-dv-line gg-dv-chartless" data-testid={`gg-dv-chartless-${key}`}>
-            {href ? <Link to={href}>{c.state_label}</Link> : c.state_label}
+            {href ? <ServedLink href={href}>{c.state_label}</ServedLink> : c.state_label}
           </p>
         );
       })}

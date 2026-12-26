@@ -9,14 +9,17 @@
  * Minervini buy gate, then confirmed+qualifier, confirmed, forming+buyable,
  * forming. Minimal card: symbol · pattern ✓/… · buyable badge · line→target,
  * stop · RS/Stage · ⚠ bearish read when the candles disagree.
- * Click card → /sepa/{sym}. Fails quiet when no verdict scan exists yet. */
+ * The symbol is the link (keyboard, Cmd / middle click); a mouse click anywhere else on the card opens the same page.
+ * The box is no button: it holds a link and a star (2026-12-26). Fails quiet when no verdict scan exists yet. */
 import { useMemo } from 'react';
 import { WatchlistButton } from './WatchlistButton';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePatternVerdicts, type PatternVerdict } from '../hooks/usePatternVerdicts';
 import { TickerCell } from './TickerCell';
+import { openTickerWithModifier } from './TickerLink';
 import { EarningsChip } from './EarningsChip';
 import { useEarningsMap } from '../hooks/useEarningsMap';
+import { isTickerSymbol } from '../lib/tickerSymbol';
 
 const C = { green: '#10b981', red: '#ef4444', amber: '#f59e0b', muted: '#94a3b8', sub: '#8a93a6', gold: 'var(--gold,#c9a227)' };
 const SHORT: Record<string, string> = {
@@ -54,6 +57,7 @@ export function PatternMatchCards({ title = '📐 Pattern matches', limit, filte
   title?: string; limit?: number; filterSources?: string[]; only?: Set<string>; allLink?: boolean;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { verdicts, generatedAt } = usePatternVerdicts();
   const earningsMap = useEarningsMap();
 
@@ -99,9 +103,7 @@ export function PatternMatchCards({ title = '📐 Pattern matches', limit, filte
           const col = star ? C.green : conf ? `${'#10b981'}` : C.amber;
           return (
             <div key={v.symbol}
-                 role="button" tabIndex={0}
-                 onClick={() => navigate(`/sepa/${encodeURIComponent(v.symbol)}`)}
-                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/sepa/${encodeURIComponent(v.symbol)}`); }}
+                 onClick={(e) => { if (isTickerSymbol(v.symbol)) openTickerWithModifier(e, navigate, location, v.symbol); }}
                  title={`${SHORT[m.pattern] || m.pattern} — ${conf
                    ? `confirmed ${m.bars_since_confirm === 0 ? 'TODAY — counts only if it CLOSES above the line' : 'yesterday'}`
                    : `forming, ${m.to_confirm_pct}% to the line`}. Open the full SEPA read.`}

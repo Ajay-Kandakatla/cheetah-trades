@@ -247,12 +247,17 @@ describe('PatternChart without onOpenView — NEGATIVES: every other board uncha
     expect(loc.pathname).toBe('/sepa/IONQ');
   });
 
-  it('the body inside is the same nodes: the openview root minus the SEPA link == the default .cm-tile', () => {
+  it('the body inside is the same nodes: the openview root minus the SEPA link, its symbol unlinked == the default .cm-tile', () => {
     const plain = draw().container.querySelector('a > .cm-tile')!.innerHTML;
     cleanup();
     const { container } = draw({ onOpenView: vi.fn() });
     const root = container.querySelector('.cm-tile-openview')!.cloneNode(true) as HTMLElement;
     root.querySelector('.cm-sepa-link')!.remove();
+    // WIDENED 2026-12-26 (ticker links): the symbol in this head is a link; unwrap it to its text, nothing else may differ.
+    const sym = root.querySelectorAll('a.sym-link');
+    expect(sym).toHaveLength(1);
+    expect(sym[0].parentElement!.outerHTML.startsWith('<b><a ')).toBe(true);
+    sym[0].replaceWith(sym[0].textContent!);
     expect(root.innerHTML).toBe(plain);
   });
 
