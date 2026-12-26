@@ -23894,7 +23894,7 @@ const CONTRACTS = [
     },
   },
   {
-    name: '👀 Common Watch at the Watch route (2026-12-26)',
+    name: '👀 Watch List (common_watch) at the Watch route (2026-12-26)',
     file: 'src/components/CommonWatchGate.tsx',
     // Ajay (relayed 2026-12-26 12:04 CT): "get the repurposed Gajjala's Watch / Common Watch deployed for him to review" ·
     // "at most one qualified daily top pick per source, and max five cards per strategy" · "Preserve individual strategy
@@ -23950,12 +23950,24 @@ const CONTRACTS = [
       const css = quiet('src/styles/commonWatch.css');
       if (!/\.cw-chart \.ggw-card-btn[^{]*\.cw-chart \.cm-watch \{ display: none; \}/.test(css)) errs.push('commonWatch.css must hide the list buttons inside a Common Watch chart');
       if (!/on: false, watch: false, owner: false/.test(quiet('src/components/CommonWatchBoard.tsx'))) errs.push('CommonWatchBoard.tsx must switch the TV-style chart off for its cards');
+      // 4b. one visible name, "👀 Watch List" (Ajay 2026-12-26 13:35 CT: "rename the combined feature's visible navigation and
+      //     title to 'Watch List' (not the separate personal /watchlist)"); the old description only over the old board
+      const title = /^TITLE = "([^"]+)"/m.exec(cc)?.[1];
+      if (title !== '👀 Watch List') errs.push(`common_watch.constants.TITLE must be "👀 Watch List" (${title})`);
+      if (!lib.includes(`export const CW_TITLE = '${title}';`)) errs.push('CW_TITLE must equal common_watch.constants.TITLE');
+      const tabLabel = /\n {2}gajjala_watch: \{\s*label: '([^']+)'/.exec(quiet('src/lib/chartMaps.ts'))?.[1]?.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (tabLabel !== title) errs.push(`TAB_META.gajjala_watch.label (${tabLabel}) must equal common_watch.constants.TITLE (${title})`);
+      if (!quiet('src/lib/navSearch.ts').includes(`to: '/chart-maps?tab=gajjala_watch', label: 'Chart Maps ▸ ${title}'`)) errs.push(`the ⌘K row must read "Chart Maps ▸ ${title}"`);
+      if (!page.includes("{ggHeadTab || tab === 'gajjala_watch' ? null : blurbEl}") || !page.includes('} legacyHead={blurbEl} />')) errs.push("ChartMaps.tsx must hand the old Watch description to the gate, never draw it above the 👀 Watch List");
+      // 4c. rows only the market blocks: drawn for Minervini alone, labelled blocked (backend folds.blocked)
+      if (!/^BLOCKED_CARDS = \(MINERVINI,\)/m.test(cc)) errs.push('common_watch.constants.BLOCKED_CARDS must be (MINERVINI,)');
+      if (!/^BLOCKED_LABEL = f"blocked: /m.test(quiet('../backend/common_watch/schema.py'))) errs.push('schema.BLOCKED_LABEL must open with "blocked: "');
       // 5. the ✨ and the doc
       const nf = quiet('src/lib/newFeatures.ts');
       const i = nf.indexOf("id: 'common-watch-2026-12-26'");
       const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
       if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'common-watch-2026-12-26'");
-      else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", 'Display only, no proven edge', 'For you only', 'Not advice.']) if (!e.includes(w)) errs.push(`the 👀 Common Watch ✨ must say ${w}`);
+      else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", '👀 Watch List', 'Display only, no proven edge', 'For you only', 'Not advice.']) if (!e.includes(w)) errs.push(`the 👀 Watch List ✨ must say ${w}`);
       if (!quiet('../docs/common_watch/common_watch_stage1_2026_12_26.md')) errs.push('docs/common_watch/common_watch_stage1_2026_12_26.md is missing');
       return errs;
     },

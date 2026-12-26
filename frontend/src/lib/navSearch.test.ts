@@ -493,6 +493,19 @@ describe('🎬 Replays + 👀 Watch in ⌘K (2026-11-18 — Ajay: "I cant find i
     expect(searchNav(index, 'videos')[0].to).toBe('/chart-maps?tab=replays');
     expect(searchNav(index, 'gajjala watch').map((e) => e.to)).toContain('/chart-maps?tab=gajjala_watch');
   });
+  it('👀 Watch List (2026-12-26): the new name, "gajjala watch" and "common watch" find it first; the personal Watchlist keeps its name', () => {
+    const LIST = '/chart-maps?tab=gajjala_watch';
+    for (const q of ['watch list', 'gajjala watch', 'common watch']) expect(searchNav(index, q)[0].to, q).toBe(LIST);
+    expect(searchNav(index, 'watchlist')[0].to).toBe('/watchlist');
+    const [mine, all] = ['/watchlist', LIST].map((to) => index.find((e) => e.to === to)!);
+    expect([all.label, all.hint]).toEqual(['Chart Maps ▸ 👀 Watch List', 'every strategy']);
+    expect([mine.label, mine.hint]).toEqual(['Watchlist', '⭐ your own names']);
+    for (const q of ['watchlist', 'watch list']) expect(tos(searchNav(index, q))).toEqual(expect.arrayContaining(['/watchlist', LIST]));
+  });
+  it('NEGATIVE: no other row carries a hint, and a hint is not searched', () => {
+    expect(index.filter((e) => e.hint).map((e) => e.to).sort()).toEqual(['/chart-maps?tab=gajjala_watch', '/watchlist']);
+    expect(tos(searchNav(index, 'your own names'))).not.toContain('/watchlist');
+  });
   it('NEGATIVE: both rows ride on chart-maps — a menu without Chart Maps never lists them', () => {
     const without = buildIndex({ ...MENU, primary: MENU.primary.filter((m) => m.feature !== 'chart-maps') }, subgroupOf);
     expect(without.find((e) => e.to === '/chart-maps?tab=replays')).toBeUndefined();

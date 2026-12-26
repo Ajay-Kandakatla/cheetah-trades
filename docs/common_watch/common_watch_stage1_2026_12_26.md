@@ -1,4 +1,4 @@
-# Common Watch, stage 1 review build (2026-12-26)
+# 👀 Watch List (built as Common Watch), stage 1 review build (2026-12-26)
 
 Ajay's request, relayed 2026-12-26 12:04 CT: "get the repurposed Gajjala's Watch / Common Watch deployed for him to
 review … Display at most one qualified daily top pick per source, and max five cards per strategy, grouped by Intraday vs
@@ -7,6 +7,24 @@ proximity, missing/unknown data or unverified ETF/cash gates into confirmed A+."
 
 **Display only. No proven edge. Not a buy list.** Nothing is written, fetched, scanned, pushed or ordered. No strategy
 rule changed. The order is ours, not measured.
+
+## Renamed 👀 Watch List, and blocked charts for Minervini (2026-12-26 13:35 CT)
+Ajay, relayed: "rename the combined feature's visible navigation and title to 'Watch List' (not the separate personal
+/watchlist)" and "watch-only charts in sections must be labeled blocked/forming, not A+". Display only: no gate, order, risk,
+cron or ingestion change.
+- **Name.** The tab, the page title, the ⌘K row and the link back read "👀 Watch List" (`constants.TITLE`). The key, route,
+  address params, storage keys, file names and API path stay. In ⌘K it says "every strategy" and the personal Watchlist says
+  "⭐ your own names". "gajjala watch" and "common watch" still find it. Push texts and links are unchanged.
+- **Description.** The new page prints "Every strategy in one place: Intraday and Swing." The old 1-, 5-, 15-minute sentence
+  is drawn only with the old board: `view=gg`, a focus fallback, or the switch off. While loading neither is drawn.
+- **Minervini in a correction.** The first five names of the fold "Ready, only the market blocks" are also drawn as chart
+  cards, in that list's order, state watching, labelled "blocked: market in correction" (`folds.blocked`). Each needs a dated
+  deal review. The fold is unchanged and still holds every row. They are never armed, confirmed, A+ or a top pick, and they
+  add no "also" badge to another strategy's card. The header reads "0 ready · 5 of 27 blocked shown"; it counts tickers
+  (`blocked_total`), the fold counts rows. No such card with an unknown market, or when the list is behind the last session.
+- **Forming.** A row in a Forming fold that only said "watching" now says "forming".
+- **First visit.** Cards, Intraday, the first strategy with cards open. On Swing in a correction that is Minervini.
+- **Two section taps in the same instant** both count, on screen and in `cw.open`.
 
 ## Where
 - Page: `/chart-maps?tab=gajjala_watch`. The old board stays whole at `/chart-maps?tab=gajjala_watch&view=gg`.
@@ -64,7 +82,8 @@ fold. "A+" is removed from every text of a row that is not confirmed.
 
 ## Lists, folds, words
 - At most one top pick and five different tickers per source. Another setup or side on a ticker is a badge on its card.
-  Fewer than five stays fewer: no folded row is moved up.
+  Fewer than five stays fewer: no folded row is moved up. The one exception is Minervini in a correction (above): its blocked
+  rows are drawn as well as folded.
 - Folds always serve the true `total`; at most `FOLD_ROWS_MAX` rows are sent (= Gajjala's own tile limit, 24).
 - "No qualified setup" is printed only after a real, current read. No data, not running, still building, stale and error
   each say so in their own words.
@@ -114,15 +133,17 @@ inside its window, and was not six minutes later, after a dead pass, or on the n
 - **A day source whose new read hangs** says "still building: the Monday 12-28 read has not arrived", never "session closed".
 - **`?focus=SYM`** (a Gajjala A+ tap) is answered only by a Gajjala card, else by the old board on that name.
 - **Phone taps** (2026-12-26): the controls in Luk's shared chart head, and its frame menu rows, are 40 px on this page only.
-- **`view`, `focus` and `cw`** are dropped when the tab changes, so coming back opens Common Watch.
+- **`view`, `focus` and `cw`** are dropped when the tab changes, so coming back opens the Watch List.
 - Three import allow-lists now name the read-only files of this package that use those modules: `adapters/bnf.py` and
   `frames.py` (key levels), `adapters/gajjala.py` (card frames), `adapters/antonacci.py` (Top 10).
 
 ## Not verified
 - Any live session: no market was open during the build. A live A+ was tested with rows changed in memory only.
 - The market state inside the running api. A cold process reads it as unknown, and the Minervini slot then stays empty.
-- Common Watch does not check the news, halts or live prices.
+- The Watch List does not check the news, halts or live prices.
 
 ## Tests
 Page: `frontend/src/components/CommonWatch{Gate,Layout,Chart,Taps}.test.tsx`, `lib/commonWatch.test.ts`,
-`pages/ChartMaps.commonWatch_2026_12_26.test.tsx`. Backend: `backend/tests/test_common_watch_{core,build,api,source_guard}.py`, plus one file per adapter, `frames.py` and `exits.py`.
+`pages/ChartMaps.commonWatch_2026_12_26.test.tsx`. Backend: `backend/tests/test_common_watch_{core,build,api,source_guard}.py`,
+`test_common_watch_list_2026_12_26.py`,
+plus one file per adapter, `frames.py` and `exits.py`.

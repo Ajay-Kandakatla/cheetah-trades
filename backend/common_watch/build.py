@@ -236,10 +236,14 @@ def _source(source: str, judged: dict, now: datetime) -> dict:
     for c in cards:
         if not c["is_top"] and not c["why_not"]:
             c["why_not"] = RK.why_not_top(source, c, j)
+    empty = None if cards else _empty_text(source, j, top)
+    blocked_total = 0
+    if not cards:
+        cards, blocked_total = FO.blocked(source, rows, j["status"])
     return {"key": source, "name": CC.NAMES[source], "playbook": CC.PLAYBOOK[source], "status": j["status"],
             "status_text": j["status_text"], "trade_date": j["trade_date"], "read_at": j["read_at"],
             "coverage": j["coverage"], "tab": {"label": "Open its tab", "to": CC.TABS[source]}, "top": top,
-            "list_total": total, "cards": cards, "empty_text": None if cards else _empty_text(source, j, top),
+            "list_total": total, "blocked_total": blocked_total, "cards": cards, "empty_text": empty,
             "folds": folded, "history": FO.history(j), "notes": ST._plain(j["notes"])}
 
 

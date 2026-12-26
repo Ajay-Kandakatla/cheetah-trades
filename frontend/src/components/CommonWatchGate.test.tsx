@@ -34,7 +34,7 @@ function Legacy() {
 }
 async function flush(ms = 0) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 async function open(q = '') {
-  const r = render(<MemoryRouter initialEntries={[`/chart-maps?tab=gajjala_watch${q}`]}><CommonWatchGate legacy={<Legacy />} /></MemoryRouter>);
+  const r = render(<MemoryRouter initialEntries={[`/chart-maps?tab=gajjala_watch${q}`]}><CommonWatchGate legacy={<Legacy />} legacyHead={<p data-testid="old-words">old words</p>} /></MemoryRouter>);
   await flush();
   return r;
 }
@@ -73,6 +73,8 @@ describe('the gate falls back to the old board', () => {
     expect(screen.getByTestId('old-board')).toBeTruthy();
     expect(screen.queryByTestId('cw-board')).toBeNull();
     expect(screen.queryByTestId('cw-back')).toBeNull();     // the old board alone, exactly as before
+    expect(screen.getByTestId('old-words')).toBeTruthy();
+    expect(screen.queryByTestId('cw-blurb')).toBeNull();
     await flush(120_000);
     expect(asked).toHaveLength(1);                          // and nothing more is asked
   });
@@ -80,6 +82,7 @@ describe('the gate falls back to the old board', () => {
     answer = () => new Promise(() => {});
     await open();
     expect(screen.getByTestId('cw-loading')).toBeTruthy();
+    expect(screen.queryByTestId('old-words')).toBeNull();   // no flash of the old description
     expect(seen.legacy).toBe(0);
     await flush(29_999);
     expect(seen.legacy).toBe(0);
@@ -97,13 +100,16 @@ describe('the gate falls back to the old board', () => {
 });
 
 describe('?view=gg and ?focus=', () => {
-  it('view=gg: the old board under a link back; the link opens Common Watch', async () => {
+  it('view=gg: the old board under its own words and a link back; the link opens the Watch List', async () => {
     await open('&view=gg');
     expect(screen.getByTestId('old-board')).toBeTruthy();
     expect(screen.queryByTestId('cw-board')).toBeNull();
+    expect(screen.getByTestId('old-words')).toBeTruthy();
+    expect(screen.getByTestId('cw-back').textContent).toBe('Back to 👀 Watch List');
     fireEvent.click(screen.getByTestId('cw-back'));
     await flush();
     expect(screen.getByTestId('cw-board')).toBeTruthy();
+    expect(screen.queryByTestId('old-words')).toBeNull();
     expect(screen.queryByTestId('old-board')).toBeNull();
   });
   it('👀 GG Watch opens the old board', async () => {
@@ -130,6 +136,7 @@ describe('?view=gg and ?focus=', () => {
     await open('&focus=CCCC');
     expect(screen.getByTestId('old-board').textContent).toContain('focus=CCCC');
     expect(screen.getByTestId('cw-back')).toBeTruthy();
+    expect(screen.getByTestId('old-words')).toBeTruthy();   // a focus fallback brings the old board's words with it
   });
   it('NEGATIVE: focus on a name only another strategy holds: the old board on it, not that strategy\'s card', async () => {
     await open('&focus=DDDD');
@@ -155,6 +162,13 @@ describe('the page', () => {
     expect(names('intraday')).toEqual(['Gajjala', 'Luk (shadow)', 'Stock Fessor']);
     fireEvent.click(screen.getByTestId('cw-tab-swing'));
     expect(names('swing')).toEqual(['Minervini (SEPA Short Term)', 'BNF 25-day dip', 'Antonacci Top 10', 'Chart Patterns']);
+  });
+  it('👀 Watch List: its own title and one short line, never the old name or words', async () => {
+    const { container } = await open();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('👀 Watch List');
+    expect(screen.getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday and Swing.');
+    expect(screen.queryByTestId('old-words')).toBeNull();
+    expect(container.textContent).not.toMatch(/Common Watch|Gajjala's Watch|15-minute/);
   });
   it('strip: one filled slot that goes to its card, empty slots with reasons, one line for the lists', async () => {
     await open();

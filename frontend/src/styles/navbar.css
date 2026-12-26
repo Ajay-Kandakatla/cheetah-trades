@@ -634,6 +634,7 @@
   background: color-mix(in srgb, var(--gold) 12%, transparent);
 }
 .cm-search__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-search__hint { color: var(--ink-muted); }
 .cm-search__group {
   flex-shrink: 0;
   font-size: 10px;

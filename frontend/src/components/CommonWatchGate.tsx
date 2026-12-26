@@ -1,5 +1,6 @@
 /* 👀 The gate at the Watch route (2026-12-26, common_watch build contract §6). It decides between Common Watch and today's
- * 👀 Gajjala's Watch, which the page hands in as `legacy` and which is mounted only when it is drawn.
+ * 👀 Gajjala's Watch, which the page hands in as `legacy` and which is mounted only when it is drawn. `legacyHead` is the old
+ * board's own description line: it goes where that board goes, so it never shows above the 👀 Watch List or while loading.
  *
  *   no answer yet                          one line
  *   off / owner only / junk / error / slow the old board alone, exactly as before
@@ -17,7 +18,7 @@ import { useCommonWatch } from '../hooks/useCommonWatch';
 import { GGW_FOCUS_PARAM } from '../lib/gajjalaWatch';
 import { CW_HOME, CW_VIEW_GG, CW_VIEW_PARAM, CW_WORDS, cwFocusId } from '../lib/commonWatch';
 
-export function CommonWatchGate({ legacy }: { legacy: ReactNode }) {
+export function CommonWatchGate({ legacy, legacyHead = null }: { legacy: ReactNode; legacyHead?: ReactNode }) {
   const [params] = useSearchParams();
   const gg = params.get(CW_VIEW_PARAM) === CW_VIEW_GG;
   const focus = (params.get(GGW_FOCUS_PARAM) || '').trim().toUpperCase() || null;
@@ -29,12 +30,13 @@ export function CommonWatchGate({ legacy }: { legacy: ReactNode }) {
   const old = gg || (!!focus && !decided.current?.here);
   /* the old board has its own reads: this page asks nothing while it is on screen */
   useEffect(() => setLive(phase !== 'on' || !old), [phase, old]);
-  if (phase === 'off') return <>{legacy}</>;
+  if (phase === 'off') return <>{legacyHead}{legacy}</>;
   if (phase !== 'on') return <p className="cw-loading" data-testid="cw-loading">{CW_WORDS.loading}</p>;
   if (old) {
     return (
       <>
         <p className="cw-back"><Link to={CW_HOME} data-testid="cw-back">{CW_WORDS.back}</Link></p>
+        {legacyHead}
         {legacy}
       </>
     );

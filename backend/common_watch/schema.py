@@ -12,6 +12,8 @@ SLOT_REASONS = {"list_only": "list only", "not_running": "list not running", "no
                 "session_closed": "session closed", "market_correction": "market in correction",
                 "market_unknown": "market state unknown", "needs_deal_check": "{n} needs a deal check",
                 "no_aplus": "no A+ now", "nothing_armed": "nothing armed"}
+BLOCKED_LABEL = f"blocked: {SLOT_REASONS['market_correction']}"
+FORMING_LABEL, WATCHING_LABEL = "forming", "watching"
 DEAL_NONE = {"status": "not_checked", "text": "deal not checked", "checked_on": None}
 ROW_DEFAULTS: Dict[str, Any] = {
     "setup_key": None, "strategy": None, "side": "long", "setup": None, "setup_words": None, "symbol": None,

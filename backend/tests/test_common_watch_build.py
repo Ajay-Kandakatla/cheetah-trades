@@ -116,7 +116,7 @@ def test_shape_and_one_top_per_source():
                                                    "Order is ours, not measured.")
     s = by_key(out)
     assert all(tuple(x) == ("key", "name", "playbook", "status", "status_text", "trade_date", "read_at", "coverage", "tab",
-                            "top", "list_total", "cards", "empty_text", "folds", "history", "notes") for x in s.values())
+                            "top", "list_total", "blocked_total", "cards", "empty_text", "folds", "history", "notes") for x in s.values())
     assert len(s["gajjala"]["cards"]) == 5 and s["gajjala"]["list_total"] == 7
     for x in s.values():
         tops = [c for c in x["cards"] if c["is_top"]]

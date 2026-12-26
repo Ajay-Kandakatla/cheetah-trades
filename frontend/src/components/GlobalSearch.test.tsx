@@ -500,3 +500,13 @@ describe('GlobalSearch — the rows survive a trailing space', () => {
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
 });
+
+describe('👀 Watch List beside the personal Watchlist (2026-12-26)', () => {
+  it('each row prints its own two or three words; the other rows print none', async () => {
+    menuRet = { ...FULL_MENU, profile: [...FULL_MENU.profile, { to: '/watchlist', label: 'Watchlist', feature: 'watchlist' }] };
+    await openAndType('watchlist');
+    expect(optionLabels()).toEqual(expect.arrayContaining(['Watchlist · ⭐ your own names', 'Chart Maps ▸ 👀 Watch List · every strategy']));
+    fireEvent.change(input(), { target: { value: 'alerts' } });
+    expect(document.querySelector('.cm-search__hint')).toBeNull();
+  });
+});

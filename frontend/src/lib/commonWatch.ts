@@ -14,6 +14,9 @@ export const CW_PATH = '/chart-maps/common-watch';
 /** The page asks charts from its own chart route only (the other kinds go through their own components). */
 export const CW_CHART_PREFIX = `${CW_PATH}/chart/`;
 export const CW_HOME = '/chart-maps?tab=gajjala_watch';
+/** The page's visible name (Ajay 2026-12-26: "rename … to 'Watch List' (not the separate personal /watchlist)"), == backend
+ *  CC.TITLE, the tab's label and the ⌘K row (contracts). */
+export const CW_TITLE = '👀 Watch List';
 /** `?view=gg` = the old Watch board. */
 export const CW_VIEW_PARAM = 'view';
 export const CW_VIEW_GG = 'gg';
@@ -45,7 +48,7 @@ export const cwWasRead = (s: CwStatus): boolean => s === 'live' || s === 'last_s
 
 export const CW_WORDS = {
   loading: 'Loading…', none: 'No qualified setup', passed: 'the window passed', failedPoll: 'last refresh failed',
-  listOnly: 'List only', back: '👀 Common Watch', cards: 'Cards', rows: 'Rows', missedLabel: 'missed: the window passed',
+  listOnly: 'List only', back: 'Back to 👀 Watch List', blurb: 'Every strategy in one place: Intraday and Swing.', cards: 'Cards', rows: 'Rows', missedLabel: 'missed: the window passed',
   chartLoading: 'Loading the chart…', chartFailed: 'This chart could not be read', chartNone: 'No chart for this row',
   about: 'What the words mean', chartWords: 'Chart notes', topPick: 'top pick', subviews: 'Intraday or Swing',
 } as const;
@@ -72,6 +75,8 @@ export type CwSource = {
   key: string; name: string; playbook: 'day' | 'swing'; status: CwStatus; status_text: string | null; trade_date: string | null;
   read_at: string | null; coverage: string | null; tab: CwLink | null;
   top: { can_hold: boolean; setup_key: string | null; reason: string | null };
+  /** Rows only the market blocks: drawn as watch-only cards when nothing is ready (Ajay 2026-12-26). 0 = none drawn. */
+  blocked_total: number;
   list_total: number; cards: CwRow[]; empty_text: string | null; folds: CwFold[]; history: CwHistory | null; notes: string[];
 };
 export type CwBlock = { key: string; title: string; sources: CwSource[] };
@@ -172,13 +177,14 @@ function parseSource(v: unknown): CwSource | null {
   const rows = (xs: unknown) => list(xs).map((r, i) => parseRow(r, pb, i)).filter(got);
   const top = isObj(v.top) ? v.top : {};
   const all = rows(v.cards);
+  const blocked_total = all.length ? Math.max(num(v.blocked_total) ?? 0, 0) : 0;
   return {
     key, name, playbook: pb,
     status: typeof v.status === 'string' && v.status in CW_STATUS_WORDS ? (v.status as CwStatus) : 'error',
     status_text: str(v.status_text), trade_date: str(v.trade_date), read_at: str(v.read_at),
     coverage: isObj(v.coverage) ? str(v.coverage.text) : null, tab: parseLink(v.tab),
     top: { can_hold: top.can_hold === true, setup_key: str(top.setup_key), reason: str(top.reason) },
-    list_total: Math.max(num(v.list_total) ?? 0, all.length), cards: all.slice(0, CW_CARDS_MAX), empty_text: str(v.empty_text),
+    blocked_total, list_total: blocked_total ? num(v.list_total) ?? 0 : Math.max(num(v.list_total) ?? 0, all.length), cards: all.slice(0, CW_CARDS_MAX), empty_text: str(v.empty_text),
     folds: list(v.folds).filter(isObj).filter((f) => str(f.key) && str(f.title)).map((f) => {
       const rs = rows(f.rows);
       return { key: f.key as string, title: f.title as string, total: num(f.total) ?? rs.length, rows: rs };
@@ -199,7 +205,7 @@ export function parseCommonWatch(raw: unknown): CwData | null {
   const h = raw.head;
   const sec = num(raw.poll_sec);
   return {
-    title: str(raw.title) ?? 'Common Watch', server_ms, snapshot_id: str(raw.snapshot_id),
+    title: str(raw.title) ?? CW_TITLE, server_ms, snapshot_id: str(raw.snapshot_id),
     head: {
       trade_date: str(h.trade_date_text) ?? str(h.trade_date), next_session: str(h.next_session_text) ?? str(h.next_session),
       session: str(h.session_text),
@@ -266,11 +272,13 @@ export function cwTabText(b: CwBlock, on: boolean): string {
   const n = on ? 0 : b.sources.filter((s) => cwSlot(s).row).length;
   return n ? `${b.title} · ${n} pick${n === 1 ? '' : 's'}` : b.title;
 }
-/** "5 of 27 listed · 622 in folds · history 5", from the served totals. A source nobody read has no zeros to show. */
+/** "5 of 27 listed · 622 in folds · history 5", from the served totals; "0 ready · 5 of 27 blocked shown" when the cards are
+ *  the ones only the market blocks. A source nobody read has no zeros to show. */
 export function cwCounts(s: CwSource): string | null {
   const folded = s.folds.reduce((n, f) => n + f.total, 0);
   const text = [
-    s.list_total ? `${s.cards.length} of ${s.list_total} listed` : cwWasRead(s.status) ? '0 listed' : null,
+    s.blocked_total ? `0 ready · ${s.cards.length} of ${s.blocked_total} blocked shown`
+      : s.list_total ? `${s.cards.length} of ${s.list_total} listed` : cwWasRead(s.status) ? '0 listed' : null,
     folded ? `${folded} in folds` : null, s.history ? `history ${s.history.total}` : null,
   ].filter(Boolean).join(' · ');
   return text || null;

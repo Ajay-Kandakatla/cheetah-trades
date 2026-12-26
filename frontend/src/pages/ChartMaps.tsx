@@ -1395,7 +1395,8 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
       </div>
 
       {/* The blurb (built above as blurbEl) — on 🚩 it rides the board's ⓘ header fold instead (2026-11-24). */}
-      {ggHeadTab ? null : blurbEl}
+      {/* 👀 2026-12-26: at the Watch route the gate draws it, with the old board only: the Watch List has its own line. */}
+      {ggHeadTab || tab === 'gajjala_watch' ? null : blurbEl}
 
       {/* 🧭 SPY · QQQ, PINNED to the Back in Demand tab (Ajay 2026-09-16:
         * "Can you create a SPY demand and supply zone please for me? and also
@@ -1938,7 +1939,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            this board exactly as before. A prop is not mounted until it is drawn, so the old board asks nothing meanwhile. */
         <CommonWatchGate legacy={
           <GajjalaWatchBoard headExtra={<>{me?.is_primary_admin ? <QqqFlowChip /> : null}<GgTimeWindow /></>} />
-        } />
+        } legacyHead={blurbEl} />
       ) : tab === 'gajjala_aplus' ? (
         /* 🅰️ Gajjala's A+ (Ajay 2026-12-13: "Can you add an A+ page in Gajjalas like SI.." · "Next to Gajjala's watch
            gajjala A+ and need to sort it by activity again on previous day.."). The SAME 🚩 board locked to the off-strip

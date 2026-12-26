@@ -16,6 +16,8 @@ def split(source: str, rows) -> tuple:
     opened, held = [], {k: [] for k in SC.FOLD_KEYS}
     for r in rows:
         home = r["fold"] or _HOME.get(r["state"])
+        if home == "forming" and r["state_label"] == SC.WATCHING_LABEL:
+            r = {**r, "state_label": SC.FORMING_LABEL}              # the row says what it is, not only the fold's title
         (opened if home is None else held[home]).append(r)
     day = CC.PLAYBOOK[source] == "day"
     out = []
@@ -42,16 +44,29 @@ def distinct(rows, top: Optional[dict]) -> tuple:
     return list(cards.values())[:CC.CARDS_MAX], len(cards)
 
 
+def blocked(source: str, rows, status: str) -> tuple:
+    """(at most CARDS_MAX watch-only cards, how many tickers there are) of the rows that only a market in correction holds
+    back (Ajay 2026-12-26: "watch-only charts in sections must be labeled blocked/forming, not A+"). Drawn as well as
+    folded, in the list's own order. Each keeps its fold, so nothing can make it a pick. A list behind the last session
+    draws none, and a row without a dated deal review never does."""
+    if source not in CC.BLOCKED_CARDS or status != "last_session":
+        return [], 0
+    return distinct([{**r, "state_label": SC.BLOCKED_LABEL} for r in rows
+                     if r["fold"] == "market_blocked" and r["block"] == "market" and r["state"] == "watching"
+                     and (r["deal"] or {}).get("status") == "clear_reviewed"], None)
+
+
 def cross_mark(blocks) -> None:
-    """Fill `also` on the shown cards: the other sources showing the same ticker, with the side. In place."""
+    """Fill `also` on the shown cards: the other sources showing the same ticker, with the side. In place. A blocked card
+    reads the others' names but puts its own on none of them: it is no setup there."""
     seen: dict = {}
     sources = [s for b in blocks for s in b["sources"]]
     for s in sources:
-        for c in s["cards"]:
+        for c in (c for c in s["cards"] if c["fold"] is None):
             seen.setdefault(c["symbol"], []).append({"source": s["key"], "name": s["name"], "side": c["side"]})
     for s in sources:
         for c in s["cards"]:
-            c["also"] = [dict(x) for x in seen[c["symbol"]] if x["source"] != s["key"]]
+            c["also"] = [dict(x) for x in seen.get(c["symbol"], ()) if x["source"] != s["key"]]
 
 
 def day_text(iso: str) -> str:

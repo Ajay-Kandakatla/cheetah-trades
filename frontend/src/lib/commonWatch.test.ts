@@ -145,6 +145,17 @@ describe('the subviews and their sections (layout L1-L4)', () => {
     expect(cwCounts(src(d, 'minervini'))).toBe('0 listed · 376 in folds');
     expect(cwCounts(src(d, 'patterns'))).toBe('20 in folds');            // stale: its list is not a zero
   });
+  it('blocked cards are counted as blocked, never as listed; the fold total stays whole', () => {
+    const drawn = (n: number, total: unknown) => on((r) => {
+      const s = r.blocks[1].sources[0], row = s.folds[0].rows[0];
+      s.cards = Array.from({ length: n }, (_, i) => ({ ...row, symbol: `B${i}`, setup_key: `b${i}` }));
+      s.blocked_total = total;
+    });
+    expect(cwCounts(src(drawn(5, 27), 'minervini'))).toBe('0 ready · 5 of 27 blocked shown · 376 in folds');
+    expect(src(drawn(5, 27), 'minervini').list_total).toBe(0);
+    expect(cwCounts(src(drawn(0, 27), 'minervini'))).toBe('0 listed · 376 in folds');       // none drawn: nothing to claim
+    for (const junk of [undefined, null, 'x', -3, 0]) expect(cwCounts(src(drawn(2, junk), 'minervini'))).toBe('2 of 2 listed · 376 in folds');
+  });
   it('NEGATIVE: a source nobody read has no zeros', () => {
     for (const k of ['stockfessor', 'bnf', 'antonacci']) expect(cwCounts(src(on(), k))).toBeNull();
   });
