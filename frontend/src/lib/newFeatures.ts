@@ -1344,6 +1344,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🎢 High Beta strong / weak price action (Ajay 2026-12-26, relayed). BE chart_maps/high_beta_price_action.py, behind
+  // PRICE_ACTION_ON (False in the repo: nothing is computed, served or drawn), FE HighBetaPriceAction.tsx. The label is true
+  // while the switch is off; the commit that turns it on rewords it. Docs docs/chart_maps/high_beta_price_action_2026_12_26.md.
+  {
+    id: 'high-beta-price-action-2026-12-26',
+    label: "🎢 High Beta: two more views are built and switched off until you review them. “Strong price action — watch only” and “Weak price action — watch only” would list High Beta names by how they moved against SPY on completed daily bars. The tab looks the same today. No validated entry or short edge, no alert, no order.",
+    addedAt: '2026-12-26',
+    route: '/chart-maps?tab=high_beta',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

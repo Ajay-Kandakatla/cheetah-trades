@@ -1174,6 +1174,7 @@ def _high_beta_section() -> dict:
     from chart_maps import drop10_tab as D10
     from chart_maps import dual_momentum_tab as DMT
     from chart_maps import high_beta_tab as HB
+    from chart_maps import high_beta_price_action as PA
     from daytrading import data as DTD
 
     labels = HB.FILTER_LABELS
@@ -1183,6 +1184,8 @@ def _high_beta_section() -> dict:
     served = HB.served_sorts()
     orders = "Orders: %s. %s" % (" · ".join(s["label"] for s in served),
                                  " ".join(HB.order_line(s["key"]) for s in served))
+    if PA.enabled():                                  # the strong / weak views (2026-12-26), off by default
+        orders = " ".join((orders, PA.RULES, PA.NOTE, PA.SOURCE))
     measured, study = _hb_study()
     try:
         alerts = _hb_tape_lines()

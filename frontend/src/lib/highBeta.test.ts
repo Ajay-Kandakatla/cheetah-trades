@@ -90,6 +90,8 @@ describe('🎢 hb_dir / hb_view params (2026-10-14 b)', () => {
   it('view: sales only for sales (any case); NEGATIVE: junk / empty / null stay on price', () => {
     expect(parseHbView('Sales')).toBe(HB_VIEW_SALES);
     expect(parseHbView(' SALES ')).toBe('sales');
+    expect(parseHbView(' STRONG ')).toBe('strong');
+    expect(parseHbView('weak')).toBe('weak');
     for (const v of ['price', 'sale', 'fundamentals', '', null, undefined, '1']) {
       expect(parseHbView(v as string), String(v)).toBe(HB_VIEW_PRICE);
     }

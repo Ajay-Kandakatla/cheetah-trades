@@ -1,0 +1,111 @@
+{
+ "as_of_session": "2026-12-24",
+ "beta_reference_session": "2026-12-23",
+ "coverage": {
+  "listed": 5,
+  "mixed": 1,
+  "strong": 2,
+  "unknown": 1,
+  "weak": 1
+ },
+ "display_limit": 20,
+ "note": "Watch only. No validated entry or short edge. Borrow and intraday are not read.",
+ "reason": null,
+ "rules": "Strong: 5- and 21-session returns exceed SPY, close above the prior 5 session highs, close > EMA20 > EMA50. Weak: strict reverse, below the prior 5 session lows. EMAs seed at the first close of 100 consecutive completed sessions. Order: 21-session excess return, then 5-session excess return, then symbol.",
+ "source": "Every High Beta name, before the red-only view, the boxes and the chart limit. Daily bars from the adjusted-price cache; final prints and split history are not checked here. Sector relative strength is not read. Jumps of 2x or more between a close and the next open are held out.",
+ "state": "ready",
+ "strong": [
+  {
+   "adv50": 2000000,
+   "beta": 2,
+   "borrow_state": "not_read",
+   "categories": [
+    "b15"
+   ],
+   "ema20": 598.73,
+   "ema20_context": "above EMA20",
+   "ema50": 480.4,
+   "execution_eligibility": "not_evaluated",
+   "intraday_state": "not_read",
+   "last_close": 710.26,
+   "prior_5_high": 697.03,
+   "prior_5_low": 642.66,
+   "relative_21d_pp": 51.57,
+   "relative_5d_pp": 10.41,
+   "state": "strong",
+   "symbol": "ZZUP",
+   "weekly": {
+    "end": "2026-12-24",
+    "previous_end": "2026-12-18",
+    "return_pct": 8.24
+   }
+  },
+  {
+   "adv50": 2000000,
+   "beta": 2,
+   "borrow_state": "not_read",
+   "categories": [
+    "b15"
+   ],
+   "ema20": 244.78,
+   "ema20_context": "above EMA20",
+   "ema50": 215.89,
+   "execution_eligibility": "not_evaluated",
+   "intraday_state": "not_read",
+   "last_close": 267.8,
+   "prior_5_high": 265.42,
+   "prior_5_low": 254.55,
+   "relative_21d_pp": 23.24,
+   "relative_5d_pp": 5.1,
+   "state": "strong",
+   "symbol": "ZZUQ",
+   "weekly": {
+    "end": "2026-12-24",
+    "previous_end": "2026-12-18",
+    "return_pct": 4.06
+   }
+  }
+ ],
+ "unknown_reasons": {
+  "missing_frame": 1
+ },
+ "views": [
+  {
+   "key": "strong",
+   "label": "Strong price action — watch only",
+   "order": "strongest first"
+  },
+  {
+   "key": "weak",
+   "label": "Weak price action — watch only",
+   "order": "weakest first"
+  }
+ ],
+ "weak": [
+  {
+   "adv50": 2000000,
+   "beta": 2,
+   "borrow_state": "not_read",
+   "categories": [
+    "b15"
+   ],
+   "ema20": 16.79,
+   "ema20_context": "at/below EMA20",
+   "ema50": 25.16,
+   "execution_eligibility": "not_evaluated",
+   "intraday_state": "not_read",
+   "last_close": 13.53,
+   "prior_5_high": 14.99,
+   "prior_5_low": 13.79,
+   "relative_21d_pp": -34.57,
+   "relative_5d_pp": -9.61,
+   "state": "weak",
+   "symbol": "ZZDN",
+   "weekly": {
+    "end": "2026-12-24",
+    "previous_end": "2026-12-18",
+    "return_pct": -7.76
+   }
+  }
+ ]
+}

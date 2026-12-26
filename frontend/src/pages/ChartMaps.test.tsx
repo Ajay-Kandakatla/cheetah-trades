@@ -5,6 +5,7 @@ import { ChartMaps } from './ChartMaps';
 import { CM_TABS, TAB_META } from '../lib/chartMaps';
 import { BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
 import HB_FIXTURE from '../components/__fixtures__/high_beta_board_2026_10_14.json';
+import HB_ACTION_FIXTURE from '../components/__fixtures__/high_beta_price_action_on_2026_12_26.json';
 import { _resetRulesInfoCache } from '../hooks/useRulesInfo';
 import { ENTERABLE_ON_PARAM } from '../lib/enterable';
 
@@ -2051,6 +2052,50 @@ describe('ChartMaps — the 🎢 High Beta tab (2026-10-14)', () => {
     await waitFor(() => expect(screen.getByTestId('cm-hb-col-ret_5d')).toBeInTheDocument());
     await settle();
     expect(boardCalls().length).toBe(n0);
+  });
+
+  // 2026-12-26 — strong / weak price action, off by default on the server. The block is the backend's own, over invented rows.
+  const withAction = (url: string) => {
+    const b = serveSort(url);
+    Object.assign(b.high_beta_board, { price_action: clone(HB_ACTION_FIXTURE) });
+    return b;
+  };
+  const actionRows = () => Array.from(document.querySelectorAll('[data-testid^="cm-hb-action-row-"]'))
+    .map((el) => (el.getAttribute('data-testid') || '').replace('cm-hb-action-row-', ''));
+
+  it('strong / weak on: the two views switch by URL with NO fetch, replace the table and the charts, and Price comes back', async () => {
+    vi.stubGlobal('fetch', hbStub(withAction));
+    page('/chart-maps?tab=high_beta');
+    await waitFor(() => expect(rowOrder()).toEqual(RED));
+    await settle();
+    const n0 = boardCalls().length;
+    fireEvent.click(screen.getByTestId('cm-hb-view-strong'));
+    await waitFor(() => expect(urlParam('hb_view')).toBe('strong'));
+    await waitFor(() => expect(actionRows()).toEqual(['ZZUP', 'ZZUQ']));
+    expect(rowOrder()).toEqual([]);
+    expect(tileOrder()).toEqual([]);
+    fireEvent.click(screen.getByTestId('cm-hb-view-weak'));
+    await waitFor(() => expect(urlParam('hb_view')).toBe('weak'));
+    await waitFor(() => expect(actionRows()).toEqual(['ZZDN']));
+    fireEvent.click(screen.getByTestId('cm-hb-view-price'));
+    await waitFor(() => expect(urlParam('hb_view')).toBeNull());
+    await waitFor(() => expect(rowOrder()).toEqual(RED));
+    expect(tileOrder()).toEqual(CHARTS);
+    await settle();
+    expect(boardCalls().length).toBe(n0);
+    expect(boardCalls().some((u) => hbQs(u).has('hb_view'))).toBe(false);
+  });
+
+  it('NEGATIVE: strong / weak off (no price_action key): ?hb_view=strong is the Price page with its charts and no extra button', async () => {
+    vi.stubGlobal('fetch', hbStub(serveSort));
+    page('/chart-maps?tab=high_beta&hb_view=strong');
+    await waitFor(() => expect(rowOrder()).toEqual(RED));
+    await waitFor(() => expect(tileOrder()).toEqual(CHARTS));
+    expect(screen.getByTestId('cm-hb-view-price').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('cm-hb-view-strong')).toBeNull();
+    expect(screen.queryByTestId('cm-hb-view-weak')).toBeNull();
+    expect(screen.queryByTestId('cm-hb-action')).toBeNull();
+    expect(screen.getByTestId('cm-hb-header')).toBeInTheDocument();
   });
 
   it('an initial ?hb_view=sales renders the Sales heads (served labels), and the request carries no hb_view', async () => {
