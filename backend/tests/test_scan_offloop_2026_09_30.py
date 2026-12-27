@@ -280,6 +280,11 @@ AUDITED_SHARED_CALLERS = {
     # writes to the payload or a row; pinned by test_bnf_dip_2026_12_10.py T12
     # (deep-copy compare); the study script reads it through `BT._scan_source`.
     "chart_maps/bnf_dip_tab.py": 1,
+    # 🔭 Analyst Targets (2026-12-27 audit): `_add_context` indexes the rows it
+    # needs in a NEW {symbol: row} map and copies name / dollar volume / as-of
+    # into NEW dicts; `sales_block` is pure. Pinned by
+    # test_analyst_targets_tab_2026_12_27.py (deep-copy compare).
+    "analyst_targets/read.py": 1,
 }
 
 
