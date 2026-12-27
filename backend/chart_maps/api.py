@@ -990,6 +990,20 @@ async def chart_maps_gajjala_audited_entry_tape(
 # you put an ondeman scan button for Luk' scans too" — HIS CALL #20 answered; the route right after the board). Every
 # 🥇 A+ rings his phone since 2026-11-01 by his word (Ajay 2026-11-01: "Lets make it live. also alerts too." —
 # LUK_PUSH_MODE live; shadow = recorded, never sent); UNMEASURED. The 🚩 / 1-minute / audited routes above are untouched.
+def _luk_short_research_key(out: dict, owner: bool) -> None:
+    """🔬 `track_record.short_research` = {path, label} — only with the display switch on, for the owner, on the 🏁 shorts
+    side. Off → the payload is not touched. Never raises."""
+    try:
+        from .luk.short_research import flags as SF
+        track = out.get("track_record") if isinstance(out, dict) else None
+        if SF.DISPLAY_ON is not True or not owner or not isinstance(track, dict) or track.get("side") != "short":
+            return
+        from .luk.short_research import serve as SRS
+        track["short_research"] = SRS.link_block()
+    except Exception as exc:                                # noqa: BLE001 — never a 500
+        log.warning("chart-maps/luk: short research key failed: %s", type(exc).__name__)
+
+
 @router.get("/chart-maps/luk")
 async def chart_maps_luk(
     sub: str = Query("", description="pullback_reversal (default) | opening_range_high | inside_day_pdh | shorts | "
@@ -1036,6 +1050,7 @@ async def chart_maps_luk(
                 board_mod.attach_live_now(tiles, out, live=live)
             except Exception as exc:                        # pragma: no cover
                 log.debug("chart-maps/luk: live now-line failed: %s", exc)
+        _luk_short_research_key(out, owner)                 # 🔬 off = the payload as it was
         return _scrub(out)
 
     return JSONResponse(await asyncio.to_thread(_run))
@@ -1106,6 +1121,38 @@ async def chart_maps_luk_frames(symbol: str, setup: str = Query(""), tfs: str = 
     if out.get("state") == "bad_symbol":
         return JSONResponse({"detail": LCF.BAD_SYMBOL_TEXT}, status_code=404)
     return JSONResponse(_scrub(out))
+
+
+@router.get("/chart-maps/luk/short-research")
+async def chart_maps_luk_short_research(
+    span: str = Query("", description="today | yesterday | 5d | 10d | all (default) — an unknown value serves all"),
+    claim: str = Query("", description="a short 🏁 row id — serves that one claim's chart instead of the tables"),
+    email: str = Depends(current_user_email),
+):
+    """🔬 Luk's short research (2026-12-27) — read only, off by default. The switch is read first, then the owner gate:
+    either one missing → the stealth 404 (a direct call's `Depends` OBJECT is a non-owner). An unknown claim → 404; a
+    raising build → 200 with the fault text. NEVER WRITES, never fetches. UNMEASURED."""
+    from .luk.short_research import flags as SF
+    from ollama_chat.api import is_primary_admin                     # lazy: tests monkeypatch it
+    if SF.DISPLAY_ON is not True or not is_primary_admin(email if isinstance(email, str) else ""):
+        raise HTTPException(status_code=404, detail="Not Found")
+    from datetime import datetime, timezone
+    from rotation.api import _scrub
+    from .luk.short_research import serve as SRS
+
+    def _run():
+        now = datetime.now(timezone.utc)
+        cid = claim.strip() if isinstance(claim, str) else ""
+        try:
+            return _scrub(SRS.claim(cid, now) if cid else SRS.build(span if isinstance(span, str) else "", now))
+        except Exception as exc:                                    # never a 500
+            log.warning("chart-maps/luk/short-research: failed: %s", type(exc).__name__)
+            return SRS.fault_payload()
+
+    out = await asyncio.to_thread(_run)
+    if out is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return JSONResponse(out)
 
 
 # ── 🚫 his broker list (2026-10-17, DECISIONS12 D5, AMENDMENTS12 F1 / F3) ─────────────────────────────────────────────

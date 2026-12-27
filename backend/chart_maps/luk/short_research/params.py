@@ -44,10 +44,10 @@ FLUSH_WAIT_WEEKS = 2                                                # MINE — a
 AVWAP_LOOKBACK = 252                                                # MINE — his anchor choice is not specified. UNMEASURED
 PARITY_TOL = 1e-4                                                   # MINE — largest relative gap between a rebuilt and a stored daily fact. UNMEASURED
 SPLIT_JUMP_RATIO = 1.9                                              # MINE — an adjacent close ratio at or over this reads as an unadjusted split. UNMEASURED
-DAILY_CLOSE_TOL_PCT = 0.5                                           # MINE — daily close vs the last regular 1-minute close. UNMEASURED
+DAILY_CLOSE_TOL_PCT = 0.5                                           # MINE — daily close vs the last regular 1-minute close; a wider gap is doubted only with a second sign (inputs._close_doubted). UNMEASURED
 
 # ── exits ────────────────────────────────────────────────────────────────────────────────────────────────────────
-EXIT_VERSION = 1                                                    # MINE — moves when an exit rule's code changes without a number. UNMEASURED
+EXIT_VERSION = 2                                                    # MINE — moves when an exit rule's code changes without a number; 2 = 2026-12-27, before the first holdout session: resting limit on a gap bar, doubted close, split or squeeze. UNMEASURED
 EXIT_TARGET_FRAC = {"pullback_short": Fraction(1, 3),               # SECOND-HAND 3 Nov 2:29:37 — about a third, one example. UNMEASURED
                     "parabolic_short": Fraction(1, 1)}              # MINE — a reading of LUK 0:11:48, the daily 21 EMA as the target. UNMEASURED
 EXIT_L1_MIN_R = 1.0                                                 # MINE — the first prior low at least this far under the fill. UNMEASURED
@@ -109,4 +109,4 @@ def fingerprint(part: str) -> str:
     return hashlib.sha256(repr(sorted(vals)).encode("utf-8")).hexdigest()[:12]
 
 
-EXIT_FP_FROZEN = "f1d272d1f0b2"                                          # MINE — fingerprint("exit") on 2026-12-27; an exit number that moves needs a new value here AND a later HOLDOUT_FROM. UNMEASURED
+EXIT_FP_FROZEN = "9ad59c452d32"                                          # MINE — fingerprint("exit") on 2026-12-27; an exit number that moves needs a new value here AND a later HOLDOUT_FROM. UNMEASURED
