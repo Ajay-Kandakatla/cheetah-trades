@@ -178,6 +178,10 @@ export type LukTrackRecord = {
   side?: string | null; side_param?: string | null;
   sides?: Array<{ key: string; label: string; n?: number | null }> | null;
   side_note?: string | null;
+  /** 🔬 2026-12-27 (luk short research spec §3.9): the link of the short research view, served only on the short side while
+   *  the backend display flag is on, for the owner. Absent → nothing drawn, nothing asked. Read through
+   *  lib/lukShortResearch.parseLukSrLink. */
+  short_research?: { path: string; label: string } | null;
 };
 export type LukPass = {
   as_of_et?: string | null; bars_through_et?: string | null; stale?: boolean | null; stale_text?: string | null;
