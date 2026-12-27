@@ -225,6 +225,7 @@ import { GgWatchButton } from './GgWatchButton';
 import { GgNewMark, GgSubMarksView } from './GgEntryMarks';
 import { GrowthChip } from './GrowthChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { GgTapeTags } from './GgTapeTags';   // 🏷 2026-12-10 (spec tapetags §3.7)
@@ -1232,6 +1233,9 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                     {/* 🎾 2026-11-08 [C7]: on a Reversal Squeeze card the SI prints ONCE, as the bold label under the plan
                         (GgShortInterestLabel) — the muted chip is skipped here on that setup only; every other row unchanged. */}
                     {t.gajjala?.setup !== 'reversal_squeeze' ? <>{' '}<ShortInterestChip symbol={t.symbol} /></> : null}
+                    {/* 🔭 2026-12-27: the served analyst chip, every card, 🎾 included — research context only, no part of
+                        his setups; never a sort, gate or alert input. */}
+                    <AnalystTargetChip symbol={t.symbol} lead link />
                     {/* 🔒 2026-11-22: the served Hard to borrow chip beside the 🩳 chip (a 🎾 card prints it as the label). */}
                     {t.gajjala?.setup !== 'reversal_squeeze' ? <GgHardToBorrowChip symbol={t.symbol} testid={`gg-htb-${t.symbol}`} lead /> : null}
                     {t.gajjala?.setup !== 'reversal_squeeze' ? <GgBorrowChip symbol={t.symbol} testid={`gg-brw-${t.symbol}`} lead /> : null}
