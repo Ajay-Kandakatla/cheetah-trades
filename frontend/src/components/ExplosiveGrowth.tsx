@@ -27,6 +27,7 @@ import type { GrowthSortKey, SortDir } from '../lib/growthSort';
 import { SignalWatchButton } from './SignalWatchButton';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -1021,6 +1022,8 @@ export function ExplosiveGrowth() {
                         name that did not enter through that lane. */}
                     <PromoOriginChip symbol={r.symbol} className="cm-badge" />
                     <ShortInterestChip symbol={r.symbol} className="cm-badge" />
+                    {/* 🔭 the served analyst rating (2026-12-27). Changes no order. */}
+                    <AnalystTargetChip symbol={r.symbol} className="cm-badge at-chip--cell" compact link />
                     <ExplosiveChip className="eg" study={room.payload?.explosive_study}
                                    read={room.map.get(String(r.symbol).toUpperCase())?.explosive} />
                     <EnterableChip className="eg"

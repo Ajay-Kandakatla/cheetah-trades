@@ -1,0 +1,78 @@
+/* 🔭 Analyst Targets tab (2026-12-27, spec §3.7) — components/AnalystTargetsTab.tsx, AnalystTargetCard.tsx and
+ * AnalystTargetChart.tsx. No good / green tone on a discount or a FUD line. At 430 px the cards are one column, the controls wrap and
+ * the table scrolls sideways inside its own box; the page never does. */
+.att-board { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.att-muted { color: var(--ink-subtle, #94a3b8); font-size: 0.78rem; }
+.att-block { display: block; }
+.att-board p { margin: 0; }
+.att-board .att-error { color: var(--negative, #ef4444); }
+.att-notice { font-size: 0.8rem; color: var(--warn, #b08234); }
+.att-fold-line { font-size: 0.78rem; white-space: normal; overflow-wrap: anywhere; }
+.att-board .att-fold-line { margin: 0.25rem 0; }
+.att-counts, .att-names ul { margin: 0.2rem 0 0.4rem 1rem; padding: 0; font-size: 0.78rem; }
+.att-counts { columns: 2; }
+.att-head { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.88rem; }
+.att-head-line { flex-basis: 100%; }
+
+.att-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-width: 0; }
+.att-chips, .att-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; font-size: 0.82rem; }
+.att-btn, .att-field select, .att-field input {
+  font: inherit; font-size: 0.82rem; min-height: 2rem; padding: 0.25rem 0.6rem; border-radius: 6px;
+  color: var(--ink, #1a1a1a); background: var(--bg-surface, #faf7f1); border: 1px solid var(--hairline-strong, rgba(26, 26, 26, 0.22));
+}
+.att-btn { cursor: pointer; text-align: left; }
+.att-btn[aria-pressed="true"] { border-color: var(--gold-strong, #997537); background: var(--gold-faint, rgba(184, 147, 90, 0.12)); font-weight: 600; }
+.att-field input { width: 6.5rem; text-transform: uppercase; }
+.att-btn:focus-visible, .att-th:focus-visible, .att-section-head button:focus-visible, .att-table-wrap:focus-visible,
+.att-field select:focus-visible, .att-field input:focus-visible { outline: 2px solid var(--gold-strong, #997537); outline-offset: 2px; }
+
+.att-section, .att-lookup { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.att-section-head { margin: 0.4rem 0 0; font-size: 0.92rem; }
+.att-section-head button { font: inherit; font-weight: 600; padding: 0.2rem 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.att-more { margin-top: 0.5rem; }
+
+.att-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0.7rem; min-width: 0; }
+.att-card {
+  display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; padding: 0.7rem; border-radius: 8px;
+  background: var(--bg-surface, #faf7f1); border: 1px solid var(--hairline, rgba(26, 26, 26, 0.12));
+}
+.att-lookup .att-card { max-width: 40rem; }
+.att-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
+.att-ticker { font-weight: 700; }
+.att-name { min-width: 0; font-size: 0.8rem; color: var(--ink-subtle, #94a3b8); overflow-wrap: anywhere; }
+.att-price { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.att-lines, .att-context { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; font-size: 0.82rem; }
+.att-line { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.4rem; }
+.att-line dt { color: var(--ink-subtle, #94a3b8); }
+.att-line dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.att-flags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.att-flag { padding: 0.05rem 0.4rem; border-radius: 4px; font-size: 0.74rem; border: 1px solid var(--hairline-strong, rgba(26, 26, 26, 0.22)); color: var(--ink-subtle, #94a3b8); }
+.att-flag[data-tone="warn"] { border-color: var(--warn, #b08234); color: var(--ink, #1a1a1a); }
+.att-actions { margin: 0; padding-left: 1rem; font-size: 0.78rem; }
+.att-actions li[data-change="cut"] .att-move { color: var(--negative, #ef4444); font-weight: 600; }
+/* The sales mark: green only on a served pass, red only on a served fail; pending, stale and unknown stay muted. */
+.att-mark { color: var(--ink-subtle, #94a3b8); }
+.att-sales[data-sales="pass"] .att-mark { color: var(--positive, #22c55e); }
+.att-sales[data-sales="fail"] .att-mark { color: var(--negative, #ef4444); }
+.att-fud a { color: inherit; }
+.att-tone-warn { color: var(--warn, #b08234); }
+.att-tone-bad { color: var(--negative, #ef4444); }
+
+/* The chart box: its height is width x CARD_CHART_H / CARD_CHART_VIEW_W in every state, so a card never moves. */
+.att-chart { position: relative; min-width: 0; overflow: hidden; aspect-ratio: 620 / 190; border-radius: 6px; background: var(--bg-sunken, #ede7da); }
+.att-chart .cm-tile-chart-only { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.att-chart .cm-svg { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
+.att-chart-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.75rem; color: var(--ink-subtle, #94a3b8); }
+
+.att-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.att-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 0.82rem; }
+.att-table th, .att-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); text-align: left; vertical-align: top; max-width: 16rem; }
+.att-table .att-num { text-align: right; font-variant-numeric: tabular-nums; }
+.att-th { font: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline dotted; }
+
+@media (max-width: 430px) {
+  .att-cards { grid-template-columns: minmax(0, 1fr); }
+  .att-controls { flex-direction: column; align-items: stretch; }
+  .att-line { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .att-counts { columns: 1; }
+}

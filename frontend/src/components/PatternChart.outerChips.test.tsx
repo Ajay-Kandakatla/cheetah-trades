@@ -13,6 +13,7 @@ import { outerChipsFor } from '../lib/outerChips';
 import { VOYA } from '../lib/__fixtures__/cardLadder.tiles';
 import { _resetSignalWatchlist } from '../hooks/useSignalWatchlist';
 import { _resetShortInterestCache } from '../hooks/useShortInterest';
+import { _resetAnalystTargetsCache } from '../hooks/useAnalystTargets';
 
 /* 📋 D8 (2026-09-25): three wrappers print chips in their own head beside the
  * tile — the Support tab's sl-head (🚀 🎪 🧨 🎯), the POTUS pb-tile head
@@ -139,6 +140,46 @@ describe('outerChips — 🩳 short interest prints once', () => {
       const tiles = container.querySelectorAll('.cm-tile');
       expect(tiles[0].querySelector('[data-testid=si-chip]')).toBeNull();
       expect(tiles[1].querySelector('[data-testid=si-chip]')).not.toBeNull();
+      unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+/* 🔭 analyst chip (2026-12-27, WP-5): a tile prints it once; a wrapper that lists 'analyst' prints its own copy instead. */
+describe('outerChips — 🔭 analyst chip prints once', () => {
+  const AT = {
+    state: 'ok', tone: 'muted', text: '🔭 Bullish · PT $90.00 · 12.0% below', compact: '🔭 Bullish · 12.0% below', title: 't',
+    band: null, discount_pct: 12, as_of: { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '2026-12-03', rating: null },
+  };
+  const stubAt = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => (
+    String(url).includes('/analyst-targets/map')
+      ? { ok: true, json: async () => ({ items: { VOYA: AT } }) }
+      : { ok: false, status: 404, json: async () => ({}) }) as unknown as Response));
+  const chips = (el: Element) => el.querySelectorAll('[data-testid=at-chip]');
+  afterEach(() => { cleanup(); _resetSignalWatchlist(); _resetShortInterestCache(); _resetAnalystTargetsCache(); vi.unstubAllGlobals(); });
+
+  it("'analyst' in outerChips skips the tile's copy; without it the tile prints once, inside the ident row", async () => {
+    _resetAnalystTargetsCache(); stubAt();
+    const { container } = render(
+      <MemoryRouter>
+        <PatternChart tile={TILE} outerChips={['analyst']} />
+        <PatternChart tile={TILE} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(chips(container)).toHaveLength(1));
+    const tiles = container.querySelectorAll('.cm-tile');
+    expect(chips(tiles[0])).toHaveLength(0);
+    expect(chips(tiles[1].querySelector('.cm-tile-ident')!)).toHaveLength(1);
+    expect(chips(tiles[1])[0].textContent).toBe(AT.text);
+  });
+
+  it('NEGATIVE: Support / POTUS / 9 EMA do not list it, so their tile still prints it once', async () => {
+    for (const base of [SUPPORT_OUTER_CHIPS, POTUS_OUTER_CHIPS, EMA_OUTER_CHIPS]) {
+      expect(base).not.toContain('analyst');
+      _resetAnalystTargetsCache(); stubAt();
+      const { container, unmount } = card(base);
+      await waitFor(() => expect(chips(container)).toHaveLength(1));
       unmount();
       vi.unstubAllGlobals();
     }

@@ -10,7 +10,7 @@
  * 2026-11-01 — the house chips (🚀 growth, 🩳 short interest, 🧨 explosive, 🎯 enterable) are mounted by LukBoard
  * (one page-level bounce-room POST feeds the 🧨 / 🎯 reads) and handed in as `houseChips`; this card only PLACES
  * them: above the chart (PatternChart is told to skip its own copies via outerChips, so a card never shows a chip
- * twice) or in the head when there are no bars.
+ * twice) or in the head when there are no bars. 2026-12-27: + the 🔭 analyst chip, the same way (context only).
  *
  * 2026-11-11 — a served `not_reread: true` (strictly true) with a served sentence prints that sentence as an amber
  * .luk-not-reread pill in the pills row and replaces the bottom read-at line (the pill carries the same time). A blank
@@ -47,7 +47,7 @@ import { liveVsText, patchTile, type CardLiveQuote } from '../lib/cardLive';
 import { LUK_CHIP_KEYS, lukChartTile, lukIsShort, lukLivePct, lukMark, lukText, type LukTile } from '../lib/luk';
 
 /** The chips LukBoard mounts itself — PatternChart skips exactly these. */
-export const LUK_OUTER_CHIPS: ReadonlyArray<OuterChip> = ['growth', 'short', 'explosive', 'enterable'];
+export const LUK_OUTER_CHIPS: ReadonlyArray<OuterChip> = ['growth', 'short', 'explosive', 'enterable', 'analyst'];
 
 export function LukCard({ tile: t, focus = false, houseChips = null, live, nowLabels }: {
   tile: LukTile; focus?: boolean;

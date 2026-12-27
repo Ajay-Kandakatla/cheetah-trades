@@ -1303,6 +1303,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-24',
     route: '/sepa?view=short_term',
   },
+  // 🔭 Analyst Targets tab + chip (Ajay 2026-12-27, verbatim in the label). Spec analyst-targets rev 4 (scratchpad
+  // analyst-targets/spec.md §3, §4 WP-8, Appendix C / D). BE sepa/analyst_targets.py (all the math and words),
+  // analyst_targets/read.py (finds only), sales.py (the existing sales pillar), tab.py; GET
+  // /chart-maps/analyst-targets and /map. FE components/AnalystTargetsTab.tsx, AnalystTargetChip.tsx. Research only: no gate,
+  // rank, alert or order. Pinned by scripts/contracts.mjs ("🔭 Analyst Targets (2026-12-27)"). Docs
+  // docs/chart_maps/analyst_targets_tab_2026_12_27.md. Placed right above the 12-18 🏆 entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'analyst-targets-tab-2026-12-27',
+    label: "🔭 Analyst Targets tab — you asked: “get me a list of stocks that have high analyst rating vs they are not per analyst rating yet? create a tab for me in chart maps like Gajjala” · “Also to explosive growth and High BETA and BNF and all the other tabs add the actual analyst rating.” · “MAKE SURE they have bonde sales check mark” · “Add a bonde score as a column”. Right after 📅 Long Term: names far under the average analyst target, as cards or one table, with the rating, the target, the gap and the midpoint. Three dates are printed apart: when we copied the target, the target's own date (unknown, the provider gives none), and the latest analyst action — the latest action is one firm's, not the whole group's. It opens on names that pass the Bonde sales check, the same mark as the SEPA Analysis page; fail, pending, stale and unknown are one tap away with their counts. The score column is this app's own 0–100 Sales Confidence, and it has not been shown to rank returns. The main list is short on purpose: names whose split basis we could not check are listed apart, and target coverage is unknown for every name. A 🔭 chip with the rating and the gap is on every tile board, Explosive Growth, High Beta, BNF, Chart Patterns, Dual Momentum, Gajjala's, Stock Fessor and Luk's; 16 more boards owed, then 👀 Watch List and 📈 Antonacci. Research / watch only — nothing here is measured, no alert, push or order. Outside Gajjala's playbook. Not advice.",
+    addedAt: '2026-12-27',
+    route: '/chart-maps?tab=analyst_targets',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at
