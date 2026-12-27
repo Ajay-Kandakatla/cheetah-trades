@@ -1943,6 +1943,8 @@ const CONTRACTS = [
         bnf_dip: 'src/components/BnfDipTab.tsx',
         // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); its Symbol cell renders <GrowthChip>.
         filings: 'src/components/FilingsTab.tsx',
+        // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
+        analyst_targets: 'src/components/AnalystTargetsTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1970,6 +1972,8 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
+        analyst_targets: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
@@ -2579,6 +2583,8 @@ const CONTRACTS = [
         bnf_dip: 'src/components/BnfDipTab.tsx',
         // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); no house chips, exempt in writing (NO_CHIP).
         filings: 'src/components/FilingsTab.tsx',
+        // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
+        analyst_targets: 'src/components/AnalystTargetsTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2601,6 +2607,8 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
+        analyst_targets: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -2704,6 +2712,9 @@ const CONTRACTS = [
         //   filings (2026-12-16: 📑 Filings inserted) — the SERVED order (newest post first, days newest first) orders this
         //           table; its file says nothing on it ranks a post (filings spec §3.6); no 🧨 chip (NO_CHIP above).
         filings: /nothing here ranks a post/,
+        //   analyst_targets (2026-12-27: 🔭 Analyst Targets inserted) — the SERVED order (his sort, inside the served sections)
+        //           orders this list; a 🧨 ordering would re-rank it; no 🧨 chip (NO_CHIP above).
+        analyst_targets: /the served order orders this list/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -7187,6 +7198,8 @@ const CONTRACTS = [
         bnf_dip: 'src/components/BnfDipTab.tsx',
         // 2026-12-16: 📑 Filings inserted — one table of the StockTwits @FilingTracker posts and the price since (FilingsTab); no house chips, exempt in writing (NO_CHIP).
         filings: 'src/components/FilingsTab.tsx',
+        // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
+        analyst_targets: 'src/components/AnalystTargetsTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7208,6 +7221,8 @@ const CONTRACTS = [
         oversold: /No house chips on this tab/,
         // 2026-12-10: 🇯🇵 BNF 25-day dip — a table only, 🔴 outside GG, display only (bnftab spec §3.C.1). Chips on its rows instead = HIS CALL.
         bnf_dip: /No house chips on this tab/,
+        // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
+        analyst_targets: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -20933,7 +20948,8 @@ const CONTRACTS = [
       /* RE-PINNED 2026-12-09: + 🪫 oversold (oversold spec §3.4 / §4.5) · RE-PINNED 2026-12-10: + 🇯🇵 bnf_dip (bnftab spec §3.C.2) */
       /* RE-PINNED 2026-12-13: + 🎓 stockfessor (stockfessor spec §3.8 — his setup's own cards, not the house Rules / 🎯) */
       /* RE-PINNED 2026-12-16: + 📑 filings (filings spec §1.5 — a table only, outside GG, no house rows) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) — never a board tab');
+      /* RE-PINNED 2026-12-27: + 🔭 analyst_targets (analyst-targets spec §3.7 — research only, outside GG, no house rows) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -23890,6 +23906,155 @@ const CONTRACTS = [
       }
       if (!quiet('../docs/sepa/short_term_view.md')) errs.push('docs/sepa/short_term_view.md is missing');
       if (!src.includes('export function SepaViewGate')) errs.push('SepaShortTerm.tsx must export SepaViewGate');
+      return errs;
+    },
+  },
+  {
+    name: '🔭 Analyst Targets (2026-12-27)',
+    file: 'src/components/AnalystTargetsTab.tsx',
+    // Ajay 2026-12-27, verbatim: "get me a list of stocks that have high analyst rating vs they are not per analyst rating yet?
+    // create a tab for me in chart maps like Gajjala" · "all the other tabs add the actual analyst rating" · "MAKE SURE they
+    // have bonde sales check mark" · "Add a bonde score as a column". Spec analyst-targets rev 4 §4 WP-8, Appendix C / D. ONE
+    // engine (backend sepa/analyst_targets.py); the FE prints served values. 🔴 outside GG, research only, nothing measured.
+    // AT_OWED = the second PR (Appendix A): a listed file that already mounts the chip FAILS, so the list empties itself.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+      // 1. the key, the label and the paths are the backend's; both routes exist once
+      const be = quiet('../backend/analyst_targets/tab.py');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const lib = quiet('src/lib/analystTargetsTab.ts');
+      const hook = quiet('src/hooks/useAnalystTargets.ts');
+      const lab = /^TAB_LABEL = "([^"]+)"/m.exec(be);
+      if (!/^TAB_KEY = "analyst_targets"/m.test(be)) errs.push('analyst_targets/tab.py must declare TAB_KEY = "analyst_targets"');
+      if (!/^API_PATH = "\/chart-maps\/analyst-targets"/m.test(be)) errs.push('analyst_targets/tab.py must declare API_PATH = "/chart-maps/analyst-targets"');
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      const fe = /\n  analyst_targets: \{\n    label: '([^']+)',/.exec(cm);
+      if (!lab || !fe || unesc(fe[1]) !== lab[1]) errs.push(`TAB_META.analyst_targets.label (${fe ? unesc(fe[1]) : 'missing'}) must equal the backend TAB_LABEL (${lab ? lab[1] : 'missing'})`);
+      if (!lib.includes("export const AT_TAB_PATH = '/chart-maps/analyst-targets';")) errs.push("lib/analystTargetsTab.ts must read AT_TAB_PATH = '/chart-maps/analyst-targets'");
+      if (!hook.includes('/chart-maps/analyst-targets/map?symbols=')) errs.push('useAnalystTargets must read /chart-maps/analyst-targets/map');
+      const api = quiet('../backend/analyst_targets/api.py');
+      const route = (p) => {
+        const parts = api.split(`@router.get("${p}")`);
+        if (parts.length !== 2) { errs.push(`analyst_targets/api.py must expose GET ${p} exactly once (found ${parts.length - 1})`); return ''; }
+        return parts[1].split('\n@router.')[0];
+      };
+      const tabRoute = route('/chart-maps/analyst-targets');
+      const mapRoute = route('/chart-maps/analyst-targets/map');
+      // 2. one request per board: the FE chunk is the backend cap
+      const chunk = /AT_CHUNK = (\d+)/.exec(hook);
+      const cap = /^MAP_MAX_SYMBOLS = (\d+)/m.exec(be);
+      if (!chunk || !cap || chunk[1] !== cap[1]) errs.push(`useAnalystTargets AT_CHUNK (${chunk ? chunk[1] : '?'}) must equal backend MAP_MAX_SYMBOLS (${cap ? cap[1] : '?'})`);
+      // 3. the sales mark is the existing pillar's; the stored reports are for their own readers; the chip's route has neither
+      const sales = quiet('../backend/analyst_targets/sales.py');
+      const fud = quiet('../backend/analyst_targets/fud.py');
+      const reader = quiet('../backend/analyst_targets/read.py');
+      const engine = quiet('../backend/sepa/analyst_targets.py');
+      if (!/BV\._bonde_pillar\(/.test(sales)) errs.push('analyst_targets/sales.py must call buyable_verdict._bonde_pillar — no second pass rule');
+      for (const [f, s] of [['sales', sales], ['fud', fud], ['read', reader], ['tab', be]]) {
+        if (/BONDE_PASS_TIERS/.test(s)) errs.push(`analyst_targets/${f}.py must not decide a pass by tier (BONDE_PASS_TIERS)`);
+      }
+      if (tabRoute && !/fud_reader\s*=\s*_news_fud_reader\(/.test(tabRoute)) errs.push('the analyst-targets tab route must set fud_reader=_news_fud_reader(email)');
+      if (/sales|fud/i.test(mapRoute)) errs.push('the analyst-targets/map route must carry neither sales nor fud');
+      // 4. the slot, the mount, not a tile board
+      const tabs = parseCmTabs(cm) || [];
+      const i = tabs.indexOf('analyst_targets');
+      if (tabs.filter((t) => t === 'analyst_targets').length !== 1 || tabs[i - 1] !== 'long_term' || tabs[i + 1] !== 'ipo') errs.push("CM_TABS must read 'long_term', 'analyst_targets', 'ipo' — one inserted slot, once");
+      if (!/&& t !== 'analyst_targets'/.test(cm)) errs.push("isBoardTab must return false for 'analyst_targets' — it has its own endpoint");
+      const ek = /export const ENTERABLE_KIND = \{([\s\S]*?)\n\} as Record<CmTab, EnterableKind>;/.exec(cm);
+      if (!ek || /analyst_targets/.test(ek[1])) errs.push('ENTERABLE_KIND must carry no analyst_targets key');
+      if (!/^\s*analyst_targets: '/m.test(quiet('src/lib/momentumBurst.ts'))) errs.push('BURST_EXEMPT must name why analyst_targets has no ⚡ pin');
+      if (!/tab === 'analyst_targets' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<AnalystTargetsTab \/>/.test(quiet('src/pages/ChartMaps.tsx'))) errs.push("ChartMaps.tsx must mount <AnalystTargetsTab /> on tab === 'analyst_targets'");
+      // 5. the chip reaches every tab: PatternChart for the tile boards; the rest mount it, are exempt in writing, or are owed
+      const MOUNT = /<AnalystTargetChip\s/;
+      const AT_RENDERER = {
+        hot_pullback: 'src/components/HotPullbackBoard.tsx', patterns: 'src/pages/PatternsPage.tsx', session: 'src/components/SessionBoard.tsx',
+        signals: 'src/components/SignalLabBoard.tsx', hot_sectors: 'src/components/HottestSectors.tsx', catalysts: 'src/pages/Catalysts.tsx',
+        overnight: 'src/components/OvernightGappers.tsx', support: 'src/components/SupportLevels.tsx', gnt: 'src/components/GntBoard.tsx',
+        bonde: 'src/components/BondeBoard.tsx', holdings: 'src/components/HoldingsBoard.tsx', potus: 'src/components/PotusBoard.tsx',
+        ema_frames: 'src/components/EmaFramesBoard.tsx', growth: 'src/components/ExplosiveGrowth.tsx', gajjala: 'src/components/GajjalaBoard.tsx',
+        gajjala_1m: 'src/components/GajjalaBoard.tsx', gajjala_audited: 'src/components/GajjalaBoard.tsx', gajjala_aplus: 'src/components/GajjalaBoard.tsx',
+        stockfessor: 'src/components/GajjalaBoard.tsx', luk: 'src/components/LukBoard.tsx', long_term: 'src/components/LongTermBoard.tsx',
+        high_adr: 'src/components/HighAdrTab.tsx', oversold: 'src/components/OversoldTab.tsx', bnf_dip: 'src/components/BnfDipTab.tsx',
+        filings: 'src/components/FilingsTab.tsx',
+      };
+      const AT_EXEMPT = {
+        news: 'sectors, macro releases and headlines — no ticker rows',
+        replays: 'videos, not ticker rows',
+        order_flow: 'a depth rank of his own Watch names, nothing added to it',
+        gajjala_watch: 'the chart alone, his words "Not the SEPA" (spec §7 #14)',
+        analyst_targets: 'the tab itself prints the whole block',
+      };
+      /* The second PR. Delete a file here when it mounts the chip. */
+      const AT_OWED = ['src/components/SessionBoard.tsx', 'src/components/EmaFramesBoard.tsx', 'src/components/HoldingsBoard.tsx',
+        'src/components/BondeBoard.tsx', 'src/components/SupportLevels.tsx', 'src/components/SignalLabBoard.tsx', 'src/components/PotusBoard.tsx',
+        'src/components/OvernightGappers.tsx', 'src/components/LongTermBoard.tsx', 'src/components/HottestSectors.tsx',
+        'src/components/HotPullbackBoard.tsx', 'src/components/GntBoard.tsx', 'src/components/OversoldTab.tsx', 'src/components/HighAdrTab.tsx',
+        'src/components/FilingsTab.tsx', 'src/pages/Catalysts.tsx'];
+      const board = /export function isBoardTab\(t: CmTab\): boolean \{([\s\S]*?)\n\}/.exec(cm);
+      const nonBoard = new Set([...code(board ? board[1] : '').matchAll(/t !== '([a-z0-9_]+)'/g)].map((m) => m[1]));
+      if (nonBoard.size === 0) errs.push('isBoardTab lists no non-board tab — the 🔭 coverage check has nothing to read');
+      for (const t of tabs.filter((x) => nonBoard.has(x) && !AT_EXEMPT[x])) {
+        const f = AT_RENDERER[t];
+        if (!f) errs.push(`tab '${t}' has no renderer in the 🔭 contract — mount <AnalystTargetChip>, exempt it in writing, or add it to AT_OWED`);
+        else if (!MOUNT.test(code(quiet(f))) && !AT_OWED.includes(f)) errs.push(`${f} (tab '${t}') does not mount <AnalystTargetChip> and is not in AT_OWED`);
+      }
+      for (const f of AT_OWED) if (MOUNT.test(code(quiet(f)))) errs.push(`${f} mounts <AnalystTargetChip> now — delete it from AT_OWED`);
+      if (!/<AnalystTargetChip symbol=\{tile\.symbol\} \/>/.test(quiet('src/components/PatternChart.tsx'))) errs.push('PatternChart must mount <AnalystTargetChip symbol={tile.symbol} /> — the one renderer behind every tile board');
+      for (const f of ['src/components/HighBetaBoardNote.tsx', 'src/components/GgAllTable.tsx', 'src/pages/DualMomentum.tsx']) {
+        if (!MOUNT.test(code(quiet(f)))) errs.push(`${f} must mount <AnalystTargetChip> (spec §3.9)`);
+      }
+      // 6. the new FE files: served values only, reads only, the words
+      const FILES = ['src/components/AnalystTargetsTab.tsx', 'src/components/AnalystTargetCard.tsx', 'src/components/AnalystTargetChart.tsx',
+        'src/components/AnalystTargetChip.tsx', 'src/lib/analystTargetsTab.ts', 'src/lib/analystTargets.ts', 'src/hooks/useAnalystTargets.ts'];
+      const NUM = '(?:mean|median|price|ratio|discount|discount_pct|upside_pct|midpoint)';
+      const MATH = [new RegExp(`\\b${NUM}\\)?!?\\s*(?:\\*\\*?|\\/|\\+|-)=?\\s*[\\w(]`), new RegExp(`[\\w)\\]]\\s+(?:\\*|\\/|\\+|-)\\s+(?:\\w+[?!]?\\.)*${NUM}\\b`)];
+      const FIGURES = /24\.98|22\.96|38\.81|46\.92|16\.71/;
+      const WORDS = /intrinsic|fair value|undervalued|\bcheap|bargain|\bA\+|bounce|will reach|\blikely\b|hit rate|track record|confirmed split|consensus action|(current|fresh) (analyst )?(target|section)/i;
+      const all = FILES.map((f) => [f, quiet(f)]);
+      for (const [f, raw] of all) {
+        const c = code(raw).replace(/`[^`]*`|'[^'\n]*'|"[^"\n]*"/g, (q) => (q[0] === '`' ? (q.match(/\$\{[^}]*\}/g) || []).join(' ; ') : "''"));
+        const hit = MATH.map((re) => re.exec(c)).find(Boolean);
+        if (hit) errs.push(`${f} does arithmetic on a price or a target ("${hit[0].trim()}") — the math lives in sepa/analyst_targets.py`);
+        if (/\b(tier|score|growth_yoy_pct)\b\s*(?:[<>]=?|[=!]==?\s*[\d'"])/.test(c) || /\b(tier|growth_yoy_pct)\s*[=!]==/.test(c)) errs.push(`${f} compares tier / score / growth — the sales mark is served`);
+        if (/method:\s*['"](?:POST|PUT|PATCH|DELETE)/i.test(raw) || /AnalystPulseModal|\/sepa\/analyst\//.test(raw) || /setInterval\(/.test(raw)) errs.push(`${f} must only read: no write, no poll, no AnalystPulseModal`);
+        if (/>\s*(Refresh|Enter|Buy)\b/.test(raw)) errs.push(`${f} must offer no Refresh / Enter / Buy control`);
+        if (/\b(latest_day|latest_action_day|n_analysts|pt_change)\b/.test(raw)) errs.push(`${f} reads a field name the server does not serve (latest_day / latest_action_day / n_analysts / pt_change)`);
+        const w = WORDS.exec(raw);
+        if (w) errs.push(`${f} says "${w[0]}"`);
+        if (/Bonde score/i.test(raw)) errs.push(`${f} calls the score Bonde's — it is "Sales Confidence"`);
+      }
+      for (const [f, raw] of [...all, ['sepa/analyst_targets.py', engine], ['analyst_targets/read.py', reader], ['analyst_targets/sales.py', sales], ['analyst_targets/fud.py', fud], ['analyst_targets/tab.py', be]]) {
+        if (FIGURES.test(raw)) errs.push(`${f} carries a figure of the outside comparison — it never appears in the app`);
+      }
+      if (!src.includes('No house chips on this tab') || !src.includes('Display only: no alert, no lane, no order.')) errs.push('AnalystTargetsTab.tsx must state: no house chips; display only');
+      for (const w of ['Sales Confidence', 'Bonde sales check']) if (!src.includes(w)) errs.push(`AnalystTargetsTab.tsx must label "${w}"`);
+      if (!/p\.sales_views\.map\(/.test(src)) errs.push('the sales filter must be drawn from the served sales_views');
+      for (const [f, raw] of all) if (/sales:\s*'(?:pass|fail|pending|stale|unknown|all)'|\[\s*'(?:pass|fail|pending)'\s*,/.test(code(raw))) errs.push(`${f} types a sales view — the views and the default are served`);
+      if (!/AT_FOLDED_AT_START[^\n]*= new Set\(\['action_old', 'copy_old', 'split_unverified'\]\);/.test(lib)) errs.push("the two older sections and 'split_unverified' must start folded (AT_FOLDED_AT_START)");
+      // 7. the ✨ and the doc
+      const entry = /\{\s*id: 'analyst-targets-tab-2026-12-27',[\s\S]*?\n {2}\},/.exec(quiet('src/lib/newFeatures.ts'))?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts must carry the analyst-targets-tab-2026-12-27 ✨');
+      else {
+        for (const w of ["route: '/chart-maps?tab=analyst_targets'", "addedAt: '2026-12-27'", 'MAKE SURE they have bonde sales check mark', 'Add a bonde score as a column',
+          'nothing here is measured', `${AT_OWED.length} more boards owed`, '👀 Watch List', '📈 Antonacci']) if (!entry.includes(w)) errs.push(`the 🔭 ✨ must say: ${w}`);
+        const w = WORDS.exec(entry);
+        if (w || FIGURES.test(entry) || /\bfud\b/i.test(entry)) errs.push(`the 🔭 ✨ carries a word or figure it must not${w ? ` ("${w[0]}")` : ''}`);
+      }
+      const doc = quiet('../docs/chart_maps/analyst_targets_tab_2026_12_27.md');
+      for (const w of ['Research only', 'What the dates mean', 'What is unknown', 'Owed: the second PR', 'not a news check']) if (!doc.includes(w)) errs.push(`docs/chart_maps/analyst_targets_tab_2026_12_27.md must say: ${w}`);
+      if (FIGURES.test(doc)) errs.push('the 🔭 doc must not carry the outside comparison');
+      for (const f of AT_OWED) if (!doc.includes(f.replace(/^.*\/(\w+)\.tsx$/, '$1'))) errs.push(`the 🔭 doc must list the owed board ${f}`);
+      // 8. the tests and the served fixtures exist
+      for (const f of ['../backend/tests/test_analyst_targets_math_2026_12_27.py', '../backend/tests/test_analyst_targets_sales_2026_12_27.py',
+        '../backend/tests/test_analyst_targets_fud_2026_12_27.py', '../backend/tests/test_analyst_targets_tab_2026_12_27.py',
+        '../backend/tests/test_analyst_targets_readonly_2026_12_27.py', '../backend/tests/fixtures/analyst_targets_served_2026_12_27.json',
+        '../backend/tests/fixtures/analyst_targets_map_2026_12_27.json', 'src/components/AnalystTargetsTab.test.tsx',
+        'src/components/AnalystTargetsTab.fixture.test.tsx', 'src/components/AnalystTargetCard.test.tsx', 'src/components/AnalystTargetChart.test.tsx',
+        'src/components/AnalystTargetChip.test.tsx', 'src/components/analystChip.boardsA.test.tsx', 'src/components/analystChip.boardsB.test.tsx',
+        'src/lib/analystTargets.test.ts', 'src/lib/analystTargetsTab.test.ts', 'src/hooks/useAnalystTargets.test.ts',
+        'src/pages/ChartMaps.analystTargets.test.tsx', 'src/lib/newFeatures.analyst_targets.test.ts']) quiet(f);
       return errs;
     },
   },

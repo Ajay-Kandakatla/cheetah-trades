@@ -1,0 +1,7 @@
+/* 🔭 AnalystTargetChip (2026-12-27, analyst-targets spec §3.6). Wraps whole words inside its card or cell, never cut with
+ * an ellipsis. Two tones, the same slate and amber as .cm-badge-muted / .cm-badge-warn; no good tone exists.
+ * The .cm-badge pair out-ranks that class's own nowrap whatever order the sheets load in. */
+.at-chip, .cm-badge.at-chip { white-space: normal; overflow-wrap: normal; }
+.at-chip--muted { color: #8595ad; }
+.at-chip--warn { color: #f59e0b; }
+.at-chip--cell { display: block; max-width: 11rem; margin-top: 2px; }

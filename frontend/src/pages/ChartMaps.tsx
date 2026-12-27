@@ -94,6 +94,7 @@ import HighAdrTab from '../components/HighAdrTab';
 import OversoldTab from '../components/OversoldTab';   // 🪫 2026-12-09 (oversold spec §3.4): table only
 import BnfDipTab from '../components/BnfDipTab';   // 🇯🇵 2026-12-10 (bnftab spec §3.C): table only, 🔴 outside GG
 import FilingsTab from '../components/FilingsTab';   // 📑 2026-12-16 (filings spec §3.6): table only, 🔴 outside GG
+import AnalystTargetsTab from '../components/AnalystTargetsTab';   // 🔭 2026-12-27 (analyst-targets spec §3.7): research only, 🔴 outside GG
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -149,7 +150,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
 import { ENTERABLE_ON_PARAM, partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -1899,6 +1900,12 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            own read-only endpoint (GET /chart-maps/filings) — no tiles, no house chips, no push. 🔴 outside GG; a list,
            nothing measured. Must sit BEFORE the SupportLevels fallback below. */
         <FilingsTab />
+      ) : tab === 'analyst_targets' ? (
+        /* 🔭 Analyst Targets (Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per
+           analyst rating yet? create a tab for me in chart maps like Gajjala"). Cards or one table on its own read-only
+           endpoint (GET /chart-maps/analyst-targets) — no house chips, no push. 🔴 outside GG; research only, nothing
+           measured. Must sit BEFORE the SupportLevels fallback below. */
+        <AnalystTargetsTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

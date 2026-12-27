@@ -42,7 +42,7 @@ import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -270,6 +270,11 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // re-cut moves it on the evidence. Label and slot are his call (long-term
   // spec §7 #12).
   'long_term',
+  // 🔭 Analyst Targets (Ajay 2026-12-27: "get me a list of stocks that have high
+  // analyst rating vs they are not per analyst rating yet? create a tab for me in
+  // chart maps like Gajjala"). Right after 📅 Long Term — one inserted slot, no
+  // other tab moves (analyst-targets spec §7 #12, HIS CALL, provisional).
+  'analyst_targets',
   // 🆕 IPOs ≤2y (Ajay 2026-09-19: "IPO of hot sector theme of stocks and
   // then add them as a tab in Chart maps"). A tile board off the chart-maps
   // dispatcher, beside the growth board it was asked for next to; no usage
@@ -494,7 +499,13 @@ export function isBoardTab(t: CmTab): boolean {
     // and the price since each (backend filing_tracker/board.py). Not a tile
     // board, so the board loader and its controls are skipped and FilingsTab
     // draws it.
-    && t !== 'filings';
+    && t !== 'filings'
+    // 🔭 Analyst Targets (2026-12-27) — its own read-only endpoint,
+    // GET /chart-maps/analyst-targets: the names far from their analyst target,
+    // in the served order (backend analyst_targets/tab.py). Not a
+    // tile board, so the board loader and its controls are skipped and
+    // AnalystTargetsTab draws it.
+    && t !== 'analyst_targets';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -634,6 +645,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   filings: {
     label: '\u{1F4D1} Filings',
     blurb: '\u{1F4D1} Every post of the StockTwits @FilingTracker channel since 2026-12-16 in one table \u2014 who bought or sold, how much, the price when the post went out, the price now and the high / low since, beside the \u{1F525} Hottest columns. It is a list of what the channel posted and where price went since \u2014 nothing here is measured. Ajay 2026-12-16: "track all the filings by this channels notification ... add them to a new tab and track their progress from today in that tab keep track of the price create a table". Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
+  // 🔭 Analyst Targets (Ajay 2026-12-27, analyst-targets spec §3.7 / §3.8). Every rule, number, date and count on the TAB
+  // is served by backend analyst_targets/tab.py; this blurb carries his asks verbatim and no rule number. Label =
+  // backend analyst_targets/tab.py TAB_LABEL (contracts). 🔴 outside GG; research only; nothing here alerts, ranks or enters.
+  analyst_targets: {
+    label: '\u{1F52D} Analyst Targets',
+    blurb: '\u{1F52D} Names whose price is far from the average analyst target, with the rating, the app\u2019s own sales check and the date of every input \u2014 research only, and nothing here is measured. A target is an opinion: the provider gives it no date, and many are old. Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per analyst rating yet? create a tab for me in chart maps like Gajjala" \u00B7 "MAKE SURE they have bonde sales check mark" \u00B7 "Add a bonde score as a column". Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",

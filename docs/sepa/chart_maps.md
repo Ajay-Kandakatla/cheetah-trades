@@ -246,6 +246,7 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-12-10 | 🇯🇵 BNF 25-day dip (`bnf_dip`) | right after 🪫 Oversold, before 🚩 Gajjala's (🚩 moves one slot right) — no usage yet (HIS CALL #15 in the bnftab spec; doc `docs/chart_maps/bnf_dip_tab_2026_12_10.md`) |
 | 2026-12-16 | 📑 Filings (`filings`) | right after 📰 News, before 🚀 Explosive Growth (🔥 Hottest → 📰 News → 📑 Filings) — one inserted slot, no other tab moves; no usage yet (HIS CALL #1 in the filings spec; doc `docs/chart_maps/filings_tab_2026_12_16.md`) |
 | 2026-12-20 | 📈 Golden Cross (`golden_cross`) | right after 🇯🇵 BNF 25-day dip, immediately before 🚩 Gajjala's — his "left of Gajjala" (🚩 moves one slot right) — no usage yet (HIS CALL 6 in the golden_cross spec; docs `docs/chart_maps/golden_cross_tab_2026_12_20.md` + `_board_` / `_frontend_`) |
+| 2026-12-27 | 🔭 Analyst Targets (`analyst_targets`) | right after 📅 Long Term, before 🆕 IPOs ≤2y — one inserted slot, no other tab moves; no usage yet (HIS CALL #12 in the analyst-targets spec, provisional; doc `docs/chart_maps/analyst_targets_tab_2026_12_27.md`) |
 
 **2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
 tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
@@ -281,6 +282,18 @@ served tiles in the browser and both start OFF. Every rule, count and sentence i
 counts it from the first open. Pins (re-pinned with the tab): `chartMaps.test.ts` (53 tabs), `ChartMaps.bnfDip.test.tsx`,
 `ChartMaps.oversold.test.tsx`, `scripts/contracts.mjs` (tab adjacency `bnf_dip` → `golden_cross` → `gajjala`, and
 "📈 Golden Cross tab (2026-12-20)"), `lib/newFeatures.golden_cross.test.ts` (the ✨ entry).
+
+**2026-12-27 — 🔭 Analyst Targets.** Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not
+per analyst rating yet? create a tab for me in chart maps like Gajjala". The tab takes the slot right after 📅 Long Term; 🆕
+IPOs ≤2y now follows it and no other tab moves (the order array changes by exactly one inserted entry). 🔴 Outside Gajjala's
+playbook — it joins none of the Gajjala tab groups, is not hidden, and is no tile board (`isBoardTab` false, ⚡ exempt, no 🧨 /
+🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). Its own read-only endpoint (`GET /chart-maps/analyst-targets`,
+`frontend/src/components/AnalystTargetsTab.tsx`). Research only: nothing on it is measured; no gate, alert, push or order.
+The 🔭 chip goes on the other boards in two steps; 16 boards, 👀 Watch List and 📈 Antonacci are owed. Its slot is not earned
+yet: `tabUsageKey` counts it from the first open. Pins: `chartMaps.test.ts` (54 tabs), `momentumBurst.test.ts` (30 non-board
+tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx` (`NO_HOUSE_CONTROL_TABS`),
+`pages/ChartMaps.analystTargets.test.tsx`, `components/AnalystTargetsTab.fixture.test.tsx`, `scripts/contracts.mjs` ("🔭 Analyst
+Targets (2026-12-27)").
 
 ### 🔑 Key Levels (2026-09-28)
 
