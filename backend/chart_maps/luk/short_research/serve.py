@@ -14,7 +14,7 @@ from fractions import Fraction
 from typing import Optional
 
 from chart_maps.gajjala import tab as GT
-from chart_maps.gajjala.ledger import ET, _as_date, _num
+from chart_maps.gajjala.ledger import ET, _D, _as_date, _num
 from chart_maps.luk import bars as LB
 from chart_maps.luk import charts as LCH
 from chart_maps.luk import constants as LC
@@ -42,22 +42,25 @@ CONTEXT_WAIT_TEXT = "Context: not counting yet, nothing recorded at a trigger"
 CONTEXT_FROM_TEXT = "Context: forward from {md}, {n} so far"
 BLOCK_TITLES = {"ledger": "As the ledger graded it", "replay": "Same bars, replayed"}
 _LIQUID = f"${SP.LIQUID_MIN_USD / 1e6:,.0f}M a day"
-LINES = {"ledger": (("today", "Today"), ("liquid_only", _LIQUID + " only"), ("context", "Fits the context"),
-                    ("rejected", "Rejected"), ("unknown", "Not known")),
-         "replay": ((SP.EXIT_BASE, "Today, replayed"), ("exit", "Exit only"), ("both", "Both"))}
-DIFFS = (("diff_exit", "Exit only less today, replayed"), ("diff_context", "Fits the context less rejected"),
+_VARIANT = {k: label for k, label, *_rest in SP.EXIT_VARIANTS}
+LINES = {"ledger": (("today", "Current rule"), ("liquid_only", _LIQUID + " only"), ("context", "Fits the context"),
+                    ("any_volume", "Fits, any volume"), ("rejected", "Rejected"), ("unknown", "Not known")),
+         "replay": ((SP.EXIT_BASE, _VARIANT[SP.EXIT_BASE]), ("exit", "Exit only"), ("both", "Both"))}
+DIFFS = (("diff_exit", "Exit only less the current rule, replayed"), ("diff_context", "Fits the context less rejected"),
          ("diff_beyond_liquid", f"Fits the context less rejected over {_LIQUID}"),
-         ("diff_both", "Both less today, replayed"))
+         ("diff_both", "Both less the current rule, replayed"))
 OVER_TEXT = "{m}R over {n}"
 ARMS_TEXT = "{m}R, {a} against {b}"                           # two sets of shorts, each with its own count
-MARK_TAIL = ", open shorts at the last close"
+MARK_TAIL = ", with open"                                      # the word over that column of the table
+MARK_NOTE = "open shorts at the last close"
 DIFF_NONE = "nothing to compare yet"
 NONE_ACTED = "no early cover filled yet"
 ACTED_TEXT = "an early cover filled on {k} of {n}"
 CLOSED_TEXT = "closed only: {over}, {k} still open left out"
 CLOSED_NONE = "none yet"
 BLIND_TAIL = ", {b} not seen to the end left out"
-UNSEEN_TAIL = ", {u} can't be seen"
+UNSEEN_TEXT = "{u} can't be seen"
+STOP_TEXT = "{k} of {n}"
 LIST_CAP_TEXT = "The list below shows the newest {k} of {n} shorts; the counts cover all of them"
 RANGE_TEXT = "{ci:g}% range {lo}R to {hi}R"
 RANGE_THIN = "no range, one side is empty on too many redraws"
@@ -81,7 +84,9 @@ LEG_WORDS = {EX.STOP: "at the stop", EX.STOP_GAP: "opened over the stop", EX.TAR
              EX.TIME_LIMIT: "time limit"}
 LEG_MARKS = {EX.STOP: "stop", EX.STOP_GAP: "stop", EX.TARGET: "low", EX.GAP_COVER: "gap",
              EX.EMA9_CLOSE: f"{LC.LUK_PULLBACK_DAILY_EMA} EMA", EX.TIME_LIMIT: "time"}
-PARABOLIC_TARGET = f"at the daily {LC.LUK_SHORT_PULLBACK_EMAS[1]} EMA"
+AVWAP_TARGET, AVWAP_MARK = "at the AVWAP", "AVWAP"             # the cover level can be the AVWAP: never called a prior low
+PARABOLIC_MARK = f"{LC.LUK_SHORT_PULLBACK_EMAS[1]} EMA"
+PARABOLIC_TARGET = f"at the daily {PARABOLIC_MARK}"
 FRACTIONS = {Fraction(1, 3): "⅓", Fraction(2, 3): "⅔", Fraction(1): "all"}
 ENDS = (EX.GAP_COVER, EX.EMA9_CLOSE, EX.TIME_LIMIT)          # legs timed at a bar's END; the others at its start
 LINE_TONES = {"short": "buy", "stop": "stop", "cover": "target", "vwap": "neutral"}
@@ -144,10 +149,9 @@ def _ro() -> IN.ReadOnlyDb:
 # ── the tables ───────────────────────────────────────────────────────────────────────────────────────────────────
 def _cell_row(key: str, label: str, c: dict) -> dict:
     left = ", ".join(f"{k} {w}" for k, w in ((c["n_open"], "open"), (c.get("n_unseen"), "can't be seen")) if k)
-    stop = _num(c["stop_pct"])
     return {"key": key, "label": label, "n_text": f"{c['n']}" + (f" ({left})" if left else ""), "mean_text": _over(c["mean"], c["n_closed"]),
-            "marked_text": _over(c["marked_mean"], c["n_marked"]), "cost_text": _r(c["after_mean"]),
-            "stop_text": None if stop is None else f"{stop:.0f}%"}
+            "marked_text": _over(c["marked_mean"], c["n_marked"]), "cost_text": _over(c["after_mean"], c["n_closed"]),
+            "stop_text": STOP_TEXT.format(k=c["n_stopped"], n=c["n_closed"]) if c["n_closed"] else None}
 
 
 def _diff_over(mean, n: int, arms: Optional[list]) -> Optional[str]:
@@ -156,22 +160,27 @@ def _diff_over(mean, n: int, arms: Optional[list]) -> Optional[str]:
 
 
 def _diff_row(key: str, label: str, d: dict) -> dict:
-    """A difference is never served without its closed-only line and what that leaves out, nor an exit difference without
-    how many pairs an early cover filled on: zero over pairs in which nothing happened says nothing about the exit."""
+    """On the line: too few days first, one number, its closed-only partner with what that leaves out, and that no early
+    cover filled when none did (a zero over pairs in which nothing happened says nothing about the exit). A difference is
+    never served without the closed-only words. `more_text` = the rest, for the fold."""
     after, acted = _r(d["after_mean"]), d["n_acted"]
-    did = None if acted is None else ACTED_TEXT.format(k=acted, n=d["n"]) if acted else NONE_ACTED
-    text = _diff_over(d["mean"], d["n"], d["arms"])
-    text = DIFF_NONE if text is None else _join(text + MARK_TAIL, did, after and f"{after} {COST_NOTE}")
-    tail = "".join(t.format(b=n, u=n) for t, n in ((BLIND_TAIL, d["n_blind"]), (UNSEEN_TAIL, d["n_unseen"])) if n)
+    few = d["n_dates"] < SP.CMP_MIN_DATES
+    rng = None
     if d["lo"] is not None and d["hi"] is not None:
         rng = RANGE_TEXT.format(ci=SP.CMP_CI_PCT, lo=_n(d["lo"]), hi=_n(d["hi"]))
-    elif d["n_dates"] < SP.CMP_MIN_DATES:
-        rng = CP.TOO_FEW_TEXT.format(n=d["n_dates"], need=SP.CMP_MIN_DATES)
-    else:
+    elif not few:
         rng = RANGE_THIN
+    text = _diff_over(d["mean"], d["n"], d["arms"])
+    more = None
+    if text is not None:
+        text = _join(text + MARK_TAIL, NONE_ACTED if acted == 0 else None)
+        more = [MARK_NOTE, ACTED_TEXT.format(k=acted, n=d["n"]) if acted else None, after and f"{after} {COST_NOTE}"]
     words = CLOSED_TEXT.format(over=_diff_over(d["closed_mean"], d["closed_n"], d["closed_arms"]) or CLOSED_NONE,
                                k=d["n_base_open"])
-    return {"key": key, "label": label, "text": text, "range_text": rng, "closed_text": words + tail}
+    return {"key": key, "label": label, "text": text or DIFF_NONE, "range_text": rng,
+            "few_text": CP.TOO_FEW_TEXT.format(n=d["n_dates"], need=SP.CMP_MIN_DATES) if few else None,
+            "closed_text": words + (BLIND_TAIL.format(b=d["n_blind"]) if d["n_blind"] else ""),
+            "more_text": _join(*(more or []), UNSEEN_TEXT.format(u=d["n_unseen"]) if d["n_unseen"] else None)}
 
 
 def _table(c: dict, borrow: bool) -> dict:
@@ -276,9 +285,15 @@ def _exit_words(x: dict) -> dict:
     return {"text": text, "tone": _tone(r) if x["state"] == EX.CLOSED else x["state"], "flags_text": _join(*flags)}
 
 
+def _day_text(as_of) -> Optional[str]:
+    """A stored time with its zone → its ET date; anything else (a date, a bar's own stamp) as it is."""
+    at = LL._parse_at(as_of) if "T" in str(as_of or "") else None
+    return at.astimezone(ET).date().isoformat() if at else as_of
+
+
 def _why(ctx: Optional[dict]) -> list:
     return [{"label": c["label"], "ok": None if c.get("ok") is None else bool(c["ok"]), "value": c.get("value"),
-             "need": c.get("need"), "src_text": c.get("src_text"), "as_of": c.get("as_of"),
+             "need": c.get("need"), "src_text": c.get("src_text"), "as_of": _day_text(c.get("as_of")),
              "required": bool(c.get("required"))}
             for c in (ctx or {}).get("criteria") or [] if c.get("label")]
 
@@ -299,21 +314,28 @@ def rules() -> list:
     grid = ", ".join(f"{s:g}" for s in SP.COST_SPREAD_GRID_PCT)
     ema = LC.LUK_PULLBACK_DAILY_EMA
     out = [
-        ("Every exit", f"keeps the original stop and the first daily close over the {ema} EMA", "HOUSE: today's exit"),
-        ("Prior low", f"{third} out at the first low already known before the entry, at least {SP.EXIT_L1_MIN_R:g}R under "
-                      "the fill", "SECOND-HAND 3 Nov 2:29:37, one example; the distance is MINE"),
+        ("Every exit", f"keeps the original stop and the first daily close over the {ema} EMA", "HOUSE: the current exit"),
+        ("Prior low or AVWAP", f"{third} out at the nearest prior low or AVWAP known before the entry, at least "
+                               f"{SP.EXIT_L1_MIN_R:g}R under the fill",
+         "IDEA LUK, RULE MINE enPWrvGoE60 2:29:54: about a third on a gap-down into prior swing lows, one "
+         "recalled trade; the resting level is ours. On another short about 15% first (QGPxe8TH27Y 29:48). The distance and "
+         "the AVWAP are ours too"),
         ("Parabolic", f"{para} out {PARABOLIC_TARGET}", "MINE, a reading of LUK 0:11:48"),
         ("Gap down", "opens under the prior day's low: the rest out at the first bar's close, never at the open",
-         "SECOND-HAND 3 Nov 2:29:37; the test is MINE"),
+         "IDEA LUK, RULE MINE enPWrvGoE60 2:30:30: the rest out near the open of a later gap down, the same one trade; "
+         "the test is ours"),
         ("Time limit", f"out at the close of session {days}, entry day counted",
          "IDEA LUK, RULE MINE 0:12:33: he said maybe"),
         ("Same bar", "the stop and a cover in one bar count as the stop", "MINE"),
         ("Costs", f"house fees; slippage assumed {SP.ENTRY_SLIP_PCT:g}% in, {SP.EXIT_SLIP_PCT:g}% out; spread not on file, "
                   f"shown at {grid}%; borrow overnight not known. {CO.NOT_MODELLED_TEXT}", "HOUSE and MINE, assumed"),
-        ("Context", "an unknown rule never fits; a screen is never an entry; no short leaves the ledger's own count",
-         "MINE"),
+        ("Context", "an unknown rule never fits; a screen is never an entry; no short leaves the ledger's own count. "
+                    "\"Fits, any volume\" passes every needed rule but the volume one, so it also holds shorts counted under "
+                    "Fits the context, Rejected or Not known", "MINE"),
         ("Forward part", f"exits from {_md(SP.HOLDOUT_FROM)}; context only when recorded at the trigger, on time; a range "
-                         f"from {SP.CMP_MIN_DATES} entry days; no verdict before {SP.CMP_FLOOR_WEEKS} entry weeks", "MINE")]
+                         f"from {SP.CMP_MIN_DATES} entry days; no verdict before {SP.CMP_FLOOR_WEEKS} entry weeks", "MINE"),
+        ("Times", "a video time with no id beside it is in -XRflzsd2H0; the other videos are his own streams, captions read "
+                  "2026-12-27, in our words", "LUK")]
     return [{"label": a, "text": b, "src_text": c + TAIL} for a, b, c in out]
 
 
@@ -385,13 +407,25 @@ def bar_stamp(t, at_end: bool) -> Optional[str]:
     return (start if at_end and start == at else start + timedelta(minutes=n)).strftime(LB.STAMP_FMT)
 
 
-def _leg(leg: dict, setup: str) -> dict:
+def _at_avwap(leg: dict, levels: Optional[dict]) -> bool:
+    """Was this target leg the AVWAP? The replay covers at a level's own price; the first level there is the one it took."""
+    if leg["why"] != EX.TARGET:
+        return False
+    kind = next((x["kind"] for x in (levels or {}).get("levels") or [] if _D(x["price"]) == _D(leg["px"])), None)
+    return kind == PL.LV.KIND_AVWAP
+
+
+def _leg(leg: dict, setup: str, levels: Optional[dict] = None) -> dict:
     frac = Fraction(leg["frac"]).limit_denominator(100)
-    words = PARABOLIC_TARGET if leg["why"] == EX.TARGET and setup == PL.LV.PARABOLIC else LEG_WORDS[leg["why"]]
+    words, mark = LEG_WORDS[leg["why"]], LEG_MARKS[leg["why"]]
+    if leg["why"] == EX.TARGET and setup == PL.LV.PARABOLIC:
+        words, mark = PARABOLIC_TARGET, PARABOLIC_MARK
+    elif _at_avwap(leg, levels):
+        words, mark = AVWAP_TARGET, AVWAP_MARK
     at = LL._parse_at(leg["t"])
     when = f"{at.astimezone(ET):%m-%d %H:%M}" if at else "—"
     size = FRACTIONS.get(frac, f"{float(frac):.0%}")
-    return {"text": f"{size} covered at {GT._px(leg['px'])}, {when}, {words}", "label": LEG_MARKS[leg["why"]],
+    return {"text": f"{size} covered at {GT._px(leg['px'])}, {when}, {words}", "label": mark,
             "bar_t": bar_stamp(leg["t"], leg["why"] in ENDS), "px": leg["px"], "frac": leg["frac"], "why": leg["why"]}
 
 
@@ -411,7 +445,7 @@ def claim_payload(view: dict) -> dict:
                   "tile": {"symbol": row["symbol"], "href": f"/sepa/{row['symbol']}", "bars": bars, "curves": [],
                            "lines": lines, "markers": markers},
                   "sessions": [{"date": s["date"], "res": s["res"], "through_t": s["through_t"]} for s in view["sessions"]],
-                  "legs": {k: [_leg(x, setup) for x in legs] for k, legs in view["legs"].items()},
+                  "legs": {k: [_leg(x, setup, row["levels"]) for x in legs] for k, legs in view["legs"].items()},
                   "note": DAILY_ONLY_NOTE.format(days=", ".join(bare)) if bare else None})
 
 

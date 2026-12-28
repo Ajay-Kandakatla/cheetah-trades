@@ -5,14 +5,15 @@
  * Open: the sample line · the exit variants as chips · the ledger's own block and the replayed block, two titles, never
  * subtracted across · one line per difference, always with its closed-only words · the claims (ticker → SEPA page; Why
  * and Chart are their own buttons and never leave the page) · ⓘ rules, sources, spreads, names on the screen.
+ * Why: the needed rules only, failed first; the rows shown for reading and the sources sit in an inner fold.
  * The picked variant is this view's own state (never on the URL). Every sentence and number is served; this file types
  * only the column heads and the button words. No order, no push, no gate reads anything here. UNMEASURED. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { lukMark, lukText } from '../lib/luk';
 import {
-  LUK_SR_BASE, lukSrClaimTile, lukSrExit, lukSrGrid, lukSrTable, lukSrUrl, lukSrVariant, parseLukSr, parseLukSrClaim,
-  parseLukSrLink, type LukSrClaim, type LukSrPayload, type LukSrRow, type LukSrTable,
+  LUK_SR_BASE, lukSrClaimTile, lukSrExit, lukSrGrid, lukSrTable, lukSrUrl, lukSrVariant, lukSrWhyParts, parseLukSr,
+  parseLukSrClaim, parseLukSrLink, type LukSrClaim, type LukSrPayload, type LukSrRow, type LukSrTable, type LukSrWhy,
 } from '../lib/lukShortResearch';
 import { PatternChart } from './PatternChart';
 import { TickerLink } from './TickerLink';
@@ -21,8 +22,12 @@ import '../styles/luk.css';
 type Load<T> = { url: string; state: 'loading' | 'ok' | 'error'; data: T | null };
 const HEADS = ['', 'n', 'mean R', 'with open', 'after assumed costs', 'stopped'] as const;
 const BACK_LABEL = 'Luk track record';
-/** A reason printed for reading, not asked by the verdict (the server prints the same words as some rows' `need`). */
+/** The inner fold of Why: rows printed for reading, not asked by the verdict (the server prints the first words as some
+ *  rows' `need`), and whose rule each needed one is. */
 const SHOWN_ONLY = 'shown only';
+const MORE_LABEL = `${SHOWN_ONLY}, sources`;
+/** Ahead of a difference's second line in ⓘ, per set. */
+const PART_WORDS = { illustration: 'illustration', holdout: 'forward' } as const;
 
 /** One GET per url while `on`; an answer for another url, or after unmount, is dropped. Off and on again re-asks only
  *  after a failure or a served fault. */
@@ -72,7 +77,7 @@ function Table({ t, part }: { t: LukSrTable; part: string }) {
       ))}
       {t.diffs.map((d) => (
         <p key={d.key} className="luk-line" data-testid={`luk-sr-diff-${part}-${d.key}`}>
-          {d.label}: {d.text}{d.range_text ? ` · ${d.range_text}` : ''} <span className="luk-muted">{d.closed_text}</span>
+          {d.label}: {[d.few_text, d.text, d.range_text].filter(Boolean).join(' · ')} <span className="luk-muted">{d.closed_text}</span>
         </p>
       ))}
       {t.note ? <p className="luk-line luk-muted" data-testid={`luk-sr-note-${part}`}>{t.note}</p> : null}
@@ -95,6 +100,44 @@ function ClaimChart({ path, row, variant }: { path: string; row: LukSrRow; varia
       {legs.map((l, i) => (l.text ? <p key={`${i}-${l.text}`} className="luk-line" data-testid={`luk-sr-leg-${row.id}`}>{l.text}</p> : null))}
       {claim.note ? <p className="luk-line luk-muted">{claim.note}</p> : null}
     </div>
+  );
+}
+
+const sourceOf = (w: LukSrWhy): string => [w.src_text, w.as_of].filter(Boolean).join(' · ');
+
+function Why({ why, id }: { why: LukSrWhy[]; id: string }) {
+  const { needed, shown } = lukSrWhyParts(why);
+  const cited = needed.filter(sourceOf);
+  return (
+    <>
+      <ul className="luk-criteria" data-testid={`luk-sr-needed-${id}`}>
+        {needed.map((w, i) => (
+          <li key={`${i}-${w.label}`} className={w.ok === true ? 'luk-ok' : w.ok === false ? 'luk-miss' : 'luk-unjudged'}>
+            {lukMark(w.ok)} {w.label}{w.value ? ` — ${w.value}` : ''}
+            {w.need ? <span className="luk-muted"> ({w.need})</span> : null}
+          </li>
+        ))}
+      </ul>
+      {shown.length || cited.length ? (
+        <details className="luk-ended" data-testid={`luk-sr-more-${id}`}>
+          <summary className="luk-line">{MORE_LABEL}</summary>
+          <ul className="luk-criteria">
+            {shown.map((w, i) => (
+              <li key={`${i}-${w.label}`} className="luk-unjudged">
+                {w.label}{w.value ? ` — ${w.value}` : ''}
+                {w.need && w.need !== SHOWN_ONLY ? <span className="luk-muted"> ({w.need})</span> : null}
+                {sourceOf(w) ? <span className="luk-cite"> {sourceOf(w)}</span> : null}
+              </li>
+            ))}
+            {cited.map((w, i) => (
+              <li key={`src-${i}-${w.label}`} className="luk-unjudged">
+                {w.label}: <span className="luk-cite">{sourceOf(w)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -125,16 +168,7 @@ function Claim({ path, row: r, variant }: { path: string; row: LukSrRow; variant
           {[r.verdict_text, r.basis_text, r.fill_text, base?.flags_text, got?.flags_text].map((x, i) => (
             x ? <p key={i} className="luk-line">{x}</p> : null
           ))}
-          <ul className="luk-criteria">
-            {r.why.map((w, i) => (
-              <li key={`${i}-${w.label}`} className={w.ok === true ? 'luk-ok' : w.ok === false ? 'luk-miss' : 'luk-unjudged'}>
-                {lukMark(w.ok)} {w.label}{w.value ? ` — ${w.value}` : ''}
-                {w.need ? <span className="luk-muted"> ({w.need})</span> : null}
-                {w.required || w.need === SHOWN_ONLY ? null : <span className="luk-muted"> · {SHOWN_ONLY}</span>}
-                {w.src_text || w.as_of ? <span className="luk-cite"> {[w.src_text, w.as_of].filter(Boolean).join(' · ')}</span> : null}
-              </li>
-            ))}
-          </ul>
+          <Why why={r.why} id={r.id} />
         </div>
       ) : null}
       {chart ? <ClaimChart path={path} row={r} variant={variant} /> : null}
@@ -178,6 +212,11 @@ function Body({ p, path }: { p: LukSrPayload; path: string }) {
             {[r.label, r.failed_text, r.unknown_text, r.only_text].filter(Boolean).join(' · ')}
           </p>
         ))}
+        {([['illustration', past], ['holdout', ahead]] as const).flatMap(([part, t]) => (t?.diffs ?? []).filter((d) => d.more_text).map((d) => (
+          <p key={`${part}-${d.key}`} className="luk-line" data-testid={`luk-sr-more-${part}-${d.key}`}>
+            {d.label}, {PART_WORDS[part]}: {d.more_text}
+          </p>
+        )))}
         {grid.map((g) => (
           <p key={g.spread_text} className="luk-line" data-testid="luk-sr-grid">{g.spread_text} · {g.mean_text}</p>
         ))}

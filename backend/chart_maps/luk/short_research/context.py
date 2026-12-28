@@ -10,6 +10,7 @@ bet the sector rises. Every number lives in `params.py`; nothing here is measure
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Optional
 
@@ -55,10 +56,14 @@ RULES = {
     "rel_5": (f"Against {WP.LUK_WK_BENCH}, {SP.REL_WINDOWS[0]} sessions", "ASKED"),
     "rel_vs_sector": ("Against its sector", "ASKED"),
     "sector_vs_market": (f"Sector against {WP.LUK_WK_BENCH}", "ASKED"),
-    "liquid": ("Dollar volume", "IDEA LUK, RULE MINE 2:11:39: he splits his watch list by volume; SECOND-HAND 28 Oct 1:17:31 \"considering\""),
-    "earnings_clear": ("No earnings close by", "SECOND-HAND 26 Oct 20:26: five days; sessions MINE"),
-    "not_extended_down": (f"Not extended under the weekly {LC.LUK_WEEKLY_EMA} EMA", "MINE number, SECOND-HAND idea 26 Oct 34:38"),
-    "no_panic_flush": ("No fresh panic day", "MINE number, SECOND-HAND idea 30 Nov 59:50"),
+    "liquid": ("Dollar volume", "MINE, a research default: he splits his watch list at $100M and $500M (-XRflzsd2H0 2:11:32), "
+                               "never a rule on shorts"),
+    "earnings_clear": ("No earnings close by", "IDEA LUK, RULE MINE YXWBRbXQGBk 20:41: about five days, about 95% of the "
+                                               "time, on any trade; sessions are ours"),
+    "not_extended_down": (f"Not extended under the weekly {LC.LUK_WEEKLY_EMA} EMA", "IDEA LUK, RULE MINE YXWBRbXQGBk 35:24: "
+                          "shorting an already extended name is a little like chasing; the distance is ours"),
+    "no_panic_flush": ("No fresh panic day", "IDEA LUK, RULE MINE QGPxe8TH27Y 1:00:10: he prefers not to short one week "
+                                             "after a panic flush; the size and the wait are ours"),
     "rally_failed_5m": ("5-minute rally failed", "LUK 1:32:50"),
     "no_chase_day": ("Trigger close to the high of day", "MINE: his long rule mirrored"),
     "room": ("Room to the next low", "MINE, by analogy to his long partial"),
@@ -87,6 +92,21 @@ FAILED = {
     "gap_up": "Did not gap up",
     "broke_vwap_1m": "No 1-minute break under the open VWAP",
 }
+# the weekly engine writes some labels and needs in its builder's words; the same in plain ones, in this order
+SETTING_WORDS = (
+    (r"value only .*", VALUE_ONLY),
+    (r"below_prior_low", "close under the prior week's low"),
+    (r"below_w9", f"close under the weekly {LC.LUK_WEEKLY_EMA} EMA"),
+    (r"over 1× \((\w+)\)", r"over its average (\1)"),
+    (r"(over [\d.]+×) \((\w+)\)", r"\1 its average (\2)"),
+    (r"\(per_session\)", "per session"),
+    (r"\(total\)", "for the whole week"),
+    (r"range over the max of", "range over that of"),
+    (r" and close < open", ", closing under the open"),
+    (r"complete week\(s\)", "full week(s)"),
+    (r"prior 1 (full )?week\(s\)", r"prior \1week"),
+    (r"week\(s\)", "weeks"),
+)
 BREAK_SIGNS = ("wk_failed_breakout", "wk_pivot_lost", "wk_lower_high", "wk_bear_engulf")
 
 
@@ -210,7 +230,8 @@ def _panic(rows, weeks) -> tuple:
         label = W.week_label(at).isoformat()
         waited = None if weeks is None else sum(1 for w in weeks if w["week"] > label)
         ok = W._combine([back, None if waited is None else waited >= SP.FLUSH_WAIT_WEEKS], "any")
-        since = f"back at the {_SLOW} EMA" if back else (NOT_KNOWN if waited is None else f"{waited} full weeks since")
+        since = (f"back at the {_SLOW} EMA" if back else NOT_KNOWN if waited is None else
+                 f"{waited} full week{'' if waited == 1 else 's'} since")
         return ok, f"panic day {at.isoformat()}, {since}"
     return True, "none"
 
@@ -324,9 +345,15 @@ def _liquid(rows) -> dict:
                 f"${SP.LIQUID_MIN_USD / _M:,.0f}M, {LC.LUK_AVG_VOL_SESSIONS}-session mean", LV.last_date(rows), required=True)
 
 
+def _in_words(text: str) -> str:
+    for pattern, words in SETTING_WORDS:
+        text = re.sub(pattern, words, text)
+    return text
+
+
 def _coc_rows(weekly, week_of) -> list:
     rows = weekly["coc"] if week_of else W.coc([], None)
-    return [_row(c["key"], c["ok"], c["value"], c["need"], week_of, label=c["label"], src="coc") for c in rows]
+    return [_row(c["key"], c["ok"], c["value"], _in_words(c["need"]), week_of, label=_in_words(c["label"]), src="coc") for c in rows]
 
 
 def _pullback_pre(rows, weekly, weeks, week_of) -> list:

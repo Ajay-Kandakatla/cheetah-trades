@@ -16,19 +16,21 @@ const ID = '2026-12-23|ZZQA|pullback_short|aplus';
 const cells = (mean: string) => ({ n_text: '4', mean_text: mean, marked_text: '-0.41R', cost_text: '-0.62R', stop_text: '2' });
 const table = (exit: string) => ({
   blocks: [
-    { title: 'As the ledger graded it', rows: [{ key: 'today', label: 'Today', ...cells('-1.11R') }] },
-    { title: 'Same bars, replayed', rows: [{ key: 'base_replay', label: 'Today, replayed', ...cells('-1.31R') }, { key: 'exit', label: 'Exit only', ...cells(exit) }] },
+    { title: 'As the ledger graded it', rows: [{ key: 'today', label: 'Current rule', ...cells('-1.11R') },
+      { key: 'context', label: 'Fits the context', ...cells('-1.02R') }, { key: 'any_volume', label: 'Fits, any volume', ...cells('-1.07R') },
+      { key: 'rejected', label: 'Rejected', ...cells('-1.27R') }] },
+    { title: 'Same bars, replayed', rows: [{ key: 'base_replay', label: 'Current rule, replayed', ...cells('-1.31R') }, { key: 'exit', label: 'Exit only', ...cells(exit) }] },
   ],
   diffs: [
-    { key: 'diff_exit', label: 'Exit only', text: '+0.21R over 4, open shorts at the last close', range_text: 'too few days: 2 of 10', closed_text: 'closed only: +0.33R over 3, 1 still open left out' },
-    { key: 'diff_context', label: 'Context', text: '+9.99R over 1', range_text: null, closed_text: null },
+    { key: 'diff_exit', label: 'Exit only', text: '+0.21R over 4, with open', few_text: 'too few days: 2 of 10', range_text: null, closed_text: 'closed only: +0.33R over 3, 1 still open left out', more_text: '+0.11R after assumed costs, spread not included' },
+    { key: 'diff_context', label: 'Context', text: '+9.99R over 1', range_text: null, closed_text: null, more_text: '+8.88R after' },
   ],
   note: 'after assumed costs, spread not included',
 });
 const PAYLOAD = {
   title: '🔬 Short research', sample_text: 'Illustration: 4 shorts, 2 days, 1 week. Not proof.',
   holdout_text: 'Exit: forward from 12-28, 0 so far · Context: not counting yet, the recorder is off',
-  variants: [{ key: 'base_replay', label: 'Today, replayed', primary: false }, { key: 'third_low', label: '⅓ at the prior low', primary: false },
+  variants: [{ key: 'base_replay', label: 'Current rule, replayed', primary: false }, { key: 'third_low', label: '⅓ at the prior low', primary: false },
     { key: 'weakness_3', label: 'Into weakness, 3-day limit', primary: true }],
   variant_default: 'weakness_3',
   tables: { third_low: { illustration: table('-0.77R') }, weakness_3: { illustration: table('-0.55R'), holdout: table('+0.05R') } },
@@ -140,19 +142,44 @@ describe('the two blocks', () => {
     const served = JSON.stringify(PAYLOAD);
     for (const m of (screen.getByTestId('luk-sr-body').textContent || '').match(/[+-]\d+\.\d\dR/g) || []) expect(served).toContain(m);
   });
+  it('"Fits, any volume" sits right after "Fits the context", in the ledger block only; NEGATIVE: not served → not drawn', async () => {
+    answers.page = JSON.parse(JSON.stringify(PAYLOAD).split('any_volume').join(''));
+    const { unmount } = mount();
+    await open();
+    expect(illus().getByTestId('luk-sr-cell-illustration-context')).toBeInTheDocument();
+    expect(illus().queryByText('Fits, any volume')).toBeNull();
+    unmount();
+    answers.page = PAYLOAD;
+    mount();
+    await open();
+    const line = illus().getByTestId('luk-sr-cell-illustration-any_volume');
+    expect(line).toHaveTextContent('Fits, any volume');
+    expect(line).toHaveTextContent('-1.07R');
+    expect(line.previousElementSibling).toBe(illus().getByTestId('luk-sr-cell-illustration-context'));
+    expect(illus().getAllByTestId('luk-sr-block-illustration')[1].textContent).not.toContain('any volume');
+  });
   it('a difference shows with its closed-only words and the count left out; too few days instead of a range; never bold', async () => {
     mount();
     await open();
     const d = illus().getByTestId('luk-sr-diff-illustration-diff_exit');
-    expect(d).toHaveTextContent('closed only: +0.33R over 3, 1 still open left out');
-    expect(d).toHaveTextContent('too few days: 2 of 10');
+    expect(d.textContent).toBe('Exit only: too few days: 2 of 10 · +0.21R over 4, with open closed only: +0.33R over 3, 1 still open left out');
     expect(d.querySelector('b, strong')).toBeNull();
   });
   it('NEGATIVE: a difference with no closed-only words is not shown', async () => {
     mount();
     await open();
     expect(screen.queryByTestId('luk-sr-diff-illustration-diff_context')).toBeNull();
-    expect(screen.getByTestId('luk-sr-body').textContent).not.toContain('+9.99R');
+    expect(screen.getByTestId('luk-sr-body').textContent).not.toMatch(/\+9\.99R|\+8\.88R/);
+  });
+  it('the rest of a difference sits under ⓘ, named by its set; NEGATIVE: not on the line, and nothing served → no line', async () => {
+    mount();
+    await open();
+    const info = within(screen.getByTestId('luk-sr-info'));
+    expect(info.getByTestId('luk-sr-more-illustration-diff_exit').textContent).toBe('Exit only, illustration: +0.11R after assumed costs, spread not included');
+    expect(info.getByTestId('luk-sr-more-holdout-diff_exit')).toHaveTextContent('Exit only, forward: ');
+    expect(screen.getByTestId('luk-sr-table-illustration')).not.toHaveTextContent('+0.11R');
+    fireEvent.click(screen.getByTestId('luk-sr-variant-third_low'));
+    expect(info.queryByTestId('luk-sr-more-holdout-diff_exit')).toBeNull();
   });
   it('the forward set is its own fold under its own words, never in the first table', async () => {
     mount();
@@ -200,13 +227,38 @@ describe('a claim', () => {
     for (const s of ['Rejected: $100M a day', 'rebuilt later', 'same bar: counted as the stop', '✗ $100M a day — $12M ($100M)', 'IDEA LUK, RULE MINE', '· Earnings']) {
       expect(w).toHaveTextContent(s);
     }
-    expect(w).toHaveTextContent('5 sessions vs QQQ — -2% · shown only');
-    expect((w.textContent || '').match(/shown only/g)).toHaveLength(2);
+    expect((w.textContent || '').match(/shown only/g)).toHaveLength(1);
     expect(b.closest('a')).toBeNull();
     expect(screen.getByTestId('where').textContent).toBe('/chart-maps');
     expect(spy).toHaveBeenCalledTimes(1);
     fireEvent.click(b);
     expect(screen.queryByTestId(`luk-sr-why-${ID}`)).toBeNull();
+  });
+  it('Why leads with the needed rule that failed, then not known, then passed; the rest and the sources are folded', async () => {
+    const why = [{ label: 'Leader', ok: true, value: 'v', src_text: 'SRC-A', as_of: '2026-12-22', required: true },
+      { label: 'Sign', ok: false, value: 'none', need: 'shown only', src_text: 'SRC-B', required: false },
+      { label: 'Earnings', ok: null, required: true }, { label: 'Volume', ok: false, value: '$2M', need: '$100M', required: true },
+      { label: 'Good sign', ok: true, need: 'any', required: false }];
+    answers.page = { ...PAYLOAD, rows: [{ ...PAYLOAD.rows[0], why }] };
+    mount();
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Why ZZQA' }));
+    const needed = screen.getByTestId(`luk-sr-needed-${ID}`);
+    expect(Array.from(needed.children).map((c) => [c.textContent, c.className]))
+      .toEqual([['✗ Volume — $2M ($100M)', 'luk-miss'], ['· Earnings', 'luk-unjudged'], ['✓ Leader — v', 'luk-ok']]);
+    const more = screen.getByTestId(`luk-sr-more-${ID}`) as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(Array.from(more.querySelectorAll('li')).map((c) => c.textContent)).toEqual(['Sign — none SRC-B', 'Good sign (any)', 'Leader: SRC-A · 2026-12-22']);
+    // NEGATIVE: a row nobody asked is never red or green, and has no cross or tick
+    expect(more.querySelector('.luk-miss, .luk-ok')).toBeNull();
+    expect(more.textContent).not.toMatch(/[✗✓]/);
+  });
+  it('NEGATIVE: nothing shown only and no source → no inner fold', async () => {
+    answers.page = { ...PAYLOAD, rows: [{ ...PAYLOAD.rows[0], why: [{ label: 'Volume', ok: false }] }] };
+    mount();
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Why ZZQA' }));
+    expect(screen.queryByTestId(`luk-sr-more-${ID}`)).toBeNull();
   });
   it('Chart asks for that one claim and marks the exits of the picked variant only; it never navigates', async () => {
     mount();
@@ -268,6 +320,19 @@ describe('📱 430 px and the words', () => {
     expect(s).toMatch(/\.luk-sr, \.luk-sr-body \{ min-width: 0; max-width: 100%; \}/);
     expect(s).toMatch(/\.luk-sr-l1 > \.luk-sr-verdict \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis/);
     expect(s).toMatch(/\.luk-sr-r \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere/);
+  });
+  it('the comparison table drops the global 1400 px width and breaks between words, so its six columns fit a phone', async () => {
+    const fs = await import(/* @vite-ignore */ 'node:fs' as string);
+    const house = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/styles.css`, 'utf8');
+    expect(house).toMatch(/table \{[^}]*min-width: 1400px/);
+    const s = await css();
+    expect(s).toMatch(/\n\.luk-sr-table \{ min-width: 0; \}/);
+    const rule = /\n([^\n]*\.luk-sr-table td:first-child) \{([^}]*)\}/.exec(s)!;
+    for (const x of ['th', 'td', 'td:first-child']) expect(rule[1].split(', ')).toContain(`.gg-tr-scroll .luk-sr-table ${x}`);
+    expect(rule[2]).toMatch(/white-space: normal; overflow-wrap: normal; word-break: normal;/);
+    const { container } = mount();
+    await open();
+    for (const t of Array.from(container.querySelectorAll('table'))) expect(t).toHaveClass('luk-sr-table');
   });
   it('NEGATIVE: the component does no arithmetic on a served number and says neither banned word', () => {
     expect(src).not.toMatch(/toFixed|parseFloat|Math\.|Number\(/);

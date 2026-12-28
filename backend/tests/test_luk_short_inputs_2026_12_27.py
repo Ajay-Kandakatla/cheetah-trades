@@ -317,7 +317,20 @@ def test_intraday_bars_stop_after_the_first_close_over_the_nine_ema(monkeypatch)
     assert asked == [D1, D2] and [x["date"] for x in s] == [D1, D2, D3] and s[2]["close"] == 10.6
 
 
-def test_negative_nothing_here_can_fetch(monkeypatch):
+def use_price_cache(monkeypatch, coll):
+    """The house price handle, whatever an earlier test in the process left: a failed connect switches it off for good."""
+    from sepa import prices
+    monkeypatch.setattr(prices, "_mongo_disabled", False)
+    monkeypatch.setattr(prices, "_mongo_coll", coll)
+
+
+@pytest.fixture(params=[False, True], ids=["store up", "store switched off by an earlier test"])
+def earlier_state(request, monkeypatch):
+    from sepa import prices
+    monkeypatch.setattr(prices, "_mongo_disabled", request.param)
+
+
+def test_negative_nothing_here_can_fetch(monkeypatch, earlier_state):
     from daytrading import data
     from sepa import prices
 
@@ -325,7 +338,7 @@ def test_negative_nothing_here_can_fetch(monkeypatch):
         raise AssertionError("a fetching reader was called")
     for mod, name in ((prices, "load_prices"), (prices, "_fetch_one"), (data, "load_intraday"), (data, "_fetch_massive_minute")):
         monkeypatch.setattr(mod, name, no)
-    monkeypatch.setattr(prices, "_mongo_coll", Db(price_cache=[{"symbol": SYM, "cached_at": STAMP, "bars": [
+    use_price_cache(monkeypatch, Db(price_cache=[{"symbol": SYM, "cached_at": STAMP, "bars": [
         {"date": datetime(2026, 12, 21, 2), "open": 1, "high": 2, "low": 1, "close": 2, "volume": 5}]}])["price_cache"])
     fr, at = IN.daily_frame(SYM)
     assert fr.index[-1].date() == date(2026, 12, 21) and at == STAMP
@@ -410,12 +423,11 @@ def price_doc(sym=SYM, n=40, **k):
         for i, d in enumerate(pd.bdate_range(end="2026-12-22", periods=n))]}, **k)
 
 
-def test_the_raising_price_read_is_the_house_read_when_nothing_is_wrong(monkeypatch):
-    from sepa import prices
+def test_the_raising_price_read_is_the_house_read_when_nothing_is_wrong(monkeypatch, earlier_state):
     echo = price_doc("ZZEC")
     echo["bars"].append(dict(echo["bars"][-1], date=datetime(2026, 12, 23)))        # the house drops an echoed last bar
     docs = [price_doc(), echo, price_doc("ZZNB", bars=[]), price_doc("ZZNT", cached_at=None)]
-    monkeypatch.setattr(prices, "_mongo_coll", Prices(docs))
+    use_price_cache(monkeypatch, Prices(docs))
     for sym in (SYM, SYM.lower(), "ZZEC"):
         (a, ta), (b, tb) = IN.daily_frame(sym), IN.daily_frame_or_raise(sym)
         pd.testing.assert_frame_equal(a, b)
@@ -425,12 +437,82 @@ def test_the_raising_price_read_is_the_house_read_when_nothing_is_wrong(monkeypa
         assert IN.daily_frame(sym) == IN.daily_frame_or_raise(sym) == (None, None)
 
 
-def test_negative_a_failed_price_read_raises_and_is_not_a_missing_name(monkeypatch):
+def test_negative_a_failed_price_read_raises_and_is_not_a_missing_name(monkeypatch, earlier_state):
     from sepa import prices
-    monkeypatch.setattr(prices, "_mongo_coll", Prices([price_doc()], fail=[SYM]))
+    use_price_cache(monkeypatch, Prices([price_doc()], fail=[SYM]))
     assert IN.daily_frame(SYM) == (None, None)
     with pytest.raises(TimeoutError):
         IN.daily_frame_or_raise(SYM)
     monkeypatch.setattr(prices, "_get_mongo", lambda: None)
     with pytest.raises(IN.PriceReadError):
         IN.daily_frame_or_raise(SYM)
+
+
+# ── a split after the entry when the daily cache stops at the entry day (2026-12-27) ─────────────────────────────
+ENTRY_DAY = [("10:00", 10, 10.1, 9.9, 10.0), ("15:59", 10, 10.1, 9.9, 10.0)]
+SEEN, EITHER = "split after the entry", "split or squeeze, not known"
+
+
+def scaled(ratio):
+    a, h, lo = (round(x * ratio, 4) for x in (10.0, 10.05, 9.95))
+    return [("09:30", a, h, lo, a), ("15:59", a, h, lo, a)]
+
+
+def stale(ratio, doc, *, day=D2, closes=None, tile=False):
+    """Bars of a session after the entry at `ratio` times the claim's price; the daily cache ends on the entry day."""
+    db = {"intraday_cache": [minute_doc(D1, ENTRY_DAY)], "si_share_basis": [doc] if doc else []}
+    if tile:
+        t = tile_read(day, ["09:35", "16:00"], "16:30")
+        t["tile"]["bars5"] = [dict(b, **{k: b[k] * ratio for k in "ohlc"}) for b in t["tile"]["bars5"]]
+        db["luk_short_reads"] = [t]
+    else:
+        db["intraday_cache"].append(minute_doc(day, scaled(ratio)))
+    return walk(db, frame(closes or {D1: 10.0}), facts=FACTS)
+
+
+def replay(s, key):
+    from chart_maps.luk.short_research import exits as EX
+    c = dict(claim(), trigger=10.0, stop=10.5, fill_px=10.0, fill_t=utc(D1, "10:00").isoformat())
+    return EX.simulate(c, s, {"state": "ok", "levels": [{"price": 9.2, "known_on": "2026-12-18"}]}, key)
+
+
+@pytest.mark.parametrize("tile", [False, True])
+@pytest.mark.parametrize("ratio", [10.0, 0.5, 2 / 3])                      # 1-for-10, 2-for-1 and a 3-for-2, under the jump size
+def test_negative_a_listed_split_is_seen_without_a_daily_bar_of_that_session(ratio, tile):
+    s = stale(ratio, splits([{"execution_date": D2}]), tile=tile)
+    assert [x["blind"] for x in s] == [None, SEEN, SEEN] and s[0]["res"] == "1m"
+    assert all(x["res"] is None and x["bars"] == [] and x["through_t"] is None and x["prior_low"] is None for x in s[1:])
+    for v in SP.EXIT_VARIANTS:
+        r = replay(s, v[0])
+        assert (r["state"], r["why"], r["legs"], r["gross_r"]) == ("not_observable", SEEN, [], None), v[0]
+
+
+@pytest.mark.parametrize("ratio", [10.0, 0.5])
+@pytest.mark.parametrize("doc", [None, splits(status="failed"), splits(read="2026-12-21T22:00:00Z")])
+def test_negative_a_jump_without_a_daily_bar_and_without_a_split_list_is_not_a_price(ratio, doc):
+    s = stale(ratio, doc)
+    assert [x["blind"] for x in s] == [None, EITHER, EITHER]
+    assert {replay(s, v[0])["why"] for v in SP.EXIT_VARIANTS} == {EITHER}
+
+
+def test_a_squeeze_without_a_daily_bar_is_a_real_loss_when_the_list_rules_a_split_out():
+    s = stale(10.0, splits())
+    assert s[1]["blind"] is None and s[1]["res"] == "1m"
+    r = replay(s, "base_replay")
+    assert (r["state"], r["why"], r["gross_r"]) == ("closed", "stop_gap", -180.0)
+
+
+def test_an_ordinary_session_without_a_daily_bar_is_still_read():
+    for doc in (None, splits(), splits([{"execution_date": D1}])):            # a split on the entry day is in the fill
+        s = stale(0.95, doc)
+        assert s[1]["blind"] is None and s[1]["res"] == "1m" and len(s[1]["bars"]) == 2
+
+
+def test_negative_a_small_listed_split_is_seen_with_a_daily_bar_too():
+    s = stale(2 / 3, splits([{"execution_date": D2}]), closes={D1: 10.0, D2: 6.67, D3: 6.7})
+    assert [x["blind"] for x in s] == [None, SEEN, SEEN] and s[1]["close"] is None
+
+
+def test_negative_the_jump_is_measured_from_the_last_known_close_over_a_session_with_nothing_saved():
+    s = stale(10.0, None, day=D3)
+    assert [x["blind"] for x in s] == [None, None, EITHER] and s[1]["res"] is None and s[2]["bars"] == []

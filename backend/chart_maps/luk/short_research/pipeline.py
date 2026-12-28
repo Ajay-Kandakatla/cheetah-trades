@@ -22,6 +22,7 @@ from chart_maps.gajjala.ledger import ET, UTC, _D, _as_date, _aware, _num
 from chart_maps.luk import constants as LC
 from chart_maps.luk import ledger as LL
 from chart_maps.luk import store as LS
+from chart_maps.luk import tab as LT
 from chart_maps.luk import weekly as W
 from chart_maps.luk import weekly_params as WP
 from daytrading.data import ET_RTH_OPEN
@@ -38,6 +39,8 @@ log = logging.getLogger("chart_maps.luk.short_research.pipeline")
 
 SPAN_ALL = LC.LUK_LEDGER_SPANS[-1]
 LINE_WORDS = {"short": "SHORT", "stop": "STOP", "cover": "cover", "vwap": "open VWAP"}
+LEVEL_WORDS = {LV.KIND_SWING: "low {md}", LV.KIND_WEEKLY: "wk low {md}", LV.KIND_AVWAP: "AVWAP",
+               LV.KIND_EMA21: f"{LC.LUK_SHORT_PULLBACK_EMAS[1]} EMA"}    # short: the price stands behind it at the chart's edge
 NO_LEVELS = {"state": LV.LV_UNKNOWN, "why": LV.NOT_KNOWN, "levels": [], "sessions_n": 0}
 
 
@@ -195,8 +198,9 @@ def run(ro, *, now, span: str = SPAN_ALL, with_screen: bool = False) -> dict:
     (`serve.payload_of`), never what is counted."""
     now = _aware(now)
     today = now.astimezone(ET).date()
-    record = LL.record_sessions(today)
-    want = {d.isoformat() for d in LL.span_sessions(span, today, record)}
+    session = LT.session_for(now)[0]                            # what 🏁 around the fold calls "today"
+    record = LL.record_sessions(max(session, today))
+    want = {d.isoformat() for d in LL.span_sessions(span, session, record)}
     every = IN.claims(ro, sessions=record, now=now)
     weeks = LL.entry_weeks([LL.cells(c["row"], c["doc"]) for c in every])
     items = [c for c in every if c["date"] in want]
@@ -237,6 +241,11 @@ def _line(key: str, price, label: Optional[str] = None) -> Optional[dict]:
     return None if p is None else {"key": key, "price": p, "label": label or LINE_WORDS[key]}
 
 
+def _level_words(lv: dict) -> str:
+    words, day = LEVEL_WORDS.get(lv.get("kind")), _as_date(lv.get("date"))
+    return words.format(md=f"{day:%m-%d}") if words and day else lv["label"]
+
+
 def _lines(claim: dict, row: dict) -> list:
     """The fill, the stop, the frozen cover level, and on a parabolic the open VWAP of the read. His daily averages are
     not here: `facts` carries them for `luk.charts.levels`."""
@@ -245,7 +254,7 @@ def _lines(claim: dict, row: dict) -> list:
     if fill is not None and row["levels"]["state"] == LV.LV_OK:
         gap = float(_D(SP.EXIT_L1_MIN_R) * (_D(claim["stop"]) - _D(claim["trigger"])))
         lv = LV.nearest_below(row["levels"]["levels"], fill, min_dist=gap)
-        out.append(_line("cover", lv["price"], lv["label"]) if lv else None)
+        out.append(_line("cover", lv["price"], _level_words(lv)) if lv else None)
     if claim["setup"] == LV.PARABOLIC:
         read = ((claim.get("read") or {}).get("setups") or {}).get(claim["setup"]) or {}
         out.append(_line("vwap", (read.get("facts") or {}).get("vwap")))

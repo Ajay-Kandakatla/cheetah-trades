@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LUK_SR_PATH, lukSrClaimTile, lukSrExit, lukSrGrid, lukSrTable, lukSrUrl, lukSrVariant, parseLukSr, parseLukSrClaim,
+  LUK_SR_PATH, lukSrClaimTile, lukSrExit, lukSrGrid, lukSrTable, lukSrUrl, lukSrVariant, lukSrWhyParts, parseLukSr, parseLukSrClaim,
   parseLukSrLink,
 } from './lukShortResearch';
 import src from './lukShortResearch.ts?raw';
 
 /* 🔬 Luk short research, the pure half (2026-12-27, spec luk_short §3.9 / §4 E). Invented numbers and names only. */
 
-const ROW = { key: 'today', label: 'Today', n_text: '4', mean_text: '-0.50R', marked_text: '-0.40R', cost_text: '-0.60R', stop_text: '2' };
-const DIFF = { key: 'diff_exit', label: 'Exit', text: '+0.10R over 4', range_text: 'too few days: 2 of 10', closed_text: 'closed only: +0.30R over 3, 1 still open left out' };
+const ROW = { key: 'today', label: 'Current rule', n_text: '4', mean_text: '-0.50R', marked_text: '-0.40R', cost_text: '-0.60R', stop_text: '2' };
+const DIFF = { key: 'diff_exit', label: 'Exit', text: '+0.10R over 4', few_text: 'too few days: 2 of 10', range_text: null, closed_text: 'closed only: +0.30R over 3, 1 still open left out' };
 const T = { blocks: [{ title: 'As the ledger graded it', rows: [ROW] }], diffs: [DIFF], note: null };
 const PAYLOAD = {
-  variants: [{ key: 'base_replay', label: 'Today, replayed' }, { key: 'weakness_3', label: 'Into weakness, 3-day limit', primary: true }],
+  variants: [{ key: 'base_replay', label: 'Current rule, replayed' }, { key: 'weakness_3', label: 'Into weakness, 3-day limit', primary: true }],
   variant_default: 'weakness_3', tables: { weakness_3: { illustration: T } },
 };
 const BAR = (t: string, c = 10) => ({ t, o: c, h: c + 1, l: c - 1, c, v: 5 });
@@ -66,6 +66,18 @@ describe('the page payload', () => {
     expect(lukSrVariant({ ...p, variant_default: null, variants: p.variants.slice(0, 1) }, null)).toBe('base_replay');
     expect(lukSrTable(p, 'constructor', 'illustration')).toBeNull();
     expect(lukSrTable(p, null, 'illustration')).toBeNull();
+  });
+});
+
+describe('the reasons', () => {
+  const w = (label: string, ok: boolean | null, required: boolean) => ({ label, ok, required, value: null, need: null, src_text: null, as_of: null });
+  it('needed: failed, not known, passed, each in the served order; the shown-only rows apart', () => {
+    const got = lukSrWhyParts([w('a', true, true), w('b', false, false), w('c', null, true), w('d', false, true), w('e', false, true), w('f', true, false)]);
+    expect(got.needed.map((x) => x.label)).toEqual(['d', 'e', 'c', 'a']);
+    expect(got.shown.map((x) => x.label)).toEqual(['b', 'f']);
+  });
+  it('NEGATIVE: no reasons → two empty lists; no row is lost or repeated', () => {
+    expect(lukSrWhyParts([])).toEqual({ needed: [], shown: [] });
   });
 });
 

@@ -22,7 +22,11 @@ export type LukSrCellRow = {
   key: string; label: string; n_text: string | null; mean_text: string | null; marked_text: string | null;
   cost_text: string | null; stop_text: string | null;
 };
-export type LukSrDiff = { key: string; label: string; text: string; range_text: string | null; closed_text: string };
+export type LukSrDiff = {
+  key: string; label: string; text: string; few_text: string | null; range_text: string | null; closed_text: string;
+  /** what the line leaves for the ⓘ fold: costs, what cannot be seen. */
+  more_text: string | null;
+};
 export type LukSrTable = { blocks: Array<{ title: string; rows: LukSrCellRow[] }>; diffs: LukSrDiff[]; note: string | null };
 export type LukSrRule = {
   label: string; failed_text: string | null; unknown_text: string | null; only_text: string | null;
@@ -89,8 +93,8 @@ function parseTable(v: unknown): LukSrTable | null {
   })).filter((b) => b.rows.length);
   const diffs = objs(v.diffs).filter((d) => lukText(d.key) && lukText(d.label) && lukText(d.text) && lukText(d.closed_text))
     .map((d) => ({
-      key: d.key as string, label: d.label as string, text: d.text as string, range_text: lukText(d.range_text),
-      closed_text: d.closed_text as string,
+      key: d.key as string, label: d.label as string, text: d.text as string, few_text: lukText(d.few_text),
+      range_text: lukText(d.range_text), closed_text: d.closed_text as string, more_text: lukText(d.more_text),
     }));
   if (!blocks.length) return null;
   return { blocks, diffs, note: lukText(v.note) };
@@ -190,6 +194,16 @@ export function lukSrGrid(p: LukSrPayload, variant: string | null): LukSrPayload
 
 export function lukSrExit(r: LukSrRow, variant: string | null): LukSrExit | null {
   return own(r.exits, variant);
+}
+
+/** The reasons in reading order: the needed rules that failed, then those not known, then those that passed; and apart
+ *  from them the rows printed for reading only. The served order is kept inside each group. */
+export function lukSrWhyParts(why: LukSrWhy[]): { needed: LukSrWhy[]; shown: LukSrWhy[] } {
+  const needed = why.filter((w) => w.required);
+  return {
+    needed: [false, null, true].flatMap((ok) => needed.filter((w) => w.ok === ok)),
+    shown: why.filter((w) => !w.required),
+  };
 }
 
 /** One claim's chart payload, or null (junk, no symbol, no drawable bar). */

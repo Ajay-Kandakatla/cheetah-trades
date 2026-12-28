@@ -11,6 +11,10 @@ the shorts that are still working. A pair with a side that cannot be seen to its
 the last close both sides saw and counted apart (`n_blind`). `n_acted` says on how many pairs an early cover filled at
 all: a difference of zero with none filled compares nothing.
 
+"any_volume" = every required row but the volume one passes, none of them unknown: the claims that fit the context plus
+those that only the volume row turned away, so it overlaps "context", "rejected" and "unknown" and is subtracted from
+nothing.
+
 What may enter "holdout": exit lines, any claim dated from HOLDOUT_FROM on; every line or difference that reads a
 verdict, only claims whose context was recorded at the trigger, on time, under today's context numbers. The rest is
 counted by reason. "illustration" is before that date and may use a context rebuilt later. Nothing here is a result.
@@ -32,6 +36,7 @@ from .exits import (CLOSED, F_NO_LOW, GAP_COVER, NO_DAILY, NOT_OBSERVABLE, OPEN,
 PARTS = ("illustration", "holdout")
 QUALIFIED, REJECTED, UNKNOWN = "qualified", "rejected", "unknown"
 RECORDED, REBUILT = "recorded", "rebuilt"
+LIQUID = "liquid"                                      # the volume row of the context
 LEDGER_CLOSED = ("stopped", LL.EXITS[1])
 LEDGER_FILLED = LEDGER_CLOSED + (LL.OPEN,)
 NOT_REPLAYED = "not replayed"
@@ -89,7 +94,13 @@ def _verdict(row: dict) -> Optional[str]:
 
 
 def _is_liquid(row: dict) -> bool:
-    return any(c.get("key") == "liquid" and c.get("ok") is True for c in (row.get("context") or {}).get("criteria") or [])
+    return any(c.get("key") == LIQUID and c.get("ok") is True for c in (row.get("context") or {}).get("criteria") or [])
+
+
+def fits_any_volume(row: dict) -> bool:
+    """Does every required row but the volume one pass? A row that is not known does not; no such row at all = no."""
+    asked = [c for c in (row.get("context") or {}).get("criteria") or [] if c.get("required") and c.get("key") != LIQUID]
+    return bool(asked) and all(c.get("ok") is True for c in asked)
 
 
 # ── one row's value ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -139,6 +150,7 @@ def _cell(key: str, n: int, got: list, stops: int) -> dict:
     return {"key": key, "n": n, "n_closed": len(closed), "mean": _mean([r for r, _a in closed]),
             "after_mean": None if None in after else _mean(after),
             "win_pct": _pct(sum(1 for r, _a in closed if r > 0), len(closed)), "stop_pct": _pct(stops, len(closed)),
+            "n_stopped": stops,
             "n_open": sum(1 for st, _r, _a in got if st == OPEN), "n_marked": len(marked), "marked_mean": _mean(marked)}
 
 
@@ -336,6 +348,7 @@ def cells(rows: list, variant_key: str, *, part: str) -> dict:
     judged = [r for r in mine if in_context_lines(r)]
     by = {v: [r for r in judged if _verdict(r) == v] for v in (QUALIFIED, REJECTED, UNKNOWN)}
     liquid = [r for r in judged if _is_liquid(r)]
+    any_volume = [r for r in judged if fits_any_volume(r)]
     fit = _arm(by[QUALIFIED], _ledger_value, "ledger")
     n_dates, n_weeks = len({r["date"] for r in mine}), LL.entry_weeks([dict(r["ledger"], date=r["date"]) for r in mine])
     enough = n_dates >= SP.CMP_MIN_DATES
@@ -343,8 +356,8 @@ def cells(rows: list, variant_key: str, *, part: str) -> dict:
             COUNTING_TEXT.format(n=n_weeks, need=SP.CMP_FLOOR_WEEKS) if n_weeks < SP.CMP_FLOOR_WEEKS else None)
     return {
         "ledger": {"today": ledger_cell("today", mine), "liquid_only": ledger_cell("liquid_only", liquid),
-                   "context": ledger_cell("context", by[QUALIFIED]), "rejected": ledger_cell("rejected", by[REJECTED]),
-                   "unknown": ledger_cell("unknown", by[UNKNOWN])},
+                   "context": ledger_cell("context", by[QUALIFIED]), "any_volume": ledger_cell("any_volume", any_volume),
+                   "rejected": ledger_cell("rejected", by[REJECTED]), "unknown": ledger_cell("unknown", by[UNKNOWN])},
         "replay": {SP.EXIT_BASE: replay_cell(SP.EXIT_BASE, mine, SP.EXIT_BASE),
                    "exit": replay_cell("exit", mine, variant_key),
                    "both": replay_cell("both", by[QUALIFIED], variant_key)},
@@ -415,4 +428,5 @@ def parity(rows: list) -> list:
 
 
 __all__ = ["block_boot", "block_boot_diff", "paired", "unpaired", "placebo", "cells", "by_rule", "compare", "parity",
-           "context_from", "context_gap", "in_context_lines", "filled", "part_of", "ledger_cell", "replay_cell"]
+           "context_from", "context_gap", "in_context_lines", "fits_any_volume", "filled", "part_of", "ledger_cell",
+           "replay_cell"]

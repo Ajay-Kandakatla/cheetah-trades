@@ -159,6 +159,34 @@ def test_beyond_liquid_compares_with_the_rejected_that_pass_on_volume():
     assert c["ledger"]["liquid_only"]["n"] == 2
 
 
+def judged(verdict, volume, room, trend=True):
+    """A context with the volume row, two other required rows and one that is only shown."""
+    return {"verdict": verdict, "failed": [], "criteria": [crit("liquid", volume), crit("room", room), crit("trend", trend),
+                                                           crit("rel_5", False, False)]}
+
+
+def test_any_volume_takes_what_only_the_volume_row_turned_away():
+    rows = [row("Q", r=1.0, context=judged("qualified", True, True)), row("V", r=-1.0, context=judged("rejected", False, True)),
+            row("N", r=-3.0, context=judged("unknown", None, True))]
+    c = cells(rows)["ledger"]
+    assert (c["any_volume"]["n"], c["any_volume"]["mean"]) == (3, -1.0)
+    assert (c["context"]["n"], c["rejected"]["n"], c["unknown"]["n"]) == (1, 1, 1)          # the other lines do not move
+
+
+@pytest.mark.parametrize("context", [
+    judged("rejected", True, False), judged("rejected", False, False), judged("unknown", True, None),
+    judged("rejected", False, None), judged("rejected", False, True, trend=None), None, {},
+    {"verdict": "rejected", "failed": ["liquid"], "criteria": [crit("liquid", False)]}])
+def test_negative_a_failed_or_unknown_row_is_not_any_volume(context):
+    assert cells([row(context=context)])["ledger"]["any_volume"]["n"] == 0
+
+
+def test_any_volume_adds_no_difference():
+    got = cells([row("V", context=judged("rejected", False, True))])
+    assert {k for k in got if k.startswith("diff_")} == {"diff_exit", "diff_context", "diff_beyond_liquid", "diff_both"}
+    assert "any_volume" not in got["replay"]
+
+
 def test_open_shorts_count_at_the_mark_and_an_ungraded_one_only_as_unseen():
     rows = [row("Q", state="open", r=None, r_now=2.0), row("P", state="open", r=None), row("R", verdict="rejected")]
     d = cells(rows)["diff_context"]
@@ -169,8 +197,12 @@ def test_open_shorts_count_at_the_mark_and_an_ungraded_one_only_as_unseen():
                                            ({"old_rules": True}, "n_old_rules"),
                                            ({"context": None, "context_basis": None}, "n_unrecorded")])
 def test_negative_the_holdout_reads_no_verdict_that_was_not_recorded_on_time(change, bucket):
+    fits = {"context": judged("rejected", False, True)}
+    assert cells([row(**fits)])["ledger"]["any_volume"]["n"] == 1
+    fits.update(change)
+    assert cells([row(**fits)])["ledger"]["any_volume"]["n"] == 0
     c = cells([row(**change)])
-    for k in ("liquid_only", "context", "rejected", "unknown"):
+    for k in ("liquid_only", "context", "any_volume", "rejected", "unknown"):
         assert c["ledger"][k]["n"] == 0
     assert c["replay"]["both"]["n"] == 0 and c["diff_both"]["n"] == 0 and c["placebo"] is None
     assert c["ledger"]["today"]["n"] == c["replay"]["base_replay"]["n"] == c["replay"]["exit"]["n"] == c["diff_exit"]["n"] == 1
@@ -187,6 +219,9 @@ def test_both_is_compared_with_todays_exit_on_the_same_judged_claims():
 def test_the_illustration_may_read_a_rebuilt_context_but_never_an_old_rule_one():
     assert cells([row(day=OLD, context_basis="rebuilt")], "illustration")["ledger"]["context"]["n"] == 1
     assert cells([row(day=OLD, old_rules=True)], "illustration")["ledger"]["context"]["n"] == 0
+    only = {"day": OLD, "context": judged("rejected", False, True)}
+    assert cells([row(context_basis="rebuilt", **only)], "illustration")["ledger"]["any_volume"]["n"] == 1
+    assert cells([row(old_rules=True, **only)], "illustration")["ledger"]["any_volume"]["n"] == 0
 
 
 def test_negative_the_illustration_never_enters_the_holdout():
@@ -203,7 +238,7 @@ def test_negative_the_illustration_never_enters_the_holdout():
 def test_an_empty_qualified_arm_is_n_zero_and_no_crash():
     c = cells([row(verdict="rejected")])
     assert c["ledger"]["context"] == {"key": "context", "n": 0, "n_closed": 0, "mean": None, "after_mean": None, "win_pct": None,
-                                      "stop_pct": None, "n_open": 0, "n_marked": 0, "marked_mean": None}
+                                      "stop_pct": None, "n_stopped": 0, "n_open": 0, "n_marked": 0, "marked_mean": None}
     assert c["diff_context"]["mean"] is None and c["diff_both"]["mean"] is None and c["placebo"] is None
     assert cells([])["note"] == "too few days: 0 of 10"
 

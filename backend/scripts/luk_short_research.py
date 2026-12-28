@@ -32,10 +32,11 @@ from chart_maps.luk.short_research import params as SP
 from chart_maps.luk.short_research import pipeline as PL
 
 APP = Path(__file__).resolve().parents[1]
-CELL_LABELS = {"today": "Today", "liquid_only": "$100M a day only", "context": "Fits the context", "rejected": "Rejected",
-               "unknown": "Not known", "base_replay": "Today, replayed", "exit": "Exit only", "both": "Both"}
-DIFF_LABELS = {"diff_exit": "Exit: variant less today, replayed", "diff_context": "Context: fits less rejected",
-               "diff_beyond_liquid": "Context beyond the volume cut", "diff_both": "Both less today, replayed"}
+CELL_LABELS = {"today": "Current rule", "liquid_only": "$100M a day only", "context": "Fits the context",
+               "any_volume": "Fits, any volume", "rejected": "Rejected",
+               "unknown": "Not known", "base_replay": "Current rule, replayed", "exit": "Exit only", "both": "Both"}
+DIFF_LABELS = {"diff_exit": "Exit: variant less the current rule, replayed", "diff_context": "Context: fits less rejected",
+               "diff_beyond_liquid": "Context beyond the volume cut", "diff_both": "Both less the current rule, replayed"}
 NOT_PROOF = "Illustration, not proof. After assumed costs; spread not included."
 
 

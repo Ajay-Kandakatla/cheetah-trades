@@ -397,3 +397,41 @@ def test_negative_a_price_read_that_raises_is_asked_again():
     with pytest.raises(OSError):
         f.get("QQQ")
     assert f.get("QQQ") == f.get("QQQ") == ("frame", 1.0) and calls == ["QQQ", "QQQ"]
+
+
+# ── "today" is the session of the board around the fold (2026-12-27) ─────────────────────────────────────────────
+def et(day, hhmm):
+    return utc(day, hhmm)
+
+
+@pytest.mark.parametrize("now,today,yesterday", [
+    (et("2026-12-27", "12:00"), "2026-12-24", "2026-12-23"),                  # Sunday after a Friday holiday
+    (et("2026-12-25", "12:00"), "2026-12-24", "2026-12-23"),                  # the holiday itself
+    (et("2026-12-28", "03:00"), "2026-12-24", "2026-12-23"),                  # Monday, before the first pass
+    (et("2026-12-28", "15:00"), "2026-12-28", "2026-12-24"),                  # Monday, in the session
+])
+def test_the_span_chips_mean_the_boards_days(eng, now, today, yesterday):
+    from chart_maps.luk import tab as LT
+    db = {"luk_short_alerts": [alert(f"ZZ{i}", day=d) for i, d in enumerate(("2026-12-22", D1, D2, "2026-12-28"))]}
+    assert LT.session_for(now)[0].isoformat() == today
+    for span, day in (("today", today), ("yesterday", yesterday)):
+        got = {r["date"] for r in go(db, now=now, span=span)["rows"]}
+        want = {day} if utc(day, "10:00") <= now else set()
+        assert got == want, span
+    record = LL.record_sessions(LT.session_for(now)[0])
+    for span in ("5d", "10d"):
+        days = {d.isoformat() for d in LL.span_sessions(span, LT.session_for(now)[0], record)}
+        assert {r["date"] for r in go(db, now=now, span=span)["rows"]} == {r["date"] for r in go(db, now=now)["rows"]} & days
+
+
+# ── the cover level's words fit the chart's edge (2026-12-27) ────────────────────────────────────────────────────
+@pytest.mark.parametrize("kind,label,words", [
+    (LV.KIND_SWING, "swing low 2026-12-16", "low 12-16"), (LV.KIND_WEEKLY, "weekly low, week to 2026-12-16", "wk low 12-16"),
+    (LV.KIND_AVWAP, "AVWAP from the 2026-12-16 low", "AVWAP"), (LV.KIND_EMA21, "daily 21 EMA", "21 EMA"),
+    ("new kind", "some level", "some level")])
+def test_the_cover_line_has_short_words(kind, label, words):
+    assert PL._level_words({"kind": kind, "label": label, "date": "2026-12-16", "price": 1.0}) == words
+
+
+def test_NEGATIVE_a_level_without_a_date_keeps_its_own_label():
+    assert PL._level_words({"kind": LV.KIND_SWING, "label": "swing low", "date": None}) == "swing low"

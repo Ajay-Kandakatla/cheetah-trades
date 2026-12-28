@@ -89,36 +89,45 @@ def test_the_two_blocks_keep_their_own_lines():
     t = served(row())["tables"][SP.EXIT_PRIMARY]["illustration"]
     assert [b["title"] for b in t["blocks"]] == ["As the ledger graded it", "Same bars, replayed"]
     assert [[r["key"] for r in b["rows"]] for b in t["blocks"]] == [
-        ["today", "liquid_only", "context", "rejected", "unknown"], ["base_replay", "exit", "both"]]
+        ["today", "liquid_only", "context", "any_volume", "rejected", "unknown"], ["base_replay", "exit", "both"]]
+
+
+def test_fits_any_volume_is_served_beside_fits_the_context():
+    p = served(row(context=ctx("qualified", ()), r=1.0), row("ZZTB", r=-2.0, context=ctx(failed=("liquid",))), row("ZZTD"))
+    lines = {r["key"]: (r["label"], r["n_text"], r["mean_text"]) for r in
+             p["tables"][SP.EXIT_PRIMARY]["illustration"]["blocks"][0]["rows"]}
+    assert lines["context"] == ("Fits the context", "1", "+1.00R over 1")
+    assert lines["any_volume"] == ("Fits, any volume", "2", "−0.50R over 2")
+    assert "Fits, any volume" in next(r["text"] for r in p["rules"] if r["label"] == "Context")
 
 
 def test_NEGATIVE_the_replay_never_stands_in_for_today():
     t = served(row(r=-1.4545, exits={"base_replay": ex(r=-1.606, why="stop_gap")}))["tables"]["time_2"]["illustration"]
     ledger, replay = (b["rows"][0] for b in t["blocks"])
-    assert ledger["label"] == "Today" and ledger["mean_text"].startswith("−1.45R")
-    assert replay["label"] == "Today, replayed" and replay["mean_text"].startswith("−1.61R")
+    assert ledger["label"] == "Current rule" and ledger["mean_text"].startswith("−1.45R")
+    assert replay["label"] == "Current rule, replayed" and replay["mean_text"].startswith("−1.61R")
 
 
 def test_NEGATIVE_a_difference_always_has_its_closed_only_line_and_too_few_days_replaces_a_range():
     still = ex("open", marks=[(OLD, 2.0)])
     p = served(row(exits={"base_replay": still, "weakness_3": ex(r=1.0)}))
     d = {x["key"]: x for x in p["tables"]["weakness_3"]["illustration"]["diffs"]}
-    assert d["diff_exit"]["text"].startswith("−1.00R over 1, open shorts at the last close")
+    assert d["diff_exit"]["text"]== "−1.00R over 1, with open · no early cover filled yet"
     assert d["diff_exit"]["closed_text"] == "closed only: none yet, 1 still open left out"
-    assert d["diff_exit"]["range_text"] == "too few days: 1 of 10"
+    assert d["diff_exit"]["few_text"] == "too few days: 1 of 10" and d["diff_exit"]["range_text"] is None
     assert d["diff_context"]["text"] == "nothing to compare yet"
     for v in p["tables"].values():
         for t in v.values():
-            assert all(x["closed_text"] and x["range_text"] and "left out" in x["closed_text"] for x in t["diffs"])
+            assert all(x["closed_text"] and x["few_text"] and not x["range_text"] and "left out" in x["closed_text"] for x in t["diffs"])
 
 
 def test_a_range_shows_from_the_first_day_it_may():
     d = {"mean": 0.1, "after_mean": None, "lo": -0.2, "hi": 0.4, "n": 12, "n_dates": SP.CMP_MIN_DATES, "closed_mean": 0.2,
          "closed_n": 11, "n_base_open": 1, "n_blind": 0, "n_unseen": 2, "n_acted": 3, "arms": None, "closed_arms": None}
     r = SV._diff_row("k", "L", d)
-    assert r["range_text"] == "95% range −0.20R to +0.40R" and r["text"] == ("+0.10R over 12, open shorts at the last close · "
-                                                                               "an early cover filled on 3 of 12")
-    assert r["closed_text"] == "closed only: +0.20R over 11, 1 still open left out, 2 can't be seen"
+    assert r["range_text"] == "95% range −0.20R to +0.40R" and r["text"] == "+0.10R over 12, with open"
+    assert r["few_text"] is None and r["closed_text"] == "closed only: +0.20R over 11, 1 still open left out"
+    assert r["more_text"] == "open shorts at the last close · an early cover filled on 3 of 12 · 2 can't be seen"
     assert SV._diff_row("k", "L", dict(d, lo=None, hi=None))["range_text"] == SV.RANGE_THIN
 
 
@@ -135,7 +144,7 @@ def test_the_holdout_line_says_whether_the_context_counts(monkeypatch):
 def test_NEGATIVE_a_rebuilt_context_enters_no_forward_context_line():
     p = served(row(day=NEW))
     rows = {r["key"]: r["n_text"] for r in p["tables"]["time_3"]["holdout"]["blocks"][0]["rows"]}
-    assert rows == {"today": "1", "liquid_only": "0", "context": "0", "rejected": "0", "unknown": "0"}
+    assert rows == {"today": "1", "liquid_only": "0", "context": "0", "any_volume": "0", "rejected": "0", "unknown": "0"}
     assert "1 context rebuilt later" in p["counts_text"]
 
 
@@ -196,11 +205,26 @@ def test_the_fold_words():
 
 def test_every_rule_names_its_source_and_its_number(monkeypatch):
     rules = {r["label"]: r for r in SV.rules()}
-    tags = ("LUK", "IDEA LUK, RULE MINE", "SECOND-HAND", "HOUSE", "ASKED", "MINE")
+    tags = ("LUK", "IDEA LUK, RULE MINE", "HOUSE", "ASKED", "MINE")
     assert all(r["src_text"].startswith(tags) and r["src_text"].endswith("UNMEASURED") for r in rules.values())
     assert rules["Time limit"]["src_text"].startswith("IDEA LUK, RULE MINE") and "maybe" in rules["Time limit"]["src_text"]
     monkeypatch.setattr(SP, "EXIT_L1_MIN_R", 2.5)
-    assert "at least 2.5R" in {r["label"]: r for r in SV.rules()}["Prior low"]["text"]
+    assert "at least 2.5R" in {r["label"]: r for r in SV.rules()}["Prior low or AVWAP"]["text"]
+
+
+def test_the_exit_rules_give_the_video_and_the_time():
+    src = {r["label"]: r["src_text"] for r in SV.rules()}
+    for label, cites in (("Prior low or AVWAP", ("enPWrvGoE60 2:29:54", "on a gap-down into prior swing lows",
+                                                "one recalled trade", "the resting level is ours", "QGPxe8TH27Y 29:48")),
+                         ("Gap down", ("enPWrvGoE60 2:30:30",))):
+        assert src[label].startswith("IDEA LUK, RULE MINE") and all(x in src[label] for x in cites)
+
+
+@pytest.mark.parametrize("n,m", [(1, 1), (29, 1), (1, 2), (29, 2)])
+def test_one_day_is_a_day(n, m):
+    text = served(*[row(f"ZZ{i}", OLD if i % m == 0 else "2026-12-24") for i in range(max(n, m))])["sample_text"]
+    n = max(n, m)
+    assert text == f"Illustration: {n} short{'' if n == 1 else 's'}, {m} day{'' if m == 1 else 's'}, 1 week. Not proof."
 
 
 def test_NEGATIVE_no_banned_word_is_served():
@@ -221,18 +245,18 @@ def test_NEGATIVE_a_nan_is_served_as_nothing():
 def test_NEGATIVE_a_difference_of_zero_says_that_no_early_cover_filled():
     p = served(row(), row("ZZTB"))
     d = {x["key"]: x for x in p["tables"]["weakness_3"]["illustration"]["diffs"]}
-    assert d["diff_exit"]["text"].startswith("+0.00R over 2, open shorts at the last close · no early cover filled yet")
+    assert d["diff_exit"]["text"]== "+0.00R over 2, with open · no early cover filled yet"
     assert "early cover" not in d["diff_context"]["text"] + d["diff_both"]["text"]
     hit = ex(r=1.0)
     hit["legs"] = [{"why": "target", "t": f"{OLD}T15:07:00+00:00"}]
     d = served(row(exits={"weakness_3": hit}), row("ZZTB"))["tables"]["weakness_3"]["illustration"]["diffs"][0]
-    assert "an early cover filled on 1 of 2" in d["text"]
+    assert "an early cover filled on 1 of 2" in d["more_text"] and "early cover" not in d["text"]
 
 
 def test_two_sets_of_shorts_are_served_with_both_counts():
     p = served(row(context=ctx("qualified", ()), r=1.0), row("ZZTB"), row("ZZTD"))
     d = {x["key"]: x for x in p["tables"]["weakness_3"]["illustration"]["diffs"]}
-    assert d["diff_context"]["text"].startswith("+2.00R, 1 against 2, open shorts")
+    assert d["diff_context"]["text"]== "+2.00R, 1 against 2, with open"
     assert d["diff_context"]["closed_text"] == "closed only: +2.00R, 1 against 2, 0 still open left out"
     assert ", 1 against 3, " in d["diff_both"]["text"]
 
@@ -326,6 +350,29 @@ def test_the_claim_chart_draws_his_lines_and_the_frozen_cover():
     json.dumps(p, allow_nan=False)
 
 
+def levels(*kinds, px=47.5):
+    return {"state": "ok", "levels": [{"price": px, "kind": k, "label": k} for k in kinds]}
+
+
+def leg_words(lv, setup="pullback_short"):
+    v = view(setup)
+    v["row"]["levels"] = lv
+    return SV.claim_payload(v)["legs"]["weakness_3"]
+
+
+def test_a_cover_at_the_avwap_is_called_the_avwap():
+    first, last = leg_words(levels("avwap_run"))
+    assert first["text"].endswith("at the AVWAP") and first["label"] == "AVWAP" and "low" not in first["text"]
+    assert last["text"].endswith("time limit") and last["label"] == "time"
+
+
+@pytest.mark.parametrize("lv", [levels("swing_low"), levels("weekly_pivot_low"), levels("avwap_run", px=47.0),
+                                levels("swing_low", "avwap_run"), levels()])
+def test_NEGATIVE_a_cover_at_a_low_is_not_called_the_avwap(lv):
+    first = leg_words(lv)[0]
+    assert first["text"].endswith("at the prior low") and first["label"] == "low"
+
+
 def test_a_parabolic_target_is_named_as_the_daily_21():
     p = SV.claim_payload(view("parabolic_short"))
     assert f"at the daily {LC.LUK_SHORT_PULLBACK_EMAS[1]} EMA" in p["legs"]["weakness_3"][0]["text"]
@@ -409,3 +456,45 @@ def test_NEGATIVE_no_store_is_a_fault_not_an_empty_page(client, on, monkeypatch)
 
 def test_the_memo_is_the_house_number():
     assert timedelta(seconds=SP.MEMO_SEC) > timedelta(0)
+
+
+# ── what a reader trips over (2026-12-27) ────────────────────────────────────────────────────────────────────────
+def test_the_cost_and_the_stops_say_over_how_many_closed_shorts():
+    p = served(row(), row("ZZTB"), row("ZZTD", state="open", r=None, r_now=1.0))
+    ledger = {r["key"]: r for r in p["tables"]["time_2"]["illustration"]["blocks"][0]["rows"]}
+    assert ledger["today"]["n_text"] == "3 (1 open)" and ledger["today"]["cost_text"] == "−1.20R over 2"
+    assert ledger["today"]["stop_text"] == "2 of 2"
+    assert ledger["context"]["cost_text"] is None and ledger["context"]["stop_text"] is None      # NEGATIVE: none closed
+
+
+def test_NEGATIVE_the_baseline_is_never_called_today():
+    p = served(row(), row("ZZTB", day=NEW))
+    labels = [r["label"] for v in p["tables"].values() for t in v.values() for b in t["blocks"] for r in b["rows"]]
+    labels += [d["label"] for v in p["tables"].values() for t in v.values() for d in t["diffs"]]
+    assert "Current rule" in labels and "Current rule, replayed" in labels
+    assert not [x for x in labels + [w for r in p["rules"] for w in words(r)] if re.search(r"\btoday\b", x, re.I)]
+
+
+def test_a_difference_line_keeps_one_number_and_its_partner_the_rest_is_for_the_fold():
+    p = served(row(context=ctx("qualified", ()), r=1.0), row("ZZTB"), row("ZZTD", state="open", r=None, r_now=-0.5))
+    d = {x["key"]: x for x in p["tables"]["weakness_3"]["illustration"]["diffs"]}["diff_context"]
+    assert (d["few_text"], d["text"]) == ("too few days: 1 of 10", "+1.75R, 1 against 2, with open")
+    assert d["closed_text"] == "closed only: +2.00R, 1 against 1, 1 still open left out"
+    assert d["more_text"] == "open shorts at the last close · +1.75R after assumed costs, spread not included"
+
+
+def test_NEGATIVE_nothing_to_compare_has_nothing_for_the_fold():
+    d = {x["key"]: x for x in served(row())["tables"]["weakness_3"]["illustration"]["diffs"]}["diff_context"]
+    assert d["text"] == "nothing to compare yet" and d["more_text"] is None and d["closed_text"].startswith("closed only: none yet")
+
+
+@pytest.mark.parametrize("as_of,text", [("2026-12-22T17:48:54-05:00", "2026-12-22"), ("2026-12-23T03:10:00+00:00", "2026-12-22"),
+                                        ("2026-12-22", "2026-12-22"), ("2026-12-23 10:35", "2026-12-23 10:35"), (None, None)])
+def test_a_reason_is_dated_by_the_day(as_of, text):
+    c = dict(ctx(), criteria=[dict(crit("liquid", "Dollar volume", False), as_of=as_of)])
+    assert served(row(context=c))["rows"][0]["why"][0]["as_of"] == text
+
+
+def test_a_parabolic_cover_is_marked_as_the_21_and_NEGATIVE_never_as_a_low():
+    first, last = leg_words(levels("ema21_daily"), "parabolic_short")
+    assert first["label"] == f"{LC.LUK_SHORT_PULLBACK_EMAS[1]} EMA" and "low" not in first["text"] and last["label"] == "time"

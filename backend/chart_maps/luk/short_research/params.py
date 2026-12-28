@@ -2,11 +2,13 @@
 
 Tags (first words of each comment; the same words are served beside the rule):
   LUK                    he states that very rule for a short, in the video -XRflzsd2H0 (tests/fixtures/luk)
-  IDEA LUK, RULE MINE    he describes the thing once, or about something else; the test is ours
-  SECOND-HAND            martinluk.com/qa — "Not by Martin. Built by a fan", edited answers; never his own page
+  IDEA LUK, RULE MINE    he describes the thing once, as a habit, or about something else; the test is ours
   HOUSE                  an existing constant, reused by name
   ASKED                  asked for on 2026-12-27; the test is ours
   MINE                   ours, a his-call
+
+A time without a video id is in -XRflzsd2H0. The other videos are his own live streams, their captions read on 2026-12-27
+and paraphrased. The fan page martinluk.com/qa ("Not by Martin. Built by a fan") is cited for nothing here.
 """
 from __future__ import annotations
 
@@ -31,14 +33,14 @@ WK_LOOKBACK_WEEKS = -(-LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS // _WEEK_SESSIONS)  
 DAILY_EMAS = LC.LUK_SHORT_PULLBACK_EMAS + (LC.LUK_SHORT_BREAK_EMA,)  # LUK 1:27:16-1:27:33 (9 turning down, under the 21, after the 50 is lost); 21 and 50 falling = ASKED. UNMEASURED
 REL_WINDOWS = (5, 20)                                               # ASKED — sessions. UNMEASURED
 REL_REQUIRED = 20                                                   # MINE — a rally into the averages lifts the 5-session number, so only 20 is asked. UNMEASURED
-LIQUID_MIN_USD = WP.LUK_WK_LIQUID_MIN_USD                           # IDEA LUK, RULE MINE — 2:11:39 splits his watch list by dollar volume, not a cut on shorts; SECOND-HAND 28 Oct 1:17:31 "considering". UNMEASURED
-EARN_BLOCK_SESSIONS = 5                                             # SECOND-HAND 26 Oct 20:26 — five days; sessions = MINE. UNMEASURED
+LIQUID_MIN_USD = WP.LUK_WK_LIQUID_MIN_USD                           # MINE — a research default; he splits his watch list at $100M and $500M (-XRflzsd2H0 2:11:32), never a rule on shorts. UNMEASURED
+EARN_BLOCK_SESSIONS = 5                                             # IDEA LUK, RULE MINE — YXWBRbXQGBk 20:41: about five days, about 95% of the time, on any trade; day type not said, sessions are ours. UNMEASURED
 ROOM_MIN_R = LC.LUK_PARTIAL_R[0]                                    # MINE — by analogy to his long partial (3R). UNMEASURED
 NO_CHASE_DAY_PCT = LC.LUK_NO_CHASE_PCT                              # MINE — his long rule mirrored: at most this far under the high of day. UNMEASURED
-EXT_DOWN_MAX_ADR = 3.0                                              # MINE number, SECOND-HAND idea 26 Oct 34:38 — already this many daily ranges under the weekly 9. UNMEASURED
-FLUSH_DROP_ADR = 2.0                                                # MINE number, SECOND-HAND idea 30 Nov 59:50 — a panic day falls this many daily ranges. UNMEASURED
+EXT_DOWN_MAX_ADR = 3.0                                              # IDEA LUK, RULE MINE — YXWBRbXQGBk 35:24: shorting an already extended name is a little like chasing; no distance given, this many daily ranges under the weekly 9 is ours. UNMEASURED
+FLUSH_DROP_ADR = 2.0                                                # IDEA LUK, RULE MINE — QGPxe8TH27Y 1:00:10: he prefers not to short one week after a panic flush; what a panic day is, this many daily ranges down, is ours. UNMEASURED
 FLUSH_LOOKBACK = LC.LUK_SHORT_BREAK_LOOKBACK_SESSIONS               # HOUSE — sessions searched for a panic day. UNMEASURED
-FLUSH_WAIT_WEEKS = 2                                                # MINE — a reading of SECOND-HAND 30 Nov 59:50 "not one week later". UNMEASURED
+FLUSH_WAIT_WEEKS = 2                                                # IDEA LUK, RULE MINE — QGPxe8TH27Y 1:00:10: he prefers a longer base or a stronger rally first; no number of weeks given, this one is ours. UNMEASURED
 
 # ── levels and the frame gate (both fingerprints) ────────────────────────────────────────────────────────────────
 AVWAP_LOOKBACK = 252                                                # MINE — his anchor choice is not specified. UNMEASURED
@@ -47,13 +49,13 @@ SPLIT_JUMP_RATIO = 1.9                                              # MINE — a
 DAILY_CLOSE_TOL_PCT = 0.5                                           # MINE — daily close vs the last regular 1-minute close; a wider gap is doubted only with a second sign (inputs._close_doubted). UNMEASURED
 
 # ── exits ────────────────────────────────────────────────────────────────────────────────────────────────────────
-EXIT_VERSION = 2                                                    # MINE — moves when an exit rule's code changes without a number; 2 = 2026-12-27, before the first holdout session: resting limit on a gap bar, doubted close, split or squeeze. UNMEASURED
-EXIT_TARGET_FRAC = {"pullback_short": Fraction(1, 3),               # SECOND-HAND 3 Nov 2:29:37 — about a third, one example. UNMEASURED
+EXIT_VERSION = 3                                                    # MINE — moves when an exit rule's code changes without a number; 3 = 2026-12-27, before the first holdout session: a split after the entry is looked up without a daily bar too. UNMEASURED
+EXIT_TARGET_FRAC = {"pullback_short": Fraction(1, 3),               # IDEA LUK, RULE MINE — enPWrvGoE60 2:29:54: about a third on a gap-down into prior swing lows, ONE recalled trade; the resting level is ours; on another short about 15% first (QGPxe8TH27Y 29:48). UNMEASURED
                     "parabolic_short": Fraction(1, 1)}              # MINE — a reading of LUK 0:11:48, the daily 21 EMA as the target. UNMEASURED
-EXIT_L1_MIN_R = 1.0                                                 # MINE — the first prior low at least this far under the fill. UNMEASURED
+EXIT_L1_MIN_R = 1.0                                                 # MINE — the nearest prior low or AVWAP at least this far under the fill. UNMEASURED
 EXIT_TIME_SESSIONS = (2, 3)                                         # IDEA LUK, RULE MINE — 0:12:33 "maybe", after the gold / silver trades; entry day = session 1. UNMEASURED
 EXIT_VARIANTS = (                                                   # MINE — key, label, target, gap cover, max sessions. UNMEASURED
-    ("base_replay", "Today, replayed", False, False, None),
+    ("base_replay", "Current rule, replayed", False, False, None),
     ("third_low", "⅓ at the prior low", True, False, None),
     ("weakness", "Into weakness", True, True, None),
     ("time_2", "2-day limit", False, False, EXIT_TIME_SESSIONS[0]),
@@ -109,4 +111,4 @@ def fingerprint(part: str) -> str:
     return hashlib.sha256(repr(sorted(vals)).encode("utf-8")).hexdigest()[:12]
 
 
-EXIT_FP_FROZEN = "9ad59c452d32"                                          # MINE — fingerprint("exit") on 2026-12-27; an exit number that moves needs a new value here AND a later HOLDOUT_FROM. UNMEASURED
+EXIT_FP_FROZEN = "a7cbb10f3a4e"                                          # MINE — fingerprint("exit") on 2026-12-27; an exit number that moves needs a new value here AND a later HOLDOUT_FROM. UNMEASURED

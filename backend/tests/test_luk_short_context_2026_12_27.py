@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -10,6 +11,7 @@ import pytest
 
 from chart_maps.luk import constants as LC
 from chart_maps.luk import daily as D
+from chart_maps.luk import weekly_params as WP
 from chart_maps.luk.short_research import context as CX
 from chart_maps.luk.short_research import levels as LV
 from chart_maps.luk.short_research import params as SP
@@ -76,9 +78,33 @@ def test_every_row_names_whose_rule_it_is_and_only_required_rows_are_not_shown_o
         for c in run(setup=setup)["criteria"]:
             assert set(c) == {"key", "label", "ok", "value", "need", "phase", "required", "shown", "implied", "as_of",
                               "src_text"}
-            assert c["src_text"].startswith(("LUK", "IDEA LUK, RULE MINE", "SECOND-HAND", "HOUSE", "ASKED", "MINE"))
+            assert c["src_text"].startswith(("LUK", "IDEA LUK, RULE MINE", "HOUSE", "ASKED", "MINE"))
             assert c["src_text"].endswith("UNMEASURED") and c["label"] and c["value"] and c["need"]
             assert c["shown"] is not c["required"] and c["ok"] in (True, False, None)
+
+
+@pytest.mark.parametrize("key,tag,cite", [
+    ("earnings_clear", "IDEA LUK, RULE MINE", "YXWBRbXQGBk 20:41"),
+    ("not_extended_down", "IDEA LUK, RULE MINE", "YXWBRbXQGBk 35:24"),
+    ("no_panic_flush", "IDEA LUK, RULE MINE", "QGPxe8TH27Y 1:00:10"), ("liquid", "MINE", "-XRflzsd2H0 2:11:32")])
+def test_a_source_is_served_with_its_video_and_time(key, tag, cite):
+    src = row(run(), key)["src_text"]
+    assert src.startswith(tag) and cite in src
+
+
+def test_NEGATIVE_no_setting_name_of_the_engine_is_served(monkeypatch):
+    name = re.compile(r"[a-z]\w*_\w+")
+    for setup in REQUIRED:
+        for basis in WP.LUK_WK_RVOL_BASES:
+            monkeypatch.setattr(WP, "LUK_WK_RVOL_BASIS", basis)
+            trig = trigger(setup=setup)
+            for c in trig["read"]["criteria"]:
+                c["value"] = "words"
+            for c in run(setup=setup, trig=trig)["criteria"]:
+                assert not name.search(f"{c['label']} {c['value']} {c['need']} {c['src_text']}"), c["key"]
+    need = {c["key"]: c["need"] for c in run()["criteria"]}
+    assert "close under the prior week's low" in need["close_deterioration"] and "weekly 9 EMA" in need["close_deterioration"]
+    assert "whole week" in need["elevated_volume"]
 
 
 def test_no_trigger_is_a_screen_never_qualified():
@@ -272,6 +298,12 @@ def test_a_panic_day_blocks_until_two_complete_weeks_have_passed(back, want):
     assert got[0] is want and ("none" == got[1]) is (back >= SP.FLUSH_LOOKBACK)
 
 
+@pytest.mark.parametrize("back,words", [(4, "0 full weeks since"), (9, "1 full week since"), (10, "2 full weeks since")])
+def test_one_week_is_a_week(back, words):
+    df = panic_frame(back)
+    assert CX._panic(df, gate_of(df)[0]["weeks"])[1].endswith(", " + words)
+
+
 def test_a_green_or_small_down_day_is_no_panic_and_a_return_to_the_21_clears_one():
     weeks_ = gate_of(panic_frame(4))[0]["weeks"]
     assert CX._panic(panic_frame(4, green=True), weeks_) == (True, "none")
@@ -450,3 +482,24 @@ def test_NEGATIVE_the_failed_words_move_no_fingerprint(monkeypatch):
     fp = SP.fingerprint("context")
     monkeypatch.setitem(CX.FAILED, "room", "other words")
     assert SP.fingerprint("context") == fp
+
+
+# ── no builder words (2026-12-27) ────────────────────────────────────────────────────────────────────────────────
+def test_NEGATIVE_no_label_or_need_carries_the_weekly_engines_builder_words():
+    res = run()
+    for c in res["criteria"]:
+        for text in (c["label"], c["need"]):
+            assert "(s)" not in text and "HIS CALL" not in text and "threshold" not in text and "_" not in text, text
+    assert row(res, "extended_before")["need"] == CX.VALUE_ONLY == "shown only"
+    assert row(res, "bear_range_expansion")["label"] == "weekly range wider than the prior week, closing under its open"
+    assert row(res, "elevated_volume")["need"] == "over its average per session"
+
+
+@pytest.mark.parametrize("text,words", [
+    ("range over the max of the prior 1 complete week(s) and close < open",
+     "range over that of the prior full week, closing under the open"),
+    ("wider than the prior 3 week(s)", "wider than the prior 3 weeks"),
+    ("over 1.5× (total)", "over 1.5× its average for the whole week"), ("2× or more", "2× or more"),
+    ("any of below_prior_low, below_w9", "any of close under the prior week's low, close under the weekly 9 EMA")])
+def test_the_weekly_engines_words_in_plain_ones(text, words):
+    assert CX._in_words(text) == words

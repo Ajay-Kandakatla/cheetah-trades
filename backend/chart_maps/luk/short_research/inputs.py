@@ -12,7 +12,8 @@ a minute doc through `cached_at`, a tile through `updated_at`, both less the hou
 The claim's prices and the bars must be on one basis. The daily frame is re-adjusted when a stock splits, the claim is
 not: a frame that no longer rebuilds the claim's stored close, or a split-sized close jump after the claim, blanks what
 follows instead of being read as a price move. A jump that size is kept as a real move only when the stored split list,
-read on or after that day, holds no split in the gap: a squeeze is a short's largest loss and must not be dropped.
+read on or after that day, holds no split in the gap: a squeeze is a short's largest loss and must not be dropped. A
+split the list names after the entry blanks what follows whatever its size, with or without a daily bar of that day.
 """
 from __future__ import annotations
 
@@ -383,28 +384,36 @@ def sessions_for(ro, claim: dict, frame, cached_at, now) -> list:
     5-minute tile, else the daily bar alone, else nothing. Intraday bars are read through the first session that closes
     over its 9 EMA (every variant is out there); later sessions carry their daily bar only.
 
-    The daily close and its 9 EMA are dropped when `_close_doubted`: the house cache can hold a half-session bar. From a
-    split-sized close jump on nothing is served and `blind` says why, unless the stored split list rules a split out."""
+    The daily close and its 9 EMA are dropped when `_close_doubted`: the house cache can hold a half-session bar. After
+    the entry session nothing is served, and `blind` says why, from a split the stored list names on, or from a
+    split-sized jump off the last known close on unless that list rules a split out. The jump is read to the daily close,
+    or to the first regular bar when the daily cache has no row of that session."""
     first = _as_date(claim["date"])
     basis = on_claim_basis(frame, claim.get("facts")) if frame is not None else None
     before = DL._prev_market_day(first)
     rows = {} if basis is False else _daily_rows(frame, cached_at, before)
     prev = rows.get(before)
+    known = (before, prev["c"]) if prev else (first, None)     # the last close seen, and its day
     out, over, broken, blind = [], False, basis is False, None
     for i, d in enumerate(closed_sessions(first, now)):
         day = rows.get(d)
-        if not broken and prev and day and _split_sized(prev["c"], day["c"]):
-            split = split_between(ro, claim["symbol"], DL._prev_market_day(d), d)
-            if split is not False:
-                broken, blind = True, SPLIT_SEEN if split else SPLIT_OR_SQUEEZE
         open_t = datetime.combine(d, ET_RTH_OPEN, tzinfo=ET).astimezone(UTC)
         s = {"date": d.isoformat(), "res": None, "bars": [], "open_t": open_t, "close_t": LL.close_utc(d),
-             "through_t": None, "day": None, "close": None, "ema9_close": None,
-             "prior_low": None if broken else (prev or {}).get("l"), "blind": blind}
+             "through_t": None, "day": None, "close": None, "ema9_close": None, "prior_low": None, "blind": None}
         if not over and not (broken and i):
             minute, read = session_reads(ro, claim["symbol"], s["date"])
             s["res"], s["bars"], s["through_t"] = _best(minute_bars(minute, open_t, s["close_t"]),
                                                         tile_bars(read, open_t, s["close_t"]))
+        if not broken:
+            px = day["c"] if day else s["bars"][0][1] if i and s["bars"] else None
+            jump = _split_sized(known[1], px)
+            if jump or (i and not over):                        # a split on the entry day is in the claim's own prices
+                split = split_between(ro, claim["symbol"], max(known[0], first) if i else before, d)
+                if split or (jump and split is None):
+                    broken, blind = True, SPLIT_SEEN if split else SPLIT_OR_SQUEEZE
+                    if i:
+                        s.update(res=None, bars=[], through_t=None)
+        s.update(prior_low=None if broken else (prev or {}).get("l"), blind=blind)
         if day is not None and not broken:
             whole = s["res"] == RES_1M and s["bars"] and s["through_t"] >= s["close_t"]
             if whole and _close_doubted(day, s["bars"]):
@@ -415,6 +424,8 @@ def sessions_for(ro, claim: dict, frame, cached_at, now) -> list:
         over = over or (s["close"] is not None and s["ema9_close"] is not None
                         and _D(s["close"]) > _D(s["ema9_close"]))
         prev = day if not broken else None
+        if prev or s["bars"]:
+            known = (d, prev["c"] if prev else s["bars"][-1][4])
         out.append(s)
     return out
 

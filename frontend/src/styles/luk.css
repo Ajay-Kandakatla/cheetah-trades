@@ -131,6 +131,10 @@
    table scrolls inside .gg-tr-scroll, and a claim is two lines (a long verdict is cut on its line; Why prints it whole). */
 .luk-sr, .luk-sr-body { min-width: 0; max-width: 100%; }
 .luk-sr-body { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.3rem; }
+/* the global table is 1400 px wide at least and breaks words anywhere on a phone: here all six columns fit the box, and a
+   line breaks between words only */
+.luk-sr-table { min-width: 0; }
+.gg-tr-scroll .luk-sr-table th, .gg-tr-scroll .luk-sr-table td, .gg-tr-scroll .luk-sr-table td:first-child { white-space: normal; overflow-wrap: normal; word-break: normal; }
 .luk-sr-btn { cursor: pointer; font: inherit; font-size: 0.76rem; }
 .luk-sr-btn.is-active { font-weight: 700; }
 .luk-sr-claims { list-style: none; margin: 0; padding: 0; min-width: 0; }
