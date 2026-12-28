@@ -40,9 +40,10 @@ import { DJ_BODY_PARAM, DJ_FILTER_PARAM, DJ_OWN_PARAMS } from './dojiSweep';
 import type { CmGoldenCrossBoard, CmGoldenCrossRead } from './goldenCross';   // 📈 2026-12-20 (golden_cross spec §3.6)
 import { ON_OWN_PARAMS } from './overnightSession';
 import { NEWS_OWN_PARAMS } from './newsFud';
+import { RW_OWN_PARAMS } from './researchWatch';   // 🔬 2026-12-28: that file reads this one back, so use it INSIDE a function only
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets' | 'research_watch';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -275,6 +276,12 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // chart maps like Gajjala"). Right after 📅 Long Term — one inserted slot, no
   // other tab moves (analyst-targets spec §7 #12, HIS CALL, provisional).
   'analyst_targets',
+  // 🔬 Research Watch List (Dot, for Ajay, 2026-12-28: "a separate BNF-style
+  // shared Watch List that he and Dot can both use"). Right after 🔭 Analyst
+  // Targets — one inserted slot, no other tab moves (research-watch spec §7 #13,
+  // HIS CALL, provisional). Owner only: pages/ChartMaps.tsx filters the strip and
+  // the ?tab= link. Not the 👀 Watch tab and not /watchlist.
+  'research_watch',
   // 🆕 IPOs ≤2y (Ajay 2026-09-19: "IPO of hot sector theme of stocks and
   // then add them as a tab in Chart maps"). A tile board off the chart-maps
   // dispatcher, beside the growth board it was asked for next to; no usage
@@ -505,7 +512,12 @@ export function isBoardTab(t: CmTab): boolean {
     // in the served order (backend analyst_targets/tab.py). Not a
     // tile board, so the board loader and its controls are skipped and
     // AnalystTargetsTab draws it.
-    && t !== 'analyst_targets';
+    && t !== 'analyst_targets'
+    // 🔬 Research Watch List (2026-12-28) — its own owner-only endpoint,
+    // GET /chart-maps/research-watch: the pinned names, in the served order
+    // (backend research_watch/tab.py). Not a tile board, so the board loader and
+    // its controls are skipped and ResearchWatchTab draws it.
+    && t !== 'research_watch';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -652,6 +664,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   analyst_targets: {
     label: '\u{1F52D} Analyst Targets',
     blurb: '\u{1F52D} Names whose price is far from the average analyst target, with the rating, the app\u2019s own sales check and the date of every input \u2014 research only, and nothing here is measured. A target is an opinion: the provider gives it no date, and many are old. Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per analyst rating yet? create a tab for me in chart maps like Gajjala" \u00B7 "MAKE SURE they have bonde sales check mark" \u00B7 "Add a bonde score as a column". Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
+  // 🔬 Research Watch List (2026-12-28, research-watch spec §4). Every pin, count, rule and date on the TAB is served by backend
+  // research_watch/tab.py; this blurb carries the ask as Dot wrote it for him, and no rule number. Label = backend
+  // research_watch/tab.py TAB_LABEL (contracts). 🔴 outside GG; owner only; nothing here alerts, ranks or enters.
+  research_watch: {
+    label: '\u{1F52C} Research Watch List',
+    blurb: '\u{1F52C} Names pinned for research, in groups, each with the reason, the day it was added and what the app already has on file. A pin stays until you archive it: no scan, filter or price removes one. Research only, and nothing here is measured. Dot, for you, 2026-12-28: "a separate BNF-style shared Watch List that he and Dot can both use" \u00B7 "Pins survive daily ranking or filter changes until explicitly archived" \u00B7 "a place he and Dot can reference, add to and revisit, not another transient shortlist". Apart from \u{1F440} Gajjala\u2019s Watch, your personal watchlist and your holdings. Shown to the account owner only. Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: "\u{1F440} Gajjala's Watch",
@@ -2242,6 +2261,11 @@ export function tabSearch(params: URLSearchParams, t: CmTab): string {
   // crossing into or out of news, kept on a click on the tab it is already on.
   if (from !== t && (from === 'news' || t === 'news')) {
     for (const k of NEWS_OWN_PARAMS) next.delete(k);
+  }
+  // 🔬 a filled-in Research Watch List link (`rw_add`, `rw_group`, `rw_reason`, 2026-12-28) means nothing anywhere else —
+  // the 🎢 border rule: dropped crossing into or out of the tab, kept on a click on the tab it is already on.
+  if (from !== t && (from === 'research_watch' || t === 'research_watch')) {
+    for (const k of RW_OWN_PARAMS) next.delete(k);
   }
   // 🧭 `iz_open` (the open macro row on the strip, 2026-10-15) lives on zones
   // only. Keyed on the DESTINATION, never on `from`: zones is DEFAULT_TAB, so a

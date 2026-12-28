@@ -1303,6 +1303,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-24',
     route: '/sepa?view=short_term',
   },
+  // 🔬 Research Watch List (Dot, for Ajay, 2026-12-28; quoted in the label as Dot wrote it). Spec research-watch rev 2 §4. BE
+  // research_watch/ (store.py, the only module that writes: saving is off through WRITES_ON; read.py, qualify.py, tab.py,
+  // brief.py = Dot's reader, not connected), GET /chart-maps/research-watch + POST …/edit, owner only. FE
+  // components/ResearchWatchTab.tsx, ResearchWatchCard.tsx, ResearchWatchEdit.tsx, lib/researchWatch.ts. No ticker in this
+  // text: scripts/contracts.mjs reads it ("🔬 Research Watch List: no real ticker in git"). Docs
+  // docs/chart_maps/research_watch_list_2026_12_28.md. Directly above the 🔭 entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'research-watch-list-2026-12-28',
+    label: "🔬 Research Watch List — Dot asked, for you: “a separate BNF-style shared Watch List that he and Dot can both use” · “Pins survive daily ranking or filter changes until explicitly archived” · “a place he and Dot can reference, add to and revisit, not another transient shortlist”. A new tab right after 🔭 Analyst Targets, for the account owner only. Names sit in groups you can open, as cards or a table, each with its reason, the day it was added, the last review, the Bonde sales check, Sales Confidence, ADR, market cap, the analyst target and the dated risk facts on record. The ticker opens its SEPA page. A pin stays until you archive it. A small label says whether a name meets the cohort rules now, does not, or cannot be told; unknown is never a pass, and the label moves no pin. The list starts empty, and adding is switched off until you approve it. Dot cannot read it yet: that is a separate step for you to approve. Apart from 👀 Watch, your personal watchlist and your holdings. Research / watch only — nothing here is measured, no alert, push or order. Outside Gajjala's playbook. Not advice.",
+    addedAt: '2026-12-28',
+    route: '/chart-maps?tab=research_watch',
+  },
   // 🔭 on 16 more boards + 📏 High ADR overlap + paging (Dot's review of PR #40, for Ajay, 2026-12-27; quoted in the label).
   // Follow-up spec analyst-targets-2 §3.2-§3.6. BE analyst_targets/overlap.py, risk.py, tab.py (paging); FE
   // components/AnalystTargetOverlap.tsx, AnalystTargetRisk.tsx, AnalystTargetRowChip.tsx (not mounted yet). Research only: no

@@ -49,10 +49,12 @@ const tabKeys = (c: HTMLElement) => Array.from(c.querySelectorAll('.cm-tabs > a'
 const boardCalls = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => /\/chart-maps\?/.test(u));
 
 describe('🔭 the registry', () => {
-  it('sits once, right after long_term and right before ipo', () => {
+  it('sits once, right after long_term and right before research_watch, which ipo follows', () => {
     expect(CM_TABS.filter((t) => t === 'analyst_targets')).toHaveLength(1);
     expect(CM_TABS.indexOf('analyst_targets')).toBe(CM_TABS.indexOf('long_term') + 1);
-    expect(CM_TABS.indexOf('ipo')).toBe(CM_TABS.indexOf('analyst_targets') + 1);
+    // RE-PINNED 2026-12-28 — 🔬 research_watch between 🔭 analyst_targets and 🆕 ipo (research-watch spec §5.1)
+    expect(CM_TABS.indexOf('research_watch')).toBe(CM_TABS.indexOf('analyst_targets') + 1);
+    expect(CM_TABS.indexOf('ipo')).toBe(CM_TABS.indexOf('research_watch') + 1);
     expect(parseTab('analyst_targets')).toBe('analyst_targets');
   });
   it('NEGATIVE: near-miss spellings do not open it', () => {

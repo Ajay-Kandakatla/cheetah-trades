@@ -1945,6 +1945,8 @@ const CONTRACTS = [
         filings: 'src/components/FilingsTab.tsx',
         // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
+        // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
+        research_watch: 'src/components/ResearchWatchTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -1974,6 +1976,8 @@ const CONTRACTS = [
         bnf_dip: /No house chips on this tab/,
         // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
         analyst_targets: /No house chips on this tab/,
+        // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
+        research_watch: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
@@ -2585,6 +2589,8 @@ const CONTRACTS = [
         filings: 'src/components/FilingsTab.tsx',
         // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
+        // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
+        research_watch: 'src/components/ResearchWatchTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2609,6 +2615,8 @@ const CONTRACTS = [
         bnf_dip: /No house chips on this tab/,
         // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
         analyst_targets: /No house chips on this tab/,
+        // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
+        research_watch: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -2715,6 +2723,9 @@ const CONTRACTS = [
         //   analyst_targets (2026-12-27: 🔭 Analyst Targets inserted) — the SERVED order (his sort, inside the served sections)
         //           orders this list; a 🧨 ordering would re-rank it; no 🧨 chip (NO_CHIP above).
         analyst_targets: /the served order orders this list/,
+        //   research_watch (2026-12-28: 🔬 Research Watch List inserted) — the SERVED order (rank, then the day added) orders his
+        //           pins; a 🧨 ordering would move a pin by a market read; no 🧨 chip (NO_CHIP above).
+        research_watch: /the served order orders this list/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -7200,6 +7211,8 @@ const CONTRACTS = [
         filings: 'src/components/FilingsTab.tsx',
         // 2026-12-27: 🔭 Analyst Targets inserted — its own research tab (AnalystTargetsTab); no house chips, exempt in writing (NO_CHIP).
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
+        // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
+        research_watch: 'src/components/ResearchWatchTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7223,6 +7236,8 @@ const CONTRACTS = [
         bnf_dip: /No house chips on this tab/,
         // 2026-12-27: 🔭 Analyst Targets — research only, 🔴 outside GG (analyst-targets spec §3.7). Chips on its rows instead = HIS CALL.
         analyst_targets: /No house chips on this tab/,
+        // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
+        research_watch: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -20949,7 +20964,8 @@ const CONTRACTS = [
       /* RE-PINNED 2026-12-13: + 🎓 stockfessor (stockfessor spec §3.8 — his setup's own cards, not the house Rules / 🎯) */
       /* RE-PINNED 2026-12-16: + 📑 filings (filings spec §1.5 — a table only, outside GG, no house rows) */
       /* RE-PINNED 2026-12-27: + 🔭 analyst_targets (analyst-targets spec §3.7 — research only, outside GG, no house rows) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) — never a board tab');
+      /* RE-PINNED 2026-12-28: + 🔬 research_watch (research-watch spec §4 — his own pins, outside GG, no house rows) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) + research_watch (2026-12-28) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -23967,7 +23983,7 @@ const CONTRACTS = [
       // 4. the slot, the mount, not a tile board
       const tabs = parseCmTabs(cm) || [];
       const i = tabs.indexOf('analyst_targets');
-      if (tabs.filter((t) => t === 'analyst_targets').length !== 1 || tabs[i - 1] !== 'long_term' || tabs[i + 1] !== 'ipo') errs.push("CM_TABS must read 'long_term', 'analyst_targets', 'ipo' — one inserted slot, once");
+      if (tabs.filter((t) => t === 'analyst_targets').length !== 1 || tabs[i - 1] !== 'long_term' || tabs[i + 1] !== 'research_watch') errs.push("CM_TABS must read 'long_term', 'analyst_targets', 'research_watch' — one inserted slot, once");   // RE-PINNED 2026-12-28: 🔬 research_watch now follows, then 'ipo'
       if (!/&& t !== 'analyst_targets'/.test(cm)) errs.push("isBoardTab must return false for 'analyst_targets' — it has its own endpoint");
       const ek = /export const ENTERABLE_KIND = \{([\s\S]*?)\n\} as Record<CmTab, EnterableKind>;/.exec(cm);
       if (!ek || /analyst_targets/.test(ek[1])) errs.push('ENTERABLE_KIND must carry no analyst_targets key');
@@ -23992,6 +24008,7 @@ const CONTRACTS = [
         order_flow: 'a depth rank of his own Watch names, nothing added to it',
         gajjala_watch: 'the chart alone, his words "Not the SEPA" (spec §7 #14)',
         analyst_targets: 'the tab itself prints the whole block',
+        research_watch: 'each card prints the whole block',
       };
       /* Empty: the 16 boards of the second PR mount the chip. A new board that cannot yet goes here; delete it when it does. */
       const AT_OWED = [];
@@ -24100,6 +24117,169 @@ const CONTRACTS = [
         'src/components/AnalystTargetChip.test.tsx', 'src/components/analystChip.boardsA.test.tsx', 'src/components/analystChip.boardsB.test.tsx',
         'src/lib/analystTargets.test.ts', 'src/lib/analystTargetsTab.test.ts', 'src/hooks/useAnalystTargets.test.ts',
         'src/pages/ChartMaps.analystTargets.test.tsx', 'src/lib/newFeatures.analyst_targets.test.ts']) quiet(f);
+      return errs;
+    },
+  },
+  {
+    name: '🔬 Research Watch List (2026-12-28)',
+    file: 'src/pages/ChartMaps.tsx',
+    // Dot, for Ajay, 2026-12-28: "a separate BNF-style shared Watch List that he and Dot can both use" · "Pins survive daily
+    // ranking or filter changes until explicitly archived". Spec research-watch rev 2 §4, §5.1. Owner only; one GET, one POST;
+    // saving is built and switched off by ONE constant; only store.py writes, and it archives, never deletes. 🔴 outside GG.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+      const py = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+      const count = (s, re) => (s.match(re) || []).length;
+      // 1. the key, the label and the paths are the backend's
+      const be = quiet('../backend/research_watch/tab.py');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const lib = quiet('src/lib/researchWatch.ts');
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      const lab = /^TAB_LABEL = "([^"]+)"/m.exec(be);
+      const meta = /\n  research_watch: \{\n    label: '([^']+)',\n    blurb: '([^']+)',/.exec(cm);
+      if (!lab || !meta || unesc(meta[1]) !== lab[1]) errs.push(`TAB_META.research_watch.label (${meta ? unesc(meta[1]) : 'missing'}) must equal the backend TAB_LABEL (${lab ? lab[1] : 'missing'})`);
+      if (!/^TAB_KEY = "research_watch"/m.test(be) || !lib.includes("export const RW_TAB_KEY = 'research_watch';")) errs.push('TAB_KEY (tab.py) and RW_TAB_KEY (researchWatch.ts) must both be research_watch');
+      if (!/^API_PATH = "\/chart-maps\/research-watch"/m.test(be) || !lib.includes("export const RW_PATH = '/chart-maps/research-watch';")) errs.push('API_PATH (tab.py) and RW_PATH (researchWatch.ts) must both be /chart-maps/research-watch');
+      if (!/^EDIT_PATH = API_PATH \+ "\/edit"/m.test(be) || !lib.includes("export const RW_EDIT_PATH = '/chart-maps/research-watch/edit';")) errs.push('EDIT_PATH (tab.py) and RW_EDIT_PATH (researchWatch.ts) must both be the read path + /edit');
+      // 2. saving is off, one GET and one POST, both behind the owner check
+      const store = quiet('../backend/research_watch/store.py');
+      if (count(store, /^WRITES_ON = /gm) !== 1 || !/^WRITES_ON = False\b/m.test(store)) errs.push('research_watch/store.py must say WRITES_ON = False — turning saving on is HIS CALL (spec §7 #1)');
+      const api = py(quiet('../backend/research_watch/api.py'));
+      const routes = [...api.matchAll(/@router\.(\w+)\(([^,)]*)([^\n]*)/g)].map((m) => ({ verb: m[1], path: m[2].trim(), rest: m[3] }));
+      if (routes.map((r) => `${r.verb} ${r.path}`).join(' | ') !== 'get tab.API_PATH | post tab.EDIT_PATH') errs.push(`research_watch/api.py must hold one GET (tab.API_PATH) and one POST (tab.EDIT_PATH), nothing else (found ${routes.map((r) => `${r.verb} ${r.path}`).join(' | ') || 'none'})`);
+      if (!routes.every((r) => r.rest.includes('include_in_schema=False'))) errs.push('both research-watch routes must stay out of /openapi.json (include_in_schema=False)');
+      if (count(api, /Depends\(require_primary_admin\)/g) !== 2) errs.push('both research-watch routes must depend on require_primary_admin');
+      // 3. only store.py writes, and only through update_one
+      const WRITE = /\.(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|bulk_write|create_index|drop|find_one_and_\w+)\(/g;
+      for (const f of ['__init__', 'seed', 'read', 'qualify', 'tab', 'brief', 'api']) {
+        const hit = py(quiet(`../backend/research_watch/${f}.py`)).match(WRITE);
+        if (hit) errs.push(`research_watch/${f}.py writes to a store (${hit[0]}) — only store.py may`);
+      }
+      const ops = new Set(py(store).match(WRITE) || []);
+      if ([...ops].join() !== '.update_one(') errs.push(`research_watch/store.py may use update_one and no other write (found ${[...ops].join(' ') || 'none'})`);
+      // 4. the slot, the mount, the owner gate in both places, not a tile board
+      const tabs = parseCmTabs(cm) || [];
+      const i = tabs.indexOf('research_watch');
+      if (tabs.filter((t) => t === 'research_watch').length !== 1 || tabs[i - 1] !== 'analyst_targets' || tabs[i + 1] !== 'ipo') errs.push("CM_TABS must read 'analyst_targets', 'research_watch', 'ipo' — one inserted slot, once");
+      if (!/&& t !== 'research_watch'/.test(cm)) errs.push("isBoardTab must return false for 'research_watch' — it has its own endpoint");
+      const ek = /export const ENTERABLE_KIND = \{([\s\S]*?)\n\} as Record<CmTab, EnterableKind>;/.exec(cm);
+      if (!ek || /research_watch/.test(ek[1])) errs.push('ENTERABLE_KIND must carry no research_watch key');
+      if (!/^\s*research_watch: '/m.test(quiet('src/lib/momentumBurst.ts'))) errs.push('BURST_EXEMPT must name why research_watch has no ⚡ pin');
+      if (!/tab === 'research_watch' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<ResearchWatchTab \/>/.test(src)) errs.push("ChartMaps.tsx must mount <ResearchWatchTab /> on tab === 'research_watch'");
+      if (!src.includes(".filter((t) => t !== SF_TAB).filter((t) => t !== 'research_watch'))")) errs.push('ChartMaps.tsx must hide research_watch from the strip of a non-owner');
+      if (!src.includes("|| (rawTab === 'research_watch' && !canWatch)")) errs.push('ChartMaps.tsx must send a non-owner’s ?tab=research_watch link to the first tab');
+      if (!/if \(from !== t && \(from === 'research_watch' \|\| t === 'research_watch'\)\) \{\s*for \(const k of RW_OWN_PARAMS\) next\.delete\(k\);/.test(cm)) errs.push('tabSearch must drop RW_OWN_PARAMS when he leaves or enters the tab');
+      if (count(code(cm), /\bRW_OWN_PARAMS\b/g) !== 2) errs.push('lib/chartMaps.ts may read RW_OWN_PARAMS inside tabSearch only: researchWatch reads this file back');
+      // 5. the frontend: one read and one act in the source, served values only, the ticker opens its SEPA page
+      const FE = ['src/lib/researchWatch.ts', 'src/components/ResearchWatchTab.tsx', 'src/components/ResearchWatchCard.tsx', 'src/components/ResearchWatchEdit.tsx'];
+      const fe = FE.map((f) => [f, quiet(f)]);
+      const all = fe.map(([, s]) => code(s)).join('\n');
+      const verbs = [...all.matchAll(/method:\s*(['"`]?)(\w+)\1/g)].map((m) => m[2]);
+      if (count(all, /\bfetch\(/g) !== 2 || verbs.join() !== 'POST') errs.push(`the 🔬 frontend must hold one GET and one POST (found ${count(all, /\bfetch\(/g)} requests, methods: ${verbs.join() || 'none'})`);
+      if (/setInterval\(/.test(all)) errs.push('the 🔬 frontend must not poll');
+      const card = code(quiet('src/components/ResearchWatchCard.tsx'));
+      const links = card.match(/<TickerLink\b[^>]*>/g) || [];
+      if (links.length === 0 || !links.every((l) => l.includes('showWatchlist={false}')) || count(all, /<TickerLink\b/g) !== links.length) errs.push('every 🔬 ticker must be a <TickerLink … showWatchlist={false}>: no star, this is not /watchlist');
+      const cap = /^SYMBOLS_MAX, GROUPS_MAX, DOCS_MAX = (\d+), (\d+), (\d+)/m.exec(store);
+      const len = /^REASON_MAX, NOTE_MAX, LABEL_MAX, HISTORY_MAX = (\d+), (\d+), (\d+), (\d+)/m.exec(store);
+      const rule = /^PRICE_MAX, CAP_MAX, RATIO_MAX = ([\d.]+), ([\d_]+), ([\d.]+)/m.exec(quiet('../backend/analyst_targets/overlap.py'));
+      if (!cap || !len || !rule) errs.push('store.py and overlap.py must declare their limits on the lines this contract reads');
+      else {
+        const limits = [...cap.slice(1), ...len.slice(1), String(Number(rule[1])), rule[2].replace(/_/g, '')];
+        for (const [f, s] of fe) {
+          const typed = (code(s).replace(/(\d)_(?=\d)/g, '$1').match(/(?<![\w.#-])\d+(?![\w%])/g) || []).filter((n) => limits.includes(n));
+          if (typed.length) errs.push(`${f} types a limit (${typed.join(', ')}) — limits and rules are served`);
+        }
+      }
+      // 6. the ✨, directly above the 🔭 one; no address of a person anywhere in the bundle's part of this feature
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'research-watch-list-2026-12-28';
+      const entry = new RegExp(`\\{\\s*id: '${ID}',[\\s\\S]*?\\n {2}\\},`).exec(nf)?.[0] || '';
+      const ids = [...nf.matchAll(/^\s*id: '([^']+)'/gm)].map((m) => m[1]);
+      if (!entry || ids.filter((x) => x === ID).length !== 1 || ids[ids.indexOf(ID) + 1] !== 'analyst-targets-boards-overlap-2026-12-27') errs.push(`newFeatures.ts must carry ${ID} once, directly above analyst-targets-boards-overlap-2026-12-27`);
+      for (const w of ["route: '/chart-maps?tab=research_watch'", "addedAt: '2026-12-28'", '“a separate BNF-style shared Watch List that he and Dot can both use”',
+        'adding is switched off until you approve it', 'nothing here is measured', "Outside Gajjala's playbook", 'Not advice.']) if (!entry.includes(w)) errs.push(`the 🔬 ✨ must say: ${w}`);
+      for (const [f, s] of [...fe, ['the 🔬 ✨', entry], ['TAB_META.research_watch', meta?.[0] || '']]) {
+        if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(s) || /ajay\s*kandakatla/i.test(s)) errs.push(`${f} holds an e-mail address`);
+        const w = /b[o]unce|\bA\+|track record|hit rate|will reach|undervalued/i.exec(s);
+        if (w) errs.push(`${f} says "${w[0]}"`);
+      }
+      // 7. the docs say what is built, what is off and what is his
+      const doc = quiet('../docs/chart_maps/research_watch_list_2026_12_28.md');
+      for (const w of ['https://pounce.ajaykandakatla.dev/chart-maps?tab=research_watch', 'WRITES_ON = False', 'Research only', 'HIS CALL', 'not imported', 'not registered',
+        ...(cap && len ? [`${cap[1]} names`, `${cap[2]} groups`, `${len[1]} characters`] : [])]) if (!doc.includes(w)) errs.push(`docs/chart_maps/research_watch_list_2026_12_28.md must say: ${w}`);
+      if (!quiet('../docs/chart_maps/research_watch_mcp_patch_2026_12_28.md').includes('NOT APPLIED')) errs.push('the MCP patch doc must say NOT APPLIED');
+      if (!quiet('../docs/research/research_watch_import_proposal_2026_12_28.md').includes('PROPOSAL. NOT BUILT.')) errs.push('the import doc must say PROPOSAL. NOT BUILT.');
+      if (!quiet('../docs/sepa/chart_maps.md').includes('🔬 Research Watch List (`research_watch`)')) errs.push('docs/sepa/chart_maps.md must list the tab');
+      return errs;
+    },
+  },
+  {
+    name: '🔬 Research Watch List: no real ticker in git (2026-12-28)',
+    file: 'src/lib/newFeatures.ts',
+    // The roster names tickers, so it lives in the store and in a private file, never in git (research-watch spec §5.1).
+    // THIS BLOCK HOLDS NO LIST OF ACTUAL TICKERS, not a hashed one either: every short ticker can be hashed and compared in
+    // seconds. It works the other way round: a short upper-case word is made up (ZZ…), or an ordinary word named below, or it
+    // fails. It cannot see a real ticker that is also a word in RW_WORDS, a one-letter one, or one in lower case; a private
+    // check against the real list covers the first of these before each commit.
+    checks: (src) => {
+      const errs = [];
+      const ROOT = '../';
+      /* Made-up names of the 🔭 tests that the 🔬 tests use. Empty: every name in them starts with ZZ. */
+      const RW_TEST_NAMES = new Set([]);
+      /* Ordinary words, short forms and constants. Before adding one: it must not be a ticker on the private list; reword instead. */
+      const RW_WORDS = new Set([
+        'AB ABC ACTS ADD ADDED ADR ALPHA AND API AT BNF BOARD BUILT BV CALL CASES CM COUNT DONE EDIT EMPTY EPS ET ETF',
+        'ETFS FACTS FAIL FAILS FILES FINDS FIX FLAGS FUD GET HERE HIS ID IDS ISO JSON JUNK KINDS LABEL MCP MET MODES MORE',
+        'NAME NEG NEW NMS NO NODE NOT NOW NULLS OK ONE ONLY OTHER OWNER PARTS PASS PATCH PG PIN POST PR PT PURE PUT READ',
+        'RISK ROW ROWS RS RT SALES SEC SEPA SIDES SYM TAB TAB.Q TECH THIS TODAY TOOL TRIES UI UNDO URL US USER UTC WC',
+        'WIDE',
+      ].flatMap((l) => l.split(' ')));
+      const WORD = /\b[A-Z]{2,5}(?:[.\-][A-Z]{1,2})?\b/g;
+      const scan = (text) => text.split('\n').flatMap((line, n) => (line.match(WORD) || [])
+        .filter((w) => !w.startsWith('ZZ') && !RW_TEST_NAMES.has(w) && !RW_WORDS.has(w)).map((word) => ({ line: n + 1, word })));
+      if (scan('a pin of QXQXQ in a group').length !== 1 || scan('a GET for ZZAB and ZZM-A').length !== 0) errs.push('the scan itself is broken: it must fail QXQXQ and pass ZZAB and ZZM-A');
+
+      const files = [];
+      const walk = (dir) => {
+        for (const e of readdirSync(join(FRONTEND_ROOT, ROOT, dir), { withFileTypes: true })) {
+          const rel = `${dir}/${e.name}`;
+          if (e.isDirectory()) { if (!/^(\.venv.*|node_modules|__pycache__|\.pytest_cache)$/.test(e.name)) walk(rel); }
+          else if (e.isFile() && /research_watch|researchWatch|ResearchWatch/.test(rel)) files.push(rel);
+        }
+      };
+      for (const dir of ['backend', 'frontend/src', 'docs']) walk(dir);
+
+      const FIXTURE = 'backend/tests/fixtures/research_watch_served_2026_12_28.json';
+      const symbolsOf = (v) => (Array.isArray(v) ? v.flatMap(symbolsOf) : v && typeof v === 'object'
+        ? Object.entries(v).flatMap(([k, x]) => (k === 'symbol' && typeof x === 'string' ? [x] : symbolsOf(x))) : []);
+      for (const f of files) {
+        let text = '';
+        try { text = read(ROOT + f); } catch { errs.push(`${f} is unreadable`); continue; }
+        for (const h of scan(text)) errs.push(`${f}:${h.line}: "${h.word}" — use a made-up ticker (ZZ…), or reword it`);
+        if (f.endsWith('.json') && /"seed_id"\s*:/.test(text) && /"pins"\s*:/.test(text)) errs.push(`${f} looks like a seed (seed_id and pins) — the seed never goes into git`);
+        if (f === FIXTURE) {
+          const symbols = symbolsOf(JSON.parse(text));
+          if (symbols.length === 0) errs.push(`${f} holds no symbol — nothing was checked`);
+          for (const s of new Set(symbols)) if (!s.startsWith('ZZ') && !RW_TEST_NAMES.has(s)) errs.push(`${f}: symbol "${s}" is not a made-up one (ZZ…)`);
+        }
+      }
+      const entry = /\{\s*id: 'research-watch-list-2026-12-28',[\s\S]*?\n {2}\},/.exec(src)?.[0] || '';
+      if (!entry) errs.push('newFeatures.ts lacks the 🔬 ✨ — its text was not checked');
+      for (const h of scan(entry)) errs.push(`the 🔬 ✨: "${h.word}" — no ticker in it`);
+
+      // Every file of the build was read, so a rename cannot take one out of the check.
+      for (const f of [
+        ...['__init__', 'store', 'seed', 'read', 'qualify', 'tab', 'brief', 'api'].map((m) => `backend/research_watch/${m}.py`),
+        ...['store', 'seed', 'tab', 'brief', 'api', 'guard'].map((m) => `backend/tests/test_research_watch_${m}_2026_12_28.py`), FIXTURE,
+        'frontend/src/lib/researchWatch.ts', 'frontend/src/lib/researchWatch.test.ts', 'frontend/src/styles/researchWatch.css',
+        ...['Tab', 'Card', 'Edit'].flatMap((c) => [`frontend/src/components/ResearchWatch${c}.tsx`, `frontend/src/components/ResearchWatch${c}.test.tsx`]),
+        'frontend/src/components/ResearchWatchTab.fixture.test.tsx', 'frontend/src/pages/ChartMaps.researchWatch.test.tsx',
+        'frontend/src/lib/newFeatures.research_watch.test.ts', 'docs/chart_maps/research_watch_list_2026_12_28.md',
+        'docs/chart_maps/research_watch_mcp_patch_2026_12_28.md', 'docs/research/research_watch_import_proposal_2026_12_28.md',
+      ]) if (!files.includes(f)) errs.push(`${f} is missing: it was not checked`);
       return errs;
     },
   },

@@ -327,7 +327,10 @@ def test_NEG_nothing_but_the_routes_reads_these_modules():
             continue
         if "analyst_targets" in p.read_text(encoding="utf-8", errors="replace"):
             users.add(rel)
-    assert users <= {"main.py", "sepa/analyst_targets.py"} | {p.relative_to(BACKEND).as_posix() for p in PACKAGE.glob("*.py")}, users
+    research_watch = {"research_watch/store.py", "research_watch/read.py", "research_watch/qualify.py", "research_watch/tab.py",
+                      "research_watch/brief.py"}                # the owner's research list: named one by one, never the folder
+    assert users <= {"main.py", "sepa/analyst_targets.py"} | research_watch | {
+        p.relative_to(BACKEND).as_posix() for p in PACKAGE.glob("*.py")}, users
     cron = (BACKEND / "crontab").read_text(encoding="utf-8")
     assert "analyst_targets" not in cron and "analyst-targets" not in cron
 
