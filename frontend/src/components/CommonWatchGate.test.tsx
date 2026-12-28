@@ -166,7 +166,7 @@ describe('the page', () => {
   it('👀 Watch List: its own title and one short line, never the old name or words', async () => {
     const { container } = await open();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('👀 Watch List');
-    expect(screen.getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday and Swing.');
+    expect(screen.getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday, Swing and Long Term.');
     expect(screen.queryByTestId('old-words')).toBeNull();
     expect(container.textContent).not.toMatch(/Common Watch|Gajjala's Watch|15-minute/);
   });

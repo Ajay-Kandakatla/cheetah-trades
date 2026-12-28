@@ -48,15 +48,15 @@ export const cwWasRead = (s: CwStatus): boolean => s === 'live' || s === 'last_s
 
 export const CW_WORDS = {
   loading: 'Loading…', none: 'No qualified setup', passed: 'the window passed', failedPoll: 'last refresh failed',
-  listOnly: 'List only', back: 'Back to 👀 Watch List', blurb: 'Every strategy in one place: Intraday and Swing.', cards: 'Cards', rows: 'Rows', missedLabel: 'missed: the window passed',
+  listOnly: 'List only', back: 'Back to 👀 Watch List', blurb: 'Every strategy in one place: Intraday, Swing and Long Term.', cards: 'Cards', rows: 'Rows', missedLabel: 'missed: the window passed',
   chartLoading: 'Loading the chart…', chartFailed: 'This chart could not be read', chartNone: 'No chart for this row',
-  about: 'What the words mean', chartWords: 'Chart notes', topPick: 'top pick', subviews: 'Intraday or Swing',
+  about: 'What the words mean', chartWords: 'Chart notes', topPick: 'top pick', subviews: 'Intraday, Swing or Long Term',
 } as const;
 
 export type CwChartRef = { kind: string; url: string; frame: string; frame_label: string; params: Record<string, unknown> };
 export type CwEvidence = { key: string; label: string; ok: boolean | null; value: string | null };
 export type CwRow = {
-  setup_key: string; symbol: string; side: 'long' | 'short'; playbook: 'day' | 'swing'; setup_words: string | null;
+  setup_key: string; symbol: string; side: 'long' | 'short'; playbook: 'day' | 'swing' | 'long_term'; setup_words: string | null;
   state: CwState; state_label: string; fold: string | null; fresh_until: string | null; as_of: string | null; is_top: boolean;
   trigger: number | null; trigger_word: string; stop: number | null; stop_word: string; risk_pct: number | null;
   zone: { lo: number; hi: number; rule: string | null } | null;
@@ -72,7 +72,7 @@ export type CwHistoryRow = {
 export type CwHistory = { title: string; total: number; rows: CwHistoryRow[] };
 export type CwLink = { label: string; to: string };
 export type CwSource = {
-  key: string; name: string; playbook: 'day' | 'swing'; status: CwStatus; status_text: string | null; trade_date: string | null;
+  key: string; name: string; playbook: 'day' | 'swing' | 'long_term'; status: CwStatus; status_text: string | null; trade_date: string | null;
   read_at: string | null; coverage: string | null; tab: CwLink | null;
   top: { can_hold: boolean; setup_key: string | null; reason: string | null };
   /** Rows only the market blocks: drawn as watch-only cards when nothing is ready (Ajay 2026-12-26). 0 = none drawn. */
@@ -93,7 +93,7 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is st
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const got = <T,>(v: T | null): v is T => v != null;
 const side = (v: unknown): 'long' | 'short' => (v === 'short' ? 'short' : 'long');
-const book = (v: unknown): 'day' | 'swing' => (v === 'swing' ? 'swing' : 'day');
+const book = (v: unknown): 'day' | 'swing' | 'long_term' => (v === 'swing' || v === 'long_term' ? v : 'day');
 /** A path inside this app, or null. */
 const path = (v: unknown): string | null => { const s = str(v); return s && s.startsWith('/') && !s.startsWith('//') ? s : null; };
 
@@ -131,7 +131,7 @@ function labelOf(state: CwState, raw: unknown): string {
   return state !== 'confirmed' && hasAplus(s) ? state : s;
 }
 
-function parseRow(v: unknown, playbook: 'day' | 'swing', i: number): CwRow | null {
+function parseRow(v: unknown, playbook: 'day' | 'swing' | 'long_term', i: number): CwRow | null {
   if (!isObj(v)) return null;
   const symbol = str(v.symbol);
   if (!symbol || typeof v.state !== 'string' || !STATES.includes(v.state)) return null;
@@ -363,7 +363,7 @@ export function cwWhen(iso: string | null): string | null {
 export function cwAsOfText(r: Pick<CwRow, 'as_of' | 'playbook'>): string | null {
   if (!r.as_of) return null;
   const p = etParts(r.as_of);
-  return plainDay(r.as_of) ?? (p ? (r.playbook === 'swing' ? p.day : `${p.day} ${p.clock}`) : null);
+  return plainDay(r.as_of) ?? (p ? (r.playbook !== 'day' ? p.day : `${p.day} ${p.clock}`) : null);
 }
 /** "Thursday 12-24" from a date. */
 export function cwDay(iso: string | null): string | null {

@@ -11,17 +11,21 @@ FOLD_ROWS_MAX = GC.TILE_LIMIT_DEFAULT         # derived (24): rows sent per fold
 
 GAJJALA, LUK, STOCKFESSOR = "gajjala", "luk", "stockfessor"
 MINERVINI, BNF, ANTONACCI, PATTERNS = "minervini", "bnf", "antonacci", "patterns"
+GROWTH, LONG_TERM = "growth", "long_term"
 BLOCKS = (("intraday", "Intraday", (GAJJALA, LUK, STOCKFESSOR)),
-          ("swing", "Swing", (MINERVINI, BNF, ANTONACCI, PATTERNS)))
+          ("swing", "Swing", (MINERVINI, BNF, ANTONACCI, PATTERNS)),
+          ("long_term", "Long Term", (GROWTH, LONG_TERM)))
 SOURCES = tuple(s for _k, _t, ss in BLOCKS for s in ss)
-STORED = (GAJJALA, LUK, STOCKFESSOR, PATTERNS)      # small Mongo reads, built first
+STORED = (GAJJALA, LUK, STOCKFESSOR, PATTERNS, GROWTH, LONG_TERM)      # stored reads, built first (research adapters memoized)
 HEAVY = (BNF, MINERVINI, ANTONACCI)                 # their tabs' own memos, warmed one after another in this order
 NAMES = {GAJJALA: "Gajjala", LUK: "Luk (shadow)", STOCKFESSOR: "Stock Fessor", MINERVINI: "Minervini (SEPA Short Term)",
-         BNF: "BNF 25-day dip", ANTONACCI: "Antonacci Top 10", PATTERNS: "Chart Patterns"}
-PLAYBOOK = {s: ("day" if k == "intraday" else "swing") for k, _t, ss in BLOCKS for s in ss}
+         BNF: "BNF 25-day dip", ANTONACCI: "Antonacci Top 10", PATTERNS: "Chart Patterns",
+         GROWTH: "🚀 Explosive Growth", LONG_TERM: "📅 Long Term"}
+PLAYBOOK = {s: ("day" if k == "intraday" else k) for k, _t, ss in BLOCKS for s in ss}
 TABS = {GAJJALA: "/chart-maps?tab=gajjala", LUK: "/chart-maps?tab=luk", STOCKFESSOR: "/chart-maps?tab=stockfessor",
         MINERVINI: "/sepa?view=short_term", BNF: "/chart-maps?tab=bnf_dip", ANTONACCI: "/sepa?view=antonacci",
-        PATTERNS: "/chart-maps?tab=patterns"}
+        PATTERNS: "/chart-maps?tab=patterns", GROWTH: "/chart-maps?tab=growth",
+        LONG_TERM: "/chart-maps?tab=long_term"}
 GG_WATCH_TO = "/chart-maps?tab=gajjala_watch&view=gg"
 SLOT_STATES = {GAJJALA: ("confirmed",), LUK: ("confirmed",), MINERVINI: ("armed",)}   # a source not named never holds a slot
 SLOT_SIDES = {LUK: ("long",)}                 # a source not named: long only as well (every other source is long)

@@ -62,6 +62,8 @@ def cross_mark(blocks) -> None:
     seen: dict = {}
     sources = [s for b in blocks for s in b["sources"]]
     for s in sources:
+        if s.get("playbook") == "long_term":  # research membership is not another setup
+            continue
         for c in (c for c in s["cards"] if c["fold"] is None):
             seen.setdefault(c["symbol"], []).append({"source": s["key"], "name": s["name"], "side": c["side"]})
     for s in sources:

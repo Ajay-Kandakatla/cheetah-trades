@@ -418,3 +418,36 @@ describe('two taps in the same instant (2026-12-26 R4)', () => {
     expect(kept.has('cw.open')).toBe(false);
   });
 });
+
+describe('Long Term research subview', () => {
+  it('keeps Intraday default, opens third tab with keyboard, limits cards and links to the original board', async () => {
+    body = raw((r) => {
+      const sample = S(r, 'minervini');
+      const source = (key: string, name: string, path: string) => ({
+        ...sample, key, name, playbook: 'long_term', top: { can_hold: false, reason: 'list only' },
+        tab: { label: 'Open its tab', to: path }, status: 'last_session', status_text: 'Weekly lists',
+        cards: sample.cards.map((c: Any, i: number) => ({
+          ...c, setup_key: key+i, symbol: key === 'growth' ? 'G'+i : 'L'+i,
+          state: 'watching', state_label: 'Weekly watch', playbook: 'long_term',
+          is_top: false, chart: { kind: 'link', url: '/sepa/'+(key === 'growth' ? 'G'+i : 'L'+i), frame: '1W', frame_label: 'Weekly context' },
+        })), list_total: 6,
+      });
+      r.blocks.push({ key: 'long_term', title: 'Long Term', sources: [
+        source('growth', 'Explosive Growth', '/chart-maps?tab=growth'),
+        source('long_term', 'Long Term', '/chart-maps?tab=long_term'),
+      ] });
+    });
+    await open();
+    expect(tab('intraday').getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(tab('intraday'), { key: 'End' });
+    expect(where).toBe('?tab=gajjala_watch&cw=long_term');
+    expect(document.activeElement).toBe(tab('long_term'));
+    if (!isOpen('growth')) tap('growth');
+    if (!isOpen('long_term')) tap('long_term');
+    const growth = screen.getByTestId('cw-source-growth');
+    expect(within(growth).getAllByTestId(/^cw-card-growth-/)).toHaveLength(5);
+    expect(within(growth).getByText('Open its tab').getAttribute('href')).toBe('/chart-maps?tab=growth');
+    expect(screen.queryByTestId('cw-pick-growth')).toBeNull();
+    expect(within(screen.getByTestId('cw-source-long_term')).getAllByTestId(/^cw-card-long_term-/)).toHaveLength(5);
+  });
+});

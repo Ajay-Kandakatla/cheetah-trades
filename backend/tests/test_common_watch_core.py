@@ -281,7 +281,7 @@ def test_NEGATIVE_no_rows_no_history(h):
     assert FO.history(SC.judged(status="last_session", history=h)) is None
 
 
-def test_constants_cover_the_seven_sources():
-    assert len(CC.SOURCES) == 7 and set(CC.STORED) | set(CC.HEAVY) == set(CC.SOURCES)
+def test_constants_cover_the_nine_sources():
+    assert len(CC.SOURCES) == 9 and set(CC.STORED) | set(CC.HEAVY) == set(CC.SOURCES)
     assert set(CC.NAMES) == set(CC.TABS) == set(CC.PLAYBOOK) == set(CC.SOURCES)
-    assert [t for _k, t, _s in CC.BLOCKS] == ["Intraday", "Swing"] and CC.CARDS_MAX == 5
+    assert [t for _k, t, _s in CC.BLOCKS] == ["Intraday", "Swing", "Long Term"] and CC.CARDS_MAX == 5
