@@ -1353,6 +1353,14 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // The /sepa switch always draws its three buttons (Ajay 2026-12-28, verbatim in the label). FE only: SepaViewGate in
+  // components/SepaShortTerm.tsx, SEPA_VIEWS in lib/sepaShortTerm.ts. ANTONACCI_ON is unchanged. Docs docs/sepa/antonacci_tab.md.
+  {
+    id: 'sepa-views-always-visible-2026-12-28',
+    label: "📐 SEPA always shows its three views: Strict 8/8, SEPA Short Term and Antonacci. You said: “I wanna see SEPA and Anatoci by default” and “also Minervinis short term”. Strict still opens first. If a view is switched off, still loading or did not load, it says so when you tap it; it is no longer hidden. No list, rule or alert changed.",
+    addedAt: '2026-12-28',
+    route: '/sepa',
+  },
   // 🔬 Research Watch List (Dot, for Ajay, 2026-12-28; quoted in the label as Dot wrote it). Spec research-watch rev 2 §4. BE
   // research_watch/ (store.py, the only module that writes: saving is off through WRITES_ON; read.py, qualify.py, tab.py,
   // brief.py = Dot's reader, not connected), GET /chart-maps/research-watch + POST …/edit, owner only. FE

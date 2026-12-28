@@ -19,6 +19,8 @@ with starlette's own path compiler, so a later catch-all such as `/sepa/{symbol}
 **The /sepa switch** (`frontend/src/components/SepaShortTerm.tsx` `SepaViewGate` / `SepaViewSwitch`,
 `frontend/src/lib/sepaShortTerm.ts` `sepaViewOf`, `sepaViews`, `antonacciServedOn`):
 
+Replaced 2026-12-28 (last section): the three buttons are always drawn. The table and notes below are the first version.
+
 | Server answers GET /sepa/antonacci | Switch | `/sepa?view=antonacci` |
 |---|---|---|
 | `{"state":"off"}` (the shipped value) | Strict 8/8 \| SEPA Short Term: today's DOM, byte-equal to the pre-edit golden | the strict page, as before |
@@ -299,3 +301,25 @@ sorted by ticker.
 
 Tests: `backend/tests/test_antonacci_top_watch_2026_12_25.py`, `backend/tests/test_top10_stage2_2026_12_25.py`,
 `frontend/src/components/AntonacciTop10.test.tsx`, `frontend/src/components/AntonacciTab.top10_2026_12_25.test.tsx`.
+
+## 2026-12-28: the switch always shows its three views
+
+Ajay: "I noticed Anatoccie tab gets hidden by default ... can you remove that logic I wanna see SEPA and Anatoci by
+default" and "also Minervinis short term."
+
+`/sepa` always draws Strict 8/8 | SEPA Short Term | Antonacci. Strict is the default. `?view=` only picks the content; an
+unknown value is Strict. The switch no longer asks the server anything (`useAntonacciServed`, `antonacciServedOn` and
+`sepaViews` are gone; `SEPA_VIEWS` is the fixed list). Each view reads its own route once it is picked and says its own state:
+
+| The picked view's read | Antonacci | SEPA Short Term |
+|---|---|---|
+| not answered yet | "Loading…" | "Loading…", then the "Building the list" line while the server builds |
+| failed, non-2xx or unreadable | the error, with "Try again" | the error, with "Try again" |
+| `{"state":"off"}` | "Antonacci is switched off on the server." | has no off switch |
+| ready | the board | the list |
+
+Picking a view never falls back to the strict page. `ANTONACCI_ON`, the routes and what they serve are unchanged. With it
+off, opening the tab makes one read, which answers off, and nothing after it.
+
+Tests: `frontend/src/components/SepaViews_2026_12_28.test.tsx`,
+`frontend/src/components/SepaShortTerm.antonacci_switch_2026_12_25.test.tsx`.

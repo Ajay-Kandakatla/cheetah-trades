@@ -1,7 +1,8 @@
 /* 📐 SEPA Short Term — the research view beside the strict 8/8 list (spec sepa_short_term v2.1 §1–§3, §7 WP-5).
  *
- * `SepaViewGate` is the switch at the top of /sepa: Strict 8/8 | SEPA Short Term (`/sepa?view=short_term`). The strict
- * view is the default and is rendered untouched when the switch is unused; this view never mounts with it.
+ * `SepaViewGate` is the switch at the top of /sepa: Strict 8/8 | SEPA Short Term (`/sepa?view=short_term`) | Antonacci
+ * (`/sepa?view=antonacci`), always all three [his ask 2026-12-28]. The strict view is the default and is rendered
+ * untouched when the switch is unused; this view never mounts with it.
  *
  * `SepaShortTerm` draws what GET /sepa/short-term serves:
  *  - Sections 1–3 [his ask 2026-12-25, "hoping the list is more tighter"; Common Watch spec §1.10]: Buy-ready and
@@ -21,7 +22,7 @@
  *    2026-12-24: "for short term tab can you add SEPA detail navigation for the tickers please"]. Only the symbol
  *    links; the rule title, state badge and tags do not.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { NewBadge } from './NewBadge';
 import { SstRulesPanel } from './SstRulesPanel';
@@ -29,11 +30,9 @@ import { BrokenTrendSection, SstSymbolLink } from './BrokenTrendSection';
 import { SstChartToggle, SstRuleChartPanel } from './SstChartToggle';
 import { useSepaShortTerm, useSstRules } from '../hooks/useSepaShortTerm';
 import { AntonacciTab } from './AntonacciTab';
-import { API } from '../lib/apiBase';
-import { ANTONACCI_PATH } from '../lib/antonacci';
 import {
   LOAD_ERROR_WORDS, LOOKS_AT_WORDS, NO_SETUP_YET, NO_SWITCH_WORDS, PRIOR_NOTE, READY_LINE, SETUP_ROW_WORD, SST_FEATURE_ID,
-  ANT_VIEW, SST_VIEW, SST_VIEW_PARAM, STATE_WORDS, SWITCH_IDS, VIEW_WORDS, WARMING_WORDS, antonacciServedOn, sepaViews,
+  ANT_VIEW, SEPA_VIEWS, SST_VIEW, SST_VIEW_PARAM, STATE_WORDS, SWITCH_IDS, VIEW_WORDS, WARMING_WORDS,
   anchorId, buyLimits, factLines, isPoolSection, loadSwitches, movedLine, priorLines, priorSummary, rowLines, ruleTitle, saveSwitches,
   NEEDS_DEAL_CHECK_LINE, NEEDS_DEAL_CHECK_TITLE, sepaViewOf, setupLinks, switchLabel,
   ELIGIBLE, FOLDED_TITLE, FOLD_WORDS, MARKET_LINE, MARKET_TITLE, headlineCounts, headlineText, money, plainPct,
@@ -43,7 +42,7 @@ import {
 
 
 // ── the switch at the top of /sepa ────────────────────────────────────────────────────────────────────────────
-export function SepaViewSwitch({ view, onChange, views = sepaViews(false) }: { view: SepaView; onChange: (v: SepaView) => void; views?: SepaView[] }) {
+export function SepaViewSwitch({ view, onChange }: { view: SepaView; onChange: (v: SepaView) => void }) {
   const btn = (v: SepaView) => (
     <button key={v} type="button" aria-pressed={view === v} data-testid={`sepa-view-${v}`} onClick={() => { if (view !== v) onChange(v); }}
             style={{ padding: '4px 12px', fontSize: '0.78rem', border: 'none', cursor: view === v ? 'default' : 'pointer',
@@ -56,35 +55,19 @@ export function SepaViewSwitch({ view, onChange, views = sepaViews(false) }: { v
     <div className="sepa-view-switch" role="group" aria-label="SEPA view"
          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', margin: '0.4rem 0' }}>
       <div style={{ display: 'inline-flex', border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 8, overflow: 'hidden' }}>
-        {views.map(btn)}
+        {SEPA_VIEWS.map(btn)}
       </div>
       <NewBadge id={SST_FEATURE_ID} label="SEPA Short Term — research view beside the strict 8/8 list" />
     </div>
   );
 }
 
-/** Is the Antonacci switch on? One read of GET /sepa/antonacci; on only when the server answers a state other than
- *  "off" (`antonacciServedOn`). Until it answers, and on any failure, it is off: today's two buttons. */
-export function useAntonacciServed(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const ctl = new AbortController();
-    let alive = true;
-    fetch(`${API}${ANTONACCI_PATH}`, { signal: ctl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw: unknown) => { if (alive) setOn(antonacciServedOn(raw)); })
-      .catch(() => { if (alive) setOn(false); });
-    return () => { alive = false; ctl.abort(); };
-  }, []);
-  return on;
-}
-
-/** Renders the switch, then the strict page (default, untouched), this view, or the Antonacci tab (only while the
- *  server says it is on; `/sepa?view=antonacci` with the switch off is the strict default, as before). */
+/** Renders the switch, then the picked view: the strict page (default, untouched), SEPA Short Term or Antonacci. The
+ *  switch asks the server nothing: each view reads its own route when it is picked and says there when it is off,
+ *  loading or failed. */
 export function SepaViewGate({ strict }: { strict: ReactNode }) {
   const [sp, setSp] = useSearchParams();
-  const antOn = useAntonacciServed();
-  const view = sepaViewOf(sp.get(SST_VIEW_PARAM), antOn);
+  const view = sepaViewOf(sp.get(SST_VIEW_PARAM));
   const onChange = (v: SepaView) => {
     const next = new URLSearchParams(sp);
     if (v === 'short_term') next.set(SST_VIEW_PARAM, SST_VIEW);
@@ -94,7 +77,7 @@ export function SepaViewGate({ strict }: { strict: ReactNode }) {
   };
   return (
     <>
-      <SepaViewSwitch view={view} onChange={onChange} views={sepaViews(antOn)} />
+      <SepaViewSwitch view={view} onChange={onChange} />
       {view === 'short_term' ? <div className="sepa-page"><SepaShortTerm /></div>
         : view === 'antonacci' ? <div className="sepa-page"><AntonacciTab /></div> : strict}
     </>

@@ -21,28 +21,19 @@ export const SST_VIEW = 'short_term';
 export const SST_FILTERS_KEY = 'sepa_short_term_filters_v1';
 export const SST_FEATURE_ID = 'sepa-short-term-2026-12-24';
 
-/** `/sepa?view=antonacci` — the third view (spec antonacci 2026-12-24 §3, WP-K). It exists only while the server says the
- *  Antonacci switch is on (GET /sepa/antonacci answers anything but `{"state":"off"}`); off, the value is the strict
- *  default and the switch keeps today's two buttons. */
+/** `/sepa?view=antonacci` — the third view. */
 export const ANT_VIEW = 'antonacci';
 
 export type SepaView = 'strict' | 'short_term' | 'antonacci';
-export function sepaViewOf(v: string | null | undefined, antonacciOn = false): SepaView {
+/** The controls of the switch, in order: always all three [his ask 2026-12-28: "I wanna see SEPA and Anatoci by
+ *  default" · "also Minervinis short term"]. No served answer, query value or stored key hides one; a view that is off,
+ *  loading or failed says so inside itself. */
+export const SEPA_VIEWS: readonly SepaView[] = ['strict', 'short_term', 'antonacci'];
+/** `?view=` picks the content only; anything that is not a view's own value is the strict default. */
+export function sepaViewOf(v: string | null | undefined): SepaView {
   if (v === SST_VIEW) return 'short_term';
-  if (v === ANT_VIEW && antonacciOn) return 'antonacci';
+  if (v === ANT_VIEW) return 'antonacci';
   return 'strict';
-}
-/** The buttons of the switch, in order. Off = today's two, exactly. */
-export function sepaViews(antonacciOn = false): SepaView[] {
-  return antonacciOn ? ['strict', 'short_term', 'antonacci'] : ['strict', 'short_term'];
-}
-/** The served answer of GET /sepa/antonacci read as the switch: on only for an object whose `state` is a string other
- *  than "off" (a served build error is still "on": the tab shows that error). Anything else (a failed read, a non-2xx,
- *  a non-object, no state) is OFF, so a broken read keeps today's page. */
-export function antonacciServedOn(raw: unknown): boolean {
-  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return false;
-  const st = (raw as Record<string, unknown>).state;
-  return typeof st === 'string' && st !== '' && st !== 'off';
 }
 
 // ── screen words (chrome, not rules) ───────────────────────────────────────────────────────────────────────────
