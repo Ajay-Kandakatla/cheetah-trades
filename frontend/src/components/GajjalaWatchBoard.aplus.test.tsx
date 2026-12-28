@@ -12,6 +12,7 @@ import autoFixture from './__fixtures__/gajjala_watch_board_auto_2026_11_17.json
 import oldFixture from './__fixtures__/gajjala_watch_board_2026_11_15.json';
 vi.mock('../lib/eventBus', () => ({ subscribe: () => () => {} }));
 import GajjalaWatchBoard from './GajjalaWatchBoard';
+import { showCardTitle } from '../lib/cardLinks';
 import { GGW_LIVE_PATH, GGW_PHONE_MQ, parseGgw, parseRowAplus, type GgwBoard } from '../lib/gajjalaWatch';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -110,23 +111,27 @@ describe('🎯 the board', { timeout: 20000 }, () => {
       return b;
     } });
     expect(c.querySelectorAll('[data-testid="ggw-aplus"]')).toHaveLength(0);
-    expect(screen.getByTestId(`ggw-pager-${HIS}`).textContent).toBe(HIS);
-    expect(screen.getByTestId(`ggw-pager-${BOT}`).textContent).toBe(`🤖 ${BOT}`);
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the chip's words are the link beside the toggle.
+    expect(screen.getByTestId(`ggw-ptk-${HIS}`).textContent).toBe(HIS);
+    expect(screen.getByTestId(`ggw-ptk-${BOT}`).textContent).toBe(`🤖 ${BOT}`);
   });
   it('pager: the served 🎯 prefix + the --aplus class only on tagged names (before the 🤖 tag on an auto name)', async () => {
     await mount();
     const his = screen.getByTestId(`ggw-pager-${HIS}`);
-    expect(his.textContent).toBe(`🎯 ${HIS}`);
+    expect(screen.getByTestId(`ggw-ptk-${HIS}`).textContent).toBe(`🎯 ${HIS}`);
     expect(his.classList.contains('ggw-pager-sym--aplus')).toBe(true);
     expect(his.getAttribute('title')).toBe('SERVED-TITLE 10:35');
     const bot = screen.getByTestId(`ggw-pager-${BOT}`);
-    expect(bot.textContent).toBe(`🎯 🤖 ${BOT}`);
+    expect(screen.getByTestId(`ggw-ptk-${BOT}`).textContent).toBe(`🎯 🤖 ${BOT}`);
     expect(bot.classList.contains('ggw-pager-sym--aplus')).toBe(true);
     for (const s of [...MANUAL, ...AUTO].filter((x) => x !== HIS && x !== BOT)) {
       const b = screen.getByTestId(`ggw-pager-${s}`);
-      expect(b.textContent!.startsWith('🎯')).toBe(false);
+      const name = screen.getByTestId(`ggw-ptk-${s}`);
+      expect(name.textContent).toContain(s);
+      expect(name.textContent!.startsWith('🎯')).toBe(false);
+      expect(name.hasAttribute('title')).toBe(false);
       expect(b.classList.contains('ggw-pager-sym--aplus')).toBe(false);
-      expect(b.hasAttribute('title')).toBe(false);
+      expect(b.getAttribute('title')).toBe(showCardTitle(s));      // the control names itself, never an A+ title
     }
   });
   it('phone 430 px: the chip still renders as a wrapping .ggw-chip', async () => {

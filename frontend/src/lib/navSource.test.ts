@@ -7,6 +7,8 @@
  * detail page's own tab switch replaces the history entry and drops it.
  */
 import { describe, expect, it } from 'vitest';
+import { WATCH_LIST_LABEL } from './cardLinks';
+import { CW_HOME, CW_TITLE, CW_VIEW_GG, CW_VIEW_PARAM } from './commonWatch';
 import { NAV_SOURCES, resolveBack, withSource } from './navSource';
 
 describe('withSource', () => {
@@ -160,6 +162,25 @@ describe('from_q — the back target keeps the source page STATE (2026-08-25)', 
     expect(back).toEqual({ path: '/chart-maps?tab=gabbar', label: 'Chart Maps' });
   });
 
+  /* 2026-12-28: a ticker opened in a new tab from the Watch List said "Back to Chart Maps". */
+  it.each(['tab=gajjala_watch', 'tab=gajjala_watch&cw=swing', 'tab=gajjala_watch&focus=BBBB'])('%s is named Watch List', (q) => {
+    expect(resolveBack(null, 'chart-maps', q)).toEqual({ path: `/chart-maps?${q}`, label: WATCH_LIST_LABEL });
+  });
+  it('the tab, the view and the word are the Watch List\'s own', () => {
+    expect(resolveBack(null, 'chart-maps', CW_HOME.split('?')[1])).toEqual({ path: CW_HOME, label: 'Watch List' });
+    expect(CW_TITLE).toContain(WATCH_LIST_LABEL);
+    expect(resolveBack(null, 'chart-maps', `tab=gajjala_watch&${CW_VIEW_PARAM}=${CW_VIEW_GG}`)!.label).toBe('Chart Maps');
+  });
+  it.each(['tab=gajjala', 'tab=gajjala_aplus', 'tab=luk', 'tab=gajjala_watchx', 'tab=GAJJALA_WATCH', 'cw=swing', 'x=gajjala_watch'])(
+    'NEGATIVE: %s keeps the name Chart Maps', (q) => {
+      expect(resolveBack(null, 'chart-maps', q)!.label).toBe('Chart Maps');
+    });
+  it('NEGATIVE: another page that carries the same tab keeps its own name, and router state still wins', () => {
+    expect(resolveBack(null, 'alerts', 'tab=gajjala_watch')!.label).toBe('Alerts');
+    expect(resolveBack({ from: '/x', label: 'X' }, 'chart-maps', 'tab=gajjala_watch')).toEqual({ path: '/x', label: 'X' });
+    expect(resolveBack(null, 'junk', 'tab=gajjala_watch')).toBeNull();
+  });
+
   it('resolveBack without from_q behaves exactly as before', () => {
     expect(resolveBack(null, 'chart-maps', null)).toEqual(NAV_SOURCES['chart-maps']);
   });
@@ -175,5 +196,32 @@ describe('from_q — the back target keeps the source page STATE (2026-08-25)', 
     const back = resolveBack({ from: '/chart-maps?tab=deep_demand', label: 'Chart Maps' },
                              'supply-demand', 'other=1');
     expect(back!.path).toBe('/chart-maps?tab=deep_demand');
+  });
+});
+
+// ── the two /sepa views (2026-12-26, ticker links spec §3.2) ────────────────
+import { sourceKeyAt } from './navSource';
+import { ANT_VIEW, SST_VIEW, VIEW_WORDS } from './sepaShortTerm';
+
+describe('sourceKeyAt: SEPA Short Term and Antonacci are a source only on their own view', () => {
+  it('the values and the words are the page\'s own', () => {
+    expect(NAV_SOURCES['sepa-short-term']).toEqual({ path: '/sepa', label: VIEW_WORDS.short_term, view: SST_VIEW });
+    expect(NAV_SOURCES['sepa-antonacci']).toEqual({ path: '/sepa', label: VIEW_WORDS.antonacci, view: ANT_VIEW });
+  });
+  it.each([
+    ['/sepa', '?view=short_term', 'sepa-short-term'], ['/sepa', '?view=antonacci&x=1', 'sepa-antonacci'],
+    ['/chart-maps', '?tab=gajjala_watch&view=gg', 'chart-maps'], ['/chart-maps', '?view=antonacci', 'chart-maps'],
+  ])('%s%s is %s', (p, q, key) => { expect(sourceKeyAt(p, q)).toBe(key); });
+  it.each([
+    ['/sepa', ''], ['/sepa', '?view=strict'], ['/sepa', '?view='], ['/sepa', '?view=junk'], ['/sepa/NVDA', '?view=short_term'],
+    ['/sepa/NVDA', ''], ['/portfolio', '?view=short_term'], ['', ''], [null, null],
+  ])('NEGATIVE: %s%s is no source', (p, q) => { expect(sourceKeyAt(p, q)).toBeNull(); });
+  it('NEGATIVE: sourceKeyFor never claims /sepa or a ticker page', () => {
+    for (const p of ['/sepa', '/sepa/NVDA', '/sepa/']) expect(sourceKeyFor(p)).toBeNull();
+  });
+  it.each([['short_term', 'SEPA Short Term'], ['antonacci', 'Antonacci']])('a fresh tab with only the address comes back to view=%s', (view, label) => {
+    const key = sourceKeyAt('/sepa', `?view=${view}`)!;
+    const q = new URL(withSource('/sepa/NVDA', key, `?view=${view}`), 'http://x').searchParams;
+    expect(resolveBack(null, q.get('from'), q.get('from_q'))).toEqual({ path: `/sepa?view=${view}`, label });
   });
 });

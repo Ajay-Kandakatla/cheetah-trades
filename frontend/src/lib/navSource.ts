@@ -16,7 +16,10 @@
  * and the query param is the durable fallback.
  */
 
-export type NavSource = { path: string; label: string };
+import { WATCH_LIST_LABEL } from './cardLinks';
+
+/** `view` = the entry is one `?view=` of a page that is not a source by itself (see `sourceKeyAt`). */
+export type NavSource = { path: string; label: string; view?: string };
 
 /** Pages that link INTO a SEPA detail view and want to be returned to.
  *  Keyed by a short slug so the URL stays readable and cannot be used to
@@ -41,6 +44,21 @@ export const NAV_SOURCES: Record<string, NavSource> = {
   // without a key of its own the back button hard-falls to /sepa, the same bug
   // this module was built for.
   notifications: { path: '/notifications', label: 'Notifications' },
+  // 2026-12-26: the two views of /sepa that link tickers. Never a plain '/sepa'
+  // entry: the prefix match below would claim every '/sepa/NVDA' page with it.
+  // The way back is rebuilt from `from_q`, which carries `view=`. The values and
+  // the words are lib/sepaShortTerm's; navSource.test.ts pins them equal.
+  'sepa-short-term': { path: '/sepa', label: 'SEPA Short Term', view: 'short_term' },
+  'sepa-antonacci': { path: '/sepa', label: 'Antonacci', view: 'antonacci' },
+};
+
+/** The Watch List is one tab of Chart Maps with its own name (2026-12-28). A new tab knows only the address, so the name is
+ *  read from the tab it carries. `view=gg` is the old board behind the same tab and keeps the page's name. The values and the
+ *  word are lib/commonWatch's and lib/cardLinks'; navSource.test.ts pins them equal. */
+const backLabel = (key: string, carried: string): string => {
+  const q = new URLSearchParams(carried);
+  const watchList = key === 'chart-maps' && q.get('tab') === 'gajjala_watch' && q.get('view') !== 'gg';
+  return watchList ? WATCH_LIST_LABEL : NAV_SOURCES[key].label;
 };
 
 /** The registry, read backwards: which source key does a pathname belong to?
@@ -60,13 +78,23 @@ export function sourceKeyFor(pathname: string | null | undefined): string | null
   let best: string | null = null;
   let bestLen = 0;
   for (const [key, src] of Object.entries(NAV_SOURCES)) {
-    if (src.path.length <= bestLen) continue;
+    if (src.view || src.path.length <= bestLen) continue;
     if (p === src.path || p.startsWith(src.path + '/')) {
       best = key;
       bestLen = src.path.length;
     }
   }
   return best;
+}
+
+/** `sourceKeyFor`, plus the pages that are a source only on one `?view=` (2026-12-26). Exact path there, so neither the
+ *  strict /sepa list nor a /sepa/NVDA page is ever a source. */
+export function sourceKeyAt(pathname: string | null | undefined, search: string | null | undefined): string | null {
+  const whole = sourceKeyFor(pathname);
+  if (whole) return whole;
+  const view = new URLSearchParams(search || '').get('view');
+  if (!view) return null;
+  return Object.keys(NAV_SOURCES).find((k) => NAV_SOURCES[k].path === pathname && NAV_SOURCES[k].view === view) ?? null;
 }
 
 /** The source page's own query, filtered so it can be trusted on the way
@@ -113,7 +141,7 @@ export function resolveBack(
   if (fromParam && NAV_SOURCES[fromParam]) {
     const src = NAV_SOURCES[fromParam];
     const carry = sanitizeSourceQuery(fromQuery);
-    return carry ? { path: `${src.path}?${carry}`, label: src.label } : src;
+    return carry ? { path: `${src.path}?${carry}`, label: backLabel(fromParam, carry) } : src;
   }
   return null;
 }

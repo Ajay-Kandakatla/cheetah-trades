@@ -29,7 +29,7 @@
  * 2026-11-26 (spec floatguard §3.9) — Ajay: "Also the Float share count issue and SI discrepancy happened too many times
  * need to do something about it". The served 🧮 float source audit (GgSiAuditSection) is mounted right after the 🏁, on the
  * SAME digit-free line (the next line stays the rule fold) — inside the sub's closed ⓘ fold; GgHighSiState is unchanged. */
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref, type GgHighSiBlock } from '../lib/gajjala';
 import { GgSsrNewSection } from './GgSsrNew';
 import { GgSiTrackSection } from './GgSiTrack';
@@ -109,7 +109,7 @@ export function GgHighSiPanel({ block }: { block: GgHighSiBlock | null | undefin
         const words = servedText(c.text) ? c.text : c.state_label;
         return (
           <p key={`${key}-${i}`} className="gg-dv-line gg-dv-chartless" data-testid={`gg-hs-chartless-${key}`}>
-            {href ? <Link to={href}>{words}</Link> : words}
+            {href ? <ServedLink href={href}>{words}</ServedLink> : words}
           </p>
         );
       })}

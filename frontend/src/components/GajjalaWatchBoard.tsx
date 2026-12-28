@@ -226,6 +226,7 @@ import { GgwPbCtx, useGgwPbLines } from '../hooks/useGgwPbLines';   // 📍 2026
 /* 🏷️ 2026-11-18 (spec wtags §3.5): the tags row's board-level read — ONE request for the names carded on today's 🚩 board. */
 import { useGgwTags } from './GajjalaWatchTags';
 import { GgHardToBorrowFault } from './GgHardToBorrow';
+import { SymbolText } from './SymbolLink';
 /* 2026-11-18 (cardview WP-A): the per-screen pick, the pager and the fitted-row hook live in GajjalaWatchLayout.tsx (a
  * pure move) so the 🚩 / 🧪 card grid draws the SAME controls. */
 import { GgwLayoutPick, GgwPager, useGgwFitRows } from './GajjalaWatchLayout';
@@ -1055,7 +1056,7 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
           <details className="ggw-auto-removed" data-testid="ggw-auto-removed">
             <summary>{p.auto.removed_title ?? '🤖'}</summary>
             {p.auto.removed.map((r, i) => (
-              <p key={`${r.symbol}-${r.at_et}-${i}`} className="ggw-line" data-testid="ggw-auto-removed-line">{r.text_full}</p>
+              <p key={`${r.symbol}-${r.at_et}-${i}`} className="ggw-line" data-testid="ggw-auto-removed-line"><SymbolText symbol={r.symbol} text={r.text_full} /></p>
             ))}
           </details>
         ) : null}

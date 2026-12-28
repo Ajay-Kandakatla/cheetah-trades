@@ -253,7 +253,7 @@ describe('🖥 desktop: no headers, the pager carries the labels', { timeout: 20
       expect(q(c, `ggw-pager-${s}`)!.getAttribute('aria-pressed'), s).toBe('true');
     }
     expect(c.querySelectorAll('.ggw-grid > .ggw-tile[hidden]')).toHaveLength(0);
-    expect(q(c, 'ggw-pager-AU1')!.textContent).toBe('AU1');
+    expect(q(c, 'ggw-ptk-AU1')!.textContent).toBe('AU1');   // MOVED 2026-12-26: the chip's words are on its SEPA link
   });
 });
 

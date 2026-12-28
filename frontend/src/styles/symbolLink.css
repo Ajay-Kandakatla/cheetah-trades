@@ -1,0 +1,26 @@
+/* The ticker as a link (2026-12-26, ticker links spec §3.4): it looks like the symbol it is, with an underline only on
+ * hover and on keyboard focus. Two classes, so it beats `a.tk-link` in styles.css. */
+a.tk-link.sym-link { color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; }
+a.tk-link.sym-link:hover, a.tk-link.sym-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+a.tk-link.sym-link:focus-visible, .sym-go:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+
+/* The small control beside it. The word is drawn here, so a row's own text does not change. */
+.sym-go {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; margin: 0; padding: 0 0.3rem; background: none;
+  border: 1px solid var(--rule); border-radius: 5px; color: var(--ink-subtle); font: inherit; font-size: 0.68rem; font-weight: 400;
+  line-height: 1.5; text-decoration: none; cursor: pointer;
+}
+.sym-go::after { content: attr(data-word); font-size: 0.68rem; }
+.sym-go:hover, .sym-go[aria-pressed="true"], .sym-go[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-subtle); }
+
+/* styles.css makes every button 14px on a phone. These names were buttons before 2026-12-26: they keep that size. */
+@media (max-width: 720px) {
+  .ggw-pager-item .ggw-ptk, .gg-pot-line > .gg-pot-kind, .ggr-line > span.ggr-mini-wrap, .ggw-rr-row > .ggw-rr-sym { font-size: 14px; }
+}
+@media (max-width: 640px) {
+  a.tk-link.sym-link--tap { display: inline-flex; align-items: center; min-height: 40px; }
+  /* 2026-12-28: as wide as it is tall, on the Watch List only. On the other tabs a ticker can open a sentence (Antonacci, BNF),
+   * and a wider link would push the words after it. */
+  .cw-board a.tk-link.sym-link--tap { min-width: 40px; }
+  .sym-go { min-width: 40px; min-height: 40px; }
+}

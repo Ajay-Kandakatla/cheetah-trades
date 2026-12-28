@@ -43,7 +43,9 @@ describe('the list', () => {
     expect(sec.textContent).toContain('Trending funds (4)');
     expect(screen.getByTestId('ant-funds-only').textContent).toBe('Funds only. No card uses this list.');
     expect(within(sec).getAllByTestId(/^ant-fund-group-/).map((x) => x.getAttribute('data-testid'))).toEqual(['ant-fund-group-cyber', 'ant-fund-group-biotech']);
-    expect(screen.getByTestId('ant-fund-toggle-BUG').textContent).toBe(
+    // 2026-12-26: the ticker is a link of its own, so the full line is the row's; the button keeps the arrow and the theme.
+    expect(screen.getByTestId('ant-fund-toggle-BUG').textContent).toBe('▸ Cybersecurity');
+    expect(screen.getByTestId('ant-fund-line-BUG').textContent).toBe(
       '▸ Cybersecurity · BUG · narrow · in trend since 2026-11-30 · 12-1 +51.0% vs SPY +4.5% · stop 48.79 (20.5% away) · holdings not verified');
     expect(screen.queryByTestId('ant-fund-HACK')).toBeNull();
     expect(screen.queryByTestId('ant-fund-more-biotech')).toBeNull();

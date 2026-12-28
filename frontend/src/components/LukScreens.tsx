@@ -4,7 +4,8 @@
  * served cells, then every criterion ✓ / ✗ / · with its served value and need — a "cap unknown — not filtered" row is
  * KEPT, its criterion unjudged), then the served "not screened yet" and "his considerations — not applied" lines and
  * the served honesty line. The FE sorts nothing, filters nothing and types no word or number. */
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
+import { ggHref } from '../lib/gajjala';
 import { lukMark, lukScreenCols, lukText, type LukScreen } from '../lib/luk';
 
 function cell(v: unknown): string {
@@ -34,8 +35,8 @@ export function LukScreens({ screen }: { screen?: LukScreen | null }) {
                 <tr key={r.symbol} data-testid={`luk-screen-row-${r.symbol}`}>
                   {cols.map((c) => (
                     <td key={c.key} data-col={c.key}>
-                      {c.key === 'symbol' && lukText(r.href)
-                        ? <Link to={r.href!} data-testid={`luk-screen-link-${r.symbol}`}>{r.symbol}</Link>
+                      {c.key === 'symbol' && ggHref(r.href)
+                        ? <ServedLink href={ggHref(r.href)!} data-testid={`luk-screen-link-${r.symbol}`}>{r.symbol}</ServedLink>
                         : cell(r[c.key])}
                     </td>
                   ))}

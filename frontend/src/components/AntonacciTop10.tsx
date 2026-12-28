@@ -20,6 +20,7 @@
  */
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { SstSymbolLink } from './BrokenTrendSection';
+import { SymbolText } from './SymbolLink';
 import { ANT_FIT, pctPts, px } from '../lib/antonacci';
 
 export type AntTopStatus = 'ready' | 'almost';
@@ -133,7 +134,7 @@ function Detail({ row, onOpen }: { row: AntTopRow; onOpen?: (symbol: string) => 
   const line = [words(row.setup), fund, words(row.deal_text), words(row.split_text)].filter(Boolean).join(' · ');
   return (
     <div data-testid={`ant-top10-open-${row.symbol}`} onClick={(e) => e.stopPropagation()} style={{ ...ANT_FIT, padding: '0.3rem 0', cursor: 'auto' }}>
-      {line && <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}>{line}</div>}
+      {line && <div style={{ ...ANT_FIT, fontSize: '0.72rem', opacity: 0.8 }}><SymbolText symbol={row.fund ?? ''} text={line} linkTestid={`ant-fund-link-${row.fund}`} /></div>}
       {onOpen?.(row.symbol)}
     </div>
   );

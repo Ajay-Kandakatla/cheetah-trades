@@ -1344,6 +1344,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🔗 Every ticker opens its SEPA page (Ajay 2026-12-26, verbatim in the label). FE only: components/SymbolLink.tsx over
+  // TickerLink, lib/tickerSymbol.ts, two ?view= sources in lib/navSource.ts. Pinned by scripts/contracts.mjs and
+  // pages/TickerLinksAllTabs_2026_12_26.test.tsx. Docs docs/common_watch/ticker_links_2026_12_26.md.
+  {
+    id: 'ticker-links-2026-12-26',
+    label: "🔗 Tap any ticker to open its SEPA page — you asked: “Whenever I see a ticker I need it to go to our details or ticker on SEPA please IN all these tabs.” On the Watch List, Gajjala, GG Watch, Luk, Stock Fessor, BNF, SEPA Short Term, Antonacci, Dual Momentum, Chart Patterns and High Beta. Back returns to the same tab and view, from a new browser tab too. What a tap on the name did before is the small “show card”, “card”, “chart” or “show” beside it. No chart, rule, list or alert changed. Not advice.",
+    addedAt: '2026-12-26',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 🏆 Big winners page (Ajay 2026-12-18, verbatim in the label). Spec winners rev 1 (scratchpad winners/spec.md §4
   // main-session). BE sepa/big_winners.py (point-in-time replay through stage.classify / is_candidate / dual_momentum),
   // big_winners_job.py (offline, nightly), big_winners_store.py, GET /sepa/big-winners; FE pages/BigWinners.tsx at

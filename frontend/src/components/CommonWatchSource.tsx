@@ -1,10 +1,13 @@
 /* 👀 Common Watch: one strategy's section (2026-12-26, common_watch build contract §6; expandable since layout L3). The header
  * is the button and always prints the status, the trade date of the data, when it was read, what was checked and the counts.
+ * Its top pick sits beside the button, open or closed, because the ticker is a link to its SEPA page.
  * The body is mounted only while it is open, so a closed strategy asks for no chart. "No qualified setup" is printed only for
  * a source that was really read: no data, still building, not running, stale or failed prints its own served words. */
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CommonWatchCard, CommonWatchRow } from './CommonWatchCard';
+import { SymbolLink } from './SymbolLink';
+import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import {
   CW_STATUS_WORDS, CW_WORDS, cwArrow, cwCardId, cwCounts, cwDay, cwPx, cwSlot, cwWasRead, cwWhen, type CwHistory, type CwSource,
   type CwView,
@@ -37,7 +40,7 @@ function History({ h, source }: { h: CwHistory; source: string }) {
           <ul className="cw-rows">
             {h.rows.map((r, i) => (
               <li key={`${r.symbol}-${i}`} className="cw-row cw-row-line cw-muted">
-                <b>{r.symbol}</b> <span role="img" aria-label={r.side}>{cwArrow(r.side)}</span>
+                <b><SymbolLink symbol={r.symbol} fromLabel={WATCH_LIST_LABEL} tap /></b> <span role="img" aria-label={r.side}>{cwArrow(r.side)}</span>
                 {r.setup_words ? <span>{r.setup_words}</span> : null}
                 <span>{r.label}</span>
                 <span className="mono">trigger {cwPx(r.trigger)} · stop {cwPx(r.stop)}</span>
@@ -112,10 +115,9 @@ export function CommonWatchSource({ s, view, focusId, open, onToggle }: {
       <header className="cw-source-top">
         <h3>
           <button type="button" className="cw-source-head" aria-expanded={open} aria-controls={`${id}-body`} aria-labelledby={`${id}-name`}
-                  aria-describedby={`${id}-facts`} data-testid={`cw-toggle-${s.key}`} onClick={onToggle}>
+                  aria-describedby={top ? `${id}-pick ${id}-facts` : `${id}-facts`} data-testid={`cw-toggle-${s.key}`} onClick={onToggle}>
             <span className="cw-source-name" id={`${id}-name`}><span aria-hidden>{open ? '▾' : '▸'} </span>{s.name}</span>
             <span className="cw-facts" id={`${id}-facts`}>
-              {top ? <span className="cw-state" data-state={top.state}>{CW_WORDS.topPick} {top.symbol}</span> : null}
               <span className="cw-status" data-status={s.status}>{said ?? word}</span>
               {!said && s.status_text ? <span className="cw-meta">{s.status_text}</span> : null}
               {counts ? <span className="cw-counts" data-testid={`cw-counts-${s.key}`}>{counts}</span> : null}
@@ -125,6 +127,11 @@ export function CommonWatchSource({ s, view, focusId, open, onToggle }: {
             </span>
           </button>
         </h3>
+        {top ? (
+          <span id={`${id}-pick`} className="cw-state cw-source-pick" data-state={top.state} data-testid={`cw-pick-${s.key}`}>
+            {CW_WORDS.topPick} <SymbolLink symbol={top.symbol} fromLabel={WATCH_LIST_LABEL} tap />
+          </span>
+        ) : null}
         {s.tab ? <Link className="cw-link" to={s.tab.to}>{s.tab.label}</Link> : null}
       </header>
       <div id={`${id}-body`} className="cw-body" hidden={!open}>{open ? <Body s={s} view={view} focusId={focusId} /> : null}</div>

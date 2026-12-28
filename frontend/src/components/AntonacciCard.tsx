@@ -17,9 +17,10 @@
  * only once the tab is open). The levels on it are the daily chart's own lines, copied and labelled so; the 5-minute
  * chart makes no signal, no level and no stop. No bars = the served plain sentence, never an empty chart.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PatternChart } from './PatternChart';
 import { SstSymbolLink } from './BrokenTrendSection';
+import { SymbolLink, SymbolText } from './SymbolLink';
 import { useAntTiming } from '../hooks/useAntonacci';
 import {
   ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_TIMING_MIN, ANT_TIMING_WORDS, ANT_WORDS, antChartTile, antLegend,
@@ -38,7 +39,7 @@ export function AntonacciChart({ chart, testid }: { chart: AntChart | null | und
   return (
     <figure data-testid={testid} data-role={chart.role} style={{ ...ANT_FIT, margin: '0.3rem 0 0' }}>
       <figcaption data-testid={`${testid}-header`} className="mono" style={{ ...ANT_FIT, fontSize: '0.72rem' }}>
-        <b>{chart.symbol}</b> · {chartHeaderLine(chart)}
+        <b><SymbolLink symbol={chart.symbol} tap /></b> · {chartHeaderLine(chart)}
       </figcaption>
       <div style={{ ...ANT_FIT, width: '100%' }}>
         <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false} />
@@ -83,7 +84,7 @@ export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: str
   return (
     <figure data-testid={id} data-frame="5m" style={{ ...ANT_FIT, margin: '0.3rem 0 0' }}>
       <figcaption data-testid={`${id}-header`} className="mono" style={{ ...ANT_FIT, fontSize: '0.72rem' }}>
-        <b>{symbol}</b> · 5-min · {r.session} from {r.from_et ?? '04:00'} ET · timing only
+        <b><SymbolLink symbol={symbol} tap /></b> · 5-min · {r.session} from {r.from_et ?? '04:00'} ET · timing only
       </figcaption>
       <div style={{ ...ANT_FIT, width: '100%' }}>
         <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false}
@@ -103,7 +104,7 @@ export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: str
   );
 }
 
-function Kv({ k, v }: { k: string; v: string }) {
+function Kv({ k, v }: { k: ReactNode; v: string }) {
   return <li style={ANT_FIT}><span style={{ opacity: 0.7 }}>{k}:</span> {v}</li>;
 }
 
@@ -119,7 +120,7 @@ function Drawer({ c }: { c: AntCard }) {
       <ul className="mono" style={{ ...ANT_FIT, margin: '0.25rem 0 0', paddingLeft: '1rem', fontSize: '0.72rem', maxHeight: '22rem', overflow: 'auto' }}>
         <Kv k="12-1 vs bill" v={`${pct(d.vs_bill?.stock)} vs ${pct(d.vs_bill?.bill)} (${d.vs_bill?.state ?? 'n/a'}, ${d.vs_bill?.basis ?? 'basis n/a'})`} />
         <Kv k="12-1 vs SPY" v={`${pct(d.vs_spy?.stock)} vs ${pct(d.vs_spy?.spy)} (${d.vs_spy?.state ?? 'n/a'})`} />
-        <Kv k={`12-1 vs ${c.etf ?? 'industry ETF'}`} v={`${pct(d.vs_industry?.diff)} (${d.vs_industry?.gate ?? 'shown only'})`} />
+        <Kv k={<>12-1 vs {c.etf ? <SymbolLink symbol={c.etf} /> : 'industry ETF'}</>} v={`${pct(d.vs_industry?.diff)} (${d.vs_industry?.gate ?? 'shown only'})`} />
         <Kv k="1 / 3 / 6 / 12 month" v={[ctx.return_1m, ctx.return_3m, ctx.return_6m, ctx.return_12m].map((x) => pct(x)).join(' / ')} />
         <Kv k="RS" v={d.rs != null ? String(d.rs) : 'n/a'} />
         {sb.loaded ? (
@@ -162,7 +163,7 @@ export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; 
         </div>
         {face.slice(1).map((l, i) => (
           <div key={i} data-line={i + 2} className={i === 1 ? 'mono' : undefined}
-               style={{ ...ANT_FIT, opacity: i === 4 ? 0.8 : 1, color: i === 3 && !card.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}>{l}</div>
+               style={{ ...ANT_FIT, opacity: i === 4 ? 0.8 : 1, color: i === 3 && !card.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}><SymbolText symbol={card.etf ?? ''} text={l} /></div>
         ))}
       </div>
       <div role="tablist" data-testid={`ant-tabs-${card.symbol}`} style={{ ...ANT_FIT, display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.3rem' }}>

@@ -10,22 +10,32 @@
  * - Each row has a "chart" toggle [refix 2026-12-25]: the SST-BT chart (35 ours / 50 / 150 / 200, his picks) loads
  *   only on the tap (`./SstChartToggle`). */
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { SstChartToggle, SstRuleChartPanel } from './SstChartToggle';
 import {
   BT_ANY, BT_EITHER, CHIP_NOTE, NO_SETUP_YET, SETUP_ROW_WORD, SST_DETAIL_BACK, STATE_WORDS, UNKNOWN_WORD,
   btAverages, btChips, btGroups, btPassedOptions, factLines, oursLine, setupLinks, sstDetailHref, sstDetailLabel,
   type SstReply, type SstRow, type SstRules, type SstSection,
 } from '../lib/sepaShortTerm';
+import { NAV_SOURCES, sourceKeyAt, withSource } from '../lib/navSource';
+import { isTickerSymbol } from '../lib/tickerSymbol';
 
 /** The ticker as a link to the SAME SEPA detail the strict 8/8 list opens (`/sepa/:symbol`, router state for the
  * "← Back to SEPA Short Term" button, as pages/Sepa.tsx passes `{ from, label }`). A real anchor: Tab focuses it,
  * Enter opens it, Cmd/Ctrl/middle-click opens a new tab. Only the symbol links; the rule, state and chips do not.
  * Shared by the pattern rows (SepaShortTerm.tsx) and the Broken Trend rows; lives here so neither file imports the
- * other in a loop. */
+ * other in a loop.
+ * 2026-12-26: the way back is the view the link is ON (it is used by Antonacci too, whose back button went to SEPA Short
+ * Term), and it rides in the URL as well, so a new tab comes back to the same view. A value that is not a ticker is
+ * printed, never linked. */
 export function SstSymbolLink({ symbol }: { symbol: string }) {
+  const { pathname, search } = useLocation();
+  if (!isTickerSymbol(symbol)) return <strong className="mono">{symbol}</strong>;
+  const key = sourceKeyAt(pathname, search);
+  const to = key ? withSource(sstDetailHref(symbol), key, search) : sstDetailHref(symbol);
+  const back = key ? { from: pathname + search, label: NAV_SOURCES[key].label } : SST_DETAIL_BACK;
   return (
-    <Link to={sstDetailHref(symbol)} state={SST_DETAIL_BACK} className="sst-sym-link" data-testid="sst-detail-link"
+    <Link to={to} state={back} className="sst-sym-link" data-testid="sst-detail-link"
           aria-label={sstDetailLabel(symbol)} title={sstDetailLabel(symbol)}
           style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, overflowWrap: 'anywhere' }}>
       <strong className="mono">{symbol}</strong>

@@ -17,8 +17,8 @@ import { CARD_LIVE_MS } from '../lib/cardLive';
  * session date clears it; [C3] a stale answer carried into the commit of a sub switch or a re-GET with a changed stop
  * never folds. */
 
-const busSubscribe = vi.fn(() => () => undefined);
-const busHook = vi.fn();
+const busSubscribe = vi.hoisted(() => vi.fn(() => () => undefined));   // hoisted 2026-12-26: the ticker link loads the bus with the board
+const busHook = vi.hoisted(() => vi.fn());
 vi.mock('../lib/eventBus', async (orig) => ({
   ...(await orig<typeof import('../lib/eventBus')>()), subscribe: busSubscribe, useBusEvent: busHook,
 }));

@@ -143,7 +143,9 @@ describe('GajjalaBoard — 🧠 Potential (golden fixture)', () => {
     expect(rows.map((r) => r.getAttribute('data-testid'))).toEqual(pot.rows.map((r: any) => `gg-potential-row-${r.symbol}`));
     pot.rows.forEach((r: any, i: number) => {
       // the row is the served line + the served tells, nothing composed between them
-      expect(rows[i].textContent).toBe(r.text + (r.tells || []).map((t: any) => t.text).join(''));
+      // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the symbol left the button.
+      expect(rows[i].parentElement!.textContent).toBe(r.text + (r.tells || []).map((t: any) => t.text).join(''));
+      expect(rows[i].textContent).not.toContain(r.symbol);
       const badges = rows[i].querySelectorAll('.cm-badge.cm-badge-muted');
       expect([...badges].map((b) => b.textContent)).toEqual((r.tells || []).map((t: any) => t.text));
       expect([...badges].map((b) => b.getAttribute('title'))).toEqual((r.tells || []).map((t: any) => t.cite));
@@ -235,9 +237,11 @@ describe('GajjalaBoard — 🧠 Potential (golden fixture)', () => {
       const row = within(track).getAllByTestId(`gg-track-row-${id}`)
         .find((el) => el.textContent?.startsWith(r.text))!;
       expect(row, id).toBeTruthy();
-      const a = row.querySelector('a.gg-track-text')!;
-      expect(a.textContent).toBe(r.text);
-      expect(a.getAttribute('href')).toBe(r.href);
+      // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the text's symbol opens SEPA, the rest is the card link.
+      const t = row.querySelector('.gg-track-text')!;
+      expect(t.textContent).toBe(r.text);
+      expect(t.querySelector('a.gg-track-card')!.getAttribute('href')).toBe(r.href);
+      expect(t.querySelector('a.sym-link')!.textContent).toBe(r.symbol);
       if (r.vs_trigger_text) expect(row.textContent).toContain(r.vs_trigger_text);
       if (r.push_text) expect(within(row).getByTestId(`gg-track-push-${id}`).textContent).toBe(` · ${r.push_text}`);
       // 🎯 the SERVED entry_text (tab._track_row, DECISIONS10 D4) — printed as served, or no span at all
@@ -254,7 +258,11 @@ describe('GajjalaBoard — 🧠 Potential (golden fixture)', () => {
     const w = GOLD.potential.watch;
     const watch = screen.getByTestId('gg-watch');
     expect(watch.textContent).toBe(w.text);                            // links replace the served names in place
-    for (const s of w.symbols) expect(screen.getByTestId(`gg-watch-tk-${s.symbol}`).getAttribute('href')).toBe(s.href);
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the card address is on the control beside the name.
+    for (const s of w.symbols) {
+      expect(screen.getByTestId(`gg-watch-card-${s.symbol}`).getAttribute('href')).toBe(s.href);
+      expect(screen.getByTestId(`gg-watch-tk-${s.symbol}`).getAttribute('href')).toMatch(new RegExp(`^/sepa/${s.symbol}\\?from=chart-maps&`));
+    }
 
     expect(screen.getByTestId('gg-push').textContent).toBe(GOLD.potential.push.text);
     expect(screen.getByTestId('gg-push-potential').textContent).toBe(GOLD.potential.push_potential.text);

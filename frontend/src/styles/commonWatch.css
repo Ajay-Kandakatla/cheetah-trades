@@ -27,7 +27,21 @@
   flex: 1 1 16rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem; padding: 0.35rem 0.6rem;
   border: 1px solid var(--rule); border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left;
 }
-button.cw-slot { cursor: pointer; background: var(--bg-surface); }
+.cw-slot:not([data-state="empty"]) { background: var(--bg-surface); }
+/* What is left of a slot or a row once the ticker is its own link: the button to the card, or to the row's chart. The
+ * small word at its end is drawn here, so the line's text does not change. */
+.cw-slot-go, .cw-row-open {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; margin: 0; padding: 0; background: none; border: 0;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cw-slot-go { flex: 1 1 12rem; }
+.cw-row-open { flex: 1 1 0; }
+.cw-slot-go::after, .cw-row-open::after {
+  content: 'show card'; border: 1px solid var(--rule); border-radius: 5px; padding: 0 0.3rem; font-size: 0.68rem; color: var(--ink-subtle);
+}
+.cw-row-open::after { content: 'chart'; }
+.cw-slot-go:hover::after, .cw-row-open:hover::after, .cw-row-open[aria-expanded="true"]::after { color: var(--ink); border-color: var(--ink-subtle); }
+.cw-slot-go:focus-visible, .cw-row-open:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .cw-slot-name { font-size: 0.74rem; color: var(--ink-subtle); }
 .cw-listonly { flex: 1 1 100%; }
 
@@ -39,11 +53,12 @@ button.cw-slot { cursor: pointer; background: var(--bg-surface); }
 }
 .cw-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
-/* One strategy: the whole header is the button, the link to its own tab sits beside it. */
+/* One strategy: the header is the button; its top pick and the link to its own tab sit beside it. */
 .cw-source { border-top: 1px solid var(--rule); }
 .cw-source-top { display: flex; align-items: flex-start; gap: 0.6rem; }
 .cw-source-top h3 { flex: 1 1 auto; margin: 0; font: inherit; }
 .cw-source-top > .cw-link { flex: none; padding: 0.7rem 0; }
+.cw-source-pick { flex: none; margin-top: 0.72rem; }
 .cw-source-head {
   width: 100%; min-height: 40px; padding: 0.55rem 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 400;
   text-align: left; cursor: pointer;
@@ -91,8 +106,7 @@ button.cw-slot { cursor: pointer; background: var(--bg-surface); }
 .cw-fold-head { background: none; border: 0; color: inherit; font: inherit; font-size: 0.78rem; padding: 0.3rem 0; cursor: pointer; text-align: left; }
 .cw-rows { list-style: none; margin: 0.2rem 0; padding: 0; }
 .cw-row { border-top: 1px solid var(--hairline-faint); }
-.cw-row-line { width: 100%; padding: 0.35rem 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
-button.cw-row-line { cursor: pointer; }
+.cw-row-line { width: 100%; padding: 0.35rem 0; }
 
 /* Minervini's and Antonacci's own charts carry long reading notes: closed here until "Chart notes" is tapped. The frame
  * line (it names an unfinished week) and every drawn line stay. */
@@ -104,13 +118,17 @@ button.cw-row-line { cursor: pointer; }
 .cw-chart .ggw-card-btn, .cw-chart .ggw-card-msg, .cw-chart .cm-watch { display: none; }
 
 @media (max-width: 640px) {
-  .cw-btn, .cw-fold-head, button.cw-slot, button.cw-row-line { min-height: 40px; }
+  .cw-btn, .cw-fold-head, .cw-slot-go, .cw-row-open { min-height: 40px; }
   .cw-btn { min-width: 40px; }
   /* Luk's chart head is the shared 👀 Watch tile's: bigger taps on this page only */
-  .cw-chart .ggw-btn, .cw-chart a.ggw-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
+  .cw-chart .ggw-btn, .cw-chart a.ggw-chip, .cw-chart .ggw-sym > a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
   .cw-chart .ggw-frames-item { min-height: 40px; }
   .cw-board .cw-link { display: inline-flex; align-items: center; min-height: 40px; }
   .cw-source-top > .cw-link { padding: 0; }
+  /* the pick drops under the header; the tab link stays beside it */
+  .cw-source-top { flex-wrap: wrap; column-gap: 0.6rem; row-gap: 0; }
+  .cw-source-top h3 { flex: 1 1 60%; }
+  .cw-source-pick { order: 1; margin: 0 0 0.4rem; }
   .cw-tab { flex: 1 1 0; }
   .cw-tools { margin-left: 0; }
   .cw-chart { min-height: 11rem; }

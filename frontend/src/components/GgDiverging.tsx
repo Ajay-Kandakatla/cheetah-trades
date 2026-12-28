@@ -9,7 +9,7 @@
  * tiles (the house card grid). A forming read, never an entry: no alert, no gate, no record, no trade. UNMEASURED.
  * This file types no word and no number except the ⓘ fallback summary; every string passes the servedText guard (a NaN /
  * undefined / number / empty string prints nothing). */
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref, type GgDivergingBlock } from '../lib/gajjala';
 import { GgSubState, type GgSubStateLine } from './GgFold';
 import '../styles/gajjala.css';
@@ -70,7 +70,7 @@ export function GgDivergingPanel({ block }: { block: GgDivergingBlock | null | u
         const key = servedText(c.symbol) ? c.symbol : String(i);
         return (
           <p key={`${key}-${i}`} className="gg-dv-line gg-dv-chartless" data-testid={`gg-dg-chartless-${key}`}>
-            {href ? <Link to={href}>{c.state_label}</Link> : c.state_label}
+            {href ? <ServedLink href={href}>{c.state_label}</ServedLink> : c.state_label}
           </p>
         );
       })}

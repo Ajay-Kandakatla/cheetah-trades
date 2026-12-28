@@ -2,9 +2,12 @@
  * SPEC loudmac REV 2 §3.5, WP-2). Ajay: "I might be missing them focused on my list already".
  *
  * Every word is served (backend newpot.py): the lead glyph, each chip's `{emoji} {label}` and `text`, the ✓ label and
- * its hover. A tap on a chip focuses the name's tile when the board serves it, else opens its 🚩 card (`url`). ✓ hides
+ * its hover. The symbol opens its SEPA page
+ * (2026-12-26); a tap on the rest of the chip focuses the name's tile when the board serves it, else opens its 🚩 card (`url`). ✓ hides
  * the chip (the board keeps the hide key and POSTs). No explanation sentence here — the rule lives in the ⓘ fold. */
 import { ggwNewPotSeated, ggwNewPotShown, type GgwNewPot, type GgwNewPotItem } from '../lib/ggwNewPot';
+import { showCardTitle } from '../lib/cardLinks';
+import { SymbolLink } from './SymbolLink';
 import '../styles/ggwNewPot.css';
 
 type Props = {
@@ -34,13 +37,15 @@ export default function GgwNewPotStrip({ block, rows, hidden, onFocus, onOpen, o
         return (
           <span key={`${it.symbol}|${it.broke_et ?? ''}`} className={cls} role="listitem"
                 data-testid={`ggw-newpot-chip-${it.symbol}`}>
-            <button type="button" className="ggw-newpot-main"
+            <span className="ggw-newpot-body">
+            <b className="ggw-newpot-sym"><SymbolLink symbol={it.symbol} tap /></b>
+            <button type="button" className="ggw-newpot-main" title={showCardTitle(it.symbol)}
                     aria-label={`${it.symbol} ${it.label ?? ''} — ${it.text}`}
                     onClick={() => { if (seated) onFocus(seated.symbol); else if (it.url) onOpen(it.url); }}>
-              <b className="ggw-newpot-sym">{it.symbol}</b>
               {setup ? <span className="ggw-newpot-setup">{setup}</span> : null}
               <span className="ggw-newpot-text">{it.text}</span>
             </button>
+            </span>
             {block.seen_label ? (
               <button type="button" className="ggw-newpot-seen" aria-label={`Seen ${it.symbol}`}
                       title={block.seen_title ?? undefined} data-testid={`ggw-newpot-seen-${it.symbol}`}

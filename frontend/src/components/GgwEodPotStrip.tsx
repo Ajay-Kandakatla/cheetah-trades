@@ -3,11 +3,13 @@
  * list EOD automatically.. Use this space".
  *
  * Every word is served (backend chart_maps/gajjala_watch/eodpot.py → the Watch GET's `eodpot`): the lead glyph and its
- * hover, each card's `{emoji} {label}` and `text`. A tap on a card focuses the name's tile when the board serves it, else
- * opens its 🧠 card (`url`). A MARK only: NO ✓, NO hide, NO POST — the 🌆 end-of-session seats do the adding. No
+ * hover, each card's `{emoji} {label}` and `text`. The symbol opens its SEPA page (2026-12-26); a tap on
+ * the rest of the card focuses the name's tile when the board serves it, else opens its 🧠 card (`url`). A MARK only: NO ✓, NO hide, NO POST — the 🌆 end-of-session seats do the adding. No
  * explanation sentence here — the rule lives in the ⓘ fold. Display only — UNMEASURED. */
 import { ggwEodPotShown, ggwEodPotVisible, type GgwEodPot } from '../lib/ggwEodPot';
 import { ggwNewPotSeated } from '../lib/ggwNewPot';
+import { showCardTitle } from '../lib/cardLinks';
+import { SymbolLink } from './SymbolLink';
 import '../styles/ggwEodPot.css';
 
 type Props = {
@@ -31,13 +33,16 @@ export default function GgwEodPotStrip({ block, rows, onFocus, onOpen }: Props) 
         const seated = ggwNewPotSeated(rows, it.symbol);
         const setup = [it.emoji, it.label].filter(Boolean).join(' ');
         return (
-          <button key={it.symbol} type="button" className="ggw-eodpot-card" role="listitem"
-                  data-testid={`ggw-eodpot-card-${it.symbol}`} data-live={it.live ? 'true' : 'false'}
-                  onClick={() => { if (seated) onFocus(seated.symbol); else if (it.url) onOpen(it.url); }}>
-            <b className="ggw-eodpot-sym">{it.symbol}</b>
-            {setup ? <span className="ggw-eodpot-setup">{setup}</span> : null}
-            <span className="ggw-eodpot-text">{it.text}</span>
-          </button>
+          <span key={it.symbol} className="ggw-eodpot-card" role="listitem"
+                data-testid={`ggw-eodpot-card-${it.symbol}`} data-live={it.live ? 'true' : 'false'}>
+            <b className="ggw-eodpot-sym"><SymbolLink symbol={it.symbol} tap /></b>
+            <button type="button" className="ggw-eodpot-go" data-testid={`ggw-eodpot-go-${it.symbol}`}
+                    title={showCardTitle(it.symbol)} aria-label={`${showCardTitle(it.symbol)}: ${[setup, it.text].filter(Boolean).join(' ')}`}
+                    onClick={() => { if (seated) onFocus(seated.symbol); else if (it.url) onOpen(it.url); }}>
+              {setup ? <span className="ggw-eodpot-setup">{setup}</span> : null}
+              <span className="ggw-eodpot-text">{it.text}</span>
+            </button>
+          </span>
         );
       })}
     </div>

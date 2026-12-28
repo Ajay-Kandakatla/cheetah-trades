@@ -19,7 +19,7 @@
  * with no served symbol is dropped. What two data providers say — never a gate, sort, push or lane input. UNMEASURED.
  * House classes only (gg-tr-* in gajjala.css, gg-st-* in ggSiTrack.css) — no CSS of its own. */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { ggHref, type GgSiAuditBlock, type GgSiAuditRow, type GgSiTrackHead } from '../lib/gajjala';
 import '../styles/gajjala.css';
 import '../styles/ggSiTrack.css';
@@ -72,7 +72,7 @@ function Table({ heads, rows }: { heads: GgSiTrackHead[]; rows: GgSiAuditRow[] }
                     const v = cells[k];
                     return <td key={k} className="gg-tr-cell">{servedText(v) ? v : null}</td>;
                   }
-                  return <td key={k} className="gg-tr-cell gg-st-sym">{href ? <Link to={href}>{sym}</Link> : sym}</td>;
+                  return <td key={k} className="gg-tr-cell gg-st-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</td>;
                 })}
               </tr>
             );

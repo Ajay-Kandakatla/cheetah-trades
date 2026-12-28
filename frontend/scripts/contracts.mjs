@@ -23972,6 +23972,53 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '🔗 every ticker opens its SEPA page (2026-12-26)',
+    file: 'src/components/SymbolLink.tsx',
+    // Ajay 2026-12-26: "Whenever I see a ticker I need it to go to our details or ticker on SEPA please IN all these tabs."
+    // One link engine (TickerLink), one symbol shape, one splitter; the old click lives on in a control of its own.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const noComments = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // 1. one engine each: no second link builder, splitter, shape or source registry
+      for (const imp of ["import { splitAtSymbol } from './AlertItems';", "import { TickerLink } from './TickerLink';", "import { isTickerSymbol } from '../lib/tickerSymbol';", 'withSource } from \'../lib/navSource\';']) if (!src.includes(imp)) errs.push(`SymbolLink.tsx must reuse: ${imp}`);
+      const body = noComments(src);
+      if (/`\/sepa\/\$|encodeURIComponent/.test(body)) errs.push('SymbolLink.tsx must not build a /sepa address itself; TickerLink does');
+      if (!/if \(!routed \|\| !isTickerSymbol\(symbol\)\) return <>/.test(body)) errs.push('SymbolLink must print a string that is not a ticker as plain text');
+      if (!/showWatchlist=\{false\} showPrice=\{false\} stop /.test(body)) errs.push('SymbolLink must add no star and no price, and keep its click from the row around it');
+      // 2. every surface that prints a ticker goes through it
+      const USES = { SymbolLink: ['CommonWatchCard', 'CommonWatchStrip', 'CommonWatchSource', 'GajjalaBoard', 'GajjalaWatchBoard', 'GajjalaWatchTile', 'GajjalaWatchLayout',
+        'GgwNewPotStrip', 'GgwEodPotStrip', 'GgwRunRoster', 'GgRunnersStrip', 'GgRunChart', 'GgPotAll', 'GgStockfessor', 'QqqFlowChip', 'LukStrip', 'PatternChart',
+        'SstRuleChart', 'AntonacciCard', 'AntonacciTop10', 'AntonacciFunds', 'AntonacciIndustries', 'AntonacciUniverse', 'BnfDipTab'],
+      ServedLink: ['GgFold', 'GgHighSi', 'GgDiverging', 'GgDivergence', 'GgPoc', 'GgSiTrack', 'GgSiAudit', 'GgSsrNew', 'LukCard', 'LukScreens', 'DualMomentumNextInLine'] };
+      for (const [what, files] of Object.entries(USES)) for (const f of files) {
+        const c = noComments(quiet(`src/components/${f}.tsx`));
+        if (!new RegExp(`import \\{[^}]*\\} from './SymbolLink';`).test(c)) errs.push(`${f}.tsx must link its tickers through ./SymbolLink`);
+        if (what === 'ServedLink' && !/<ServedLink\b/.test(c)) errs.push(`${f}.tsx must open a served address with ServedLink (it carries the way back)`);
+        if (/<b(?: className="(?:cw-sym|ggw-sym|ggw-rr-sym)")?>\{(?:r|row|ch|chart)\.symbol\}<\/b>/.test(c)) errs.push(`${f}.tsx prints a bare ticker`);
+      }
+      // 3. the way back: two /sepa views, never a plain /sepa (it would claim every ticker page)
+      const nav = quiet('src/lib/navSource.ts'), sst = quiet('src/lib/sepaShortTerm.ts');
+      for (const [key, k] of [['sepa-short-term', 'SST_VIEW'], ['sepa-antonacci', 'ANT_VIEW']]) {
+        const v = new RegExp(`'${key}': \\{ path: '/sepa', label: '[^']+', view: '([a-z_]+)' \\}`).exec(nav)?.[1];
+        const w = new RegExp(`export const ${k}\\b[^=]*= '([a-z_]+)'`).exec(sst)?.[1];
+        if (!v || v !== w) errs.push(`NAV_SOURCES['${key}'].view (${v}) must equal ${k} (${w})`);
+      }
+      if (/\{ path: '\/sepa', label: '[^']+' \}/.test(nav)) errs.push("NAV_SOURCES must not hold a plain '/sepa' entry");
+      if (!/if \(src\.view \|\|/.test(nav)) errs.push('sourceKeyFor must skip the ?view= entries');
+      // 4. the cross-tab check, the ✨ and the doc
+      const t = quiet('src/pages/TickerLinksAllTabs_2026_12_26.test.tsx');
+      for (const w of ['expect(left).toEqual([])', 'expect(nested(document.body)', "describe('there and back'"]) if (!t.includes(w)) errs.push(`TickerLinksAllTabs_2026_12_26.test.tsx must keep: ${w}`);
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf("id: 'ticker-links-2026-12-26'");
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'ticker-links-2026-12-26'");
+      else for (const w of ['Whenever I see a ticker', 'SEPA', 'No chart, rule, list or alert changed', 'Not advice.']) if (!e.includes(w)) errs.push(`the ticker-links ✨ must say ${w}`);
+      if (!quiet('../docs/common_watch/ticker_links_2026_12_26.md')) errs.push('docs/common_watch/ticker_links_2026_12_26.md is missing');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

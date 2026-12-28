@@ -1,17 +1,22 @@
 /* 👀 Common Watch: one card, and the one-line row the Rows view and the folds share (2026-12-26, common_watch build
  * contract §6). The green A+ look belongs to a row that is confirmed on the clock right now and to nothing else. Every
- * word but the few in lib/commonWatch CW_WORDS is served. No button here adds, removes, sends or orders anything. */
+ * word but the few in lib/commonWatch CW_WORDS is served. The ticker opens its SEPA page (2026-12-26). No button here adds, removes, sends or orders anything. */
 import { memo, useId, useState } from 'react';
 import { CommonWatchChart } from './CommonWatchChart';
+import { SymbolLink } from './SymbolLink';
+import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { CW_WORDS, cwArrow, cwAsOfText, cwCardId, cwPx, type CwRow } from '../lib/commonWatch';
 
 const stampOf = (r: CwRow): string => `${r.setup_key}|${r.as_of ?? ''}`;
 const dealBad = (r: CwRow): boolean => !!r.deal_status && /pending|completed/.test(r.deal_status);
 
-function Name({ r }: { r: CwRow }) {
+const Sym = ({ r }: { r: CwRow }) => (
+  <b className="cw-sym"><SymbolLink symbol={r.symbol} fromLabel={WATCH_LIST_LABEL} tap /></b>
+);
+
+function Setup({ r }: { r: CwRow }) {
   return (
     <>
-      <b className="cw-sym">{r.symbol}</b>
       <span className="cw-side" role="img" aria-label={r.side}>{cwArrow(r.side)}</span>
       {r.setup_words ? <span className="cw-setup">{r.setup_words}</span> : null}
       <span className="cw-state" data-state={r.state}>{r.state_label}</span>
@@ -44,7 +49,8 @@ export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, f
              data-state={r.state} data-top={r.is_top ? '1' : undefined} data-focus={focused ? '1' : undefined}
              aria-label={`${r.symbol} ${r.state_label}`}>
       <header className="cw-card-head">
-        <Name r={r} />
+        <Sym r={r} />
+        <Setup r={r} />
         {r.is_top ? <span className="cw-chip">{CW_WORDS.topPick}</span> : null}
         {r.deal_text ? <span className={`cw-chip${dealBad(r) ? ' cw-warn' : ''}`}>{r.deal_text}</span> : null}
         {r.also.length ? <span className="cw-chip">also: {r.also.join(', ')}</span> : null}
@@ -77,14 +83,14 @@ export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, f
   );
 });
 
-/** One line. A swing row with a chart opens it on a tap; every other row is plain text. */
+/** One line. The ticker opens its SEPA page; the rest of a swing row with a chart opens the chart, every other row is text. */
 export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id, focused }: {
   row: CwRow; source: string; id?: string; focused?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const line = (
     <>
-      <Name r={r} />
+      <Setup r={r} />
       <Plan r={r} />
       {r.why_not.length ? <span className="cw-muted">{r.why_not.join(' · ')}</span> : null}
     </>
@@ -93,9 +99,13 @@ export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id,
   return (
     <li className="cw-row" id={id} tabIndex={id ? -1 : undefined} data-testid={`cw-row-${source}-${r.symbol}`} data-state={r.state}
         data-focus={focused ? '1' : undefined}>
-      {opens ? (
-        <button type="button" className="cw-row-line" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{line}</button>
-      ) : <div className="cw-row-line">{line}</div>}
+      <div className="cw-row-line">
+        <Sym r={r} />
+        {opens ? (
+          <button type="button" className="cw-row-open" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+                  aria-label={`${r.symbol} chart: ${[r.setup_words, r.state_label].filter(Boolean).join(', ')}`}>{line}</button>
+        ) : line}
+      </div>
       {opens && open ? <CommonWatchChart chart={r.chart} symbol={r.symbol} stamp={stampOf(r)} state={r.state} /> : null}
     </li>
   );

@@ -117,7 +117,9 @@ describe('🧠 from every tab — rows (served order, served words)', () => {
       'gg-potall-row-APUS-horizontal_fade', 'gg-potall-row-GLXG-reversal_squeeze', 'gg-potall-row-GMM-kiss_fly']);
     expect(rows[0].getAttribute('title')).toBe('served apus pill');
     const link = screen.getByTestId('gg-potall-link-APUS-horizontal_fade');
-    expect(link.textContent).toBe('APUS · served row text one');
+    // MOVED 2026-12-26 (ticker links; Ajay: "Whenever I see a ticker I need it to go to our details"): the symbol opens SEPA, the card link holds the rest.
+    expect(link.textContent).toBe(' · served row text one');
+    expect(link.parentElement!.textContent).toBe('APUS · served row text one');
     expect(link.getAttribute('href')!.startsWith('/chart-maps?tab=gajjala&sub=horizontal_fade&focus=APUS')).toBe(true);
     expect(screen.getByTestId('gg-potall-alert-APUS-horizontal_fade').textContent).toBe('served no alert');
     expect(screen.getByTestId('gg-potall-readat-APUS-horizontal_fade').textContent).toBe('served read at 19:56');
@@ -128,13 +130,17 @@ describe('🧠 from every tab — rows (served order, served words)', () => {
     for (const r of rows) expect(r).toBeVisible();
   });
 
-  it('NEGATIVE: href null or junk → plain text, no link; absent chips → no node; no pill → no title', async () => {
+  it('NEGATIVE: href null or junk → no card link, only the SEPA one; absent chips → no node; no pill → no title', async () => {
     const { container } = await mount();
     expect(screen.queryByTestId('gg-potall-link-GLXG-reversal_squeeze')).toBeNull();
     expect(screen.getByTestId('gg-potall-plain-GLXG-reversal_squeeze').textContent).toBe('GLXG · served row text two');
     expect(screen.queryByTestId('gg-potall-link-GMM-kiss_fly')).toBeNull();
     expect(screen.getByTestId('gg-potall-plain-GMM-kiss_fly').textContent).toBe('GMM · served row text three');
     expect(container.querySelector('a[href^="javascript"]')).toBeNull();
+    for (const s of ['GLXG-reversal_squeeze', 'GMM-kiss_fly']) {
+      expect([...screen.getByTestId(`gg-potall-plain-${s}`).querySelectorAll('a')].map((a) => a.getAttribute('href')))
+        .toEqual([expect.stringMatching(new RegExp(`^/sepa/${s.split('-')[0]}\\?from=chart-maps`))]);
+    }
     for (const id of ['GLXG-reversal_squeeze', 'GMM-kiss_fly']) {
       expect(screen.queryByTestId(`gg-potall-alert-${id}`)).toBeNull();
       expect(screen.queryByTestId(`gg-potall-readat-${id}`)).toBeNull();
@@ -158,7 +164,7 @@ describe('🧠 from every tab — the SERVED golden block (pot_all.block via tab
     for (const r of served.rows) {
       const id = `${r.symbol}-${r.setup}`;
       const text = screen.getByTestId(r.href ? `gg-potall-link-${id}` : `gg-potall-plain-${id}`);
-      expect(text.textContent).toBe(r.text);
+      expect((r.href ? text.parentElement! : text).textContent).toBe(r.text);
       if (r.broke_text) expect(screen.getByTestId(`gg-potall-broke-${id}`).textContent).toBe(r.broke_text);
       if (r.alert_text) expect(screen.getByTestId(`gg-potall-alert-${id}`).textContent).toBe(r.alert_text);
     }

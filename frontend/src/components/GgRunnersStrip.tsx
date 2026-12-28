@@ -16,13 +16,17 @@
  * wanna able to horizontal scroll tp check continuity like he does". A chip's symbol and the phone's mini are now the
  * openers of the continuous chart: one click → openGgRunChart(symbol, every served row symbol in served order) — the
  * ‹ › list. The chart itself is mounted by the page (its lazy host); this file imports only the open store and
- * the served-free title rule of lib/ggRunChart. A removed name gets no opener. Every served word is untouched. */
+ * the served-free title rule of lib/ggRunChart. A removed name gets no opener. Every served word is untouched.
+ *
+ * 2026-12-26 (ticker links) — Ajay: "Whenever I see a ticker I need it to go to our details or ticker on SEPA please IN all
+ * these tabs." The symbol opens its SEPA page now; the chart's opener is the small control beside it, or the phone mini's gain. */
 import { useState } from 'react';
 import {
   ggrMoreText, readGgrOpen, saveGgrOpen, useGgRunners, type GgRunnerRow, type GgRunnersPayload,
 } from '../lib/ggRunners';
 import { ggrcOpenTitle, openGgRunChart } from '../lib/ggRunChart';
 import { GgWatchButton } from './GgWatchButton';
+import { SymbolGo, SymbolLink } from './SymbolLink';
 import { usePhone } from './GajjalaWatchTile';
 import '../styles/ggRunners.css';
 
@@ -31,10 +35,9 @@ function Chip({ row, syms }: { row: GgRunnerRow; syms: ReadonlyArray<string> }) 
   return (
     <span className={`ggr-chip${row.broker_text ? ' is-broker' : ''}`} data-testid={`ggr-chip-${sym}`}
           title={row.title ?? undefined}>
-      <button type="button" className="ggr-open" data-testid={`ggr-open-${sym}`} title={ggrcOpenTitle(sym)}
-              aria-label={ggrcOpenTitle(sym)} onClick={() => openGgRunChart(sym, syms)}>
-        <b>{sym}</b>
-      </button>
+      <b><SymbolLink symbol={sym} tap /></b>
+      <SymbolGo symbol={sym} kind="chart" className="ggr-open" testid={`ggr-open-${sym}`}
+                onClick={() => openGgRunChart(sym, syms)} />
       <span className="ggr-run">{row.run_text}</span>
       {row.timing_text && <span className="ggr-timing">{row.timing_text}</span>}
       {row.float_text && <span className="ggr-float" title={row.float_title ?? undefined}>{row.float_text}</span>}
@@ -94,7 +97,7 @@ export default function GgRunnersStrip({ fold = true }: { fold?: boolean }) {
       <ul>
         {p.removed.map((r) => (
           <li key={r.symbol} data-testid={`ggr-removed-${r.symbol}`}>
-            {r.symbol} {r.run_text}{r.text ? ` · ${r.text}` : ''}
+            <SymbolLink symbol={r.symbol} /> {r.run_text}{r.text ? ` · ${r.text}` : ''}
           </li>
         ))}
       </ul>
@@ -110,11 +113,12 @@ export default function GgRunnersStrip({ fold = true }: { fold?: boolean }) {
         <div className="ggr-line">
           <Head p={p} hint={false} />
           {minis.map((r) => (
-            <button type="button" key={r.symbol} className="ggr-mini" data-testid={`ggr-mini-${r.symbol}`}
-                    title={ggrcOpenTitle(r.symbol)} aria-label={ggrcOpenTitle(r.symbol)}
-                    onClick={() => openGgRunChart(r.symbol, syms)}>
-              <b>{r.symbol}</b> {r.run_text}
-            </button>
+            <span key={r.symbol} className="ggr-mini-wrap">
+              <b><SymbolLink symbol={r.symbol} tap /></b>{' '}
+              <button type="button" className="ggr-mini" data-testid={`ggr-mini-${r.symbol}`}
+                      title={ggrcOpenTitle(r.symbol)} aria-label={ggrcOpenTitle(r.symbol)}
+                      onClick={() => openGgRunChart(r.symbol, syms)}>{r.run_text}</button>
+            </span>
           ))}
           {more(rows.length - minis.length)}
         </div>

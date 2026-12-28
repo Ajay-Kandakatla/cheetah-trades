@@ -8,17 +8,19 @@
  * served order — this component sorts nothing, formats no number and writes no sentence of its own.
  * An invalid or empty block renders NOTHING (parseDmNext → null): absent, never an empty-looking fold.
  */
-import { Link } from 'react-router-dom';
+import { ServedLink } from './SymbolLink';
 import { StudyNote } from './StudyNote';
+import { ggHref } from '../lib/gajjala';
 import { parseDmNext, type CmDmNextRow } from '../lib/dmNextInLine';
 import '../styles/dmNextInLine.css';
 
 function Row({ r, testId }: { r: CmDmNextRow; testId: string }) {
+  const href = ggHref(r.href);
   return (
     <tr data-testid={testId} className={r.on_list ? 'cm-dm-next-onlist' : undefined}>
       <td className="cm-dm-next-num">{r.rank_text}</td>
       <td className="cm-dm-next-sym">
-        {r.href ? <Link to={r.href}>{r.symbol}</Link> : <span>{r.symbol}</span>}
+        {href ? <ServedLink href={href}>{r.symbol}</ServedLink> : <span>{r.symbol}</span>}
         {r.name && r.name !== r.symbol ? <span className="cm-dim cm-dm-next-name"> {r.name}</span> : null}
       </td>
       <td className="cm-dm-next-num">{r.return_12m_text}</td>

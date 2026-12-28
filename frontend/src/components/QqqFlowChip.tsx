@@ -15,6 +15,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCurrentUser } from '../hooks/useUser';
 import { useQqqFlow, useQqqFlowLedger } from '../hooks/useQqqFlow';
+import { SymbolLink, SymbolText } from './SymbolLink';
 import type { QqqFlowGroup, QqqFlowMover, QqqFlowName, QqqFlowRead } from '../lib/qqqFlow';
 import '../styles/qqqFlow.css';
 
@@ -46,7 +47,7 @@ function NameRow({ n, groupLabel, testid }: { n: QqqFlowName; groupLabel: string
     <tr data-testid={testid} data-symbol={n.symbol} data-state={n.state}
         className={n.state === 'ok' ? undefined : 'qqf-row--off'}>
       <th scope="row">
-        {n.symbol}
+        <SymbolLink symbol={n.symbol} />
         {n.state !== 'ok' ? <span className="qqf-state" data-testid="qqf-name-state">{` ${n.state}`}</span> : null}
       </th>
       <td>{groupLabel}</td>
@@ -84,7 +85,7 @@ function Movers({ title, list, testid }: { title: string; list: QqqFlowMover[] |
       <span className="qqf-k">{title}</span>
       {list.map((m) => (
         <span key={m.symbol} className="qqf-mover" data-symbol={m.symbol}>
-          {m.text ? m.text : `${m.symbol} ${qqfPct(m.contrib)}`}
+          <SymbolText symbol={m.symbol} text={m.text ? m.text : `${m.symbol} ${qqfPct(m.contrib)}`} />
         </span>
       ))}
     </p>
