@@ -1,4 +1,5 @@
-"""🔭 Analyst Targets — the tab's list and the chip map (spec analyst-targets rev 4, §3.3-§3.5; 2026-12-27).
+"""🔭 Analyst Targets — the tab's list and the chip map (spec analyst-targets rev 4, §3.3-§3.5; paging, the High ADR overlap
+and the company facts: the follow-up spec §3.3-§3.6 and §4; 2026-12-27).
 
 Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per analyst rating yet? create a
 tab for me in chart maps like Gajjala". Then: "MAKE SURE they have bonde sales check mark" / "Add a bonde score as a
@@ -9,17 +10,25 @@ this, and nothing here writes. The one outbound call is Massive's whole-market p
 once per QUOTE_TTL_SEC, failed calls included. `QUOTES_LIVE = False` serves stored closes and changes nothing else.
 
 Order of the steps, and it matters:
-  held-out names leave (split on record, price scale) → band → section → rating filter → sales filter → sort → row cap →
-  FUD status, for its own readers only.
-The sales filter runs before the cap, so a pass is never cut to make room for a fail. The band, rating and section counts
-are taken before the sales filter.
+  held-out names leave (split on record, price scale) → band → section → rating filter → sales filter → sort → one section,
+  one page of it → the news claims, for their own readers only.
+A page holds up to PAGE_ROWS names, and fewer when their bytes would take the answer over MAX_BYTES (`_pages`). The page borders are
+worked out over the whole list, so the pages of one read still join to the list: none skipped, none twice.
+The band, rating and section counts are taken before the sales filter, and every count before the page, so no page changes one
+and no name is cut: each is on some page.
 
-Two memos, both for every user: the Mongo build and the finished quotes. FUD is never in either: it is read per request,
-only when `fud_reader`, and added to NEW rows. Each quote is stamped once, when the snapshot returns, and keeps that time
-for as long as it is served.
+`view=overlap` is a second view on the same build: `overlap.build` judges every name with a target plus the High ADR names, and
+band, rating, sales and sort do not touch it, so its answer has no `count_line` and no `sales_line`. The High ADR names we hold
+no copy for (`on_file` False) are in that view and in the quote call only: never in a band, a section, a count or a list of the
+targets view.
+
+Two memos, both for every user: the Mongo build and the finished quotes. The news claims are never in either: they are read per
+request, only when `fud_reader`, for the names of the page and the lookup, and added to NEW rows. Each quote is stamped once,
+when the snapshot returns, and keeps that time for as long as it is served.
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from datetime import date, datetime, timezone
@@ -31,7 +40,9 @@ from sepa import analyst_targets as T
 from sepa import prices, quote_phase
 
 from . import fud as FUD
+from . import overlap as OVERLAP
 from . import read as R
+from . import risk as RISK
 from . import sales as SALES
 
 log = logging.getLogger("analyst_targets.tab")
@@ -43,7 +54,9 @@ TAB_LABEL = "🔭 Analyst Targets"                       # HIS CALL (provisional
 API_PATH = "/chart-maps/analyst-targets"
 MAP_PATH = API_PATH + "/map"
 MAP_MAX_SYMBOLS = 200
-ROWS_MAX = 250                                        # HIS CALL (provisional) — §7 #16
+PAGE_ROWS = 25                                        # HIS CALL (provisional) — follow-up §7 #5; the most names on one page
+MAX_BYTES = 500_000                                   # one raw answer stays under this: his "<500 KB raw"
+FRAME_SPARE = 2_000                                   # for what is added after the pages are set: `page`, the quotes, the news head
 NAMED_MAX = 40
 BASE_TTL_SEC = 900
 QUOTE_TTL_SEC = 60                                    # HIS CALL (provisional) — §7 #16
@@ -64,15 +77,22 @@ RATING_SCOPE = {"all": "", "high": HIGH_RATING.lower()}  # how the sales line na
 DEFAULT_RATING = "all"                                # HIS CALL (provisional) — §7 #3
 SECTION_ORDER = {key: i for i, (key, _) in enumerate(T.SECTIONS)}
 RESEARCH_ONLY = "split_unverified"
+SECTION_SHORT = {"both_dates": "Main list", "action_old": "Older action", "copy_old": "Older copy", RESEARCH_ONLY: "Split unverified"}
+NO_NAME_TEXT = "No name in this view."
 EMPTY_TEXT = {
-    "both_dates": "No name in this view has a checked split basis and both dates inside the cutoffs.",
-    "action_old": "No name in this view.", "copy_old": "No name in this view.", RESEARCH_ONLY: "No name in this view."}
+    "both_dates": "No name in this view meets all three: no split on record in the window read, and both dates inside the cutoffs.",
+    "action_old": NO_NAME_TEXT, "copy_old": NO_NAME_TEXT, RESEARCH_ONLY: NO_NAME_TEXT}
+TARGETS_VIEW, OVERLAP_VIEW = "targets", "overlap"
+VIEWS = ((TARGETS_VIEW, "By discount"), (OVERLAP_VIEW, "📏 High ADR overlap"))      # HIS CALL (provisional) — follow-up §7 #6
+VIEW_SECTIONS = {                                     # view -> (key, heading, chip), the first one is the view's start
+    TARGETS_VIEW: tuple((key, label, SECTION_SHORT[key]) for key, label in T.SECTIONS), OVERLAP_VIEW: OVERLAP.SECTIONS}
+NOT_JUDGED_TEXT = "Not judged in the High ADR overlap."
 
 BAD_QUERY_TEXT = "symbols must be a comma-separated list of tickers"
 BUILD_FAILED_TEXT = "The stored analyst data could not be read."
 
 ROW_KEYS = ("symbol", "name", "section", "band", "price", "target", "math", "rating", "actions", "basis", "context", "flags",
-            "sales")
+            "sales", "risk")
 CHIP_KEYS = ("text", "title")                         # what the tab reads; the board badge is the map route's
 SALES_UNSERVED = ("text", "cite")                     # the text repeats the row's own fields; the source is said once, in `lines`
 PRICE_KEYS = ("value", "source", "as_of", "as_of_kind", "text")
@@ -177,7 +197,8 @@ _BASE: dict = {"good": None, "failed_at": None}
 def _build(now: datetime) -> dict:
     blocks = R.blocks_for(None, now=now, with_context=True)
     session = R.last_session(now)
-    days = [b["actions"]["latest_single_firm_day"] for b in blocks.values() if b["actions"]["latest_single_firm_day"]]
+    days = [b["actions"]["latest_single_firm_day"] for b in blocks.values()
+            if b["on_file"] and b["actions"]["latest_single_firm_day"]]
     return {"built_at": now, "blocks": blocks, "session": session.isoformat() if session else None,
             "feed_through": max(days, default=None)}
 
@@ -244,7 +265,7 @@ def _group(entries: List[dict], *states: str) -> List[dict]:
     return sorted((e for e in entries if e["state"] in states), key=lambda e: e["symbol"])
 
 
-def _checked(entries: List[dict]) -> List[dict]:
+def _no_split_found(entries: List[dict]) -> List[dict]:
     return [e for e in entries if e["section"] != RESEARCH_ONLY]
 
 
@@ -284,11 +305,14 @@ def ordered(entries: List[dict], sort: str, direction: str) -> List[dict]:
 
 # ───────────────────────────────────────────── the served pieces
 def _row(e: dict) -> dict:
+    """One served row. On the overlap a name can have no price, target, band or section: those are null."""
     out = {k: e[k] for k in ROW_KEYS}
-    out["price"] = {k: e["price"][k] for k in PRICE_KEYS}
+    out["price"] = {k: e["price"][k] for k in PRICE_KEYS} if e["price"] else None
     chip = T.chip(dict(e, price=out["price"]))
     out["chip"] = {k: chip[k] for k in CHIP_KEYS}
     out["sales"] = {k: v for k, v in e["sales"].items() if k not in SALES_UNSERVED}
+    if "overlap" in e:
+        out["overlap"] = e["overlap"]
     return out
 
 
@@ -359,8 +383,9 @@ def _counts(entries: List[dict], banded: List[dict], bands: List[dict]) -> dict:
 def _count_line(band: dict) -> str:
     within = ("%d days" % T.COPY_OLD_DAYS if T.COPY_OLD_DAYS == T.ACTION_OLD_DAYS
               else "%d and %d days" % (T.COPY_OLD_DAYS, T.ACTION_OLD_DAYS))
-    return ("%s: %s with a checked split basis · %d with our copy and the latest single-firm action within %s · "
-            "%d research only, split unverified" % (ANY_RATING, _n(band["count"], "name"), band["both_dates"], within, band[RESEARCH_ONLY]))
+    return ("%s: %s with no split on record in the window read (basis not proven) · %d of them with our copy and the latest "
+            "single-firm action within %s · %d research only, split unverified"
+            % (ANY_RATING, _n(band["count"], "name"), band["both_dates"], within, band[RESEARCH_ONLY]))
 
 
 def _quotes_block(q: Optional[dict], session: Optional[str], now: datetime) -> dict:
@@ -380,9 +405,13 @@ def thresholds() -> dict:
         "high_rating_labels": list(T.HIGH_RATING_LABELS), "split_ignore_max": T.SPLIT_IGNORE_MAX,
         "unverified_listed": T.UNVERIFIED_LISTED, "jump_ratio": R.JUMP_RATIO,
         "close_max_sessions_behind": R.CLOSE_MAX_SESSIONS_BEHIND, "actions_window_days": R.ACTIONS_WINDOW_DAYS,
-        "rows_max": ROWS_MAX, "quotes_live": QUOTES_LIVE, "quote_ttl_sec": QUOTE_TTL_SEC, "base_ttl_sec": BASE_TTL_SEC,
+        "page_rows": PAGE_ROWS, "quotes_live": QUOTES_LIVE, "quote_ttl_sec": QUOTE_TTL_SEC, "base_ttl_sec": BASE_TTL_SEC,
         "sales_stale_days": SALES.SALES_STALE_SEC // SALES.DAY_SEC, "quarter_old_days": SALES.QUARTER_OLD_DAYS,
-        "sales_default_view": SALES.DEFAULT_VIEW}
+        "sales_default_view": SALES.DEFAULT_VIEW,
+        "ov_score": OVERLAP.SCORE_EXACT, "ov_adr": OVERLAP.ADR_MIN_PCT, "ov_price": OVERLAP.PRICE_MAX, "ov_cap": OVERLAP.CAP_MAX,
+        "ov_ratio": OVERLAP.RATIO_MAX, "ov_target": OVERLAP.TARGET_FIELD, "ov_cap_old_days": OVERLAP.CAP_OLD_DAYS,
+        "ov_adr_stale_days": OVERLAP.ADR_STALE_SEC // SALES.DAY_SEC, "split_window_days": R.ACTIONS_WINDOW_DAYS,
+        "sec_list_old_days": RISK.SEC_LIST_OLD_DAYS}
 
 
 def lines() -> dict:
@@ -393,8 +422,12 @@ def lines() -> dict:
         "honesty": HONESTY,
         "rules": [
             "Discount = 1 − price ÷ %s target. Midpoint = halfway from the price to that target." % T.HEAD_TARGET,
-            "Main list: a checked split basis, our copy at most %d days old and the latest single-firm action at most %d days "
-            "old." % (T.COPY_OLD_DAYS, T.ACTION_OLD_DAYS),
+            "Main list: no split on record from %d days before our copy to the day the record was read, our copy at most %d days "
+            "old and the latest single-firm action at most %d days old. This does not prove the share basis of the target."
+            % (R.ACTIONS_WINDOW_DAYS, T.COPY_OLD_DAYS, T.ACTION_OLD_DAYS),
+            "Research only: any split on record on or before our copy day, however old; a record that starts later than %d days before our "
+            "copy or was read before it; a move of more than %s on or after the day the record was read."
+            % (R.ACTIONS_WINDOW_DAYS, jump),
             "Held out of every band: a split on record after our copy or after the latest single-firm action. Splits of %.0f%% "
             "or less are ignored." % ((T.SPLIT_IGNORE_MAX - 1) * 100),
             "Held out as price scale unverified: Yahoo's price in the copy and our close that day differ by more than %s, our "
@@ -414,7 +447,10 @@ def lines() -> dict:
         ],
         "gaps": [
             "Whether stocks reach these targets has not been measured: the app keeps no history of the consensus target.",
-            "For most names our split check is missing or older than the copy; those are listed apart as research only.",
+            "For most names the split record on file is missing, starts too late or is older than our copy; those are listed apart "
+            "as research only.",
+            "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. "
+            "%d days is how far back this app keeps broker actions." % R.ACTIONS_WINDOW_DAYS,
             "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is "
             "analysts with an EPS estimate.",
             "A price ratio can flag a scale problem; it cannot prove a split.",
@@ -425,7 +461,17 @@ def lines() -> dict:
 
 
 # ───────────────────────────────────────────── the lookup
-def _lookup(symbol: Optional[str], by_symbol: dict, view: str) -> Optional[dict]:
+def _overlap_lookup(symbol: Optional[str], judged: dict, by_symbol: dict) -> Optional[dict]:
+    """The name with its limits, a missed one included. A name that is not judged answers as in the targets view, and says so."""
+    e = judged.get(symbol)
+    if e is not None:
+        return {"symbol": symbol, "state": "row", "band": e["band"], "row": _row(e), "text": OVERLAP.lookup_text(e["overlap"])}
+    look = _lookup(symbol, by_symbol, "all")
+    return look and dict(look, text="%s %s" % (look["text"], NOT_JUDGED_TEXT))
+
+
+def _lookup(symbol: Optional[str], by_symbol: dict, sales_view: str) -> Optional[dict]:
+    """`by_symbol` = the names on file. Section and page play no part."""
     if symbol is None:
         return None
     e = by_symbol.get(symbol)
@@ -440,7 +486,7 @@ def _lookup(symbol: Optional[str], by_symbol: dict, view: str) -> Optional[dict]
         text = "%s. %s." % (label, dict(T.SECTIONS)[e["section"]])
         if not listed:
             text += " Counted, not listed."
-        if not SALES.keep(e["sales"], view):
+        if not SALES.keep(e["sales"], sales_view):
             text += " Hidden by the sales filter (Bonde sales check: %s)." % e["sales"]["state"]
         return out("row", text, e["band"], _row(e))
     if e["state"] in ("quarantined", "scale_unverified"):
@@ -457,12 +503,22 @@ def _pick(value: Any, keys, default: str) -> str:
     return value if isinstance(value, str) and value in keys else default
 
 
-def _params(band, sort, direction, rating, sales, symbol) -> dict:
+def _page_no(value: Any) -> int:
+    """The asked page. Junk, zero or negative = 1; `_page` holds it to the last one."""
+    text = value.strip() if isinstance(value, str) else ""
+    return max(1, int(text)) if text.isascii() and text.isdecimal() and len(text) <= 9 else 1
+
+
+def _params(band, sort, direction, rating, sales, symbol, view=None, section=None, limits: Optional[dict] = None) -> dict:
+    """The echo, all strings. The page is never in it; an `ov_*` key only when it is not the default."""
     asked = live_card.normalize([symbol])
-    return {"band": _pick(band, [k for k, _, listed in T.BANDS if listed], T.DEFAULT_BAND),
-            "sort": _pick(sort, dict(SORTS), DEFAULT_SORT), "dir": _pick(direction, DIRS, DIRS[0]),
-            "rating": _pick(rating, dict(RATINGS), DEFAULT_RATING), "sales": SALES.view_of(sales),
-            "symbol": asked[0] if asked else None}
+    shown = _pick(view, dict(VIEWS), VIEWS[0][0])
+    keys = [key for key, _, _ in VIEW_SECTIONS[shown]]
+    return dict({"view": shown, "section": _pick(section, keys, keys[0]),
+                 "band": _pick(band, [k for k, _, listed in T.BANDS if listed], T.DEFAULT_BAND),
+                 "sort": _pick(sort, dict(SORTS), DEFAULT_SORT), "dir": _pick(direction, DIRS, DIRS[0]),
+                 "rating": _pick(rating, dict(RATINGS), DEFAULT_RATING), "sales": SALES.view_of(sales),
+                 "symbol": asked[0] if asked else None}, **(limits or {}).get("params", {}))
 
 
 def _shell(params: dict, now: datetime) -> dict:
@@ -470,45 +526,101 @@ def _shell(params: dict, now: datetime) -> dict:
     return {
         "status": "error", "reason": BUILD_FAILED_TEXT, "tab": TAB_KEY, "label": TAB_LABEL, "display_only": True,
         "headline": HEADLINE, "count_line": None, "generated_at": _et(now), "base_built_at": None, "stale_build": False,
-        "session_close": None, "action_feed_through": None,
+        "version": None, "session_close": None, "action_feed_through": None,
         "quotes": {"state": "stored_close", "read_at": None, "phase": quote_phase.phase(now), "source": None, "text": None},
-        "params": params, "thresholds": thresholds(), "bands": [], "sorts": [{"key": k, "label": lb} for k, lb in SORTS],
-        "ratings": [], "sections": [], "sales_views": [], "sales_line": None, "counts": {}, "rows": [], "rows_max": ROWS_MAX,
-        "truncated": 0, "quarantine": [], "quarantine_more": 0, "scale_unverified": [], "scale_unverified_more": 0,
+        "views": [], "params": params, "page": None, "thresholds": thresholds(), "bands": [],
+        "sorts": [{"key": k, "label": lb} for k, lb in SORTS],
+        "ratings": [], "sections": [], "sales_views": [], "sales_line": None, "counts": {}, "overlap": None, "rows": [],
+        "risk_legend": RISK.legend(), "quarantine": [], "quarantine_more": 0, "scale_unverified": [], "scale_unverified_more": 0,
         "failed": [], "failed_more": 0, "unpriced": [], "unpriced_more": 0, "lookup": None, "lines": lines()}
 
 
-def _view(build: dict, q: Optional[dict], params: dict, now: datetime) -> dict:
+def _size(part: Any) -> int:
+    """The bytes a part takes in the raw answer."""
+    return len(json.dumps(part, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def _pages(rows: List[dict], room: int, extra: int) -> List[tuple]:
+    """[(first, end)] of every page, in order, covering each row once: PAGE_ROWS rows, or fewer when the next one would not fit in
+    `room` bytes. `extra` = the bytes set aside per row for its news claims. One row is always served, whatever its size."""
+    out, start, used = [], 0, 0
+    for i, r in enumerate(rows):
+        need = _size(r) + 1 + extra
+        if i > start and (i - start == PAGE_ROWS or used + need > room):
+            out.append((start, i))
+            start, used = i, 0
+        used += need
+    return out + [(start, len(rows))]
+
+
+def _page(rows: List[dict], section: str, asked: int, room: int, extra: int) -> tuple:
+    """(the `page` block, the rows on it). Past the end = the last page; an empty list = page 1 of 1."""
+    pages = _pages(rows, room, extra)
+    number = min(asked, len(pages))
+    start, end = pages[number - 1]
+    return {"section": section, "number": number, "size": PAGE_ROWS, "total": len(rows), "pages": len(pages),
+            "from": start + 1 if rows else 0, "to": end}, rows[start:end]
+
+
+def _version(build: dict, q: Optional[dict]) -> str:
+    """Moves only when the stores or the quotes were read again."""
+    return "%d.%d" % (build["built_at"].timestamp(), q["read_at"].timestamp() if q else 0)
+
+
+def _overlap_block(judged: dict, limits: dict) -> dict:
+    return {"honesty": OVERLAP.HONESTY, "limits": OVERLAP.limit_rows(limits["values"]), "target_field": limits["values"]["target"],
+            "ignored": limits["ignored"], "counts": judged["counts"], "line": judged["line"]}
+
+
+def _view(build: dict, q: Optional[dict], params: dict, limits: dict, page: int, now: datetime, frame: dict, fud_reader: bool) -> dict:
+    """`frame` = the shell this answer goes into, for its size."""
     live = _recent(q["prices"], build["session"]) if q else {}
-    entries = [_entry(f, live.get(s)) for s, f in build["blocks"].items()]
+    every = [_entry(f, live.get(s)) for s, f in build["blocks"].items()]
+    entries = [e for e in every if e["on_file"]]                # the others are High ADR names, for the overlap only
+    by_symbol = {e["symbol"]: e for e in entries}
+    judged = OVERLAP.build(every, high=[e["symbol"] for e in every if e["high_adr"]], etfs=[e["symbol"] for e in every if e["etf"]],
+                           values=limits["values"], today=now.astimezone(ET).date())
     banded = [e for e in entries if e["band"] is not None]
     bands = _bands(banded)
     band = next(b for b in bands if b["key"] == params["band"])
 
     in_band = [e for e in banded if e["band"] == params["band"]]
     before = _rated(in_band, params["rating"])
-    kept = [e for e in before if SALES.keep(e["sales"], params["sales"])]
-    shown = ordered(kept, params["sort"], params["dir"])[:ROWS_MAX]
-    views = SALES.view_counts(_sales(_checked(before)), _sales(_research_only(before)))
+    views = SALES.view_counts(_sales(_no_split_found(before)), _sales(_research_only(before)))
 
-    sections = []
-    for key, label in T.SECTIONS:
-        mine = [e for e in before if e["section"] == key]
-        n = sum(1 for e in kept if e["section"] == key)
-        hidden = SALES.hidden_counts(_sales(mine), params["sales"])
-        empty = None if n else SALES.empty_text(len(mine), hidden, params["sales"]) or EMPTY_TEXT[key]
-        sections.append({"key": key, "label": label, "count": n, "shown": sum(1 for e in shown if e["section"] == key),
-                         "before_sales": len(mine), "hidden": hidden, "empty": empty})
+    sections, over = [], params["view"] == OVERLAP_VIEW
+    if over:
+        listed = judged[params["section"]]
+        for key, label, short in OVERLAP.SECTIONS:
+            n = len(judged[key])
+            sections.append({"key": key, "label": label, "short": short, "count": n, "before_sales": n, "hidden": [],
+                             "empty": None if n else NO_NAME_TEXT})
+        look = _overlap_lookup(params["symbol"], {e["symbol"]: e for key in (OVERLAP.MET, OVERLAP.UNKNOWN, OVERLAP.FAIL)
+                                                  for e in judged[key]}, by_symbol)
+    else:
+        kept = [e for e in before if SALES.keep(e["sales"], params["sales"])]
+        listed = ordered([e for e in kept if e["section"] == params["section"]], params["sort"], params["dir"])
+        for key, label, short in VIEW_SECTIONS[TARGETS_VIEW]:
+            mine = [e for e in before if e["section"] == key]
+            n = sum(1 for e in kept if e["section"] == key)
+            hidden = SALES.hidden_counts(_sales(mine), params["sales"])
+            empty = None if n else SALES.empty_text(len(mine), hidden, params["sales"]) or EMPTY_TEXT[key]
+            sections.append({"key": key, "label": label, "short": short, "count": n, "before_sales": len(mine), "hidden": hidden,
+                             "empty": empty})
+        look = _lookup(params["symbol"], by_symbol, params["sales"])
 
     out = {
-        "status": "ready", "reason": None, "count_line": _count_line(band), "base_built_at": _et(build["built_at"]),
-        "session_close": build["session"], "action_feed_through": build["feed_through"],
+        "status": "ready", "reason": None, "count_line": None if over else _count_line(band), "base_built_at": _et(build["built_at"]),
+        "version": _version(build, q), "session_close": build["session"], "action_feed_through": build["feed_through"],
         "quotes": _quotes_block(q, build["session"], now), "bands": bands,
-        "ratings": [{"key": k, "label": lb, "count": len(_checked(_rated(in_band, k))),
+        "views": [dict({"key": key, "label": label}, **({"met": judged["counts"]["met"], "unknown": judged["counts"]["unknown"]}
+                                                        if key == OVERLAP_VIEW else {})) for key, label in VIEWS],
+        "ratings": [{"key": k, "label": lb, "count": len(_no_split_found(_rated(in_band, k))),
                      "split_unverified": len(_research_only(_rated(in_band, k)))} for k, lb in RATINGS],
-        "sections": sections, "sales_views": views, "sales_line": SALES.line(views, params["sales"], RATING_SCOPE[params["rating"]]),
-        "counts": _counts(entries, banded, bands), "rows": [_row(e) for e in shown], "truncated": len(kept) - len(shown),
-        "lookup": _lookup(params["symbol"], {e["symbol"]: e for e in entries}, params["sales"])}
+        "sections": sections, "sales_views": views,
+        "sales_line": None if over else SALES.line(views, params["sales"], RATING_SCOPE[params["rating"]]),
+        "counts": _counts(entries, banded, bands), "page": None, "rows": [],
+        "overlap": _overlap_block(judged, limits) if over else None, "lookup": look}
     for name, state, serve in (
             ("quarantine", "quarantined", _held), ("scale_unverified", "scale_unverified", _held),
             ("failed", "fetch_failed", lambda e: {"symbol": e["symbol"], "text": _failed_text(e)}),
@@ -516,32 +628,40 @@ def _view(build: dict, q: Optional[dict], params: dict, now: datetime) -> dict:
         group = _group(entries, state)
         out[name] = [serve(e) for e in group[:NAMED_MAX]]
         out[name + "_more"] = max(0, len(group) - NAMED_MAX)
+    # The quotes line is left out: its words can change while the read, and so the page borders, stay the same.
+    extra = FUD.BLOCK_MAX + len(',"fud":') if fud_reader else 0
+    room = MAX_BYTES - FRAME_SPARE - _size(dict(frame, **dict(out, quotes=None))) - (extra if look and look["row"] else 0)
+    out["page"], out["rows"] = _page([_row(e) for e in listed], params["section"], page, room, extra)
     return out
 
 
 def _add_fud(out: dict) -> None:
-    """The FUD readers' own fields, on NEW rows of this one answer. Never called for anyone else."""
+    """The news-claim readers' own fields, on NEW rows of this one answer. Never called for anyone else."""
     look = out["lookup"]
     found = look["row"] if look else None
-    read = FUD.read_reports(R.handle(), [r["symbol"] for r in out["rows"]] + ([found["symbol"]] if found else []))
+    names = [r["symbol"] for r in out["rows"]] + ([found["symbol"]] if found else [])
+    read = FUD.read_reports(R.handle(), names)
+    links = FUD.read_links(R.handle(), FUD.picks(names, read))
     out["fud"] = FUD.head(read)
-    out["rows"] = FUD.attach(out["rows"], read)
+    out["rows"] = FUD.attach(out["rows"], read, links)
     if found:
-        out["lookup"] = dict(look, row=FUD.attach([found], read)[0])
+        out["lookup"] = dict(look, row=FUD.attach([found], read, links)[0])
 
 
-def served(*, band=None, sort=None, direction=None, rating=None, sales=None, symbol=None, fud_reader: bool = False,
-           now: Optional[datetime] = None) -> dict:
-    """The tab's answer. Never raises; an unknown parameter = the default. `now` = a fixed clock (tests)."""
+def served(*, view=None, section=None, page=None, band=None, sort=None, direction=None, rating=None, sales=None, symbol=None,
+           limits=None, fud_reader: bool = False, now: Optional[datetime] = None) -> dict:
+    """The tab's answer: one list, one page of it. Never raises; an unknown parameter = the default. `limits` = the raw `ov_*`
+    parameters by name. `now` = a fixed clock (tests)."""
     clock = (lambda: now) if now is not None else _clock
-    params = _params(band, sort, direction, rating, sales, symbol)
+    lim = OVERLAP.limits(limits)
+    params = _params(band, sort, direction, rating, sales, symbol, view, section, lim)
     out = _shell(params, clock())
     try:
         build, stale = base(clock)
         if build is None:
             return out
-        q = quotes([s for s, f in build["blocks"].items() if f["basis"] is not None], clock)
-        ready = _view(build, q, params, clock())
+        q = quotes([s for s, f in build["blocks"].items() if f["basis"] is not None or f["high_adr"]], clock)
+        ready = _view(build, q, params, lim, _page_no(page), clock(), out, fud_reader is True)
         if fud_reader is True:
             _add_fud(ready)
     except Exception as exc:                                    # noqa: BLE001

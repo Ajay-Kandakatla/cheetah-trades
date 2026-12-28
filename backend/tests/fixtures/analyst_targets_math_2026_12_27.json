@@ -61,6 +61,6 @@
      "tone": "muted", "text": "🔭 Bullish · PT $9.00 · no price", "compact": "🔭 Bullish · no price"},
     {"name": "no data",
      "block": {"state": "no_data"},
-     "tone": "muted", "text": "🔭 no analyst data", "compact": "🔭 no analyst data"}
+     "tone": "muted", "text": "🔭 no analyst data", "compact": "🔭 no data"}
   ]
 }
