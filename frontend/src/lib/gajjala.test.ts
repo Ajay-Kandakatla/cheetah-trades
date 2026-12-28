@@ -195,8 +195,8 @@ describe('GG_SUBS / GG_OUTER_CHIPS', () => {
     const triples = [...m![1].matchAll(/\(\s*"([a-z_]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/g)].map((x) => [x[1], x[2], x[3]]);
     expect(triples).toEqual(GG_SUBS.map((s) => [s.key, s.emoji, s.label]));
   });
-  it('the head row prints the four house chips', () => {
-    expect([...GG_OUTER_CHIPS].sort()).toEqual(['enterable', 'explosive', 'growth', 'short']);
+  it('the head row prints the four house chips and the 🔭 analyst chip', () => {
+    expect([...GG_OUTER_CHIPS].sort()).toEqual(['analyst', 'enterable', 'explosive', 'growth', 'short']);
   });
   it('NEGATIVE: the lib composes no rule number and never says the reversal b-word', async () => {
     const src = await readSource('src/lib/gajjala.ts');

@@ -13,10 +13,12 @@
  * flips it; a missing value sorts last both ways; ties go symbol A→Z. Client-side only.
  * No house chips on this tab — a table only (his "Ignore the board cards"); the ADR sort orders this table, so there is
  * no 🧨 ordering toggle either.
+ * One exception: the 🔭 analyst chip, his ask 2026-12-27.
  * MEASURED 2026-12-07: no edge (the served note says it, backend high_adr_tab.NOTE). Display only. Not advice. */
 import { useEffect, useMemo, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { TickerLink } from './TickerLink';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import '../styles/highAdr.css';
 
 export const HIGH_ADR_PATH = '/chart-maps/high-adr';
@@ -198,6 +200,7 @@ export default function HighAdrTab() {
                     <TickerLink ticker={r.symbol} fromLabel="High ADR" showWatchlist={false}
                                 title={r.name || undefined} />
                     {r.is_etf ? <span className="ha-muted"> ETF</span> : null}
+                    <AnalystTargetChip symbol={r.symbol} className="at-chip--cell" compact link />
                   </td>
                   <td className="ha-num">{num(r.last_close)}</td>
                   <td className={`ha-num ${adrCls}`} data-testid={`ha-adr-${r.symbol}`}>{pct(r.adr_pct)}</td>

@@ -148,6 +148,6 @@ describe('NEGATIVE: the Luk FE files type no short word (every one is served)', 
   it('LukCard\'s one \'short\' is the house 🩳 chip key of LUK_OUTER_CHIPS', async () => {
     const card = noComments(await readSource('src/components/LukCard.tsx'));
     expect((card.match(/'short'/g) || []).length).toBe(1);
-    expect(card).toMatch(/LUK_OUTER_CHIPS: ReadonlyArray<OuterChip> = \['growth', 'short', 'explosive', 'enterable'\];/);
+    expect(card).toMatch(/LUK_OUTER_CHIPS: ReadonlyArray<OuterChip> = \['growth', 'short', 'explosive', 'enterable', 'analyst'\];/);
   });
 });

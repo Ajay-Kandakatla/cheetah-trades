@@ -11,6 +11,9 @@ import BnfDipTab, {
   BD_WARM_TRIES, BNF_DIP_PATH, BNF_DIP_SCAN_PATH, bdScan, bdScanAnswer, type BdPayload, type BdRow,
 } from './BnfDipTab';
 
+/* 🔭 The analyst chip's own batched read (2026-12-27) is not this file's subject: its fetch counts are the scan button's. */
+vi.mock('../hooks/useAnalystTargets', () => ({ useAnalystTargets: () => ({ read: null, loaded: false, failed: false }) }));
+
 const FOLD = [
   'Scan fold one (served F1).', 'Scan fold two (served F2).', 'Scan fold three (served F3).',
   'Scan fold four (served F4).', 'Scan fold five (served F5).',

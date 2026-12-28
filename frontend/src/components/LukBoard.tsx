@@ -73,6 +73,7 @@ import { RulesInfo } from './RulesInfo';
 import { useBounceRoom } from '../hooks/useBounceRoom';
 import { GrowthChip } from './GrowthChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import '../styles/luk.css';
@@ -411,11 +412,12 @@ export default function LukBoard() {
                              live={cardPoll.answer?.quotes[(t.symbol || '').toUpperCase()]}
                              nowLabels={cardPoll.answer?.now_labels}
                              houseChips={lukIsShort(t) ? (
-                               <ShortInterestChip symbol={t.symbol} />
+                               <><ShortInterestChip symbol={t.symbol} /><AnalystTargetChip symbol={t.symbol} lead /></>
                              ) : (
                                <>
                                  <GrowthChip symbol={t.symbol} />
                                  {' '}<ShortInterestChip symbol={t.symbol} />
+                                 <AnalystTargetChip symbol={t.symbol} lead />
                                  {' '}<ExplosiveChip read={room.map.get(t.symbol.toUpperCase())?.explosive} study={room.payload?.explosive_study} />
                                  {' '}<EnterableChip read={room.map.get(t.symbol.toUpperCase())?.enterable} />
                                </>

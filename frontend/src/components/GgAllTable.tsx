@@ -48,6 +48,7 @@ import { Link } from 'react-router-dom';
 import { GgEntryMiniTape } from './GgEntryTape';
 import { GgTraderChip, servedChip } from './GgTraderChip';
 import { GgSfChip } from './GgSfChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { GgNewMark } from './GgEntryMarks';
 import { ggHref, type GgTableBlock, type GgTableName, type GgTableRow, type GgTableTrailStep } from '../lib/gajjala';
 import type { CardLiveAnswer } from '../lib/cardLive';
@@ -161,6 +162,8 @@ function SymCell({ row, search, back }: { row: GgTableRow; search: string; back:
                     promoText={row.promo_text} promoTestid={`gg-promo-all-${rid(row)}`} />
       {/* 🎓 2026-12-13 (stockfessor §3.8): the served Stock Fessor tag; no served key → nothing (a label, never a sort key). */}
       <GgSfChip row={row} testid={`gg-sf-all-${rid(row)}`} />
+      {/* 🔭 2026-12-27: the served analyst chip — research context only, no part of his setups; never a sort key. */}
+      <AnalystTargetChip symbol={row.symbol} className="cm-badge" compact lead link />
       <GgNewMark mark={row.new_mark} sym={`all-${rid(row)}`} />
       <GgWatchButton symbol={row.symbol} />
     </td>

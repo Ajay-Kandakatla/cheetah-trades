@@ -12,6 +12,7 @@ import { API } from '../lib/apiBase';
 import { GrowthChip } from '../components/GrowthChip';
 import { PromoOriginChip } from '../components/PromoOriginChip';
 import { ShortInterestChip } from '../components/ShortInterestChip';
+import { AnalystTargetChip } from '../components/AnalystTargetChip';
 import { ExplosiveChip } from '../components/ExplosiveChip';
 import { EnterableChip } from '../components/EnterableChip';
 import { BandStructureChip } from '../components/BandStructureChip';
@@ -596,6 +597,7 @@ function VerdictRow({ v, navigate, ex }: {
         <GrowthChip symbol={v.symbol} className="cm-badge" />
         <PromoOriginChip symbol={v.symbol} className="cm-badge" />
         <ShortInterestChip symbol={v.symbol} className="cm-badge" />
+        <AnalystTargetChip symbol={v.symbol} className="cm-badge" link />
         <ExplosiveChip className="cm-badge" study={ex?.study}
                        read={ex?.room.get(String(v.symbol).toUpperCase())?.explosive} />
         <EnterableChip className="cm-badge"
@@ -684,6 +686,7 @@ function Card({ p, navigate, ex }: {
         <GrowthChip symbol={p.symbol} className="cm-badge" />
         <PromoOriginChip symbol={p.symbol} className="cm-badge" />
         <ShortInterestChip symbol={p.symbol} className="cm-badge" />
+        <AnalystTargetChip symbol={p.symbol} className="cm-badge" link />
         <ExplosiveChip className="cm-badge" study={ex?.study}
                        read={ex?.room.get(String(p.symbol).toUpperCase())?.explosive} />
         <EnterableChip className="cm-badge"

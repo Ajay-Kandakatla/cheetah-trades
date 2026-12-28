@@ -88,6 +88,7 @@ import { HottestQualityInfo, showQualityInfo } from './HottestQualityInfo';
 import type { HsQualityInfo } from './HottestQualityInfo';
 import { InfoButton } from './InfoButton';
 import { TickerLink } from './TickerLink';
+import { AnalystTargetChip } from './AnalystTargetChip';
 
 const text = (v: unknown): string | null =>
   typeof v === 'string' && v.trim().length > 0 ? v : null;
@@ -298,7 +299,13 @@ function HighBetaTable({ board, table, rows: raw, greenOn, legend, view, onHeade
                       if (key === 'symbol') {
                         body = <TickerLink ticker={r.symbol} fromLabel="High Beta" showWatchlist={false} />;
                       } else if (key === 'levered') {
-                        body = <LeveredChip chip={r.levered_chip} symbol={r.symbol} legend={legend} />;
+                        // 🔭 the served analyst rating (2026-12-27): here, never in the pinned symbol column.
+                        body = (
+                          <>
+                            <LeveredChip chip={r.levered_chip} symbol={r.symbol} legend={legend} />
+                            <AnalystTargetChip symbol={r.symbol} className="cm-badge at-chip--cell" compact link />
+                          </>
+                        );
                       } else if (key === 'beta') body = cell(t.beta);
                       else if (key === 'sigma') body = cell(t.sigma);
                       else if (key === 'swing') body = cell(t.swing);

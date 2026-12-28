@@ -34,6 +34,7 @@ import { GgWatchButton } from './GgWatchButton';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { NewsOvernightChip } from './NewsOvernightChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -1558,6 +1559,8 @@ export const PatternChart = memo(function PatternChart(
               {/* 🩳 short interest (Ajay 2026-10-03: "add this field to all our
                   chart maps scan") — served chip text with its FINRA date. */}
               {skip.has('short') ? null : <ShortInterestChip symbol={tile.symbol} />}
+              {/* 🔭 the served analyst rating and gap to the analyst target (2026-12-27). No `link`: the tile is one. */}
+              {skip.has('analyst') ? null : <AnalystTargetChip symbol={tile.symbol} />}
               {/* 📰 overnight-news label (2026-12-20): only the reader's GET /chart-maps tiles carry the block. */}
               <NewsOvernightChip block={tile.news_overnight} />
               {ladder.ident.map(pill)}

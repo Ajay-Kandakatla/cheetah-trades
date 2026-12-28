@@ -25,6 +25,7 @@ vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => ({ user: null, loadin
 vi.mock('./PatternChart', () => ({ PatternChart: (p: any) => <div data-testid={`chart-${p.tile.symbol}`} /> }));
 vi.mock('./GrowthChip', () => ({ GrowthChip: () => <span /> }));
 vi.mock('./ShortInterestChip', () => ({ ShortInterestChip: () => <span /> }));
+vi.mock('./AnalystTargetChip', () => ({ AnalystTargetChip: () => null }));   // 🔭 2026-12-27: its own test pins it
 vi.mock('./ExplosiveChip', () => ({ ExplosiveChip: () => <span /> }));
 vi.mock('./EnterableChip', () => ({ EnterableChip: () => <span /> }));
 vi.mock('./RulesInfo', () => ({ RulesInfo: () => <span /> }));

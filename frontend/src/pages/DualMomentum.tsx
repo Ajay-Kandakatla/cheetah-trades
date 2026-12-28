@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BW_LINK_LABEL, BW_ROUTE } from '../lib/bigWinners';
 import { InfoButton } from '../components/InfoButton';
+import { AnalystTargetChip } from '../components/AnalystTargetChip';
 import { API } from '../lib/apiBase';
 
 /* v2 (spec 2026-12-24 §5.1, WP-C): every v2 element below renders only when the payload says
@@ -274,6 +275,7 @@ export function DualMomentumPage() {
         {row.entry_setup && (
           <span className="dm-flag dm-flag--neutral" title="SEPA entry setup">{row.entry_setup.type}</span>
         )}
+        <AnalystTargetChip symbol={row.symbol} compact link />
       </td>
       {v2 && (
         <td className="dm-status" data-testid={`dm-status-${row.symbol}`}

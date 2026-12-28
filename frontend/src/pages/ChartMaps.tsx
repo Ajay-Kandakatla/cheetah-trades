@@ -95,6 +95,8 @@ import HighAdrTab from '../components/HighAdrTab';
 import OversoldTab from '../components/OversoldTab';   // 🪫 2026-12-09 (oversold spec §3.4): table only
 import BnfDipTab from '../components/BnfDipTab';   // 🇯🇵 2026-12-10 (bnftab spec §3.C): table only, 🔴 outside GG
 import FilingsTab from '../components/FilingsTab';   // 📑 2026-12-16 (filings spec §3.6): table only, 🔴 outside GG
+import AnalystTargetsTab from '../components/AnalystTargetsTab';   // 🔭 2026-12-27 (analyst-targets spec §3.7): research only, 🔴 outside GG
+import ResearchWatchTab from '../components/ResearchWatchTab';   // 🔬 2026-12-28 (research-watch spec §4): owner only, research only, 🔴 outside GG
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -150,7 +152,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
 import { ENTERABLE_ON_PARAM, partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -257,13 +259,16 @@ export function ChartMaps() {
   // contract-pinned): hidden from a loaded non-owner, whose ?tab=gajjala_aplus lands on the first tab.
   // 🎓 Stock Fessor (2026-12-13, stockfessor spec §3.8) — the fifth owner-only tab, the same gate (appended): hidden from a
   // loaded non-owner, whose ?tab=stockfessor lands on the first tab.
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus').filter((t) => t !== SF_TAB)).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
+  // 🔬 Research Watch List (2026-12-28, research-watch spec §4) — the sixth owner-only tab, the same gate (appended in both
+  // places): hidden from a loaded non-owner, whose ?tab=research_watch lands on the first tab and asks the server for nothing.
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus').filter((t) => t !== SF_TAB).filter((t) => t !== 'research_watch')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
     || (rawTab === 'order_flow' && !canWatch)
     || (rawTab === 'gajjala_aplus' && !canWatch)
     || (rawTab === SF_TAB && !canWatch)
+    || (rawTab === 'research_watch' && !canWatch)
     ? parseTab(null) : rawTab;
   /* 📅 runners strip (2026-11-22): 🔥 hides on 🚩 for the owner (and while /auth/me loads); the strip needs a LOADED owner. */
   /* 🅰️ 2026-12-13 (ptag refix): the A+ page lands like 🚩 — 🔥 hidden for the owner (standing "no explanations on
@@ -1901,6 +1906,18 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            own read-only endpoint (GET /chart-maps/filings) — no tiles, no house chips, no push. 🔴 outside GG; a list,
            nothing measured. Must sit BEFORE the SupportLevels fallback below. */
         <FilingsTab />
+      ) : tab === 'analyst_targets' ? (
+        /* 🔭 Analyst Targets (Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per
+           analyst rating yet? create a tab for me in chart maps like Gajjala"). Cards or one table on its own read-only
+           endpoint (GET /chart-maps/analyst-targets) — no house chips, no push. 🔴 outside GG; research only, nothing
+           measured. Must sit BEFORE the SupportLevels fallback below. */
+        <AnalystTargetsTab />
+      ) : tab === 'research_watch' ? (
+        /* 🔬 Research Watch List (Dot, for Ajay, 2026-12-28: "a separate BNF-style shared Watch List that he and Dot can both
+           use"). His own pins in groups, as cards or a table, on its own owner-only endpoint
+           (GET /chart-maps/research-watch) — no house chips, no push. 🔴 outside GG; research only, nothing measured. Owner
+           only (the tab filter above). Must sit BEFORE the SupportLevels fallback below. */
+        <ResearchWatchTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

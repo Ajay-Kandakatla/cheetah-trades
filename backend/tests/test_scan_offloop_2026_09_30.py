@@ -285,6 +285,11 @@ AUDITED_SHARED_CALLERS = {
     # nothing writes to the payload or a row. Pinned by test_antonacci_build.py
     # test_build_never_mutates_the_shared_scan_parse (deep-copy compare, and no reply field aliases a row).
     "sepa/antonacci/build.py": 1,
+    # 🔭 Analyst Targets (2026-12-27 audit): `_add_context` indexes the rows it
+    # needs in a NEW {symbol: row} map and copies name / dollar volume / as-of
+    # into NEW dicts; `sales_block` is pure. Pinned by
+    # test_analyst_targets_tab_2026_12_27.py (deep-copy compare).
+    "analyst_targets/read.py": 1,
 }
 
 

@@ -17,6 +17,7 @@
  *
  * No house chips on this tab — a table only; no 🧨 ordering toggle either: the served deviation order orders this table
  * (deepest under the average first inside each section). No client sort, no chips, no Enter control.
+ * One exception: the 🔭 analyst chip, his ask 2026-12-27.
  * "Signal close" is the price the measured trade was bought at — it has passed; the payload key stays `entry`.
  * Not advice.
  *
@@ -32,6 +33,7 @@ import { API } from '../lib/apiBase';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SymbolLink } from './SymbolLink';
 import { TickerLink } from './TickerLink';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
 import '../styles/bnfDip.css';
@@ -535,6 +537,7 @@ export default function BnfDipTab() {
                   : `${gaps} of its last sessions have no bar`}> gap</span>
         ) : null}
         {ownDate ? <span className="bd-muted" data-testid={`bd-asof-${r.symbol}`}> {ownDate}</span> : null}
+        <AnalystTargetChip symbol={r.symbol} className="at-chip--cell" compact link />
       </td>
     );
   };

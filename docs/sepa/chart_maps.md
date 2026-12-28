@@ -246,6 +246,8 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-12-10 | 🇯🇵 BNF 25-day dip (`bnf_dip`) | right after 🪫 Oversold, before 🚩 Gajjala's (🚩 moves one slot right) — no usage yet (HIS CALL #15 in the bnftab spec; doc `docs/chart_maps/bnf_dip_tab_2026_12_10.md`) |
 | 2026-12-16 | 📑 Filings (`filings`) | right after 📰 News, before 🚀 Explosive Growth (🔥 Hottest → 📰 News → 📑 Filings) — one inserted slot, no other tab moves; no usage yet (HIS CALL #1 in the filings spec; doc `docs/chart_maps/filings_tab_2026_12_16.md`) |
 | 2026-12-20 | 📈 Golden Cross (`golden_cross`) | right after 🇯🇵 BNF 25-day dip, immediately before 🚩 Gajjala's — his "left of Gajjala" (🚩 moves one slot right) — no usage yet (HIS CALL 6 in the golden_cross spec; docs `docs/chart_maps/golden_cross_tab_2026_12_20.md` + `_board_` / `_frontend_`) |
+| 2026-12-27 | 🔭 Analyst Targets (`analyst_targets`) | right after 📅 Long Term, before 🆕 IPOs ≤2y — one inserted slot, no other tab moves; no usage yet (HIS CALL #12 in the analyst-targets spec, provisional; doc `docs/chart_maps/analyst_targets_tab_2026_12_27.md`) |
+| 2026-12-28 | 🔬 Research Watch List (`research_watch`) | right after 🔭 Analyst Targets, before 🆕 IPOs ≤2y — one inserted slot, no other tab moves; owner only; no usage yet (HIS CALL #13, provisional; doc `docs/chart_maps/research_watch_list_2026_12_28.md`) |
 
 **2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
 tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
@@ -281,6 +283,37 @@ served tiles in the browser and both start OFF. Every rule, count and sentence i
 counts it from the first open. Pins (re-pinned with the tab): `chartMaps.test.ts` (53 tabs), `ChartMaps.bnfDip.test.tsx`,
 `ChartMaps.oversold.test.tsx`, `scripts/contracts.mjs` (tab adjacency `bnf_dip` → `golden_cross` → `gajjala`, and
 "📈 Golden Cross tab (2026-12-20)"), `lib/newFeatures.golden_cross.test.ts` (the ✨ entry).
+
+**2026-12-27 — 🔭 Analyst Targets.** Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not
+per analyst rating yet? create a tab for me in chart maps like Gajjala". The tab takes the slot right after 📅 Long Term; 🆕
+IPOs ≤2y now follows it and no other tab moves (the order array changes by exactly one inserted entry). 🔴 Outside Gajjala's
+playbook — it joins none of the Gajjala tab groups, is not hidden, and is no tile board (`isBoardTab` false, ⚡ exempt, no 🧨 /
+🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). Its own read-only endpoint (`GET /chart-maps/analyst-targets`,
+`frontend/src/components/AnalystTargetsTab.tsx`). Research only: nothing on it is measured; no gate, alert, push or order.
+The 🔭 chip is on every board, the 16 of the second step included, but for the written exemptions (📰 News, 🎬 Replays, 🧱 Order
+Flow, 👀 Gajjala's Watch); 👀 Watch List and 📈 Antonacci get it by a written
+patch once their own PRs land (`docs/chart_maps/analyst_chip_watchlist_antonacci_patch_2026_12_27.md`; their charts are `chartOnly`, so
+no outer-chip list changes). The tab shows one list and one page of up to 25 names at a time, each answer under 500,000 raw bytes. Its second
+view, 📏 High ADR overlap (`view=overlap`), is a research-only filter: Sales Confidence exactly 100, ADR 6% or more on both figures,
+price under $15, market cap under $2B, price at most 50% of the mean target. Each limit reads pass, fail or unknown, an unknown is never a
+pass, and no name's split basis is proven. Dated company facts are for every user; the news claims of the stored reports are for their own
+readers only. Its slot is not earned yet: `tabUsageKey` counts it from the first open. Pins: `chartMaps.test.ts` (54 tabs), `momentumBurst.test.ts` (30 non-board
+tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx` (`NO_HOUSE_CONTROL_TABS`),
+`pages/ChartMaps.analystTargets.test.tsx`, `components/AnalystTargetsTab.fixture.test.tsx`, `scripts/contracts.mjs` ("🔭 Analyst
+Targets (2026-12-27)").
+
+**2026-12-28 — 🔬 Research Watch List.** Dot, for Ajay, 2026-12-28: "a separate BNF-style shared Watch List that he and Dot can both
+use". The tab takes the slot right after 🔭 Analyst Targets; 🆕 IPOs ≤2y now follows it and no other tab moves (the order array changes
+by exactly one inserted entry). 🔴 Outside Gajjala's playbook — it joins none of the Gajjala tab groups, is not hidden, and is no tile
+board (`isBoardTab` false, ⚡ exempt, no 🧨 / 🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). **Owner only**, the 👀 Watch gate in both
+places: off the strip for a loaded non-owner, whose `?tab=research_watch` lands on the first tab. Its own endpoint
+(`GET /chart-maps/research-watch`, `frontend/src/components/ResearchWatchTab.tsx`). His own pins, kept until he archives them; adding is
+built and switched off (`research_watch/store.py` `WRITES_ON`). Its link parameters (`rw_add`, `rw_group`, `rw_reason`) are dropped crossing
+into or out of the tab. Research only: no gate, alert, push or order. Its slot is not earned yet: `tabUsageKey` counts it from the first
+open. Pins: `chartMaps.test.ts` (55 tabs), `momentumBurst.test.ts` (31 non-board tabs), `pages/ChartMaps.highAdr.test.tsx` +
+`pages/ChartMaps.oversold.test.tsx` (`NO_HOUSE_CONTROL_TABS`), the four lists of what a non-owner sees (`pages/ChartMaps.replays`,
+`retired_1m`, `watch`, `audited_hidden_2026_12_07`), `pages/ChartMaps.researchWatch.test.tsx`, `scripts/contracts.mjs` ("🔬 Research Watch
+List (2026-12-28)" and the ticker guard beside it).
 
 ### 🔑 Key Levels (2026-09-28)
 

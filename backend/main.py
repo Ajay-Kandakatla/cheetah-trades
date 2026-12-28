@@ -776,6 +776,12 @@ app.include_router(supply_demand_router)
 # cache and the pattern ledger; never kicks off a scan of its own.
 from chart_maps.api import router as chart_maps_router  # noqa: E402
 app.include_router(chart_maps_router)
+# 🔭 Analyst Targets (2026-12-27): the tab and the chip map. Research only; read-only; outside Gajjala.
+from analyst_targets.api import router as analyst_targets_router  # noqa: E402
+app.include_router(analyst_targets_router)
+# 🔬 Research Watch List (2026-12-28): the owner's own research roster, 404 for anyone else. Outside Gajjala; editing is off.
+from research_watch.api import router as research_watch_router  # noqa: E402
+app.include_router(research_watch_router)
 # 📐 SEPA Short Term (2026-12-24): research view beside the strict 8/8 list. Read-only; built in memory; never writes.
 from sepa.short_term.api import router as sepa_short_term_router  # noqa: E402
 app.include_router(sepa_short_term_router)

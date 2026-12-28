@@ -161,4 +161,8 @@ export const BURST_EXEMPT: Record<string, string> = {
   bnf_dip: 'a table only, in the served order (deepest under the average first) \u2014 no tiles to pin',
   // 📑 Filings (2026-12-16, filings spec §4 main-session): a table only, in the served order — no tiles.
   filings: 'a table only, in the served order (newest post first) \u2014 no tiles to pin',
+  // 🔭 Analyst Targets (2026-12-27, analyst-targets spec §3.7): its own cards and table, in the served order inside the served sections.
+  analyst_targets: 'its own cards and table, in the served order (the sort you pick, inside the served sections) \u2014 nothing pinned on top',
+  // 🔬 Research Watch List (2026-12-28, research-watch spec §4): his own pins, in the served order; no market figure is in it.
+  research_watch: 'your own pins as cards or a table, in the served order (rank, then the day added) \u2014 nothing pinned on top',
 };

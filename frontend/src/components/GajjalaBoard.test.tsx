@@ -244,7 +244,7 @@ describe('GajjalaBoard', () => {
     expect(within(head).getByTestId('explosive')).toBeTruthy();
     expect(within(head).getByTestId('enterable')).toBeTruthy();
     const pf = chartProps.filter((p) => p.tile.symbol === 'PFAI').pop();
-    expect([...pf.outerChips].sort()).toEqual(['enterable', 'explosive', 'growth', 'short']);
+    expect([...pf.outerChips].sort()).toEqual(['analyst', 'enterable', 'explosive', 'growth', 'short']);
     // ONE bounce-room read for every name on screen.
     expect(roomSyms[roomSyms.length - 1]).toEqual(BOARDS.bull_flag.tiles.map((t: any) => t.symbol));
   });

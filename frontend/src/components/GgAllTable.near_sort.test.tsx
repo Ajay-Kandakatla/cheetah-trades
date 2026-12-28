@@ -10,6 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GG_ALL_SORT_KEY, GgAllTable } from './GgAllTable';
 import { resetGgwList } from '../lib/ggWatchList';
 
+/* 🔭 2026-12-27: the analyst chip's own batched read stays out of the owner-list GET count below (analystChip.boardsB.test). */
+vi.mock('../hooks/useAnalystTargets', () => ({ useAnalystTargets: () => ({ read: null, loaded: false, failed: false }) }));
+
 function memStorage(): Storage {
   const m = new Map<string, string>();
   return {

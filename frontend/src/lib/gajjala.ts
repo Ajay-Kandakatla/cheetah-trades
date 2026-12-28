@@ -194,7 +194,7 @@ export const isGgSetup = (s: unknown): s is GgSetup => typeof s === 'string' && 
 
 /** 📋 The chips the card's head row prints, so PatternChart skips its own
  *  copies (the EmaFramesBoard precedent — no chip printed twice). */
-export const GG_OUTER_CHIPS = ['growth', 'short', 'explosive', 'enterable'] as const;
+export const GG_OUTER_CHIPS = ['growth', 'short', 'explosive', 'enterable', 'analyst'] as const;
 
 /** Ajay's own words for the three "listed, never A+, never pushed" reads
  *  (DECISIONS 2026-10-13: K4a "long flag", K5a "near-kiss", VCP "B — imperfect").
