@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import json
 import math
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +24,7 @@ JUMP, WINDOW = 1.35, 90
 BANNED = ("intrinsic", "fair value", "undervalued", "cheap", "bargain", "a+", "bounce", "will reach", "likely",
           "hit rate", "current")
 NAN, INF = float("nan"), float("inf")
+CHECKED = re.compile(r"split (basis )?check|checked (split|name)|basis checked", re.I)      # follow-up spec §5 F1
 
 
 def ago(n):
@@ -175,7 +177,7 @@ def test_a_refetch_alone_never_enters_the_main_section(last_action):
 def test_section_labels_name_the_dates_and_never_say_the_target_is_up_to_date():
     assert [k for k, _ in AT.SECTIONS] == ["both_dates", "action_old", "copy_old", "split_unverified"]
     assert [label for _, label in AT.SECTIONS] == [
-        "Our target copy and the latest single-firm action are both within 90 days",
+        "Our target copy and the latest single-firm action are both within 90 days; no split on record, basis not proven",
         "Latest single-firm action is older than 90 days, or none on file",
         "Our target copy is older than 90 days", "Research only: split basis unverified"]
     assert not [w for _, label in AT.SECTIONS for w in ("current", "fresh") if w in label.lower()]
@@ -184,7 +186,8 @@ def test_section_labels_name_the_dates_and_never_say_the_target_is_up_to_date():
 def test_main_section_label_names_both_cutoffs_when_they_differ(monkeypatch):
     monkeypatch.setattr(AT, "ACTION_OLD_DAYS", 60)
     assert AT._both_label() == (
-        "Our target copy is within 90 days and the latest single-firm action is within 60 days")
+        "Our target copy is within 90 days and the latest single-firm action is within 60 days; no split on "
+        "record, basis not proven")
 
 
 @pytest.mark.parametrize("age,copy_key,action_key", [
@@ -327,10 +330,11 @@ def test_a_split_still_to_come_is_announced_and_never_told_as_done():
     assert [f["text"] for f in flags(split_doc=rec([split("2026-02-03", 10, 1)]))] == ["1-for-10 reverse split on 2026-02-03"]
 
 
-def test_a_small_stock_dividend_or_a_split_on_or_before_the_start_does_not_count():
+def test_a_small_stock_dividend_does_not_count_and_a_split_on_the_action_day_does():
     assert basis(split_doc=rec([split("2026-12-21", 1, 1.0106)]))["state"] == "ok"
     assert basis(split_doc=rec([split("2026-12-21", 100, 105)]))["state"] == "ok"
-    assert basis(split_doc=rec([split("2026-12-01", 1, 8)]))["state"] == "ok"
+    # Follow-up spec §3.6 row 6: was "ok". An action on or after the split does not date the other targets.
+    assert basis(split_doc=rec([split("2026-12-01", 1, 8)]))["reason"] == "split_before_copy"
     assert basis(split_doc=rec([split("2026-12-21", 100, 106)]))["reason"] == "split_after_copy"
 
 
@@ -343,7 +347,7 @@ def test_price_mismatch_edge_and_missing_prices():
 
 @pytest.mark.parametrize("doc,reason", [
     (None, "no_record"), ({}, "no_record"), (rec(status="error"), "no_record"), (rec(status="failed"), "no_record"),
-    (rec(since="2026-12-02"), "record_starts_late"), (rec(since=None), "record_starts_late"),
+    (rec(since="2026-09-22"), "record_starts_late"), (rec(since=None), "record_starts_late"),
     (rec(read_at=z(at("2026-12-20") - 1)), "record_read_before_copy"), (rec(read_at=None), "record_read_before_copy")])
 def test_unverified(doc, reason):
     b = basis(split_doc=doc)
@@ -352,8 +356,121 @@ def test_unverified(doc, reason):
 
 
 def test_ok_at_equality():
-    b = basis(split_doc=rec(since="2026-12-01", read_at=z(at("2026-12-20"))))
-    assert (b["state"], b["reason"], b["record_read_day"]) == ("ok", None, "2026-12-20")
+    """Follow-up spec §3.6 row 8: the record must reach the copy day − 90 (2026-09-21), not the latest action day."""
+    b = basis(split_doc=rec(since="2026-09-21", read_at=z(at("2026-12-20"))))
+    assert (b["state"], b["reason"], b["record_read_day"], b["split"]) == ("ok", None, "2026-12-20", None)
+    assert b["text"] == ("no split on record from 2026-09-21 to 2026-12-20, the day it was read; not proof of the target's "
+                         "share basis")
+    assert basis(split_doc=rec(since="2026-01-01"))["text"].startswith("no split on record from 2026-01-01 to 2026-12-26,")
+
+
+@pytest.mark.parametrize("action", ["2026-12-26", "2026-12-20", "2026-12-01", "2026-06-01", None])
+def test_the_record_must_reach_ninety_days_before_the_copy_whatever_the_action(action):
+    assert basis(latest_action_day=action, split_doc=rec(since="2026-09-21"))["state"] == "ok"
+    late = basis(latest_action_day=action, split_doc=rec(since="2026-09-22"))
+    assert (late["state"], late["reason"]) == ("unverified", "record_starts_late")
+
+
+# Follow-up spec §3.6 row 6: one firm's action after a split is not proof of the average's basis.
+def test_an_action_after_the_split_never_makes_the_name_ok():
+    row = split("2026-09-03", 1, 8)
+    b = basis(latest_action_day="2026-12-01", split_doc=rec([row]))
+    assert (b["state"], b["reason"], b["split"]) == ("unverified", "split_before_copy", row) and AT.held_out(b) is False
+    assert b["text"] == ("split unverified: 8-for-1 split on 2026-09-03, on or before our copy day; the dates of the individual "
+                         "targets are not on file")
+    assert AT.section_of(0, 0, basis_state=b["state"]) == "split_unverified"
+
+
+@pytest.mark.parametrize("action", ["2026-12-01", None])
+def test_an_old_split_counts_and_is_told_with_its_year(action):
+    old, newer = split("2022-03-24", 1, 3), split("2024-06-10", 10, 1)
+    b = basis(latest_action_day=action, split_doc=rec([old], since="2020-01-01"))
+    assert (b["state"], b["reason"], b["split"]) == ("unverified", "split_before_copy", old)
+    assert "3-for-1 split on 2022-03-24, on or before our copy day" in b["text"]
+    two = basis(latest_action_day=action, split_doc=rec([newer, old], since="2020-01-01"))
+    assert two["split"] == newer and "1-for-10 reverse split on 2024-06-10" in two["text"]          # the newest one
+
+
+def test_a_split_on_the_copy_day_counts():
+    for action in ("2026-12-20", "2026-12-22"):
+        b = basis(latest_action_day=action, split_doc=rec([split("2026-12-20", 1, 2)]))
+        assert b["reason"] == "split_before_copy"
+        assert b["text"].startswith("split unverified: 2-for-1 split on 2026-12-20, on or before our copy day;")
+    assert "on or before our copy day" in AT.UNVERIFIED_WORDS["split_before_copy"], "the warning's title says it too"
+
+
+def test_NEG_a_split_the_day_after_the_copy_never_says_on_or_before():
+    b = basis(latest_action_day="2026-12-20", split_doc=rec([split("2026-12-21", 1, 2)]))
+    assert b["reason"] == "split_after_copy" and "on or before" not in b["text"]
+
+
+def test_a_split_before_the_copy_comes_after_the_held_out_reasons_and_before_the_record_reasons():
+    row = split("2026-09-03", 1, 8)
+    assert basis(split_doc=rec([row]), close_on_copy_day=2.5)["reason"] == "price_mismatch"
+    assert basis(split_doc=rec([row]), glitch=True)["reason"] == "price_glitch"
+    assert basis(split_doc=rec([row, split("2026-12-10", 1, 2)]))["reason"] == "split_after_action"
+    assert basis(split_doc=rec([row, split("2026-12-21", 1, 2)]))["reason"] == "split_after_copy"
+    for doc in (rec([row], status="error"), rec([row], since="2026-12-01"), rec([row], read_at="2026-12-01T12:00:00Z")):
+        assert basis(split_doc=doc, last_step_day="2026-12-26")["reason"] == "split_before_copy"
+
+
+def test_the_record_reasons_keep_their_order():
+    bad = dict(since="2026-12-01", read_at="2026-12-10T12:00:00Z")
+    assert basis(split_doc=rec(status="error", **bad), last_step_day="2026-12-26")["reason"] == "no_record"
+    assert basis(split_doc=rec(**bad), last_step_day="2026-12-26")["reason"] == "record_starts_late"
+    assert basis(split_doc=rec(read_at=bad["read_at"]), last_step_day="2026-12-26")["reason"] == "record_read_before_copy"
+    assert basis(last_step_day="2026-12-26")["reason"] == "move_after_record"
+
+
+@pytest.mark.parametrize("day,reason", [
+    (None, None), ("2026-12-21", None), ("2026-12-22", "move_after_record"), ("2026-12-23", "move_after_record"),
+    (date(2026, 12, 21), None), (date(2026, 12, 22), "move_after_record")])
+def test_a_big_move_on_or_after_the_read_day_is_unverified(day, reason):
+    b = basis(split_doc=rec(read_at="2026-12-22T15:00:00Z"), last_step_day=day)
+    assert (b["state"], b["reason"]) == ("unverified" if reason else "ok", reason) and b["split"] is None
+    assert AT.held_out(b) is False
+    if reason:
+        assert b["text"] == ("split unverified: a large one-day move came on or after the day the split record was read")
+
+
+def test_the_read_day_is_the_new_york_day():
+    late = rec(read_at="2026-12-23T03:00:00Z")                                  # 22:00 ET on 12-22
+    assert basis(split_doc=late)["record_read_day"] == "2026-12-22"
+    assert basis(split_doc=late, last_step_day="2026-12-22")["reason"] == "move_after_record"
+    assert basis(split_doc=late, last_step_day="2026-12-21")["state"] == "ok"
+
+
+def test_NEG_no_path_is_ok_with_a_split_a_short_record_or_a_big_move():
+    """Follow-up spec §5 F1: action day × split day × record start × read day × move day. Moving only the latest action
+    day never turns a name ok."""
+    copy, seen = "2026-12-20", set()
+    actions = (None, "2026-06-01", "2026-09-20", "2026-09-21", "2026-12-01", "2026-12-20", "2026-12-26")
+    for sp in (None, "2022-03-24", "2026-09-20", "2026-09-21", "2026-09-22", "2026-12-01", copy, "2026-12-21", "2027-01-06"):
+        for since in ("2020-01-01", "2026-09-21", "2026-09-22", "2026-12-01", None):
+            for read in ("2026-12-10", "2026-12-19", "2026-12-20", "2026-12-23", "2026-12-26"):
+                for step in (None, "2026-12-21", "2026-12-23", "2026-12-26"):
+                    doc = rec([split(sp, 1, 2)] if sp else [], since=since, read_at="%sT12:00:00Z" % read)
+                    oks = {basis(latest_action_day=a, split_doc=doc, last_step_day=step)["state"] == "ok" for a in actions}
+                    want = (sp is None and since is not None and since <= "2026-09-21" and read >= copy
+                            and (step is None or step < read))
+                    assert oks == {want}, (sp, since, read, step)
+                    seen |= oks
+    assert seen == {True, False}
+
+
+def test_every_unverified_reason_has_words_and_no_flag_title_falls_back():
+    cases = {"split_before_copy": dict(split_doc=rec([split("2026-09-03", 1, 8)])), "no_record": dict(split_doc=None),
+             "record_starts_late": dict(split_doc=rec(since="2026-12-01")),
+             "record_read_before_copy": dict(split_doc=rec(read_at="2026-12-10T12:00:00Z")),
+             "move_after_record": dict(last_step_day="2026-12-26")}
+    assert set(cases) == set(AT.UNVERIFIED_WORDS)
+    for reason, kw in cases.items():
+        b = basis(**kw)
+        assert (b["state"], b["reason"]) == ("unverified", reason)
+        title = next(f["title"] for f in flags(basis_block=b) if f["key"] == "split_unverified")
+        assert title.lower().startswith(AT.UNVERIFIED_WORDS[reason] + ". ") and "not usable" not in title
+    odd = flags(basis_block={"state": "unverified", "reason": "other"})
+    assert odd[0]["title"] == "Split record not usable. No read on file."
 
 
 def test_no_dated_action_uses_the_window_before_the_copy():
@@ -361,11 +478,12 @@ def test_no_dated_action_uses_the_window_before_the_copy():
     late = (date(2026, 12, 20) - timedelta(days=WINDOW - 1)).isoformat()
     assert basis(latest_action_day=None, split_doc=rec(since=start))["state"] == "ok"
     assert basis(latest_action_day=None, split_doc=rec(since=late))["reason"] == "record_starts_late"
-    assert basis(latest_action_day=None, split_doc=rec([split(start, 1, 2)], since=start))["state"] == "ok"
+    assert basis(latest_action_day=None, split_doc=rec([split(start, 1, 2)], since=start))["reason"] == "split_before_copy"
+    assert basis(latest_action_day=None, split_doc=rec([split(late, 1, 2)], since=start))["reason"] == "split_no_action"
 
 
 def test_no_path_is_ok_without_a_good_record():
-    for doc in (None, {}, [], "ok", {"status": "none"}, rec(status=None), {"rows": []}):
+    for doc in (None, {}, [], "ok", {"status": "none"}, rec(status=None), {"rows": []}, rec(since="2026-09-22")):
         for action in ("2026-12-01", None):
             for close in (10.0, None, 99.0):
                 for glitch in (True, False):
@@ -492,7 +610,7 @@ def test_every_flag_in_the_served_order():
     assert by["old_action"] == "latest single-firm action 100 days old"
     assert by["target_cuts"] == "2 single-firm cuts / 1 raise in the 90 days before the copy"
     assert by["reverse_split"] == "1-for-10 reverse split on 2026-02-03"
-    assert out[0]["title"] == "No split record on file. No read on file."
+    assert out[0]["title"] == "No usable split record on file. No read on file."
 
 
 def test_flag_edges_and_negatives():
@@ -581,6 +699,16 @@ def test_fixture_covers_every_chip_state():
     assert AT.chip(None)["state"] == "no_data"
 
 
+def test_NEG_nothing_on_file_is_unknown_and_never_a_poor_rating():
+    """Follow-up spec §3.1: only the compact words and the title changed."""
+    out = AT.chip({"state": "no_data"})
+    assert out == {"state": "no_data", "tone": "muted", "text": "🔭 no analyst data", "compact": "🔭 no data",
+                   "title": "No target copy and no rating on file for this name. Unknown, not a low rating."}
+    assert out == AT.chip(None) == AT.chip({"state": "no_data", "flags": [{"tone": "warn", "text": "x", "title": "x"}]})
+    said = " ".join((out["text"], out["compact"], out["title"])).lower()
+    assert "not a low rating" in said and not [w for w in ("fail", "bad", "weak") if w in said]
+
+
 def test_chip_title_carries_every_date_flag_and_source():
     split_doc = rec(read_at="2026-12-10T12:00:00Z")
     b, acts = basis(split_doc=split_doc), AT.action_summary([act("2026-12-01", 12, 10, firm="JP Morgan")], TODAY)
@@ -590,7 +718,7 @@ def test_chip_title_carries_every_date_flag_and_source():
                      "target": {"mean": 16.68, "fetched_day": "2026-12-20"}, "rating": rating, "actions": acts, "basis": b,
                      "flags": fl, "math": AT.served_math(AT.price_target_math(5.12, 16.68))})["title"]
     for part in ("Price $5.12 as of 2026-12-24", "Our copy 12-20", "Latest single-firm action 12-01, JP Morgan (26 days)",
-                 "Consensus target date unknown — provider gives none", "Split check: split unverified", "Rating month 2026-12", AT.TARGET_SOURCE, AT.RATING_SOURCE):
+                 "Consensus target date unknown — provider gives none", "Split record: split unverified", "Rating month 2026-12", AT.TARGET_SOURCE, AT.RATING_SOURCE):
         assert part in title
     assert len(fl) == 2 and all(f["title"].rstrip(".") in title for f in fl)
 
@@ -624,6 +752,15 @@ def test_the_module_is_stdlib_only_and_reads_no_clock():
     assert math.isclose(AT.SPLIT_IGNORE_MAX, 1.05)
 
 
+def test_NEG_no_string_says_the_split_basis_was_checked():
+    """Follow-up spec §3.6: the basis can never be validated, so no text or comment here says it was."""
+    assert not CHECKED.search(SRC)
+    assert not CHECKED.search(json.dumps([c["block"] for c in FIX["chips"]] + [AT.chip(c["block"]) for c in FIX["chips"]],
+                                         ensure_ascii=False))
+    for said in ("a checked split basis", "Split check: x", "a checked name", "split basis checked"):
+        assert CHECKED.search(said)
+
+
 def test_banned_words_and_provisional_marks():
     low = SRC.lower()
     assert not [w for w in BANNED if w in low]
@@ -631,3 +768,107 @@ def test_banned_words_and_provisional_marks():
                  "THIN_COVERAGE_MAX", "RATING_OLD_DAYS", "HIGH_RATING_LABELS", "SPLIT_IGNORE_MAX", "UNVERIFIED_LISTED"):
         line = next(x for x in SRC.splitlines() if x.startswith(name + " ="))
         assert "HIS CALL (provisional)" in line
+
+
+# ── V1 (verifier, 2026-12-27): a target change across a split is neither a cut nor a raise ──────────────────────
+APH_SPLIT = split("2026-09-03", 1, 2)
+APH = [act("2026-11-23", 105.0, 90.0, firm="Baird"), act("2026-10-29", 107.5, 112.0, firm="Truist"), act("2026-09-09", 175.0, 90.0, firm="TD Cowen"),
+       act("2026-09-08", 200.0, 100.0, firm="Barclays")]
+
+
+def summary(actions, *rows, copy="2026-12-02", **kw):
+    return AT.action_summary(actions, TODAY, copy_day=copy, splits=AT.counted_splits(rec(rows)), window_days=WINDOW, **kw)
+
+
+def across(actions, *rows, copy="2026-12-02"):
+    return [AT.straddled_split(a, actions, AT.counted_splits(rec(rows)), copy_day=copy, window_days=WINDOW) is not None for a in actions]
+
+
+def test_the_two_for_one_split_is_not_two_cuts():
+    s = summary(APH, APH_SPLIT)
+    assert (s["cuts"], s["raises"], s["net"], s["across_split"]) == (1, 1, 0, 2)
+    assert across(APH, APH_SPLIT) == [False, False, True, True]
+    row = s["rows"][2]
+    assert (row["dir"], row["pct"], row["prior"], row["new"], row["split"]) == ("across_split", None, 175.0, 90.0, "2-for-1 split on 2026-09-03")
+    assert all("split" not in r for r in s["rows"][:2])
+    assert (s["latest_change"]["firm"], s["latest_change"]["dir"]) == ("Baird", "cut")
+    alone = summary(APH[2:], APH_SPLIT)
+    assert (alone["cuts"], alone["net"], alone["latest_change"], alone["across_split"]) == (0, 0, None, 2)
+    f = flags(actions=s)
+    assert next(x["text"] for x in f if x["key"] == "target_cuts") == (
+        "1 single-firm cut / 1 raise in the 90 days before the copy · 2 changes not counted, may be the split")
+    assert "target_cuts" not in [x["key"] for x in flags(actions=alone)]
+
+
+def test_NEG_a_reverse_split_does_not_turn_a_cut_into_a_raise():
+    s = summary([act("2026-12-10", 5.0, 30.0)], split("2026-12-01", 10, 1), copy="2026-12-20")
+    assert (s["cuts"], s["raises"], s["net"], s["across_split"], s["latest_change"]) == (0, 0, 0, 1, None)
+    assert s["rows"][0]["split"] == "1-for-10 reverse split on 2026-12-01"
+
+
+def test_a_change_on_one_share_basis_still_counts_beside_a_split():
+    rows = [split("2026-10-01", 1, 2)]
+    late, before, small = act("2026-11-20", 24.0, 18.0, firm="A"), act("2026-09-30", 48.0, 24.0, firm="B"), act("2026-10-02", 24.0, 26.0, firm="C")
+    assert across([late, before, small], *rows) == [False] * 3
+    assert (summary([late, before, small], *rows)["cuts"], summary([late, before, small], *rows)["raises"]) == (2, 1)
+    assert across([act("2026-10-01", 48.0, 24.0)], *rows) == [True], "on the split day either basis is possible"
+    assert across([act("2026-10-02", 24.0, 18.0)], split("2026-10-01", 10, 1)) == [False]
+
+
+def test_the_firms_own_earlier_action_decides_which_basis_the_prior_is_on():
+    """The size alone cannot tell: the day this firm set the prior does, when it is on file."""
+    cut = act("2026-11-20", 100.0, 50.0, firm="A")
+    rows = [APH_SPLIT]
+    assert across([cut], *rows) == [True]
+    assert across([cut, act("2026-09-10", 90.0, 100.0, firm="A")], *rows) == [False, False], "set after the split: a real cut"
+    assert across([cut, act("2026-09-10", 90.0, 100.0, firm="B")], *rows)[0] is True, "another firm proves nothing"
+    assert across([cut, act("2026-09-10", 90.0, 99.0, firm="A")], *rows)[0] is True, "another prior proves nothing"
+    kept = act("2026-09-20", 100.0, 95.0, firm="A")
+    assert across([kept, act("2026-08-20", 90.0, 100.0, firm="A")], *rows)[0] is True, "set before the split"
+    assert across([dict(kept, firm=None), act("2026-08-20", 90.0, 100.0, firm=None)], *rows)[0] is False, "no firm is not one firm"
+
+
+def test_only_a_counted_split_up_to_the_window_before_the_action_is_looked_at():
+    a = [act("2026-11-20", 175.0, 90.0)]
+    assert across(a, split("2026-08-22", 1, 2)) == [True] and across(a, split("2026-08-21", 1, 2)) == [False]            # 90 and 91 days
+    assert across(a, split("2015-03-19", 1, 4)) == across(a, split("2026-11-21", 1, 2)) == across(a, split("2026-11-01", 100, 105)) == [False]
+    assert across([act(None, 175.0, 90.0)], APH_SPLIT) == [True], "an undated action is read at the copy day"
+    assert across([act(None, 175.0, 90.0)], APH_SPLIT, copy=None) == [False]
+
+
+def test_NEG_no_split_changes_nothing_and_a_failed_read_counts_nothing():
+    plain, same = AT.action_summary(APH, TODAY, copy_day="2026-12-02"), summary(APH)
+    assert plain == same and (same["cuts"], same["raises"], same["net"], same["across_split"]) == (3, 1, -2, 0)
+    assert summary(APH, APH_SPLIT, error="actions: x")["across_split"] is None
+    for a in (act("2026-09-09", 0.0, 90.0), act("2026-09-09", 175.0, None), act("2026-09-09", "175", 90.0), None, "x"):
+        assert AT.straddled_split(a, [a], AT.counted_splits(rec([APH_SPLIT])), copy_day="2026-12-02", window_days=WINDOW) is None
+
+
+# ── V4, V5 (verifier): a record that cannot be read is never "no split on record" ────────────────────────────────
+@pytest.mark.parametrize("bad", [
+    {"execution_date": "2026-11-20", "split_from": None, "split_to": 8}, {"execution_date": "2026-11-20", "split_from": 1, "split_to": 0},
+    {"execution_date": "2026-11-20", "split_from": 1, "split_to": "8"}, {"execution_date": None, "split_from": 1, "split_to": 8},
+    {"execution_date": "soon", "split_from": 1, "split_to": 8}, {"split_to": NAN, "split_from": 1, "execution_date": "2026-11-20"}, {}, None, "x", 5])
+def test_an_unreadable_split_row_is_no_record(bad):
+    for rows in ([bad], [split("2026-11-01", 1, 1.0106), bad]):
+        b = basis(split_doc=dict(rec(), rows=rows))
+        assert (b["state"], b["reason"]) == ("unverified", "no_record") and "no split on record" not in b["text"]
+    known = split("2026-09-03", 1, 8)
+    assert basis(split_doc=dict(rec(), rows=[bad, known]))["reason"] == "split_before_copy", "a readable split still counts"
+
+
+@pytest.mark.parametrize("rows", [None, "x", 5, {}, True, ()])
+def test_a_record_without_a_list_of_rows_is_no_record(rows):
+    assert basis(split_doc=dict(rec(), rows=rows))["reason"] == "no_record" and AT.counted_splits({"rows": rows}) == []
+    gone = rec()
+    del gone["rows"]
+    assert basis(split_doc=gone)["reason"] == "no_record"
+
+
+def test_NEG_an_empty_list_and_an_ignored_dividend_are_still_readable():
+    assert basis(split_doc=rec())["state"] == basis(split_doc=rec([split("2026-11-01", 1, 1.0106)]))["state"] == "ok"
+
+
+def test_a_record_read_on_a_day_still_to_come_is_no_record():
+    assert basis(split_doc=rec(read_at="2026-12-28T12:00:00Z"))["reason"] == "no_record"
+    assert basis(split_doc=rec(read_at="2026-12-28T03:00:00Z"))["state"] == "ok"                      # still 12-27 in New York

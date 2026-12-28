@@ -30,6 +30,7 @@ import {
 import type { FtFilters, FtKind, FtPayload, FtRow, FtSortKey, FtSortState } from '../lib/filings';
 import { useHScrollCue } from '../hooks/useHScrollCue';
 import { GrowthChip } from './GrowthChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { HS_COLS, HS_FUND_KEYS, HsFundCell, THEME_LABELS, colTitle, pct, tone } from './HottestSectors';
 import type { HsFundKey, HsFundRow } from './HottestSectors';
 import { HottestQualityInfo, showQualityInfo } from './HottestQualityInfo';
@@ -148,10 +149,13 @@ function FilingsRow({ r, cols, info }: { r: FtRow; cols: Col[]; info: HsQualityI
             break;
           case 'symbol':
             body = sym ? (
-              <span className="ft-sym">
-                <TickerLink ticker={sym} fromLabel="📑 Filings" showWatchlist={false} />
-                <GrowthChip symbol={sym} />
-              </span>
+              <>
+                <span className="ft-sym">
+                  <TickerLink ticker={sym} fromLabel="📑 Filings" showWatchlist={false} />
+                  <GrowthChip symbol={sym} />
+                </span>
+                <AnalystTargetChip symbol={sym} className="at-chip--cell" compact link />
+              </>
             ) : null;
             break;
           case 'what': {

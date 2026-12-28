@@ -11,8 +11,13 @@ One block per name, built from what is already on file:
   - `stock_analysis_cache`   the app's own consensus rating (Finnhub counts)
   - `si_share_basis.splits`  the split record
   - `price_cache`            our stored daily closes
-and, for the tab only (`with_context=True`): market cap, share count, the latest scan's name / dollar volume / sales mark
-and the research cache's sales figures.
+and, for the tab only (`with_context=True`): market cap, the board metrics (share count, cash flow, debt), the latest scan's
+name / dollar volume / ADR / sales mark, the research cache's sales and ADR figures, and wider reads of the split record's doc
+(its SEC filing list) and of the bars (high and low).
+
+The tab also judges the 📏 High ADR names we hold no target copy for (follow-up spec 2026-12-27 §3.4): `blocks_for(None,
+with_context=True)` adds a block for each, with `on_file` False. Every count, band and list of names on file must leave them
+out.
 
 A store that cannot be read raises `StoreDown`. It is never turned into "no analyst data".
 All target math and words are `sepa/analyst_targets.py`; all sales words are `analyst_targets/sales.py`.
@@ -24,15 +29,20 @@ from datetime import date, datetime, timedelta
 from typing import Any, Iterable, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
+import pandas as pd
+
 from catalysts.medical.reaction import is_market_day, prev_market_day
 from mcp_rs import bars_ro
 from mcp_rs.db import Accessor
+from sepa import adr
 from sepa import analyst_targets as T
 from sepa import board_metrics, prices, scanner
 from sepa.analyst_pulse import ACTIONS_WINDOW_DAYS
 from sepa.volume_movers import SHARES_COLL
 from short_interest.share_basis import SB_COLL as SPLITS_COLL
 
+from . import overlap as OVERLAP
+from . import risk as RISK
 from . import sales as SALES
 
 log = logging.getLogger("analyst_targets.read")
@@ -51,7 +61,12 @@ RATING_PROJ = {"symbol": 1, "payload.analyst": 1, "cached_at": 1}
 SPLIT_PROJ = {"splits": 1}
 PRICE_PROJ = {"symbol": 1, "bars.date": 1, "bars.close": 1}
 SHARES_PROJ = {"market_cap": 1, "as_of": 1}
-METRICS_PROJ = {"shares_yoy": 1}
+METRICS_PROJ = {"shares_yoy": 1, "fetched_at": 1, "cash": 1, "debt": 1, "sector": 1, "balance_meaningful": 1,
+                "capital_returns.ttm_operating_cash_flow": 1, "capital_returns.ttm_fcf": 1, "capital_returns.period_end": 1,
+                "capital_returns.filing_date": 1}
+TAB_SPLIT_PROJ = dict(SPLIT_PROJ, **{"sec.status": 1, "sec.since": 1, "sec.read_at": 1, "sec.filings": 1, "sec.filings_cap": 1})
+TAB_PRICE_PROJ = dict(PRICE_PROJ, **{"bars.high": 1, "bars.low": 1})      # the map keeps the two narrow ones
+RESEARCH_EXTRA = ("adr_baseline",)
 
 STORE_DOWN_TEXT = "analyst data store unavailable — it cannot be read right now"
 
@@ -138,12 +153,15 @@ def close_block(closes: List[Tuple[str, float]], session: Optional[date]) -> dic
 
 
 def copy_day_checks(closes: List[Tuple[str, float]], copy_day: Optional[date], price_at_copy: Any) -> dict:
-    """{close_on_copy_day, glitch, price_step} for one copy.
+    """{close_on_copy_day, glitch, price_step, last_step_day} for one copy.
 
     The copy-day close is the last bar on or before the copy's ET day, no more than `prices.SPLICE_MAX_GAP_DAYS` before
     it. Yahoo's price in a copy taken before the close is the PREVIOUS close, so the bar before may match instead; the
-    one-session moves are then read from that bar on, so the copy day's own move is never skipped."""
-    out = {"close_on_copy_day": None, "glitch": False, "price_step": None}
+    one-session moves are then read from that bar on, so the copy day's own move is never skipped.
+
+    `price_step` is the largest move since the copy. `last_step_day` is the newest day with one over JUMP_RATIO, the copy
+    day's own move always included: `T.basis` holds it against the day the split record was read, which can be the copy day."""
+    out = {"close_on_copy_day": None, "glitch": False, "price_step": None, "last_step_day": None}
     if copy_day is None:
         return out
     on = [i for i, (day, _) in enumerate(closes) if day <= copy_day.isoformat()]
@@ -164,7 +182,36 @@ def copy_day_checks(closes: List[Tuple[str, float]], copy_day: Optional[date], p
             ratio = max(a / b, b / a)
             if out["price_step"] is None or ratio >= out["price_step"]["ratio"]:
                 out["price_step"] = {"ratio": ratio, "day": day}
+    for (_, a), (day, b) in zip(closes[-2::-1], closes[:0:-1]):       # newest first
+        if day < copy_day.isoformat():
+            break
+        if T.live_jump(b, a, max_jump=JUMP_RATIO):
+            out["last_step_day"] = day
+            break
     return out
+
+
+def adr_from_bars(doc: Any, session: Optional[date]) -> dict:
+    """{"value", "day"}: `sepa.adr.adr_pct` on our stored bars, or both None when they cannot answer. One bar per day, none
+    after the last closed session, only the run after the newest bar without a usable high and low (so none is skipped inside
+    the window), and the last one inside `oldest_price_day`. The window and the formula are that function's own."""
+    none = {"value": None, "day": None}
+    if session is None:
+        return none
+    last, days = session.isoformat(), {}
+    for b in _dict(doc).get("bars") or []:
+        day = prices._stored_day(b) if isinstance(b, dict) else ""
+        if day and day <= last:
+            days[day] = (T._pos(b.get("high")), T._pos(b.get("low")))
+    run: List[tuple] = []
+    for day in sorted(days, reverse=True):
+        if None in days[day]:
+            break
+        run.append((day, *days[day]))
+    if not run or run[0][0] < oldest_price_day(session):
+        return none
+    value = T._num(adr.adr_pct(pd.DataFrame(run[::-1], columns=["day", "high", "low"])))
+    return {"value": value, "day": run[0][0]} if value is not None else none
 
 
 def close_price(close: dict) -> Optional[dict]:
@@ -185,10 +232,11 @@ def _facts(sym: str, *, pulse, rating_doc, split_doc, price_doc, session: Option
     copy_age = (today - copy_day).days if copy_day is not None else None
     targets, failed = _dict(p.get("targets")), bool(p.get("error"))
     acts = p.get("actions") if isinstance(p.get("actions"), list) else []
-    actions = T.action_summary(acts, today, error=p.get("error"), copy_day=copy_day)
     rd = _dict(rating_doc)
     rating = T.rating_block(_dict(rd.get("payload")).get("analyst"), rd.get("cached_at"), today)
     splits = _dict(split_doc).get("splits")
+    actions = T.action_summary(acts, today, error=p.get("error"), copy_day=copy_day, splits=T.counted_splits(splits),
+                               window_days=ACTIONS_WINDOW_DAYS)
     closes = closes_of(price_doc, session)
     has_target = T.target_state(targets, failed) == "ok"
     basis, flags = None, []
@@ -197,7 +245,7 @@ def _facts(sym: str, *, pulse, rating_doc, split_doc, price_doc, session: Option
         basis = T.basis(fetched_at=copied, fetched_day=copy_day, latest_action_day=actions["latest_single_firm_day"],
                         price_at_copy=targets.get("current"), close_on_copy_day=chk["close_on_copy_day"],
                         glitch=chk["glitch"], split_doc=splits, max_jump=JUMP_RATIO, window_days=ACTIONS_WINDOW_DAYS,
-                        today=today)
+                        today=today, last_step_day=chk["last_step_day"])
         flags = T.flags(basis_block=basis, price_step=chk["price_step"], copy_day=copy_day, copy_age=copy_age,
                         actions=actions, split_doc=splits, n_analysts=p.get("n_analysts"),
                         n_analysts_source=p.get("n_analysts_source"), rating=rating, window_days=ACTIONS_WINDOW_DAYS,
@@ -210,6 +258,7 @@ def _facts(sym: str, *, pulse, rating_doc, split_doc, price_doc, session: Option
                        provider_as_of_text=T.CONSENSUS_DATE_TEXT,
                        coverage=T.coverage(p.get("n_analysts"), p.get("n_analysts_source"))),
         "rating": rating, "actions": actions, "basis": basis, "flags": flags, "context": None, "sales": None,
+        "risk": None, "high_adr": False, "etf": False,
     }
 
 
@@ -230,7 +279,9 @@ def priced(facts: dict, price: Optional[dict], *, basis: Optional[dict] = None) 
 
 
 # ───────────────────────────────────────────── the tab's context
-def _add_context(out: dict, db, *, now: datetime, today: date) -> None:
+def _add_context(out: dict, db, *, scan: dict, pulse: dict, basis_docs: dict, bars: dict, now: datetime, today: date,
+                 session: Optional[date]) -> None:
+    """Name, context, sales and the company facts on every block, and whether it is on the High ADR tab or an ETF."""
     syms = sorted(out)
     shares = {str(d.get("_id")): d for d in _find(db, SHARES_COLL, {"_id": {"$in": syms}}, SHARES_PROJ)}
     # `board_metrics.snapshot` answers {} for a failed read; this find raises StoreDown instead, never "not on file".
@@ -238,47 +289,56 @@ def _add_context(out: dict, db, *, now: datetime, today: date) -> None:
         db, board_metrics.COLL, {"_id": {"$in": syms}, "fetched_at": {"$gte": now.timestamp() - T.COPY_OLD_DAYS * 86400}},
         METRICS_PROJ)}
     try:
-        docs = SALES.read_docs(db, syms)
+        docs = SALES.read_docs(db, syms, extra=RESEARCH_EXTRA)
     except Exception as exc:                                    # noqa: BLE001
         log.warning("analyst targets: sales read failed: %s", type(exc).__name__)
         raise StoreDown(STORE_DOWN_TEXT) from None
-    scan = scanner.load_latest_shared() or {}                   # shared by every caller: read, never written to
     rows = {r["symbol"]: r for r in scan.get("all_results") or [] if isinstance(r, dict) and r.get("symbol") in out}
+    high, etfs = OVERLAP.high_symbols(scan), OVERLAP.etf_symbols(scan)
     for sym, block in out.items():
         row = rows.get(sym)
         liq, sh = _dict(_dict(row).get("liquidity")), _dict(shares.get(sym))
         dil = _dict(_dict(metrics.get(sym)).get("shares_yoy"))
         cap = T._pos(sh.get("market_cap"))
         name = _dict(row).get("name")
+        stored = OVERLAP.stored_adr(scan_row=row, generated_at=scan.get("generated_at"), doc=docs.get(sym), now=now)
+        ours = adr_from_bars(bars.get(sym), session)
         block["name"] = name if isinstance(name, str) and name.strip() else None
         block["context"] = {
             "market_cap": cap, "market_cap_as_of": _iso(_et_day(sh.get("as_of"))) if cap is not None else None,
             "avg_dollar_vol": T._pos(liq.get("avg_dollar_vol")), "liquidity_as_of": _dict(row).get("as_of_close"),
             "shares_yoy_pct": T._num(dil.get("pct")), "shares_yoy_reason": dil.get("reason"),
-            "shares_yoy_period": dil.get("period"), "shares_filed": dil.get("filed")}
+            "shares_yoy_period": dil.get("period"), "shares_filed": dil.get("filed"),
+            "adr_pct": stored["pct"], "adr_as_of": stored["as_of"], "adr_why": stored["why"],
+            "adr_bars_pct": ours["value"], "adr_bars_day": ours["day"]}
         block["sales"] = SALES.sales_block(scan_row=row, scan_at=scan.get("generated_at"), doc=docs.get(sym),
                                            now=now.timestamp(), today=today)
+        block["risk"] = RISK.block(pulse=pulse.get(sym), metrics=metrics.get(sym), basis_doc=basis_docs.get(sym), today=today)
+        block["high_adr"], block["etf"] = sym in high, sym in etfs
 
 
 # ───────────────────────────────────────────── the read
 def blocks_for(symbols: Optional[Iterable[str]], *, now: datetime, db=None, with_context: bool = False) -> dict:
-    """{SYM: facts}. `None` = every name in the target store; a list = exactly those names, present even when nothing is
-    on file. Four finds; `with_context` adds three and the shared scan. Raises StoreDown on any failed read."""
+    """{SYM: facts}. `None` = every name in the target store, plus the High ADR names when `with_context`; a list = exactly
+    those names, present even when nothing is on file. Four finds; `with_context` adds three and the shared scan. Raises
+    StoreDown on any failed read."""
     db = handle() if db is None else db
     today, session = now.astimezone(ET).date(), last_session(now)
+    scan = (scanner.load_latest_shared() or {}) if with_context else {}    # shared by every caller: read, never written to
     if symbols is None:
         pulse = {str(d.get("_id")): d for d in _find(db, PULSE_COLL, {}, PULSE_PROJ) if d.get("_id")}
-        syms = sorted(pulse)
+        syms = sorted(set(pulse) | OVERLAP.high_symbols(scan))
     else:
         syms = list(dict.fromkeys(symbols))
         pulse = {str(d.get("_id")): d for d in _find(db, PULSE_COLL, {"_id": {"$in": syms}}, PULSE_PROJ)}
     if not syms:
         return {}
+    split_proj, price_proj = (TAB_SPLIT_PROJ, TAB_PRICE_PROJ) if with_context else (SPLIT_PROJ, PRICE_PROJ)
     ratings = {d.get("symbol"): d for d in _find(db, RATING_COLL, {"symbol": {"$in": syms}}, RATING_PROJ)}
-    splits = {str(d.get("_id")): d for d in _find(db, SPLITS_COLL, {"_id": {"$in": syms}}, SPLIT_PROJ)}
-    bars = {d.get("symbol"): d for d in _find(db, PRICE_COLL, {"symbol": {"$in": syms}}, PRICE_PROJ)}
+    splits = {str(d.get("_id")): d for d in _find(db, SPLITS_COLL, {"_id": {"$in": syms}}, split_proj)}
+    bars = {d.get("symbol"): d for d in _find(db, PRICE_COLL, {"symbol": {"$in": syms}}, price_proj)}
     out = {s: _facts(s, pulse=pulse.get(s), rating_doc=ratings.get(s), split_doc=splits.get(s), price_doc=bars.get(s),
                      session=session, today=today) for s in syms}
     if with_context:
-        _add_context(out, db, now=now, today=today)
+        _add_context(out, db, scan=scan, pulse=pulse, basis_docs=splits, bars=bars, now=now, today=today, session=session)
     return out

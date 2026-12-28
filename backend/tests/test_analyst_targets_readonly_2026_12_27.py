@@ -30,12 +30,12 @@ from sepa.short_term import build as SST
 from short_interest.share_basis import SB_COLL
 from tests import test_sst_live_unchanged as LIVE
 from tests._mcp_rs_fakes import WRITE_NAMES
-from tests.test_analyst_targets_tab_2026_12_27 import (ET, MAP, OTHER, _guards, client, env, fixture_tape, fixture_world, fud_docs,  # noqa: F401
-                                                       get, syms)
+from tests.test_analyst_targets_tab_2026_12_27 import (CHECKED, ET, MAP, OTHER, World, _guards, client, env, every_answer,  # noqa: F401
+                                                       fixture_tape, fixture_world, fud_docs, get, overlap_world, strings, syms, whole)
 
 BACKEND = Path(__file__).resolve().parents[1]
 PACKAGE = BACKEND / "analyst_targets"
-MODULES = ("read", "tab", "sales", "fud", "api")
+MODULES = ("read", "tab", "sales", "fud", "api", "risk", "overlap", "words")      # the last three: follow-up spec §5 F3
 FILES = [PACKAGE / f"{m}.py" for m in MODULES]
 NAMES = "PASS,NORC,SCAL,SPLT,FETF,NOTG,NOPX,GHOST"
 
@@ -79,11 +79,13 @@ def test_both_routes_answer_with_every_other_path_closed(_guards, disk, env, cli
     monkeypatch.setattr(prices, "market_snapshot_with_meta", real)
     monkeypatch.setattr(prices, "stocks_key", lambda: "k")
     for who in (OTHER, OWNER, OTHER):
-        p = get(client, who=who, sales="all", symbol="PASS")
+        p = whole(client, who=who, sales="all", symbol="PASS")
         assert p["status"] == "ready" and p["quotes"]["state"] == "stored_close"
         assert set(syms(p)) == {"PASS", "WEAK", "ZERO", "PEND", "STAL", "UNKN", "CUTS", "ACTO", "ACTF", "COPO", "NORC", "LATE",
                                 "JUMP"}                             # no live quote here, so nothing holds it out
         assert all(r["price"]["value"] and r["target"]["mean"] and r["sales"]["state"] for r in p["rows"])
+        o = whole(client, who=who, view="overlap", symbol="PASS", ov_score="77")
+        assert o["status"] == "ready" and o["rows"] and o["lookup"]["row"]["overlap"]
     r = client.get(MAP, params={"symbols": NAMES})
     assert r.status_code == 200 and len(r.json()["items"]) == 8
     assert _guards == ["Session.request"], "the one outbound call, tried once and backed off"
@@ -149,14 +151,76 @@ def test_NEG_a_write_through_this_handle_raises_before_it_reaches_the_store(env,
     assert w.db.write_calls() == [] and R.handle().current_log().refused[-1]["op"] == name
 
 
+def many_pages() -> World:
+    w = fud_docs(overlap_world())
+    for i in range(AT.PAGE_ROWS + 1):
+        w.name(f"N{i:03d}")
+    return w
+
+
+def test_a_second_page_the_overlap_and_the_owners_news_write_nothing(_guards, disk, env, client):
+    """Follow-up spec §5 F3: 0 writes, only `find`, and the stores are read once for every view, list and page."""
+    w = env(many_pages(), fixture_tape())
+    for who in (OTHER, OWNER):
+        assert get(client, who=who, page=2)["page"]["number"] == 2
+        for section in ("met", "unknown"):
+            p = get(client, who=who, view="overlap", section=section, symbol="PRCY")
+            assert p["rows"] and p["lookup"]["row"]["overlap"]["group"] == "fail" and ("fud" in p) == (who == OWNER)
+    news = w.db[AT.FUD.COLLECTION].read_calls
+    assert w.db.finds() - len(news) == 7, "the same seven finds as before paging and the overlap"
+    assert {op for c in w.db.colls.values() for op in c.read_calls} == {"find"} and w.tape.calls == 1
+    assert w.db.write_calls() == [] and R.handle().current_log().refused == [] and disk == [] and _guards == []
+
+
+@pytest.mark.parametrize("who, params, finds", [(OTHER, {}, 0), (OWNER, {}, 3), (OWNER, {"section": "copy_old"}, 2), (OTHER, {"view": "overlap"}, 0),
+                                                (OWNER, {"view": "overlap"}, 2), (OWNER, {"view": "overlap", "symbol": "PASS"}, 3)])
+def test_the_owner_costs_one_more_find_only_when_a_shown_name_is_in_a_report(env, client, who, params, finds):
+    w = env(fud_docs(fixture_world()))
+    get(client, who=who, **params)
+    assert w.db.finds() == 7 + finds and len(w.db[AT.FUD.COLLECTION].read_calls) == finds
+
+
+def test_NEG_the_claims_never_reach_anyone_else_in_either_view(env, client):
+    w = env(fud_docs(fixture_world()), fixture_tape())
+    asked = [{"view": v, "section": s, "symbol": "PASS"} for v, s in (("targets", "both_dates"), ("overlap", "met"), ("overlap", "unknown"))]
+    first = [client.get(AT.API_PATH, params=q, headers={"X-User-Email": OTHER}).text for q in asked]
+    assert w.db[AT.FUD.COLLECTION].read_calls == [] and all("fud" not in t.lower() and "Export ban" not in t for t in first)
+    for q in asked:
+        assert "Export ban" in client.get(AT.API_PATH, params=q, headers={"X-User-Email": OWNER}).text
+    n = len(w.db[AT.FUD.COLLECTION].read_calls)
+    assert [client.get(AT.API_PATH, params=q, headers={"X-User-Email": OTHER}).text for q in asked] == first
+    assert len(w.db[AT.FUD.COLLECTION].read_calls) == n
+
+
+def test_NEG_no_string_of_either_route_or_view_says_the_split_was_checked(env, client):
+    for p in every_answer(env, client):
+        for s in strings(p):
+            assert not CHECKED.search(s), s
+    for path in FILES:
+        assert not CHECKED.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_the_projections_are_wider_on_the_tab_only(env, client):
+    w = env(fixture_world())
+    client.get(MAP, params={"symbols": NAMES})
+    assert (w.db[R.PRICE_COLL].queries[-1][1], w.db[R.SPLITS_COLL].queries[-1][1]) == (R.PRICE_PROJ, R.SPLIT_PROJ)
+    assert R.PRICE_PROJ == {"symbol": 1, "bars.date": 1, "bars.close": 1} and R.SPLIT_PROJ == {"splits": 1}
+    get(client)
+    assert w.db[R.PRICE_COLL].queries[-1][1] == dict(R.PRICE_PROJ, **{"bars.high": 1, "bars.low": 1})
+    assert w.db[R.SPLITS_COLL].queries[-1][1] == R.TAB_SPLIT_PROJ and set(R.TAB_SPLIT_PROJ) == {
+        "splits", "sec.status", "sec.since", "sec.read_at", "sec.filings", "sec.filings_cap"}
+    assert w.db[AT.SALES.RESEARCH_COLL].queries[-1][1]["adr_baseline"] == 1
+
+
 def test_only_find_reaches_the_stores(env, client):
     w = env(fud_docs(fixture_world()), fixture_tape())
     get(client, who=OWNER)
     client.get(MAP, params={"symbols": NAMES})
     assert {op for c in w.db.colls.values() for op in c.read_calls} == {"find"}
     assert isinstance(R._ACC, D.Accessor) and isinstance(R.handle(), D.ReadDb)
-    for coll, q in ((R.PULSE_COLL, R.PULSE_PROJ), (R.RATING_COLL, R.RATING_PROJ), (R.SPLITS_COLL, R.SPLIT_PROJ), (R.PRICE_COLL, R.PRICE_PROJ)):
-        assert all(proj == q for _, proj in w.db[coll].queries), coll
+    for coll, tab, chip in ((R.PULSE_COLL, R.PULSE_PROJ, R.PULSE_PROJ), (R.RATING_COLL, R.RATING_PROJ, R.RATING_PROJ),
+                            (R.SPLITS_COLL, R.TAB_SPLIT_PROJ, R.SPLIT_PROJ), (R.PRICE_COLL, R.TAB_PRICE_PROJ, R.PRICE_PROJ)):
+        assert [proj for _, proj in w.db[coll].queries] == [tab, chip], coll      # the tab first, then the map: follow-up spec §4
 
 
 def test_NEG_only_get_exists_and_each_path_once(client):
@@ -189,6 +253,20 @@ def test_the_last_session_is_the_short_term_views_own_at_every_hour():
         edge = datetime.fromtimestamp(bars_ro.close_epoch(d) + bars_ro.settle_sec(), ET)
         for now, want in ((edge - timedelta(seconds=1), R.prev_market_day(d)), (edge, d)):
             assert R.last_session(now) == SST.last_session(now) == want
+
+
+def test_the_money_words_are_the_long_term_lists_own():
+    """The package keeps its own copy: importing `long_term_list.words` loads board, scalping and alert modules."""
+    import random
+    from long_term_list.words import money
+    from analyst_targets import overlap, risk, words
+    rng = random.Random(20261227)
+    values = [None, True, False, "5", [], {}, float("nan"), float("inf"), float("-inf"), 0, 0.0, -0.0, 0.4, 0.5, 1.5, 2.5, 950, 999.4, 999.5, 999.9,
+              1000, 999_499, 999_500, 999_999, 1e6, 62_811_000.0, 564_600_000, 999_999_999, 1e9, 1_999_999_999, 2_000_000_000, 1e12, 3.4567e12,
+              9.99e15, 10 ** 18] + [round(rng.uniform(-1, 1) * 10 ** rng.uniform(0, 14), rng.randrange(4)) for _ in range(3000)]
+    for v in values + [-v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]:
+        assert words.money(v) == money(v), v
+    assert risk.money is overlap.money is words.money
 
 
 # ───────────────────────────────────────────── imports
@@ -265,7 +343,7 @@ def test_NEG_loading_the_tab_loads_no_push_or_order_module():
 
 def test_the_scan_is_read_in_one_place_only():
     n = {p.name: p.read_text(encoding="utf-8").count("load_latest_shared") for p in FILES}
-    assert n == {"read.py": 1, "tab.py": 0, "sales.py": 0, "fud.py": 0, "api.py": 0}
+    assert n == {f"{m}.py": int(m == "read") for m in MODULES}
 
 
 def test_the_tab_module_makes_one_snapshot_call_site_and_the_reader_none():

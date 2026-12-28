@@ -1,5 +1,5 @@
 /* 🔭 Analyst Targets tab (2026-12-27, spec §4 WP-4): the component with fetch stubbed and payloads built inline (§3.4
- * shape). The cross-fixture test against the server's own JSON is components/AnalystTargetsTab.fixture.test.tsx, owned by
+ * shape; one list, one page, the overlap view and the risk facts: follow-up spec §3.3 - §3.6 and §4). The cross-fixture test against the server's own JSON is components/AnalystTargetsTab.fixture.test.tsx, owned by
  * WP-8 (spec §4): the served fixture is WP-2's and does not exist yet.
  * NEGATIVES throughout: only GETs, no polling, no refresh / enter / buy control, nothing re-sorted, no banned word, no
  * null / NaN printed, a stale answer dropped, a failure never blanks the list. */
@@ -14,6 +14,8 @@ const BANNED = ['intrin' + 'sic', 'fair' + ' value', 'under' + 'valued', 'che' +
   'will' + ' reach', 'like' + 'ly', 'hit' + ' rate', 'track' + ' record', 'curr' + 'ent (analyst )?target', 'curr' + 'ent section',
   'confirmed' + ' split', 'consensus' + ' action', 'Bonde' + ' score'];
 const BANNED_RE = new RegExp(BANNED.join('|'), 'i');
+/* Follow-up spec §3.6: no string calls a split basis checked. */
+const CHECKED_RE = /split (basis )?check|checked (split|name)|basis checked/i;
 
 const block = (state: string, passed: boolean | null, mark: string, over: Record<string, unknown> = {}) => ({
   state, why: 'ok', passed, pending: state === 'pending', pillar_passed: passed, mark, score: 72, tier: 'strong', accelerating: true, consecutive_growth_q: 4,
@@ -40,12 +42,14 @@ const row = (symbol: string, section = 'both_dates', over: Record<string, unknow
     rows: [{ day: '2026-10-05', firm: 'Needham', action: 'main', from_grade: 'Buy', to_grade: 'Buy', prior: 24, new: 18, dir: 'cut', pct: -25 }] },
   basis: section === 'split_unverified'
     ? { state: 'unverified', reason: 'no_record', split: null, record_read_day: null, text: 'split unverified: no split record on file' }
-    : { state: 'ok', reason: null, split: null, record_read_day: '2026-12-26', text: 'split record checked (served)' },
+    : { state: 'ok', reason: null, split: null, record_read_day: '2026-12-26', text: 'no split on record from 09-22 to 12-26 (served)' },
   context: { market_cap: 2e9, market_cap_as_of: '2026-08-30', avg_dollar_vol: 3e8, liquidity_as_of: '2026-12-24', shares_yoy_pct: null,
-    shares_yoy_reason: null, shares_yoy_period: null, shares_filed: null },
+    shares_yoy_reason: null, shares_yoy_period: null, shares_filed: null,
+    adr_pct: 9.24, adr_as_of: '2026-12-20', adr_why: null, adr_bars_pct: 8.47, adr_bars_day: '2026-12-24' },
   flags: section === 'split_unverified' ? [{ key: 'split_unverified', tone: 'warn', text: 'split unverified', title: 'No split record on file.' }]
     : [{ key: 'target_cuts', tone: 'warn', text: '1 single-firm cut (served)', title: null }],
   sales: SALES.pass,
+  risk: { line: `Facts of ${symbol} (served).`, facts: [{ key: 'debt', state: 'on_record', text: 'debt $62.8M (served)', as_of: '2026-12-20' }] },
   chip: { text: `chip ${symbol}`, title: `title ${symbol}` },
   ...over,
 });
@@ -55,11 +59,16 @@ const AT = 'Price AT 60–80% of target (20–40% below)';
 const PAYLOAD = {
   status: 'ready', reason: null, tab: 'analyst_targets', label: '🔭 Analyst Targets', display_only: true,
   headline: '🔴 Outside Gajjala — a watch list, not a signal. Not measured.',
-  count_line: '44 names with a checked split basis · 3 with both dates within 90 days · 55 research only, split unverified',
+  count_line: '44 names with no split on record in the window read (basis not proven) · 3 with both dates within 90 days · 55 research only, split unverified',
   generated_at: '2026-12-27T10:00:00-05:00', base_built_at: '2026-12-27T09:55:00-05:00', stale_build: false,
   session_close: '2026-12-24', action_feed_through: '2026-12-03',
   quotes: { state: 'stored_close', read_at: null, phase: 'closed', source: 'Massive', text: 'stored closes of 12-24' },
-  params: { band: 'below_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'pass', symbol: null },
+  version: '100.0',
+  views: [{ key: 'targets', label: 'By discount' }, { key: 'overlap', label: '📏 High ADR overlap', met: 1, unknown: 124 }],
+  params: { view: 'targets', section: 'both_dates', band: 'below_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'pass', symbol: null },
+  page: { section: 'both_dates', number: 1, size: 25, total: 2, pages: 1, from: 1, to: 2 },
+  risk_legend: { facts: [{ key: 'debt', label: 'Debt', source: 'Yahoo figures (served)', read: 'a Yahoo figure (served)' }], note: 'Dated facts (served).' },
+  overlap: null,
   sales_views: [{ key: 'pass', label: 'Pass', count: 28, split_unverified: 30 }, { key: 'fail', label: 'Fail', count: 9, split_unverified: 15 },
     { key: 'pending', label: 'Pending', count: 6, split_unverified: 8 }, { key: 'stale', label: 'Stale', count: 1, split_unverified: 2 },
     { key: 'unknown', label: 'Unknown', count: 0, split_unverified: 0 }, { key: 'all', label: 'All', count: 44, split_unverified: 55 }],
@@ -76,15 +85,13 @@ const PAYLOAD = {
     { key: 'eps_count', label: 'EPS-estimate count' }, { key: 'revision', label: 'Single-firm raises minus cuts' }, { key: 'sales_score', label: 'Sales Confidence' }],
   ratings: [{ key: 'all', label: 'Any rating', count: 44, split_unverified: 55 }, { key: 'high', label: 'High rating', count: 20, split_unverified: 21 }],
   sections: [
-    { key: 'both_dates', label: 'Both within 90 days (served)', count: 2, shown: 2, before_sales: 2, hidden: [], empty: 'No name has both dates (served).' },
-    { key: 'action_old', label: 'Action older (served)', count: 1, shown: 1, before_sales: 3, hidden: [{ key: 'fail', label: 'Fail', count: 2 }], empty: 'None (served A).' },
-    { key: 'copy_old', label: 'Copy older (served)', count: 1, shown: 1, before_sales: 1, hidden: [], empty: 'None (served C).' },
-    { key: 'split_unverified', label: 'Research only (served)', count: 225, shown: 1, before_sales: 225, hidden: [], empty: 'None (served U).' }],
+    { key: 'both_dates', label: 'Both within 90 days (served)', short: 'Main list', count: 2, before_sales: 2, hidden: [], empty: 'No name has both dates (served).' },
+    { key: 'action_old', label: 'Action older (served)', short: 'Older action', count: 1, before_sales: 3, hidden: [{ key: 'fail', label: 'Fail', count: 2 }], empty: 'None (served A).' },
+    { key: 'copy_old', label: 'Copy older (served)', short: 'Older copy', count: 1, before_sales: 1, hidden: [], empty: 'None (served C).' },
+    { key: 'split_unverified', label: 'Research only (served)', short: 'Split unverified', count: 225, before_sales: 225, hidden: [], empty: 'None (served U).' }],
   counts: { docs: 1668, with_target: 1486, fetch_failed: 49, no_target: 133, quarantined: 13, split_unverified: 863 },
   /* Not alphabetical and not by discount: the served order must survive. */
-  rows: [row('ZZZ'), row('AAA', 'both_dates', { math: { ratio: 0.21, discount_pct: 79, discount_text: '79.0% below', upside_pct: 376, midpoint: 11 } }),
-    row('OLD', 'action_old'), row('CPY', 'copy_old'), row('UNV', 'split_unverified')],
-  rows_max: 250, truncated: 0,
+  rows: [row('ZZZ'), row('AAA', 'both_dates', { math: { ratio: 0.21, discount_pct: 79, discount_text: '79.0% below', upside_pct: 376, midpoint: 11 } })],
   quarantine: [{ symbol: 'SNDK', name: 'Sandisk', reason: 'split_after_action', text: '8-for-1 split on 11-20.', mean: 220.45,
     fetched_day: '2026-12-20', latest_single_firm_day: '2026-11-02', latest_single_firm: 'Needham', split: { execution_date: '2026-11-20', split_from: 1, split_to: 8 } }],
   quarantine_more: 12,
@@ -97,6 +104,29 @@ const PAYLOAD = {
   lines: { honesty: 'Honesty (test H).', rules: ['Rule (test R).'], data: ['Data (test D).'], sources: ['Source (test S).'], gaps: ['Gap (test G).'] },
 };
 type P = Record<string, any>;
+/** The answer of one other list, or of one page of it. */
+const listOf = (key: string, rows: unknown[], over: P = {}, page: P = {}): P => ({ ...PAYLOAD, params: { ...PAYLOAD.params, section: key },
+  page: { section: key, number: 1, size: 25, total: rows.length, pages: 1, from: rows.length ? 1 : 0, to: rows.length, ...page }, rows, ...over });
+const paged = (number: number, rows: unknown[], over: P = {}) =>
+  listOf('both_dates', rows, over, { number, total: 98, pages: 4, from: [1, 26, 51, 76][number - 1], to: [25, 50, 75, 98][number - 1] });
+const legs = (over: P = {}) => ['score', 'adr', 'price', 'cap', 'target', 'basis'].map((key) => ({ key, label: key, state: key === 'basis' ? 'none_found' : 'pass',
+  value: 1, text: `${key} words`, source: `${key} source`, as_of: '2026-12-20', why: null, ...(over[key] ?? {}) }));
+const NO_BLOCKS = { price: null, target: null, math: null, basis: null, band: null, section: null };
+const OVERLAP: P = {
+  ...PAYLOAD,
+  count_line: null, sales_line: null,      // the filters they describe do nothing here, so the server serves neither
+  params: { ...PAYLOAD.params, view: 'overlap', section: 'unknown', ov_adr: '8' },
+  sections: [{ key: 'met', label: 'Limits met, split basis not proven', short: 'Limits met', count: 1, before_sales: 1, hidden: [], empty: 'No name meets them (served).' },
+    { key: 'unknown', label: 'Undecided: something is missing', short: 'Undecided', count: 124, before_sales: 124, hidden: [], empty: 'None (served).' }],
+  page: { section: 'unknown', number: 2, size: 25, total: 124, pages: 5, from: 26, to: 50 },
+  overlap: { honesty: 'A research filter (served).', line: '1 name meets the five limits, split basis not proven (served)', target_field: 'mean', ignored: [],
+    counts: { judged: 1746, met: 1, unknown: 124, fail: 1621 },
+    limits: [['score', 71, 71], ['adr', 8, 7], ['price', 13, 13], ['cap', 3e9, 3e9], ['ratio', 0.4, 0.4]]
+      .map(([key, value, dflt]) => ({ key, param: `ov_${key}`, label: `${key} limit`, value, default: dflt, text: null })) },
+  rows: [row('BWX', 'both_dates', { overlap: { group: 'unknown', legs: legs({ adr: { state: 'unknown', why: 'sides differ (served)' } }), missing: ['ADR'],
+    action: { day: '2026-08-02', age_days: 147, firm: 'Needham', old: true, text: 'latest single-firm action 2026-08-02 (147 days, served)' } } }),
+  row('RXRX', 'both_dates', { ...NO_BLOCKS, overlap: { group: 'unknown', legs: legs({ target: { state: 'unknown', text: 'no target copy on file' }, basis: { state: 'unknown' } }), missing: ['target', 'split record'], action: null } })],
+};
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const res = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 503, json: async () => clone(body) }) as unknown as Response;
 
@@ -124,7 +154,7 @@ async function readSource(rel: string): Promise<string> {
   return (mod?.default || mod).readFileSync(`${root}/${rel}`, 'utf8');
 }
 const FILES = ['src/components/AnalystTargetsTab.tsx', 'src/components/AnalystTargetCard.tsx', 'src/components/AnalystTargetChart.tsx',
-  'src/lib/analystTargetsTab.ts', 'src/styles/analystTargets.css'];
+  'src/components/AnalystTargetRisk.tsx', 'src/components/AnalystTargetOverlap.tsx', 'src/lib/analystTargetsTab.ts', 'src/styles/analystTargets.css'];
 
 beforeEach(() => { try { localStorage.clear(); } catch { /* no storage in this host */ } });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -182,7 +212,7 @@ describe('head and fold', () => {
       'Honesty (test H).', 'Rule (test R).', 'Data (test D).', 'Source (test S).', 'Gap (test G).']);
     expect(fold.textContent).toContain('49 target copy failed');
     const q = r.getByTestId('att-quarantine-SNDK').textContent!;
-    for (const s of ['8-for-1 split on 11-20.', '$220.45', 'our copy 12-20', 'latest single-firm action 11-02, Needham', '1→8 on 11-20']) expect(q).toContain(s);
+    for (const s of ['8-for-1 split on 11-20.', '$220.45', 'our copy 12-20', 'latest single-firm action 11-02, Needham', '1→8 on 2026-11-20']) expect(q).toContain(s);
     expect(r.getByTestId('att-quarantine-more').textContent).toBe('+12 more');
     expect(r.getByTestId('att-quarantine').textContent).toContain('Held out: split on record');
     const scale = r.getByTestId('att-scale').textContent!;
@@ -195,69 +225,244 @@ describe('head and fold', () => {
     expect(r.getByTestId('att-unpriced-more').textContent).toBe('+3 more');
   });
 
-  it('a stale build and a cut list say so; NEG: neither line otherwise', async () => {
+  /* §3.3: nothing is cut any more, so there is no "not shown" line. */
+  it('a stale build says so; NEG: no such line otherwise', async () => {
     const a = await mount();
     expect(a.queryByTestId('att-stale-build')).toBeNull();
-    expect(a.queryByTestId('att-truncated')).toBeNull();
     cleanup();
-    const b = await mount({ ...PAYLOAD, stale_build: true, truncated: 191 });
+    const b = await mount({ ...PAYLOAD, stale_build: true });
     expect(b.getByTestId('att-stale-build').textContent).toContain('the build before it');
-    expect(b.getByTestId('att-truncated').textContent).toBe('191 more in this view are not shown (at most 250 rows).');
   });
 });
 
-describe('sections', () => {
-  it('four served sections in order, main list open, the older and research-only ones folded with their counts; row order kept', async () => {
+/* Follow-up spec §3.3 / §4: the four folds and "Show 24 more" are a row of chips and one page of one list. */
+describe('lists and pages', () => {
+  it('the served lists as chips with their counts, the served one on, one heading; row order kept', async () => {
     const r = await mount();
-    const folds = ['both_dates', 'action_old', 'copy_old', 'split_unverified'].map((k) => r.getByTestId(`att-fold-${k}`));
-    expect(folds.map((f) => f.textContent!.slice(2))).toEqual([
-      'Both within 90 days (served) (2)', 'Action older (served) (1 of 3)', 'Copy older (served) (1)',
-      'Research only (served) (225, 1 of 225 shown)']);
-    expect(folds.map((f) => f.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false']);
-    expect(Array.from(r.container.querySelectorAll('.att-section')).map((s) => s.getAttribute('data-testid')))
-      .toEqual(['att-section-both_dates', 'att-section-action_old', 'att-section-copy_old', 'att-section-split_unverified']);
+    const chips = Array.from(r.getByRole('group', { name: 'Lists' }).querySelectorAll('button'));
+    expect(chips.map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.title])).toEqual([
+      ['Main list (2)', 'true', 'Both within 90 days (served)'], ['Older action (1 of 3)', 'false', 'Action older (served)'],
+      ['Older copy (1)', 'false', 'Copy older (served)'], ['Split unverified (225)', 'false', 'Research only (served)']]);
+    expect(r.getByTestId('att-list-heading').textContent).toBe('Both within 90 days (served)');
+    expect(r.container.querySelectorAll('.att-section')).toHaveLength(1);
     expect(cards(r.container)).toEqual(['ZZZ', 'AAA']);
-    await click(folds[1]);
-    expect(cards(r.getByTestId('att-section-action_old'))).toEqual(['OLD']);
-    expect(document.getElementById(folds[1].getAttribute('aria-controls')!)!.hidden).toBe(false);
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(r.queryByTestId('att-pager')).toBeNull();
   });
 
-  it('a research-only name is in its own section and no other, flagged on its card and on its table row', async () => {
-    const r = await mount();
-    for (const k of ['action_old', 'copy_old', 'split_unverified']) await click(r.getByTestId(`att-fold-${k}`));
-    expect(cards(r.container)).toEqual(['ZZZ', 'AAA', 'OLD', 'CPY', 'UNV']);
+  it('a list chip is one GET for that list; its names are flagged on the card and on the table row', async () => {
+    const r = await mount(paged(3, [row('P3')]));
+    stub(() => res(listOf('split_unverified', [row('UNV', 'split_unverified')])));
+    await click(r.getByTestId('att-list-split_unverified'));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect([query(0).get('section'), query(0).get('band'), query(0).has('page')]).toEqual(['split_unverified', 'below_60_80', false]);
     expect(cards(r.getByTestId('att-section-split_unverified'))).toEqual(['UNV']);
+    expect(r.getByTestId('att-list-heading').textContent).toBe('Research only (served)');
     expect(within(r.getByTestId('att-card-UNV')).getByLabelText('Warnings').textContent).toBe('split unverified');
     await click(r.getByText('Table'));
     expect(within(r.getByTestId('att-row-UNV')).getByLabelText('Warnings').textContent).toBe('split unverified');
-    expect(within(r.getByTestId('att-table-split_unverified')).getAllByRole('row')).toHaveLength(2);
   });
 
-  it('an empty main list prints its served sentence while the older counts still show', async () => {
-    const r = await mount({ ...PAYLOAD, rows: PAYLOAD.rows.slice(2),
-      sections: PAYLOAD.sections.map((s, i) => (i === 0 ? { ...s, count: 0 } : s)) });
+  it('an empty main list prints its served sentence while the other counts still show', async () => {
+    const r = await mount(listOf('both_dates', [], { sections: PAYLOAD.sections.map((x, i) => (i === 0 ? { ...x, count: 0 } : x)) }));
     expect(r.getByTestId('att-empty-both_dates').textContent).toBe('No name has both dates (served).');
-    expect(r.getByTestId('att-fold-copy_old').textContent).toContain('(1)');
+    expect(r.getByTestId('att-list-copy_old').textContent).toBe('Older copy (1)');
+    expect(r.queryByTestId('att-pager')).toBeNull();
   });
 
-  it('NEG: a section with a count but no row in this answer never claims to be empty', async () => {
-    const r = await mount({ ...PAYLOAD, rows: [], truncated: 4 });
-    expect(r.getByTestId('att-empty-both_dates').textContent).toBe('Past the end of the rows shown.');
+  it('NEG: a list with a count but no row in this answer never claims to be empty', async () => {
+    const r = await mount(listOf('both_dates', []));
+    expect(r.getByTestId('att-empty-both_dates').textContent).toBe('This answer carries no row of this list.');
   });
 
-  it('24 cards, then 24 more; a new view starts at 24 again', async () => {
-    const many = { ...PAYLOAD, rows: Array.from({ length: 60 }, (_, i) => row(`N${i}`)) };
-    const r = await mount(many);
-    expect(cards(r.container)).toHaveLength(24);
-    await click(r.getByTestId('att-more-both_dates'));
-    expect(cards(r.container)).toHaveLength(48);
-    await click(r.getByTestId('att-more-both_dates'));
-    expect(cards(r.container)).toHaveLength(60);
-    expect(r.queryByTestId('att-more-both_dates')).toBeNull();
-    stub(() => res({ ...many, params: { ...PAYLOAD.params, band: 'at_60_80' } }));
+  it('next and previous: one GET each with every served param; the page replaces the page; focus goes to the heading', async () => {
+    const r = await mount(paged(1, [row('P1')]));
+    const pager = () => within(r.getByTestId('att-pager'));
+    expect(r.getByTestId('att-page-text').textContent).toBe('1–25 of 98');
+    expect((pager().getByText('‹ Previous') as HTMLButtonElement).disabled).toBe(true);
+    stub((u) => res(paged(Number(new URLSearchParams(u.split('?')[1]).get('page')), [row('PN')])));
+    await click(pager().getByText('Next ›'));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(query(0))).toEqual({ view: 'targets', section: 'both_dates', band: 'below_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'pass', page: '2' });
+    expect(cards(r.container)).toEqual(['PN']);
+    expect(r.getByTestId('att-page-text').textContent).toBe('26–50 of 98');
+    expect(document.activeElement).toBe(r.getByTestId('att-list-heading'));
+    await click(pager().getByText('‹ Previous'));
+    expect(query(1).get('page')).toBe('1');
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('a page the server made shorter prints the served borders, and next still asks for the next number (V3)', async () => {
+    const r = await mount(listOf('both_dates', [row('P2')], {}, { number: 2, total: 98, pages: 7, from: 19, to: 31 }));
+    expect(r.getByTestId('att-page-text').textContent).toBe('19–31 of 98');
+    stub(() => res(paged(3, [row('P3')])));
+    await click(within(r.getByTestId('att-pager')).getByText('Next ›'));
+    expect(query(0).get('page')).toBe('3');
+  });
+
+  it('the last page has no next', async () => {
+    const r = await mount(paged(4, [row('P4')]));
+    expect((within(r.getByTestId('att-pager')).getByText('Next ›') as HTMLButtonElement).disabled).toBe(true);
+    expect((within(r.getByTestId('att-pager')).getByText('‹ Previous') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('"prices were read again" only when the version moved between two pages', async () => {
+    const r = await mount(paged(1, [row('P1')]));
+    stub(() => res(paged(2, [row('P2')])));
+    await click(r.getByText('Next ›'));
+    expect(r.queryByTestId('att-moved')).toBeNull();
+    stub(() => res(paged(3, [row('P3')], { version: '100.7' })));
+    await click(r.getByText('Next ›'));
+    expect(r.getByTestId('att-moved').textContent).toBe('Prices were read again since the last page, so a name can have moved.');
+    stub(() => res(paged(1, [row('B1')], { version: '100.9', params: { ...PAYLOAD.params, band: 'at_60_80' } })));
+    r.getByTestId('att-band-at_60_80').focus();
     await click(r.getByTestId('att-band-at_60_80'));
-    expect(cards(r.container)).toHaveLength(24);
+    expect(r.queryByTestId('att-moved')).toBeNull();
+    expect(document.activeElement).toBe(r.getByTestId('att-band-at_60_80'));
+  });
+
+  it('every change of view, list, band, rating, sales or sort drops the page', async () => {
+    const r = await mount(paged(3, [row('P3')]));
+    stub(() => res(paged(3, [row('P3')])));
+    for (const id of ['att-view-overlap', 'att-list-copy_old', 'att-band-at_60_80', 'att-rating-high', 'att-sales-fail']) await click(r.getByTestId(id));
+    fireEvent.change(r.getByLabelText('Sort'), { target: { value: 'eps_count' } });
+    await flush();
+    expect(get).toHaveBeenCalledTimes(6);
+    for (let i = 0; i < 6; i += 1) expect(query(i).has('page'), urls()[i]).toBe(false);
+    expect([query(0).get('view'), query(0).has('section')]).toEqual(['overlap', false]);
+  });
+});
+
+/* Follow-up spec §4, C12: a tap builds on the last params asked, not on the last answer. */
+describe('a tap during a pending read', () => {
+  it('the second GET carries the first change too, and the pager is disabled while one is pending', async () => {
+    const r = await mount(paged(2, [row('P2')]));
+    const wait: ((x: Response) => void)[] = [];
+    stub(() => new Promise<Response>((ok) => { wait.push(ok); }));
+    fireEvent.click(r.getByTestId('att-band-at_60_80'));
+    for (const b of within(r.getByTestId('att-pager')).getAllByRole('button')) expect((b as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(r.getByTestId('att-pager')).getByText('Next ›'));
+    expect(get).toHaveBeenCalledTimes(1);
+    fireEvent.click(r.getByTestId('att-rating-high'));
+    expect(Object.fromEntries(query(1))).toEqual({ view: 'targets', section: 'both_dates', band: 'at_60_80', sort: 'discount', dir: 'desc', rating: 'high', sales: 'pass' });
+    wait[1](res(paged(1, [row('BOTH')], { params: { ...PAYLOAD.params, band: 'at_60_80', rating: 'high' } })));
+    await flush();
+    expect(cards(r.container)).toEqual(['BOTH']);
+    for (const b of within(r.getByTestId('att-pager')).getAllByRole('button').slice(1)) expect((b as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('limits applied, then another tap before the answer: the second GET carries both', async () => {
+    const r = await mount(OVERLAP);
+    stub(() => new Promise<Response>(() => {}));
+    fireEvent.change(r.getByLabelText('price limit'), { target: { value: '12' } });
+    fireEvent.click(r.getByText('Apply'));
+    fireEvent.click(r.getByTestId('att-list-met'));
+    fireEvent.click(r.getByTestId('att-view-targets'));
+    expect([query(1).get('ov_price'), query(1).get('ov_adr'), query(1).get('section')]).toEqual(['12', '8', 'met']);
+    expect([query(2).get('ov_price'), query(2).get('view'), query(2).get('band')]).toEqual(['12', 'targets', 'below_60_80']);
+    for (let i = 0; i < 3; i += 1) expect(query(i).has('page')).toBe(false);
+  });
+
+  it('NEG: after a failed read the next tap carries what is on screen, not what failed', async () => {
+    const r = await mount(paged(2, [row('P2')]));
+    stub(() => res({}, false));
+    await click(r.getByTestId('att-band-at_60_80'));
+    expect(r.getByRole('alert').textContent).toContain('The list below is the one before it.');
+    await click(r.getByTestId('att-rating-high'));
+    expect([query(1).get('band'), query(1).get('rating')]).toEqual(['below_60_80', 'high']);
+    await click(within(r.getByTestId('att-pager')).getByText('Next ›'));
+    expect([query(2).get('rating'), query(2).get('page')]).toEqual(['all', '3']);
+    expect(cards(r.container)).toEqual(['P2']);
+  });
+
+  it('NEG: a filter tapped while a page is pending drops that page, and the late page answer is dropped', async () => {
+    const r = await mount(paged(1, [row('P1')]));
+    const wait: ((x: Response) => void)[] = [];
+    stub(() => new Promise<Response>((ok) => { wait.push(ok); }));
+    fireEvent.click(r.getByText('Next ›'));
+    fireEvent.click(r.getByTestId('att-sales-fail'));
+    expect([query(0).get('page'), query(1).has('page'), query(1).get('sales')]).toEqual(['2', false, 'fail']);
+    wait[1](res(paged(1, [row('FILTERED')], { version: '200.0' })));
+    await flush();
+    wait[0](res(paged(2, [row('LATE')])));
+    await flush();
+    expect(cards(r.container)).toEqual(['FILTERED']);
+    expect(r.queryByTestId('att-moved')).toBeNull();
+  });
+});
+
+describe('the High ADR overlap view', () => {
+  it('the view chips with the served counts; the band, rating, sales and sort controls give way to the served sentences and the form', async () => {
+    const r = await mount(OVERLAP);
+    expect(Array.from(r.getByRole('group', { name: 'What the list shows' }).querySelectorAll('button')).map((b) => [b.textContent, b.getAttribute('aria-pressed')]))
+      .toEqual([['By discount', 'false'], ['📏 High ADR overlap (1 met, 124 undecided)', 'true']]);
+    for (const n of ['Price against target', 'Analyst rating', 'Bonde sales check']) expect(r.queryByRole('group', { name: n })).toBeNull();
+    expect(r.queryByLabelText('Sort')).toBeNull();
+    expect(r.queryByTestId('att-unlisted')).toBeNull();
+    expect(r.getByTestId('att-overlap-line').textContent).toContain('split basis not proven');
+    expect(r.getByTestId('att-overlap-honesty').textContent).toBe('A research filter (served).');
+    expect(r.getByLabelText('Ticker lookup')).toBeTruthy();
+    expect(Array.from(r.getByRole('group', { name: 'Lists' }).querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Limits met (1)', 'Undecided (124)']);
+    expect(r.getByTestId('att-list-heading').textContent).toBe('Undecided: something is missing');
+    expect(r.getByTestId('att-page-text').textContent).toBe('26–50 of 124');
+  });
+
+  it('NEG: without the two head lines nothing stands in their place; the overlap keeps its own counts sentence', async () => {
+    const r = await mount(OVERLAP);
+    expect(r.queryByTestId('att-sales-line')).toBeNull();
+    const head = r.getByTestId('att-head');
+    expect(Array.from(head.children).map((e) => e.getAttribute('data-testid'))).toEqual(['att-quotes', 'att-feed']);
+    expect(r.container.textContent).not.toMatch(/Shown:|Bonde sales check in this band/);
+    expect(r.getByTestId('att-overlap-line').textContent).toBe(OVERLAP.overlap.line);
+  });
+
+  it('NEG: the discount view shows no form and no limit', async () => {
+    const r = await mount();
+    expect(r.queryByTestId('att-overlap-head')).toBeNull();
+    expect(r.container.querySelector('.att-legs')).toBeNull();
+    expect(r.getByTestId('att-view-targets').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('cards: the limits first, the facts open, both ADR figures; a name without a target copy draws', async () => {
+    const r = await mount(OVERLAP);
+    const c = r.getByTestId('att-card-BWX');
+    expect(Array.from(c.querySelectorAll('[data-leg]')).map((l) => l.querySelector('.att-leg-mark')!.textContent)).toEqual(['✓', '?', '✓', '✓', '✓', '○']);
+    expect(c.textContent).toContain('sides differ (served)');
+    expect(c.querySelector('[data-action-old]')!.textContent).toBe('latest single-firm action 2026-08-02 (147 days, served)');
+    expect(c.querySelector('details')!.open).toBe(true);
+    expect(r.getByTestId('att-adr-BWX').textContent).toBe('ADR, 20 days:9.24% (2026-12-20) · our bars 8.47% (2026-12-24)');
+    expect(r.getByTestId('att-card-RXRX').textContent).toContain('no target copy on file');
+    expect(r.getByTestId('att-card-RXRX').textContent).toContain('Missing: target, split record');
+    expect(r.container.innerHTML).not.toMatch(/NaN|undefined|\bnull\b/);
+  });
+
+  it('table: Limits is the first column and nothing sorts', async () => {
+    const r = await mount(OVERLAP);
+    await click(r.getByText('Table'));
+    const heads = Array.from(r.getByTestId('att-table-unknown').querySelectorAll('thead th'));
+    expect(heads.slice(0, 3).map((h) => h.textContent)).toEqual(['Symbol', 'Limits', 'Price']);
+    expect(r.getByTestId('att-table-unknown').querySelector('th button, th[aria-sort]')).toBeNull();
+    expect(r.getByTestId('att-row-BWX').querySelector('[data-col="legs"]')!.textContent).toContain('score words');
+  });
+
+  it('the form: one GET with only the changed limits, page dropped; the defaults send none; a limit not used is named', async () => {
+    const r = await mount(OVERLAP);
+    stub(() => res({ ...OVERLAP, overlap: { ...OVERLAP.overlap, ignored: ['market cap limit'] } }));
+    fireEvent.change(r.getByLabelText('score limit'), { target: { value: '60' } });
+    await click(r.getByText('Apply'));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(Array.from(query(0).keys()).filter((k) => k.startsWith('ov_') || k === 'page').sort()).toEqual(['ov_adr', 'ov_score']);
+    expect(r.getByTestId('att-overlap-ignored').textContent).toBe('not used: market cap limit');
+    await click(r.getByText('Back to the defaults'));
+    expect(Array.from(query(1).keys()).some((k) => k.startsWith('ov_'))).toBe(false);
+    expect(query(1).get('view')).toBe('overlap');
+  });
+
+  it('a lookup of a name that misses a limit prints its limits with ✗', async () => {
+    const x = row('MISS', 'both_dates', { overlap: { group: 'fail', legs: legs({ cap: { state: 'fail', text: 'cap over (served)' } }), missing: [], action: null } });
+    const r = await mount({ ...OVERLAP, params: { ...OVERLAP.params, symbol: 'MISS' }, lookup: { symbol: 'MISS', state: 'row', band: 'below_60_80', row: x, text: 'MISS misses the market cap limit (served).' } });
+    const box = r.getByTestId('att-lookup');
+    expect(box.querySelector('[data-leg="cap"] .att-leg-mark')!.textContent).toBe('✗');
+    expect(box.textContent).toContain('misses the market cap limit');
   });
 });
 
@@ -276,7 +481,7 @@ describe('controls', () => {
   it('a band, a rating and a sort change are one GET each, carrying the served view', async () => {
     const r = await mount();
     await click(r.getByTestId('att-band-at_60_80'));
-    expect(Object.fromEntries(query(1))).toEqual({ band: 'at_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'pass' });
+    expect(Object.fromEntries(query(1))).toEqual({ view: 'targets', section: 'both_dates', band: 'at_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'pass' });
     await click(r.getByTestId('att-rating-high'));
     expect(query(2).get('rating')).toBe('high');
     fireEvent.change(r.getByLabelText('Sort'), { target: { value: 'eps_count' } });
@@ -288,7 +493,7 @@ describe('controls', () => {
 
   it('every control has a name', async () => {
     const r = await mount();
-    for (const n of ['Price against target', 'Analyst rating', 'Bonde sales check', 'View']) expect(r.getByRole('group', { name: n })).toBeTruthy();
+    for (const n of ['What the list shows', 'Lists', 'Price against target', 'Analyst rating', 'Bonde sales check', 'View']) expect(r.getByRole('group', { name: n })).toBeTruthy();
     expect(r.getByLabelText('Ticker lookup').tagName).toBe('INPUT');
     expect(r.getByRole('search')).toBeTruthy();
     for (const b of r.getAllByRole('button')) expect((b.textContent || '').trim()).not.toBe('');
@@ -338,6 +543,12 @@ describe('table', () => {
     expect(Array.from(table.querySelectorAll('thead th')).slice(2, 6).map((h) => h.textContent))
       .toEqual(['Warnings', 'Sales Confidence', 'Bonde sales check', "Latest quarter's revenue, YoY"]);
     expect(cell('actions')).toContain('target cut $24.00 → $18.00');
+    expect(cell('adr')).toBe('9.24% (2026-12-20) · our bars 8.47% (2026-12-24)');
+    expect(cell('risk')).toContain('Facts of ZZZ (served).');
+    expect(cell('basis')).toBe('no split on record from 09-22 to 12-26 (served)');
+    const labels = Array.from(table.querySelectorAll('thead th')).map((h) => h.textContent);
+    expect(labels).toContain('Split record');
+    expect(labels.slice(-2)).toEqual(['ADR, 20 days', 'Business-risk facts on record']);
     expect(cell('shares')).toBe('not on file');
     expect(tr.querySelector('a')!.getAttribute('href')).toMatch(/^\/sepa\/ZZZ\?tab=analysis/);
     const box = table.parentElement!;
@@ -378,6 +589,18 @@ describe('ticker lookup', () => {
     expect(box.textContent).toContain(AT);
   });
 
+  it('a lookup and its clear send the page on screen and keep it (follow-up §4)', async () => {
+    const r = await mount(paged(3, [row('P3')]));
+    stub(() => res({ ...paged(3, [row('P3')]), params: { ...PAYLOAD.params, symbol: 'QQX' }, lookup: { symbol: 'QQX', state: 'not_on_file', band: null, row: null, text: 'Not on file (served).' } }));
+    fireEvent.change(r.getByLabelText('Ticker lookup'), { target: { value: 'qqx' } });
+    fireEvent.submit(r.getByRole('search'));
+    await flush();
+    expect([query(0).get('symbol'), query(0).get('page'), query(0).get('section')]).toEqual(['QQX', '3', 'both_dates']);
+    expect(r.getByTestId('att-page-text').textContent).toBe('51–75 of 98');
+    await click(r.getByText('Clear lookup'));
+    expect([query(1).has('symbol'), query(1).get('page')]).toEqual([false, '3']);
+  });
+
   it('every other state prints its served sentence and no card', async () => {
     for (const state of ['quarantine', 'scale_unverified', 'unpriced', 'fetch_failed', 'no_target', 'not_on_file']) {
       const r = await look({ symbol: 'QQX', state, band: null, row: null, text: `Served words for ${state}.` });
@@ -413,7 +636,7 @@ describe('the Bonde sales check', () => {
       ['Pass (28 + 30 unverified)', 'true'], ['Fail (9 + 15 unverified)', 'false'], ['Pending (6 + 8 unverified)', 'false'],
       ['Stale (1 + 2 unverified)', 'false'], ['Unknown (0 + 0 unverified)', 'false'], ['All (44 + 55 unverified)', 'false']]);
     await click(r.getByTestId('att-sales-fail'));
-    expect(Object.fromEntries(query(1))).toEqual({ band: 'below_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'fail' });
+    expect(Object.fromEntries(query(1))).toEqual({ view: 'targets', section: 'both_dates', band: 'below_60_80', sort: 'discount', dir: 'desc', rating: 'all', sales: 'fail' });
   });
 
   it('every state on its card and on its table row; NEG: ✓ only on the pass', async () => {
@@ -453,9 +676,9 @@ describe('the Bonde sales check', () => {
   });
 
   it('an empty list behind the filter: the served sentence, one button per hidden view, and Show all', async () => {
-    const r = await mount({ ...PAYLOAD, rows: [], sections: [{ key: 'both_dates', label: 'Main', count: 0, shown: 0, before_sales: 3, empty: 'Hidden: 1 fail · 2 pending (served).',
+    const r = await mount({ ...PAYLOAD, rows: [], sections: [{ key: 'both_dates', label: 'Main', short: 'Main', count: 0, before_sales: 3, empty: 'Hidden: 1 fail · 2 pending (served).',
       hidden: [{ key: 'fail', label: 'Fail', count: 1 }, { key: 'pending', label: 'Pending', count: 2 }] }] });
-    expect(r.getByTestId('att-fold-both_dates').textContent).toContain('Main (0 of 3)');
+    expect(r.getByTestId('att-list-both_dates').textContent).toBe('Main (0 of 3)');
     expect(r.getByTestId('att-empty-both_dates').textContent).toBe('Hidden: 1 fail · 2 pending (served).');
     const buttons = () => Array.from(r.getByTestId('att-hidden-both_dates').querySelectorAll('button'));
     expect(buttons().map((b) => b.textContent)).toEqual(['Show 1 fail', 'Show 2 pending', 'Show all']);
@@ -465,7 +688,7 @@ describe('the Bonde sales check', () => {
   });
 
   it('NEG: a list that is empty before the filter offers no other view', async () => {
-    const r = await mount({ ...PAYLOAD, rows: [], sections: [{ key: 'both_dates', label: 'Main', count: 0, shown: 0, before_sales: 0, hidden: [], empty: 'Nothing (served).' }] });
+    const r = await mount({ ...PAYLOAD, rows: [], sections: [{ key: 'both_dates', label: 'Main', short: 'Main', count: 0, before_sales: 0, hidden: [], empty: 'Nothing (served).' }] });
     expect(r.getByTestId('att-empty-both_dates').textContent).toBe('Nothing (served).');
     expect(r.queryByTestId('att-hidden-both_dates')).toBeNull();
   });
@@ -479,9 +702,10 @@ describe('the Bonde sales check', () => {
   });
 });
 
-describe('the FUD column', () => {
-  const named = { state: 'named', run_id: '2026-12-21', date: '2026-12-21', claims: [], claims_more: 0, older_reports: 0, text: 'named in FUD report 2026-12-21 (served)' };
-  const none = { state: 'not_named', run_id: null, date: null, claims: [], text: 'no stored FUD report names it — not proof of no negative news' };
+/* Follow-up spec §3.5: the block is called news claims; no heading or line calls a claim FUD. */
+describe('the news claims column', () => {
+  const named = { state: 'named', run_id: '2026-12-21', date: '2026-12-21', claims: [], claims_more: 0, older_reports: 0, text: 'named in the news report of 2026-12-21 (served)', written: '2026-12-21 21:42 ET' };
+  const none = { state: 'not_named', run_id: null, date: null, claims: [], text: 'no stored news report names it. That is not proof of no bad news' };
 
   it('with `fud` in the payload: the head sentence, a last column, a card line and a link; never a sort or a filter', async () => {
     const r = await mount({ ...PAYLOAD, fud: { state: 'ok', reports: 9, newest_run_id: '2026-12-21', newest_date: '2026-12-21', text: 'Not a news check (served).' },
@@ -490,7 +714,8 @@ describe('the FUD column', () => {
     expect(r.getByTestId('att-fud-ZZZ').textContent).toContain(named.text);
     await click(r.getByText('Table'));
     const heads = Array.from(r.getByTestId('att-table-both_dates').querySelectorAll('thead th'));
-    expect(heads[heads.length - 1].textContent).toBe('FUD reports (yours only)');
+    expect(heads[heads.length - 1].textContent).toBe('News claims on file (yours only)');
+    expect(r.container.textContent).not.toMatch(/fud/i);
     expect(heads[heads.length - 1].querySelector('button')).toBeNull();
     const cell = (s: string) => r.getByTestId(`att-row-${s}`).querySelector('[data-col="fud"]')!;
     expect(cell('ZZZ').querySelector('a')!.getAttribute('href')).toBe('/chart-maps?tab=news&view=fud&run=2026-12-21');
@@ -498,18 +723,19 @@ describe('the FUD column', () => {
     expect(cell('AAA').querySelector('a')).toBeNull();
   });
 
-  it('NEG: no `fud` in the payload → no FUD text anywhere, on cards or in the table', async () => {
+  it('NEG: no `fud` in the payload → no news block and no such word anywhere, on cards or in the table', async () => {
     const r = await mount();
-    expect(r.container.innerHTML).not.toMatch(/fud/i);
+    expect(r.container.innerHTML).not.toMatch(/fud|news/i);
     await click(r.getByText('Table'));
-    expect(r.container.innerHTML).not.toMatch(/fud/i);
+    expect(r.container.innerHTML).not.toMatch(/fud|news/i);
   });
 });
 
 describe('what the tab must never do', () => {
   it('NEG: only GETs; no refresh, enter, buy or watch control; no banned word; nothing unprintable', async () => {
-    const r = await mount({ ...PAYLOAD, rows: [...PAYLOAD.rows, { symbol: 'BARE', section: 'both_dates' }] });
-    for (const v of ['cards', 'table']) {
+    for (const body of [{ ...PAYLOAD, rows: [...PAYLOAD.rows, { symbol: 'BARE', section: 'both_dates' }] }, OVERLAP]) for (const v of ['cards', 'table']) {
+      cleanup();
+      const r = await mount(body);
       if (v === 'table') await click(r.getByText('Table'));
       for (const e of Array.from(r.container.querySelectorAll('button, a'))) {
         expect(e.textContent || '').not.toMatch(/refresh|reload|rescan|\benter\b|\bbuy\b|\btrade\b|☆|★|watch/i);
@@ -517,9 +743,11 @@ describe('what the tab must never do', () => {
       expect(r.container.textContent).not.toMatch(BANNED_RE);
       expect(r.container.textContent).not.toMatch(/\bfresh\b/i);
       expect(r.container.innerHTML).not.toMatch(/NaN|undefined|\bnull\b/);
+      expect(r.container.innerHTML).not.toMatch(CHECKED_RE);
+      await click(r.getByTestId('att-view-overlap'));
+      expect(get).toHaveBeenCalledTimes(2);
+      for (const c of get.mock.calls) expect((c[1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
     }
-    await click(r.getByTestId('att-band-at_60_80'));
-    for (const c of get.mock.calls) expect((c[1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
   });
 
   it('NEG: the sources — no write, no timer, no provider route, no arithmetic on a served number, no banned word', async () => {
@@ -527,12 +755,22 @@ describe('what the tab must never do', () => {
       const src = await readSource(f);
       expect(src, f).not.toMatch(/method:|setInterval|setTimeout|AnalystPulseModal|\/sepa\/analyst\/|WatchlistButton/);
       expect(src, f).not.toMatch(BANNED_RE);
+      expect(src, f).not.toMatch(CHECKED_RE);
       const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/\b(mean|median|price|value|ratio|midpoint|discount_pct|upside_pct)\b\)?\s[-+*/]\s/);
       expect(code, f).not.toMatch(/\b(tier|score|growth_yoy_pct)\b\)?\s*([<>]=?|[=!]==?)\s*\d/);
       for (const w of ['latest' + '_day', 'latest_action' + '_day', 'n_' + 'analysts', 'pt_' + 'change']) expect(src, f).not.toContain(w);
       expect(code, f).not.toMatch(/\bfresh\b/i);
       expect(code, f).not.toMatch(/\s[-+*/]\s\(?[\w.]*\.(mean|price|value|ratio|midpoint|discount_pct|upside_pct)\b/);
+    }
+  });
+
+  it('NEG: no file compares a served limit value with a number, sorts, or types a limit of the overlap', async () => {
+    for (const f of FILES) {
+      const code = (await readSource(f)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(code, f).not.toMatch(/\.sort\(|\.toSorted\(|\.reduce\(/);
+      expect(code, f).not.toMatch(/\b(leg|l)\.value\s*([<>]=?|[=!]==?)/);
+      expect(code, f).not.toMatch(/2_?000_?000_?000|\b15\.0\b/);
     }
   });
 
@@ -548,6 +786,9 @@ describe('what the tab must never do', () => {
     const phone = css.slice(css.indexOf('@media (max-width: 430px)'));
     expect(phone).toMatch(/\.att-cards \{ grid-template-columns: minmax\(0, 1fr\); \}/);
     expect(phone).toMatch(/\.att-controls \{ flex-direction: column;/);
+    expect(phone).toMatch(/\.att-limits form \{ flex-direction: column;/);
+    expect(css).toMatch(/\.att-leg-body, \.att-facts li, \.att-news \{ min-width: 0; overflow-wrap: anywhere; \}/);
+    expect(css).toMatch(/\.att-pager \{[^}]*flex-wrap: wrap;/);
     expect(css).toMatch(/\.att-table-wrap \{[^}]*max-width: 100%;[^}]*overflow-x: auto;/);
   });
 });

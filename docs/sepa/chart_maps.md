@@ -289,8 +289,14 @@ IPOs ≤2y now follows it and no other tab moves (the order array changes by exa
 playbook — it joins none of the Gajjala tab groups, is not hidden, and is no tile board (`isBoardTab` false, ⚡ exempt, no 🧨 /
 🩳 / 🎯 house controls: `NO_HOUSE_CONTROL_TABS`). Its own read-only endpoint (`GET /chart-maps/analyst-targets`,
 `frontend/src/components/AnalystTargetsTab.tsx`). Research only: nothing on it is measured; no gate, alert, push or order.
-The 🔭 chip goes on the other boards in two steps; 16 boards, 👀 Watch List and 📈 Antonacci are owed. Its slot is not earned
-yet: `tabUsageKey` counts it from the first open. Pins: `chartMaps.test.ts` (54 tabs), `momentumBurst.test.ts` (30 non-board
+The 🔭 chip is on every board, the 16 of the second step included, but for the written exemptions (📰 News, 🎬 Replays, 🧱 Order
+Flow, 👀 Gajjala's Watch); 👀 Watch List and 📈 Antonacci get it by a written
+patch once their own PRs land (`docs/chart_maps/analyst_chip_watchlist_antonacci_patch_2026_12_27.md`; their charts are `chartOnly`, so
+no outer-chip list changes). The tab shows one list and one page of up to 25 names at a time, each answer under 500,000 raw bytes. Its second
+view, 📏 High ADR overlap (`view=overlap`), is a research-only filter: Sales Confidence exactly 100, ADR 6% or more on both figures,
+price under $15, market cap under $2B, price at most 50% of the mean target. Each limit reads pass, fail or unknown, an unknown is never a
+pass, and no name's split basis is proven. Dated company facts are for every user; the news claims of the stored reports are for their own
+readers only. Its slot is not earned yet: `tabUsageKey` counts it from the first open. Pins: `chartMaps.test.ts` (54 tabs), `momentumBurst.test.ts` (30 non-board
 tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx` (`NO_HOUSE_CONTROL_TABS`),
 `pages/ChartMaps.analystTargets.test.tsx`, `components/AnalystTargetsTab.fixture.test.tsx`, `scripts/contracts.mjs` ("🔭 Analyst
 Targets (2026-12-27)").

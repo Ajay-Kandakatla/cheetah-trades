@@ -11,12 +11,16 @@ PURE: standard library only. No database, no network, no clock: the caller passe
 value. The caller also passes `max_jump` (`prices.SPLICE_MAX_JUMP_RATIO`) and `window_days`
 (`ACTIONS_WINDOW_DAYS` of the pulse copy), so neither number is typed again here.
 
-Five things that are easy to get wrong, and are pinned by the tests:
-  - A re-fetched copy is not a fresh opinion. The main section needs a checked split basis AND the copy AND the latest
-    single-firm action inside their cutoffs, so moving only the copy date can never put a name there.
+Easy to get wrong, and pinned by the tests:
+  - A re-fetched copy is not a fresh opinion. The main section needs no split on record in the window read AND the copy
+    AND the latest single-firm action inside their cutoffs, so moving only the copy date can never put a name there.
   - The latest action is ONE firm's action. It does not date the consensus target, which has no date.
   - A stored prior / new target of 0.0 means "not given". It is never a $0 target, a cut or a raise.
+  - A target change can be the split itself: $175 → $90 across a 2-for-1 split is no cut. `straddled_split` finds those; they are
+    counted apart (`across_split`), never as a cut or a raise.
   - "No split record" is not "no split". Only a record that covers the whole span and was read after the copy is `ok`.
+    `ok` is an internal key: no split found in the window read. It does not prove the target's share basis (which firms
+    are in the average, and when each target was set, is not on file), so the key is never printed.
   - A price ratio can flag a scale problem; it cannot prove a split. Only a split record makes a name `quarantined`.
   - The analyst count on file counts EPS estimates, not price targets, so target coverage is unknown, never "not thin".
 """
@@ -42,6 +46,7 @@ UNVERIFIED_LISTED = False                             # HIS CALL (provisional) �
 TARGET_COUNT_SOURCES = frozenset()                    # `n_analysts_source` values that count PRICE-TARGET analysts: none stored
 CONSENSUS_DATE_TEXT = "unknown — provider gives none"
 ACTIONS_SHOWN = 3
+ACROSS_SPLIT = "across_split"                         # an action's `dir` when its target change may be a split
 
 RATIO_DP = 6                 # the band is decided on round(P/T, 6), so float dust never moves a name off an edge
 EDGE_NEAR_PCT = 0.1          # within this of a band edge a percent prints 2 decimals (display only)
@@ -62,6 +67,10 @@ def _num(v: Any) -> Optional[float]:
 def _pos(v: Any) -> Optional[float]:
     f = _num(v)
     return f if f is not None and f > 0 else None
+
+
+def _get(d: Any, key: str) -> Any:
+    return d.get(key) if isinstance(d, dict) else None
 
 
 def _text(v: Any) -> Optional[str]:
@@ -214,10 +223,11 @@ def band_of(ratio: Any) -> Optional[str]:
 
 
 def _both_label() -> str:
+    tail = "; no split on record, basis not proven"
     if COPY_OLD_DAYS == ACTION_OLD_DAYS:
-        return "Our target copy and the latest single-firm action are both within %d days" % COPY_OLD_DAYS
-    return "Our target copy is within %d days and the latest single-firm action is within %d days" % (
-        COPY_OLD_DAYS, ACTION_OLD_DAYS)
+        return "Our target copy and the latest single-firm action are both within %d days%s" % (COPY_OLD_DAYS, tail)
+    return "Our target copy is within %d days and the latest single-firm action is within %d days%s" % (
+        COPY_OLD_DAYS, ACTION_OLD_DAYS, tail)
 
 
 SECTIONS = (                                          # (key, label), main list first
@@ -270,22 +280,61 @@ def pt_change(prior: Any, new: Any) -> str:
     return "raise" if b > a else "cut" if b < a else "same"
 
 
-def _action_row(a: dict) -> dict:
+def _prior_set_on(a: dict, actions: Any, prior: float) -> Optional[date]:
+    """The day the same firm's action just before this one set exactly this prior target, when that action is on file."""
+    day, firm = _day(a.get("date")), _text(a.get("firm"))
+    before = [(d, _pos(x.get("new_pt"))) for x in actions if isinstance(x, dict) and firm and _text(x.get("firm")) == firm
+              for d in [_day(x.get("date"))] if d is not None and day is not None and d < day and _pos(x.get("new_pt")) is not None]
+    at, new = max(before, key=lambda x: x[0], default=(None, None))
+    return at if new == prior else None
+
+
+def straddled_split(a: Any, actions: Any, splits: List[dict], *, copy_day: Any, window_days: int) -> Optional[dict]:
+    """The counted split (`counted_splits`) that this action's prior → new target change may be, or None.
+
+    The day a prior target was set is not on file. When the same firm's own earlier action on file set it, that day decides:
+    before the split = across it, after it = one share basis. Else the split must lie in the `window_days` up to the action, and
+    the change is across it when it is no bigger once the prior is put on the new share basis. So $175 → $90 is the 2-for-1
+    split, and $105 → $90 after it is a cut. It says "may be", never "is". An undated action is read at the copy day."""
+    prior, new = _pos(_get(a, "prior_pt")), _pos(_get(a, "new_pt"))
+    day = _day(_get(a, "date")) or _day(copy_day)
+    if prior is None or new is None or day is None:
+        return None
+    set_on = _prior_set_on(a, actions or [], prior)
+    for row in reversed(splits):
+        at = _day(row["execution_date"])
+        if at > day or (set_on is not None and set_on > at):
+            continue
+        if set_on is not None and set_on < at:
+            return row
+        if set_on is None and (day - at).days > window_days:
+            continue
+        one_basis = prior * float(row["split_from"]) / float(row["split_to"])
+        if abs(math.log(new / one_basis)) <= abs(math.log(new / prior)):
+            return row
+    return None
+
+
+def _action_row(a: dict, split: Optional[dict] = None) -> dict:
+    """One served action. Across a split it is neither a cut nor a raise, has no percentage, and names the split."""
     prior, new = _pos(a.get("prior_pt")), _pos(a.get("new_pt"))
-    way = pt_change(prior, new)
-    return {"day": _iso(_day(a.get("date"))), "firm": _text(a.get("firm")),
-            "action": (_text(a.get("action")) or "").lower() or None,
-            "from_grade": _text(a.get("from_grade")), "to_grade": _text(a.get("to_grade")),
-            "prior": round_price(prior), "new": round_price(new), "dir": way,
-            "pct": round((new / prior - 1) * 100, 1) + 0.0 if prior is not None and new is not None else None}
+    pct = round((new / prior - 1) * 100, 1) + 0.0 if prior is not None and new is not None and not split else None
+    out = {"day": _iso(_day(a.get("date"))), "firm": _text(a.get("firm")),
+           "action": (_text(a.get("action")) or "").lower() or None,
+           "from_grade": _text(a.get("from_grade")), "to_grade": _text(a.get("to_grade")),
+           "prior": round_price(prior), "new": round_price(new), "dir": ACROSS_SPLIT if split else pt_change(prior, new), "pct": pct}
+    return dict(out, split=split_on(split)) if split else out
 
 
-def action_summary(actions: Any, today: date, *, error: Any = None, copy_day: Any = None) -> dict:
+def action_summary(actions: Any, today: date, *, error: Any = None, copy_day: Any = None, splits: Any = (),
+                   window_days: int = 0) -> dict:
     """The stored broker actions, newest first (several on one day keep their order on file). `latest_single_firm*` = the
-    newest dated action: one firm's, never the consensus. `latest_change` = the newest cut or raise. After a failed read
-    every count is None (unknown), never 0, and the text says so."""
+    newest dated action: one firm's, never the consensus. `latest_change` = the newest cut or raise. A change that may be one of
+    `splits` (`straddled_split`) is in `across_split` and in no other count, `net` included. After a failed read every count is
+    None (unknown), never 0, and the text says so."""
     failed = actions_read_failed(error)
-    rows = [_action_row(a) for a in actions or [] if isinstance(a, dict)]
+    rows = [_action_row(a, straddled_split(a, actions, list(splits), copy_day=copy_day, window_days=window_days))
+            for a in actions or [] if isinstance(a, dict)]
     rows.sort(key=lambda r: r["day"] or "", reverse=True)
     newest = next((r for r in rows if r["day"]), None) or {}
     latest, firm = newest.get("day"), newest.get("firm")
@@ -304,29 +353,52 @@ def action_summary(actions: Any, today: date, *, error: Any = None, copy_day: An
             "latest_single_firm": firm,
             "cuts": None if failed else cuts, "raises": None if failed else raises,
             "net": None if failed else raises - cuts,
+            "across_split": None if failed else ways.count(ACROSS_SPLIT),
             "upgrades": None if failed else kinds.count("up"), "downgrades": None if failed else kinds.count("down"),
             "latest_change": {k: change[k] for k in ("day", "firm", "prior", "new", "pct", "dir")} if change else None,
             "rows": rows[:ACTIONS_SHOWN], "read_failed": failed, "text": text}
 
 
 # ───────────────────────────────────────────── the split / price basis
+def _split_rows(split_doc: Any) -> Optional[list]:
+    rows = _get(split_doc, "rows")
+    return rows if isinstance(rows, list) else None
+
+
+def _split_parts(r: Any) -> Optional[tuple]:
+    """(day, from, to) of a stored split row, or None when any of the three cannot be read."""
+    parts = (_day(_get(r, "execution_date")), _pos(_get(r, "split_from")), _pos(_get(r, "split_to")))
+    return None if None in parts else parts
+
+
 def counted_splits(split_doc: Any) -> List[dict]:
     """The usable rows of a stored split record that are bigger than SPLIT_IGNORE_MAX, oldest first."""
     out = []
-    for r in (split_doc.get("rows") if isinstance(split_doc, dict) else None) or []:
-        if not isinstance(r, dict):
+    for r in _split_rows(split_doc) or []:
+        parts = _split_parts(r)
+        if parts is None or max(parts[2] / parts[1], parts[1] / parts[2]) <= SPLIT_IGNORE_MAX:
             continue
-        d, fr, to = _day(r.get("execution_date")), _pos(r.get("split_from")), _pos(r.get("split_to"))
-        if d is None or fr is None or to is None or max(to / fr, fr / to) <= SPLIT_IGNORE_MAX:
-            continue
-        out.append({"execution_date": d.isoformat(), "split_from": r["split_from"], "split_to": r["split_to"]})
+        out.append({"execution_date": parts[0].isoformat(), "split_from": r["split_from"], "split_to": r["split_to"]})
     return sorted(out, key=lambda r: r["execution_date"])
+
+
+def split_record_usable(split_doc: Any, today: date) -> bool:
+    """The record can answer "was there a split": read well, not on a day still to come, and every row readable. A row that
+    cannot be read may be a split, so it is never "no split on record"."""
+    rows, read_at = _split_rows(split_doc), _instant(_get(split_doc, "read_at"))
+    return (_get(split_doc, "status") == "ok" and rows is not None and all(_split_parts(r) for r in rows)
+            and (read_at is None or datetime.fromtimestamp(read_at, ET).date() <= today))
 
 
 def split_words(row: dict) -> str:
     """'8-for-1 split' · '1-for-10 reverse split'."""
     to, fr = float(row["split_to"]), float(row["split_from"])
     return "%g-for-%g %s" % (to, fr, "reverse split" if to < fr else "split")
+
+
+def split_on(row: dict) -> str:
+    """'2-for-1 split on 2026-09-03'."""
+    return "%s on %s" % (split_words(row), row["execution_date"])
 
 
 def _split_text(row: dict, today: date, tail: str) -> str:
@@ -338,24 +410,29 @@ def _split_text(row: dict, today: date, tail: str) -> str:
 
 
 UNVERIFIED_WORDS = {
-    "no_record": "no split record on file",
+    "split_before_copy": "a split on record on or before our copy day",
+    "no_record": "no usable split record on file",
     "record_starts_late": "the split record starts after the span it must cover",
     "record_read_before_copy": "the split record was read before our target copy",
+    "move_after_record": "a large one-day move came on or after the day the split record was read",
 }
 
 
 def basis(*, fetched_at: Any, fetched_day: Any, latest_action_day: Any, price_at_copy: Any, close_on_copy_day: Any,
-          glitch: Any, split_doc: Any, max_jump: float, window_days: int, today: date) -> dict:
-    """Is the stored target on the same share basis as our prices? {state ok|unverified|quarantined|
-    scale_unverified, reason, split, record_read_day, text}. `quarantined` = a split on record, checked first;
-    `scale_unverified` = our prices do not line up and the cause is not known.
+          glitch: Any, split_doc: Any, max_jump: float, window_days: int, today: date, last_step_day: Any = None) -> dict:
+    """What the stored records say about the target's share basis: {state ok|unverified|quarantined|scale_unverified,
+    reason, split, record_read_day, text}. First match wins. `quarantined` = a split on record after the copy, or that no
+    later single-firm action follows; `scale_unverified` = our prices do not line up and the cause is not known;
+    `unverified` = any other split on record up to the copy, or a record that cannot answer; `ok` = no split found in the
+    window read, never proof of the basis.
 
     `close_on_copy_day` = our stored close for the copy's day; `glitch` = a one-session close move since the copy tripped
-    `prices._is_scale_glitch`; `split_doc` = `si_share_basis.splits` or None. The span to cover starts on the latest
-    analyst action, or `window_days` before the copy when no action is dated. A split announced for a day after `today`
-    holds the name out too, in its own words; one already in effect is named first."""
+    `prices._is_scale_glitch`; `split_doc` = `si_share_basis.splits` or None. `last_step_day` = the newest day our
+    closes moved more than `max_jump` in one session, or None. The span to cover always starts `window_days` before the
+    copy: one firm's action after a split does not date the other targets in the average. A split announced for a day
+    after `today` holds the name out too, in its own words; one already in effect is named first."""
     f_day, a_day = _day(fetched_day), _day(latest_action_day)
-    start = a_day or (f_day - timedelta(days=window_days) if f_day is not None else None)
+    start = f_day - timedelta(days=window_days) if f_day is not None else None
     doc = split_doc if isinstance(split_doc, dict) else {}
     read_at = _instant(doc.get("read_at"))
     read_day = _iso(datetime.fromtimestamp(read_at, ET).date()) if read_at is not None else None
@@ -387,16 +464,24 @@ def basis(*, fetched_at: Any, fetched_day: Any, latest_action_day: Any, price_at
         return out("scale_unverified", "price_glitch",
                    "Price scale unverified: a very large one-day move in our closes since the copy. Cause not known; it "
                    "can be a real move.")
+    before = [r for r in rows if f_day is not None and _day(r["execution_date"]) <= f_day]
+    if before:
+        return out("unverified", "split_before_copy",
+                   "split unverified: %s, on or before our copy day; the dates of the individual targets are not on file"
+                   % split_on(before[-1]), before[-1])
 
-    since, copied = _day(doc.get("since")), _instant(fetched_at)
-    if doc.get("status") != "ok":
+    since, copied, step = _day(doc.get("since")), _instant(fetched_at), _day(last_step_day)
+    if not split_record_usable(doc, today):
         reason = "no_record"
     elif since is None or start is None or since > start:
         reason = "record_starts_late"
     elif read_at is None or copied is None or read_at < copied:
         reason = "record_read_before_copy"
+    elif step is not None and step.isoformat() >= read_day:         # on the read day, which came first is not on file
+        reason = "move_after_record"
     else:
-        return out("ok", None, "no split on record since %s; record read %s" % (_md(start), _md(read_day)))
+        return out("ok", None, "no split on record from %s to %s, the day it was read; not proof of the target's share basis"
+                   % (_iso(since), read_day))
     return out("unverified", reason, "split unverified: %s" % UNVERIFIED_WORDS[reason])
 
 
@@ -485,7 +570,7 @@ def flags(*, basis_block: Optional[dict], price_step: Optional[dict], copy_day: 
     if b.get("state") == "unverified":
         read = b.get("record_read_day")
         add("split_unverified", "split unverified", "%s. %s." % (
-            UNVERIFIED_WORDS.get(b.get("reason"), "not checked").capitalize(),
+            UNVERIFIED_WORDS.get(b.get("reason"), "split record not usable").capitalize(),
             "Record read %s" % read if read else "No read on file"))
     if price_step:
         add("price_step", "%.2fx one-day move on %s, after this copy" % (price_step["ratio"], _md(price_step["day"])),
@@ -502,6 +587,8 @@ def flags(*, basis_block: Optional[dict], price_step: Optional[dict], copy_day: 
     cuts, raises = actions.get("cuts") or 0, actions.get("raises") or 0
     if cuts:
         text = "%s / %s in the %d days before the copy" % (_plural(cuts, "single-firm cut"), _plural(raises, "raise"), window_days)
+        if actions.get("across_split"):
+            text += " · %s not counted, may be the split" % _plural(actions["across_split"], "change")
         add("target_cuts", text, "Individual analyst targets: %s." % text)
     back = [r for r in counted_splits(split_doc) if float(r["split_to"]) < float(r["split_from"])]
     if back:
@@ -572,7 +659,7 @@ def _chip_title(block: dict) -> str:
         parts.append("Consensus target date %s" % CONSENSUS_DATE_TEXT)
         parts.append(_first_upper(acts.get("text") or "no dated action on file"))
     if b.get("text"):
-        parts.append("%s: %s" % ("Price scale check" if state == "scale_unverified" else "Split check",
+        parts.append("%s: %s" % ("Price scale check" if state == "scale_unverified" else "Split record",
                                  b["text"].rstrip(".")))
     parts.append("Rating month %s" % str(rating["period"])[:7] if rating.get("period") else
                  "Rating month unknown" if rating.get("state") == "known" else "Rating unknown")
@@ -587,9 +674,8 @@ def chip(block: Optional[dict]) -> dict:
     block = block or {}
     state = block.get("state") or "no_data"
     if state == "no_data":
-        text = "%s no analyst data" % MARK
-        return {"state": state, "tone": "muted", "text": text, "compact": text,
-                "title": "No target copy and no rating on file for this name."}
+        return {"state": state, "tone": "muted", "text": "%s no analyst data" % MARK, "compact": "%s no data" % MARK,
+                "title": "No target copy and no rating on file for this name. Unknown, not a low rating."}
     rating, tgt = block.get("rating") or {}, block.get("target") or {}
     head = "%s %s" % (MARK, rating.get("label") if rating.get("state") == "known" else "rating ?")
     pt = "PT %s" % price_text(tgt.get(HEAD_TARGET))
@@ -598,7 +684,7 @@ def chip(block: Optional[dict]) -> dict:
         dist = (block.get("math") or {}).get("discount_text") or NO_LABEL
         warns = [f for f in block.get("flags") or [] if f.get("tone") == "warn"]
         text, compact = "%s · %s · %s" % (head, pt, dist), "%s · %s" % (head, dist)
-        if state == "unverified":                     # the "?" keeps it apart from a checked name
+        if state == "unverified":                     # "?" = not a name with no split on record in the window read
             compact += "?"
             warns = warns or [{"text": "split unverified"}]
         if warns:

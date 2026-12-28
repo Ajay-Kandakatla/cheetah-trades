@@ -16,6 +16,7 @@ import { TickerName } from './TickerCell';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -164,6 +165,7 @@ export function OvernightGappers({ profile, onPick }: {
                       <GrowthChip symbol={g.symbol} className="cm-badge" />
                       <PromoOriginChip symbol={g.symbol} className="cm-badge" />
                       <ShortInterestChip symbol={g.symbol} className="cm-badge" />
+                      <AnalystTargetChip symbol={g.symbol} className="cm-badge" compact />
                       <ExplosiveChip className="cm-badge" study={room.payload?.explosive_study}
                                      read={room.map.get(String(g.symbol).toUpperCase())?.explosive} />
                       <EnterableChip className="cm-badge"

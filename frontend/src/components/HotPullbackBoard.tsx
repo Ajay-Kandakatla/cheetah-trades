@@ -19,6 +19,7 @@ import { API } from '../lib/apiBase';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -168,6 +169,7 @@ function Row({ r, explosive, enterable, band, study, bandStudy }: {
         <GrowthChip symbol={r.symbol} className="cm-badge" />
         <PromoOriginChip symbol={r.symbol} className="cm-badge" />
         <ShortInterestChip symbol={r.symbol} className="cm-badge" />
+        <AnalystTargetChip symbol={r.symbol} className="cm-badge" compact />
         <ExplosiveChip read={explosive} study={study} className="cm-badge" />
         <EnterableChip read={enterable} className="cm-badge" />
         <BandStructureChip read={band} study={bandStudy} className="cm-badge" />

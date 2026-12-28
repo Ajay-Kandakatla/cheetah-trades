@@ -75,6 +75,7 @@ import { SINCE_REPORT_HEAD, sinceReportCell, sinceReportCoverage,
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { useBounceRoom } from '../hooks/useBounceRoom';
 import { compareDemandProximity, demandChipText, inOrNearDemand, compareExplosive, type BounceRoomRow } from '../lib/bounceRoom';
 import { ExplosiveChip } from './ExplosiveChip';
@@ -703,6 +704,7 @@ export default function BondeBoard() {
                         <GrowthChip symbol={r.symbol} className="bd-gchip" />
                         <PromoOriginChip symbol={r.symbol} className="bd-gchip" />
                         <ShortInterestChip symbol={r.symbol} className="bd-gchip" />
+                        <AnalystTargetChip symbol={r.symbol} className="bd-gchip" compact />
                         <ExplosiveChip read={read?.explosive} className="bd-gchip"
                                        study={room.payload?.explosive_study} />
                         <EnterableChip read={read?.enterable} className="bd-gchip" />

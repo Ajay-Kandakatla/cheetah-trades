@@ -1,4 +1,5 @@
-"""🔭 Analyst targets — the reader, the tab answer and the two routes (spec analyst-targets rev 4 §3.2-§3.5, WP-2).
+"""🔭 Analyst targets — the reader, the tab answer and the two routes (spec analyst-targets rev 4 §3.2-§3.5, WP-2; paging, the
+High ADR overlap and the company facts: the follow-up spec §3.3-§3.6 and §4, F3).
 
 Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per analyst rating yet?" /
 "MAKE SURE they have bonde sales check mark" / "Add a bonde score as a column".
@@ -20,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from analyst_targets import overlap as O
 from analyst_targets import read as R
 from analyst_targets import sales as SALES
 from analyst_targets import tab as AT
@@ -28,7 +30,7 @@ from mcp_rs.db import Accessor
 from ollama_chat.api import PRIMARY_ADMIN_EMAIL as OWNER          # read by NAME, never retyped
 from sepa import analyst_pulse, analyst_targets as T
 from sepa import board_metrics, prices, research, scanner, stock_analysis
-from sepa import buyable_verdict as BV
+from sepa import adr, buyable_verdict as BV
 from tests._mcp_rs_fakes import WRITE_NAMES, Factory, FakeDb, RecColl
 from tests.test_analyst_targets_sales_2026_12_27 import FAIL_REV, PASS_REV, PENDING, ZERO_REV, M, fund, strings
 from tests.test_sepa_contracts import _attribution_violations
@@ -46,6 +48,8 @@ WEAK_REV = PASS_REV[:4] + [61_000.0] + PASS_REV[5:]
 STATES = [k for k, _ in SALES.STATES]
 BANNED = re.compile(r"will reach|\bA\+|intrinsic|hit rate|track record|bounce|fair value|undervalued|\bcheap|bargain|\blikely\b|"
                     r"confirmed split|consensus action|(current|fresh) (analyst )?(target|section)|Bonde score", re.I)
+CHECKED = re.compile(r"split (basis )?check|checked (split|name)|basis checked", re.I)      # follow-up spec §5 F1: never said
+TOP_REV = [400 * M, 250 * M, 170 * M, 130 * M, 100 * M, 90 * M, 85 * M, 80 * M]              # Sales Confidence 100
 
 
 # ───────────────────────────────────────────── the fake stores
@@ -103,15 +107,16 @@ def sessions(n, end=SESSION):
 
 
 class World:
-    """One name at a time: every default makes a checked name 70% below target with both dates recent and a passing sales
-    mark; a test changes one thing."""
+    """One name at a time: every default makes a name 70% below target with no split on record, both dates recent and a passing
+    sales mark; a test changes one thing."""
 
     def __init__(self):
         self.db, self.scan = Db(), {"generated_at": int((NOW - timedelta(days=1)).timestamp()), "all_results": []}
 
     def name(self, sym, *, price=3.0, mean=10.0, copy_days=2, action_days=24, at_copy=None, error=None, n=12, acts=None,
              record="ok", rows=(), rev=PASS_REV, in_scan=True, closes=None, last=SESSION, rating="Bullish", src="0q_row",
-             f=None, research_days=3):
+             f=None, research_days=3, adr_pct=None, bars_adr=None, baseline=None, adr_days=6, cap=None, cap_days=48, etf=False,
+             from_cache=True):
         stamp = int((NOW - timedelta(days=copy_days)).timestamp())
         if acts is None:
             acts = [] if action_days is None else [
@@ -131,16 +136,23 @@ class World:
             self.db.add(R.SPLITS_COLL, _id=sym, splits={
                 "status": "ok", "since": "2026-06-01", "rows": list(rows),
                 "read_at": record if record != "ok" else "2026-12-27T17:00:00Z"})
-        series = closes if closes is not None else [price] * 6
+        series = closes if closes is not None else [price] * (6 if bars_adr is None else 25)
         if series:
+            hi = {} if bars_adr is None else {"high": price * (1 + bars_adr / 100), "low": price}
             self.db.add(R.PRICE_COLL, _id=sym, symbol=sym, bars=[
-                {"date": datetime(d.year, d.month, d.day), "close": c, "volume": 1}
+                dict({"date": datetime(d.year, d.month, d.day), "close": c, "volume": 1}, **hi)
                 for d, c in zip(sessions(len(series), last), series)])
+        if cap is not None:
+            self.db.add(R.SHARES_COLL, _id=sym, market_cap=cap, as_of=int((NOW - timedelta(days=cap_days)).timestamp()))
         f = f if f is not None else fund(rev=rev)
         if in_scan:
             self.scan["all_results"].append({
                 "symbol": sym, "name": f"{sym} Inc", "as_of_close": SESSION.isoformat(), "fundamentals": f,
                 "liquidity": {"avg_dollar_vol": 5e7}, "buy_verdict": {"bonde": BV._bonde_pillar({"fundamentals": f})}})
+            if adr_pct is not None:                                # a fast-scan row: its ADR is copied from the research cache
+                self.scan["all_results"][-1].update(adr_pct=adr_pct, from_cache=from_cache, is_etf=etf)
+                self.db.add(SALES.RESEARCH_COLL, _id=sym, symbol=sym, cached_at=(NOW - timedelta(days=adr_days)).timestamp(),
+                            adr_baseline=adr_pct if baseline is None else baseline)
         elif f:
             self.db.add(SALES.RESEARCH_COLL, _id=sym, symbol=sym, cached_at=(NOW - timedelta(days=research_days)).timestamp(),
                         fundamentals=f)
@@ -239,6 +251,21 @@ def get(client, who=OTHER, **params):
     return r.json()
 
 
+def whole(client, who=OTHER, **params):
+    """The first answer, with the rows of every list and every page of it joined in the served order."""
+    out = get(client, who=who, **params)
+    rows = []
+    for s in out["sections"]:
+        n = 1
+        while True:
+            p = get(client, who=who, **dict(params, section=s["key"], page=n))
+            rows += p["rows"]
+            if n >= p["page"]["pages"]:
+                break
+            n += 1
+    return dict(out, rows=rows)
+
+
 def section(p, key):
     return next(s for s in p["sections"] if s["key"] == key)
 
@@ -282,7 +309,11 @@ def fixture_world() -> World:
     w.name("OVER", price=12.0)
     w.db.add(R.SHARES_COLL, _id="PASS", market_cap=2_000_000_000, as_of=int((NOW - timedelta(days=120)).timestamp()))
     w.db.add(board_metrics.COLL, _id="PASS", fetched_at=NOW.timestamp() - DAY, shares_yoy={
-        "pct": 12.5, "reason": None, "period": "Q3 2026", "filed": "2026-11-05"})
+        "pct": 12.5, "reason": None, "period": "Q3 2026", "prior_period": "Q3 2025", "filed": "2026-11-05"}, debt=62_811_000.0,
+        cash=788_873_024.0, sector="Technology", balance_meaningful=True, capital_returns={
+            "ttm_operating_cash_flow": -290_755_375.0, "ttm_fcf": -311_596_650.0, "period_end": "2026-09-30", "filing_date": "2026-11-05"})
+    w.db[R.SPLITS_COLL].docs["PASS"]["sec"] = {"status": "ok", "since": "2026-09-13", "read_at": "2026-12-20T18:53:23Z", "filings": [
+        {"form": "424B7", "filed": "2026-12-09", "items": ""}, {"form": "8-K", "filed": "2026-12-09", "items": "3.02,8.01"}]}
     rated_only(w, "NOCP")
     return w
 
@@ -293,6 +324,48 @@ def rated_only(w, sym):
     del w.db[R.PULSE_COLL].docs[sym]
     w.scan["all_results"] = [r for r in w.scan["all_results"] if r["symbol"] != sym]
     return w
+
+
+def no_copy(w, *names):
+    for sym in names:
+        del w.db[R.PULSE_COLL].docs[sym]
+    return w
+
+
+def overlap_world() -> World:
+    """BWOK meets everything; each other name changes one thing."""
+    w = World()
+    ok = dict(price=4.54, mean=16.25, rev=TOP_REV, adr_pct=9.24, bars_adr=8.47, cap=564_600_000)
+
+    def add(sym, **kw):
+        w.name(sym, **dict(ok, **kw))
+    add("BWOK")
+    add("SCOR", rev=PASS_REV)                                      # fail: 77 is not 100
+    add("SPEN", rev=PENDING["rev"])                                # the sales read has no score
+    add("SIDE", adr_pct=6.64, bars_adr=5.17)                       # the two ADR figures disagree
+    add("LOWA", adr_pct=5.0, bars_adr=5.0)                         # fail: both under
+    add("NOSC", in_scan=False, f={})                               # not in the latest scan
+    add("BASE", baseline=9.0)                                      # the research doc no longer holds the scan's figure
+    add("ADRO", adr_days=17)                                       # the figure is too old
+    add("PRCY", price=20.0, mean=90.0)                             # fail
+    add("NOPR", closes=[])                                         # no price, no bars
+    add("CAPO", cap_days=91)
+    add("CAPN", cap=None)
+    add("CAPB", cap=3_000_000_000)                                 # fail
+    add("RATI", mean=9.0)                                          # fail
+    add("TOLD", copy_days=91)                                      # our copy is too old
+    add("UNVR", record=None)                                       # split record missing
+    add("HELD", rows=[{"execution_date": day_ago(10), "split_from": 1, "split_to": 8}])
+    add("SCAL", at_copy=45.4)
+    add("OACT", action_days=147)                                   # met: the age of the firm action is shown, not judged
+    add("NCPY")                                                    # High ADR, never copied
+    add("FCPY", mean=None, error="targets: ConnectionError(host='secret-host')")
+    add("ECPY", mean=None)
+    add("NCPF", price=20.0)                                        # High ADR, never copied, and over the price limit
+    add("ETFX", etf=True)
+    add("ETFN", etf=True)
+    w.name("PLNO", mean=None)                                      # on file, no target, not a High ADR name
+    return no_copy(w, "NCPY", "NCPF", "ETFN")
 
 
 def fixture_tape():
@@ -310,7 +383,10 @@ def _pin(path: Path, got: dict) -> None:
 
 def test_the_served_fixture_is_this_answer_byte_for_byte(env, client):
     env(fixture_world(), fixture_tape())
-    got = {"default": get(client), "all": get(client, sales="all")}
+    got = {"default": get(client), "all": get(client, sales="all"),
+           "older_copy": get(client, section="copy_old"), "unverified": get(client, section="split_unverified", sales="all")}
+    env(overlap_world())
+    got.update(overlap=get(client, view="overlap", symbol="PRCY"), overlap_undecided=get(client, view="overlap", section="unknown", ov_adr="8"))
     _pin(TAB_FIX, got)
     d, a = got["default"], got["all"]
     assert {r["sales"]["state"] for r in a["rows"]} == set(STATES)
@@ -331,16 +407,17 @@ def test_the_map_fixture_is_this_answer_byte_for_byte(env, client):
 
 
 # ───────────────────────────────────────────── the default answer
-def test_default_is_the_60_80_below_band_passes_only_and_every_checked_row_adds_up(env, client):
+def test_default_is_the_60_80_below_band_passes_only_and_every_row_adds_up(env, client):
     env(fixture_world(), fixture_tape())
-    p = get(client)
-    assert p["params"] == {"band": "below_60_80", "sort": "discount", "dir": "desc", "rating": "all", "sales": "pass", "symbol": None}
+    assert syms(get(client)) == ["CUTS", "PASS", "WEAK"], "one answer = one list, the main one first (follow-up spec §3.3)"
+    p = whole(client)
+    assert p["params"] == {"view": "targets", "section": "both_dates", "band": "below_60_80", "sort": "discount", "dir": "desc", "rating": "all", "sales": "pass", "symbol": None}
     assert all(r["sales"]["state"] == "pass" and r["sales"]["passed"] is True for r in p["rows"])
     assert syms(p, "both_dates") == ["CUTS", "PASS", "WEAK"]
     assert syms(p, "action_old") == ["ACTO", "ACTF"] and syms(p, "copy_old") == [] and syms(p, "split_unverified") == ["NORC"]
     assert [s["key"] for s in p["sections"]] == [k for k, _ in T.SECTIONS]
-    assert p["count_line"] == ("Any rating: 10 names with a checked split basis · 7 with our copy and the latest single-firm action within 90 days "
-                               "· 2 research only, split unverified")
+    assert p["count_line"] == ("Any rating: 10 names with no split on record in the window read (basis not proven) · 7 of them with our "
+                               "copy and the latest single-firm action within 90 days · 2 research only, split unverified")      # §3.6
     assert p["session_close"] == "2026-12-24" and p["action_feed_through"] == day_ago(24) and p["status"] == "ready"
     assert p["lines"]["honesty"] == ("Analyst targets are opinions with unknown dates. Nothing here shows that price moves to a target. "
                                      "Research and watch only.")
@@ -365,7 +442,10 @@ def identities(p):
     v = {x["key"]: x for x in p["sales_views"]}
     for k in ("count", "split_unverified"):
         assert sum(v[s][k] for s in STATES) == v["all"][k]
-    assert len(p["rows"]) == sum(s["shown"] for s in p["sections"]) and p["truncated"] == sum(s["count"] - s["shown"] for s in p["sections"])
+    g = p["page"]
+    assert g["total"] == section(p, g["section"])["count"] and len(p["rows"]) == (g["to"] - g["from"] + 1 if g["total"] else 0)
+    assert not {"rows_max", "truncated"} & set(p) and "rows_max" not in p["thresholds"] and "shown" not in p["sections"][0]
+    assert g["size"] == AT.PAGE_ROWS and {r["section"] for r in p["rows"]} <= {g["section"]}
 
 
 @pytest.mark.parametrize("params", [{}, {"sales": "all"}, {"band": "at_60_80"}, {"rating": "high", "sales": "fail"}])
@@ -400,7 +480,7 @@ def test_NEG_near_and_above_target_are_counted_never_listed(env, client, px, key
 def test_NEG_a_refetched_copy_never_enters_the_main_list(env, client):
     for days in (98, 2, 0):
         env(World().name("AAA", copy_days=days, action_days=110))
-        p = get(client)
+        p = whole(client)
         assert section(p, "both_dates")["count"] == 0
         assert syms(p) == ["AAA"] and p["rows"][0]["section"] == ("copy_old" if days > 90 else "action_old")
     row = p["rows"][0]
@@ -411,7 +491,7 @@ def test_NEG_a_refetched_copy_never_enters_the_main_list(env, client):
 @pytest.mark.parametrize("copy_days, action_days, key", [(90, 90, "both_dates"), (91, 90, "copy_old"), (90, 91, "action_old"), (91, 200, "copy_old")])
 def test_the_ninety_day_edges_and_a_name_stale_on_both(env, client, copy_days, action_days, key):
     env(World().name("AAA", copy_days=copy_days, action_days=action_days))
-    p = get(client)
+    p = whole(client)
     assert syms(p, key) == ["AAA"]
     keys = [f["key"] for f in p["rows"][0]["flags"]]
     assert ("old_copy" in keys) is (copy_days > 90) and ("old_action" in keys) is (action_days > 90)
@@ -420,7 +500,7 @@ def test_the_ninety_day_edges_and_a_name_stale_on_both(env, client, copy_days, a
 # ───────────────────────────────────────────── split basis
 def test_an_unverified_name_is_research_only_until_its_record_is_read_again(env, client):
     env(World().name("AAA", record=None))
-    p = get(client)
+    p = whole(client)
     assert syms(p, "split_unverified") == ["AAA"] and p["rows"][0]["flags"][0]["key"] == "split_unverified"
     assert all(b["count"] == 0 for b in p["bands"]) and band(p, "below_60_80")["split_unverified"] == 1
     assert [section(p, k)["before_sales"] for k in ("both_dates", "action_old", "copy_old")] == [0, 0, 0]
@@ -440,7 +520,7 @@ def test_NEG_a_split_on_record_and_a_scale_mismatch_are_two_lists_and_never_a_ba
     assert (p["quarantine"][0]["latest_single_firm"], p["quarantine"][0]["latest_single_firm_day"]) == ("Needham", day_ago(24))
     assert "split" not in p["scale_unverified"][0] and "split" not in p["scale_unverified"][0]["text"].lower()
     for key in [k for k, _, listed in T.BANDS if listed]:
-        assert not {"SPLT", "SCAL"} & set(syms(get(client, band=key, sales="all")))
+        assert not {"SPLT", "SCAL"} & set(syms(whole(client, band=key, sales="all")))
     assert get(client, symbol="SPLT")["lookup"]["state"] == "quarantine"
     look = get(client, symbol="SCAL")["lookup"]
     assert look["state"] == "scale_unverified" and look["row"] is None and look["band"] is None and "split" not in look["text"].lower()
@@ -460,8 +540,9 @@ def test_live_jump_is_held_out_then_a_step_warning_then_a_mismatch(env, client):
     nxt = datetime(2026, 12, 28, 18, 0, tzinfo=ET)
     w = env(World().name("AAA", mean=100.0, at_copy=90.0, closes=[90.0] * 5 + [22.5], last=date(2026, 12, 28)))
     w.clock.now = nxt
-    row = get(client)["rows"][0]
+    row = whole(client)["rows"][0]
     assert row["symbol"] == "AAA" and [f["text"] for f in row["flags"] if f["key"] == "price_step"] == ["4.00x one-day move on 12-28, after this copy"]
+    assert (row["section"], row["basis"]["reason"]) == ("split_unverified", "move_after_record"), "read 12-27, moved 12-28: follow-up spec §3.6 row 10"
 
     w = env(World().name("AAA", mean=100.0, at_copy=90.0, closes=[22.5] * 6, last=date(2026, 12, 28)))
     w.clock.now = nxt
@@ -486,7 +567,27 @@ def test_a_copy_taken_before_the_close_matches_the_bar_before_and_its_own_day_is
     assert R.copy_day_checks(six, date.fromisoformat(closes[2][0]), 10.0)["glitch"] is True
     gone = date.fromisoformat(closes[-1][0]) + timedelta(days=prices.SPLICE_MAX_GAP_DAYS + 1)
     assert R.copy_day_checks(closes, gone, 15.0)["close_on_copy_day"] is None
-    assert R.copy_day_checks([], TODAY, 1.0) == {"close_on_copy_day": None, "glitch": False, "price_step": None}
+    assert R.copy_day_checks([], TODAY, 1.0) == {"close_on_copy_day": None, "glitch": False, "price_step": None, "last_step_day": None}
+
+
+def test_the_newest_big_move_counts_the_copy_day_and_nothing_before_it():
+    """Follow-up spec §3.6 row 10. `price_step` stays the largest; `last_step_day` is the newest over the ratio."""
+    days = [d.isoformat() for d in sessions(6)]
+    chk = R.copy_day_checks(list(zip(days, [10.0, 10.0, 20.0, 60.0, 60.0, 90.0])), date.fromisoformat(days[2]), 20.0)
+    assert (chk["price_step"], chk["last_step_day"]) == ({"ratio": 3.0, "day": days[3]}, days[5])
+    own = R.copy_day_checks(list(zip(days, [10.0, 10.0, 20.0, 20.0, 20.0, 20.0])), date.fromisoformat(days[2]), 20.0)
+    assert (own["price_step"], own["last_step_day"]) == (None, days[2]), "the record can be read later on the copy day itself"
+    before = R.copy_day_checks(list(zip(days, [10.0, 20.0, 20.0, 20.0, 20.0, 26.9])), date.fromisoformat(days[2]), 20.0)
+    assert before["last_step_day"] is None, "a move before the copy, and one under the ratio"
+
+
+@pytest.mark.parametrize("read, key", [("2026-12-23T12:00:00Z", "split_unverified"), ("2026-12-24T12:00:00Z", "split_unverified"),
+                                       ("2026-12-26T12:00:00Z", "both_dates")])
+def test_a_big_move_on_or_after_the_record_was_read_is_research_only(env, client, read, key):
+    env(World().name("AAA", mean=14.0, copy_days=5, closes=[3.0] * 5 + [4.2], at_copy=3.0, record=read))
+    p = whole(client)
+    assert syms(p, key) == ["AAA"] and p["rows"][0]["basis"]["reason"] == ("move_after_record" if key != "both_dates" else None)
+    assert client.get(MAP, params={"symbols": "AAA"}).json()["items"]["AAA"]["state"] == ("ok" if key == "both_dates" else "unverified")
 
 
 # ───────────────────────────────────────────── prices
@@ -686,7 +787,7 @@ def test_NEG_a_failed_copy_is_never_no_target_on_either_route(env, client):
     assert get(client, symbol="NOTG")["lookup"]["state"] == "no_target"
     m = client.get(MAP, params={"symbols": "FETF,NOTG"}).json()["items"]
     assert "copy failed" in m["FETF"]["text"] and "no target" not in m["FETF"]["text"] and "no target" in m["NOTG"]["text"]
-    act = next(r for r in p["rows"] if r["symbol"] == "ACTF")
+    act = next(r for r in whole(client)["rows"] if r["symbol"] == "ACTF")
     assert act["actions"]["read_failed"] is True and "could not be read" in act["actions"]["text"] and act["section"] == "action_old"
     assert "secret" not in json.dumps([p, m])
 
@@ -726,7 +827,7 @@ def test_the_sales_filter_moves_no_band_rating_or_count(env, client):
 def test_an_all_fail_main_list_says_why_it_is_empty(env, client):
     env(World().name("AAA", rev=FAIL_REV).name("BBB", rev=FAIL_REV).name("CCC", rev=PENDING["rev"]))
     s = section(get(client), "both_dates")
-    assert (s["count"], s["shown"], s["before_sales"]) == (0, 0, 3)
+    assert (s["count"], s["before_sales"]) == (0, 3)
     assert s["hidden"] == [{"key": "fail", "label": "Fail", "count": 2}, {"key": "pending", "label": "Pending", "count": 1}]
     assert "2 fail" in s["empty"] and "1 pending" in s["empty"]
     env(World())
@@ -734,27 +835,26 @@ def test_an_all_fail_main_list_says_why_it_is_empty(env, client):
     assert p["status"] == "ready" and section(p, "both_dates")["empty"] == AT.EMPTY_TEXT["both_dates"] and p["counts"]["docs"] == 0
 
 
-def test_the_filter_runs_before_the_row_cap(env, client):
+def test_the_filter_runs_before_the_page(env, client):
     w = World()
-    for i in range(260):
-        w.name(f"N{i:03d}", price=2.0 + i / 200, rev=PASS_REV if i >= 250 else FAIL_REV, rating=None)
+    for i in range(60):
+        w.name(f"N{i:03d}", price=2.0 + i / 40, rev=PASS_REV if i >= 50 else FAIL_REV, rating=None)
     env(w)
-    p = get(client)
-    assert len(p["rows"]) == 10 and p["truncated"] == 0
+    p = get(client)                                                # §3.3: nothing is cut, the sales filter comes first
+    assert len(p["rows"]) == 10 and (p["page"]["pages"], p["page"]["total"]) == (1, 10)
     q = get(client, sales="all")
-    assert len(q["rows"]) == AT.ROWS_MAX and q["truncated"] == 10
+    assert len(q["rows"]) == AT.PAGE_ROWS and q["page"]["total"] == 60 == len(syms(whole(client, sales="all")))
 
 
-def test_the_cap_never_drops_a_checked_name_for_an_unverified_one(env, client):
+def test_unverified_names_never_share_a_list_with_the_others(env, client):
     w = World()
-    for i in range(441):
-        w.name(f"N{i:03d}", price=2.0 + i / 300, record="ok" if i >= 225 else None, rating=None)
+    for i in range(80):
+        w.name(f"N{i:03d}", price=2.0 + i / 60, record="ok" if i >= 40 else None, rating=None)
     env(w)
-    p = get(client)
-    assert section(p, "both_dates")["shown"] == section(p, "both_dates")["count"] == 216
-    last = section(p, "split_unverified")
-    assert (last["count"], last["shown"], p["truncated"]) == (225, 34, 191)
-    identities(p)
+    p = whole(client)
+    assert (section(p, "both_dates")["count"], section(p, "split_unverified")["count"]) == (40, 40) and len(p["rows"]) == 80
+    assert all((r["basis"]["state"] == "ok") == (r["section"] != "split_unverified") for r in p["rows"])
+    identities(get(client, section="split_unverified", page=2))
 
 
 def test_lookup_ignores_the_filter_and_says_so(env, client):
@@ -805,13 +905,13 @@ def test_sections_come_before_the_sort(env, client):
     env(fixture_world())
     for s, _ in AT.SORTS:
         for d in AT.DIRS:
-            order = [AT.SECTION_ORDER[r["section"]] for r in get(client, sort=s, dir=d, sales="all")["rows"]]
+            order = [AT.SECTION_ORDER[r["section"]] for r in whole(client, sort=s, dir=d, sales="all")["rows"]]
             assert order == sorted(order), (s, d)
 
 
 def test_rating_filter_and_its_counts(env, client):
     env(World().name("AAA").name("BBB", rating="Neutral").name("CCC", rating=None).name("DDD", rating="Very Bullish", record=None))
-    p = get(client, rating="high")
+    p = whole(client, rating="high")
     assert syms(p) == ["AAA", "DDD"]
     assert [(r["key"], r["count"], r["split_unverified"]) for r in p["ratings"]] == [("all", 3, 1), ("high", 1, 1)]
     assert [v["count"] for v in p["sales_views"] if v["key"] == "all"] == [1] and band(p, "below_60_80")["count"] == 3
@@ -821,7 +921,8 @@ def test_rating_filter_and_its_counts(env, client):
 def test_the_two_head_lines_name_their_own_scope(env, client):
     env(World().name("AAA").name("BBB", rating="Neutral").name("CCC", rating=None, rev=FAIL_REV))
     p, h = get(client), get(client, rating="high")
-    assert p["count_line"] == h["count_line"] and h["count_line"].startswith("Any rating: 3 names with a checked split basis")
+    assert p["count_line"] == h["count_line"] and h["count_line"].startswith(
+        "Any rating: 3 names with no split on record in the window read (basis not proven)")
     assert p["sales_line"].startswith("Bonde sales check in this band: 2 pass · 1 fail")
     assert h["sales_line"].startswith("Bonde sales check in this band, high rating only: 1 pass · 0 fail")
     assert set(AT.RATING_SCOPE) == set(dict(AT.RATINGS))
@@ -829,9 +930,12 @@ def test_the_two_head_lines_name_their_own_scope(env, client):
 
 def test_NEG_bad_parameters_become_the_defaults(env, client):
     env(World().name("AAA"))
-    want = {"band": "below_60_80", "sort": "discount", "dir": "desc", "rating": "all", "sales": "pass", "symbol": None}
+    want = {"view": "targets", "section": "both_dates", "band": "below_60_80", "sort": "discount", "dir": "desc", "rating": "all", "sales": "pass", "symbol": None}
     assert get(client, band="x", sort="coverage", dir="up", rating="1", sales="PASS")["params"] == want
-    assert AT.served(band=1, sort=None, direction=[], rating={}, sales=float("nan"), symbol=3, now=NOW)["params"] == want
+    assert AT.served(band=1, sort=None, direction=[], rating={}, sales=float("nan"), symbol=3, view=[], section=5, page={}, limits=7,
+                     now=NOW)["params"] == want
+    assert get(client, view="OVERLAP", section="met", page="x", ov_adr="x")["params"] == want
+    assert get(client, view="overlap", section="both_dates")["params"] == dict(want, view="overlap", section="met")
 
 
 # ───────────────────────────────────────────── coverage, context, the shared scan
@@ -852,7 +956,8 @@ def test_context_carries_each_source_with_its_own_date_or_null(env, client):
     by = {r["symbol"]: r for r in get(client)["rows"]}
     assert by["PASS"]["name"] == "PASS Inc" and by["PASS"]["context"] == {
         "market_cap": 2e9, "market_cap_as_of": day_ago(120), "avg_dollar_vol": 5e7, "liquidity_as_of": "2026-12-24",
-        "shares_yoy_pct": 12.5, "shares_yoy_reason": None, "shares_yoy_period": "Q3 2026", "shares_filed": "2026-11-05"}
+        "shares_yoy_pct": 12.5, "shares_yoy_reason": None, "shares_yoy_period": "Q3 2026", "shares_filed": "2026-11-05",
+        "adr_pct": None, "adr_as_of": None, "adr_why": O.NO_ADR, "adr_bars_pct": None, "adr_bars_day": None}
     assert by["WEAK"]["context"]["market_cap"] is None and by["WEAK"]["context"]["shares_yoy_pct"] is None
 
 
@@ -860,6 +965,7 @@ def test_the_shared_scan_is_never_touched_and_the_metrics_read_keeps_the_owners_
     w = env(fixture_world(), fixture_tape())
     before = copy.deepcopy(w.scan)
     get(client, sales="all", symbol="PASS")
+    get(client, view="overlap", symbol="PASS")
     assert w.scan == before
     (query, proj), = w.db[board_metrics.COLL].queries
     assert query["fetched_at"] == {"$gte": NOW.timestamp() - T.COPY_OLD_DAYS * DAY} and "PASS" in query["_id"]["$in"]
@@ -893,6 +999,207 @@ def test_no_scan_on_file_still_answers(env, client, monkeypatch):
     assert row["sales"]["source_text"].endswith("the latest scan could not be read")
 
 
+# ───────────────────────────────────────────── the High ADR overlap, through the route (follow-up spec §3.4)
+MET = {"BWOK", "OACT"}
+MISSED = {"SCOR": "Sales Confidence", "LOWA": "ADR", "PRCY": "price", "CAPB": "market cap", "RATI": "price against target", "NCPF": "price"}
+
+
+def test_one_name_per_limit_and_state(env, client):
+    env(overlap_world())
+    p, u = get(client, view="overlap"), get(client, view="overlap", section="unknown")
+    assert set(syms(p)) == MET and p["params"]["section"] == "met" and p["rows"][0]["overlap"]["missing"] == []
+    assert {r["symbol"]: r["overlap"]["missing"] for r in u["rows"]} == {
+        "SPEN": ["Sales Confidence"], "SIDE": ["ADR"], "NOSC": ["Sales Confidence", "ADR"], "BASE": ["ADR"], "ADRO": ["ADR"],
+        "NOPR": ["ADR", "price", "price against target"], "CAPO": ["market cap"], "CAPN": ["market cap"], "TOLD": ["price against target"],
+        "UNVR": ["split basis"], "HELD": ["price against target", "split basis"], "SCAL": ["price", "price against target", "split basis"],
+        "NCPY": ["price against target", "split basis"], "FCPY": ["price against target", "split basis"],
+        "ECPY": ["price against target", "split basis"]}
+    assert p["overlap"]["counts"] == {"judged": 23, "met": 2, "unknown": 15, "fail": 6, "fail_with_unknown": 1, "unknown_no_target": 3,
+                                      "fail_no_target": 1, "not_judged": 2}
+    assert p["overlap"]["line"] == ("2 names meet the five limits, split basis not proven · 15 undecided, 3 of them High ADR names without a "
+                                    "usable target · 6 miss a known limit")
+    assert p["overlap"]["honesty"] == O.HONESTY and p["overlap"]["ignored"] == [] and p["overlap"]["target_field"] == "mean"
+    assert [(s["key"], s["label"], s["short"], s["count"], s["before_sales"], s["hidden"], s["empty"]) for s in p["sections"]] == [
+        ("met", "Limits met, split basis not proven", "Limits met", 2, 2, [], None),
+        ("unknown", "Undecided: something is missing", "Undecided", 15, 15, [], None)]
+    for sym, what in MISSED.items():
+        look = get(client, view="overlap", symbol=sym)["lookup"]
+        assert look["state"] == "row" and look["text"].startswith(f"Misses a known limit: {what}.") and look["row"]["overlap"]["group"] == "fail"
+        assert "fail" in {x["state"] for x in look["row"]["overlap"]["legs"]} and sym not in syms(p) + syms(u)
+
+
+def test_every_overlap_row_carries_its_limits_dates_and_unknowns(env, client):
+    env(overlap_world())
+    rows = whole(client, view="overlap")["rows"]
+    assert len(rows) == 17
+    for r in rows:
+        legs = {x["key"]: x for x in r["overlap"]["legs"]}
+        assert list(legs) == [k for k, _, _ in O.LEGS] and all(x["text"] for x in legs.values())
+        assert legs["basis"]["state"] in ("none_found", "unknown") and "score" in r["sales"] and "source_day" in r["sales"]
+        assert {"market_cap", "market_cap_as_of", "adr_pct", "adr_as_of", "adr_why", "adr_bars_pct", "adr_bars_day"} <= set(r["context"])
+        assert {"mean", "median", "fetched_day", "provider_as_of"} <= set(r["target"]) and r["target"]["provider_as_of"] is None
+        assert r["target"]["provider_as_of_text"].startswith("unknown") and r["target"]["coverage"]["text"].startswith("coverage unknown")
+        assert "currency not on file" in legs["target"]["text"] and r["overlap"]["action"]["text"]
+        assert r["risk"]["line"] and len(r["risk"]["facts"]) == 6 and r["chip"]["text"]
+    by = {r["symbol"]: r for r in rows}
+    assert by["OACT"]["overlap"]["action"]["old"] is True and "over 90 days old" in by["OACT"]["overlap"]["action"]["text"]
+    legs = {x["key"]: x for x in by["BWOK"]["overlap"]["legs"]}
+    assert legs["adr"]["text"] == "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24"
+    assert legs["cap"]["text"] == "$565M, read 2026-11-09 (48 days ago), not today's" and legs["basis"]["state"] == "none_found"
+    assert by["NCPY"]["target"]["fetched_day"] is None and [by["NCPY"][k] for k in ("math", "basis", "band", "section")] == [None] * 4
+    assert by["NOPR"]["price"] is None and by["HELD"]["math"] is None and by["HELD"]["price"]["value"] == 4.54
+
+
+def test_NEG_high_adr_names_without_a_copy_touch_nothing_of_the_targets_view(env, client):
+    """Follow-up spec §4: they reach only the overlap and the quote list."""
+    env(overlap_world())
+    a = whole(client, sales="all", band="at_60_80")
+    w = overlap_world()
+    w.scan["all_results"] = [r for r in w.scan["all_results"] if r["symbol"] not in ("NCPY", "NCPF")]
+    env(w)
+    b = whole(client, sales="all", band="at_60_80")
+    skip = ("views",)
+    assert {k: v for k, v in a.items() if k not in skip} == {k: v for k, v in b.items() if k not in skip}
+    assert (a["views"][1]["unknown"], b["views"][1]["unknown"]) == (15, 14)
+    env(overlap_world())
+    p = get(client, symbol="NCPY")
+    assert (p["lookup"]["state"], p["lookup"]["text"]) == ("not_on_file", "Target not copied: no analyst target copy on file.")
+    blob = json.dumps({k: v for k, v in p.items() if k not in ("lookup", "params")})
+    assert "NCPY" not in blob and "NCPF" not in blob and p["counts"]["docs"] == 23
+    assert [x["symbol"] for x in p["failed"]] == ["FCPY"] and p["counts"]["no_target"] == 2, "a failed or empty copy is on file, as before"
+    texts = {s: next(x["text"] for x in r["overlap"]["legs"] if x["key"] == "target") for s, r in (
+        (r["symbol"], r) for r in whole(client, view="overlap")["rows"]) if s in ("NCPY", "FCPY", "ECPY")}
+    assert texts == {"NCPY": "no target copy on file; currency not on file", "FCPY": "our target copy of 2026-12-25 failed; currency not on file",
+                     "ECPY": "our copy of 2026-12-25 holds no mean target; currency not on file"}
+
+
+def test_a_name_without_a_copy_is_priced_by_the_same_quote_call(env, client):
+    w = env(overlap_world(), {"NCPY": snap(16.0), "BWOK": snap(4.6), "ETFN": snap(9.0)})
+    p = get(client, view="overlap", symbol="NCPY")
+    assert w.tape.calls == 1 and p["lookup"]["text"].startswith("Misses a known limit: price.")
+    assert p["lookup"]["row"]["price"]["source"] == "Massive"
+    assert get(client)["counts"]["priced_live"] == 1, "BWOK only: the other is in no count"
+
+
+def test_NEG_an_etf_and_a_name_outside_both_boards_are_not_judged(env, client):
+    env(overlap_world())
+    everyone = set(syms(whole(client, view="overlap")))
+    assert not {"ETFX", "ETFN", "PLNO"} & everyone
+    for sym, state in (("ETFX", "row"), ("ETFN", "not_on_file"), ("PLNO", "no_target"), ("GHOST", "not_on_file")):
+        look = get(client, view="overlap", symbol=sym)["lookup"]
+        assert look["state"] == state and look["text"].endswith(AT.NOT_JUDGED_TEXT) and "overlap" not in (look["row"] or {})
+        assert "sales filter" not in look["text"]
+
+
+def test_the_limits_are_echoed_named_and_really_applied(env, client):
+    env(overlap_world())
+    p = get(client, view="overlap", ov_score="77", ov_cap="junk", ov_ratio="2", ov_adr="3", ov_target="high", ov_price="")
+    assert p["overlap"]["ignored"] == ["ADR limit", "market cap limit", "price against target limit", "mean or median choice"]
+    assert {k: v for k, v in p["params"].items() if k.startswith("ov_")} == {"ov_score": "77"} and syms(p) == ["SCOR"]
+    assert [(x["param"], x["value"], x["default"]) for x in p["overlap"]["limits"]][:2] == [("ov_score", 77.0, 100.0), ("ov_adr", 6.0, 6.0)]
+    t = get(client, ov_score="77")
+    assert t["overlap"] is None and t["params"]["ov_score"] == "77", "the other view keeps them, so going back restores them"
+    assert t["views"] == [{"key": "targets", "label": "By discount"}, {"key": "overlap", "label": "📏 High ADR overlap", "met": 1,
+                                                                       "unknown": section(p, "unknown")["count"]}] == p["views"]
+    assert not [k for k in get(client, view="overlap", ov_adr="6", ov_target="mean")["params"] if k.startswith("ov_")]
+
+
+def test_the_targets_controls_change_nothing_in_the_overlap_and_are_echoed(env, client):
+    env(overlap_world())
+    a = get(client, view="overlap", section="unknown")
+    asked = {"band": "at_60_80", "rating": "high", "sales": "fail", "sort": "revision", "dir": "asc"}
+    b = get(client, view="overlap", section="unknown", **asked)
+    assert a["rows"] == b["rows"] and a["overlap"] == b["overlap"] and a["sections"] == b["sections"] and a["page"] == b["page"]
+    assert {k: b["params"][k] for k in asked} == asked
+    assert all("overlap" not in r for r in whole(client, sales="all")["rows"]), "the limits are on the overlap's rows only"
+
+
+def test_NEG_the_overlap_serves_no_head_line_of_the_filters_it_ignores(env, client):
+    env(overlap_world())
+    for params in ({}, {"section": "unknown"}, {"sales": "fail"}, {"symbol": "PRCY"}, {"section": "met", "page": "9"}):
+        p = get(client, view="overlap", **params)
+        assert (p["status"], p["count_line"], p["sales_line"]) == ("ready", None, None)
+        assert "Shown:" not in json.dumps(p) and p["overlap"]["line"].startswith("2 names meet the five limits")
+    t = get(client)
+    assert t["count_line"].startswith("Any rating:") and t["sales_line"].endswith("Shown: pass only."), "the other view keeps both"
+
+
+def test_the_first_adr_figure_carries_the_day_of_the_research_read_not_the_scan(env, client):
+    env(World().name("AAA", adr_pct=7.0, bars_adr=7.0).name("BBB", adr_pct=7.0, baseline=7.1, bars_adr=7.0).name("CCC", adr_pct=7.0, from_cache=False)
+        .name("DDD", adr_pct=7.0, adr_days=0.5))
+    ctx = {r["symbol"]: r["context"] for r in get(client)["rows"]}
+    assert (ctx["AAA"]["adr_as_of"], ctx["AAA"]["adr_why"], ctx["AAA"]["liquidity_as_of"]) == ("2026-12-21", None, "2026-12-24")
+    assert (ctx["BBB"]["adr_as_of"], ctx["BBB"]["adr_why"]) == (None, O.ADR_NO_DAY)
+    assert ctx["CCC"]["adr_as_of"] == "2026-12-24", "worked out by the scan itself"
+    assert ctx["DDD"]["adr_as_of"] is None, "a research read after the scan is not where the scan's figure came from"
+
+
+def adr_bars(n=25, end=SESSION, bad=()):
+    """n bars of different ranges; `bad` = positions from the newest whose low is unusable."""
+    out = [{"date": datetime(d.year, d.month, d.day), "close": 10.0, "high": 10.0 + i % 7 / 10, "low": 9.0 + i % 5 / 10}
+           for i, d in enumerate(sessions(n, end))]
+    for i, low in bad:
+        out[-1 - i]["low"] = low
+    return out
+
+
+def test_the_second_adr_figure_is_the_apps_own_formula_on_our_bars():
+    import pandas as pd
+    bars = adr_bars()
+    got = R.adr_from_bars({"bars": bars}, SESSION)
+    assert got == {"value": float(adr.adr_pct(pd.DataFrame(bars))), "day": "2026-12-24"} and type(got["value"]) is float
+    after = dict(bars[-1], date=datetime(2026, 12, 28), high=99.0)
+    twice = dict(bars[-1], high=99.0)
+    assert R.adr_from_bars({"bars": bars + [after]}, SESSION) == got, "a bar after the last closed session"
+    assert R.adr_from_bars({"bars": bars[:-1] + [twice, bars[-1]]}, SESSION) == got, "one bar a day, the last stored"
+    assert R.adr_from_bars({"bars": bars[::-1]}, SESSION) == got, "whatever order they are stored in"
+
+
+NO_ADR_BARS = {"value": None, "day": None}
+
+
+@pytest.mark.parametrize("low", [None, 0, -1.0, float("nan"), "9", True])
+def test_NEG_the_second_adr_figure_never_skips_a_bar(low):
+    if low is not True:
+        assert R.adr_from_bars({"bars": adr_bars(bad=[(19, low)])}, SESSION) == NO_ADR_BARS, "the 20th bar back"
+        assert R.adr_from_bars({"bars": adr_bars(bad=[(0, low)])}, SESSION) == NO_ADR_BARS, "the newest bar"
+        assert R.adr_from_bars({"bars": adr_bars(bad=[(20, low)])}, SESSION) == R.adr_from_bars({"bars": adr_bars()}, SESSION)
+    assert R.adr_from_bars({"bars": adr_bars(bad=[(5, low)])}, SESSION) == NO_ADR_BARS
+
+
+def test_NEG_too_few_or_old_bars_give_no_second_figure():
+    assert R.adr_from_bars({"bars": adr_bars(20)}, SESSION)["value"] and R.adr_from_bars({"bars": adr_bars(19)}, SESSION) == NO_ADR_BARS
+    assert R.adr_from_bars({"bars": adr_bars(end=date(2026, 12, 23))}, SESSION)["day"] == "2026-12-23", "the stored close's own limit"
+    assert R.adr_from_bars({"bars": adr_bars(end=date(2026, 12, 22))}, SESSION) == NO_ADR_BARS
+    for doc in (None, {}, {"bars": None}, {"bars": [None, 5, {}]}):
+        assert R.adr_from_bars(doc, SESSION) == NO_ADR_BARS
+    assert R.adr_from_bars({"bars": adr_bars()}, None) == NO_ADR_BARS
+
+
+@pytest.mark.parametrize("coll", [R.PULSE_COLL, R.SPLITS_COLL, R.PRICE_COLL, R.SHARES_COLL, board_metrics.COLL, SALES.RESEARCH_COLL])
+def test_NEG_a_store_that_is_down_is_an_error_never_a_missing_fact(env, client, coll):
+    w = env(overlap_world())
+    w.db.down(coll)
+    p = get(client, view="overlap", symbol="BWOK")
+    assert (p["status"], p["rows"], p["overlap"], p["lookup"], p["page"], p["views"]) == ("error", [], None, None, None, [])
+    assert p["params"]["view"] == "overlap" and p["risk_legend"]["note"]
+
+
+# ───────────────────────────────────────────── the company facts (follow-up spec §3.5)
+def test_every_row_carries_the_company_facts_from_the_stored_docs(env, client):
+    env(fixture_world())
+    p = get(client, symbol="PASS")
+    facts = {f["key"]: (f["state"], f["as_of"]) for f in p["lookup"]["row"]["risk"]["facts"]}
+    assert facts == {"target_cuts": ("none_on_record", day_ago(2)), "share_count": ("on_record", "2026-11-05"),
+                     "share_filings": ("on_record", "2026-12-09"), "cash_flow": ("on_record", "2026-11-05"), "debt": ("on_record", day_ago(1)),
+                     "legal": ("not_checked", None)}
+    by = {r["symbol"]: r for r in p["rows"]}
+    assert by["PASS"]["risk"] == p["lookup"]["row"]["risk"] and "debt $62.8M" in by["PASS"]["risk"]["line"]
+    assert [f["state"] for f in by["WEAK"]["risk"]["facts"]] == ["none_on_record"] + ["unknown"] * 4 + ["not_checked"]
+    assert {f["key"] for f in p["risk_legend"]["facts"]} == set(facts) and "not a verdict" in p["risk_legend"]["note"]
+    assert "risk" not in client.get(MAP, params={"symbols": "PASS"}).json()["items"]["PASS"]
+
+
 # ───────────────────────────────────────────── FUD: its own readers only
 def fud_docs(w):
     w.db.add(news_fud.COLLECTION, _id="2026-12-21", run_id="2026-12-21", date="2026-12-21", written_at_epoch=5.0, day={"x": 1}, claims=[
@@ -907,12 +1214,12 @@ def test_fud_never_leaks_to_a_non_reader_before_or_after_the_owner(env, client):
     first = client.get(TAB, params={"symbol": "PASS"}, headers={"X-User-Email": OTHER})
     assert coll.read_calls == [] and "fud" not in first.text.lower()
     own = get(client, who=OWNER, symbol="ZERO")
-    assert len(coll.read_calls) == 2 and own["fud"]["state"] == "ok" and own["fud"]["newest_date"] == "2026-12-21"
+    assert len(coll.read_calls) == 3 and own["fud"]["state"] == "ok" and own["fud"]["newest_date"] == "2026-12-21"      # + the links, §3.5
     by = {r["symbol"]: r["fud"] for r in own["rows"]}
     assert by["PASS"]["state"] == "named" and by["WEAK"]["state"] == "not_named" and "not proof" in by["WEAK"]["text"]
     assert own["lookup"]["row"]["fud"]["claims"][0]["direction"] == "lifted"
     after = client.get(TAB, params={"symbol": "PASS"}, headers={"X-User-Email": OTHER})
-    assert len(coll.read_calls) == 2 and after.text == first.text
+    assert len(coll.read_calls) == 3 and after.text == first.text
     assert first.headers["cache-control"] == "no-store" and OWNER not in json.dumps(own)
     assert [r["symbol"] for r in own["rows"]] == [r["symbol"] for r in first.json()["rows"]], "it filters and sorts nothing"
 
@@ -968,7 +1275,7 @@ def test_the_map_recovers_after_a_failed_connect(env, client, monkeypatch):
     assert client.get(MAP, params={"symbols": "PASS"}).json()["items"]["PASS"]["state"] == "ok"
 
 
-def test_the_chip_uses_the_stored_close_never_the_live_quote_and_names_a_band_only_when_checked(env, client):
+def test_the_chip_uses_the_stored_close_never_the_live_quote_and_names_a_band_only_without_a_split_doubt(env, client):
     env(fixture_world(), fixture_tape())
     m = client.get(MAP, params={"symbols": "pass, JUMP,NORC,PASS"}).json()
     assert list(m["items"]) == ["PASS", "JUMP", "NORC"] and m["price_basis"] == "stored_close"
@@ -984,10 +1291,21 @@ def every_answer(env, client):
     for who in (OTHER, OWNER):
         for b in [k for k, _, listed in T.BANDS if listed]:
             for view in STATES + ["all"]:
-                yield get(client, who=who, band=b, sales=view)
+                yield whole(client, who=who, band=b, sales=view)
     for s in ("PASS", "PEND", "SPLT", "SCAL", "JUMP", "FETF", "NOTG", "NOPX", "NOCP", "OLDC", "CLOS", "GHOST"):
         yield get(client, symbol=s)
     yield client.get(MAP, params={"symbols": "PASS,CUTS,WEAK,ACTF,NORC,SPLT,SCAL,FETF,NOTG,NOPX,NOCP,GHOST"}).json()
+    env(fud_docs(overlap_world()))
+    for who in (OTHER, OWNER):
+        yield whole(client, who=who, view="overlap")
+        yield whole(client, who=who, view="overlap", ov_adr="99", ov_cap="junk", ov_target="median", ov_score="x")
+    for s in ("BWOK", "SCOR", "HELD", "NOPR", "NCPY", "NCPF", "FCPY", "ECPY", "ETFX", "ETFN", "PLNO", "GHOST"):
+        yield get(client, view="overlap", symbol=s)
+    w = World()
+    for i in range(AT.PAGE_ROWS + 1):
+        w.name(f"N{i:03d}")
+    env(w)
+    yield get(client, page=2)
     env(World().name("AAA"))
     yield get(client)
     yield {"texts": [AT.BAD_QUERY_TEXT, AT.too_many_text(201), R.STORE_DOWN_TEXT, AT.BUILD_FAILED_TEXT, *AT.EMPTY_TEXT.values()]}
@@ -998,14 +1316,14 @@ def test_NEG_no_served_string_carries_a_banned_word_an_email_or_a_raw_payload(en
     for p in every_answer(env, client):
         for s in strings(p):
             n += 1
-            assert not BANNED.search(s), s
+            assert not BANNED.search(s) and not CHECKED.search(s), s
         blob = json.dumps(p)
         assert "@" not in blob and "secret" not in blob and "NaN" not in blob
-        assert not _attribution_violations(blob)
+        assert not _attribution_violations(json.dumps(p, indent=1, ensure_ascii=False)), "one value a line: a price can hold any figure"
     assert n > 1000
-    for mod in (AT, R):
+    for mod in (AT, R, SALES):
         src = Path(mod.__file__).read_text(encoding="utf-8").replace('"Add a bonde score as a', "")     # his words, quoted
-        assert not BANNED.search(src), mod.__name__
+        assert not BANNED.search(src) and not CHECKED.search(src), mod.__name__
 
 
 def test_nan_and_junk_in_the_stores_never_reach_the_answer(env, client):
@@ -1026,7 +1344,7 @@ def test_thresholds_are_the_constants_by_name():
     assert R.ACTIONS_WINDOW_DAYS is analyst_pulse.ACTIONS_WINDOW_DAYS and AT.MAP_MAX_SYMBOLS == 200
 
 
-# ───────────────────────────────────────────── the size of the answer
+# ───────────────────────────────────────────── the size of the answer (its budget: the paging test's own file)
 def test_a_row_repeats_nothing_the_tab_does_not_read(env, client):
     env(fixture_world(), fixture_tape())
     p = get(client, sales="all", symbol="PASS")
@@ -1036,21 +1354,69 @@ def test_a_row_repeats_nothing_the_tab_does_not_read(env, client):
     assert set(client.get(MAP, params={"symbols": "PASS"}).json()["items"]["PASS"]) >= {"state", "tone", "text", "compact", "title"}
 
 
-ANSWER_BYTES_MAX = 946_000     # the largest view on the live stores, 2026-12-27, after the safe trim: 945,725 B (86 KB gzipped)
+# ───────────────────────────────────────────── the verifier's findings (2026-12-27), through the route
+def aph_acts(*days):
+    return [{"date": day_ago(d), "firm": f, "action": "main", "prior_pt": a, "new_pt": b} for d, f, a, b in days]
 
 
-def test_the_largest_view_stays_at_the_measured_size(env, client):
-    """A full page of rows shaped like the live ones: two named actions, two warnings (old copy, cuts), every date on file.
-
-    OWED: the spec's target is 500 KB or less. No further trim reaches it without dropping a printed field; it needs paging
-    per section. A lower ROWS_MAX would cut checked names and is HIS CALL (§7 #16)."""
-    w = World()
-    acts = [{"date": day_ago(24 + i), "firm": f, "action": "main", "from_grade": "Overweight", "to_grade": "Overweight",
-             "prior_pt": 14.0 + i, "new_pt": 12.0 + i} for i, f in enumerate(("Cantor Fitzgerald", "Morgan Stanley"))]
-    for i in range(AT.ROWS_MAX + 1):
-        w.name(f"N{i:03d}", price=6.5, copy_days=98, acts=acts)
+def test_a_split_is_no_cut_on_the_row_in_the_facts_or_in_the_sort(env, client):
+    """V1: a 2-for-1 split 60 days ago. Two changes are the split, the third is a cut."""
+    row = [{"execution_date": day_ago(60), "split_from": 1, "split_to": 2}]
+    acts = aph_acts((24, "Baird", 105.0, 90.0), (54, "TD Cowen", 175.0, 90.0), (55, "Barclays", 200.0, 100.0))
+    w = World().name("SPLT", acts=acts, rows=row).name("REAL", acts=acts, record="ok").name("NOCH", acts=aph_acts((24, "Baird", 90.0, 90.0)))
     env(w)
-    r = client.get(TAB, params={"band": "at_60_80", "sales": "all"}, headers={"X-User-Email": OTHER})
-    p = r.json()
-    assert len(p["rows"]) == AT.ROWS_MAX and p["truncated"] == 1
-    assert 0.9 * ANSWER_BYTES_MAX < len(r.content) <= ANSWER_BYTES_MAX, len(r.content)
+    ask = dict(section="split_unverified", sales="all")
+    by = {r["symbol"]: r for r in whole(client, sales="all", sort="revision")["rows"]}
+    a = by["SPLT"]["actions"]
+    assert (a["cuts"], a["raises"], a["net"], a["across_split"]) == (1, 0, -1, 2) and [r["dir"] for r in a["rows"]] == ["cut", "across_split", "across_split"]
+    assert by["REAL"]["actions"]["net"] == -3 and by["REAL"]["actions"]["across_split"] == 0
+    fact = by["SPLT"]["risk"]["facts"][0]
+    assert fact["state"] == "on_record" and fact["text"].count("may be the split, not a cut (2-for-1 split on %s)" % day_ago(60)) == 2
+    assert next(f["text"] for f in by["SPLT"]["flags"] if f["key"] == "target_cuts").startswith("1 single-firm cut / 0 raises")
+    assert syms(get(client, **ask)) == ["SPLT"]
+    chip = client.get(MAP, params={"symbols": "SPLT"}).json()["items"]["SPLT"]["title"]
+    assert "1 single-firm cut / 0 raises" in chip and "2 changes not counted, may be the split" in chip
+
+
+def test_the_sort_puts_a_split_only_name_beside_the_names_without_a_change(env, client):
+    row = [{"execution_date": day_ago(60), "split_from": 1, "split_to": 2}]
+    w = World()
+    w.name("AAAA", acts=aph_acts((55, "Barclays", 200.0, 100.0)), rows=row).name("CUTT", acts=aph_acts((55, "X", 20.0, 18.0)), rows=row)
+    w.name("RAIS", acts=aph_acts((55, "X", 18.0, 20.0)), rows=row)
+    env(w)
+    assert syms(get(client, section="split_unverified", sort="revision")) == ["RAIS", "AAAA", "CUTT"]
+
+
+@pytest.mark.parametrize("rows", [[{"execution_date": day_ago(37), "split_from": None, "split_to": 8}], None, "x"])
+def test_NEG_an_unreadable_split_record_never_meets_the_overlap(env, client, rows):
+    """V4: it was "no split on record", and the name could be met."""
+    w = World().name("GOOD", price=4.0, mean=20.0, rev=TOP_REV, adr_pct=9.0, bars_adr=9.0, cap=5e8)
+    w.name("BADR", price=4.0, mean=20.0, rev=TOP_REV, adr_pct=9.0, bars_adr=9.0, cap=5e8)
+    w.db[R.SPLITS_COLL].docs["BADR"]["splits"]["rows"] = rows
+    env(w)
+    assert syms(get(client, view="overlap")) == ["GOOD"] and syms(get(client, view="overlap", section="unknown")) == ["BADR"]
+    r = get(client, symbol="BADR", sales="all")["lookup"]["row"]
+    assert (r["section"], r["basis"]["reason"]) == ("split_unverified", "no_record") and "no split on record" not in json.dumps(r)
+
+
+def test_NEG_future_days_and_a_price_beside_its_limit_through_the_route(env, client):
+    """V5 and V6."""
+    w = World()
+    for sym, kw in (("GOOD", {}), ("CAPF", {"cap_days": -64}), ("EDGE", {"price": 14.996, "mean": 90.0})):
+        w.name(sym, **dict(dict(price=4.0, mean=20.0, rev=TOP_REV, adr_pct=9.0, bars_adr=9.0, cap=5e8), **kw))
+    env(w)
+    p = get(client, view="overlap")
+    assert sorted(syms(p)) == ["EDGE", "GOOD"] and syms(get(client, view="overlap", section="unknown")) == ["CAPF"]
+    edge = next(r for r in p["rows"] if r["symbol"] == "EDGE")
+    assert next(x["text"] for x in edge["overlap"]["legs"] if x["key"] == "price").startswith("$14.996, close of")
+
+
+def test_an_item_301_filing_reaches_the_row(env, client):
+    """V2."""
+    w = World().name("NOTC").name("NONE")
+    for sym, items in (("NOTC", "3.01,9.01"), ("NONE", "3.02")):
+        w.db[R.SPLITS_COLL].docs[sym]["sec"] = {"status": "ok", "since": "2026-09-13", "read_at": "2026-12-26T18:53:23Z",
+                                                "filings": [{"form": "8-K", "filed": "2026-12-18", "items": items}]}
+    env(w)
+    by = {r["symbol"]: r["risk"]["facts"][5] for r in get(client)["rows"]}
+    assert (by["NOTC"]["state"], by["NOTC"]["as_of"]) == ("on_record", "2026-12-18") and by["NONE"]["state"] == "not_checked"

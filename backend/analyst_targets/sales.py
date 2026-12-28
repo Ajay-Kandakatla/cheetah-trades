@@ -128,14 +128,15 @@ def _word(passed: Optional[bool]) -> str:
 
 
 # ───────────────────────────────────────────── the read
-def read_docs(db, symbols) -> dict:
-    """{SYM: doc} from the research cache: ONE projected find, docs of ANY age (the block judges the age). A fault
-    propagates, so the caller never prints "no data" for a store that could not be read."""
+def read_docs(db, symbols, extra: Iterable[str] = ()) -> dict:
+    """{SYM: doc} from the research cache: ONE projected find, docs of ANY age (the block judges the age). `extra` = more
+    fields of the same docs for the caller's own use. A fault propagates, so the caller never prints "no data" for a store
+    that could not be read."""
     syms = sorted({s.upper() for s in symbols if isinstance(s, str) and s})
     if not syms:
         return {}
     proj = {"symbol": 1, "cached_at": 1}
-    proj.update({f: 1 for f in FIELDS})
+    proj.update({f: 1 for f in (*FIELDS, *extra)})
     out: dict = {}
     for doc in db[RESEARCH_COLL].find({"symbol": {"$in": syms}}, proj):
         if isinstance(doc, dict) and isinstance(doc.get("symbol"), str):
@@ -358,9 +359,9 @@ def keep(block, view) -> bool:
     return view == "all" or _state(block) == view
 
 
-def view_counts(checked, unverified) -> list:
-    """The payload's `sales_views`: blocks of the names with a checked split basis, and of the unverified ones, apart."""
-    a, b = _tally(checked), _tally(unverified)
+def view_counts(no_split_found, unverified) -> list:
+    """The payload's `sales_views`: blocks of the names with no split on record, and of the split-unverified ones, apart."""
+    a, b = _tally(no_split_found), _tally(unverified)
     a["all"], b["all"] = sum(a.values()), sum(b.values())
     return [{"key": key, "label": label, "count": a[key], "split_unverified": b[key]} for key, label in VIEWS]
 

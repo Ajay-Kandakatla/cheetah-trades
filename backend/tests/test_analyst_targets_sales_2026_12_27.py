@@ -406,6 +406,9 @@ def test_read_docs_is_one_projected_find_with_no_age_filter():
     got = S.read_docs({S.RESEARCH_COLL: coll}, ["aaa", "BBB", "BBB", None, ""])
     assert set(got) == {"AAA", "BBB"} and got["AAA"]["cached_at"] == 1.0
     assert coll.calls == [({"symbol": {"$in": ["AAA", "BBB"]}}, {"symbol": 1, "cached_at": 1, **{f: 1 for f in S.FIELDS}})]
+    more = OnlyFind([cache()])                                    # follow-up spec §4: the tab's reader asks for one more field
+    S.read_docs({S.RESEARCH_COLL: more}, ["AAA"], extra=("adr_baseline",))
+    assert more.calls == [({"symbol": {"$in": ["AAA"]}}, dict(coll.calls[0][1], adr_baseline=1))]
     empty = OnlyFind()
     assert S.read_docs({S.RESEARCH_COLL: empty}, []) == {} and empty.calls == []
 

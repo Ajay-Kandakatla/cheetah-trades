@@ -47,14 +47,15 @@ describe('outerChips — each wrapper chip prints once on the card', () => {
   afterEach(() => { cleanup(); _resetSignalWatchlist(); });
 
   it('Support: 🎯 and 🧨 once each', () => {
-    expect(SUPPORT_OUTER_CHIPS).toEqual(['growth', 'promo', 'explosive', 'enterable', 'short']);
+    /* 'analyst' joined the three lists: follow-up spec §3.2 (2026-12-27), the head prints the 🔭 chip. */
+    expect(SUPPORT_OUTER_CHIPS).toEqual(['growth', 'promo', 'explosive', 'enterable', 'short', 'analyst']);
     card(SUPPORT_OUTER_CHIPS);
     expect(count(/^🎯 READY$/)).toBe(1);
     expect(count(/^🧨/)).toBe(1);
   });
 
   it('POTUS: 🎯, 🧨 and + Signals once each; the tile keeps Yahoo ↗', () => {
-    expect(POTUS_OUTER_CHIPS).toEqual(['growth', 'promo', 'explosive', 'enterable', 'watch', 'short']);
+    expect(POTUS_OUTER_CHIPS).toEqual(['growth', 'promo', 'explosive', 'enterable', 'watch', 'short', 'analyst']);
     card(POTUS_OUTER_CHIPS, true);
     expect(count(/^🎯 READY$/)).toBe(1);
     expect(count(/^🧨/)).toBe(1);
@@ -63,7 +64,7 @@ describe('outerChips — each wrapper chip prints once on the card', () => {
   });
 
   it('9 EMA: 🎯 and 🧨 once each; 🪜 stays on the tile (the strip has none)', () => {
-    expect(EMA_OUTER_CHIPS).toEqual(['growth', 'explosive', 'enterable', 'short']);
+    expect(EMA_OUTER_CHIPS).toEqual(['growth', 'explosive', 'enterable', 'short', 'analyst']);
     const { container } = card(EMA_OUTER_CHIPS);
     expect(count(/^🎯 READY$/)).toBe(1);
     expect(count(/^🧨/)).toBe(1);
@@ -99,9 +100,9 @@ describe('outerChips — each wrapper chip prints once on the card', () => {
     const same = outerChipsFor(POTUS_OUTER_CHIPS, TILE, { enterable: TILE.enterable, explosive: TILE.explosive });
     expect(same).toBe(POTUS_OUTER_CHIPS);
     const a = outerChipsFor(POTUS_OUTER_CHIPS, TILE, { explosive: TILE.explosive });
-    expect(a).toEqual(['growth', 'promo', 'explosive', 'watch', 'short']);
+    expect(a).toEqual(['growth', 'promo', 'explosive', 'watch', 'short', 'analyst']);   // §3.2
     expect(outerChipsFor(POTUS_OUTER_CHIPS, TILE, { explosive: TILE.explosive })).toBe(a);
-    expect(outerChipsFor(EMA_OUTER_CHIPS, TILE, {})).toEqual(['growth', 'short']);
+    expect(outerChipsFor(EMA_OUTER_CHIPS, TILE, {})).toEqual(['growth', 'short', 'analyst']);   // §3.2
     /* No read on either side → nothing to print twice → skip stands. */
     expect(outerChipsFor(EMA_OUTER_CHIPS, { enterable: null, explosive: null }, {})).toBe(EMA_OUTER_CHIPS);
   });
@@ -174,12 +175,22 @@ describe('outerChips — 🔭 analyst chip prints once', () => {
     expect(chips(tiles[1])[0].textContent).toBe(AT.text);
   });
 
-  it('NEGATIVE: Support / POTUS / 9 EMA do not list it, so their tile still prints it once', async () => {
+  /* Was "do not list it, so their tile still prints it once" (PR #40); follow-up spec §3.2 mounts it in the head. */
+  it('Support / POTUS / 9 EMA: the head lists it, so the tile does not print it', async () => {
     for (const base of [SUPPORT_OUTER_CHIPS, POTUS_OUTER_CHIPS, EMA_OUTER_CHIPS]) {
-      expect(base).not.toContain('analyst');
+      expect(base).toContain('analyst');
       _resetAnalystTargetsCache(); stubAt();
-      const { container, unmount } = card(base);
+      const { container, unmount } = render(
+        <MemoryRouter>
+          <PatternChart tile={TILE} outerChips={outerChipsFor(base, TILE, { enterable: TILE.enterable, explosive: TILE.explosive })} />
+          <PatternChart tile={TILE} />
+        </MemoryRouter>,
+      );
+      /* The sibling plain tile proves the read landed; the skipped tile has none. */
       await waitFor(() => expect(chips(container)).toHaveLength(1));
+      const tiles = container.querySelectorAll('.cm-tile');
+      expect(chips(tiles[0])).toHaveLength(0);
+      expect(chips(tiles[1])).toHaveLength(1);
       unmount();
       vi.unstubAllGlobals();
     }

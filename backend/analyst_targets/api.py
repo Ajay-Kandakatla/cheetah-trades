@@ -1,4 +1,4 @@
-"""🔭 Analyst targets — the two read-only routes (spec analyst-targets rev 4, §3.4-§3.5; 2026-12-27).
+"""🔭 Analyst targets — the two read-only routes (spec analyst-targets rev 4, §3.4-§3.5; the follow-up spec §4; 2026-12-27).
 
 GET /chart-maps/analyst-targets (the tab) and GET /chart-maps/analyst-targets/map (the chip). Research / watch only. They
 live outside `chart_maps/` because that folder is frozen by tests/test_sst_live_unchanged.py.
@@ -21,18 +21,26 @@ router = APIRouter()
 async def chart_maps_analyst_targets(band: Optional[str] = Query(None), sort: Optional[str] = Query(None),
                                      dir: Optional[str] = Query(None), rating: Optional[str] = Query(None),
                                      sales: Optional[str] = Query(None), symbol: Optional[str] = Query(None),
+                                     view: Optional[str] = Query(None), section: Optional[str] = Query(None),
+                                     page: Optional[str] = Query(None), ov_score: Optional[str] = Query(None),
+                                     ov_adr: Optional[str] = Query(None), ov_price: Optional[str] = Query(None),
+                                     ov_cap: Optional[str] = Query(None), ov_ratio: Optional[str] = Query(None),
+                                     ov_target: Optional[str] = Query(None),
                                      email: str = Depends(current_user_email)):
     """🔭 Analyst Targets (Ajay 2026-12-27: "get me a list of stocks that have high analyst rating vs they are not per
     analyst rating yet? create a tab for me in chart maps like Gajjala"). 🔴 Outside Gajjala, research only, not measured
     (analyst_targets.tab.served): stored copies through a read-only handle + at most ONE whole-market quote call a
-    minute. Every signed-in user gets the rows; `fud` is added only for the FUD reports' own readers
-    (_news_fud_reader, checked here before any FUD read), so the answer is `no-store`. No parameter carries a validator:
+    minute. One list and one page of it per answer; `view=overlap` = the High ADR overlap at the `ov_*` limits, a research
+    filter. Every signed-in user gets the rows; `fud` is added only for the news reports' own readers
+    (_news_fud_reader, checked here before any report is read), so the answer is `no-store`. No parameter carries a validator:
     junk = the default. GET only; gates nothing, pushes nothing."""
     from rotation.api import _scrub
     from . import tab as AT
     fud_reader = _news_fud_reader(email)
-    out = await asyncio.to_thread(lambda: AT.served(band=band, sort=sort, direction=dir, rating=rating, sales=sales,
-                                                    symbol=symbol, fud_reader=fud_reader))
+    limits = {"ov_score": ov_score, "ov_adr": ov_adr, "ov_price": ov_price, "ov_cap": ov_cap, "ov_ratio": ov_ratio,
+              "ov_target": ov_target}
+    out = await asyncio.to_thread(lambda: AT.served(view=view, section=section, page=page, band=band, sort=sort, direction=dir,
+                                                    rating=rating, sales=sales, symbol=symbol, limits=limits, fud_reader=fud_reader))
     return JSONResponse(_scrub(out), headers={"Cache-Control": "no-store"})
 
 

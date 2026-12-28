@@ -16,6 +16,7 @@ import OverlayLegend from './OverlayLegend';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { ExplosiveFirstToggle } from './ExplosiveFirstToggle';
@@ -251,6 +252,7 @@ export default function HoldingsBoard({ days }: { days?: number | null }) {
               <b>{h.symbol}</b> <GrowthChip symbol={h.symbol} />
               {' '}<PromoOriginChip symbol={h.symbol} />
               {' '}<ShortInterestChip symbol={h.symbol} />
+              <AnalystTargetChip symbol={h.symbol} compact lead />
               {' '}<ExplosiveChip study={room.payload?.explosive_study}
                                   read={room.map.get(String(h.symbol).toUpperCase())?.explosive} />
               {/* 🎯 chip only. This board never hides a position: the enterable

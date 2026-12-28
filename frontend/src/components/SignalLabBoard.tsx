@@ -24,6 +24,7 @@ import { PatternChart } from './PatternChart';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -201,6 +202,7 @@ export function SignalLabBoard() {
                 <GrowthChip symbol={r.symbol} className="cm-badge" />
                 <PromoOriginChip symbol={r.symbol} className="cm-badge" />
                 <ShortInterestChip symbol={r.symbol} className="cm-badge" />
+                <AnalystTargetChip symbol={r.symbol} className="cm-badge" compact />
                 <ExplosiveChip className="cm-badge" study={room.payload?.explosive_study}
                                read={room.map.get(String(r.symbol).toUpperCase())?.explosive} />
                 <EnterableChip className="cm-badge"
