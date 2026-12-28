@@ -7,6 +7,8 @@
  * detail page's own tab switch replaces the history entry and drops it.
  */
 import { describe, expect, it } from 'vitest';
+import { WATCH_LIST_LABEL } from './cardLinks';
+import { CW_HOME, CW_TITLE, CW_VIEW_GG, CW_VIEW_PARAM } from './commonWatch';
 import { NAV_SOURCES, resolveBack, withSource } from './navSource';
 
 describe('withSource', () => {
@@ -158,6 +160,25 @@ describe('from_q — the back target keeps the source page STATE (2026-08-25)', 
   it('resolveBack appends the carried query to the REGISTRY path only', () => {
     const back = resolveBack(null, 'chart-maps', 'tab=gabbar');
     expect(back).toEqual({ path: '/chart-maps?tab=gabbar', label: 'Chart Maps' });
+  });
+
+  /* 2026-12-28: a ticker opened in a new tab from the Watch List said "Back to Chart Maps". */
+  it.each(['tab=gajjala_watch', 'tab=gajjala_watch&cw=swing', 'tab=gajjala_watch&focus=BBBB'])('%s is named Watch List', (q) => {
+    expect(resolveBack(null, 'chart-maps', q)).toEqual({ path: `/chart-maps?${q}`, label: WATCH_LIST_LABEL });
+  });
+  it('the tab, the view and the word are the Watch List\'s own', () => {
+    expect(resolveBack(null, 'chart-maps', CW_HOME.split('?')[1])).toEqual({ path: CW_HOME, label: 'Watch List' });
+    expect(CW_TITLE).toContain(WATCH_LIST_LABEL);
+    expect(resolveBack(null, 'chart-maps', `tab=gajjala_watch&${CW_VIEW_PARAM}=${CW_VIEW_GG}`)!.label).toBe('Chart Maps');
+  });
+  it.each(['tab=gajjala', 'tab=gajjala_aplus', 'tab=luk', 'tab=gajjala_watchx', 'tab=GAJJALA_WATCH', 'cw=swing', 'x=gajjala_watch'])(
+    'NEGATIVE: %s keeps the name Chart Maps', (q) => {
+      expect(resolveBack(null, 'chart-maps', q)!.label).toBe('Chart Maps');
+    });
+  it('NEGATIVE: another page that carries the same tab keeps its own name, and router state still wins', () => {
+    expect(resolveBack(null, 'alerts', 'tab=gajjala_watch')!.label).toBe('Alerts');
+    expect(resolveBack({ from: '/x', label: 'X' }, 'chart-maps', 'tab=gajjala_watch')).toEqual({ path: '/x', label: 'X' });
+    expect(resolveBack(null, 'junk', 'tab=gajjala_watch')).toBeNull();
   });
 
   it('resolveBack without from_q behaves exactly as before', () => {

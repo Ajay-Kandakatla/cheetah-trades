@@ -61,6 +61,18 @@ describe('the tickers and their controls at 430 px (2026-12-26)', () => {
     const tall = selectors(`${await phone('commonWatch')}${await phone('symbolLink')}`, /min-height: 40px/).join(',').split(',').map((x) => x.trim());
     for (const c of ['.cw-slot-go', '.cw-row-open', 'a.tk-link.sym-link--tap', '.sym-go']) expect(tall).toContain(c);
   });
+  it('the ticker is 40 px wide too, however short it is; NEGATIVE: only on the Watch List and only on a phone', async () => {
+    const all = await css('symbolLink');
+    const wide = selectors(await phone('symbolLink'), /min-width: 40px/);
+    expect(wide).toEqual(['.cw-board a.tk-link.sym-link--tap', '.sym-go']);
+    expect(selectors(all.slice(0, all.indexOf('@media (max-width: 640px)')), /min-width/)).toEqual([]);
+    const a = (box: string) => {
+      const d = document.createElement('div');
+      d.innerHTML = `<div class="${box}"><a class="tk-link sym-link sym-link--tap">F</a></div>`;
+      return d.querySelector('a')!.matches(wide.join(','));
+    };
+    expect([a('cw-board'), a('gg-pot-line'), a('mono')]).toEqual([true, false, false]);
+  });
   it('a name chip adds no padding above or below its 40 px link on a phone; NEGATIVE: a wide screen keeps the padding', async () => {
     const all = await css('gajjalaWatch');
     const pads: Record<string, string> = {};   // the last rule that names .ggw-ptk wins: same selector, same weight

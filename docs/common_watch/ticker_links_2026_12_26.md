@@ -60,7 +60,14 @@ or tap, Enter, Cmd click, middle click, Back, Back from a new tab. "Own" = the p
 - Names that left a button lost the phone's 14 px size. They have it again.
 - `TickerCell`, also used on other pages, no longer links a string that is not a ticker.
 
+## Follow-up (2026-12-28)
+- On a phone a Watch List ticker is now at least 40 px wide as well as 40 px tall. `F` was 9 px wide. The rule is for the
+  Watch List only: on other tabs it would push the words after a ticker (Antonacci and BNF lines, by 5 to 19 px).
+- A ticker opened from the Watch List in a new tab now reads "Back to Watch List". Every other tab keeps its name.
+- Tests: `components/CommonWatchLinks_2026_12_28.test.tsx` (blocked cards, nothing nested, keyboard).
+
 ## Not covered
+- A ticker inside a served sentence on a card, such as a fund in the "⋯" list or "no bars stored for SYM", is text.
 - Names inside served sentences with no symbol field stay text: loss lines, the graveyard, skipped names, Luk's market note,
   one SEPA Short Term rule note.
 - The TV-style chart prints the symbol in its own price readout. It is part of the chart and does not link.
@@ -68,7 +75,6 @@ or tap, Enter, Cmd click, middle click, Back, Back from a new tab. "Own" = the p
 - Dual Momentum and High Beta tiles are still one big link with buttons inside. That was so before, on about 17 boards.
 - In the track record table the "card" control is 18 px high on a phone, to keep the rows dense. The symbols in the A+ line,
   recap, potentials list and dense tables are also under 40 px.
-- In a new tab the button reads "Back to Chart Maps" for the Watch List too. It goes to the right place.
 - **The name chips above the charts take more room on a phone.** The "show" control makes each chip wider, so three fit in
   a row instead of four, and a chip is 42 px high (it was 38). Measured in headless Chromium at 430 px:
 

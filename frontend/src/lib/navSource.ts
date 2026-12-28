@@ -16,6 +16,8 @@
  * and the query param is the durable fallback.
  */
 
+import { WATCH_LIST_LABEL } from './cardLinks';
+
 /** `view` = the entry is one `?view=` of a page that is not a source by itself (see `sourceKeyAt`). */
 export type NavSource = { path: string; label: string; view?: string };
 
@@ -48,6 +50,15 @@ export const NAV_SOURCES: Record<string, NavSource> = {
   // the words are lib/sepaShortTerm's; navSource.test.ts pins them equal.
   'sepa-short-term': { path: '/sepa', label: 'SEPA Short Term', view: 'short_term' },
   'sepa-antonacci': { path: '/sepa', label: 'Antonacci', view: 'antonacci' },
+};
+
+/** The Watch List is one tab of Chart Maps with its own name (2026-12-28). A new tab knows only the address, so the name is
+ *  read from the tab it carries. `view=gg` is the old board behind the same tab and keeps the page's name. The values and the
+ *  word are lib/commonWatch's and lib/cardLinks'; navSource.test.ts pins them equal. */
+const backLabel = (key: string, carried: string): string => {
+  const q = new URLSearchParams(carried);
+  const watchList = key === 'chart-maps' && q.get('tab') === 'gajjala_watch' && q.get('view') !== 'gg';
+  return watchList ? WATCH_LIST_LABEL : NAV_SOURCES[key].label;
 };
 
 /** The registry, read backwards: which source key does a pathname belong to?
@@ -130,7 +141,7 @@ export function resolveBack(
   if (fromParam && NAV_SOURCES[fromParam]) {
     const src = NAV_SOURCES[fromParam];
     const carry = sanitizeSourceQuery(fromQuery);
-    return carry ? { path: `${src.path}?${carry}`, label: src.label } : src;
+    return carry ? { path: `${src.path}?${carry}`, label: backLabel(fromParam, carry) } : src;
   }
   return null;
 }
