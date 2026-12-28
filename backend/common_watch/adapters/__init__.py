@@ -2,7 +2,7 @@
 import importlib
 
 MODULES = {"gajjala": "gajjala", "luk": "luk", "stockfessor": "stockfessor", "minervini": "sst", "bnf": "bnf",
-           "antonacci": "antonacci", "patterns": "patterns"}
+           "antonacci": "antonacci", "patterns": "patterns", "growth": "growth", "long_term": "long_term"}
 
 
 def get(source: str):

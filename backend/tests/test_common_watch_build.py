@@ -110,7 +110,7 @@ def test_shape_and_one_top_per_source():
     assert list(out) == ["state", "title", "v", "server_now", "snapshot_id", "head", "honesty", "order_note", "building",
                          "poll_sec", "gg_watch", "blocks"]
     assert [(b["title"], [s["key"] for s in b["sources"]]) for b in out["blocks"]] == [
-        ("Intraday", ["gajjala", "luk", "stockfessor"]), ("Swing", ["minervini", "bnf", "antonacci", "patterns"])]
+        ("Intraday", ["gajjala", "luk", "stockfessor"]), ("Swing", ["minervini", "bnf", "antonacci", "patterns"]), ("Long Term", ["growth", "long_term"])]
     assert out["server_now"] == "2026-12-28T11:02:10-05:00" and out["poll_sec"] == CARD_LIVE_SEC and not out["building"]
     assert (out["honesty"], out["order_note"]) == ("Display only. No proven edge. Not a buy list.",
                                                    "Order is ours, not measured.")
@@ -301,7 +301,7 @@ def test_NEGATIVE_a_hanging_heavy_source_never_delays_the_first_answer(monkeypat
         out = by_key(B.snapshot(MON, adapters=fk))
         assert time.monotonic() - t0 < 2
         assert [out[s]["status"] for s in CC.HEAVY] == ["building"] * 3
-        assert [out[s]["status"] for s in CC.STORED] == ["live", "live", "live", "last_session"]
+        assert [out[s]["status"] for s in CC.STORED] == ["live", "live", "live", "last_session", "last_session", "last_session"]
     finally:
         gate.set()
 

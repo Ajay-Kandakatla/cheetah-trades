@@ -1344,6 +1344,12 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  {
+    id: 'common-watch-long-term-2026-12-28',
+    label: "📅 Watch List — Long Term: you asked to add Explosive Growth and Long Term stocks to the common list. Intraday remains first. Two new expandable research-only sections show up to five names from the stored growth board and existing weekly category lists, their source order and date, with links to the originals and SEPA. No alerts, orders, new scanners or entries.",
+    addedAt: '2026-12-28',
+    route: '/chart-maps?tab=gajjala_watch&cw=long_term',
+  },
   // 🔗 Every ticker opens its SEPA page (Ajay 2026-12-26, verbatim in the label). FE only: components/SymbolLink.tsx over
   // TickerLink, lib/tickerSymbol.ts, two ?view= sources in lib/navSource.ts. Pinned by scripts/contracts.mjs and
   // pages/TickerLinksAllTabs_2026_12_26.test.tsx. Docs docs/common_watch/ticker_links_2026_12_26.md.

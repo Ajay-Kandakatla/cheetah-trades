@@ -17,7 +17,7 @@ const Sym = ({ r }: { r: CwRow }) => (
 function Setup({ r }: { r: CwRow }) {
   return (
     <>
-      <span className="cw-side" role="img" aria-label={r.side}>{cwArrow(r.side)}</span>
+      {r.playbook !== 'long_term' ? <span className="cw-side" role="img" aria-label={r.side}>{cwArrow(r.side)}</span> : null}
       {r.setup_words ? <span className="cw-setup">{r.setup_words}</span> : null}
       <span className="cw-state" data-state={r.state}>{r.state_label}</span>
     </>
@@ -95,7 +95,7 @@ export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id,
       {r.why_not.length ? <span className="cw-muted">{r.why_not.join(' · ')}</span> : null}
     </>
   );
-  const opens = r.playbook === 'swing' && !!r.chart;
+  const opens = r.playbook !== 'day' && !!r.chart;
   return (
     <li className="cw-row" id={id} tabIndex={id ? -1 : undefined} data-testid={`cw-row-${source}-${r.symbol}`} data-state={r.state}
         data-focus={focused ? '1' : undefined}>

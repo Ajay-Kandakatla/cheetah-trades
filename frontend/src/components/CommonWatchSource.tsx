@@ -80,6 +80,7 @@ function Body({ s, view, focusId }: { s: CwSource; view: CwView; focusId: string
           </div>
         )
       ) : null}
+      {s.playbook === 'long_term' ? s.notes.map((note, i) => <p key={i} className="cw-muted">{note}</p>) : null}
       {more > 0 && s.tab ? <p><Link className="cw-link" to={s.tab.to}>+{more} more on its tab</Link></p> : null}
       {s.folds.map((f) => (
         <CwFoldBox key={f.key} title={f.title} count={f.total} testid={`cw-fold-${s.key}-${f.key}`}>
@@ -122,7 +123,7 @@ export function CommonWatchSource({ s, view, focusId, open, onToggle }: {
               {!said && s.status_text ? <span className="cw-meta">{s.status_text}</span> : null}
               {counts ? <span className="cw-counts" data-testid={`cw-counts-${s.key}`}>{counts}</span> : null}
               <span className="cw-meta" data-testid={`cw-meta-${s.key}`}>
-                {[`Trade date ${cwDay(s.trade_date) ?? 'none'}`, when, s.coverage].filter(Boolean).join(' · ')}
+                {[`${s.playbook === 'long_term' ? 'Source date' : 'Trade date'} ${cwDay(s.trade_date) ?? 'none'}`, when, s.coverage].filter(Boolean).join(' · ')}
               </span>
             </span>
           </button>

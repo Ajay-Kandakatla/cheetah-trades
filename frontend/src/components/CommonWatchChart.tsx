@@ -217,6 +217,7 @@ export const CommonWatchChart = memo(function CommonWatchChart({ chart, symbol, 
   } else if (chart.kind === 'sst' && rule) {
     body = <><FrameWord word={chart.frame_label} /><OwnChart symbol={symbol}><SstRuleChart key={stamp} rule={rule} symbol={symbol} /></OwnChart></>;
   } else if (chart.kind === 'antonacci') body = <OwnChart symbol={symbol}><AntStock key={stamp} chart={chart} symbol={symbol} /></OwnChart>;
+  else if (chart.kind === 'link') body = <p className="cw-note"><a className="cw-link" href={chart.url}>{chart.frame_label}</a></p>;
   else body = <p className="cw-note">{CW_WORDS.chartNone}</p>;
   return (
     <div className="cw-chart" ref={ref} data-testid={`cw-chart-${symbol}`} data-kind={chart?.kind}>
