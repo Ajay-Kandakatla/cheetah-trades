@@ -18,7 +18,10 @@
  * 9]". Two ledgers, never pooled: the served `sides` chips (above the span chips) set ?side= (LUK_SIDE_PARAM — LukBoard
  * sends it on the 🏁 GET), each with its served count only when that count is a number, then the served `side_note`.
  * No pooled chip and no Side column is drawn here. A short block serves `views: null`, so the shared table draws no Tape
- * head, no 📈 toggle and no tape request — nothing coded for it. */
+ * head, no 📈 toggle and no tape request — nothing coded for it.
+ *
+ * 🔬 2026-12-27 (luk short research spec §3.9): a short block that serves `short_research` mounts LukShortResearch (a
+ * closed fold) under the side note. The key is absent while the backend display flag is off → this page as before. */
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, lukSpan, lukText,
@@ -27,6 +30,7 @@ import {
 import { ggCatDays, ggCatOn, ggSortRows, ggTrSort, type GgTrDay } from '../lib/gajjala';
 import { GgTrCats, GgTrHead, GgTrSorts, GgTrTapeRow, ggTrTapeAt } from './GajjalaBoard';
 import GajjalaAplusCharts from './GajjalaAplusCharts';
+import { LukShortResearch } from './LukShortResearch';
 import { GgVariantContext } from './ggVariant';
 import '../styles/gajjala.css';
 
@@ -76,6 +80,7 @@ export function LukTrackRecord({ track }: { track?: LukTrackRecordBlock | null }
           </div>
         ) : null}
         {sideNote ? <p className="luk-line luk-muted" data-testid="luk-tr-side-note">{sideNote}</p> : null}
+        {track.short_research ? <LukShortResearch link={track.short_research} span={track.span} /> : null}
         {spans.length ? (
           <div className="luk-chip-row luk-spans" role="group" aria-label="span" data-testid="luk-tr-spans">
             {spans.map((s) => (

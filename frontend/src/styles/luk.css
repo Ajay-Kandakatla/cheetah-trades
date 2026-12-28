@@ -127,3 +127,24 @@
 .luk-ma-legend li { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .luk-ma-legend li[data-role="rule"] { font-weight: 600; }
 .luk-ma-swatch { display: inline-block; width: 12px; height: 3px; margin-right: 0.3rem; vertical-align: middle; }
+/* 🔬 2026-12-27 (luk short research spec §3.9) — the research fold on 🏁 ↓. 📱 430 px: the fold never exceeds its column, a
+   table scrolls inside .gg-tr-scroll, and a claim is two lines (a long verdict is cut on its line; Why prints it whole). */
+.luk-sr, .luk-sr-body { min-width: 0; max-width: 100%; }
+.luk-sr-body { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.3rem; }
+/* the global table is 1400 px wide at least and breaks words anywhere on a phone: here all six columns fit the box, and a
+   line breaks between words only */
+.luk-sr-table { min-width: 0; }
+.gg-tr-scroll .luk-sr-table th, .gg-tr-scroll .luk-sr-table td, .gg-tr-scroll .luk-sr-table td:first-child { white-space: normal; overflow-wrap: normal; word-break: normal; }
+.luk-sr-btn { cursor: pointer; font: inherit; font-size: 0.76rem; }
+.luk-sr-btn.is-active { font-weight: 700; }
+.luk-sr-claims { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.luk-sr-claim { min-width: 0; padding: 0.3rem 0; font-size: 0.8rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); }
+.luk-sr-l1, .luk-sr-l2 { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.luk-sr-l1 > * { flex: 0 0 auto; }
+.luk-sr-l1 > .luk-sr-verdict { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.luk-sr-l2 { margin-top: 0.2rem; }
+.luk-sr-r { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.luk-sr-l2 .luk-sr-btn { flex: 0 0 auto; }
+.luk-sr-why { padding: 0.25rem 0 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.luk-sr-win, .luk-sr-qualified { color: var(--positive, #22c55e); }
+.luk-sr-loss, .luk-sr-rejected { color: var(--negative, #ef4444); }

@@ -1034,6 +1034,19 @@ def _skip(store, now: datetime, reason: str) -> None:
         log.warning("luk pass: skipped-state write failed: %s", exc)
 
 
+def _short_context_hook(st, now, out, syms) -> None:
+    """🔬 Off by default: with the research recorder's switch on, a finished cron pass's new short claims get their
+    at-trigger context stored in its own collection (insert only). Never touches `out`; never raises."""
+    try:
+        from .short_research import flags as SF
+        if SF.RECORD_ON is not True or syms or not (out or {}).get("ran"):
+            return
+        from .short_research import record as SRR
+        SRR.after_pass(st, out, now)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("luk pass: short context hook failed: %s", type(exc).__name__)
+
+
 def main(argv=None, *, store=None, deps: Optional[Deps] = None) -> int:
     ap = argparse.ArgumentParser(prog="chart_maps.luk.run", description=__doc__.split("\n")[0])
     ap.add_argument("--child", action="store_true", help="the cron child (gajjala.run._spawn_luk spawns this)")
@@ -1086,6 +1099,7 @@ def main(argv=None, *, store=None, deps: Optional[Deps] = None) -> int:
             out = run_on_demand(now, store=st, deps=deps or Deps())
         else:
             out = run_pass(now, store=st, deps=deps or Deps(), symbols=syms)
+            _short_context_hook(st, now, out, syms)
     if args.json:
         print(json.dumps(out, default=str))
     elif args.on_demand:
