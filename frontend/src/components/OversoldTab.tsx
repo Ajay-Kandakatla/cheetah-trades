@@ -22,6 +22,7 @@
  * No house chips on this tab are mounted as components — a table only: the 🩳 Short interest column prints the SERVED
  * chip text (the 📋 All strategies precedent), so the chip's own request path, which queues a share-count fetch, is never
  * called; the RSI sort orders this table, so there is no 🧨 ordering toggle either.
+ * One exception: the 🔭 analyst chip, his ask 2026-12-27.
  *
  * 🩳 Short interest (2026-12-09, his "Now sort by most over sold with high short interest." · "yes"). Each row carries
  * the served `si` cell: the served mark, the house chip text verbatim, the served note and the house hover. No record →
@@ -36,6 +37,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { TAB_META } from '../lib/chartMaps';
 import { TickerLink } from './TickerLink';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
 import { haDollars } from './HighAdrTab';
@@ -591,6 +593,7 @@ export default function OversoldTab() {
                                 title={str(r.name) ? r.name : undefined} />
                     <LeveragedBadge symbol={r.symbol} name={r.name} compact />
                     {r.is_etf ? <span className="os-muted"> ETF</span> : null}
+                    <AnalystTargetChip symbol={r.symbol} className="at-chip--cell" compact link />
                   </td>
                   <td className="os-list" data-testid={`os-list-${r.symbol}`}
                       title={lists.length ? lists.join(', ') : undefined}>

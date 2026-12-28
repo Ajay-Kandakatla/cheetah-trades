@@ -1,4 +1,5 @@
-/* analystTargetsTab — types, shape guards and print helpers for the 🔭 Analyst Targets tab (2026-12-27, spec §3.4 / §3.7).
+/* analystTargetsTab — types, shape guards and print helpers for the 🔭 Analyst Targets tab (2026-12-27, spec §3.4 / §3.7;
+ * paging, the High ADR overlap view and the risk facts: the follow-up spec §3.3 - §3.6 and §4).
  *
  * Backend: analyst_targets/tab.py (GET /chart-maps/analyst-targets). Every ratio, percentage, midpoint, band,
  * section, flag and sentence is SERVED (the one engine is backend sepa/analyst_targets.py). Nothing here computes from a
@@ -10,12 +11,8 @@ import { NEWS_RUN_PARAM, NEWS_VIEW_FUD, NEWS_VIEW_PARAM } from './newsFud';
 import type { ServedCardTile } from './sepaCardChart';
 
 export const AT_TAB_PATH = '/chart-maps/analyst-targets';
-/** Cards drawn per section before "Show 24 more" (spec §3.7). */
-export const AT_CARD_PAGE = 24;
 /** Dated actions printed per name (the backend's ACTIONS_SHOWN). */
 export const AT_ACTIONS_SHOWN = 3;
-/** The two older sections and the research-only one start folded; the main list starts open (HC3, HC21). */
-export const AT_FOLDED_AT_START: ReadonlySet<string> = new Set(['action_old', 'copy_old', 'split_unverified']);
 
 export type AttPrice = {
   value?: number | null; source?: string | null; as_of?: string | null; as_of_kind?: string | null; text?: string | null;
@@ -46,11 +43,14 @@ export type AttChange = {
 export type AttAction = {
   day?: string | null; firm?: string | null; action?: string | null; from_grade?: string | null; to_grade?: string | null;
   prior?: number | null; new?: number | null; pct?: number | null; dir?: string | null;
+  /** The split this target change may be ("2-for-1 split on 2026-09-03"). Served only then, with `dir` = across_split. */
+  split?: string | null;
 };
+/** `across_split` = target changes that may be a split. The server leaves them out of cuts, raises and net. */
 export type AttActions = {
   n?: number | null; latest_single_firm_day?: string | null; latest_single_firm_age_days?: number | null;
   latest_single_firm?: string | null; cuts?: number | null;
-  raises?: number | null; net?: number | null; upgrades?: number | null; downgrades?: number | null;
+  raises?: number | null; net?: number | null; across_split?: number | null; upgrades?: number | null; downgrades?: number | null;
   latest_change?: AttChange | null; rows?: AttAction[] | null; read_failed?: boolean | null; text?: string | null;
 };
 export type AttBasis = {
@@ -60,6 +60,9 @@ export type AttContext = {
   market_cap?: number | null; market_cap_as_of?: string | null; avg_dollar_vol?: number | null;
   liquidity_as_of?: string | null; shares_yoy_pct?: number | null; shares_yoy_reason?: string | null;
   shares_yoy_period?: string | null; shares_filed?: string | null;
+  /** The High ADR tab's own figure and its day; `adr_bars_*` is the same formula on our stored bars. */
+  adr_pct?: number | null; adr_as_of?: string | null; adr_why?: string | null; adr_bars_pct?: number | null;
+  adr_bars_day?: string | null;
 };
 export type AttFlag = { key: string; tone?: string | null; text: string; title?: string | null };
 /** The row's hover and spoken name only; the board badge is lib/analystTargets AtBadge. */
@@ -78,11 +81,34 @@ export type AttSales = {
   other?: { source?: string | null; day?: string | null; passed?: boolean | null } | null;
   note?: string | null;
 };
-export type AttFudClaim = { title?: string | null; label?: string | null; direction?: string | null; mechanism?: string | null };
-/** One name's stored FUD report status. Served to the report's own readers only; the key is absent for everyone else. */
+/** One dated company fact on record. `state` = on_record, none_on_record, unknown or not_checked; the sentence is served. */
+export type AttRiskFact = { key?: string | null; state?: string | null; text?: string | null; as_of?: string | null };
+export type AttRisk = { line?: string | null; facts?: AttRiskFact[] | null };
+export type AttRiskLegendFact = { key: string; label: string; source: string | null; read: string | null };
+/** What each fact is, where it comes from and what was read, served once per answer. */
+export type AttRiskLegend = { facts: AttRiskLegendFact[]; note: string | null };
+/** One limit of the High ADR overlap, judged by the server. The split-record leg is only ever `none_found` or `unknown`. */
+export type AttLeg = {
+  key?: string | null; label?: string | null; state?: string | null; value?: unknown; text?: string | null; source?: string | null;
+  as_of?: string | null; why?: string | null;
+};
+export type AttOverlapAction = {
+  day?: string | null; age_days?: number | null; firm?: string | null; old?: boolean | null; text?: string | null;
+};
+export type AttOverlap = {
+  group?: string | null; legs?: AttLeg[] | null; action?: AttOverlapAction | null; missing?: string[] | null;
+};
+export type AttNewsLink = { host?: string | null; url?: string | null };
+/** One claim of a stored news report. `standing` comes from the report's own verdict; `links` are the report's links for it. */
+export type AttFudClaim = {
+  title?: string | null; direction?: string | null; mechanism?: string | null; label_text?: string | null;
+  verdict_text?: string | null; standing?: string | null; links?: AttNewsLink[] | null; links_more?: number | null;
+  links_text?: string | null;
+};
+/** One name's stored news claims. Served to the reports' own readers only; the key is absent for everyone else. */
 export type AttFud = {
-  state?: string | null; run_id?: string | null; date?: string | null; claims?: AttFudClaim[] | null;
-  claims_more?: number | null; older_reports?: number | null; text?: string | null;
+  state?: string | null; run_id?: string | null; date?: string | null; written?: string | null; claims?: AttFudClaim[] | null;
+  claims_more?: number | null; older_reports?: number | null; confirmed?: number | null; text?: string | null;
 };
 export type AttFudHead = {
   state?: string | null; reports?: number | null; newest_run_id?: string | null; newest_date?: string | null; text?: string | null;
@@ -91,7 +117,7 @@ export type AttFudHead = {
 export type AttRow = {
   symbol: string; name: string | null; section: string; band: string | null;
   price: AttPrice; target: AttTarget; math: AttMath; rating: AttRating; actions: AttActions; basis: AttBasis;
-  context: AttContext; flags: AttFlag[]; chip: AttChip; sales: AttSales; fud?: AttFud;
+  context: AttContext; flags: AttFlag[]; chip: AttChip; sales: AttSales; risk: AttRisk; overlap?: AttOverlap; fud?: AttFud;
 };
 
 export type AttBand = {
@@ -102,16 +128,32 @@ export type AttKeyLabel = { key: string; label: string };
 export type AttRatingOption = AttKeyLabel & { count: number | null; split_unverified: number | null };
 export type AttSalesView = AttKeyLabel & { count: number | null; split_unverified: number | null };
 export type AttHidden = AttKeyLabel & { count: number | null };
-/** `before_sales` = names before the sales filter, `count` = after it, `shown` = rows served after the cap. */
+/** One list. `short` names its chip, `label` its heading. `before_sales` = names before the sales filter, `count` = after it. */
 export type AttSection = AttKeyLabel & {
-  count: number | null; shown: number | null; before_sales: number | null; hidden: AttHidden[]; empty: string | null;
+  short: string; count: number | null; before_sales: number | null; hidden: AttHidden[]; empty: string | null;
+};
+/** `met` and `unknown` are served on the overlap view only. */
+export type AttView = AttKeyLabel & { met: number | null; unknown: number | null };
+/** The one page of the one list this answer carries. */
+export type AttPage = {
+  section: string | null; number: number; size: number | null; total: number | null; pages: number; from: number | null; to: number | null;
+};
+export type AttLimit = AttKeyLabel & { param: string; value: number | null; default: number | null; text: string | null };
+/** The overlap's own head: its limits, its counts sentence, its honesty line and the limits that were not used. */
+export type AttOverlapHead = {
+  honesty: string | null; limits: AttLimit[]; target_field: string | null; ignored: string[]; line: string | null;
 };
 export type AttHeld = {
   symbol: string; name: string | null; reason: string | null; text: string | null; mean: number | null;
   fetched_day: string | null; latest_single_firm_day: string | null; latest_single_firm: string | null; split: unknown;
 };
 export type AttNamed = { symbol: string; text: string | null };
-export type AttParams = { band?: string; sort?: string; dir?: string; rating?: string; sales?: string; symbol?: string };
+export type AttParams = {
+  view?: string; section?: string; band?: string; sort?: string; dir?: string; rating?: string; sales?: string; symbol?: string;
+  ov_score?: string; ov_adr?: string; ov_price?: string; ov_cap?: string; ov_ratio?: string; ov_target?: string;
+};
+/** What a request can carry: the served params plus the page, which is never among them. */
+export type AttAsk = AttParams & { page?: string };
 export type AttLookup = { symbol: string; state: string; band: string | null; row: AttRow | null; text: string | null };
 export type AttQuotes = {
   state: string | null; read_at: string | null; phase: string | null; source: string | null; text: string | null;
@@ -122,8 +164,9 @@ export type AttPayload = {
   status: 'ready' | 'error'; reason: string | null; headline: string; count_line: string | null;
   generated_at: string | null; base_built_at: string | null; stale_build: boolean; session_close: string | null;
   action_feed_through: string | null; quotes: AttQuotes; params: AttParams; bands: AttBand[]; sorts: AttKeyLabel[];
+  version: string | null; views: AttView[]; page: AttPage | null; risk_legend: AttRiskLegend; overlap: AttOverlapHead | null;
   ratings: AttRatingOption[]; sections: AttSection[]; counts: Record<string, unknown>; rows: AttRow[];
-  rows_max: number | null; truncated: number; quarantine: AttHeld[]; quarantine_more: number;
+  quarantine: AttHeld[]; quarantine_more: number;
   scale_unverified: AttHeld[]; scale_unverified_more: number; sales_views: AttSalesView[]; sales_line: string | null;
   fud: AttFudHead | null; failed: AttNamed[];
   failed_more: number; unpriced: AttNamed[]; unpriced_more: number; lookup: AttLookup | null; lines: AttLine[];
@@ -157,6 +200,8 @@ export function attRow(v: unknown): AttRow | null {
     flags: list(v.flags).filter((f) => attStr(f.key) && attStr(f.text)) as unknown as AttFlag[],
     chip: obj<AttChip>(v.chip),
     sales: obj<AttSales>(v.sales),
+    risk: obj<AttRisk>(v.risk),
+    ...(isObj(v.overlap) ? { overlap: v.overlap as AttOverlap } : {}),
     ...(isObj(v.fud) ? { fud: v.fud as AttFud } : {}),
   };
 }
@@ -184,7 +229,33 @@ export function attLines(v: unknown): AttLine[] {
   return out;
 }
 
-const PARAM_KEYS = ['band', 'sort', 'dir', 'rating', 'sales', 'symbol'] as const;
+const PARAM_KEYS = ['view', 'section', 'band', 'sort', 'dir', 'rating', 'sales', 'symbol',
+  'ov_score', 'ov_adr', 'ov_price', 'ov_cap', 'ov_ratio', 'ov_target'] as const;
+const ASK_KEYS = [...PARAM_KEYS, 'page'] as const;
+
+/** The served page, or null when it does not say which page of how many it is. */
+const page = (v: unknown): AttPage | null => (isObj(v) && attFin(v.number) && attFin(v.pages) ? {
+  section: strOr(v.section), number: v.number, size: numOr(v.size), total: numOr(v.total), pages: v.pages, from: numOr(v.from),
+  to: numOr(v.to),
+} : null);
+
+const overlapHead = (v: unknown): AttOverlapHead | null => (isObj(v) ? {
+  honesty: strOr(v.honesty),
+  limits: keyed(v.limits).filter(({ x }) => attStr(x.param)).map(({ x, key, label }) => ({
+    key, label, param: x.param as string, value: numOr(x.value), default: numOr(x.default), text: strOr(x.text),
+  })),
+  target_field: strOr(v.target_field),
+  ignored: (Array.isArray(v.ignored) ? v.ignored : []).filter(attStr),
+  line: strOr(v.line),
+} : null);
+
+const riskLegend = (v: unknown): AttRiskLegend => {
+  const x = obj<Record<string, unknown>>(v);
+  return {
+    note: strOr(x.note),
+    facts: keyed(x.facts).map((f) => ({ key: f.key, label: f.label, source: strOr(f.x.source), read: strOr(f.x.read) })),
+  };
+};
 
 /** The payload with every list a list, or null when it is not this tab's answer. */
 export function attPayload(v: unknown): AttPayload | null {
@@ -211,6 +282,11 @@ export function attPayload(v: unknown): AttPayload | null {
       state: strOr(q.state), read_at: strOr(q.read_at), phase: strOr(q.phase), source: strOr(q.source), text: strOr(q.text),
     },
     params,
+    version: strOr(v.version),
+    views: keyed(v.views).map(({ x, key, label }) => ({ key, label, met: numOr(x.met), unknown: numOr(x.unknown) })),
+    page: page(v.page),
+    risk_legend: riskLegend(v.risk_legend),
+    overlap: overlapHead(v.overlap),
     bands: keyed(v.bands).map(({ x, key, label }) => ({
       key, label, listed: x.listed === true, count: numOr(x.count), both_dates: numOr(x.both_dates),
       action_old: numOr(x.action_old), copy_old: numOr(x.copy_old), split_unverified: numOr(x.split_unverified),
@@ -220,7 +296,7 @@ export function attPayload(v: unknown): AttPayload | null {
       key, label, count: numOr(x.count), split_unverified: numOr(x.split_unverified),
     })),
     sections: keyed(v.sections).map(({ x, key, label }) => ({
-      key, label, count: numOr(x.count), shown: numOr(x.shown), before_sales: numOr(x.before_sales), empty: strOr(x.empty),
+      key, label, short: strOr(x.short) ?? label, count: numOr(x.count), before_sales: numOr(x.before_sales), empty: strOr(x.empty),
       hidden: keyed(x.hidden).map((h) => ({ key: h.key, label: h.label, count: numOr(h.x.count) })),
     })),
     sales_views: keyed(v.sales_views).map(({ x, key, label }) => ({
@@ -230,8 +306,6 @@ export function attPayload(v: unknown): AttPayload | null {
     fud: isObj(v.fud) ? (v.fud as AttFudHead) : null,
     counts: obj<Record<string, unknown>>(v.counts),
     rows: (Array.isArray(v.rows) ? v.rows : []).map(attRow).filter((r): r is AttRow => r !== null),
-    rows_max: numOr(v.rows_max),
-    truncated: numOr(v.truncated) ?? 0,
     quarantine: held(v.quarantine),
     quarantine_more: numOr(v.quarantine_more) ?? 0,
     scale_unverified: held(v.scale_unverified),
@@ -249,9 +323,9 @@ export function attPayload(v: unknown): AttPayload | null {
 
 /** The GET's query: only the parameters that carry a value. None at all on the first load, so the server's own defaults
  *  decide what the tab opens on. */
-export function attQuery(p: AttParams): string {
+export function attQuery(p: AttAsk): string {
   const q = new URLSearchParams();
-  for (const k of PARAM_KEYS) {
+  for (const k of ASK_KEYS) {
     const v = p[k];
     if (attStr(v)) q.set(k, v.trim());
   }
@@ -279,15 +353,24 @@ export function attRatio(v: unknown): string {
 
 export const attInt = (v: unknown): string => (attFin(v) ? Math.round(v).toLocaleString('en-US') : DASH);
 
-/** "44 + 55 unverified": the checked names, then the unverified ones that are never inside that count. */
+/** "44 + 55 unverified": the names with no split on record, then the unverified ones, which are never inside that count. */
 export const attPair = (count: unknown, unverified: unknown): string =>
   `${attInt(count)}${attFin(unverified) ? ` + ${attInt(unverified)} unverified` : ''}`;
 
-/** "3", "1 of 3" when the sales filter hides some, and "34 of 225 shown" when the row cap cut the list. */
-export function attSectionCount(s: Pick<AttSection, 'count' | 'shown' | 'before_sales'>): string {
-  const { count, shown, before_sales: before } = s;
-  const n = attFin(count) && attFin(before) && before > count ? `${attInt(count)} of ${attInt(before)}` : attInt(count);
-  return attFin(count) && attFin(shown) && shown < count ? `${n}, ${attInt(shown)} of ${attInt(count)} shown` : n;
+/** "3", and "1 of 3" when the sales filter hides some. */
+export function attSectionCount(s: Pick<AttSection, 'count' | 'before_sales'>): string {
+  const { count, before_sales: before } = s;
+  return attFin(count) && attFin(before) && before > count ? `${attInt(count)} of ${attInt(before)}` : attInt(count);
+}
+
+/** "31–60 of 108", from the served figures. */
+export const attPageText = (g: Pick<AttPage, 'from' | 'to' | 'total'>): string =>
+  `${attInt(g.from)}–${attInt(g.to)} of ${attInt(g.total)}`;
+
+/** The whole ISO day, year included: "2026-12-20"; null when unreadable. */
+export function attIsoDay(iso: unknown): string | null {
+  const m = attStr(iso) ? /^\d{4}-\d{2}-\d{2}/.exec(iso) : null;
+  return m ? m[0] : null;
 }
 
 /** "12-25" from an ISO day or stamp; null when unreadable. */
@@ -322,17 +405,23 @@ export function attActionText(a: AttActions, copyDay: unknown): string {
   return d ? `${d} · ${attFirm(a.latest_single_firm)}` : 'no dated action on file';
 }
 
-/** "2 cuts · 1 raise" (cuts first), or null when neither count is served. */
+/** "2 cuts · 1 raise" (cuts first), then the changes that may be a split; null when neither count is served. */
 export function attRevisionText(a: AttActions): string | null {
   if (a.read_failed === true || (!attFin(a.cuts) && !attFin(a.raises))) return null;
   const one = (v: unknown, w: string) => `${attInt(v)} ${w}${v === 1 ? '' : 's'}`;
-  return `${one(a.cuts, 'cut')} · ${one(a.raises, 'raise')}`;
+  const apart = attFin(a.across_split) && a.across_split > 0 ? ` · ${one(a.across_split, 'change')} not counted, may be the split` : '';
+  return `${one(a.cuts, 'cut')} · ${one(a.raises, 'raise')}${apart}`;
 }
 
 const CHANGE_WORD: Record<string, string> = { cut: 'target cut', raise: 'target raised', same: 'target kept', new: 'new target' };
 
-/** "target cut $24.00 → $18.00"; a new target has no "from"; null when no target came with the action. */
-export function attTargetMove(kind: unknown, prior: unknown, next: unknown): string | null {
+/** "target cut $24.00 → $18.00"; a new target has no "from"; null when no target came with the action. A change that may be a
+ *  split is no cut and no raise: "target $175.00 → $90.00, may be the 2-for-1 split on 2026-09-03". */
+export function attTargetMove(kind: unknown, prior: unknown, next: unknown, split?: unknown): string | null {
+  if (kind === 'across_split') {
+    return attFin(prior) && attFin(next)
+      ? `target ${attUsd(prior)} → ${attUsd(next)}, may be ${attStr(split) ? `the ${split}` : 'a split'}` : null;
+  }
   const word = attStr(kind) ? CHANGE_WORD[kind] : undefined;
   if (!word || !attFin(next)) return null;
   return attFin(prior) ? `${word} ${attUsd(prior)} → ${attUsd(next)}` : `${word} ${attUsd(next)}`;
@@ -355,15 +444,15 @@ export function attRatingCounts(v: unknown): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
-/** "1→8 on 11-20" from a split record {execution_date, split_from, split_to}, or a served string. */
+/** "1→8 on 2026-11-20" from a split record {execution_date, split_from, split_to}, or a served string. */
 export function attSplit(v: unknown): string | null {
   if (attStr(v)) return v;
   if (!isObj(v) || !attFin(v.split_from) || !attFin(v.split_to)) return null;
-  const d = attDay(v.execution_date);
+  const d = attIsoDay(v.execution_date);
   return `${v.split_from}→${v.split_to}${d ? ` on ${d}` : ''}`;
 }
 
-/* ── the Bonde sales check and the FUD status (§3.10) ─────────────────────── */
+/* ── the Bonde sales check and the news report link (§3.10) ─────────────────────── */
 
 /** "72/100", and "0/100" for a real zero; only a missing score is "unknown". */
 export const attScore = (v: unknown): string => (attFin(v) ? `${v}/100` : 'unknown');
@@ -384,7 +473,7 @@ export function attSalesMark(s: AttSales): string {
   return mark && mark.startsWith(state) ? mark.replace(/[✓✗]\s*/g, '') : state;
 }
 
-/** One stored FUD report inside the 📰 News tab. */
+/** One stored news report inside the 📰 News tab. */
 export const attFudHref = (runId: string): string =>
   `/chart-maps?${new URLSearchParams([['tab', 'news'], [NEWS_VIEW_PARAM, NEWS_VIEW_FUD], [NEWS_RUN_PARAM, runId]])}`;
 
@@ -393,7 +482,7 @@ const COUNT_LABELS: readonly (readonly [string, string])[] = [
   ['docs', 'names with analyst data on file'], ['with_target', 'with a target'], ['fetch_failed', 'target copy failed'],
   ['no_target', 'no target'], ['quarantined', 'held out, split on record'],
   ['scale_unverified', 'held out, price scale unverified'], ['price_jump_live', 'of those, on a live price jump'],
-  ['no_price', 'no price'], ['split_ok', 'split basis checked'], ['split_unverified', 'research only, split unverified'],
+  ['no_price', 'no price'], ['split_ok', 'no split on record in the window read'], ['split_unverified', 'research only, split unverified'],
   ['priced_live', 'on a live quote'], ['priced_close', 'on a stored close'],
   ['copy_7d', 'recent copies (when we read them)'], ['copy_90d', 'copies past recent, not yet old'], ['copy_older', 'old copies'],
   ['firm_action_90d', 'latest single-firm action recent'], ['firm_action_older', 'latest single-firm action old'],
@@ -408,13 +497,40 @@ export function attCounts(v: unknown): { key: string; text: string }[] {
   return COUNT_LABELS.filter(([k]) => attFin(v[k])).map(([k, w]) => ({ key: k, text: `${attInt(v[k])} ${w}` }));
 }
 
+/* ── ADR, the overlap legs and the news links (follow-up spec §3.4 / §3.5) ── */
+
+const adrOne = (pct: unknown, day: unknown, why: unknown): string => {
+  const note = [attIsoDay(day) ?? (attFin(pct) ? 'day not on file' : null), strOr(why)].filter(attStr).join(', ');
+  return `${attFin(pct) ? `${attRatio(pct)}%` : 'unknown'}${note ? ` (${note})` : ''}`;
+};
+/** Both ADR figures, each with its own day: "9.24% (2026-12-20) · our bars 8.47% (2026-12-24)". */
+export const attAdrText = (c: AttContext): string =>
+  `${adrOne(c.adr_pct, c.adr_as_of, c.adr_why)} · our bars ${adrOne(c.adr_bars_pct, c.adr_bars_day, null)}`;
+
+const LEG_MARK: Record<string, { state: string; mark: string; words: string }> = {
+  pass: { state: 'pass', mark: '✓', words: 'pass' },
+  fail: { state: 'fail', mark: '✗', words: 'fail' },
+  none_found: { state: 'none_found', mark: '○', words: 'no split on record, not proven' },
+};
+const LEG_UNKNOWN = { state: 'unknown', mark: '?', words: 'unknown' };
+const BASIS_LEG = 'basis';
+/** The served leg state as a mark and its spoken words. The split-record leg never reads pass or fail, whatever is served,
+ *  and only that leg can read "no split on record". */
+export function attLegMark(leg: AttLeg): { state: string; mark: string; words: string } {
+  const m = attStr(leg.state) && Object.hasOwn(LEG_MARK, leg.state) ? LEG_MARK[leg.state] : undefined;
+  return m && (leg.key === BASIS_LEG) === (m === LEG_MARK.none_found) ? m : LEG_UNKNOWN;
+}
+
+/** A stored link is opened only when it is a web address. */
+export const attWebUrl = (url: unknown): string | null => (attStr(url) && /^https?:\/\//.test(url) ? url : null);
+
 /* ── the card chart ───────────────────────────────────────────────────────── */
 
 const MEAN_WORD = 'Mean target';
 const MID_WORD = 'Midpoint';
 
 /** The only two lines on the chart (HC13): the served mean target and the served midpoint. None unless the
- *  basis is checked or only its split record is unverified, and none without math. */
+ *  basis is held out for neither a split nor its price scale, and none without math. */
 export function attChartLines(row: Pick<AttRow, 'target' | 'math' | 'basis'>): CmLine[] {
   if ((row.basis.state !== 'ok' && row.basis.state !== 'unverified') || !attFin(row.math.ratio)) return [];
   const out: CmLine[] = [];

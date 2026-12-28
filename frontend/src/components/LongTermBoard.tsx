@@ -49,6 +49,7 @@ import { TickerLink } from './TickerLink';
 import { useBounceRoom } from '../hooks/useBounceRoom';
 import { GrowthChip } from './GrowthChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { useLtToday } from '../hooks/useLtToday';
@@ -268,6 +269,7 @@ export default function LongTermBoard() {
       <>
         <GrowthChip symbol={sym} />
         {' '}<ShortInterestChip symbol={sym} />
+        <AnalystTargetChip symbol={sym} compact lead />
         {' '}<ExplosiveChip read={r?.explosive} study={room.payload?.explosive_study} />
         {' '}<EnterableChip read={r?.enterable} />
       </>

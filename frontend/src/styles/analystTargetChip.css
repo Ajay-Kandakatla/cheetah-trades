@@ -2,6 +2,8 @@
  * an ellipsis. Two tones, the same slate and amber as .cm-badge-muted / .cm-badge-warn; no good tone exists.
  * The .cm-badge pair out-ranks that class's own nowrap whatever order the sheets load in. */
 .at-chip, .cm-badge.at-chip { white-space: normal; overflow-wrap: normal; }
+/* The same for the three board classes that are nowrap in styles.css (2026-12-27, follow-up spec §3.2). */
+.hs-badge.at-chip, .bd-gchip.at-chip, .sb-chip.at-chip { white-space: normal; }
 .at-chip--muted { color: #8595ad; }
 .at-chip--warn { color: #f59e0b; }
 .at-chip--cell { display: block; max-width: 11rem; margin-top: 2px; }

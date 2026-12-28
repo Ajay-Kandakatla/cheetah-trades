@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { attRow } from '../lib/analystTargetsTab';
+import { attRow, type AttRiskLegend } from '../lib/analystTargetsTab';
 import { AnalystTargetCard } from './AnalystTargetCard';
 
 vi.mock('./AnalystTargetChart', () => ({ AnalystTargetChart: ({ row }: any) => <div data-testid={`chart-${row.symbol}`} /> }));
@@ -31,7 +31,10 @@ const ROW = {
   basis: { state: 'unverified', reason: 'record_read_before_copy', split: null, record_read_day: '2026-12-20',
     text: 'split unverified: the split record was read before our target copy' },
   context: { market_cap: 2.1e9, market_cap_as_of: '2026-08-30', avg_dollar_vol: 3.4e8, liquidity_as_of: '2026-12-24',
-    shares_yoy_pct: 61.2, shares_yoy_reason: null, shares_yoy_period: 'Q3 2026', shares_filed: '2026-11-12' },
+    shares_yoy_pct: 61.2, shares_yoy_reason: null, shares_yoy_period: 'Q3 2026', shares_filed: '2026-11-12',
+    adr_pct: 9.24, adr_as_of: '2026-12-20', adr_why: null, adr_bars_pct: 8.47, adr_bars_day: '2026-12-24' },
+  risk: { line: 'On record: 2 target cuts. Unknown: cash flow (served).', facts: [
+    { key: 'target_cuts', state: 'on_record', text: '2 single-firm cuts (served)', as_of: '2026-12-03' }] },
   flags: [
     { key: 'split_unverified', tone: 'warn', text: 'split unverified', title: 'Record read 2026-12-20.' },
     { key: 'target_cuts', tone: 'warn', text: '2 cuts / 1 raise in the 90 days before the copy', title: 'cuts title' },
@@ -43,8 +46,9 @@ const ROW = {
   },
   chip: { text: '🔭 Bullish · PT $16.68 · 69.3% below', title: 'chip title' },
 };
-const mount = (r: unknown = ROW, bandLabel?: string) =>
-  render(<MemoryRouter><AnalystTargetCard row={attRow(r)!} bandLabel={bandLabel} /></MemoryRouter>);
+const LEGEND: AttRiskLegend = { note: 'Dated facts, not a verdict (served).', facts: [{ key: 'target_cuts', label: 'Target cuts', source: 'Yahoo actions (served)', read: 'the action list (served)' }] };
+const mount = (r: unknown = ROW, bandLabel?: string, overlapView = false) =>
+  render(<MemoryRouter><AnalystTargetCard row={attRow(r)!} bandLabel={bandLabel} legend={LEGEND} overlapView={overlapView} /></MemoryRouter>);
 
 describe('AnalystTargetCard', () => {
   it('every served value reaches the DOM', () => {
@@ -58,7 +62,7 @@ describe('AnalystTargetCard', () => {
       '6 buy', '2 hold', 'was 7.4/10 in 2026-11', 'Finnhub counts', 'read 2026-12-24T22:00:00Z', '26 days old',
       '2 cuts · 1 raise', '5 actions on file', 'net -1', '1 upgrades', '0 downgrades', 'last change 10-05',
       'record_read_before_copy', 'split record read 2026-12-20', '$2.1B (08-30)', '$340M (12-24)', '+61.2%', 'Q3 2026',
-      'Filed 2026-11-12', 'chip title', 'cuts title']) expect(html, s).toContain(s);
+      'Filed 2026-11-12', 'chip title', 'cuts title', '9.24% (2026-12-20) · our bars 8.47% (2026-12-24)', '2 single-firm cuts (served)']) expect(html, s).toContain(s);
   });
 
   it('rating and target are separate labelled lines', () => {
@@ -118,10 +122,24 @@ describe('AnalystTargetCard', () => {
     expect(getByTestId('att-copy-BARE').textContent).toContain('date unknown');
     expect(getByTestId('att-action-BARE').textContent).toContain('no dated action on file');
     expect(getByTestId('att-revisions-BARE').textContent).toContain('—');
-    expect(getByTestId('att-basis-BARE').textContent).toContain('split check unknown');
+    expect(getByTestId('att-basis-BARE').textContent).toContain('split record unknown') /* §3.6 */;
     for (const k of ['cap', 'vol', 'shares']) expect(getByTestId(`att-${k}-BARE`).textContent).toContain('not on file');
+    expect(getByTestId('att-adr-BARE').querySelector('dd')!.textContent).toBe('unknown · our bars unknown');
+    expect(getByTestId('att-risk-BARE').querySelector('summary')!.textContent).toBe('Business-risk facts on record: unknown');
     expect(container.innerHTML).not.toMatch(/NaN|undefined|null/);
     for (const dd of Array.from(container.querySelectorAll('dd'))) expect(dd.textContent).not.toMatch(/\d/);
+  });
+
+  it('a change that may be a split is no cut: its own words, its own count, no percentage (V1)', () => {
+    const across = { day: '2026-09-09', firm: 'TD Cowen', action: 'main', from_grade: null, to_grade: null, prior: 175, new: 90, dir: 'across_split', pct: null,
+      split: '2-for-1 split on 2026-09-03' };
+    const { getByTestId, getByLabelText } = mount({ ...ROW, actions: { ...ROW.actions, cuts: 1, raises: 0, across_split: 2, rows: [ROW.actions.rows[0], across] } });
+    expect(getByTestId('att-revisions-ONDS').textContent).toContain('1 cut · 0 raises · 2 changes not counted, may be the split');
+    const li = getByLabelText('Dated analyst actions').querySelectorAll('li');
+    expect(li[1].textContent).toContain('target $175.00 → $90.00, may be the 2-for-1 split on 2026-09-03');
+    expect(li[1].textContent).not.toMatch(/cut|raised|%/);
+    expect(li[0].textContent).toContain('target cut $24.00 → $18.00');
+    expect(li[0].textContent, 'NEG: a real cut names no split').not.toContain('split');
   });
 
   it('NEG: a failed action read never reads as none on file, and prints no counts', () => {
@@ -183,29 +201,46 @@ describe('the Bonde sales check', () => {
   });
 });
 
-describe('the FUD line', () => {
-  const FUD = { state: 'named', run_id: '2026-12-21', date: '2026-12-21', claims: [{ title: 'Claim T', label: 'MIXED', direction: 'hit', mechanism: 'Mech' }],
-    claims_more: 0, older_reports: 0, text: 'named in FUD report 2026-12-21: "Claim T" (hit)' };
+/* Follow-up spec §3.5 / §4: the facts and the news claims are two blocks with their own titles. */
+describe('the facts and the news claims', () => {
+  const FUD = { state: 'named', run_id: '2026-12-21', date: '2026-12-21', written: '2026-12-21 21:42 ET', claims: [
+    { title: 'Claim T', direction: 'hit', mechanism: 'Mech', label_text: 'label: mixed', verdict_text: 'confirmed by the report', standing: 'confirmed', links: [], links_more: 0, links_text: 'no link stored' }],
+  claims_more: 0, older_reports: 0, confirmed: 1, text: 'named in the news report of 2026-12-21: Claim T' };
 
-  it('the last line, the served words, one link to that report, muted', () => {
-    const { getByTestId, container } = mount({ ...ROW, fud: FUD });
-    const el = getByTestId('att-fud-ONDS');
-    expect(el.textContent).toBe(`FUD reports (yours only)${FUD.text}`);
-    expect(el.querySelector('a')!.getAttribute('href')).toBe('/chart-maps?tab=news&view=fud&run=2026-12-21');
-    expect(el.querySelector('[data-fud]')!.className).toContain('att-muted');
-    expect(el.querySelector('[data-fud]')!.getAttribute('title')).toBe('Claim T · MIXED · hit · Mech');
-    const lines = container.querySelectorAll('.att-line');
-    expect(lines[lines.length - 1]).toBe(el);
+  it('two separate elements, each with its title; the news one after the facts', () => {
+    const { getByTestId } = mount({ ...ROW, fud: FUD });
+    const risk = getByTestId('att-risk-ONDS'); const news = getByTestId('att-fud-ONDS');
+    expect(risk.textContent).toContain('Business-risk facts on record: On record: 2 target cuts. Unknown: cash flow (served).');
+    expect(news.textContent).toContain('News claims on file (yours only)');
+    expect(risk.contains(news) || news.contains(risk)).toBe(false);
+    expect(risk.compareDocumentPosition(news) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(risk.textContent).not.toContain('Claim T');
+    expect(news.textContent).not.toContain('single-firm cuts');
+    expect(news.textContent).not.toMatch(/fud/i);
   });
 
-  it('not named and unread print the served words with no link; NEG: without the key there is no FUD text at all', () => {
-    const words = 'no stored FUD report names it — not proof of no negative news';
-    const a = mount({ ...ROW, fud: { state: 'not_named', run_id: null, claims: [], text: words } });
-    expect(a.getByTestId('att-fud-ONDS').textContent).toContain(words);
-    expect(a.getByTestId('att-fud-ONDS').querySelector('a')).toBeNull();
+  it('the facts are folded on the list and open on the overlap view, which also prints the limits', () => {
+    const a = mount();
+    expect(a.container.querySelector('details')!.open).toBe(false);
+    expect(a.queryByTestId('att-legs-ONDS')).toBeNull();
     cleanup();
+    const b = mount({ ...ROW, overlap: { group: 'met', legs: [{ key: 'cap', label: 'Market cap', state: 'pass', text: '$564.6M (served)', source: 'Yahoo', as_of: '2026-11-09' }] } }, undefined, true);
+    expect(b.container.querySelector('details')!.open).toBe(true);
+    expect(b.getByTestId('att-legs-ONDS').textContent).toContain('$564.6M (served)');
+  });
+
+  it('NEG: without the key there is no news block and no such word at all', () => {
     const b = mount();
     expect(b.queryByTestId('att-fud-ONDS')).toBeNull();
-    expect(b.container.innerHTML).not.toMatch(/fud/i);
+    expect(b.container.innerHTML).not.toMatch(/fud|news/i);
+  });
+
+  it('a name without a target copy still draws: price, target, math and basis are null (§3.4)', () => {
+    const { container, getByTestId } = mount({ symbol: 'RXRX', section: null, band: null, price: null, target: null, math: null, basis: null,
+      overlap: { group: 'unknown', legs: [{ key: 'target', label: 'Price against target', state: 'unknown', value: null, text: 'no target copy on file', source: null, as_of: null, why: null }],
+        action: null, missing: ['target'] } }, undefined, true);
+    expect(getByTestId('att-legs-RXRX').textContent).toContain('no target copy on file');
+    expect(getByTestId('att-legs-RXRX').textContent).toContain('Missing: target');
+    expect(container.innerHTML).not.toMatch(/NaN|undefined|null|✓/);
   });
 });

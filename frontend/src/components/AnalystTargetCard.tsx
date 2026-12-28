@@ -3,19 +3,22 @@
  * Every value and sentence is served; this file lays them out and computes nothing. The analyst RATING and the numeric
  * TARGET sit in separate labelled lines. So do the three dates: "Our copy" is when we read the target, "Consensus date" is
  * what the provider gives (nothing), "Latest single-firm action" is when ONE firm last acted; they are never merged.
- * The Bonde sales check mark and the Sales Confidence score are the server's; nothing is decided here. A stored FUD report is
- * a dated status and a link, always muted. Unknown values say so. Research / watch only: no alert, no lane, no order, and
- * no control on the card but the ticker link (and, for its readers, the FUD report link). */
+ * The Bonde sales check mark and the Sales Confidence score are the server's; nothing is decided here. The business-risk
+ * facts and the news claims are two separate blocks (components/AnalystTargetRisk), always muted; the news block is drawn
+ * only for the reports' own readers. In the overlap view the card also prints every limit (components/AnalystTargetOverlap).
+ * Unknown values say so. Research / watch only: no alert, no lane, no order, and no control on the card but the ticker link,
+ * the fold of the facts and, for its readers, the links of the news reports. */
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { compactUsd, dilutionCell, signedPct } from '../lib/boardMetrics';
 import {
-  AT_ACTIONS_SHOWN, attActionText, attCopyText, attDay, attFin, attFirm, attFudHref, attGrades, attInt, attPriceParts,
+  AT_ACTIONS_SHOWN, attActionText, attAdrText, attCopyText, attDay, attFin, attFirm, attGrades, attInt, attPriceParts,
   attRatingCounts, attRatio, attRevisionText, attSalesMark, attSalesState, attScore, attSplit, attStr, attTargetMove, attUsd,
-  type AttActions, type AttBasis, type AttContext, type AttFlag, type AttFud, type AttRating, type AttRow, type AttSales,
-  type AttTarget,
+  type AttActions, type AttBasis, type AttContext, type AttFlag, type AttRating, type AttRiskLegend, type AttRow,
+  type AttSales, type AttTarget,
 } from '../lib/analystTargetsTab';
 import { AnalystTargetChart } from './AnalystTargetChart';
+import { AttLegs } from './AnalystTargetOverlap';
+import { AttNews, AttRiskFacts } from './AnalystTargetRisk';
 import { TickerLink } from './TickerLink';
 
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter(attStr).join(' · ');
@@ -120,18 +123,6 @@ export function AttSalesQuarter({ sales }: { sales: AttSales }) {
   );
 }
 
-/** What the stored FUD reports say about this name, in the served words: a link when a report names it. Never a verdict. */
-export function AttFudLine({ fud }: { fud: AttFud }) {
-  const text = attStr(fud.text) ? fud.text : 'FUD report status unknown';
-  const claims = Array.isArray(fud.claims) ? fud.claims : [];
-  const title = claims.map((c) => join(c?.title, c?.label, c?.direction, c?.mechanism)).filter(attStr).join('\n') || undefined;
-  return (
-    <span className="att-muted att-fud" data-fud={fud.state ?? 'unknown'} title={title}>
-      {attStr(fud.run_id) ? <Link to={attFudHref(fud.run_id)}>{text}</Link> : text}
-    </span>
-  );
-}
-
 /** Up to three dated broker actions, newest first, as served. */
 export function AttActionList({ actions }: { actions: AttActions }) {
   const rows = (Array.isArray(actions.rows) ? actions.rows : []).slice(0, AT_ACTIONS_SHOWN);
@@ -139,7 +130,7 @@ export function AttActionList({ actions }: { actions: AttActions }) {
   return (
     <ul className="att-actions" aria-label="Dated analyst actions">
       {rows.map((a, i) => {
-        const move = attTargetMove(a.dir, a.prior, a.new);
+        const move = attTargetMove(a.dir, a.prior, a.new, a.split);
         return (
           <li key={`${a.day ?? ''}-${a.firm ?? ''}-${i}`} data-change={a.dir ?? undefined}>
             {join(attDay(a.day) ?? 'no date', attFirm(a.firm), a.action, attGrades(a))}
@@ -178,7 +169,7 @@ export function AttRevisions({ actions }: { actions: AttActions }) {
 export function AttBasisText({ basis }: { basis: AttBasis }) {
   const title = join(basis.reason, attSplit(basis.split),
     attStr(basis.record_read_day) && `split record read ${basis.record_read_day}`) || undefined;
-  return <span title={title} data-basis={basis.state ?? 'unknown'}>{attStr(basis.text) ? basis.text : 'split check unknown'}</span>;
+  return <span title={title} data-basis={basis.state ?? 'unknown'}>{attStr(basis.text) ? basis.text : 'split record unknown'}</span>;
 }
 
 const dated = (day: unknown): string => { const d = attDay(day); return d ? ` (${d})` : ''; };
@@ -202,7 +193,9 @@ export const attPriceTitle = (r: AttRow): string | undefined => join(
   r.price.source, attStr(r.price.as_of) && `${r.price.as_of_kind ?? 'as of'} ${r.price.as_of}`) || undefined;
 export const attTargetTitle = targetTitle;
 
-export function AnalystTargetCard({ row, bandLabel }: { row: AttRow; bandLabel?: string | null }) {
+export function AnalystTargetCard({ row, bandLabel, legend, overlapView = false }: {
+  row: AttRow; bandLabel?: string | null; legend?: AttRiskLegend | null; overlapView?: boolean;
+}) {
   const id = (k: string) => `att-${k}-${row.symbol}`;
   const line = (k: string, label: string, body: ReactNode, title?: string) => (
     <div className="att-line" data-testid={id(k)} title={title}><dt>{label}</dt><dd>{body}</dd></div>
@@ -222,6 +215,7 @@ export function AnalystTargetCard({ row, bandLabel }: { row: AttRow; bandLabel?:
       </header>
       {bandLabel ? <p className="att-muted att-bandline">{bandLabel}</p> : null}
       <AttFlags flags={row.flags} />
+      {overlapView ? <div data-testid={id('legs')}><AttLegs overlap={row.overlap} /></div> : null}
       <dl className="att-lines">
         {line('rating', 'Analyst rating', <AttRatingText rating={row.rating} />)}
         {line('sales-score', 'Sales Confidence', attScore(row.sales.score))}
@@ -248,15 +242,17 @@ export function AnalystTargetCard({ row, bandLabel }: { row: AttRow; bandLabel?:
           </>
         ))}
         {line('revisions', 'Target changes', <AttRevisions actions={row.actions} />)}
-        {line('basis', 'Split check', <AttBasisText basis={row.basis} />)}
+        {line('basis', 'Split record', <AttBasisText basis={row.basis} />)}
       </dl>
       <AttActionList actions={row.actions} />
       <dl className="att-context">
         {line('cap', 'Market cap', attCapText(row.context), row.context.market_cap_as_of ?? undefined)}
         {line('vol', 'Avg $ volume', attVolText(row.context), row.context.liquidity_as_of ?? undefined)}
         {line('shares', 'Share count, 1 year', <AttShares context={row.context} />)}
-        {row.fud ? line('fud', 'FUD reports (yours only)', <AttFudLine fud={row.fud} />) : null}
+        {line('adr', 'ADR, 20 days:', attAdrText(row.context))}
       </dl>
+      <div data-testid={id('risk')}><AttRiskFacts risk={row.risk} legend={legend} open={overlapView} /></div>
+      {row.fud ? <div data-testid={id('fud')}><AttNews fud={row.fud} /></div> : null}
       <AnalystTargetChart row={row} />
     </article>
   );

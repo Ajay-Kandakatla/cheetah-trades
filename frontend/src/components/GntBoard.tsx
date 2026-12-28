@@ -45,6 +45,7 @@ import { TickerLink } from './TickerLink';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -304,6 +305,7 @@ export default function GntBoard({ trader: initial = 'gnt' }: { trader?: string 
                     <GrowthChip symbol={t.symbol} />
                     <PromoOriginChip symbol={t.symbol} />
                     <ShortInterestChip symbol={t.symbol} />
+                    <AnalystTargetChip symbol={t.symbol} compact />
                     <ExplosiveChip study={room.payload?.explosive_study}
                                    read={room.map.get(String(t.symbol).toUpperCase())?.explosive} />
                     <EnterableChip read={room.map.get(String(t.symbol).toUpperCase())?.enterable} />

@@ -23916,7 +23916,8 @@ const CONTRACTS = [
     // create a tab for me in chart maps like Gajjala" · "all the other tabs add the actual analyst rating" · "MAKE SURE they
     // have bonde sales check mark" · "Add a bonde score as a column". Spec analyst-targets rev 4 §4 WP-8, Appendix C / D. ONE
     // engine (backend sepa/analyst_targets.py); the FE prints served values. 🔴 outside GG, research only, nothing measured.
-    // AT_OWED = the second PR (Appendix A): a listed file that already mounts the chip FAILS, so the list empties itself.
+    // The follow-up (Dot's review, 2026-12-27; spec analyst-targets-2 §3.2-§3.6) mounted the 16 owed boards, so AT_OWED is empty;
+    // one list and one page an answer; the 📏 High ADR overlap; dated company facts; no split basis ever reads as proven.
     checks: (src) => {
       const errs = [];
       const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
@@ -23952,8 +23953,14 @@ const CONTRACTS = [
       const reader = quiet('../backend/analyst_targets/read.py');
       const engine = quiet('../backend/sepa/analyst_targets.py');
       if (!/BV\._bonde_pillar\(/.test(sales)) errs.push('analyst_targets/sales.py must call buyable_verdict._bonde_pillar — no second pass rule');
-      for (const [f, s] of [['sales', sales], ['fud', fud], ['read', reader], ['tab', be]]) {
+      const over = quiet('../backend/analyst_targets/overlap.py');
+      const BE = [['sales', sales], ['fud', fud], ['read', reader], ['tab', be], ['api', api], ['overlap', over],
+        ['risk', quiet('../backend/analyst_targets/risk.py')], ['words', quiet('../backend/analyst_targets/words.py')]];
+      for (const [f, s] of BE) {
         if (/BONDE_PASS_TIERS/.test(s)) errs.push(`analyst_targets/${f}.py must not decide a pass by tier (BONDE_PASS_TIERS)`);
+        const c = s.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+        if (/\.(?:insert|update|replace|delete)_(?:one|many)\(|\.(?:bulk_write|create_index|find_one_and_\w+)\(|\bopen\(|\.write_(?:text|bytes)\(/.test(c)) errs.push(`analyst_targets/${f}.py must write nothing: no store, index or file`);
+        if (/\b(?:requests|httpx|urllib|yfinance|curl_cffi|pymongo)\b/.test(c) || (f !== 'tab' && /market_snapshot|bulk_live_prices/.test(c))) errs.push(`analyst_targets/${f}.py must fetch nothing: the one outbound call is tab.py's price snapshot`);
       }
       if (tabRoute && !/fud_reader\s*=\s*_news_fud_reader\(/.test(tabRoute)) errs.push('the analyst-targets tab route must set fud_reader=_news_fud_reader(email)');
       if (/sales|fud/i.test(mapRoute)) errs.push('the analyst-targets/map route must carry neither sales nor fud');
@@ -23986,12 +23993,8 @@ const CONTRACTS = [
         gajjala_watch: 'the chart alone, his words "Not the SEPA" (spec §7 #14)',
         analyst_targets: 'the tab itself prints the whole block',
       };
-      /* The second PR. Delete a file here when it mounts the chip. */
-      const AT_OWED = ['src/components/SessionBoard.tsx', 'src/components/EmaFramesBoard.tsx', 'src/components/HoldingsBoard.tsx',
-        'src/components/BondeBoard.tsx', 'src/components/SupportLevels.tsx', 'src/components/SignalLabBoard.tsx', 'src/components/PotusBoard.tsx',
-        'src/components/OvernightGappers.tsx', 'src/components/LongTermBoard.tsx', 'src/components/HottestSectors.tsx',
-        'src/components/HotPullbackBoard.tsx', 'src/components/GntBoard.tsx', 'src/components/OversoldTab.tsx', 'src/components/HighAdrTab.tsx',
-        'src/components/FilingsTab.tsx', 'src/pages/Catalysts.tsx'];
+      /* Empty: the 16 boards of the second PR mount the chip. A new board that cannot yet goes here; delete it when it does. */
+      const AT_OWED = [];
       const board = /export function isBoardTab\(t: CmTab\): boolean \{([\s\S]*?)\n\}/.exec(cm);
       const nonBoard = new Set([...code(board ? board[1] : '').matchAll(/t !== '([a-z0-9_]+)'/g)].map((m) => m[1]));
       if (nonBoard.size === 0) errs.push('isBoardTab lists no non-board tab — the 🔭 coverage check has nothing to read');
@@ -24005,13 +24008,21 @@ const CONTRACTS = [
       for (const f of ['src/components/HighBetaBoardNote.tsx', 'src/components/GgAllTable.tsx', 'src/pages/DualMomentum.tsx']) {
         if (!MOUNT.test(code(quiet(f)))) errs.push(`${f} must mount <AnalystTargetChip> (spec §3.9)`);
       }
+      /* These three heads print the chip themselves, so their tile must skip its own copy, or it shows twice. */
+      for (const [f, name] of [['src/components/SupportLevels.tsx', 'SUPPORT_OUTER_CHIPS'], ['src/components/PotusBoard.tsx', 'POTUS_OUTER_CHIPS'], ['src/components/EmaFramesBoard.tsx', 'EMA_OUTER_CHIPS']]) {
+        const l = new RegExp(`export const ${name}: ReadonlyArray<OuterChip> = \\[([^\\]]*)\\];`).exec(quiet(f));
+        if (!l || !l[1].includes("'analyst'")) errs.push(`${f}: ${name} must list 'analyst' — its head prints the 🔭 chip`);
+      }
+      if (!MOUNT.test(code(quiet('src/components/AnalystTargetRowChip.tsx')))) errs.push('AnalystTargetRowChip must draw <AnalystTargetChip> — no second chip');
       // 6. the new FE files: served values only, reads only, the words
       const FILES = ['src/components/AnalystTargetsTab.tsx', 'src/components/AnalystTargetCard.tsx', 'src/components/AnalystTargetChart.tsx',
-        'src/components/AnalystTargetChip.tsx', 'src/lib/analystTargetsTab.ts', 'src/lib/analystTargets.ts', 'src/hooks/useAnalystTargets.ts'];
+        'src/components/AnalystTargetChip.tsx', 'src/components/AnalystTargetRisk.tsx', 'src/components/AnalystTargetOverlap.tsx',
+        'src/components/AnalystTargetRowChip.tsx', 'src/lib/analystTargetsTab.ts', 'src/lib/analystTargets.ts', 'src/hooks/useAnalystTargets.ts'];
       const NUM = '(?:mean|median|price|ratio|discount|discount_pct|upside_pct|midpoint)';
       const MATH = [new RegExp(`\\b${NUM}\\)?!?\\s*(?:\\*\\*?|\\/|\\+|-)=?\\s*[\\w(]`), new RegExp(`[\\w)\\]]\\s+(?:\\*|\\/|\\+|-)\\s+(?:\\w+[?!]?\\.)*${NUM}\\b`)];
       const FIGURES = /24\.98|22\.96|38\.81|46\.92|16\.71/;
       const WORDS = /intrinsic|fair value|undervalued|\bcheap|bargain|\bA\+|bounce|will reach|\blikely\b|hit rate|track record|confirmed split|consensus action|(current|fresh) (analyst )?(target|section)/i;
+      const CHECKED = /split (basis )?check|checked (split|name)|basis checked/i;
       const all = FILES.map((f) => [f, quiet(f)]);
       for (const [f, raw] of all) {
         const c = code(raw).replace(/`[^`]*`|'[^'\n]*'|"[^"\n]*"/g, (q) => (q[0] === '`' ? (q.match(/\$\{[^}]*\}/g) || []).join(' ; ') : "''"));
@@ -24024,33 +24035,67 @@ const CONTRACTS = [
         const w = WORDS.exec(raw);
         if (w) errs.push(`${f} says "${w[0]}"`);
         if (/Bonde score/i.test(raw)) errs.push(`${f} calls the score Bonde's — it is "Sales Confidence"`);
+        if (/\b15(?:\.0+)?\b|\b2_?000_?000_?000\b|\b2e9\b|(?<![\d.])0?\.50?\b/.test(c)) errs.push(`${f} types a limit of the overlap (15 / 2B / 0.5) — the limits and their defaults are served`);
+        if (/'(?:both_dates|action_old|copy_old)'|section:\s*'|section\s*[!=]==?\s*'/.test(code(raw))) errs.push(`${f} types a section key — the lists are served`);
       }
-      for (const [f, raw] of [...all, ['sepa/analyst_targets.py', engine], ['analyst_targets/read.py', reader], ['analyst_targets/sales.py', sales], ['analyst_targets/fud.py', fud], ['analyst_targets/tab.py', be]]) {
+      for (const [f, raw] of [...all, ['sepa/analyst_targets.py', engine], ...BE.map(([f, s]) => [`analyst_targets/${f}.py`, s])]) {
         if (FIGURES.test(raw)) errs.push(`${f} carries a figure of the outside comparison — it never appears in the app`);
+        const w = WORDS.exec(raw) || CHECKED.exec(raw);
+        if (w) errs.push(`${f} says "${w[0]}"`);
       }
       if (!src.includes('No house chips on this tab') || !src.includes('Display only: no alert, no lane, no order.')) errs.push('AnalystTargetsTab.tsx must state: no house chips; display only');
       for (const w of ['Sales Confidence', 'Bonde sales check']) if (!src.includes(w)) errs.push(`AnalystTargetsTab.tsx must label "${w}"`);
       if (!/p\.sales_views\.map\(/.test(src)) errs.push('the sales filter must be drawn from the served sales_views');
       for (const [f, raw] of all) if (/sales:\s*'(?:pass|fail|pending|stale|unknown|all)'|\[\s*'(?:pass|fail|pending)'\s*,/.test(code(raw))) errs.push(`${f} types a sales view — the views and the default are served`);
-      if (!/AT_FOLDED_AT_START[^\n]*= new Set\(\['action_old', 'copy_old', 'split_unverified'\]\);/.test(lib)) errs.push("the two older sections and 'split_unverified' must start folded (AT_FOLDED_AT_START)");
+      /* One list, one page: the chips are the served `sections`, the rows are drawn as served, nothing is cut or folded here. */
+      if (!/p\.sections\.map\(/.test(src) || !/p\.views\.map\(/.test(src)) errs.push('the list chips and the view chips must be drawn from the served sections and views');
+      if (!/rows=\{p\.rows\}/.test(src) || /p\.rows\s*\.\s*(?:filter|slice|sort)\(/.test(code(src))) errs.push('the rows must be drawn exactly as served: no filter, slice or sort of p.rows');
+      if (!/<Pager page=\{p\.page\} busy=\{busy\}/.test(src)) errs.push('the pager must read the served page and be off while a read is pending');
+      if (/AT_FOLDED_AT_START|AT_CARD_PAGE/.test(lib + src)) errs.push('the folds and "Show 24 more" are gone: the server pages the list');
+      const rowsPerPage = /^PAGE_ROWS = (\d+)/m.exec(be);
+      if (!rowsPerPage) errs.push('analyst_targets/tab.py must declare PAGE_ROWS — the byte test holds it');
+      if (/ROWS_MAX|rows_max|"truncated"/.test(be)) errs.push('analyst_targets/tab.py must cut no list: every name is on some page');
+      /* The overlap: his five limits are constants of overlap.py, and the split leg can never pass. */
+      const lim = {
+        score: /^SCORE_EXACT = (\d+)/m.exec(over)?.[1], adr: /^ADR_MOMENTUM_MIN = ([\d.]+)/m.exec(quiet('../backend/sepa/adr.py'))?.[1],
+        rest: /^PRICE_MAX, CAP_MAX, RATIO_MAX = ([\d.]+), ([\d_]+), ([\d.]+)/m.exec(over),
+      };
+      if (!/^ADR_MIN_PCT = adr\.ADR_MOMENTUM_MIN/m.test(over)) errs.push('overlap.ADR_MIN_PCT must be adr.ADR_MOMENTUM_MIN by name');
+      if (!lim.score || !lim.adr || !lim.rest) errs.push('overlap.py must declare SCORE_EXACT and PRICE_MAX, CAP_MAX, RATIO_MAX');
+      const limits = lim.score && lim.adr && lim.rest ? [`exactly ${lim.score}`, `ADR ${Number(lim.adr)}% or more`, `price under $${Number(lim.rest[1])}`,
+        `market cap under $${Number(lim.rest[2].replace(/_/g, '')) / 1e9}B`, `price at most ${Number(lim.rest[3]) * 100}% of the mean target`] : [];
+      const leg = /\ndef _basis_leg\([\s\S]*?(?=\n\n\ndef )/.exec(over)?.[0] || '';
+      if (!leg || /\b(?:PASS|FAIL|_judged)\b|"(?:pass|fail)"/.test(leg)) errs.push('overlap._basis_leg must only ever say NONE_FOUND or UNKNOWN — no split basis is proven');
+      if (!/\(MET, "Limits met, split basis not proven"/.test(over)) errs.push('the met list must be headed "Limits met, split basis not proven"');
       // 7. the ✨ and the doc
       const entry = /\{\s*id: 'analyst-targets-tab-2026-12-27',[\s\S]*?\n {2}\},/.exec(quiet('src/lib/newFeatures.ts'))?.[0] || '';
-      if (!entry) errs.push('newFeatures.ts must carry the analyst-targets-tab-2026-12-27 ✨');
+      const second = /\{\s*id: 'analyst-targets-boards-overlap-2026-12-27',[\s\S]*?\n {2}\},/.exec(quiet('src/lib/newFeatures.ts'))?.[0] || '';
+      if (!entry || !second) errs.push('newFeatures.ts must carry the analyst-targets-tab-2026-12-27 and the analyst-targets-boards-overlap-2026-12-27 ✨');
       else {
         for (const w of ["route: '/chart-maps?tab=analyst_targets'", "addedAt: '2026-12-27'", 'MAKE SURE they have bonde sales check mark', 'Add a bonde score as a column',
-          'nothing here is measured', `${AT_OWED.length} more boards owed`, '👀 Watch List', '📈 Antonacci']) if (!entry.includes(w)) errs.push(`the 🔭 ✨ must say: ${w}`);
-        const w = WORDS.exec(entry);
-        if (w || FIGURES.test(entry) || /\bfud\b/i.test(entry)) errs.push(`the 🔭 ✨ carries a word or figure it must not${w ? ` ("${w[0]}")` : ''}`);
+          'nothing here is measured', "no name's split basis is proven"]) if (!entry.includes(w)) errs.push(`the 🔭 ✨ must say: ${w}`);
+        for (const w of ["route: '/chart-maps?tab=analyst_targets'", 'nothing here is measured', "no name's split basis is proven", 'never a pass',
+          'not on 👀 Watch List or 📈 Antonacci yet', `${rowsPerPage?.[1]} names a page`, ...limits]) if (!second.includes(w)) errs.push(`the 🔭 part-two ✨ must say: ${w}`);
+        for (const e of [entry, second]) {
+          const w = WORDS.exec(e) || CHECKED.exec(e);
+          if (w || FIGURES.test(e) || /\bfud\b|news claim/i.test(e)) errs.push(`a 🔭 ✨ carries a word or figure it must not${w ? ` ("${w[0]}")` : ''}`);
+        }
       }
       const doc = quiet('../docs/chart_maps/analyst_targets_tab_2026_12_27.md');
-      for (const w of ['Research only', 'What the dates mean', 'What is unknown', 'Owed: the second PR', 'not a news check']) if (!doc.includes(w)) errs.push(`docs/chart_maps/analyst_targets_tab_2026_12_27.md must say: ${w}`);
+      for (const w of ['Research only', 'What the dates mean', 'What is unknown', 'What is still missing', 'not a news check',
+        'not proven', 'Company facts and news claims', 'chartOnly', 'analyst_chip_watchlist_antonacci_patch_2026_12_27.md', ...limits]) if (!doc.includes(w)) errs.push(`docs/chart_maps/analyst_targets_tab_2026_12_27.md must say: ${w}`);
       if (FIGURES.test(doc)) errs.push('the 🔭 doc must not carry the outside comparison');
-      for (const f of AT_OWED) if (!doc.includes(f.replace(/^.*\/(\w+)\.tsx$/, '$1'))) errs.push(`the 🔭 doc must list the owed board ${f}`);
+      const said = CHECKED.exec(doc);
+      if (said) errs.push(`the 🔭 doc says "${said[0]}" — no split basis is proven`);
       // 8. the tests and the served fixtures exist
       for (const f of ['../backend/tests/test_analyst_targets_math_2026_12_27.py', '../backend/tests/test_analyst_targets_sales_2026_12_27.py',
         '../backend/tests/test_analyst_targets_fud_2026_12_27.py', '../backend/tests/test_analyst_targets_tab_2026_12_27.py',
         '../backend/tests/test_analyst_targets_readonly_2026_12_27.py', '../backend/tests/fixtures/analyst_targets_served_2026_12_27.json',
+        '../backend/tests/test_analyst_targets_overlap_2026_12_27.py', '../backend/tests/test_analyst_targets_risk_2026_12_27.py',
+        '../backend/tests/test_analyst_targets_paging_2026_12_27.py', '../docs/chart_maps/analyst_chip_watchlist_antonacci_patch_2026_12_27.md',
         '../backend/tests/fixtures/analyst_targets_map_2026_12_27.json', 'src/components/AnalystTargetsTab.test.tsx',
+        'src/components/AnalystTargetRisk.test.tsx', 'src/components/AnalystTargetOverlap.test.tsx', 'src/components/AnalystTargetRowChip.test.tsx',
+        'src/components/analystChip.boardsC.test.tsx',
         'src/components/AnalystTargetsTab.fixture.test.tsx', 'src/components/AnalystTargetCard.test.tsx', 'src/components/AnalystTargetChart.test.tsx',
         'src/components/AnalystTargetChip.test.tsx', 'src/components/analystChip.boardsA.test.tsx', 'src/components/analystChip.boardsB.test.tsx',
         'src/lib/analystTargets.test.ts', 'src/lib/analystTargetsTab.test.ts', 'src/hooks/useAnalystTargets.test.ts',

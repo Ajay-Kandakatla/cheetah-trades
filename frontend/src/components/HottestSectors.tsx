@@ -26,6 +26,7 @@ import { TickerLink, openTickerWithModifier } from './TickerLink';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
+import { AnalystTargetChip } from './AnalystTargetChip';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { BandStructureChip } from './BandStructureChip';
@@ -1049,6 +1050,7 @@ function NameRow({ r, read, study, bandStudy, d1 }: {
             list as they come through"). Renders nothing for the common case. */}
         <PromoOriginChip symbol={r.symbol} className="hs-badge" />
         <ShortInterestChip symbol={r.symbol} className="hs-badge" />
+        <AnalystTargetChip symbol={r.symbol} className="hs-badge at-chip--cell" compact />
         <ExplosiveChip read={read?.explosive} study={study} className="hs-badge" />
         <EnterableChip read={read?.enterable} className="hs-badge" />
         {/* 🪜 Ajay 2026-09-16 "in all chartmaps tabs" — the row's own served
