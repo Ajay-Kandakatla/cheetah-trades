@@ -1,0 +1,5081 @@
+{
+ "default": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": "2026-12-26T12:00:00-05:00",
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 6,
+   "names": 5,
+   "groups": 3,
+   "archived": 1,
+   "not_on_file": 1,
+   "line": "6 pins · 5 names · 3 groups · 1 archived · 1 without price bars in our stores"
+  },
+  "groups": [
+   {
+    "key": "c_top",
+    "label": "Dec 26 cohort",
+    "kind": "cohort",
+    "note": null,
+    "active": 3,
+    "archived": 0,
+    "now": {
+     "met": 2,
+     "unknown": 0,
+     "fail": 1,
+     "weak_base": 1
+    },
+    "line": "3 pins · 2 meet the cohort rules now · 0 cannot tell · 1 not qualified · 1 on a weak revenue base"
+   },
+   {
+    "key": "beta",
+    "label": "Beta theme",
+    "kind": "theme",
+    "note": null,
+    "active": 3,
+    "archived": 1,
+    "now": {
+     "met": 1,
+     "unknown": 1,
+     "fail": 1,
+     "weak_base": 0
+    },
+    "line": "3 pins · 1 meets the cohort rules now · 1 cannot tell · 1 not qualified"
+   },
+   {
+    "key": "empty",
+    "label": "Nothing here",
+    "kind": "theme",
+    "note": null,
+    "active": 0,
+    "archived": 0,
+    "now": {
+     "met": 0,
+     "unknown": 0,
+     "fail": 0,
+     "weak_base": 0
+    },
+    "line": "no active pin"
+   }
+  ],
+  "params": {
+   "group": "c_top",
+   "status": "active",
+   "symbol": null
+  },
+  "list": {
+   "group": "c_top",
+   "status": "active",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 3,
+    "pages": 1,
+    "from": 1,
+    "to": 3
+   },
+   "rows": [
+    {
+     "symbol": "ZZOK",
+     "name": "ZZOK Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      },
+      {
+       "key": "beta",
+       "label": "Beta theme"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [
+       {
+        "key": "discount_20",
+        "text": "20% or more under the stored analyst target that day"
+       }
+      ],
+      "origin_text": "From the scan of 2026-12-26 · 20% or more under the stored analyst target that day",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": {
+       "day": "2026-12-26",
+       "note": "newer look"
+      },
+      "review_text": "reviewed 2026-12-26"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZOK",
+      "name": "ZZOK Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "named",
+       "run_id": "r1",
+       "date": "2026-12-21",
+       "written": "1969-12-31 19:00 ET",
+       "claims": [
+        {
+         "title": "Export ban",
+         "direction": "hit",
+         "mechanism": null,
+         "label_text": "label: FUD",
+         "verdict_text": "the report gives no verdict",
+         "standing": "no_verdict",
+         "links": [
+          {
+           "host": "news.example",
+           "url": "https://news.example/x"
+          }
+         ],
+         "links_more": 0,
+         "links_text": "Links in the report for this claim; the report did not open every one."
+        }
+       ],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "named in the news report of 2026-12-21: \"Export ban\" (hit)"
+      }
+     }
+    },
+    {
+     "symbol": "ZZWEA",
+     "name": "ZZWEA Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [
+       {
+        "key": "discount_20",
+        "text": "20% or more under the stored analyst target that day"
+       },
+       {
+        "key": "weak_base",
+        "text": "weak revenue base that day"
+       }
+      ],
+      "origin_text": "From the scan of 2026-12-26 · 20% or more under the stored analyst target that day · weak revenue base that day",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now · weak revenue base",
+      "weak_base": true,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · no YoY figure: year-ago revenue was under $1,000,000",
+        "as_of": "2026-12-26",
+        "why": "This pass rests on a year-ago quarter with very little or negative revenue."
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZWEA",
+      "name": "ZZWEA Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +213014.8% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": null,
+        "comparable": false,
+        "why": "year-ago revenue was under $1,000,000",
+        "text": "no YoY figure: year-ago revenue was under $1,000,000"
+       },
+       "weak_base": true,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": "This pass rests on a year-ago quarter with very little or negative revenue."
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    },
+    {
+     "symbol": "ZZETF",
+     "name": "ZZETF Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [],
+      "origin_text": "From the scan of 2026-12-26",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "fail",
+      "text": "Not qualified now: an ETF",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "fail",
+        "text": "an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "not_judged",
+      "text": "Not judged: an ETF"
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZETF",
+      "name": "ZZETF Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    }
+   ]
+  },
+  "lookup": null,
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "ok",
+   "reports": 1,
+   "newest_run_id": "r1",
+   "newest_date": "2026-12-21",
+   "text": "Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ },
+ "other_group": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": "2026-12-26T12:00:00-05:00",
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 6,
+   "names": 5,
+   "groups": 3,
+   "archived": 1,
+   "not_on_file": 1,
+   "line": "6 pins · 5 names · 3 groups · 1 archived · 1 without price bars in our stores"
+  },
+  "groups": [
+   {
+    "key": "c_top",
+    "label": "Dec 26 cohort",
+    "kind": "cohort",
+    "note": null,
+    "active": 3,
+    "archived": 0,
+    "now": {
+     "met": 2,
+     "unknown": 0,
+     "fail": 1,
+     "weak_base": 1
+    },
+    "line": "3 pins · 2 meet the cohort rules now · 0 cannot tell · 1 not qualified · 1 on a weak revenue base"
+   },
+   {
+    "key": "beta",
+    "label": "Beta theme",
+    "kind": "theme",
+    "note": null,
+    "active": 3,
+    "archived": 1,
+    "now": {
+     "met": 1,
+     "unknown": 1,
+     "fail": 1,
+     "weak_base": 0
+    },
+    "line": "3 pins · 1 meets the cohort rules now · 1 cannot tell · 1 not qualified"
+   },
+   {
+    "key": "empty",
+    "label": "Nothing here",
+    "kind": "theme",
+    "note": null,
+    "active": 0,
+    "archived": 0,
+    "now": {
+     "met": 0,
+     "unknown": 0,
+     "fail": 0,
+     "weak_base": 0
+    },
+    "line": "no active pin"
+   }
+  ],
+  "params": {
+   "group": "beta",
+   "status": "active",
+   "symbol": "ZZOK"
+  },
+  "list": {
+   "group": "beta",
+   "status": "active",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 3,
+    "pages": 1,
+    "from": 1,
+    "to": 3
+   },
+   "rows": [
+    {
+     "symbol": "ZZOK",
+     "name": "ZZOK Holdings",
+     "group": "beta",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      },
+      {
+       "key": "beta",
+       "label": "Beta theme"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "Second home",
+      "asked": null,
+      "listing_note": null,
+      "flags": [],
+      "origin_text": null,
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": {
+       "day": "2026-12-26",
+       "note": "newer look"
+      },
+      "review_text": "reviewed 2026-12-26"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZOK",
+      "name": "ZZOK Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "named",
+       "run_id": "r1",
+       "date": "2026-12-21",
+       "written": "1969-12-31 19:00 ET",
+       "claims": [
+        {
+         "title": "Export ban",
+         "direction": "hit",
+         "mechanism": null,
+         "label_text": "label: FUD",
+         "verdict_text": "the report gives no verdict",
+         "standing": "no_verdict",
+         "links": [
+          {
+           "host": "news.example",
+           "url": "https://news.example/x"
+          }
+         ],
+         "links_more": 0,
+         "links_text": "Links in the report for this claim; the report did not open every one."
+        }
+       ],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "named in the news report of 2026-12-21: \"Export ban\" (hit)"
+      }
+     }
+    },
+    {
+     "symbol": "ZZHI",
+     "name": "ZZHI Holdings",
+     "group": "beta",
+     "groups": [
+      {
+       "key": "beta",
+       "label": "Beta theme"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [],
+      "origin_text": null,
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "fail",
+      "text": "Not qualified now: price",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "fail",
+        "text": "$20.00, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "fail",
+      "text": "Misses a known limit: price."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZHI",
+      "name": "ZZHI Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 20.0,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$20.00, close of 12-24"
+      },
+      "target": {
+       "mean": 90.0,
+       "median": 90.0,
+       "low": 45.0,
+       "high": 135.0,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2222,
+       "discount_pct": 77.8,
+       "discount_text": "77.8% below",
+       "upside_pct": 350.0,
+       "midpoint": 55.0
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $90.00 · 77.8% below",
+       "title": "Price $20.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "fail",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "fail",
+         "value": 20.0,
+         "text": "$20.00, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.222222,
+         "text": "22.2% of the mean target $90.00, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    },
+    {
+     "symbol": "ZZNO",
+     "name": null,
+     "group": "beta",
+     "groups": [
+      {
+       "key": "beta",
+       "label": "Beta theme"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": "ZZ NO",
+      "listing_note": "No listing found.",
+      "flags": [],
+      "origin_text": null,
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "not_on_file",
+      "exchange": null,
+      "text": "ZZNO is not a ticker in our stores. Nothing is known about it here. No listing found."
+     },
+     "now": {
+      "state": "unknown",
+      "text": "Cannot tell now: price, ADR, sales check, ETF class",
+      "weak_base": null,
+      "days_text": "no stored close, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "unknown",
+        "text": "no price on file",
+        "as_of": null,
+        "why": "no live quote and no usable stored close"
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "unknown",
+        "text": "no figure from the SEPA scan · no figure from our stored bars",
+        "as_of": null,
+        "why": "not in the latest SEPA scan"
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "unknown",
+        "text": "unknown · no YoY figure: no sales mark in the latest scan and no cached fundamentals read",
+        "as_of": null,
+        "why": "no sales mark in the latest scan and no cached fundamentals read"
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "unknown",
+        "text": "ETF class unknown",
+        "as_of": null,
+        "why": "no fund record on file"
+       }
+      ]
+     },
+     "strict": {
+      "group": "unknown",
+      "text": "Undecided. Missing: Sales Confidence, ADR, price, market cap, price against target, split basis."
+     },
+     "chart": {
+      "stage": null,
+      "rs_rank": null,
+      "day": "2026-12-26",
+      "text": "not in the latest SEPA scan; that is not a failed screen"
+     },
+     "facts": {
+      "symbol": "ZZNO",
+      "name": null,
+      "section": null,
+      "band": null,
+      "price": null,
+      "target": {
+       "mean": null,
+       "median": null,
+       "low": null,
+       "high": null,
+       "source": "Yahoo via yfinance",
+       "fetched_day": null,
+       "fetched_age_days": null,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": null,
+        "source": null,
+        "text": "coverage unknown"
+       }
+      },
+      "math": null,
+      "rating": {
+       "state": "unknown",
+       "label": null,
+       "score_0_10": null,
+       "bullish_pct": null,
+       "counts": null,
+       "firms": null,
+       "period": null,
+       "period_age_days": null,
+       "old": false,
+       "prev": null,
+       "source": "Finnhub counts, app label",
+       "read_at": null,
+       "text": "rating unknown"
+      },
+      "actions": {
+       "n": 0,
+       "latest_single_firm_day": null,
+       "latest_single_firm_age_days": null,
+       "latest_single_firm": null,
+       "cuts": 0,
+       "raises": 0,
+       "net": 0,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": null,
+       "rows": [],
+       "read_failed": false,
+       "text": "no dated action on file"
+      },
+      "basis": null,
+      "context": {
+       "market_cap": null,
+       "market_cap_as_of": null,
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": null,
+       "adr_as_of": null,
+       "adr_why": "not in the latest SEPA scan",
+       "adr_bars_pct": null,
+       "adr_bars_day": null
+      },
+      "flags": [],
+      "sales": {
+       "state": "unknown",
+       "why": "no_data",
+       "passed": null,
+       "pending": false,
+       "pillar_passed": null,
+       "mark": "unknown",
+       "score": null,
+       "tier": null,
+       "accelerating": null,
+       "consecutive_growth_q": null,
+       "reason": "no sales mark in the latest scan and no cached fundamentals read",
+       "yoy": {
+        "pct": null,
+        "comparable": false,
+        "why": "no sales mark in the latest scan and no cached fundamentals read",
+        "text": "no YoY figure: no sales mark in the latest scan and no cached fundamentals read"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": null,
+        "end_day": null,
+        "age_days": null,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "none",
+       "source_day": null,
+       "source_text": "no sales read on file",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: target cuts, share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "unknown",
+         "text": "unknown: no copy of the broker actions on file",
+         "as_of": null
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 no analyst data",
+       "title": "No target copy and no rating on file for this name. Unknown, not a low rating."
+      },
+      "overlap": {
+       "group": "unknown",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "unknown",
+         "value": null,
+         "text": "no usable score on file, limit exactly 100",
+         "source": "no sales read on file",
+         "as_of": null,
+         "why": "no score on file"
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "unknown",
+         "value": null,
+         "text": "no figure from the SEPA scan · no figure from our stored bars",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": null,
+         "why": "not in the latest SEPA scan"
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "unknown",
+         "value": null,
+         "text": "no price on file",
+         "source": null,
+         "as_of": null,
+         "why": "no live quote and no usable stored close"
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "unknown",
+         "value": null,
+         "text": "no market cap on file",
+         "source": "Yahoo, our stored copy",
+         "as_of": null,
+         "why": "none on file"
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "unknown",
+         "value": null,
+         "text": "no target copy on file; currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": null,
+         "why": "there is no target to compare with"
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "unknown",
+         "value": null,
+         "text": "no target on file, so no split basis to judge",
+         "source": "our stored split record",
+         "as_of": null,
+         "why": "the share basis of the target is unknown"
+        }
+       ],
+       "action": {
+        "day": null,
+        "age_days": null,
+        "firm": null,
+        "old": true,
+        "text": "no dated action on file"
+       },
+       "missing": [
+        "Sales Confidence",
+        "ADR",
+        "price",
+        "market cap",
+        "price against target",
+        "split basis"
+       ]
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    }
+   ]
+  },
+  "lookup": {
+   "symbol": "ZZOK",
+   "state": "pinned",
+   "text": "ZZOK is pinned in: Dec 26 cohort, Beta theme.",
+   "row": {
+    "symbol": "ZZOK",
+    "name": "ZZOK Holdings",
+    "group": "c_top",
+    "groups": [
+     {
+      "key": "c_top",
+      "label": "Dec 26 cohort"
+     },
+     {
+      "key": "beta",
+      "label": "Beta theme"
+     }
+    ],
+    "pin": {
+     "status": "active",
+     "reason": "To look at again",
+     "asked": null,
+     "listing_note": null,
+     "flags": [
+      {
+       "key": "discount_20",
+       "text": "20% or more under the stored analyst target that day"
+      }
+     ],
+     "origin_text": "From the scan of 2026-12-26 · 20% or more under the stored analyst target that day",
+     "added_day": "2026-12-27",
+     "archived_day": null,
+     "archive_note": null,
+     "review": {
+      "day": "2026-12-26",
+      "note": "newer look"
+     },
+     "review_text": "reviewed 2026-12-26"
+    },
+    "listing": {
+     "state": "on_file",
+     "exchange": "NMS",
+     "text": "On file, exchange code NMS"
+    },
+    "now": {
+     "state": "met",
+     "text": "Meets the cohort rules now",
+     "weak_base": false,
+     "days_text": "close of 2026-12-24, scan of 2026-12-26",
+     "parts": [
+      {
+       "key": "price",
+       "label": "Price",
+       "state": "pass",
+       "text": "$4.54, close of 12-24",
+       "as_of": "2026-12-24",
+       "why": null
+      },
+      {
+       "key": "adr",
+       "label": "ADR, 20 days",
+       "state": "pass",
+       "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+       "as_of": "2026-12-24",
+       "why": null
+      },
+      {
+       "key": "sales",
+       "label": "Bonde sales check",
+       "state": "pass",
+       "text": "✓ pass · +300.0% YoY",
+       "as_of": "2026-12-26",
+       "why": null
+      },
+      {
+       "key": "etf",
+       "label": "ETF class",
+       "state": "pass",
+       "text": "not an ETF, record read 2026-12-22",
+       "as_of": "2026-12-22",
+       "why": null
+      }
+     ]
+    },
+    "strict": {
+     "group": "met",
+     "text": "Limits met, split basis not proven."
+    },
+    "chart": {
+     "stage": 2,
+     "rs_rank": 88,
+     "day": "2026-12-26",
+     "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+    },
+    "facts": {
+     "symbol": "ZZOK",
+     "name": "ZZOK Holdings",
+     "section": "both_dates",
+     "band": "below_60_80",
+     "price": {
+      "value": 4.54,
+      "source": "stored close",
+      "as_of": "2026-12-24",
+      "as_of_kind": "close",
+      "text": "$4.54, close of 12-24"
+     },
+     "target": {
+      "mean": 16.25,
+      "median": 16.25,
+      "low": 8.12,
+      "high": 24.38,
+      "source": "Yahoo via yfinance",
+      "fetched_day": "2026-12-25",
+      "fetched_age_days": 2,
+      "provider_as_of": null,
+      "provider_as_of_text": "unknown — provider gives none",
+      "coverage": {
+       "target_n": null,
+       "thin": null,
+       "eps_n": 12,
+       "source": "0q_row",
+       "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+      }
+     },
+     "math": {
+      "ratio": 0.2794,
+      "discount_pct": 72.1,
+      "discount_text": "72.1% below",
+      "upside_pct": 257.9,
+      "midpoint": 10.39
+     },
+     "rating": {
+      "state": "known",
+      "label": "Bullish",
+      "score_0_10": 7.5,
+      "bullish_pct": 80.0,
+      "counts": {
+       "strongBuy": 4,
+       "buy": 4,
+       "hold": 2,
+       "sell": 0,
+       "strongSell": 0
+      },
+      "firms": 10,
+      "period": "2026-12-01",
+      "period_age_days": 26,
+      "old": false,
+      "prev": {
+       "period": "2026-11-01",
+       "score": 7.0
+      },
+      "source": "Finnhub counts, app label",
+      "read_at": "2026-12-26T17:00:00Z",
+      "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+     },
+     "actions": {
+      "n": 1,
+      "latest_single_firm_day": "2026-12-03",
+      "latest_single_firm_age_days": 24,
+      "latest_single_firm": "Needham",
+      "cuts": 0,
+      "raises": 1,
+      "net": 1,
+      "across_split": 0,
+      "upgrades": 0,
+      "downgrades": 0,
+      "latest_change": {
+       "day": "2026-12-03",
+       "firm": "Needham",
+       "prior": 12.0,
+       "new": 14.0,
+       "pct": 16.7,
+       "dir": "raise"
+      },
+      "rows": [
+       {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "action": "main",
+        "from_grade": "Buy",
+        "to_grade": "Buy",
+        "prior": 12.0,
+        "new": 14.0,
+        "dir": "raise",
+        "pct": 16.7
+       }
+      ],
+      "read_failed": false,
+      "text": "latest single-firm action 12-03, Needham (24 days)"
+     },
+     "basis": {
+      "state": "ok",
+      "reason": null,
+      "split": null,
+      "record_read_day": "2026-12-27",
+      "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+     },
+     "context": {
+      "market_cap": 564600000.0,
+      "market_cap_as_of": "2026-11-09",
+      "avg_dollar_vol": null,
+      "liquidity_as_of": null,
+      "shares_yoy_pct": null,
+      "shares_yoy_reason": null,
+      "shares_yoy_period": null,
+      "shares_filed": null,
+      "adr_pct": 9.24,
+      "adr_as_of": "2026-12-21",
+      "adr_why": null,
+      "adr_bars_pct": 8.47,
+      "adr_bars_day": "2026-12-24"
+     },
+     "flags": [],
+     "sales": {
+      "state": "pass",
+      "why": "ok",
+      "passed": true,
+      "pending": false,
+      "pillar_passed": true,
+      "mark": "✓ pass",
+      "score": 100,
+      "tier": "explosive",
+      "accelerating": true,
+      "consecutive_growth_q": 4,
+      "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+      "yoy": {
+       "pct": 300.0,
+       "comparable": true,
+       "why": null,
+       "text": "+300.0% YoY"
+      },
+      "weak_base": false,
+      "quarter": {
+       "label": "FY2026 Q3",
+       "end_day": "2026-09-30",
+       "age_days": 88,
+       "filed_day": null,
+       "filed_text": "filing date unknown"
+      },
+      "source": "scan",
+      "source_day": "2026-12-26",
+      "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+      "fundamentals_read_day": null,
+      "other": null,
+      "note": null
+     },
+     "risk": {
+      "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+      "facts": [
+       {
+        "key": "target_cuts",
+        "state": "none_on_record",
+        "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+        "as_of": "2026-12-25"
+       },
+       {
+        "key": "share_count",
+        "state": "unknown",
+        "text": "unknown: no year-on-year share count on file",
+        "as_of": null
+       },
+       {
+        "key": "share_filings",
+        "state": "unknown",
+        "text": "unknown: no readable SEC filing list on file",
+        "as_of": null
+       },
+       {
+        "key": "cash_flow",
+        "state": "unknown",
+        "text": "unknown: no four-quarter cash flow on file",
+        "as_of": null
+       },
+       {
+        "key": "debt",
+        "state": "unknown",
+        "text": "unknown: no debt figure on file",
+        "as_of": null
+       },
+       {
+        "key": "legal",
+        "state": "not_checked",
+        "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+        "as_of": null
+       }
+      ]
+     },
+     "chip": {
+      "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+      "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+     },
+     "overlap": {
+      "group": "met",
+      "legs": [
+       {
+        "key": "score",
+        "label": "Sales Confidence",
+        "state": "pass",
+        "value": 100.0,
+        "text": "100/100, limit exactly 100",
+        "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "value": 9.24,
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "source": "SEPA scan and our stored daily bars",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "value": 4.54,
+        "text": "$4.54, close of 12-24",
+        "source": "stored close",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "cap",
+        "label": "Market cap",
+        "state": "pass",
+        "value": 564600000.0,
+        "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+        "source": "Yahoo, our stored copy",
+        "as_of": "2026-11-09",
+        "why": null
+       },
+       {
+        "key": "target",
+        "label": "Price against target",
+        "state": "pass",
+        "value": 0.279385,
+        "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+        "source": "Yahoo via yfinance",
+        "as_of": "2026-12-25",
+        "why": null
+       },
+       {
+        "key": "basis",
+        "label": "Split basis",
+        "state": "none_found",
+        "value": null,
+        "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+        "source": "our stored split record",
+        "as_of": "2026-12-27",
+        "why": null
+       }
+      ],
+      "action": {
+       "day": "2026-12-03",
+       "age_days": 24,
+       "firm": "Needham",
+       "old": false,
+       "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+      },
+      "missing": []
+     },
+     "fud": {
+      "state": "named",
+      "run_id": "r1",
+      "date": "2026-12-21",
+      "written": "1969-12-31 19:00 ET",
+      "claims": [
+       {
+        "title": "Export ban",
+        "direction": "hit",
+        "mechanism": null,
+        "label_text": "label: FUD",
+        "verdict_text": "the report gives no verdict",
+        "standing": "no_verdict",
+        "links": [
+         {
+          "host": "news.example",
+          "url": "https://news.example/x"
+         }
+        ],
+        "links_more": 0,
+        "links_text": "Links in the report for this claim; the report did not open every one."
+       }
+      ],
+      "claims_more": 0,
+      "older_reports": 0,
+      "confirmed": 0,
+      "text": "named in the news report of 2026-12-21: \"Export ban\" (hit)"
+     }
+    }
+   }
+  },
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "ok",
+   "reports": 1,
+   "newest_run_id": "r1",
+   "newest_date": "2026-12-21",
+   "text": "Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ },
+ "archived": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": "2026-12-26T12:00:00-05:00",
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 6,
+   "names": 5,
+   "groups": 3,
+   "archived": 1,
+   "not_on_file": 1,
+   "line": "6 pins · 5 names · 3 groups · 1 archived · 1 without price bars in our stores"
+  },
+  "groups": [
+   {
+    "key": "c_top",
+    "label": "Dec 26 cohort",
+    "kind": "cohort",
+    "note": null,
+    "active": 3,
+    "archived": 0,
+    "now": {
+     "met": 2,
+     "unknown": 0,
+     "fail": 1,
+     "weak_base": 1
+    },
+    "line": "3 pins · 2 meet the cohort rules now · 0 cannot tell · 1 not qualified · 1 on a weak revenue base"
+   },
+   {
+    "key": "beta",
+    "label": "Beta theme",
+    "kind": "theme",
+    "note": null,
+    "active": 3,
+    "archived": 1,
+    "now": {
+     "met": 1,
+     "unknown": 1,
+     "fail": 1,
+     "weak_base": 0
+    },
+    "line": "3 pins · 1 meets the cohort rules now · 1 cannot tell · 1 not qualified"
+   },
+   {
+    "key": "empty",
+    "label": "Nothing here",
+    "kind": "theme",
+    "note": null,
+    "active": 0,
+    "archived": 0,
+    "now": {
+     "met": 0,
+     "unknown": 0,
+     "fail": 0,
+     "weak_base": 0
+    },
+    "line": "no active pin"
+   }
+  ],
+  "params": {
+   "group": "beta",
+   "status": "archived",
+   "symbol": null
+  },
+  "list": {
+   "group": "beta",
+   "status": "archived",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 1,
+    "pages": 1,
+    "from": 1,
+    "to": 1
+   },
+   "rows": [
+    {
+     "symbol": "ZZOLD",
+     "name": "ZZOLD Holdings",
+     "group": "beta",
+     "groups": [],
+     "pin": {
+      "status": "archived",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [],
+      "origin_text": null,
+      "added_day": "2026-12-27",
+      "archived_day": "2026-12-26",
+      "archive_note": "done with it",
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZOLD",
+      "name": "ZZOLD Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    }
+   ]
+  },
+  "lookup": null,
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "ok",
+   "reports": 1,
+   "newest_run_id": "r1",
+   "newest_date": "2026-12-21",
+   "text": "Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ },
+ "empty_group": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": "2026-12-26T12:00:00-05:00",
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 6,
+   "names": 5,
+   "groups": 3,
+   "archived": 1,
+   "not_on_file": 1,
+   "line": "6 pins · 5 names · 3 groups · 1 archived · 1 without price bars in our stores"
+  },
+  "groups": [
+   {
+    "key": "c_top",
+    "label": "Dec 26 cohort",
+    "kind": "cohort",
+    "note": null,
+    "active": 3,
+    "archived": 0,
+    "now": {
+     "met": 2,
+     "unknown": 0,
+     "fail": 1,
+     "weak_base": 1
+    },
+    "line": "3 pins · 2 meet the cohort rules now · 0 cannot tell · 1 not qualified · 1 on a weak revenue base"
+   },
+   {
+    "key": "beta",
+    "label": "Beta theme",
+    "kind": "theme",
+    "note": null,
+    "active": 3,
+    "archived": 1,
+    "now": {
+     "met": 1,
+     "unknown": 1,
+     "fail": 1,
+     "weak_base": 0
+    },
+    "line": "3 pins · 1 meets the cohort rules now · 1 cannot tell · 1 not qualified"
+   },
+   {
+    "key": "empty",
+    "label": "Nothing here",
+    "kind": "theme",
+    "note": null,
+    "active": 0,
+    "archived": 0,
+    "now": {
+     "met": 0,
+     "unknown": 0,
+     "fail": 0,
+     "weak_base": 0
+    },
+    "line": "no active pin"
+   }
+  ],
+  "params": {
+   "group": "empty",
+   "status": "active",
+   "symbol": null
+  },
+  "list": {
+   "group": "empty",
+   "status": "active",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 0,
+    "pages": 1,
+    "from": 0,
+    "to": 0
+   },
+   "rows": []
+  },
+  "lookup": null,
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "ok",
+   "reports": 1,
+   "newest_run_id": "r1",
+   "newest_date": "2026-12-21",
+   "text": "Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ },
+ "not_pinned": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": "2026-12-26T12:00:00-05:00",
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 6,
+   "names": 5,
+   "groups": 3,
+   "archived": 1,
+   "not_on_file": 1,
+   "line": "6 pins · 5 names · 3 groups · 1 archived · 1 without price bars in our stores"
+  },
+  "groups": [
+   {
+    "key": "c_top",
+    "label": "Dec 26 cohort",
+    "kind": "cohort",
+    "note": null,
+    "active": 3,
+    "archived": 0,
+    "now": {
+     "met": 2,
+     "unknown": 0,
+     "fail": 1,
+     "weak_base": 1
+    },
+    "line": "3 pins · 2 meet the cohort rules now · 0 cannot tell · 1 not qualified · 1 on a weak revenue base"
+   },
+   {
+    "key": "beta",
+    "label": "Beta theme",
+    "kind": "theme",
+    "note": null,
+    "active": 3,
+    "archived": 1,
+    "now": {
+     "met": 1,
+     "unknown": 1,
+     "fail": 1,
+     "weak_base": 0
+    },
+    "line": "3 pins · 1 meets the cohort rules now · 1 cannot tell · 1 not qualified"
+   },
+   {
+    "key": "empty",
+    "label": "Nothing here",
+    "kind": "theme",
+    "note": null,
+    "active": 0,
+    "archived": 0,
+    "now": {
+     "met": 0,
+     "unknown": 0,
+     "fail": 0,
+     "weak_base": 0
+    },
+    "line": "no active pin"
+   }
+  ],
+  "params": {
+   "group": "c_top",
+   "status": "active",
+   "symbol": "ZZZZ"
+  },
+  "list": {
+   "group": "c_top",
+   "status": "active",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 3,
+    "pages": 1,
+    "from": 1,
+    "to": 3
+   },
+   "rows": [
+    {
+     "symbol": "ZZOK",
+     "name": "ZZOK Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      },
+      {
+       "key": "beta",
+       "label": "Beta theme"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [
+       {
+        "key": "discount_20",
+        "text": "20% or more under the stored analyst target that day"
+       }
+      ],
+      "origin_text": "From the scan of 2026-12-26 · 20% or more under the stored analyst target that day",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": {
+       "day": "2026-12-26",
+       "note": "newer look"
+      },
+      "review_text": "reviewed 2026-12-26"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZOK",
+      "name": "ZZOK Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "named",
+       "run_id": "r1",
+       "date": "2026-12-21",
+       "written": "1969-12-31 19:00 ET",
+       "claims": [
+        {
+         "title": "Export ban",
+         "direction": "hit",
+         "mechanism": null,
+         "label_text": "label: FUD",
+         "verdict_text": "the report gives no verdict",
+         "standing": "no_verdict",
+         "links": [
+          {
+           "host": "news.example",
+           "url": "https://news.example/x"
+          }
+         ],
+         "links_more": 0,
+         "links_text": "Links in the report for this claim; the report did not open every one."
+        }
+       ],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "named in the news report of 2026-12-21: \"Export ban\" (hit)"
+      }
+     }
+    },
+    {
+     "symbol": "ZZWEA",
+     "name": "ZZWEA Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [
+       {
+        "key": "discount_20",
+        "text": "20% or more under the stored analyst target that day"
+       },
+       {
+        "key": "weak_base",
+        "text": "weak revenue base that day"
+       }
+      ],
+      "origin_text": "From the scan of 2026-12-26 · 20% or more under the stored analyst target that day · weak revenue base that day",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "met",
+      "text": "Meets the cohort rules now · weak revenue base",
+      "weak_base": true,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · no YoY figure: year-ago revenue was under $1,000,000",
+        "as_of": "2026-12-26",
+        "why": "This pass rests on a year-ago quarter with very little or negative revenue."
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "pass",
+        "text": "not an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "met",
+      "text": "Limits met, split basis not proven."
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZWEA",
+      "name": "ZZWEA Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +213014.8% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": null,
+        "comparable": false,
+        "why": "year-ago revenue was under $1,000,000",
+        "text": "no YoY figure: year-ago revenue was under $1,000,000"
+       },
+       "weak_base": true,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": "This pass rests on a year-ago quarter with very little or negative revenue."
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "overlap": {
+       "group": "met",
+       "legs": [
+        {
+         "key": "score",
+         "label": "Sales Confidence",
+         "state": "pass",
+         "value": 100.0,
+         "text": "100/100, limit exactly 100",
+         "source": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+         "as_of": "2026-12-26",
+         "why": null
+        },
+        {
+         "key": "adr",
+         "label": "ADR, 20 days",
+         "state": "pass",
+         "value": 9.24,
+         "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+         "source": "SEPA scan and our stored daily bars",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "price",
+         "label": "Price",
+         "state": "pass",
+         "value": 4.54,
+         "text": "$4.54, close of 12-24",
+         "source": "stored close",
+         "as_of": "2026-12-24",
+         "why": null
+        },
+        {
+         "key": "cap",
+         "label": "Market cap",
+         "state": "pass",
+         "value": 564600000.0,
+         "text": "$565M, read 2026-11-09 (48 days ago), not today's",
+         "source": "Yahoo, our stored copy",
+         "as_of": "2026-11-09",
+         "why": null
+        },
+        {
+         "key": "target",
+         "label": "Price against target",
+         "state": "pass",
+         "value": 0.279385,
+         "text": "27.9% of the mean target $16.25, copied 2026-12-25 (2 days ago); currency not on file",
+         "source": "Yahoo via yfinance",
+         "as_of": "2026-12-25",
+         "why": null
+        },
+        {
+         "key": "basis",
+         "label": "Split basis",
+         "state": "none_found",
+         "value": null,
+         "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; when each target was set is not on file, so the basis is not proven",
+         "source": "our stored split record",
+         "as_of": "2026-12-27",
+         "why": null
+        }
+       ],
+       "action": {
+        "day": "2026-12-03",
+        "age_days": 24,
+        "firm": "Needham",
+        "old": false,
+        "text": "latest single-firm action 2026-12-03, Needham (24 days)"
+       },
+       "missing": []
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    },
+    {
+     "symbol": "ZZETF",
+     "name": "ZZETF Holdings",
+     "group": "c_top",
+     "groups": [
+      {
+       "key": "c_top",
+       "label": "Dec 26 cohort"
+      }
+     ],
+     "pin": {
+      "status": "active",
+      "reason": "To look at again",
+      "asked": null,
+      "listing_note": null,
+      "flags": [],
+      "origin_text": "From the scan of 2026-12-26",
+      "added_day": "2026-12-27",
+      "archived_day": null,
+      "archive_note": null,
+      "review": null,
+      "review_text": "not reviewed yet"
+     },
+     "listing": {
+      "state": "on_file",
+      "exchange": "NMS",
+      "text": "On file, exchange code NMS"
+     },
+     "now": {
+      "state": "fail",
+      "text": "Not qualified now: an ETF",
+      "weak_base": false,
+      "days_text": "close of 2026-12-24, scan of 2026-12-26",
+      "parts": [
+       {
+        "key": "price",
+        "label": "Price",
+        "state": "pass",
+        "text": "$4.54, close of 12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "adr",
+        "label": "ADR, 20 days",
+        "state": "pass",
+        "text": "9.24% on the High ADR tab (read 2026-12-21) · 8.47% from our stored bars to 2026-12-24",
+        "as_of": "2026-12-24",
+        "why": null
+       },
+       {
+        "key": "sales",
+        "label": "Bonde sales check",
+        "state": "pass",
+        "text": "✓ pass · +300.0% YoY",
+        "as_of": "2026-12-26",
+        "why": null
+       },
+       {
+        "key": "etf",
+        "label": "ETF class",
+        "state": "fail",
+        "text": "an ETF, record read 2026-12-22",
+        "as_of": "2026-12-22",
+        "why": null
+       }
+      ]
+     },
+     "strict": {
+      "group": "not_judged",
+      "text": "Not judged: an ETF"
+     },
+     "chart": {
+      "stage": 2,
+      "rs_rank": 88,
+      "day": "2026-12-26",
+      "text": "Stage 2, RS rank 88, scan of 2026-12-26"
+     },
+     "facts": {
+      "symbol": "ZZETF",
+      "name": "ZZETF Holdings",
+      "section": "both_dates",
+      "band": "below_60_80",
+      "price": {
+       "value": 4.54,
+       "source": "stored close",
+       "as_of": "2026-12-24",
+       "as_of_kind": "close",
+       "text": "$4.54, close of 12-24"
+      },
+      "target": {
+       "mean": 16.25,
+       "median": 16.25,
+       "low": 8.12,
+       "high": 24.38,
+       "source": "Yahoo via yfinance",
+       "fetched_day": "2026-12-25",
+       "fetched_age_days": 2,
+       "provider_as_of": null,
+       "provider_as_of_text": "unknown — provider gives none",
+       "coverage": {
+        "target_n": null,
+        "thin": null,
+        "eps_n": 12,
+        "source": "0q_row",
+        "text": "coverage unknown (EPS-estimate count 12 shown for reference)"
+       }
+      },
+      "math": {
+       "ratio": 0.2794,
+       "discount_pct": 72.1,
+       "discount_text": "72.1% below",
+       "upside_pct": 257.9,
+       "midpoint": 10.39
+      },
+      "rating": {
+       "state": "known",
+       "label": "Bullish",
+       "score_0_10": 7.5,
+       "bullish_pct": 80.0,
+       "counts": {
+        "strongBuy": 4,
+        "buy": 4,
+        "hold": 2,
+        "sell": 0,
+        "strongSell": 0
+       },
+       "firms": 10,
+       "period": "2026-12-01",
+       "period_age_days": 26,
+       "old": false,
+       "prev": {
+        "period": "2026-11-01",
+        "score": 7.0
+       },
+       "source": "Finnhub counts, app label",
+       "read_at": "2026-12-26T17:00:00Z",
+       "text": "Bullish 7.5/10 · 10 firms · 2026-12"
+      },
+      "actions": {
+       "n": 1,
+       "latest_single_firm_day": "2026-12-03",
+       "latest_single_firm_age_days": 24,
+       "latest_single_firm": "Needham",
+       "cuts": 0,
+       "raises": 1,
+       "net": 1,
+       "across_split": 0,
+       "upgrades": 0,
+       "downgrades": 0,
+       "latest_change": {
+        "day": "2026-12-03",
+        "firm": "Needham",
+        "prior": 12.0,
+        "new": 14.0,
+        "pct": 16.7,
+        "dir": "raise"
+       },
+       "rows": [
+        {
+         "day": "2026-12-03",
+         "firm": "Needham",
+         "action": "main",
+         "from_grade": "Buy",
+         "to_grade": "Buy",
+         "prior": 12.0,
+         "new": 14.0,
+         "dir": "raise",
+         "pct": 16.7
+        }
+       ],
+       "read_failed": false,
+       "text": "latest single-firm action 12-03, Needham (24 days)"
+      },
+      "basis": {
+       "state": "ok",
+       "reason": null,
+       "split": null,
+       "record_read_day": "2026-12-27",
+       "text": "no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis"
+      },
+      "context": {
+       "market_cap": 564600000.0,
+       "market_cap_as_of": "2026-11-09",
+       "avg_dollar_vol": null,
+       "liquidity_as_of": null,
+       "shares_yoy_pct": null,
+       "shares_yoy_reason": null,
+       "shares_yoy_period": null,
+       "shares_filed": null,
+       "adr_pct": 9.24,
+       "adr_as_of": "2026-12-21",
+       "adr_why": null,
+       "adr_bars_pct": 8.47,
+       "adr_bars_day": "2026-12-24"
+      },
+      "flags": [],
+      "sales": {
+       "state": "pass",
+       "why": "ok",
+       "passed": true,
+       "pending": false,
+       "pillar_passed": true,
+       "mark": "✓ pass",
+       "score": 100,
+       "tier": "explosive",
+       "accelerating": true,
+       "consecutive_growth_q": 4,
+       "reason": "sales +300.0% YoY ≥ the app's 25% mid-tier, with acceleration",
+       "yoy": {
+        "pct": 300.0,
+        "comparable": true,
+        "why": null,
+        "text": "+300.0% YoY"
+       },
+       "weak_base": false,
+       "quarter": {
+        "label": "FY2026 Q3",
+        "end_day": "2026-09-30",
+        "age_days": 88,
+        "filed_day": null,
+        "filed_text": "filing date unknown"
+       },
+       "source": "scan",
+       "source_day": "2026-12-26",
+       "source_text": "SEPA scan of 12-26, same mark as its SEPA Analysis page",
+       "fundamentals_read_day": null,
+       "other": null,
+       "note": null
+      },
+      "risk": {
+       "line": "Unknown: share count, SEC filings that can add shares, cash flow, debt. Not checked: litigation, going concern, delisting notices.",
+       "facts": [
+        {
+         "key": "target_cuts",
+         "state": "none_on_record",
+         "text": "no cut among 1 broker action from 2026-09-26 to 2026-12-25, the day we copied them",
+         "as_of": "2026-12-25"
+        },
+        {
+         "key": "share_count",
+         "state": "unknown",
+         "text": "unknown: no year-on-year share count on file",
+         "as_of": null
+        },
+        {
+         "key": "share_filings",
+         "state": "unknown",
+         "text": "unknown: no readable SEC filing list on file",
+         "as_of": null
+        },
+        {
+         "key": "cash_flow",
+         "state": "unknown",
+         "text": "unknown: no four-quarter cash flow on file",
+         "as_of": null
+        },
+        {
+         "key": "debt",
+         "state": "unknown",
+         "text": "unknown: no debt figure on file",
+         "as_of": null
+        },
+        {
+         "key": "legal",
+         "state": "not_checked",
+         "text": "Litigation, going-concern notes and delisting notices are not checked by this app: unknown.",
+         "as_of": null
+        }
+       ]
+      },
+      "chip": {
+       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
+       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      },
+      "fud": {
+       "state": "not_named",
+       "run_id": null,
+       "date": null,
+       "written": null,
+       "claims": [],
+       "claims_more": 0,
+       "older_reports": 0,
+       "confirmed": 0,
+       "text": "no stored news report names it. That is not proof of no bad news"
+      }
+     }
+    }
+   ]
+  },
+  "lookup": {
+   "symbol": "ZZZZ",
+   "state": "not_pinned",
+   "text": "ZZZZ is not on this list.",
+   "row": null
+  },
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "ok",
+   "reports": 1,
+   "newest_run_id": "r1",
+   "newest_date": "2026-12-21",
+   "text": "Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ },
+ "error": {
+  "status": "error",
+  "reason": "The stored list or the data beside it could not be read. This does not mean that the list is empty.",
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": null,
+  "scan_at": null,
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": null,
+   "names": null,
+   "groups": null,
+   "archived": null,
+   "not_on_file": null,
+   "line": null
+  },
+  "groups": [],
+  "params": {
+   "group": null,
+   "status": "active",
+   "symbol": null
+  },
+  "list": null,
+  "lookup": null,
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  }
+ },
+ "empty": {
+  "status": "ready",
+  "reason": null,
+  "tab": "research_watch",
+  "label": "🔬 Research Watch List",
+  "display_only": true,
+  "headline": "🔴 Outside Gajjala — a watch list, not a signal. Not measured.",
+  "generated_at": "2026-12-27T12:00:00-05:00",
+  "session_close": "2026-12-24",
+  "scan_at": null,
+  "writes": {
+   "on": false,
+   "text": "Read only for now"
+  },
+  "limits": {
+   "symbols_max": 200,
+   "reason_max": 280,
+   "note_max": 500,
+   "label_max": 60
+  },
+  "counts": {
+   "pins": 0,
+   "names": 0,
+   "groups": 0,
+   "archived": 0,
+   "not_on_file": 0,
+   "line": "Nothing is pinned yet."
+  },
+  "groups": [],
+  "params": {
+   "group": null,
+   "status": "active",
+   "symbol": null
+  },
+  "list": {
+   "group": null,
+   "status": "active",
+   "page": {
+    "number": 1,
+    "size": 25,
+    "total": 0,
+    "pages": 1,
+    "from": 0,
+    "to": 0
+   },
+   "rows": []
+  },
+  "lookup": null,
+  "risk_legend": {
+   "facts": [
+    {
+     "key": "target_cuts",
+     "label": "Target cuts",
+     "source": "Yahoo via yfinance",
+     "read": "single-firm target changes, as Yahoo lists them"
+    },
+    {
+     "key": "share_count",
+     "label": "Share count",
+     "source": "Massive financial statements, our stored copy",
+     "read": "average diluted shares, the latest reported quarter against the same quarter a year before"
+    },
+    {
+     "key": "share_filings",
+     "label": "SEC filings that can add shares",
+     "source": "SEC filing list, our stored copy",
+     "read": "form and date only; the documents were not read"
+    },
+    {
+     "key": "cash_flow",
+     "label": "Cash flow",
+     "source": "Massive financial statements, our stored copy",
+     "read": "sums of four quarters; capital spending is a Yahoo figure"
+    },
+    {
+     "key": "debt",
+     "label": "Debt",
+     "source": "Yahoo, our stored copy",
+     "read": "a Yahoo figure; the filing is not identified"
+    },
+    {
+     "key": "legal",
+     "label": "Litigation, going concern, delisting notices",
+     "source": "SEC filing list, our stored copy",
+     "read": "only an 8-K with Item 3.01, when the list holds one; the documents were not read"
+    }
+   ],
+   "note": "Dated facts this app already stores, not a verdict. An empty record does not show that a risk is absent, and company news is not covered here."
+  },
+  "lines": {
+   "honesty": "A list of names to look at again, kept until you archive them. Being on it says nothing about what a price will do. A missing value is unknown, never a pass.",
+   "rules": [
+    "A pin stays until you archive it. No scan, filter, price or label removes or moves one, and nothing is deleted.",
+    "\"Now\" asks whether a name meets the cohort rules today: price under $15, ADR of 6% or more on both figures, the Bonde sales check passed, and not an ETF. It is a label: it filters, sorts and archives nothing.",
+    "One known miss = not qualified. Nothing missed but something unknown = cannot tell. Unknown is never a pass.",
+    "ETF class: a stored \"not an ETF\" counts only when that record has a day and the stored company record names a sector.",
+    "The strict filter is the one of the 🔭 Analyst Targets overlap: Sales Confidence exactly 100 · ADR 6% or more, on both figures · Price under $15 · Market cap under $2B · Price against target at most 50% of the mean target. An ETF is not judged.",
+    "Bonde sales check: a pass needs the latest quarter's revenue up 5% or more on a year earlier, and growth that is either accelerating or at least 2 quarters long. The 5% floor is his (2007); the accelerating / quarters-in-a-row part is this app's, and so is the 25% tier.",
+    "The mark is the one the SEPA scan stored, the same as on the SEPA Analysis page. A name without one uses the cached fundamentals and the same rule.",
+    "Stale, never a pass: a read 16 days old or more, a newer cached read that disagrees with the scan, or a latest quarter that ended more than 157 days ago.",
+    "Pending = no sales score yet. Unknown = no data, no date, or quarters that could not be confirmed a year apart. Neither is a pass."
+   ],
+   "data": [
+    "The list reads stored data only and calls no data provider: a price in words is the last stored close, with its own day.",
+    "The daily chart on a card is the app's shared chart. Loading it can call the price provider once, and it can end with today's live bar, later than the close printed on the card.",
+    "The scan is the newest one whose rows are all in the archive. A name outside it is not a failed screen, and its stored figures can be old.",
+    "The words from the source scan describe that day. \"Now\" is worked out again on every read.",
+    "Sales Confidence is this app's own 0–100 score, not his. 0 is a real score. It has not been shown to rank returns.",
+    "No YoY figure is printed when year-ago revenue was zero, negative or under $1,000,000. Such a pass keeps its mark, with a warning.",
+    "The scan day, the day the fundamentals were read and the quarter's end are three different dates.",
+    "Source of the sales check: Pradeep Bonde / Stockbee — see docs/sepa/sales_confidence_methodology.md."
+   ],
+   "sources": [
+    "Targets and broker actions: Yahoo via yfinance, as we copied them.",
+    "Rating: Finnhub counts, app label.",
+    "Market cap, dollar volume and share count: stored copies, each with its own date.",
+    "Prices: our stored daily closes; a card's chart can add today's live bar. Split records: our stored split file. Scan: our stored scan archive.",
+    "ETF class and names: stored Yahoo records."
+   ],
+   "gaps": [
+    "Whether pinned names do better than others has not been measured.",
+    "Some tickers are in none of our stores: every value of theirs is unknown, and no other ticker is shown in their place.",
+    "Yahoo does not say which firms are in the average or when each target was set, so no name's split basis is proven. 90 days is how far back this app keeps broker actions.",
+    "No count of price-target analysts is on file, so target coverage is unknown for every name; the count shown is analysts with an EPS estimate.",
+    "Yahoo gives no target currency on file, so a foreign listing can show a false gap."
+   ]
+  },
+  "fud": {
+   "state": "empty",
+   "reports": 0,
+   "newest_run_id": null,
+   "newest_date": null,
+   "text": "No news report is stored. Stored news reports test market-wide claims. A name is listed when a claim could move it, up or down. This is not a news check of that company. Each report's sources are inside the report."
+  }
+ }
+}

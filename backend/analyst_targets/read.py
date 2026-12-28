@@ -318,13 +318,18 @@ def _add_context(out: dict, db, *, scan: dict, pulse: dict, basis_docs: dict, ba
 
 
 # ───────────────────────────────────────────── the read
-def blocks_for(symbols: Optional[Iterable[str]], *, now: datetime, db=None, with_context: bool = False) -> dict:
+def blocks_for(symbols: Optional[Iterable[str]], *, now: datetime, db=None, with_context: bool = False,
+               scan: Optional[dict] = None) -> dict:
     """{SYM: facts}. `None` = every name in the target store, plus the High ADR names when `with_context`; a list = exactly
-    those names, present even when nothing is on file. Four finds; `with_context` adds three and the shared scan. Raises
-    StoreDown on any failed read."""
+    those names, present even when nothing is on file. Four finds; `with_context` adds three and the shared scan. `scan` = the
+    scan to use in its place; an empty one means "no scan" and never falls back to the shared one. Raises StoreDown on any
+    failed read."""
     db = handle() if db is None else db
     today, session = now.astimezone(ET).date(), last_session(now)
-    scan = (scanner.load_latest_shared() or {}) if with_context else {}    # shared by every caller: read, never written to
+    if not with_context:
+        scan = {}
+    elif scan is None:
+        scan = scanner.load_latest_shared() or {}              # shared by every caller: read, never written to
     if symbols is None:
         pulse = {str(d.get("_id")): d for d in _find(db, PULSE_COLL, {}, PULSE_PROJ) if d.get("_id")}
         syms = sorted(set(pulse) | OVERLAP.high_symbols(scan))
