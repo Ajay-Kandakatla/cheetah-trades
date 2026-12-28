@@ -23,7 +23,7 @@ function Detail() {
   const [q] = useSearchParams();
   const cold = resolveBack(null, q.get('from'), q.get('from_q'));                  // a new tab: the address is all it has
   const back = resolveBack(useLocation().state, q.get('from'), q.get('from_q'))!;
-  return <><Link to={back.path} data-testid="back">Back to {back.label}</Link><i data-testid="cold">{cold?.path}</i></>;
+  return <><Link to={back.path} data-testid="back">Back to {back.label}</Link><i data-testid="cold">{cold?.path}</i><i data-testid="cold-label">{cold?.label}</i></>;
 }
 async function flush() { await act(async () => { await vi.advanceTimersByTimeAsync(0); }); }
 async function open(q = DAY) {
@@ -97,6 +97,7 @@ describe.each(PLACES)('the ticker in %s', (_name, holder, sym, q, reach) => {
     expect(at).toBe(sepa(sym, q));
     expect(id('back').textContent).toBe('Back to Watch List');
     expect(id('cold').textContent).toBe(`/chart-maps?${q}`);
+    expect(id('cold-label').textContent).toBe('Watch List');
     expect(scrolls()).toBe(0);
     fireEvent.click(id('back'));
     await flush();

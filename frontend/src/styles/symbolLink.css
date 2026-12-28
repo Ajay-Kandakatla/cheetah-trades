@@ -19,5 +19,8 @@ a.tk-link.sym-link:focus-visible, .sym-go:focus-visible { outline: 2px solid var
 }
 @media (max-width: 640px) {
   a.tk-link.sym-link--tap { display: inline-flex; align-items: center; min-height: 40px; }
+  /* 2026-12-28: as wide as it is tall, on the Watch List only. On the other tabs a ticker can open a sentence (Antonacci, BNF),
+   * and a wider link would push the words after it. */
+  .cw-board a.tk-link.sym-link--tap { min-width: 40px; }
   .sym-go { min-width: 40px; min-height: 40px; }
 }
