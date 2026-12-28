@@ -382,7 +382,7 @@ export function passesSepaFilters(
 
 import { usePageContext } from '../hooks/usePageContext';
 
-/** /sepa — the switch "Strict 8/8 | SEPA Short Term" on top (spec sepa_short_term v2.1 §1.1). The strict page below is
+/** /sepa — the switch "Strict 8/8 | SEPA Short Term | Antonacci" on top (spec sepa_short_term v2.1 §1.1). The strict page below is
  *  the default and renders exactly as before when the switch is unused; `?view=short_term` swaps in the research view. */
 export function SepaPage() {
   return <SepaViewGate strict={<SepaStrictPage />} />;
