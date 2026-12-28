@@ -1,24 +1,26 @@
 /* Antonacci — the third button on the /sepa switch (spec antonacci 2026-12-24 §3, §8 PR 3 WP-K). Negative cases marked N.
  *
- * The switch reads GET /sepa/antonacci once. Only a served state other than "off" draws the third button; every other
- * answer (off, a failed read, a non-2xx, a non-object, no state) keeps TODAY's two-button switch, byte for byte. The
- * goldens below are the switch's outerHTML captured from the code BEFORE this package's edit (same clock, empty storage).
+ * Rule changed 2026-12-28 [Ajay: "I noticed Anatoccie tab gets hidden by default ... can you remove that logic I wanna see
+ * SEPA and Anatoci by default"]: the three buttons are always drawn, whatever GET /sepa/antonacci answers, and the switch
+ * asks the server nothing. Off, a failed read and a broken reply used to hide the button and show the strict page; each is
+ * now said inside the tab. The goldens are the switch's outerHTML (same clock, empty storage).
  * The "on" replies are WP-I's own build replies (components/__fixtures__/antonacci_2026_12_24.json, WP-J's fixture). */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FX from './__fixtures__/antonacci_2026_12_24.json';
 import { SepaViewGate, SepaViewSwitch } from './SepaShortTerm';
-import { ANTONACCI_PATH, ANTONACCI_TITLE } from '../lib/antonacci';
-import { ANT_VIEW, SST_PATH, VIEW_WORDS, antonacciServedOn, sepaViewOf, sepaViews } from '../lib/sepaShortTerm';
+import { ANTONACCI_PATH, ANTONACCI_TITLE, ANT_LOAD_ERROR, ANT_OFF_WORDS } from '../lib/antonacci';
+import { ANT_VIEW, SEPA_VIEWS, SST_PATH, VIEW_WORDS, sepaViewOf, type SepaView } from '../lib/sepaShortTerm';
 
 const STYLE_ON = 'padding: 4px 12px; font-size: 0.78rem; cursor: default; background: var(--gold-faint, rgba(201,162,39,0.14)); color: var(--gold, #c9a227); font-weight: 700;';
 const STYLE_OFF = 'padding: 4px 12px; font-size: 0.78rem; cursor: pointer; background: transparent; color: var(--cm-slate, #94a3b8); font-weight: 400;';
-const goldenSwitch = (strictOn: boolean) =>
+const goldenBtn = (v: SepaView, word: string, on: SepaView) =>
+  `<button type="button" aria-pressed="${v === on}" data-testid="sepa-view-${v}" style="${v === on ? STYLE_ON : STYLE_OFF}">${word}</button>`;
+const goldenSwitch = (on: SepaView) =>
   '<div class="sepa-view-switch" role="group" aria-label="SEPA view" style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0px;">'
   + '<div style="display: inline-flex; border: 1px solid var(--hairline,#2a2a2a); border-radius: 8px; overflow: hidden;">'
-  + `<button type="button" aria-pressed="${strictOn}" data-testid="sepa-view-strict" style="${strictOn ? STYLE_ON : STYLE_OFF}">Strict 8/8</button>`
-  + `<button type="button" aria-pressed="${!strictOn}" data-testid="sepa-view-short_term" style="${strictOn ? STYLE_OFF : STYLE_ON}">SEPA Short Term</button>`
+  + goldenBtn('strict', 'Strict 8/8', on) + goldenBtn('short_term', 'SEPA Short Term', on) + goldenBtn('antonacci', 'Antonacci', on)
   + '</div><span class="new-badge" role="status" title="New: SEPA Short Term — research view beside the strict 8/8 list — click to dismiss">✨ NEW</span></div>';
 
 const memStorage = (): Storage => {
@@ -68,29 +70,34 @@ function mountGate(entry = '/sepa') {
 }
 const switchHtml = (c: HTMLElement) => (c.querySelector('.sepa-view-switch') as HTMLElement).outerHTML;
 
-describe('switch off: today\'s two-button DOM, exactly', () => {
-  it('N: served {"state":"off"} — the switch is byte-equal to the pre-edit golden on /sepa', async () => {
+describe('served off: the three buttons stay, and the tab says it is off', () => {
+  it('N: served {"state":"off"} — /sepa draws all three buttons with strict picked, and asks the Antonacci route nothing', async () => {
     const c = mountGate('/sepa');
+    expect(switchHtml(c)).toBe(goldenSwitch('strict'));      // the first paint, before any answer
     await flush();
-    expect(switchHtml(c)).toBe(goldenSwitch(true));
-    expect(screen.queryByTestId('sepa-view-antonacci')).toBeNull();
+    expect(switchHtml(c)).toBe(goldenSwitch('strict'));
     expect(screen.getByTestId('strict-page').textContent).toBe('STRICT');
     expect(screen.queryByTestId('ant-view')).toBeNull();
-    expect(antCalls().length).toBe(1);                       // the one probe; the tab never mounts, so no second read
+    expect(antCalls().length).toBe(0);
   });
-  it('N: /sepa?view=antonacci with the switch off is the strict default, as before (pre-edit golden)', async () => {
+  it('N: /sepa?view=antonacci served off is the tab with its off words, never the strict page', async () => {
     const c = mountGate('/sepa?view=antonacci');
     await flush();
-    expect(switchHtml(c)).toBe(goldenSwitch(true));
-    expect(screen.getByTestId('strict-page')).toBeTruthy();
-    expect(screen.queryByTestId('ant-view')).toBeNull();
+    expect(switchHtml(c)).toBe(goldenSwitch('antonacci'));
+    expect(screen.getByTestId('ant-off').textContent).toBe(ANT_OFF_WORDS);
+    expect(screen.queryByTestId('strict-page')).toBeNull();
+    expect(screen.queryByTestId('ant-error')).toBeNull();
+    expect(screen.queryByTestId('ant-cards')).toBeNull();
+    expect(antCalls()).toHaveLength(1);                      // the one status read; no chart, fund or timing read after "off"
+    expect(fetchSpy.mock.calls.map((x) => String(x[0])).filter((u) => u.includes(`${ANTONACCI_PATH}/`))).toEqual([]);
   });
-  it('N: /sepa?view=short_term with the switch off is unchanged (pre-edit golden)', async () => {
+  it('N: /sepa?view=short_term with Antonacci off is Short Term, with all three buttons', async () => {
     const c = mountGate('/sepa?view=short_term');
     await flush();
-    expect(switchHtml(c)).toBe(goldenSwitch(false));
+    expect(switchHtml(c)).toBe(goldenSwitch('short_term'));
     expect(screen.getByTestId('sst-view')).toBeTruthy();
     expect(sstCalls().length).toBeGreaterThan(0);
+    expect(antCalls().length).toBe(0);
   });
   const broken: [string, Answer][] = [
     ['a failed read', { reject: true }],
@@ -103,13 +110,19 @@ describe('switch off: today\'s two-button DOM, exactly', () => {
     ['a non-string state', { body: { state: 1 } }],
   ];
   for (const [name, a] of broken) {
-    it(`N: ${name} — stays off, today's switch`, async () => {
+    it(`N: ${name} — the button stays and the tab shows the error with a retry, never the strict page`, async () => {
       answer = a;
       const c = mountGate('/sepa?view=antonacci');
       await flush();
-      expect(switchHtml(c)).toBe(goldenSwitch(true));
-      expect(screen.queryByTestId('sepa-view-antonacci')).toBeNull();
-      expect(screen.queryByTestId('ant-view')).toBeNull();
+      expect(switchHtml(c)).toBe(goldenSwitch('antonacci'));
+      expect(screen.getByTestId('ant-error').textContent).toContain(ANT_LOAD_ERROR);
+      expect(screen.queryByTestId('ant-off')).toBeNull();
+      expect(screen.queryByTestId('strict-page')).toBeNull();
+      answer = { body: FX.good };
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await flush();
+      expect(screen.queryByTestId('ant-error')).toBeNull();
+      expect(screen.getByTestId('ant-cards')).toBeTruthy();
     });
   }
 });
@@ -144,7 +157,7 @@ describe('switch on: the third button', () => {
     expect(loc).toBe('/sepa');
     expect(screen.getByTestId('strict-page')).toBeTruthy();
   });
-  it('a deep link to /sepa?view=antonacci lands on the tab once the server says on', async () => {
+  it('a deep link to /sepa?view=antonacci lands on the tab', async () => {
     answer = { body: FX.bill_not_loaded };
     mountGate('/sepa?view=antonacci');
     await flush();
@@ -161,29 +174,19 @@ describe('switch on: the third button', () => {
 });
 
 describe('the pure switch helpers', () => {
-  it('sepaViewOf: antonacci only while on; everything else as before', () => {
-    expect(sepaViewOf(ANT_VIEW)).toBe('strict');
-    expect(sepaViewOf(ANT_VIEW, false)).toBe('strict');
-    expect(sepaViewOf(ANT_VIEW, true)).toBe('antonacci');
-    expect(sepaViewOf('short_term', true)).toBe('short_term');
+  it('sepaViewOf: each view\'s own value, exactly; everything else is strict', () => {
+    expect(sepaViewOf(ANT_VIEW)).toBe('antonacci');
+    expect(sepaViewOf('short_term')).toBe('short_term');
     for (const v of [null, undefined, '', 'Antonacci', 'ANTONACCI', 'antonacci ', 'nonsense']) {
-      expect(sepaViewOf(v as string, true)).toBe('strict');
+      expect(sepaViewOf(v as string)).toBe('strict');
     }
   });
-  it('sepaViews: two buttons off, three on; the label is the tab\'s own title', () => {
-    expect(sepaViews()).toEqual(['strict', 'short_term']);
-    expect(sepaViews(false)).toEqual(['strict', 'short_term']);
-    expect(sepaViews(true)).toEqual(['strict', 'short_term', 'antonacci']);
+  it('SEPA_VIEWS: always the three, in order; the label is the tab\'s own title', () => {
+    expect(SEPA_VIEWS).toEqual(['strict', 'short_term', 'antonacci']);
     expect(VIEW_WORDS.antonacci).toBe(ANTONACCI_TITLE);
   });
-  it('antonacciServedOn: only a non-empty, non-"off" string state is on', () => {
-    for (const s of ['ready', 'error', 'warming']) expect(antonacciServedOn({ state: s })).toBe(true);
-    for (const raw of [FX.off, { state: 'off' }, { state: '' }, { state: null }, { state: true }, {}, null, undefined, [], 'ready', 1]) {
-      expect(antonacciServedOn(raw)).toBe(false);
-    }
-  });
-  it('N: SepaViewSwitch with no views prop draws today\'s two buttons', () => {
+  it('N: SepaViewSwitch takes no list of views: on its own it draws the three', () => {
     const r = render(<SepaViewSwitch view="strict" onChange={() => undefined} />);
-    expect(switchHtml(r.container)).toBe(goldenSwitch(true));
+    expect(switchHtml(r.container)).toBe(goldenSwitch('strict'));
   });
 });
