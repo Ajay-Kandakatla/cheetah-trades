@@ -23,6 +23,17 @@ AFTER = datetime(2026, 12, 26, 12, 0, tzinfo=ET).timestamp()  # the cache was wr
 ETF = {"Technology": "XLK", "Energy": "XLE", "Utilities": "XLU"}
 
 
+def _run_async(coro):
+    """A private loop: `asyncio.run` would clear the thread's loop, and other test files call `get_event_loop()`."""
+    import asyncio as _a
+    loop = _a.new_event_loop()
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.close()
+
+
+
 def bars(closes, *, last=EXP, cached_at=AFTER):
     idx = pd.bdate_range(end=pd.Timestamp(last), periods=len(closes))
     df = pd.DataFrame({"open": closes, "high": [c + 0.5 for c in closes], "low": [c - 0.5 for c in closes],
@@ -337,12 +348,12 @@ def body(resp):
 
 def test_the_route_serves_off_by_default_and_unavailable_on_a_raising_build(monkeypatch):
     from chart_maps import api
-    assert body(asyncio.run(api.chart_maps_luk_tier_boxes())) == {"state": "off"}
+    assert body(_run_async(api.chart_maps_luk_tier_boxes())) == {"state": "off"}
 
     def boom():
         raise RuntimeError("x")
     monkeypatch.setattr(TB, "build", boom)
-    out = body(asyncio.run(api.chart_maps_luk_tier_boxes()))
+    out = body(_run_async(api.chart_maps_luk_tier_boxes()))
     assert out["state"] == "unavailable" and out["boxes"] == []
 
 
