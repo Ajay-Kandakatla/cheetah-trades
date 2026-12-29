@@ -1041,6 +1041,25 @@ async def chart_maps_luk(
     return JSONResponse(await asyncio.to_thread(_run))
 
 
+@router.get("/chart-maps/luk/tier-boxes")
+async def chart_maps_luk_tier_boxes():
+    """🥇 Leading / Mediocre / Lagging by sector (Ajay via Dot 2026-12-28). DISPLAY ONLY: saved closed daily bars,
+    the saved Luk lists, company labels, splits on file — reads only, no fetch, no write, no live fan-out. Public
+    read like the Luk board. LC.LUK_TIER_BOXES_ON False → {"state": "off"}. A raising build serves 200 with the
+    `unavailable` payload, never a 500."""
+    from rotation.api import _scrub
+    from .luk import tier_boxes as TB
+
+    def _run():
+        try:
+            return _scrub(TB.build())
+        except Exception as exc:                                    # never a 500
+            log.warning("chart-maps/luk/tier-boxes: build failed: %s", type(exc).__name__)
+            return _scrub(TB.unavailable("The tier boxes could not be built. Nothing is placed."))
+
+    return JSONResponse(await asyncio.to_thread(_run))
+
+
 @router.post("/chart-maps/luk/scan")
 async def chart_maps_luk_scan(email: str = Depends(current_user_email)):
     """🔄 Luk's scan now (Ajay 2026-11-11, verbatim: "Can you put an ondeman scan button for Luk' scans too").

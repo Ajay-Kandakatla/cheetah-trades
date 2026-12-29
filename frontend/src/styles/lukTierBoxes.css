@@ -1,0 +1,40 @@
+/* 🥇 Luk tier boxes (2026-12-28). Three columns on a desktop, one stack on a phone. The tier is always a word; colour is
+ * only an accent on the box edge. */
+.ltb { margin: 0.75rem 0; padding: 0.6rem 0.7rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg-surface); min-width: 0; }
+.ltb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; }
+.ltb-title { margin: 0; font-size: 1rem; }
+.ltb-line { margin: 0.2rem 0; font-size: 0.8rem; }
+.ltb-faint { color: var(--ink-muted); font-size: 0.76rem; }
+.ltb-warn { color: var(--warn); }
+.ltb-info, .ltb-out { margin: 0.35rem 0; font-size: 0.8rem; }
+.ltb-info summary, .ltb-out summary { cursor: pointer; padding: 0.2rem 0; }
+.ltb-info p { margin: 0.2rem 0; }
+.ltb-cols { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); margin-top: 0.4rem; }
+@media (min-width: 900px) { .ltb-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
+.ltb-box { border: 1px solid var(--rule); border-top-width: 3px; border-radius: 8px; padding: 0.45rem 0.55rem; min-width: 0; }
+.ltb-box[data-tier="lead"] { border-top-color: var(--positive); }
+.ltb-box[data-tier="mediocre"] { border-top-color: var(--warn); }
+.ltb-box[data-tier="lag"] { border-top-color: var(--negative); }
+.ltb-box-head { margin: 0; font-size: 0.95rem; display: flex; align-items: baseline; gap: 0.4rem; }
+.ltb-box-text { margin: 0.1rem 0 0.35rem; }
+.ltb-count { font-size: 0.74rem; color: var(--ink-muted); border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.4rem; font-weight: 400; }
+.ltb-sec { border-top: 1px solid var(--hairline-faint, var(--rule)); padding: 0.35rem 0; }
+.ltb-sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; }
+.ltb-sec-name { font-weight: 600; font-size: 0.84rem; }
+.ltb-etf { font-size: 0.76rem; margin-left: auto; }
+.ltb-sec[data-mismatch="1"] .ltb-etf { color: var(--warn); font-weight: 600; }
+.ltb-rows { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.ltb-row { display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(0, 1fr); gap: 0.1rem 0.5rem; align-items: baseline; padding: 0.2rem 0; font-size: 0.8rem; }
+.ltb-sym { font-weight: 700; }
+.ltb-nums { display: flex; flex-wrap: wrap; gap: 0 0.6rem; font-variant-numeric: tabular-nums; }
+.ltb-notes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
+.ltb-notes:empty { display: none; }
+.ltb-chip { font-size: 0.72rem; color: var(--ink-subtle, var(--ink-muted)); }
+.ltb-chip.ltb-warn { color: var(--warn); }
+.ltb-chip.ltb-moved { color: inherit; font-weight: 600; }
+.ltb-more { background: none; border: 1px solid var(--rule); border-radius: 6px; color: inherit; font: inherit; font-size: 0.76rem; padding: 0.15rem 0.5rem; margin-top: 0.25rem; cursor: pointer; }
+.ltb-more:focus-visible, .ltb-info summary:focus-visible, .ltb-out summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .ltb-more, .ltb-info summary, .ltb-out summary { min-height: 40px; display: flex; align-items: center; }
+  .ltb-etf { margin-left: 0; flex-basis: 100%; }
+}
