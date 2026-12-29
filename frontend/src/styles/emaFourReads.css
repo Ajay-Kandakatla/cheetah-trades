@@ -7,7 +7,9 @@
 .efr-basis, .efr-line, .efr-note, .efr-unknown { margin: 0.15rem 0; }
 .efr-note, .efr-unknown { color: var(--ink-muted); }
 .efr-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.efr-table th, .efr-table td { text-align: left; padding: 0.1rem 0.6rem 0.1rem 0; white-space: nowrap; font-weight: 400; }
+.efr-table { width: 100%; }
+.efr-table th, .efr-table td { text-align: left; vertical-align: top; padding: 0.1rem 0.5rem 0.1rem 0; font-weight: 400; }
+.efr-table tbody th, .efr-table td:nth-child(2) { white-space: nowrap; }
 .efr-table thead th { color: var(--ink-muted); font-size: 0.7rem; }
 .efr-table tbody th { font-weight: 700; }
 @media (max-width: 640px) { .efr > summary { min-height: 40px; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; } }
