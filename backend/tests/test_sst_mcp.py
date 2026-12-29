@@ -447,7 +447,7 @@ def test_a_queued_get_scan_rules_call_is_timed():
         g.close()
 
 
-def test_the_server_registers_nine_read_only_tools_and_says_the_market_state_is_null():
+def test_the_server_registers_ten_read_only_tools_and_says_the_market_state_is_null():
     from tests.test_mcp_rs_stdio_2026_12_24 import _module_consts, wrapper_params
     src = SERVER_PY.read_text()
     c = _module_consts(src)

@@ -14,15 +14,16 @@ Remote mode (Streamable HTTP behind Cloudflare Access, service `mcp-http`): see 
 
 ## 1. What it is
 
-- It serves **nine read-only tools** (three until 2026-12-24 evening, §8; eight until the SEPA Short Term build,
-  §9): `list_setups`, `get_setup`, `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`,
-  `get_breakout_history`, `list_board`, `get_scan_rules`.
+- It serves **ten read-only tools** (three until 2026-12-24 evening, §8; eight until the SEPA Short Term build,
+  §9; nine until `get_quote`, §10): `list_setups`, `get_setup`, `source_status`, `list_signal_events`, `get_entry_context`, `get_ticker_context`,
+  `get_breakout_history`, `get_quote`, `list_board`, `get_scan_rules`.
 - It is **not an order path**. It has no write tool and no scan trigger.
-- It serves **no live price**.
+- It serves **no live quote**. `get_quote` (2026-12-29, §10) is the last stored trade with its age, no bid / ask.
 - It **never calls the api** and never starts a scan. It reads the Gajjala and Luk boards, their stored events and
   the lists as they are stored in Mongo.
-- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same nine tools
-  over Streamable HTTP on `127.0.0.1:8765` behind Cloudflare Access (`docs/mcp_remote_http.md`).
+- This service (`mcp`) runs over **stdio**, with no port. The separate service `mcp-http` serves the same ten tools
+  over Streamable HTTP on `127.0.0.1:8765` behind Cloudflare Access (`docs/mcp_remote_http.md`). A third service,
+  `mcp-open` on `127.0.0.1:8766`, has no login and serves a smaller stock-info set (`docs/mcp_open_api.md`).
 - Each Claude Code session starts its own short-lived container (`docker compose run --rm`).
   The container ends when the session closes stdin.
 
@@ -66,7 +67,7 @@ those constants, so it cannot drift again.
   - "names not on the board were not necessarily screened".
   - "a Luk pass whose loads all failed can still read ok".
   - "Mongo can drop mid-build after a good ping".
-  - "no live price is served".
+  - "no live quote is served; get_quote is the last stored trade with its age, no bid / ask".
   - "pass age is computed by this server at serve time".
 - NaN and ±Inf become `null`. Datetimes become ISO UTC strings.
 - Output must pass `json.dumps(allow_nan=False)`.
@@ -482,3 +483,20 @@ cd /Users/ajay/clinet-test/cheetah-market-app/backend && .venv/bin/python ../scr
 
 - Deploy is HIS step, after `api` and `frontend`: rebuild the `mcp` image and recreate `mcp-http`. **ChatGPT must
   refresh the connector** to see the ninth tool.
+
+---
+
+## 10. 2026-12-29: the tenth tool, `get_quote`
+
+Ajay, 2026-12-29: "I just need the existing stocks info to be exposed via MCP.. to other agents not the entire app".
+
+- `get_quote(symbol)` = the **last stored trade**: one `find_one` on Mongo `live_quote_cache`, which the api fills from
+  its one Massive socket. No vendor call, no subscription, no socket here. Code: `backend/mcp_rs/quote.py`.
+- **Age** = this server's clock minus the exchange trade time (`trade_ts`), never the write time: the api's 15-second
+  poll moves the write time without a trade. `age_status` is `known`, `unknown` (no trade time, or the price came from a
+  writer that stores none) or `future` (a trade time later than the server clock; no age is given). There is no
+  freshness verdict and no threshold: the reader decides.
+- `source` is sticky (an old row still names the stream), the day fields have no stored time, the stored VWAP mixes two
+  definitions and is not served, and `quote` (bid / ask) is always null with the reason "no bid or ask is stored".
+- Served to every profile. Field by field, with an example: `docs/mcp_open_api.md` §3.3.
+- ChatGPT must refresh the connector to see it. Deploy is HIS step (rebuild `mcp`, recreate `mcp-http`).

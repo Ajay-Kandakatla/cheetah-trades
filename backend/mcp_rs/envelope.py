@@ -37,8 +37,18 @@ LIMITS = (
     "names not on the board were not necessarily screened",     # proposal §3: earlier coverage audit §3.4 (NL)
     "a Luk pass whose loads all failed can still read ok",      # proposal §3: earlier audit §3.18, luk/run.py:919 (INF)
     "Mongo can drop mid-build after a good ping",               # proposal §3: §2 accessor (INF)
-    "no live price is served",                                  # proposal §3: board.py:8679-8682 (live prices undated)
+    # proposal §3: board.py:8679-8682 (live prices undated); 2026-12-29: get_quote serves the last stored trade
+    "no live quote is served; get_quote is the last stored trade with its age, no bid / ask",
     "pass age is computed by this server at serve time",        # proposal §3 "pass_age_sec is computed by the MCP"
+)
+
+# 2026-12-29: the limits of the stock-info tools in the open profile (no board there; tools._finish swaps them in).
+LIMITS_OPEN = (
+    "no_data = nothing stored for the question — this is not a no-signal",
+    "no live quote is served; get_quote is the last stored trade with its age, no bid / ask",
+    "bars are stored daily bars and the weekly bars built from them, each with its own date",
+    "nothing here is an entry signal or advice",
+    "the store can drop in the middle of a read",
 )
 
 
@@ -133,4 +143,5 @@ def make(tool: str, status: str, *, error: Optional[dict] = None, source: Option
 
 
 __all__ = ["SCHEMA_VERSION", "STATUSES", "ERROR_STATUSES", "DATA_CAP_BYTES", "WIRE_CAP_BYTES", "NO_DATA_NOTE", "LIMITS",
+           "LIMITS_OPEN",
            "scrub", "drop_live", "size_of", "wire_size", "err", "is_error", "make", "iso_utc", "now_utc"]

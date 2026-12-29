@@ -13,6 +13,13 @@ Logging (§2.7, C10): ONE stderr handler; any record carrying `exc_info` / `stac
 `<message> exc=<ExceptionClassName>` — never a traceback, an exception message or a pydantic `input_value=`.
 Start-up logs counts only, never a config value.
 
+2026-12-29 (Ajay "yes remove it"): `MCP_HTTP_AUTH` (http_guard.load_auth_mode) picks the auth mode. Absent / `access` =
+the path above. `open` = no login: no Verifier, no CertCache, no cert fetch, the Access names are not read. With no
+public host set it serves this machine only (Host = LOCAL_HOSTS) and health says so; a public host that is set but not
+valid still serves 503 only. Anything else serves 503 only. `app_from_env` also sets the tools' profile (`tools.set_profile`):
+the owner's own data and the app's own analysis shape a reply in access mode only. Open mode lists and serves only the
+tools of `MCP_HTTP_OPEN_TOOLS` (default `tools.OPEN_TOOLS_DEFAULT`); an unknown name there serves 503 only.
+
 The SDK, uvicorn and the JWT stack are imported lazily (Python ≥ 3.11 image only); `configure_logging` and the AST
 checks of the tests run in the repo's 3.9 venv.
 """
@@ -82,19 +89,24 @@ def _transport_security(public_host: str, allowed_origins: Sequence[str]):
 
 
 def build_app(*, verify: Callable, guard_cfg: Any, configured: bool, certs_state: Optional[Callable[[], str]] = None,
-              tools_impl: Any = None, public_host: str = "", allowed_origins: Sequence[str] = ()):
+              tools_impl: Any = None, public_host: str = "", allowed_origins: Sequence[str] = (),
+              auth: str = "access", open_tools: Optional[Sequence[str]] = None, refusal: Optional[str] = None,
+              host_state: Optional[str] = None):
     """The ASGI app: `Guard(SDK streamable_http_app(build_server(tools_impl)))`. `public_host` / `allowed_origins`
     must already be validated (`access_jwt.load_public_host` / `load_allowed_origins`); the same origins feed the
-    guard's own check through `guard_cfg`. `tools_impl` = the test seam (None → the real `mcp_rs.tools`)."""
+    guard's own check through `guard_cfg`. `tools_impl` = the test seam (None → the real `mcp_rs.tools`). `open_tools`
+    = the only tools the SDK app registers (None → all of them); `auth` / `refusal` / `host_state` go to the guard."""
     from . import server as S
     from .http_guard import Guard
-    srv = S.build_server(tools_impl=tools_impl)
+    srv = S.build_server(tools_impl=tools_impl, open_tools=open_tools)
     inner = srv.streamable_http_app(streamable_http_path=guard_cfg.mcp_path, stateless_http=True, json_response=True,
                                     max_request_body_size=guard_cfg.max_body,
                                     transport_security=_transport_security(public_host, allowed_origins))
     kw = {"configured": bool(configured)}
     if certs_state is not None:
         kw["certs_state"] = certs_state
+    if auth != "access":
+        kw.update(auth=auth, refusal=refusal, host_state=host_state)
     return Guard(inner, verify, guard_cfg, **kw)
 
 
@@ -105,7 +117,11 @@ def app_from_env(env: Mapping[str, str], *, fetch: Optional[Callable[[str], byte
     Returns (app, start-up counts). `configured` = a valid Access config AND a valid public host (§2.3, C16)."""
     from . import access_jwt as AJ
     from . import tools as T
-    from .http_guard import GuardConfig
+    from .http_guard import AUTH_ACCESS, GuardConfig, load_auth_mode
+    auth = load_auth_mode(env)
+    T.set_profile(T.PROFILE_OWNER if auth == AUTH_ACCESS else T.PROFILE_OPEN)
+    if auth != AUTH_ACCESS:
+        return _app_without_login(env, auth, tools_impl)
     cfg = AJ.load_config(env)
     public_host = AJ.load_public_host(env)
     origins = tuple(AJ.load_allowed_origins(env))
@@ -131,6 +147,42 @@ def app_from_env(env: Mapping[str, str], *, fetch: Optional[Callable[[str], byte
     return app, info
 
 
+def _app_without_login(env: Mapping[str, str], auth: str, tools_impl: Any) -> Tuple[Any, dict]:
+    """`app_from_env` of the modes `open` and `invalid`: nothing of Cloudflare Access is read, built or fetched.
+    `configured` = open AND every open tool known AND the public host is valid or not set at all (then the Host check
+    passes LOCAL_HOSTS only). A host that is set but not valid is a typo: 503, never a silent local-only start."""
+    from . import access_jwt as AJ
+    from . import tools as T
+    from .http_guard import (AUTH_OPEN, BAD_AUTH_MODE, BAD_OPEN_TOOLS, HOST_INVALID, HOST_NOT_SET, HOST_SET, GuardConfig,
+                             load_open_tools)
+    public_host = AJ.load_public_host(env)
+    origins = tuple(AJ.load_allowed_origins(env))
+    named = load_open_tools(env, known=T.TOOL_ARGS, default=T.OPEN_TOOLS_DEFAULT)
+    refusal = BAD_AUTH_MODE if auth != AUTH_OPEN else BAD_OPEN_TOOLS if named is None else None
+    raw_host = env.get("MCP_HTTP_PUBLIC_HOST")
+    blank = raw_host is None or (isinstance(raw_host, str) and not raw_host.strip())
+    host_state = HOST_SET if public_host else HOST_NOT_SET if blank else HOST_INVALID
+    configured = refusal is None and host_state != HOST_INVALID
+    served = named if named is not None else T.OPEN_TOOLS_DEFAULT       # behind a refusal nothing is reached anyway
+    guard_cfg = GuardConfig.from_env(env, tool_names=frozenset(served), allowed_origins=origins)
+    app = build_app(verify=None, guard_cfg=guard_cfg, configured=configured, tools_impl=tools_impl,
+                    public_host=public_host, allowed_origins=origins, auth=auth, open_tools=served, refusal=refusal,
+                    host_state=host_state if auth == AUTH_OPEN else None)
+    return app, {"configured": configured, "emails_n": 0, "svc_ids_n": 0, "origins_n": len(origins),
+                 "certs_prewarm": "not_used", "auth": auth, "tools_n": 0 if refusal else len(served),
+                 "refusal": refusal}
+
+
+def log_start(info: Mapping[str, Any]) -> None:
+    """The one start-up line (counts only); ` auth= tools_n= refusal=` are added only outside access mode."""
+    fmt = "mcp_http start configured=%s emails_n=%d svc_ids_n=%d origins_n=%d certs_prewarm=%s"
+    args = [info["configured"], info["emails_n"], info["svc_ids_n"], info["origins_n"], info["certs_prewarm"]]
+    if "auth" in info:
+        fmt += " auth=%s tools_n=%d refusal=%s"
+        args += [info["auth"], info["tools_n"], info["refusal"] or "-"]
+    log.info(fmt, *args)
+
+
 def port_from_env(env: Mapping[str, str]) -> int:
     return int((env.get("MCP_HTTP_PORT") or "").strip() or DEFAULT_PORT)
 
@@ -142,8 +194,7 @@ def main(argv: Optional[list] = None) -> None:
     import uvicorn
     env = os.environ
     app, info = app_from_env(env)
-    log.info("mcp_http start configured=%s emails_n=%d svc_ids_n=%d origins_n=%d certs_prewarm=%s",
-             info["configured"], info["emails_n"], info["svc_ids_n"], info["origins_n"], info["certs_prewarm"])
+    log_start(info)
     uvicorn.run(app, host="0.0.0.0", port=port_from_env(env), **UVICORN_KW)
 
 

@@ -9,6 +9,9 @@ so its numbers equal the tab's, the last bar included even when it is partial (r
 The daily series is not returned (`get_ticker_context` `daily_bars` serves it). Breakouts are newest first and page
 by value: the cursor holds the date of the last served marker and the doc's `cached_at`; a re-stamped doc →
 `cursor_expired`. A pure reader: no envelope, no lock, no log.
+
+2026-12-29, the open profile (HTTP with no login): `climax_distribution` serves OPEN_CLIMAX_KEYS only, so its advice-like
+sentence (`note`: "watch for …", "sell into strength") is left out. The reads themselves stay (HIS CALL).
 """
 from __future__ import annotations
 
@@ -22,6 +25,8 @@ PARTIAL_NOTE = "the last bar was stored before that day's close; the read can ch
 EXPIRED_TEXT = "the price history was re-stamped since the first page; start again without a cursor"
 NO_EMERGING_REASON = "nothing is setting up a breakout now"
 NO_CLIMAX_REASON = "the climax read failed on these bars"
+OPEN_CLIMAX_KEYS = ("is_distribution", "in_climax", "read", "climax_gain_pct", "up_day_ratio", "up_day_dominant",
+                    "severity", "late_stage", "tells")
 
 
 def _result(status: str, *, data=None, coverage=None, freshness=None, source=None, notes=None, null_reasons=None,
@@ -50,6 +55,14 @@ def compute(df) -> dict:
             "window_bars": int(len(window)), "avg_vol_50": vol.get("avg_vol_50"),
             "breakouts": volume.breakout_points(df), "emerging": volume.emerging_breakout(df),
             "climax_distribution": climax}
+
+
+def _climax(c):
+    """The climax read as computed; in the open profile without its sentence (OPEN_CLIMAX_KEYS)."""
+    from mcp_rs import tools as T
+    if not isinstance(c, dict) or T.profile() != T.PROFILE_OPEN:
+        return c
+    return {k: v for k, v in c.items() if k in OPEN_CLIMAX_KEYS}
 
 
 def _row(b: dict) -> dict:
@@ -102,7 +115,7 @@ def read(rdb, now: datetime, args: dict) -> dict:
     last_day = BR.stored_day(df.index[-1])
     head = {"breakout_count": res["breakout_count"], "window_bars": res["window_bars"],
             "avg_vol_50": res["avg_vol_50"], "last_close": res["last_close"], "latest_emerging": latest,
-            "climax_distribution": res["climax_distribution"],
+            "climax_distribution": _climax(res["climax_distribution"]),
             "bars_through": last_day.isoformat() if last_day else None,
             "last_bar_partial": partial is not None,
             "partial_as_of": partial.get("partial_as_of") if partial else None,
@@ -136,4 +149,5 @@ def read(rdb, now: datetime, args: dict) -> dict:
                    coverage={"window_bars": res["window_bars"], "breakouts_n": total})
 
 
-__all__ = ["TOOL", "read", "compute", "INSTITUTIONAL_NOTE", "PIVOT_REASON", "PARTIAL_NOTE"]
+__all__ = ["TOOL", "read", "compute", "INSTITUTIONAL_NOTE", "PIVOT_REASON", "PARTIAL_NOTE",
+           "OPEN_CLIMAX_KEYS"]

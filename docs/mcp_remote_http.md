@@ -7,12 +7,15 @@ Also: "I wanna give the MCO access too few apps", "Please setu pin cloudflare an
   One engine: `mcp_rs.http` calls `server.prepare_runtime()` and `server.build_server()`. No tool code is copied.
 - **Where:** compose service `mcp-http` (profile `mcp-http`, image `cheetah-mcp:latest`), published on
   `127.0.0.1:8765` only. The `pounce` tunnel reaches it on its own hostname, behind a Cloudflare Access app.
-- **Still read-only.** The same nine tools (three until 2026-12-24 evening, §9; eight until the SEPA Short Term build, §11), the same `ReadColl` allow-list, the same container hardening as `mcp`.
+- **Still read-only.** The same ten tools (three until 2026-12-24 evening, §9; eight until the SEPA Short Term build, §11; nine until
+  `get_quote`, 2026-12-29), the same `ReadColl` allow-list, the same container hardening as `mcp`.
 - **New subscription:** Cloudflare Zero Trust **Free** ($0 for fewer than 50 users; it asks for a payment card at
   onboarding, **HIS CALL**).
 - **Status after the build:** code and compose only. Nothing in Cloudflare, DNS, the tunnel, launchd or sshd is
   changed by the build. §5 is the runbook; the main session runs it one step at a time with his OK.
 - The stdio path (`docs/mcp_read_only.md`, `scripts/mcp_stdio.sh`) keeps working through every step here.
+- **2026-12-29: a second service, `mcp-open` (`127.0.0.1:8766`, no login, stock info only): §12.** This service,
+  `mcp-http`, keeps its login and all its tools. Everything before §12 describes `mcp-http`.
 
 Hostname used below: `mcp.ajaykandakatla.dev` (default; **HIS CALL**, or `mcp.chartmaptrading.com`).
 
@@ -50,7 +53,7 @@ Code:
 - Only `POST` reaches the MCP endpoint. `GET` and `DELETE` get 405.
 - MCP endpoint = `/mcp` **and** `/` (the guard maps the exact path `/` to `/mcp`). Which one clients use is fixed by
   V4 (§5).
-- `GET /healthz` → `{"ok": true, "configured": <bool>, "tools": 8, "certs": "ok"|"empty", "queue": {...}}`.
+- `GET /healthz` → `{"ok": true, "configured": <bool>, "tools": 10, "certs": "ok"|"empty", "queue": {...}}`.
   Exactly these five keys (`queue` from 2026-12-24 night, §10). No auth, no Mongo call, no board data.
   - `configured` = Access config valid **and** `MCP_HTTP_PUBLIC_HOST` valid.
   - `certs` = `"ok"` when the cert cache holds a usable key right now (it never fetches), else `"empty"`.
@@ -74,7 +77,7 @@ in-flight cap → the FIFO queue → the SDK → one audit line.
   Anything else (`resources/read`, `prompts/get`, `logging/setLevel`, `sampling/*`, unknown) → 400, JSON-RPC `-32601`.
 - A batch (JSON array), a non-object, non-JSON, a duplicate key at any depth, or `NaN`/`Infinity` → 400.
 - `method` not a string → 400 / `-32600`. `params` not absent or an object → 400 / `-32602`.
-- `tools/call`: the name must be one of the nine tools (`tools.TOOL_ARGS`, §9, §11), else 400 / `-32602`
+- `tools/call`: the name must be one of the ten tools (`tools.TOOL_ARGS`, §9, §11), else 400 / `-32602`
   `unknown_tool`. `arguments` must be absent or an object, else 400 / `-32602` `bad_arguments`. It never reaches the SDK.
 
 ### 2.4 Limits (all MINE, env-tunable, **HIS CALL**)
@@ -129,6 +132,7 @@ mcp_http rid=<8 hex> principal=<user|svc|none>:<10-hex sha256 of sub or common_n
 | `MCP_HTTP_PUBLIC_HOST` | bare hostname, e.g. `mcp.ajaykandakatla.dev`. Anything else (`*`, a port, a URL) = `""` → `configured: false` |
 | `MCP_HTTP_ALLOWED_ORIGINS` | comma list of `https://host[:port]` only. `*`, `http://`, wildcards and paths are dropped. Empty = only requests with no `Origin` pass |
 | `MCP_HTTP_JWT_LEEWAY_SEC` | default 30, clamped 0..60 (not set in compose) |
+| `MCP_HTTP_AUTH` | the literal `access` in compose, not read from the shell (§12). In the code: absent = `access`; a word other than `access` / `open` = 503 `bad_auth_mode` |
 
 - Every value is stripped first; all matches are full matches (a trailing newline never sneaks through).
 - Config None or an empty public host: the server still starts, `/healthz` says `configured: false`, and every MCP
@@ -501,3 +505,182 @@ instrument queued calls."
   Massive client (tested).
 - Deploy is HIS step: rebuild `mcp`, then `up -d --no-deps --force-recreate mcp-http`; ChatGPT refreshes the
   connector.
+
+## 12. Open mode (no login): a second service, `mcp-open`
+
+Ajay, 2026-12-29: "yes remove it" (the login), then "I just need the existing stocks info to be exposed via MCP.. to
+other agents not the entire app". Built; **not started by the build**. The guide for the agents that use it:
+`docs/mcp_open_api.md`.
+
+### 12.1 Two addresses
+
+| | `mcp-http` (the full service) | `mcp-open` (stock info) |
+|---|---|---|
+| On this Mac | `http://127.0.0.1:8765` | **`http://127.0.0.1:8766/mcp`** |
+| Public | its own hostname, behind Cloudflare Access (§5) | none today; later `https://<open-mcp-host>/mcp` (§12.5) |
+| Login | **always**: Cloudflare Access and the origin JWT check | none |
+| Tools | all ten | `get_ticker_context`, `get_breakout_history`, `get_quote` |
+| `MCP_HTTP_AUTH` in compose | the literal `access` | the literal `open` |
+| Compose profile | `mcp-http` | `mcp-open` |
+
+- One process has one mode, so the open server is its own container. Starting, stopping or removing it does not touch
+  `mcp-http`, its connectors or its login.
+- Neither mode is read from the shell or an env file: no stray variable can open the full service.
+- Same image and same hardening as `mcp-http` (read-only root, tmpfs, no capabilities, 0.5 CPU, 512 MB). It gets no
+  `CF_ACCESS_*` name, no allow-list and no provider key.
+- **No public host set = this Mac only.** The Host check then passes `127.0.0.1` and `localhost` with a port, nothing else
+  (421). `/healthz` says `"public_host": "not_set"`. A value that is not a bare hostname = 503 `not_configured` and
+  `"public_host": "invalid"`.
+- A web page open in a browser on this Mac cannot read it: its `Origin` is refused (403) unless it is listed in
+  `MCP_OPEN_ALLOWED_ORIGINS`, and a page that points its own name at 127.0.0.1 fails the Host check.
+
+### 12.2 What it exposes, and what stays protected
+
+Any program on this Mac (and, after §12.5, anyone who knows the public address) can call, without a login:
+
+| Tool | Open mode serves |
+|---|---|
+| `get_ticker_context` | daily / weekly bars, indicators from them, earnings, dilution / splits, short interest, news headlines, SEC filings |
+| `get_breakout_history` | the past volume breakouts of one name, with the app's own volume reads (§12.6) |
+| `get_quote` | the last stored trade with its age |
+
+- **Left out:** the SEPA scan row, the zones, the board events (`ticker_context.OPEN_DROPPED_BLOCKS`) and section
+  `short_term`. They are not even read. A new block that nobody classified is left out too.
+- **Left out inside the served blocks** (`ticker_context.OPEN_FIELDS`, `breakouts.OPEN_CLIMAX_KEYS`): the squeeze rating,
+  the news YES / NO label and impact class, the liquidity verdict with its reason, and the climax read's sentence
+  ("watch for …", "sell into strength"). `short_interest` and `news` serve named fields only, so a new stored field is
+  never published by itself.
+- **The other seven tools** are not listed by `tools/list` and are refused (400 `unknown_tool`) before any tool code.
+- **`MCP_HTTP_OPEN_TOOLS`** widens or narrows the set (comma list; empty = the three). One unknown name → 503
+  `bad_open_tools`, nothing served. Even then his broker list changes no order and no mark, and `list_signal_events`
+  carries no delivery block. **Still visible if he adds `list_signal_events` or `get_entry_context`:** the event type
+  `aplus_not_rung` and the `#…` ending of an event id (`events_today.ids` in `get_entry_context`) say that no push went
+  out. Not closed here.
+- **In the server itself** any `MCP_HTTP_AUTH` word other than `access` or `open` → 503 `bad_auth_mode` on every path but
+  `/healthz`.
+- **Same as `mcp-http`:** read-only, `POST` only, the Host and Origin lists, the body cap, strict JSON, the method
+  allow-list, the queue, the time limit and every rate limit of §2.4.
+- **Rate buckets** are per client address (`Cf-Connecting-Ip`, believed only from the tunnel side; else the TCP
+  peer). The address is turned into a salted hash that changes at every start; it is never stored or logged. The audit
+  line says `principal=anon:<10 hex>`. An IPv6 address counts as its /64 network. **All agents on this Mac share one
+  bucket:** a burst of 20 requests, then one every 2 seconds.
+- **Order in open mode:** the caller's own bucket first, then the shared ones (20 then 10 per second; 60 then 2 per
+  second). One address over its limit gets `rate_limited` and takes nothing from the others. A caller with many
+  addresses (or many IPv6 networks) can still use up the shared buckets, and then everybody gets 429. The buckets count
+  HTTP requests: connecting and `tools/list` count too.
+- **Unfinished requests:** the whole body must arrive within 5 seconds (`http_guard.BODY_READ_SEC`, not measured), else 408
+  `body_timeout`; an answer given before the body was read closes the connection. uvicorn holds 16 connections, so one
+  burst of 16 unfinished requests can still answer 503 to the others for up to 5 seconds. A connection that never sends
+  its headers has no deadline here (uvicorn); that needs a direct connection to the local port (that the tunnel passes
+  on complete headers only is expected, not verified). `access` mode has none of these three changes.
+- A `Cf-Access-Jwt-Assertion` header is ignored, and Cloudflare's certificates are never fetched.
+- `/healthz` adds `"auth": "open"` and `"public_host"`, and counts the served tools; a refusal adds `"error"`. The
+  start-up line adds `auth=open tools_n=3 refusal=-`.
+
+### 12.3 Start it on this Mac (local use; his OK)
+
+The deploy tree must have this change first. The build makes the shared image and restarts nothing. The private env file
+gives this service only `MCP_MONGO_URL` (and `MCP_HTTP_OPEN_TOOLS`, `MCP_OPEN_PUBLIC_HOST`, `MCP_OPEN_ALLOWED_ORIGINS`
+if they are ever put there); the Access values in it are not passed on.
+
+```bash
+docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml -p cheetah-market-app --profile mcp build mcp
+docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml --env-file /Users/ajay/.cheetah/mcp_http.env -p cheetah-market-app --profile mcp-open up -d --no-deps --no-build mcp-open
+curl -s http://127.0.0.1:8766/healthz
+```
+
+- Health must say `"configured":true`, `"auth":"open"`, `"tools":3`, `"public_host":"not_set"`.
+- Then the three curl lines of `docs/mcp_open_api.md` §1. Agents use `http://127.0.0.1:8766/mcp`: no tunnel, no login.
+- Two tools only: put `MCP_HTTP_OPEN_TOOLS=get_ticker_context,get_breakout_history` in front of the `up` command.
+- `--no-deps` always (never recreate `mongo`), and never through `deploy-cheetah-main.sh` (no `build:`).
+- After a later deploy that rebuilds the image, this service keeps the old code until the `up` line runs again with
+  `--force-recreate` added.
+
+### 12.4 Stop and revoke
+
+`stop` ends all access at once, local and public. It stays stopped after a Docker or Mac restart, until the next `up`.
+`rm` also removes the container. `mcp-http` keeps running.
+
+```bash
+docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml --env-file /Users/ajay/.cheetah/mcp_http.env -p cheetah-market-app --profile mcp-open stop mcp-open
+docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml --env-file /Users/ajay/.cheetah/mcp_http.env -p cheetah-market-app --profile mcp-open rm -f mcp-open
+```
+
+- There is no login, so one single agent cannot be revoked: stop the service, or remove the public hostname (§12.5) and
+  keep the local use.
+- While it is running, a Docker or Mac restart starts it again (`restart: unless-stopped`).
+
+### 12.5 A public address (Ajay himself, after hours; not needed for agents on this Mac)
+
+Restarting the tunnel interrupts the public site for a moment, so do this outside market hours. Read §12.6 and §12.7
+first. `<open-mcp-host>` = the hostname he picks. It is a new one; the full service keeps its own.
+
+1. **Origin.** Give the host in the shell for this one command:
+
+   ```bash
+   MCP_OPEN_PUBLIC_HOST="<open-mcp-host>" docker compose -f /Users/ajay/clinet-test/cheetah-deploy/docker-compose.yml --env-file /Users/ajay/.cheetah/mcp_http.env -p cheetah-market-app --profile mcp-open up -d --no-deps --no-build mcp-open
+   curl -s http://127.0.0.1:8766/healthz
+   ```
+
+   Health must say `"public_host":"set"`. A later `up` without the variable returns to local only.
+2. **Tunnel config.** Back it up as in §5 T1 (a new file name). Add this rule above the catch-all, with **no**
+   `originRequest` block, and leave the full service's rule as it is:
+
+   ```yaml
+     - hostname: <open-mcp-host>
+       service: http://127.0.0.1:8766
+   ```
+
+3. **Validate**, as in §5 T3. The second line must print `127.0.0.1:8766`.
+
+   ```bash
+   /opt/homebrew/bin/cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+   /opt/homebrew/bin/cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule "https://<open-mcp-host>/mcp"
+   ```
+
+4. **DNS and restart.**
+
+   ```bash
+   /opt/homebrew/bin/cloudflared tunnel route dns pounce "<open-mcp-host>"
+   sudo launchctl kickstart -k system/com.cloudflare.cloudflared
+   ```
+
+5. **Cloudflare Access:** create no application for this hostname, and check that no wildcard application covers it. The
+   application of the full service stays as it is.
+6. **Check** from another network with the three curl lines of the guide, with the new host in the URL. Then check that
+   the pounce site answers and that the full service still asks for its login.
+
+**Close it again:** the `up` command of §12.3 without the variable (the public name then gets 421 at once, local use goes
+on). Then remove the rule and the DNS record, after hours.
+
+### 12.6 Two open decisions (HIS CALL)
+
+1. **`get_quote` can hint at which names the app is streaming.** The stored-trade cache is filled for a mixed set: the
+   default names, the top scan names, the names someone is viewing and the portfolio holdings. A trade age of seconds on
+   a quiet ticker says "it is in that set"; nothing in the reply says which part. Either accept it, or serve without the
+   tool: `MCP_HTTP_OPEN_TOOLS=get_ticker_context,get_breakout_history`.
+2. **`get_breakout_history` serves the app's own breakout reads**: `latest_emerging`, `hands`, `strength` /
+   `accumulation_score`, and `climax_distribution` without its sentence.
+
+Both matter little while only agents on this Mac can reach the service. Decide them before §12.5.
+
+### 12.7 The market-data licence
+
+Whether the market-data subscription covers serving these numbers on an open address has not been checked. The detail
+is in the owner's private notes. Opening a public address is the owner's decision.
+
+### 12.8 What was not verified
+
+- `mcp-open` was never started from compose. The open mode ran only in tests and in a throwaway container with no network
+  and no database. The public path is **not verified**; nothing was deployed, restarted or changed in Cloudflare.
+- That Docker Desktop shows every agent on this Mac to the server as one address (one shared bucket): expected, not
+  checked.
+- Whether Cloudflare sends `Cf-Connecting-Ip` for a new hostname as expected, whether a bot check gets in the way of
+  agents, and whether a wildcard Access application exists.
+- How ChatGPT and Claude behave with a no-authentication connector.
+- Whether `MCP_MONGO_URL` points at a read-only Mongo user. Until it does, read-only is enforced by code only
+  (`docs/mcp_read_only.md` §6), which matters more with no login.
+- The rate limits under real load from many agents, and whether Cloudflare holds back unfinished request bodies.
+- **Known, not changed:** `/healthz` and refused requests each write a log line without a limit. A flood can push older
+  audit lines out of the rotated logs. A program on this Mac can send its own `Cf-Connecting-Ip` and so get its own
+  bucket; the shared buckets still hold.
