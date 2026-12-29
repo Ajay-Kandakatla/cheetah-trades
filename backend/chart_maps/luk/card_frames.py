@@ -19,6 +19,10 @@ Engines by import, nothing recomputed: GG's `tile_payload` (1-minute bars, 9 / 2
 the 🔀 blinker engine. Levels, labels and the legend are luk.charts'. An in-process answer cache (CACHE_TTL_SEC) and a
 daily-frame cache (per session date), both under one lock, keep a re-open inside one card poll free. Display only: no
 detector, gate, state, count, alert or ledger reads it. UNMEASURED.
+
+2026-12-28 (Ajay: "clustering 9ema, 21 ema and 50 ema ... Can you add all three of these please in my charts"): the 1-min
+and 60-min tiles carry the frame's own 50 EMA on `ema_overlay` (chart_maps.ema_overlay), over every close the frame's 9 /
+21 read; never inside `curves`, no extra load. The key is absent under 50 bars. Daily already draws its 50.
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ from typing import Callable, Optional
 
 from chart_maps import board
 from chart_maps import ema_blink as EB
+from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import bars as GB
 from chart_maps.gajjala import store as ST
 from chart_maps.gajjala import tab as GT
@@ -196,6 +201,25 @@ def _hhmm_et(bars) -> Optional[str]:
     return hm + ET_TAIL if hm else None
 
 
+def ema_labels(tf: str) -> dict:
+    """{tone: "5-min 50 EMA", ...} for the 9 / 21 / 50 of one frame, in this board's own words (LCH.CURVE_LABEL)."""
+    return {tone: LCH.CURVE_LABEL.format(frame=LCH.frame_word(tf), period=period)
+            for tone, _l, period, _k in EO.SPECS}
+
+
+def _with_50(block: dict, f, start: int, stop: int, tf: str) -> dict:
+    """`block` with the frame's own 50 EMA on tile[EO.KEY], over ALL of `f`'s closes, cut to the drawn bars; no value =
+    no key. Display only."""
+    try:
+        tone = EO.SPECS[-1][0]
+        curves = EO.from_closes(f.df["close"], start, stop, label=ema_labels(tf)[tone], tones=(tone,))
+        if curves:
+            block["tile"][EO.KEY] = curves
+    except Exception as exc:                                   # noqa: BLE001 — a frame never breaks on it
+        log.debug("luk card_frames: ema overlay %s unavailable: %s", tf, type(exc).__name__)
+    return block
+
+
 def _vwap_curve(F, bars) -> Optional[dict]:
     try:
         vw = SH.rth_vwap(F)
@@ -227,9 +251,11 @@ def _one_min(sym, setup, F, session, facts, read, card_lines, entry_marks, hourl
              + LCH.setup_lines(setup, facts, tf=tf))
     markers = GT._on_bars(list(entry_marks), bars) + LCH.setup_marks(setup, read, bars, tf=tf, session=session)
     end = WB.axis_end(session, bars)
-    return _block(sym, tf, bars=bars, curves=curves, markers=markers, lines=lines,
-                  bands=LCH.setup_bands(setup, facts, tf=tf), vol_avg=p.get("vol_avg"),
-                  axis=LCH.axis_of(session, tf, bars, end), ema_blink=blink, as_of_et=_hhmm_et(bars)), end
+    blk = _block(sym, tf, bars=bars, curves=curves, markers=markers, lines=lines,
+                 bands=LCH.setup_bands(setup, facts, tf=tf), vol_avg=p.get("vol_avg"),
+                 axis=LCH.axis_of(session, tf, bars, end), ema_blink=blink, as_of_et=_hhmm_et(bars))
+    f = F.frame(tf)
+    return _with_50(blk, f, f.today.start, f.today.stop, tf), end
 
 
 def _hourly(sym, F, card_lines) -> dict:
@@ -249,8 +275,9 @@ def _hourly(sym, F, card_lines) -> dict:
         vals = list(getattr(f, tone))
         if any(v is not None for v in vals):
             curves.append({"tone": tone, "label": names[tone], "values": vals})
-    return _block(sym, tf, bars=bars, curves=curves, markers=[], lines=list(card_lines), bands=[], vol_avg=None,
-                  axis=None, ema_blink=None, as_of_et=_hhmm_et(bars))
+    blk = _block(sym, tf, bars=bars, curves=curves, markers=[], lines=list(card_lines), bands=[], vol_avg=None,
+                 axis=None, ema_blink=None, as_of_et=_hhmm_et(bars))
+    return _with_50(blk, f, 0, len(f), tf)
 
 
 def _daily(sym, df, card_lines) -> dict:
@@ -408,5 +435,5 @@ def build(symbol: str, setup: str = "", now=None, *, tfs=None, store=None, load_
 
 
 __all__ = ["API_BASE", "API_PATH", "BAD_SYMBOL_TEXT", "BAD_SETUP_TEXT", "NO_READ_TEXT", "EMPTY_TEXT", "FAULT_TEXT",
-           "CACHE_TTL_SEC", "CACHE_MAX", "DAILY_BARS", "DAILY_SPECS", "parse_tfs", "read_only_day", "build",
+           "CACHE_TTL_SEC", "CACHE_MAX", "DAILY_BARS", "DAILY_SPECS", "ema_labels", "parse_tfs", "read_only_day", "build",
            "clear_caches"]

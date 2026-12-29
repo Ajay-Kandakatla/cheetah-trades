@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from typing import Optional
 
+from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import alerts as GA
 from chart_maps.gajjala import break_rule as BR
 from chart_maps.gajjala import constants as GC
@@ -46,7 +47,7 @@ def default_readers() -> SimpleNamespace:
     def frames(sym, now):
         from chart_maps.gajjala import card_frames as CF
         return CF.build(sym, now, stores=CF._stores(None))           # three stores: this shape never fetches a minute bar
-    return SimpleNamespace(store=GS.default, deals=D.load_deals, frames=frames)
+    return SimpleNamespace(store=GS.default, deals=D.load_deals, frames=frames, minutes=EO.read_minutes)
 
 
 # ── the reads ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -272,6 +273,15 @@ def strip(payload: dict, read_: Optional[dict], state: Optional[str]) -> dict:
     return {**payload, "frames": frames, "levels": None, "vprofile": None}
 
 
+def _add_emas(payload: dict, rd) -> None:
+    """2026-12-28, a drawing only: the 50 EMA beside his 9 and 21 on `ema_overlay` of these copied tiles. A reader object
+    with no `minutes` = no overlay and no read. A frame off the 1-minute page's doc is skipped: it holds only the last bars
+    of the day."""
+    pairs = [(f["tile"], f["tf"]) for f in payload["frames"]
+             if (f.get("source") or {}).get("kind") != GV.GG1.key]
+    EO.attach_minutes(pairs, prior_sessions=EO.GG_PRIOR_SESSIONS, reader=getattr(rd, "minutes", None))
+
+
 def chart(symbol, setup, now, rd=None) -> dict:
     """Contract 2.3, from stored frames only."""
     base = {"state": "error", "source": SOURCE, "symbol": symbol, "setup": setup, "kind": KIND, "frame": V5.primary,
@@ -292,6 +302,7 @@ def chart(symbol, setup, now, rd=None) -> dict:
         n = _name(doc) if doc else None
         raw = {"session": iso, "latest": latest, "cron": cron, "names": [n] if n else [], "deals": rd.deals()}
         payload = strip(p, n["setups"].get(setup) if n else None, _state_now(raw, setup, now))
+        _add_emas(payload, rd)
         return {**base, "state": "ok", "symbol": sym, "as_of": D.iso_et(n["updated_at"]) if n else None,
                 "payload": payload}
     except Exception as exc:                                        # noqa: BLE001 - words on this card only

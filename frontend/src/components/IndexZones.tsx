@@ -68,16 +68,31 @@
  * printed only when it differs from the symbol (UUP has no name). The strip
  * header's date and age stay measured on SPY / QQQ; a row whose own bars stop
  * on another session prints `through {date}` on itself.
+ *
+ * 2026-12-28 — EMA 9 / 21 / 50. Ajay: "He wants EMA 9/21/50 drawn over BOTH
+ * existing index candle charts, and a compact verdict on the RIGHT of each
+ * card (stack below on mobile)". The curves are served
+ * (supply_demand/index_ema.py, off the longer stored history, proved to be
+ * these bars); when they are not, they are computed here from the drawn bars
+ * and the panel says so. IndexEmaPanel prints the facts. A live print is
+ * never a bar: it is one dated line of its own in the panel.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { API } from '../lib/apiBase';
 import { IZ_OPEN_PARAM } from '../lib/chartMaps';
 import type {
-  CmBand, CmBar, CmIndexZoneBand, CmIndexZoneEdge, CmIndexZoneRead,
+  CmBand, CmBar, CmCurve, CmIndexZoneBand, CmIndexZoneEdge, CmIndexZoneRead,
   CmIndexZoneResolution, CmIndexZones, CmTile,
 } from '../lib/chartMaps';
+import { emaCurvesFromBars, emaStates, withEmaOverlay } from '../lib/emaOverlay';
+import type { IzEmaRead } from '../lib/indexEmaRead';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { EmaLegend } from './EmaLegend';
+import { IndexEmaPanel } from './IndexEmaPanel';
 import { PatternChart } from './PatternChart';
+import { usePhone } from './GajjalaWatchTile';
+import { SST_CHART_VIEW } from './SstRuleChart';
 import { StudyNote } from './StudyNote';
 
 /** The two he asked for, in his order. Named because the strip must render a
@@ -330,6 +345,21 @@ export function izTile(read: CmIndexZoneRead, view: CmIndexZoneResolution): CmTi
   };
 }
 
+/** The chart's viewBox: as before on a desktop; on a phone the existing phone
+ *  view, because three lines cannot be read on a 95 px tall chart. */
+export const IZ_CHART_VIEW = { desktop: { w: 620, h: 168 }, phone: SST_CHART_VIEW.phone } as const;
+
+/** The three EMA curves for the drawn bars. The SERVED ones (the same array)
+ *  only when each holds one value per stored bar and every stored bar is
+ *  drawn; otherwise computed from the drawn bars. */
+export function izEmaCurves(read: CmIndexZoneRead & IzEmaRead, bars: CmBar[]): CmCurve[] {
+  const served = read.ema_overlay;
+  const n = Array.isArray(read.bars) ? read.bars.length : 0;
+  const fits = Array.isArray(served) && served.length > 0 && n === bars.length
+    && served.every((c) => c && Array.isArray(c.values) && c.values.length === n);
+  return fits ? served : emaCurvesFromBars(bars);
+}
+
 /* ── macro rows (2026-10-15) ─────────────────────────────────────────────── */
 
 export type IzMacroState = 'read' | 'pending' | 'loading' | 'error' | 'unavailable';
@@ -529,6 +559,9 @@ function IndexCard(
     payloadDefault?: string | null },
 ) {
   const ok = Boolean(read && typeof read === 'object');
+  const ema = useEmaOverlay('index');
+  const onPhone = usePhone();
+  const v = onPhone ? IZ_CHART_VIEW.phone : IZ_CHART_VIEW.desktop;
   const have = useMemo(
     () => (ok ? izResolutions(read as CmIndexZoneRead) : {}), [ok, read]);
   const [res, setRes] = useState<IzResKey>('fine');
@@ -576,7 +609,7 @@ function IndexCard(
     );
   }
 
-  const doc = read as CmIndexZoneRead;
+  const doc = read as CmIndexZoneRead & IzEmaRead;
   const view = izView(doc, res);
   // Defensive on every served collection: a malformed payload must cost this
   // strip its numbers, never the board it is pinned above.
@@ -594,7 +627,23 @@ function IndexCard(
     : `${symbol}: structure stored${doc.as_of ? ` from the ${doc.as_of} close` : ''}.`;
   const ceiling = view.ceiling || null;
   const floor = view.floor || null;
-  const tile = izTile(doc, view);
+  const tile0 = izTile(doc, view);
+  const curves = tile0 ? izEmaCurves(doc, tile0.bars) : [];
+  const served = curves === doc.ema_overlay;
+  // No gutter label on an EMA: the crowded gutter moves labels out of price
+  // order. The values are on the chips and in the panel.
+  // And no "now" line: under emaStyle="bold" PatternChart adds one at the last
+  // bar's close unless the tile has one, and "now" over a closed bar is the
+  // basis confusion this strip exists to prevent. One with no price draws
+  // nothing.
+  const drawn = tile0 && {
+    ...tile0,
+    lines: [...tile0.lines, { price: NaN, label: '', tone: 'now' as const }],
+    ema_overlay: curves.map((c) => ({ ...c, noLabel: true as const })),
+  };
+  const tile = drawn && withEmaOverlay(drawn, ema.on);
+  // The date of the last bar DRAWN dates the EMAs, never today.
+  const through = String(tile0?.bars[tile0.bars.length - 1].t ?? doc.as_of ?? '').slice(0, 10) || null;
 
   return (
     <div className="iz-card" data-testid={`index-zone-${symbol}`}>
@@ -616,10 +665,23 @@ function IndexCard(
         * tile below cannot come to look like two different things. Every band
         * in the selected set is drawn; supply and demand take the page's own
         * red and green; the close the bands were drawn from is the one line on
-        * it. No live print is ever drawn here. */}
-      {tile ? (
-        <div className="iz-chart" data-testid={`index-zone-chart-${symbol}`}>
-          <PatternChart tile={tile} height={168} />
+        * it. No live print is ever drawn here. EMA 9 / 21 / 50 of the same
+        * closed bars go over the candles; the panel beside it says where the
+        * close sits against them. */}
+      {drawn && tile ? (
+        <div className="iz-body">
+          <div className="iz-chartcol">
+            <div className="iz-chart" data-testid={`index-zone-chart-${symbol}`}>
+              <PatternChart tile={tile} height={v.h} viewW={v.w} emaStyle="bold" dropCrowdedTick={onPhone} />
+            </div>
+            <EmaLegend rows={[{ frame: 'Daily', states: emaStates(drawn, ema.on), served }]}
+                       onToggle={ema.toggle} tail={through ? `closed bars through ${through}` : 'closed bars'}
+                       testId={`ema-legend-${symbol}`} />
+          </div>
+          <IndexEmaPanel symbol={symbol} asOf={through} closes={drawn.bars.map((b) => b.c)}
+                         curves={curves} served={served} read={doc.ema_read}
+                         hasQuote={izNum(doc.live_px) != null}
+                         ceiling={ceiling} floor={floor} on={ema.on} />
         </div>
       ) : (
         <p className="iz-placeholder" data-testid={`index-zone-nochart-${symbol}`}>

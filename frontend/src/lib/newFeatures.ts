@@ -1350,6 +1350,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-28',
     route: '/chart-maps?tab=gajjala_watch&cw=long_term',
   },
+  // 〰️ The three EMAs on from the start on his scan charts (Ajay 2026-12-28 21:03 CT, relayed by Dot; quoted in the label).
+  // Same engine and key as `ema-9-21-50-2026-12-28`. BE chart_maps/ema_overlay.py, FE lib/emaOverlay.ts, lib/chartOverlays.ts.
+  // Pinned by scripts/contracts.mjs ("〰️ EMA 9 / 21 / 50 overlay (2026-12-28)"). Docs
+  // docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md. Display only.
+  {
+    id: 'ema-all-charts-2026-12-28',
+    label: "〰️ EMA 9, 21 and 50 are on from the start on your scan charts — you asked, through Dot, for them “visible by DEFAULT on ALL charts in the strategy scans”. New: Chart Maps stock charts, Gajjala and Stock Fessor cards and the runner chart, the SEPA list cards, SEPA Short Term, Antonacci, and the Setup and Supply/Demand charts on a ticker's page. Each line comes from that chart's own bars; switch the frame and they are worked out again. Every strategy keeps its own lines. To hide one, use its chip, its box or the ▾ menu; it stays hidden. When there is not enough history the chart says so and draws no line. Monthly charts have no 50, and finished replay videos stay as they are. Display only: no rule, rank, alert or order changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-28',
+    route: '/sepa',
+  },
   // 🔗 Every ticker opens its SEPA page (Ajay 2026-12-26, verbatim in the label). FE only: components/SymbolLink.tsx over
   // TickerLink, lib/tickerSymbol.ts, two ?view= sources in lib/navSource.ts. Pinned by scripts/contracts.mjs and
   // pages/TickerLinksAllTabs_2026_12_26.test.tsx. Docs docs/common_watch/ticker_links_2026_12_26.md.
@@ -1366,6 +1376,16 @@ export const NEW_FEATURES: NewFeature[] = [
     label: "📐 SEPA always shows its three views: Strict 8/8, SEPA Short Term and Antonacci. You said: “I wanna see SEPA and Anatoci by default” and “also Minervinis short term”. Strict still opens first. If a view is switched off, still loading or did not load, it says so when you tap it; it is no longer hidden. No list, rule or alert changed.",
     addedAt: '2026-12-28',
     route: '/sepa',
+  },
+  // 〰️ EMA 9 / 21 / 50 (Ajay 2026-12-28, verbatim in the label). Spec ema-overlay rev 2 + two addenda. FE lib/emaTrio.ts (the one
+  // definition), lib/emaOverlay.ts, EmaLegend.tsx, IndexEmaPanel.tsx, EmaPairLine.tsx; BE chart_maps/ema_overlay.py (own tile
+  // key, never `curves`), supply_demand/index_ema.py, sepa/antonacci/ema_columns.py. Pinned by scripts/contracts.mjs ("〰️ EMA 9
+  // / 21 / 50 overlay (2026-12-28)"). Docs docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md. Display only.
+  {
+    id: 'ema-9-21-50-2026-12-28',
+    label: "〰️ EMA 9, 21 and 50 on your charts — you asked: “I like how he is looking for clustering 9ema, 21 ema and 50 ema. going up or going down... Can you add all three of these please in my charts.” Yellow 9, purple 21, orange 50, each from that chart's own bars. On from the start: the 🧭 SPY and QQQ strip, index and sector ETF charts, 🥇 Luk, the Watch List intraday charts and the SEPA ticker chart. On stock charts in Chart Maps all three are on too; if you hid two of them, tick 21 EMA and 50 EMA once and they come back. Tap a chip by a chart to hide or show its line. Each strip chart has a panel of plain facts: where the close sits against each EMA, their order and spread, the weekly read, and the live quote on its own dated line. Every Watch List chart also shows its EMA 9 and 21 as numbers. The Antonacci Top 10 has two new columns you can sort, Daily EMA 9 and Daily EMA 21. On Luk's Daily chart the 50 is now orange; the flat daily 50 level stays blue. When the stored history does not check out there is no 50, and the chart says so. Display only: no rule, rank, alert or order changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-28',
+    route: '/chart-maps?tab=zones',
   },
   // 🔬 Research Watch List (Dot, for Ajay, 2026-12-28; quoted in the label as Dot wrote it). Spec research-watch rev 2 §4. BE
   // research_watch/ (store.py, the only module that writes: saving is off through WRITES_ON; read.py, qualify.py, tab.py,

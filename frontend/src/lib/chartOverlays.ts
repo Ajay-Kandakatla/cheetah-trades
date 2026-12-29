@@ -11,6 +11,8 @@
  * Pure module — the component stays dumb and the filtering is testable.
  */
 import type { CmTile } from './chartMaps';
+import { withEmaOverlay } from './emaOverlay';
+import { EMA_TRIO, isEmaTone, type EmaPeriod } from './emaTrio';
 import { DM_BREAKOUT_COLOR, DM_SURGE_COLOR, filterDmSurges } from './dmSurges';
 
 export type OverlayGroup = {
@@ -37,6 +39,8 @@ export type OverlayGroup = {
    *  screenshot of exactly those right-edge labels). */
   linePrefixes?: string[];
 };
+
+const [E9, E21, E50] = EMA_TRIO;
 
 export const OVERLAY_GROUPS: OverlayGroup[] = [
   { key: 'demand', label: 'Support / demand', swatch: 'var(--positive, #22c55e)',
@@ -103,13 +107,22 @@ export const OVERLAY_GROUPS: OverlayGroup[] = [
   // our charts as check boxes.." THREE families, not one, because he asked for
   // three boxes — hiding the 200 must not take the 9 with it.
   //
-  // No 21, no 10. The periods are his (Rule #1), and each line is a DRAWING:
+  // No 10. The periods are his (Rule #1), and each line is a DRAWING:
   // nothing sorts, filters, gates or alerts on it (Rule #10). The 50 is his
   // too, 2026-12-20 ("Where 50day MA crosses over 200 MA?"), and it is drawn
   // on the 📈 Golden Cross tab only — the family below `sma200`.
-  { key: 'ema9', label: '9 EMA', swatch: '#FACC15',   // = EMA_BOLD.ema9 (yellow, the videos' 9 — 2026-11-15)
+  { key: 'ema9', label: '9 EMA', swatch: E9.color,   // yellow, the videos' 9 (2026-11-15); the one definition is lib/emaTrio
     hint: 'the 9-day exponential moving average of the close — a fast line that weights recent closes most; a drawing, not a signal',
     lineTones: ['ema9'] },
+  // Ajay 2026-12-28: "I like how he is looking for clustering 9ema, 21 ema and 50 ema ... Can you add all three of these
+  // please in my charts." Served beside `curves` (tile.ema_overlay), merged in by filterTile. Both boxes start ticked since
+  // 21:03 CT that day (LATE_DEFAULT_SHOWN), on every tile; the separate index / sector ETF box is gone.
+  { key: 'ema21', label: E21.curveLabel, swatch: E21.color,
+    hint: 'the 21-bar exponential moving average of this chart’s own bars; a drawing, not a signal',
+    lineTones: ['ema21'] },
+  { key: 'ema50', label: E50.curveLabel, swatch: E50.color,
+    hint: 'the 50-bar exponential moving average of this chart’s own bars (the 50 SMA is a different line); a drawing, not a signal',
+    lineTones: ['ema50'] },
   { key: 'sma20', label: '20 SMA', swatch: 'var(--cm-mint, #6ee7b7)',
     hint: 'the plain 20-day average of the close — every one of the last 20 closes counted equally; a drawing, not a signal',
     lineTones: ['sma20'] },
@@ -185,8 +198,14 @@ export const DEFAULT_ON = ['demand', 'supply', 'board', 'order_block', 'position
   // ON-by-default families need no LS_KEY bump (a saved v2 set cannot list a key that did not exist).
   'dm_surge', 'dm_breakout'];
 
+/** The 21 and 50 EMA boxes keep their own state in LATE_KEY (see there). Both start ticked: Ajay 2026-12-28 21:03 CT,
+ *  relayed, "visible by DEFAULT on ALL charts in the strategy scans we agreed". A box he unticked stays unticked. */
+export const LATE_FAMILIES: ReadonlyArray<string> = ['ema21', 'ema50'];
+export const LATE_DEFAULT_SHOWN = true;
+
 export function defaultHidden(): Set<string> {
-  return new Set(OVERLAY_GROUPS.map((g) => g.key).filter((k) => !DEFAULT_ON.includes(k)));
+  return new Set(OVERLAY_GROUPS.map((g) => g.key)
+    .filter((k) => (LATE_FAMILIES.includes(k) ? !LATE_DEFAULT_SHOWN : !DEFAULT_ON.includes(k))));
 }
 
 const BY_BAND: Record<string, string> = {};
@@ -293,6 +312,10 @@ export function presentGroups(tiles: Array<Partial<CmTile>>): OverlayGroup[] {
       const g = lineGroup(c as any);
       if (g) seen.add(g);
     }
+    for (const c of t.ema_overlay || []) {
+      const g = lineGroup(c);
+      if (g) seen.add(g);
+    }
     for (const m of t.markers || []) {
       const g = markerGroup(m as any);
       if (g) seen.add(g);
@@ -301,22 +324,29 @@ export function presentGroups(tiles: Array<Partial<CmTile>>): OverlayGroup[] {
   return OVERLAY_GROUPS.filter((g) => g.always || seen.has(g.key));
 }
 
-/** The tile with hidden families removed. Identity when nothing is hidden
- *  and nothing is stale. Unknown kinds/tones are always KEPT — a new overlay
+/** Which of EMA 9 / 21 / 50 the boxes leave on: each follows its own box, on every tile. */
+export function emaShown(hidden: ReadonlySet<string>): ReadonlySet<EmaPeriod> {
+  return new Set(EMA_TRIO.filter((s) => !hidden.has(s.tone)).map((s) => s.period));
+}
+
+/** The tile with hidden families removed. Identity when nothing is hidden,
+ *  nothing is stale and there is no `ema_overlay` to merge. Unknown kinds/tones are always KEPT — a new overlay
  *  must appear by default, never vanish because the legend has not heard of
  *  it yet. */
 export function filterTile<T extends Partial<CmTile>>(tile: T, hidden: Set<string>): T {
   if (!tile) return tile;
   const curves = (tile as any).curves as any[] | undefined;
   const stale = (tile.lines || []).some((l) => isStaleFlatKeltner(l as any, curves));
-  if (!hidden.size && !stale) return tile;
+  if (!hidden.size && !stale && !tile.ema_overlay) return tile;
+  const merged = withEmaOverlay(tile as CmTile, emaShown(hidden));
   return {
-    ...tile,
+    ...merged,
     bands: (tile.bands || []).filter((b) => !hidden.has(BY_BAND[b.kind as string] || '')),
     lines: (tile.lines || []).filter((l) => !hidden.has(lineGroup(l as any) || '')
                                             && !isStaleFlatKeltner(l as any, curves)),
-    curves: (curves || [])
-      .filter((c: any) => !hidden.has(lineGroup(c) || '')),
+    // The trio was decided by `emaShown` above; every other curve follows its own box.
+    curves: (merged.curves || [])
+      .filter((c) => isEmaTone(c.tone) || !hidden.has(lineGroup(c) || '')),
     markers: (tile.markers || []).filter((m) => !hidden.has(markerGroup(m as any) || '')),
     // The VERDICT SENTENCE is gated with its own drawing (2026-09-13). A badge
     // with no `group` is a board badge (Setup ready, Vol drying) and is never
@@ -334,7 +364,7 @@ export function filterTile<T extends Partial<CmTile>>(tile: T, hidden: Set<strin
     // decides what is DRAWN, never what the card's PLAN row says. Only in this
     // branch, so `filterTile(t, new Set())` stays the identity.
     plan_lines: ((tile as any).plan_lines ?? tile.lines ?? []).filter((l: any) => isPlanLine(l)),
-  } as T;
+  } as unknown as T;
 }
 
 /* v2 on 2026-09-12. The KEY IS BUMPED ON PURPOSE: the default flipped from
@@ -354,26 +384,39 @@ export function filterTile<T extends Partial<CmTile>>(tile: T, hidden: Set<strin
  * since 09-12. `test_a_saved_v2_set_from_before_the_MAs_still_shows_them` pins
  * it rather than leaving it to this paragraph. */
 const LS_KEY = 'cm-hidden-overlays-v2';
+/** {"ema21":true,"ema50":false}, true = shown. Its own key on purpose (2026-12-28): an older build drops family names it
+ *  does not know when it re-saves v2, so a rollback would tick these two boxes behind his back. It never touches this. */
+const LATE_KEY = 'cm-ema-boxes-v1';
+
+function loadLateHidden(): string[] {
+  let saved: Record<string, unknown> = {};
+  try {
+    const o = JSON.parse(window.localStorage.getItem(LATE_KEY) || '{}');
+    if (o && typeof o === 'object' && !Array.isArray(o)) saved = o;
+  } catch { /* the default below */ }
+  return LATE_FAMILIES.filter((k) => !(typeof saved[k] === 'boolean' ? saved[k] : LATE_DEFAULT_SHOWN));
+}
 
 /** localStorage round-trip, both directions inside try/catch: a blocked or
  *  cleared store must render the DEFAULT view, never a broken one and never
  *  the everything-on view the default replaced. */
 export function loadHidden(): Set<string> {
+  let base: string[];
   try {
-    const raw = window.localStorage.getItem(LS_KEY);
-    if (!raw) return defaultHidden();
-    const arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) return defaultHidden();
+    const arr = JSON.parse(window.localStorage.getItem(LS_KEY) || 'null');
     const legal = new Set(OVERLAY_GROUPS.map((g) => g.key));
-    return new Set(arr.filter((k) => legal.has(k)));
+    base = Array.isArray(arr) ? arr.filter((k) => legal.has(k)) : [...defaultHidden()];
   } catch {
-    return defaultHidden();
+    base = [...defaultHidden()];
   }
+  return new Set([...base.filter((k) => !LATE_FAMILIES.includes(k)), ...loadLateHidden()]);
 }
 
 export function saveHidden(hidden: Set<string>): void {
   try {
-    window.localStorage.setItem(LS_KEY, JSON.stringify([...hidden]));
+    window.localStorage.setItem(LS_KEY, JSON.stringify([...hidden].filter((k) => !LATE_FAMILIES.includes(k))));
+    window.localStorage.setItem(LATE_KEY, JSON.stringify(
+      Object.fromEntries(LATE_FAMILIES.map((k) => [k, !hidden.has(k)]))));
   } catch {
     /* per-viewer convenience only — losing it must cost nothing */
   }

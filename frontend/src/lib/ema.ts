@@ -17,6 +17,8 @@
 
 export const EMA_FAST = 9;
 export const EMA_SLOW = 21;
+/** The third line of the 9 / 21 / 50 trio (2026-12-28, lib/emaTrio.ts). */
+export const EMA_BASE = 50;
 
 export function emaAlpha(period: number): number {
   return 2 / (period + 1);
@@ -46,6 +48,17 @@ export function emaSeries(values: number[], period: number): (number | null)[] {
     out[i] = a * v + (1 - a) * (out[i - 1] as number);
   }
   return out;
+}
+
+/** The ONE number to print for an EMA line (chip, text, panel, gutter), 2026-12-28. A served line carries it as `last`: the
+ *  full-precision average rounded once on the server (chart_maps/ema_last.py), the same number the Antonacci columns and
+ *  Minervini's read serve. Its `values` are rounded shorter, for drawing, and can print a cent off. A line with no `last`
+ *  (computed here, or an older API) gives its own newest value. A `last` with no value behind it is not this line's. */
+export function emaLastNumber(line: { values?: ReadonlyArray<number | null> | null; last?: number | null } | null | undefined): number | null {
+  const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  const own = (line?.values ?? []).filter(fin).pop();
+  if (own === undefined) return null;
+  return fin(line?.last) ? line!.last as number : own;
 }
 
 /** One incremental step: the EMA if the CURRENT bar's close were `price`,

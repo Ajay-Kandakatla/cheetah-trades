@@ -24,8 +24,11 @@ LINES = his picks of 2026-12-25 ~01:30 ET, and nothing else (`LINES_BY_RULE`, a 
                          labelled as the line the code holds rows at Watch under (SST-F4).
   S1M / S5M / S5W        50 / 150 / 200 (the template); S5W also the 8% and 10% under the 50 (SST-S5W params).
   BT                     35 (ours, not Minervini's), 50, 150, 200 (SST-BT ma_set_sessions).
-No 9, 10 or 21-day line, no EMA, no Keltner, Donchian or VWAP. Every length is read from `rules.param` except the 20:
-no rule reads a 20-day, so it lives here as `WARN_MA_SESSIONS`, cited, display only.
+No 9, 10 or 21-day line, no Keltner, Donchian or VWAP, and no EMA in `lines`: they stay his picks. EMA 9 / 21 / 50 of
+this chart's OWN candles ride beside them on their own key, `ema_overlay` (2026-12-28, "visible by DEFAULT on ALL
+charts"), display only, never an unfinished week or month; `ema_read` serves the last 9 and 21 as two numbers with the
+count they stand on. Every length in `lines` is read from `rules.param` except the 20: no rule reads a 20-day, so it
+lives here as `WARN_MA_SESSIONS`, cited, display only.
 
 Every level, date and box is READ FROM THE ROW (pivot, stop, window, base high / low, run low / high, earlier breaks,
 stop hit, reclaim dates, stage path, week / month ranges). The only numbers computed here are display series the row
@@ -35,6 +38,7 @@ turned round) and the average volume. A day is the stored stamp's date part (`ba
 """
 from __future__ import annotations
 
+import logging
 import math
 import re
 from datetime import date
@@ -42,6 +46,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from sepa.short_term import bars as B
 from sepa.short_term import rules as R
+
+log = logging.getLogger("sepa.short_term.charts")
 
 CHART_VERSION = 1
 STRATEGY = "sst"
@@ -77,6 +83,7 @@ SYMBOL_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 NO_ROW = "no row for this rule and name in the list as built"
 NO_BARS = "no price bars on file for this name"
 BARS_CHANGED = "bars changed since this list was built"
+CLOSE_TOL = 1e-9                # the bars' last close is the row's own close (float noise only, not a threshold)
 LIST_WARMING = "the list is still building"
 POOL_NOTE = "A pool: no pivot and no stop of its own (by design)."
 DEV_NOTE = "unfinished {what}: drawn hollow, closed sessions only, never a signal"
@@ -306,6 +313,83 @@ def _index_of(bars: List[dict], day: Optional[str]) -> Optional[int]:
     return None
 
 
+# ── the EMAs of this chart's own candles: two numbers (`ema_read`) and three display curves (`ema_overlay`) ──────
+EMA_FRAME_WORDS = {FRAME_D: ("Daily", "day"), FRAME_W: ("Weekly", "week"), FRAME_M: ("Monthly", "month")}
+EMA_NEEDS = {FRAME_D: "closed daily bars", FRAME_W: "unbroken completed weeks", FRAME_M: "unbroken completed months"}
+EMA_BAD_CLOSE = "a close is missing"
+
+
+def _ema_run(c: dict, df, frame: str) -> Tuple[list, List[str]]:
+    """(closes, the last day of each), oldest first: the candles every EMA of this chart reads. Daily = every closed
+    session. Weekly and monthly = the unbroken run of complete periods that ends at the last complete one: the unfinished
+    period is left out and a period with a gap ends the run."""
+    if frame == FRAME_D:
+        return df["close"].tolist(), [d.isoformat() for d in B._days(df)]
+    run: List[dict] = []
+    for p in reversed(B.weeks(c) if frame == FRAME_W else B.months(c)):
+        if p["kind"] == B.KIND_COMPLETE:
+            run.append(p)
+        elif run:
+            break
+    run.reverse()
+    return [p["c"] for p in run], [p["end"] for p in run]
+
+
+def _ema_overlay(c: dict, df, frame: str, bars: List[dict], pos: List[Optional[int]]) -> Optional[List[dict]]:
+    """[{tone, label, values, last}]: EMA 9 / 21 / 50 over the WHOLE `_ema_run`, one value per drawn bar. Null on the
+    hollow unfinished bar and on a bar before the run. A tone that cannot be computed is left out ([] = tried, none).
+    None = not tried or failed: the key stays absent and the chart is still served. Display only."""
+    if not bars:
+        return None
+    try:
+        from chart_maps import ema_overlay as EO
+        closes, ends = _ema_run(c, df, frame)
+        if frame == FRAME_D:
+            at = pos
+        else:
+            where = {d: i for i, d in enumerate(ends)}
+            at = [None if b.get("dev") else where.get(b["t1"]) for b in bars]
+        out = []
+        for tone, label, _period, _kind in EO.SPECS:
+            for cur in EO.from_closes(closes, 0, len(closes), label=label, tones=(tone,)):
+                vals = [cur["values"][i] if i is not None else None for i in at]
+                if any(v is not None for v in vals):
+                    out.append({**cur, "values": vals})
+        return out
+    except Exception as exc:                                    # noqa: BLE001 — named, the chart is still served
+        log.warning("short term chart: ema_overlay not made: %s", type(exc).__name__)
+        return None
+
+
+def _ema_read(c: dict, df, frame: str) -> Optional[dict]:
+    """`_ema_pair`, or None when it cannot be read: two extra numbers never sink the rule's chart."""
+    try:
+        return _ema_pair(c, df, frame)
+    except Exception as exc:                                    # noqa: BLE001 — named, the chart is still served
+        log.warning("short term chart: ema_read not made: %s", type(exc).__name__)
+        return None
+
+
+def _ema_pair(c: dict, df, frame: str) -> dict:
+    """{frame, unit, ema9, ema21, n, as_of, why}: the last EMA 9 and 21 over EVERY candle of this frame on file
+    (`_ema_run`), not only the ones drawn (a 21 that starts at the first drawn week is visibly off). `why` = why a value
+    is None. No read of its own; display only."""
+    from chart_maps.ema_last import last_pair
+    from chart_maps.gajjala.bars import EMA_TONES
+    closes, ends = _ema_run(c, df, frame)
+    as_of = ends[-1] if ends else None
+    n, pair = len(closes), last_pair(closes)
+    need = [period for tone, _label, period in EMA_TONES if pair[tone] is None]
+    short = [str(p) for p in need if n < p]
+    why = None
+    if need:
+        why = (f"needs {' and '.join(short)} {EMA_NEEDS[frame]}, {n} on file" if len(short) == len(need)
+               else EMA_BAD_CLOSE)
+    word, unit = EMA_FRAME_WORDS[frame]
+    return {"frame": word, "unit": unit, "ema9": pair["ema9"], "ema21": pair["ema21"], "n": n, "as_of": as_of,
+            "why": why}
+
+
 # ── the chart ──────────────────────────────────────────────────────────────────────────────────────────────────
 def chart(entry: Optional[dict], rule_id: str, symbol: str, *, load_fn: Optional[Callable] = None) -> dict:
     """{chart, missing}. `chart` None with `missing` = a plain reason (no row, no bars, bars changed). Raises
@@ -326,7 +410,7 @@ def chart(entry: Optional[dict], rule_id: str, symbol: str, *, load_fn: Optional
         return {"chart": None, "missing": NO_BARS}
     last_day = c.get("as_of").isoformat() if c.get("as_of") else None
     last_close, row_close = _f(df["close"].iloc[-1]), _f(row.get("last_close"))
-    if last_day != as_of or last_close is None or row_close is None or abs(last_close - row_close) > 1e-9:
+    if last_day != as_of or last_close is None or row_close is None or abs(last_close - row_close) > CLOSE_TOL:
         return {"chart": None, "missing": BARS_CHANGED}
     return {"chart": _draw(row, c, df, rid, sym), "missing": None}
 
@@ -373,14 +457,16 @@ def _draw(row: dict, c: dict, df, rid: str, sym: str) -> dict:
             "values": sample(df["volume"].astype(float).rolling(va_n).mean())}
 
     ov = _overlays(row, bars, rid, notes, missing)
+    emas = _ema_overlay(c, df, frame, bars, pos)
     title = R.rule(rid)["title"]
     return {"v": CHART_VERSION, "strategy": STRATEGY, "symbol": sym, "rule": rid, "rule_ref": row.get("rule_ref"),
             "title": title, "frame": frame, "frame_text": _frame_text(frame, bars, rid),
             "frame_source": FRAME_SOURCE.get(rid, FRAME_SOURCE_DAILY),
             "as_of": row.get("close_date"), "last_close": row.get("last_close"),
             "bars": bars, "lines": lines, "volume_avg": volume_avg, **ov,
-            "facts": _facts(row, rid), "notes": notes, "missing": missing,
-            "sources": {"ma20": WARN_MA_SOURCE} if any(x["n"] == WARN_MA_SESSIONS for x in lines if "n" in x) else {}}
+            "facts": _facts(row, rid), "notes": notes, "missing": missing, "ema_read": _ema_read(c, df, frame),
+            "sources": {"ma20": WARN_MA_SOURCE} if any(x["n"] == WARN_MA_SESSIONS for x in lines if "n" in x) else {},
+            **({} if emas is None else {"ema_overlay": emas})}
 
 
 def _frame_text(frame: str, bars: List[dict], rid: str) -> str:

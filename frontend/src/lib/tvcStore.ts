@@ -15,13 +15,16 @@
 import { createContext, useCallback, useSyncExternalStore } from 'react';
 import { ggwFold } from './ggWatchList';
 import { TVC_DEFAULT_TF, TVC_TFS, type TvcTf } from './tvcBars';
-import { tvcCleanInds, tvcEditInd, tvcNewInd, type TvcInd, type TvcIndKind } from './tvcIndicators';
+import { tvcCleanInds, tvcEditInd, tvcNewInd, tvcSeedEma50, type TvcInd, type TvcIndKind } from './tvcIndicators';
 import {
   TVC_DRAW_SYMS_MAX, tvcAddDrawing, tvcCleanDrawSet, tvcClearDrawings, tvcRemoveDrawing, type TvcDrawSet, type TvcDrawing,
 } from './tvcDrawings';
 
 export const TVC_CHART_KEY = 'tvc.chart';
 export const TVC_IND_KEY = 'tvc.indicators';
+/** Present = this browser's saved list has had its one-time 50 EMA, or was edited since (2026-12-28). Written with the list,
+ *  so a 50 he removes never comes back. */
+export const TVC_EMA50_KEY = 'tvc.ema50.v1';
 export const TVC_DRAW_KEY = 'tvc.drawings';
 export const TVC_TF_KEY = 'tvc.tf';
 /** [C6b] == backend tvc_bars.READERS (contract-pinned); HIS CALL #2 moves BOTH. */
@@ -73,11 +76,13 @@ function cleanDraws(raw: unknown): Record<string, TvcDrawSet> {
 
 function load(): St {
   const tf = readKey(TVC_TF_KEY);
+  const saved = readKey(TVC_IND_KEY);
+  const inds = tvcCleanInds(saved);
   return {
     chart: tvcCleanChart(readKey(TVC_CHART_KEY)),
     fell: [],
     denied: false,
-    inds: tvcCleanInds(readKey(TVC_IND_KEY)),
+    inds: Array.isArray(saved) ? tvcSeedEma50(inds, readKey(TVC_EMA50_KEY) !== undefined) : inds,   // in memory only
     draws: cleanDraws(readKey(TVC_DRAW_KEY)),
     tf: typeof tf === 'string' && (TVC_TFS as ReadonlyArray<string>).includes(tf) ? tf as TvcTf : TVC_DEFAULT_TF,
   };
@@ -93,7 +98,7 @@ function set(p: Partial<St>): void {
   listeners.forEach((fn) => fn());
 }
 
-function setInds(inds: TvcInd[]): void { set({ inds }); writeKey(TVC_IND_KEY, inds); }
+function setInds(inds: TvcInd[]): void { set({ inds }); writeKey(TVC_EMA50_KEY, 1); writeKey(TVC_IND_KEY, inds); }
 function setDraw(sym: string, s: TvcDrawSet): void {
   const k = ggwFold(sym);
   if (!k) return;

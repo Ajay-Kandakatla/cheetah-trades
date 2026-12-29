@@ -48,6 +48,9 @@ from supply_demand import demand_order as _order
 # Tiles on the BOARD geometry spread `LP.pad_fields(src)` into their demand
 # band (pad_lo / pad_pct, drawn as a lighter strip); lo/hi never move.
 from supply_demand import level_pad as LP
+# EMA 9 / 21 / 50 overlay (2026-12-28): display only, its own tile key; a leaf
+# module that imports this one lazily.
+from chart_maps import ema_overlay as EO
 
 log = logging.getLogger("chart_maps.board")
 
@@ -152,6 +155,11 @@ def _frame_to_bars(df) -> list[dict]:
 # The 50 SMA is drawn on the 📈 Golden Cross tab ONLY (Ajay 2026-12-20: "Where
 # 50day MA crosses over 200 MA"), through `golden_cross_tab.EXTRA_MA` and
 # `_ma_extra_curves` — never added here, so every other tab is unchanged.
+#
+# 2026-12-28 (Ajay: "clustering 9ema, 21 ema and 50 ema ... add all three of
+# these please in my charts") supersedes "no 50, no 21" for DISPLAY: the 21 and
+# 50 EMA are drawn through the tile's own `ema_overlay` key
+# (`chart_maps/ema_overlay.py`), never through `curves`. MA_SPECS is unchanged.
 #
 # These are DRAWINGS. Nothing reads them: no board ordering, no filter, no
 # sort, no alert, no gate (Rule #10). They are attached after the ranking is
@@ -2551,6 +2559,9 @@ def _attach_bars(tiles: list[dict], days: int, snaps: Optional[dict] = None,
             extra = spec.get("extra_ma")
             if extra:
                 _ma_extra_curves(t, frame[0], extra)
+            # EMA 9 / 21 / 50 (2026-12-28): the ones this tile's `curves` lack,
+            # on their own key. Last, and it never writes into `curves`.
+            EO.attach(t, frame[0])
 
     with ThreadPoolExecutor(max_workers=BAR_WORKERS) as pool:
         list(pool.map(_one, tiles))
@@ -6318,6 +6329,7 @@ def turning_bullish_tiles(kind: str, limit: int = LIMIT_DEFAULT,
         # back in `_frame`, so this costs no extra load.
         if _frame:
             _ma_curves(tiles[-1], _frame[0])
+            EO.attach(tiles[-1], _frame[0])     # EMA 21 / 50, own key (2026-12-28)
 
     # Both tabs ADVERTISED the sort dropdown and ignored it until 2026-09-15:
     # `board()` handed every other tab's ordering to `_finish` and these two

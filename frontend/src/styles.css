@@ -13260,13 +13260,13 @@ a.pcw__acct:hover, .pcw__acct-link:hover { text-decoration: underline; }
 .iz-strip-head { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
 .iz-strip-title { font-weight: 700; font-size: 0.86rem; }
 .iz-strip-sub { font-style: normal; font-size: 0.72rem; color: var(--cm-slate, #94a3b8); }
+/* One card per row since 2026-12-28: chart left, EMA panel right (styles/indexEma.css). */
 .iz-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   margin-top: 0.45rem;
 }
-@media (max-width: 760px) { .iz-cards { grid-template-columns: minmax(0, 1fr); } }
 .iz-card {
   border: 1px solid var(--rule, #2a2f3a);
   border-radius: 8px;

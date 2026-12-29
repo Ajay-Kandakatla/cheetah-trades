@@ -27,7 +27,7 @@ import logging
 log = logging.getLogger("chart_maps.card_charts")
 
 PATH = "/chart-maps/card-charts"
-TILE_KEYS = ("symbol", "bars", "bands", "lines", "curves", "markers", "vol_avg")
+TILE_KEYS = ("symbol", "bars", "bands", "lines", "curves", "markers", "vol_avg", "ema_overlay")
 BAD_QUERY_TEXT = "symbols must be a comma-separated list of tickers"
 STORE_DOWN_TEXT = "price cache unavailable — charts cannot be read right now"
 

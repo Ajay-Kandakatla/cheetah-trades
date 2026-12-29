@@ -12,7 +12,7 @@ import { TVC_DEFAULT_TF } from './tvcBars';
 import { TVC_IND_START, tvcNewInd } from './tvcIndicators';
 import { TVC_DRAW_COLOR, type TvcDrawing } from './tvcDrawings';
 import {
-  TVC_AUDIENCE, TVC_CHART_DEFAULT, TVC_CHART_KEY, TVC_DRAW_KEY, TVC_IND_KEY, TVC_TF_KEY, TvcScopeContext,
+  TVC_AUDIENCE, TVC_CHART_DEFAULT, TVC_CHART_KEY, TVC_DRAW_KEY, TVC_EMA50_KEY, TVC_IND_KEY, TVC_TF_KEY, TvcScopeContext,
   resetTvcStoreForTests, tvcCleanChart, tvcDeny, useTvcCardHouse, useTvcChart, useTvcDrawings, useTvcIndicators, useTvcTf,
 } from './tvcStore';
 import { tvcPickForTests } from '../test/tvcPick';
@@ -191,17 +191,17 @@ describe('hooks + localStorage', () => {
     act(() => resetTvcStoreForTests());
     expect(renderHook(() => useTvcTf()).result.current[0]).toBe(TVC_DEFAULT_TF);
   });
-  it('useTvcIndicators [relayed]: starts at 9 EMA + 21 EMA + VWAP + volume; add / edit / remove are written; a second RSI is refused', () => {
+  it('useTvcIndicators [relayed]: starts at 9 / 21 / 50 EMA + VWAP + volume; add / edit / remove are written; a second RSI is refused', () => {
     const { result } = renderHook(() => useTvcIndicators());
     expect(result.current.list).toEqual(TVC_IND_START);
-    expect(result.current.list.map((i) => i.id)).toEqual(['ema-1', 'ema-2', 'vwap-1', 'vol-1']);
+    expect(result.current.list.map((i) => i.id)).toEqual(['ema-1', 'ema-2', 'ema-3', 'vwap-1', 'vol-1']);
     act(() => result.current.add('rsi'));
     act(() => result.current.add('rsi'));
-    expect(result.current.list.map((i) => i.kind)).toEqual(['ema', 'ema', 'vwap', 'vol', 'rsi']);
-    const id = result.current.list[4].id;
+    expect(result.current.list.map((i) => i.kind)).toEqual(['ema', 'ema', 'ema', 'vwap', 'vol', 'rsi']);
+    const id = result.current.list[5].id;
     act(() => result.current.edit(id, { len: 7 }));
-    expect(result.current.list[4].len).toBe(7);
-    expect(JSON.parse(window.localStorage.getItem(TVC_IND_KEY)!)[4].len).toBe(7);
+    expect(result.current.list[5].len).toBe(7);
+    expect(JSON.parse(window.localStorage.getItem(TVC_IND_KEY)!)[5].len).toBe(7);
     act(() => result.current.remove(id));
     expect(result.current.list).toEqual(TVC_IND_START);
   });
@@ -213,6 +213,44 @@ describe('hooks + localStorage', () => {
     window.localStorage.setItem(TVC_IND_KEY, JSON.stringify(volOnly));
     act(() => resetTvcStoreForTests());
     expect(renderHook(() => useTvcIndicators()).result.current.list).toEqual(volOnly);
+  });
+  describe('the one-time 50 EMA on a saved list (2026-12-28)', () => {
+    const ema = (len: number, on = true) => ({ id: `e${len}`, kind: 'ema' as const, on, color: '#123456', len });
+    const lens = (l: { kind: string; len?: number }[]) => l.map((i) => (i.kind === 'ema' ? i.len : i.kind));
+    const open = (list: unknown) => {
+      window.localStorage.setItem(TVC_IND_KEY, JSON.stringify(list));
+      act(() => resetTvcStoreForTests());
+      return renderHook(() => useTvcIndicators()).result;
+    };
+    const reload = () => { act(() => resetTvcStoreForTests()); return renderHook(() => useTvcIndicators()).result; };
+
+    it('is in memory only: nothing is written until he edits; his edit writes the list and the marker', () => {
+      const saved = [ema(9), ema(21), tvcNewInd('vol', [])!];
+      const r = open(saved);
+      expect(lens(r.current.list)).toEqual([9, 21, 50, 'vol']);
+      expect(JSON.parse(window.localStorage.getItem(TVC_IND_KEY)!)).toEqual(saved);
+      expect(window.localStorage.getItem(TVC_EMA50_KEY)).toBeNull();
+      act(() => r.current.edit('e9', { len: 10 }));
+      expect(window.localStorage.getItem(TVC_EMA50_KEY)).not.toBeNull();
+      expect(lens(reload().current.list)).toEqual([10, 21, 50, 'vol']);
+    });
+    it('NEGATIVE: a 50 he removes, or switches off, never comes back', () => {
+      const r = open([ema(9), ema(21)]);
+      act(() => r.current.remove(r.current.list[2].id));
+      expect(lens(reload().current.list)).toEqual([9, 21]);
+      window.localStorage.removeItem(TVC_EMA50_KEY);
+      const again = open([ema(9), ema(21)]);
+      act(() => again.current.edit(again.current.list[2].id, { on: false }));
+      expect(reload().current.list.map((i) => [i.len, i.on])).toEqual([[9, true], [21, true], [50, false]]);
+    });
+    it('NEGATIVE: a new browser that removes the starting 50 keeps it removed', () => {
+      const { result } = renderHook(() => useTvcIndicators());
+      act(() => result.current.remove('ema-3'));
+      expect(lens(reload().current.list)).toEqual([9, 21, 'vwap', 'vol']);
+    });
+    it('NEGATIVE: EMAs all off, or a 50 already there → exactly the saved list', () => {
+      for (const l of [[ema(9, false), ema(21, false)], [ema(9), ema(50)], [ema(9), ema(50, false)]]) expect(open(l).current.list).toEqual(l);
+    });
   });
   it('useTvcDrawings: per symbol (folded), add / remove / clear written', () => {
     const d: TvcDrawing = { id: 'h1', kind: 'hline', p: 1.5, color: TVC_DRAW_COLOR };

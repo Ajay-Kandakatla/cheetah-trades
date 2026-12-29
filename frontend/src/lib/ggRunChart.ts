@@ -9,9 +9,15 @@
  * arithmetic of the overlay, and holds the open / closed store. It types no clock time and no sentence that a payload
  * carries. `time` on every series is the served `x`: the ET wall clock of the bar's START written as if UTC, so a
  * UTC-drawing chart prints ET with no timezone code here. Display only — nothing here rings, gates, sorts or adds a
- * name. UNMEASURED. */
+ * name. UNMEASURED.
+ *
+ * 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4): the served `ema_overlay` = the 50 EMA of the same frame, on its own
+ * key. `[]` = the server tried and had under 50 bars (one short note); no key = nobody tried (an older API: no line, no
+ * words). Which of the three are drawn is his one Gajjala choice (hooks/useEmaOverlay, scope `gg`). */
 import { useSyncExternalStore } from 'react';
-import { pxText } from './chartMaps';
+import { pxText, type CmTile } from './chartMaps';
+import { emaShortNote } from './emaOverlay';
+import type { EmaPeriod } from './emaTrio';
 import { volumeColor } from './volumePane';
 import { hoverRow, vol } from './zoneChart';
 
@@ -52,8 +58,10 @@ const STATES: ReadonlyArray<GgrcState> = ['ok', 'empty', 'error', 'busy', 'off',
 export type GgrcBar = { t: string; x: number; o: number; h: number; l: number; c: number; v: number; s: 'pre' | 'ah' | null };
 export type GgrcSession = { date: string; label: string; from: number; to: number; half_day: boolean; ran: boolean };
 export type GgrcShade = { from: number; to: number; kind: 'pre' | 'ah' };
-export type GgrcTone = 'ema9' | 'ema21' | 'vwap';
+export type GgrcTone = 'ema9' | 'ema21' | 'ema50' | 'vwap';
+/** The tones `curves` may hold; the 50 comes on `ema_overlay` only, so it can never be drawn twice. */
 const TONES: ReadonlyArray<GgrcTone> = ['ema9', 'ema21', 'vwap'];
+const OVERLAY_TONES: ReadonlyArray<GgrcTone> = ['ema50'];
 export type GgrcCurve = { tone: GgrcTone; label: string; values: (number | null)[] };
 export type GgrcNote = { kind: string; text: string };
 export type GgrcView = { sessions: number; sessions_phone: number; right_gap_bars: number };
@@ -64,6 +72,8 @@ export type GgrcPayload = {
   words: { pre: string | null; ah: string | null; regular: string | null };
   ran: { date: string | null; text: string; title: string | null } | null;
   sessions: GgrcSession[]; bars: GgrcBar[]; curves: GgrcCurve[];
+  /** 〰️ the 50 EMA; `[]` = tried and not computable. The key is there only when it was served. */
+  ema_overlay?: GgrcCurve[];
   vol_avg: { period: number; label: string; values: (number | null)[] } | null; shade: GgrcShade[];
   view: GgrcView;
 };
@@ -73,7 +83,7 @@ export type GgrcHud = {
   when: string; session: string | null;
   open: string | null; high: string | null; low: string | null; close: string | null;
   changePct: string | null; up: boolean; volume: string;
-  ema9: string | null; ema21: string | null; vwap: string | null;
+  ema9: string | null; ema21: string | null; ema50: string | null; vwap: string | null;
 };
 
 /* ── parse ─────────────────────────────────────────────────────────────── */
@@ -117,10 +127,10 @@ function parseValues(x: unknown, n: number): (number | null)[] | null {
   return out;
 }
 
-function parseCurve(x: unknown, n: number): GgrcCurve | null {
+function parseCurve(x: unknown, n: number, tones: ReadonlyArray<GgrcTone> = TONES): GgrcCurve | null {
   if (!isObj(x)) return null;
   const tone = x.tone as GgrcTone;
-  if (typeof x.tone !== 'string' || !TONES.includes(tone)) return null;
+  if (typeof x.tone !== 'string' || !tones.includes(tone)) return null;
   const label = str(x.label);
   const values = parseValues(x.values, n);
   if (!label || !values) return null;
@@ -164,6 +174,8 @@ export function parseGgrc(raw: unknown): GgrcPayload | null {
     const n = bars.length;
     const curves = Array.isArray(raw.curves)
       ? raw.curves.map((c) => parseCurve(c, n)).filter((c): c is GgrcCurve => c !== null) : [];
+    const overlay = Array.isArray(raw.ema_overlay)
+      ? raw.ema_overlay.map((c) => parseCurve(c, n, OVERLAY_TONES)).filter((c): c is GgrcCurve => c !== null) : null;
     let volAvg: GgrcPayload['vol_avg'] = null;
     if (isObj(raw.vol_avg)) {
       const values = parseValues(raw.vol_avg.values, n);
@@ -193,7 +205,7 @@ export function parseGgrc(raw: unknown): GgrcPayload | null {
       refresh_sec: fin(raw.refresh_sec) && raw.refresh_sec > 0 ? raw.refresh_sec : 0,
       retry_sec: retry, hint: str(raw.hint),
       words: { pre: str(words.pre), ah: str(words.ah), regular: str(words.regular) },
-      ran, sessions, bars, curves, vol_avg: volAvg, shade,
+      ran, sessions, bars, curves, ...(overlay ? { ema_overlay: overlay } : {}), vol_avg: volAvg, shade,
       view: { sessions: viewN(view.sessions), sessions_phone: viewN(view.sessions_phone),
               right_gap_bars: viewN(view.right_gap_bars) },
     };
@@ -225,9 +237,19 @@ function points(p: GgrcPayload, values: (number | null)[], from = 0, to = p.bars
   return out;
 }
 
+/** The served curve of that tone (the 50 from `ema_overlay`), or undefined. */
+export function ggrcCurveOf(p: GgrcPayload, tone: GgrcTone): GgrcCurve | undefined {
+  return p.curves.find((k) => k.tone === tone) ?? p.ema_overlay?.find((k) => k.tone === tone);
+}
+
+/** 〰️ '5-min EMA 50: not enough history stored for this chart' — lib/emaOverlay.emaShortNote, the one rule for every chart. */
+export function ggrcEmaNote(p: GgrcPayload, on: ReadonlySet<EmaPeriod>): string | null {
+  return emaShortNote(p as unknown as CmTile, on, p.frames.find((f) => f.key === p.tf)?.label);
+}
+
 /** The served curve of that tone, nulls omitted (the warm-up is a gap, never a guess). Absent → []. */
 export function ggrcLine(p: GgrcPayload, tone: GgrcTone): GgrcPoint[] {
-  const c = p.curves.find((k) => k.tone === tone);
+  const c = ggrcCurveOf(p, tone);
   return c ? points(p, c.values) : [];
 }
 
@@ -338,7 +360,7 @@ export function ggrcHover(p: GgrcPayload | null, i: number): GgrcHud | null {
   const prev = i > 0 ? p.bars[i - 1].c : null;
   const row = hoverRow({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c }, b.v, prev);
   const at = (tone: GgrcTone): string | null => {
-    const c = p.curves.find((k) => k.tone === tone);
+    const c = ggrcCurveOf(p, tone);
     return c ? pxText(c.values[i]) : null;
   };
   return {
@@ -347,7 +369,7 @@ export function ggrcHover(p: GgrcPayload | null, i: number): GgrcHud | null {
     open: pxText(b.o), high: pxText(b.h), low: pxText(b.l), close: pxText(b.c),
     changePct: row ? row.changePct : null, up: row ? row.up : b.c >= b.o,
     volume: vol(b.v),
-    ema9: at('ema9'), ema21: at('ema21'), vwap: at('vwap'),
+    ema9: at('ema9'), ema21: at('ema21'), ema50: at('ema50'), vwap: at('vwap'),
   };
 }
 

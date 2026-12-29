@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from './PatternChart';
+import { EmaShortNote } from './EmaShortNote';
 import OverlayLegend from './OverlayLegend';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
@@ -22,7 +23,8 @@ import { EnterableChip } from './EnterableChip';
 import { ExplosiveFirstToggle } from './ExplosiveFirstToggle';
 import { useBounceRoom } from '../hooks/useBounceRoom';
 import { useExplosiveOrder } from '../hooks/useExplosiveOrder';
-import { filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
+import { emaShortNote } from '../lib/emaOverlay';
+import { emaShown, filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
 import { supportQuery } from '../lib/supportLevels';
 import {
   HOLDINGS_WINDOWS, decorateHoldingTile, holdingsWindow, sortHoldings, type HoldingLike,
@@ -126,13 +128,16 @@ export default function HoldingsBoard({ days }: { days?: number | null }) {
     return sortHoldings(rows.map((h) => ({ h, last: reads[h.symbol]?.last ?? h.current_price ?? null })));
   }, [rows, reads]);
 
+  const emaOn = useMemo(() => emaShown(hiddenOverlays), [hiddenOverlays]);
+  /* `noted` = the tile as served, only when an EMA line that is on could not be computed (2026-12-28). */
   const tiles = useMemo(() => ordered
     .map(({ h, last }) => {
       const rd = reads[h.symbol];
       if (!rd || rd.error || !rd.tile) return null;
-      return { h, tile: filterTile(decorateHoldingTile(rd.tile, h, last), hiddenOverlays) };
+      return { h, tile: filterTile(decorateHoldingTile(rd.tile, h, last), hiddenOverlays),
+               noted: emaShortNote(rd.tile, emaOn) ? rd.tile : null };
     })
-    .filter(Boolean) as Array<{ h: HoldingLike; tile: CmTile }>, [ordered, reads, hiddenOverlays]);
+    .filter(Boolean) as Array<{ h: HoldingLike; tile: CmTile; noted: CmTile | null }>, [ordered, reads, hiddenOverlays, emaOn]);
 
   /* 🧨 One bounce-room POST for the holdings on screen; the chip on the
    * no-chart rows and the opt-in ordering read that one map. */
@@ -236,11 +241,18 @@ export default function HoldingsBoard({ days }: { days?: number | null }) {
       ))}
 
       <div className="cm-grid">
-        {shownTiles.map(({ tile }) => (
-          <PatternChart key={`${tile.symbol}-${win}`} tile={tile}
-                        study={room.payload?.explosive_study}
-                        bandStudy={bandStudy} />
-        ))}
+        {shownTiles.map(({ tile, noted }) => {
+          const key = `${tile.symbol}-${win}`;
+          if (!noted) {
+            return <PatternChart key={key} tile={tile} study={room.payload?.explosive_study} bandStudy={bandStudy} />;
+          }
+          return (
+            <div key={key} className="cm-fallen-card">
+              <PatternChart tile={tile} study={room.payload?.explosive_study} bandStudy={bandStudy} />
+              <EmaShortNote tile={noted} on={emaOn} />
+            </div>
+          );
+        })}
       </div>
 
       {failed.length ? (

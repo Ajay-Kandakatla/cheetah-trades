@@ -210,6 +210,7 @@ import {
 } from '../lib/ggwFrames';
 import { useGgwFrames, useGgwGridBox } from '../hooks/useGgwFrames';
 import { GgwFramesMenu } from './GgwFramesMenu';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';   // 〰️ 2026-12-28 (ema-overlay spec_all_charts §3.4)
 /* ▦ 2026-11-25 (spec ggwcols §3.1 / §3.2): the near-window live gate, the scroll hold and the ← → row-group step. */
 import { useGgwHold, useGgwNear } from '../hooks/useGgwScroll';
 import { ggwStepNow } from '../lib/ggwScroll';
@@ -233,7 +234,7 @@ import { GgwLayoutPick, GgwPager, useGgwFitRows } from './GajjalaWatchLayout';
 import { ggwFold, loadGgwList } from '../lib/ggWatchList';
 import { GgwBrokerButton, GgwBrokerHead, useGgwBrokerMark } from './GgwBrokerMark';   // 🚫 2026-11-19 (spec watchfid)
 import { GgwRunButton, GgwRunPanel, useGgwRun } from './GgwRunRules';   // ▶ 2026-11-24 (spec ggrun)
-import { TvcTopSwitch } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
+import { TvcTopSwitch, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
 import GgwRunRoster from './GgwRunRoster';   // 📅 2026-11-26 (spec watchrun)
 import { GgwMoveTopButton } from './GgwMoveTop';   // ⬆ 2026-11-29 (spec ggwup)
 import { ggwMoveTop, ggwMoveTopViaAdd, ggwPutRow, ggwOrderLike, ggwMoveTopPath, parseGgwMoveAnswer, type GgwMoveAnswer } from '../lib/ggwMoveTop';
@@ -299,6 +300,11 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
   const [stretched, setStretched] = useState<string | null>(null);
   /* 👀 2026-11-27: the board's frames, the ⤢ frames, the average line and the dense pick (this browser, never the link). */
   const fx = useGgwFrames();
+  /* 〰️ 2026-12-28: EMA 9 / 21 / 50 — the one Gajjala choice, shared with the 🚩 cards. The ▾ menus carry the switches while the
+   * House chart is drawn (the TV-style chart has its own indicator menu). Display only. */
+  const ema = useEmaOverlay('gg');
+  const tvBoard = useTvcShown('');
+  const tvStretch = useTvcShown(stretched ?? '');
   const vp = useGgwVProfile();   // 📊 2026-11-29 — default ON (ggw.vprofile)
   const pb = useGgwPbLines();   // 📍 2026-12-02 — default ON (ggw.pblines)
   const pbCtx = useMemo(() => ({ on: pb.on, note: null }), [pb.on]);
@@ -912,7 +918,8 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
   const stretchMenu = stretchRow ? (
     <GgwFramesMenu options={sOpts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(stretchServed, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-sframes"
-                   title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} pbLines={pbMenu} />
+                   title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} pbLines={pbMenu}
+                   emas={tvStretch ? undefined : { ctl: ema }} />
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
@@ -989,7 +996,7 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
           offPage={!shown(r, i)} live={liveOf(r, shown(r, i) && isNear(r.symbol))} siNote tags={tagsOf(r)} compact={org}
           actions={<><GgwBrokerButton row={r} block={p.broker ?? null} busy={busy || mark.busy} onMark={mark.mark} />
             <GgwMoveTopButton row={r} shown={shownRows} onMove={tapTop} /></>}
-          run={runOf(r)} frames={fx.board} one={dense} volAvg={fx.volAvg} foot={footOf(r)} />
+          run={runOf(r)} frames={fx.board} one={dense} volAvg={fx.volAvg} foot={footOf(r)} ema={ema} />
   );
   /* 👀 2026-11-27: the dense picks this window can show whole (the rest are greyed, never removed — §6.14). */
   const offered = ggwDenseOffered(maxCols, maxRows);
@@ -1073,7 +1080,8 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
         {p.rows.length ? (
           <GgwFramesMenu options={opts} on={fx.board} onToggle={(tf) => fx.toggleBoard(served, tf)}
                          volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-frames"
-                         title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} pbLines={pbMenu} />
+                         title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} pbLines={pbMenu}
+                         emas={tvBoard ? undefined : { ctl: ema }} />
         ) : null}
         {/* ⇄ 2026-12-07: the ONE TV | House switch, right after the frames menu (nothing for a reader the page does not allow). */}
         {p.rows.length ? <TvcTopSwitch kind="ggw" /> : null}
@@ -1158,7 +1166,8 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
         <GgwStretch row={lateRow(stretchRow)} phone={phone} removeLabel={p.remove_label} onClose={closeStretch}
                  onStep={p.rows.length > 1 ? stepStretch : null} live={liveOf(stretchRow, true)} siNote tags={tagsOf(stretchRow)}
                  compact={org} run={runOf(stretchRow)}
-                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} book={bookOf(stretchRow)} />
+                 frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} book={bookOf(stretchRow)}
+                 ema={ema} />
       ) : null}
     </GgwPbCtx.Provider>
     </GgwVpCtx.Provider>

@@ -8,7 +8,10 @@
  * A chart is read only once its card is near the window, and read again only when its row's stamp or state changes. A row
  * that is not confirmed never keeps an "A+" mark on its chart, whatever an earlier answer drew. A chart that
  * cannot be read or drawn says so on its own card and nowhere else. LukCardChart carries list buttons in its head; this
- * page is read only, so styles/commonWatch.css takes them out (his own 🥇 tab keeps them). */
+ * page is read only, so styles/commonWatch.css takes them out (his own 🥇 tab keeps them).
+ * 2026-12-28 (ema-overlay all-charts spec §3.7): EMA 9 / 21 / 50 are on from the start under every chart, each line with its
+ * chip (frame, last number, as-of). A chip keeps its number when its line is off. Minervini's and Antonacci's charts bring
+ * their own chips. The Luk card with no chart block has none: its 9 and 21 are one line of text. A link has no chart. */
 import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from './PatternChart';
@@ -20,6 +23,11 @@ import { SymbolFromLabel } from './SymbolLink';
 import { useAntStock } from '../hooks/useAntonacci';
 import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { CARD_CHART_PRELOAD_MARGIN, useInView } from '../hooks/useInView';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { withEmaOverlay } from '../lib/emaOverlay';
+import { emaPairFromCurves } from '../lib/emaNumbers';
+import { isEmaTone } from '../lib/emaTrio';
+import { EmaChips, EmaPairLine } from './EmaPairLine';
 import { parseGgc } from '../lib/gajjalaCardView';
 import { lukChartTile, type LukTile } from '../lib/luk';
 import { parseLukChart } from '../lib/lukCharts';
@@ -100,7 +108,9 @@ function GgFrames({ payload, chart, state }: { payload: unknown; chart: CwChartR
       .map((f) => ({ ...f, tile: { ...f.tile, markers: marksFor(f.tile.markers, state) } })) : [];
   }, [p, state]);
   const f = frames.find((x) => x.tf === pick) ?? frames[0];
-  if (!f) return <><FrameWord word={chart.frame_label} /><p className="cw-note">{p?.state === 'error' && p.reason ? p.reason : CW_WORDS.chartNone}</p></>;
+  const ema = useEmaOverlay('cw');
+  const shown = useMemo(() => f && { ...f, tile: withEmaOverlay(f.tile, ema.on) }, [f, ema.on]);
+  if (!f || !shown) return <><FrameWord word={chart.frame_label} /><p className="cw-note">{p?.state === 'error' && p.reason ? p.reason : CW_WORDS.chartNone}</p></>;
   return (
     <>
       <div className="cw-frames" role="group" aria-label="Chart frame" data-testid="cw-frame">
@@ -110,13 +120,15 @@ function GgFrames({ payload, chart, state }: { payload: unknown; chart: CwChartR
           </button>
         ))}
       </div>
-      <div className="ggw-dark ggw-charts"><Frame f={f} phone={phone} fit={false} volAvg={false} /></div>
+      <div className="ggw-dark ggw-charts"><Frame f={shown} phone={phone} fit={false} volAvg={false} /></div>
+      {f.tile.bars.length ? <EmaChips tile={f.tile} frame={TF_WORDS[f.tf] ?? f.tf} symbol={f.tile.symbol} ema={ema} /> : null}
     </>
   );
 }
 
-/** One plain tile: the served bars, lines and curves, with a legend of the curves drawn. */
-function Plain({ payload, chart, symbol }: { payload: unknown; chart: CwChartRef; symbol: string }) {
+/** One plain tile: the served bars, lines and curves, with a legend of the curves drawn. `emaChips` false = the Luk card
+ *  with no chart block: drawn exactly as served, no EMA switch, its drawn 9 and 21 read out as text. */
+function Plain({ payload, chart, symbol, emaChips = true }: { payload: unknown; chart: CwChartRef; symbol: string; emaChips?: boolean }) {
   const phone = usePhone();
   const tile = useMemo<CmTile | null>(() => {
     const t = isObj(payload) && isObj(payload.tile) ? payload.tile : payload;
@@ -126,15 +138,19 @@ function Plain({ payload, chart, symbol }: { payload: unknown; chart: CwChartRef
       curves: arr(t.curves),
     } as CmTile;
   }, [payload, symbol]);
-  if (!tile) {
+  const ema = useEmaOverlay(tfBarMin(chart.frame) != null ? 'cw' : 'cw_daily');
+  const shown = useMemo(() => (tile && emaChips ? withEmaOverlay(tile, ema.on) : tile), [tile, emaChips, ema.on]);
+  if (!tile || !shown) {
     const why = isObj(payload) && typeof payload.reason === 'string' ? payload.reason : CW_WORDS.chartNone;
     return <p className="cw-note">{why}</p>;
   }
   const view = phone ? SST_CHART_VIEW.phone : SST_CHART_VIEW.desktop;
   return (
     <>
-      <PatternChart tile={tile} chartOnly viewW={view.w} height={view.h} volAvg={false} barMin={tfBarMin(chart.frame) ?? undefined} />
-      {(tile.curves ?? []).filter((c) => c.label).map((c) => (
+      {emaChips ? null : <EmaPairLine pair={emaPairFromCurves(TF_WORDS['5m'], tile)} symbol={symbol} />}
+      <PatternChart tile={shown} chartOnly viewW={view.w} height={view.h} volAvg={false} barMin={tfBarMin(chart.frame) ?? undefined} />
+      {emaChips ? <EmaChips tile={tile} frame={TF_WORDS[chart.frame] ?? chart.frame_label} symbol={symbol} ema={ema} /> : null}
+      {(shown.curves ?? []).filter((c) => c.label && !(emaChips && isEmaTone(c.tone))).map((c) => (
         <p key={`${c.tone}-${c.label}`} className="cw-legend">
           <i aria-hidden style={{ background: toneColor(c.tone as CmLineTone) }} />{c.label}
         </p>
@@ -153,7 +169,7 @@ function LukFace({ payload, chart, symbol, state }: { payload: unknown; chart: C
   const face = useMemo(() => (tile ? lukChartTile(tile) : null), [tile]);
   const block = useMemo(() => (tile ? parseLukChart(tile.chart) : null), [tile]);
   if (!tile || !face || !face.bars.length) return <p className="cw-note">{CW_WORDS.chartNone}</p>;
-  return block ? <LukCardChart tile={tile} chart={face} block={block} /> : <Plain payload={face} chart={chart} symbol={symbol} />;
+  return block ? <LukCardChart tile={tile} chart={face} block={block} /> : <Plain payload={face} chart={chart} symbol={symbol} emaChips={false} />;
 }
 
 /** The charts this page reads itself. */

@@ -102,3 +102,5 @@ nothing, gate nothing and alert on nothing.
 
 The existing `Trend on this timeframe` line is untouched — it reads EMA20 and
 EMA50, a different pair from his, and nothing here changes it.
+
+2026-12-28: on the intraday frames the EMAs 9, 21 and 50 start from the earlier minutes the frame already loads. The SMAs are unchanged.

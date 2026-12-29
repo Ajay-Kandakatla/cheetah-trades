@@ -22,9 +22,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from '../components/PatternChart';
+import { EmaShortNote } from './EmaShortNote';
 import { SymbolSearch } from '../components/SymbolSearch';
 import OverlayLegend from './OverlayLegend';
-import { filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
+import { emaShown, filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
 import {
   bandLabel, distanceLabel,
   DEFAULT_TF, FALLBACK_TIMEFRAMES, FALLBACK_WINDOWS,
@@ -552,6 +553,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                             outerStudy: room.payload?.explosive_study,
                             tileStudy: room.payload?.explosive_study,
                           })} />
+            <EmaShortNote tile={data.tile} on={emaShown(hiddenOverlays)} />
           </div>
           <p className="cm-note">
             Chart shows <strong>{data.chart_span || data.window_label}</strong>

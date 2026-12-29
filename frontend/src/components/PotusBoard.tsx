@@ -33,6 +33,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from './PatternChart';
+import { EmaShortNote } from './EmaShortNote';
 import OverlayLegend from './OverlayLegend';
 import { TickerLink } from './TickerLink';
 import { SepaPoliticalChip } from './SepaPoliticalChip';
@@ -44,7 +45,7 @@ import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { SignalWatchButton } from './SignalWatchButton';
 import { useBounceRoom } from '../hooks/useBounceRoom';
-import { filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
+import { emaShown, filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
 import { supportQuery } from '../lib/supportLevels';
 import type { CmTile } from '../lib/chartMaps';
 import type { OuterChip } from '../lib/cardLadder';
@@ -288,6 +289,7 @@ export default function PotusBoard() {
                     ) : (
                       <p className="cm-foot mono">{rd?.error || 'loading chart…'}</p>
                     )}
+                    {rd?.tile ? <EmaShortNote tile={rd.tile} on={emaShown(hiddenOverlays)} /> : null}
                   </div>
                 );
               })}

@@ -14,6 +14,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     plain `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
   * the watch-only "Top 10 to watch" list (`top_watch`, 2026-12-25) rides the same memo, scan parse and SST entry: one
     more find, for the stocks of its trending groups that the board did not read already;
+    its Daily EMA 9 / 21 columns (`ema_columns`, 2026-12-28, display only) are added after the list is built and
+    ordered, from the frames the memo already holds: no read of their own;
   * the house market state through `market.house_market_state` (no fetch: spec §3.5);
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
@@ -48,6 +50,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
+from sepa.antonacci import ema_columns as EC
 from sepa.antonacci import fund_ranking as FR
 from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
@@ -369,7 +372,8 @@ STOCK_LEGEND = {
 
 def chart(symbol: str, frame, sessions, *, role: str, levels: Optional[dict] = None,
           mom_12_1: Optional[float] = None) -> Optional[dict]:
-    """12 months of closed daily bars with the channel series the rule uses, markers and the header facts."""
+    """12 months of closed daily bars with the channel series the rule uses, markers and the header facts. EMA 9 / 21 / 50
+    of the same closed bars ride on their own key, `ema_overlay` (`_ema_curves`, 2026-12-28), display only."""
     if frame is None or len(frame) == 0:
         return None
     n = M.lookback_sessions()
@@ -418,7 +422,20 @@ def chart(symbol: str, frame, sessions, *, role: str, levels: Optional[dict] = N
         legend.update(STOCK_LEGEND)
         lines = [("channel_stop" if k == "stop" else k) for k in lines]
     return {"symbol": symbol, "role": role, "bars": bars, "markers": markers, "header": header, "legend": legend,
-            "levels": dict(levels or {}), "lines": lines, "closed_only": True}
+            "levels": dict(levels or {}), "lines": lines, "closed_only": True, **_ema_curves(symbol, frame, bars)}
+
+
+def _ema_curves(symbol: str, frame, bars: List[dict]) -> dict:
+    """{"ema_overlay": [...]} over the FULL closed daily frame in hand, joined to the drawn bars by day; {} when it was
+    not tried. A missing close anywhere in the frame -> [] (tried, none), by the Daily EMA columns' own price check: an
+    average is never carried across the hole, so the chart and the column agree. Display only: no line, rule, level or
+    marker of this chart reads it, and it reads nothing of its own."""
+    from chart_maps import ema_overlay as EO
+    if any(EC._price(x) is None for x in frame["close"].tolist()):
+        return {EO.KEY: []}
+    scratch = {"symbol": symbol, "bars": [{"t": b["d"]} for b in bars]}
+    EO.attach(scratch, frame)
+    return {EO.KEY: scratch[EO.KEY]} if EO.KEY in scratch else {}
 
 
 # ── the memo ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -569,6 +586,24 @@ def _split_proof(got: Mapping, now: datetime) -> Callable[[str], bool]:
     return proven
 
 
+def _split_check(got: Mapping, now: datetime) -> Callable[[str], Optional[dict]]:
+    """The shared judge's own split check (`checks["split"]`) of one listed name, over the memo's frame and split rows.
+    For the display-only EMA columns: what it found, not whether every split day was read (`_split_proof` is that)."""
+    from sepa import eligibility as E
+    rd, top = got["rd"], got["hv"]["top"]
+    judge = rd.judge or E.judge
+
+    def check(sym: str) -> Optional[dict]:
+        facts: Dict[str, Any] = {"session": got["session"]}
+        rows = (top.get("splits") or {}).get(sym)
+        if rows is not None:
+            facts["splits"] = rows
+        if rd.deals_doc is not None:
+            facts["deals_doc"] = rd.deals_doc
+        return ((judge(sym, top["frames"].get(sym), facts, now) or {}).get("checks") or {}).get(E.SPLIT)
+    return check
+
+
 def _top_watch(got: Mapping, now: datetime) -> dict:
     """The Top 10 block (`top_watch.build`) from the same reads. WATCH ONLY: no card, gate or fold sees it. A failure is
     its own named empty list."""
@@ -623,7 +658,8 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
             "sst": {"state": sst_state, "reason": sst_reason, "as_of": (entry or {}).get("as_of"),
                     "switches": "all off", "regime_passed": market.get("state")},
             **board, "charts": charts, "funds": copy.deepcopy(hv["funds"]),
-            "top_watch": _top_watch(got, now),
+            "top_watch": EC.attach(_top_watch(got, now), hv["top"]["frames"], session=got["session"],
+                                   split_of=_split_check(got, now)),
             "info": {"rules": "Zarattini & Antonacci, close-based Keltner(20)/Donchian(20) entry, Keltner(40)/"
                               "Donchian(40) ratcheting stop, closed daily bars (Eq 3-7, 11, 12; p7-10)",
                      "caveat": PAPER_CAVEAT, "paper_scope": "Paper results apply to the paper's own 31 ETFs only.",
@@ -858,10 +894,26 @@ def _timing_sessions(now: datetime) -> List[date]:
     return out
 
 
+def _timing_emas(f) -> dict:
+    """{"ema_overlay": [...]}: EMA 9 / 21 / 50 over every closed 5-minute bar in hand (the prior session, then the one
+    drawn), cut to the drawn session. [] = none could be computed; {} = it failed and the bars are served without it.
+    Display only, no read of its own."""
+    try:
+        from chart_maps import ema_overlay as EO
+        out: List[dict] = []
+        for tone, label, _period, _kind in EO.SPECS:
+            out += EO.from_closes(f.c, f.today.start, f.today.stop, label=label, tones=(tone,))
+        return {EO.KEY: out}
+    except Exception as exc:                                     # noqa: BLE001 — named, the bars are still served
+        log.warning("antonacci: timing EMAs not made: %s", type(exc).__name__)
+        return {}
+
+
 def timing_bars(symbol: str, *, now: datetime, load_day: Optional[Callable[..., Any]] = None,
                 sessions: Optional[List[date]] = None) -> dict:
     """{"state": ready | no_bars | failed, "session", "bars", "axis", "tried"} for ONE symbol: the first session of
-    `sessions` with a closed 5-minute bar. Bars carry no curve, no marker and no volume average."""
+    `sessions` with a closed 5-minute bar. Bars carry no curve, no marker and no volume average; a ready reply also holds
+    `ema_overlay` (`_timing_emas`)."""
     from chart_maps.gajjala import bars as GB
     from chart_maps.gajjala_watch import constants as WC
     rule = ((TIMING_FRAME, dict(WC.FRAMES)[TIMING_FRAME]),)
@@ -881,7 +933,8 @@ def timing_bars(symbol: str, *, now: datetime, load_day: Optional[Callable[..., 
             continue
         fm = timing_frame_min(TIMING_FRAME)
         ax = timing_axis(fr.session, fm, bars, timing_axis_end(fr.session, bars))
-        return {"state": "ready", "session": fr.session, "bars": bars, "axis": ax, "frame_min": fm, "tried": tried}
+        return {"state": "ready", "session": fr.session, "bars": bars, "axis": ax, "frame_min": fm, "tried": tried,
+                **_timing_emas(fr.frame(TIMING_FRAME))}
     return {"state": "failed" if failed else "no_bars", "session": None, "bars": [], "axis": None, "tried": tried}
 
 
@@ -911,7 +964,8 @@ def timing_reply(symbol: str, *, now: Optional[datetime] = None, readers: Option
         return {**base, "state": "no_bars", "reason": tb["state"], "session": shown, "text": text, "levels": lv,
                 "tried": tb["tried"]}
     return {**base, "state": STATE_READY, "session": tb["session"], "from_et": tb["axis"]["from_et"],
-            "frame_min": tb["frame_min"], "bars": tb["bars"], "axis": tb["axis"], "levels": lv, "tried": tb["tried"]}
+            "frame_min": tb["frame_min"], "bars": tb["bars"], "axis": tb["axis"], "levels": lv, "tried": tb["tried"],
+            **({"ema_overlay": tb["ema_overlay"]} if "ema_overlay" in tb else {})}
 
 
 __all__ = ["build_reply", "heavy", "chart", "calendar", "Readers", "default_readers", "all_switches_off", "LEGEND",

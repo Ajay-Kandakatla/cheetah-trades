@@ -7,6 +7,7 @@ import {
   GG_LOOK_DEFAULT_ON, GG_LOOK_LS, GG_LOOK_VIDEO_LABEL, GG_LOOK_VIDEO_TITLE, GG_VIDEO_LOOK_VKEYS, loadGgLook, saveGgLook,
 } from '../lib/gajjala';
 import { VIDEO_LOOK_H } from '../lib/videoLook';
+import { EMA_OVERLAY_KEY } from '../lib/emaOverlay';
 import { ggcPath } from '../lib/gajjalaCardView';
 import { openViewTestId, sepaLinkTestId } from '../lib/cardLinks';
 
@@ -300,7 +301,9 @@ describe('📺 the toggle — click, remembered, strict', () => {
     const before = new Set(store.touched);
     store.touched.clear();
     fireEvent.click(button()!);
-    expect([...store.touched]).toEqual([GG_LOOK_LS]);
+    /* 〰️ 2026-12-28: the EMA 9 / 21 / 50 choice is read on every render (useEmaOverlay); a 📺 tap never writes it. */
+    expect([...store.touched].filter((k) => k !== EMA_OVERLAY_KEY)).toEqual([GG_LOOK_LS]);
+    expect(store.peek(EMA_OVERLAY_KEY)).toBeNull();
     expect(before.has(GG_LOOK_LS)).toBe(true);
     unmount();
   });

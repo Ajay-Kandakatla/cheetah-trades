@@ -3,7 +3,7 @@
  * defaults" (#4: hide the 🧪 band, the ➖ diamonds, the 📶/🎾 circles; keep the A+ tag, trigger/stop, the now line, volume). */
 import { describe, expect, it } from 'vitest';
 import {
-  VIDEO_LOOK_CURVE_TONES, VIDEO_LOOK_H, VIDEO_LOOK_LINE_TONES, VIDEO_LOOK_MARKER_KINDS, VIDEO_PANEL_STYLE, videoLayers,
+  VIDEO_LOOK_CURVE_TONES, VIDEO_LOOK_EMA50_W, VIDEO_LOOK_H, VIDEO_LOOK_LINE_TONES, VIDEO_LOOK_MARKER_KINDS, VIDEO_PANEL_STYLE, videoLayers,
 } from './videoLook';
 import { GGW_PANEL } from './gajjalaWatch';
 import type { CmTile } from './chartMaps';
@@ -62,6 +62,16 @@ describe('videoLayers', () => {
     expect(v.markers[0]).toBe(t.markers[0]);
   });
 
+  it('the 50 EMA comes through without its label; NEGATIVE: the 9 and 21 keep theirs, the input is not mutated', () => {
+    const t = full();
+    const c50 = { tone: 'ema50' as const, label: '50 EMA', values: [1, 1], fit: 'last' as const };
+    t.curves!.push(c50);
+    const v = videoLayers(t);
+    expect(v.curves!.map((c) => [c.tone, c.noLabel])).toEqual([['ema9', undefined], ['ema21', undefined], ['ema50', true]]);
+    expect(v.curves![2]).toEqual({ ...c50, noLabel: true });
+    expect(c50).not.toHaveProperty('noLabel');
+  });
+
   it('every other key is the SAME reference', () => {
     const t = full();
     const v = videoLayers(t) as Record<string, unknown>;
@@ -105,7 +115,9 @@ describe('the video look constants', () => {
   it('the lists his call #4 named', () => {
     /* PIN MOVED 2026-12-02 (spec pblines rev 4): 'alt_entry' (📍 Pullback lines) joins the video's line tones. */
     expect([...VIDEO_LOOK_LINE_TONES]).toEqual(['buy', 'stop', 'now', 'alt_entry']);
-    expect([...VIDEO_LOOK_CURVE_TONES]).toEqual(['ema9', 'ema21']);
+    /* PIN MOVED 2026-12-28 21:03 CT (his ALL charts): the 50 joins the video's two curves. */
+    expect([...VIDEO_LOOK_CURVE_TONES]).toEqual(['ema9', 'ema21', 'ema50']);
+    expect(VIDEO_LOOK_EMA50_W).toBe(1.2);
     expect([...VIDEO_LOOK_MARKER_KINDS]).toEqual(['buy']);
     expect(VIDEO_LOOK_H).toBe(283);
   });

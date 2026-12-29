@@ -5,7 +5,7 @@
  * Ajay 2026-12-07: "Can you default trading view on the top not the button on the chart itself the house button but on
  * the top. Also make it available on all Gajjals tabs and hide the gajjals audited tab.. Not using it" (spec tvdefault
  * rev 2 §3.6 / §4.2): no House / all button on the chart, a "House chart" button in the failed-read box, the runner
- * chart's price precision [C3], the [relayed] start set (9 EMA + 21 EMA + VWAP + volume) and the card's served entry /
+ * chart's price precision [C3], the [relayed] start set (9 EMA + 21 EMA + VWAP + volume, and the 50 EMA since 2026-12-28) and the card's served entry /
  * trigger and stop levels [C2].
  *
  * lightweight-charts is mocked (jsdom has no canvas — the GgRunChart.test.tsx way) with spies on the chart, its series,
@@ -888,15 +888,36 @@ describe('TvcChart — the start set [relayed] 12-07', () => {
     resetTvcStoreForTests();
   });
 
-  it('no saved list → 9 EMA + 21 EMA + VWAP on the price scale and volume on tvc-vol; ONE live GET + ONE history page at open', async () => {
+  it('no saved list → 9 / 21 / 50 EMA + VWAP on the price scale and volume on tvc-vol; ONE live GET + ONE history page at open', async () => {
     await mount();
     const price = lines().filter((s: any) => s.opts.priceScaleId === 'right');
     expect(price.map((s: any) => s.opts.color)).toEqual(TVC_IND_START.filter((i) => i.kind !== 'vol').map((i) => i.color));
+    expect(price).toHaveLength(4);
     expect(hists().map((s: any) => s.opts.priceScaleId)).toEqual(['tvc-vol']);
     const urls = fetchMock.mock.calls.map((c) => String(c[0]));
     expect(urls.filter((u) => !u.includes('before='))).toHaveLength(1);
     expect(histUrls()).toHaveLength(1);                                    // the pinned cost of the new default
     expect(candles().setData.mock.calls.at(-1)[0]).toHaveLength(40);
+  });
+
+  const ema = (len: number, on = true) => ({ id: `e${len}`, kind: 'ema', on, color: '#123456', len });
+  const VOL = { id: 'vol-1', kind: 'vol', on: true, color: '#22c55e' };
+  const openWith = async (list: unknown[]) => {
+    window.localStorage.setItem(TVC_IND_KEY, JSON.stringify(list));
+    resetTvcStoreForTests();
+    await mount();
+  };
+  it('2026-12-28: a saved list with an EMA on gains one 50 and still asks for ONE history page', async () => {
+    await openWith([ema(9), VOL]);
+    expect(lines()).toHaveLength(2);
+    expect(histUrls()).toHaveLength(1);
+  });
+  it.each([
+    ['no EMA', [VOL], 0], ['its EMAs all switched off', [ema(9, false), ema(21, false), VOL], 0],
+  ] as [string, unknown[], number][])('NEGATIVE — 2026-12-28: a saved list with %s gains no 50 and asks for no history page', async (_name, list, n) => {
+    await openWith(list);
+    expect(lines()).toHaveLength(n);
+    expect(histUrls()).toHaveLength(0);
   });
 
   it('NEGATIVE — a saved [] → no indicator series and no warm page', async () => {

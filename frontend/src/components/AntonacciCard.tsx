@@ -10,7 +10,8 @@
  * Chart: the app's shared chart engine (PatternChart, the engine of the /sepa cards and the Dual Momentum tiles) on the
  * tile `antChartTile` builds from the SERVED series — closed daily candles, volume, only the channel lines this rule
  * uses, entry / exit markers; on a stock the channel draws no stop and SST's structural stop is a level. The chart
- * draws; it computes nothing. No order or alert control anywhere.
+ * draws; it computes nothing. No order or alert control anywhere. EMA 9 / 21 / 50 of the chart's own bars (2026-12-28) are
+ * served beside the lines, on from the start, and drawn UNDER them: his EMA20 stays on top of the EMA 21 beside it.
  *
  * Tabs (P5 2026-12-25, his pick "Strategy frame + timing tab"): the daily channel chart is the card's main tab; a second
  * tab "Timing (5-min)" shows one session of 5-minute bars from 04:00 ET for TIMING ONLY, read LAZILY (useAntTiming asks
@@ -21,7 +22,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { PatternChart } from './PatternChart';
 import { SstSymbolLink } from './BrokenTrendSection';
 import { SymbolLink, SymbolText } from './SymbolLink';
+import { EmaChips } from './EmaPairLine';
 import { useAntTiming } from '../hooks/useAntonacci';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { underOwnLines, withEmaOverlay } from '../lib/emaOverlay';
+import type { CmTile } from '../lib/chartMaps';
 import {
   ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_TIMING_MIN, ANT_TIMING_WORDS, ANT_WORDS, antChartTile, antLegend,
   antTimingLegend, antTimingTile, cardTitleRest, chartHeaderLine, dollars, pct, px, timingLevelsMatch,
@@ -30,10 +35,20 @@ import {
 
 const muted = { fontSize: '0.72rem', opacity: 0.8 } as const;
 
+/** The tile as drawn, and the EMA chips under it: none when the server sent no EMA list for this chart. */
+function useAntEmas(tile: CmTile | null, frame: string, symbol: string) {
+  const ema = useEmaOverlay('ant');
+  const drawn = useMemo(() => tile && underOwnLines(withEmaOverlay(tile, ema.on)), [tile, ema.on]);
+  const chips = tile?.ema_overlay
+    ? <div style={{ ...ANT_FIT, fontSize: '0.74rem' }}><EmaChips tile={tile} frame={frame} symbol={symbol} ema={ema} /></div> : null;
+  return { drawn, chips };
+}
+
 export function AntonacciChart({ chart, testid }: { chart: AntChart | null | undefined; testid: string }) {
   const tile = useMemo(() => antChartTile(chart), [chart]);
   const legend = useMemo(() => antLegend(chart), [chart]);
-  if (!chart || !tile) {
+  const { drawn, chips } = useAntEmas(tile, 'Daily', chart?.symbol ?? '');
+  if (!chart || !drawn) {
     return <div data-testid={`${testid}-none`} style={{ ...ANT_FIT, ...muted }}>No chart served for this name.</div>;
   }
   return (
@@ -42,8 +57,9 @@ export function AntonacciChart({ chart, testid }: { chart: AntChart | null | und
         <b><SymbolLink symbol={chart.symbol} tap /></b> · {chartHeaderLine(chart)}
       </figcaption>
       <div style={{ ...ANT_FIT, width: '100%' }}>
-        <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false} />
+        <PatternChart tile={drawn} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false} />
       </div>
+      {chips}
       {chart.role === 'stock' && chart.header?.channel_role && (
         <div data-testid={`${testid}-role`} style={{ ...ANT_FIT, ...muted }}>{chart.header.channel_role}</div>
       )}
@@ -65,6 +81,7 @@ export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: str
   const t = useAntTiming(symbol, true, { industryFilter });
   const tile = useMemo(() => (t.phase === 'ready' ? antTimingTile(t.reply, daily) : null), [t, daily]);
   const legend = useMemo(() => antTimingLegend(daily), [daily]);
+  const { drawn, chips } = useAntEmas(tile, '5-min', symbol);
   const id = `ant-timing-${symbol}`;
   if (t.phase === 'idle' || t.phase === 'loading') return <div data-testid={`${id}-loading`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.loading}</div>;
   if (t.phase === 'off') return <div data-testid={`${id}-off`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.off}</div>;
@@ -76,7 +93,7 @@ export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: str
       </div>
     );
   }
-  if (t.phase !== 'ready' || !tile) {
+  if (t.phase !== 'ready' || !drawn) {
     return <div data-testid={`${id}-none`} style={{ ...ANT_FIT, fontSize: '0.74rem' }}>{t.text ?? 'No 5-minute bars. No timing chart.'}</div>;
   }
   const r = t.reply;
@@ -87,9 +104,10 @@ export function AntonacciTiming({ symbol, daily, industryFilter }: { symbol: str
         <b><SymbolLink symbol={symbol} tap /></b> · 5-min · {r.session} from {r.from_et ?? '04:00'} ET · timing only
       </figcaption>
       <div style={{ ...ANT_FIT, width: '100%' }}>
-        <PatternChart tile={tile} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false}
+        <PatternChart tile={drawn} chartOnly viewW={ANT_CHART_VIEW_W} height={ANT_CHART_H} volAvg={false}
                       axis={r.axis ?? null} barMin={r.frame_min ?? ANT_TIMING_MIN} />
       </div>
+      {chips}
       <div data-testid={`${id}-only`} style={{ ...ANT_FIT, ...muted }}>{ANT_TIMING_WORDS.only}</div>
       {moved && <div data-testid={`${id}-moved`} role="status" style={{ ...ANT_FIT, fontSize: '0.72rem', color: 'var(--warn, #e8a33d)' }}>{ANT_TIMING_WORDS.moved}</div>}
       <ul data-testid={`${id}-legend`} style={{ ...ANT_FIT, listStyle: 'none', padding: 0, margin: '0.2rem 0 0', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.8rem', fontSize: '0.68rem', opacity: 0.85 }}>

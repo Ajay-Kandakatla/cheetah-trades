@@ -16,14 +16,15 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   bandAt, barDomain, barIndexAt, barWidth, clipBands, curveLabels, dropCollidingTicks,
   EMA_BOLD, EMA_BOLD_CANDLE_BODY, EMA_BOLD_CANDLE_OPACITY, EMA_BOLD_DIAMOND_R, EMA_LINE_W, CURVE_FILL_OPACITY,
-  ONE_MIN_CANDLE_DN, ONE_MIN_CANDLE_UP, ONE_MIN_EXT_OPACITY, ONE_MIN_WICK_PX, oneMinBodyWidth, oneMinDpr, VWAP_LINE_W, boldNowLines, gutterWidth, hoverLines, hoverTipWidth, lineLabels, markerIndex, nearestAxisBar, offDomainBands, priceAt,
-  timeTicks,
+  ONE_MIN_CANDLE_DN, ONE_MIN_CANDLE_UP, ONE_MIN_EXT_OPACITY, ONE_MIN_WICK_PX, oneMinBodyWidth, oneMinDpr, VWAP_LINE_W, boldNowLines, gutterWidth, hoverLines, hoverTipWidth, lineColor, lineLabels, markerIndex, nearestAxisBar, offDomainBands, priceAt,
+  timeTicks, dropCrowdedFirstTick, tickLabelX,
   priceTicks, pxText, shortVol, themeLabel, toneColor, tooltipPos, xFor, yFor,
   type CmAxis, type CmBadge, type CmBand, type CmCurve, type CmLine, type CmMarker, type CmStat, type CmTile,
 } from '../lib/chartMaps';
 import {
   cardLadder, FOLD_GROUPS, FOLD_LABEL, planLineKey, type FoldItem, type OuterChip,
 } from '../lib/cardLadder';
+import { EMA_DRAW_ORDER, isEmaTone, type EmaTone } from '../lib/emaTrio';   // 2026-12-28: the EMA 9 / 21 / 50 trio
 import { sanitizeSourceQuery, withSource } from '../lib/navSource';
 import { openYahoo, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
 import { openTvChart, tvLinkTestId, tvTfFromHref, tvTitle, TV_LABEL } from '../lib/tvChart';
@@ -58,7 +59,7 @@ import { GgwVolumeProfile } from './GgwVolumeProfile';
 import {
   ELLIPSE_LABEL_FS, ellipseGeom, ellipseStroke, ellipseTitle, ellipseTone,
 } from '../lib/ggEllipses';
-import { VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
+import { VIDEO_LOOK_EMA50_W, VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
 import { GGW_NIGHT_FLAG } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 import type { DepthHeatInput } from '../lib/depthHeat';
 import { DepthHeatLayer } from './DepthHeatLayer';
@@ -83,9 +84,9 @@ export function boldEmaLabels<T extends { text: string; color: string }>(
   labels: T[], curves: CmCurve[] | undefined, emaStyle: 'bold' | undefined,
 ): T[] {
   if (emaStyle !== 'bold') return labels;
-  const tones = new Map<string, 'ema9' | 'ema21'>();
-  for (const l of curveLabels((curves || []).filter((c) => c.tone === 'ema9' || c.tone === 'ema21'))) {
-    tones.set(l.label, l.tone as 'ema9' | 'ema21');
+  const tones = new Map<string, EmaTone>();
+  for (const l of curveLabels((curves || []).filter((c) => isEmaTone(c.tone)))) {
+    tones.set(l.label, l.tone as EmaTone);
   }
   if (!tones.size) return labels;
   return labels.map((l) => {
@@ -203,7 +204,7 @@ const PC_MARK_COLOR: Record<PcMarkShape, string> = {
 };
 
 export const PatternChart = memo(function PatternChart(
-  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay }: {
+  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay, dropCrowdedTick }: {
     tile: CmTile; height?: number;
     /** 👀 The viewBox width (default PATTERN_CHART_VIEW_W). Gajjala's Watch passes its box's width / GGW_TEXT_SCALE so a
      *  full-width chart keeps its text and markers at their size (2026-11-16: "All the charts are shrinked too much"). */
@@ -270,6 +271,9 @@ export const PatternChart = memo(function PatternChart(
     depthHeat?: DepthHeatInput | null;
     /** 📐 2026-12-25 opt-in dated shapes (PcOverlay above). Absent / null → byte-identical. */
     overlay?: PcOverlay | null;
+    /** 🧭 2026-12-28 opt-in, the index strip's phone view only: leave out the first month label when it would overlap the
+     *  next (chartMaps.dropCrowdedFirstTick). Absent / false → byte-identical. */
+    dropCrowdedTick?: boolean;
   },
 ) {
   const location = useLocation();
@@ -427,7 +431,8 @@ export const PatternChart = memo(function PatternChart(
   const slotX = (s: number) => xFor(s, nX, W, padR);
   const sx = (i: number) => slotX(ta ? ta.x[i] : i);
   const bw = barWidth(nX, W, padR);
-  const ticks = ta ? (ta.ticks || []).map((t) => ({ i: t.slot, label: t.label })) : timeTicks(bars);
+  const dateTicks = ta ? (ta.ticks || []).map((t) => ({ i: t.slot, label: t.label })) : timeTicks(bars);
+  const ticks = dropCrowdedTick && !ta ? dropCrowdedFirstTick(dateTicks, bars, sx) : dateTicks;
   const tickX = (i: number) => (ta ? slotX(i) : sx(i));
   // Extended-hours runs (live frame): consecutive bars flagged pre/ah become
   // one shaded span each, so the overnight stretch reads at a glance.
@@ -453,14 +458,14 @@ export const PatternChart = memo(function PatternChart(
   const bold = ema === 'bold';
   /* 📐 overlay.hollow: the bars drawn as outlines (an unfinished week / month). null without the prop. */
   const hollowSet = overlay?.hollow?.length ? new Set(overlay.hollow) : null;
-  const isBoldCurve = (c: CmCurve) => bold && (c.tone === 'ema9' || c.tone === 'ema21' || c.tone === 'vwap');
+  const isBoldCurve = (c: CmCurve) => bold && (isEmaTone(c.tone) || c.tone === 'vwap');
   const isCross = (m: CmMarker) => m.kind === 'ema_cross_up' || m.kind === 'ema_cross_dn';
-  /** A curve's drawn runs — split on nulls (a gap is never joined through). */
+  /** A curve's drawn runs — split on nulls (a gap is never joined through); a `fit: 'last'` curve also off the scale. */
   const curveSegs = (c: CmCurve): string[] => {
     const segs: string[] = [];
     let cur: string[] = [];
     (c.values || []).forEach((v, i) => {
-      if (v == null || !Number.isFinite(v)) {
+      if (v == null || !Number.isFinite(v) || (c.fit === 'last' && (v < domain.lo || v > domain.hi))) {
         if (cur.length > 1) segs.push(cur.join(' '));
         cur = [];
         return;
@@ -1255,7 +1260,7 @@ export const PatternChart = memo(function PatternChart(
                 <line key={`ln-${li}-${l.label}-${l.price}`}
                       data-tone={l.tone}
                       x1={0} y1={y} x2={plotW} y2={y}
-                      stroke={toneColor(l.tone)} strokeWidth={l.tone === 'cost' ? 1.4 : 1.1}
+                      stroke={lineColor(l)} strokeWidth={l.tone === 'cost' ? 1.4 : 1.1}
                       strokeDasharray={lineDash(l.tone)}
                       opacity={0.9} />
               );
@@ -1281,7 +1286,7 @@ export const PatternChart = memo(function PatternChart(
               <polyline key={`cv-${ci}-${c.label}-${si}`} points={pts} fill="none"
                         className={c.step ? 'pc-curve-step' : undefined}
                         stroke={ovColors?.[c.label] ?? toneColor(c.tone)}
-                        strokeWidth={c.tone === 'ema9' || c.tone === 'ema21' ? EMA_LINE_W : 1.1}
+                        strokeWidth={isEmaTone(c.tone) ? EMA_LINE_W : 1.1}
                         strokeDasharray={c.dash ?? ((c.label || '').includes('mid') ? '5,4' : undefined)}
                         opacity={0.85} />
             ));
@@ -1399,7 +1404,8 @@ export const PatternChart = memo(function PatternChart(
           })()}
 
           {/* 👀 BOLD 9 / 21 EMA (Gajjala's Watch, 2026-11-15; Ajay: "a brighter and thicker 21 EMA and 9 EMA"): the
-              replay's look — drawn OVER the candles, the 21 first and the 9 on top, 2 px at any tile size; then the
+              replay's look — drawn OVER the candles, the slow line first and the 9 on top
+              (EMA_DRAW_ORDER; the 50 since 2026-12-28, thin under look="video"), 2 px at any tile size; then the
               9 / 21 cross diamonds last, so a cross is never hidden under the lines. Only under emaStyle="bold". */}
           {/* 📈 VWAP (👀 Watch, 2026-11-23; Ajay: "Add vwap and supply demand too"): under bold, thin and solid OVER the
               candles and UNDER the two bold EMAs; split on nulls (the line ends at the last closed bar). Not bold →
@@ -1414,13 +1420,14 @@ export const PatternChart = memo(function PatternChart(
             ))) : null}
           {bold ? (
             <g className="pc-ema-bold">
-              {(['ema21', 'ema9'] as const).flatMap((tone) => (layers.curves || [])
+              {EMA_DRAW_ORDER.flatMap((tone) => (layers.curves || [])
                 .map((c, ci) => ({ c, ci }))
                 .filter(({ c }) => c.tone === tone)
                 .flatMap(({ c, ci }) => curveSegs(c).map((pts, si) => (
                   <polyline key={`cvb-${ci}-${tone}-${si}`} className={`pc-ema-bold-${tone}`}
                             data-tone={tone} points={pts} fill="none"
-                            stroke={EMA_BOLD[tone].color} strokeWidth={EMA_BOLD[tone].width}
+                            stroke={EMA_BOLD[tone].color}
+                            strokeWidth={look === 'video' && tone === 'ema50' ? VIDEO_LOOK_EMA50_W : EMA_BOLD[tone].width}
                             vectorEffect="non-scaling-stroke" opacity={1} />
                 ))))}
             </g>
@@ -1458,7 +1465,7 @@ export const PatternChart = memo(function PatternChart(
             // A first-of-window "Aug '25" centered on bar 0 would clip at the
             // left edge — keep every label inside the plot.
             <text key={`tk-${t.i}`}
-                  x={Math.max(tickX(t.i), t.label.length * 2.2)}
+                  x={tickLabelX(tickX(t.i), t.label)}
                   y={SVG_H - 2}
                   fontSize="8.5" fill="var(--text-muted, #7c869b)"
                   textAnchor="middle">{t.label}</text>

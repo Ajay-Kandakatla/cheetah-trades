@@ -167,13 +167,13 @@ describe('the chart', () => {
     expect(chart().ts.setVisibleLogicalRange).toHaveBeenCalledWith(want);
   });
 
-  it('with no VWAP curve exactly three line series (9, 21, volume average); one served → one more per session', async () => {
+  it('with no VWAP curve exactly four line series (9, 21, 50 since 2026-12-28, volume average); one served → one more per session', async () => {
     const r = await open();
-    expect(lines()).toHaveLength(3);
+    expect(lines()).toHaveLength(4);
     r.unmount();
     answers = [{ json: build({ vwap: true }) }];
     await open();
-    expect(lines()).toHaveLength(6);
+    expect(lines()).toHaveLength(7);
     expect(lines().filter((s: any) => s.opts.color === GGRC_VWAP_COLOR)).toHaveLength(3);
   });
 });

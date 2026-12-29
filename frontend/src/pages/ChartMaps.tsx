@@ -130,7 +130,9 @@ import GgRunnersStrip from '../components/GgRunnersStrip';
 import GgRunChartHost from '../components/GgRunChartHost';
 import IndexZones from '../components/IndexZones';
 import OverlayLegend from '../components/OverlayLegend';
-import { filterForGrid, filterTile, hiddenForTab, loadHidden, presentGroups,
+import { EmaShortNote } from '../components/EmaShortNote';
+import { emaShortNote } from '../lib/emaOverlay';
+import { emaShown, filterForGrid, filterTile, hiddenForTab, loadHidden, presentGroups,
          saveHidden, studiesWanted, tabFamilies } from '../lib/chartOverlays';
 
 /** Stable empty set so `lockedOverlays` keeps identity on every non-🌀 tab. */
@@ -1149,19 +1151,27 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
   /* Per-tile identity (2026-10-16, the live cards): an unchanged raw tile keeps
    * its filtered tile, so a 30 s live answer re-renders only the cards whose bar
    * or now line moved (PatternChart is memo). Reset when the hidden set moves. */
-  const gridMemo = useRef<{ hidden: Set<string> | null; map: WeakMap<CmTile, CmTile> }>(
-    { hidden: null, map: new WeakMap() });
+  /* `noted` (2026-12-28): the drawn tile → its served tile, only where an EMA line that is on could not be computed, so the
+   * card says so. Same life as `map`. */
+  const gridMemo = useRef<{ hidden: Set<string> | null; map: WeakMap<CmTile, CmTile>; noted: WeakMap<CmTile, CmTile> }>(
+    { hidden: null, map: new WeakMap(), noted: new WeakMap() });
+  const emaOn = useMemo(() => emaShown(tabHidden), [tabHidden]);
   const tiles = useMemo(() => {
     const m = gridMemo.current;
-    if (m.hidden !== tabHidden) { m.hidden = tabHidden; m.map = new WeakMap(); }
+    if (m.hidden !== tabHidden) { m.hidden = tabHidden; m.map = new WeakMap(); m.noted = new WeakMap(); }
     return rawTiles.map((t) => {
       const hit = m.map.get(t);
       if (hit) return hit;
       const f = filterForGrid(filterTile(t, tabHidden), true);
       m.map.set(t, f);
+      if (emaShortNote(t, emaOn)) m.noted.set(f, t);
       return f;
     });
-  }, [rawTiles, tabHidden]);
+  }, [rawTiles, tabHidden, emaOn]);
+  const emaNote = (t: CmTile): JSX.Element | null => {
+    const served = gridMemo.current.noted.get(t);
+    return served ? <EmaShortNote tile={served} on={emaOn} /> : null;
+  };
   /* A chip click refetches the WHOLE board and the old tiles keep rendering
    * while it flies (Ajay 2026-09-21: "These chips are not working" — the click
    * did land, the answer took ~60 s and nothing on screen said so). STALE is
@@ -2487,6 +2497,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
                           bandStudy={data?.band_structure_study}
                           burst={burstOn ? (t.burst ?? null) : null}
                           expandAll={moreAll} />
+            {emaNote(t)}
             <FallenCardExtras tile={t} legend={data?.fallen_board?.pick_legend ?? null} />
           </div>
         ) : tab === 'drop10' ? (
@@ -2497,6 +2508,7 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
                           bandStudy={data?.band_structure_study}
                           burst={burstOn ? (t.burst ?? null) : null}
                           expandAll={moreAll} />
+            {emaNote(t)}
             <Drop10CardExtras tile={t} />
           </div>
         ) : tab === 'dual_momentum' && t.dm_surges ? (
@@ -2507,7 +2519,17 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
                           bandStudy={data?.band_structure_study}
                           burst={burstOn ? (t.burst ?? null) : null}
                           expandAll={moreAll} />
+            {emaNote(t)}
             <DmSurgeTileFold block={t.dm_surges} />
+          </div>
+        ) : gridMemo.current.noted.has(t) ? (
+          /* 〰️ An EMA line could not be computed: the note is a SIBLING of the card, never a grid cell of its own. */
+          <div key={`${t.symbol}-${t.href}`} className="cm-fallen-card" data-testid={`cm-ema-note-card-${t.symbol}`}>
+            <PatternChart tile={t} study={data?.explosive_study}
+                          bandStudy={data?.band_structure_study}
+                          burst={burstOn ? (t.burst ?? null) : null}
+                          expandAll={moreAll} />
+            {emaNote(t)}
           </div>
         ) : (
           <PatternChart key={`${t.symbol}-${t.href}`} tile={t} study={data?.explosive_study}

@@ -152,7 +152,8 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     // 📝 dm_surge / dm_breakout join on 2026-12-20 (spec dm_surge §3.6): he asked for both by name; HIS CALL 7.
     // 📈 sma50 joins on 2026-12-20 (golden-cross spec §3, fe-lib): drawn on the Golden Cross tab only, default on.
     expect(shown).toEqual(['demand', 'board', 'supply', 'position', 'order_block',
-      'ema9', 'sma20', 'sma200', 'sma50', 'key_levels', 'dm_surge', 'dm_breakout']);
+      // ema21 / ema50 join on 2026-12-28 21:03 CT ("visible by DEFAULT on ALL charts"); the index / sector box went with it.
+      'ema9', 'ema21', 'ema50', 'sma20', 'sma200', 'sma50', 'key_levels', 'dm_surge', 'dm_breakout']);
   });
 
   it('a browser that has never saved anything gets that default', () => {
@@ -177,6 +178,7 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store[k] ?? null, setItem: () => {},
     });
+    // 2026-12-28: the 21 / 50 EMA boxes came after v2 and start ticked, so a set saved before them shows both.
     expect([...loadHidden()]).toEqual(['fvg']);
   });
 

@@ -62,6 +62,8 @@ Antonacci tiles use all three:
 - the Donchian 20 upper is dashed;
 - every ratcheting stop is a step line, drawn only while in trend.
 
+2026-12-28: EMA 9 / 21 / 50 are drawn under the channel lines, on by default. EMA20 is drawn last because the EMA 21 runs within a line's width of it.
+
 **Stock cards** now draw the channel's own ratcheting stop and its exits too:
 - The stop is served as `channel_stop` and drawn violet. It is never red: red is SST's stop.
 - The exits are tagged "▼ ch", and the served marker says `display: "channel, display only"`.
@@ -323,3 +325,9 @@ off, opening the tab makes one read, which answers off, and nothing after it.
 
 Tests: `frontend/src/components/SepaViews_2026_12_28.test.tsx`,
 `frontend/src/components/SepaShortTerm.antonacci_switch_2026_12_25.test.tsx`.
+
+## 2026-12-28: Daily EMA 9 and Daily EMA 21 on the Top 10
+
+Two columns after `Close`, sortable, display only: they change no order, rank, tag or card, and add no read. A value that
+cannot stand beside the row's close is blank with its reason. Rules and his calls:
+`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.

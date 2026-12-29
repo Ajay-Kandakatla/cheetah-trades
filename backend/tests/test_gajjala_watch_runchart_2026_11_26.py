@@ -337,8 +337,8 @@ def test_07_chart_x_strictly_ascending_across_the_clock_change_and_the_2000_bar_
 
 # ── 8. the ok payload ────────────────────────────────────────────────────────────────────────────────────────────
 KEYS = {"state", "symbol", "tf", "frame_min", "frames", "title", "text", "notes", "as_of_text", "as_of_bar_t", "live",
-        "refresh_sec", "hint", "words", "ran", "sessions", "bars", "curves", "vol_avg", "shade", "view", "seed",
-        "dropped"}
+        "refresh_sec", "hint", "words", "ran", "sessions", "bars", "curves", "ema_overlay", "vol_avg", "shade", "view",
+        "seed", "dropped"}
 
 
 def test_08_ok_payload_keys_partition_shade_lengths_and_strict_json():
@@ -932,7 +932,11 @@ def test_22_golden_fixture_equals_the_engine():
         GOLDEN.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN.write_text(json.dumps(p, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     assert GOLDEN.exists(), f"no golden fixture — run: {RECIPE}"
-    assert json.loads(GOLDEN.read_text(encoding="utf-8")) == p, f"the golden fixture drifted — run: {RECIPE}"
+    # 2026-12-28: the 50 EMA drawing is one NEW key the fixture predates; every other byte stays pinned.
+    assert [(c["tone"], len(c["values"])) for c in p.pop("ema_overlay")] == [("ema50", len(p["bars"]))]
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    golden.pop("ema_overlay", None)
+    assert golden == p, f"the golden fixture drifted — run: {RECIPE}"
 
 
 def test_22_half_day_prev_fixture_dates_are_market_days():

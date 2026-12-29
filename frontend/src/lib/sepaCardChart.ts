@@ -13,6 +13,9 @@ import { pxText } from './chartMaps';
 import { defaultHidden, filterTile } from './chartOverlays';
 import type { ServedVolAvg } from './volumePane';
 import type { SepaCandidate } from '../hooks/useSepa';
+import { alignEmaOverlay } from './emaNumbers';
+import { EMA_SCOPE_DEFAULT, withEmaOverlay } from './emaOverlay';
+import type { EmaPeriod } from './emaTrio';
 import { pivotTiming } from './pivotTiming';
 import { isNewStage2, stageTurnLabel, validTurn } from './stageTurn';
 
@@ -28,7 +31,7 @@ export const STAGE_TURN_MARKER_KIND = 'stage_turn';
 export const CHARTS_PAST_SCAN_TITLE = 'Charts show today\'s prices — off while a past scan is open';
 
 export type ServedCardTile = Pick<CmTile, 'symbol' | 'bars' | 'bands' | 'lines' | 'curves' | 'markers'>
-  & { vol_avg?: ServedVolAvg | null };
+  & { vol_avg?: ServedVolAvg | null; ema_overlay?: CmCurve[] };
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return v != null && typeof v === 'object' && !Array.isArray(v);
@@ -46,7 +49,7 @@ function arr<T>(v: unknown): T[] {
 /** The served tile, or null when nothing can be drawn.
  *
  *  A bad bar (no string `t`, or a non-finite o/h/l/c) is dropped TOGETHER WITH the same index of every positional
- *  array — each curve's `values` and `vol_avg.values` are one value per bar, so dropping the bar alone would shift
+ *  array — each curve's `values` (`curves`, `ema_overlay`) and `vol_avg.values` are one value per bar, so dropping the bar alone would shift
  *  every average one bar left. A positional array whose length is not the original bar count cannot be aligned: when
  *  a bar is dropped that curve is removed whole and `vol_avg` becomes null. With no bad bar every array passes through
  *  at its own length. Markers join by date and lines / bands are prices, so they are untouched. Never mutates `x`. */
@@ -79,6 +82,8 @@ export function validServedTile(x: unknown): ServedCardTile | null {
     }
   }
 
+  const emas = alignEmaOverlay(x.ema_overlay, n, dropped ? keep : undefined);
+
   return {
     symbol: typeof x.symbol === 'string' ? x.symbol : '',
     bars: dropped ? keep.map((i) => raw[i] as CmBar) : (raw.slice() as CmBar[]),
@@ -87,6 +92,7 @@ export function validServedTile(x: unknown): ServedCardTile | null {
     curves,
     markers: arr<CmMarker>(x.markers).slice(),
     vol_avg: volAvg,
+    ...(emas ? { ema_overlay: emas } : {}),
   };
 }
 
@@ -114,8 +120,11 @@ export function cardChartMarks(row: SepaCandidate): { lines: CmLine[]; markers: 
 
 /** The tile PatternChart draws: the DM default filter FIRST, then the card's marks — so the hidden-by-default "trade"
  *  family (a served buy / stop line) never strips the card's own PIVOT / STOP. Never mutates `served` (it lives in a
- *  shared cache). */
-export function cardChartTile(served: ServedCardTile, row: SepaCandidate): CmTile {
+ *  shared cache). EMA 9 / 21 / 50 (2026-12-28): the ones in `on` are merged in; on a chart this small the 21 and 50 print no
+ *  number, the 9 keeps the label it had. */
+export function cardChartTile(
+  served: ServedCardTile, row: SepaCandidate, on: ReadonlySet<EmaPeriod> = new Set(EMA_SCOPE_DEFAULT.sepa_card),
+): CmTile {
   const base: CmTile & { vol_avg?: ServedVolAvg | null } = {
     symbol: served.symbol,
     href: '',
@@ -127,11 +136,13 @@ export function cardChartTile(served: ServedCardTile, row: SepaCandidate): CmTil
     stats: [],
     why: '',
     vol_avg: served.vol_avg ?? null,
+    ...(served.ema_overlay ? { ema_overlay: served.ema_overlay } : {}),
   };
-  const f = filterTile(base, defaultHidden());
+  const f = filterTile(withEmaOverlay(base, on), defaultHidden());
   const marks = cardChartMarks(row);
   return {
     ...f,
+    curves: (f.curves || []).map((c) => (c.tone === 'ema21' || c.tone === 'ema50' ? { ...c, noLabel: true as const } : c)),
     lines: [...(f.lines || []), ...marks.lines],
     markers: [...(f.markers || []), ...marks.markers],
   };

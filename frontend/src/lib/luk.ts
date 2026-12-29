@@ -86,6 +86,8 @@ export type LukTile = {
   /** A tile served in the house CmTile keys instead (bars / curves / vol_avg / lines / markers) is drawn as served. */
   bars?: CmBar[] | null; curves?: CmCurve[] | null; vol_avg?: ServedVolAvg | null;
   lines?: CmTile['lines'] | null; markers?: CmTile['markers'] | null;
+  /** 2026-12-28 (ema-overlay spec §3.7): the EMA 9 / 21 / 50 lines the 5-minute curves lack (the 50), served beside them. */
+  ema_overlay?: CmCurve[] | null;
   as_of_bar_t5?: string | number | null; read_at_text?: string | null;
   /** 2026-11-11 — served: the card's read predates the latest pass (stamps compared server-side) + its served sentence. */
   not_reread?: boolean | null; not_reread_text?: string | null;
@@ -328,6 +330,7 @@ export function lukChartTile(t: LukTile): CmTile & { vol_avg?: ServedVolAvg | nu
     vol_avg: t.vol_avg ?? t.vol_avg5 ?? null,
     bands: [], lines: t.lines ?? [], markers: t.markers ?? [], stats: [], why: '',
     ema_blink: t.ema_blink ?? null,
+    ...(t.ema_overlay ? { ema_overlay: t.ema_overlay } : {}),
   };
 }
 

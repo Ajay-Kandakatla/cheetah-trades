@@ -1389,6 +1389,22 @@ def split_today_partial(df, now_et=None):
     return df, None
 
 
+def _zone_emas(rec: dict, df) -> None:
+    """2026-12-28, a drawing only: the 9 / 21 / 50 EMA of the zone chart, over the whole 2-year frame, cut to the drawn
+    `series`, on `rec["ema_overlay"]`. Joined on the date text `_series_for_chart` writes. Nothing else reads it."""
+    try:
+        from chart_maps import ema_overlay as EO
+        frame = df.set_index("date") if "date" in df.columns else df
+        scratch = {"bars": [{"t": p["date"]} for p in rec["series"]]}
+        if len({b["t"] for b in scratch["bars"]}) != len(scratch["bars"]):
+            return                                              # undated rows: a join by date would be wrong
+        EO.attach(scratch, frame, stamp=lambda d: pd.Timestamp(d).strftime("%Y-%m-%d"))
+        if EO.KEY in scratch:
+            rec["ema_overlay"] = scratch[EO.KEY]
+    except Exception as exc:                                    # noqa: BLE001 — the zone map as it was
+        log.debug("zone map: ema overlay failed: %s", exc)
+
+
 def analyze_symbol(symbol: str, with_series: bool = False) -> Optional[dict]:
     """Full zone + re-entry + trade-plan record for one ticker.
 
@@ -1413,6 +1429,7 @@ def analyze_symbol(symbol: str, with_series: bool = False) -> Optional[dict]:
         # nearest support, then the default.
         rec["series"] = _series_for_chart(
             df, series_window(rec.get("entry_zone") or rec.get("nearest_support")))
+        _zone_emas(rec, df)
         # Detail view only: today's off-exchange prints, so the zone chart can
         # mark WHERE big size changed hands relative to the bands. Ajay
         # 2026-08-13: "Add the darkpool and order block details in to the

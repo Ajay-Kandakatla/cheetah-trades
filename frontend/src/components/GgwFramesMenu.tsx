@@ -20,11 +20,18 @@
  *
  * 📍 2026-12-02 (spec pblines rev 5 §3.4, WP fe-ui — Ajay: "...add good potential entry lines on these watch lists.. Like
  * after pull backs like now line vs Better entries based on the AMD or ICT type of logic please"): one opt-in `pbLines`
- * → a checkbox after 📊 whose label and hover are the SERVED pb_toggle words. Absent → today's DOM exactly. */
+ * → a checkbox after 📊 whose label and hover are the SERVED pb_toggle words. Absent → today's DOM exactly.
+ *
+ * 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4): one opt-in `emas` → three checkboxes (EMA 9 / 21 / 50) under the
+ * average line, one choice for every Gajjala chart. The caller passes it only while the House chart is drawn: the TV-style
+ * chart has its own indicator menu. `notes` (the card ⤢ only) = the late starts, one line each. Absent → today's DOM. */
 import { useEffect, useRef, useState } from 'react';
 import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames';
 import { GGW_VPROFILE_WORDS } from '../lib/ggwVProfile';
+import { EMA_TRIO } from '../lib/emaTrio';
+import type { EmaOverlayCtl } from '../hooks/useEmaOverlay';
 import '../styles/ggwFrames.css';
+import '../styles/emaLegend.css';
 
 export function GgwFramesMenu(p: {
   /** SERVED labels ("1-min", "5-min", "15-min"). */
@@ -50,6 +57,9 @@ export function GgwFramesMenu(p: {
   /** 📍 2026-12-02 (the 👀 Watch board + its ⤢, the 🚩 card ⤢ — only while the server serves the words): the
    *  pullback-lines checkbox; `label` / `title` are the SERVED pb_toggle words. Absent → today's DOM exactly. */
   pbLines?: { on: boolean; onToggle: () => void; label: string; title: string };
+  /** 〰️ 2026-12-28 (the 🚩 cards, their ⤢ and the old 👀 board, House chart only): the EMA switches. Absent → today's DOM
+   *  exactly. */
+  emas?: { ctl: EmaOverlayCtl; notes?: string[] };
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -111,6 +121,15 @@ export function GgwFramesMenu(p: {
             <input type="checkbox" checked={p.volAvg} data-testid={`${p.testid}-volavg`} onChange={() => p.onVolAvg()} />
             {GGW_FRAMES_WORDS.volAvg}
           </label>
+          {p.emas ? EMA_TRIO.map((s) => (
+            <label key={s.tone} className="ggw-frames-item"
+                   title={`${s.label}: exponential average of each chart's own closes. A drawing, not a signal.`}>
+              <input type="checkbox" checked={p.emas!.ctl.on.has(s.period)} data-testid={`${p.testid}-${s.tone}`}
+                     onChange={() => p.emas!.ctl.toggle(s.period)} />
+              {s.label}
+            </label>
+          )) : null}
+          {(p.emas?.notes ?? []).map((n) => <span key={n} className="ema-note" data-testid={`${p.testid}-ema-note`}>{n}</span>)}
           {p.vprofile ? (
             <label className="ggw-frames-item ggw-frames-item--vp" title={p.vprofile.title ?? GGW_VPROFILE_WORDS.title}>
               <input type="checkbox" checked={p.vprofile.on} data-testid={`${p.testid}-vprofile`}
