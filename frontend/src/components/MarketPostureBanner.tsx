@@ -42,13 +42,16 @@ export function marketPosture(
   return null;
 }
 
-export function MarketPostureBanner({ placement = 'inline' }: {
+export function MarketPostureBanner({ placement = 'inline', score = true }: {
   // 'inline'  — sits in the nav's flex layout (desktop).
   // 'bottom'  — fixed pill at the bottom-center of the screen. On a narrow
   //   phone the "Market in correction" label was wide enough to shove the
   //   hamburger off the nav row (Ajay 2026-06-25), so mobile floats it at the
   //   bottom instead — out of the nav entirely.
   placement?: 'inline' | 'bottom';
+  // false = the gauge badge beside it already prints the score (NavBar, Ajay
+  //   2026-12-28): no "· 43", and the hover title does not repeat the label.
+  score?: boolean;
 } = {}) {
   const gauge = useMarketGauge();
   const { data: regime } = useMarketRegime();
@@ -85,7 +88,7 @@ export function MarketPostureBanner({ placement = 'inline' }: {
       type="button"
       className={`cm-posture-pill${placement === 'bottom' ? ' cm-posture-pill--bottom' : ''}`}
       onClick={() => navigate('/market-gauge')}
-      title={`${p.label}${gauge ? ` — market gauge ${gauge.score}` : ''}. Tap for the full read.`}
+      title={score ? `${p.label}${gauge ? ` — market gauge ${gauge.score}` : ''}. Tap for the full read.` : 'Tap for the full read'}
       style={{
         ...bottomStyle,
         // In-flow nav chrome (2026-06-23) — previously position:fixed which
@@ -108,7 +111,7 @@ export function MarketPostureBanner({ placement = 'inline' }: {
     >
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: fg }} />
       {p.label}
-      {gauge && (
+      {score && gauge && (
         <span style={{ opacity: 0.65, fontWeight: 500 }}>· {gauge.score}</span>
       )}
     </button>

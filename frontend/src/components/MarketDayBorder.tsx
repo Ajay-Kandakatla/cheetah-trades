@@ -41,7 +41,7 @@ export function marketBorderColor(
 
 function dayLabel(regime?: RegimeLabel | null, gaugeState?: GaugeState | null): string {
   if (regime === 'market_in_correction' || gaugeState === 'risk_off')
-    return 'Market in correction — defensive, sit out new buys';
+    return 'Defensive, sit out new buys';
   if (regime === 'uptrend_under_pressure') return 'Uptrend under pressure — caution';
   if (regime === 'confirmed_uptrend') return 'Confirmed uptrend';
   if (gaugeState === 'constructive') return 'Constructive market';

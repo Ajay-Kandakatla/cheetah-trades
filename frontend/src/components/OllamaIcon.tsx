@@ -11,9 +11,9 @@
  *
  * The address itself is never in this file; the server says yes or no.
  *
- * WHERE: beside the IV badge in the top-right cluster on desktop, and in the
+ * WHERE: after the SPY / QQQ quotes in the top-right cluster on desktop, and in the
  * mobile action row. It is a NavLink so the active page outlines it, like
- * the IV badge does.
+ * the gauge badge does.
  */
 import { NavLink } from 'react-router-dom';
 import { useCurrentUser } from '../hooks/useUser';

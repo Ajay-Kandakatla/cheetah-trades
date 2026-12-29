@@ -7,7 +7,7 @@ import { useCurrentUser } from '../hooks/useUser';
 import { useMyMenu, type MenuItem } from '../hooks/useMyMenu';
 import { NavLabel } from './NavLabel';
 import { MarketGaugeBadge } from './MarketGaugeBadge';
-import { IvBadge } from './IvBadge';
+import { HeaderIndexQuotes } from './HeaderIndexQuotes';
 import { OllamaIcon } from './OllamaIcon';
 import { ScanHealthChip } from './ScanHealthChip';
 import { MarketPostureBanner } from './MarketPostureBanner';
@@ -201,7 +201,6 @@ export function NavBar() {
               icon is hidden"). 🦙 Ollama stays desktop-only + in the drawer. */}
           <div className="cm-nav__mobile-chips">
             {hasGauge && <MarketGaugeBadge compact />}
-            {hasGauge && <IvBadge compact />}
             <ScanHealthChip compact />
           </div>
           <GlobalSearch compact subgroupOf={toolsSubgroupOf} />
@@ -327,9 +326,12 @@ export function NavBar() {
           </>
         )}
       </header>
+      {/* SPY / QQQ (Ajay 2026-12-28): after the sticky bar, in normal flow, so it scrolls away and can
+          never crowd the hamburger. */}
+      {hasGauge && <HeaderIndexQuotes variant="strip" />}
       {/* Market-correction posture floats at the BOTTOM on mobile so its wide
           label never crowds the hamburger out of the top nav row (2026-06-25). */}
-      <MarketPostureBanner placement="bottom" />
+      <MarketPostureBanner placement="bottom" score={!hasGauge} />
       </>
     );
   }
@@ -418,10 +420,12 @@ export function NavBar() {
       </nav>
 
       <div className="cm-nav__meta">
-        <MarketPostureBanner />
+        {/* The gauge badge owns the score, so the pill prints it only for a user without the gauge. */}
+        <MarketPostureBanner score={!hasGauge} />
         {hasGauge && <MarketGaugeBadge />}
-        {/* Implied-volatility read beside the gauge (Ajay 2026-09-06). */}
-        {hasGauge && <IvBadge />}
+        {/* Live SPY / QQQ with daily EMA 9 / 21 / 50 (Ajay 2026-12-28). It took the IV badge's
+            slot: IV lives on /market-gauge. */}
+        {hasGauge && <HeaderIndexQuotes variant="bar" />}
         {/* 🦙 private chat with the local Ollama model (Ajay 2026-09-14) —
             the component itself renders nothing unless /auth/me says
             is_primary_admin, so nobody else sees a hint of it. */}

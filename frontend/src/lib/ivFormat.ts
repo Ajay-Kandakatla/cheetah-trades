@@ -1,5 +1,5 @@
-/* ivFormat — pure formatting for the implied-volatility read, shared by the
- * nav IvBadge and the /market-gauge IV card (Ajay 2026-09-06). */
+/* ivFormat — pure formatting for the implied-volatility read, for the
+ * IV card on /market-gauge, the only place it shows (Ajay 2026-09-06; the nav badge left 2026-12-28). */
 import type { MarketIv } from '../hooks/useMarketIv';
 
 /** 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd", 100 → "100th". */

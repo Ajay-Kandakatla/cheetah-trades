@@ -1,8 +1,8 @@
 /* useMarketIv — singleton-cached fetch of the implied-volatility read.
  *
- * The IV badge renders in the nav (beside the Market Gauge, on every page) and
- * as a card on /market-gauge, so we share ONE fetch + a 3-minute refresh across
- * all consumers — the same shape as useMarketGauge (module cache, subscribe /
+ * IV shows only as the card on /market-gauge (the nav badge left the header on
+ * 2026-12-28), so nothing polls it on the other pages. ONE fetch + a 3-minute
+ * refresh across all consumers — the same shape as useMarketGauge (module cache, subscribe /
  * notify, refetch on TTL). The backend caches too, so this is cheap.
  */
 import { useEffect, useState } from 'react';

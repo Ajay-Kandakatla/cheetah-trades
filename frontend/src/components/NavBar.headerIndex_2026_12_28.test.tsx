@@ -1,0 +1,249 @@
+/* The page header after 2026-12-28 (header spec rev 2): SPY / QQQ in, the IV badge out, one correction badge, every other
+ * control where it was. The real App, NavBar, hooks and store run; only the network and the browser APIs jsdom lacks are
+ * stand-ins. Every price, average and date is invented: SPY near 500, QQQ near 400, in a December 2037. */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import appSrc from '../App.tsx?raw';
+
+const themeDraws = vi.hoisted(() => ({ n: 0 }));
+vi.mock('./ThemeToggle', () => ({ ThemeToggle: () => { themeDraws.n += 1; return <button type="button" className="theme-toggle" aria-label="Theme" />; } }));
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const NOW = Date.parse('2037-12-22T14:02:01-05:00');
+const ms = (d: string, t: string) => Date.parse(`${d}T${t}-05:00`);
+const session = (date: string, prev: string, eve: string) => ({
+  date, prev, overnight_open_ms: ms(eve, '20:00:00'), overnight_close_ms: ms(date, '04:00:00'),
+  open_ms: ms(date, '09:30:00'), close_ms: ms(date, '16:00:00'), ext_close_ms: ms(date, '20:00:00'),
+});
+const row = (c: number) => ({
+  ok: true, reason: null, as_of: '2037-12-21', close: c, prev_as_of: '2037-12-18', prev_close: c, bars: 120,
+  dates: ['2037-12-18', '2037-12-21'], closes: [c, c],
+  curves: [['ema9', 0.99], ['ema21', 0.98], ['ema50', 0.97]].map(([tone, k]) => ({ tone, values: [c * (k as number), c * (k as number)], last: c * (k as number) })),
+});
+const indexSeed = (spy = 500, qqq = 400) => ({
+  server_ms: Date.now(), stale_print_sec: 180, prev_close_tol_pct: 1, calendar_reason: null, rows: { SPY: row(spy), QQQ: row(qqq) },
+  sessions: [session('2037-12-21', '2037-12-18', '2037-12-20'), session('2037-12-22', '2037-12-21', '2037-12-21'), session('2037-12-23', '2037-12-22', '2037-12-22')],
+});
+const frame = (symbol: string, price: number, prev: number, over: Any = {}) => ({
+  type: 'quote.update', ts: 1, payload: { symbol, price, source: 'massive_ws', trade_ts: Date.now() - 500, print: { class: 'regular', prev_close: prev }, ...over },
+});
+const PRIMARY = [['Morning', 'morning'], ['SEPA', 'sepa'], ['Chart Maps', 'chart-maps'], ['Overnight', 'overnight'], ['Supply / Demand', 'supply-demand']];
+const menu = (gauge: boolean) => ({
+  primary: PRIMARY.map(([label, f]) => ({ to: `/${f}`, label, feature: f })), scanners: [{ to: '/pullbacks', label: 'Pullbacks', feature: 'pullbacks' }],
+  misc: [...(gauge ? [{ to: '/market-gauge', label: 'Market Gauge', feature: 'market-gauge' }] : []), { to: '/alerts', label: 'Alerts', feature: 'alerts' }],
+  profile: [{ to: '/portfolio', label: 'Portfolio', feature: 'portfolio' }, { to: '/watchlist', label: 'Watchlist', feature: 'watchlist' }], admin: [], is_owner: false, is_admin: false,
+});
+const GAUGE = { score: 43, state: 'caution', state_label: 'Caution', as_of_label: 'live 14:02 ET', drivers: [], components: [], exposure_band: { low: 0, high: 25, note: '' }, weekly: { score: 43, state: 'caution', state_label: 'Caution' } };
+const IV = { vix: 24.5, prev: 23.5, chg: 1, chg_pct: 4.2, pct_252: 80, regime: 'elevated', regime_label: 'Elevated', term: null, vvix: 101, as_of: '2037-12-21', read: 'Synthetic.', disclaimer: 'Synthetic.' };
+
+class FakeSource {
+  static all: FakeSource[] = [];
+  readyState = 1;
+  on = new Map<string, ((e: Any) => void)[]>();
+  constructor() { FakeSource.all.push(this); }
+  addEventListener(t: string, fn: (e: Any) => void) { this.on.set(t, [...(this.on.get(t) ?? []), fn]); }
+  removeEventListener() {}
+  close() {}
+}
+const push = (evt: Any) => act(() => { for (const s of FakeSource.all) for (const fn of s.on.get('quote.update') ?? []) fn({ data: JSON.stringify(evt) }); });
+
+let phone = false;
+let asked: string[];
+let hasGauge = true;
+let regime = 'market_in_correction';
+let seedBody: () => unknown;
+const answer = (u: string): unknown => {
+  if (u.endsWith('/me/menu')) return menu(hasGauge);
+  if (u.endsWith('/market/gauge')) return GAUGE;
+  if (u.endsWith('/market/regime')) return { label: regime, tagline: '', score: 40, as_of: '2037-12-21' };
+  if (u.endsWith('/market/index-ema')) return seedBody();
+  if (u.endsWith('/market/iv')) return IV;
+  if (u.endsWith('/auth/me')) return { email: 'tester@example.com', display_name: 'Test Person', given_name: 'Test', picture: null, is_default_user: false, is_admin: true, is_primary_admin: true };
+  if (u.endsWith('/health/audit')) return { status: 'ok', checks: Array.from({ length: 16 }, (_, i) => ({ name: `c${i}`, category: 'x', ok: true, severity: null })) };
+  return null;
+};
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  FakeSource.all = []; asked = []; phone = false; hasGauge = true; regime = 'market_in_correction'; themeDraws.n = 0;
+  seedBody = () => indexSeed();
+  vi.stubGlobal('EventSource', FakeSource);
+  vi.stubGlobal('matchMedia', (m: string) => ({ matches: /max-width/.test(m) && phone, media: m, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+  const mem = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear() });
+  vi.stubGlobal('fetch', vi.fn(async (u: RequestInfo | URL) => {
+    asked.push(String(u));
+    const body = answer(String(u));
+    return { ok: body !== null, status: body === null ? 404 : 200, json: async () => body, text: async () => '' } as unknown as Response;
+  }));
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const flush = async (n = 6) => { for (let i = 0; i < n; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+function layout(isPhone: boolean) {
+  phone = isPhone;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: isPhone ? 430 : 1280 });
+}
+/** The border and the header as App.tsx mounts them. */
+async function header(isPhone: boolean, path = '/morning') {
+  layout(isPhone);
+  const { NavBar } = await import('./NavBar');
+  const { MarketDayBorder } = await import('./MarketDayBorder');
+  const r = render(<MemoryRouter initialEntries={[path]}><div className="app"><MarketDayBorder /><NavBar /></div></MemoryRouter>);
+  await flush();
+  return r;
+}
+/** Every place the phrase can be read: text nodes and attributes. */
+function phrases(root: ParentNode = document): string[] {
+  const out: string[] = [];
+  const count = (s: string | null) => { for (const m of s?.match(/market in correction/gi) ?? []) out.push(m); };
+  for (const el of root.querySelectorAll('*')) {
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+    for (const n of el.childNodes) if (n.nodeType === 3) count(n.nodeValue);
+    for (const a of el.attributes) count(a.value);
+  }
+  return out;
+}
+const CONTROLS: Record<string, string[]> = {
+  desktop: ['.cm-posture-pill', '.mg-badge', '.hix--bar', '.ollama-icon', '.sh-navchip', '.cm-nav__meta-date', '.theme-toggle', '.cm-search__trigger', '.cm-nav__bell', '.cm-nav__profile-btn'],
+  phone: ['.mg-badge', '.sh-navchip', '[aria-label="Search"]', '[aria-label="Open portfolio"]', '[aria-label="Open watchlist"]', '.cm-nav__hamburger'],
+};
+
+describe.each([['desktop', false], ['phone', true]] as const)('%s', (name, isPhone) => {
+  /* The app SHELL (App.tsx: border, header, posture pill) on a route with no page. Two page bodies print the phrase themselves,
+   * unchanged: the /morning brief (backend/morning/brief.py) and /portfolio (MarketPulsePanel). This says nothing about them. */
+  it('the app shell, on a route whose body has no such phrase, says "Market in correction" once, in a correction', async () => {
+    layout(isPhone);
+    const { App } = await import('../App');
+    render(<MemoryRouter initialEntries={['/no-such-page']}><App /></MemoryRouter>);
+    await flush(12);
+    push(frame('SPY', 499, 500));
+    expect(phrases()).toEqual(['Market in correction']);
+    expect(document.querySelectorAll('.cm-posture-pill')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid="market-day-border"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.hix')).toHaveLength(1);
+  }, 30_000);
+
+  it('the pill is the one badge; the gauge keeps its score, word, weekly, class and link', async () => {
+    await header(isPhone);
+    expect(phrases()).toEqual(['Market in correction']);
+    expect(document.querySelector('.cm-posture-pill')!.textContent).toBe('Market in correction');
+    const g = document.querySelector('.mg-badge')!;
+    expect(g.getAttribute('href')).toBe('/market-gauge');
+    expect(g.className).toContain('mg-badge--caution');
+    expect(g.getAttribute('aria-label')).toBe('Market gauge: daily Caution 43 of 100, weekly Caution 43 of 100');
+    expect(g.textContent).toBe(isPhone ? '●43' : '●43CautionW43live 14:02');
+    const border = screen.getByTestId('market-day-border');
+    expect(border.style.border).toBe('1px solid rgba(239, 68, 68, 0.5)');
+  });
+
+  it('no IV badge and no IV request; every other control is there', async () => {
+    await header(isPhone);
+    expect(document.querySelector('[class*="iv-badge"]')).toBeNull();
+    expect(document.body.innerHTML).not.toMatch(/\bIV\b|\bVIX\b|implied vol/i);
+    expect(asked.filter((u) => /\/market\/iv/.test(u))).toEqual([]);
+    for (const c of CONTROLS[name]) expect(document.querySelectorAll(c), c).toHaveLength(1);
+  });
+
+  it('SPY and QQQ: one link each, live values after a print, nothing interactive inside another', async () => {
+    await header(isPhone);
+    push(frame('SPY', 499, 500));
+    const spy = screen.getByRole('link', { name: /^SPY live quote 499\.00 at 14:02 ET/ });
+    expect(spy.getAttribute('href')).toMatch(/^\/sepa\/SPY(\?|$)/);
+    expect(screen.getAllByRole('link', { name: /^(SPY|QQQ) / })).toHaveLength(2);
+    const strip = document.querySelector('.hix')!;
+    expect(strip.classList.contains(isPhone ? 'hix--strip' : 'hix--bar')).toBe(true);
+    const nav = document.querySelector('header.cm-nav')!;
+    if (isPhone) { expect(nav.contains(strip)).toBe(false); expect(nav.nextElementSibling).toBe(strip); }
+    else expect(strip.previousElementSibling).toBe(document.querySelector('.mg-badge'));
+    const inter = 'a, button, input, [role="button"], [role="link"]';
+    for (const el of document.querySelectorAll(inter)) expect(el.querySelector(inter), el.outerHTML.slice(0, 80)).toBeNull();
+    expect(FakeSource.all).toHaveLength(1);
+    expect(asked.filter((u) => u.endsWith('/market/index-ema'))).toHaveLength(1);
+  });
+
+  it('NEGATIVE: without the gauge permission there are no quotes and no seed read, and the pill keeps its score', async () => {
+    hasGauge = false;
+    seedBody = () => { throw new Error('must not be asked'); };
+    await header(isPhone);
+    expect(document.querySelector('.hix')).toBeNull();
+    expect(document.querySelector('.mg-badge')).toBeNull();
+    expect(asked.filter((u) => /index-ema/.test(u))).toEqual([]);
+    expect(FakeSource.all).toEqual([]);                          // the store never started, so no stream was opened for it
+    expect(document.querySelector('.cm-posture-pill')!.textContent).toBe('Market in correction· 43');
+  });
+
+  it('NEGATIVE: outside a correction nothing names one', async () => {
+    regime = 'confirmed_uptrend';
+    await header(isPhone);
+    expect(phrases()).toEqual([]);
+    expect(screen.queryByTestId('market-day-border')).toBeNull();
+    expect(document.querySelectorAll('.hix')).toHaveLength(1);
+  });
+});
+
+describe('around the header', () => {
+  it('App.tsx mounts one border and one NavBar', () => {
+    expect([appSrc.match(/<MarketDayBorder\b/g), appSrc.match(/<NavBar\b/g)].map((m) => m?.length)).toEqual([1, 1]);
+  });
+
+  it('IV is still on its own page', async () => {
+    const { MarketGaugePage: Page } = await import('../pages/MarketGauge');
+    render(<MemoryRouter initialEntries={['/market-gauge']}><Page /></MemoryRouter>);
+    await flush();
+    const card = screen.getByRole('region', { name: 'Implied volatility' });
+    expect(card.textContent).toContain('24.5');
+    expect(card.textContent).toContain('Elevated');
+    expect(asked.filter((u) => u.endsWith('/market/iv'))).toHaveLength(1);
+  });
+
+  it('a tick redraws the quotes, not the NavBar', async () => {
+    await header(false);
+    const before = themeDraws.n;
+    for (let i = 1; i <= 20; i += 1) push(frame('SPY', 495 + i / 100, 500));
+    expect(screen.getByRole('link', { name: /^SPY / }).textContent).toContain('495.20');
+    expect(themeDraws.n).toBe(before);
+  });
+
+  it('the phone drawer still opens, and Esc still closes it', async () => {
+    await header(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
+  });
+});
+
+describe('gated snapshots for the real-browser probe (scripts/header-layout-probe.mjs)', () => {
+  it('writes the header in both layouts when HEADER_LAYOUT_SNAPSHOT is set: four-digit prices, longest words', async () => {
+    const out = (globalThis as Any).process?.env?.HEADER_LAYOUT_SNAPSHOT;
+    if (!out) return;
+    const snap: Record<string, Record<string, string>> = { desktop: {}, phone: {} };
+    for (const isPhone of [false, true]) {
+      const put = snap[isPhone ? 'phone' : 'desktop'];
+      const shot = async (name: string, drive: () => void, seed: () => unknown = () => indexSeed(6000, 5000)) => {
+        vi.resetModules();
+        vi.setSystemTime(NOW);
+        FakeSource.all = [];
+        seedBody = seed;
+        const r = await header(isPhone);
+        drive();
+        const root = name === 'detail' ? document.body : r.container;
+        // jsdom rewrites the pill's calc(env(…)) into one no browser reads; put the source's own value back.
+        put[name] = root.innerHTML.replace(/bottom: calc\([^;]*;/, 'bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);');
+        cleanup();
+      };
+      const both = (over: Any = {}) => { push(frame('SPY', 5280, 6000, over)); push(frame('QQQ', 4400, 5000, over)); };
+      await shot('today', () => { push(frame('SPY', 499, 500)); push(frame('QQQ', 399.5, 400)); }, () => indexSeed());
+      await shot('longest live', () => both());
+      await shot('dated', () => both({ trade_ts: ms('2037-12-21', '15:59:00'), print: { class: 'regular', prev_close: null } }));
+      await shot('two states', () => push(frame('SPY', 5280, 6000, { trade_ts: ms('2037-12-22', '09:31:00') })));
+      await shot('no seed', () => {}, () => null);
+      await shot('detail', () => { both(); fireEvent.click(screen.getByRole('button', { name: /daily EMA/ })); });
+    }
+    const fs: Any = await import(/* @vite-ignore */ ('node:' + 'fs'));
+    (fs.default || fs).writeFileSync(out, JSON.stringify(snap), 'utf8');
+  }, 60_000);
+});
