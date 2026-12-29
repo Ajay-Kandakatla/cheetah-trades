@@ -3,12 +3,14 @@
  * The section's own GET starts on mount, beside the owner store's list read; neither waits for the other. `phase` is
  * `loading` until both have settled, and for CW_TIMEOUT_MS at most (the list read has no limit of its own), so the rows are
  * drawn once, in their final order. It never goes back to `loading`. A change of the list asks again for the order and the
- * dates; the newer read replaces the older one, and a failed one keeps the last good answer. Reads only. */
+ * dates; the newer read replaces the older one, and a failed one keeps the last good answer. Coming back to the page (the tab
+ * shown again, the window focused) reads the list once more, for a name added or removed on another device: never on a timer,
+ * so it is not live. Reads only. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { CW_TIMEOUT_MS } from '../lib/commonWatch';
 import { CW_MINE_PATH, cwMineRows, parseCwMine, type CwMine, type CwMineRow } from '../lib/cwMine';
-import { useGgwList, type GgwListState } from '../lib/ggWatchList';
+import { refreshGgwList, useGgwList, type GgwListState } from '../lib/ggWatchList';
 
 export type CwMineRead = { phase: 'loading' | 'ok' | 'failed'; mine: CwMine | null; rows: CwMineRow[]; list: GgwListState };
 
@@ -19,6 +21,17 @@ export function useCwMine(): CwMineRead {
   const [listSettled, setListSettled] = useState(false);
   const [late, setLate] = useState(false);
   const [turn, setTurn] = useState(0);
+
+  useEffect(() => {
+    const focused = () => { void refreshGgwList(); };
+    const shown = () => { if (document.visibilityState === 'visible') focused(); };
+    document.addEventListener('visibilitychange', shown);
+    window.addEventListener('focus', focused);
+    return () => {
+      document.removeEventListener('visibilitychange', shown);
+      window.removeEventListener('focus', focused);
+    };
+  }, []);
 
   /* The first list read is the starting point: only a change after it asks again. */
   const names = list.phase === 'ok' ? list.symbols.join(',') : null;

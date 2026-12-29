@@ -22,7 +22,9 @@ import { useCwRich } from '../hooks/useCwRich';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { GgwVpCtx, useGgwVProfile } from '../hooks/useGgwVProfile';
 import { CW_FOCUS_SOURCE, CW_WORDS, type CwState } from '../lib/commonWatch';
-import { CW_RICH_WORDS, cwRichFrame, cwRichStart, type CwRichData } from '../lib/cwRich';
+import {
+  CW_RICH_VP_NOTE, CW_RICH_WORDS, cwRichFrame, cwRichSource, cwRichStart, cwRichVpDrawn, type CwRichData,
+} from '../lib/cwRich';
 import { withEmaOverlay } from '../lib/emaOverlay';
 import { GGC_NO_FRAMES } from '../lib/gajjalaCardView';
 import { ggwHas, useGgwList } from '../lib/ggWatchList';
@@ -103,6 +105,12 @@ function RichChart({ data, symbol, state, readAs, pick, onPick, vpOn, heat }: {
         </p>
       ) : null}
       {bare ? <p className="cw-note">{CW_WORDS.chartNone}</p> : <div className="ggw-dark ggw-charts">{chart}</div>}
+      {f.tile.bars.length ? (
+        <p className="cw-note cw-rich-src" data-testid={`cw-rich-src-${symbol}`}>{cwRichSource(TF_WORDS[f.tf] ?? f.tf, f.as_of_et ?? asOf)}</p>
+      ) : null}
+      {f.tile.bars.length && vpOn && cwRichVpDrawn(vprofile) ? (
+        <p className="cw-note cw-rich-src" data-testid={`cw-rich-vp-${symbol}`}>{CW_RICH_VP_NOTE}</p>
+      ) : null}
       {f.tile.bars.length ? <EmaChips tile={f.tile} frame={TF_WORDS[f.tf] ?? f.tf} symbol={symbol} ema={ema} /> : null}
       <GgwLevelsLine row={row} />
     </>

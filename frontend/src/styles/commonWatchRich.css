@@ -8,6 +8,7 @@
 .cw-rich > .cw-note.cw-warn, .cw-rich-body .cw-note.cw-warn { color: var(--warn); }
 /* the height of a strategy's chart, so a chart that lands does not push the page */
 .cw-rich-body { min-height: 14rem; }
+.cw-rich-body .cw-rich-src { margin: 0.15rem 0; font-size: 0.72rem; overflow-wrap: anywhere; }
 .cw-rich .cw-rich-asof { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; padding: 0.2rem 0.4rem; }
 .cw-rich-body p.ema-note { font-size: 0.74rem; }
 

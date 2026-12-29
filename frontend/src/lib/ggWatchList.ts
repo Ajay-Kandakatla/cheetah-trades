@@ -66,6 +66,7 @@ const INITIAL: GgwListState = { phase: 'idle', symbols: [], full: false, full_te
 let _state: GgwListState = INITIAL;
 let _inflight: Promise<void> | null = null;
 let _seq = 0;                                               // every read and write takes one; an older read is dropped
+let _keepNext = false;                                      // the next read keeps the last good list on a served fault
 const listeners = new Set<() => void>();
 
 function emit() { listeners.forEach((fn) => fn()); }
@@ -82,6 +83,8 @@ export function resetGgwList(): void { _state = INITIAL; _inflight = null; _seq 
  *  retries) — one blip never hides every button for the life of the page. */
 export function loadGgwList(force = false): Promise<void> {
   if (!force && (_inflight || _state.phase !== 'idle')) return _inflight ?? Promise.resolve();
+  const keepOnFault = _keepNext;                          // set only by refreshGgwList, for this one read
+  _keepNext = false;
   const my = ++_seq;
   if (_state.phase === 'idle') patch({ phase: 'loading' });
   const p: Promise<void> = Promise.resolve()
@@ -91,6 +94,7 @@ export function loadGgwList(force = false): Promise<void> {
       if (my !== _seq) return;
       const parsed = served ? parseGgwList(j) : null;
       if (parsed) patch({ phase: 'ok', ...parsed });
+      else if (served && keepOnFault && _state.phase === 'ok' && !isOwnerOnly(j)) return;   // a read fault keeps the last good list
       else if (served) patch({ phase: 'hidden', symbols: [], msg: null });
       else if (_state.phase !== 'ok') patch({ phase: 'idle' });
     })
@@ -100,16 +104,37 @@ export function loadGgwList(force = false): Promise<void> {
   return p;
 }
 
+/** The one served answer that must still hide the list on a refresh: this viewer is not the owner. */
+function isOwnerOnly(j: unknown): boolean {
+  return !!j && typeof j === 'object' && (j as Record<string, unknown>).state === 'owner_only';
+}
+
+/** A forced read of the list for a page he comes back to (2026-12-29): a name added or removed on another device. Nothing
+ *  is asked while a read is already in flight. A served read fault (`state: "error"`, or any answer that is not a list)
+ *  leaves the last good list on screen; `owner_only` still hides it. */
+export function refreshGgwList(): Promise<void> {
+  if (_inflight) return _inflight;
+  _keepNext = true;
+  return loadGgwList(true);
+}
+
+/** == backend gajjala_watch.payload.STORE_TEXT["error"] (a test reads that file), the sentence a served save failure says,
+ *  for an add and a remove alike. Printed when no answer came to say it: the request failed, HTTP non-2xx, no object. */
+export const GGW_SAVE_FAILED = 'The watch list could not be saved — try again';
+
 /** ➕ / ➖ one name through the existing owner routes; the answer's `symbols` is the new list. Never optimistic. */
+// A save that failed leaves the list as it was and says GGW_SAVE_FAILED (2026-12-29).
 export function toggleGgw(sym: string): Promise<void> {
   const s = sym.trim();
   if (!s || _state.phase !== 'ok' || _state.busy) return Promise.resolve();
   const method = ggwHas(_state.symbols, s) ? 'DELETE' : 'POST';
+  const failed = () => patch({ msg: { sym: s, text: GGW_SAVE_FAILED, on: ggwHas(_state.symbols, s), state: 'error' } });
   patch({ busy: s, msg: null });
   return Promise.resolve()
     .then(() => fetch(`${API}${ggwSymbolPath(s)}`, { method, credentials: 'include', cache: 'no-store' }))
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
+      if (!j || typeof j !== 'object' || Array.isArray(j)) { failed(); return; }
       const o = (j && typeof j === 'object') ? j as Record<string, unknown> : null;
       const text = str(o?.text);
       const next: Partial<GgwListState> = {};
@@ -121,7 +146,7 @@ export function toggleGgw(sym: string): Promise<void> {
       next.msg = text ? { sym: s, text, on: ggwHas(after, s), state: str(o?.state) } : null;
       patch(next);
     })
-    .catch(() => { patch({ msg: null }); })
+    .catch(failed)
     .finally(() => {
       patch({ busy: null });
       void loadGgwList(true);                               // `full` is served by the list read, never guessed
