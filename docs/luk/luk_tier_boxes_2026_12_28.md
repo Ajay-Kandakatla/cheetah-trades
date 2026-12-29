@@ -3,8 +3,8 @@
 **Ask (Ajay via Dot):** "three visual boxes on the Luk page and Luk section of the shared Watch List: Leading /
 Mediocre / Lagging, organized by sector/theme (sector ETF context alongside its member stocks)".
 
-**Display only.** No rank, gate, flag, alert, order, write or provider fetch. Ships **off**
-(`LC.LUK_TIER_BOXES_ON = False`): the route answers `{"state": "off"}` and nothing is drawn.
+**Display only.** No rank, gate, flag, alert, order, write or provider fetch. Enabled for the visible release on Dec 29 per Ajay’s request (`LC.LUK_TIER_BOXES_ON = True`).
+Rollback switch `False`: the route answers `{"state": "off"}` and nothing is drawn.
 
 ## Rule (existing, not new)
 

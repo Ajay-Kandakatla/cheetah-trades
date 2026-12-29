@@ -37,7 +37,7 @@ beside the existing Hot Sectors return windows, in Hot Sectors (sector ETF and m
 Hot Sectors math, windows, ranking, chips and colours are untouched (`rotation/tracker.py` and `heat.py` do not import
 the module; pinned).
 
-## Switches (both off)
+## Switches (both on for the approved Dec 29 visible release)
 
 - `chart_maps.luk.constants.LUK_TIER_BOXES_ON` — the boxes (and the reads inside them).
 - `chart_maps.ema_reads.EMA_READS_ON` — the Hot Sectors route. Off → `{"state": "off"}`, nothing read, nothing drawn.
