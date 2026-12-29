@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import logging
 import time
+from functools import partial
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
+
+import api_offload as offload
 
 from . import backtest as B
 from . import hottest as H
@@ -550,6 +553,58 @@ async def rotation_changes(
     return JSONResponse(_scrub(out))
 
 
+# How long a caller waits for a board, and a build may hold its lane, when `API_SCAN_OFFLOAD=thread` (api_offload.py).
+# Under Cloudflare's own cut at about 100 s.
+HOTTEST_LIMIT_SEC = 90.0
+
+
+def _coerce_basis(basis) -> str:
+    b = _coerce_str(basis, H.D1_CLOSE)
+    return b if b in (H.D1_CLOSE, H.D1_PREMARKET) else H.D1_CLOSE
+
+
+def _hottest_body(sort, dir, then_by, names, basis) -> bytes:
+    """The board, encoded. Takes the RAW values: the no-table answer prints them back."""
+    table, meta = _members_table()
+    if table is None:
+        return JSONResponse({"sectors": [], "reason": meta.get("reason") or "member table unavailable",
+                             "sorted_by": sort, "sorted_dir": dir, "sorted_then_by": [],
+                             **meta}, status_code=200).body
+    payload = dict(_members_payload() or {})
+    payload[T.MEMBERS_KEY] = table
+    body = H.build_live(payload, sort=_coerce_str(sort, H.DEFAULT_SORT),
+                        direction=_coerce_str(dir, H.DEFAULT_DIR),
+                        names_per_group=_coerce_int(names, H.NAMES_PER_GROUP),
+                        basis=_coerce_basis(basis),
+                        then_by=H.parse_then_by(_coerce_str(then_by, "")))
+    body.update({k: v for k, v in meta.items() if k in ("source", "built_at_iso", "age_sec", "stale")})
+    # 📰 The day's bull/bear tag per sector (Ajay 2026-09-19). A pure READ of
+    # what the cron already wrote — it never builds, never calls the model and
+    # never reorders the board, so a sector with no tag costs nothing and the
+    # endpoint's timing is unchanged. `latest_within` covers the weekend: a
+    # Sunday board falls back to the newest day that produced tags, and every
+    # tag carries its own date so the surface says which day it is from.
+    try:
+        from . import sector_news_tags as SNT
+        SNT.attach(body, SNT.latest_within())
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("rotation/hottest: day tags unavailable: %s", exc)
+        for s in body.get("sectors") or []:
+            if isinstance(s, dict):
+                s.setdefault("day_tag", None)
+    # 🌀 The AMD column (Ajay 2026-09-22). A CACHED READ of the nightly sweep's
+    # own document — the same one the 🌀 AMD tab in Chart Maps draws — hung on
+    # every NAME row. It never recomputes a verdict, never reorders the board,
+    # and adds no key to `sortable`.
+    if HA is not None:
+        try:
+            body[HA.SUMMARY_KEY] = HA.attach(body)
+        except Exception as exc:                               # noqa: BLE001
+            log.warning("rotation/hottest: AMD read unavailable: %s", exc)
+            body[HA.SUMMARY_KEY] = HA.unavailable()
+    return JSONResponse(_scrub(body)).body
+
+
 @router.get("/rotation/hottest")
 async def rotation_hottest(
     sort: str = Query(H.DEFAULT_SORT,
@@ -630,47 +685,14 @@ async def rotation_hottest(
     always has, when it is the ONLY key; every group row then ties on it, so a
     tie-break after it (e.g. Next ER then Quality) still ranks the group rows.
     """
-    table, meta = _members_table()
-    if table is None:
-        return JSONResponse({"sectors": [], "reason": meta.get("reason") or "member table unavailable",
-                             "sorted_by": sort, "sorted_dir": dir, "sorted_then_by": [],
-                             **meta}, status_code=200)
-    payload = dict(_members_payload() or {})
-    payload[T.MEMBERS_KEY] = table
-    b = _coerce_str(basis, H.D1_CLOSE)
-    if b not in (H.D1_CLOSE, H.D1_PREMARKET):
-        b = H.D1_CLOSE
-    body = H.build_live(payload, sort=_coerce_str(sort, H.DEFAULT_SORT),
-                        direction=_coerce_str(dir, H.DEFAULT_DIR),
-                        names_per_group=_coerce_int(names, H.NAMES_PER_GROUP),
-                        basis=b,
-                        then_by=H.parse_then_by(_coerce_str(then_by, "")))
-    body.update({k: v for k, v in meta.items() if k in ("source", "built_at_iso", "age_sec", "stale")})
-    # 📰 The day's bull/bear tag per sector (Ajay 2026-09-19). A pure READ of
-    # what the cron already wrote — it never builds, never calls the model and
-    # never reorders the board, so a sector with no tag costs nothing and the
-    # endpoint's timing is unchanged. `latest_within` covers the weekend: a
-    # Sunday board falls back to the newest day that produced tags, and every
-    # tag carries its own date so the surface says which day it is from.
+    key = ("hottest", _coerce_str(sort, H.DEFAULT_SORT), _coerce_str(dir, H.DEFAULT_DIR),
+           _coerce_int(names, H.NAMES_PER_GROUP), _coerce_basis(basis), _coerce_str(then_by, ""))
     try:
-        from . import sector_news_tags as SNT
-        SNT.attach(body, SNT.latest_within())
-    except Exception as exc:                                   # noqa: BLE001
-        log.warning("rotation/hottest: day tags unavailable: %s", exc)
-        for s in body.get("sectors") or []:
-            if isinstance(s, dict):
-                s.setdefault("day_tag", None)
-    # 🌀 The AMD column (Ajay 2026-09-22). A CACHED READ of the nightly sweep's
-    # own document — the same one the 🌀 AMD tab in Chart Maps draws — hung on
-    # every NAME row. It never recomputes a verdict, never reorders the board,
-    # and adds no key to `sortable`.
-    if HA is not None:
-        try:
-            body[HA.SUMMARY_KEY] = HA.attach(body)
-        except Exception as exc:                               # noqa: BLE001
-            log.warning("rotation/hottest: AMD read unavailable: %s", exc)
-            body[HA.SUMMARY_KEY] = HA.unavailable()
-    return JSONResponse(_scrub(body))
+        out = await offload.run("page", key, partial(_hottest_body, sort, dir, then_by, names, basis),
+                                limit_sec=HOTTEST_LIMIT_SEC)
+    except offload.Busy:
+        raise HTTPException(503, "still building, try again")
+    return Response(out, media_type="application/json")
 
 
 @router.get("/rotation/backtest")

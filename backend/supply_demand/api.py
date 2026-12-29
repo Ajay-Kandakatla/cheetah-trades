@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import logging
+from functools import partial
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+
+import api_offload as offload
 
 from . import dependencies as deps
 from . import sectors as sec
@@ -32,6 +35,28 @@ from . import index_zones as index_zones_mod
 
 log = logging.getLogger("supply_demand.api")
 router = APIRouter(tags=["supply-demand"])
+
+# How long a caller waits, and how long a scan may hold its lane, when `API_SCAN_OFFLOAD=thread` (api_offload.py). These
+# are the crons' own `curl -m` limits, so no call that works today starts to fail; a test reads them off the crontab.
+HOT_PULLBACK_LIMIT_SEC = 120.0
+PREMARKET_LIMIT_SEC = 90.0
+
+
+def _free_scan_locks(mod) -> None:
+    """A hung forced scan still holds its module's per-key scan lock, so the next forced scan would wait on it for good.
+    Safe to drop: the `board` lane already runs forced scans one at a time."""
+    with mod._LOCK:
+        mod._SCAN_LOCKS.clear()
+
+
+async def _board(key: tuple, body, *, limit_sec: float, record: bool, mod) -> Response:
+    """One board request through the `board` lane; inline (the default) it runs `body` right here."""
+    try:
+        out = await offload.run("board", key, body, limit_sec=limit_sec, must_run=record,
+                                on_give_up=partial(_free_scan_locks, mod))
+    except offload.Busy:
+        raise HTTPException(503, "still building, nothing stored yet, try again")
+    return Response(out, media_type="application/json")
 
 
 @router.get("/supply-demand/rules")
@@ -80,6 +105,18 @@ async def get_session_board(
                                       orb_minutes=orb_minutes)
 
 
+def _hot_pullback_body(universe: str, limit: int, force: bool, record: bool) -> bytes:
+    data = hot_pullback_mod.cached_or_warm(
+        universe_key=universe, limit=limit, force=force)
+    if record:
+        # The lane reads history, not a live re-scan: during RTH the board is
+        # built off today's PARTIAL bar, and a signal dated today is rejected
+        # as "not yesterday's flush". The closed session has to be written down
+        # when it closes. See hot_pullback.record.
+        hot_pullback_mod.record(data)
+    return JSONResponse(data).body
+
+
 @router.get("/supply-demand/hot-pullback")
 async def get_hot_pullback(
     universe: str = Query("full", description="same universe key the demand boards use"),
@@ -111,15 +148,19 @@ async def get_hot_pullback(
     still says what the market is doing. Payload carries `study` and `rules`
     so the numbers on screen come from the enforcing module, never retyped.
     """
-    data = hot_pullback_mod.cached_or_warm(
-        universe_key=universe, limit=limit, force=force)
+    return await _board(("hot-pullback", universe, limit, force, record),
+                        partial(_hot_pullback_body, universe, limit, force, record),
+                        limit_sec=HOT_PULLBACK_LIMIT_SEC, record=record, mod=hot_pullback_mod)
+
+
+def _premarket_entry_body(pass_name: Optional[str], universe: str, limit: int, force: bool, record: bool) -> bytes:
+    data = premarket_mod.cached_or_warm(
+        universe=universe, pass_name=pass_name, limit=limit, force=force)
     if record:
-        # The lane reads history, not a live re-scan: during RTH the board is
-        # built off today's PARTIAL bar, and a signal dated today is rejected
-        # as "not yesterday's flush". The closed session has to be written down
-        # when it closes. See hot_pullback.record.
-        hot_pullback_mod.record(data)
-    return JSONResponse(data)
+        # The crons curl this endpoint rather than running the module, so the
+        # ONE scan that warms the API's own memory is also the one recorded.
+        data = {**data, "recorded": premarket_mod.record(data)}
+    return JSONResponse(data).body
 
 
 @router.get("/supply-demand/premarket-entry")
@@ -156,13 +197,9 @@ async def get_premarket_entry(
     """
     if pass_name is not None and pass_name not in premarket_mod.PASSES:
         raise HTTPException(404, "unknown pass")
-    data = premarket_mod.cached_or_warm(
-        universe=universe, pass_name=pass_name, limit=limit, force=force)
-    if record:
-        # The crons curl this endpoint rather than running the module, so the
-        # ONE scan that warms the API's own memory is also the one recorded.
-        data = {**data, "recorded": premarket_mod.record(data)}
-    return JSONResponse(data)
+    return await _board(("premarket-entry", pass_name, universe, limit, force, record),
+                        partial(_premarket_entry_body, pass_name, universe, limit, force, record),
+                        limit_sec=PREMARKET_LIMIT_SEC, record=record, mod=premarket_mod)
 
 
 @router.get("/supply-demand/session-board/progress")

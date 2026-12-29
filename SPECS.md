@@ -134,6 +134,8 @@ sizing or the loss streak. UNMEASURED. Contracts "🏁 lane not-traded record (2
 - Background tasks (lifespan): `finnhub_ws_consumer` (auto-reconnect, exponential
   backoff capped at 60s), `finnhub_rest_poller` (every `POLL_INTERVAL_SEC`=5s).
 
+2026-12-29: `GET /health/loop` (owner only; loop lag, request latency, print lag, bar clock; `observability/loop_metrics.py`, `OBS_LOOP_METRICS`), and `api_offload.py`: hot-pullback, premarket-entry and Hot Sectors builds run beside the event loop only when `API_SCAN_OFFLOAD=thread`, **off by default**. `docs/ops/api_loop_isolation_2026_12_29.md`.
+
 **Indicator math (`main.py`):**
 - `rsi_wilder(prices, period=14)` — standard Wilder smoothing; returns 100 if
   no losses, None if `<period+1` bars.
