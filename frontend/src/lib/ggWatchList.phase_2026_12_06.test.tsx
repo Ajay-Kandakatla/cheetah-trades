@@ -35,7 +35,7 @@ describe('useGgwListPhase', () => {
     await act(async () => { await loadGgwList(); });
     expect(result.current).toBe('hidden');
   });
-  it('NEGATIVE: the diff of ggWatchList.ts is additions only, and the one export is appended at the end', async () => {
+  it('NEGATIVE: the diff of ggWatchList.ts is additions only (but the silent catch, 2026-12-29), and the one export is appended at the end', async () => {
     const src = (await import('./ggWatchList.ts?raw')).default as string;
     expect(src.trimEnd().endsWith('}')).toBe(true);
     expect(src.lastIndexOf('export function useGgwListPhase')).toBeGreaterThan(src.lastIndexOf('export function useGgwList()'));
@@ -47,6 +47,7 @@ describe('useGgwListPhase', () => {
       diff = execFileSync('git', ['diff', '--no-color', '-U0', 'HEAD', '--', 'src/lib/ggWatchList.ts'], { cwd, encoding: 'utf8' });
     } catch { return; }                                   // no git here (a CI tarball): the source checks above still ran
     const removed = diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
-    expect(removed).toEqual([]);
+    /* PIN MOVED 2026-12-29 (acceptance checks, 1a): a failed save must say so, so this one silent line goes; nothing else may */
+    expect(removed.filter((l) => l !== '-    .catch(() => { patch({ msg: null }); })')).toEqual([]);
   });
 });

@@ -107,6 +107,55 @@ No switch of its own on the backend: it rides `COMMON_WATCH_ON`. To roll back, r
 Backend: `backend/tests/test_common_watch_mine_2026_12_29.py`, `test_common_watch_rich_2026_12_29.py`. The older
 `test_common_watch_gajjala.py` passes untouched.
 
+## Acceptance checks (2026-12-29)
+Display and tests only: no gate, alert, lane, order, scanner, seat rule, cap or cron changed.
+
+Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; in `frontend/src/`: **Store** =
+`lib/ggWatchList.saveFailed_2026_12_29.test.ts`, **Page** = `components/CommonWatchMine.acceptance_2026_12_29.test.tsx`,
+**Captions** = `components/CommonWatchRich.captions_2026_12_29.test.tsx`, **Wire** = `components/CommonWatchWire_2026_12_29.test.tsx`.
+
+| Check | How it is met | Tests |
+|---|---|---|
+| His list is apart from the scanner caps | His names are the `owner` doc (18). The app's seats are other docs with their own 18 | BE `test_the_apps_seats_at_their_cap_do_not_block_or_count_against_his_add`, `test_his_list_at_its_cap_replaces_his_oldest_and_leaves_the_apps_seats_alone`, `test_NEGATIVE_an_app_seat_never_lands_on_his_doc` |
+| Nothing is added from chat | The add route is the only caller of the owner add; no chat, model or agent module imports the store or names the route | BE `test_the_add_route_is_the_only_caller_of_the_owner_add`, `test_no_chat_model_or_agent_module_can_reach_his_list`, `test_NEGATIVE_the_scanner_bites`, `test_NEGATIVE_anyone_else_is_refused_and_nothing_is_written` |
+| Add from a Watch List card | The ➕ in the card head | Wire "➕ on a card puts the name on top of his list, with no reload" |
+| Add from the ticker chart | The same ➕ is on every chart that is not `chartOnly`, the ticker page's levels chart included | Page "a button outside the Watch List puts the name on top at once", "the ticker chart has the button" |
+| Shows at once, survives a hard refresh | The row is drawn from the server's answer to the add; a fresh page reads the list again | Page "a button outside the Watch List…", "survives a hard refresh" |
+| Second device | The list is read again when the tab is shown or the window gets focus. No timer | Page "another device" (six tests), Store "refreshGgwList" |
+| Scanner refresh | The app's minute step writes its own doc only | BE `test_NEGATIVE_an_app_seat_never_lands_on_his_doc`, `test_a_removed_name_stays_off_until_he_adds_it_again` |
+| Repeated adds | `added`, then `already`; one row | BE `test_three_adds_of_one_name_are_one_row` |
+| A removal stays | Only a new ➕ of his brings the name back | BE `test_a_removed_name_stays_off_until_he_adds_it_again` |
+| A failed save | The list stays as it was and the card says "The watch list could not be saved — try again" (`payload.STORE_TEXT["error"]`) | Store "a save that failed", Page "a failed add", BE `test_NEGATIVE_a_save_that_fails_says_so_and_changes_nothing` |
+| CRML is not CRMX | Names are compared whole, never by their first letters | BE `test_crml_and_crmx_are_two_names`, `test_NEGATIVE_crm_alone_is_not_on_the_list_and_removing_crml_keeps_crmx`; Store "CRML and CRMX" |
+| The chart says its source and frame | "5-min · stored minute bars · as of 10:05" under the chart, never on the Strategy view; no as-of served, none printed | Captions "the source line" |
+| The volume profile is labelled | "Volume profile: up / down volume estimated from 1-minute bars. Not institutional flow.", only while it is drawn | Captions "the volume-profile line", "NEGATIVE: the words" |
+| Old Gajjala controls untouched | No file of the old board changed; it is one button away | Wire "the old board is a button, first in the head, and opens view=gg" |
+
+- ➕ / ➖ is a toggle: a second tap removes the name.
+- At 18 names an add replaces his oldest name that is not 🎯 A+.
+- A name added on another device shows when the tab regains focus, not live.
+- No provider is named under the chart: the stored bars do not record one. The code that stores them today reads Massive only
+  (`daytrading.data`).
+- A focus refresh that gets a read fault keeps the last good list on screen; only `owner_only` hides it (Store
+  "NEGATIVE: … on a refresh keeps the last good list", "NEGATIVE: owner_only on a refresh still hides the list"). The ordinary
+  read after a write behaves as before.
+
+### Local staging run (2026-12-29)
+This branch's backend on an empty throwaway database, no internet, no provider keys, a made-up owner identity. Nothing live was
+touched and nothing was deployed.
+
+- Routes, two clients: 22 of 22. Add, three repeated adds (`already`, one row), CRML and CRMX as two names, the second client's
+  next read, an api restart, the app's seat doc at its cap of 18 (not in his list, not in his count, untouched by his add), a
+  removal that persists across a restart, a save with the database down (answers `error` with the served sentence after about
+  50 seconds, list unchanged), his 19th name replacing his oldest, a non-owner add and remove (404, nothing written).
+- Browser: a name added from the second client shows when the window gets focus, with no reload; a hard refresh keeps it; ✕
+  leaves only after the server confirms and stays gone after a hard refresh; at 375 px wide the section does not overflow.
+- Not exercised in a browser there, because an empty database has no cards and no bars: ➕ on a card, ➕ on the ticker chart,
+  the 5-min chart with bars and its two captions, the 📖 book. Those are covered by the component tests above and wait for the
+  review build.
+- With the database down the whole app shows its not-found page (an existing behaviour of the page guard), so the failed
+  save was checked through the routes and the component tests, not in the browser.
+
 ## Known backend failures (2026-12-29, worktree venv, Python 3.9.6)
 The full backend suite does **not** go green in this worktree. Full run with `--continue-on-collection-errors`: 34 failed and one
 collection error, 44,232 passed. Without that flag it stops at the collection error. The api image runs Python 3.11; nothing here

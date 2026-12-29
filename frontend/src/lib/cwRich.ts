@@ -22,6 +22,18 @@ export const CW_RICH_WORDS = {
   seatHint: '➕ Watch adds it to your list; the watch then stores its 1-, 5- and 15-minute bars.',
 } as const;
 
+/** What the 5-min view is drawn from. No provider is named: the stored bars do not record one. */
+export const CW_RICH_SOURCE = 'stored minute bars';
+export const CW_RICH_VP_NOTE = 'Volume profile: up / down volume estimated from 1-minute bars. Not institutional flow.';
+/** The muted line under the chart: the frame, the source, and the served as-of only when there is one. */
+export function cwRichSource(frame: string, asOf: string | null): string {
+  return [frame, CW_RICH_SOURCE, ...(asOf ? [`as of ${asOf}`] : [])].join(' · ');
+}
+/** A profile with no volume draws nothing (lib/ggwVProfile), so it gets no line either. */
+export function cwRichVpDrawn(p: GgwVProfile | null): boolean {
+  return p?.rows.some((r) => r.buy + r.sell > 0) ?? false;
+}
+
 export type CwRichData = {
   state: 'ok' | 'empty' | 'error'; text: string | null; frames: GgwFrame[];
   levels: GgwLevels | null; vprofile: GgwVProfile | null;
