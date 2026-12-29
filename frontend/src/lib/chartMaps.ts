@@ -1555,10 +1555,9 @@ export type CmTile = {
   badges?: CmBadge[];
   curves?: CmCurve[];
   /** EMA 9 / 21 / 50 lines this chart's `curves` lack (chart_maps/ema_overlay, 2026-12-28). Never drawn from here: a
-   *  surface opts in through lib/emaOverlay.withEmaOverlay. Display only. */
+   *  surface opts in through lib/emaOverlay.withEmaOverlay. Present and short of a period (or []) = the server tried and
+   *  could not compute it (lib/emaOverlay.emaShortNote); absent = nobody tried. Display only. */
   ema_overlay?: CmCurve[] | null;
-  /** 'index' / 'sector' = an index or sector ETF by the app's own rosters; its chart opens with all three drawn. */
-  ema_context?: 'index' | 'sector' | null;
   pattern?: string | null;
   /** 🧨 The explosive read for this name (chart_maps/board.attach_explosive,
    *  2026-09-15) — served on every tile board request whatever the sort, so the

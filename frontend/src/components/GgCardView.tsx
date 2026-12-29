@@ -36,6 +36,10 @@
  *    frames menu gains the 📊 checkbox with the 🅰️ hover. Absent → no provider, no checkbox (today's view exactly). No
  *    extra GET. 🔴 outside Gajjala's playbook; UNMEASURED.
  *
+ *  - 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4): opt-in `ema` (the board's one Gajjala choice) → the frames draw
+ *    EMA 9 / 21 / 50, and while the House chart is drawn the ⤢ frames menu gains the three switches and, under them, the
+ *    start time of a 50 that begins after its chart does. Absent → today's view exactly. No extra GET.
+ *
  * DISPLAY ONLY, UNMEASURED — a chart view is information, not an entry. Nothing here rings, gates, sizes or trades. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
@@ -49,6 +53,9 @@ import {
 import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
 import type { GgTile } from '../lib/gajjala';
 import { GgwStretch, usePhone } from './GajjalaWatchTile';
+import { ggwEma50Start } from './GajjalaWatchTile';   // 〰️ 2026-12-28
+import { useTvcShown } from './TvcMount';
+import type { EmaOverlayCtl } from '../hooks/useEmaOverlay';
 import { GgwFramesMenu } from './GgwFramesMenu';
 import { ggcOwnTf } from '../lib/gajjalaCardView';
 import { GGC_FRAMES_WORDS, GGW_FRAMES_WORDS, ggcFrameOptions, ggcFramesFor } from '../lib/ggwFrames';
@@ -61,7 +68,7 @@ type Load =
   | { at: string; kind: 'error'; reason: string | null }
   | { at: string; kind: 'failed' };
 
-export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book, vp }: {
+export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book, vp, ema }: {
   /** The OPEN card (the board's drawn tile) — its lines / bands / markers / plan line overlay the frames. */
   card: GgTile;
   /** The open symbol. */
@@ -84,6 +91,8 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   book?: boolean;
   /** 📊🅰️ 2026-12-15: the 🅰️ Past A+ board's 📊 tick (its own key, read by the board). Absent → no profile, no checkbox. */
   vp?: { on: boolean; toggle: () => void };
+  /** 〰️ 2026-12-28: EMA 9 / 21 / 50 (the 🚩 variant only). Absent → the served curves as they are, no switches. */
+  ema?: EmaOverlayCtl;
 }) {
   const phone = usePhone();
   const bk = useDepthBookSlot(book === true);
@@ -142,10 +151,17 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   const draw = fx ? ggcFramesFor(row.frames, fx.stretch, ggcOwnTf(card)) : null;
   const opts = useGgcHeldOptions(ggcFrameOptions([row]));
   const served = opts.map((o) => o.tf);
+  const tvShown = useTvcShown(at);
+  const emaOn = ema?.on;
+  const drawTfs = draw ? draw.tfs.join(',') : null;
+  const lateStarts = useMemo(() => (emaOn && !tvShown
+    ? row.frames.filter((f) => drawTfs == null || drawTfs.split(',').includes(f.tf))
+      .map((f) => ggwEma50Start(f, emaOn)).filter((n): n is string => n != null) : []), [emaOn, tvShown, row, drawTfs]);
   const menu = fx && opts.length ? (
     <GgwFramesMenu options={opts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(served, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggc-sframes" title={GGW_FRAMES_WORDS.stretchTitle}
                    vprofile={vp ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined}
+                   emas={ema && !tvShown ? { ctl: ema, notes: lateStarts } : undefined}
                    extra={draw && draw.why
                      ? { tfs: draw.extra, title: draw.why === 'own' ? GGC_FRAMES_WORDS.ownOn : GGC_FRAMES_WORDS.everyOn,
                          tick: draw.why === 'own' }
@@ -163,7 +179,7 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
     <GgwStretch kind="card" row={row} order={GGC_STRETCH_ORDER} phone={phone} removeLabel={null}
                 onClose={onClose} onStep={onStep} live={liveSym}
                 frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined}
-                book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} />
+                book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} ema={ema} />
   );
   return vp ? <GgwVpCtx.Provider value={vpCtx}>{view}</GgwVpCtx.Provider> : view;
 }

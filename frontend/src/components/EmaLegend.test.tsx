@@ -21,6 +21,13 @@ describe('EmaLegend', () => {
     expect(screen.getByText('closed sessions')).toBeTruthy();
     expect(document.querySelector('.ema-note')).toBeNull();
   });
+  it('a line that starts mid-chart says when in the hover title only; NEGATIVE: the chip text is unchanged', () => {
+    render(<EmaLegend rows={[{ frame: '5-min', states: [DRAWN[0], DRAWN[1], { ...DRAWN[2], from: '11:05' }], served: true }]} onToggle={() => {}} />);
+    expect(chips()[2].title).toBe("EMA 50: exponential average of this chart's own closes. A drawing, not a signal. Starts 11:05.");
+    expect(chips()[2].textContent).toBe('5-min EMA 50 11.02');
+    expect(chips()[0].title).not.toContain('Starts');
+    expect(document.querySelector('.ema-note')).toBeNull();
+  });
   it('one row of chips per frame, never merged', () => {
     render(<EmaLegend rows={[{ frame: '5-min', states: DRAWN, served: true }, { frame: 'Daily', states: DRAWN, served: true }]} onToggle={() => {}} />);
     expect(chips()).toHaveLength(6);

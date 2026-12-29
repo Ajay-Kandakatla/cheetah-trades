@@ -579,6 +579,38 @@ def _gg_table_live(out: dict, tag: str) -> None:
     TBL.attach_live(rows, live)
 
 
+def _gg_emas(out: dict) -> None:
+    """2026-12-28, a drawing only: the 9 / 21 / 50 EMA of the 🚩 cards on `ema_overlay`, from ONE prior session, as his
+    stored 9 and 21 (Stock Fessor's cards: today only, as theirs). Here and not in GT.build, which the MCP reads. Frame = the tile's own, else the board's, else the
+    primary: the rule `tab._tile_frame` follows (a ☀️ / 🌙 tile carries no `tf`). At most one minute-cache find."""
+    try:
+        from . import ema_overlay as EO
+        from .gajjala.variant import GG5
+        from .stockfessor import board as SBD
+        tiles = [t for t in out.get("tiles") or [] if isinstance(t, dict)]
+        if out.get("sub") == gajjala_consts.STOCKFESSOR_SUB:
+            SBD.with_emas(tiles)
+            return
+        asked = [(t, t.get("tf") or out.get("tf")) for t in tiles]
+        EO.attach_minutes([(t, tf if tf in GG5.tfs else GG5.primary) for t, tf in asked],
+                          prior_sessions=EO.GG_PRIOR_SESSIONS, reader=EO.read_minutes)
+    except Exception as exc:                                # noqa: BLE001 - the board as it was
+        log.debug("chart-maps/gajjala: ema overlay failed: %s", type(exc).__name__)
+
+
+def _gg_frame_emas(out: dict) -> None:
+    """2026-12-28, a drawing only: the same three on the ⤢ view's frames, all in ONE call. A frame off the 1-minute page's
+    own doc is skipped: it holds only the last bars of the day."""
+    try:
+        from . import ema_overlay as EO
+        from .gajjala.variant import GG1
+        EO.attach_minutes([(f["tile"], f["tf"]) for f in out.get("frames") or []
+                           if (f.get("source") or {}).get("kind") != GG1.key],
+                          prior_sessions=EO.GG_PRIOR_SESSIONS, reader=EO.read_minutes)
+    except Exception as exc:                                # noqa: BLE001 - the view as it was
+        log.debug("chart-maps/gajjala/frames: ema overlay failed: %s", type(exc).__name__)
+
+
 @router.get("/chart-maps/gajjala")
 async def chart_maps_gajjala(
     sub: str = Query("", description="bull_flag (default) | all_strategies (📋 the ranked table, 2026-11-13) | "
@@ -640,6 +672,7 @@ async def chart_maps_gajjala(
                        sort=sort if isinstance(sort, str) else "",
                        limit=max(1, min(lim, GC.TILE_LIMIT_MAX)),
                        span=span_s, today=today, owner=owner, live_rows=_hs_live)
+        _gg_emas(out)
         tiles = out.get("tiles") or []
         if tiles:
             try:
@@ -745,6 +778,7 @@ async def gajjala_card_frames_get(symbol: str):
                                   datetime.now(ZoneInfo("America/New_York")))
     if out.get("state") == "bad_symbol":
         return JSONResponse({"detail": CF.BAD_SYMBOL_TEXT}, status_code=404)
+    await asyncio.get_running_loop().run_in_executor(None, _gg_frame_emas, out)      # one Mongo find, off the loop
     return JSONResponse(_scrub(out))
 
 

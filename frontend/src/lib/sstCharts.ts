@@ -7,10 +7,12 @@
  * monthly for MO, daily otherwise; an unfinished week / month `dev: true`), only the lines that rule's picks name, the
  * row's pivot / stop / boxes / marks by DATE. This file computes no average, level or date: it validates the reply and
  * maps served dates to bar indexes. The line set and every label are the server's (backend sepa/short_term/charts.py).
+ * EMA 9 / 21 / 50 of these candles (2026-12-28) ride beside `lines` on their own key; SstRuleChart draws them under the lines.
  */
 import type { CmBar, CmCurve, CmLineTone, CmTile } from './chartMaps';
 import type { PcMark, PcMarkShape, PcOverlay, PcSeg, PcSpan } from '../components/PatternChart';
 import type { ServedVolAvg } from './volumePane';
+import { alignEmaOverlay } from './emaNumbers';
 
 export const SST_CHART_PATH = '/sepa/short-term/chart';
 
@@ -28,8 +30,8 @@ export type SstChartBox = { id: string; t0: string; t1: string; lo: number | nul
 export type SstChartLevel = { id: string; price: number; t0: string; t1: string; label: string };
 export type SstChartMark = { id: string; t: string; on: string; shape: string; text: string; title: string; place: string };
 export type SstChartFact = { label: string; value: string };
-/** The last EMA 9 / 21 of this chart's own candles, computed on the server from every completed period it holds. A number
- *  for the 👀 Watch List only: no EMA is in `lines` and none is drawn (2026-12-28). */
+/** The last EMA 9 / 21 of this chart's own candles, computed on the server from every completed period it holds, with the
+ *  as-of and the count the chips print (2026-12-28). No EMA is ever in `lines`. */
 export type SstEmaRead = {
   frame: string; unit: 'day' | 'week' | 'month'; ema9: number | null; ema21: number | null; n: number; as_of: string | null; why: string | null;
 };
@@ -40,6 +42,8 @@ export type SstChart = {
   volume_avg: { n: number; label: string; values: (number | null)[] } | null;
   boxes: SstChartBox[]; levels: SstChartLevel[]; marks: SstChartMark[]; bar_labels: { t: string; text: string }[];
   facts: SstChartFact[]; notes: string[]; missing: string[]; ema_read: SstEmaRead | null;
+  /** EMA 9 / 21 / 50, one value per bar. [] = tried, none could be computed; absent = not served. */
+  ema_overlay?: CmCurve[];
 };
 export type SstChartParsed =
   | { phase: 'ready'; chart: SstChart; reason: null }
@@ -123,12 +127,14 @@ function parseChart(raw: unknown): SstChart | null {
   const facts = arr(raw.facts).filter((f) => str(f.label) && str(f.value))
     .map((f) => ({ label: f.label as string, value: f.value as string }));
   const read = parseSstEmaRead(raw.ema_read);
+  const emas = alignEmaOverlay(raw.ema_overlay, n);
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter(str) : []);
   return {
     v: fin(raw.v) ? raw.v : 1, strategy: str(raw.strategy) ? raw.strategy : 'sst', symbol: raw.symbol, rule: raw.rule,
     title: str(raw.title) ? raw.title : raw.rule, frame, frame_text: str(raw.frame_text) ? raw.frame_text : '',
     as_of: str(raw.as_of) ? raw.as_of : null, bars, lines, volume_avg, boxes, levels, marks, bar_labels, facts,
     notes: strs(raw.notes), missing: strs(raw.missing), ema_read: read?.frame === sstFrameWord(frame) ? read : null,
+    ...(emas ? { ema_overlay: emas } : {}),
   };
 }
 
@@ -257,7 +263,7 @@ export function toPlot(ch: SstChart): SstPlot {
   const frameWord = ch.frame === 'W' ? 'weekly' : ch.frame === 'M' ? 'monthly' : 'daily';
   const tile = {
     symbol: ch.symbol, href: '', bars, bands: [], lines: [], markers: [], stats: [], why: '', curves,
-    ...(vol ? { vol_avg: vol } : {}),
+    ...(vol ? { vol_avg: vol } : {}), ...(ch.ema_overlay ? { ema_overlay: ch.ema_overlay } : {}),
   } as CmTile & { vol_avg?: ServedVolAvg };
   const overlay: PcOverlay = { hollow, spans, segs, marks, barLabels, colors,
                                aria: `${ch.symbol} ${ch.rule} ${frameWord} chart, ${n} bars` };

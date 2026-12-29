@@ -42,6 +42,8 @@ decision changes. VWAP is not GG's, so it is built and left OFF.
 - After a split cut (§3.2 #8) the frame starts at the cut: the seed session may be gone and the line then starts late.
   When every earlier day was read after the split nothing is cut and the line is continuous across it.
 - The values at a bar can differ in the last decimals from the 🚩 card's (which runs over two sessions): more history here.
+- 2026-12-28: the 50 EMA of the same frame, over the same closes, is drawn too, on its own key `ema_overlay`. There is none under
+  50 bars, or when a market day inside the span has no bars: it is never drawn across a hole.
 - A bar is drawn at its START (`chart_x`); the cards and the 👀 Watch stamp the same bar at its CLOSE. The
   5-minute bar this chart puts at 10:00 is the card's "10:05". Same bar, same EMA value.
 

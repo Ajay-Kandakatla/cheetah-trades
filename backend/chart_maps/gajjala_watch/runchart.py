@@ -28,6 +28,8 @@ The EMA seeding (the same sentences are in docs/gajjala/runners_continuous_chart
   * After a split cut the frame starts at the cut: the seed session may be gone and the line then starts late. When
     every earlier day was read after the split nothing is cut and the line is continuous across it.
   * The values at a bar can differ in the last decimals from the 🚩 card's (which runs over two sessions): more history.
+  * 2026-12-28: the 50 EMA of the same frame, over the same closes, rides its own key `ema_overlay` (`[]` = under 50
+    bars, or a market day inside the span has no bars: never drawn across a hole).
   * A bar is drawn at its START (`chart_x`); the cards and the 👀 Watch stamp the same bar at its CLOSE. The 5-minute bar
     this chart puts at 10:00 is the card's "10:05". Same bar, same EMA value.
 
@@ -52,6 +54,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from chart_maps import board
+from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import alerts as AL
 from chart_maps.gajjala import bars as B
 from chart_maps.gajjala import constants as GC
@@ -402,6 +405,20 @@ def _vwap_curve(frames_obj, F, start: int, sessions: list, rule: str) -> Optiona
     return {"tone": C.VWAP_TONE, "label": C.VWAP_LABEL, "values": vals}
 
 
+def _ema_50(F, start: int, dates: list, isos: list) -> list:
+    """2026-12-28, a drawing only: the 50 EMA over every close the 9 and 21 read, from their first bar, cut to the drawn
+    bars. `[]` (the page says so) when a market day of `isos` between the first and the last bar has none, whatever the
+    reason: a 50 would run across the hole. Days before the first bar are a new listing, or a split cut: all start late."""
+    try:
+        held = set(dates)
+        if any(dates[0] < i < dates[-1] and i not in held for i in isos):
+            return []
+        return EO.from_closes(F.c, start, len(F), tones=("ema50",))
+    except Exception as exc:                                    # noqa: BLE001 — a drawing never costs the chart
+        log.debug("runchart: ema overlay failed: %s", exc)
+        return []
+
+
 def payload(sym, entry, tf) -> dict:
     """The served chart (§3.4) — a pure function of the entry and the frame (no clock), so it is safe to hold."""
     tf = tf_of(tf)
@@ -424,6 +441,7 @@ def payload(sym, entry, tf) -> dict:
     F = frame_of(raw, tf, read_at) if raw is not None else None
     bars: list = []
     curves: list = []
+    ema_overlay: list = []                                      # 2026-12-28: the 50 EMA, a drawing beside the 9 and 21
     vol_avg = None
     sessions: list = []
     shade: list = []
@@ -469,6 +487,7 @@ def payload(sym, entry, tf) -> dict:
                 vc = _vwap_curve(frames_obj, F, start, sessions, rule)
                 if vc is not None:
                     curves.append(vc)
+            ema_overlay = _ema_50(F, start, dates, isos)
 
     seed_isos = [i for i in isos if drawn and i < drawn[0] and (not cut_iso or i >= cut_iso)]
     failed = [i for i in isos if status.get(i) == "failed"]
@@ -516,7 +535,8 @@ def payload(sym, entry, tf) -> dict:
         "live": live, "refresh_sec": C.RUNCHART_MEMO_SEC if live else 0, "hint": _hint(tf),
         "words": dict(C.RUNCHART_WORDS),
         "ran": ({"date": ran.get("date"), "text": ran.get("text"), "title": ran.get("title")} if ran else None),
-        "sessions": sessions, "bars": bars, "curves": curves, "vol_avg": vol_avg, "shade": shade,
+        "sessions": sessions, "bars": bars, "curves": curves, "ema_overlay": ema_overlay, "vol_avg": vol_avg,
+        "shade": shade,
         "view": {"sessions": C.RUNCHART_VIEW_SESSIONS, "sessions_phone": C.RUNCHART_VIEW_SESSIONS_PHONE,
                  "right_gap_bars": C.RUNCHART_RIGHT_GAP_BARS},
         "seed": {"sessions": sum(1 for i in seed_isos if i in parts), "bars": start},

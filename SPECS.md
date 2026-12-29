@@ -619,6 +619,7 @@ when the stored close is the prior session's; text = `high_beta_tab.leg_text` of
 live fetch); the header's `as_of` is measured on SPY/QQQ. Context only — gates nothing, alerts nothing, not
 advice. Full contract: `docs/supply_demand/index_zones.md`.
 2026-12-28: each entry also gains serve-time `ema_overlay` + `ema_read` (`supply_demand/index_ema.py`: EMA 9/21/50 off the longer stored history cut to `as_of` and proved to be the chart's bars, completed-week read, dated live quote; display only).
+2026-12-28: EMA 9 / 21 / 50 are on by default on the charts of the named strategy scans (`chart_maps/ema_overlay.py`, tile key `ema_overlay`, `[]` = tried and not computable; `lib/emaOverlay.ts` scopes all on; `LATE_DEFAULT_SHOWN = true`). Gajjala and GG Watch intraday charts start all three from one prior session, Stock Fessor's own card and Watch List row from today's bars; the runner chart has no 50 across a missing market day; Supply/Demand intraday frames from the minutes already loaded. Display only; replay films and 23-month monthly charts have no 50. Coverage: `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
 
 ### Supply/Demand Support-tab frames — supply_demand/timeframes.py (2026-08-29; 1-minute + weekly 2026-10-26)
 `TIMEFRAMES`, shortest first: `1min` "Today, to the minute" (1-minute Massive bars, today from 04:00 ET, ≤ 960, `ext_hours`) ·

@@ -8,16 +8,20 @@
  * call, and draws the reply with the shared PatternChart plus its opt-in `overlay`. The line set, every label, the
  * frame and every date are SERVED (backend sepa/short_term/charts.py); lib/sstCharts.ts only maps dates to bars. The
  * row above it prints the state; this chart prints facts, the legend of what is drawn, and what is not drawn.
+ * EMA 9 / 21 / 50 of these same candles are drawn UNDER the rule's lines, on from the start, one chip each (2026-12-28).
  * Light and dark through the app's CSS variables; a phone (≤ 600 px) draws a narrower viewBox so text stays legible.
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { PatternChart } from './PatternChart';
 import { SymbolLink } from './SymbolLink';
+import { EmaChips } from './EmaPairLine';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { underOwnLines, withEmaOverlay } from '../lib/emaOverlay';
 import { API } from '../lib/apiBase';
 import { SST_WARM_MAX_TRIES, SST_WARM_RETRY_MS } from '../hooks/useSepaShortTerm';
 import {
-  SST_CHART_LOADING, SST_CHART_WARMING, parseSstChartReply, sstChartErrorText, sstChartMissingText, sstChartPath,
-  toPlot, type SstChart, type SstChartParsed, type SstLegendItem,
+  SST_CHART_LOADING, SST_CHART_WARMING, parseSstChartReply, sstChartErrorText, sstChartMissingText, sstChartPath, sstFrameWord,
+  toPlot, type SstChartParsed, type SstLegendItem,
 } from '../lib/sstCharts';
 
 /** The chart box (viewBox units). Phone: narrower so the 9.5-unit labels print near 9 px at 430 px. Look values. */
@@ -57,12 +61,7 @@ function Swatch({ it }: { it: SstLegendItem }) {
   );
 }
 
-export function SstRuleChart(props: {
-  rule: string; symbol: string;
-  /** One more line of text under the frame line, from the served chart (👀 Watch List only; absent = the same chart as before). */
-  above?: (c: SstChart) => ReactNode;
-}): JSX.Element {
-  const { rule, symbol } = props;
+export function SstRuleChart({ rule, symbol }: { rule: string; symbol: string }): JSX.Element {
   const [st, setSt] = useState<St>({ phase: 'loading', chart: null, reason: null });
   const phone = usePhone();
   const url = `${API}${sstChartPath(rule, symbol)}`;
@@ -97,11 +96,13 @@ export function SstRuleChart(props: {
   }, [url]);
 
   const plot = useMemo(() => (st.phase === 'ready' ? toPlot(st.chart) : null), [st]);
+  const ema = useEmaOverlay('sst');
+  const tile = useMemo(() => (plot ? underOwnLines(withEmaOverlay(plot.tile, ema.on)) : null), [plot, ema.on]);
   const view = phone ? SST_CHART_VIEW.phone : SST_CHART_VIEW.desktop;
   const sym = (symbol || '').trim().toUpperCase();
   const rid = (rule || '').trim().toUpperCase();
 
-  if (st.phase !== 'ready' || !plot) {
+  if (st.phase !== 'ready' || !plot || !tile) {
     const text = st.phase === 'loading' ? SST_CHART_LOADING
       : st.phase === 'warming' ? SST_CHART_WARMING
         : st.phase === 'missing' ? sstChartMissingText(st.reason)
@@ -121,7 +122,6 @@ export function SstRuleChart(props: {
         <span style={{ color: MUTED }}>{ch.rule} · {ch.title}</span>
       </div>
       <div style={{ color: MUTED }} data-testid="sst-rule-chart-frame">{ch.frame_text}</div>
-      {props.above?.(ch)}
       {ch.facts.length ? (
         <div data-testid="sst-rule-chart-facts" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.1rem 0.7rem', margin: '0.2rem 0' }}>
           {ch.facts.map((f) => (
@@ -132,9 +132,10 @@ export function SstRuleChart(props: {
         </div>
       ) : null}
       <div style={{ width: '100%' }} data-testid="sst-rule-chart-svg">
-        <PatternChart tile={plot.tile} chartOnly viewW={view.w} height={view.h} volAvg={plot.volAvg ? undefined : false}
+        <PatternChart tile={tile} chartOnly viewW={view.w} height={view.h} volAvg={plot.volAvg ? undefined : false}
                       overlay={plot.overlay} />
       </div>
+      {ch.ema_overlay ? <EmaChips tile={plot.tile} frame={sstFrameWord(ch.frame)} symbol={ch.symbol} ema={ema} read={ch.ema_read} /> : null}
       <div data-testid="sst-rule-chart-legend" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.8rem', color: MUTED, marginTop: '0.2rem' }}>
         {plot.legend.map((it) => (
           <span key={it.key} data-legend={it.key} style={{ overflowWrap: 'anywhere', color: it.kind === 'glyph' ? it.color : undefined }}>

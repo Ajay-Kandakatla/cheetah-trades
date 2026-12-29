@@ -25,7 +25,7 @@ export function EmaLegend({ rows, onToggle, tail, testId }: Props) {
             return (
               <button key={spec.tone} type="button" className="ema-chip" aria-pressed={s.state !== 'off'}
                       data-tone={spec.tone} data-state={s.state} onClick={() => onToggle(spec.period)}
-                      title={`${spec.label}: exponential average of this chart's own closes. A drawing, not a signal.`}>
+                      title={`${spec.label}: exponential average of this chart's own closes. A drawing, not a signal.${s.from ? ` Starts ${s.from}.` : ''}`}>
                 <i className="ema-sw" style={{ color: spec.color }} aria-hidden="true" />
                 {`${r.frame} ${spec.label}${px === null ? '' : ` ${px}`}`}
               </button>

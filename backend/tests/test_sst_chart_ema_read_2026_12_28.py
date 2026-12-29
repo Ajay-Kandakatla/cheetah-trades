@@ -1,5 +1,6 @@
 """SEPA Short Term rule charts: `ema_read`, the last EMA 9 / 21 of the chart's own candles as two numbers (addendum spec
-2026-12-28 §3.5, package F). No EMA line, no extra read, no rule moves. Negative cases say NEGATIVE."""
+2026-12-28 §3.5, package F). No EMA in `lines`, no extra read, no rule moves; the drawn EMAs ride their own key and are
+tested in test_strategy_chart_emas_2026_12_28.py. Negative cases say NEGATIVE."""
 from __future__ import annotations
 
 import json

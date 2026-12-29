@@ -183,7 +183,7 @@ def test_attach_nothing_missing_draws_no_duplicate():
     tile = {"symbol": "ZZZZ", "bars": B._frame_to_bars(df),
             "curves": [{"tone": t, "label": t, "values": [1.0] * 120} for t in TRIO]}
     EO.attach(tile, df)
-    assert EO.KEY not in tile and EO.CONTEXT_KEY not in tile
+    assert EO.KEY not in tile                                    # nothing was wanted: no key, so no note
 
 
 def test_attach_twice_changes_nothing():
@@ -203,14 +203,13 @@ def test_attach_a_live_bar_the_frame_lacks_is_a_gap():
         assert c["values"][-1] is None and c["values"][-2] is not None
 
 
-@pytest.mark.parametrize("n,tones", [(8, None), (9, ["ema9"]), (30, ["ema9", "ema21"]), (49, ["ema9", "ema21"]),
+@pytest.mark.parametrize("n,tones", [(8, []), (9, ["ema9"]), (30, ["ema9", "ema21"]), (49, ["ema9", "ema21"]),
                                      (50, TRIO)])
 def test_NEGATIVE_attach_a_short_frame_omits_the_line(n, tones):
     df = daily(n)
     tile = {"symbol": "ZZZZ", "bars": B._frame_to_bars(df)}
     EO.attach(tile, df)
-    assert ([c["tone"] for c in tile[EO.KEY]] if EO.KEY in tile else None) == tones
-    assert (EO.CONTEXT_KEY in tile) is (EO.KEY in tile)
+    assert [c["tone"] for c in tile[EO.KEY]] == tones               # [] = tried, none possible: the page says so
 
 
 @pytest.mark.parametrize("tile,df", [({}, "ok"), ({"bars": []}, "ok"), ({"bars": [{"t": "2024-01-01"}]}, None),
@@ -233,7 +232,7 @@ def test_intraday_stamps_join_and_the_date_only_default_draws_nothing():
     assert all(v is not None for c in good[EO.KEY] for v in c["values"])
     bad = {"symbol": "ZZZZ", "bars": S._frame_bars(df.tail(40))}
     EO.attach(bad, df)
-    assert EO.KEY not in bad
+    assert bad[EO.KEY] == []
 
 
 @pytest.mark.parametrize("kind", ["daily", "weekly", "5m"])
@@ -253,7 +252,7 @@ def test_support_tiles_curves_are_byte_identical_and_the_overlay_is_in_that_fram
         plain = {"symbol": "ZZZZ", "bars": bars}
         S._attach_ma(plain, df, intraday=intraday)
     assert dumps(tile["curves"]) == dumps(plain["curves"])
-    assert {k: v for k, v in tile.items() if k not in (EO.KEY, EO.CONTEXT_KEY)} == plain
+    assert {k: v for k, v in tile.items() if k != EO.KEY} == plain
     close_to(overlay(tile)["ema50"]["values"], full_ema(df["close"].tolist(), 50)[-40:])
 
 
@@ -282,11 +281,10 @@ def test_board_attach_bars_serves_the_overlay_beside_unchanged_curves(monkeypatc
         B._attach_bars(plain, days=120)
     for t, p in zip(tiles, plain):
         assert dumps(t["curves"]) == dumps(p["curves"]) and EO.KEY not in p
-        assert set(t) - set(p) == {EO.KEY, EO.CONTEXT_KEY}
+        assert set(t) - set(p) == {EO.KEY}
         assert [c["tone"] for c in t[EO.KEY]] == ["ema21", "ema50"]
         close_to(overlay(t)["ema50"]["values"], full_ema(df["close"].tolist(), 50)[-120:])
     assert "sma50" in by_tone(tiles[1]["curves"])               # Golden Cross keeps its own 50 SMA
-    assert [t[EO.CONTEXT_KEY] for t in tiles] == ["index", None]
 
 
 @pytest.mark.parametrize("kind", ["amd", "keltner"])
@@ -334,52 +332,22 @@ def test_the_engines_own_shapes_are_unchanged():
     assert [p for _t, _l, p, _k in EO.SPECS] == [9, 21, 50]
 
 
-# ── 3. which tiles are an index or a sector fund ─────────────────────────────────────────────────────────────────
-def test_context_of_known_names():
-    assert [EO.context_of(s) for s in ("SPY", "QQQ", "IWM", " spy ")] == ["index"] * 4
-    assert [EO.context_of(s) for s in ("XLK", "SMH", "SOXX")] == ["sector"] * 3
-
-
-@pytest.mark.parametrize("sym", ["AAPL", "TQQQ", "TLT", "", None])
-def test_NEGATIVE_context_of_anything_else(sym):
-    assert EO.context_of(sym) is None
-
-
-def test_context_of_is_the_four_lists_by_name(monkeypatch):
-    from chart_maps.luk import constants as LC
-    from rotation import tracker as RT
-    from supply_demand import index_zones as IZ
-    from supply_demand import sectors as SEC
-    index = set(IZ.INDEXES) | set(LC.LUK_INDEX_SYMBOLS)
-    sector = set(RT.SECTOR_ETF.values()) | {s["etf"] for s in SEC.SECTORS if s.get("etf")}
-    assert all(EO.context_of(s) == "index" for s in index)
-    assert all(EO.context_of(s) == "sector" for s in sector - index)
-    assert EO._rosters() == (index, sector)
-    for mod, name, value, sym, want in (
-            (IZ, "INDEXES", ("QA1",), "QA1", "index"), (LC, "LUK_INDEX_SYMBOLS", ("QA2",), "QA2", "index"),
-            (RT, "SECTOR_ETF", {"x": "QA3"}, "QA3", "sector"),
-            (SEC, "SECTORS", [{"id": "a", "etf": "QA4"}, {"id": "b", "etf": ""}], "QA4", "sector")):
-        EO._reset_for_tests()
-        assert EO.context_of(sym) is None
-        with monkeypatch.context() as m:
-            m.setattr(mod, name, value)
-            EO._reset_for_tests()
-            assert EO.context_of(sym) == want
+# ── 3. every tile opens the same: no index / sector context any more ─────────────────────────────────────────────
+def test_NEGATIVE_the_context_and_its_rosters_are_gone():
+    src = Path(EO.__file__).read_text()
+    assert not [w for w in ("ema_context", "CONTEXT_KEY", "context_of", "_ROSTERS") if w in src]
+    df = daily(120)
+    for sym in ("SPY", "XLK", "ZZZZ"):
+        tile = {"symbol": sym, "bars": B._frame_to_bars(df)}
+        EO.attach(tile, df)
+        assert set(tile) == {"symbol", "bars", EO.KEY}
 
 
 def test_no_ticker_is_typed_in_the_module():
     import re
-    src = Path(EO.__file__).read_text()
-    index, sector = EO._rosters()
-    typed = set(re.findall(r"""["']([A-Z]{1,5})["']""", src))
-    assert not typed & (index | sector | {"TLT", "UUP", "GLD", "DIA", "AAPL"})
-
-
-def test_NEGATIVE_a_list_that_fails_to_import_is_empty_and_retried(monkeypatch):
-    with monkeypatch.context() as m:
-        m.setitem(sys.modules, "rotation.tracker", None)
-        assert EO.context_of("XLK") is None and EO.context_of("SPY") == "index"
-    assert EO.context_of("XLK") == "sector"
+    from supply_demand import index_zones as IZ
+    typed = set(re.findall(r"""["']([A-Z]{1,5})["']""", Path(EO.__file__).read_text()))
+    assert not typed & (set(IZ.INDEXES) | {"XLK", "SMH", "TLT", "UUP", "GLD", "DIA", "AAPL"})
 
 
 # ── 4. attach_minutes: a stored tile of today's bars ─────────────────────────────────────────────────────────────
@@ -497,10 +465,11 @@ def test_NEGATIVE_minutes_no_reader_while_prior_sessions_are_needed():
     assert EO.attach_minutes([(tile, "5m")], prior_sessions=1, reader=None) == 0 and EO.KEY not in tile
 
 
-def _no(tile, days, prior, *, drop=(), tf="5m"):
+def _no(tile, days, prior, *, drop=(), tf="5m", tried=True):
     before = dumps(tile)
     rd = Reader(days, drop=drop)
     assert EO.attach_minutes([(tile, tf)], prior_sessions=prior, reader=rd) == 0
+    assert tile.pop(EO.KEY, None) == ([] if tried else None)      # [] = tried and not provable; absent = nobody tried
     assert dumps(tile) == before
     return rd
 
@@ -511,7 +480,8 @@ def test_NEGATIVE_integrity_the_newest_or_a_middle_day_missing_draws_nothing(mis
     fr, days = engine(walk_days(6))
     iso = str(history_window(SESSION, 6)[-missing])
     _no(stored(fr), days, 6, drop=(iso,))
-    assert not EO._MEMO                                         # a hole is never remembered
+    assert not EO._MEMO and len(EO._MISSING) == 1               # a hole is remembered as missing, for a short time only
+    EO._reset_for_tests()
     tile = stored(fr)
     assert EO.attach_minutes([(tile, "5m")], prior_sessions=6, reader=Reader(days)) == 1
 
@@ -538,7 +508,7 @@ def test_integrity_the_stored_21_is_the_proof(shift, drawn):
     c = by_tone(tile["curves"])["ema21"]
     c["values"] = [None if v is None else v * (1 + shift / 100) for v in c["values"]]
     EO.attach_minutes([(tile, "5m")], prior_sessions=1, reader=Reader(days))
-    assert (EO.KEY in tile) is drawn
+    assert bool(tile[EO.KEY]) is drawn
 
 
 def test_NEGATIVE_integrity_one_wrong_bar_is_enough():
@@ -552,7 +522,7 @@ def test_NEGATIVE_integrity_no_stored_21():
     fr, days = engine(walk_days(1))
     gone = stored(fr)
     gone["curves"] = [c for c in gone["curves"] if c["tone"] != "ema21"]
-    assert _no(gone, days, 1).calls == []
+    assert _no(gone, days, 1, tried=False).calls == []
     empty = stored(fr)
     by_tone(empty["curves"])["ema21"]["values"] = [None] * len(empty["bars"])
     _no(empty, days, 1)
@@ -566,7 +536,7 @@ def test_NEGATIVE_integrity_a_wrong_prior_session_count_on_a_gapped_series():
     tile = stored(fr)
     before = dumps(tile)
     assert EO.attach_minutes([(tile, "5m")], prior_sessions=0, reader=None) == 0        # built with one, told none
-    assert dumps(tile) == before
+    assert tile.pop(EO.KEY) == [] and dumps(tile) == before
     thin, tdays = engine(walk_days(3, minutes=12))                                      # built with three, told one
     assert len(thin.f5.today) >= 5
     _no(stored(thin), tdays, 1)

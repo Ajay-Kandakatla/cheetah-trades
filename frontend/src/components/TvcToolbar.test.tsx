@@ -107,7 +107,7 @@ describe('TvcToolbar', () => {
   it('[C10] subHidden → a • on the button, the words in its title, and on the RSI / MACD rows only', () => {
     const list: TvcInd[] = [...TVC_IND_START, { id: 'rsi-1', kind: 'rsi', on: true, color: '#ffffff', len: 14 },
       { id: 'macd-1', kind: 'macd', on: true, color: '#ffffff', fast: 12, slow: 26, signal: 9 },
-      { id: 'ema-3', kind: 'ema', on: true, color: '#ffffff', len: 9 }];
+      { id: 'ema-4', kind: 'ema', on: true, color: '#ffffff', len: 9 }];
     expect(new Set(list.map((r) => r.id)).size).toBe(list.length);
     render(<TvcToolbar {...props({ subHidden: true, inds: { list, add: vi.fn(), edit: vi.fn(), remove: vi.fn() } })} />);
     const btn = screen.getByTestId('tvc-ind');
@@ -117,7 +117,7 @@ describe('TvcToolbar', () => {
     expect(screen.getByTestId('tvc-ind-hidden-rsi-1').textContent).toBe(TVC_WORDS.subHidden);
     expect(screen.getByTestId('tvc-ind-hidden-macd-1')).toBeTruthy();
     expect(screen.queryByTestId('tvc-ind-hidden-ema-1')).toBeNull();
-    expect(screen.queryByTestId('tvc-ind-hidden-ema-3')).toBeNull();
+    expect(screen.queryByTestId('tvc-ind-hidden-ema-4')).toBeNull();
     expect(screen.queryByTestId('tvc-ind-hidden-vwap-1')).toBeNull();
   });
 

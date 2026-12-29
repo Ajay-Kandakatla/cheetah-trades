@@ -22094,7 +22094,7 @@ const CONTRACTS = [
       if (/\bTVC_MODE_KEY\b/.test(tsCode(store))) errs.push('tvcStore.ts must not carry TVC_MODE_KEY (the per-symbol mode is gone)');
       // (j) [relayed] the start set through the add menu's own rule
       const inds = tsCode(quiet('src/lib/tvcIndicators.ts'));
-      if (!/export const TVC_IND_START\b[^=]*=\s*\(\['ema', 'ema', 'vwap', 'vol'\] as const\)[\s\S]{0,200}?\btvcNewInd\(/.test(inds)) errs.push("tvcIndicators.ts TVC_IND_START must be built from ['ema', 'ema', 'vwap', 'vol'] through tvcNewInd (9 EMA + 21 EMA + VWAP + volume)");
+      if (!/export const TVC_IND_START\b[^=]*=\s*\(\['ema', 'ema', 'ema', 'vwap', 'vol'\] as const\)[\s\S]{0,200}?\btvcNewInd\(/.test(inds)) errs.push("tvcIndicators.ts TVC_IND_START must be built from ['ema', 'ema', 'ema', 'vwap', 'vol'] through tvcNewInd (9, 21 and 50 EMA + VWAP + volume; the 50 since 2026-12-28)");
       // (k) [relayed] the served lines: src == backend LINE_SRC, lib only, read never computed, C1 / C5 / C2
       const lvRaw = quiet('src/lib/tvcLevels.ts');
       const lv = tsCode(lvRaw);
@@ -24437,7 +24437,7 @@ const CONTRACTS = [
       if (/from '(?!\.\/ema')/.test(src)) errs.push("emaTrio.ts may import only './ema' (chartMaps reads it: anything else is a load cycle)");
       // Exact case and named files: `#facc15` is used elsewhere in the app for other things.
       const CHART_FILES = ['src/lib/chartMaps.ts', 'src/lib/chartOverlays.ts', 'src/lib/tvcIndicators.ts', 'src/lib/emaOverlay.ts', 'src/lib/emaNumbers.ts', 'src/lib/indexEmaRead.ts',
-        ...['PatternChart', 'LiveCandlesChart', 'ZoneChart', 'IndexZones', 'IndexEmaPanel', 'EmaLegend', 'EmaPairLine', 'LukCardChart', 'CommonWatchChart'].map((f) => `${C}${f}.tsx`),
+        ...['PatternChart', 'LiveCandlesChart', 'ZoneChart', 'IndexZones', 'IndexEmaPanel', 'EmaLegend', 'EmaPairLine', 'LukCardChart', 'CommonWatchChart', 'EmaShortNote', 'EmaSwitch', 'SstRuleChart', 'AntonacciCard', 'SepaCardChart', 'GajjalaWatchTile', 'GgwFramesMenu', 'GgRunChart'].map((f) => `${C}${f}.tsx`),
         'src/styles/emaLegend.css', 'src/styles/indexEma.css'];
       for (const f of CHART_FILES) { const x = quiet(f); for (const t of trio) if (x.includes(t.color)) errs.push(`${f} types ${t.color} — the ${t.label} colour comes from lib/emaTrio.ts`); }
       const cm = quiet('src/lib/chartMaps.ts');
@@ -24453,7 +24453,8 @@ const CONTRACTS = [
       if (JSON.stringify(specs) !== JSON.stringify(trio.map((t) => [t.tone, t.curveLabel, t.period]))) errs.push(`ema_overlay.SPECS (${JSON.stringify(specs)}) must equal EMA_TRIO`);
       const ma = /^MA_SPECS[^=]*= \(([\s\S]*?)\n\)/m.exec(quiet(`${BE}chart_maps/board.py`))?.[1] || '';
       if ([...ma.matchAll(/\("(\w+)"/g)].map((m) => m[1]).join() !== 'ema9,sma20,sma200') errs.push('board.MA_SPECS must stay ema9, sma20, sma200 — the 21 and 50 ride `ema_overlay`, never `curves`');
-      for (const w of ['from supply_demand.index_zones import INDEXES', 'from chart_maps.luk.constants import LUK_INDEX_SYMBOLS', 'from rotation.tracker import SECTOR_ETF', 'from supply_demand.sectors import SECTORS']) if (!eoCode.includes(w)) errs.push(`ema_overlay.py must read the index / sector lists by name: ${w}`);
+      if (/ema_context|context_of|_ROSTERS/.test(eoCode)) errs.push('ema_overlay.py: the index / sector context went on 2026-12-28 (every chart opens with all three)');
+      if (!/HIST_TTL_SEC/.test(eoCode)) errs.push('ema_overlay.py must remember a missing prior day for tvc_bars.HIST_TTL_SEC, by name');
       if (/tile\["curves"\]\s*=|tile\["curves"\]\.(?:append|extend)/.test(eoCode)) errs.push('ema_overlay.py must never write tile["curves"]');
       if (!/^SELF_CHECK_TOL_PCT = [\d.]+/m.test(eoCode) || !/if not _proved\(/.test(eoCode)) errs.push('a 50 built from the minute cache must be proved against the stored 21 first (_proved, SELF_CHECK_TOL_PCT)');
       const FETCH = /\b(?:load_prices|load_intraday|fetch_frame|closed_daily_frame|bulk_snapshot|_fetch_\w+|_mongo_put_day|(?:replace|update|insert|delete)_(?:one|many)|bulk_write)\b/;
@@ -24465,19 +24466,24 @@ const CONTRACTS = [
 
       // 3. a surface opts in: the chart itself never reads the key, and the charts that keep their own lines import none of it
       if (/ema_overlay|ema_context/.test(code(quiet(`${C}PatternChart.tsx`)))) errs.push('PatternChart.tsx must not read ema_overlay — a surface opts in through withEmaOverlay');
-      for (const f of ['SstRuleChart', 'AntonacciCard', 'AntonacciTop10', 'AnalystTargetChart']) {
+      // 2026-12-28 21:03 CT: SST and Antonacci draw the three too, UNDER their own lines and unlabelled (underOwnLines).
+      for (const f of ['SstRuleChart', 'AntonacciCard']) if (!/underOwnLines\(/.test(code(quiet(`${C}${f}.tsx`)))) errs.push(`${f}.tsx must pass its tile through underOwnLines: the strategy's own lines stay on top`);
+      if (/VIDEO_LOOK_CURVE_TONES = \['ema9', 'ema21'\]/.test(quiet('src/lib/videoLook.ts'))) errs.push("videoLook.ts must let 'ema50' through (his ALL charts, 2026-12-28)");
+      if (!/export function emaShortNote[\s\S]{0,300}?if \(!Array\.isArray\(tile\.ema_overlay\)\) return null;/.test(code(quiet('src/lib/emaOverlay.ts')))) errs.push('emaShortNote must stay silent when the server did not try (no ema_overlay key)');
+      for (const f of ['AntonacciTop10', 'AnalystTargetChart']) {
         const w = /from '[^']*\/(emaOverlay|EmaLegend|emaNumbers|EmaPairLine|useEmaOverlay)'/.exec(quiet(`${C}${f}.tsx`));
-        if (w) errs.push(`${f}.tsx imports ${w[1]} — it draws its own lines only (Ajay 2026-12-25)`);
+        if (w) errs.push(`${f}.tsx imports ${w[1]} — not one of the charts he named (2026-12-28, HIS CALL 9)`);
       }
-      if (/\bema|\b(?:9|21)\b/i.test(py(pyDef(quiet(`${BE}sepa/short_term/charts.py`), 'lines_for')))) errs.push('short_term/charts.py lines_for must name no EMA, no 9 and no 21 — Minervini gets two numbers, never a line');
-      for (const f of ['gajjala/run.py', 'stockfessor/run.py', 'luk/run.py', 'luk/tab.py', 'luk/short_cards.py']) if (/ema_overlay/.test(py(quiet(`${BE}chart_maps/${f}`)))) errs.push(`chart_maps/${f} names ema_overlay — a pass, a stored doc or a board build must not carry it`);
+      if (/\bema|\b(?:9|21)\b/i.test(py(pyDef(quiet(`${BE}sepa/short_term/charts.py`), 'lines_for')))) errs.push('short_term/charts.py lines_for must name no EMA, no 9 and no 21 — the three EMAs ride ema_overlay, never the lines of the rule');
+      for (const f of ['gajjala/run.py', 'gajjala/tab.py', 'gajjala/card_frames.py', 'gajjala_watch/build.py', 'gajjala_watch/payload.py', 'stockfessor/run.py', 'luk/run.py', 'luk/tab.py', 'luk/short_cards.py']) if (/ema_overlay/.test(py(quiet(`${BE}chart_maps/${f}`)))) errs.push(`chart_maps/${f} names ema_overlay — a pass, a stored doc or a board build must not carry it`);
 
-      // 4. defaults: remembered choices, all three on where he asked, stocks one tick away
+      // 4. defaults: all three on everywhere (2026-12-28 21:03 CT); a remembered choice wins
       const ov = code(quiet('src/lib/emaOverlay.ts'));
-      if (!/index: ALL, luk: ALL, cw: ALL, cw_daily: NONE, sepa: ALL, zone: NONE,/.test(ov)) errs.push('EMA_SCOPE_DEFAULT moved — the defaults are listed in the doc (HIS CALL)');
+      const scopes = /EMA_SCOPE_DEFAULT[^=]*= \{([\s\S]*?)\}/.exec(ov)?.[1] || '';
+      for (const k of ['index', 'luk', 'cw', 'cw_daily', 'sepa', 'zone', 'gg', 'sst', 'ant', 'sepa_card']) if (!new RegExp(`\\b${k}: ALL\\b`).test(scopes)) errs.push(`EMA_SCOPE_DEFAULT.${k} must be ALL (Ajay 2026-12-28 21:03 CT)`);
       const led = code(quiet('src/lib/chartOverlays.ts'));
-      if (!/LATE_FAMILIES: ReadonlyArray<string> = \['ema21', 'ema50'\]/.test(led) || !/LATE_DEFAULT_SHOWN = false;/.test(led)) errs.push('the 21 and 50 EMA boxes start unticked for stocks (LATE_DEFAULT_SHOWN = false, his call 1)');
-      if (!/DEFAULT_ON = \[[^\]]*'ema_index'[^\]]*\]/.test(led)) errs.push("'ema_index' must be in DEFAULT_ON — index and sector ETF charts open with all three");
+      if (!/LATE_FAMILIES: ReadonlyArray<string> = \['ema21', 'ema50'\]/.test(led) || !/LATE_DEFAULT_SHOWN = true;/.test(led)) errs.push('the 21 and 50 EMA boxes start ticked (LATE_DEFAULT_SHOWN = true, Ajay 2026-12-28 21:03 CT)');
+      if (/ema_index|ema_context/.test(led)) errs.push('chartOverlays.ts: the index / sector box is gone; the 21 and 50 boxes rule every tile');
 
       // 5. the words: the index panel states facts, the legends name lines
       const panel = code(quiet(`${C}IndexEmaPanel.tsx`)).replace(/<\/?strong>/g, ' ');

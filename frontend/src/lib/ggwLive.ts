@@ -11,7 +11,7 @@
  * and push stays on the CLOSED stored bars; the next GET wins (a live bucket the server now holds is dropped). Only rows
  * ggwRowLive passes carry live bars: since 2026-11-23 a stale Watch row keeps its live tail; a prior-session row and a
  * card-view stale row carry none. Composes no word, types no threshold. */
-import { EMA_FAST, EMA_SLOW } from './ema';
+import { EMA_BASE, EMA_FAST, EMA_SLOW, emaLastNumber } from './ema';
 import type { CmBar, CmCurve, CmTile } from './chartMaps';
 import type { GgQuotesEvent } from './cardLive';
 import { GGW_TAB, ggwRowLive, type GgwAxis, type GgwFrame, type GgwRow } from './gajjalaWatch';
@@ -148,13 +148,15 @@ export function ggwApplyBatch(prev: GgwLiveMap, evt: GgQuotesEvent, metas: Recor
   return out ?? base;
 }
 
-const TIP_SPAN: Record<string, number> = { ema9: EMA_FAST, ema21: EMA_SLOW };
+const TIP_SPAN: Record<string, number> = { ema9: EMA_FAST, ema21: EMA_SLOW, ema50: EMA_BASE };
 type VolAvg = { values?: unknown } & Record<string, unknown>;
 
 /** The served frame with its live bars spliced AFTER the stored ones: bars + axis.x appended (the candle sits in its
  *  slot), curves and a served `vol_avg` get a tail (null — the lines and the served average end at the last CLOSED bar;
- *  the EMA tip only when `emaTip` is on and the served unrounded tail exists). Every other key is the SAME reference.
- *  The SAME frame when no live bar is past the stored ones. The `now` line is not composed here (boldNowLines adds it
+ *  the EMA tip only when `emaTip` is on and the served unrounded tail exists). The 50 (2026-12-28) is not in that tail:
+ *  its seed is its own number at the last CLOSED bar (lib/ema.emaLastNumber, 6 dp), and only where the frame serves a tail
+ *  at all. A tipped line drops its served `last`, so its label reads the same bar as the others. Every other key is the
+ *  SAME reference. The SAME frame when no live bar is past the stored ones. The `now` line is not composed here (boldNowLines adds it
  *  from the last bar). With NO served `vol_avg`, nothing is added: the pane's own fallback average then includes the
  *  forming bar at its tail (HIS CALL #8). */
 export function ggwLiveFrame(f: GgwFrame, bars: GgwLiveBar[] | undefined, opts?: { emaTip?: boolean }): GgwFrame {
@@ -170,15 +172,21 @@ export function ggwLiveFrame(f: GgwFrame, bars: GgwLiveBar[] | undefined, opts?:
   });
   const nulls = (): null[] => new Array(n).fill(null);
   const closes = keep.map((b) => b.c);
-  const tail = (c: CmCurve): (number | null)[] => {
+  const seedOf = (c: CmCurve): number | null | undefined => {
+    if (!f.ema_tail) return undefined;
+    if (c.tone !== 'ema50') return (f.ema_tail as Record<string, number>)[c.tone];
+    return fin(c.values?.[c.values.length - 1]) ? emaLastNumber(c) : undefined;   // no value at the last closed bar → no seed
+  };
+  const withTail = (c: CmCurve): CmCurve => {
     const span = TIP_SPAN[c.tone];
-    const seed = f.ema_tail ? (f.ema_tail as Record<string, number>)[c.tone] : undefined;
-    if (!opts?.emaTip || !span || !fin(seed)) return nulls();
-    return ggwEmaTips(seed, closes, span);
+    const seed = opts?.emaTip && span ? seedOf(c) : undefined;
+    if (!fin(seed)) return { ...c, values: [...(c.values || []), ...nulls()] };
+    const { last: _closed, ...rest } = c;
+    return { ...rest, values: [...(c.values || []), ...ggwEmaTips(seed, closes, span)] };
   };
   const t0 = f.tile;
   const tile: CmTile & { vol_avg?: unknown } = { ...t0, bars: [...t0.bars, ...added] };
-  if (Array.isArray(t0.curves)) tile.curves = t0.curves.map((c) => ({ ...c, values: [...(c.values || []), ...tail(c)] }));
+  if (Array.isArray(t0.curves)) tile.curves = t0.curves.map(withTail);
   const va = (t0 as CmTile & { vol_avg?: VolAvg | null }).vol_avg;
   if (va && typeof va === 'object' && Array.isArray(va.values)) tile.vol_avg = { ...va, values: [...va.values, ...nulls()] };
   return { ...f, tile, axis: { ...f.axis, x: [...f.axis.x, ...keep.map((b) => b.bucket)] } };

@@ -10,7 +10,6 @@ from datetime import date, datetime, time as dtime, timedelta
 from types import SimpleNamespace
 from typing import Optional
 
-from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import ledger as LG
 from chart_maps.gajjala import store as GS
 from chart_maps.gajjala import tab as GT
@@ -210,7 +209,8 @@ def judge(raw: dict, now) -> dict:
 
 # ── the chart ──────────────────────────────────────────────────────────────────────────────────────────────────────
 def chart(symbol, setup, now, rd=None) -> dict:
-    """Contract 2.3: his own board's tile, plus the 50 EMA of the same bars on `ema_overlay` (2026-12-28, a drawing only)."""
+    """Contract 2.3: his own board's tile, plus the 50 EMA of the same bars as his own tab draws it (`board.with_emas`,
+    2026-12-28, a drawing only, no read)."""
     base = {"state": "error", "source": SOURCE, "symbol": symbol, "setup": setup, "kind": KIND, "frame": SR.SF_FRAME,
             "frame_label": _frame_label(), "as_of": None, "reason": None, "payload": None}
     sym = GS.broker_symbol(symbol)
@@ -226,7 +226,7 @@ def chart(symbol, setup, now, rd=None) -> dict:
         t = SBD.card(doc, v=GV.GG5) if doc is not None else None
         if not t or not t["bars"]:
             return {**base, "state": "empty", "reason": f"nothing stored for {sym} this session"}
-        EO.attach_minutes([(t, SR.SF_FRAME)], prior_sessions=EO.SF_PRIOR_SESSIONS, reader=None)
+        SBD.with_emas([t])
         return {**base, "state": "ok", "as_of": D.iso_et(GT._stamp_utc(doc.get("updated_at"))), "payload": t}
     except Exception as exc:                                        # noqa: BLE001 - words on this card only
         return D.error_chart(base, exc)

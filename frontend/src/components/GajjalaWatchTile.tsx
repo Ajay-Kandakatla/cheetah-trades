@@ -114,7 +114,14 @@
  * `start_epoch` and `frame_min * 60`; a frame lacking either passes nothing) and `book.panel` is the window's LAST child,
  * after the ▶ Rules panel (a tile with no frames hosts it in `ggw-dark ggw-book-host`). On a board tile `book` is ignored.
  * GgwBookSlot is a structural twin of DepthBookSlot: this file imports nothing from the depth files. 🔴 outside
- * Gajjala's playbook; display only, UNMEASURED — no alert, gate, push or sort reads it. */
+ * Gajjala's playbook; display only, UNMEASURED — no alert, gate, push or sort reads it.
+ *
+ * 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4) — Ajay, relayed: "EMA 9, EMA 21 and EMA 50 visible by DEFAULT on
+ * ALL charts in the strategy scans". ONE opt-in prop `ema` on Frame, Tile and GgwStretch (the 🚩 cards, their ⤢ and the
+ * old 👀 board pass it): the frame's tile goes through lib/emaOverlay.withEmaOverlay BEFORE the live fold, a line the
+ * server could not compute is one short note in the caption, and a 50 that starts late is named only in the caption
+ * label's hover title. Luk and the 👀 Watch List hand over tiles that are merged already and never pass it. Absent → the
+ * DOM as before. The 50 is not one of Gajjala's lines: no rule reads it. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -140,6 +147,11 @@ import { EmaBlinkDot } from './EmaBlink';
 import { SymbolLink, SymbolText } from './SymbolLink';   // 2026-12-26 (ticker links): the head's symbol opens SEPA; the chart still does not
 import { emaBlinkLine } from '../lib/emaBlink';
 import { tfBarMin } from '../lib/chartMaps';
+import { emaStates, withEmaOverlay } from '../lib/emaOverlay';   // 〰️ 2026-12-28 (spec_all_charts §3.4)
+import { EMA_BASE } from '../lib/ema';
+import type { EmaPeriod } from '../lib/emaTrio';
+import type { EmaOverlayCtl } from '../hooks/useEmaOverlay';
+import { EmaShortNote } from './EmaShortNote';
 import { useGgwVpOf, useGgwVpTile } from '../hooks/useGgwVProfile';   // 📊 2026-11-29 (spec vprofile): the served profile on the shown tile
 import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): hides the served "pb" lines while unticked
 import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
@@ -195,7 +207,17 @@ function useFitBox(box: RefObject<HTMLDivElement>, fit: boolean): { w: number; h
   return h;
 }
 
-export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
+/** 〰️ '5-min' for a frame token (a served label can carry a whole sentence); an unknown token → its served label. */
+const frameWord = (f: GgwFrame): string => { const m = tfBarMin(f.tf); return m == null ? f.label : `${m}-min`; };
+
+/** 〰️ '5-min EMA 50 starts 11:05' — only while the 50 is on and its first value is not on the chart's first bar; else null.
+ *  Takes the frame BEFORE the merge. */
+export function ggwEma50Start(f: GgwFrame, on: ReadonlySet<EmaPeriod>): string | null {
+  const from = emaStates(f.tile, on).find((s) => s.period === EMA_BASE)?.from;
+  return from ? `${frameWord(f)} EMA ${EMA_BASE} starts ${from}` : null;
+}
+
+export function Frame({ f, phone, fit, style, live, seed, volAvg, heat, ema }: {
   f: GgwFrame; phone: boolean; fit: boolean; style?: CSSProperties;
   /** This frame's forming bars (lib/ggwLive), or undefined → the stored frame exactly as served. */
   live?: GgwLiveBar[];
@@ -207,6 +229,8 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
   /** 📖 2026-11-29 (spec l2book §3.13): the open book's depth columns → PatternChart's `depthHeat` on this frame's OWN served
    *  grid. ABSENT, or an axis without `start_epoch` / `frame_min` → `depthHeat` is not passed at all (today's chart). */
   heat?: GgwBookSlot['heat'];
+  /** 〰️ 2026-12-28: which of EMA 9 / 21 / 50 to draw. ABSENT → the tile exactly as handed over (merged by its caller). */
+  ema?: EmaOverlayCtl;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const fitH = useFitBox(box, fit);
@@ -217,8 +241,15 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
   /* 📈 [O2] OFF (the shipped value) → `live` itself, so the forming candle is main's byte for byte. */
   const bars = useMemo(() => (GGW_SEED_FORMING && hasSeed ? ggwSeedLive(f, live, f1, live1) : live),
     [f, live, f1, live1, hasSeed]);
+  /* 〰️ the merge, once per served frame and choice, BEFORE the live fold (so the 50 gets its live tip like the 9 and 21). */
+  const emaOn = ema?.on;
+  const { drawn, starts } = useMemo(() => {
+    if (!emaOn) return { drawn: f, starts: null };
+    const tile = withEmaOverlay(f.tile, emaOn);
+    return { drawn: tile === f.tile ? f : { ...f, tile }, starts: ggwEma50Start(f, emaOn) };
+  }, [f, emaOn]);
   /* The SAME frame object when nothing is live, so PatternChart's memo skips the redraw. */
-  const shown = useMemo(() => ggwLiveFrame(f, bars, { emaTip: GGW_LIVE_EMA_TIP }), [f, bars]);
+  const shown = useMemo(() => ggwLiveFrame(drawn, bars, { emaTip: GGW_LIVE_EMA_TIP }), [drawn, bars]);
   const vpTile = useGgwVpTile(shown.tile);   /* 📊 2026-11-29 */
   const pbTile = useGgwPbTile(vpTile);   /* 📍 2026-12-02 */
   /* 2026-11-16 (ggcard3): no stored bars and SERVED words → the words in place of an empty chart. */
@@ -249,7 +280,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
         {/* 🔀 the served 9/21 EMA cross blinker of THIS frame — the dot first, then its served sentence as one chip; the
             chart box itself carries no dot (C9: the svg's top-right holds the price axis). */}
         <EmaBlinkDot block={f.ema_blink} testid={`ggw-ema-blink-dot-${f.tile.symbol}-${f.tf}`} />
-        <span className="ggw-cap-label">{f.uptrend ? `${f.label} · ${f.uptrend.short}` : f.label}</span>
+        <span className="ggw-cap-label" title={starts ?? undefined}>{f.uptrend ? `${f.label} · ${f.uptrend.short}` : f.label}</span>
         {f.held ? <span className="ggw-chip ggw-held" data-testid="ggw-held">{f.held.text}</span> : null}
         {/* 📶 the served base-count line of the 5-min frame (the ONE engine's card line), verbatim; hover = served title */}
         {f.run_bases ? (
@@ -270,13 +301,14 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg, heat }: {
             {f.stale ? '⚠️ ' : ''}{f.as_of_et}
           </span>
         ) : null}
+        {emaOn && !empty ? <EmaShortNote tile={f.tile} on={emaOn} frame={frameWord(f)} /> : null}
       </figcaption>
     </figure>
   );
 }
 
 export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, onStretch, onUnstretch, offPage, onPrev, onNext, live, order, siNote,
-  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, foot, book }: {
+  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, foot, book, ema }: {
   row: GgwRow; phone: boolean; fit: boolean; removeLabel: string | null; focused: boolean; busy: boolean;
   /** This row's forming bars per frame — the caller passes them only when the tile is shown and ggwRowLive(row). */
   live?: GgwLiveSym;
@@ -330,6 +362,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   /** 📖 2026-11-29 (spec l2book §3.13): the owner's order-book button + panel + heat — honoured ONLY in the ⤢ view
    *  (`onUnstretch` set); a board tile ignores it entirely. Absent → today's DOM. */
   book?: GgwBookSlot;
+  /** 〰️ 2026-12-28 (spec_all_charts §3.4): forwarded to every Frame — EMA 9 / 21 / 50 from the served `ema_overlay`. A caller
+   *  whose tiles are merged already (Luk, the 👀 Watch List) must NOT pass it. Absent → today's DOM. */
+  ema?: EmaOverlayCtl;
 }) {
   const [open, setOpen] = useState<boolean>(!!drawerOpen);
   /* 👀 2026-11-27: the frames this tile draws; `f1` / `seedOf` keep reading the SERVED row.frames (the 5-min seed is
@@ -495,7 +530,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           {ggwStretchFrames(shownFrames, order).map((f) => (
             <Frame key={f.tf} f={f} phone={phone} fit={fit}
                    style={fit ? { flexGrow: stacked && f.tile.bars.length === 0 && f.empty_text ? 0 : 1 } : undefined}
-                   live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg}
+                   live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} ema={ema}
                    {...(bookOpen && bk!.heat ? { heat: bk!.heat } : {})} />
           ))}
           {runOpen ? run!.panel : null}
@@ -505,14 +540,14 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
         <div className={runOpen ? 'ggw-dark ggw-charts ggw-charts--run' : 'ggw-dark ggw-charts'}>
           {top ? (
             <Frame f={top} phone={phone} fit={fit} style={fit ? { flexGrow: GGW_FIT_GROW.top } : undefined}
-                   live={live?.by[top.tf]} volAvg={volAvg} />
+                   live={live?.by[top.tf]} volAvg={volAvg} ema={ema} />
           ) : null}
           {pair.length ? (
             /* 👀 2026-11-27: with `frames` given, a pair of ONE frame is full width → its share is that frame's own
                GGW_CHART_H height (GGW_FIT_GROW.pair is the half-width pair's). No `frames` → today's share. */
             <div className="ggw-frame-pair"
                  style={fit ? { flexGrow: frames && pair.length === 1 ? ggwChartHeight(pair[0].tf, false) : GGW_FIT_GROW.pair } : undefined}>
-              {pair.map((f) => <Frame key={f.tf} f={f} phone={phone} fit={fit} live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} />)}
+              {pair.map((f) => <Frame key={f.tf} f={f} phone={phone} fit={fit} live={live?.by[f.tf]} seed={seedOf(f)} volAvg={volAvg} ema={ema} />)}
             </div>
           ) : null}
           {runOpen ? run!.panel : null}
@@ -533,7 +568,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
  *  click on the dark margin closes it; the page under it does not scroll while it is open. The tile re-renders from
  *  the board's own rows, so the minute GET keeps moving its bars. */
 export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, order, kind, siNote, tags, compact, run,
-  frames, volAvg, framesMenu, foot, book }: {
+  frames, volAvg, framesMenu, foot, book, ema }: {
   row: GgwRow; phone: boolean; removeLabel: string | null; onClose: () => void; onStep: ((d: -1 | 1) => void) | null;
   live?: GgwLiveSym;
   /** The frame order, top to bottom (absent → GGW_STRETCH_ORDER). */
@@ -559,6 +594,8 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
   /** 📖 2026-11-29 (spec l2book §3.13): forwarded to the Tile (GgCardView / the Watch's ⤢ pass it for the owner). Absent →
    *  today's view exactly. */
   book?: GgwBookSlot;
+  /** 〰️ 2026-12-28: forwarded to the Tile (GgCardView for a 🚩 card, the old 👀 board's ⤢). Absent → today's view exactly. */
+  ema?: EmaOverlayCtl;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -581,7 +618,7 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
       <div className={`ggw-grid ggw-grid--stretch${phone ? '' : ' ggw-grid--fit'}`}>
         <Tile row={row} phone={phone} fit={!phone} removeLabel={removeLabel} focused={false} busy={false}
               onRemove={() => {}} onUnstretch={onClose} live={live} order={order} siNote={siNote} tags={tags} run={run}
-              frames={frames} volAvg={volAvg} framesMenu={framesMenu} foot={foot} book={book}
+              frames={frames} volAvg={volAvg} framesMenu={framesMenu} foot={foot} book={book} ema={ema}
               {...(compact ? { compact: true, drawerOpen: true } : {})}
               onPrev={onStep ? () => onStep(-1) : undefined} onNext={onStep ? () => onStep(1) : undefined} />
       </div>

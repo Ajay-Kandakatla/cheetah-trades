@@ -20,6 +20,7 @@
  * view for # of cards..". GgcAllPick: the 'All' button before the per-screen pick, drawn only when the hook offers it
  * (cw.allOffered) on a desktop. In All: no per-screen pick lit, no pager (a ticker tap would HIDE a card — T5), the grid
  * says data-layout="all". cw without the optional fields → the head, pager and grid exactly as before.
+ * 〰️ 2026-12-28 (ema-overlay spec_all_charts §3.4): GgCardTile `ema` → the Tile's. Absent → the tile as before.
  * DISPLAY ONLY, UNMEASURED — nothing here rings, gates, sizes, orders or trades. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -30,6 +31,7 @@ import { ggHref, type GgTile } from '../lib/gajjala';
 import { SEPA_LINK_LABEL, sepaLinkTestId, sepaLinkTitle } from '../lib/cardLinks';
 import { sanitizeSourceQuery, withSource } from '../lib/navSource';
 import type { GgCardWatch } from '../hooks/useGgCardWatch';
+import type { EmaOverlayCtl } from '../hooks/useEmaOverlay';
 import type { GgwSection } from '../lib/gajjalaWatch';
 import { Tile } from './GajjalaWatchTile';
 import { GgwLayoutPick, GgwPager } from './GajjalaWatchLayout';
@@ -98,12 +100,14 @@ export function GgCardGridFrame({ cw, loading, symbols, children, groups, frames
 }
 
 /** One card's Watch tile: the Watch's own Tile, stacked 15m / 5m / 1m, the card's overlays via rowOf, ⤢ → GgCardView. */
-export function GgCardTile({ card, cw, onStretch, frames, volAvg }: {
+export function GgCardTile({ card, cw, onStretch, frames, volAvg, ema }: {
   card: GgTile; cw: GgCardWatch; onStretch: (sym: string) => void;
   /** 🚩 2026-11-28: the cards' remembered RAW choice; the tile draws ggcFramesFor(…).tfs. Absent → every served frame. */
   frames?: ReadonlyArray<string>;
   /** 🚩 2026-11-28: the average-volume line (the cards' own choice). Absent → PatternChart's default (on). */
   volAvg?: boolean;
+  /** 〰️ 2026-12-28: EMA 9 / 21 / 50 (the board passes it on the 🚩 variant only). Absent → the served curves as they are. */
+  ema?: EmaOverlayCtl;
 }) {
   const row = cw.rowOf(card);
   const draw = frames ? ggcFramesFor(row.frames, frames, ggcOwnTf(card)) : null;
@@ -127,6 +131,6 @@ export function GgCardTile({ card, cw, onStretch, frames, volAvg }: {
   return (
     <Tile row={row} phone={cw.phone} fit={cw.fit} removeLabel={null} focused={false} busy={false} stack
           order={GGC_STRETCH_ORDER} extra={extra} onStretch={onStretch} live={cw.liveOf(card.symbol)}
-          frames={draw ? draw.tfs : undefined} volAvg={volAvg} />
+          frames={draw ? draw.tfs : undefined} volAvg={volAvg} ema={ema} />
   );
 }

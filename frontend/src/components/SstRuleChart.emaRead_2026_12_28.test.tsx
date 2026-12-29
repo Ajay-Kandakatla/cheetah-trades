@@ -1,5 +1,5 @@
 /* Minervini's rule chart and its served `ema_read` (2026-12-28, spec ema-overlay addendum 2 §3.3, §3.5). The chart itself
- * prints nothing new: only a page that passes `above` gets the text. NEGATIVE: no line, tone or legend row is added. */
+ * prints nothing off it alone: the as-of and the counts go with the chips of a served `ema_overlay` (strategyChartEmas test). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -23,9 +23,9 @@ const parsed = (extra?: Record<string, unknown>) => {
 let served: unknown;
 beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => reply(served) }))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const draw = async (c: unknown, above?: Parameters<typeof SstRuleChart>[0]['above']) => {
+const draw = async (c: unknown) => {
   served = c;
-  const r = render(<MemoryRouter><SstRuleChart rule="SST-5W" symbol="CXW" above={above} /></MemoryRouter>);
+  const r = render(<MemoryRouter><SstRuleChart rule="SST-5W" symbol="CXW" /></MemoryRouter>);
   await waitFor(() => screen.getByTestId('sst-rule-chart-svg'));
   const html = r.container.innerHTML;
   return { html, r };
@@ -44,25 +44,12 @@ describe('ema_read', () => {
   });
 });
 
-describe('`above`', () => {
-  it('stands right under the frame line, before the facts, and is given the served chart', async () => {
-    await draw(chart({ ema_read: READ }), (c) => <p data-testid="up">{c.symbol} {c.ema_read?.n}</p>);
-    expect(screen.getByTestId('up').textContent).toBe('CXW 103');
-    expect(screen.getByTestId('up').previousElementSibling).toBe(screen.getByTestId('sst-rule-chart-frame'));
-    expect(screen.getByTestId('up').nextElementSibling).toBe(screen.getByTestId('sst-rule-chart-facts'));
-  });
-  it('NEGATIVE: absent → the same page as a reply without ema_read, and no EMA word', async () => {
+describe('NEGATIVE: no `ema_overlay` in the reply', () => {
+  it('no EMA line, chip or word, whatever `ema_read` says: the page of an older server', async () => {
     const a = await draw(chart());
     a.r.unmount();
     const b = await draw(chart({ ema_read: READ }));
     expect(b.html).toBe(a.html);
     expect(b.html).not.toMatch(/EMA|66\.96/);
-  });
-  it('taking the text out leaves the chart as it is without it', async () => {
-    const a = await draw(chart());
-    a.r.unmount();
-    const b = await draw(chart({ ema_read: READ }), () => <p data-testid="up">x</p>);
-    screen.getByTestId('up').remove();
-    expect(b.r.container.innerHTML).toBe(a.html);
   });
 });

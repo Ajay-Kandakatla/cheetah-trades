@@ -76,6 +76,8 @@ import {
   SEPA_CARD_CHARTS_FEATURE_ID,
   CHARTS_PAST_SCAN_TITLE,
 } from '../lib/sepaCardChart';
+import { EmaSwitch } from '../components/EmaSwitch';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
 
 const PageInfo = (
   <>
@@ -416,6 +418,7 @@ function SepaStrictPage() {
   // localStorage; a past-date scan never draws one (today's candles under
   // that day's pivot / stop would mislead).
   const [chartsOn, setChartsOn] = useState(loadChartsOn);
+  const cardEma = useEmaOverlay('sepa_card');
 
   // Onboarding tour — auto-start for first-time visitors (no done-flag), and
   // replayable via the 🎓 Tour button. Delay so the page has rendered the
@@ -1273,6 +1276,12 @@ function SepaStrictPage() {
             📈 Charts
           </button>
           <NewBadge id={SEPA_CARD_CHARTS_FEATURE_ID} label="1-year charts on the SEPA cards" />
+          {/* 〰️ EMA 9 / 21 / 50 on every card chart, one switch for the page (2026-12-28). */}
+          {chartsOn && !historicalDate ? (
+            <div style={{ display: 'inline-block', verticalAlign: 'middle', maxWidth: '100%', margin: '0.1rem 0 0 0.4rem' }}>
+              <EmaSwitch ctl={cardEma} label="EMA lines on the card charts" />
+            </div>
+          ) : null}
           {/* 🏆 Big winners (2026-12-18, spec big winners §3.9). */}
           <Link to={BW_ROUTE} data-testid="sepa-big-winners-link" style={{ marginLeft: '0.6rem', fontSize: '0.78rem' }}>{BW_LINK_LABEL}</Link>
         </div>

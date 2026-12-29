@@ -1322,11 +1322,10 @@ def test_the_psg_view_is_byte_identical_to_the_pre_toggle_board(
         for t in view.get("tiles") or []:
             t.pop("vol_avg", None)
             # 2026-12-28: the display-only EMA 9/21/50 overlay rides the same MA
-            # call sites (chart_maps/ema_overlay.py) as two NEW keys beside
-            # `curves`; the golden predates them. Only these keys are excluded
+            # call sites (chart_maps/ema_overlay.py) as one NEW key beside
+            # `curves`; the golden predates it. Only this key is excluded
             # too; `curves` and every other 💎 field stay pinned byte for byte.
             t.pop("ema_overlay", None)
-            t.pop("ema_context", None)
     # 2026-11-12 (JOBY tiny base): the INTENDED new fields are stripped, and
     # only after asserting their values on this universe — every fixture row
     # is comparable (no exclusions) and carries no periods (quarter not on

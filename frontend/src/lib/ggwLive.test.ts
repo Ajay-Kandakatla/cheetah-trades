@@ -328,6 +328,44 @@ describe('👀 ggwLiveFrame — the splice (spec §3.4)', () => {
     for (const c of noTail.tile.curves || []) expect(c.values.slice(-2)).toEqual([null, null]);
   });
 
+  describe('the 50 EMA on the forming bar (2026-12-28)', () => {
+    const TAIL = { ema9: 4.0012345678, ema21: 3.99876543 };
+    const LAST = 4.012345;                                 // the served number; the drawn values are rounded shorter
+    const with50 = (o: { tail?: typeof TAIL | null; end?: number | null } = {}) => {
+      const f = frameOf(board((r) => { r.rows[0].frames[0].ema_tail = o.tail === undefined ? TAIL : o.tail; }), '1m');
+      const values = f.tile.bars.map((): number | null => 4.0123);
+      if (o.end !== undefined) values[values.length - 1] = o.end;
+      const c50 = { tone: 'ema50' as const, label: '50 EMA', values, last: LAST, fit: 'last' as const };
+      return { ...f, tile: { ...f.tile, curves: [...(f.tile.curves || []), c50] } };
+    };
+    const at = (price: number): GgwLiveBar[] => [{ ...live1m()[0], c: price }];
+    const c50of = (f: GgwFrame) => f.tile.curves!.find((c) => c.tone === 'ema50')!;
+
+    it('one step from the closed number, off the same anchor on every print: two prints never compound', () => {
+      const f0 = with50();
+      const a = ggwLiveFrame(f0, at(4.5), { emaTip: true });
+      const b = ggwLiveFrame(f0, at(4.2), { emaTip: true });
+      const twice = ggwLiveFrame(f0, at(4.2), { emaTip: true });
+      expect(c50of(a).values.at(-1)).toBeCloseTo(LAST + (2 / 51) * (4.5 - LAST), 6);
+      expect(c50of(b).values.at(-1)).toBeCloseTo(LAST + (2 / 51) * (4.2 - LAST), 6);
+      expect(c50of(twice).values).toEqual(c50of(b).values);
+      expect(c50of(b).values).toHaveLength(b.tile.bars.length);
+      expect(c50of(f0).last).toBe(LAST);                   // the stored frame is not touched
+    });
+    it('a tipped line drops its served `last`, so the label reads the forming bar; everything else on it stays', () => {
+      const c = c50of(ggwLiveFrame(with50(), at(5), { emaTip: true }));
+      expect(c).not.toHaveProperty('last');
+      expect(c.fit).toBe('last');
+      expect(curveLabels([c])[0].label).toBe(`50 EMA ${(c.values.at(-1) as number).toFixed(2)}`);
+      expect(curveLabels([c])[0].label).not.toBe('50 EMA 4.01');
+    });
+    it('NEGATIVE: no served tail, the tip off, or no value at the last closed bar → the line ends there and keeps its number', () => {
+      const [c1, c2, c3] = [ggwLiveFrame(with50({ tail: null }), at(5), { emaTip: true }), ggwLiveFrame(with50(), at(5)),
+        ggwLiveFrame(with50({ end: null }), at(5), { emaTip: true })].map(c50of);
+      for (const c of [c1, c2, c3]) { expect(c.values.at(-1)).toBeNull(); expect(c.last).toBe(LAST); }
+    });
+  });
+
   it('a served vol_avg gets a null tail: the pane still uses the SERVED average, the forming bar is never in it', () => {
     const f0 = frameOf(board((r) => {
       const t = r.rows[0].frames[0].tile;

@@ -212,9 +212,12 @@ import { PatternChart } from './PatternChart';
 import { GgCardView } from './GgCardView';
 import { GgCardGridFrame, GgCardTile, GgCardWatchToggle } from './GgCardGrid';
 import { useGgCardWatch } from '../hooks/useGgCardWatch';
-import { TvcTopSwitch } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
+import { TvcTopSwitch, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
 import { useGgcFrames, useGgcHeldOptions } from '../hooks/useGgwFrames';   // 🚩 2026-11-28 (spec gg5m §3.6)
 import { GgwFramesMenu } from './GgwFramesMenu';
+import { EmaShortNote } from './EmaShortNote';   // 〰️ 2026-12-28 (ema-overlay spec_all_charts §3.4)
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { withEmaOverlay } from '../lib/emaOverlay';
 import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
 import { ggwPbShown, parseGgwPbToggle } from '../lib/ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
@@ -741,6 +744,21 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
   const vpPage = activeSub === GG_PAST_APLUS_SUB;
   const vpBy = cw.vpBy ?? GGC_VP_NONE;
   const vpCtx = useMemo<GgwVpCtxValue | null>(() => (vpPage ? { on: vp.on, by: vpBy } : null), [vpPage, vp.on, vpBy]);
+  /* 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4) — Ajay, relayed: "EMA 9, EMA 21 and EMA 50 visible by DEFAULT on ALL
+   * charts in the strategy scans". One remembered choice for every Gajjala chart (scope `gg`), on the 🚩 variant only (🚩,
+   * 🅰️, 🎓): the retired 1-min and hidden 🧪 pages serve no overlay. The switches sit in the ▾ menus, never on a card. The 50 is
+   * not one of Gajjala's lines and no rule, sort or push reads any of this. The cache keeps one merged tile per served tile,
+   * so PatternChart's memo holds; a changed choice starts a new one. */
+  const emaCtl = useEmaOverlay('gg');
+  const ema = vkey === 'gajjala' ? emaCtl : undefined;
+  const emaTiles = useMemo(() => new WeakMap<GgTile, GgTile>(), [emaCtl.on]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const emaTile = (t: GgTile): GgTile => {
+    if (!ema) return t;
+    let out = emaTiles.get(t);
+    if (!out) { out = withEmaOverlay(t, ema.on); emaTiles.set(t, out); }
+    return out;
+  };
+  const tvBoard = useTvcShown('');   // the board's own pick; one card's House fall-back has its switches in its ⤢
   const fcOn = cw.allowed;
   const cardOpts = useGgcHeldOptions(cw.active
     ? ggcFrameOptions(liveTiles.filter((t) => t.bars?.length && cw.shown(t.symbol)).map((t) => cw.rowOf(t))) : []);
@@ -748,6 +766,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
   const cardMenu = fcOn && cw.active && cardOpts.length ? (
     <GgwFramesMenu options={cardOpts} on={fc.board} onToggle={(tf) => fc.toggleBoard(cardServed, tf)}
                    volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle}
+                   emas={ema && !tvBoard ? { ctl: ema } : undefined}
                    pbLines={pbToggle ? { on: pb.on, onToggle: pb.toggle, ...pbToggle } : undefined}
                    vprofile={vpPage ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined} />
   ) : null;
@@ -1266,13 +1285,13 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                     ) : null}
                     <GgNewMark mark={t.new_mark} sym={t.symbol} />
                   </div>
-                  {t.bars?.length ? (cw.active ? <GgCardTile card={t} cw={cw} onStretch={openView} frames={fcOn ? fc.board : undefined} volAvg={fcOn ? fc.volAvg : undefined} /> : (
+                  {t.bars?.length ? (cw.active ? <GgCardTile card={t} cw={cw} onStretch={openView} frames={fcOn ? fc.board : undefined} volAvg={fcOn ? fc.volAvg : undefined} ema={ema} /> : (
                     /* 📺 his call #2: the served clock axis on every card, 📺 on or off; the 🎾 card (the 🎾 sub and a 🧠 card
                        of a 🎾 read, both .gg-wide) keeps the 190 default height under 📺. */
                     /* 📍 2026-12-02 (spec pblines rev 5 §3.4, C4): this small-card layout NEVER draws a 📍 line — it has no
                        UNMEASURED word and no checkbox (his call §7 #7). ggwPbShown returns the SAME tile when there is
                        nothing to hide and one cached copy otherwise, so PatternChart's memo holds. */
-                    <PatternChart tile={ggwPbShown(t, false)} onOpenView={openView} axis={t.axis ?? null}
+                    <><PatternChart tile={emaTile(ggwPbShown(t, false))} onOpenView={openView} axis={t.axis ?? null}
                                   barMin={tfBarMin(t.tf) ?? undefined}
                                   look={lookOn ? 'video' : undefined}
                                   height={lookOn && t.gajjala?.setup !== 'reversal_squeeze' ? VIDEO_LOOK_H : undefined}
@@ -1282,7 +1301,8 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                                     outerStudy: room.payload?.explosive_study,
                                     tileStudy: null,
                                   })} />
-                  )) : (
+                    {ema ? <EmaShortNote tile={t} on={ema.on} frame={tfWords(t.tf ?? servedTf)} /> : null}
+                  </>)) : (
                     <div className="gg-row-head">
                       {ggHref(t.href) ? (
                         <Link to={withSource(ggHref(t.href)!, 'chart-maps', location.search)}
@@ -1317,7 +1337,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
             <GgCardView card={viewTile} at={cardView} variant={vkey} boardSeq={boardSeq} look={lookOn ? 'video' : undefined} onClose={closeView}
                         onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined}
                         book={user?.is_primary_admin === true}
-                        vp={vpPage ? { on: vp.on, toggle: vp.toggle } : undefined} />
+                        vp={vpPage ? { on: vp.on, toggle: vp.toggle } : undefined} ema={ema} />
           ) : null}
           </GgwVpCtx.Provider>
           {/* (6a) 🧠 2026-11-24 (potall §3.3 a, C6): every Gajjala sub's forming names the 🧠 cards do not show + ✅ broke

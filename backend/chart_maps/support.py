@@ -644,6 +644,7 @@ def overlay_for_symbol(sym: str, base: dict) -> dict:
         "theme": board_mod._theme(sym),
         "badges": [],
     }
+    EO.attach(tile, df)             # EMA 9 / 21 / 50 (2026-12-28), a drawing on its own key
 
     return {
         **base,
@@ -1062,7 +1063,54 @@ def _last_sessions(df, n: int):
     return (out if len(out) else df), len(keep)
 
 
-def _attach_ma(tile: dict, frame, *, intraday: bool) -> None:
+def _ema_minutes(sym: str, tf_key: str, live_raw):
+    """The minutes of an intraday frame, loaded ONCE and kept for the EMAs'
+    warm-up (2026-12-28): the extended frames' own `live_raw`, else the one load
+    `frame_for` would have made. None becomes an EMPTY frame: `frame_for` gives
+    the same reason and does not load a second time."""
+    import pandas as pd
+    raw = (live_raw if tf_mod.tf_spec(tf_key).get("ext_hours")
+           else tf_mod.intraday_raw(sym, tf_key))
+    return pd.DataFrame() if raw is None else raw
+
+
+def _warm_frame(ema_raw, tf_key: str, bars: list):
+    """The WHOLE resample of the minutes an intraday frame loaded, for the three
+    EMAs only (2026-12-28): `frame_for` cuts it to the drawn bars and the
+    earlier ones are thrown away. None, so the EMAs use the drawn frame, unless
+    it closes exactly where every drawn bar does. No load of its own.
+    """
+    try:
+        # `frame_for`'s own rule; a wrong one fails the check below
+        rule = tf_mod.tf_spec(tf_key).get("rule") or ("60min" if tf_key == tf_mod.H1 else "15min")
+        res = tf_mod.resample_ohlcv(ema_raw, rule)
+        if res is None or not len(res) or not bars:
+            return None
+        want = {b["t"]: b["c"] for b in bars}
+        mask = [_intraday_stamp(ts) in want for ts in res.index]
+        got = {b["t"]: b["c"] for b in _frame_bars(res[mask])}
+        return res if got == want else None
+    except Exception as exc:                                    # noqa: BLE001
+        log.debug("support: warm frame unavailable: %s", exc)
+        return None
+
+
+def _warm_nine(tile: dict, warm) -> None:
+    """The drawn 9 EMA's values off the warm frame, in place: the same engine,
+    more history. No warm frame, or a tile with no 9: nothing changes."""
+    if warm is None:
+        return
+    for curve in tile.get("curves") or []:
+        if curve.get("tone") != "ema9":
+            continue
+        spec = tuple(s for s in board_mod.MA_SPECS if s[0] == "ema9")
+        scratch: dict = {"curves": []}
+        board_mod._ma_join(scratch, tile["bars"],
+                           board_mod._ma_series(warm, stamp=_intraday_stamp, specs=spec), spec)
+        curve["values"] = scratch["curves"][0]["values"]
+
+
+def _attach_ma(tile: dict, frame, *, intraday: bool, ema_frame=None) -> None:
     """〰️ The three moving averages on a Support tile, in place.
 
     Ajay 2026-09-24, on a screenshot of this tab's LEDGER row: *"I would need
@@ -1084,6 +1132,11 @@ def _attach_ma(tile: dict, frame, *, intraday: bool) -> None:
     and nothing raises — the join simply matches nothing, every curve is
     dropped as all-warm-up, and the lines silently never appear.
 
+    `ema_frame` (2026-12-28) = `_warm_frame`'s answer: the same bars plus the
+    earlier ones already loaded. The 9, 21 and 50 EMA then ALL start there, or
+    all from `frame`: one warmed beside one cold invents an early cross. The
+    SMAs and the volume average always read `frame`.
+
     Soft-fails to no curves. A drawing must never be able to empty a tile.
     """
     if frame is None:
@@ -1093,10 +1146,16 @@ def _attach_ma(tile: dict, frame, *, intraday: bool) -> None:
                              stamp=_intraday_stamp if intraday else None)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("support: moving averages failed: %s", exc)
+    try:
+        _warm_nine(tile, ema_frame)
+    except Exception as exc:                                    # noqa: BLE001
+        log.debug("support: warm 9 EMA failed: %s", exc)
+        ema_frame = None                # all three from the drawn frame, then
     # EMA 9 / 21 / 50 (2026-12-28): the ones `curves` lacks, on the tile's own
     # `ema_overlay` key — same frame, same stamp, its own guard.
     try:
-        EO.attach(tile, frame, stamp=_intraday_stamp if intraday else None)
+        EO.attach(tile, frame if ema_frame is None else ema_frame,
+                  stamp=_intraday_stamp if intraday else None)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("support: ema overlay failed: %s", exc)
 
@@ -1453,6 +1512,7 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
     # once it has seen the bars (the `24h` one-session case, 2026-09-23).
     tf_meta: dict = {}
     live_raw = None
+    ema_raw = None
     # `closed` = the frame WITHOUT today's live bar / the in-progress bucket
     # (integrator 2026-09-05). Structure (swings, gaps, ATR) reads it; the
     # live print still prices the levels — price_zones.for_symbol's rule.
@@ -1476,8 +1536,9 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
             # `board` block stays daily.
             live_raw = (tf_mod.intraday_raw(sym, tf_key)
                         if tf_mod.tf_spec(tf_key).get("ext_hours") else None)
+            ema_raw = _ema_minutes(sym, tf_key, live_raw)
             df, tf_meta = tf_mod.frame_for(sym, tf_key, allow_ext=True,
-                                           raw=live_raw)
+                                           raw=ema_raw)
             as_of = tf_meta.get("as_of")
             base = {**base, "timeframe_meta": tf_meta}
             if df is None:
@@ -1920,7 +1981,9 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
     _attach_ma(tile,
                (chart_df if (intraday or weekly) else
                 (_ma_frame[0] if _ma_frame else None)),
-               intraday=intraday)
+               intraday=intraday,
+               ema_frame=(_warm_frame(ema_raw, tf_key, tile["bars"])
+                          if intraday else None))
     trend = trend_read(df.tail(read_budget), mood_read)
     # On an intraday timeframe the Zoom dropdown's DAILY bar-counts do not
     # apply, and leaving "1 month" sitting over a 15-minute chart is what

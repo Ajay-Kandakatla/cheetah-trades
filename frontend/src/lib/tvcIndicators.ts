@@ -90,9 +90,10 @@ export function tvcNewInd(kind: TvcIndKind, have: ReadonlyArray<TvcInd>): TvcInd
   return { id: freshId(kind, have), kind, on: true, ...defaultsOf(kind, n) };
 }
 
-/** 2026-12-07 [relayed]: 9 EMA + 21 EMA + VWAP + volume — only for a browser with no saved list (was HIS CALL #6, volume
- *  only, 2026-12-06). A saved list, even an empty one, is kept by tvcCleanInds. */
-export const TVC_IND_START: ReadonlyArray<TvcInd> = (['ema', 'ema', 'vwap', 'vol'] as const)
+/** 9 EMA + 21 EMA + 50 EMA + VWAP + volume — only for a browser with no saved list. The 50 since 2026-12-28 (Ajay, relayed:
+ *  "visible by DEFAULT on ALL charts"); 2026-12-07 [relayed] the rest (was HIS CALL #6, volume only, 2026-12-06). A saved
+ *  list, even an empty one, is kept by tvcCleanInds; tvcSeedEma50 is the one exception. */
+export const TVC_IND_START: ReadonlyArray<TvcInd> = (['ema', 'ema', 'ema', 'vwap', 'vol'] as const)
   .reduce<TvcInd[]>((have, k) => { const i = tvcNewInd(k, have); return i ? have.concat([i]) : have; }, []);
 
 const wholeLen = (x: unknown): number | null =>
@@ -150,6 +151,19 @@ export function tvcCleanInds(raw: unknown): TvcInd[] {
     out.push(ind);
   }
   return out;
+}
+
+/** The 50 EMA added ONCE to a list he already saved (2026-12-28, HIS CALL 2 of the all-charts spec), right after his last
+ *  EMA. `marked` = the store has already done it, or he has edited since. Only when at least one of his EMAs is switched
+ *  ON: his history page is loaded then anyway, so the line costs no request. A list with no EMA, with its EMAs all off,
+ *  with a 50 already (on or off) or full comes back as the same object. */
+export function tvcSeedEma50(list: TvcInd[], marked: boolean): TvcInd[] {
+  const emas = list.filter((i) => i.kind === 'ema');
+  if (marked || !emas.some((i) => i.on) || emas.some((i) => i.len === EMA_BASE)) return list;
+  const made = tvcNewInd('ema', list);
+  if (!made) return list;
+  const at = list.lastIndexOf(emas[emas.length - 1]) + 1;
+  return [...list.slice(0, at), { ...made, len: EMA_BASE, color: EMA_BOLD.ema50.color }, ...list.slice(at)];
 }
 
 /** The menu / readout name. VWAP says where it is from: these bars, not the house 1-minute line [C14]. */

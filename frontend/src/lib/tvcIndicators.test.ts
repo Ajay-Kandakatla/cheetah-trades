@@ -6,14 +6,14 @@
  * the gajjals audited tab.. Not using it". The start set becomes 9 EMA + 21 EMA + VWAP + volume, built by tvcNewInd;
  * NEGATIVES: a stored [] / volume-only list is kept, no second VWAP / volume on top of it, copies never alias it. */
 import { describe, expect, it } from 'vitest';
-import { EMA_FAST, EMA_SLOW, emaSeries } from './ema';
+import { EMA_BASE, EMA_FAST, EMA_SLOW, emaSeries } from './ema';
 import { EMA_BOLD } from './chartMaps';
 import { VOL_PANE_FRAC, VOL_UP } from './volumePane';
 import { GGRC_VWAP_COLOR } from './ggRunChart';
 import type { TvcBar } from './tvcBars';
 import {
   TVC_IND_KINDS, TVC_IND_MAX, TVC_IND_START, TVC_LEN_MAX, TVC_LEN_MIN, TVC_SUB2_FRAC, TVC_SUB_FRAC, TVC_SUB_MIN_BOX_PX,
-  tvcBb, tvcCleanInds, tvcEditInd, tvcEma, tvcIndLabel, tvcLinePoints, tvcMacd, tvcNewInd, tvcPaneLayout, tvcRsi, tvcSma,
+  tvcBb, tvcCleanInds, tvcEditInd, tvcEma, tvcIndLabel, tvcLinePoints, tvcMacd, tvcNewInd, tvcSeedEma50, tvcPaneLayout, tvcRsi, tvcSma,
   tvcVwap, type TvcInd,
 } from './tvcIndicators';
 
@@ -162,21 +162,22 @@ describe('the indicator list', () => {
   it('kinds: many = ema, sma, bb; one each of vwap, rsi, macd, vol', () => {
     expect(TVC_IND_KINDS.filter((k) => k.many).map((k) => k.kind)).toEqual(['ema', 'sma', 'bb']);
   });
-  it('[relayed] TVC_IND_START = what tvcNewInd builds for ema, ema, vwap, vol — 9 / 21 EMA, VWAP, volume, all on', () => {
+  it('[relayed] TVC_IND_START = what tvcNewInd builds for ema, ema, ema, vwap, vol — 9 / 21 / 50 EMA, VWAP, volume, all on', () => {
     let have: TvcInd[] = [];
-    for (const k of ['ema', 'ema', 'vwap', 'vol'] as const) have = [...have, tvcNewInd(k, have)!];
+    for (const k of ['ema', 'ema', 'ema', 'vwap', 'vol'] as const) have = [...have, tvcNewInd(k, have)!];
     expect(TVC_IND_START).toEqual(have);
     expect(TVC_IND_START).toEqual([
       { id: 'ema-1', kind: 'ema', on: true, color: EMA_BOLD.ema9.color, len: EMA_FAST },
       { id: 'ema-2', kind: 'ema', on: true, color: EMA_BOLD.ema21.color, len: EMA_SLOW },
+      { id: 'ema-3', kind: 'ema', on: true, color: EMA_BOLD.ema50.color, len: EMA_BASE },
       { id: 'vwap-1', kind: 'vwap', on: true, color: GGRC_VWAP_COLOR },
       { id: 'vol-1', kind: 'vol', on: true, color: VOL_UP },
     ]);
   });
-  it('NEGATIVE [relayed]: no second VWAP / volume on the start set; a third EMA is ema-3 on the ladder', () => {
+  it('NEGATIVE [relayed]: no second VWAP / volume on the start set; a fourth EMA is ema-4 on the ladder', () => {
     expect(tvcNewInd('vwap', TVC_IND_START)).toBeNull();
     expect(tvcNewInd('vol', TVC_IND_START)).toBeNull();
-    expect(tvcNewInd('ema', TVC_IND_START)).toMatchObject({ id: 'ema-3', len: 50, color: EMA_BOLD.ema50.color });
+    expect(tvcNewInd('ema', TVC_IND_START)).toMatchObject({ id: 'ema-4', len: 200 });
   });
   it('NEGATIVE [relayed]: a stored [] stays []; a stored volume-only list is kept as is; junk → copies that never alias the start set', () => {
     expect(tvcCleanInds([])).toEqual([]);
@@ -187,7 +188,7 @@ describe('the indicator list', () => {
     got[0].len = 3;
     got.push({ id: 'x', kind: 'sma', on: true, color: VOL_UP });
     expect(TVC_IND_START[0].len).toBe(EMA_FAST);
-    expect(TVC_IND_START).toHaveLength(4);
+    expect(TVC_IND_START).toHaveLength(5);
     expect(TVC_SUB_MIN_BOX_PX).toBe(140);   // 2026-12-15: his "all of them in a small view"
   });
   it('1st EMA 9 yellow, 2nd 21 purple (read from EMA_BOLD), then 50, then 200; SMA 20; BB 20/2; RSI 14; MACD 12/26/9', () => {
@@ -250,6 +251,33 @@ describe('the indicator list', () => {
     expect(junk[0]).toMatchObject({ len: TVC_LEN_MAX, on: true });
     expect(junk[1]).toMatchObject({ fast: 12, slow: 26 });
     expect(tvcCleanInds([])).toEqual([]);
+  });
+});
+
+describe('tvcSeedEma50: one 50 EMA for a list he already saved (2026-12-28)', () => {
+  const ema = (len: number, over: Partial<TvcInd> = {}): TvcInd => ({ id: `e${len}`, kind: 'ema', on: true, color: '#123456', len, ...over });
+  const vwap = tvcNewInd('vwap', [])!, vol = tvcNewInd('vol', [])!;
+  it('goes right after his last EMA, in the trio\'s orange; his own items are the same objects', () => {
+    const list = [vwap, ema(9), ema(21), vol];
+    const got = tvcSeedEma50(list, false);
+    expect(got.map((i) => `${i.kind}${i.len ?? ''}`)).toEqual(['vwap', 'ema9', 'ema21', 'ema50', 'vol']);
+    expect(got[3]).toMatchObject({ on: true, color: EMA_BOLD.ema50.color });
+    for (const i of list) expect(got).toContain(i);
+    expect(new Set(got.map((i) => i.id)).size).toBe(5);
+    expect(list).toHaveLength(4);
+  });
+  it('one EMA on is enough, and the new one is a 50 whatever its place on the ladder', () => {
+    expect(tvcSeedEma50([ema(9, { on: false }), ema(21)], false).map((i) => i.len)).toEqual([9, 21, 50]);
+    expect(tvcSeedEma50([ema(13)], false)[1]).toMatchObject({ len: EMA_BASE, color: EMA_BOLD.ema50.color });
+    expect(tvcSeedEma50([ema(9), ema(21), ema(34), ema(100)], false)[4]).toMatchObject({ len: EMA_BASE, color: EMA_BOLD.ema50.color });
+  });
+  it('NEGATIVE: marked, empty, no EMA, every EMA off, a 50 already (off too) or a full list → the same object', () => {
+    const full = Array.from({ length: TVC_IND_MAX }, (_, i) => ema(60 + i));
+    for (const l of [[], [vwap, vol], [ema(9, { on: false }), ema(21, { on: false }), vwap, vol], [ema(9), ema(50)], [ema(9), ema(50, { on: false })], full]) {
+      expect(tvcSeedEma50(l, false)).toBe(l);
+    }
+    const plain = [ema(9)];
+    expect(tvcSeedEma50(plain, true)).toBe(plain);
   });
 });
 

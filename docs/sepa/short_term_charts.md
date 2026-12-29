@@ -32,6 +32,8 @@ display choices, and a daily chart reaches back to the oldest dated anchor of th
 No 9, 10 or 21 EMA, and no other average, is drawn on any of these charts. The 20 is the only length without a
 `rules.py` constant: it is `charts.WARN_MA_SESSIONS`, cited in `WARN_MA_SOURCE` and used for display only.
 
+2026-12-28: EMA 9 / 21 / 50 of the chart's own candles are drawn under these lines, on by default, on their own key (`ema_overlay`). The picks above are unchanged. Monthly charts have no 50 (23 months on file).
+
 **Drawn from the row.** The pivot and stop are drawn from their window start. They are the list row's exact numbers,
 pinned by a test. Pools draw neither and say so. Also drawn: the cheat base box (base high → today, base low to base
 high) with the pause window, and the PP run and flag. 5W draws the window plus each week's range, and MO each month's

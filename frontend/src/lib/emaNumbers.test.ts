@@ -1,11 +1,11 @@
-/* The last EMA 9 / 21 as numbers (2026-12-28, spec ema-overlay addendum 2 §3.1). Closes 1…n: the average of a straight line
+/* The last EMA 9 / 21 / 50 as numbers, and a served list on the drawn bars (2026-12-28, spec ema-overlay addendum 2 §3.1). Closes 1…n: the average of a straight line
  * trails it by (period − 1) / 2, so the browser's EMA 9 of 1…120 is 116 and its EMA 21 is 110. NEGATIVES: a broken close,
  * too few bars and junk from the server give no number and a reason; a date is never read in the browser's zone. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  emaAsOf, emaAsOfTail, emaAsOfText, emaMissingNotes, emaPairFromBars, emaPairFromCurves, emaPairFromServed, emaPairMissing, emaStatesWithNumbers,
+  alignEmaOverlay, emaAsOf, emaAsOfTail, emaAsOfText, emaChips, emaMissingNotes, emaPairFromCurves, emaStatesWithNumbers,
 } from './emaNumbers';
-import { emaCurvesFromBars, emaStates } from './emaOverlay';
+import { emaCurvesFromBars, emaNote, emaStates } from './emaOverlay';
 import type { EmaPeriod } from './emaTrio';
 import type { CmCurve, CmTile } from './chartMaps';
 
@@ -19,27 +19,6 @@ const near = (v: number) => expect.closeTo(v, 8);
 const on = (...p: EmaPeriod[]) => new Set<EmaPeriod>(p);
 const curve = (tone: string, values: Array<number | null>) => ({ tone, label: tone, values }) as CmCurve;
 afterEach(() => vi.restoreAllMocks());
-
-describe('from the chart\'s own closes', () => {
-  it('1…120: 116 and 110, as of the last bar', () => {
-    const p = emaPairFromBars('Daily', bars(120));
-    expect([p.ema9!.toFixed(8), p.ema21!.toFixed(8)]).toEqual(['116.00000000', '110.00000000']);
-    expect([p.frame, p.asOf, p.why]).toEqual(['Daily', 'through the 04-30 close', null]);
-  });
-  it('exactly 21 closes give a number, 20 do not: the 9 still shows', () => {
-    expect(emaPairFromBars('Daily', bars(21))).toMatchObject({ ema9: near(17), ema21: near(11), why: null });
-    expect(emaPairFromBars('Daily', bars(20))).toMatchObject({ ema9: near(16), ema21: null, why: 'needs 21 bars, this chart has 20' });
-  });
-  it('NEGATIVE: under 9 bars, no bars, or one broken close: no number, no as-of, a reason, no throw', () => {
-    expect(emaPairFromBars('Daily', bars(8))).toEqual({ frame: 'Daily', ema9: null, ema21: null, asOf: null, why: 'needs 9 and 21 bars, this chart has 8' });
-    expect(emaPairFromBars('Daily', [])).toMatchObject({ ema9: null, ema21: null, why: 'no bars on this chart' });
-    for (const bad of [NaN, Infinity, null, undefined]) {
-      const b = bars(60);
-      (b[3] as Any).c = bad;
-      expect(emaPairFromBars('Daily', b)).toMatchObject({ ema9: null, ema21: null, asOf: null, why: 'a close is missing on this chart' });
-    }
-  });
-});
 
 describe('the chips\' numbers', () => {
   const t = tile(120, { ema_overlay: emaCurvesFromBars(bars(120)) });
@@ -96,21 +75,53 @@ describe('from the drawn curves', () => {
   });
 });
 
-describe('from the server', () => {
-  const W = { frame: 'Weekly', unit: 'week', ema9: 66.96, ema21: 63.04, n: 103, as_of: '2026-12-24', why: null };
-  it('weekly and monthly name the completed periods, daily its close', () => {
-    expect(emaPairFromServed(W)).toEqual({ frame: 'Weekly', ema9: 66.96, ema21: 63.04, asOf: '103 completed weeks through 12-24', why: null });
-    expect(emaPairFromServed({ ...W, frame: 'Daily', unit: 'day', as_of: '2026-12-28' })!.asOf).toBe('through the 12-28 close');
-    expect(emaPairFromServed({ ...W, frame: 'Monthly', unit: 'month', ema21: null, n: 13, as_of: '2026-11-30', why: 'needs 21 unbroken completed months, 13 on file' }))
-      .toEqual({ frame: 'Monthly', ema9: 66.96, ema21: null, asOf: '13 completed months through 11-30', why: 'needs 21 unbroken completed months, 13 on file' });
+describe('alignEmaOverlay: one value per drawn bar', () => {
+  const c = curve('ema9', [1, 2, 3, 4]);
+  it('a dropped bar takes its own value; nothing dropped → the same curve', () => {
+    expect(alignEmaOverlay([{ ...c, last: 4.5 }], 4, [0, 2, 3])).toEqual([{ ...c, last: 4.5, values: [1, 3, 4] }]);
+    expect(alignEmaOverlay([c], 4)![0]).toBe(c);
+    expect(c.values).toEqual([1, 2, 3, 4]);
   });
-  it.each([
-    ['missing', undefined], ['null', null], ['a list', []], ['a string', 'x'], ['no frame', { ...W, frame: undefined }], ['a unit of another frame', { ...W, unit: 'day' }],
-    ['a value that is a string', { ...W, ema9: '66.96' }], ['NaN', { ...W, ema21: NaN }], ['a value not there', { ...W, ema21: undefined }], ['no count', { ...W, n: null }],
-  ])('NEGATIVE: %s → null', (_n, raw) => {
-    expect(emaPairFromServed(raw)).toBeNull();
+  it('NEGATIVE: not a list → undefined (nobody tried); `[]` stays `[]`; a curve that does not fit, or is not of the trio, is left out', () => {
+    for (const raw of [undefined, null, 'x', {}]) expect(alignEmaOverlay(raw, 4)).toBeUndefined();
+    expect(alignEmaOverlay([], 4)).toEqual([]);
+    expect(alignEmaOverlay([curve('ema21', [1, 2, 3]), curve('sma50', [1, 2, 3, 4]), null, { tone: 'ema50' }, c], 4)).toEqual([c]);
   });
-  it('nothing served reads "not served"', () => {
-    expect(emaPairMissing('Weekly')).toEqual({ frame: 'Weekly', ema9: null, ema21: null, asOf: null, why: 'not served' });
+});
+
+describe('emaChips: what stands under one chart', () => {
+  const t = tile(120, { ema_overlay: emaCurvesFromBars(bars(120)) });
+  const W = { frame: 'Weekly', unit: 'week' as const, ema9: 1, ema21: 2, n: 103, as_of: '2026-12-24', why: null };
+  const M = { ...W, frame: 'Monthly', unit: 'month' as const, n: 23, as_of: '2026-11-30' };
+  const months = tile(24, { ema_overlay: emaCurvesFromBars(bars(23)).map((c) => ({ ...c, values: [...c.values, null] })) });
+  it('without a read: the bars\' own as-of', () => {
+    expect(emaChips(t, on(9, 21, 50), 'Daily')).toEqual({ rows: [{ frame: 'Daily', served: true, states: emaStates(t, on(9, 21, 50)) }], tail: 'through the 04-30 close', notes: [] });
+  });
+  it('with Minervini\'s: his completed periods, and the chips\' own numbers, never the read\'s', () => {
+    const v = emaChips(t, on(9, 21, 50), 'Weekly', W);
+    expect(v.tail).toBe('103 completed weeks through 12-24');
+    expect(v.rows[0].states.map((s) => s.last)).toEqual([near(116), near(110), near(95.5)]);
+    expect(emaChips(t, on(9), 'Daily', { ...W, frame: 'Daily', unit: 'day' }).tail).toBe('through the 12-24 close');
+  });
+  it('23 months: the 50 says its count, once, and is not called drawn or off', () => {
+    const v = emaChips(months, on(9, 21, 50), 'Monthly', M);
+    expect(v.notes).toEqual(['Monthly EMA 50: needs 50 unbroken completed months, 23 on file']);
+    expect(v.rows[0].states.map((s) => s.state).slice(0, 2)).toEqual(['drawn', 'drawn']);
+    expect(['drawn', 'off', 'scale', 'short']).not.toContain(v.rows[0].states[2].state);
+    expect(emaNote(v.rows[0].states[2], 'Monthly', true)).toBeNull();
+  });
+  it('NEGATIVE: a switched-off 50 is not named; a switched-off 21 with no number is, once', () => {
+    expect(emaChips(months, on(9, 21), 'Monthly', M).notes).toEqual([]);
+    const few = tile(16, { ema_overlay: emaCurvesFromBars(bars(16)) });
+    expect(emaChips(few, on(9), 'Monthly', { ...M, n: 16 }).notes).toEqual(['Monthly EMA 21: needs 21 unbroken completed months, 16 on file']);
+  });
+  it('NEGATIVE: a broken close is named as that; no read, or no reason in it, leaves the legend its own sentence', () => {
+    const none = tile(60, { ema_overlay: [] });
+    expect(emaChips(none, on(9, 21, 50), 'Daily', { ...W, frame: 'Daily', unit: 'day', n: 60, why: 'a close is missing' }).notes)
+      .toEqual([9, 21, 50].map((p) => `Daily EMA ${p}: a close is missing`));
+    for (const read of [null, { ...W, n: 60 }]) {
+      const v = emaChips(none, on(9, 21, 50), 'Weekly', read);
+      expect([v.tail, v.notes, v.rows[0].states.map((s) => s.state)]).toEqual([undefined, [], ['short', 'short', 'short']]);
+    }
   });
 });

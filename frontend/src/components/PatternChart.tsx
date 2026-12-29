@@ -59,7 +59,7 @@ import { GgwVolumeProfile } from './GgwVolumeProfile';
 import {
   ELLIPSE_LABEL_FS, ellipseGeom, ellipseStroke, ellipseTitle, ellipseTone,
 } from '../lib/ggEllipses';
-import { VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
+import { VIDEO_LOOK_EMA50_W, VIDEO_PANEL_STYLE, videoLayers } from '../lib/videoLook';
 import { GGW_NIGHT_FLAG } from '../lib/ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
 import type { DepthHeatInput } from '../lib/depthHeat';
 import { DepthHeatLayer } from './DepthHeatLayer';
@@ -1405,7 +1405,7 @@ export const PatternChart = memo(function PatternChart(
 
           {/* 👀 BOLD 9 / 21 EMA (Gajjala's Watch, 2026-11-15; Ajay: "a brighter and thicker 21 EMA and 9 EMA"): the
               replay's look — drawn OVER the candles, the slow line first and the 9 on top
-              (EMA_DRAW_ORDER; the 50 since 2026-12-28), 2 px at any tile size; then the
+              (EMA_DRAW_ORDER; the 50 since 2026-12-28, thin under look="video"), 2 px at any tile size; then the
               9 / 21 cross diamonds last, so a cross is never hidden under the lines. Only under emaStyle="bold". */}
           {/* 📈 VWAP (👀 Watch, 2026-11-23; Ajay: "Add vwap and supply demand too"): under bold, thin and solid OVER the
               candles and UNDER the two bold EMAs; split on nulls (the line ends at the last closed bar). Not bold →
@@ -1426,7 +1426,8 @@ export const PatternChart = memo(function PatternChart(
                 .flatMap(({ c, ci }) => curveSegs(c).map((pts, si) => (
                   <polyline key={`cvb-${ci}-${tone}-${si}`} className={`pc-ema-bold-${tone}`}
                             data-tone={tone} points={pts} fill="none"
-                            stroke={EMA_BOLD[tone].color} strokeWidth={EMA_BOLD[tone].width}
+                            stroke={EMA_BOLD[tone].color}
+                            strokeWidth={look === 'video' && tone === 'ema50' ? VIDEO_LOOK_EMA50_W : EMA_BOLD[tone].width}
                             vectorEffect="non-scaling-stroke" opacity={1} />
                 ))))}
             </g>

@@ -9,10 +9,9 @@
  * that is not confirmed never keeps an "A+" mark on its chart, whatever an earlier answer drew. A chart that
  * cannot be read or drawn says so on its own card and nowhere else. LukCardChart carries list buttons in its head; this
  * page is read only, so styles/commonWatch.css takes them out (his own 🥇 tab keeps them).
- * 2026-12-28 (ema-overlay spec §3.9): EMA 9 / 21 / 50 chips under the Gajjala, Stock Fessor and daily charts. On for the
- * intraday frames and for an index or sector ETF, off for the other daily charts. Minervini, Antonacci and a link have none.
- * Same day (addendum 2): the last EMA 9 and 21 are on screen as numbers on every chart, with their frame and as-of. A chip
- * keeps its number when its line is off; Minervini, Antonacci and the Luk card with no chart block get one line of text. */
+ * 2026-12-28 (ema-overlay all-charts spec §3.7): EMA 9 / 21 / 50 are on from the start under every chart, each line with its
+ * chip (frame, last number, as-of). A chip keeps its number when its line is off. Minervini's and Antonacci's charts bring
+ * their own chips. The Luk card with no chart block has none: its 9 and 21 are one line of text. A link has no chart. */
 import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from './PatternChart';
@@ -24,16 +23,11 @@ import { SymbolFromLabel } from './SymbolLink';
 import { useAntStock } from '../hooks/useAntonacci';
 import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { CARD_CHART_PRELOAD_MARGIN, useInView } from '../hooks/useInView';
-import { useEmaOverlay, type EmaOverlayCtl } from '../hooks/useEmaOverlay';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { withEmaOverlay } from '../lib/emaOverlay';
-import {
-  emaAsOf, emaAsOfTail, emaMissingNotes, emaPairFromBars, emaPairFromCurves, emaPairFromServed, emaPairMissing, emaStatesWithNumbers,
-} from '../lib/emaNumbers';
-import { antChartTile } from '../lib/antonacci';
-import { sstFrameWord, type SstChart } from '../lib/sstCharts';
+import { emaPairFromCurves } from '../lib/emaNumbers';
 import { isEmaTone } from '../lib/emaTrio';
-import { EmaLegend } from './EmaLegend';
-import { EmaPairLine } from './EmaPairLine';
+import { EmaChips, EmaPairLine } from './EmaPairLine';
 import { parseGgc } from '../lib/gajjalaCardView';
 import { lukChartTile, type LukTile } from '../lib/luk';
 import { parseLukChart } from '../lib/lukCharts';
@@ -103,21 +97,6 @@ class Boundary extends Component<{ stamp: string; children: ReactNode }, { faile
 
 const FrameWord = ({ word }: { word: string }) => (word ? <p className="cw-frame-word" data-testid="cw-frame">{word}</p> : null);
 
-/** The EMA chips of one drawn frame: numbers, as-of, and why a switched-off 9 or 21 has no number. */
-function EmaChips({ tile, frame, symbol, ema }: { tile: CmTile; frame: string; symbol: string; ema: EmaOverlayCtl }) {
-  const { rows, tail, notes } = useMemo(() => ({
-    rows: [{ frame, states: emaStatesWithNumbers(tile, ema.on), served: true }],
-    tail: emaAsOfTail([{ frame, asOf: emaAsOf(tile) }]),
-    notes: emaMissingNotes(tile, ema.on, frame, true),
-  }), [tile, frame, ema.on]);
-  return (
-    <>
-      <EmaLegend rows={rows} onToggle={ema.toggle} tail={tail} testId={`ema-legend-${symbol}`} />
-      {notes.map((n) => <p key={n} className="ema-note">{n}</p>)}
-    </>
-  );
-}
-
 /** 🚩 The stored frames: the default one first, the others a tap away. */
 function GgFrames({ payload, chart, state }: { payload: unknown; chart: CwChartRef; state: CwState }) {
   const phone = usePhone();
@@ -159,7 +138,7 @@ function Plain({ payload, chart, symbol, emaChips = true }: { payload: unknown; 
       curves: arr(t.curves),
     } as CmTile;
   }, [payload, symbol]);
-  const ema = useEmaOverlay(tile?.ema_context ? 'index' : tfBarMin(chart.frame) != null ? 'cw' : 'cw_daily');
+  const ema = useEmaOverlay(tfBarMin(chart.frame) != null ? 'cw' : 'cw_daily');
   const shown = useMemo(() => (tile && emaChips ? withEmaOverlay(tile, ema.on) : tile), [tile, emaChips, ema.on]);
   if (!tile || !shown) {
     const why = isObj(payload) && typeof payload.reason === 'string' ? payload.reason : CW_WORDS.chartNone;
@@ -168,7 +147,7 @@ function Plain({ payload, chart, symbol, emaChips = true }: { payload: unknown; 
   const view = phone ? SST_CHART_VIEW.phone : SST_CHART_VIEW.desktop;
   return (
     <>
-      {emaChips ? null : <EmaPairLine pair={emaPairFromCurves(TF_WORDS['5m'], tile)} symbol={symbol} drawn />}
+      {emaChips ? null : <EmaPairLine pair={emaPairFromCurves(TF_WORDS['5m'], tile)} symbol={symbol} />}
       <PatternChart tile={shown} chartOnly viewW={view.w} height={view.h} volAvg={false} barMin={tfBarMin(chart.frame) ?? undefined} />
       {emaChips ? <EmaChips tile={tile} frame={TF_WORDS[chart.frame] ?? chart.frame_label} symbol={symbol} ema={ema} /> : null}
       {(shown.curves ?? []).filter((c) => c.label && !(emaChips && isEmaTone(c.tone))).map((c) => (
@@ -216,14 +195,8 @@ function Served({ chart, symbol, stamp, state }: { chart: CwChartRef; symbol: st
 
 function AntStock({ chart, symbol }: { chart: CwChartRef; symbol: string }) {
   const f = useAntStock(symbol, true);
-  /* every served close, not only the bars drawn: a dropped bar would shift the average without a word */
-  const pair = useMemo(() => (f.chart && antChartTile(f.chart)
-    ? emaPairFromBars('Daily', f.chart.bars.map((b) => ({ t: b?.d ?? '', c: b?.c ?? NaN }))) : null), [f.chart]);
-  return <><FrameWord word={chart.frame_label} />{pair ? <EmaPairLine pair={pair} symbol={symbol} /> : null}<LazyChart f={f} id={`cw-ant-${symbol}`} error={CW_WORDS.chartFailed} /></>;
+  return <><FrameWord word={chart.frame_label} /><LazyChart f={f} id={`cw-ant-${symbol}`} error={CW_WORDS.chartFailed} /></>;
 }
-
-/** Minervini's two numbers, under his chart's frame line: the server's own, for that chart's candles. */
-const sstPair = (c: SstChart) => <EmaPairLine pair={emaPairFromServed(c.ema_read) ?? emaPairMissing(sstFrameWord(c.frame))} symbol={c.symbol} />;
 
 /** A strategy's own chart with its long reading notes closed: the lines and the frame line stay, one tap opens the rest. */
 function OwnChart({ symbol, children }: { symbol: string; children: ReactNode }) {
@@ -258,7 +231,7 @@ export const CommonWatchChart = memo(function CommonWatchChart({ chart, symbol, 
     /* a state change is a new chart: the old one may carry the mark of the state that has passed */
     body = <Served key={`${chart.url}|${state}`} chart={chart} symbol={symbol} stamp={stamp} state={state} />;
   } else if (chart.kind === 'sst' && rule) {
-    body = <><FrameWord word={chart.frame_label} /><OwnChart symbol={symbol}><SstRuleChart key={stamp} rule={rule} symbol={symbol} above={sstPair} /></OwnChart></>;
+    body = <><FrameWord word={chart.frame_label} /><OwnChart symbol={symbol}><SstRuleChart key={stamp} rule={rule} symbol={symbol} /></OwnChart></>;
   } else if (chart.kind === 'antonacci') body = <OwnChart symbol={symbol}><AntStock key={stamp} chart={chart} symbol={symbol} /></OwnChart>;
   else if (chart.kind === 'link') body = <p className="cw-note"><a className="cw-link" href={chart.url}>{chart.frame_label}</a></p>;
   else body = <p className="cw-note">{CW_WORDS.chartNone}</p>;

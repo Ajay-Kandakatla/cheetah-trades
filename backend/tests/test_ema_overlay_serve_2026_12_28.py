@@ -98,7 +98,7 @@ def plain(x):
 def without(x):
     """A deep copy with the overlay keys taken out."""
     if isinstance(x, dict):
-        return {k: without(v) for k, v in x.items() if k not in (EO.KEY, EO.CONTEXT_KEY)}
+        return {k: without(v) for k, v in x.items() if k != EO.KEY}
     return [without(v) for v in x] if isinstance(x, list) else x
 
 
@@ -330,7 +330,7 @@ BOTH = pytest.mark.parametrize("chart,days", [(gg_chart, GG_DAYS), (luk_chart, L
 @BOTH
 def test_NEGATIVE_no_minutes_on_the_reader_object_is_no_key_and_no_database(chart, days):
     c = chart()                                                    # `_get_mongo_coll` raises a BaseException here
-    assert c["state"] == "ok" and not {EO.KEY, EO.CONTEXT_KEY} & set(keys_of(c))
+    assert c["state"] == "ok" and EO.KEY not in set(keys_of(c))
 
 
 @BOTH
@@ -341,10 +341,12 @@ def test_NEGATIVE_a_raising_reader_is_asked_once_and_the_chart_stays(chart, days
 
 
 @BOTH
-def test_NEGATIVE_the_newest_prior_session_missing_is_no_key(chart, days):
+def test_NEGATIVE_the_newest_prior_session_missing_is_an_empty_key(chart, days):
     rd = Minutes(days, TG.MON)
     rd.days.pop(max(rd.days))
-    assert EO.KEY not in set(keys_of(chart(rd)))
+    p = chart(rd)["payload"]
+    tiles = [f["tile"] for f in p["frames"]] if "frames" in p else [p]
+    assert tiles and all(t[EO.KEY] == [] for t in tiles)            # tried, not provable: the page says so
 
 
 def test_the_real_readers_carry_the_one_seam():
@@ -368,11 +370,11 @@ def test_stockfessor_50_from_todays_50th_bar_with_no_read():
     assert [x["tone"] for x in c["payload"]["curves"]] == ["ema9", "ema21"]
 
 
-def test_NEGATIVE_stockfessor_under_50_bars_or_a_frame_with_a_prior_session_has_no_key():
+def test_NEGATIVE_stockfessor_under_50_bars_or_a_frame_with_a_prior_session_is_an_empty_key():
     c, fr = sf_chart(datetime(2026, 12, 28, 8, 2, tzinfo=ET))
-    assert 21 <= len(fr.f5) < 50 and c["state"] == "ok" and EO.KEY not in c["payload"]
+    assert 21 <= len(fr.f5) < 50 and c["state"] == "ok" and c["payload"][EO.KEY] == []
     c, _fr = sf_chart(TS.NOW, minutes(TG.MON, 1))                  # his stored 21 does not match: no guess
-    assert c["state"] == "ok" and EO.KEY not in c["payload"]
+    assert c["state"] == "ok" and c["payload"][EO.KEY] == []
 
 
 # ── 7. Common Watch: the daily charts ────────────────────────────────────────────────────────────────────────────
@@ -384,7 +386,6 @@ def test_daily_tiles_carry_all_three_over_the_whole_cached_frame():
     df = daily_bars(200)
     t = daily(df=df)
     assert t["curves"] == [] and [c["tone"] for c in t[EO.KEY]] == ["ema9", "ema21", "ema50"]
-    assert t[EO.CONTEXT_KEY] is None
     for c, p in zip(t[EO.KEY], (9, 21, 50)):
         close_to(c["values"], full_ema(df["close"].tolist(), p)[-len(t["bars"]):])
     # the chip of this chart and the Antonacci column / `ema_read` serve one and the same number off the same closes
@@ -393,16 +394,15 @@ def test_daily_tiles_carry_all_three_over_the_whole_cached_frame():
     assert all(v is not None for v in by_tone(t[EO.KEY])["ema50"]["values"])     # warm: not the drawn window alone
 
 
-def test_daily_bnf_keeps_its_own_average_and_an_index_fund_is_named():
+def test_daily_bnf_keeps_its_own_average():
     t = daily(df=daily_bars(200), sma_n=BD.SMA_N)
     assert [c["tone"] for c in t["curves"]] == ["meanrev"] and len(t[EO.KEY]) == 3
-    assert [daily(s, daily_bars(200))[EO.CONTEXT_KEY] for s in ("SPY", "SMH")] == ["index", "sector"]
 
 
 def test_NEGATIVE_daily_a_short_frame_and_an_unfinished_day():
     t = daily(df=daily_bars(40))
     assert [c["tone"] for c in t[EO.KEY]] == ["ema9", "ema21"]
-    assert EO.KEY not in daily(df=daily_bars(8))
+    assert daily(df=daily_bars(8))[EO.KEY] == []
     noon = datetime(2026, 12, 24, 12, 0, tzinfo=ET)                # today's unfinished bar is in neither
     spike = daily_bars(200)
     spike.iloc[-1, spike.columns.get_loc("close")] = 9999.0
@@ -428,7 +428,7 @@ def test_NEGATIVE_the_mcp_list_and_bars_never_carry_or_build_it(monkeypatch, luk
         assert cur
         got.append(T.call("get_setup", {"board": "luk", "sub": LC.DEFAULT_SUB, "symbol": "AAA", "cursor": cur}))
     assert [e["status"] for e in got] == ["ok", "ok", "ok"] and fac.db.write_calls() == []
-    assert not {EO.KEY, EO.CONTEXT_KEY} & set(keys_of(got)) and "50 EMA" not in json.dumps(got[2])
+    assert EO.KEY not in set(keys_of(got)) and "50 EMA" not in json.dumps(got[2])
 
 
 def test_NEGATIVE_the_real_reader_through_the_adapters_only_finds(monkeypatch):
@@ -442,11 +442,14 @@ def test_NEGATIVE_the_real_reader_through_the_adapters_only_finds(monkeypatch):
 
 
 def test_NEGATIVE_no_pass_board_or_mcp_module_names_the_overlay():
-    """The key is made at serve time only. A pass, a builder or an MCP module that imports it would leak it upstream."""
+    """The key is made at serve time only. A pass, a builder or an MCP module that imports it would leak it upstream. The
+    three that name it serve: the old Watch route, the runner chart's answer, Stock Fessor's `with_emas`."""
     from pathlib import Path
     root = Path(EO.__file__).resolve().parents[1]
     files = [p for d in ("mcp_rs", "chart_maps/gajjala", "chart_maps/gajjala_watch", "chart_maps/stockfessor", "push")
              for p in (root / d).rglob("*.py")]
     files += [p for p in (root / "chart_maps/luk").glob("*.py") if p.name != "card_frames.py"]
     assert len(files) > 50
-    assert [str(p) for p in files if "ema_overlay" in p.read_text(encoding="utf-8")] == []
+    assert sorted(str(p.relative_to(root / "chart_maps")) for p in files
+                  if "ema_overlay" in p.read_text(encoding="utf-8")) == [
+        "gajjala_watch/api.py", "gajjala_watch/runchart.py", "stockfessor/board.py"]

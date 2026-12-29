@@ -1,17 +1,26 @@
-/* The last EMA 9 and EMA 21 of a Watch List chart, as numbers on screen (2026-12-28, spec ema-overlay addendum 2 §3.1).
+/* The last EMA 9 / 21 / 50 of a chart, as numbers on screen (2026-12-28, spec ema-overlay addendum 2 §3.1; all-charts §3.7).
  *
- * Two shapes. (1) The chips of a chart that can draw the lines: the number stays when its line is switched off. (2) A pair
- * for a chart that keeps its own lines only: text, never a line. A number always belongs to the frame on screen; a missing
- * one says why. Dates are cut from the served stamp, never parsed: a parse would read the browser's own zone. */
-import { EMA_FAST, EMA_SLOW, emaSeries } from './ema';
-import { EMA_TRIO, type EmaPeriod } from './emaTrio';
+ * Two shapes. (1) Chips: the number stays when its line is switched off. (2) A text pair, for the Luk card with no chart
+ * block. A number always belongs to the frame on screen; a missing one says why. Dates are cut from the served stamp, never
+ * parsed: a parse would read the browser's own zone. */
+import { EMA_FAST, EMA_SLOW } from './ema';
+import { EMA_TRIO, isEmaTone, type EmaPeriod } from './emaTrio';
 import { emaNote, emaStates, withEmaOverlay, type EmaState } from './emaOverlay';
-import type { CmTile } from './chartMaps';
-import { parseSstEmaRead } from './sstCharts';
+import type { CmCurve, CmTile } from './chartMaps';
+import type { SstEmaRead } from './sstCharts';
 
 const ALL: ReadonlySet<EmaPeriod> = new Set(EMA_TRIO.map((s) => s.period));
 const PAIR: ReadonlySet<EmaPeriod> = new Set<EmaPeriod>([EMA_FAST, EMA_SLOW]);
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** A served `ema_overlay`, one value per DRAWN bar. `n` = the served bars, `keep` = the indexes of the ones drawn (absent =
+ *  all): a dropped bar takes its own value with it, so nothing shifts. A curve that does not fit the served bars one to one
+ *  cannot be placed and is left out. No list served → undefined (nobody tried), never []. */
+export function alignEmaOverlay(raw: unknown, n: number, keep?: ReadonlyArray<number>): CmCurve[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return (raw as CmCurve[]).filter((c) => isEmaTone(c?.tone) && Array.isArray(c.values) && c.values.length === n)
+    .map((c) => (keep ? { ...c, values: keep.map((i) => c.values[i]) } : c));
+}
 
 /** lib/emaOverlay's states, with the number of a switched-off line filled in. The state stays `off`. Takes the tile BEFORE
  *  the merge: after it, an off line has no values left. */
@@ -56,45 +65,43 @@ export function emaAsOfTail(rows: ReadonlyArray<{ frame: string; asOf: string | 
   }).join(' · ') || undefined;
 }
 
+/** What stands under one chart: the chips of its frame, their as-of, and the reasons the legend does not print itself. */
+export type EmaChipsView = { rows: Array<{ frame: string; states: EmaState[]; served: true }>; tail?: string; notes: string[] };
+
+const PERIODS: Record<SstEmaRead['unit'], string> = { day: 'closed daily bars', week: 'unbroken completed weeks', month: 'unbroken completed months' };
+
+/** `read` = Minervini's served `ema_read` (null = none came with the chart): its candles can hold an unfinished week or
+ *  month that no average reads, so the as-of and the counts are the server's, never read off the bars. */
+export function emaChips(tile: CmTile, on: ReadonlySet<EmaPeriod>, frame: string, read?: SstEmaRead | null): EmaChipsView {
+  const states = emaStatesWithNumbers(tile, on);
+  const view = (s: EmaState[], notes: string[], tail?: string): EmaChipsView => ({ rows: [{ frame, states: s, served: true }], tail, notes });
+  if (read === undefined) return view(states, emaMissingNotes(tile, on, frame, true), emaAsOfTail([{ frame, asOf: emaAsOf(tile) }]));
+  if (read === null) return view(states, emaMissingNotes(tile, on, frame, true));
+  const why = (p: EmaPeriod) => (read.n < p ? `needs ${p} ${PERIODS[read.unit]}, ${read.n} on file`
+    : read.why ?? (read.n === p ? 'starts on the next bar' : null));
+  const told = new Map(states.filter((s) => s.last === null && (s.state !== 'off' || PAIR.has(s.period)))
+    .flatMap((s) => { const w = why(s.period); return w ? [[s.period, `${frame} EMA ${s.period}: ${w}`] as const] : []; }));
+  const day = cut(read.as_of)?.[1];
+  const asOf = read.unit === 'day' ? emaAsOfText(read.as_of)
+    : day ? `${read.n} completed ${read.unit}${read.n === 1 ? '' : 's'} through ${day}` : null;
+  return view(
+    // 'told' = no line, and the reason is in `notes`: the legend's own "not enough history" would say it a second time.
+    states.map((s) => (s.state === 'short' && told.has(s.period) ? { ...s, state: 'told' as unknown as EmaState['state'] } : s)),
+    [...told.values(), ...emaMissingNotes(tile, new Set([...on, ...told.keys()]), frame, true)],
+    (states.some((s) => s.last !== null) && asOf) || undefined,
+  );
+}
+
 /** `asOf` = the finished words of the as-of; `why` = the reason a number is missing. */
 export type EmaPair = { frame: string; ema9: number | null; ema21: number | null; asOf: string | null; why: string | null };
 
-const none = (frame: string, why: string): EmaPair => ({ frame, ema9: null, ema21: null, asOf: null, why });
-const CLOSE_MISSING = 'a close is missing on this chart';
-
-/** Nothing usable was served for this frame. */
-export const emaPairMissing = (frame: string): EmaPair => none(frame, 'not served');
-
-/** From the chart's own closes. One number needs `period` closes (a line would need one more). */
-export function emaPairFromBars(frame: string, bars: ReadonlyArray<{ t: string; c: number }>): EmaPair {
-  if (!bars.length) return none(frame, 'no bars on this chart');
-  const closes = bars.map((b) => b.c);
-  if (!closes.every(fin)) return none(frame, CLOSE_MISSING);
-  const last = (p: number) => emaSeries(closes, p)[closes.length - 1];
-  const ema9 = last(EMA_FAST), ema21 = last(EMA_SLOW);
-  const short = [EMA_FAST, EMA_SLOW].filter((p) => closes.length < p);
-  return {
-    frame, ema9, ema21, asOf: ema9 === null ? null : emaAsOfText(bars[bars.length - 1].t),
-    why: short.length ? `needs ${short.join(' and ')} bars, this chart has ${closes.length}` : null,
-  };
-}
-
 /** From the 9 and 21 the chart draws: `curves` only, never a line served beside them that this chart does not draw. */
 export function emaPairFromCurves(frame: string, tile: CmTile): EmaPair {
-  if (!tile.bars.every((b) => fin(b.c))) return none(frame, CLOSE_MISSING);
+  if (!tile.bars.every((b) => fin(b.c))) return { frame, ema9: null, ema21: null, asOf: null, why: 'a close is missing on this chart' };
   const drawn: CmTile = { ...tile, ema_overlay: null };
   const [ema9, ema21] = [EMA_FAST, EMA_SLOW].map((p) => emaStates(drawn, PAIR).find((s) => s.period === p)?.last ?? null);
   return {
     frame, ema9, ema21, asOf: emaAsOfText(emaAsOf(drawn)),
     why: ema9 === null || ema21 === null ? 'not enough history stored for this chart' : null,
   };
-}
-
-/** From Minervini's `ema_read`, computed on the server from the full stored frame. Unknown shape → null. */
-export function emaPairFromServed(raw: unknown): EmaPair | null {
-  const r = parseSstEmaRead(raw);
-  if (!r) return null;
-  const day = cut(r.as_of)?.[1];
-  const periods = day ? `${r.n} completed ${r.unit}${r.n === 1 ? '' : 's'} through ${day}` : null;
-  return { frame: r.frame, ema9: r.ema9, ema21: r.ema21, asOf: r.unit === 'day' ? emaAsOfText(r.as_of) : periods, why: r.why };
 }

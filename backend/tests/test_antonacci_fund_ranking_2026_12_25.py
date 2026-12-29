@@ -237,12 +237,28 @@ def _bytes(r):
     r = dict(r)
     r.pop("funds")
     r.pop("top_watch")                                                     # stage 2 (2026-12-25): its own key too
+    # 2026-12-28: `ema_overlay` (EMA 9 / 21 / 50) is a display key on each chart; without it the old hashes still match
+    r["charts"] = {s: {k: v for k, v in ch.items() if k != "ema_overlay"} for s, ch in r["charts"].items()}
     return json.dumps(clean(r), allow_nan=False).encode()
 
 
 @pytest.mark.parametrize("world", sorted(GOLDEN))
 def test_the_reply_without_funds_is_byte_identical_to_before(W, world):
     assert hashlib.sha256(_bytes(W(**_kw(world)))).hexdigest() == GOLDEN[world]
+
+
+def test_NEGATIVE_only_the_display_key_is_left_out_of_the_hash(W):
+    """A change to any other key of a chart, a new key included, still breaks the frozen hash."""
+    def digest(r):
+        return hashlib.sha256(_bytes(r)).hexdigest()
+    r = W()
+    assert r["charts"] and all(ch["ema_overlay"] for ch in r["charts"].values())
+    assert digest(r) == GOLDEN["good"] and all("ema_overlay" in ch for ch in r["charts"].values())
+    sym = sorted(r["charts"])[0]
+    for key in [*r["charts"][sym], "a_new_key"]:
+        moved = {**r, "charts": {**r["charts"], sym: {**r["charts"][sym], key: "moved"}}}
+        assert (digest(moved) == GOLDEN["good"]) is (key == "ema_overlay"), key
+    assert digest({**r, "ema_overlay": []}) != GOLDEN["good"], "excluded on a chart only, never on the reply"
 
 
 def test_more_trending_funds_change_nothing_but_the_fund_list(W, etf_metas):               # noqa: F811

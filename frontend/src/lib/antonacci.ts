@@ -9,7 +9,8 @@
  * Charts (his words 2026-12-25): daily candles for 12 months with a volume pane, ONLY the lines this rule uses (EMA20,
  * Keltner 20 upper / lower, Donchian 20 upper, Donchian 40 lower, the ratcheting stop drawn only while in trend), entry /
  * exit markers, a header line and a legend that names the lower Keltner edge as display only. The chart draws the
- * served `lines` list and nothing else: no 50 / 150 / 200, no 9 / 21, no volume average line. The Keltner band is
+ * served `lines` list, no 50 / 150 / 200-day average and no volume average line. EMA 9 / 21 / 50 (2026-12-28) are not the
+ * rule's: they ride on the tile's own key, `ema_overlay`, and AntonacciCard draws them UNDER these lines. The Keltner band is
  * SHADED between its edges, the Donchian 20 upper is DASHED and the ratcheting stop is a STEP (PatternChart's opt-in
  * CmCurve `fillTo` / `dash` / `step`, refix 2026-12-25). On a stock card the trade stop is SEPA Short Term's
  * structural stop, drawn as a level; the channel's own stop (`channel_stop`) and its exits are drawn too, labelled
@@ -21,6 +22,7 @@
 import type { CmBar, CmCurve, CmLine, CmLineTone, CmMarker, CmTile } from './chartMaps';
 import { pxText, toneColor } from './chartMaps';
 import type { CmAxis } from './chartMaps';
+import { alignEmaOverlay } from './emaNumbers';
 
 export const ANTONACCI_PATH = '/sepa/antonacci';
 export const ANTONACCI_TITLE = 'Antonacci';
@@ -83,6 +85,8 @@ export type AntChart = {
   symbol: string; role: 'etf' | 'stock' | string; bars: AntChartBar[]; markers: AntChartMarker[];
   header: AntChartHeader; legend: Record<string, string>; levels: Record<string, unknown>; lines: string[];
   closed_only?: boolean;
+  /** EMA 9 / 21 / 50, one value per served bar. [] = tried, none could be computed; absent = not served. */
+  ema_overlay?: CmCurve[] | null;
 };
 export type AntDeal = { ok: boolean; text: string; reason?: string | null; source?: string | null };
 export type AntCard = {
@@ -302,11 +306,14 @@ function goodBar(b: unknown): b is AntChartBar & { d: string; o: number; h: numb
  *    Keltner upper carries `fillTo` = the served lower edge (shaded only where both are served); Donchian 20 dashed;
  *  - markers: entry ▲ under the bar, exit ▼ over it (the engine's buy / sell tags), joined by date; a stock's exit
  *    (served "channel, display only") is tagged "▼ ch";
- *  - lines: on a stock, SST's pivot and structural stop from the served `levels`; none on an ETF. */
+ *  - lines: on a stock, SST's pivot and structural stop from the served `levels`; none on an ETF;
+ *  - ema_overlay: the served EMA 9 / 21 / 50 on the SAME kept bars, beside `curves`, never in it. */
 export function antChartTile(ch: AntChart | null | undefined): CmTile | null {
   if (!isObj(ch) || !Array.isArray(ch.bars)) return null;
+  const at = ch.bars.flatMap((b, i) => (goodBar(b) ? [i] : []));
   const kept = ch.bars.filter(goodBar);
   if (!kept.length) return null;
+  const emas = alignEmaOverlay(ch.ema_overlay, ch.bars.length, at);
   const bars: CmBar[] = kept.map((b) => ({ t: b.d, o: b.o, h: b.h, l: b.l, c: b.c, v: fin(b.v) && b.v >= 0 ? b.v : 0 }));
   const lineKeys = Array.isArray(ch.lines) ? ch.lines : [];
   const series = (key: string) => kept.map((b) => {
@@ -340,7 +347,8 @@ export function antChartTile(ch: AntChart | null | undefined): CmTile | null {
     if (fin(lv.pivot) && lv.pivot > 0) lines.push({ price: lv.pivot, label: `PIVOT ${px(lv.pivot)}`, tone: 'buy' });
     if (fin(lv.stop) && lv.stop > 0) lines.push({ price: lv.stop, label: `SST STOP ${px(lv.stop)}`, tone: 'stop' });
   }
-  return { symbol: String(ch.symbol || ''), href: '', bars, bands: [], lines, curves, markers, stats: [], why: '' };
+  return { symbol: String(ch.symbol || ''), href: '', bars, bands: [], lines, curves, markers, stats: [], why: '',
+    ...(emas ? { ema_overlay: emas } : {}) };
 }
 
 /** The one name of a stock's channel stop wherever it is drawn beside SST's trade stop (header, both legends; package E
@@ -469,6 +477,8 @@ export type AntTimingReply = {
   state: 'ready'; symbol: string; frame: string; session: string; from_et?: string; frame_min?: number;
   bars: CmBar[]; axis?: CmAxis | null; levels: AntTimingLevels; levels_source?: string;
   words?: string; daily_as_of?: string | null;
+  /** EMA 9 / 21 / 50 of these 5-minute bars, warmed on the prior session by the server; one value per bar. */
+  ema_overlay?: CmCurve[] | null;
 };
 export type AntTimingParsed =
   | { phase: 'idle' | 'loading' | 'off'; reply: null; text: null }
@@ -486,9 +496,11 @@ export function parseAntTiming(raw: unknown): AntTimingParsed {
     return { phase: 'none', reply: null, text: typeof raw.text === 'string' && raw.text ? raw.text : 'No 5-minute bars. No timing chart.' };
   }
   if (raw.state !== 'ready' || !Array.isArray(raw.bars) || !isObj(raw.levels)) return { phase: 'error', reply: null, text: ANT_PARSE_ERROR };
-  const bars = raw.bars.filter((b: unknown) => isObj(b) && typeof b.t === 'string' && fin(b.o) && fin(b.h) && fin(b.l) && fin(b.c));
+  const good = (b: unknown) => isObj(b) && typeof b.t === 'string' && fin(b.o) && fin(b.h) && fin(b.l) && fin(b.c);
+  const bars = raw.bars.filter(good);
+  const emas = alignEmaOverlay(raw.ema_overlay, raw.bars.length, raw.bars.flatMap((b: unknown, i: number) => (good(b) ? [i] : [])));
   if (!bars.length) return { phase: 'none', reply: null, text: timingNoBarsText(String(raw.symbol || ''), raw.session) };
-  return { phase: 'ready', reply: { ...(raw as AntTimingReply), bars }, text: null };
+  return { phase: 'ready', reply: { ...(raw as AntTimingReply), bars, ema_overlay: emas }, text: null };
 }
 
 /** Refix 2026-12-25: the no-bars sentence names the session the tab shows and says the cache holds no bars for it (the
@@ -530,13 +542,15 @@ export function timingLevelsMatch(lv: AntTimingLevels | null | undefined, daily:
   return same(lv.pivot, d.pivot) && same(lv.stop, d.stop) && same(servedCs, dailyChannelStop(daily));
 }
 
-/** The tile the shared engine draws on the timing tab: the served 5-minute bars, NO curve, NO marker, the daily lines. */
+/** The tile the shared engine draws on the timing tab: the served 5-minute bars, NO curve of the rule, NO marker, the daily
+ *  lines, and the served EMA 9 / 21 / 50 of these bars beside them. */
 export function antTimingTile(t: AntTimingReply | null | undefined, daily: AntChart | null | undefined): CmTile | null {
   if (!isObj(t) || !Array.isArray(t.bars) || !t.bars.length) return null;
   const bars: CmBar[] = t.bars.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: fin(b.v) && b.v >= 0 ? b.v : 0,
     ...(typeof b.s === 'string' ? { s: b.s } : {}) }));
+  const emas = alignEmaOverlay(t.ema_overlay, bars.length);
   return { symbol: String(t.symbol || ''), href: '', bars, bands: [], lines: antTimingLines(daily), curves: [], markers: [],
-    stats: [], why: '' };
+    stats: [], why: '', ...(emas ? { ema_overlay: emas } : {}) };
 }
 
 /** The timing tab's legend: one entry per copied level, each saying where it came from. */

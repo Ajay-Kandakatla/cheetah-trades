@@ -15,6 +15,8 @@
  */
 import type { Plan, Zone, ZoneMapPayload } from './zonePlan';
 import { padStrip } from './zonePad';
+import type { CmCurve } from './chartMaps';
+import { alignEmaOverlay } from './emaNumbers';
 import { VOL_DOWN, VOL_UP, volumeColor, volumeSma, volumeSmaWindow } from './volumePane';
 
 /** One bar as the backend sends it. `open/high/low/volume` were added
@@ -37,6 +39,25 @@ export type VolumeBar = { time: string; value: number; color: string };
 
 const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+/** Which served bars become candles: a dated bar with a close, later than the last one kept (the library requires strictly
+ *  ascending, unique times). */
+function candleIndexes(series: SeriesBar[]): number[] {
+  const out: number[] = [];
+  let prevTime = '';
+  series.forEach((b, i) => {
+    if (!b || typeof b.date !== 'string' || !b.date || !ok(b.close) || b.date <= prevTime) return;
+    prevTime = b.date;
+    out.push(i);
+  });
+  return out;
+}
+
+/** The served EMA 9 / 21 / 50 (backend `ema_overlay`, 2026-12-28), one value per CANDLE. Undefined when none was served. */
+export function zoneEmaOverlay(data: ZoneMapPayload): CmCurve[] | undefined {
+  const series = Array.isArray(data.series) ? (data.series as SeriesBar[]) : [];
+  return alignEmaOverlay((data as { ema_overlay?: unknown }).ema_overlay, series.length, candleIndexes(series));
+}
+
 /** Bars → candlesticks, in the order lightweight-charts wants them.
  *
  *  A bar missing open/high/low degenerates to a doji at the close rather than
@@ -47,12 +68,8 @@ const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite
 export function toCandles(series: SeriesBar[] | undefined | null): Candle[] {
   if (!Array.isArray(series)) return [];
   const out: Candle[] = [];
-  let prevTime = '';
-  for (const b of series) {
-    if (!b || typeof b.date !== 'string' || !b.date || !ok(b.close)) continue;
-    // The library requires strictly ascending, unique times.
-    if (b.date <= prevTime) continue;
-    prevTime = b.date;
+  for (const i of candleIndexes(series)) {
+    const b = series[i];
     const close = b.close;
     const open = ok(b.open) ? b.open : close;
     const hi = ok(b.high) ? b.high : Math.max(open, close);

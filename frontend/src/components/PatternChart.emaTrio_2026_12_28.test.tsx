@@ -1,5 +1,6 @@
 /* PatternChart and the EMA 9 / 21 / 50 trio (2026-12-28, spec ema-overlay rev 2 §4 A). NEGATIVES: a tile that only carries
- * `ema_overlay` draws no EMA line; look="video" never draws the 50; a flat 50 level never looks like the 50 curve. */
+ * `ema_overlay` draws no EMA line; under look="video" the 50 is thin and never labelled; a flat 50 level never looks like
+ * the 50 curve. */
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -101,15 +102,24 @@ describe('level against curve', () => {
 describe('NEGATIVES', () => {
   it('a tile with only `ema_overlay` draws no EMA line, and renders as if the key were not there', () => {
     const base = tile({ curves: [] });
-    const c = draw({ ...base, ema_overlay: trio(), ema_context: 'index' });
+    const c = draw({ ...base, ema_overlay: trio() });
     for (const s of EMA_TRIO) expect(of(c, s.tone)).toHaveLength(0);
     const strip = (h: string) => h.replace(/:r[0-9a-z]+:/g, '');
     expect(strip(c.innerHTML)).toBe(strip(draw(base).innerHTML));
   });
-  it('look="video" draws the 9 and 21 and never the 50', () => {
+  it('look="video": the 9 and 21 as before, plus one 1.2-wide 50 under them with no label', () => {
     const c = draw(tile(), { look: 'video' });
-    expect(of(c, 'ema9')).toHaveLength(1);
-    expect(of(c, 'ema21')).toHaveLength(1);
-    expect(of(c, 'ema50')).toHaveLength(0);
+    const g = c.querySelector('g.pc-ema-bold')!;
+    expect([...g.querySelectorAll('polyline')].map((p) => [p.getAttribute('data-tone'), p.getAttribute('stroke-width')]))
+      .toEqual([['ema50', '1.2'], ['ema21', '2'], ['ema9', '2']]);
+    const text = [...c.querySelectorAll('svg text')].map((t) => t.textContent);
+    expect(text).toEqual(expect.arrayContaining(['9 EMA 10.05', '21 EMA 9.95']));
+    expect(text.some((t) => /50 EMA/.test(t || ''))).toBe(false);
+  });
+  it('look="video" without a 50 draws no 50, and its 9 and 21 do not move when one is there', () => {
+    const two = draw(tile({ curves: trio().slice(0, 2) }), { look: 'video' });
+    const three = draw(tile({ curves: [...trio().slice(0, 2), { ...trio()[2], fit: 'last' as const }] }), { look: 'video' });
+    expect(of(two, 'ema50')).toHaveLength(0);
+    for (const t of ['ema9', 'ema21'] as const) expect(of(three, t)[0].getAttribute('points')).toBe(of(two, t)[0].getAttribute('points'));
   });
 });

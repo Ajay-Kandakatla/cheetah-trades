@@ -16,7 +16,8 @@
  *   supply / demand bands          ← zoneBandsPrimitive.ts
  *   BUY band edges, STOP, TARGET, NOW as labelled price lines
  *   a hover readout: date, O/H/L/C, volume, % change
- *   EMA 9 / 21 / 50 of these daily closes ← off until he ticks one (2026-12-28)
+ *   EMA 9 / 21 / 50, daily ← on from the start (2026-12-28): the server's own, over its full history; an older payload
+ *                            without them gets the lines worked out from the closes drawn here
  *
  * Every number comes from lib/zoneChart.ts, which is pure and tested. This file
  * is wiring: lifecycle, refs and teardown, following LiveCandlesChart.tsx.
@@ -30,7 +31,7 @@ import {
 } from 'lightweight-charts';
 import {
   DEMAND, NEUTRAL, SUPPLY, TARGET_C, bandsFor, gutterBars, hasOhlc, hasVolume,
-  hoverRow, planGutterPx, planLines, toCandles, toVolumeBars, toVolumeSma,
+  hoverRow, planGutterPx, planLines, toCandles, toVolumeBars, toVolumeSma, zoneEmaOverlay,
   type Candle, type HoverRow, type SeriesBar,
 } from '../lib/zoneChart';
 import { ZoneBandsPrimitive } from './zoneBandsPrimitive';
@@ -38,7 +39,7 @@ import { PlanLabelsPrimitive } from './planLabelsPrimitive';
 import type { ZoneMapPayload } from '../lib/zonePlan';
 import { VOLUME_SMA_COLOR } from '../lib/volumePane';
 import type { CmTile } from '../lib/chartMaps';
-import { emaCurvesFromBars, emaStates } from '../lib/emaOverlay';
+import { emaCurvesFromBars, emaStates, withEmaOverlay } from '../lib/emaOverlay';
 import { EMA_DRAW_ORDER, EMA_TRIO } from '../lib/emaTrio';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { EmaLegend } from './EmaLegend';
@@ -74,15 +75,16 @@ export function ZoneChart({ data, height = 340 }:
   // is rebuilt into it rather than resized across a remount it never saw.
   const key = `${data.symbol}:${candles.length}:${candles[candles.length - 1]?.time ?? ''}:${full ? 'F' : 'n'}`;
 
-  // EMA 9 / 21 / 50 over the closes this chart draws (2026-12-28). Keyed like the chart itself, so the lines and the
-  // legend's values always belong to the candles on screen.
+  // EMA 9 / 21 / 50 (2026-12-28). These candles are daily whatever band timeframe is picked. Keyed like the chart itself, so
+  // the lines and the legend's values always belong to the candles on screen.
   const ema = useEmaOverlay('zone');
-  const emaTile = useMemo(() => {
-    const cm = candles.map((c) => ({ h: c.high, l: c.low, c: c.close }));
-    return { bars: cm, curves: emaCurvesFromBars(cm) } as unknown as CmTile;
+  const { emaTile, served } = useMemo(() => {
+    const cm = candles.map((c) => ({ t: c.time, h: c.high, l: c.low, c: c.close }));
+    const own = zoneEmaOverlay(data);
+    return { emaTile: { bars: cm, ema_overlay: own ?? emaCurvesFromBars(cm) } as unknown as CmTile, served: own !== undefined };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const emaRows = useMemo(() => [{ frame: 'Daily', states: emaStates(emaTile, ema.on), served: false }], [emaTile, ema.on]);
+  const emaRows = useMemo(() => [{ frame: 'Daily', states: emaStates(emaTile, ema.on), served }], [emaTile, ema.on, served]);
 
   // Escape closes, and the page behind is scroll-locked so a stray wheel does
   // not move the article under the overlay while the chart eats the gesture.
@@ -243,10 +245,11 @@ export function ZoneChart({ data, height = 340 }:
     const chart = chartRef.current;
     if (!chart) return undefined;
     const added: ISeriesApi<'Line', Time>[] = [];
+    const curves = withEmaOverlay(emaTile, ema.on).curves;
     for (const tone of EMA_DRAW_ORDER) {
       const spec = EMA_TRIO.find((s) => s.tone === tone)!;
-      const values = emaTile.curves?.find((c) => c.tone === tone)?.values;
-      if (!ema.on.has(spec.period) || !values) continue;
+      const values = curves?.find((c) => c.tone === tone)?.values;
+      if (!values) continue;
       const line = chart.addLineSeries({
         color: spec.color, lineWidth: spec.width as LineWidth,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,

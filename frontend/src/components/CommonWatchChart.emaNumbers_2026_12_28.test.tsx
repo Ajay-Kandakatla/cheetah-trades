@@ -1,7 +1,7 @@
-/* 👀 Watch List: the last EMA 9 and EMA 21 as numbers on every chart kind (2026-12-28, spec ema-overlay addendum 2). The REAL
- * charts, fed served shapes; every average here is computed from the bars beside it. Nothing is hovered in this file.
- * NEGATIVES: a chart that keeps its own lines gets text and no line; a missing or broken read says "unavailable"; a link, or
- * a row with no chart, shows no EMA text. */
+/* 👀 Watch List: the last EMA 9 / 21 / 50 as numbers on every chart kind (2026-12-28, spec ema-overlay addendum 2; all-charts
+ * rev 2 §3.7). The REAL charts, fed served shapes; every average here is computed from the bars beside it. Nothing is hovered
+ * in this file. NEGATIVES: no number twice; a chart whose server sent no EMA list says nothing; `[]` says why; a link, or a row
+ * with no chart, shows no EMA text. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,7 +10,7 @@ vi.mock('../hooks/useInView', () => ({ CARD_CHART_PRELOAD_MARGIN: '400px 0px', u
 import { CommonWatchChart } from './CommonWatchChart';
 import { AntonacciChart } from './AntonacciCard';
 import { SstRuleChart } from './SstRuleChart';
-import { emaOverlayStore } from '../lib/emaOverlay';
+import { EMA_OVERLAY_KEY, emaOverlayStore } from '../lib/emaOverlay';
 import { EMA_TRIO } from '../lib/emaTrio';
 import { emaSeries } from '../lib/ema';
 import { LUK_BASE } from '../lib/luk';
@@ -105,23 +105,23 @@ describe('the plain charts', () => {
     expect(chips().slice(0, 2)).toEqual([`5-min EMA 9 ${last(five, 9)}`, `5-min EMA 21 ${last(five, 21)}`]);
     expect(tail()).toBe('last bar 12-28 19:20 ET');
   });
-  it('BNF: its 25-day line only, both numbers on screen; a tick draws the line, the number does not move, an untick leaves it', async () => {
+  it('BNF: its 25-day line plus three; an untick takes the line, the number does not move, a tick brings it back', async () => {
     await show(ref('daily'), DAILY);
     const lines = () => box().querySelectorAll('svg polyline').length;
     const before = lines(), was = chips();
     expect(was.slice(0, 2)).toEqual([`Daily EMA 9 ${last(daily, 9)}`, `Daily EMA 21 ${last(daily, 21)}`]);
-    expect(within(legend()).getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false']);
-    expect(emaLines()).toEqual([0, 0, 0]);
+    expect(within(legend()).getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true']);
+    expect(emaLines()).toEqual([1, 1, 1]);
     expect(tail()).toBe('through the 12-28 close');
     tap(/EMA 21/);
-    expect([emaLines(), lines(), chips()]).toEqual([[0, 1, 0], before + 1, was]);
+    expect([emaLines(), lines(), chips()]).toEqual([[1, 0, 1], before - 1, was]);
     tap(/EMA 21/);
-    expect([emaLines(), lines(), chips()]).toEqual([[0, 0, 0], before, was]);
+    expect([emaLines(), lines(), chips()]).toEqual([[1, 1, 1], before, was]);
   });
-  it('Chart Patterns, no curve of its own: both numbers, no line', async () => {
+  it('Chart Patterns, no curve of its own: the numbers and the three lines', async () => {
     await show(ref('daily'), { ...DAILY, curves: [] });
     expect(chips()[0]).toBe(`Daily EMA 9 ${last(daily, 9)}`);
-    expect(emaLines()).toEqual([0, 0, 0]);
+    expect(emaLines()).toEqual([1, 1, 1]);
   });
   it('a blank at the last bar: the as-of names the bar the number is from', async () => {
     const short = cv(daily, 21);
@@ -130,7 +130,8 @@ describe('the plain charts', () => {
     expect(chips()[1]).toBe(`Daily EMA 21 ${avg(daily, 21)[daily.length - 2]!.toFixed(2)}`);
     expect(tail()).toBe('through the 12-27 close');
   });
-  it('NEGATIVE: nothing served for the 9 and 21, chips off: no number, no as-of, one reason each; none for the 50', async () => {
+  it('NEGATIVE: nothing served, chips off: no number, no as-of, one reason each for the 9 and 21; none for the 50', async () => {
+    store[EMA_OVERLAY_KEY] = '{"cw_daily":[]}';
     await show(ref('daily'), tile(mk(DAYS(8), 20)));
     expect(chips()).toEqual(['Daily EMA 9', 'Daily EMA 21', 'Daily EMA 50']);
     expect(tail()).toBeUndefined();
@@ -169,7 +170,7 @@ describe('Luk', () => {
     expect(chips()[0]).toBe(`5-min EMA 9 ${last(five, 9)}`);
     expect(emaLines()).toEqual([0, 1, 1]);
   });
-  it('no chart block: the drawn 9 and 21 as text; it draws them, so it never says "no line"', async () => {
+  it('no chart block: the drawn 9 and 21 as text; it draws them and has no switch', async () => {
     await show(ref('luk_tile', FIVE), LUK);
     expect(pair()).toBe(`5-min EMA 9 ${last(five, 9)} · 5-min EMA 21 ${last(five, 21)} · last bar 12-28 19:20 ET`);
     expect(emaLines()).toEqual([1, 1, 0]);
@@ -177,85 +178,99 @@ describe('Luk', () => {
   });
 });
 
-describe('the charts that keep their own lines: text only', () => {
+describe('the charts that bring their own chips', () => {
   const WORD = { D: ['Daily', 'day'], W: ['Weekly', 'week'], M: ['Monthly', 'month'] } as const;
-  const sst = (frame: 'D' | 'W' | 'M', ema_read?: unknown) => ({
+  const own = mk(DAYS(60), 60);
+  const sst = (frame: 'D' | 'W' | 'M', more: Any = {}) => ({
     v: 1, strategy: 'sst', symbol: 'AAAA', rule: 'SST-5W', title: 'x', frame, frame_text: 'candles', as_of: '2026-12-28',
-    bars: mk(DAYS(40), 60).map((b) => ({ ...b, t1: b.t })),
-    lines: [{ id: 'ma50', n: 50, kind: 'sma', label: '50-day', short: '50d', role: 'context', values: DAYS(40).map(() => 60) }],
-    volume_avg: null, boxes: [], levels: [], marks: [], bar_labels: [], facts: [], notes: [], missing: [], ...(ema_read === undefined ? {} : { ema_read }),
+    bars: own.map((b) => ({ ...b, t1: b.t })),
+    lines: [{ id: 'ma50', n: 50, kind: 'sma', label: '50-day', short: '50d', role: 'context', values: own.map(() => 60) }],
+    volume_avg: null, boxes: [], levels: [], marks: [], bar_labels: [], facts: [], notes: [], missing: [], ema_overlay: [cv(own, 9), cv(own, 21), cv(own, 50)], ...more,
   });
   const read = (f: 'D' | 'W' | 'M', more: Any = {}) => ({ frame: WORD[f][0], unit: WORD[f][1], ema9: 66.96, ema21: 63.04, n: 103, as_of: '2026-12-24', why: null, ...more });
-  const showSst = (f: 'D' | 'W' | 'M', ema_read?: unknown) => {
-    answers['/sepa/short-term/chart/'] = { v: 1, state: 'ready', reason: null, chart: sst(f, ema_read), missing: null };
+  const showSst = (f: 'D' | 'W' | 'M', more: Any = {}) => {
+    answers['/sepa/short-term/chart/'] = { v: 1, state: 'ready', reason: null, chart: sst(f, { ema_read: read(f), ...more }), missing: null };
     return show(ref('sst', { url: '/sepa/short-term/chart/SST-5W/AAAA', params: { rule: 'SST-5W' }, frame_label: WORD[f][0] }));
   };
+  const notes = () => [...box().querySelectorAll('.ema-note')].map((n) => n.textContent);
+  /** Each EMA number is on screen once: in its chip. */
+  const once = (p: number, bars: Any[]) => expect(box().textContent!.split(`EMA ${p} ${last(bars, p)}`)).toHaveLength(2);
+
   it.each([
-    ['D', 'Daily EMA 9 66.96 · Daily EMA 21 63.04 · through the 12-24 close · number only, no line'],
-    ['W', 'Weekly EMA 9 66.96 · Weekly EMA 21 63.04 · 103 completed weeks through 12-24 · number only, no line'],
-    ['M', 'Monthly EMA 9 66.96 · Monthly EMA 21 63.04 · 103 completed months through 12-24 · number only, no line'],
-  ] as const)('Minervini %s: the served pair, on first sight, with the notes closed', async (f, words) => {
-    await showSst(f, read(f));
-    expect(pair()).toBe(words);
-    expect(screen.getByTestId('cw-own-AAAA').dataset.words).toBe('0');
-    expect(box().querySelector('.ema-chip')).toBeNull();
-  });
-  it('Minervini: the drawing, its colours and its legend equal the chart without the text', async () => {
-    const r = await showSst('W', read('W'));
-    const own = screen.getByTestId('sst-rule-chart-svg').innerHTML, words = screen.getByTestId('sst-rule-chart-legend').innerHTML;
-    expect(emaLines()).toEqual([0, 0, 0]);
-    r.unmount();
-    render(<MemoryRouter><SstRuleChart rule="SST-5W" symbol="AAAA" /></MemoryRouter>);
-    await settle();
-    expect(screen.getByTestId('sst-rule-chart-svg').innerHTML).toBe(own);
-    expect(screen.getByTestId('sst-rule-chart-legend').innerHTML).toBe(words);
+    ['D', 'through the 12-24 close'], ['W', '103 completed weeks through 12-24'], ['M', '103 completed months through 12-24'],
+  ] as const)('Minervini %s: three chips on first sight, with the notes closed; each number once, no text pair', async (f, asOf) => {
+    await showSst(f);
+    expect(chips()).toEqual([9, 21, 50].map((p) => `${WORD[f][0]} EMA ${p} ${last(own, p)}`));
+    expect(tail()).toBe(asOf);
+    expect(emaLines()).toEqual([1, 1, 1]);
+    for (const p of [9, 21, 50]) once(p, own);
     expect(screen.queryByTestId('cw-ema-pair-AAAA')).toBeNull();
+    expect(screen.getByTestId('cw-own-AAAA').dataset.words).toBe('0');
+    expect(legend().dataset.testid).not.toMatch(/-(legend|role)$/);      // commonWatch.css closes those until "Chart notes"
+    expect(notes()).toEqual([]);
   });
-  it('NEGATIVE: a short history says why; an older server or junk says "not served"; the chart still draws', async () => {
-    const r = await showSst('M', read('M', { ema21: null, n: 13, as_of: '2026-11-30', why: 'needs 21 unbroken completed months, 13 on file' }));
-    expect(pair()).toContain('Monthly EMA 21 unavailable: needs 21 unbroken completed months, 13 on file');
-    r.unmount();
-    for (const junk of [undefined, null, 'x', { ema9: 'a' }, read('D')]) {
-      const j = await showSst('W', junk);
-      expect(pair()).toBe('Weekly EMA 9 unavailable · Weekly EMA 21 unavailable: not served');
+  it('NEGATIVE: Minervini monthly with 23 months: no 50 line, the count in one sentence', async () => {
+    await showSst('M', { ema_overlay: [cv(own, 9), cv(own, 21)], ema_read: read('M', { n: 23, as_of: '2026-11-30' }) });
+    expect(emaLines()).toEqual([1, 1, 0]);
+    expect(notes()).toEqual(['Monthly EMA 50: needs 50 unbroken completed months, 23 on file']);
+    expect(tail()).toBe('23 completed months through 11-30');
+  });
+  it('NEGATIVE: no list served → no EMA word at all, and the rule\'s chart draws', async () => {
+    for (const junk of [undefined, null, 'x']) {
+      const j = await showSst('W', { ema_overlay: junk });
+      expect(emaLines()).toEqual([0, 0, 0]);
+      expect(box().textContent).not.toContain('EMA');
       expect(screen.getByTestId('sst-rule-chart-svg').querySelector('svg')).toBeTruthy();
       j.unmount();
     }
   });
-
-  const ant = (n: number, over: Any = {}) => ({
-    symbol: 'AAAA', role: 'stock', lines: ['ema20'], markers: [], header: {}, legend: {}, levels: {}, closed_only: true,
-    bars: mk(DAYS(n), 50).map((b) => ({ d: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, ema20: 50 })), ...over,
+  it('Minervini: the same chart as on its own tab', async () => {
+    const r = await showSst('W');
+    const here = strokes(screen.getByTestId('sst-rule-chart-svg'));
+    r.unmount();
+    render(<MemoryRouter><SstRuleChart rule="SST-5W" symbol="AAAA" /></MemoryRouter>);
+    await settle();
+    expect(strokes(screen.getByTestId('sst-rule-chart-svg'))).toEqual(here);
   });
+
+  const ant = (n: number, over: Any = {}) => {
+    const b = mk(DAYS(n), 50);
+    return {
+      symbol: 'AAAA', role: 'stock', lines: ['ema20'], markers: [], header: {}, legend: {}, levels: {}, closed_only: true,
+      bars: b.map((x) => ({ d: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v, ema20: 50 })), ema_overlay: [cv(b, 9), cv(b, 21), cv(b, 50)], ...over,
+    };
+  };
   const showAnt = (chart: Any) => {
     answers['/sepa/antonacci/stock/'] = { state: 'ready', chart };
     return show(ref('antonacci', { url: '/sepa/antonacci/stock/AAAA' }));
   };
-  it('Antonacci: his own 252 daily bars, text only; the drawing equals the chart on his own tab', async () => {
+  it('Antonacci: three chips, each number once, no text pair; the drawing equals the chart on his own tab', async () => {
     const c = ant(252), bars = mk(DAYS(252), 50);
     const r = await showAnt(c);
-    expect(pair()).toBe(`Daily EMA 9 ${last(bars, 9)} · Daily EMA 21 ${last(bars, 21)} · through the 12-28 close · number only, no line`);
-    expect(emaLines()).toEqual([0, 0, 0]);
-    expect(box().querySelector('.ema-chip')).toBeNull();
+    expect(chips()).toEqual([9, 21, 50].map((p) => `Daily EMA ${p} ${last(bars, p)}`));
+    expect(tail()).toBe('through the 12-28 close');
+    expect(emaLines()).toEqual([1, 1, 1]);
+    for (const p of [9, 21, 50]) once(p, bars);
+    expect(screen.queryByTestId('cw-ema-pair-AAAA')).toBeNull();
     const here = strokes(screen.getByTestId('cw-ant-AAAA'));
-    expect(here.length).toBeGreaterThan(0);
     r.unmount();
     render(<MemoryRouter><AntonacciChart chart={c as Any} testid="own" /></MemoryRouter>);
     expect(strokes(screen.getByTestId('own'))).toEqual(here);
   });
-  it('NEGATIVE: Antonacci with 20 bars, with a missing close, and with no chart', async () => {
-    let r = await showAnt(ant(20));
-    expect(pair()).toContain('Daily EMA 21 unavailable: needs 21 bars, this chart has 20');
+  it('NEGATIVE: Antonacci with `[]` (a missing close on the server) → three notes, no line; with no key → no EMA word; with no chart', async () => {
+    let r = await showAnt(ant(60, { ema_overlay: [] }));
+    expect(emaLines()).toEqual([0, 0, 0]);
+    expect(notes()).toEqual([9, 21, 50].map((p) => `Daily EMA ${p}: not enough history stored for this chart`));
+    expect(tail()).toBeUndefined();
     r.unmount();
-    const c = ant(60);
-    (c.bars[30] as Any).c = null;                                       // the chart drops this bar; the average must not skip it silently
-    r = await showAnt(c);
-    expect(pair()).toBe('Daily EMA 9 unavailable · Daily EMA 21 unavailable: a close is missing on this chart');
+    r = await showAnt(ant(60, { ema_overlay: undefined }));
+    expect(emaLines()).toEqual([0, 0, 0]);
+    expect(box().querySelector('.ema-legend, .ema-note, .cw-ema-pair')).toBeNull();
     r.unmount();
     answers['/sepa/antonacci/stock/'] = { state: 'no_chart', text: 'No chart for it.' };
     await show(ref('antonacci', { url: '/sepa/antonacci/stock/AAAA' }));
     expect(screen.getByText('No chart for it.')).toBeTruthy();
-    expect(screen.queryByTestId('cw-ema-pair-AAAA')).toBeNull();
+    expect(box().textContent).not.toContain('EMA');
   });
 });
 
@@ -267,15 +282,16 @@ describe('NEGATIVES: no chart, no number', () => {
 });
 
 describe('at 430 px', () => {
-  it('chips and text render once, outside any other control', async () => {
+  it('the chips render once, outside any other control', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: /max-width/.test(q), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
     const r = await show(ref('daily'), DAILY);
     expect(chips()).toHaveLength(3);
     expect(box().querySelector(':is(a, button) :is(a, button)')).toBeNull();
     r.unmount();
-    answers['/sepa/antonacci/stock/'] = { state: 'ready', chart: { symbol: 'AAAA', role: 'stock', lines: [], markers: [], header: {}, legend: {}, levels: {}, bars: mk(DAYS(30), 50).map((b) => ({ ...b, d: b.t })) } };
+    const b = mk(DAYS(60), 50);
+    answers['/sepa/antonacci/stock/'] = { state: 'ready', chart: { symbol: 'AAAA', role: 'stock', lines: [], markers: [], header: {}, legend: {}, levels: {}, bars: b.map((x) => ({ ...x, d: x.t })), ema_overlay: [cv(b, 9)] } };
     await show(ref('antonacci', { url: '/sepa/antonacci/stock/AAAA' }));
-    expect(box().querySelectorAll('.cw-ema-pair')).toHaveLength(1);
-    expect(box().querySelector(':is(a, button) .cw-ema-pair, :is(a, button) :is(a, button)')).toBeNull();
+    expect(box().querySelectorAll('.ema-legend')).toHaveLength(1);
+    expect(box().querySelector(':is(a, button) .ema-legend, :is(a, button) :is(a, button)')).toBeNull();
   });
 });

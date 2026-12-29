@@ -1,4 +1,4 @@
-/* EmaPairLine: two numbers as text, for a chart that keeps its own lines (2026-12-28, spec ema-overlay addendum 2 §3.3). */
+/* EmaPairLine: two numbers as text, for the Luk card with no chart block (2026-12-28, spec ema-overlay addendum 2 §3.3). */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EmaPairLine } from './EmaPairLine';
@@ -6,26 +6,23 @@ import type { EmaPair } from '../lib/emaNumbers';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const P: EmaPair = { frame: 'Weekly', ema9: 66.961, ema21: 63.04, asOf: '103 completed weeks through 12-24', why: null };
-const text = (pair: EmaPair, drawn?: boolean) => {
+const text = (pair: EmaPair) => {
   cleanup();
-  render(<EmaPairLine pair={pair} symbol="EXEL" drawn={drawn} />);
+  render(<EmaPairLine pair={pair} symbol="EXEL" />);
   return screen.getByTestId('cw-ema-pair-EXEL').textContent;
 };
 afterEach(cleanup);
 
 describe('the words', () => {
-  it('frame, both numbers, as-of, and that no line is drawn', () => {
-    expect(text(P)).toBe('Weekly EMA 9 66.96 · Weekly EMA 21 63.04 · 103 completed weeks through 12-24 · number only, no line');
+  it('frame, both numbers and the as-of', () => {
+    expect(text(P)).toBe('Weekly EMA 9 66.96 · Weekly EMA 21 63.04 · 103 completed weeks through 12-24');
   });
   it('one missing: the reason stands beside it', () => {
     expect(text({ frame: 'Monthly', ema9: 157.1, ema21: null, asOf: '13 completed months through 11-30', why: 'needs 21 unbroken completed months, 13 on file' }))
-      .toBe('Monthly EMA 9 157.10 · Monthly EMA 21 unavailable: needs 21 unbroken completed months, 13 on file · 13 completed months through 11-30 · number only, no line');
+      .toBe('Monthly EMA 9 157.10 · Monthly EMA 21 unavailable: needs 21 unbroken completed months, 13 on file · 13 completed months through 11-30');
   });
-  it('NEGATIVE: both missing: no as-of, no "number only", and no "NaN" from a broken value', () => {
+  it('NEGATIVE: both missing: no as-of, and no "NaN" from a broken value', () => {
     expect(text({ ...P, ema9: null, ema21: NaN, why: 'not served' })).toBe('Weekly EMA 9 unavailable · Weekly EMA 21 unavailable: not served');
-  });
-  it('a chart that draws the two lines itself never says "no line"', () => {
-    expect(text(P, true)).toBe('Weekly EMA 9 66.96 · Weekly EMA 21 63.04 · 103 completed weeks through 12-24');
   });
 });
 

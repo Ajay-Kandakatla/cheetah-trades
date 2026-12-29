@@ -145,10 +145,22 @@ def parse_only(raw) -> Optional[list]:
     return out
 
 
+def _watch_emas(out) -> None:
+    """2026-12-28, a drawing only: the 50 EMA beside the stored 9 and 21 on `ema_overlay` of the BUILT rows' frames, never
+    on the stored docs. One minute-cache find for every row and frame together."""
+    try:
+        from chart_maps import ema_overlay as EO
+        EO.attach_minutes([(f["tile"], f["tf"]) for r in out.get("rows") or [] for f in r.get("frames") or []],
+                          prior_sessions=EO.GG_PRIOR_SESSIONS, reader=EO.read_minutes)
+    except Exception as exc:                                    # noqa: BLE001 — the board as it was
+        log.debug("gajjala_watch: ema overlay failed: %s", type(exc).__name__)
+
+
 def _body(now: datetime, only: Optional[list]) -> tuple:
     """(json bytes, gzip bytes) of the owner's board — called ONLY inside asyncio.to_thread (C2.4)."""
     from growth.api import _scrub
     out = PL.build(now, only=only)
+    _watch_emas(out)
     if only is None:
         _night_kick(now, out)                                   # 🌙 2026-12-06 — the full board only; never raises
     body = JSONResponse(_scrub(out)).body

@@ -1,7 +1,7 @@
 /* 👀 Watch List charts and EMA 9 / 21 / 50 (2026-12-28, spec ema-overlay rev 2 §4 D). The REAL PatternChart, Watch frame and
- * Luk chart, fed the tile the backend serves (`ema_overlay` beside `curves`, `ema_context` on an index or sector ETF).
- * Bars are invented. NEGATIVES: Minervini, Antonacci, a link and the Luk card with no chart block have no chips; a daily
- * strategy chart opens with its own lines only. */
+ * Luk chart, fed the tile the backend serves (`ema_overlay` beside `curves`). Every chart opens with all three on (spec
+ * all-charts rev 2). Bars are invented. NEGATIVES: a stored OFF stays off, an index fund included; no chart, a link and the
+ * Luk card with no chart block have no chips. Minervini and Antonacci: CommonWatchChart.emaNumbers_2026_12_28.test.tsx. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -108,24 +108,25 @@ describe('the plain charts', () => {
     expect(lines()).toEqual([1, 0, 1]);
     expect(box().querySelector('.cw-legend')).toBeNull();
   });
-  it('BNF daily opens with its 25-day line and no EMA; a tap on 50 draws both', async () => {
+  it('BNF daily opens with its 25-day line and all three EMAs; a tap takes one line off and leaves the 25-day line', async () => {
     await show(ref('daily'), tile({ curves: [curve('meanrev', '25-day average', 10)], ema_overlay: [E9, E21, E50] }));
     const plain = () => box().querySelectorAll('svg polyline').length;
+    expect(lines()).toEqual([1, 1, 1]);
     const before = plain();
-    expect(before).toBeGreaterThan(0);
-    expect(lines()).toEqual([0, 0, 0]);
-    expect(chips()).toEqual(['Daily EMA 9 10.10', 'Daily EMA 21 10.20', 'Daily EMA 50 10.30']);   // addendum 2: numbers, no line
+    expect(before).toBe(4);
+    expect(chips()).toEqual(['Daily EMA 9 10.10', 'Daily EMA 21 10.20', 'Daily EMA 50 10.30']);
     expect(box().querySelector('.ema-note')).toBeNull();
     tap(/EMA 50/);
-    expect(lines()).toEqual([0, 0, 1]);
-    expect(plain()).toBe(before + 1);
+    expect(lines()).toEqual([1, 1, 0]);
+    expect(plain()).toBe(before - 1);
+    expect(chips()[2]).toBe('Daily EMA 50 10.30');                       // an off line keeps its number
     expect([...box().querySelectorAll('.cw-legend')].map((p) => p.textContent)).toEqual(['25-day average']);
-    expect(JSON.parse(store[EMA_OVERLAY_KEY])).toEqual({ cw_daily: [50] });
+    expect(JSON.parse(store[EMA_OVERLAY_KEY])).toEqual({ cw_daily: [9, 21] });
   });
-  it.each(['index', 'sector'])('a daily chart of an %s fund opens with all three, whatever the daily choice is', async (ctx) => {
+  it.each([undefined, 'index', 'sector'])('NEGATIVE: a stored OFF stays off, on an index or sector fund too (older reply: %s)', async (ctx) => {
     store[EMA_OVERLAY_KEY] = '{"cw_daily":[]}';
     await show(ref('daily'), { tile: tile({ curves: [], ema_overlay: [E9, E21, E50], ema_context: ctx }) });
-    expect(lines()).toEqual([1, 1, 1]);
+    expect(lines()).toEqual([0, 0, 0]);
     expect(chips()).toEqual(['Daily EMA 9 10.10', 'Daily EMA 21 10.20', 'Daily EMA 50 10.30']);
   });
 });
@@ -151,11 +152,11 @@ describe('Luk', () => {
   });
 });
 
-describe('NEGATIVES: the charts that keep their own lines', () => {
+describe('NEGATIVES: no chart, no chips', () => {
   it.each([
     ['Minervini', ref('sst', { url: '/sepa/short-term/chart/SST-5W/AAAA', params: { rule: 'SST-5W' } })],
     ['Antonacci', ref('antonacci', { url: '/sepa/antonacci/stock/AAAA' })],
-  ])('%s has no chips', async (_n, chart) => {
+  ])('%s, before a chart is drawn, has no chips', async (_n, chart) => {
     await show(chart, null);
     expect(screen.getByTestId('cw-own-AAAA')).toBeTruthy();
     noChips();

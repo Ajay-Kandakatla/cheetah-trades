@@ -135,3 +135,5 @@ Other card consumers — `pages/Kell.tsx`, `components/TopConfluence.tsx`, `comp
 15. **PIVOT colour on extended names.** Green PIVOT / red STOP on every setup row, as the Strong VCP tile draws them. 31 of 190 setup rows are `missed_extended` (43 by the PivotMeter's EXTENDED rule), including WEN +41%, PRVA +16%, VRDN +28%. Alts: a neutral-tone PIVOT on EXTENDED rows; or no PIVOT / STOP on them.
 16. **Stop at or above the pivot.** Drawn as the card prints it. One row today: VRNS, pivot 49.10, stop 49.19 — a scan-side setup-data defect, reported, not touched. Alt: draw no STOP when it is not below the pivot.
 17. **Chart that ends early.** No label, as on the DM tile. One of 269 today: OGN ends 12-10. Alt: a muted "Prices through Dec 10" when the last bar is older than the scan's newest close.
+
+2026-12-28: the cards also draw EMA 21 and 50, without printed numbers. One switch beside "Charts".

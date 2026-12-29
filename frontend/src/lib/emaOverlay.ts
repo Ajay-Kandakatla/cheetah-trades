@@ -5,15 +5,16 @@
  * key, so a chart draws them only where its surface calls `withEmaOverlay`. Display only: nothing here ranks, gates or
  * alerts, and nothing here says what a line means. */
 import { emaLastNumber, emaSeries } from './ema';
-import { EMA_TRIO, isEmaTone, type EmaPeriod, type EmaTone } from './emaTrio';
+import { EMA_DRAW_ORDER, EMA_TRIO, isEmaTone, type EmaPeriod, type EmaTone } from './emaTrio';
 import { barDomain, pxText, type CmCurve, type CmTile } from './chartMaps';
 
-export type EmaScope = 'index' | 'luk' | 'cw' | 'cw_daily' | 'sepa' | 'zone';
+export type EmaScope = 'index' | 'luk' | 'cw' | 'cw_daily' | 'sepa' | 'zone' | 'gg' | 'sst' | 'ant' | 'sepa_card';
 
 const ALL: ReadonlyArray<EmaPeriod> = EMA_TRIO.map((s) => s.period);
-const NONE: ReadonlyArray<EmaPeriod> = [];
+/** Every kind of chart opens with all three (Ajay 2026-12-28, relayed: "visible by DEFAULT on ALL charts in the strategy
+ *  scans we agreed"). A choice already stored for a scope wins, `[]` included: an OFF stays OFF. */
 export const EMA_SCOPE_DEFAULT: Record<EmaScope, ReadonlyArray<EmaPeriod>> = {
-  index: ALL, luk: ALL, cw: ALL, cw_daily: NONE, sepa: ALL, zone: NONE,
+  index: ALL, luk: ALL, cw: ALL, cw_daily: ALL, sepa: ALL, zone: ALL, gg: ALL, sst: ALL, ant: ALL, sepa_card: ALL,
 };
 /** {"luk":[9,21]} — only the scopes he touched are written. */
 export const EMA_OVERLAY_KEY = 'cm.emaOverlay.v1';
@@ -53,12 +54,35 @@ export function withEmaOverlay<T extends CmTile>(tile: T, on: ReadonlySet<EmaPer
   return out;
 }
 
+/** For a chart that keeps its own strategy lines: the three EMAs move to the front of `curves` (50, 21, then 9), so they
+ *  are drawn UNDER every line of the strategy, and lose their right-edge labels (the chips print the numbers). Takes the
+ *  tile AFTER the merge. Every other curve keeps its reference and its order; no EMA line → the same object. */
+export function underOwnLines<T extends CmTile>(tile: T): T {
+  const curves = tile.curves || [];
+  const emas = EMA_DRAW_ORDER.flatMap((tone) => curves.filter((c) => c.tone === tone))
+    .map((c): CmCurve => ({ ...c, noLabel: true }));
+  return emas.length ? { ...tile, curves: [...emas, ...curves.filter((c) => !isEmaTone(c.tone))] } : tile;
+}
+
 /** What one line is doing on this chart:
  *  - `drawn`: two neighbouring values inside the drawn price range (what a line segment needs);
  *  - `off`: his choice; - `short`: no two neighbouring values (too few bars, or nothing served);
  *  - `scale`: the values are there, outside the drawn price range.
- *  `have` = the bars on the chart; `last` = the line's number to print (lib/ema.emaLastNumber), null for `off` and `short`. */
-export type EmaState = { period: EmaPeriod; state: 'drawn' | 'off' | 'short' | 'scale'; have: number; last: number | null };
+ *  `have` = the bars on the chart; `last` = the line's number to print (lib/ema.emaLastNumber), null for `off` and `short`.
+ *  `from` = the stamp of the line's first value, ready to print, only when that is not the chart's first bar. */
+export type EmaState = {
+  period: EmaPeriod; state: 'drawn' | 'off' | 'short' | 'scale'; have: number; last: number | null; from?: string;
+};
+
+/** A bar's stamp for "Starts …": '11:05' on the last bar's own day, '2026-12-26 11:05' on an earlier one, '2026-10-14' on a
+ *  daily or longer chart. Cut from the served text, never parsed (a parse would read the browser's own zone). */
+function startStamp(stamp: unknown, lastStamp: unknown): string | null {
+  const cut = (x: unknown) => /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(typeof x === 'string' ? x : '');
+  const m = cut(stamp);
+  if (!m) return null;
+  if (!m[2]) return m[1];
+  return m[1] === cut(lastStamp)?.[1] ? m[2] : `${m[1]} ${m[2]}`;
+}
 
 /** Takes the tile BEFORE the merge. */
 export function emaStates(tile: CmTile, on: ReadonlySet<EmaPeriod>): EmaState[] {
@@ -72,10 +96,16 @@ export function emaStates(tile: CmTile, on: ReadonlySet<EmaPeriod>): EmaState[] 
     const v = line?.values || [];
     const pair = (ok: (x: unknown) => boolean) => v.some((x, i) => i > 0 && ok(x) && ok(v[i - 1]));
     if (!pair(fin)) return { ...base, state: 'short', last: null };
-    const last = emaLastNumber(line);
-    return { ...base, state: pair((x) => fin(x) && x >= d.lo && x <= d.hi) ? 'drawn' : 'scale', last };
+    const first = v.findIndex(fin);
+    const from = first > 0 ? startStamp(bars[first]?.t, bars[bars.length - 1]?.t) : null;
+    return {
+      ...base, state: pair((x) => fin(x) && x >= d.lo && x <= d.hi) ? 'drawn' : 'scale', last: emaLastNumber(line),
+      ...(from ? { from } : {}),
+    };
   });
 }
+
+const NO_HISTORY = 'not enough history stored for this chart';
 
 /** The one plain sentence under the legend, or null when there is nothing to say. `served` = the line comes from the
  *  backend: a short frame, a missing past session and a failed self-check all read the same there. Bars enough and still
@@ -84,9 +114,20 @@ export function emaNote(s: EmaState, frame: string, served: boolean): string | n
   const name = `${frame} EMA ${s.period}`;
   if (s.state === 'scale') return `${name} (${pxText(s.last)}) is outside this chart's price range`;
   if (s.state !== 'short') return null;
-  if (served || s.have > s.period) return `${name}: not enough history stored for this chart`;
+  if (served || s.have > s.period) return `${name}: ${NO_HISTORY}`;
   if (s.have === s.period) return `${name}: starts on the next bar`;
   return `${name}: needs ${s.period} bars, this chart has ${s.have}`;
+}
+
+/** The one sentence for a chart WITHOUT chips, or null. A served `ema_overlay` (`[]` included) says the server tried; a
+ *  chart without the key was never tried, and says nothing. Names only periods that are on. Takes the tile BEFORE the
+ *  merge. '5-min EMA 50: not enough history stored for this chart' · 'EMA 21 and 50: …' with no frame word. */
+export function emaShortNote(tile: CmTile, on: ReadonlySet<EmaPeriod>, frame?: string): string | null {
+  if (!Array.isArray(tile.ema_overlay)) return null;
+  const p = emaStates(tile, on).filter((s) => s.state === 'short').map((s) => s.period);
+  if (!p.length) return null;
+  const names = p.length === 1 ? `${p[0]}` : `${p.slice(0, -1).join(', ')} and ${p[p.length - 1]}`;
+  return `${frame ? `${frame} ` : ''}EMA ${names}: ${NO_HISTORY}`;
 }
 
 /* ── the remembered choice, per scope ────────────────────────────────────────────────────────────────────────────── */

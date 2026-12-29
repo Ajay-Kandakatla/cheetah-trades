@@ -412,6 +412,15 @@ def card(doc: dict, *, v) -> Optional[dict]:
     return out
 
 
+def with_emas(tiles) -> None:
+    """2026-12-28, a drawing only: the 50 EMA of these SERVED cards on `ema_overlay`, beside the stored 9 and 21. One function
+    for his tab and his Watch List row. The pass builds the 9 and 21 on today's bars alone (SF_PRIOR_SESSIONS), so his
+    stored 21 can prove today's bars and nothing earlier: the 50 starts at today's 50th bar, and no prior session is read."""
+    from chart_maps import ema_overlay as EO
+    EO.attach_minutes([(t, SFR.SF_FRAME) for t in tiles if isinstance(t, dict)], prior_sessions=EO.SF_PRIOR_SESSIONS,
+                      reader=None)
+
+
 # ── the block ──────────────────────────────────────────────────────────────────────────────────────────────────
 def _default_days(session, names=None):
     from chart_maps.stockfessor import store
@@ -602,4 +611,4 @@ def track(session, *, span_sessions=SFR.SF_TRACK_SPAN_SESSIONS, rule=None, days=
 
 
 __all__ = ["BLOCK_KEYS", "READ_STATES", "QUIET_KEYS", "QUIET_WHYS", "TRACK_KEYS", "TRACK_ROW_KEYS", "STATE", "block",
-           "card", "track", "order_key", "held", "quiet_why", "criteria", "lines", "float_read", "FLOAT_READ"]
+           "card", "with_emas", "track", "order_key", "held", "quiet_why", "criteria", "lines", "float_read", "FLOAT_READ"]

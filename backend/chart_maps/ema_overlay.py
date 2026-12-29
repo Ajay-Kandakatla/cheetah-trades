@@ -13,6 +13,9 @@ Two ways in, one rule (a chart's 50 reads exactly the closes its own 9 and 21 re
                       the result is PROVED against the tile's own stored 21 before anything is served.
 `from_closes` is for an engine frame already in hand.
 
+What the key says: present = this module TRIED, and a tone it could not compute is left out (`[]` when none came out), so
+the page can say so. Absent = nobody tried (no bars, no stored 21, an unknown frame, a dead store, a fault): no words.
+
 Each curve = {tone, label, values, last}: `values` are rounded for drawing, `last` is the number to print, read off the
 full-precision average by `ema_last`, the one rounding rule the tables use too.
 
@@ -23,13 +26,14 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import time
 from collections import OrderedDict
 from datetime import date
 from typing import Callable, Optional
 
 log = logging.getLogger("chart_maps.ema_overlay")
 
-KEY, CONTEXT_KEY = "ema_overlay", "ema_context"
+KEY = "ema_overlay"
 SPECS: tuple[tuple[str, str, int, str], ...] = (            # board.MA_SPECS-shaped; order 9, 21, 50
     ("ema9",  "9 EMA",  9,  "ema"),
     ("ema21", "21 EMA", 21, "ema"),
@@ -39,53 +43,8 @@ CHECK_TONE = "ema21"        # the stored curve a rebuilt series is proved agains
 SELF_CHECK_TOL_PCT = 0.02   # display-integrity check, NOT a trading threshold: the rebuilt 21 must equal the stored 21
 GG_PRIOR_SESSIONS = 1       # gajjala/bars.py docstring: the previous session + today
 SF_PRIOR_SESSIONS = 0       # chart_maps/stockfessor/run.py _read_step: build_frames(raw_prev=None)
-MEMO_MAX = 512              # prior-close lists held in memory
+MEMO_MAX = 1024             # prior-close lists held in memory: 522 keys for the Gajjala family, the rest for Luk cards
 SIG_DIGITS, MIN_DECIMALS = 5, 2     # rounding of the DRAWN values: at most 0.005% off, far under a pixel. Never a number
-
-
-# ── which tiles open with all three on ───────────────────────────────────────────────────────────────────────────
-_ROSTERS: dict = {"sets": None}
-
-
-def _index_roster() -> set:
-    from chart_maps.luk.constants import LUK_INDEX_SYMBOLS
-    from supply_demand.index_zones import INDEXES
-    return set(INDEXES) | set(LUK_INDEX_SYMBOLS)
-
-
-def _sector_roster() -> set:
-    from rotation.tracker import SECTOR_ETF
-    from supply_demand.sectors import SECTORS
-    return set(SECTOR_ETF.values()) | {s["etf"] for s in SECTORS if s.get("etf")}
-
-
-def _rosters() -> tuple:
-    """(index set, sector set), read lazily BY NAME off the app's own four lists. Memoised once both read; a list that
-    fails to import counts as empty for this call and is tried again on the next."""
-    held = _ROSTERS["sets"]
-    if held is not None:
-        return held
-    sets, ok = [], True
-    for read in (_index_roster, _sector_roster):
-        try:
-            sets.append(frozenset(str(s).strip().upper() for s in read()))
-        except Exception as exc:                                    # noqa: BLE001
-            log.debug("ema overlay: roster unavailable: %s", exc)
-            sets.append(frozenset())
-            ok = False
-    out = (sets[0], sets[1])
-    if ok:
-        _ROSTERS["sets"] = out
-    return out
-
-
-def context_of(symbol) -> Optional[str]:
-    """"index" | "sector" | None — whether this ticker is on one of the app's own index / sector fund lists."""
-    sym = str(symbol or "").strip().upper()
-    if not sym:
-        return None
-    index, sector = _rosters()
-    return "index" if sym in index else "sector" if sym in sector else None
 
 
 # ── the served values ────────────────────────────────────────────────────────────────────────────────────────────
@@ -113,8 +72,9 @@ def attach(tile, df, *, stamp=None) -> None:
     """The trio tones `tile["curves"]` lacks, on `tile[KEY]`, computed on the FULL frame handed in and joined to the
     drawn bars by stamp (`board._ma_series` / `_ma_join`, the 9 EMA's own engine).
 
-    `_ma_join` appends into the dict it is given, so it gets a SCRATCH dict: `tile["curves"]` is never touched. KEY is
-    set only when a curve has a value, CONTEXT_KEY with it. Already set -> return. Never raises."""
+    `_ma_join` appends into the dict it is given, so it gets a SCRATCH dict: `tile["curves"]` is never touched. A tone
+    with no value is left out; `[]` when none has one. Nothing missing, no bars or no readable frame -> no key. Already
+    set -> return. Never raises."""
     try:
         if KEY in tile:
             return
@@ -131,11 +91,7 @@ def attach(tile, df, *, stamp=None) -> None:
             return
         scratch: dict = {"bars": bars, "curves": []}
         board._ma_join(scratch, bars, ser, todo)
-        curves = [_curve(c["tone"], c["label"], c["values"]) for c in scratch["curves"]]
-        if curves:
-            context = context_of(tile.get("symbol"))
-            tile[KEY] = curves
-            tile[CONTEXT_KEY] = context
+        tile[KEY] = [_curve(c["tone"], c["label"], c["values"]) for c in scratch["curves"]]
     except Exception as exc:                                        # noqa: BLE001
         log.debug("ema overlay: attach failed: %s", exc)
 
@@ -168,13 +124,15 @@ def from_closes(closes, start, stop, *, label="50 EMA", tones=("ema50",)) -> lis
 # ── a stored tile of today's bars ────────────────────────────────────────────────────────────────────────────────
 _READ_FIELDS = ("ts_utc", "open", "high", "low", "close", "session")
 _MEMO: "OrderedDict[tuple, tuple]" = OrderedDict()
+_MISSING: "OrderedDict[tuple, float]" = OrderedDict()       # {key: until} — prior days asked for and not on file
 _MEMO_LOCK = threading.Lock()
+_clock = time.monotonic
 
 
 def _reset_for_tests() -> None:
-    _ROSTERS["sets"] = None
     with _MEMO_LOCK:
         _MEMO.clear()
+        _MISSING.clear()
 
 
 def read_minutes(symbols, days) -> Optional[dict]:
@@ -252,17 +210,65 @@ def _proved(closes: list, start: int, stored: list) -> bool:
 
 
 def attach_minutes(pairs, *, prior_sessions, reader: Optional[Callable], labels: Optional[dict] = None) -> int:
-    """`pairs` = [(tile, tf)], STORED tiles holding today's bars: the missing trio tones on `tile[KEY]`. Returns how
-    many tiles got one. `labels` = {tone: label} for a surface with its own words.
+    """`pairs` = [(tile, tf)], STORED tiles of today's bars (a wide tile may lead with a prior session's tail): the
+    missing trio tones on `tile[KEY]`. Returns how many tiles got a curve. `labels` = {tone: label} for a surface with
+    its own words.
 
-    `reader(symbols, days)` is REQUIRED (`read_minutes` in production); None is allowed only with `prior_sessions=0`.
-    It is called at most ONCE for all the pairs; a raise or a None ends the whole call, with no second try.
-    Any "no" leaves that tile exactly as it was. Never raises."""
+    `prior_sessions` = the count the tile's OWN stored 9 and 21 were built with, never more: a prior session the stored 21
+    does not cover cannot be proved, so nothing is ever drawn from it.
+
+    `reader(symbols, days)` is REQUIRED (`read_minutes` in production); None is allowed only when no prior session is
+    needed. It is called at most ONCE for all the pairs; a raise or a None ends the whole call, with no second try. A
+    prior day that is not on file is remembered for `tvc_bars.HIST_TTL_SEC`, so a polling page does not ask every time.
+    Tried and not provable -> `[]`; everything else that fails leaves the tile exactly as it was. Never raises."""
     try:
         return _attach_minutes(list(pairs), int(prior_sessions), reader, labels or {})
     except Exception as exc:                                        # noqa: BLE001
         log.debug("ema overlay: minute attach failed: %s", exc)
         return 0
+
+
+def _prior_lists(keys: set, reader) -> Optional[tuple]:
+    """({key: closes}, {keys that raised}) for the (SYM, tf, days) asked: memo, then ONE read for the rest. A key in
+    neither has no prior day on file. None = the store did not answer (nothing is remembered)."""
+    prior, faults, cold = {}, set(), set()
+    now = _clock()
+    with _MEMO_LOCK:
+        for key in keys:
+            if key in _MEMO:
+                _MEMO.move_to_end(key)
+                prior[key] = _MEMO[key]
+            elif _MISSING.get(key, now) <= now:
+                cold.add(key)
+    if not cold:
+        return prior, faults
+    held = reader(sorted({k[0] for k in cold}), sorted({d for k in cold for d in k[2]}))
+    if held is None:
+        return None
+    from chart_maps.tvc_bars import HIST_TTL_SEC
+    missing = []
+    for key in cold:
+        try:
+            closes = _prior_closes(*key, held)
+        except Exception as exc:                                    # noqa: BLE001
+            log.debug("ema overlay: prior closes %s failed: %s", key[0], exc)
+            faults.add(key)
+            continue
+        if closes is None:
+            missing.append(key)
+        else:
+            prior[key] = tuple(closes)
+    with _MEMO_LOCK:
+        for key in cold & set(prior):
+            _MEMO[key] = prior[key]
+            _MISSING.pop(key, None)
+        for key in missing:
+            _MISSING[key] = now + HIST_TTL_SEC
+            _MISSING.move_to_end(key)
+        for held_keys in (_MEMO, _MISSING):
+            while len(held_keys) > MEMO_MAX:
+                held_keys.popitem(last=False)
+    return prior, faults
 
 
 def _attach_minutes(pairs: list, prior_sessions: int, reader, labels: dict) -> int:
@@ -271,67 +277,50 @@ def _attach_minutes(pairs: list, prior_sessions: int, reader, labels: dict) -> i
     if prior_sessions > 0 and reader is None:
         return 0
     windows: dict = {}
-    jobs = []                                                       # (tile, tf, SYM, prior days oldest first)
+    jobs = []                                                       # (tile, tones wanted, tail, (SYM, tf, prior days))
     for tile, tf in pairs:
         try:
             sym = str(tile.get("symbol") or "").strip().upper()
-            bars = tile.get("bars") or []
-            if KEY in tile or not bars or tf not in RULE_OF or CHECK_TONE not in _tones(tile):
+            bars, have = tile.get("bars") or [], _tones(tile)
+            todo = [s for s in SPECS if s[0] not in have]
+            if KEY in tile or not bars or tf not in RULE_OF or CHECK_TONE not in have or not todo:
                 continue
             if prior_sessions > 0 and not sym:
                 continue
-            day = date.fromisoformat(str(bars[-1]["t"])[:10])
-            if day not in windows:
-                windows[day] = tuple(str(d) for d in history_window(day, prior_sessions))
-            jobs.append((tile, tf, sym, windows[day]))
+            iso = str(bars[-1]["t"])[:10]
+            day = date.fromisoformat(iso)
+            tail = next(i for i, b in enumerate(bars) if str(b["t"])[:10] == iso)
+            if day not in windows:                                  # the prior sessions, oldest first
+                windows[day] = tuple(str(d) for d in history_window(day, prior_sessions)) if prior_sessions > 0 else ()
+            jobs.append((tile, todo, tail, (sym, tf, windows[day])))
         except Exception as exc:                                    # noqa: BLE001
             log.debug("ema overlay: stored tile unreadable: %s", exc)
 
-    prior: dict = {}
-    with _MEMO_LOCK:
-        for _tile, tf, sym, days in jobs:
-            key = (sym, tf, days)
-            if key in _MEMO:
-                _MEMO.move_to_end(key)
-                prior[key] = _MEMO[key]
-    cold = {(sym, tf, days) for _t, tf, sym, days in jobs if days} - set(prior)
-    if cold:
-        held = reader(sorted({k[0] for k in cold}), sorted({d for k in cold for d in k[2]}))
-        if held is None:
-            return 0
-        for key in cold:
-            try:
-                closes = _prior_closes(*key, held)
-            except Exception as exc:                                # noqa: BLE001
-                log.debug("ema overlay: prior closes %s failed: %s", key[0], exc)
-                continue
-            if closes is not None:
-                prior[key] = tuple(closes)
-        with _MEMO_LOCK:
-            for key in cold & set(prior):                           # a day that is missing is never remembered
-                _MEMO[key] = prior[key]
-            while len(_MEMO) > MEMO_MAX:
-                _MEMO.popitem(last=False)
+    got = _prior_lists({job[3] for job in jobs if job[3][2]}, reader)
+    if got is None:
+        return 0
+    prior, faults = got
 
     done = 0
-    for tile, tf, sym, days in jobs:
+    for tile, todo, tail, key in jobs:
         try:
-            before = prior.get((sym, tf, days)) if days else ()
-            if before is None:
+            if key in faults:
                 continue
-            closes = list(before) + [float(b["c"]) for b in tile["bars"]]
+            before = prior.get(key) if key[2] else ()
+            if before is None or tail > len(before):
+                tile[KEY] = []
+                continue
+            closes = list(before) + [float(b["c"]) for b in tile["bars"][tail:]]
+            start = len(before) - tail
             stored = next(c for c in tile["curves"] if (c or {}).get("tone") == CHECK_TONE)
-            if not _proved(closes, len(before), stored.get("values") or []):
+            if not _proved(closes, start, stored.get("values") or []):
+                tile[KEY] = []
                 continue
-            have = _tones(tile)
-            curves = []
-            for tone, label, _period, _kind in SPECS:
-                if tone not in have:
-                    curves += from_closes(closes, len(before), len(closes), label=labels.get(tone) or label,
-                                          tones=(tone,))
-            if curves:
-                tile[KEY] = curves
-                done += 1
+            curves: list = []
+            for tone, label, _period, _kind in todo:
+                curves += from_closes(closes, start, len(closes), label=labels.get(tone) or label, tones=(tone,))
+            tile[KEY] = curves
+            done += bool(curves)
         except Exception as exc:                                    # noqa: BLE001
-            log.debug("ema overlay: stored tile %s failed: %s", sym, exc)
+            log.debug("ema overlay: stored tile %s failed: %s", key[0], exc)
     return done

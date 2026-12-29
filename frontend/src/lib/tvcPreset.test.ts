@@ -109,9 +109,9 @@ describe('TVC_PRESET_DAILY_INDS', () => {
     expect(TVC_PRESET_DAILY_INDS[0].color).toBe(first.color);
     expect(TVC_PRESET_DAILY_INDS[3].color).toBe(tvcNewInd('vol', [])!.color);
   });
-  it('NEGATIVE: TVC_IND_START unchanged (9 / 21 EMA + VWAP + volume)', () => {
-    expect(TVC_IND_START.map((i) => i.kind)).toEqual(['ema', 'ema', 'vwap', 'vol']);
-    expect(TVC_IND_START.slice(0, 2).map((i) => i.len)).toEqual([9, 21]);
+  it('NEGATIVE: the preset does not touch TVC_IND_START (9 / 21 / 50 EMA + VWAP + volume)', () => {
+    expect(TVC_IND_START.map((i) => i.kind)).toEqual(['ema', 'ema', 'ema', 'vwap', 'vol']);
+    expect(TVC_IND_START.slice(0, 3).map((i) => i.len)).toEqual([9, 21, 50]);
   });
   it('TVC_NO_POLL is the one stable object', () => {
     expect(TVC_NO_POLL).toEqual({ poll: false });

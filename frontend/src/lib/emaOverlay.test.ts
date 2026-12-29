@@ -4,7 +4,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { barDomain, curveLabels, lineColor, toneColor, EMA50_LEVEL_COLOR, type CmCurve, type CmTile } from './chartMaps';
 import { emaSeries } from './ema';
-import { EMA_OVERLAY_KEY, EMA_SCOPE_DEFAULT, emaCurvesFromBars, emaNote, emaOverlayStore, emaStates, withEmaOverlay } from './emaOverlay';
+import {
+  EMA_OVERLAY_KEY, EMA_SCOPE_DEFAULT, emaCurvesFromBars, emaNote, emaOverlayStore, emaShortNote, emaStates, underOwnLines, withEmaOverlay,
+  type EmaScope,
+} from './emaOverlay';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import type { EmaPeriod } from './emaTrio';
 
@@ -93,6 +96,68 @@ describe('states and notes', () => {
   });
 });
 
+describe('from: where a line starts when that is not the first bar', () => {
+  const at = (stamps: string[], values: (number | null)[], o = ALL) => {
+    const b = bars(stamps.length).map((x, i) => ({ ...x, t: stamps[i] }));
+    return state(tile({ bars: b, ema_overlay: [curve('ema50', values)] }), 50, o);
+  };
+  const TODAY = ['2026-12-28 09:35', '2026-12-28 11:05', '2026-12-28 11:10'];
+  it('the clock on the last bar\'s own day; the day too on an earlier one; the date on a daily chart', () => {
+    expect(at(TODAY, [null, 100, 100]).from).toBe('11:05');
+    expect(at(['2026-12-24 15:50', '2026-12-24 15:55', '2026-12-28 09:35'], [null, 100, 100]).from).toBe('2026-12-24 15:55');
+    expect(at(['2026-10-13', '2026-10-14', '2026-10-15'], [null, 100, 100]).from).toBe('2026-10-14');
+  });
+  it('NEGATIVE: from the first bar, off, short, or a stamp that is no date → no `from`', () => {
+    expect(at(TODAY, [100, 100, 100])).not.toHaveProperty('from');
+    expect(at(TODAY, [null, 100, 100], on(9))).not.toHaveProperty('from');
+    expect(at(TODAY, [null, null, 100])).not.toHaveProperty('from');
+    expect(at(['a', 'b', 'c'], [null, 100, 100])).not.toHaveProperty('from');
+  });
+});
+
+describe('emaShortNote: only where the server tried', () => {
+  const c9 = curve('ema9', [100, 100, 100]); const c21 = curve('ema21', [100, 100, 100]);
+  const HIST = 'not enough history stored for this chart';
+  it('[] = tried, none came out → one sentence naming the missing periods, with or without a frame', () => {
+    expect(emaShortNote(tile({ curves: [c9, c21], ema_overlay: [] }), ALL, '5-min')).toBe(`5-min EMA 50: ${HIST}`);
+    expect(emaShortNote(tile({ curves: [c9], ema_overlay: [] }), ALL)).toBe(`EMA 21 and 50: ${HIST}`);
+    expect(emaShortNote(tile({ ema_overlay: [] }), ALL)).toBe(`EMA 9, 21 and 50: ${HIST}`);
+  });
+  it('a missing tone, or one value that cannot be a line, is named', () => {
+    expect(emaShortNote(tile({ curves: [c9], ema_overlay: [c21] }), ALL)).toBe(`EMA 50: ${HIST}`);
+    expect(emaShortNote(tile({ curves: [c9, c21], ema_overlay: [curve('ema50', [null, null, 100])] }), ALL)).toBe(`EMA 50: ${HIST}`);
+  });
+  it('NEGATIVE: no key or a null key = nobody tried → silent, whatever is missing', () => {
+    expect(emaShortNote(tile(), ALL)).toBeNull();
+    expect(emaShortNote(tile({ ema_overlay: null }), ALL, 'Daily')).toBeNull();
+  });
+  it('NEGATIVE: a switched-off period is not named; every line there → null; off the scale is not "no history"', () => {
+    expect(emaShortNote(tile({ curves: [c9], ema_overlay: [] }), on(9, 50))).toBe(`EMA 50: ${HIST}`);
+    expect(emaShortNote(tile({ curves: [c9], ema_overlay: [] }), on(9))).toBeNull();
+    expect(emaShortNote(tile({ curves: [c9, c21], ema_overlay: [curve('ema50', [100, 100, 100])] }), ALL)).toBeNull();
+    expect(emaShortNote(tile({ curves: [c9, c21], ema_overlay: [curve('ema50', [8, 8, 8])] }), ALL)).toBeNull();
+  });
+});
+
+describe('underOwnLines: the strategy stays on top', () => {
+  it('50, 21, 9 first and unlabelled; every other curve the same object, in its own order', () => {
+    const own1 = curve('keltner', [1, 1, 1]); const own2 = curve('sma50', [2, 2, 2]);
+    const t = tile({ curves: [own1, own2, curve('ema9', [3, 3, 3]), curve('ema21', [4, 4, 4]), curve('ema50', [5, 5, 5])] });
+    const before = JSON.stringify(t);
+    const out = underOwnLines(t);
+    expect(tones(out)).toEqual(['ema50', 'ema21', 'ema9', 'keltner', 'sma50']);
+    expect(out.curves!.slice(0, 3).every((c) => c.noLabel === true)).toBe(true);
+    expect(out.curves![3]).toBe(own1);
+    expect(out.curves![4]).toBe(own2);
+    expect(JSON.stringify(t)).toBe(before);
+  });
+  it('NEGATIVE: no EMA line → the same object', () => {
+    const t = tile({ curves: [curve('sma50', [2, 2, 2]), curve('ema150', [2, 2, 2])] });
+    expect(underOwnLines(t)).toBe(t);
+    expect(underOwnLines(tile()).curves).toBeUndefined();
+  });
+});
+
 describe('withEmaOverlay', () => {
   const others = ['ema150', 'sma20', 'sma50', 'sma200', 'vwap', 'keltner', 'meanrev'].map((t) => curve(t, [1, 2, 3]));
   it('9 / 21 already in curves + 9 / 21 / 50 served → one curve per tone, the chart\'s own 9 and 21 kept', () => {
@@ -157,10 +222,18 @@ describe('the remembered choice', () => {
   afterEach(() => { vi.unstubAllGlobals(); emaOverlayStore.resetForTests(); });
   const list = (s: Parameters<typeof emaOverlayStore.get>[0]) => [...emaOverlayStore.get(s)];
 
-  it('defaults: all three, but none on the daily Watch charts and the zone chart', () => {
-    for (const s of ['index', 'luk', 'cw', 'sepa'] as const) expect(list(s), s).toEqual([9, 21, 50]);
-    for (const s of ['cw_daily', 'zone'] as const) expect(list(s), s).toEqual([]);
+  const SCOPES: EmaScope[] = ['index', 'luk', 'cw', 'cw_daily', 'sepa', 'zone', 'gg', 'sst', 'ant', 'sepa_card'];
+  it('defaults: all three on every kind of chart, and nothing is written', () => {
+    expect(Object.keys(EMA_SCOPE_DEFAULT)).toEqual(SCOPES);
+    for (const s of SCOPES) expect(list(s), s).toEqual([9, 21, 50]);
     expect(window.localStorage.getItem(EMA_OVERLAY_KEY)).toBeNull();
+  });
+  it.each(SCOPES)('NEGATIVE: %s — a line he switched off stays off after a reload, and a stored [] stays empty', (s) => {
+    emaOverlayStore.toggle(s, 50);
+    emaOverlayStore.resetForTests();
+    expect(list(s)).toEqual([9, 21]);
+    window.localStorage.setItem(EMA_OVERLAY_KEY, JSON.stringify({ [s]: [] }));
+    expect(list(s)).toEqual([]);
   });
   it('a tap persists, writes only the scope he touched, and never moves another scope', () => {
     const cw = emaOverlayStore.get('cw');
@@ -170,7 +243,7 @@ describe('the remembered choice', () => {
     emaOverlayStore.toggle('zone', 50);
     emaOverlayStore.resetForTests();                            // a reload
     expect(list('luk')).toEqual([9, 21]);
-    expect(list('zone')).toEqual([50]);
+    expect(list('zone')).toEqual([9, 21]);
     emaOverlayStore.toggle('luk', 50);
     expect(list('luk')).toEqual([9, 21, 50]);
   });

@@ -9,9 +9,13 @@
  * zoom; ← → pan; ◀ day / day ▶ jump a session; ‹ › step the strip's names. Every number and every word is the
  * server's; the arithmetic lives in lib/ggRunChart.ts. This file is wiring: the fetch (held back briefly on a ‹ › step, a
  * `busy` answer re-asked), the refresh while visible, the chart's lifecycle (ZoneChart.tsx is the template), focus and
- * keys. Display only — nothing here rings, gates, sorts or adds a name. UNMEASURED. */
+ * keys. Display only — nothing here rings, gates, sorts or adds a name. UNMEASURED.
+ *
+ * 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4) — Ajay, relayed: "EMA 9, EMA 21 and EMA 50 visible by DEFAULT on ALL
+ * charts in the strategy scans". The served 50 EMA is one more line, and the head carries the three switches (the one
+ * Gajjala choice, scope `gg`). A switch only hides a line: no fetch, no new data, his range stays. */
 import '../styles/ggRunChart.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ColorType, CrosshairMode, createChart,
@@ -20,14 +24,17 @@ import {
 } from 'lightweight-charts';
 import { API } from '../lib/apiBase';
 import { EMA_BOLD, EMA_LINE_W } from '../lib/chartMaps';
+import { EMA_TRIO, isEmaTone } from '../lib/emaTrio';
 import { VOLUME_SMA_COLOR } from '../lib/volumePane';
 import {
   GGRC_CTRL, GGRC_DEBOUNCE_MS, GGRC_DOWN, GGRC_FETCH_FAILED, GGRC_LOADING, GGRC_MIN_BAR_SPACING,
   GGRC_SHADE, GGRC_TEXT, GGRC_UP, GGRC_VWAP_COLOR,
-  ggrcBusyDelayMs, ggrcCandles, ggrcHover, ggrcInitialRange, ggrcKeepRange, ggrcLine, ggrcOpenTitle, ggrcPan, ggrcPath,
+  ggrcBusyDelayMs, ggrcCandles, ggrcCurveOf, ggrcEmaNote, ggrcHover, ggrcInitialRange, ggrcKeepRange, ggrcLine, ggrcOpenTitle, ggrcPan, ggrcPath,
   ggrcPrecision, ggrcStepSession, ggrcVolAvg, ggrcVolume, ggrcVwapSegments, parseGgrc,
-  type GgrcPayload, type GgrcPoint, type GgrcRange,
+  type GgrcCurve, type GgrcPayload, type GgrcPoint, type GgrcRange, type GgrcTone,
 } from '../lib/ggRunChart';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { EmaSwitch } from './EmaSwitch';
 import { SessionsPrimitive } from './sessionsPrimitive';
 import { usePhone } from './GajjalaWatchTile';
 import { SymbolText } from './SymbolLink';
@@ -44,6 +51,7 @@ type Series = {
   avg: ISeriesApi<'Line', Time>;
   ema9: ISeriesApi<'Line', Time>;
   ema21: ISeriesApi<'Line', Time>;
+  ema50: ISeriesApi<'Line', Time>;
   vwap: ISeriesApi<'Line', Time>[];
   prim: SessionsPrimitive;
 };
@@ -75,6 +83,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
   symbol: string; list?: ReadonlyArray<string>; onClose: () => void; onStep: ((d: -1 | 1) => void) | null;
 }) {
   const phone = usePhone();
+  const ema = useEmaOverlay('gg');
   const [tf, setTf] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
@@ -251,12 +260,14 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
     });
     vol.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     const avg = chart.addLineSeries({ priceScaleId: '', color: VOLUME_SMA_COLOR, lineWidth: 1, ...LINE_FLAGS });
+    /* the slow line first, so the 9 is on top */
+    const ema50 = chart.addLineSeries({ color: EMA_BOLD.ema50.color, lineWidth: EMA_LINE_W, ...LINE_FLAGS });
     const ema9 = chart.addLineSeries({ color: EMA_BOLD.ema9.color, lineWidth: EMA_LINE_W, ...LINE_FLAGS });
     const ema21 = chart.addLineSeries({ color: EMA_BOLD.ema21.color, lineWidth: EMA_LINE_W, ...LINE_FLAGS });
     const prim = new SessionsPrimitive();
     candles.attachPrimitive(prim);
     chartRef.current = chart;
-    sRef.current = { candles, vol, avg, ema9, ema21, vwap: [], prim };
+    sRef.current = { candles, vol, avg, ema9, ema21, ema50, vwap: [], prim };
     lenRef.current = null;
 
     const onMove = (param: MouseEventParams<Time>) => {
@@ -281,6 +292,13 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
     };
   }, [chartKey]);
 
+  /* ── 〰️ the switches: a line is hidden, never re-read; runs after the chart is made, before its data ── */
+  useEffect(() => {
+    const s = sRef.current;
+    if (!s) return;
+    for (const { tone, period } of EMA_TRIO) s[tone].applyOptions({ visible: ema.on.has(period) });
+  }, [ema.on, chartKey]);
+
   /* ── data: first data of a symbol:tf → the initial range; a refresh → setData on the SAME series + his range kept ── */
   useEffect(() => {
     const s = sRef.current, chart = chartRef.current;
@@ -294,6 +312,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
     s.avg.setData(lw(ggrcVolAvg(shown)));
     s.ema9.setData(lw(ggrcLine(shown, 'ema9')));
     s.ema21.setData(lw(ggrcLine(shown, 'ema21')));
+    s.ema50.setData(lw(ggrcLine(shown, 'ema50')));
     const segs = ggrcVwapSegments(shown);
     while (s.vwap.length > segs.length) chart.removeSeries(s.vwap.pop() as ISeriesApi<'Line', Time>);
     while (s.vwap.length < segs.length) {
@@ -342,8 +361,11 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
   const activeTf = tf ?? shown?.tf ?? null;
   const frames = shown?.frames.length ? shown.frames : framesRef.current;
   const hud = shown ? (ggrcHover(shown, hover ?? -1) ?? ggrcHover(shown, shown.bars.length - 1)) : null;
-  const labelOf = (tone: string): string => shown?.curves.find((c) => c.tone === tone)?.label ?? '';
-  const drawn = shown ? shown.curves.filter((c) => c.tone !== 'vwap' || ggrcVwapSegments(shown).length > 0) : [];
+  const labelOf = (tone: GgrcTone): string => (shown ? ggrcCurveOf(shown, tone)?.label : null) ?? '';
+  const emas = shown ? EMA_TRIO.filter((s) => ema.on.has(s.period)).map((s) => ggrcCurveOf(shown, s.tone)) : [];
+  const drawn = shown ? [...emas.filter((c): c is GgrcCurve => !!c),
+    ...shown.curves.filter((c) => c.tone === 'vwap' && ggrcVwapSegments(shown).length > 0)] : [];
+  const emaNote = useMemo(() => (shown ? ggrcEmaNote(shown, ema.on) : null), [shown, ema.on]);
 
   let msg: { text: string; retry: boolean } | null = null;
   if (!shown) {
@@ -387,6 +409,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
                 onClick={() => chartRef.current?.timeScale().fitContent()}>{GGRC_CTRL.all}</button>
         <button type="button" className="ggrc-btn" data-testid="ggrc-latest" disabled={!shown}
                 onClick={latest}>{GGRC_CTRL.latest}</button>
+        {shown && <EmaSwitch ctl={ema} label="EMA lines" />}
         {shown?.hint && (
           <details className="ggrc-hint" data-testid="ggrc-hint">
             <summary className="ggrc-btn">{GGRC_CTRL.hint}</summary>
@@ -406,8 +429,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
         <div className="ggrc-legend" data-testid="ggrc-legend">
           {drawn.map((c) => (
             <span key={c.tone} className="ggrc-key">
-              <i className="ggrc-sw" style={{ background: c.tone === 'ema9' ? EMA_BOLD.ema9.color
-                : c.tone === 'ema21' ? EMA_BOLD.ema21.color : GGRC_VWAP_COLOR }} />{c.label}
+              <i className="ggrc-sw" style={{ background: isEmaTone(c.tone) ? EMA_BOLD[c.tone].color : GGRC_VWAP_COLOR }} />{c.label}
             </span>
           ))}
           {shown.vol_avg && (
@@ -418,6 +440,7 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
             <span className="ggrc-key"><i className="ggrc-sw" style={{ background: GGRC_SHADE }} />
               {[shown.words.pre, shown.words.ah].filter(Boolean).join(' / ')}</span>
           )}
+          {emaNote && <span className="ema-note" data-testid="ggrc-ema-note">{emaNote}</span>}
         </div>
       )}
       {shown && (
@@ -429,8 +452,8 @@ export default function GgRunChart({ symbol, list, onClose, onStep }: {
               <span>O {hud.open}</span><span>H {hud.high}</span><span>L {hud.low}</span>
               <span className={hud.up ? 'ggrc-up' : 'ggrc-down'}>C {hud.close}{hud.changePct ? ` ${hud.changePct}` : ''}</span>
               <span>V {hud.volume}</span>
-              {hud.ema9 && <span style={{ color: EMA_BOLD.ema9.color }}>{labelOf('ema9')} {hud.ema9}</span>}
-              {hud.ema21 && <span style={{ color: EMA_BOLD.ema21.color }}>{labelOf('ema21')} {hud.ema21}</span>}
+              {EMA_TRIO.map(({ tone, period }) => (hud[tone] && ema.on.has(period)
+                ? <span key={tone} style={{ color: EMA_BOLD[tone].color }}>{labelOf(tone)} {hud[tone]}</span> : null))}
               {hud.vwap && <span style={{ color: GGRC_VWAP_COLOR }}>{labelOf('vwap')} {hud.vwap}</span>}
             </>
           )}

@@ -31,6 +31,8 @@ are drawn OVER the candles (21 first, then 9); `ggEllipses.ellipseGeom` was fixe
 
 ## What was copied, what was kept
 
+2026-12-28: a thin, unlabelled 50 EMA is let through under 📺 on his "ALL charts" word. HIS CALL to take it out again.
+
 **Copied from the videos:**
 - The clock axis from 04:00 ET to the close. It is served by the 👀 Watch's ONE engine: `gajjala_watch.build.axis` +
   `axis_end` through `tab.card_axis`. Half days come from `alerts._closes`, so 2026-11-27 is handled.
