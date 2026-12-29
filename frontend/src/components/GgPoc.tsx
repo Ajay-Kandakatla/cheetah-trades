@@ -29,6 +29,7 @@ import type {
   GgPocBlock, GgPocCard, GgPocChip, GgPocDayLine, GgPocDayPick, GgPocHead, GgPocScoreRow, GgPocStateRow, GgPocTableDay,
   GgPocTableRow, GgPocTile,
 } from '../lib/ggPoc';
+import { ExpandButton } from './ExpandButton';
 import { PatternChart } from './PatternChart';
 import { GgFoldBody, GgFoldToggle } from './GgFold';
 import '../styles/gajjala.css';
@@ -235,6 +236,7 @@ function Card({ c }: { c: GgPocCard & { symbol: string; tile: GgPocTile } }) {
         <span className="gg-poc-sym">{href ? <ServedLink href={href}>{sym}</ServedLink> : sym}</span>
         {servedText(c.head_text) ? <span className="gg-poc-head-text">{c.head_text}</span> : null}
         {servedText(c.live_text) ? <span className="gg-poc-live-text">{c.live_text}</span> : null}
+        <ExpandButton symbol={sym} tf={tile.tf} from="POC" />
       </div>
       <Chips chips={c.chips} />
       <PatternChart tile={tile} chartOnly axis={tile.axis ?? null} barMin={tfBarMin(tile.tf) ?? undefined} volAvg={false} />

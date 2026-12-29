@@ -1,0 +1,87 @@
+/* ⤢ The one host of the shared expanded chart (2026-12-29, spec shared-expand rev 2 §3.4, package E). The GgRunChartHost
+ * pattern, mounted ONCE in App.tsx beside the chat widget.
+ *
+ * Nothing is rendered, loaded or asked while closed, or for anyone but the owner. A tap on a card's ⤢ (lib/expandView) loads
+ * the chart, which portals itself onto <body>; closing unmounts it, and its requests, streams and listeners go with it.
+ *
+ * Escape: this listener sits on `document` in the BUBBLE phase, the node ⤢'s own listener sits on, so ⤢ still closes while
+ * the event never reaches `window`, where the SEPA page listens to go back. Never capture: that would starve ⤢ itself. An
+ * open menu, an armed drawing tool and the guide take their Escape before it gets here.
+ *
+ * It closes when the page changes, and on Back / Forward; not on a page rewriting its own query string (Chart Maps does).
+ * Focus goes back to the button that opened it. One usage tick per open. Display only. */
+import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import { closeExpandView, useExpandAllowed, useExpandOpen, type ExpandOpen } from '../lib/expandView';
+import { lazyWithReload } from '../lib/lazyWithReload';
+import { trackFeature } from '../lib/usageTracker';
+import '../styles/expandView.css';
+
+const ExpandView = lazyWithReload(() => import('./ExpandView'));
+const DIALOG = '.ggw-stretch';
+
+function Cover({ children, alert }: { children: ReactNode; alert?: boolean }) {
+  return createPortal(
+    <div className="expand-cover" role={alert ? 'alert' : 'status'} data-testid="expand-cover">
+      <span>{children}</span>
+      <button type="button" className="expand-cover-close" onClick={closeExpandView}>Close</button>
+    </div>,
+    document.body,
+  );
+}
+
+/** A chart that cannot be loaded or drawn must not take the page (or the whole app shell) down with it. */
+class ExpandBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? <Cover alert>The full chart could not be opened.</Cover> : this.props.children;
+  }
+}
+
+function OpenHost({ open }: { open: ExpandOpen }) {
+  const opener = useRef(open.opener);
+  opener.current = open.opener;
+
+  useEffect(() => {
+    trackFeature(`expand-view:open:${open.from}`);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (!document.querySelector(DIALOG)) closeExpandView();        // still loading, or it could not be drawn
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const back = opener.current;
+      if (back && document.contains(back)) back.focus({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <ExpandBoundary key={open.symbol}>
+      <Suspense fallback={<Cover>Loading the chart…</Cover>}>
+        <ExpandView open={open} onClose={closeExpandView} />
+      </Suspense>
+    </ExpandBoundary>
+  );
+}
+
+export default function ExpandViewHost(): JSX.Element | null {
+  const open = useExpandOpen();
+  const allowed = useExpandAllowed();
+  const { pathname, key } = useLocation();
+  const kind = useNavigationType();
+  const at = useRef({ pathname, key });
+
+  useEffect(() => () => closeExpandView(), []);
+  useEffect(() => {
+    const was = at.current;
+    at.current = { pathname, key };
+    if (was.pathname !== pathname || (was.key !== key && kind === 'POP')) closeExpandView();
+  }, [pathname, key, kind]);
+
+  return open && allowed ? <OpenHost open={open} /> : null;
+}

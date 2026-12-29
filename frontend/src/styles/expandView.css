@@ -1,0 +1,30 @@
+/* ⤢ the shared expanded chart (2026-12-29, spec shared-expand rev 2 §3.5, package E). The view itself is Gajjala's ⤢ and wears
+ * its styles; this sheet only covers the moment before it is loaded, and the phone: `body.expand-view-on` is set while THIS
+ * view is open, so Gajjala's own ⤢ keeps every size it has. Sizes are DRAWING. */
+.expand-cover {
+  position: fixed; inset: 0; z-index: 5000; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 0.75rem; padding: 12px; background: rgba(5, 7, 10, 0.94); color: rgb(225, 228, 232); font-size: 0.85rem;
+}
+.expand-cover-close {
+  font: inherit; min-height: 40px; padding: 0 0.9rem; cursor: pointer; color: inherit; background: none;
+  border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 6px;
+}
+@media (max-width: 640px) {
+  .expand-view-on .ggw-stretch { padding: 6px; }
+  .expand-view-on .ggw-stretch .ggw-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+  .expand-view-on .ggw-stretch .ggw-btn,
+  .expand-view-on .ggw-stretch .tvc-btn { min-width: 40px; min-height: 40px; }
+  /* the chart takes the screen that is left under the head */
+  .expand-view-on .ggw-stretch .tvc-host { --tvc-h: max(320px, calc(100vh - 150px)); }
+  .expand-view-on .tvc-menu .tvc-item, .expand-view-on .tvc-menu .tvc-ind-row { min-height: 40px; }
+}
+@supports (height: 100dvh) {
+  @media (max-width: 640px) { .expand-view-on .ggw-stretch .tvc-host { --tvc-h: max(320px, calc(100dvh - 150px)); } }
+}
+/* an open book stacks under the chart, so the chart goes back to the size it has in Gajjala's phone view (tvcMount.css) */
+@media (max-width: 640px) { .expand-view-on .ggw-stretch .ggw-charts--book .tvc-host { --tvc-h: 320px; } }
+/* 📊 the volume profile's legend, between the toolbar and the candles: it wraps, it never widens the view */
+.expand-vp-legend { flex: 0 0 auto; min-width: 0; padding: 2px 8px 4px; color: #94a3b8; font-size: 11px; line-height: 1.35; }
+.expand-vp-legend p { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.expand-vp-legend p:first-child { color: #cbd5e1; }
+.expand-vp-legend span + span::before { content: ' · '; }

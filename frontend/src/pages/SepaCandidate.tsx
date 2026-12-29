@@ -43,6 +43,7 @@ import { PromoOriginChip } from '../components/PromoOriginChip';
 import { ShortInterestChip } from '../components/ShortInterestChip';
 import { ShortInterestPanel } from '../components/ShortInterestPanel';
 import { SignalWatchButton } from '../components/SignalWatchButton';
+import { ExpandButton } from '../components/ExpandButton';
 import type { SignalKind } from '../components/SignalDrillModal';
 const WhalesFlowModal = lazyWithReload(() =>
   import('../components/WhalesFlowModal').then(m => ({ default: m.WhalesFlowModal })),
@@ -872,6 +873,11 @@ export function SepaCandidatePage() {
             ↻ + catalyst
           </button>
           <InfoButton inline title={`${symbol} — How to read this`}>{PageInfo}</InfoButton>
+          {/* ⤢ the shared expanded chart (2026-12-29, spec shared-expand rev 2), owner only, last in the cluster (top
+              right). It opens on the frame the open tab shows: the Supply / Demand picker's, the ● Live chart's D / 1m,
+              else Daily. */}
+          <ExpandButton symbol={symbol} className="sepa-btn sepa-btn--ghost" from="SEPA page"
+                        tf={tab === 'supply' ? supportTf : tab === 'chart' && chartSource === 'native' ? chartInterval : 'daily'} />
         </div>
       </header>
 

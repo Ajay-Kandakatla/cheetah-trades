@@ -222,7 +222,9 @@ import { GGC_FRAMES_WORDS, ggcFrameOptions } from '../lib/ggwFrames';
 import { GGW_SECTION_GLYPH } from '../lib/gajjalaWatch';
 import { ggwPbShown, parseGgwPbToggle } from '../lib/ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { GgwPbCtx, useGgwPbLines } from '../hooks/useGgwPbLines';
-import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
+import { GgwVpCtx, useGgwVpOf, type GgwVpCtxValue } from '../hooks/useGgwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
+import { useExpandAllowed } from '../lib/expandView';
+import { ExpandGuide } from './ExpandGuide';   // ⓘ 2026-12-29 (spec shared-expand §3.8): the guide button beside ⤡
 import { useGgcVProfile } from '../hooks/useGgcVProfile';
 import { GGC_VP_NONE, ggcVProfileTitle } from '../lib/gajjalaCardView';
 import {
@@ -316,6 +318,14 @@ const COUNT_WORDS: ReadonlyArray<[string, string]> = [
   ['stopped', 'stopped'], ['invalid', 'invalid'], ['none', 'none'], ['awaiting_answer', 'awaiting your number'],
   ['listed', 'listed'],
 ];
+
+/** ⓘ 2026-12-29: the guide of the open ⤢ card. Drawn inside that view, so the profile it describes is the one on screen.
+ *  The owner's only: its words name his TV | House switch and his depth feed. */
+function CardGuide({ symbol }: { symbol: string }) {
+  const house = !useTvcShown(symbol);
+  const profileTitle = useGgwVpOf(symbol)?.title;
+  return useExpandAllowed() ? <ExpandGuide house={house} profileTitle={profileTitle} /> : null;
+}
 
 /** 🅰️ 2026-12-13 (spec ptag §3.3) — the A+ page's words when the API answers another sub (an older API): no card is drawn. */
 export const GG_LOCK_UNSERVED_TEXT = 'This page is not served yet';
@@ -1337,7 +1347,8 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
             <GgCardView card={viewTile} at={cardView} variant={vkey} boardSeq={boardSeq} look={lookOn ? 'video' : undefined} onClose={closeView}
                         onStep={liveTiles.length > 1 ? stepView : null} fx={fcOn ? fc : undefined}
                         book={user?.is_primary_admin === true}
-                        vp={vpPage ? { on: vp.on, toggle: vp.toggle } : undefined} ema={ema} />
+                        vp={vpPage ? { on: vp.on, toggle: vp.toggle } : undefined} ema={ema}
+                        guide={<CardGuide symbol={cardView} />} />
           ) : null}
           </GgwVpCtx.Provider>
           {/* (6a) 🧠 2026-11-24 (potall §3.3 a, C6): every Gajjala sub's forming names the 🧠 cards do not show + ✅ broke

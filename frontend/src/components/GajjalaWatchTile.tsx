@@ -121,7 +121,13 @@
  * old 👀 board pass it): the frame's tile goes through lib/emaOverlay.withEmaOverlay BEFORE the live fold, a line the
  * server could not compute is one short note in the caption, and a 50 that starts late is named only in the caption
  * label's hover title. Luk and the 👀 Watch List hand over tiles that are merged already and never pass it. Absent → the
- * DOM as before. The 50 is not one of Gajjala's lines: no rule reads it. */
+ * DOM as before. The 50 is not one of Gajjala's lines: no rule reads it.
+ *
+ * ⤢ 2026-12-29 (spec shared-expand rev 2 §3.6) — Ajay, relayed: "Reuse the currently working Gajjala ⤢ expanded view as the
+ * single shared component". TWO opt-in props on Tile and GgwStretch: `view` (lib/tvcView: the frame, the stored bars, the
+ * daily zones and 🔑 lines of the shared view, handed to the TV chart; with it an empty row still draws that chart, with its
+ * words, never empty House frames) and `guide` (a button right before ⤡, ⤢ only). Absent → the DOM as before, pinned by
+ * GajjalaWatchTile.view_off_2026_12_29.snapshot.test.tsx. Display only. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -157,6 +163,8 @@ import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spe
 import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
 import { TvcHost, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the TV-style chart, TV by default
 import { tvcLevelsOf } from '../lib/tvcLevels';   // ⇄ 2026-12-07: the card's served entry / trigger + stop lines, verbatim
+import type { TvcView } from '../lib/tvcView';   // ⤢ 2026-12-29 (spec shared-expand §3.6)
+import { tvcZonesOf } from '../lib/tvcZones';
 import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
@@ -308,7 +316,7 @@ export function Frame({ f, phone, fit, style, live, seed, volAvg, heat, ema }: {
 }
 
 export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, onStretch, onUnstretch, offPage, onPrev, onNext, live, order, siNote,
-  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, foot, book, ema }: {
+  stack, extra, tags, actions, compact, drawerOpen, run, frames, one, volAvg, framesMenu, foot, book, ema, view, guide }: {
   row: GgwRow; phone: boolean; fit: boolean; removeLabel: string | null; focused: boolean; busy: boolean;
   /** This row's forming bars per frame — the caller passes them only when the tile is shown and ggwRowLive(row). */
   live?: GgwLiveSym;
@@ -365,6 +373,10 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   /** 〰️ 2026-12-28 (spec_all_charts §3.4): forwarded to every Frame — EMA 9 / 21 / 50 from the served `ema_overlay`. A caller
    *  whose tiles are merged already (Luk, the 👀 Watch List) must NOT pass it. Absent → today's DOM. */
   ema?: EmaOverlayCtl;
+  /** ⤢ 2026-12-29: the shared expanded view, handed to the TV chart. Absent → today's DOM. */
+  view?: TvcView;
+  /** ⤢ 2026-12-29: the guide button, right before ⤡ — ⤢ view only. Absent → today's DOM. */
+  guide?: ReactNode;
 }) {
   const [open, setOpen] = useState<boolean>(!!drawerOpen);
   /* 👀 2026-11-27: the frames this tile draws; `f1` / `seedOf` keep reading the SERVED row.frames (the 5-min seed is
@@ -386,7 +398,9 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
   /* 📊 2026-12-15 — Ajay: "When I check volume profule all the charts shrink like this not showing the MACD and Volume
    * indicators" → "I wanna see all of them in a small view". On a TV card the 📊 footer rides in the chart's toolbar
    * row instead of a row under the chart, so ticking 📊 costs the chart no height. House cards keep it at the bottom. */
-  const tvShown = !!(tvOn && (((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length));   /* ⇄📊 2026-12-07 (spec tvvp): the served profile for the TV chart */
+  const tvShown = !!(tvOn && (view || ((onUnstretch || stacked || isOne) && shownFrames.length) || top || pair.length));   /* ⇄📊 2026-12-07 (spec tvvp): the served profile for the TV chart */
+  const daily = view?.daily;
+  const tvZones = useMemo(() => (daily === undefined ? undefined : tvcZonesOf(row.frames, daily)), [row.frames, daily]);
   const bk = onUnstretch ? book : undefined;
   const bookOpen = !!bk?.open;
   /* 🤖 2026-11-17: an auto-added row's × carries its served title (removed until tomorrow); his rows keep `rm`. */
@@ -494,6 +508,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
               {GGW_PAGER.next}
             </button>
           ) : null}
+          {onUnstretch && guide ? guide : null}
           {onUnstretch ? (
             <button type="button" className="ggw-btn ggw-unstretch" title={GGW_STRETCH.closeTitle}
                     aria-label={GGW_STRETCH.closeTitle} data-testid="ggw-unstretch" onClick={onUnstretch}>
@@ -520,7 +535,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
       {tvShown ? (
         <div className={`ggw-dark ggw-charts tvc-wrap${runOpen ? ' ggw-charts--run' : ''}${bookOpen ? ' ggw-charts--book' : ''}`} data-testid={`tvc-wrap-${row.symbol}`}>
           <TvcHost symbol={row.symbol} big={!!onUnstretch} live={live} levels={tvLevels} vprofile={tvVp}
-                   toolbarExtra={foot ?? undefined} />
+                   toolbarExtra={foot ?? undefined} view={view} zones={tvZones} />
           {runOpen && run ? run.panel : null}
           {bookOpen ? bk!.panel : null}
         </div>
@@ -568,7 +583,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
  *  click on the dark margin closes it; the page under it does not scroll while it is open. The tile re-renders from
  *  the board's own rows, so the minute GET keeps moving its bars. */
 export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, order, kind, siNote, tags, compact, run,
-  frames, volAvg, framesMenu, foot, book, ema }: {
+  frames, volAvg, framesMenu, foot, book, ema, view, guide }: {
   row: GgwRow; phone: boolean; removeLabel: string | null; onClose: () => void; onStep: ((d: -1 | 1) => void) | null;
   live?: GgwLiveSym;
   /** The frame order, top to bottom (absent → GGW_STRETCH_ORDER). */
@@ -596,6 +611,10 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
   book?: GgwBookSlot;
   /** 〰️ 2026-12-28: forwarded to the Tile (GgCardView for a 🚩 card, the old 👀 board's ⤢). Absent → today's view exactly. */
   ema?: EmaOverlayCtl;
+  /** ⤢ 2026-12-29: forwarded to the Tile (the shared expanded view). Absent → today's view exactly. */
+  view?: TvcView;
+  /** ⤢ 2026-12-29: forwarded to the Tile — the guide button beside ⤡. Absent → today's view exactly. */
+  guide?: ReactNode;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -619,6 +638,7 @@ export function GgwStretch({ row, phone, removeLabel, onClose, onStep, live, ord
         <Tile row={row} phone={phone} fit={!phone} removeLabel={removeLabel} focused={false} busy={false}
               onRemove={() => {}} onUnstretch={onClose} live={live} order={order} siNote={siNote} tags={tags} run={run}
               frames={frames} volAvg={volAvg} framesMenu={framesMenu} foot={foot} book={book} ema={ema}
+              view={view} guide={guide}
               {...(compact ? { compact: true, drawerOpen: true } : {})}
               onPrev={onStep ? () => onStep(-1) : undefined} onNext={onStep ? () => onStep(1) : undefined} />
       </div>

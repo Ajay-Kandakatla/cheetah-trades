@@ -71,6 +71,7 @@ His setup steps: `docs/orderflow/ibkr_depth_setup.md`. Spec (revision 2, critiqu
 | `frontend/src/lib/depthHeat.ts`, `frontend/src/components/DepthHeatLayer.tsx` | the heat math and its layer |
 | `frontend/src/components/PatternChart.tsx` | one opt-in prop `depthHeat`, one JSX line before the candles |
 | `GajjalaWatchTile.tsx`, `GgCardView.tsx`, `GajjalaWatchBoard.tsx` | the opt-in `book` slot, ⤢ view only |
+| `frontend/src/components/ExpandView.tsx` | 2026-12-29: the shared ⤢ view (`docs/chart_maps/shared_expand_view_2026_12_29.md`), the same slot, owner only, nothing asked until 📖 is tapped. The one new importer in G8. The panel now also prints `Source: IBKR depth` (the real feed only) and `Last book {time}, not live` from `stale_as_of_et` |
 | `frontend/src/lib/depthRank.ts`, `frontend/src/hooks/useDepthRank.ts`, `frontend/src/components/OrderFlowTab.tsx`, `frontend/src/styles/orderFlow.css` | 2026-12-07: the 🧱 Order Flow tab — parser, the lease poll (owner only, stops when hidden), the table. Only `OrderFlowTab.tsx` imports the two rank modules (G8) |
 | `GajjalaBoard.tsx` | ONE prop on its `<GgCardView>` call: `book={user?.is_primary_admin === true}` (the board's existing `useCurrentUser()` read; no new hook or fetch). The 🚩 and 🧪 Audited card ⤢ shows the `📖 Book` button to the primary admin only. `contracts.mjs` allows exactly this one `is_primary_admin` in the file (owner-only: IBKR depth licensing); pinned by `GajjalaBoard.book_2026_11_29.test.tsx` |
 
@@ -618,6 +619,9 @@ Fill each blank with what was measured, and the date.
 - Freeing an IBKR slot after idle minutes — the last three stay until a fourth pushes one out. 2026-12-07: still true
   for his ⤢ books. The 🧱 tab's sampler uses only the slots his books do not hold and cancels its own names after each
   dwell; with all slots held the tab pauses and says so (his call Q6 = a). Its names go first when he opens a book.
+- 2026-12-29 — freeing the slot when the shared ⤢ closes: ON HOLD, his call. The page side sits behind
+  `DEPTH_RELEASE_ON = false` and sends nothing; no route, no service change, still six routes. Turning it on means building
+  the route and one rebuild and restart of the `depth` container (it drops the open books and the heat).
 - More than three stocks at once (IBKR quote booster packs, money).
 - IBKR's own last trade on the ladder — the mark uses the chart's own last price (Massive).
 - Other places to open the book (SEPA Tape tab, a board column).

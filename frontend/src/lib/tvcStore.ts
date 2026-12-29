@@ -40,7 +40,12 @@ export function tvcCleanChart(raw: unknown): TvcChartPick {
 }
 
 /** Where the TV-style chart may draw — set by the page, read by the mount. No provider = nowhere (fails closed). */
-export type TvcScopeValue = { on: boolean; watch: boolean; owner: boolean };
+export type TvcScopeValue = {
+  on: boolean; watch: boolean; owner: boolean;
+  /** 2026-12-29 (shared ⤢ view): draw the TV chart whatever the saved pick is and whatever card fell back. It reads past
+   *  the pick only: `on`, the audience and a denial still decide. Never writes the pick. Absent → the pick, as before. */
+  force?: boolean;
+};
 export const TvcScopeContext = createContext<TvcScopeValue | null>(null);
 
 /* ── the module store ─────────────────────────────────────────────────── */

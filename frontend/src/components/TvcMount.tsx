@@ -25,6 +25,9 @@
  * 🏆 2026-12-18 (spec big winners rev 1 §3.7, WP-3): TvcHost takes an optional LOCKED `preset` (lib/tvcPreset.ts),
  * forwarded to the chart; with one there is no House fall-back (onHouse a no-op, the fault box shows the words + ↻ only).
  * Absent → today's DOM.
+ * ⤢ 2026-12-29 (spec shared-expand rev 2 §3.5 / §3.6): the shared expanded view. The scope's `force` draws the TV chart
+ * whatever the saved pick is; TvcHost takes an optional `view` + `zones`, forwarded to the chart, and with a view there is
+ * no House fall-back (as with a preset), so a fault here never flips a Gajjala card. Absent → today's DOM.
  * Display only: nothing here pushes, alerts, seats, gates or sorts. */
 import { Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TVC_AUDIENCE, TvcScopeContext, useTvcCardHouse, useTvcChart, type TvcChartPick } from '../lib/tvcStore';
@@ -32,6 +35,8 @@ import { TVC_WORDS, tvcTickOf } from '../lib/tvcBars';
 import type { TvcLevel } from '../lib/tvcLevels';
 import type { TvcVProfile } from '../lib/tvcVProfile';
 import type { TvcPreset } from '../lib/tvcPreset';
+import type { TvcView } from '../lib/tvcView';
+import type { BandSpec } from '../lib/zoneChart';
 import { GGW_STRETCH } from '../lib/gajjalaWatch';
 import { GGW_NEAR_MARGIN } from '../lib/ggwScroll';
 import { lazyWithReload } from '../lib/lazyWithReload';
@@ -50,12 +55,14 @@ export function useTvcAllowed(): boolean {
   return TVC_AUDIENCE === 'signed_in' || scope.watch || scope.owner;
 }
 
-/** The tile draws the TV-style chart: allowed AND the pick is 'tv' AND this card has not fallen back. */
+/** The tile draws the TV-style chart: allowed AND (the scope forces it OR the pick is 'tv' and this card has not fallen
+ *  back). */
 export function useTvcShown(symbol: string): boolean {
   const allowed = useTvcAllowed();
+  const force = useContext(TvcScopeContext)?.force === true;
   const { chart } = useTvcChart();
   const { house } = useTvcCardHouse(symbol);
-  return allowed && chart === 'tv' && !house;
+  return allowed && (force || (chart === 'tv' && !house));
 }
 
 /** ⇄ 2026-12-07 — the ONE `TV | House` switch at the top of a board. No words beside it (the landing rule): the titles
@@ -146,15 +153,20 @@ function useNear(box: RefObject<HTMLDivElement>, eager = false): boolean {
 
 const NO_HOUSE = (): void => {};
 
-export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra, preset }: {
+export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra, preset, view, zones }: {
   symbol: string; big?: boolean; live?: GgwLiveSym; levels?: ReadonlyArray<TvcLevel>; vprofile?: TvcVProfile | null;
   /** 📊 2026-12-15: forwarded to TvcChart's toolbar row (the Watch card's 📊 button). Absent → today's DOM. */
   toolbarExtra?: ReactNode;
   /** 🏆 2026-12-18: a LOCKED chart preset; no House fall-back with one. Absent → today's DOM. */
   preset?: TvcPreset | null;
+  /** ⤢ 2026-12-29: the shared expanded view; no House fall-back with one. Absent → today's DOM. */
+  view?: TvcView;
+  /** ⤢ 2026-12-29: the served supply / demand bands of that view (lib/tvcZones). Read only with `view`. */
+  zones?: BandSpec[];
 }): JSX.Element {
   const { fall: cardFall } = useTvcCardHouse(symbol);
-  const fall = preset ? NO_HOUSE : cardFall;
+  const noHouse = !!preset || !!view;
+  const fall = noHouse ? NO_HOUSE : cardFall;
   const box = useRef<HTMLDivElement>(null);
   const scope = useContext(TvcScopeContext);
   const eager = TVC_WATCH_EAGER && scope?.watch === true;
@@ -163,14 +175,14 @@ export function TvcHost({ symbol, big, live, levels, vprofile, toolbarExtra, pre
   return (
     <div className={`tvc-host${big ? ' tvc-host--big' : ''}`} data-testid={`tvc-host-${symbol}`} ref={box}>
       {near ? (
-        <TvcBoundary key={symbol} symbol={symbol} onHouse={fall} noHouse={!!preset}>
+        <TvcBoundary key={symbol} symbol={symbol} onHouse={fall} noHouse={noHouse}>
           <Suspense fallback={(
             <p className="tvc-wait" data-testid={`tvc-wait-${symbol}`}>
               <span>{TVC_WORDS.loading}</span>
             </p>
           )}>
             <TvcChart symbol={symbol} big={!!big} visible tick={tick} onHouse={fall} levels={levels} vprofile={vprofile}
-                      toolbarExtra={toolbarExtra} preset={preset} />
+                      toolbarExtra={toolbarExtra} preset={preset} view={view} zones={zones} />
           </Suspense>
         </TvcBoundary>
       ) : null}
