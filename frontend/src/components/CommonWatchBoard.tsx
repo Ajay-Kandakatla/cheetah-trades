@@ -6,9 +6,15 @@
  * the one on screen is mounted, so the other asks for no chart. Each has its own top strip, then one section per strategy.
  *
  * Explanations live in the one closed ⓘ. The TV-style chart is off here (the scope provider below): it would draw lines that
- * are not the strategy's own. The old board keeps it. Read only. */
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+ * are not the strategy's own. The old board keeps it.
+ *
+ * 2026-12-29 (watch_mine spec §3.5): "Ajay's Watch List" is the first section of every subview, and the way to the old board
+ * is a button, first in the head. A chart is read only for a box that is on screen or a row he opened. The page's only write
+ * is the owner's own add / remove of a name on his list. */
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { CommonWatchMine } from './CommonWatchMine';
+import { CommonWatchRich, CwRichProvider } from './CommonWatchRich';
 import { CommonWatchStrip } from './CommonWatchStrip';
 import { CommonWatchSource, CwFoldBox } from './CommonWatchSource';
 import { TvcScopeContext } from '../lib/tvcStore';
@@ -17,6 +23,7 @@ import {
   CW_FOCUS_SOURCE, CW_SUB_PARAM, CW_WORDS, cwAutoOpen, cwBlockOf, cwCardId, cwFocusId, cwSources, cwTabText, cwWhen, readCwOpen,
   readCwView, saveCwOpen, saveCwView, type CwAuto, type CwData, type CwView,
 } from '../lib/commonWatch';
+import { CW_MINE_SOURCE } from '../lib/cwRich';
 import '../styles/commonWatch.css';
 
 /** `mine` = the sections he tapped (remembered); `sent` = the ones a landing opened (this visit only). */
@@ -74,16 +81,36 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
     saveCwOpen(taps.mine);
   }, [taps.mine]);
 
+  /* his list fills in above the card he landed on and pushes it down: land on it once more then, unless he moved himself */
+  const moved = useRef(false);
+  const again = useRef(false);
+  const [settled, setSettled] = useState(0);
+  const onSettled = useCallback(() => setSettled((n) => n + 1), []);
   useEffect(() => {
     if (!landSource || !landId) return;
     if (active.key !== asked.key) { show(active.key, false); return; }   // back here once the address says so
     setTaps((was) => ({ ...was, sent: { ...was.sent, [landSource]: true } }));
     setLit(landId);
     goTo(landId);
+    moved.current = false;
+    again.current = true;
     if (tapped) setTapped(null); else setLanded(focus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landSource, landId, active.key, asked.key]);
   useEffect(() => { if (!focus) setLanded(null); }, [focus]);
+
+  useEffect(() => {
+    const hand = () => { moved.current = true; };
+    const on = ['wheel', 'touchmove', 'keydown'] as const;
+    on.forEach((e) => window.addEventListener(e, hand, { passive: true, capture: true }));
+    return () => on.forEach((e) => window.removeEventListener(e, hand, { capture: true }));
+  }, []);
+  useEffect(() => {
+    if (!settled || !again.current) return;
+    again.current = false;
+    if (lit && !moved.current) goTo(lit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
 
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -103,18 +130,18 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
     d.head.next_session ? `next session ${d.head.next_session}` : null,
   ].filter(Boolean).join(' · ');
   return (
-    <TvcScopeContext.Provider value={NO_TV}>
+    <TvcScopeContext.Provider value={NO_TV}><CwRichProvider>
       <div className="cw-board" data-testid="cw-board">
         <header className="cw-head">
           <h2>{d.title}</h2>
           <span className="cw-meta" data-testid="cw-head">{head}</span>
           {failed ? <span className="cw-warn" role="status">{CW_WORDS.failedPoll}, showing {cwWhen(new Date(d.server_ms).toISOString())}</span> : null}
           <span className="cw-tools">
+            {d.gg_watch ? <Link className="cw-btn cw-old" data-testid="cw-old-board" to={d.gg_watch.to}>{d.gg_watch.label}</Link> : null}
             <span role="group" aria-label="Show as" className="cw-switch">
               <button type="button" className="cw-btn" aria-pressed={view === 'cards'} onClick={() => pick('cards')}>{CW_WORDS.cards}</button>
               <button type="button" className="cw-btn" aria-pressed={view === 'rows'} onClick={() => pick('rows')}>{CW_WORDS.rows}</button>
             </span>
-            {d.gg_watch ? <Link className="cw-link" to={d.gg_watch.to}>{d.gg_watch.label}</Link> : null}
           </span>
         </header>
         <p className="cw-meta" data-testid="cw-blurb">{CW_WORDS.blurb}</p>
@@ -146,6 +173,8 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
             {b === active ? (
               <>
                 <CommonWatchStrip sources={b.sources} onGo={(source, symbol) => setTapped({ source, id: cwCardId(source, symbol) })} />
+                <CommonWatchMine tick={String(Math.floor(d.server_ms / 60000))} onSettled={onSettled}
+                                 renderChart={(sym, stamp) => <CommonWatchRich source={CW_MINE_SOURCE} symbol={sym} stamp={stamp} />} />
                 {b.sources.map((s) => (
                   <CommonWatchSource key={s.key} s={s} view={view} focusId={lit} open={isOpen(s.key)} onToggle={() => toggle(s.key)} />
                 ))}
@@ -154,7 +183,7 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
           </div>
         ))}
       </div>
-    </TvcScopeContext.Provider>
+    </CwRichProvider></TvcScopeContext.Provider>
   );
 }
 

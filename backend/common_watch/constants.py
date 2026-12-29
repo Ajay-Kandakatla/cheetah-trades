@@ -5,6 +5,8 @@ from chart_maps.gajjala import constants as GC
 COMMON_WATCH_ON = True                        # the review commit flips this one line
 API_PATH = "/chart-maps/common-watch"
 CHART_PATH = API_PATH + "/chart/{source}/{symbol}"
+MINE_PATH = "/chart-maps/common-watch/mine"
+RICH_PARAM = "rich"                          # ?rich=1 on CHART_PATH, honoured for GAJJALA only (2026-12-29)
 VERSION = 1
 CARDS_MAX = 5                                 # his ask: "max five cards per strategy"
 FOLD_ROWS_MAX = GC.TILE_LIMIT_DEFAULT         # derived (24): rows sent per fold; the true total is always served

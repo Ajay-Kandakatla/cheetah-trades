@@ -56,7 +56,8 @@ FE_DEPTH_FILES = ("lib/depthBook.ts", "lib/depthHeat.ts", "hooks/useDepthBook.ts
 FE_DEPTH_NAMES = frozenset(Path(p).stem for p in FE_DEPTH_FILES)
 FE_RANK_NAMES = frozenset(Path(p).stem for p in FE_RANK_FILES)
 FE_ALLOWED_IMPORTERS = frozenset({"components/PatternChart.tsx", "components/GgCardView.tsx",
-                                  "components/GajjalaWatchBoard.tsx", FE_RANK_TAB}) | frozenset(FE_DEPTH_FILES)
+                                  "components/GajjalaWatchBoard.tsx", "components/CommonWatchBook.tsx",
+                                  FE_RANK_TAB}) | frozenset(FE_DEPTH_FILES)
 # The rank is read by the 🧱 tab only (spec 3.4 "no alert, gate, push, size, lane or 🚩 board column reads this").
 FE_RANK_IMPORTERS = frozenset({FE_RANK_TAB}) | frozenset(FE_RANK_FILES)
 FE_NO_EMAIL_FILES = FE_DEPTH_FILES + (FE_RANK_TAB,)
@@ -702,7 +703,7 @@ def g8_offenders(files: Dict[str, str]) -> List[Tuple[str, str]]:
 
 def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
     """G8: the ten FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard,
-    OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
+    CommonWatchBook (2026-12-29, the 👀 Watch List's one 📖 file), OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
     GajjalaWatchTile and GajjalaBoard import none; no alert / sort / push / notif file imports them; no FE depth file
     and not OrderFlowTab carries an @gmail.com literal."""
     _require([FE_SRC / rel for rel in FE_DEPTH_FILES + tuple(sorted(FE_ALLOWED_IMPORTERS)) + FE_NEVER_IMPORTERS])
@@ -725,6 +726,7 @@ def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
     ("components/GajjalaBoard.tsx", "import { DepthLean } from './DepthLean';\n"),
     ("components/SomethingElse.tsx", "export { DepthHeatLayer } from './DepthHeatLayer';\n"),
     ("components/SomethingElse.tsx", "import '../lib/depthBook.ts';\n"),
+    ("components/CommonWatchRich.tsx", "import { useDepthBook } from '../hooks/useDepthBook';\n"),
 ])
 def test_negative_g8_bites(rel, src):
     assert g8_offenders({rel: src})

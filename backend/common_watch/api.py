@@ -1,9 +1,11 @@
-"""Common Watch: two GET routes (contract 2, decisions D8 and D9, 2026-12-26). DISPLAY ONLY.
+"""Common Watch: three GET routes (contract 2, decisions D8 and D9, 2026-12-26). DISPLAY ONLY.
 
   * `GET /chart-maps/common-watch` : the page's one answer.
   * `GET /chart-maps/common-watch/chart/{source}/{symbol}?setup=` : one card's chart, for the sources with no chart route.
+    `&rich=1` (2026-12-29) keeps the house overlays on a Gajjala chart; on any other source it changes nothing.
+  * `GET /chart-maps/common-watch/mine` (2026-12-29) : Ajay's Watch List, the names he added, newest first.
 
-Both ask in this order: the primary owner (the SAME gate as `GET /chart-maps/gajjala-watch`; anyone else gets exactly its
+All ask in this order: the primary owner (the SAME gate as `GET /chart-maps/gajjala-watch`; anyone else gets exactly its
 `owner_only_payload()` and nothing is read), then the switch `constants.COMMON_WATCH_ON`, read per call (off = `{"state":
 "off"}`, no adapter imported, and the page draws today's board). Never a 500: a fault is `state: error` with the
 exception's class name. No POST, nothing written, nothing sent."""
@@ -74,8 +76,9 @@ async def common_watch(request: Request = None, email: Optional[str] = Depends(m
 
 @router.get(CC.CHART_PATH)
 async def common_watch_chart(source: str, symbol: str, request: Request = None,
-                             email: Optional[str] = Depends(maybe_current_user), setup: Optional[str] = Query(None)):
-    """One card's chart. Bad symbol = 404."""
+                             email: Optional[str] = Depends(maybe_current_user), setup: Optional[str] = Query(None),
+                             rich: Optional[str] = Query(None, alias=CC.RICH_PARAM)):
+    """One card's chart. Bad symbol = 404. Only `rich=1` is rich."""
     closed = _closed(email)
     if closed is not None:
         return closed
@@ -86,5 +89,17 @@ async def common_watch_chart(source: str, symbol: str, request: Request = None,
 
     def make() -> dict:
         from . import build
-        return build.chart(source, sym, setup if isinstance(setup, str) else None, datetime.now(ET))
+        return build.chart(source, sym, setup if isinstance(setup, str) else None, datetime.now(ET), rich=(rich == "1"))
     return await _send(request, make)
+
+
+def _mine() -> dict:
+    from . import mine
+    return mine.payload(datetime.now(ET))
+
+
+@router.get(CC.MINE_PATH)
+async def common_watch_mine(request: Request = None, email: Optional[str] = Depends(maybe_current_user)):
+    """The names the owner added with ➕ Watch. Read only: ➕ and ✕ use the old board's own routes."""
+    closed = _closed(email)
+    return closed if closed is not None else await _send(request, _mine)

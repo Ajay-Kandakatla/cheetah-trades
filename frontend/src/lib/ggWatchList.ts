@@ -128,6 +128,39 @@ export function toggleGgw(sym: string): Promise<void> {
     });
 }
 
+/** ✕ on Ajay's Watch List (2026-12-29). Ajay: "I need to have a Ajays watch list with removable button". */
+export const GGW_REMOVE_FAILED = 'The removal was not confirmed. Try again.';
+export type GgwRemoveAnswer = { ok: boolean; state: string | null; text: string | null };
+
+/** Remove one name: ALWAYS a DELETE on the existing owner route — unlike `toggleGgw` it never reads the local list to
+ *  pick a method, so a stale list can never turn a remove into an add. Never optimistic. `ok` = the server answered a
+ *  state other than `error` AND its list no longer holds the name (`removed`, `absent`, `dismissed`). A served `error`
+ *  carries `symbols: []`: it is never applied. */
+export function removeGgw(sym: string): Promise<GgwRemoveAnswer> {
+  const s = sym.trim();
+  if (!s || _state.phase !== 'ok' || _state.busy) return Promise.resolve({ ok: false, state: null, text: null });
+  const failed: GgwRemoveAnswer = { ok: false, state: null, text: GGW_REMOVE_FAILED };
+  patch({ busy: s, msg: null });
+  return Promise.resolve()
+    .then(() => fetch(`${API}${ggwSymbolPath(s)}`, { method: 'DELETE', credentials: 'include', cache: 'no-store' }))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: unknown): GgwRemoveAnswer => {
+      if (!j || typeof j !== 'object' || Array.isArray(j)) return failed;
+      const o = j as Record<string, unknown>;
+      const state = str(o.state), text = str(o.text);
+      if (state === 'error' || !Array.isArray(o.symbols)) return { ok: false, state, text };
+      const symbols = o.symbols.filter((x): x is string => typeof x === 'string');
+      _seq += 1;                                             // a read started before this write is now stale
+      patch({ symbols });
+      return { ok: state !== null && !ggwHas(symbols, s), state, text };
+    })
+    .catch(() => failed)
+    .finally(() => {
+      patch({ busy: null });
+      void loadGgwList(true);                               // `full` is served by the list read, never guessed
+    });
+}
+
 export function useGgwList(): GgwListState {
   const st = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   useEffect(() => { void loadGgwList(); }, []);
