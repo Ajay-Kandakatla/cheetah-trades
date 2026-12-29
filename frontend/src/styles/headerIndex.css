@@ -1,4 +1,4 @@
-/* SPY / QQQ in the page header (2026-12-28, header spec rev 2 §3.8; the 5-minute line 2026-12-29). The three EMA colours come from lib/emaTrio.ts,
+/* SPY / QQQ in the page header (2026-12-28, header spec rev 2 §3.8; the intraday line 2026-12-29). The three EMA colours come from lib/emaTrio.ts,
    inline on the underline; none is typed here. The numbers stay in ink, so both themes read. This sheet loads BEFORE
    styles.css, so each rule carries `.hix` to win over a.tk-link. Measured by scripts/header-layout-probe.mjs. */
 .hix { font-family: var(--font-sans, system-ui); font-size: 0.72rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -20,6 +20,12 @@
 .hix [data-read="bullish"] .hix-five { color: var(--positive); }
 .hix [data-read="bearish"] .hix-five { color: var(--negative); }
 .hix [data-read="mixed"] .hix-five { color: var(--ink); }
+
+/* VWAP and the last 1-minute close across it: two reads of their own, each behind a hairline. Plain ink. The 1-minute part
+   fits beside the longest words from 1200 px up and on phones; between them it is in the ⓘ and the label only. */
+.hix .hix-vwap, .hix .hix-1m { border-left: 1px solid var(--hairline); padding-left: 6px; }
+.hix--strip .hix-now { display: none; }
+@media (min-width: 721px) and (max-width: 1199px) { .hix .hix-1m { display: none; } }
 
 /* Desktop: three lines per symbol. */
 .hix--bar { display: inline-flex; align-items: center; gap: 4px 12px; }

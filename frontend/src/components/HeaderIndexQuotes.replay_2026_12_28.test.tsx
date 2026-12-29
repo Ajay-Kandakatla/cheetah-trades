@@ -109,7 +109,26 @@ it('the synthetic day, step by step, from the wire to the header', async () => {
   expect(said().tag).toBe('offline 16:00');
   expect(document.body.textContent).toContain('Disconnected. Reload the page.');
 
-  // One stream for the tab; the only requests are the seed, the 5-minute read, the one registration, and the app's own usage note for opening ⓘ.
+  // The intraday route has only junk to give here, so its line is unavailable; one raw event on the same stream fills SPY's.
+  const line3 = (s: string) => screen.getByTestId(`hix-5m-${s}`).textContent;
+  expect([line3('SPY'), line3('QQQ')]).toEqual(['5m Unavailable', '5m Unavailable']);
+  const [open, close] = [Date.parse('2037-12-22T09:30:00-05:00'), Date.parse('2037-12-22T16:00:00-05:00')];
+  const quotes = said();
+  act(() => FakeSource.all[0].receive(`event: index.intraday\ndata: ${JSON.stringify({
+    type: 'index.intraday', ts: 1, payload: {
+      server_ms: Date.now(), boot: 1, frame: '5m', bar_sec: 300, settle_sec: 30, stale_print_sec: 180, reason: null,
+      session: { date: '2037-12-22', open_ms: open, close_ms: close, next_open_ms: open + 86_400_000 },
+      rows: { SPY: {
+        seq: 1, m1: null, check: { minutes: 0, max_vwap_diff: null, lost: 0 },
+        vwap: { state: 'final', value: 544.5, as_of_ms: close - 1, minutes: 390, unconfirmed: 0, since_ms: null, next_read_ms: null, read_failed: false, silent_since_ms: null },
+        m5: { ok: true, reason: null, bar_ms: close, due_ms: null, vwap: 544.5, closes: [544, 545], curves: [], bars: 78, ema_reason: null },
+      } },
+    },
+  })}\n\n`));
+  expect([line3('SPY'), line3('QQQ')]).toEqual(['5m Closed 16:00 above VWAP 544.50', '5m Closed']);
+  expect(said()).toEqual(quotes);
+
+  // One stream for the tab; the only requests are the seed, the intraday read, the one registration, and the app's own usage note for opening ⓘ.
   expect(FakeSource.all).toHaveLength(1);
   expect(asked.filter((u) => u.endsWith('/events/subscribe'))).toHaveLength(1);
   const own = asked.filter((u) => !u.endsWith('/usage/track'));

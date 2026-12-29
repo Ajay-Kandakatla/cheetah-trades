@@ -1,4 +1,4 @@
-// ✨ 📊 The 5-minute read of SPY and QQQ in the header (Ajay 2026-12-29). NEGATIVES below: no trade word, no other ticker.
+// ✨ 📊 The intraday line of SPY and QQQ in the header (Ajay 2026-12-29). NEGATIVES below: no trade word, no other ticker.
 import { describe, expect, it } from 'vitest';
 import { NEW_FEATURES } from './newFeatures';
 
@@ -6,7 +6,7 @@ const ID = 'header-spy-qqq-5m-read-2026-12-29';
 const ids = NEW_FEATURES.map((f) => f.id);
 const entry = NEW_FEATURES.find((f) => f.id === ID)!;
 
-describe('✨ 📊 the 5-minute read in the header', () => {
+describe('✨ 📊 the intraday line in the header', () => {
   it('is listed once, dated, straight after the header entry it belongs to', () => {
     expect(ids.filter((x) => x === ID)).toHaveLength(1);
     expect([entry.addedAt, entry.route]).toEqual(['2026-12-29', '/market-gauge']);
@@ -15,7 +15,8 @@ describe('✨ 📊 the 5-minute read in the header', () => {
 
   it('quotes the ask, gives the whole rule, and says what is not changed', () => {
     for (const w of ['“a small clear Bullish / Bearish / Mixed intraday verdict and current regular-session VWAP”', 'last completed 5-minute bar',
-      'EMA 9 is above 21 and 21 above 50', 'Anything else is Mixed', '9:30 open only', 'once per bar', 'Stale', 'Closed',
+      'EMA 9 is above 21 and 21 above 50', 'Anything else is Mixed', '9:30 open only', 'Three separate reads', 'completed 1-minute close',
+      '≈ and no side', 'Unavailable until the bars are confirmed', 'theirs can differ', 'UNMEASURED', 'Stale', 'Closed',
       'daily EMA row above it is unchanged', 'Display only', 'Not advice.']) expect(entry.label, w).toContain(w);
   });
 

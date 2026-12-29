@@ -2,7 +2,7 @@
 
 Ajay (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global header, removing IV badge there". Display only: no rule, gate, alert, order, cron or flag.
 
-Added 2026-12-29: a 5-minute read and the regular-session VWAP under each index, see [header_intraday_read_2026_12_29.md](header_intraday_read_2026_12_29.md).
+Added 2026-12-29: the live session VWAP, a 1-minute and a 5-minute read under each index, see [header_intraday_read_2026_12_29.md](header_intraday_read_2026_12_29.md).
 
 ## What it shows
 - Price, change against the prior stored close, and the time of the trade in ET.
@@ -54,11 +54,12 @@ When today's EMAs are missing, the ⓘ says why: before the open, no regular tra
 
 ## The feed and its cost
 - Provider WebSocket → server → one server-sent event stream per tab. No new socket. The screen says "Live quote", the source and the time.
-- SPY and QQQ join the existing symbol set for all users and stay subscribed until the API restarts. The two together add at most 4 frames a second to every open tab.
-- **Provider REST:** the existing subscribe path makes one Finnhub quote call per new symbol: 2 per API start. The 15 s Massive snapshot request carries two more tickers. Nothing per tick, user or tab.
+- **2026-12-29: SPY and QQQ are subscribed all day, from the API start**, with or without a page open (`main.py` lifespan). Before that they joined the existing symbol set with the first page and stayed until the API restarted. To every open tab the two together add at most 4 `quote.update` frames a second, and since 2026-12-29 about 2 `index.intraday` frames a second of about 1.1 KB (about 50 MB per tab per session). The existing quote persistence also upserts both to Mongo about once a second while they trade. Numbers and code lines: [header_intraday_read_2026_12_29.md](header_intraday_read_2026_12_29.md), "Stream and store cost".
+- **Provider REST:** the existing subscribe path makes one Finnhub quote call per new symbol. Since 2026-12-29 SPY and QQQ are no longer new when a page asks for them, so it is 0 for them (was 2 per API start). The 15 s Massive snapshot request carries two more tickers. Nothing per tick, user or tab.
 - `GET /market/index-ema`: one per page load, then one per 5 minutes per tab. A switch between the phone and desktop layouts reuses the held read. One Mongo find; it cannot fetch from a provider and cannot write.
 - `/market/iv` is no longer polled on every page, only on /market-gauge.
 - **Read loop (estimate):** SPY and QQQ prints share the server loop that also feeds the Gajjala / Luk hub. About 0.1 % of that loop in a median regular-hours minute, about 1.5 % at the busiest. Method: stored minute trade counts of the two symbols (together about 30 trades a second at the median, about 450 with the two busiest minutes added) × the measured cost of one SPY print (28.8 µs before, 32.8 µs after this change, on Ajay's Mac). Not measured on the live server.
+- **Read loop at its worst second (2026-12-29):** the open is burstier than any minute average. On 2026-12-28 at 9:30:07 the two symbols printed 3,311 trades in one second. At 34.8 µs a trade that is 115 ms of that second, 11.5% of the loop that also feeds the paper lane; the median session is 57 a second, 0.2%. The new session-VWAP book adds about 4.5 µs a trade on Ajay's Mac (about 15 ms of that second). The rest is the path that existed, paid all day because the subscription is always on.
 
 ## The two extra stream keys
 `quote.update` frames for SPY and QQQ, and for no other symbol, carry:
@@ -101,7 +102,7 @@ After a deploy he approves, in regular hours:
 
 ## HIS CALL
 Needs his yes before a deploy:
-1. SPY and QQQ streamed all the time, with the 2 Finnhub calls per API start.
+1. SPY and QQQ streamed all the time, from the API start (since 2026-12-29 without the 2 Finnhub calls). With it: the size of the frames, and whether both may be stored in Mongo all day (calls 12 and 13 in [header_intraday_read_2026_12_29.md](header_intraday_read_2026_12_29.md)).
 2. The two extra fields on SPY / QQQ frames.
 
 Separate change, not built:

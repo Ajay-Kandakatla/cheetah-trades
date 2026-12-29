@@ -1,5 +1,6 @@
 /* eventBus.busReadyState (2026-12-28, header spec rev 2 §3.4): a read-only accessor and nothing else. The critique cut the
- * re-open / re-POST idea (C1): a stream change touches every live page and is a separate decision. */
+ * re-open / re-POST idea (C1): a stream change touches every live page and is a separate decision.
+ * 2026-12-29: the hash moved for the additive onBusOpen; eventBus.onOpen_2026_12_29.test.ts proves other consumers receive identical events. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import src from './eventBus.ts?raw';
 
@@ -54,6 +55,6 @@ describe('busReadyState', () => {
     const bare = src.replace(/\/\*\* The stream's own readyState[\s\S]*?export function busReadyState\(\)[^\n]*\n\n/, '');
     expect(bare).not.toContain('busReadyState');
     const sha = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bare)));
-    expect(Array.from(sha, (b) => b.toString(16).padStart(2, '0')).join('')).toBe('ad5bd717e80951cfaedb957357e257113b263c50bdce34dd4835b69c0d5ea23d');
+    expect(Array.from(sha, (b) => b.toString(16).padStart(2, '0')).join('')).toBe('685d74fb7bcec4b0edd1eeac6b0589e70d7b9cba24a91123b79b458075c6d92b');
   });
 });

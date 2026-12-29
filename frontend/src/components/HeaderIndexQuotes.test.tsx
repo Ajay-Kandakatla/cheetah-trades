@@ -1,4 +1,4 @@
-/* SPY / QQQ in the header, drawn (2026-12-28, header spec rev 2 §3.7-3.8; the 5-minute line 2026-12-29). Rows come from the
+/* SPY / QQQ in the header, drawn (2026-12-28, header spec rev 2 §3.7-3.8; the intraday line 2026-12-29). Rows come from the
  * real lib/indexHeader and lib/indexIntraday; every price here is synthetic. */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,7 +12,7 @@ import src from './HeaderIndexQuotes.tsx?raw';
 
 let store: IndexHeader = { rows: null, failed: false };
 vi.mock('../hooks/useIndexHeader', () => ({ useIndexHeader: () => store }));
-const LOADING: IndexIntraday = { read: null, failed: false, offsetMs: 0 };
+const LOADING: IndexIntraday = { read: null, failed: false, offsetMs: 0, checking: true };
 let intraday: IndexIntraday = LOADING;
 vi.mock('../hooks/useIndexIntraday', () => ({ useIndexIntraday: () => intraday }));
 import { HeaderIndexQuotes } from './HeaderIndexQuotes';
@@ -206,7 +206,7 @@ describe('links and words', () => {
     expect(link('SPY').getAttribute('aria-label')).toBe('SPY live quote 110.00 at 14:02 ET. EMA 9 101.20, EMA 21 97.27, EMA 50 90.78, today so far. Open SPY.');
   });
 
-  it('NEGATIVE: while the 5-minute read loads: no verdict, no transport word, in any state or attribute', () => {
+  it('NEGATIVE: while the intraday reads load: no verdict, no transport word, in any state or attribute', () => {
     for (const c of Object.values(CASES)) {
       for (const v of ['bar', 'strip'] as const) {
         put(c);
@@ -224,150 +224,238 @@ describe('links and words', () => {
   });
 });
 
-/* ── the 5-minute line ───────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── the intraday line ───────────────────────────────────────────────────────────────────────────────────────────── */
 type Bars = { close: number; prev: number; vwap: number; e: [number, number, number]; before: [number, number, number] };
-const BULL: Bars = { close: 505.43, prev: 505.33, vwap: 505.319216, e: [505.357497, 505.24791, 504.959868], before: [505.339372, 505.229701, 504.940679] };
-const MIXED: Bars = { close: 505.15, prev: 505.05, vwap: 505.231601, e: [505.095983, 504.997201, 504.715176], before: [505.082478, 504.981921, 504.697428] };
+const BULL: Bars = { close: 505.43, prev: 505.33, vwap: 505.326065, e: [505.357497, 505.24791, 504.959868], before: [505.339372, 505.229701, 504.940679] };
+const MIXED: Bars = { close: 505.15, prev: 505.05, vwap: 505.242354, e: [505.095983, 504.997201, 504.715176], before: [505.082478, 504.981921, 504.697428] };
 const flip = (x: number) => Number((1000 - x).toFixed(6));
 const BEAR: Bars = { close: flip(BULL.close), prev: flip(BULL.prev), vwap: flip(BULL.vwap), e: BULL.e.map(flip) as Bars['e'], before: BULL.before.map(flip) as Bars['e'] };
-const barRow = (t: string, b: Bars) => ({
-  ok: true, reason: null, bar_ms: at(t), vwap: b.vwap, closes: [b.prev, b.close], bars: 271, ema_reason: null,
-  curves: ['ema9', 'ema21', 'ema50'].map((tone, i) => ({ tone, values: [b.before[i], b.e[i]], last: b.e[i] })),
+const bar = (t: string, b: Bars, over: Record<string, unknown> = {}) => ({
+  ok: true, reason: null, bar_ms: at(t), due_ms: null, vwap: b.vwap, closes: [b.prev, b.close], bars: 271, ema_reason: null,
+  curves: ['ema9', 'ema21', 'ema50'].map((tone, i) => ({ tone, values: [b.before[i], b.e[i]], last: b.e[i] })), ...over,
 });
-const badRow = (reason: string) => ({ ok: false, reason, bar_ms: null, vwap: null, closes: [], curves: [], bars: 0, ema_reason: null });
-const answer = (spyRow: unknown, over: Record<string, unknown> = {}) => parseIntraday({
-  server_ms: at('14:00:31'), frame: '5m', bar_sec: 300, settle_sec: 30, stale_print_sec: 180, retry_sec: 55, reason: null, next_ms: null,
+const noBar = (reason: string) => ({ ok: false, reason, bar_ms: null, due_ms: null, vwap: null, closes: [], curves: [], bars: 0, ema_reason: null });
+const vw = (over: Record<string, unknown> = {}) => ({
+  state: 'live', value: 505.406065, as_of_ms: at('14:02:00'), minutes: 273, unconfirmed: 0, since_ms: null, next_read_ms: null, read_failed: false, silent_since_ms: null, ...over,
+});
+const UP = { dir: 'up', bar_ms: at('13:32:00'), close: 505.44, vwap: 505.401234 };
+const DOWN = { dir: 'down', bar_ms: at('13:40:00'), close: 505.38, vwap: 505.401234 };
+const m1 = (cross: unknown, t = '14:02:00') => ({ bar_ms: at(t), close: 505.43, vwap: 505.406065, cross });
+const APPROX = vw({ state: 'approx', unconfirmed: 3, since_ms: at('13:58:00'), next_read_ms: at('14:05:30') });
+const WAITING = vw({ state: 'waiting', value: null, as_of_ms: null, minutes: 0 });
+const sym = (over: Record<string, unknown> = {}) => ({ seq: 1, vwap: vw(), m1: m1(UP), m5: bar('14:00:00', BULL), check: { minutes: 273, max_vwap_diff: 0.001, lost: 0 }, ...over });
+const answer = (row5: unknown, now: number, over: Record<string, unknown> = {}) => parseIntraday({
+  server_ms: now, boot: 1, frame: '5m', bar_sec: 300, settle_sec: 30, stale_print_sec: 180, reason: null,
   session: { date: '2037-12-22', open_ms: at('09:30:00'), close_ms: at('16:00:00'), next_open_ms: at('09:30:00', '2037-12-23') },
-  rows: { SPY: spyRow, QQQ: spyRow }, ...over,
+  rows: { SPY: row5, QQQ: row5 }, ...over,
 })!;
-/** The device clock at `now`, the daily row live unless told, and this 5-minute answer. */
-function put5(read: ReturnType<typeof answer> | null, now: number, c: Case = { ...LIVE, now }, failed = false) {
+const NOW5 = at('14:02:01');
+const near = row({ close: 505, prev_close: 504, closes: [500, 501, 502, 503, 504, 505] });
+const trade = (price: number, now = NOW5, c: Partial<Case> = {}): Case => ({ quotes: q({ ...tick('14:02:00', 'regular', 505, price), tradeTs: now - 1000 }), now, seed: seed(near), ...c });
+/** The device clock at `now`, a live 505.60 on the daily row unless told, and this answer. */
+function put5(read: ReturnType<typeof answer> | null, now: number, c: Case = trade(505.6, now), over: Partial<IndexIntraday> = {}) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(now);
   put(c);
-  intraday = { read, failed, offsetMs: 0 };
+  intraday = { read, failed: false, offsetMs: 0, checking: false, ...over };
 }
 const l3 = (s = 'SPY') => screen.getByTestId(`hix-5m-${s}`);
 const inside = (name: string) => screen.getByTestId('hix-5m-detail-SPY').querySelector(`[data-line="${name}"]`)?.textContent ?? null;
-const NOW5 = at('14:02:01');
-const NO_EMAS = { ...barRow('14:00:00', BULL), curves: [], ema_reason: 'the session before is not on file' };
 
-type Five = { read: ReturnType<typeof answer> | null; now: number; failed?: boolean; state: string; text: string; said: string; line: string | null };
-const FIVES: Record<string, Five> = {
-  loading: { read: null, now: NOW5, state: 'loading', text: '5m –', said: '', line: null },
-  bullish: { read: answer(barRow('14:00:00', BULL)), now: NOW5, state: 'bullish', text: '5m Bullish at 14:00 above VWAP 505.32', said: '5-minute read bullish at 14:00 ET, close above VWAP 505.32.', line: '5-minute read: Bullish · bar closed 14:00 ET, 12-22' },
-  bearish: { read: answer(barRow('14:00:00', BEAR)), now: NOW5, state: 'bearish', text: '5m Bearish at 14:00 below VWAP 494.68', said: '5-minute read bearish at 14:00 ET, close below VWAP 494.68.', line: '5-minute read: Bearish · bar closed 14:00 ET, 12-22' },
-  mixed: { read: answer(barRow('14:00:00', MIXED)), now: NOW5, state: 'mixed', text: '5m Mixed at 14:00 below VWAP 505.23', said: '5-minute read mixed at 14:00 ET, close below VWAP 505.23.', line: '5-minute read: Mixed · bar closed 14:00 ET, 12-22' },
-  'no EMAs': { read: answer(NO_EMAS), now: NOW5, state: 'unavailable', text: '5m Unavailable 14:00 above VWAP 505.32', said: '5-minute read unavailable at 14:00 ET, close above VWAP 505.32.', line: '5-minute read unavailable: the session before is not on file' },
-  'no volume': { read: answer(badRow('a bar has no volume')), now: NOW5, state: 'unavailable', text: '5m Unavailable', said: '5-minute read unavailable.', line: '5-minute read unavailable: a bar has no volume' },
-  'route down': { read: null, failed: true, now: NOW5, state: 'unavailable', text: '5m Unavailable', said: '5-minute read unavailable.', line: '5-minute read unavailable: the 5-minute bars could not be read' },
-  stale: { read: answer(barRow('10:35:00', BULL)), now: NOW5, state: 'stale', text: '5m Stale at 10:35 above VWAP 505.32', said: '5-minute read stale at 10:35 ET, close above VWAP 505.32.', line: 'Stale: no completed 5-minute bar since 10:35 ET. Last read: Bullish' },
-  'an earlier session': { read: answer(barRow('16:00:00', BULL)), now: at('10:00:00', '2037-12-23'), state: 'stale', text: '5m Stale 12-22', said: '5-minute read stale, from 12-22.', line: 'Stale: the last 5-minute read is from 12-22.' },
-  closed: { read: answer(barRow('16:00:00', BULL)), now: at('17:00:01'), state: 'closed', text: '5m Closed at 16:00 above VWAP 505.32', said: '5-minute read closed at 16:00 ET, close above VWAP 505.32.', line: 'Closed. Last 5-minute read: Bullish · bar closed 16:00 ET, 12-22' },
-  'before the open': { read: answer(badRow('no bars are read while the market is closed')), now: at('08:00:01'), state: 'closed', text: '5m Closed opens 9:30', said: '5-minute read closed, opens 9:30 ET.', line: 'Closed. No 5-minute read held: no bars are read while the market is closed.' },
-  'first bar': { read: answer(badRow('the first 5-minute bar is not complete yet')), now: at('09:33:00'), state: 'unavailable', text: '5m Unavailable first bar 9:35', said: '5-minute read unavailable, first bar 9:35 ET.', line: '5-minute read unavailable: the first 5-minute bar is not complete yet' },
+type State = { row?: Record<string, unknown>; now?: number; over?: Partial<IndexIntraday>; none?: boolean; state: string; vwap: string | null; cross: string | null; text: string; said: string; lines: (string | null)[] };
+const AFTER = at('16:01:00');
+const STATES: Record<string, State> = {
+  loading: { none: true, over: { checking: true }, state: 'loading', vwap: null, cross: null, text: '5m –', said: '', lines: [] },
+  'route down': { none: true, over: { failed: true }, state: 'unavailable', vwap: null, cross: null, text: '5m Unavailable', said: '5-minute read unavailable.', lines: ['5-minute read unavailable: the 5-minute bars could not be read', null, null, null] },
+  'bullish, reclaimed': {
+    row: {}, state: 'bullish', vwap: 'live', cross: 'up', text: '5m Bullish 14:00 now above VWAP 505.41 1m ↑ 13:32',
+    said: '5-minute read bullish at 14:00 ET. Price now above VWAP 505.41. 1-minute close reclaimed VWAP at 13:32 ET.',
+    lines: ['5-minute read: Bullish · bar closed 14:00 ET, 12-22', 'VWAP now 505.41 at 14:02 ET, still developing. The price 505.60 is above it.',
+      '1-minute ↑: reclaimed VWAP, the 13:32 ET close 505.44 is back above 505.40. One completed minute, not part of the 5-minute read.',
+      "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  'bearish, lost': {
+    row: { m5: bar('14:00:00', BEAR), m1: m1(DOWN) }, state: 'bearish', vwap: 'live', cross: 'down', text: '5m Bearish 14:00 now above VWAP 505.41 1m ↓ 13:40',
+    said: '5-minute read bearish at 14:00 ET. Price now above VWAP 505.41. 1-minute close lost VWAP at 13:40 ET.',
+    lines: ['5-minute read: Bearish · bar closed 14:00 ET, 12-22', 'VWAP now 505.41 at 14:02 ET, still developing. The price 505.60 is above it.',
+      '1-minute ↓: lost VWAP, the 13:40 ET close 505.38 is below 505.40. One completed minute, not part of the 5-minute read.',
+      "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  'mixed, no cross': {
+    row: { m5: bar('14:00:00', MIXED), m1: m1(null), check: { minutes: 0, max_vwap_diff: null } }, state: 'mixed', vwap: 'live', cross: null, text: '5m Mixed 14:00 now above VWAP 505.41',
+    said: '5-minute read mixed at 14:00 ET. Price now above VWAP 505.41.',
+    lines: ['5-minute read: Mixed · bar closed 14:00 ET, 12-22', 'VWAP now 505.41 at 14:02 ET, still developing. The price 505.60 is above it.', '1-minute: no close across VWAP yet today.', "Not yet checked against the provider's minute bars."],
+  },
+  held: {
+    row: {}, now: at('14:04:30'), state: 'bullish', vwap: 'held', cross: null, text: '5m Bullish 14:00 VWAP 505.41 at 14:02', said: '5-minute read bullish at 14:00 ET. VWAP 505.41 at 14:02 ET.',
+    lines: ['5-minute read: Bullish · bar closed 14:00 ET, 12-22', 'VWAP 505.41 at 14:02 ET. No newer trade.',
+      '1-minute ↑: reclaimed VWAP, the 13:32 ET close 505.44 is back above 505.40. One completed minute, not part of the 5-minute read. Confirmed through 14:02 ET only.',
+      "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  approx: {
+    row: { vwap: APPROX, m1: m1(UP, '13:58:00') }, state: 'bullish', vwap: 'approx', cross: null, text: '5m Bullish 14:00 ≈ VWAP 505.41', said: '5-minute read bullish at 14:00 ET. VWAP about 505.41, 3 minutes unconfirmed.',
+    lines: ['5-minute read: Bullish · bar closed 14:00 ET, 12-22', '≈ VWAP 505.41, with trades to 14:02 ET. 3 of 273 minutes unconfirmed since 13:58: the trade stream was interrupted. Next read 14:05 ET.',
+      '1-minute ↑: reclaimed VWAP, the 13:32 ET close 505.44 is back above 505.40. One completed minute, not part of the 5-minute read. Confirmed through 13:58 ET only.',
+      "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  repairing: {
+    row: { vwap: APPROX, m1: m1(null, '13:58:00'), m5: bar('13:55:00', BULL, { due_ms: at('14:00:00') }) }, state: 'unavailable', vwap: 'approx', cross: null, text: '5m Unavailable repairing ≈ VWAP 505.41',
+    said: '5-minute read unavailable, being repaired. VWAP about 505.41, 3 minutes unconfirmed.',
+    lines: ['5-minute read unavailable: bars being repaired. The 14:00 bar is not confirmed. Next read 14:05 ET. Last confirmed: Bullish at 13:55 ET.',
+      '≈ VWAP 505.41, with trades to 14:02 ET. 3 of 273 minutes unconfirmed since 13:58: the trade stream was interrupted. Next read 14:05 ET.',
+      '1-minute: no close across VWAP yet today. Confirmed through 13:58 ET only.', "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  filling: {
+    row: { vwap: vw({ state: 'filling', value: null, next_read_ms: at('14:05:30') }), m1: null, m5: noBar('the session before is not on file') }, state: 'unavailable', vwap: 'filling', cross: null, text: '5m Unavailable VWAP filling in',
+    said: '5-minute read unavailable. VWAP filling in.',
+    lines: ['5-minute read unavailable: the session before is not on file', 'VWAP is not shown: the earlier minutes of this session are still being read.', null, null],
+  },
+  stale: { row: { m5: bar('10:35:00', BULL), m1: null }, state: 'stale', vwap: 'live', cross: null, text: '5m Stale 10:35 now above VWAP 505.41', said: '5-minute read stale at 10:35 ET. Price now above VWAP 505.41.', lines: ['Stale: no completed 5-minute bar since 10:35 ET. Last read: Bullish', 'VWAP now 505.41 at 14:02 ET, still developing. The price 505.60 is above it.', null, "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."] },
+  closed: {
+    row: { m5: bar('16:00:00', BULL), m1: m1(DOWN, '16:00:00'), vwap: vw({ state: 'final', as_of_ms: at('15:59:59') }) }, now: AFTER, state: 'closed', vwap: 'final', cross: null, text: '5m Closed 16:00 above VWAP 505.33',
+    said: '5-minute read closed at 16:00 ET. Close above VWAP 505.33.',
+    lines: ['Closed. Last 5-minute read: Bullish · bar closed 16:00 ET, 12-22', null, '1-minute ↓: lost VWAP, the 13:40 ET close 505.38 is below 505.40. One completed minute, not part of the 5-minute read.', "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."],
+  },
+  'an earlier session': { row: { m5: bar('16:00:00', BULL), vwap: vw({ state: 'final' }) }, now: at('10:00:00', '2037-12-23'), state: 'stale', vwap: null, cross: null, text: '5m Stale 12-22', said: '5-minute read stale, from 12-22.', lines: ['Stale: the last 5-minute read is from 12-22.', null, null, null] },
+  'before the open': { row: { m5: noBar('closed'), m1: null, vwap: WAITING }, now: at('08:00:01'), state: 'closed', vwap: null, cross: null, text: '5m Closed opens 9:30', said: '5-minute read closed, opens 9:30 ET.', lines: ['Closed. No 5-minute read held: no bars are read while the market is closed.', 'VWAP starts at the 9:30 ET open.', null, null] },
+  'first bar': { row: { m5: noBar('x'), m1: null, vwap: vw({ as_of_ms: at('09:33:00') }) }, now: at('09:33:01'), state: 'unavailable', vwap: 'live', cross: null, text: '5m Unavailable now above VWAP 505.41', said: '5-minute read unavailable, first bar 9:35 ET. Price now above VWAP 505.41.', lines: ['5-minute read unavailable: the first 5-minute bar is not complete yet (first bar 9:35 ET)', 'VWAP now 505.41 at 09:33 ET, still developing. The price 505.60 is above it.', null, "Checked against the provider's minute bars: 273 minutes, largest VWAP gap 0.00."] },
 };
+/** The 5-minute word with every VWAP part it can stand beside: what the probe measures, pinned here as text. */
+const LINES: [string, Record<string, unknown>, number, string][] = (() => {
+  const early = at('09:33:01');
+  const v = (over: Record<string, unknown> = {}) => vw({ as_of_ms: at('09:33:00'), minutes: 4, ...over });
+  const cross = m1({ ...UP, bar_ms: at('09:32:00') }, '09:33:00');
+  const first = noBar('x');
+  const due = bar('13:55:00', BULL, { due_ms: at('14:00:00') });
+  return [
+    ['first bar, live, reclaimed', { m5: first, vwap: v(), m1: cross }, early, '5m Unavailable now above VWAP 505.41 1m ↑ 09:32'],
+    ['first bar, held', { m5: first, vwap: v({ as_of_ms: at('09:31:00') }), m1: cross }, early, '5m Unavailable VWAP 505.41 at 09:31'],
+    ['first bar, approx', { m5: first, vwap: v({ state: 'approx', unconfirmed: 1, since_ms: at('09:32:00'), next_read_ms: at('09:35:30') }), m1: cross }, early, '5m Unavailable ≈ VWAP 505.41'],
+    ['first bar, filling', { m5: first, vwap: v({ state: 'filling', value: null, next_read_ms: at('09:35:30') }), m1: null }, early, '5m Unavailable VWAP filling in'],
+    ['no averages, live, reclaimed', { m5: bar('14:00:00', BULL, { curves: [], ema_reason: 'x' }) }, NOW5, '5m Unavailable now above VWAP 505.41 1m ↑ 13:32'],
+    ['stale, live, reclaimed', { m5: bar('10:35:00', BULL) }, NOW5, '5m Stale 10:35 now above VWAP 505.41 1m ↑ 13:32'],
+    ['repairing, filling', { m5: due, vwap: vw({ state: 'filling', value: null, next_read_ms: at('14:05:30') }), m1: null }, NOW5, '5m Unavailable repairing VWAP filling in'],
+    ['a due bar beside a live VWAP', { m5: due, vwap: vw({ next_read_ms: at('14:05:30') }) }, NOW5, '5m Unavailable now above VWAP 505.41 1m ↑ 13:32'],
+    ['a due bar beside a held VWAP', { m5: due, vwap: vw({ next_read_ms: at('14:05:30'), as_of_ms: at('13:58:00') }) }, NOW5, '5m Unavailable VWAP 505.41 at 13:58'],
+  ];
+})();
+function putState(f: State) {
+  const now = f.now ?? NOW5;
+  put5(f.none ? null : answer(sym(f.row), now), now, undefined, f.over);
+}
 
-describe('the 5-minute line', () => {
-  it.each(Object.entries(FIVES))('%s, in both layouts, the label and the ⓘ', (_n, f) => {
-    put5(f.read, f.now, { ...LIVE, now: f.now }, f.failed);
+describe('the intraday line', () => {
+  it.each(Object.entries(STATES))('%s, in both layouts, the label and the ⓘ', (_n, f) => {
+    putState(f);
     for (const v of ['bar', 'strip'] as const) {
       const r = draw(v);
       for (const s of ['SPY', 'QQQ']) {
         expect([l3(s).getAttribute('data-read'), l3(s).textContent]).toEqual([f.state, f.text]);
         expect(link(s).contains(l3(s))).toBe(true);
+        expect(screen.queryByTestId(`hix-vwap-${s}`)?.getAttribute('data-vwap') ?? null).toBe(f.vwap);
+        expect(screen.queryByTestId(`hix-1m-${s}`)?.getAttribute('data-cross') ?? null).toBe(f.cross);
       }
       const label = link('SPY').getAttribute('aria-label')!;
-      expect(label.endsWith(`${f.said ? ` ${f.said}` : ''} Open SPY.`)).toBe(true);
+      expect(label.endsWith(`${f.said ? ` ${f.said}` : ''} Open SPY.`), label).toBe(true);
       if (!f.said) expect(label).not.toContain('5-minute');
       openInfo();
-      if (f.line === null) expect(screen.queryByTestId('hix-5m-detail-SPY')).toBeNull();
-      else expect(inside('five')).toBe(f.line);
+      if (!f.lines.length) expect(screen.queryByTestId('hix-5m-detail-SPY')).toBeNull();
+      else expect(['five', 'vwap', 'one', 'check'].map(inside)).toEqual(f.lines);
       r.unmount();
     }
   });
 
-  it('desktop: the third line of the tile; phone: under the row of cells, not among them', () => {
-    put5(FIVES.bullish.read, NOW5);
-    const bar = draw('bar');
+  it.each(LINES)('the line of %s, in both layouts; what is not on it is in the label and the ⓘ', (name, over, now, said) => {
+    put5(answer(sym(over), now), now);
+    for (const v of ['bar', 'strip'] as const) {
+      const r = draw(v);
+      expect([l3('SPY').textContent, l3('QQQ').textContent]).toEqual([said, said]);
+      openInfo();
+      if (name.startsWith('first bar')) {
+        expect(link('SPY').getAttribute('aria-label')).toContain('5-minute read unavailable, first bar 9:35 ET.');
+        expect(inside('five')).toBe('5-minute read unavailable: the first 5-minute bar is not complete yet (first bar 9:35 ET)');
+      }
+      if (/due bar|repairing/.test(name)) {
+        expect(link('SPY').getAttribute('aria-label')).toContain('5-minute read unavailable, being repaired.');
+        expect(inside('five')).toContain('bars being repaired. The 14:00 bar is not confirmed.');
+      }
+      r.unmount();
+    }
+  });
+
+  it('three separate parts on one line; "now" is its own piece, so the phone can drop it', () => {
+    putState(STATES['bullish, reclaimed']);
+    const bar1 = draw('bar');
     expect([...link('SPY').children].map((e) => e.className)).toEqual(['hix-l1', 'hix-l2', 'hix-l3']);
+    expect([...l3().children].map((e) => [e.className, e.textContent])).toEqual([['hix-n', '5m'], ['hix-five', 'Bullish'], ['hix-tag', '14:00'], ['hix-vwap', 'now above VWAP 505.41'], ['hix-1m', '1m ↑ 13:32']]);
+    expect(l3().querySelector('.hix-vwap > .hix-now')!.textContent).toBe('now ');
     expect(link('SPY').querySelector('.hix-tag')!.textContent).toBe('14:02');            // the quote's own time is still first
-    bar.unmount();
+    bar1.unmount();
     draw('strip');
     expect([...link('SPY').children].map((e) => e.className)).toEqual(['hix-grid', 'hix-l3']);
     expect(link('SPY').querySelector('.hix-grid')!.children).toHaveLength(8);
   });
 
   it('NEGATIVE: a symbol with no read at all gets no line and an unchanged label', () => {
-    put5(FIVES.bullish.read, NOW5);
+    putState(STATES['bullish, reclaimed']);
     store = { rows: null, failed: true };
     draw('bar');
     expect(screen.queryByTestId('hix-5m-SPY')).toBeNull();
     expect(link('SPY').getAttribute('aria-label')).toBe('SPY index read unavailable. Open SPY.');
   });
 
-  it('the ⓘ: the reasons, the numbers, the developing line and one definition, all above or after the daily table', () => {
-    put5(FIVES.mixed.read, NOW5);
+  it('the ⓘ: the reasons, the numbers and one definition, before the daily table, which is as it was', () => {
+    put5(answer(sym({ m5: bar('14:00:00', MIXED) }), NOW5), NOW5, LIVE);
     draw('bar');
     const dialog = openInfo();
     expect(inside('five-why')).toBe('Up: order 9 > 21 > 50, EMA 9, 21 and 50 rising. Down: close below VWAP.');
-    expect(inside('five-num')).toBe('At 14:00: close 505.15 · VWAP 505.23 · 5-minute EMA 9 505.10, 21 505.00, 50 504.72');
-    expect(inside('five-now')).toBe('Developing: the last regular trade 110.00 is below the 14:00 VWAP 505.23. Not part of the read.');
+    expect(inside('five-num')).toBe('At 14:00: close 505.15 · VWAP 505.24 · 5-minute EMA 9 505.10, 21 505.00, 50 504.72');
     const about = dialog.querySelectorAll('[data-line="five-about"]');
     expect(about).toHaveLength(1);
-    for (const w of ['completed regular-hours bars only', 'VWAP counts from the 9:30 open', 'Updated about 30 seconds after', 'A description, not a trade call.']) expect(about[0].textContent).toContain(w);
+    for (const w of ['completed regular-hours bars only', 'since the 9:30 open', 'Negotiated blocks count', 'The charts and the Watch use', 'A description, not a trade call.']) expect(about[0].textContent).toContain(w);
     expect([...spy().children].map((e) => e.tagName + (e.className ? `.${e.className}` : ''))).toEqual(['H4', 'P', 'P', 'DIV.hix-5m', 'TABLE']);
-    expect(cells('EMA 9')).toEqual(['99.00', '101.20']);                                  // the daily set is as it was
+    expect(cells('EMA 9')).toEqual(['99.00', '101.20']);
   });
 
-  it('NEGATIVE (C4): 1,000 live trades on the other side of VWAP move only the developing line', () => {
-    const near = row({ close: 505, prev_close: 504, closes: [500, 501, 502, 503, 504, 505] });
-    const trade = (price: number): Case => ({ quotes: q(tick('14:02:00', 'regular', 505, price)), now: NOW5, seed: seed(near) });
-    put5(FIVES.bullish.read, NOW5, trade(505.4));
+  it('NEGATIVE (C4): 1,000 live trades across VWAP move the VWAP part and never the 5-minute or the 1-minute one', () => {
+    put5(answer(sym(), NOW5), NOW5);
     const r = draw('bar');
     openInfo();
-    const line3 = l3().outerHTML;
-    const said = () => link('SPY').getAttribute('aria-label')!.match(/5-minute read .*$/)![0];
-    const [label, num, first] = [said(), inside('five-num'), inside('five-now')];
-    expect(first).toBe('Developing: the last regular trade 505.40 is above the 14:00 VWAP 505.32. Not part of the read.');
+    const fixed = () => [l3().querySelector('.hix-five')!.outerHTML, l3().querySelector('.hix-tag')!.outerHTML, screen.getByTestId('hix-1m-SPY').outerHTML, inside('five'), inside('five-why'), inside('five-num'), inside('one')].join('|');
+    const before = fixed();
+    const sides = new Set<string>();
     for (let i = 1; i <= 1000; i += 1) {
-      put(trade(505.3 - i / 1000));
+      put(trade(505.9 - i / 1000));
       r.rerender(<MemoryRouter initialEntries={['/morning']}><HeaderIndexQuotes variant="bar" /></MemoryRouter>);
-      if (l3().outerHTML !== line3 || said() !== label) throw new Error(`trade ${i} moved the header line`);
+      if (fixed() !== before) throw new Error(`trade ${i} moved a completed read`);
+      sides.add(screen.getByTestId('hix-vwap-SPY').textContent!);
     }
-    expect(inside('five-num')).toBe(num);
-    expect(inside('five-now')).toBe('Developing: the last regular trade 504.30 is below the 14:00 VWAP 505.32. Not part of the read.');
-  });
+    expect([...sides]).toEqual(['now above VWAP 505.41', 'now at VWAP 505.41', 'now below VWAP 505.41']);
+  }, 30_000);
 
   it.each([
-    ['the trade is held, not now', FIVES.bullish.read, NOW5, { ...LIVE, link: 'reconnecting' }],
-    ['closed', FIVES.closed.read, at('17:00:01'), CASES['after hours']],
-    ['stale', FIVES.stale.read, NOW5, LIVE],
-    ['pre-market', FIVES['before the open'].read, at('08:00:01'), CASES['pre-market']],
-    ['no regular trade yet', FIVES.bullish.read, NOW5, CASES['no quote']],
-  ] as [string, ReturnType<typeof answer> | null, number, Case][])('NEGATIVE: no developing line when %s', (_n, read, now, c) => {
-    put5(read, now, c);
+    ['reconnecting', trade(505.6, NOW5, { link: 'reconnecting' })], ['offline', trade(505.6, NOW5, { link: 'offline' })], ['no quote yet', { ...trade(505.6), quotes: q(null) }],
+  ] as [string, Case][])('NEGATIVE: line 1 is %s: no "now", no side, no 1-minute part', (_n, c) => {
+    put5(answer(sym(), NOW5), NOW5, c);
     draw('bar');
-    openInfo();
-    expect(inside('five')).not.toBeNull();
-    expect(inside('five-now')).toBeNull();
-    expect(document.body.textContent).not.toContain('Developing');
+    expect(l3().textContent).toBe('5m Bullish 14:00 VWAP 505.41 at 14:02');
   });
 
   it('the server\'s clock decides, not this device\'s', () => {
-    put5(FIVES.bullish.read, NOW5 + 2 * 3_600_000);                              // 2 h fast: on its own clock the session is over
+    put5(answer(sym(), NOW5), NOW5);
+    vi.setSystemTime(NOW5 + 2 * 3_600_000);                                              // 2 h fast: on its own clock the session is over
     intraday = { ...intraday, offsetMs: -2 * 3_600_000 };
     draw('bar');
-    expect(l3().textContent).toBe(FIVES.bullish.text);
+    expect(l3().textContent).toBe(STATES['bullish, reclaimed'].text);
   });
 
-  it('NEGATIVE: with a read, no trade word and no transport word, in any state or attribute', () => {
-    for (const f of Object.values(FIVES)) {
+  it('NEGATIVE: no trade word, in any state or attribute', () => {
+    for (const f of Object.values(STATES)) {
       for (const v of ['bar', 'strip'] as const) {
-        put5(f.read, f.now, { ...LIVE, now: f.now }, f.failed);
+        putState(f);
         const r = draw(v);
         openInfo();
-        expect(document.body.innerHTML).not.toMatch(/\b(buy|sell|support|resistance|signal|bounce|SSE|WebSocket|stream|NaN|undefined|null)\b/i);
+        expect(document.body.innerHTML).not.toMatch(/\b(buy|sell|entry|support|resistance|signal|bounce|SSE|WebSocket|NaN|undefined|null)\b/i);
         r.unmount();
       }
     }

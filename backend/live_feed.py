@@ -376,6 +376,26 @@ def _close_code_of(exc) -> Optional[int]:
         return None
 
 
+# ── the SPY / QQQ header's view of this socket (2026-12-29, supply_demand.index_intraday; display only) ─────────
+_index_listener: Optional[Callable[[Optional[dict], float], None]] = None
+
+
+def set_index_listener(fn: Optional[Callable[[Optional[dict], float], None]]) -> None:
+    """The ONE reader of SPY / QQQ's raw T events: called last, after the hub listeners, the quote cache and the
+    accumulation tracker, with (event, receive time in epoch seconds). Sync, no I/O."""
+    global _index_listener
+    _index_listener = fn
+
+
+def _tell_index(e: Optional[dict], now: float) -> None:
+    """`e` None = a frame that could not be read, so any trade may be missing. A fault here never reaches the read loop."""
+    if _index_listener is not None:
+        try:
+            _index_listener(e, now)
+        except Exception as exc:                                # noqa: BLE001
+            log.debug("live_feed: index listener failed: %s", type(exc).__name__)
+
+
 # ── the hub's view of this socket (live_hub) ────────────────────────────────────────────────────────────────────
 def add_listener(fn: Callable[[dict], None]) -> None:
     """Register a print listener (the hub's `on_print`): called synchronously, FIRST, for every T print of a
@@ -616,6 +636,7 @@ async def _handle(raw, cache, tracked=None) -> None:
     try:
         events = json.loads(raw)
     except Exception:
+        _tell_index(None, time.time())
         return
     if not isinstance(events, list):
         return
@@ -628,6 +649,8 @@ async def _handle(raw, cache, tracked=None) -> None:
         if ev == "T":  # real-time trade
             sym = e.get("sym")
             if not sym or e.get("p") is None:
+                if isinstance(sym, str) and sym in INDEX_SYMBOLS:
+                    _tell_index(e, now)
                 continue
             feed_state["last_msg_ts"] = now
             feed_state["last_trade_ts"] = now
@@ -667,6 +690,8 @@ async def _handle(raw, cache, tracked=None) -> None:
                 await accumulation.tracker.on_trade(
                     sym, e.get("p"), e.get("s"), is_dark=("trfi" in e), ts=now
                 )
+            if sym in INDEX_SYMBOLS:
+                _tell_index(e, now)
         elif ev == "Q":  # NBBO quote (focus symbols) — for buy/sell classification
             sym = e.get("sym")
             if sym:
