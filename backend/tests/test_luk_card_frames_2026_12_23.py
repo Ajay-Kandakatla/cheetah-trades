@@ -159,7 +159,7 @@ def test_frames_in_order_with_the_gajjala_block_keys():
     assert [f["tf"] for f in out["frames"]] == ["1d", "60m", "1m"] == out["tfs"]
     keys, tile_keys = _gg_block_keys()
     for f in out["frames"]:
-        assert set(f) == keys and set(f["tile"]) == tile_keys, f["tf"]
+        assert set(f) == keys and set(f["tile"]) - {"ema_overlay"} == tile_keys, f["tf"]   # 2026-12-28: additive key
         assert f["tile"]["bars"] and f["empty_text"] is None and f["stale"] is False
     assert [f["label"] for f in out["frames"]] == ["Daily", "60-min", "1-min"]
     assert set(out) == {"state", "symbol", "setup", "session", "is_today", "as_of_et", "bar_t5", "tfs", "frames",

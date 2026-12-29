@@ -23826,9 +23826,12 @@ const CONTRACTS = [
       const cm = quiet('src/lib/chartMaps.ts');
       for (const t of ['ema50', 'ema150']) {
         if (!new RegExp(`\\| '${t}'`).test(cm)) errs.push(`CmLineTone must hold '${t}'`);
-        if (!new RegExp(`tone === '${t}'\\) return 'var\\(--`).test(cm)) errs.push(`toneColor must colour '${t}' with an existing var(--…)`);
         if (!new RegExp(`\\b${t}: 1\\b`).test(cm)) errs.push(`TONE_PRIORITY must hold ${t}: 1`);
       }
+      if (!/tone === 'ema150'\) return 'var\(--/.test(cm)) errs.push("toneColor must colour 'ema150' with an existing var(--…)");
+      // 2026-12-28: the 50 EMA CURVE wears the trio's colour; the flat "daily 50 EMA" level keeps the existing blue
+      if (!/tone === 'ema50'\) return EMA_BOLD\.ema50\.color;/.test(cm)) errs.push("toneColor must colour 'ema50' with EMA_BOLD.ema50.color");
+      if (!/export const EMA50_LEVEL_COLOR = 'var\(--/.test(cm)) errs.push('EMA50_LEVEL_COLOR (the flat daily 50 level) must be an existing var(--…)');
       // 5. Luk's own storage keys; no 🚩 / 👀 key, no stream
       const lc = quiet('src/lib/lukCharts.ts');
       for (const k of ["'luk.frames'", "'luk.stretchFrames'", "'luk.volAvg'"]) if (!lc.includes(k)) errs.push(`lib/lukCharts.ts must keep the key ${k}`);
@@ -24406,6 +24409,116 @@ const CONTRACTS = [
         'frontend/src/lib/newFeatures.research_watch.test.ts', 'docs/chart_maps/research_watch_list_2026_12_28.md',
         'docs/chart_maps/research_watch_mcp_patch_2026_12_28.md', 'docs/research/research_watch_import_proposal_2026_12_28.md',
       ]) if (!files.includes(f)) errs.push(`${f} is missing: it was not checked`);
+      return errs;
+    },
+  },
+  {
+    name: '〰️ EMA 9 / 21 / 50 overlay (2026-12-28)',
+    file: 'src/lib/emaTrio.ts',
+    // Ajay 2026-12-28: "I like how he is looking for clustering 9ema, 21 ema and 50 ema. going up or going down... Can you
+    // add all three of these please in my charts." Spec ema-overlay rev 2 + its two addenda. ONE definition (lib/emaTrio.ts),
+    // one merge (lib/emaOverlay.ts), one backend key (`ema_overlay`) that is never written into `curves`. A drawing.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const pyDef = (x, name) => (new RegExp(`(?:^|\\n)def ${name}\\([\\s\\S]*?(?=\\n\\S|$)`).exec(x) || [''])[0];
+      const C = 'src/components/', BE = '../backend/';
+
+      // 1. the one definition: three periods off lib/ema.ts, three colours typed here and in none of the chart files
+      const ema = quiet('src/lib/ema.ts');
+      const num = (n) => Number(new RegExp(`^export const ${n} = (\\d+);`, 'm').exec(ema)?.[1]);
+      const trio = [...src.matchAll(/\{ period: (EMA_[A-Z]+), tone: '(ema\d+)', label: '([^']+)', curveLabel: '([^']+)', color: '(#[0-9A-F]{6})', width: (\d) \}/g)]
+        .map(([, period, tone, label, curveLabel, color, width]) => ({ period: num(period), tone, label, curveLabel, color, width }));
+      if (JSON.stringify(trio.map((t) => t.period)) !== '[9,21,50]') errs.push(`EMA_TRIO must be 9, 21, 50 in that order, read from lib/ema.ts (found ${trio.map((t) => t.period).join(', ')})`);
+      for (const t of trio) if (t.tone !== `ema${t.period}` || t.label !== `EMA ${t.period}` || t.curveLabel !== `${t.period} EMA`) errs.push(`EMA_TRIO: ${t.tone} is named "${t.label}" / "${t.curveLabel}" over period ${t.period}`);
+      if (new Set(trio.map((t) => t.color)).size !== 3) errs.push('EMA_TRIO: the three colours must differ');
+      if (/from '(?!\.\/ema')/.test(src)) errs.push("emaTrio.ts may import only './ema' (chartMaps reads it: anything else is a load cycle)");
+      // Exact case and named files: `#facc15` is used elsewhere in the app for other things.
+      const CHART_FILES = ['src/lib/chartMaps.ts', 'src/lib/chartOverlays.ts', 'src/lib/tvcIndicators.ts', 'src/lib/emaOverlay.ts', 'src/lib/emaNumbers.ts', 'src/lib/indexEmaRead.ts',
+        ...['PatternChart', 'LiveCandlesChart', 'ZoneChart', 'IndexZones', 'IndexEmaPanel', 'EmaLegend', 'EmaPairLine', 'LukCardChart', 'CommonWatchChart'].map((f) => `${C}${f}.tsx`),
+        'src/styles/emaLegend.css', 'src/styles/indexEma.css'];
+      for (const f of CHART_FILES) { const x = quiet(f); for (const t of trio) if (x.includes(t.color)) errs.push(`${f} types ${t.color} — the ${t.label} colour comes from lib/emaTrio.ts`); }
+      const cm = quiet('src/lib/chartMaps.ts');
+      if (!/export const EMA_BOLD = Object\.fromEntries\(EMA_TRIO\.map\(/.test(cm)) errs.push('EMA_BOLD must be built from EMA_TRIO');
+      // the 50 EMA curve never looks like the 50 SMA, nor like the flat 50 level (both blue)
+      const sma50 = /tone === 'sma50'\) return '([^']+)'/.exec(cm)?.[1];
+      if (!sma50 || trio.some((t) => sma50.toLowerCase().includes(t.color.toLowerCase()))) errs.push(`the 50 SMA colour (${sma50}) must differ from every trio colour`);
+      if (!/l\.tone === 'ema50' && l\.src \? EMA50_LEVEL_COLOR : toneColor\(l\.tone\)/.test(cm)) errs.push('lineColor must give a served flat 50 level EMA50_LEVEL_COLOR, never the curve colour');
+
+      // 2. the backend: same periods, the board averages unchanged, its own key, four rosters by name, no read but one find
+      const eo = quiet(`${BE}chart_maps/ema_overlay.py`), eoCode = py(eo);
+      const specs = [...eoCode.matchAll(/\("(ema\d+)",\s*"([^"]+)",\s*(\d+),\s*"ema"\)/g)].map((m) => [m[1], m[2], Number(m[3])]);
+      if (JSON.stringify(specs) !== JSON.stringify(trio.map((t) => [t.tone, t.curveLabel, t.period]))) errs.push(`ema_overlay.SPECS (${JSON.stringify(specs)}) must equal EMA_TRIO`);
+      const ma = /^MA_SPECS[^=]*= \(([\s\S]*?)\n\)/m.exec(quiet(`${BE}chart_maps/board.py`))?.[1] || '';
+      if ([...ma.matchAll(/\("(\w+)"/g)].map((m) => m[1]).join() !== 'ema9,sma20,sma200') errs.push('board.MA_SPECS must stay ema9, sma20, sma200 — the 21 and 50 ride `ema_overlay`, never `curves`');
+      for (const w of ['from supply_demand.index_zones import INDEXES', 'from chart_maps.luk.constants import LUK_INDEX_SYMBOLS', 'from rotation.tracker import SECTOR_ETF', 'from supply_demand.sectors import SECTORS']) if (!eoCode.includes(w)) errs.push(`ema_overlay.py must read the index / sector lists by name: ${w}`);
+      if (/tile\["curves"\]\s*=|tile\["curves"\]\.(?:append|extend)/.test(eoCode)) errs.push('ema_overlay.py must never write tile["curves"]');
+      if (!/^SELF_CHECK_TOL_PCT = [\d.]+/m.test(eoCode) || !/if not _proved\(/.test(eoCode)) errs.push('a 50 built from the minute cache must be proved against the stored 21 first (_proved, SELF_CHECK_TOL_PCT)');
+      const FETCH = /\b(?:load_prices|load_intraday|fetch_frame|closed_daily_frame|bulk_snapshot|_fetch_\w+|_mongo_put_day|(?:replace|update|insert|delete)_(?:one|many)|bulk_write)\b/;
+      for (const f of ['chart_maps/ema_overlay.py', 'chart_maps/ema_last.py', 'supply_demand/index_ema.py', 'sepa/antonacci/ema_columns.py']) {
+        const w = FETCH.exec(py(quiet(BE + f)));
+        if (w) errs.push(`${f} names ${w[0]} — the EMA display fetches nothing and writes nothing`);
+      }
+      if (!py(quiet(`${BE}supply_demand/index_ema.py`)).includes('prices.bulk_cached_frames')) errs.push('index_ema.py must read the stored history through prices.bulk_cached_frames (a find that cannot fetch)');
+
+      // 3. a surface opts in: the chart itself never reads the key, and the charts that keep their own lines import none of it
+      if (/ema_overlay|ema_context/.test(code(quiet(`${C}PatternChart.tsx`)))) errs.push('PatternChart.tsx must not read ema_overlay — a surface opts in through withEmaOverlay');
+      for (const f of ['SstRuleChart', 'AntonacciCard', 'AntonacciTop10', 'AnalystTargetChart']) {
+        const w = /from '[^']*\/(emaOverlay|EmaLegend|emaNumbers|EmaPairLine|useEmaOverlay)'/.exec(quiet(`${C}${f}.tsx`));
+        if (w) errs.push(`${f}.tsx imports ${w[1]} — it draws its own lines only (Ajay 2026-12-25)`);
+      }
+      if (/\bema|\b(?:9|21)\b/i.test(py(pyDef(quiet(`${BE}sepa/short_term/charts.py`), 'lines_for')))) errs.push('short_term/charts.py lines_for must name no EMA, no 9 and no 21 — Minervini gets two numbers, never a line');
+      for (const f of ['gajjala/run.py', 'stockfessor/run.py', 'luk/run.py', 'luk/tab.py', 'luk/short_cards.py']) if (/ema_overlay/.test(py(quiet(`${BE}chart_maps/${f}`)))) errs.push(`chart_maps/${f} names ema_overlay — a pass, a stored doc or a board build must not carry it`);
+
+      // 4. defaults: remembered choices, all three on where he asked, stocks one tick away
+      const ov = code(quiet('src/lib/emaOverlay.ts'));
+      if (!/index: ALL, luk: ALL, cw: ALL, cw_daily: NONE, sepa: ALL, zone: NONE,/.test(ov)) errs.push('EMA_SCOPE_DEFAULT moved — the defaults are listed in the doc (HIS CALL)');
+      const led = code(quiet('src/lib/chartOverlays.ts'));
+      if (!/LATE_FAMILIES: ReadonlyArray<string> = \['ema21', 'ema50'\]/.test(led) || !/LATE_DEFAULT_SHOWN = false;/.test(led)) errs.push('the 21 and 50 EMA boxes start unticked for stocks (LATE_DEFAULT_SHOWN = false, his call 1)');
+      if (!/DEFAULT_ON = \[[^\]]*'ema_index'[^\]]*\]/.test(led)) errs.push("'ema_index' must be in DEFAULT_ON — index and sector ETF charts open with all three");
+
+      // 5. the words: the index panel states facts, the legends name lines
+      const panel = code(quiet(`${C}IndexEmaPanel.tsx`)).replace(/<\/?strong>/g, ' ');
+      const read9 = code(quiet('src/lib/indexEmaRead.ts'));
+      const VERDICT = /\b(?:bullish|bearish|strong|weak|held|holds|holding|reversal|bounce|buy|sell|signal|testing|tested|near)\b/i;
+      if (!VERDICT.test('testing the 9') || VERDICT.test('nearestLevels') || VERDICT.test('Potential support below')) errs.push('the verdict-word check itself is broken');
+      for (const [f, x] of [['IndexEmaPanel.tsx', panel], ['indexEmaRead.ts', read9]]) { const w = VERDICT.exec(x); if (w) errs.push(`${f} says "${w[0]}" — position, distance, direction, order and spread only`); }
+      if (/\bema(?:Series|Step)\b/.test(read9)) errs.push('indexEmaRead.ts must hold no EMA math — it reads the curves the chart draws');
+      for (const f of [`${C}EmaLegend.tsx`, `${C}EmaPairLine.tsx`, 'src/lib/emaOverlay.ts', 'src/lib/emaNumbers.ts']) {
+        const w = /\b(?:bullish|bearish|rising|falling|slope|cluster\w*|compress\w*|squeeze)\b/i.exec(code(quiet(f)));
+        if (w) errs.push(`${f} says "${w[0]}" — a legend names a line, it never says what it means`);
+      }
+
+      // 6. the Antonacci columns: added after the list, from frames in hand, and never on the Watch List adapter
+      const ec = py(quiet(`${BE}sepa/antonacci/ema_columns.py`));
+      if (/\b(?:load|loader|load_fn|price_cache|pymongo|get_db|find|find_one)\b/.test(ec)) errs.push('ema_columns.py must name no loader — it takes frames');
+      if (!/"top_watch": EC\.attach\(_top_watch\(/.test(quiet(`${BE}sepa/antonacci/build.py`))) errs.push('build.py must add the two columns AFTER _top_watch built and ordered the list');
+      if (/ema_/.test(py(quiet(`${BE}sepa/antonacci/top_watch.py`)))) errs.push('top_watch.py must not name the EMA columns — they decide nothing');
+      const keep = /^KEEP = \(([\s\S]*?)\)/m.exec(quiet(`${BE}common_watch/adapters/antonacci.py`))?.[1];
+      if (!keep || /ema_daily/.test(keep)) errs.push("common_watch/adapters/antonacci.py KEEP must hold no ema_daily");
+      if (!/\}, SERVED_ORDER\);/.test(quiet(`${C}AntonacciTop10.tsx`))) errs.push('AntonacciTop10.tsx must open in the served order');
+
+      // 6b. one number for one average: the server rounds it once (ema_last.py) and serves it as `last`; no page reads a number off a drawn value
+      const el = py(quiet(`${BE}chart_maps/ema_last.py`));
+      if ((el.match(/\bround\(/g) || []).length !== 1 || !/return round\(f, READ_DECIMALS\)/.test(el) || !/number\(ema\(/.test(pyDef(el, 'last_pair')) || !/"last": last_number\(full\)/.test(pyDef(eoCode, '_curve'))) errs.push('an EMA number is rounded once, by ema_last.number: last_pair (the columns, ema_read) and ema_overlay._curve (`last`) both go through it');
+      for (const [f, x] of [['emaOverlay.ts', ov], ['indexEmaRead.ts', read9], ['chartMaps.ts', code(cm)]]) if (!/emaLastNumber\(/.test(x)) errs.push(`${f} must print an EMA through lib/ema.emaLastNumber (the served \`last\`), never off the drawn values`);
+
+      // 7. the ✨ (beside the other 2026-12-28 entries, not first) and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'ema-9-21-50-2026-12-28';
+      const ids = [...nf.matchAll(/^\s*id: '([^']+)'/gm)].map((m) => m[1]);
+      const at = ids.indexOf(ID);
+      if (at < 1 || ids.filter((x) => x === ID).length !== 1 || ids[at - 1] !== 'sepa-views-always-visible-2026-12-28') errs.push(`newFeatures.ts must carry ${ID} once, directly after sepa-views-always-visible-2026-12-28`);
+      const i = nf.indexOf(`id: '${ID}'`);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      for (const w of ['“I like how he is looking for clustering 9ema, 21 ema and 50 ema. going up or going down... Can you add all three of these please in my charts.”', "route: '/chart-maps?tab=zones'", "addedAt: '2026-12-28'",
+        'Daily EMA 9 and Daily EMA 21', 'the flat daily 50 level stays blue', 'Display only', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the 〰️ ✨ must say ${w}`);
+      if (/b[o]unc|\bedges?\b|\b(?:bullish|bearish)\b/i.test(e)) errs.push('the 〰️ ✨ makes a claim or uses a banned word');
+      const doc = quiet('../docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md');
+      const tol = /^SELF_CHECK_TOL_PCT = ([\d.]+)/m.exec(eo)?.[1];
+      for (const w of ['HIS CALL', 'Display only', 'UNMEASURED', '`ema_overlay`', '`ema_read`', '`ema_daily`', `\`SELF_CHECK_TOL_PCT\` (${tol}%)`, ...trio.map((t) => t.color)]) if (!doc.includes(w)) errs.push(`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md must say: ${w}`);
       return errs;
     },
   },

@@ -634,3 +634,9 @@ stack on each other any more: the gap follows the type size, a plan label travel
 bounds allow, and a pointer (`.pc-leader`, `LabelItem.y0` → `y`) leads back to its level. Phone pushes ride the
 same window since the same afternoon (body tagged pre-mkt / after-hrs). Full rule:
 `docs/supply_demand/extended_hours.md`.
+
+## EMA 9 / 21 / 50 (2026-12-28)
+
+Three EMAs of each chart's own bars, display only. The 21 and 50 have their own boxes in the chart ledger: off for stocks
+until ticked, on for index and sector ETFs. The 🧭 strip shows one card per row, with a facts panel beside each chart. What
+shows where, the math, the guards and his calls: `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.

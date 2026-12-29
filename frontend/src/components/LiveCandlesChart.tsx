@@ -6,26 +6,26 @@
    renders candles from price_cache (daily) / the intraday minute bars, and
    ticks the CURRENT candle in real time off the same SSE last-price the page
    header uses. Built on TradingView's free open-source Lightweight Charts. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createChart, ColorType, CrosshairMode,
-  type IChartApi, type ISeriesApi, type CandlestickData, type UTCTimestamp,
+  type IChartApi, type ISeriesApi, type CandlestickData, type LineWidth, type UTCTimestamp,
 } from 'lightweight-charts';
 import { API } from '../lib/apiBase';
 import { useLiveQuote } from '../hooks/useLiveQuote';
-import { EMA_FAST, EMA_SLOW, emaSeries, emaStep } from '../lib/ema';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { emaStep } from '../lib/ema';
+import { emaCurvesFromBars, emaStates, type EmaState } from '../lib/emaOverlay';
+import { EMA_DRAW_ORDER, EMA_TRIO, type EmaPeriod, type EmaTone } from '../lib/emaTrio';
+import type { CmTile } from '../lib/chartMaps';
 import { VOLUME_SMA_COLOR, volumeColor, volumeSma, volumeSmaWindow } from '../lib/volumePane';
-import { EMA_BOLD } from '../lib/chartMaps';
+import { EmaLegend } from './EmaLegend';
 
 const UP = '#22c55e';
 const DOWN = '#ef4444';
-// EMA overlay colours — deliberately NEITHER the up-green nor the down-red, so
-// a trend line can never be misread as a candle body at a glance.
-// 2026-11-15 (Ajay: "yellow for 9 EMA ... switch its up in the app ... make the lines a little more thick"): the replay
-// videos' colours — 9 yellow, 21 purple (lib/chartMaps EMA_BOLD) — at 2 px.
-const EMA_FAST_COLOR = EMA_BOLD.ema9.color;    // 9  — yellow, the fast line
-const EMA_SLOW_COLOR = EMA_BOLD.ema21.color;   // 21 — purple, the slow line
-const EMA_LINE_PX = 2;
+// EMA 9 / 21 / 50 — colours, widths and names come from lib/emaTrio.ts, the one definition every chart reads
+// (2026-12-28). Deliberately NEITHER the up-green nor the down-red, so a trend line is never misread as a candle body.
+const EMA_BY_DRAW = EMA_DRAW_ORDER.map((tone) => EMA_TRIO.find((s) => s.tone === tone)!);
 
 export type ChartInterval = 'D' | '1m';
 
@@ -53,6 +53,14 @@ export function liveVolumeSma(bars: Candle[]): { time: Candle['time']; value: nu
   if (!vals.some((v) => v != null && v > 0)) return [];
   const sma = volumeSma(vals, volumeSmaWindow(vals.length));
   return bars.flatMap((b, i) => (sma[i] == null ? [] : [{ time: b.time, value: sma[i] as number }]));
+}
+
+/** The legend's states for the lines as they stand now: the drawn bars, the last close replaced by the live price once
+ *  one has ticked the last candle — the same number emaStep puts on the chart. */
+function legendStates(bars: Candle[], price: number | null, on: ReadonlySet<EmaPeriod>): EmaState[] {
+  const n = bars.length;
+  const cm = bars.map((b, i) => ({ h: b.high, l: b.low, c: price != null && i === n - 1 ? price : b.close }));
+  return emaStates({ bars: cm, curves: emaCurvesFromBars(cm) } as unknown as CmTile, on);
 }
 
 async function fetchBars(symbol: string, interval: ChartInterval): Promise<Candle[]> {
@@ -83,11 +91,18 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const lastBarRef = useRef<Candle | null>(null);
-  const emaFastRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const emaSlowRef = useRef<ISeriesApi<'Line'> | null>(null);
-  // Previous-bar EMA values, kept so the live tick can extend the line with
+  const emaRef = useRef<Partial<Record<EmaTone, ISeriesApi<'Line'>>>>({});
+  // Previous-bar EMA values, kept so the live tick can extend each line with
   // one emaStep instead of recomputing the whole series per SSE price.
-  const emaPrevRef = useRef<{ fast: number | null; slow: number | null }>({ fast: null, slow: null });
+  const emaPrevRef = useRef<Partial<Record<EmaTone, number | null>>>({});
+  // Which of the three are on. Read from a ref where the series are created, so a rebuilt chart (D -> 1m) starts with
+  // his choice and a toggle never re-runs the chart effect, which fetches.
+  const ema = useEmaOverlay('sepa');
+  const emaOnRef = useRef(ema.on);
+  emaOnRef.current = ema.on;
+  // What the chart is drawing, for the legend: the fetched bars, their frame, and the live price the last candle was
+  // ticked to. The frame travels with its bars, so D -> 1m never prints a daily value under a 1-min name.
+  const [shown, setShown] = useState<{ frame: string; bars: Candle[]; price: number | null } | null>(null);
   // 'loading' -> 'ok' | 'empty' | 'error'; retryKey remounts the data effect.
   const [state, setState] = useState<'loading' | 'ok' | 'empty' | 'error'>('loading');
   const [retryKey, setRetryKey] = useState(0);
@@ -118,27 +133,27 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
       priceScaleId: '', color: VOLUME_SMA_COLOR, lineWidth: 1, priceLineVisible: false,
       lastValueVisible: false, crosshairMarkerVisible: false, title: '',
     });
-    // 9/21 EMA overlay (Ajay 2026-08-24: the trend/context layer his zone
-    // entries were missing). Drawn on every interval — 1m for the intraday
-    // read, D for swing context — from the same bars as the candles.
-    const emaFast = chart.addLineSeries({
-      color: EMA_FAST_COLOR, lineWidth: EMA_LINE_PX, priceLineVisible: false,
-      lastValueVisible: true, crosshairMarkerVisible: false, title: `EMA ${EMA_FAST}`,
-    });
-    const emaSlow = chart.addLineSeries({
-      color: EMA_SLOW_COLOR, lineWidth: EMA_LINE_PX, priceLineVisible: false,
-      lastValueVisible: true, crosshairMarkerVisible: false, title: `EMA ${EMA_SLOW}`,
-    });
+    // EMA overlay (Ajay 2026-08-24: the trend/context layer his zone entries
+    // were missing; the 50 since 2026-12-28). Drawn on every interval — 1m for
+    // the intraday read, D for swing context — from the same bars as the candles.
+    const emaLines: Partial<Record<EmaTone, ISeriesApi<'Line'>>> = {};
+    for (const spec of EMA_BY_DRAW) {
+      emaLines[spec.tone] = chart.addLineSeries({
+        color: spec.color, lineWidth: spec.width as LineWidth, priceLineVisible: false,
+        lastValueVisible: true, crosshairMarkerVisible: false, title: spec.label,
+        visible: emaOnRef.current.has(spec.period),
+      });
+    }
 
     chartRef.current = chart;
     candleRef.current = candle;
     volRef.current = vol;
-    emaFastRef.current = emaFast;
-    emaSlowRef.current = emaSlow;
+    emaRef.current = emaLines;
 
     let alive = true;
     let retryTimer: number | null = null;
     setState('loading');
+    setShown(null);
     const load = (attempt: number) => {
       fetchBars(symbol, interval).then((bars) => {
         if (!alive) return;
@@ -147,21 +162,17 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
         vol.setData(liveVolumeBars(bars));
         volAvg.setData(liveVolumeSma(bars));
         lastBarRef.current = bars[bars.length - 1];
-        const closes = bars.map((b) => b.close);
-        const fast = emaSeries(closes, EMA_FAST);
-        const slow = emaSeries(closes, EMA_SLOW);
         // Nulls (pre-seed) are simply not plotted — the line starts where the
         // average is real, never as an SMA pretending to be an EMA.
-        emaFast.setData(bars.flatMap((b, i) =>
-          fast[i] == null ? [] : [{ time: b.time, value: fast[i] as number }]));
-        emaSlow.setData(bars.flatMap((b, i) =>
-          slow[i] == null ? [] : [{ time: b.time, value: slow[i] as number }]));
         // The PREVIOUS bar's EMAs anchor the live tick of the last point.
-        const n = bars.length;
-        emaPrevRef.current = {
-          fast: n >= 2 ? (fast[n - 2] as number | null) : null,
-          slow: n >= 2 ? (slow[n - 2] as number | null) : null,
-        };
+        const curves = emaCurvesFromBars(bars.map((b) => ({ c: b.close })));
+        for (const { tone } of EMA_TRIO) {
+          const values = curves.find((c) => c.tone === tone)?.values ?? [];
+          emaLines[tone]?.setData(bars.flatMap((b, i) =>
+            values[i] == null ? [] : [{ time: b.time, value: values[i] as number }]));
+          emaPrevRef.current[tone] = values[bars.length - 2] ?? null;
+        }
+        setShown({ frame: interval === 'D' ? 'Daily' : '1-min', bars, price: null });
         chart.timeScale().fitContent();
         setState('ok');
       }).catch(() => {
@@ -188,10 +199,15 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
       ro.disconnect();
       chart.remove();
       chartRef.current = null; candleRef.current = null; volRef.current = null; lastBarRef.current = null;
-      emaFastRef.current = null; emaSlowRef.current = null;
-      emaPrevRef.current = { fast: null, slow: null };
+      emaRef.current = {};
+      emaPrevRef.current = {};
     };
   }, [symbol, interval, retryKey]);
+
+  // Show / hide the EMA lines. Declared AFTER the chart effect, so on a rebuild it meets the new chart's series.
+  useEffect(() => {
+    for (const { tone, period } of EMA_TRIO) emaRef.current[tone]?.applyOptions({ visible: ema.on.has(period) });
+  }, [ema.on, symbol, interval, retryKey]);
 
   // Tick the CURRENT candle from the live SSE price — this is what makes it live.
   useEffect(() => {
@@ -219,18 +235,25 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
     // Extend the EMA lines through the ticking candle: the last point is
     // "what the EMA is if this bar closed here", anchored on the PREVIOUS
     // bar's EMA so repeated ticks never compound (emaStep is not cumulative).
-    const prev = emaPrevRef.current;
-    if (prev.fast != null && emaFastRef.current) {
-      emaFastRef.current.update({ time: last.time, value: emaStep(prev.fast, price, EMA_FAST) });
+    for (const { tone, period } of EMA_TRIO) {
+      const prev = emaPrevRef.current[tone];
+      if (prev != null) emaRef.current[tone]?.update({ time: last.time, value: emaStep(prev, price, period) });
     }
-    if (prev.slow != null && emaSlowRef.current) {
-      emaSlowRef.current.update({ time: last.time, value: emaStep(prev.slow, price, EMA_SLOW) });
-    }
+    setShown((s) => s && { ...s, price });
   }, [live?.last_price]);
 
+  const legend = useMemo(
+    () => (shown ? [{ frame: shown.frame, states: legendStates(shown.bars, shown.price, ema.on), served: false }] : []),
+    [shown, ema.on]);
+
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div className="ema-chart-wrap" style={{ width: '100%' }}>
       <div ref={wrapRef} className="livechart" />
+      {legend.length > 0 && (
+        <div className="ema-legend--over">
+          <EmaLegend rows={legend} onToggle={ema.toggle} testId={`ema-legend-${symbol}`} />
+        </div>
+      )}
       {state !== 'ok' && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
                       alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none' }}>

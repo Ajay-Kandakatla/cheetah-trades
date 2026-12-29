@@ -37,7 +37,7 @@ const symbols = () => screen.getAllByTestId('sst-detail-link').map((a) => a.text
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('desktop table', () => {
-  it('title, one line that says what it is, one market line, the nine columns, one footer, and no other words', () => {
+  it('title, one line that says what it is, one market line, the eleven columns, one footer, and no other words', () => {
     mount(reply(THREE));
     expect(screen.getByTestId('ant-top10-what').textContent).toBe('Strongest stocks in trending funds, closest to a complete setup first.');
     expect(Array.from(screen.getByTestId('ant-top10').children).map((c) => c.getAttribute('data-testid') ?? c.tagName))
@@ -45,17 +45,17 @@ describe('desktop table', () => {
     expect(screen.getByRole('heading').textContent).toBe('Top 10 to watch');
     expect(screen.getByTestId('ant-top10-market').textContent).toBe('Market in correction: wait. Watch only.');
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent))
-      .toEqual(['#', 'Ticker', 'Group', 'Close', 'Buy above', 'Stop', 'Risk', 'To go', 'Holding it back']);
+      .toEqual(['#', 'Ticker', 'Group', 'Close', 'Daily EMA 9 · 12-24', 'Daily EMA 21 · 12-24', 'Buy above', 'Stop', 'Risk', 'To go', 'Holding it back']);
     expect(screen.getByTestId('ant-top10-footer').textContent).toBe('Research, not tested. Not a buy list.');
   });
   it('prints the served values; percents are not multiplied again', () => {
     mount(reply(THREE));
     const cells = within(screen.getByTestId('ant-top10-ZZTA')).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells).toEqual(['▸ 1', 'ZZTACheck deal', 'Biotech', '50.60', '53.15', '49.23', '7.4%', '5.0%', 'setup done · deal not checked · splits not proven']);
+    expect(cells).toEqual(['▸ 1', 'ZZTACheck deal', 'Biotech', '50.60', '—not served', '—not served', '53.15', '49.23', '7.4%', '5.0%', 'setup done · deal not checked · splits not proven']);
     const almost = within(screen.getByTestId('ant-top10-MMTC')).getAllByRole('cell').map((c) => c.textContent);
     expect(almost[1]).toBe('MMTCCheck deal');
     expect(almost[2]).toBe('Cybersecurity');
-    expect(almost[8]).toBe('under a falling 200-day · deal not checked');
+    expect(almost[10]).toBe('under a falling 200-day · deal not checked');
   });
   it('N: keeps the served order, never alphabetical', () => {
     mount(reply(THREE));
@@ -83,7 +83,7 @@ describe('desktop table', () => {
   it('N: no price or percent breaks across two lines; the words still wrap', () => {
     mount(reply(THREE));
     const tds = Array.from(screen.getByTestId('ant-top10-table').querySelectorAll('tbody tr')[0].querySelectorAll('td'));
-    expect(tds.map((td) => td.style.whiteSpace)).toEqual(['', '', '', 'nowrap', 'nowrap', 'nowrap', 'nowrap', 'nowrap', '']);
+    expect(tds.map((td) => td.style.whiteSpace)).toEqual(['', '', '', 'nowrap', 'nowrap', 'nowrap', 'nowrap', 'nowrap', 'nowrap', 'nowrap', '']);
   });
   it('N: an unknown status is never called Ready', () => {
     mount(reply([row(1, 'ODDS', { ...GOOD, status: 'watch' as never })], CLEAR));
@@ -278,10 +278,10 @@ describe('watch only', () => {
     expect(code).not.toMatch(/fetch\(|useAntonacci|\/api\/|placeOrder|subscribe|pushKind|watchlist|gajjala/i);
     expect(SRC).not.toMatch(/bounce/i);
     const imports = Array.from(code.matchAll(/from '([^']+)'/g)).map((m) => m[1]);
-    expect(imports).toEqual(['react', './BrokenTrendSection', './SymbolLink', '../lib/antonacci']);
+    expect(imports).toEqual(['react', './BrokenTrendSection', './SymbolLink', '../lib/antonacci', '../lib/useSort']);
   });
-  it('N: the only buttons are the row toggles', () => {
+  it('N: the only buttons are the two column sorts and the row toggles', () => {
     mount(reply(THREE));
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['ZZTA details', 'AATB details', 'MMTC details']);
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Sort by Daily EMA 9', 'Sort by Daily EMA 21', 'ZZTA details', 'AATB details', 'MMTC details']);
   });
 });

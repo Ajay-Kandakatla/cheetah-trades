@@ -14,6 +14,8 @@ READS ONLY. No fetch, no write, no Mongo write, no file write, no cron. Every re
     plain `load_splits` carries none, so under R2 every name would read blocked splits_not_read);
   * the watch-only "Top 10 to watch" list (`top_watch`, 2026-12-25) rides the same memo, scan parse and SST entry: one
     more find, for the stocks of its trending groups that the board did not read already;
+    its Daily EMA 9 / 21 columns (`ema_columns`, 2026-12-28, display only) are added after the list is built and
+    ordered, from the frames the memo already holds: no read of their own;
   * the house market state through `market.house_market_state` (no fetch: spec §3.5);
   * the Treasury bill: NOT LOADED by default, the same as DM v2 (`dual_momentum.compute(bill=None)`). Nothing writes
     the `antonacci_inputs` rows yet (D2 waits for his approval, HC-3 / HC-11). `stored_bill()` is WP-B's reader
@@ -48,6 +50,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from sepa.antonacci import candidates as CAND
 from sepa.antonacci import channel as C
+from sepa.antonacci import ema_columns as EC
 from sepa.antonacci import fund_ranking as FR
 from sepa.antonacci import market as MK
 from sepa.antonacci import momentum as M
@@ -569,6 +572,24 @@ def _split_proof(got: Mapping, now: datetime) -> Callable[[str], bool]:
     return proven
 
 
+def _split_check(got: Mapping, now: datetime) -> Callable[[str], Optional[dict]]:
+    """The shared judge's own split check (`checks["split"]`) of one listed name, over the memo's frame and split rows.
+    For the display-only EMA columns: what it found, not whether every split day was read (`_split_proof` is that)."""
+    from sepa import eligibility as E
+    rd, top = got["rd"], got["hv"]["top"]
+    judge = rd.judge or E.judge
+
+    def check(sym: str) -> Optional[dict]:
+        facts: Dict[str, Any] = {"session": got["session"]}
+        rows = (top.get("splits") or {}).get(sym)
+        if rows is not None:
+            facts["splits"] = rows
+        if rd.deals_doc is not None:
+            facts["deals_doc"] = rd.deals_doc
+        return ((judge(sym, top["frames"].get(sym), facts, now) or {}).get("checks") or {}).get(E.SPLIT)
+    return check
+
+
 def _top_watch(got: Mapping, now: datetime) -> dict:
     """The Top 10 block (`top_watch.build`) from the same reads. WATCH ONLY: no card, gate or fold sees it. A failure is
     its own named empty list."""
@@ -623,7 +644,8 @@ def build_reply(*, now: Optional[datetime] = None, industry_filter: bool = False
             "sst": {"state": sst_state, "reason": sst_reason, "as_of": (entry or {}).get("as_of"),
                     "switches": "all off", "regime_passed": market.get("state")},
             **board, "charts": charts, "funds": copy.deepcopy(hv["funds"]),
-            "top_watch": _top_watch(got, now),
+            "top_watch": EC.attach(_top_watch(got, now), hv["top"]["frames"], session=got["session"],
+                                   split_of=_split_check(got, now)),
             "info": {"rules": "Zarattini & Antonacci, close-based Keltner(20)/Donchian(20) entry, Keltner(40)/"
                               "Donchian(40) ratcheting stop, closed daily bars (Eq 3-7, 11, 12; p7-10)",
                      "caveat": PAPER_CAVEAT, "paper_scope": "Paper results apply to the paper's own 31 ETFs only.",

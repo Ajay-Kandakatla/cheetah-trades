@@ -88,6 +88,11 @@ fold. "A+" is removed from every text of a row that is not confirmed.
 - "No qualified setup" is printed only after a real, current read. No data, not running, still building, stale and error
   each say so in their own words.
 
+## EMA 9 and 21 on every chart (2026-12-28)
+Every chart prints its own last EMA 9 and 21, with the frame and the bar they are from. The Gajjala, Luk, Stock Fessor, BNF
+and Chart Patterns charts have EMA 9 / 21 / 50 chips; Minervini and Antonacci get text only, no line. Display only. See
+`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
+
 ## Speed and faults (`build.py`)
 - What is held in memory is each source's raw read. Every request judges it again on its own clock.
 - Stored sources: one thread per source, waited for at most `WARM_RETRY_SEC` in all. Heavy sources: one thread, one list

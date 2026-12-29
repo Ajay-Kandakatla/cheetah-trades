@@ -618,6 +618,7 @@ when the stored close is the prior session's; text = `high_beta_tab.leg_text` of
 `GET /supply-demand/index-zones` and attached to the zones board (`board._index_strip`, riding the board's one
 live fetch); the header's `as_of` is measured on SPY/QQQ. Context only — gates nothing, alerts nothing, not
 advice. Full contract: `docs/supply_demand/index_zones.md`.
+2026-12-28: each entry also gains serve-time `ema_overlay` + `ema_read` (`supply_demand/index_ema.py`: EMA 9/21/50 off the longer stored history cut to `as_of` and proved to be the chart's bars, completed-week read, dated live quote; display only).
 
 ### Supply/Demand Support-tab frames — supply_demand/timeframes.py (2026-08-29; 1-minute + weekly 2026-10-26)
 `TIMEFRAMES`, shortest first: `1min` "Today, to the minute" (1-minute Massive bars, today from 04:00 ET, ≤ 960, `ext_hours`) ·
