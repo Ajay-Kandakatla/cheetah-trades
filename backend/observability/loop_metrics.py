@@ -406,7 +406,7 @@ def payload(minutes=60) -> dict:
         "prints": _prints_view(prints, sum(r.unseen for r in recs)),
         "bar_clock": {**_bars_view(bars),
                       "last": [{"boundary": b, "outcome": o, "late_s": late} for b, o, late in bars]},
-        "routes": [{"path": p, **h.view()} for p, h in sorted(routes.items(), key=lambda kv: (-kv[1].max, kv[0]))],
+        "routes": [{"path": p, **h.view()} for p, h in sorted(routes.items(), key=lambda kv: (-(kv[1].max or 0), kv[0]))],
         "lanes": _lanes(), "minutes": rows, "notes": list(NOTES),
     }
 

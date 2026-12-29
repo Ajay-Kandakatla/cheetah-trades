@@ -748,6 +748,125 @@ def test_C3_after_a_hung_read_the_next_forced_call_works_and_a_queued_record_is_
     assert again.status_code == 200 and again.json()["i"] == 3, "a new scan, not the stuck one"
 
 
+# ── 5b. V2: a scan that ends late never replaces a newer stored row ─────────────────────────────────────────────
+def _late_first(monkeypatch, mod, days=("2026-12-28", "2026-12-28"), slow=1.0):
+    """The first scan is slow, the second quick; each board says which scan built it."""
+    k = [0]
+
+    def scan(*a, **kw):
+        k[0] += 1
+        i = k[0]
+        time.sleep(slow if i == 1 else 0.05)
+        return {"warming": False, "rows": [{"symbol": "X", "date": days[i - 1], "live": False}], "as_of": f"scan {i}",
+                "pass": "session", "universe": "full"}
+    monkeypatch.setattr(mod, "scan", scan)
+    monkeypatch.setattr(SD, "HOT_PULLBACK_LIMIT_SEC", 0.4)
+    monkeypatch.setattr(SD, "PREMARKET_LIMIT_SEC", 0.4)
+
+
+def _two_recording_calls(url=HOT):
+    async def main():
+        async with client(new_app()) as c:
+            codes = [(await c.get(url + "?force=true&record=true")).status_code for _ in range(2)]
+            await until(lambda: O.status()["lanes"]["board"]["hung"] == 0)
+            return codes
+    return go(main())
+
+
+def _rows_by_day(world):
+    out = {}
+    for _, _, flt, doc, _ in world.writes:
+        out[flt["day"]] = doc["as_of"]
+    return out
+
+
+@pytest.mark.parametrize("env,codes,writes", [("", [200, 200], ["scan 1", "scan 2"]), ("thread", [503, 200], ["scan 2"])])
+def test_V2_the_newer_scan_is_what_stays_stored(world, monkeypatch, caplog, env, codes, writes):
+    monkeypatch.setenv(O.ENV, env)
+    _late_first(monkeypatch, HP)
+    assert _two_recording_calls() == codes
+    assert _rows_by_day(world) == {"2026-12-28": "scan 2"} and [w[3]["as_of"] for w in world.writes] == writes
+    said = [r for r in caplog.records if "late scan was not stored" in r.getMessage()]
+    assert len(said) == (env == "thread")
+
+
+def test_NEG_V2_a_late_scan_of_another_day_is_stored(world, monkeypatch):
+    monkeypatch.setenv(O.ENV, "thread")
+    _late_first(monkeypatch, HP, days=("2026-12-24", "2026-12-23"))
+    assert _two_recording_calls() == [503, 200]
+    assert _rows_by_day(world) == {"2026-12-23": "scan 2", "2026-12-24": "scan 1"}
+
+
+def test_NEG_V2_a_late_scan_is_stored_when_the_newer_store_failed(world, monkeypatch):
+    monkeypatch.setenv(O.ENV, "thread")
+    _late_first(monkeypatch, HP)
+    coll = HP._db().hot_pullback_runs
+    real = coll.replace_one
+
+    def replace_one(flt, doc, upsert=False):
+        if doc["as_of"] == "scan 2":
+            raise OSError("mongo down")
+        real(flt, doc, upsert=upsert)
+    monkeypatch.setattr(coll, "replace_one", replace_one)
+    assert _two_recording_calls() == [503, 200]
+    assert _rows_by_day(world) == {"2026-12-28": "scan 1"}
+
+
+def test_V2_a_store_given_up_half_way_does_not_block_the_next_and_the_newer_row_is_put_back(world, monkeypatch):
+    monkeypatch.setenv(O.ENV, "thread")
+    _late_first(monkeypatch, HP, slow=0.0)
+    coll, ev = HP._db().hot_pullback_runs, gate()
+    real = coll.replace_one
+
+    def replace_one(flt, doc, upsert=False):
+        if doc["as_of"] == "scan 1":
+            ev.wait(20)                                        # the write hangs, then lands late
+        real(flt, doc, upsert=upsert)
+    monkeypatch.setattr(coll, "replace_one", replace_one)
+
+    async def main():
+        async with client(new_app()) as c:
+            codes = [(await c.get(HOT + "?force=true&record=true")).status_code for _ in range(2)]
+            before = _rows_by_day(world)
+            ev.set()
+            await until(lambda: O.status()["lanes"]["board"]["hung"] == 0)
+            return codes, before
+    assert go(main()) == ([503, 200], {"2026-12-28": "scan 2"})
+    assert [w[3]["as_of"] for w in world.writes] == ["scan 2", "scan 1", "scan 2"]
+
+
+def test_V2_premarket_adds_a_row_per_pass_so_a_late_one_replaces_nothing(world, monkeypatch):
+    monkeypatch.setenv(O.ENV, "thread")
+    _late_first(monkeypatch, PE)
+    assert _two_recording_calls(PRE) == [503, 200]
+    assert [(w[1], w[2]["as_of"]) for w in world.writes] == [("insert", "scan 2"), ("insert", "scan 1")]
+
+
+@pytest.mark.parametrize("env", [None, "off", "banana"])
+def test_NEG_V2_the_inline_path_never_uses_the_turns(world, monkeypatch, env):
+    monkeypatch.delenv(O.ENV, raising=False) if env is None else monkeypatch.setenv(O.ENV, env)
+    monkeypatch.setattr(SD, "_TURNS", iter(()))
+    monkeypatch.setattr(SD, "_record_in_turn", None)
+    _late_first(monkeypatch, HP, slow=0.0)
+    assert _two_recording_calls() == [200, 200] and len(world.writes) == 2
+
+
+@pytest.mark.parametrize("mod,url,key", BOTH)
+def test_a_give_up_frees_the_scan_locks_and_leaves_the_cached_boards(world, monkeypatch, mod, url, key):
+    monkeypatch.setenv(O.ENV, "thread")
+    _late_first(monkeypatch, mod, slow=0.8)
+    other = {"ts": world.clock, "data": {"rows": [], "i": "other"}, "warming": False}
+    mod._CACHE["other"] = other
+
+    async def main():
+        async with client(new_app()) as c:
+            code = (await c.get(url + "?force=true")).status_code
+            left = dict(mod._SCAN_LOCKS), dict(mod._CACHE)
+            await until(lambda: O.status()["lanes"]["board"]["hung"] == 0)
+            return code, left
+    assert go(main()) == (503, ({}, {"other": other}))
+
+
 # ── 6. C7: hang-ups and a burst of sorts ────────────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("env", ["", "thread"])
 def test_C7_a_client_that_hangs_up_changes_nothing(world, monkeypatch, env):

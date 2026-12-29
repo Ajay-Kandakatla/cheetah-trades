@@ -25,6 +25,8 @@ With it on:
 - For the same requests in the same order, no more scans and no more provider calls than today. Code that stands still during a freeze today will run on time, so the api's hourly call total can still rise.
 - Over the limit the caller gets **503**, never a 200 with nothing stored. Limits: 120 s and 90 s (the crons' own `curl -m`), and 90 s for Hot Sectors. The build goes on and still records.
 - A build past its limit is given up: one WARNING, a new thread, the next job starts. At 3 stuck threads the lane is closed until one returns.
+- **The newer row wins, as today (2026-12-29 review fix).** A hot-pullback scan that outlives its limit goes on and may end after a later one. If the later one already stored that day in `hot_pullback_runs`, the late one is not stored, with one WARNING from `supply_demand.api`. It is stored when the later one stored nothing, or is for another day. "Newer" = the request that arrived later. `premarket_entry_runs` needs no such check: each pass adds its own row and replaces nothing. The off path does not use any of this.
+- A build whose thread cannot be started fails at once with that error (500, one WARNING). It never ran, so it does not count as a stuck thread.
 - Sign-in is checked before any lane: 401 as before.
 
 ## Switches
@@ -137,6 +139,7 @@ Median of 3 runs, lowest and highest in brackets. Real scan, 250 prints/s.
 | Scan seconds, median R1 / R2 / R3 · scans a minute | | | |
 | CPU s · peak memory MB · threads | | | |
 | Provider-fake calls · scans run · shared | | | |
+| Records stored, hot-pullback / premarket | | | |
 | Bar hooks expected / handed / missing / duplicated | | | |
 | Prints sent / handled / missing / duplicated | | | |
 | Socket reconnects | | | |
@@ -154,6 +157,7 @@ Median of 3 runs, lowest and highest in brackets. Real scan, 250 prints/s.
 | Scan seconds, median R1 / R2 / R3 · scans a minute | | | |
 | CPU s · peak memory MB · threads | | | |
 | Provider-fake calls · scans run · shared | | | |
+| Records stored, hot-pullback / premarket | | | |
 | Bar hooks expected / handed / missing / duplicated | | | |
 | Prints sent / handled / missing / duplicated | | | |
 | Socket reconnects | | | |
@@ -161,6 +165,8 @@ Median of 3 runs, lowest and highest in brackets. Real scan, 250 prints/s.
 
 | Pass or fail, `after` | Needed | Result |
 |---|---|---|
+| Answers under load | every one is 200 | |
+| Records | above 0 for each board wherever `before` stores it; fewer is fine, identical calls share | |
 | Bar hooks | expected = handed, 0 missing, 0 duplicated | |
 | Prints | 0 missing, 0 duplicated, 0 reconnects | |
 | Bodies | byte-identical to `before`, clock frozen | |
@@ -203,7 +209,9 @@ They still run on the event loop, with the switch on or off.
 - Hot-pullback and premarket-entry polls still wait behind a forced scan, as now. The gain is for everything else.
 - **A hung Mongo read** (`sepa/prices.py:75` has no socket timeout) keeps its thread for good. The lane moves on at the limit. After 3 of them the `board` lane is closed: every call gets 503, and a record already queued waits until one stuck thread returns. If none returns, only an api restart opens the lane, and what was queued is lost. The real cure is a timeout on the shared Mongo client: his call.
 - **A record behind a late hang: fixed.** Case: a job waits in the queue, starts, then hangs, and every waiter has already left with 503. Before, a record queued behind it stayed unstored until the next request came in. Now a timer on the event loop runs while jobs are queued and a waiter has left; at the hung job's limit the lane moves on and the record is stored. It is not a thread, and the default (off) path never sets it. The caller still got its 503, so check the row, not only the code.
-- A scan that outlives its limit overlaps the next one: two at once, more memory (827 MB against 543 MB in the prototype). If the older scan ends last, its older board stays in the cache until the next scan.
+- A scan that outlives its limit overlaps the next one: two at once, more memory (827 MB against 543 MB in the prototype). If the older scan ends last, its older board stays in the cache until the next scan. The stored row stays the newer one.
+- A store that hangs inside Mongo past the limit cannot be called back. If it lands after a newer row, the older row is there for a moment, until its thread writes the newer row again. A restart in that moment leaves the older row.
+- The order of rows is kept in memory, by request. A `record=true` call without `force=true` could store a cached board as the newer one; no cron sends that.
 - `record()` that declines (market closed, no closed session to write) is still a 200, as today.
 - `docker stop` during a scan waits for the thread, up to Docker's limit. Queued jobs are in memory and are lost at a restart.
 - The gzip of the Hot Sectors answer still runs on the loop.

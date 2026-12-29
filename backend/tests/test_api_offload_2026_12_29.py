@@ -447,6 +447,138 @@ def test_NEG_no_timer_when_nothing_is_queued():
     go(main())
 
 
+def test_C3_a_waiter_that_leaves_cancels_the_timer_before_it():
+    """One live timer a lane, however many waiters leave."""
+    ev, seen = gate(), []
+
+    async def main():
+        ts = [asyncio.ensure_future(outcome(O.run("board", ("x",), lambda: ev.wait(9), limit_sec=9)))]
+        ts += [asyncio.ensure_future(outcome(O.run("board", ("q", i), lambda: 1, limit_sec=9))) for i in range(5)]
+        await asyncio.sleep(0.02)
+        for t in ts[1:]:
+            t.cancel()
+            await t
+            seen.append(O._lanes["board"].watch)
+        assert len({id(h) for h in seen}) == 5
+        assert [h.cancelled() for h in seen] == [True] * 4 + [False]
+        ev.set()
+        await ts[0]
+    go(main())
+
+
+def test_C3_the_thread_of_a_given_up_job_ends_when_the_job_does():
+    ev, ran = gate(), []
+    old = O._lanes["board"].pool                               # held here, so only a shutdown can end its thread
+
+    def stuck():
+        ran.append(threading.current_thread())
+        ev.wait(9)
+
+    async def main():
+        assert await outcome(O.run("board", ("h",), stuck, limit_sec=0.1)) == "Busy"
+        assert ran[0].is_alive() and O._lanes["board"].pool is not old
+        ev.set()
+        await until(lambda: not ran[0].is_alive(), 3)
+    go(main())
+    with pytest.raises(RuntimeError):
+        old.submit(int)
+
+
+# ── a thread that cannot start ──────────────────────────────────────────────────────────────────────────────────
+@pytest.fixture
+def no_threads(monkeypatch):
+    """`no_threads[0] = True`: the lanes' threads fail to start, as when the process is out of them."""
+    down, real = [False], threading.Thread.start
+
+    def start(self):
+        if down[0] and self.name.startswith("offload-"):
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    return down
+
+
+def _no_start(caplog):
+    return [m for m in warnings(caplog) if "no thread could be started" in m]
+
+
+def test_a_thread_that_cannot_start_fails_that_call_and_never_uses_a_stuck_slot(no_threads, caplog):
+    ran = []
+
+    async def main():
+        for k in range(O.MAX_HUNG + 1):
+            O._lanes["board"].pool = O._lanes["board"].new_pool()              # no idle thread left to reuse
+            no_threads[0] = True
+            t0 = time.monotonic()
+            pair = await asyncio.gather(*(outcome(O.run("board", ("r", "SECRETSYM", k), lambda: ran.append("no"), limit_sec=0.3))
+                                          for _ in range(2)))
+            assert pair == ["RuntimeError"] * 2 and time.monotonic() - t0 < 0.25, "at once, not at the limit"
+            no_threads[0] = False
+            assert await O.run("board", ("n", k), lambda: "next", limit_sec=5) == "next"
+            await asyncio.sleep(0.35)                          # past the first job's limit
+            assert (n()["hung"], n()["given_up"], n()["running"], n()["waiting"]) == (0, 0, None, 0)
+        return await O.run("board", ("r", "SECRETSYM", 0), lambda: "open", limit_sec=5)
+    assert go(main()) == "open"
+    assert ran == [], "the job that did not start is not run later either"
+    msgs = _no_start(caplog)
+    assert msgs and len(msgs) == n()["failed"] and not any("SECRETSYM" in m for m in msgs)
+
+
+def test_a_thread_that_cannot_start_after_a_give_up_fails_the_queue_at_once(no_threads):
+    ev = gate()
+
+    async def main():
+        a = asyncio.ensure_future(outcome(O.run("board", ("h",), lambda: ev.wait(9), limit_sec=0.3)))
+        await asyncio.sleep(0.02)
+        no_threads[0] = True
+        q = [asyncio.ensure_future(outcome(O.run("board", ("q", i), lambda: 1, limit_sec=9, must_run=True))) for i in range(3)]
+        t0 = time.monotonic()
+        assert await asyncio.gather(a, *q) == ["Busy"] + ["RuntimeError"] * 3 and time.monotonic() - t0 < 3
+        no_threads[0] = False
+        assert await O.run("board", ("q", 0), lambda: "next", limit_sec=5) == "next"
+    go(main())
+    assert n()["given_up"] == n()["hung"] == 1 and n()["waiting"] == 0
+
+
+def test_a_thread_that_cannot_start_when_a_closed_lane_opens_again(no_threads):
+    ev = gate()
+    O._lanes["board"].hung.update({1, 2})
+
+    async def main():
+        a = asyncio.ensure_future(outcome(O.run("board", ("h",), lambda: ev.wait(9), limit_sec=0.2)))
+        await asyncio.sleep(0.02)
+        rec = asyncio.ensure_future(outcome(O.run("board", ("rec",), lambda: 1, limit_sec=9, must_run=True)))
+        assert await a == "Busy" and n()["hung"] == 3 and n()["waiting"] == 1
+        no_threads[0] = True
+        ev.set()                                               # the stuck job's own thread starts the next one
+        assert await asyncio.wait_for(rec, 3) == "RuntimeError" and n()["hung"] == 2
+        no_threads[0] = False
+        assert await O.run("board", ("r",), lambda: "next", limit_sec=5) == "next"
+    go(main())
+
+
+def test_NEG_a_record_nobody_waits_for_that_cannot_start_is_logged(no_threads, caplog):
+    noise = []
+
+    async def main():
+        asyncio.get_running_loop().set_exception_handler(lambda loop, ctx: noise.append(ctx["message"]))
+        _, stored = await _late_hang("cancel")
+        no_threads[0] = True
+        await until(lambda: _no_start(caplog), 3)              # the loop timer gives the hang up and cannot go on
+        assert stored == [] and n()["waiting"] == 0 and O._lanes["board"].watch is None
+    go(main())
+    assert noise == [] and len(_no_start(caplog)) == 1
+
+
+def test_the_waiters_of_an_unstarted_job_are_told_after_the_lock():
+    tree = ast.parse(inspect.getsource(O))
+    held = [x for x in ast.walk(tree) if isinstance(x, ast.With) and "_LOCK" in ast.dump(x.items[0])]
+    held += [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in ("_drop", "_pump", "_sweep", "_due")]
+    calls = lambda nodes: sum(isinstance(x, ast.Call) and getattr(x.func, "id", None) == "_fail_unstarted"   # noqa: E731
+                              for b in nodes for x in ast.walk(b))
+    assert calls(held) == 0 and calls([tree]) == 4
+
+
 # ── leaving early ───────────────────────────────────────────────────────────────────────────────────────────────
 def test_a_cancelled_waiter_leaves_the_job_and_the_other_waiter_alone():
     ev, done = gate(), []

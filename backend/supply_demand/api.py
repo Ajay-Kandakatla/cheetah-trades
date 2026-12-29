@@ -1,7 +1,9 @@
 """FastAPI handlers for the supply/demand module."""
 from __future__ import annotations
 
+import itertools
 import logging
+import threading
 from functools import partial
 from typing import Optional
 
@@ -42,11 +44,40 @@ HOT_PULLBACK_LIMIT_SEC = 120.0
 PREMARKET_LIMIT_SEC = 90.0
 
 
+_TURNS = itertools.count(1)             # arrival order, which is the order the `board` lane runs them in
+_STORED: dict = {}                      # day -> (turn, board) last put in hot_pullback_runs by this process
+_STORE_LOCK = [threading.Lock()]        # held over the store; replaced when a job is given up, it may hang inside one
+
+
 def _free_scan_locks(mod) -> None:
     """A hung forced scan still holds its module's per-key scan lock, so the next forced scan would wait on it for good.
-    Safe to drop: the `board` lane already runs forced scans one at a time."""
+    Safe to drop: the `board` lane already runs forced scans one at a time. Same for a store that hangs."""
     with mod._LOCK:
         mod._SCAN_LOCKS.clear()
+    _STORE_LOCK[0] = threading.Lock()
+
+
+def _record_in_turn(turn: int, data: dict) -> None:
+    """`hot_pullback.record`, for the lane only. A scan given up at its limit goes on and may end after a later one; it must
+    not replace that one's row for the same day. Inline, requests run one after another, so the later one always wins.
+
+    premarket-entry needs none of this: `premarket_entry_runs` gets a new row per pass and nothing is replaced."""
+    day, _ = hot_pullback_mod.closed_session_rows(data)
+    lock = _STORE_LOCK[0]
+    with lock:
+        if _STORED.get(day, (0,))[0] > turn:
+            log.warning("hot-pullback: a late scan was not stored, a newer one already is (%s)", day)
+            return
+        stored = hot_pullback_mod.record(data)
+        if _STORE_LOCK[0] is lock:
+            if stored:
+                _STORED[day] = (turn, data)
+            return
+    # Given up in the middle of that write, so a newer row may have landed before it: store the newest once more.
+    with _STORE_LOCK[0]:
+        best = max((turn, data), _STORED.get(day, (0, None)), key=lambda x: x[0])
+        if hot_pullback_mod.record(best[1]):
+            _STORED[day] = best
 
 
 async def _board(key: tuple, body, *, limit_sec: float, record: bool, mod) -> Response:
@@ -105,7 +136,7 @@ async def get_session_board(
                                       orb_minutes=orb_minutes)
 
 
-def _hot_pullback_body(universe: str, limit: int, force: bool, record: bool) -> bytes:
+def _hot_pullback_body(universe: str, limit: int, force: bool, record: bool, turn: Optional[int]) -> bytes:
     data = hot_pullback_mod.cached_or_warm(
         universe_key=universe, limit=limit, force=force)
     if record:
@@ -113,7 +144,10 @@ def _hot_pullback_body(universe: str, limit: int, force: bool, record: bool) -> 
         # built off today's PARTIAL bar, and a signal dated today is rejected
         # as "not yesterday's flush". The closed session has to be written down
         # when it closes. See hot_pullback.record.
-        hot_pullback_mod.record(data)
+        if turn is None:
+            hot_pullback_mod.record(data)
+        else:
+            _record_in_turn(turn, data)
     return JSONResponse(data).body
 
 
@@ -148,8 +182,9 @@ async def get_hot_pullback(
     still says what the market is doing. Payload carries `study` and `rules`
     so the numbers on screen come from the enforcing module, never retyped.
     """
+    turn = next(_TURNS) if offload.mode() == "thread" else None
     return await _board(("hot-pullback", universe, limit, force, record),
-                        partial(_hot_pullback_body, universe, limit, force, record),
+                        partial(_hot_pullback_body, universe, limit, force, record, turn),
                         limit_sec=HOT_PULLBACK_LIMIT_SEC, record=record, mod=hot_pullback_mod)
 
 

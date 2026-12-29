@@ -1337,6 +1337,7 @@ TABLE_ROWS = (
     ("Scan seconds, median R1 / R2 / R3 · scans a minute", ["scan_s.R1", "scan_s.R2", "scan_s.R3", "scans.per_min"]),
     ("CPU s · peak memory MB · threads", ["cpu_s", "peak_mb", "threads"]),
     ("Provider-fake calls (250-name chunks) · scans run · shared", ["provider.chunks", "scans.total", "lanes.shared"]),
+    ("Records stored, hot-pullback / premarket", ["records.hot_pullback_runs", "records.premarket_entry_runs"]),
     ("Bar hooks expected / handed / missing / duplicated",
      [f"hooks.{k}" for k in ("expected", "handed", "missing", "duplicated")]),
     ("Prints sent / handled / missing / duplicated",
@@ -1423,6 +1424,15 @@ def verdict(res: dict, cells: list) -> list:
         n = [p["missing"], p["duplicated"], h["missing"], h["duplicated"], r["reconnects"]]
         return "" if p["sent"] > 0 and not any(n) else \
             f"sent {p['sent']} missing {n[0]} duplicated {n[1]} hub missing {n[2]} hub duplicated {n[3]} reconnects {n[4]}"
+    loaded = [c for c in have if res[c]["load"] != "none"]
+    add("Answers under load: every one is 200",
+        [f"{c} " + (", ".join(f"{k} {n} of {res[c]['answers'][k]['n']} not 200" for k, n in sorted(res[c]["bad"].items())
+                              if n) or "no answers")
+         for c in loaded if not res[c]["bad"] or any(res[c]["bad"].values())], len(loaded), whole, " (the rest: no load)")
+    kept = [(a, b, k, n) for a, b in both for k, n in (res[b].get("records") or {}).items() if n]
+    add("Records: stored wherever `before` stores them",
+        [f"{a} {k} 0 v {n}" for a, _, k, n in kept if not (res[a].get("records") or {}).get(k)],
+        len({a for a, *_ in kept}), whole2, " (the rest: `before` stores none)")
     cell_check("Bar hooks: expected = handed, 0 missing, 0 duplicated", hook)
     cell_check("Prints: 0 missing, 0 duplicated, 0 reconnects", prn)
     add("Bodies byte-identical to `before`", differing_bodies(res, both), len(both), whole2)

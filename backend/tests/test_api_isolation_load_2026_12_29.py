@@ -319,7 +319,8 @@ def _result(arm, load, body, rate, run, **over):
     q = lambda m: {"n": 9, "p50": 1.0 * run, "p95": 2.0, "p99": 3.0, "max": m}                    # noqa: E731
     r = {"id": L.cell_id(arm, load, body, rate, run), "arm": arm, "load": load, "build": "b-" + arm, "window_s": 60.0,
          "loop_ms": q(12113.0 if slow else 264.0), "print_ms": q(5.0), "health_ms": q(6.0),
-         "answers": {"R1": {"n": 4, "median_s": 8.5, "status": {"200": 3, "503": 1}}} if load != "none" else {},
+         "answers": {"R1": {"n": 4, "median_s": 8.5, "status": {"200": 4}}} if load != "none" else {},
+         "records": {k: 2 if load != "none" else 0 for k in ("hot_pullback_runs", "premarket_entry_runs")},
          "scan_s": {"R1": 8.2}, "scans": {"total": 4, "per_min": 4.0}, "cpu_s": 11.0, "peak_mb": 543.0, "threads": 9,
          "provider": {"calls": 4, "chunks": 24}, "lanes": {} if arm == "before" else {"shared": 0},
          "hooks": {"expected": 6, "handed": 4 if slow else 6, "missing": 2 if slow else 0, "duplicated": 0},
@@ -370,6 +371,13 @@ def test_NEG_a_missing_cell_prints_NOT_RUN_never_zero(tmp_path):
 
 
 @pytest.mark.parametrize("check,over", [
+    ("Answers", {"answers": {"R1": {"n": 4, "median_s": 8.5, "status": {"200": 3, "503": 1}}}}),
+    ("Answers", {"answers": {"R1": {"n": 4, "median_s": 8.5, "status": {"200": 4}},
+                             "R3": {"n": 5, "median_s": None, "status": {"0": 5}}}}),
+    ("Answers", {"answers": {}}),
+    ("Records", {"records": {"hot_pullback_runs": 0, "premarket_entry_runs": 2}}),
+    ("Records", {"records": {"hot_pullback_runs": 2, "premarket_entry_runs": 0}}),
+    ("Records", {"records": {}}),
     ("Bar hooks", {"hooks": {"expected": 6, "handed": 6, "missing": 0, "duplicated": 1}}),
     ("Bar hooks", {"hooks": {"expected": 6, "handed": 5, "missing": 1, "duplicated": 0}}),
     ("Bar hooks", {"hooks": {"expected": 0, "handed": 0, "missing": 0, "duplicated": 0}}),
@@ -389,6 +397,28 @@ def test_NEG_one_bad_after_cell_fails_its_check_and_no_other(tmp_path, check, ov
     res = _write(tmp_path / "out", [_result(*c, **(over if c == bad else {})) for c in L.plan_core()])
     failed = [n for n, s in _states(res).items() if s == "FAIL"]
     assert len(failed) == 1 and failed[0].startswith(check)
+
+
+def test_NEG_an_after_arm_that_served_nothing_fails(tmp_path):
+    """Every answer a 503, no scan, no record: the best lag of all, and nothing done."""
+    nothing = {"answers": {r: {"n": 4, "median_s": None, "status": {"503": 4}} for r in ("R1", "R2", "R3")},
+               "scans": {"total": 0, "per_min": 0.0}, "provider": {"calls": 0, "chunks": 0},
+               "records": {"hot_pullback_runs": 0, "premarket_entry_runs": 0}}
+    res = _write(tmp_path / "out", [_result(*c, **(nothing if c[0] == "after" and c[1] != "none" else {}))
+                                    for c in L.plan_core()])
+    failed = {n: d for n, s, d in L.verdict(res, L.plan_core()) if s == "FAIL"}
+    assert [n.split()[0] for n in failed] == ["Answers", "Records:"]
+    assert [d.split(":")[0] for d in failed.values()] == ["15 cell(s)", "30 cell(s)"]     # 15 loaded cells, two boards each
+    assert "R1 4 of 4 not 200" in L.render(res)
+
+
+def test_fewer_records_than_before_is_not_a_failure_and_no_records_in_before_is_no_pass(tmp_path):
+    shared = {"records": {"hot_pullback_runs": 1, "premarket_entry_runs": 1}}
+    res = _write(tmp_path / "a", [_result(*c, **(shared if c[0] == "after" and c[1] != "none" else {})) for c in L.plan_core()])
+    assert set(_states(res).values()) == {"PASS"} and "| Records stored, hot-pullback / premarket |" in L.render(res)
+    zero = {"records": {"hot_pullback_runs": 0, "premarket_entry_runs": 0}}
+    res = _write(tmp_path / "b", [_result(*c, **(zero if c[0] == "before" else {})) for c in L.plan_core()])
+    assert {s for n, s in _states(res).items() if n.startswith("Records")} == {"NOT RUN"}
 
 
 def test_NEG_a_before_arm_that_loses_nothing_proves_nothing(tmp_path):

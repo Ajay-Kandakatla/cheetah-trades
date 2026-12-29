@@ -20,6 +20,7 @@ Rules
     TimeoutError: a TimeoutError raised BY the job reaches the caller as itself.
   * A job past its own limit is given up: the lane gets a new thread and moves on. The stuck thread is left alone. At
     MAX_HUNG stuck threads the lane closes (`Busy` at once) until one of them returns.
+  * A job whose thread cannot be started fails at once with that error. It never ran, so it is not a stuck thread.
   * There is no timer thread. Limits are checked on each arrival and whenever a waiter wakes. When a waiter leaves while
     jobs are still queued, one timer on the event loop goes on checking, so a job that hangs after every waiter has gone
     cannot hold up a record queued behind it. Inline mode never sets it.
@@ -78,6 +79,7 @@ class _Lane:
         self.waiting: deque = deque()
         self.running: Optional[_Job] = None
         self.hung: set = set()
+        self.unstarted: deque = deque()             # (job, error) whose thread did not start, for `_fail_unstarted`
         self.n = dict(done=0, failed=0, shared=0, timeouts=0, refused=0, given_up=0)
         self.run_ms = None                          # loop_metrics.Hist, made on the first finished job
         self.watch: Optional[asyncio.TimerHandle] = None    # set only while jobs are queued and a waiter has left
@@ -130,11 +132,20 @@ def _drop(lane: _Lane, job: _Job) -> None:
 
 
 def _pump(lane: _Lane) -> None:
-    """Start the next job when the lane is free. Only one job is ever handed to the executor."""
-    if lane.running is None and lane.waiting and len(lane.hung) < MAX_HUNG:
+    """Start the next job when the lane is free. Only one job is ever handed to the executor. Whoever calls this calls
+    `_fail_unstarted` after the Lock."""
+    while lane.running is None and lane.waiting and len(lane.hung) < MAX_HUNG:
         job = lane.running = lane.waiting.popleft()
         job.t_run = _mono()
-        lane.pool.submit(_work, lane, job)
+        try:
+            lane.pool.submit(_work, lane, job)
+        except Exception as exc:                               # noqa: BLE001 - "can't start new thread"
+            lane.running = None
+            lane.n["failed"] += 1
+            _drop(lane, job)
+            lane.unstarted.append((job, exc))
+            old, lane.pool = lane.pool, lane.new_pool()        # the old one still holds the job and would run it later
+            old.shutdown(wait=False)
 
 
 def _sweep(lane: _Lane) -> Optional[tuple]:
@@ -171,6 +182,17 @@ def _due(lane: _Lane) -> float:
 # ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+def _fail_unstarted(lane: _Lane) -> None:
+    """Tell the waiters of every job `_pump` could not start. Call it with the Lock released."""
+    while lane.unstarted:
+        try:
+            job, exc = lane.unstarted.popleft()
+        except IndexError:                                     # another thread took the last one
+            return
+        _warn(lane, job, f"no thread could be started ({type(exc).__name__}), it did not run", _mono() - job.t_run)
+        job.fut.set_exception(exc)
+
+
 def _work(lane: _Lane, job: _Job) -> None:
     """The lane thread."""
     ok, val = False, None
@@ -193,6 +215,7 @@ def _work(lane: _Lane, job: _Job) -> None:
             _pump(lane)
     finally:                                                   # after the Lock is released, and whatever happened above
         (job.fut.set_result if ok else job.fut.set_exception)(val)
+        _fail_unstarted(lane)
     try:
         lane.run_ms = lane.run_ms or _new_hist()
         if lane.run_ms is not None:
@@ -216,6 +239,7 @@ def _on_watch(lane: _Lane) -> None:
         note = _sweep(lane)
     if note:
         _warn(*note)
+    _fail_unstarted(lane)
     _watch(lane)
 
 
@@ -244,6 +268,7 @@ async def run(lane: str, key: tuple, fn: Callable[[], Any], *, limit_sec: float,
             _pump(ln)
     if note:
         _warn(*note)
+    _fail_unstarted(ln)
     if refused:
         raise Busy()
 
@@ -265,6 +290,7 @@ async def run(lane: str, key: tuple, fn: Callable[[], Any], *, limit_sec: float,
                 note = _sweep(ln)
             if note:
                 _warn(*note)
+            _fail_unstarted(ln)
     finally:
         if not fut.done():                                             # out of time, or cancelled
             _watch(ln)

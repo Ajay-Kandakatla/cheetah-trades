@@ -338,6 +338,30 @@ def test_sse_chunks_pass_one_by_one_in_order():
     assert seen == ["http.response.start", b"0", ("app", 0), b"1", ("app", 1), b"2", ("app", 2)]
 
 
+def test_latency_is_taken_at_the_response_start_not_at_the_first_body_chunk():
+    seen = []
+
+    async def app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        seen.append([r["n"] for r in M.payload()["routes"]])
+        await send({"type": "http.response.body", "body": b"x"})
+        seen.append([r["n"] for r in M.payload()["routes"]])
+
+    async def send(m):
+        pass
+    go_loop(M.LatencyMiddleware(app)({"type": "http"}, None, send))
+    assert seen == [[1], [1]]
+
+
+def test_NEG_a_route_seen_before_its_first_number_does_not_break_the_page():
+    """The page is built in a thread: it can look between `routes[label] = Hist()` and the first `add`."""
+    routes = M._minute(M._S.wall()).routes
+    routes["/new"] = M.Hist()
+    routes["/old"] = M.Hist()
+    routes["/old"].add(7.0)
+    assert [(r["path"], r["n"], r["max"]) for r in M.payload()["routes"]] == [("/old", 1, 7.0), ("/new", 0, None)]
+
+
 def test_NEG_a_websocket_or_lifespan_scope_is_not_timed():
     calls = []
 
