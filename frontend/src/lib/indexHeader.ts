@@ -64,7 +64,7 @@ const ET = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', hourCycle: 'h23',
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 });
-function et(ms: number): { date: string; hhmm: string } {
+export function et(ms: number): { date: string; hhmm: string } {
   const p: Record<string, string> = {};
   for (const x of ET.formatToParts(ms)) p[x.type] = x.value;
   return { date: `${p.year}-${p.month}-${p.day}`, hhmm: `${p.hour}:${p.minute}` };

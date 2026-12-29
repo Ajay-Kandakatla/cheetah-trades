@@ -2,10 +2,10 @@
  *
  * However many components read it: one symbol registration, one `quote.update` handler on the tab's existing stream, one
  * seed GET per TTL, however often the readers unmount and mount again (a phone / desktop layout flip). Nothing is fetched
- * on a tick, and nothing here re-opens or repairs the stream. All rules live in lib/indexHeader.ts. */
+ * on a tick, and nothing here re-opens or repairs the stream. When it opens and no seed is held yet, the seed is asked again. All rules live in lib/indexHeader.ts. */
 import { useEffect, useState } from 'react';
 import { API } from '../lib/apiBase';
-import { busReadyState, registerSymbolInterest, subscribe } from '../lib/eventBus';
+import { busReadyState, onBusOpen, registerSymbolInterest, subscribe } from '../lib/eventBus';
 import {
   HEADER_SYMBOLS, acceptTick, buildRow, linkState, mergeSeed, parseSeed, parseTick,
   type HeaderRow, type LinkState, type Quotes, type Seed,
@@ -81,6 +81,7 @@ function onFrame(payload: unknown) {
 function start(): () => void {
   registerSymbolInterest([...HEADER_SYMBOLS]);
   const off = subscribe('quote.update', (evt) => onFrame(evt.payload));
+  const offOpen = onBusOpen(() => { if (!seed) void loadSeed(); });   // a page loaded while the api restarts: no 5-minute wait
   let seedTimer: ReturnType<typeof setTimeout>;
   const refresh = () => { void loadSeed(); seedTimer = setTimeout(refresh, TTL); };
   const age = askedAt === null ? TTL : Date.now() - askedAt;
@@ -89,7 +90,7 @@ function start(): () => void {
     publish();
   } else refresh();
   const clockTimer = setInterval(publish, CLOCK_MS);
-  return () => { off(); clearTimeout(seedTimer); clearInterval(clockTimer); };
+  return () => { off(); offOpen(); clearTimeout(seedTimer); clearInterval(clockTimer); };
 }
 
 /** `rows` is null until the first seed; `failed` is true only while there is none and the last try failed. */

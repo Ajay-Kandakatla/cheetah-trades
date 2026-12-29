@@ -583,9 +583,21 @@ async def lifespan(app: FastAPI):
         # control queue; `_handle` routes a hub symbol's print to the hub FIRST, then tracked → cache.
         import live_hub
         live_feed.set_views(tracked_symbols, live_hub.watched, _ws_subscribe_queue)
+        # SPY / QQQ page header (2026-12-29): on the stream from the first subscribe frame, no Finnhub one-shot. Display
+        # only, so a fault in it must never stop the api start, the socket or the quotes.
+        tracked_symbols.update(live_feed.INDEX_SYMBOLS)
+        index_run = None
+        try:
+            from supply_demand import index_intraday
+            live_feed.set_index_listener(index_intraday.on_trade)
+            index_run = index_intraday.run
+        except Exception as exc:
+            log.warning("index header intraday read off: %s", exc)
         tasks.append(asyncio.create_task(
             live_feed.massive_ws_consumer(cache, tracked_symbols, _ws_subscribe_queue, _ws_q_subscribe_queue)))
         tasks.append(asyncio.create_task(live_hub.run()))
+        if index_run is not None:
+            tasks.append(asyncio.create_task(index_run()))
         tasks.append(asyncio.create_task(
             live_feed.massive_snapshot_poller(cache, tracked_symbols, bulk_snapshot)))
         tasks.append(asyncio.create_task(_accumulation_focus_refresher()))
@@ -1405,6 +1417,15 @@ async def market_index_ema_get():
     session clocks and the display limits. One read of the price store, no provider call, no write. Display only."""
     from supply_demand import index_header
     return JSONResponse(_scrub_nan(await asyncio.to_thread(index_header.seed)))
+
+
+@app.get("/market/index-intraday")
+async def market_index_intraday_get():
+    """SPY / QQQ for the page header (2026-12-29): the regular-session VWAP off the live trade stream, the last completed
+    minute, and the last completed 5-minute bar with its EMA 9 / 21 / 50. Memory only, on the event loop that owns the
+    book: no provider call, no store, no write. Numbers only; the page words them. Display only."""
+    from supply_demand import index_intraday
+    return JSONResponse(_scrub_nan(index_intraday.read()))
 
 
 @app.get("/market/gauge/history")
