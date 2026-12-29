@@ -268,6 +268,7 @@ def _block(source: str, h: Held, now: datetime, adapters) -> dict:
 
 def assemble(now: datetime, held: dict, adapters) -> dict:
     """PURE over the held raws: judge, state_now, split, pick, serve."""
+    from chart_maps.gajjala_watch import constants as WC
     from chart_maps.live_card import CARD_LIVE_SEC
     blocks = [{"key": key, "title": title, "sources": [_block(s, held.get(s, Held()), now, adapters) for s in ss]}
               for key, title, ss in CC.BLOCKS]
@@ -278,7 +279,7 @@ def assemble(now: datetime, held: dict, adapters) -> dict:
             "server_now": now.astimezone(ET).isoformat(timespec="seconds"), "snapshot_id": sid, "head": head(now),
             "honesty": CC.HONESTY, "order_note": CC.ORDER_NOTE, "building": building,
             "poll_sec": _wait_sec() if building else CARD_LIVE_SEC,
-            "gg_watch": {"label": "👀 GG Watch", "to": CC.GG_WATCH_TO}, "blocks": blocks}
+            "gg_watch": {"label": WC.TAB_LABEL, "to": CC.GG_WATCH_TO}, "blocks": blocks}
 
 
 def snapshot(now: Optional[datetime] = None, *, adapters=None) -> dict:
@@ -299,13 +300,14 @@ def snapshot(now: Optional[datetime] = None, *, adapters=None) -> dict:
     return assemble(now, held, adapters)
 
 
-def chart(source: str, symbol: str, setup: Optional[str], now: datetime, *, adapters=None) -> dict:
-    """One card's chart, contract 2.3. A fault is words on that card only."""
+def chart(source: str, symbol: str, setup: Optional[str], now: datetime, *, adapters=None, rich: bool = False) -> dict:
+    """One card's chart, contract 2.3. A fault is words on that card only. `rich` reaches the Gajjala adapter only."""
     base = {**dict.fromkeys(CHART_KEYS), "state": "error", "source": source, "symbol": symbol, "setup": setup}
     if source not in CHART_SOURCES:
         return {**base, "reason": OWN_ROUTE_TEXT}
     try:
-        got = (adapters or _default_adapters()).get(source).chart(symbol, setup, now)
+        extra = {"rich": True} if rich is True and source == CC.GAJJALA else {}
+        got = (adapters or _default_adapters()).get(source).chart(symbol, setup, now, **extra)
         return _clean({**base, **{k: got[k] for k in CHART_KEYS if k in got}, "source": source, "symbol": symbol})
     except Exception as exc:                                        # noqa: BLE001
         log.warning("common_watch: %s chart failed: %s", source, type(exc).__name__)

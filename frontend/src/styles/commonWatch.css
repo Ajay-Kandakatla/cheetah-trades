@@ -21,6 +21,10 @@
 }
 .cw-btn[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
 
+/* The way to the old board: a button, first in the head (2026-12-29). */
+.cw-btn.cw-old { display: inline-flex; align-items: center; text-decoration: none; }
+.cw-old:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 /* The strip: one compact row; a phone stacks it. */
 .cw-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
 .cw-slot {
@@ -52,6 +56,9 @@
   color: var(--ink-muted); font: inherit; font-size: 0.9rem; cursor: pointer;
 }
 .cw-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+
+/* Ajay's Watch List sits between the strip and the strategies (2026-12-29). */
+.cw-mine { margin-bottom: 0.5rem; }
 
 /* One strategy: the header is the button; its top pick and the link to its own tab sit beside it. */
 .cw-source { border-top: 1px solid var(--rule); }
@@ -117,7 +124,7 @@
   [data-testid="sst-rule-chart-notes"], [data-testid="sst-rule-chart-missing"]) { display: none !important; }
 .cw-own > .cw-btn { margin-top: 0.25rem; }
 
-/* This page is read only: the ➕ list buttons in Luk's shared chart head are his 🥇 tab's, not this page's. */
+/* A card has one ➕, in its own head: the list buttons in Luk's shared chart head are his 🥇 tab's, not this page's. */
 .cw-chart .ggw-card-btn, .cw-chart .ggw-card-msg, .cw-chart .cm-watch { display: none; }
 
 @media (max-width: 640px) {
@@ -126,6 +133,7 @@
   /* Luk's chart head is the shared 👀 Watch tile's: bigger taps on this page only */
   .cw-chart .ggw-btn, .cw-chart a.ggw-chip, .cw-chart .ggw-sym > a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
   .cw-chart .ggw-frames-item { min-height: 40px; }
+  .cw-card-head .ggw-card-btn, .cw-row-line .ggw-card-btn { min-width: 40px; min-height: 40px; }
   .cw-chart .ema-chip { min-height: 40px; min-width: 40px; }
   .cw-board .cw-link { display: inline-flex; align-items: center; min-height: 40px; }
   .cw-source-top > .cw-link { padding: 0; }

@@ -1,0 +1,142 @@
+# Ajay's Watch List and the 5-min chart on the 👀 Watch List page (2026-12-29)
+
+Ajay: "When I am adding this to Watch now where are they going? I need to have a Ajays watch list with removable button when I
+do the watch plus button please.. In the same watch list we have multiple straegies with expandable Charts with Order book, and
+also Volume profile and 9, 21 and 50 EMA and VWAP please on a 5 min time frame by default"
+
+**Display only. No proven edge. Not a buy list.** No gate, alert, push, lane, order, seat rule or cron changed. No new minute
+fetch. The page writes only through the owner's existing add and remove routes.
+
+## Where a ➕ goes
+To the one owner list the old board has always kept. The new page did not read it, so a name he added showed only on the old
+board. It is now the first section of the page, **Ajay's Watch List**, newest first, with ✕ to remove. The way to the old board
+is a button that carries its own name ("👀 Gajjala's Watch", `gajjala_watch.constants.TAB_LABEL`).
+
+## What shows where
+
+| Row | Opens on | 5-min chart drawn from |
+|---|---|---|
+| Ajay's Watch List | the 5-min view | the old board's stored tile of that name |
+| Gajjala card or list row | the 5-min view | the chart route with `rich=1` |
+| Any other strategy | its own chart, `5-min` one tap away | the old board's tile when the name is on his list, else the chart route with `rich=1` |
+| Fold and history rows | text, as before | nothing |
+
+The start view is chosen by source only, never by "is it on his list": the list can arrive after the first paint and the view
+would flip. 5-min first where stored bars exist by construction; elsewhere the strategy's own chart first (his 12-25 pick:
+"honor the time frames of the strategies"). 📖 Book sits outside both views, one open book for the page.
+
+## The two data paths
+1. **Old board's tile**: `GET /chart-maps/gajjala-watch?symbols=A,B`, unchanged. 1 / 5 / 15-min, EMA 9 / 21 / 50, VWAP, zones,
+   levels, volume profile, its own as-of.
+2. **Chart route**: `GET /chart-maps/common-watch/chart/gajjala/SYM?setup=&rich=1`. Three stores, never a minute fetch.
+   - `rich=1` leaves the VWAP curve, the zone bands, `levels` and `vprofile` as the frames engine served them. Gajjala's lines,
+     the entry mark and their words are the same with and without: a read that is not live prints TRIGGER, never the buy
+     wording, and "A+" is printed only on a confirmed row.
+   - VWAP, zones, levels and the profile exist there **only when the old board also holds the name this session**. Without that:
+     bars and averages, `bands: []`, `levels: null`. Nothing is made up.
+   - No `setup` (a row of another strategy) = no line and no mark.
+   - Only the exact value `1` counts, and only for `gajjala`. On any other source the flag changes nothing. Without it the answer
+     is byte for byte the one from before.
+
+**His list**: `GET /chart-maps/common-watch/mine` (`backend/common_watch/mine.py`). Owner first, then `COMMON_WATCH_ON`, as for the
+other two routes. It serves the title, the names in the old board's own order (`colls.newest_first` over `colls.top_stamps`: a ⬆
+counts as newer, undated names last), his ➕ time (never the ⬆ time), the cap and the words. A read that fails is
+`state: error`, never an empty list.
+
+**Lazy**: the board request reads neither his list nor a chart. A 5-min read starts only for a box that shows that view and is
+near the window. The book asks nothing until 📖 is tapped.
+
+## Where the full chart can exist: one census, 2026-12-29 14:50 ET
+
+One afternoon, not a study; the counts move with the session. Re-run by hand: `backend/scripts/common_watch_reach_probe.py`
+(read only; it joins the two scratch probes these numbers came from; the joined script itself has only been compiled).
+
+| What | Count |
+|---|---|
+| Strategy cards on the board | 18: Luk 3, Minervini 5, Explosive Growth 5, Long Term 5. Gajjala: 0 cards, 223 fold rows |
+| Of those 18, any stored minute bar | **0** |
+| Explosive Growth / Long Term cards with a chart of their own | 0 of 10 (a link) |
+| Gajjala names read that day | 83: VWAP / zones / levels / profile for 34, bars and averages only for 49 |
+| Names seated on the old board | 59; his list 17 of 18 |
+| Seated names whose chart route answer has 1-min bars only | 26 of 59 (11 not on his list) |
+| Marks on the 59 served tiles | 1,333 🔀 cross marks (about 22 a tile), plus 💋 trigger / stop, 🎾 and FVG lines |
+
+So the full 5-min chart is there for the names on his list and for names the 🚩 pass read. The strategy cards of that afternoon
+had none.
+
+## Cost
+
+| | |
+|---|---|
+| Chart route's reader, a name with nothing stored | 1 ms warm, 212 ms cold (3 finds) |
+| Chart route's reader, 83 Gajjala names | median 3.1 ms, p95 8.2, max 41 |
+| Old board's read of one name | 7 to 14 ms warm, 96 cold; 37 to 165 KB |
+
+The board answer, timed on this Mac under load with invented rows (nine sources, seven rows each; 200 `build.assemble` runs a
+process, five processes each way, old and new code in turn, after one warm-up run):
+
+| | Median of each process | Worst run |
+|---|---|---|
+| Before | 3.0 to 4.6 ms | 17.4 ms |
+| After | 3.6 to 4.9 ms | 21.9 ms |
+
+The two ranges overlap: no slowdown shown. The test's own 200 runs, three processes each: medians 4.4 / 6.9 / 6.3 ms before and
+5.1 / 4.3 / 5.3 ms after. Its worst runs are not comparable (1.2 to 1.8 s before, 29 to 37 ms after): before the edit its first
+run also paid for the first imports.
+
+## The cap
+- His list holds 18 (`gajjala_watch.constants.MAX_SYMBOLS`). The seats the app fills by itself have their own 18.
+- At 18 a ➕ is not refused: it replaces the name that has been on the list the longest and is not 🎯 A+ this session. It is refused
+  only when all 18 are A+, or when the A+ read fails. The served sentence says so on the page.
+- A ➕ also asks the watch to read that name's minute bars.
+
+## What ✕ also clears
+The same as ➖ today: the name leaves his list and is dismissed for the day from the app's own seats (🤖 auto, ✅ all rules, 🌆 end of
+session, 🌙 end-of-day potentials). A name off his list that held such a seat answers `dismissed`, not `removed`.
+
+## Still only on the old board
+▦ columns and the one-scroll layout; per-screen layouts and the frames menu; ⤢ full screen with ◀ ▶; per-second live candles; ⬆ move to
+top; the tags row and its chips; the 👤 / 🎯 / 🤖 sections and 🚫 not in Fidelity; ▶ run rules; 🤖 auto potentials; ✅, 🌆 and 🌙 seats; the 🆕
+strip; the 📅 runners strip and track record; the 📍 pullback lines toggle; the 🎯 entry line fold; the 📊 refresh footer; the
+average-volume line switch; the TV-style chart toggle, TV ↗ and Yahoo ↗.
+
+## Switch
+No switch of its own on the backend: it rides `COMMON_WATCH_ON`. To roll back, revert the commit.
+
+## Tests
+Backend: `backend/tests/test_common_watch_mine_2026_12_29.py`, `test_common_watch_rich_2026_12_29.py`. The older
+`test_common_watch_gajjala.py` passes untouched.
+
+## Known backend failures (2026-12-29, worktree venv, Python 3.9.6)
+The full backend suite does **not** go green in this worktree. Full run with `--continue-on-collection-errors`: 34 failed and one
+collection error, 44,232 passed. Without that flag it stops at the collection error. The api image runs Python 3.11; nothing here
+was run in it.
+
+**One of the 34 came from this change**: the depth import guard G8, which did not list `CommonWatchBook.tsx` then. It is listed now
+and G8 passes; it is never a failure to skip. The full suite was not run again after that. The rows below are not this change's. "HEAD" = seen again on an untouched copy of `902e4017`.
+
+| Tests in `backend/tests/` | Failures | Cause | HEAD |
+|---|---|---|---|
+| `test_holdings_loop_stall.py` | collection error | `str \| None` in `portfolio/api.py` (same file as main) under Python 3.9 | yes |
+| `test_crontab_entrypoints.py` | 7 | the same, through the `portfolio` imports | yes |
+| `test_accumulation_share_basis_2026_10_06.py` | 1 | the same kind of Python 3.9 type error | yes |
+| `test_common_watch_api.py` | 2 | `COMMON_WATCH_ON` is on (review switch) | yes |
+| `test_antonacci_source_guard.py` | 4 | `ANTONACCI_ON` is on (review switch) | yes |
+| `test_antonacci_timing_2026_12_25.py` | 3 | same switch | yes |
+| `test_top10_stage2_2026_12_25.py` | 2 | same switch | yes |
+| `test_antonacci_build.py`, `test_antonacci_fund_ranking_2026_12_25.py`, `test_eligibility_2026_12_24.py`, `test_mcp_antonacci.py`, `test_splits_pagination_2026_12_25.py` | 1 each | same switch: 14 pins in all, not 11 | yes |
+| `test_analyst_targets_readonly_2026_12_27.py` | 1 | 45 protected files differ between HEAD and main; this change's own files add 0 (the test's own matcher) | by the matcher |
+| `test_sst_live_unchanged.py` | 1 | `chart_maps/ema_reads.py` and `chart_maps/luk/tier_boxes.py`, both already on the branch, import `sepa.short_term` | yes |
+| `test_sst_api.py` | 1 | the detector test | yes |
+| `test_deal_sweep_2026_12_25.py` | 1 | its scratch file `names53.json` is gone | yes |
+| `test_hermes_bridge.py`, `test_ollama_chat.py` | 1 each | no `backend/.env` in the worktree | yes |
+| `test_board_fallen_pool.py` | 0 or 1 | compares two answers with a clock stamp; fails when the second ticks over. Passes alone | yes |
+| `test_luk_short_pass_2026_12_22.py` | 0 or 1 | compares two runs with their measured `wall_s` (0.0 against 0.001). Failed 3 of 3 alone too | yes |
+| `test_gajjala_watch_night_negatives_2026_12_06.py` | 0 or 1 | compares two loop runs; failed in the full run, passed alone. Cause not pinned | passed alone |
+| `test_gajjala_watch_eodpot_wire_2026_12_02.py` | 0 or 1 | `wall_s` again; passed in the full run, failed once in a partial run, passed 3 of 3 alone | passed |
+| `test_tape_parallel_fetch_2026_10_18.py` | 0 or 1 | a timing count in the retry test; failed once in a later full run (31 failed, 44,240 passed, one collection error), passed 53 of 53 twice alone | passed alone |
+
+The two switch groups are red on purpose while the review switches are on. Their pins and every other row are left as they are.
+
+## Not verified live
+Nothing here ran against the live api, an open order book or a live Gajjala A+. Those were tested with invented rows only.

@@ -40,11 +40,11 @@ import '../styles/luk.css';
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 /** Frame words by token (the served labels of a frame can carry a whole sentence). */
-const TF_WORDS: Record<string, string> = { '1m': '1-min', '5m': '5-min', '15m': '15-min' };
-const TF_ORDER = ['5m', '1m', '15m'];
+export const TF_WORDS: Record<string, string> = { '1m': '1-min', '5m': '5-min', '15m': '15-min' };
+export const TF_ORDER = ['5m', '1m', '15m'];
 
 /** The entry marks as the row's state allows them. */
-const marksFor = (xs: unknown, state: CwState): CmMarker[] => (
+export const marksFor = (xs: unknown, state: CwState): CmMarker[] => (
   arr<CmMarker>(xs).map((m) => (state !== 'confirmed' && hasAplus(m?.label ?? '') ? { ...m, label: 'entry' } : m))
 );
 

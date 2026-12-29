@@ -20,6 +20,9 @@ vi.mock('../hooks/useMyFeatures', () => ({
 }));
 vi.mock('../lib/usageTracker', () => ({ trackFeature: () => undefined }));
 vi.mock('lightweight-charts', () => ({ ColorType: {}, CrosshairMode: {}, createChart: vi.fn() }));
+/* The 5-min box and his own list have their own files and CommonWatchWire_2026_12_29.test: here a card draws its strategy's chart alone. */
+vi.mock('../components/CommonWatchRich', () => ({ CommonWatchRich: ({ own }: any) => <>{own}</>, CwRichProvider: ({ children }: any) => <>{children}</> }));   // eslint-disable-line @typescript-eslint/no-explicit-any
+vi.mock('../components/CommonWatchMine', () => ({ CommonWatchMine: () => null, CwPlus: () => null }));
 import ChartMaps from './ChartMaps';
 import { SepaCandidatePage } from './SepaCandidate';
 import { SepaViewGate } from '../components/SepaShortTerm';
