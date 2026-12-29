@@ -50,6 +50,7 @@
  * live_fold, so the one card poll never levels or latches it. The 🏁 side param rides the GET on the 🏁 sub only. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { LukTierBoxes } from './LukTierBoxes';
 import { API } from '../lib/apiBase';
 import { FOCUS_PARAM, parseFocus } from '../lib/growthArrivals';
 import {
@@ -395,6 +396,8 @@ export default function LukBoard() {
               ) : null}
             </div>
           ) : null}
+
+          <LukTierBoxes />
 
           {sub === LUK_PLAYBOOK_SUB ? (
             <LukPlaybook playbook={board.playbook} />

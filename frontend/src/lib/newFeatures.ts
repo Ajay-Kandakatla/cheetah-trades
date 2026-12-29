@@ -1344,6 +1344,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🥇 Luk tiers by sector (Ajay via Dot 2026-12-28, quoted in the label). Display only, behind LC.LUK_TIER_BOXES_ON (ships
+  // False: nothing is drawn). BE chart_maps/luk/tier_boxes.py (GET /chart-maps/luk/tier-boxes, reads only), FE
+  // components/LukTierBoxes.tsx on the 🥇 tab and in the Luk section of the Watch List. Docs
+  // docs/luk/luk_tier_boxes_2026_12_28.md. Directly above the Long Term entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'luk-tier-boxes-2026-12-28',
+    label: "🥇 Luk tiers by sector — you asked for “three visual boxes”: Leading / Mediocre / Lagging. Each name sits under its sector with the sector ETF's own tier beside it, so a stock leading a lagging sector stands out. Daily close against the 50 and 150 EMA on saved closed bars; a name with a stale, short or split-questionable history is listed apart, never guessed. Every ticker opens its SEPA page. Display only: no rank, alert or order.",
+    addedAt: '2026-12-28',
+    route: '/chart-maps?tab=luk',
+  },
   {
     id: 'common-watch-long-term-2026-12-28',
     label: "📅 Watch List — Long Term: you asked to add Explosive Growth and Long Term stocks to the common list. Intraday remains first. Two new expandable research-only sections show up to five names from the stored growth board and existing weekly category lists, their source order and date, with links to the originals and SEPA. No alerts, orders, new scanners or entries.",

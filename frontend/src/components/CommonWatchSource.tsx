@@ -6,6 +6,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CommonWatchCard, CommonWatchRow } from './CommonWatchCard';
+import { LukTierBoxes } from './LukTierBoxes';
 import { SymbolLink } from './SymbolLink';
 import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import {
@@ -62,6 +63,7 @@ function Body({ s, view, focusId }: { s: CwSource; view: CwView; focusId: string
   const nothing = !empty && !s.cards.length && !s.folds.length && !s.history;
   return (
     <>
+      {s.key === 'luk' ? <LukTierBoxes fromLabel={WATCH_LIST_LABEL} /> : null}
       {empty ? <p className="cw-muted" data-testid={`cw-empty-${s.key}`}>{empty}</p> : null}
       {nothing ? <p className="cw-muted">{s.status_text ?? CW_STATUS_WORDS[s.status]}</p> : null}
       {s.cards.length ? (

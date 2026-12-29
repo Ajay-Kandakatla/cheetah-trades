@@ -154,6 +154,8 @@ LUK_POSITIONS_USUAL = (5, 8)                # LUK -XRflzsd2H0.txt:3047 [2:16:31]
 LUK_DD_GOAL_PCT = 15                        # LUK -XRflzsd2H0.txt:1536 [1:07:31] "limit my drawdown under 15%" — his goal; LISTED only
 LUK_WATCH_PXVOL_SPLIT_USD = (100_000_000, 500_000_000)   # LUK -XRflzsd2H0.txt:2938-2940 [2:11:39] "higher than 500 million dollar volume or like between 100 to 500 million dollar volume" — a CHIP, never a gate
 LUK_TIER_EMAS = (50, 150)                   # LUK -XRflzsd2H0.txt:2947-2948 [2:12:03] "stay above the 50 and the 150 EMA" — Lead above both, Lag below both, Mediocre between
+LUK_TIER_BOXES_ON = False                   # MINE (HIS CALL) — Ajay via Dot 2026-12-28 ("three visual boxes ... Leading / Mediocre / Lagging, organized by sector"): False = the route serves {"state": "off"} and nothing is drawn. Display only. UNMEASURED
+LUK_TIER_BOX_FOCUS_N = 5                    # MINE (HIS CALL) — Ajay via Dot 2026-12-28 ("compact top 5 focus without dropping remaining names") — names shown per sector before "show all"; the rest stay one tap away. UNMEASURED
 LUK_TIER_RULE = "close_vs_50_150"           # Ajay 2026-12-22: "switch" — his answer to "Watch tiers: switch to 50/150, or show both?"
 LUK_INDEX_TREND_EMA = 50                    # LUK -XRflzsd2H0.txt:1136-1137 [0:50:26] "rejected at the um the the 50 EMA, which is a resistance level" — a STATE word, never a gate
 # ── 2026-12-22 — 🥇 Luk ↓ shorts (DISPLAY ONLY; recorded in shadow; no push kind exists for a short) ─────────────────

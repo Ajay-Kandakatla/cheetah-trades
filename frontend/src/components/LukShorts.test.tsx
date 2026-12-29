@@ -121,7 +121,8 @@ const TR_BOARD = (track: LukTr) => ({ ...BASE, sub: 'track_record', tiles: [], t
 
 let fetchMock: ReturnType<typeof vi.fn>;
 const urls = () => fetchMock.mock.calls.map((c) => String((c as unknown[])[0]));
-const lukGets = () => urls().filter((u) => u.includes('/chart-maps/luk') && !u.includes('entry-tape') && !u.includes('/scan'));
+/* 2026-12-28: the 🥇 tier boxes make one read of their own (/chart-maps/luk/tier-boxes); it is not a board GET. */
+const lukGets = () => urls().filter((u) => u.includes('/chart-maps/luk') && !u.includes('entry-tape') && !u.includes('/scan') && !u.includes('/tier-boxes'));
 const roomPosts = () => fetchMock.mock.calls.filter((c: any[]) => String(c[0]).includes('/supply-demand/bounce-room'));
 function stub(boardFor: (url: string) => any) {
   fetchMock = vi.fn(async (url: string) => {
