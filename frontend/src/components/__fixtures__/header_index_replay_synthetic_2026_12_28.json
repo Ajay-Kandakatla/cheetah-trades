@@ -1,0 +1,381 @@
+{
+ "note": "synthetic",
+ "steps": [
+  {
+   "now_ms": 2145106800000,
+   "seed": {
+    "server_ms": 2145106800000,
+    "stale_print_sec": 180,
+    "prev_close_tol_pct": 1.0,
+    "calendar_reason": null,
+    "sessions": [
+     {
+      "date": "2037-12-21",
+      "prev": "2037-12-18",
+      "overnight_open_ms": 2144970000000,
+      "overnight_close_ms": 2144998800000,
+      "open_ms": 2145018600000,
+      "close_ms": 2145042000000,
+      "ext_close_ms": 2145056400000
+     },
+     {
+      "date": "2037-12-22",
+      "prev": "2037-12-21",
+      "overnight_open_ms": 2145056400000,
+      "overnight_close_ms": 2145085200000,
+      "open_ms": 2145105000000,
+      "close_ms": 2145128400000,
+      "ext_close_ms": 2145142800000
+     },
+     {
+      "date": "2037-12-23",
+      "prev": "2037-12-22",
+      "overnight_open_ms": 2145142800000,
+      "overnight_close_ms": 2145171600000,
+      "open_ms": 2145191400000,
+      "close_ms": 2145214800000,
+      "ext_close_ms": 2145229200000
+     }
+    ],
+    "rows": {
+     "SPY": {
+      "ok": true,
+      "reason": null,
+      "as_of": "2037-12-21",
+      "close": 542.45,
+      "prev_as_of": "2037-12-18",
+      "prev_close": 539.9,
+      "bars": 120,
+      "dates": [
+       "2037-12-14",
+       "2037-12-15",
+       "2037-12-16",
+       "2037-12-17",
+       "2037-12-18",
+       "2037-12-21"
+      ],
+      "closes": [
+       539.1,
+       540.25,
+       542.8,
+       543.95,
+       539.9,
+       542.45
+      ],
+      "curves": [
+       {
+        "tone": "ema9",
+        "values": [
+         539.11,
+         539.34,
+         540.03,
+         540.82,
+         540.63,
+         541.0
+        ],
+        "last": 540.996325
+       },
+       {
+        "tone": "ema21",
+        "values": [
+         536.98,
+         537.28,
+         537.78,
+         538.34,
+         538.48,
+         538.84
+        ],
+        "last": 538.844435
+       },
+       {
+        "tone": "ema50",
+        "values": [
+         532.0,
+         532.32,
+         532.73,
+         533.17,
+         533.43,
+         533.79
+        ],
+        "last": 533.788497
+       }
+      ]
+     },
+     "QQQ": {
+      "ok": true,
+      "reason": null,
+      "as_of": "2037-12-21",
+      "close": 433.8,
+      "prev_as_of": "2037-12-18",
+      "prev_close": 435.6,
+      "bars": 120,
+      "dates": [
+       "2037-12-14",
+       "2037-12-15",
+       "2037-12-16",
+       "2037-12-17",
+       "2037-12-18",
+       "2037-12-21"
+      ],
+      "closes": [
+       435.8,
+       434.0,
+       435.7,
+       433.9,
+       435.6,
+       433.8
+      ],
+      "curves": [
+       {
+        "tone": "ema9",
+        "values": [
+         433.65,
+         433.72,
+         434.11,
+         434.07,
+         434.38,
+         434.26
+        ],
+        "last": 434.261787
+       },
+       {
+        "tone": "ema21",
+        "values": [
+         432.35,
+         432.5,
+         432.79,
+         432.9,
+         433.14,
+         433.2
+        ],
+        "last": 433.200906
+       },
+       {
+        "tone": "ema50",
+        "values": [
+         429.46,
+         429.64,
+         429.87,
+         430.03,
+         430.25,
+         430.39
+        ],
+        "last": 430.388702
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "now_ms": 2145106801000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106801.0,\"payload\":{\"symbol\":\"SPY\",\"price\":511.0,\"change\":0.1,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":510.0,\"source\":\"massive_ws\",\"ts\":2145106801.0,\"trade_ts\":null,\"print\":null}}\n\n"
+  },
+  {
+   "now_ms": 2145106802000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106802.0,\"payload\":{\"symbol\":\"SPY\",\"price\":550.0,\"change\":39.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":510.0,\"source\":\"massive_ws\",\"ts\":2145106802.0,\"trade_ts\":2145106801900,\"print\":{\"class\":\"regular\",\"prev_close\":null}}}\n\n"
+  },
+  {
+   "now_ms": 2145106803000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106803.0,\"payload\":{\"symbol\":\"SPY\",\"price\":550.0,\"change\":39.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106803.0,\"trade_ts\":2145106801900,\"print\":{\"class\":\"regular\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106804000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106804.0,\"payload\":{\"symbol\":\"SPY\",\"price\":540.0,\"change\":-10.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106804.0,\"trade_ts\":2145106803900,\"print\":{\"class\":\"regular\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106805000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106805.0,\"payload\":{\"symbol\":\"SPY\",\"price\":530.0,\"change\":-10.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106805.0,\"trade_ts\":2145106775000,\"print\":{\"class\":\"regular\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106806000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106806.0,\"payload\":{\"symbol\":\"SPY\",\"price\":531.0,\"change\":1.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106806.0,\"trade_ts\":2145106805900,\"print\":{\"class\":\"extended\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106807000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106807.0,\"payload\":{\"symbol\":\"SPY\",\"price\":532.0,\"change\":1.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106807.0,\"trade_ts\":2145106806900,\"print\":{\"class\":\"unknown\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106808000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106808.0,\"payload\":{\"symbol\":\"SPY\",\"price\":533.0,\"change\":1.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106808.0,\"trade_ts\":2145106807900,\"print\":{\"class\":\"other\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106809375,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106809.0,\"payload\":{\"symbol\":\"SPY\",\"price\":550.0,\"change\":17.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145106809.0,\"trade_ts\":2145106808900,\"print\":{\"class\":\"regular\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145106810375,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145106810.375,\"payload\":{\"symbol\":\"NVDA\",\"price\":101.0,\"change\":null,\"open\":null,\"high\":null,\"low\":null,\"prev_close\":null,\"source\":\"massive_ws\",\"ts\":2145106810.375}}\n\n"
+  },
+  {
+   "now_ms": 2145128401000,
+   "frame": "event: quote.update\ndata: {\"type\":\"quote.update\",\"ts\":2145128401.0,\"payload\":{\"symbol\":\"SPY\",\"price\":545.0,\"change\":-7.0,\"open\":541.0,\"high\":551.0,\"low\":539.0,\"prev_close\":542.45,\"source\":\"massive_ws\",\"ts\":2145128401.0,\"trade_ts\":2145128400900,\"print\":{\"class\":\"extended\",\"prev_close\":542.45}}}\n\n"
+  },
+  {
+   "now_ms": 2145134460000,
+   "seed": {
+    "server_ms": 2145134460000,
+    "stale_print_sec": 180,
+    "prev_close_tol_pct": 1.0,
+    "calendar_reason": null,
+    "sessions": [
+     {
+      "date": "2037-12-21",
+      "prev": "2037-12-18",
+      "overnight_open_ms": 2144970000000,
+      "overnight_close_ms": 2144998800000,
+      "open_ms": 2145018600000,
+      "close_ms": 2145042000000,
+      "ext_close_ms": 2145056400000
+     },
+     {
+      "date": "2037-12-22",
+      "prev": "2037-12-21",
+      "overnight_open_ms": 2145056400000,
+      "overnight_close_ms": 2145085200000,
+      "open_ms": 2145105000000,
+      "close_ms": 2145128400000,
+      "ext_close_ms": 2145142800000
+     },
+     {
+      "date": "2037-12-23",
+      "prev": "2037-12-22",
+      "overnight_open_ms": 2145142800000,
+      "overnight_close_ms": 2145171600000,
+      "open_ms": 2145191400000,
+      "close_ms": 2145214800000,
+      "ext_close_ms": 2145229200000
+     }
+    ],
+    "rows": {
+     "SPY": {
+      "ok": true,
+      "reason": null,
+      "as_of": "2037-12-22",
+      "close": 543.6,
+      "prev_as_of": "2037-12-21",
+      "prev_close": 542.45,
+      "bars": 121,
+      "dates": [
+       "2037-12-15",
+       "2037-12-16",
+       "2037-12-17",
+       "2037-12-18",
+       "2037-12-21",
+       "2037-12-22"
+      ],
+      "closes": [
+       540.25,
+       542.8,
+       543.95,
+       539.9,
+       542.45,
+       543.6
+      ],
+      "curves": [
+       {
+        "tone": "ema9",
+        "values": [
+         539.34,
+         540.03,
+         540.82,
+         540.63,
+         541.0,
+         541.52
+        ],
+        "last": 541.51706
+       },
+       {
+        "tone": "ema21",
+        "values": [
+         537.28,
+         537.78,
+         538.34,
+         538.48,
+         538.84,
+         539.28
+        ],
+        "last": 539.276759
+       },
+       {
+        "tone": "ema50",
+        "values": [
+         532.32,
+         532.73,
+         533.17,
+         533.43,
+         533.79,
+         534.17
+        ],
+        "last": 534.173262
+       }
+      ]
+     },
+     "QQQ": {
+      "ok": true,
+      "reason": null,
+      "as_of": "2037-12-22",
+      "close": 435.5,
+      "prev_as_of": "2037-12-21",
+      "prev_close": 433.8,
+      "bars": 121,
+      "dates": [
+       "2037-12-15",
+       "2037-12-16",
+       "2037-12-17",
+       "2037-12-18",
+       "2037-12-21",
+       "2037-12-22"
+      ],
+      "closes": [
+       434.0,
+       435.7,
+       433.9,
+       435.6,
+       433.8,
+       435.5
+      ],
+      "curves": [
+       {
+        "tone": "ema9",
+        "values": [
+         433.72,
+         434.11,
+         434.07,
+         434.38,
+         434.26,
+         434.51
+        ],
+        "last": 434.50943
+       },
+       {
+        "tone": "ema21",
+        "values": [
+         432.5,
+         432.79,
+         432.9,
+         433.14,
+         433.2,
+         433.41
+        ],
+        "last": 433.409915
+       },
+       {
+        "tone": "ema50",
+        "values": [
+         429.64,
+         429.87,
+         430.03,
+         430.25,
+         430.39,
+         430.59
+        ],
+        "last": 430.589145
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

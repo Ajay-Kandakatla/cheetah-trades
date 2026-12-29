@@ -87,3 +87,14 @@ describe('MarketDayBorder — defensive red glow (v2)', () => {
     expect(render(<MarketDayBorder />).container).toBeEmptyDOMElement();
   });
 });
+
+describe('MarketDayBorder — the posture pill alone names the correction (Ajay 2026-12-28)', () => {
+  it('its title keeps the meaning and the score; NEGATIVE: not the phrase, and the look is the old one', () => {
+    const el = render(<MarketDayBorder />).getByTestId('market-day-border');
+    expect(el.getAttribute('title')).toBe('Defensive, sit out new buys — gauge 59');
+    expect(el.outerHTML).not.toMatch(/market in correction/i);
+    expect(el.style.cssText.replace(/\s+/g, ' ')).toContain('border: 1px solid rgba(239, 68, 68, 0.5)');
+    expect(el.style.boxShadow).toBe('inset 0 0 24px rgba(239, 68, 68, 0.38), inset 0 0 64px rgba(239, 68, 68, 0.16)');
+    expect([el.style.position, el.style.zIndex, el.getAttribute('aria-hidden')]).toEqual(['fixed', '9000', 'true']);
+  });
+});

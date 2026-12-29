@@ -448,3 +448,6 @@ shows on Monday morning. The EMAs carry the same date as the bars.
 `frontend/src/lib/indexEmaRead.test.ts`,
 `frontend/src/components/IndexEmaPanel.test.tsx`,
 `frontend/src/components/IndexZones.emaTrio_2026_12_28.test.tsx`.
+
+The page header shows the same EMAs for SPY and QQQ from the same engine. In the evening it can be one session ahead of
+this strip; both print their date. See docs/sepa/header_index_quotes_2026_12_28.md.

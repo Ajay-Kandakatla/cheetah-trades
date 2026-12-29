@@ -129,3 +129,21 @@ describe('MarketPostureBanner — bottom pill hidden on composer pages (Ajay 202
     expect(POSTURE_BOTTOM_HIDDEN_PREFIXES).toContain('/ollama');
   });
 });
+
+describe('MarketPostureBanner — score={false} beside the gauge badge (Ajay 2026-12-28)', () => {
+  const pill = (el: JSX.Element) => render(el).container.querySelector('.cm-posture-pill') as HTMLElement;
+
+  it.each(['inline', 'bottom'] as const)('%s: the label once, no score, a title that does not repeat it', (placement) => {
+    const p = pill(<MarketPostureBanner placement={placement} score={false} />);
+    expect(p.textContent).toBe('Market in correction');
+    expect(p.getAttribute('title')).toBe('Tap for the full read');
+  });
+
+  it('NEGATIVE: the default is unchanged, and score={false} changes no regime rule', () => {
+    const p = pill(<MarketPostureBanner />);
+    expect(p.textContent).toBe('Market in correction· 59');
+    expect(p.getAttribute('title')).toBe('Market in correction — market gauge 59. Tap for the full read.');
+    regimeRet = { data: { label: 'uptrend_under_pressure' } };
+    expect(render(<MarketPostureBanner score={false} />).container).toBeEmptyDOMElement();
+  });
+});

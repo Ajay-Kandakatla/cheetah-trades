@@ -1089,32 +1089,67 @@ const CONTRACTS = [
     },
   },
   {
-    name: 'NavBar carries the IV badge beside the Market Gauge (2026-09-06)',
+    name: 'Header: live SPY / QQQ with daily EMA 9 / 21 / 50, IV only on its page (2026-12-28)',
     file: 'src/components/NavBar.tsx',
-    // Ajay 2026-09-06: "Do we have an IV indicator in our pages? can you add
-    // that to our regular used pages as a global indicator? May be beside
-    // Market gauge metric?" The badge must stay mounted in BOTH nav layouts
-    // (desktop meta cluster + phone action bar, compact there), and the
-    // stress regime must keep its own colour rule so a hot tape reads red.
+    // Ajay 2026-12-28 (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global
+    // header, removing IV badge there ... retain IV on its dedicated page". One store, one subscription, one seed route;
+    // the two extra stream keys ride SPY / QQQ frames only. Docs docs/sepa/header_index_quotes_2026_12_28.md. Display only.
     checks: (src) => {
       const errs = [];
-      if (!/import\s*\{[^}]*\bIvBadge\b[^}]*\}\s*from\s*'\.\/IvBadge'/.test(src)) {
-        errs.push("NavBar.tsx no longer imports IvBadge from './IvBadge'");
-      }
-      const mounts = src.match(/<IvBadge\b/g) || [];
-      if (mounts.length < 2) {
-        errs.push(`NavBar.tsx mounts <IvBadge> ${mounts.length}× — needs the desktop meta cluster AND the phone action bar`);
-      }
-      if (!/<IvBadge\s+compact\b/.test(src)) {
-        errs.push('the phone action bar lost its compact <IvBadge compact> mount');
-      }
-      if (!/hasGauge\s*&&\s*<IvBadge\b/.test(src)) {
-        errs.push('IvBadge is no longer gated by hasGauge — it must follow the Market Gauge badge');
-      }
-      const css = read('src/styles.css');
-      if (!/\.iv-badge--stress\s*\{/.test(css)) {
-        errs.push('styles.css lacks the .iv-badge--stress rule — the stress regime would render unstyled');
-      }
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const count = (x, re) => (x.match(re) || []).length;
+      const nav = code(src);
+      if (/\bIvBadge\b/.test(nav)) errs.push('NavBar.tsx must not mount the IV badge: IV lives on /market-gauge');
+      const gauge = code(quiet('src/pages/MarketGauge.tsx'));
+      if (!/useMarketIv\(\)/.test(gauge) || !/aria-label="Implied volatility"/.test(gauge)) errs.push('MarketGauge.tsx lost its implied-volatility card');
+      for (const v of ['bar', 'strip']) if (!new RegExp(`hasGauge && <HeaderIndexQuotes variant="${v}"`).test(nav)) errs.push(`NavBar.tsx must mount <HeaderIndexQuotes variant="${v}"> behind hasGauge`);
+      if (count(nav, /<HeaderIndexQuotes\b/g) !== 2) errs.push('HeaderIndexQuotes: exactly one mount per layout');
+      if (count(nav, /<MarketPostureBanner\b/g) !== 2 || count(nav, /score=\{!hasGauge\}/g) !== 2) errs.push('one posture pill per layout, with score={!hasGauge}: the gauge badge owns the number');
+      const ui = code(quiet('src/components/HeaderIndexQuotes.tsx'));
+      const hook = code(quiet('src/hooks/useIndexHeader.ts'));
+      const lib = code(quiet('src/lib/indexHeader.ts'));
+      const css = quiet('src/styles/headerIndex.css');
+      if (count(hook, /\bsubscribe\('quote\.update'/g) !== 1 || count(hook, /\bregisterSymbolInterest\(/g) !== 1) errs.push('useIndexHeader.ts: one quote.update subscription and one symbol registration for the whole tab');
+      if (count(hook, /\bfetch\(/g) !== 1 || !hook.includes('/market/index-ema')) errs.push('useIndexHeader.ts: one fetch, the seed route');
+      for (const [f, x] of [['HeaderIndexQuotes.tsx', ui], ['NavBar.tsx', nav], ['indexHeader.ts', lib]]) if (/\bfetch\(|quote\.update|registerSymbolInterest|useLiveQuote\(/.test(x)) errs.push(`${f} must not fetch or subscribe: useIndexHeader.ts does`);
+      const links = ui.match(/<TickerLink\b[^>]*>/g) || [];
+      if (!links.length || !links.every((l) => l.includes('showWatchlist={false}'))) errs.push('each header symbol is a <TickerLink … showWatchlist={false}>');
+      if (!/emaStep\(/.test(lib) || !/readEmaFrame\(/.test(lib) || /2 \/ \(/.test(lib)) errs.push('indexHeader.ts must use lib/ema emaStep and lib/indexEmaRead readEmaFrame, never its own average or read');
+      const trio = [...quiet('src/lib/emaTrio.ts').matchAll(/color: '(#[0-9A-F]{6})'/g)].map((m) => m[1]);
+      for (const c of trio) if ([ui, lib, css].some((x) => x.includes(c))) errs.push(`the header must read ${c} from lib/emaTrio.ts`);
+      if (/['"`>][^'"`<]*\b(?:SSE|WebSocket)\b/.test(ui + lib)) errs.push('no transport word on screen: "Live quote", source and time');
+      const bus = code(quiet('src/lib/eventBus.ts'));
+      if (count(bus, /new EventSource\(/g) !== 1 || !/export function busReadyState\(\)/.test(bus)) errs.push('eventBus.ts: one EventSource, and the read-only busReadyState()');
+      // one subscription, no second stream and no re-open
+      if (/EventSource|\/events\b/.test(hook + ui + lib) || count(bus, /\bstarted = (?:true|false);/g) !== 2 || !/if \(started\) return;\s*started = true;/.test(bus) || /source\??\.close\(/.test(bus)) errs.push('the header rides the open stream: useIndexHeader opens none, and eventBus.ts never closes or re-opens its own');
+      // today so far: ONE step, from the served completed value, against the session before
+      if (count(lib, /\bemaStep\(/g) !== 1 || !/const anchor = emaLastNumber\(c\);/.test(lib) || !/emaStep\(anchor, price, period\)/.test(lib) || !/const \{ price, tradeTs \} = q\.reg;/.test(lib)) errs.push('indexHeader.ts: today so far = one emaStep from the served `last` to the newest regular print, never from an earlier step');
+      if (!/if \(asOf !== session\.prev\) return none\(/.test(lib)) errs.push('indexHeader.ts: no step unless the stored day is the session before (as_of === S.prev)');
+      // one correction phrase: the pill's own label
+      const PHRASE = /market in correction/gi;
+      if (count(code(quiet('src/components/MarketPostureBanner.tsx')), PHRASE) !== 1) errs.push('MarketPostureBanner.tsx must carry "Market in correction" once: its pill label');
+      for (const f of ['MarketDayBorder.tsx', 'MarketGaugeBadge.tsx', 'HeaderIndexQuotes.tsx', 'NavBar.tsx']) if (count(code(quiet(`src/components/${f}`)), PHRASE)) errs.push(`${f} must not repeat "Market in correction": the posture pill says it`);
+      // the ⓘ is a sibling of the links
+      const inside = ui.match(/<TickerLink\b[\s\S]*?<\/TickerLink>/g) || [];
+      if (inside.length !== links.length || inside.some((x) => /<InfoButton\b|<button\b|<a\b|\{info\}|<Detail\b/.test(x)) || count(ui, /<InfoButton\b/g) !== 1 || count(ui, /\{info\}/g) !== 2) errs.push('HeaderIndexQuotes.tsx: one InfoButton, beside the TickerLinks in both layouts and inside none');
+      const be = py(quiet('../backend/supply_demand/index_header.py'));
+      for (const w of ['INDEXES', 'from_closes', 'STALE_PRINT_SEC', 'PREV_CLOSE_TOL_PCT', 'print_kind', 'AUCTION_KINDS']) if (!be.includes(w)) errs.push(`index_header.py must reuse ${w} by name`);
+      if (!/return \{"stale_print_sec": STALE_PRINT_SEC, "prev_close_tol_pct": PREV_CLOSE_TOL_PCT\}/.test(be)) errs.push('index_header.py serves the two existing limits by name, never a typed number');
+      if (/load_prices|closed_daily_frame|bulk_snapshot|update_one|replace_one|insert_one|requests\.|httpx/.test(be)) errs.push('index_header.py reads stored bars only: no fetch, no write');
+      // the two stream keys: SPY / QQQ only, and `conds` is never stored
+      if (!/^SYMBOLS = frozenset\(INDEXES\)$/m.test(be) || count(be, /if symbol not in SYMBOLS:/g) !== 2 || !/^INDEXES = \("SPY", "QQQ"\)$/m.test(quiet('../backend/supply_demand/index_zones.py'))) errs.push('index_header.py: PrintBook.note and .keys answer for SPY / QQQ only');
+      const feed = py(quiet('../backend/live_feed.py'));
+      if (count(feed, /payload\["conds"\]/g) !== 1 || !/if sym in INDEX_SYMBOLS and "c" in e:\s*payload\["conds"\] = e\["c"\]/.test(feed)) errs.push('live_feed.py adds conds to SPY / QQQ payloads only');
+      const main = py(quiet('../backend/main.py'));
+      const frame = /_pub\("quote\.update", symbol, \{[\s\S]*?\}, min_interval_s/.exec(main)?.[0] ?? '';
+      if (!frame || !/conds = payload\.pop\("conds", None\)/.test(main) || !/extra = self\._index_note\(symbol, payload\)\s*prev = self\._data\.get/.test(main) || !/"ts": +merged\.get\("ts"\),\s*\*\*extra,\s*\}, min_interval_s=0\.5\)/.test(main) || /"(?:trade_ts|print)":/.test(frame)) errs.push('main.QuoteCache must take conds off before the merge and add the two keys through _index_note alone');
+      // the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      if (count(nf, /id: 'header-spy-qqq-ema-2026-12-28'/g) !== 1) errs.push('newFeatures.ts must carry header-spy-qqq-ema-2026-12-28 once');
+      const doc = quiet('../docs/sepa/header_index_quotes_2026_12_28.md');
+      for (const w of ['Display only', 'EMA + 2/(n+1) × (price − EMA)', 'STALE_PRINT_SEC', 'PREV_CLOSE_TOL_PCT', '`trade_ts`', 'one Finnhub quote call per new symbol', 'Not verified before a deploy', 'HIS CALL']) if (!doc.includes(w)) errs.push(`docs/sepa/header_index_quotes_2026_12_28.md must say: ${w}`);
       return errs;
     },
   },

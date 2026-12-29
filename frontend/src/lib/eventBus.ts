@@ -58,6 +58,10 @@ function ensureSource() {
   for (const t of handlers.keys()) wireType(t);
 }
 
+/** The stream's own readyState (0 connecting or retrying, 1 open, 2 closed until reload); null before the first
+ *  subscriber. Read only. */
+export function busReadyState(): number | null { return source ? source.readyState : null; }
+
 function wireType(type: string) {
   if (!source || wiredTypes.has(type)) return;
   wiredTypes.add(type);

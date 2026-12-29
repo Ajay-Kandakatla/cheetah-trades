@@ -9,7 +9,7 @@
   /* Two rows at EVERY desktop width since 2026-09-06: brand · meta on the
      first, the primary links on their own full-width row beneath. Until then
      this was brand · links(1fr) · meta(auto) on one row above 1300px, and the
-     meta cluster — posture banner, gauge, the new IV badge, scans, date,
+     meta cluster — posture banner, gauge, SPY / QQQ quotes, scans, date,
      theme, the new ⌘K search pill, bell, avatar — had grown to ~1,400px, so
      on a 2,000px window the links track collapsed to ~300px and every link
      wrapped onto its own line (Ajay: "app looks weird"). The row the links

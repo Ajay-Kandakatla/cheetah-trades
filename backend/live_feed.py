@@ -66,6 +66,7 @@ import websockets
 
 from massive_keys import stocks_key
 import accumulation
+from supply_demand.index_header import SYMBOLS as INDEX_SYMBOLS   # SPY / QQQ header quotes (2026-12-28)
 
 log = logging.getLogger("market_stream")
 
@@ -643,6 +644,8 @@ async def _handle(raw, cache, tracked=None) -> None:
                 "source": "massive_ws",
                 "trade_ts": e.get("t"),
             }
+            if sym in INDEX_SYMBOLS and "c" in e:      # sale conditions, for the header's print class; never stored
+                payload["conds"] = e["c"]
             if tracked is None:
                 await cache.update(sym, payload)
             else:

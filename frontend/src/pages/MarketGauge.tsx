@@ -72,7 +72,7 @@ function ComponentBar({ c }: { c: GaugeComponent }) {
   );
 }
 
-/* Implied-volatility card — the nav IvBadge, expanded (Ajay 2026-09-06):
+/* Implied-volatility card — IV shows only here since 2026-12-28 (Ajay 2026-09-06):
  * VIX level + change, regime, 252-day percentile, term structure (9D/30D,
  * 30D/3M + shape), VVIX, the read line and the disclaimer. Renders nothing
  * until loaded or when VIX is missing. */
@@ -182,7 +182,7 @@ export function MarketGaugePage() {
             </div>
           </section>
 
-          {/* Implied volatility — the nav IV badge, expanded (Ajay 2026-09-06). */}
+          {/* Implied volatility (Ajay 2026-09-06). */}
           <IvCard />
 
           {/* Next-day outlook — current regime + what would flip it (NOT a price call) */}

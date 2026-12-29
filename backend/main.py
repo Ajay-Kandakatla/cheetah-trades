@@ -168,6 +168,28 @@ class QuoteCache:
         self._ticks: dict[str, deque] = {}   # deque of (price, volume)
         self._lock = asyncio.Lock()
         self._persist_pending: dict[str, dict] = {}   # symbol → the LAST merged doc (latest wins)
+        self._book = None                             # index_header.PrintBook, on first use; memory only
+
+    def _index_note(self, symbol: str, payload: dict) -> dict:
+        """The two extra `quote.update` keys of SPY / QQQ (header, 2026-12-28); {} for every other symbol and on any
+        fault. Takes `conds` off the payload, so it is never merged or stored. Never raises: it is on the read loop."""
+        conds = payload.pop("conds", None)
+        if self._book is False:
+            return {}
+        if self._book is None:
+            try:
+                from supply_demand.index_header import PrintBook
+                self._book = PrintBook()
+            except Exception as exc:
+                log.warning("index header keys off: %s", exc)
+                self._book = False
+                return {}
+        try:
+            self._book.note(symbol, payload, conds, time.time())
+            return self._book.keys(symbol)
+        except Exception as exc:
+            log.debug("index header keys failed for %s: %s", symbol, exc)
+            return {}
 
     async def hydrate_from_mongo(self) -> int:
         """Seed in-memory cache from the live_quote_cache collection.
@@ -193,6 +215,7 @@ class QuoteCache:
 
     async def update(self, symbol: str, payload: dict) -> dict:
         async with self._lock:
+            extra = self._index_note(symbol, payload)    # {} for every symbol but SPY / QQQ
             prev = self._data.get(symbol, {})
             merged = {**prev, **payload, "symbol": symbol, "ts": time.time()}
 
@@ -225,6 +248,7 @@ class QuoteCache:
                 "prev_close": merged.get("prev_close"),
                 "source":     merged.get("source"),
                 "ts":         merged.get("ts"),
+                **extra,
             }, min_interval_s=0.5)
         except Exception as exc:
             log.debug("bus publish quote.update failed for %s: %s", symbol, exc)
@@ -1367,12 +1391,20 @@ async def market_gauge_get(force: bool = Query(False, description="Bypass the 5-
 
 @app.get("/market/iv")
 async def market_iv_get(force: bool = Query(False, description="Bypass the 3-min cache")):
-    """Market implied-volatility read for the nav badge beside the Market Gauge
+    """Market implied-volatility read for the Market Gauge page
     (Ajay 2026-09-06): VIX level, day change, 252-day percentile, term
     structure (9D / 30D / 3M) and VVIX. House read on the VIX family — the
     same source and cut points the gauge's volatility pillar uses. Not advice."""
     from sepa import iv_read
     return JSONResponse(_scrub_nan(await asyncio.to_thread(iv_read.get, force)))
+
+
+@app.get("/market/index-ema")
+async def market_index_ema_get():
+    """SPY / QQQ for the page header (2026-12-28): completed daily EMA 9 / 21 / 50 from the stored closed bars, the
+    session clocks and the display limits. One read of the price store, no provider call, no write. Display only."""
+    from supply_demand import index_header
+    return JSONResponse(_scrub_nan(await asyncio.to_thread(index_header.seed)))
 
 
 @app.get("/market/gauge/history")

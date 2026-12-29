@@ -1,5 +1,5 @@
 """Market IV read — VIX level, day change, 252-day percentile, term structure
-and VVIX as ONE small payload for the nav badge next to the Market Gauge
+and VVIX as ONE small payload for the card on the Market Gauge page
 (Ajay 2026-09-06: "Do we have an IV indicator in our pages? can you add that
 to our regular used pages as a global indicator? May be beside Market gauge
 metric?").

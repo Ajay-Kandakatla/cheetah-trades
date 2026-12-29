@@ -1,5 +1,7 @@
 # Market context in the scans — VIX frames, IV read, sector rotation
 
+2026-12-28: the IV badge left the header. "IV badge" below means the IV card on /market-gauge.
+
 **Ask (Ajay 2026-09-06):** "Can you make VIX, IV and Hot sectors part of the
 scans please? For full scans" — after learning that the IV badge's VIX level
 came from whatever the 20-hour price cache held and that the Hot sectors strip
