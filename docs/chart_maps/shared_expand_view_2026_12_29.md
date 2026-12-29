@@ -97,6 +97,9 @@ While the second is off, closing the view ends the stream and the slot stays unt
   bar. One afternoon, not a rate.
 - A stored chart ends at the last stored bar. Its MACD starts at bar 26 and the signal at bar 34 of the session.
 - EMA 50 can differ slightly from the live chart's early in a session: the server warms it on the prior day, the browser does not.
+- On Daily, for a stock with a short history, EMA 50 differs between a card and this view (60 closes: card 13.751, this view 13.50): the two start the average differently. On about 250 bars the gap is negligible. The guide says so.
+- Opening the view sends one usage tick (`POST /usage/track`, the app's normal usage count). It is the only write; it reads no provider.
+- Escape: the host listens in a layout effect so it registers before the chart's own listener on every open. A link to the page the view is on (the ticker inside it) closes the view; a page replacing its own query string does not.
 - A 🥇 Luk card without a chart block draws 5-min bars but its link carries no frame, so ⤢ opens Daily.
 - iPhone Safari was not checked (no WebKit engine on this Mac). A real IBKR book was not checked.
 

@@ -19,7 +19,8 @@ export const EXPAND_GUIDE_LINES: ReadonlyArray<ExpandGuideLine> = [
   { key: 'ema', head: 'EMA 9 / 21 / 50.',
     text: 'Slope: the line points where the average price is going. Stacked: 9 above 21 above 50 and spreading (or the reverse) is a trend. '
       + 'Compressed: the three close together, no trend; it can break either way. Averages follow price, so they turn late. '
-      + 'Stored and live charts start the average differently, so EMA 50 can differ a little early in the day.' },
+      + 'This chart and the cards start the average differently, so EMA 50 can differ a little early in the day, and on Daily '
+      + 'for a stock with a short history.' },
   { key: 'vwap', head: 'VWAP.',
     text: 'The average price paid today, weighted by volume. It restarts each day, so Daily has none.' },
   { key: 'macd', head: 'MACD 12 / 26 / 9.',

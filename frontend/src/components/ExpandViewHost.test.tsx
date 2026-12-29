@@ -134,6 +134,7 @@ const openInd = () => fireEvent.click(Array.from(document.querySelectorAll('.tvc
 
 /* every listener put on document / window and not taken off again */
 let live: Map<string, number>;
+let keyAdds: any[];                                  // document keydown listeners, in the order they were added
 let mem: Map<string, string>;
 beforeAll(async () => { await import('./ExpandView'); await import('./TvcChart'); });
 beforeEach(() => {
@@ -145,11 +146,13 @@ beforeEach(() => {
   fetchMock.mockClear(); usage.track.mockClear(); h.charts.length = 0; FakeES.all = []; bus.n = 0; gate = null; signals = [];
   api = { cards: { body: cardsBody() }, watch: { body: { ...clone(board), rows: [] } }, frames: { body: framesBody() } };
   resetTvcStoreForTests();
-  live = new Map();
+  live = new Map(); keyAdds = [];
   for (const [name, t] of [['document', document], ['window', window]] as const) {
     const add = t.addEventListener.bind(t), rm = t.removeEventListener.bind(t);
     const bump = (type: string, d: number) => { if (type !== 'selectionchange') live.set(`${name}:${type}`, (live.get(`${name}:${type}`) ?? 0) + d); };
-    vi.spyOn(t, 'addEventListener').mockImplementation(((type: string, ...a: any[]) => { bump(type, 1); (add as any)(type, ...a); }) as any);
+    vi.spyOn(t, 'addEventListener').mockImplementation(((type: string, ...a: any[]) => {
+      bump(type, 1); if (name === 'document' && type === 'keydown') keyAdds.push(a[0]); (add as any)(type, ...a);
+    }) as any);
     vi.spyOn(t, 'removeEventListener').mockImplementation(((type: string, ...a: any[]) => { bump(type, -1); (rm as any)(type, ...a); }) as any);
   }
   act(() => publishCachedUser(OWNER));
@@ -357,6 +360,23 @@ describe('Escape', () => {
     expect(win).toHaveBeenCalledTimes(1);
   });
 
+  it('SECOND open (chart chunk already loaded): the host listens before the chart, so Escape never reaches the page', async () => {
+    await mount(); await openBtn(); await esc();
+    expect(dialog()).toBeNull();
+    keyAdds = [];
+    await openBtn();
+    expect(dialog()).not.toBeNull();
+    // the host's listener stops the event and leaves the closing to the chart; the chart's own would close ⤢ here
+    const stop = vi.fn();
+    act(() => { keyAdds[0]({ key: 'Escape', stopPropagation: stop, preventDefault: () => {} }); });
+    await settle();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(dialog()).not.toBeNull();
+    await esc();
+    expect(dialog()).toBeNull();
+    expect(win).not.toHaveBeenCalled();
+  });
+
   it('a toolbar menu open → the menu only', async () => {
     await mount(); await openBtn();
     openInd();
@@ -396,6 +416,14 @@ describe('navigation', () => {
     expect(dialog()).toBeNull();
     await openBtn();
     act(() => go('/sepa')); await settle();
+    expect(dialog()).toBeNull();
+  });
+
+  it('a link to the page it is already on (the ticker inside ⤢) closes it', async () => {
+    await mount(['/sepa/MU?tab=analysis']);
+    await openBtn();
+    expect(dialog()).not.toBeNull();
+    act(() => go('/sepa/MU?tab=analysis')); await settle();
     expect(dialog()).toBeNull();
   });
 });

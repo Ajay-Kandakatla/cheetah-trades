@@ -8,9 +8,10 @@
  * the event never reaches `window`, where the SEPA page listens to go back. Never capture: that would starve ⤢ itself. An
  * open menu, an armed drawing tool and the guide take their Escape before it gets here.
  *
- * It closes when the page changes, and on Back / Forward; not on a page rewriting its own query string (Chart Maps does).
+ * It closes when the page changes, on Back / Forward, and on a link to the page it is on (the ticker inside ⤢); not on a
+ * page REPLACING its own query string (Chart Maps does).
  * Focus goes back to the button that opened it. One usage tick per open. Display only. */
-import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { closeExpandView, useExpandAllowed, useExpandOpen, type ExpandOpen } from '../lib/expandView';
@@ -44,7 +45,9 @@ function OpenHost({ open }: { open: ExpandOpen }) {
   const opener = useRef(open.opener);
   opener.current = open.opener;
 
-  useEffect(() => {
+  // Layout effect, never a passive one: from the second open on the chart chunk is already loaded, so the chart's own Escape
+  // listener (a passive effect of a child) would register first, close ⤢, and the event would go on to the SEPA page.
+  useLayoutEffect(() => {
     trackFeature(`expand-view:open:${open.from}`);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -77,10 +80,10 @@ export default function ExpandViewHost(): JSX.Element | null {
   const at = useRef({ pathname, key });
 
   useEffect(() => () => closeExpandView(), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const was = at.current;
     at.current = { pathname, key };
-    if (was.pathname !== pathname || (was.key !== key && kind === 'POP')) closeExpandView();
+    if (was.pathname !== pathname || (was.key !== key && kind !== 'REPLACE')) closeExpandView();
   }, [pathname, key, kind]);
 
   return open && allowed ? <OpenHost open={open} /> : null;
