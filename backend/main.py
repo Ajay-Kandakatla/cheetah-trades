@@ -1407,6 +1407,15 @@ async def market_index_ema_get():
     return JSONResponse(_scrub_nan(await asyncio.to_thread(index_header.seed)))
 
 
+@app.get("/market/index-intraday")
+async def market_index_intraday_get():
+    """SPY / QQQ for the page header (2026-12-29): the last completed 5-minute bar, its regular-session VWAP and its
+    5-minute EMA 9 / 21 / 50. One memo for all tabs, at most 2 provider reads per symbol per bar, none while the
+    market is closed, no write. Numbers only; the page words them. Display only."""
+    from supply_demand import index_intraday
+    return JSONResponse(_scrub_nan(await asyncio.to_thread(index_intraday.read)))
+
+
 @app.get("/market/gauge/history")
 async def market_gauge_history(days: int = Query(90, ge=2, le=365)):
     """Daily market-gauge trend — one point per ET day (Ajay 2026-06-13). History

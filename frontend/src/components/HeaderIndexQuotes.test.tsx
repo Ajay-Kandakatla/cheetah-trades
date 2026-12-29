@@ -1,15 +1,20 @@
-/* SPY / QQQ in the header, drawn (2026-12-28, header spec rev 2 §3.7-3.8). Rows come from the real lib/indexHeader; every
- * price here is synthetic. */
+/* SPY / QQQ in the header, drawn (2026-12-28, header spec rev 2 §3.7-3.8; the 5-minute line 2026-12-29). Rows come from the
+ * real lib/indexHeader and lib/indexIntraday; every price here is synthetic. */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMA_TRIO } from '../lib/emaTrio';
 import { buildRow, parseSeed, type LinkState, type PrintClass, type Quotes, type Tick } from '../lib/indexHeader';
+import { parseIntraday } from '../lib/indexIntraday';
 import type { IndexHeader } from '../hooks/useIndexHeader';
+import type { IndexIntraday } from '../hooks/useIndexIntraday';
 import src from './HeaderIndexQuotes.tsx?raw';
 
 let store: IndexHeader = { rows: null, failed: false };
 vi.mock('../hooks/useIndexHeader', () => ({ useIndexHeader: () => store }));
+const LOADING: IndexIntraday = { read: null, failed: false, offsetMs: 0 };
+let intraday: IndexIntraday = LOADING;
+vi.mock('../hooks/useIndexIntraday', () => ({ useIndexIntraday: () => intraday }));
 import { HeaderIndexQuotes } from './HeaderIndexQuotes';
 
 const ms = (d: string, t: string) => Date.parse(`${d}T${t}-05:00`);
@@ -57,12 +62,13 @@ function put(c: Case, both = true) {
 }
 const draw = (variant: 'bar' | 'strip') => render(<MemoryRouter initialEntries={['/morning']}><HeaderIndexQuotes variant={variant} /></MemoryRouter>);
 const link = (s: string) => screen.getByRole('link', { name: new RegExp(`^${s} `) });
-const openInfo = () => { fireEvent.click(screen.getByRole('button', { name: /SPY · QQQ daily EMA/ })); return screen.getByRole('dialog'); };
+const openInfo = () => { fireEvent.click(screen.getByRole('button', { name: /SPY · QQQ daily EMA and 5-minute read/ })); return screen.getByRole('dialog'); };
 const spy = () => within(screen.getByRole('dialog')).getByRole('region', { name: 'SPY detail' });
 const line = (name: string) => spy().querySelector(`[data-line="${name}"]`)?.textContent ?? null;
 const cells = (name: string) => [...within(spy()).getByRole('rowheader', { name }).parentElement!.querySelectorAll('td')].map((t) => t.textContent);
 
-beforeEach(() => { store = { rows: null, failed: false }; });
+beforeEach(() => { store = { rows: null, failed: false }; intraday = LOADING; });
+afterEach(() => { vi.useRealTimers(); });
 
 describe('each state, both layouts', () => {
   it.each(Object.entries(CASES))('%s', (_n, c) => {
@@ -200,7 +206,7 @@ describe('links and words', () => {
     expect(link('SPY').getAttribute('aria-label')).toBe('SPY live quote 110.00 at 14:02 ET. EMA 9 101.20, EMA 21 97.27, EMA 50 90.78, today so far. Open SPY.');
   });
 
-  it('NEGATIVE: no verdict, no transport word, in any state or attribute', () => {
+  it('NEGATIVE: while the 5-minute read loads: no verdict, no transport word, in any state or attribute', () => {
     for (const c of Object.values(CASES)) {
       for (const v of ['bar', 'strip'] as const) {
         put(c);
@@ -214,6 +220,156 @@ describe('links and words', () => {
 
   it('NEGATIVE: the component fetches nothing, subscribes to nothing and types no EMA colour', () => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ');
-    expect(code).not.toMatch(/\bfetch\(|quote\.update|registerSymbolInterest|useLiveQuote|EventSource|emaStep|#[0-9A-F]{6}/i);
+    expect(code).not.toMatch(/\bfetch\(|setTimeout|setInterval|quote\.update|registerSymbolInterest|useLiveQuote|EventSource|emaStep|#[0-9A-F]{6}/i);
+  });
+});
+
+/* ── the 5-minute line ───────────────────────────────────────────────────────────────────────────────────────────── */
+type Bars = { close: number; prev: number; vwap: number; e: [number, number, number]; before: [number, number, number] };
+const BULL: Bars = { close: 505.43, prev: 505.33, vwap: 505.319216, e: [505.357497, 505.24791, 504.959868], before: [505.339372, 505.229701, 504.940679] };
+const MIXED: Bars = { close: 505.15, prev: 505.05, vwap: 505.231601, e: [505.095983, 504.997201, 504.715176], before: [505.082478, 504.981921, 504.697428] };
+const flip = (x: number) => Number((1000 - x).toFixed(6));
+const BEAR: Bars = { close: flip(BULL.close), prev: flip(BULL.prev), vwap: flip(BULL.vwap), e: BULL.e.map(flip) as Bars['e'], before: BULL.before.map(flip) as Bars['e'] };
+const barRow = (t: string, b: Bars) => ({
+  ok: true, reason: null, bar_ms: at(t), vwap: b.vwap, closes: [b.prev, b.close], bars: 271, ema_reason: null,
+  curves: ['ema9', 'ema21', 'ema50'].map((tone, i) => ({ tone, values: [b.before[i], b.e[i]], last: b.e[i] })),
+});
+const badRow = (reason: string) => ({ ok: false, reason, bar_ms: null, vwap: null, closes: [], curves: [], bars: 0, ema_reason: null });
+const answer = (spyRow: unknown, over: Record<string, unknown> = {}) => parseIntraday({
+  server_ms: at('14:00:31'), frame: '5m', bar_sec: 300, settle_sec: 30, stale_print_sec: 180, retry_sec: 55, reason: null, next_ms: null,
+  session: { date: '2037-12-22', open_ms: at('09:30:00'), close_ms: at('16:00:00'), next_open_ms: at('09:30:00', '2037-12-23') },
+  rows: { SPY: spyRow, QQQ: spyRow }, ...over,
+})!;
+/** The device clock at `now`, the daily row live unless told, and this 5-minute answer. */
+function put5(read: ReturnType<typeof answer> | null, now: number, c: Case = { ...LIVE, now }, failed = false) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(now);
+  put(c);
+  intraday = { read, failed, offsetMs: 0 };
+}
+const l3 = (s = 'SPY') => screen.getByTestId(`hix-5m-${s}`);
+const inside = (name: string) => screen.getByTestId('hix-5m-detail-SPY').querySelector(`[data-line="${name}"]`)?.textContent ?? null;
+const NOW5 = at('14:02:01');
+const NO_EMAS = { ...barRow('14:00:00', BULL), curves: [], ema_reason: 'the session before is not on file' };
+
+type Five = { read: ReturnType<typeof answer> | null; now: number; failed?: boolean; state: string; text: string; said: string; line: string | null };
+const FIVES: Record<string, Five> = {
+  loading: { read: null, now: NOW5, state: 'loading', text: '5m –', said: '', line: null },
+  bullish: { read: answer(barRow('14:00:00', BULL)), now: NOW5, state: 'bullish', text: '5m Bullish at 14:00 above VWAP 505.32', said: '5-minute read bullish at 14:00 ET, close above VWAP 505.32.', line: '5-minute read: Bullish · bar closed 14:00 ET, 12-22' },
+  bearish: { read: answer(barRow('14:00:00', BEAR)), now: NOW5, state: 'bearish', text: '5m Bearish at 14:00 below VWAP 494.68', said: '5-minute read bearish at 14:00 ET, close below VWAP 494.68.', line: '5-minute read: Bearish · bar closed 14:00 ET, 12-22' },
+  mixed: { read: answer(barRow('14:00:00', MIXED)), now: NOW5, state: 'mixed', text: '5m Mixed at 14:00 below VWAP 505.23', said: '5-minute read mixed at 14:00 ET, close below VWAP 505.23.', line: '5-minute read: Mixed · bar closed 14:00 ET, 12-22' },
+  'no EMAs': { read: answer(NO_EMAS), now: NOW5, state: 'unavailable', text: '5m Unavailable 14:00 above VWAP 505.32', said: '5-minute read unavailable at 14:00 ET, close above VWAP 505.32.', line: '5-minute read unavailable: the session before is not on file' },
+  'no volume': { read: answer(badRow('a bar has no volume')), now: NOW5, state: 'unavailable', text: '5m Unavailable', said: '5-minute read unavailable.', line: '5-minute read unavailable: a bar has no volume' },
+  'route down': { read: null, failed: true, now: NOW5, state: 'unavailable', text: '5m Unavailable', said: '5-minute read unavailable.', line: '5-minute read unavailable: the 5-minute bars could not be read' },
+  stale: { read: answer(barRow('10:35:00', BULL)), now: NOW5, state: 'stale', text: '5m Stale at 10:35 above VWAP 505.32', said: '5-minute read stale at 10:35 ET, close above VWAP 505.32.', line: 'Stale: no completed 5-minute bar since 10:35 ET. Last read: Bullish' },
+  'an earlier session': { read: answer(barRow('16:00:00', BULL)), now: at('10:00:00', '2037-12-23'), state: 'stale', text: '5m Stale 12-22', said: '5-minute read stale, from 12-22.', line: 'Stale: the last 5-minute read is from 12-22.' },
+  closed: { read: answer(barRow('16:00:00', BULL)), now: at('17:00:01'), state: 'closed', text: '5m Closed at 16:00 above VWAP 505.32', said: '5-minute read closed at 16:00 ET, close above VWAP 505.32.', line: 'Closed. Last 5-minute read: Bullish · bar closed 16:00 ET, 12-22' },
+  'before the open': { read: answer(badRow('no bars are read while the market is closed')), now: at('08:00:01'), state: 'closed', text: '5m Closed opens 9:30', said: '5-minute read closed, opens 9:30 ET.', line: 'Closed. No 5-minute read held: no bars are read while the market is closed.' },
+  'first bar': { read: answer(badRow('the first 5-minute bar is not complete yet')), now: at('09:33:00'), state: 'unavailable', text: '5m Unavailable first bar 9:35', said: '5-minute read unavailable, first bar 9:35 ET.', line: '5-minute read unavailable: the first 5-minute bar is not complete yet' },
+};
+
+describe('the 5-minute line', () => {
+  it.each(Object.entries(FIVES))('%s, in both layouts, the label and the ⓘ', (_n, f) => {
+    put5(f.read, f.now, { ...LIVE, now: f.now }, f.failed);
+    for (const v of ['bar', 'strip'] as const) {
+      const r = draw(v);
+      for (const s of ['SPY', 'QQQ']) {
+        expect([l3(s).getAttribute('data-read'), l3(s).textContent]).toEqual([f.state, f.text]);
+        expect(link(s).contains(l3(s))).toBe(true);
+      }
+      const label = link('SPY').getAttribute('aria-label')!;
+      expect(label.endsWith(`${f.said ? ` ${f.said}` : ''} Open SPY.`)).toBe(true);
+      if (!f.said) expect(label).not.toContain('5-minute');
+      openInfo();
+      if (f.line === null) expect(screen.queryByTestId('hix-5m-detail-SPY')).toBeNull();
+      else expect(inside('five')).toBe(f.line);
+      r.unmount();
+    }
+  });
+
+  it('desktop: the third line of the tile; phone: under the row of cells, not among them', () => {
+    put5(FIVES.bullish.read, NOW5);
+    const bar = draw('bar');
+    expect([...link('SPY').children].map((e) => e.className)).toEqual(['hix-l1', 'hix-l2', 'hix-l3']);
+    expect(link('SPY').querySelector('.hix-tag')!.textContent).toBe('14:02');            // the quote's own time is still first
+    bar.unmount();
+    draw('strip');
+    expect([...link('SPY').children].map((e) => e.className)).toEqual(['hix-grid', 'hix-l3']);
+    expect(link('SPY').querySelector('.hix-grid')!.children).toHaveLength(8);
+  });
+
+  it('NEGATIVE: a symbol with no read at all gets no line and an unchanged label', () => {
+    put5(FIVES.bullish.read, NOW5);
+    store = { rows: null, failed: true };
+    draw('bar');
+    expect(screen.queryByTestId('hix-5m-SPY')).toBeNull();
+    expect(link('SPY').getAttribute('aria-label')).toBe('SPY index read unavailable. Open SPY.');
+  });
+
+  it('the ⓘ: the reasons, the numbers, the developing line and one definition, all above or after the daily table', () => {
+    put5(FIVES.mixed.read, NOW5);
+    draw('bar');
+    const dialog = openInfo();
+    expect(inside('five-why')).toBe('Up: order 9 > 21 > 50, EMA 9, 21 and 50 rising. Down: close below VWAP.');
+    expect(inside('five-num')).toBe('At 14:00: close 505.15 · VWAP 505.23 · 5-minute EMA 9 505.10, 21 505.00, 50 504.72');
+    expect(inside('five-now')).toBe('Developing: the last regular trade 110.00 is below the 14:00 VWAP 505.23. Not part of the read.');
+    const about = dialog.querySelectorAll('[data-line="five-about"]');
+    expect(about).toHaveLength(1);
+    for (const w of ['completed regular-hours bars only', 'VWAP counts from the 9:30 open', 'Updated about 30 seconds after', 'A description, not a trade call.']) expect(about[0].textContent).toContain(w);
+    expect([...spy().children].map((e) => e.tagName + (e.className ? `.${e.className}` : ''))).toEqual(['H4', 'P', 'P', 'DIV.hix-5m', 'TABLE']);
+    expect(cells('EMA 9')).toEqual(['99.00', '101.20']);                                  // the daily set is as it was
+  });
+
+  it('NEGATIVE (C4): 1,000 live trades on the other side of VWAP move only the developing line', () => {
+    const near = row({ close: 505, prev_close: 504, closes: [500, 501, 502, 503, 504, 505] });
+    const trade = (price: number): Case => ({ quotes: q(tick('14:02:00', 'regular', 505, price)), now: NOW5, seed: seed(near) });
+    put5(FIVES.bullish.read, NOW5, trade(505.4));
+    const r = draw('bar');
+    openInfo();
+    const line3 = l3().outerHTML;
+    const said = () => link('SPY').getAttribute('aria-label')!.match(/5-minute read .*$/)![0];
+    const [label, num, first] = [said(), inside('five-num'), inside('five-now')];
+    expect(first).toBe('Developing: the last regular trade 505.40 is above the 14:00 VWAP 505.32. Not part of the read.');
+    for (let i = 1; i <= 1000; i += 1) {
+      put(trade(505.3 - i / 1000));
+      r.rerender(<MemoryRouter initialEntries={['/morning']}><HeaderIndexQuotes variant="bar" /></MemoryRouter>);
+      if (l3().outerHTML !== line3 || said() !== label) throw new Error(`trade ${i} moved the header line`);
+    }
+    expect(inside('five-num')).toBe(num);
+    expect(inside('five-now')).toBe('Developing: the last regular trade 504.30 is below the 14:00 VWAP 505.32. Not part of the read.');
+  });
+
+  it.each([
+    ['the trade is held, not now', FIVES.bullish.read, NOW5, { ...LIVE, link: 'reconnecting' }],
+    ['closed', FIVES.closed.read, at('17:00:01'), CASES['after hours']],
+    ['stale', FIVES.stale.read, NOW5, LIVE],
+    ['pre-market', FIVES['before the open'].read, at('08:00:01'), CASES['pre-market']],
+    ['no regular trade yet', FIVES.bullish.read, NOW5, CASES['no quote']],
+  ] as [string, ReturnType<typeof answer> | null, number, Case][])('NEGATIVE: no developing line when %s', (_n, read, now, c) => {
+    put5(read, now, c);
+    draw('bar');
+    openInfo();
+    expect(inside('five')).not.toBeNull();
+    expect(inside('five-now')).toBeNull();
+    expect(document.body.textContent).not.toContain('Developing');
+  });
+
+  it('the server\'s clock decides, not this device\'s', () => {
+    put5(FIVES.bullish.read, NOW5 + 2 * 3_600_000);                              // 2 h fast: on its own clock the session is over
+    intraday = { ...intraday, offsetMs: -2 * 3_600_000 };
+    draw('bar');
+    expect(l3().textContent).toBe(FIVES.bullish.text);
+  });
+
+  it('NEGATIVE: with a read, no trade word and no transport word, in any state or attribute', () => {
+    for (const f of Object.values(FIVES)) {
+      for (const v of ['bar', 'strip'] as const) {
+        put5(f.read, f.now, { ...LIVE, now: f.now }, f.failed);
+        const r = draw(v);
+        openInfo();
+        expect(document.body.innerHTML).not.toMatch(/\b(buy|sell|support|resistance|signal|bounce|SSE|WebSocket|stream|NaN|undefined|null)\b/i);
+        r.unmount();
+      }
+    }
   });
 });

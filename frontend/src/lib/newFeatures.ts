@@ -1378,6 +1378,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-28',
     route: '/market-gauge',
   },
+  // 📊 The 5-minute read and the regular-hours VWAP beside them (Ajay 2026-12-29, quoted in the label). FE lib/indexIntraday.ts,
+  // hooks/useIndexIntraday.ts, components/HeaderIndexQuotes.tsx; BE supply_demand/index_intraday.py (GET /market/index-intraday).
+  // Pinned by scripts/contracts.mjs ("Header: 5-minute read …"). Docs docs/sepa/header_intraday_read_2026_12_29.md. Display only.
+  {
+    id: 'header-spy-qqq-5m-read-2026-12-29',
+    label: "📊 SPY and QQQ in the header now have a 5-minute read — you asked for “a small clear Bullish / Bearish / Mixed intraday verdict and current regular-session VWAP”. It reads the last completed 5-minute bar. Bullish: the close is above VWAP, EMA 9 is above 21 and 21 above 50, and all three are rising. Bearish: all the opposite. Anything else is Mixed. The line always has the bar's time, and VWAP counts from the 9:30 open only. It changes once per bar, about 30 seconds after the bar closes; when bars stop it says Stale, and after the close it says Closed. Tap ⓘ for the reasons and the numbers. These are 5-minute averages; the daily EMA row above it is unchanged. Display only: no rule, alert or order changed. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/market-gauge',
+  },
   // 〰️ The three EMAs on from the start on his scan charts (Ajay 2026-12-28 21:03 CT, relayed by Dot; quoted in the label).
   // Same engine and key as `ema-9-21-50-2026-12-28`. BE chart_maps/ema_overlay.py, FE lib/emaOverlay.ts, lib/chartOverlays.ts.
   // Pinned by scripts/contracts.mjs ("〰️ EMA 9 / 21 / 50 overlay (2026-12-28)"). Docs

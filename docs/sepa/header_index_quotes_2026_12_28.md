@@ -2,6 +2,8 @@
 
 Ajay (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global header, removing IV badge there". Display only: no rule, gate, alert, order, cron or flag.
 
+Added 2026-12-29: a 5-minute read and the regular-session VWAP under each index, see [header_intraday_read_2026_12_29.md](header_intraday_read_2026_12_29.md).
+
 ## What it shows
 - Price, change against the prior stored close, and the time of the trade in ET.
 - EMA 9 / 21 / 50. "now" = today so far. A date = completed through that close.

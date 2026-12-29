@@ -109,9 +109,9 @@ it('the synthetic day, step by step, from the wire to the header', async () => {
   expect(said().tag).toBe('offline 16:00');
   expect(document.body.textContent).toContain('Disconnected. Reload the page.');
 
-  // One stream for the tab; the only requests are the seed, the one registration, and the app's own usage note for opening ⓘ.
+  // One stream for the tab; the only requests are the seed, the 5-minute read, the one registration, and the app's own usage note for opening ⓘ.
   expect(FakeSource.all).toHaveLength(1);
   expect(asked.filter((u) => u.endsWith('/events/subscribe'))).toHaveLength(1);
   const own = asked.filter((u) => !u.endsWith('/usage/track'));
-  expect(own.filter((u) => !/\/(market\/index-ema|events\/subscribe)$/.test(u))).toEqual([]);
+  expect(own.filter((u) => !/\/(market\/index-(ema|intraday)|events\/subscribe)$/.test(u))).toEqual([]);
 });

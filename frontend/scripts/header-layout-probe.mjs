@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The page header with SPY / QQQ in it: the real-browser check (2026-12-28, header spec rev 2 §3.8).
+/* The page header with SPY / QQQ in it: the real-browser check (2026-12-28, header spec rev 2 §3.8; 5-minute line 2026-12-29).
  *
  * Ajay 2026-12-28: "Compact desktop and mobile, avoid crowding hamburger". jsdom lays nothing out, so this renders
  * snapshots of the REAL NavBar (written by NavBar.headerIndex_2026_12_28.test.tsx under HEADER_LAYOUT_SNAPSHOT=<file>:
@@ -17,6 +17,7 @@
  * Usage: node scripts/header-layout-probe.mjs <snapshot.json>
  * Exits 1 on any failure. CHROME=<path> overrides the binary; HEADER_PROBE_EXTRA_CSS='<rules>' appends CSS after the app's
  * (mutation checks: `.cm-nav--mobile{flex-wrap:wrap}` and `.hix{font-size:8px!important}` must FAIL);
+ * in the snapshot file, "at 14:00" in place of "14:00" beside Unavailable must FAIL at 1024: three rows.
  * HEADER_PROBE_SHOTS=<dir> also writes one PNG per width and theme. WebKit is NOT checked: no WebKit engine on this Mac. */
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -95,11 +96,11 @@ function probe(frame, phone) {
     }
 
     const shown = (e) => win.getComputedStyle(e).display !== 'none' && (e.textContent || '').trim() !== '';
-    const lines = phone ? hix.querySelectorAll('.hix-grid') : hix.querySelectorAll('.hix-l1, .hix-l2');
+    const lines = phone ? hix.querySelectorAll('.hix-grid, .hix-l3') : hix.querySelectorAll('.hix-l1, .hix-l2, .hix-l3');
     const range = doc.createRange();
     for (const ln of lines) {
       const cells = [...ln.children].filter(shown).map((e) => { range.selectNodeContents(e); return { e, t: range.getBoundingClientRect(), b: R(e) }; });
-      const box = R(ln.closest('.hix-tile, .hix-grid'));
+      const box = R(ln.closest('.hix-tile, .hix-row, .hix-grid'));
       cells.forEach((c, i) => {
         if (c.t.left < c.b.left - 0.75 || c.t.right > c.b.right + 0.75) fail(`"${says(c.e)}" is ${(c.t.width).toFixed(1)} wide in a ${(c.b.width).toFixed(1)} cell`);
         if (c.t.right > box.right + 0.75) fail(`"${says(c.e)}" leaves its row`);

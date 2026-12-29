@@ -1153,6 +1153,42 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: 'Header: 5-minute read + regular-hours VWAP on SPY / QQQ (2026-12-29)',
+    file: 'src/components/HeaderIndexQuotes.tsx',
+    // Ajay 2026-12-29: "a small clear Bullish / Bearish / Mixed intraday verdict and current regular-session VWAP ... no new
+    // per-tick provider requests, no fake overnight VWAP". One fetch, asked when the server says; the word is decided in one
+    // pure file from the shared read; the server reuses the chart engines and writes nothing. Display only.
+    // Docs docs/sepa/header_intraday_read_2026_12_29.md.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const count = (x, re) => (x.match(re) || []).length;
+      const ui = code(src);
+      const hook = code(quiet('src/hooks/useIndexIntraday.ts'));
+      const lib = code(quiet('src/lib/indexIntraday.ts'));
+      if (count(hook, /\bfetch\(/g) !== 1 || !hook.includes('/market/index-intraday')) errs.push('useIndexIntraday.ts: one fetch, GET /market/index-intraday');
+      if (count(hook, /\baddEventListener\('visibilitychange'/g) !== 1 || count(hook, /\bremoveEventListener\('visibilitychange'/g) !== 1) errs.push('useIndexIntraday.ts: one visibilitychange listener, removed with the last reader');
+      if (/\bsubscribe\(|registerSymbolInterest|eventBus|EventSource|setInterval/.test(hook)) errs.push('useIndexIntraday.ts must not subscribe or poll: no trade causes a request');
+      if (!/readEmaFrame\(/.test(lib) || !/\bsideOf\(/.test(lib) || /emaStep|emaSeries|emaAlpha|2 \/ \(/.test(lib)) errs.push('indexIntraday.ts must read through lib/indexEmaRead (readEmaFrame, sideOf) and hold no EMA math');
+      if (/\bfetch\(|Date\.now/.test(lib)) errs.push('indexIntraday.ts is pure: no request and no clock of its own');
+      if (count(ui, /\buseIndexIntraday\(\)/g) !== 1 || !/buildFive\(row\.symbol, intraday\.read, intraday\.failed, now\)/.test(ui)) errs.push('HeaderIndexQuotes.tsx: one useIndexIntraday(), and buildFive takes no live trade');
+      if (/['"`>][^'"`<]*\b(?:buy|sell|signal|support|bounce|SSE|WebSocket)\b/i.test(lib)) errs.push('indexIntraday.ts: no trade word and no transport word on screen');
+      const nf = quiet('src/lib/newFeatures.ts');
+      if (count(nf, /id: 'header-spy-qqq-5m-read-2026-12-29'/g) !== 1) errs.push('newFeatures.ts must carry header-spy-qqq-5m-read-2026-12-29 once');
+      const be = py(quiet('../backend/supply_demand/index_intraday.py'));
+      if (be) {
+        for (const w of ['frames_for', 'minute_vwap', 'from_closes', 'FETCH_RETRIES']) if (!be.includes(w)) errs.push(`index_intraday.py must reuse ${w} by name`);
+        if (/_mongo_put_day|load_intraday|update_one|update_many|replace_one|bulk_write|\binsert/.test(be)) errs.push('index_intraday.py writes nothing: no store call');
+        if (/\bema_reads\b/.test(be)) errs.push('index_intraday.py must not import ema_reads.py: another slope and another rounding');
+      }
+      const doc = quiet('../docs/sepa/header_intraday_read_2026_12_29.md');
+      if (doc) for (const w of ['Display only', 'minute_vwap', 'from_closes', 'BAR_SETTLE_SEC', 'STALE_PRINT_SEC', 'FETCH_RETRIES', '1 read per symbol per completed 5-minute bar, 2 at most', 'HIS CALL']) if (!doc.includes(w)) errs.push(`docs/sepa/header_intraday_read_2026_12_29.md must say: ${w}`);
+      return errs;
+    },
+  },
 
   {
     name: 'Breaking tab prints the last-lid-break study (2026-09-07)',
