@@ -14,7 +14,8 @@
  * tab.. Not using it"
  */
 import { layoutLabels, type LabelItem } from './zonePlan';
-import { EMA_TRIO, type EmaTone } from './emaTrio';   // 2026-12-28: the one EMA 9 / 21 / 50 definition (imports only ./ema)
+import { emaLastNumber } from './ema';
+import { EMA_TRIO, isEmaTone, type EmaTone } from './emaTrio';   // 2026-12-28: the one EMA 9 / 21 / 50 definition (imports only ./ema)
 import type { DemandScanProgress } from './demandScanProgress';
 import type { ExplosiveRead, ExplosiveStudy } from './bounceRoom';
 import type { BandStructureRead, BandStructureStudy } from './bandStructure';
@@ -1064,6 +1065,9 @@ export type CmBadge = {
  *  path, never a point joined through. */
 export type CmCurve = {
   tone: CmLineTone; label: string; values: (number | null)[];
+  /** The number to print for a served EMA line (chart_maps/ema_overlay, 2026-12-28), read through lib/ema.emaLastNumber;
+   *  `values` are for drawing. Absent = the newest value is printed, as before. */
+  last?: number | null;
   /** Opt-in looks (Antonacci charts, 2026-12-25: a shaded Keltner band, a dashed Donchian upper, a stepped ratcheting
    *  stop). Absent = the curve draws exactly as before (pinned byte for byte by
    *  PatternChart.curveStyle_2026_12_25.snapshot.test.tsx).
@@ -3304,7 +3308,9 @@ export function curveLabels(curves: CmCurve[] = []): CmLine[] {
       const v = vals[i];
       if (v != null && Number.isFinite(v)) {
         // 📈 VWAP (2026-11-23) prints through the ONE price formatter (3 dp under $1); every other tone as before.
-        const txt = c.tone === 'vwap' ? (pxText(v) ?? v.toFixed(2)) : v.toFixed(2);
+        // An EMA line prints its served number (2026-12-28), so the gutter never differs from the chip under it.
+        const n = isEmaTone(c.tone) ? emaLastNumber(c) ?? v : v;
+        const txt = c.tone === 'vwap' ? (pxText(v) ?? v.toFixed(2)) : n.toFixed(2);
         out.push({ price: v, tone: c.tone, label: `${c.label} ${txt}` });
         break;
       }

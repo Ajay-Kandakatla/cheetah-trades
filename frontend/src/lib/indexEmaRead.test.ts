@@ -135,8 +135,8 @@ describe('the live quote', () => {
   });
 });
 
-it('andList; and the module imports only ./emaTrio, with no EMA math of its own', () => {
+it('andList; and the module imports only ./ema (the shared number) and ./emaTrio, with no EMA math of its own', () => {
   expect([[9], [9, 21], [9, 21, 50]].map(andList)).toEqual(['9', '9 and 21', '9, 21 and 50']);
-  expect([...src.matchAll(/from '([^']+)'/g)].map((m) => m[1])).toEqual(['./emaTrio']);
+  expect([...src.matchAll(/from '([^']+)'/g)].map((m) => m[1])).toEqual(['./ema', './emaTrio']);
   expect(src).not.toMatch(/emaSeries|emaStep/);
 });

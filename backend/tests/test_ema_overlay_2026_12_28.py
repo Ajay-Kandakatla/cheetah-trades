@@ -13,6 +13,7 @@ import random
 import socket
 import sys
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,6 +23,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from chart_maps import board as B                       # noqa: E402
+from chart_maps import ema_last as EL                   # noqa: E402
 from chart_maps import ema_overlay as EO                # noqa: E402
 from chart_maps import support as S                     # noqa: E402
 from chart_maps.gajjala import bars as GB               # noqa: E402
@@ -102,7 +104,7 @@ def close_to(got, want):
 def test_math_by_hand_period_3(monkeypatch):
     monkeypatch.setattr(EO, "SPECS", (("ema3", "3 EMA", 3, "ema"),))
     got = EO.from_closes([2, 4, 6, 8, 10], 0, 5, label="3 EMA", tones=("ema3",))
-    assert got == [{"tone": "ema3", "label": "3 EMA", "values": [None, None, 4.5, 6.25, 8.125]}]
+    assert got == [{"tone": "ema3", "label": "3 EMA", "values": [None, None, 4.5, 6.25, 8.125], "last": 8.125}]
 
 
 @pytest.mark.parametrize("tone,p", [("ema9", 9), ("ema21", 21), ("ema50", 50)])
@@ -682,3 +684,92 @@ def test_served_rounding_keeps_two_decimals_over_a_thousand_and_refuses_junk():
     assert EO._served(1234.5678) == 1234.57 and EO._served(98765.4321) == 98765.43
     assert EO._served(0.51234567) == 0.51235 and EO._served(0) == 0
     assert EO._served(None) is None and EO._served(float("nan")) is None and EO._served(float("inf")) is None
+
+
+# ── 7. the number to print: `last`, one rounding of the full-precision average ───────────────────────────────────
+def cents(v):
+    """A price as the page prints it at $1 and over (`pxText`, JS toFixed(2)): the exact binary value, halves up."""
+    return str(Decimal(v).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def by_loop(closes, period):
+    """The EMA by its own recurrence, seeded on the first close. Nothing shared with the code under test."""
+    a, v = 2 / (period + 1), closes[0]
+    for c in closes[1:]:
+        v = a * c + (1 - a) * v
+    return v
+
+
+def test_the_cent_that_used_to_differ_prints_the_same_on_chip_and_column():
+    """An average of 30.7154: the drawn value is 30.715, and printing THAT gave 30.71 beside the column's 30.72."""
+    closes = [30.7154] * 120
+    pair = EL.last_pair(closes)                                     # what the Antonacci columns and `ema_read` serve
+    df = frame_of(closes, pd.bdate_range("2033-01-03", periods=120))
+    tile = {"symbol": "SYN", "bars": B._frame_to_bars(df.tail(60))}
+    EO.attach(tile, df)
+    for c in (*tile[EO.KEY][:2], *EO.from_closes(closes, 60, 120, tones=("ema9", "ema21"))):
+        assert cents(c["values"][-1]) == "30.71", "the drawn value alone still reads a cent low"
+        assert c["last"] == pair[c["tone"]] == 30.7154
+        assert cents(c["last"]) == cents(pair[c["tone"]]) == "30.72"
+
+
+def test_over_many_made_up_series_every_printed_number_agrees():
+    drawn_off = number_off = 0
+    for seed in range(120):
+        closes = walk(130, seed=seed, start=12.0 + seed / 2, step=0.4)
+        pair = EL.last_pair(closes)
+        for c in EO.from_closes(closes, 60, 130, tones=TRIO):
+            p = int(c["tone"][3:])
+            assert c["last"] == round(by_loop(closes, p), 6)
+            column = pair.get(c["tone"], c["last"])
+            drawn_off += cents(c["values"][-1]) != cents(column)
+            number_off += cents(c["last"]) != cents(column)
+    assert drawn_off > 0 and number_off == 0
+
+
+def test_one_module_owns_the_rounding_of_a_number():
+    v = 30.715393123456
+    assert EL.READ_DECIMALS == 6 and EL.number(v) == 30.715393
+    assert EO.SIG_DIGITS == 5 and EO._served(v) == 30.715           # the drawn values keep their size
+    closes = walk(90, start=31.0)
+    assert [EL.last_pair(closes)[t] for t in ("ema9", "ema21")] == [
+        GB._masked_ema(pd.Series(closes), p)[-1] for p in (9, 21)]  # a stored 9 / 21 reads the same
+    src = Path(EO.__file__).read_text()
+    assert src.count("last_number(") == 1 and src.count("round(") == 1
+
+
+@pytest.mark.parametrize("bad", [None, float("nan"), float("inf"), "x"])
+def test_NEGATIVE_no_number_is_none_never_a_guess(bad):
+    assert EL.number(bad) is None and EL.last_number([bad]) is None and EL.last_number([]) is None
+    assert EL.last_number([None, 1.23456789, bad]) == 1.234568
+
+
+def test_last_names_the_bar_the_line_ends_on():
+    """A live bar the frame lacks: the line ends one bar earlier, and so does the number."""
+    df = daily(120)
+    tile = {"symbol": "ZZZZ", "bars": B._frame_to_bars(df) + [{"t": "2099-01-05", "c": 1.0}]}
+    EO.attach(tile, df)
+    for c, p in zip(tile[EO.KEY], (9, 21, 50)):
+        assert c["values"][-1] is None and c["last"] == round(by_loop(df["close"].tolist(), p), 6)
+    # a window that ends before the last close prints the window's own last value
+    closes = walk(100)
+    assert EO.from_closes(closes, 40, 80)[0]["last"] == round(by_loop(closes[:80], 50), 6)
+
+
+def test_NEGATIVE_last_is_the_frames_own_never_another_frames():
+    fr, days = engine(walk_days(1))
+    tiles = {tf: stored(fr, tf) for tf in ("5m", "15m")}
+    EO.attach_minutes([(t, tf) for tf, t in tiles.items()], prior_sessions=1, reader=Reader(days))
+    got = {tf: t[EO.KEY][0]["last"] for tf, t in tiles.items()}
+    for tf in tiles:                                                # 1e-4: a stored tile's bars hold closes at 4 decimals
+        assert got[tf] == pytest.approx(by_loop(fr.frame(tf).c, 50), abs=1e-4)
+    assert abs(got["5m"] - got["15m"]) > 0.01
+
+
+def test_last_costs_a_few_bytes_a_line():
+    df = daily(200)
+    tile = {"symbol": "ZZZZ", "bars": B._frame_to_bars(df.tail(130))}
+    EO.attach(tile, df)
+    size = lambda x: len(json.dumps(x, separators=(",", ":")))      # noqa: E731
+    bare = [{k: v for k, v in c.items() if k != "last"} for c in tile[EO.KEY]]
+    assert len(bare) == 3 and 0 < size(tile[EO.KEY]) - size(bare) <= 3 * 20

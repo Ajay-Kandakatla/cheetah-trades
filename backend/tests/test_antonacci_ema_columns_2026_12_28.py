@@ -223,6 +223,27 @@ def test_nothing_else_moves_and_the_list_itself_has_no_such_key(board, monkeypat
     assert len(got) == len(_rows(b)) and json.dumps(a, default=str) == json.dumps(b, default=str)
 
 
+def test_the_chart_line_of_the_same_bars_prints_the_columns_number(board, stock_metas):                  # noqa: F811
+    """One number for one average: the row, and `last` on a served line over the same closes (2026-12-28)."""
+    (x,) = _rows(board())
+    cl = stock_metas[x["symbol"]]["frame"]["close"].astype(float).tolist()
+    got = {c["tone"]: c["last"] for c in EO.from_closes(cl, len(cl) - 60, len(cl), tones=("ema9", "ema21"))}
+    assert got == {k: x[EC.KEY][k] for k in ("ema9", "ema21")} and None not in got.values()
+
+
+def test_the_splits_not_proven_label_stays_beside_the_numbers_and_the_order_is_the_lists_own(board, monkeypatch):  # noqa: F811
+    seen = []
+    real = T.build
+    monkeypatch.setattr(T, "build", lambda **k: seen.append(real(**k)) or seen[-1])
+    rows = _rows(board({"PANW": SOFT, "ZS": SOFT}, splits=stored_only))
+    keep = ("rank", "symbol", "split_ok", "split_text", "holding", "tag")
+    assert [{k: r[k] for k in keep} for r in rows] == [{k: r[k] for k in keep} for r in seen[-1]["rows"]]
+    assert [r["rank"] for r in rows] == list(range(1, len(rows) + 1))
+    labelled = [r for r in rows if r["split_ok"] is False]
+    assert labelled and all(r["split_text"] == T.SPLIT_NOT_PROVEN and T.SPLIT_SHORT in r["holding"] for r in labelled)
+    assert any(r[EC.KEY]["ema9"] is not None for r in labelled)
+
+
 def test_no_extra_read(board, monkeypatch):                                                               # noqa: F811
     def count():
         calls, asked = [], []

@@ -24500,6 +24500,11 @@ const CONTRACTS = [
       if (!keep || /ema_daily/.test(keep)) errs.push("common_watch/adapters/antonacci.py KEEP must hold no ema_daily");
       if (!/\}, SERVED_ORDER\);/.test(quiet(`${C}AntonacciTop10.tsx`))) errs.push('AntonacciTop10.tsx must open in the served order');
 
+      // 6b. one number for one average: the server rounds it once (ema_last.py) and serves it as `last`; no page reads a number off a drawn value
+      const el = py(quiet(`${BE}chart_maps/ema_last.py`));
+      if ((el.match(/\bround\(/g) || []).length !== 1 || !/return round\(f, READ_DECIMALS\)/.test(el) || !/number\(ema\(/.test(pyDef(el, 'last_pair')) || !/"last": last_number\(full\)/.test(pyDef(eoCode, '_curve'))) errs.push('an EMA number is rounded once, by ema_last.number: last_pair (the columns, ema_read) and ema_overlay._curve (`last`) both go through it');
+      for (const [f, x] of [['emaOverlay.ts', ov], ['indexEmaRead.ts', read9], ['chartMaps.ts', code(cm)]]) if (!/emaLastNumber\(/.test(x)) errs.push(`${f} must print an EMA through lib/ema.emaLastNumber (the served \`last\`), never off the drawn values`);
+
       // 7. the ✨ (beside the other 2026-12-28 entries, not first) and the doc
       const nf = quiet('src/lib/newFeatures.ts');
       const ID = 'ema-9-21-50-2026-12-28';

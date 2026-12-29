@@ -13,6 +13,9 @@ Two ways in, one rule (a chart's 50 reads exactly the closes its own 9 and 21 re
                       the result is PROVED against the tile's own stored 21 before anything is served.
 `from_closes` is for an engine frame already in hand.
 
+Each curve = {tone, label, values, last}: `values` are rounded for drawing, `last` is the number to print, read off the
+full-precision average by `ema_last`, the one rounding rule the tables use too.
+
 No signal, no slope word, no threshold on price. Warm-up is a gap, never a guess; nothing is ever filled.
 """
 from __future__ import annotations
@@ -37,7 +40,7 @@ SELF_CHECK_TOL_PCT = 0.02   # display-integrity check, NOT a trading threshold: 
 GG_PRIOR_SESSIONS = 1       # gajjala/bars.py docstring: the previous session + today
 SF_PRIOR_SESSIONS = 0       # chart_maps/stockfessor/run.py _read_step: build_frames(raw_prev=None)
 MEMO_MAX = 512              # prior-close lists held in memory
-SIG_DIGITS, MIN_DECIMALS = 5, 2     # served rounding: at most 0.005% off, far under a pixel
+SIG_DIGITS, MIN_DECIMALS = 5, 2     # rounding of the DRAWN values: at most 0.005% off, far under a pixel. Never a number
 
 
 # ── which tiles open with all three on ───────────────────────────────────────────────────────────────────────────
@@ -85,7 +88,7 @@ def context_of(symbol) -> Optional[str]:
     return "index" if sym in index else "sector" if sym in sector else None
 
 
-# ── the served number ────────────────────────────────────────────────────────────────────────────────────────────
+# ── the served values ────────────────────────────────────────────────────────────────────────────────────────────
 def _served(v) -> Optional[float]:
     """Five significant digits, never fewer than two decimals. None / NaN / inf -> None."""
     from chart_maps.board import _num
@@ -93,6 +96,12 @@ def _served(v) -> Optional[float]:
     if f is None or f == 0:
         return f
     return round(f, max(MIN_DECIMALS, SIG_DIGITS - 1 - math.floor(math.log10(abs(f)))))
+
+
+def _curve(tone: str, label: str, full: list) -> dict:
+    """One served curve off its FULL-PRECISION values: `values` to draw, `last` to print."""
+    from chart_maps.ema_last import last_number
+    return {"tone": tone, "label": label, "values": [_served(v) for v in full], "last": last_number(full)}
 
 
 def _tones(tile: dict) -> set:
@@ -122,7 +131,7 @@ def attach(tile, df, *, stamp=None) -> None:
             return
         scratch: dict = {"bars": bars, "curves": []}
         board._ma_join(scratch, bars, ser, todo)
-        curves = [{**c, "values": [_served(v) for v in c["values"]]} for c in scratch["curves"]]
+        curves = [_curve(c["tone"], c["label"], c["values"]) for c in scratch["curves"]]
         if curves:
             context = context_of(tile.get("symbol"))
             tile[KEY] = curves
@@ -133,7 +142,7 @@ def attach(tile, df, *, stamp=None) -> None:
 
 # ── an engine frame in hand ──────────────────────────────────────────────────────────────────────────────────────
 def from_closes(closes, start, stop, *, label="50 EMA", tones=("ema50",)) -> list:
-    """[{tone, label, values}] over `closes[start:stop]`: `orderflow.signals.ema` over ALL the closes given, the first
+    """[{tone, label, values, last}] over `closes[start:stop]`: `orderflow.signals.ema` over ALL the closes given, the first
     `period - 1` masked to None. A tone with no value in the slice is left out. Any close that is not a finite number
     -> [] (the average would silently carry the old value across it). `label` names every tone asked for."""
     import pandas as pd
@@ -147,12 +156,12 @@ def from_closes(closes, start, stop, *, label="50 EMA", tones=("ema50",)) -> lis
     for tone, _label, period, _kind in SPECS:
         if tone not in tones or len(vals) < period:
             continue
-        col = [_served(v) for v in ema(ser, period).tolist()]
+        col = ema(ser, period).tolist()
         warm = period - 1
         col[:warm] = [None] * warm
         cut = col[start:stop]
         if any(v is not None for v in cut):
-            out.append({"tone": tone, "label": label, "values": cut})
+            out.append(_curve(tone, label, cut))
     return out
 
 

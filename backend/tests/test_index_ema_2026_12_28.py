@@ -30,7 +30,6 @@ from supply_demand import index_zones as IZ             # noqa: E402
 from tests.test_index_zones_2026_09_16 import FakeColl  # noqa: E402
 
 SRC = Path(IE.__file__)
-FIXTURE = Path(__file__).parent / "fixtures" / "index_ema_qqq_2026_12_24.json"
 THU24 = "2026-12-24"                                    # Fri 2026-12-25 is a holiday
 MON28 = date(2026, 12, 28)
 
@@ -199,26 +198,26 @@ def test_NEGATIVE_no_completed_week_at_all():
 AFTER = ns(2026, 12, 29, 0, 10)                         # Mon 2026-12-28 19:10 ET
 
 
-def quote(live_px, r, *, as_of=THU24, close=680.84, session=MON28):
+def quote(live_px, r, *, as_of=THU24, close=512.40, session=MON28):
     return IE.quote_read({"live_px": live_px, "as_of": as_of, "close": close}, r, session=session)
 
 
 def test_a_newer_stamped_quote_carries_its_own_date_and_time():
-    want = {"state": "ok", "px": 678.8, "date": "2026-12-28", "time_et": "19:10", "session": "afterhours",
+    want = {"state": "ok", "px": 510.7, "date": "2026-12-28", "time_et": "19:10", "session": "afterhours",
             "is_today": True}
-    assert quote(678.8, row(678.80, AFTER, 680.84)) == want
-    assert quote(678.8, row(678.80, AFTER // 10 ** 6, 680.84)) == want, "millisecond stamps read the same"
-    assert quote(678.8, row(678.80, AFTER, 680.84), session=date(2026, 12, 29))["is_today"] is False
+    assert quote(510.7, row(510.70, AFTER, 512.40)) == want
+    assert quote(510.7, row(510.70, AFTER // 10 ** 6, 512.40)) == want, "millisecond stamps read the same"
+    assert quote(510.7, row(510.70, AFTER, 512.40), session=date(2026, 12, 29))["is_today"] is False
 
 
 @pytest.mark.parametrize("live_px,r,state", [
-    (None, row(678.8, AFTER), "no_quote"),
-    (678.8, None, "undated"),
-    (678.8, row(678.8, None), "undated"),
-    (678.8, {"price": 678.8, "last_trade_ts_ms": AFTER}, "undated"),                    # it came off the day bar
-    (678.8, row(677.1, AFTER), "undated"),                                              # not the print shown
-    (680.9, row(680.9, ns(2026, 12, 24, 22), 680.84), "same_session"),
-    (135.8, row(135.8, AFTER, 136.17), "basis"),                                        # 5-for-1
+    (None, row(510.7, AFTER), "no_quote"),
+    (510.7, None, "undated"),
+    (510.7, row(510.7, None), "undated"),
+    (510.7, {"price": 510.7, "last_trade_ts_ms": AFTER}, "undated"),                    # it came off the day bar
+    (510.7, row(509.1, AFTER), "undated"),                                              # not the print shown
+    (512.5, row(512.5, ns(2026, 12, 24, 22), 512.40), "same_session"),
+    (102.1, row(102.1, AFTER, 102.48), "basis"),                                        # 5-for-1
 ])
 def test_NEGATIVE_a_quote_that_may_not_be_compared_says_why_and_carries_no_price(live_px, r, state):
     assert quote(live_px, r) == {"state": state}
@@ -232,10 +231,10 @@ def test_NEGATIVE_fridays_trade_is_never_set_against_fridays_close():
 
 
 def test_the_basis_guard_is_the_existing_tolerance_and_reads_the_next_session_only(monkeypatch):
-    near = row(678.8, AFTER, 680.84 * (1 + D10.PREV_CLOSE_TOL_PCT / 200))
-    assert quote(678.8, near)["state"] == "ok"
+    near = row(510.7, AFTER, 512.40 * (1 + D10.PREV_CLOSE_TOL_PCT / 200))
+    assert quote(510.7, near)["state"] == "ok"
     monkeypatch.setattr(D10, "PREV_CLOSE_TOL_PCT", D10.PREV_CLOSE_TOL_PCT / 10)
-    assert quote(678.8, near)["state"] == "basis"
+    assert quote(510.7, near)["state"] == "basis"
     # two sessions after the close the snapshot's prior close is another day's: not comparable, so not a mismatch
     assert quote(650.0, row(650.0, ns(2026, 12, 29, 20), 655.0))["state"] == "ok"
 
@@ -318,16 +317,47 @@ def test_NEGATIVE_the_module_names_no_fetching_reader_and_no_write():
                         "update_one", "insert_one", "ewm"}
 
 
-# ── 5. the recorded QQQ history ──────────────────────────────────────────────────────────────────────────────────
-def test_known_answer_on_the_recorded_qqq_closes():
-    rows = json.loads(FIXTURE.read_text())["closes"]
-    assert len(rows) == 499 and rows[-1][0] == THU24
-    c = [r[1] for r in rows]
-    df = pd.DataFrame({"open": c, "high": c, "low": c, "close": c, "volume": 1.0},
-                      index=pd.DatetimeIndex([r[0] for r in rows]) + pd.Timedelta(hours=5))
-    out = with_ema(entry(df, 252), df)
-    assert {t: v[-1] for t, v in tones(out).items()} == {"ema9": 666.85, "ema21": 661.59, "ema50": 672.70}
-    assert all(v[0] is not None for v in tones(out).values()), "warm at the first drawn bar"
-    week = out[IE.READ_KEY]["weekly"]
-    assert (week["week_end"], week["weeks"], week["closes"][-1]) == (THU24, 104, 680.84)
-    assert {x["tone"]: x["values"][-1] for x in week["curves"]} == {"ema9": 670.17, "ema21": 681.92, "ema50": 668.67}
+# ── 5. a made-up history, checked against a loop written here ────────────────────────────────────────────────────
+MADE_UP_END = "2033-03-18"                              # a Friday: 500 weekdays are exactly 100 full weeks
+
+
+def made_up_closes():
+    """500 invented closes: a slow climb, a triangle wave and a small repeating step, in whole cents. No market data.
+    `IndexEmaPanel.test.tsx` builds the same series by the same formula and pins the same daily numbers."""
+    return [(20000 + 20 * i + 120 * abs((i + 55) % 120 - 60) + (i * 37 % 11 - 5) * 20) / 100 for i in range(500)]
+
+
+def by_loop(closes, period):
+    """The EMA by its own recurrence, seeded on the first close; every value, nothing shared with the code under test."""
+    a, out = 2 / (period + 1), [closes[0]]
+    for c in closes[1:]:
+        out.append(a * c + (1 - a) * out[-1])
+    return out
+
+
+def test_known_answer_on_a_made_up_history():
+    c = made_up_closes()
+    df = frame(c, end=MADE_UP_END)
+    out = IE.with_ema(entry(df, 252, sym="SYN"), df, None, session=date(2033, 3, 21))
+    read, week = out[IE.READ_KEY], out[IE.READ_KEY]["weekly"]
+    fridays = c[4::5]
+    assert (len(c), c[-1], len(fridays)) == (500, 316.60, 100)
+    # the loop's own answers, to the cent
+    daily = {p: by_loop(c, p)[-1] for p in (9, 21, 50)}
+    weekly = {p: by_loop(fridays, p)[-1] for p in (9, 21, 50)}
+    assert {p: round(v, 2) for p, v in daily.items()} == {9: 311.31, 21: 308.85, 50: 313.07}
+    assert {p: round(v, 2) for p, v in weekly.items()} == {9: 312.79, 21: 316.36, 50: 307.33}
+    assert round((daily[50] - daily[21]) / c[-1] * 100, 2) == 1.33
+    # the code under test: the number to print, and the drawn line's end
+    assert {x["tone"]: x["last"] for x in out[EO.KEY]} == {f"ema{p}": round(v, 6) for p, v in daily.items()}
+    assert {t: v[-1] for t, v in tones(out).items()} == {"ema9": 311.31, "ema21": 308.85, "ema50": 313.07}
+    assert all(len(v) == 252 and v[0] is not None for v in tones(out).values()), "warm at the first drawn bar"
+    assert (read["basis"], read["reason"], read["history_bars"]) == ("stored_history", None, 500)
+    assert (week["week_end"], week["weeks"], week["closes"]) == (MADE_UP_END, 100, fridays[-6:])
+    assert {x["tone"]: x["last"] for x in week["curves"]} == {f"ema{p}": round(v, 6) for p, v in weekly.items()}
+
+
+def test_NEGATIVE_the_made_up_answer_is_the_first_close_seed_over_every_bar():
+    """Started at the first DRAWN bar the 50 is another number, so the known answer proves the whole history was read."""
+    c = made_up_closes()
+    assert abs(by_loop(c[-60:], 50)[-1] - by_loop(c, 50)[-1]) > 0.05

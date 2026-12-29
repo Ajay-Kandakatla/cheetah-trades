@@ -16,6 +16,7 @@ import pandas as pd
 import pytest
 
 from chart_maps import bnf_dip as BD
+from chart_maps import ema_last as EL
 from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import bars as GB
 from chart_maps.gajjala import store as GS
@@ -208,6 +209,9 @@ def test_one_min_and_hourly_50_are_the_frames_own_and_daily_has_no_key():
     for tf, c in (("1m", c1), ("60m", c60)):
         t = TC._frame(out, tf)["tile"]
         assert len(c["values"]) == len(t["bars"]) and [x["tone"] for x in t["curves"]] == ["ema9", "ema21"]
+    # the number to print is that frame's own, never another frame's
+    assert (c1["last"], c60["last"]) == (EL.number(want_50(f1)[-1]), EL.number(want_50(f60, 0, len(f60))[-1]))
+    assert c1["last"] != c60["last"]
     daily = TC._frame(out, "1d")["tile"]
     assert EO.KEY not in daily and [x["tone"] for x in daily["curves"]] == ["ema9", "ema21", "ema50", "ema150"]
 
@@ -383,6 +387,9 @@ def test_daily_tiles_carry_all_three_over_the_whole_cached_frame():
     assert t[EO.CONTEXT_KEY] is None
     for c, p in zip(t[EO.KEY], (9, 21, 50)):
         close_to(c["values"], full_ema(df["close"].tolist(), p)[-len(t["bars"]):])
+    # the chip of this chart and the Antonacci column / `ema_read` serve one and the same number off the same closes
+    pair = EL.last_pair(df["close"].tolist())
+    assert {k: by_tone(t[EO.KEY])[k]["last"] for k in pair} == pair
     assert all(v is not None for v in by_tone(t[EO.KEY])["ema50"]["values"])     # warm: not the drawn window alone
 
 

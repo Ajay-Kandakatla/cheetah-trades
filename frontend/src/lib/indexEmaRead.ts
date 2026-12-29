@@ -7,6 +7,7 @@
  * No EMA math here: it reads the same curve arrays the chart draws. Every comparison is made at the 2 decimals that are
  * printed, so a word can never disagree with the number beside it. A missing input makes only the facts that need it
  * unknown, never 0. No threshold and no verdict: position, distance, direction, order, spread. */
+import { emaLastNumber } from './ema';
 import { EMA_TRIO, type EmaPeriod, type EmaTone } from './emaTrio';
 
 export const EMA_LOOKBACK = 5;                                  // his "5 sessions"; weekly: 5 completed weeks
@@ -14,7 +15,7 @@ export const EMA_LOOKBACK = 5;                                  // his "5 sessio
 export type Side = 'above' | 'below' | 'at' | 'unknown';
 export type Dir = 'up' | 'down' | 'flat' | 'unknown';
 export type Width = 'narrower' | 'wider' | 'same' | 'unknown';
-type Curve = { tone: string; values: (number | null)[] };
+type Curve = { tone: string; values: (number | null)[]; last?: number | null };
 /** `have` = the bars behind the curves when more were read than `closes` shows (absent = closes.length). */
 export type EmaFrameIn = { asOf: string | null; closes: number[]; curves: Curve[]; have?: number };
 export type EmaRow = {
@@ -37,7 +38,7 @@ export type IzEmaQuote = {
 export type IzEmaWeekly = { week_end: string; weeks: number; closes: number[]; dates: string[]; curves: Curve[] };
 /** The two serve-time keys on one strip read. Absent on an older API. */
 export type IzEmaRead = {
-  ema_overlay?: { tone: EmaTone; label: string; values: (number | null)[] }[] | null;
+  ema_overlay?: { tone: EmaTone; label: string; values: (number | null)[]; last?: number | null }[] | null;
   ema_read?: {
     basis?: string | null; history_bars?: number | null; reason?: string | null;
     weekly?: IzEmaWeekly | null; weekly_reason?: string | null; quote?: IzEmaQuote | null;
@@ -85,16 +86,20 @@ function positionText(rows: ReadonlyArray<EmaRow>): string | null {
 export function readEmaFrame(x: EmaFrameIn): EmaFrame {
   const closes = x.closes || [];
   const close = at(closes, 0);
-  const valuesOf = (tone: EmaTone) => {
-    const v = (x.curves || []).find((c) => c?.tone === tone)?.values;
-    return Array.isArray(v) && v.length === closes.length ? v : undefined;     // another length = another set of bars
+  const curveOf = (tone: EmaTone) => {
+    const c = (x.curves || []).find((k) => k?.tone === tone);
+    return Array.isArray(c?.values) && c.values.length === closes.length ? c : undefined;     // another length = another set of bars
   };
+  const valuesOf = (tone: EmaTone) => curveOf(tone)?.values;
   const rows = EMA_TRIO.map(({ period, tone }): EmaRow => {
     const v = valuesOf(tone);
-    const value = at(v, 0);
+    const drawn = at(v, 0);
+    // The level is the line's number to print. A direction compares two points of the ONE drawn line: the printed number
+    // against a shorter-rounded older value would turn a flat average into "up".
+    const value = drawn === null ? null : r2(emaLastNumber(curveOf(tone)));
     return {
       period, tone, value, ...against(close, value),
-      vsPrev: dirOf(value, at(v, 1)), vsBack: dirOf(value, at(v, EMA_LOOKBACK)), have: x.have ?? closes.length,
+      vsPrev: dirOf(drawn, at(v, 1)), vsBack: dirOf(drawn, at(v, EMA_LOOKBACK)), have: x.have ?? closes.length,
     };
   });
   const spreadAt = (back: number): number | null => {

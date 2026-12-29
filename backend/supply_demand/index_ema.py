@@ -125,7 +125,8 @@ def completed_weeks(df):
 
 def weekly_read(df) -> tuple:
     """({week_end, weeks, closes, dates, curves}, None) off completed weeks, or (None, reason). The lists hold the last
-    WEEK_TAIL weeks, dated by each week's LAST SESSION. A tone with too few weeks is absent."""
+    WEEK_TAIL weeks, dated by each week's LAST SESSION; a curve's `last` is the number to print (`ema_last`). A tone with
+    too few weeks is absent."""
     from chart_maps import ema_overlay as EO
     weeks = completed_weeks(df)
     if weeks is None:
@@ -137,7 +138,7 @@ def weekly_read(df) -> tuple:
     dates = [last_session[ts.date()] for ts in weeks.index[start:]]
     curves = []
     for tone, _label, _period, _kind in EO.SPECS:
-        curves += [{"tone": c["tone"], "values": c["values"]}
+        curves += [{"tone": c["tone"], "values": c["values"], "last": c["last"]}
                    for c in EO.from_closes(closes, start, n, tones=(tone,))]
     return {"week_end": dates[-1], "weeks": n, "closes": [_cents(c) for c in closes[start:]], "dates": dates,
             "curves": curves}, None

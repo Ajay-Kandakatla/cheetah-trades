@@ -109,7 +109,7 @@ function weeklyText(w: IzEmaWeekly): { text: string; title?: string } {
 type Props = {
   symbol: string;
   /** The date and the closes of the bars the chart draws, and the curves drawn over them. */
-  asOf: string | null; closes: number[]; curves: ReadonlyArray<{ tone: string; values: (number | null)[] }>;
+  asOf: string | null; closes: number[]; curves: ReadonlyArray<{ tone: string; values: (number | null)[]; last?: number | null }>;
   /** The curves came from the stored history (false = computed on this page from the drawn bars). */
   served: boolean;
   read: IzEmaRead['ema_read'];

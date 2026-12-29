@@ -6,56 +6,57 @@ import type { ComponentProps } from 'react';
 import { IndexEmaPanel } from './IndexEmaPanel';
 import { emaCurvesFromBars } from '../lib/emaOverlay';
 import { EMA_TRIO, type EmaPeriod } from '../lib/emaTrio';
-import recorded from '../../../backend/tests/fixtures/index_ema_qqq_2026_12_24.json?raw';
 
 type Props = ComponentProps<typeof IndexEmaPanel>;
 const ALL = new Set<EmaPeriod>([9, 21, 50]);
-/** The stored QQQ closes through 2026-12-24 (the fixture the backend test reads). */
-const QQQ = (JSON.parse(recorded) as { closes: [string, number][] }).closes.map((r) => r[1]);
+/** 500 invented closes, no market data: the same formula as `made_up_closes` in backend/tests/test_index_ema_2026_12_28.py,
+ *  whose own loop pins the same three numbers (311.31, 308.85, 313.07). */
+const SYN = Array.from({ length: 500 }, (_, i) =>
+  (20000 + 20 * i + 120 * Math.abs(((i + 55) % 120) - 60) + (((i * 37) % 11) - 5) * 20) / 100);
 const curvesOf = (closes: number[]) => emaCurvesFromBars(closes.map((c) => ({ c })));
 const WEEKLY = {
-  week_end: '2026-12-24', weeks: 104, closes: [700, 700, 700, 700, 700, 680.84], dates: [],
+  week_end: '2033-03-18', weeks: 104, closes: [330, 330, 330, 330, 330, 316.6], dates: [],
   curves: [
-    { tone: 'ema9', values: [680, 679, 678, 675, 672, 670.17] },
-    { tone: 'ema21', values: [690, 689, 688, 686, 684, 681.92] },
-    { tone: 'ema50', values: [669, 669, 669, 669, 669, 668.67] },
+    { tone: 'ema9', values: [320, 319, 318, 317, 315, 312.79] },
+    { tone: 'ema21', values: [326, 325, 324, 323, 321, 319.36] },
+    { tone: 'ema50', values: [308, 308, 308, 308, 308, 307.33] },
   ],
 };
-const QUOTE = { state: 'ok', px: 678.8, date: '2026-12-28', time_et: '19:10', session: 'afterhours', is_today: true };
-const READ = { basis: 'stored_history', history_bars: 499, reason: null, weekly: WEEKLY, weekly_reason: null, quote: QUOTE };
+const QUOTE = { state: 'ok', px: 315.2, date: '2033-03-21', time_et: '19:10', session: 'afterhours', is_today: true };
+const READ = { basis: 'stored_history', history_bars: 500, reason: null, weekly: WEEKLY, weekly_reason: null, quote: QUOTE };
 const props = (over: Partial<Props> = {}): Props => ({
-  symbol: 'QQQ', asOf: '2026-12-24', closes: QQQ, curves: curvesOf(QQQ), served: true, read: READ, hasQuote: true,
-  ceiling: { lo: 686.37, hi: 695.25, kind: 'demand', dist_pct: 0.81 }, floor: { lo: 671.42, hi: 679.52, kind: 'supply', dist_pct: 0.19 },
+  symbol: 'SYN', asOf: '2033-03-18', closes: SYN, curves: curvesOf(SYN), served: true, read: READ, hasQuote: true,
+  ceiling: { lo: 321.4, hi: 326.1, kind: 'demand', dist_pct: 1.52 }, floor: { lo: 309.2, hi: 315.5, kind: 'supply', dist_pct: 0.35 },
   on: ALL, ...over,
 });
 const draw = (over: Partial<Props> = {}) => render(<IndexEmaPanel {...props(over)} />).container;
 const line = (c: HTMLElement, k: string) => c.querySelector(`[data-line="${k}"]`)?.textContent ?? null;
 const rows = (c: HTMLElement) => [...c.querySelectorAll('tbody tr')].map((r) => [...r.children].map((x) => x.textContent!.trim()));
-const short = (n: number, over: Partial<Props> = {}) => { const c = QQQ.slice(-n); return draw({ closes: c, curves: curvesOf(c), served: false, ...over }); };
+const short = (n: number, over: Partial<Props> = {}) => { const c = SYN.slice(-n); return draw({ closes: c, curves: curvesOf(c), served: false, ...over }); };
 
 describe('the panel text', () => {
   it('prints the three reads, each on its own date', () => {
     const c = draw();
-    expect(c.querySelector('.ixe-close')!.textContent).toBe('Daily close 680.84 · 2026-12-24');
+    expect(c.querySelector('.ixe-close')!.textContent).toBe('Daily close 316.60 · 2033-03-18');
     expect(c.querySelector('.ixe-position')!.textContent).toBe('Above EMA 9, 21 and 50');
     expect(rows(c)).toEqual([
-      ['EMA 9', '666.85', 'above', '+13.99', '2.10%', '↑', '↑'],
-      ['EMA 21', '661.59', 'above', '+19.25', '2.91%', '↑', '↑'],
-      ['EMA 50', '672.70', 'above', '+8.14', '1.21%', '↑', '↑'],
+      ['EMA 9', '311.31', 'above', '+5.29', '1.70%', '↑', '↑'],
+      ['EMA 21', '308.85', 'above', '+7.75', '2.51%', '↑', '↑'],
+      ['EMA 50', '313.07', 'above', '+3.53', '1.13%', '↑', '↑'],
     ]);
-    expect(line(c, 'spread')).toBe('Order 50 > 9 > 21 · spread 1.63% of close, narrower than 1 day ago (1.88%) and 5 days ago (3.86%)');
-    expect(line(c, 'below')).toBe('Potential support below: supply band 671.42 – 679.52, 1.32 away');
-    expect(line(c, 'above')).toBe('Potential resistance above: demand band 686.37 – 695.25, 5.53 away');
-    expect(line(c, 'weekly')).toBe('Weekly, week ended 2026-12-24, close 680.84: above 9 (670.17) and 50 (668.67), below 21 (681.92)'
+    expect(line(c, 'spread')).toBe('Order 50 > 9 > 21 · spread 1.33% of close, narrower than 1 day ago (1.54%) and 5 days ago (2.42%)');
+    expect(line(c, 'below')).toBe('Potential support below: supply band 309.20 – 315.50, 1.10 away');
+    expect(line(c, 'above')).toBe('Potential resistance above: demand band 321.40 – 326.10, 4.80 away');
+    expect(line(c, 'weekly')).toBe('Weekly, week ended 2033-03-18, close 316.60: above 9 (312.79) and 50 (307.33), below 21 (319.36)'
       + ' · all three lower than 5 weeks ago · 104 weeks stored');
-    expect(line(c, 'quote')).toBe('Live quote 678.80 · 2026-12-28 19:10 ET, after hours · against the levels stored at the 2026-12-24 close:'
-      + ' above 9 (+11.95, 1.79%), 21 (+17.21, 2.60%) and 50 (+6.10, 0.91%)');
+    expect(line(c, 'quote')).toBe('Live quote 315.20 · 2033-03-21 19:10 ET, after hours · against the levels stored at the 2033-03-18 close:'
+      + ' above 9 (+3.89, 1.25%), 21 (+6.35, 2.06%) and 50 (+2.13, 0.68%)');
     expect(line(c, 'basis')).toBeNull();
     expect(c.querySelector('[data-line="weekly"]')!.getAttribute('title')).toMatch(/after 104 weeks, so a longer history gives a slightly different number\.$/);
   });
   it('is a named aside with a real table; arrows carry words; only the three swatches are coloured', () => {
     const c = draw();
-    const aside = screen.getByRole('complementary', { name: 'QQQ EMA read' });
+    const aside = screen.getByRole('complementary', { name: 'SYN EMA read' });
     expect(within(aside).getAllByRole('rowheader')).toHaveLength(3);
     expect(within(aside).getAllByRole('img', { name: 'up from 1 session ago' })).toHaveLength(3);
     expect(within(aside).getAllByRole('img', { name: 'up from 5 sessions ago' })).toHaveLength(3);
@@ -78,7 +79,7 @@ describe('the panel text', () => {
     expect(line(c, 'quote')).toMatch(/^Last quote 97\.00 .*: below 9 \(−3\.00, 3\.00%\), 21 \(−1\.00, 1\.02%\) and 50 \(−8\.00, 7\.62%\)$/);
   });
   it('mixed weekly directions name each average', () => {
-    const w = { ...WEEKLY, curves: [WEEKLY.curves[0], WEEKLY.curves[1], { tone: 'ema50', values: [660, 661, 662, 663, 664, 668.67] }] };
+    const w = { ...WEEKLY, curves: [WEEKLY.curves[0], WEEKLY.curves[1], { tone: 'ema50', values: [300, 301, 302, 303, 304, 307.33] }] };
     expect(line(draw({ read: { ...READ, weekly: w } }), 'weekly')).toContain('against 5 weeks ago: 9 and 21 lower, 50 higher');
   });
 });
@@ -108,7 +109,7 @@ describe('NEGATIVE: every unknown is spelled out', () => {
     const w = { ...WEEKLY, weeks: 34, curves: WEEKLY.curves.slice(0, 2) };
     const c = draw({ read: { ...READ, weekly: w } });
     expect(line(c, 'weekly')).toContain('50-week unknown, needs 50 completed weeks (34 stored)');
-    expect(line(c, 'weekly')).toContain('above 9 (670.17), below 21 (681.92)');
+    expect(line(c, 'weekly')).toContain('above 9 (312.79), below 21 (319.36)');
     expect(c.querySelector('[data-line="weekly"]')!.getAttribute('title')).toBeNull();
   });
   it('no level on a side', () => {
@@ -127,7 +128,7 @@ describe('NEGATIVE: every unknown is spelled out', () => {
   });
   it('an older API with neither key: the browser\'s curves, no weekly, no comparison', () => {
     const c = draw({ served: false, read: undefined });
-    expect(rows(c)[2][1]).toBe('672.70');
+    expect(rows(c)[2][1]).toBe('313.07');
     expect(line(c, 'basis')).toBe("These EMAs start from this chart's own bars");
     expect(line(c, 'weekly')).toBe('Weekly unavailable: none was served');
     expect(line(c, 'quote')).toBe('The live quote has no time stamp, so it is not compared.');
@@ -144,7 +145,7 @@ it('an EMA switched off keeps its row, greyed, and every fact still uses it', ()
   const c = draw({ on: new Set<EmaPeriod>([9, 21]) });
   const off = c.querySelector('tr[data-off]')!;
   expect(c.querySelectorAll('tr[data-off]')).toHaveLength(1);
-  expect(off.textContent).toMatch(/^EMA 50 line off672\.70above/);
+  expect(off.textContent).toMatch(/^EMA 50 line off313\.07above/);
   expect(line(c, 'spread')).toMatch(/^Order 50 > 9 > 21/);
   expect(c.querySelector('.ixe-position')!.textContent).toBe('Above EMA 9, 21 and 50');
 });

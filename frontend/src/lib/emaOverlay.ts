@@ -4,7 +4,7 @@
  * The backend serves the lines a chart lacks under `tile.ema_overlay`, never inside `curves`. PatternChart ignores that
  * key, so a chart draws them only where its surface calls `withEmaOverlay`. Display only: nothing here ranks, gates or
  * alerts, and nothing here says what a line means. */
-import { emaSeries } from './ema';
+import { emaLastNumber, emaSeries } from './ema';
 import { EMA_TRIO, isEmaTone, type EmaPeriod, type EmaTone } from './emaTrio';
 import { barDomain, pxText, type CmCurve, type CmTile } from './chartMaps';
 
@@ -57,7 +57,7 @@ export function withEmaOverlay<T extends CmTile>(tile: T, on: ReadonlySet<EmaPer
  *  - `drawn`: two neighbouring values inside the drawn price range (what a line segment needs);
  *  - `off`: his choice; - `short`: no two neighbouring values (too few bars, or nothing served);
  *  - `scale`: the values are there, outside the drawn price range.
- *  `have` = the bars on the chart; `last` = the last value, null for `off` and `short`. */
+ *  `have` = the bars on the chart; `last` = the line's number to print (lib/ema.emaLastNumber), null for `off` and `short`. */
 export type EmaState = { period: EmaPeriod; state: 'drawn' | 'off' | 'short' | 'scale'; have: number; last: number | null };
 
 /** Takes the tile BEFORE the merge. */
@@ -68,10 +68,11 @@ export function emaStates(tile: CmTile, on: ReadonlySet<EmaPeriod>): EmaState[] 
   return EMA_TRIO.map(({ period, tone }) => {
     const base = { period, have: bars.length };
     if (!on.has(period)) return { ...base, state: 'off', last: null };
-    const v = (merged.curves || []).find((c) => c.tone === tone)?.values || [];
+    const line = (merged.curves || []).find((c) => c.tone === tone);
+    const v = line?.values || [];
     const pair = (ok: (x: unknown) => boolean) => v.some((x, i) => i > 0 && ok(x) && ok(v[i - 1]));
     if (!pair(fin)) return { ...base, state: 'short', last: null };
-    const last = v.filter(fin).pop() as number;
+    const last = emaLastNumber(line);
     return { ...base, state: pair((x) => fin(x) && x >= d.lo && x <= d.hi) ? 'drawn' : 'scale', last };
   });
 }
