@@ -10,7 +10,7 @@
  * the gajjals audited tab.. Not using it" — with "Your calls: Yes to all." relayed as yes to "a new TV chart starts with
  * 9 EMA + 21 EMA + VWAP + volume". TVC_IND_START is built by tvcNewInd (the add menu's own rule), so ids, lengths and
  * colours can never drift from the menu; it sits BELOW tvcNewInd (the consts it reads are initialised first). */
-import { EMA_FAST, EMA_SLOW, emaSeries } from './ema';
+import { EMA_BASE, EMA_FAST, EMA_SLOW, emaSeries } from './ema';
 import { EMA_BOLD } from './chartMaps';
 import { VOL_PANE_FRAC, VOL_UP } from './volumePane';
 import { GGRC_VWAP_COLOR } from './ggRunChart';
@@ -63,6 +63,7 @@ function defaultsOf(kind: TvcIndKind, n: number): Omit<TvcInd, 'id' | 'kind' | '
     case 'ema':
       if (n === 0) return { color: EMA_BOLD.ema9.color, len: EMA_FAST };
       if (n === 1) return { color: EMA_BOLD.ema21.color, len: EMA_SLOW };
+      if (n === 2) return { color: EMA_BOLD.ema50.color, len: EMA_BASE };   // 2026-12-28: the 9 / 21 / 50 trio
       return { color: pal, len: ladder(n - 2) };
     case 'sma':
       return { color: pal, len: n === 0 ? SMA_FIRST : ladder(n - 1) };

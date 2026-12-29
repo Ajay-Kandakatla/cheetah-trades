@@ -17,6 +17,8 @@
 
 export const EMA_FAST = 9;
 export const EMA_SLOW = 21;
+/** The third line of the 9 / 21 / 50 trio (2026-12-28, lib/emaTrio.ts). */
+export const EMA_BASE = 50;
 
 export function emaAlpha(period: number): number {
   return 2 / (period + 1);

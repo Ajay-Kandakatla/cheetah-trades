@@ -176,7 +176,7 @@ describe('the indicator list', () => {
   it('NEGATIVE [relayed]: no second VWAP / volume on the start set; a third EMA is ema-3 on the ladder', () => {
     expect(tvcNewInd('vwap', TVC_IND_START)).toBeNull();
     expect(tvcNewInd('vol', TVC_IND_START)).toBeNull();
-    expect(tvcNewInd('ema', TVC_IND_START)).toMatchObject({ id: 'ema-3', len: 50 });
+    expect(tvcNewInd('ema', TVC_IND_START)).toMatchObject({ id: 'ema-3', len: 50, color: EMA_BOLD.ema50.color });
   });
   it('NEGATIVE [relayed]: a stored [] stays []; a stored volume-only list is kept as is; junk → copies that never alias the start set', () => {
     expect(tvcCleanInds([])).toEqual([]);
@@ -195,8 +195,10 @@ describe('the indicator list', () => {
     const add = (k: TvcInd['kind']) => { const i = tvcNewInd(k, have)!; have = [...have, i]; return i; };
     expect(add('ema')).toMatchObject({ len: EMA_FAST, color: EMA_BOLD.ema9.color, on: true });
     expect(add('ema')).toMatchObject({ len: EMA_SLOW, color: EMA_BOLD.ema21.color });
-    expect(add('ema').len).toBe(50);
-    expect(add('ema').len).toBe(200);
+    expect(add('ema')).toMatchObject({ len: 50, color: EMA_BOLD.ema50.color });   // 2026-12-28: the 9 / 21 / 50 trio
+    const fourth = add('ema');
+    expect(fourth.len).toBe(200);
+    expect(Object.values(EMA_BOLD).map((e) => e.color)).not.toContain(fourth.color);
     expect(add('sma').len).toBe(20);
     expect(add('sma').len).toBe(50);
     expect(add('bb')).toMatchObject({ len: 20, mult: 2 });

@@ -1,0 +1,26 @@
+/* EMA 9 / 21 / 50 legend chips (2026-12-28, spec ema-overlay rev 2 §3.4). The line colours come from lib/emaTrio.ts,
+   inline on the swatch; none is typed here. */
+.ema-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; min-width: 0; margin: 0.3rem 0 0; font-size: 0.74rem; }
+.ema-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; padding: 0.15rem 0.45rem;
+  border: 1px solid var(--rule, #334155); border-radius: 999px; background: var(--surface, transparent);
+  color: var(--ink, inherit); font: inherit; font-variant-numeric: tabular-nums; line-height: 1.3; cursor: pointer;
+}
+.ema-chip:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+.ema-chip[data-state="off"] { opacity: 0.55; }
+.ema-sw { flex: none; box-sizing: border-box; width: 14px; height: 2px; background: currentColor; }
+.ema-chip[data-state="off"] .ema-sw { height: 6px; border: 1px solid currentColor; background: transparent; }
+.ema-tail { color: var(--text-muted, #94a3b8); }
+.ema-note { flex-basis: 100%; min-width: 0; margin: 0; color: var(--text-muted, #94a3b8); overflow-wrap: anywhere; }
+
+/* A chart with its legend laid over the top-left corner: the chart takes the height that is left. */
+.ema-chart-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; }
+.ema-chart-wrap > :not(.ema-legend):not(.ema-legend--over) { flex: 1 1 auto; min-width: 0; min-height: 0; }
+.ema-legend--over { position: absolute; top: 0; left: 0; z-index: 3; max-width: 100%; pointer-events: none; }
+.ema-legend--over .ema-chip { pointer-events: auto; }
+
+@media (max-width: 640px) {
+  .ema-chip { min-width: 40px; min-height: 40px; }
+  /* On a phone the legend sits above the chart, never on the candles. */
+  .ema-legend--over { position: static; order: -1; }
+}

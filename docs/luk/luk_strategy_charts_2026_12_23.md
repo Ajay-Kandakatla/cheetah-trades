@@ -56,6 +56,9 @@ a higher frame's EMA, its frame named in the label — and a level only on a fra
 Labels read "frame + period": "daily 50 EMA 24.10", "5-min 9 EMA", "hourly 21 EMA". The 50 and 150 colours are the
 existing `--cm-vcp` (blue) and `--cm-pink` variables — no new colour.
 
+*2026-12-28:* the 50 EMA **curve** is now orange and every frame draws its own 50, with chips to switch 9 / 21 / 50; the flat
+"daily 50 EMA" **level** stays blue and dashed. See `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
+
 ## Where the data comes from — nothing is written
 
 - **The board** (`GET /chart-maps/luk`) serves ONE new tile key, `chart`, built only from facts the pass already stored

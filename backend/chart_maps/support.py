@@ -59,6 +59,7 @@ from supply_demand import level_pad as LP
 
 from . import board as board_mod
 from . import ema_frames as EF
+from . import ema_overlay as EO
 
 log = logging.getLogger("chart_maps.support")
 
@@ -1092,6 +1093,12 @@ def _attach_ma(tile: dict, frame, *, intraday: bool) -> None:
                              stamp=_intraday_stamp if intraday else None)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("support: moving averages failed: %s", exc)
+    # EMA 9 / 21 / 50 (2026-12-28): the ones `curves` lacks, on the tile's own
+    # `ema_overlay` key — same frame, same stamp, its own guard.
+    try:
+        EO.attach(tile, frame, stamp=_intraday_stamp if intraday else None)
+    except Exception as exc:                                    # noqa: BLE001
+        log.debug("support: ema overlay failed: %s", exc)
 
 
 def _intraday_stamp(ts) -> str:

@@ -14,6 +14,7 @@
  * tab.. Not using it"
  */
 import { layoutLabels, type LabelItem } from './zonePlan';
+import { EMA_TRIO, type EmaTone } from './emaTrio';   // 2026-12-28: the one EMA 9 / 21 / 50 definition (imports only ./ema)
 import type { DemandScanProgress } from './demandScanProgress';
 import type { ExplosiveRead, ExplosiveStudy } from './bounceRoom';
 import type { BandStructureRead, BandStructureStudy } from './bandStructure';
@@ -1074,6 +1075,13 @@ export type CmCurve = {
   fillTo?: (number | null)[];
   dash?: string;
   step?: boolean;
+  /** 'last' (EMA 9 / 21 / 50 overlay, 2026-12-28): only the curve's LAST value may stretch the price scale, and a value
+   *  outside the drawn range is a gap. On a gap day the early 50 sits at yesterday's price and would squash the candles.
+   *  Absent = every value stretches, as before. */
+  fit?: 'last';
+  /** The line draws, the right-edge label does not (index strip, 2026-12-28: the numbers are on its chips). Absent = the
+   *  label prints, as before. */
+  noLabel?: true;
 };
 
 /** 🔑 One key-level MEMBER as supply_demand/key_levels.tile_block serves it
@@ -1542,6 +1550,11 @@ export type CmTile = {
   theme?: string | null;
   badges?: CmBadge[];
   curves?: CmCurve[];
+  /** EMA 9 / 21 / 50 lines this chart's `curves` lack (chart_maps/ema_overlay, 2026-12-28). Never drawn from here: a
+   *  surface opts in through lib/emaOverlay.withEmaOverlay. Display only. */
+  ema_overlay?: CmCurve[] | null;
+  /** 'index' / 'sector' = an index or sector ETF by the app's own rosters; its chart opens with all three drawn. */
+  ema_context?: 'index' | 'sector' | null;
   pattern?: string | null;
   /** 🧨 The explosive read for this name (chart_maps/board.attach_explosive,
    *  2026-09-15) — served on every tile board request whatever the sort, so the
@@ -3037,7 +3050,11 @@ export function barDomain(
   // the candles would be CLIPPED at the top or bottom of the plot without
   // this. Same `stretch` guard as every other overlay: a value more than one
   // chart-height away is an outlier and never squashes the candles to fit it.
-  for (const c of curves) for (const v of c.values || []) stretch(v);
+  for (const c of curves) {
+    // `fit: 'last'` (2026-12-28): only where the line is now may move the scale, never where it was.
+    if (c.fit === 'last') stretch((c.values || []).filter((v) => v != null && Number.isFinite(v)).pop());
+    else for (const v of c.values || []) stretch(v);
+  }
 
   const pad = ((hi - lo) || hi || 1) * (padPct / 100);
   return { lo: lo - pad, hi: hi + pad };
@@ -3053,11 +3070,12 @@ export function yFor(price: number, d: Domain, height: number, padY = 8): number
 /** 👀 The 9 / 21 EMA in the replay's colours (Gajjala's Watch, 2026-11-15; Ajay: "I need clear distinction or may be
  *  a brighter and thicker 21 EMA and 9 EMA"). 9 EMA yellow, 21 EMA purple, both 2 px — the palette of
  *  eod-audits/replays/replay_gif.py:579 and the line width of replay_video.py:258-260. Drawn by PatternChart only under
- *  `emaStyle="bold"`; every other chart keeps toneColor. */
-export const EMA_BOLD = {
-  ema9: { color: '#FACC15', width: 2 },
-  ema21: { color: '#BE78FF', width: 2 },
-} as const;
+ *  `emaStyle="bold"`; every other chart keeps toneColor. Built from lib/emaTrio since 2026-12-28, with the 50 in orange. */
+export const EMA_BOLD = Object.fromEntries(EMA_TRIO.map((s) => [s.tone, { color: s.color, width: s.width }])) as
+  Readonly<Record<EmaTone, { readonly color: string; readonly width: number }>>;
+/** The flat "daily 50 EMA" LEVEL of Luk's cards (`src: "luk_ma"`): the blue it has worn since 2026-12-23. The 50 EMA
+ *  CURVE is orange since 2026-12-28, so the two never look alike. */
+export const EMA50_LEVEL_COLOR = 'var(--cm-vcp, #2563eb)';
 /** 👀 2026-11-16 (Ajay, on the ⤢ full-screen POLA: "they are not very clear as the lines are too thick may be reduce thick
  *  ness and make the bars lil more transparent to be over the EMA lines?"): the bold 9 / 21 go back 3 → 2 px (non-scaling,
  *  so the same at any size) and the candles under `emaStyle="bold"` draw at this opacity, so the lines read over them.
@@ -3280,6 +3298,7 @@ export function pxText(p: unknown): string | null {
 export function curveLabels(curves: CmCurve[] = []): CmLine[] {
   const out: CmLine[] = [];
   for (const c of curves || []) {
+    if (c.noLabel) continue;
     const vals = c.values || [];
     for (let i = vals.length - 1; i >= 0; i -= 1) {
       const v = vals[i];
@@ -3302,7 +3321,7 @@ export function lineLabels(
     .map((l) => ({
       y: yFor(l.price, d, height, padY),
       text: l.tone === 'now' ? nowLabelText(l.label, l.price) : l.label,
-      color: toneColor(l.tone),
+      color: lineColor(l),
       bold: l.tone === 'buy' || l.tone === 'cost',
       priority: l.quiet ? 0 : (TONE_PRIORITY[l.tone] ?? 2),
     }));
@@ -3666,10 +3685,17 @@ export function toneColor(tone: CmLineTone): string {
   // 📍 Pullback lines (2026-12-02, chart_maps/gajjala_watch/pb_lines): the existing teal variable, dashed by lineDash's
   // default. No new hex.
   if (tone === 'alt_entry') return 'var(--cm-teal, #14b8a6)';
-  // 🥇 Luk's 50 / 150 EMA (2026-12-23): existing variables, no new hex. Colours = HIS CALL 4 of the luk_charts spec.
-  if (tone === 'ema50') return 'var(--cm-vcp, #2563eb)';
+  // The 50 EMA CURVE is orange since 2026-12-28 (HIS CALL 6 of the ema-overlay spec); a flat 50 level: `lineColor`.
+  if (tone === 'ema50') return EMA_BOLD.ema50.color;
+  // 🥇 Luk's 150 EMA (2026-12-23): an existing variable, no new hex. HIS CALL 4 of the luk_charts spec.
   if (tone === 'ema150') return 'var(--cm-pink, #ec4899)';
   return 'var(--text-muted, #94a3b8)';
+}
+
+/** A flat line's colour (and its gutter label's). A SERVED 50-EMA level (it carries `src`) keeps its blue; a curve's own
+ *  label carries no `src` and wears the curve's colour. Every other line = toneColor. */
+export function lineColor(l: Pick<CmLine, 'tone' | 'src'>): string {
+  return l.tone === 'ema50' && l.src ? EMA50_LEVEL_COLOR : toneColor(l.tone);
 }
 
 /** Sparse x-axis ticks — first bar of each new month, as {i, label}. A dense
@@ -3751,6 +3777,28 @@ export function monthTicks(bars: CmBar[], max = 6): { i: number; label: string }
     prevYear = t.year || prevYear;
     return { i: t.i, label };
   });
+}
+
+/** Half a tick label's width per character, in viewBox units: PatternChart's own estimate for keeping a label in the plot. */
+export const TICK_HALF_CHAR_W = 2.2;
+
+/** Where a tick label is centred: on its bar, moved right only when it would clip at the left edge. */
+export function tickLabelX(x: number, label: string): number {
+  return Math.max(x, label.length * TICK_HALF_CHAR_W);
+}
+
+/** OPT-IN (the 🧭 strip's phone view, 2026-12-28): daily month ticks without the FIRST one when its label would overlap
+ *  the next. A window that opens late in a month puts "Dec '25" on top of "Feb '26" on a 430-unit chart. The next tick
+ *  then opens the axis, so it carries its year. Nothing overlapping, or intraday bars → the same array back. */
+export function dropCrowdedFirstTick(
+  ticks: { i: number; label: string }[], bars: CmBar[], xOf: (i: number) => number,
+): { i: number; label: string }[] {
+  const [a, b] = ticks;
+  if (!a || !b || (bars[0]?.t || '').length > 10) return ticks;
+  const gap = tickLabelX(xOf(b.i), b.label) - tickLabelX(xOf(a.i), a.label);
+  if (gap >= (a.label.length + b.label.length) * TICK_HALF_CHAR_W) return ticks;
+  const year = (bars[b.i]?.t || '').slice(2, 4);
+  return [{ i: b.i, label: b.label.includes("'") || !year ? b.label : `${b.label} '${year}` }, ...ticks.slice(2)];
 }
 
 /** Index of a dated marker within the bar window, or -1.

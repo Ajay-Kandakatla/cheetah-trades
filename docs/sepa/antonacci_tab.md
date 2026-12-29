@@ -323,3 +323,9 @@ off, opening the tab makes one read, which answers off, and nothing after it.
 
 Tests: `frontend/src/components/SepaViews_2026_12_28.test.tsx`,
 `frontend/src/components/SepaShortTerm.antonacci_switch_2026_12_25.test.tsx`.
+
+## 2026-12-28: Daily EMA 9 and Daily EMA 21 on the Top 10
+
+Two columns after `Close`, sortable, display only: they change no order, rank, tag or card, and add no read. A value that
+cannot stand beside the row's close is blank with its reason. Rules and his calls:
+`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
