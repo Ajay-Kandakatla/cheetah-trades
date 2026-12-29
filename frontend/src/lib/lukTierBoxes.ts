@@ -1,6 +1,7 @@
 /* 🥇 Luk tier boxes (Ajay via Dot 2026-12-28): Leading / Mediocre / Lagging by sector. Display only. The tier is the
  * server's (`chart_maps.luk.tiers.tier_of`, the daily close against the 50 and 150 EMA); nothing here computes one.
  * Every field is read defensively: an answer that is not this payload parses to null and nothing is drawn. */
+import { parseEmaReads, type EmaReads } from './emaFourReads';
 import { LUK_BASE } from './luk';
 
 export const LUK_TIER_BOXES_PATH = `${LUK_BASE}/tier-boxes`;
@@ -16,11 +17,11 @@ export interface LtbRow {
   vs50_pct: number | null; vs150_pct: number | null; boundary: string | null; as_of: string | null; lists: string[];
   sector: string | null; industry: string | null; theme: string | null; prior_tier: LtbTier | null;
   prior_as_of: string | null; direction: string | null; split_checked: boolean; reason: string | null;
-  reason_text: string | null;
+  reason_text: string | null; reads: EmaReads | null;
 }
 export interface LtbSector {
   sector: string; etf: string | null; etf_tier: LtbTier | null; etf_tier_text: string | null; etf_as_of: string | null;
-  etf_reason_text: string | null; mismatch: boolean; n: number; names: LtbRow[];
+  etf_reason_text: string | null; mismatch: boolean; n: number; names: LtbRow[]; etf_reads: EmaReads | null;
 }
 export interface LtbBox { tier: LtbTier; label: string; text: string | null; n: number; sectors: LtbSector[] }
 export interface LtbPayload {
@@ -45,6 +46,7 @@ function row(x: unknown): LtbRow | null {
     lists: arr(o.lists).filter((l): l is string => typeof l === 'string'), sector: str(o.sector), industry: str(o.industry),
     theme: str(o.theme), prior_tier: tier(o.prior_tier), prior_as_of: str(o.prior_as_of), direction: str(o.direction),
     split_checked: o.split_checked === true, reason: str(o.reason), reason_text: str(o.reason_text),
+    reads: parseEmaReads(o.reads),
   };
 }
 
@@ -57,7 +59,7 @@ function sector(x: unknown, box: LtbTier): LtbSector | null {
   if (!names.length) return null;
   return {
     sector: name, etf: str(o.etf), etf_tier: tier(o.etf_tier), etf_tier_text: str(o.etf_tier_text), etf_as_of: str(o.etf_as_of),
-    etf_reason_text: str(o.etf_reason_text), mismatch: o.mismatch === true, n: names.length, names,
+    etf_reason_text: str(o.etf_reason_text), mismatch: o.mismatch === true, n: names.length, names, etf_reads: parseEmaReads(o.etf_reads),
   };
 }
 

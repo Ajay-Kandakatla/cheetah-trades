@@ -376,3 +376,44 @@ def test_NEGATIVE_the_luk_board_payload_and_the_tier_rule_are_untouched():
     from chart_maps.luk import tab as LT
     assert "tier_boxes" not in LT.PAYLOAD_KEYS and "tier_boxes" not in inspect.getsource(LT)
     assert "tier_boxes" not in inspect.getsource(T)
+
+
+# ── the four 9 / 21 / 50 reads ride beside the row and never touch the tier (2026-12-28) ───────────────────────
+def test_the_reads_are_beside_the_row_and_the_tier_does_not_read_them():
+    """A long rise with a last-day dip: under the 9 and the 21, still above the 50 and the 150 → Leading."""
+    dip = bars([50.0 + 0.5 * i for i in range(219)] + [152.0])
+    out = run(["DIP", "UPP"], {"DIP": dip, "UPP": up(), "XLK": down()},
+              companies={"DIP": {"sector": "Technology"}, "UPP": {"sector": "Technology"}})
+    sec = box(out, T.LEAD)["sectors"][0]
+    rows = {r["symbol"]: r for r in sec["names"]}
+    d = rows["DIP"]["reads"]["daily"]
+    sides = {e["span"]: e["side"] for e in d["emas"]}
+    assert sides == {9: "below", 21: "below", 50: "above"} and rows["DIP"]["tier"] == T.LEAD
+    assert d["basis_text"] == "daily completed bars" and d["as_of"] == EXP.isoformat() and d["lookback"] == 5
+    assert rows["DIP"]["reads"]["weekly"]["basis_text"] == "weekly completed weeks"
+    assert rows["UPP"]["reads"]["daily"]["order"]["text"] == "9 > 21 > 50"
+    assert sec["etf_reads"]["daily"]["order"]["text"] == "50 > 21 > 9", "the sector ETF has its own reads"
+    assert out["sector_etfs"][0]["reads"]["daily"]["state"] == "ok"
+
+
+def test_NEGATIVE_an_unplaced_name_has_unknown_reads_except_a_short_history_which_keeps_what_it_can_prove():
+    frames = {"SHT": up(n=120), "OLD": up(last=date(2026, 12, 22)),
+              "CLF": bars([100.0 + 0.1 * i for i in range(200)] + [10.0 + 0.01 * i for i in range(20)])}
+    out = run(["NON", "SHT", "OLD", "CLF"], frames, splits={})
+    rows = {r["symbol"]: r for r in out["not_placed"]}
+    for s in ("NON", "OLD", "CLF"):
+        assert rows[s]["reads"]["daily"]["state"] == "unknown" and rows[s]["reads"]["weekly"]["state"] == "unknown"
+        assert rows[s]["reads"]["daily"]["reason"] == rows[s]["reason_text"] if s != "NON" else True
+    sht = rows["SHT"]["reads"]["daily"]
+    assert rows["SHT"]["tier"] is None and sht["state"] == "ok" and sht["bars"] == 120
+    assert all(e["value"] is not None for e in sht["emas"])
+
+
+def test_NEGATIVE_the_tier_module_and_the_reads_module_do_not_know_each_other():
+    from chart_maps import ema_reads as ER
+    assert "ema_reads" not in inspect.getsource(T)
+    code = re.sub(r'""".*?"""', "", inspect.getsource(ER), flags=re.S)
+    assert "tier" not in code.lower()
+    lead = bars([50.0 + 0.5 * i for i in range(219)] + [152.0])
+    a = TB.read_name("AAA", lead, EXP, splits=None)
+    assert a["tier"] == T.tier_of(a["close"], a["ema50"], a["ema150"]) == T.LEAD

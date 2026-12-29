@@ -5,6 +5,7 @@
  * sector and never moves a stock. Every ticker is a link to its SEPA page; a sector shows its first names and the rest
  * are one tap away, never dropped. Names with no provable tier are listed apart with the reason. */
 import { useEffect, useId, useState } from 'react';
+import { EmaFourReads } from './EmaFourReads';
 import { SymbolLink } from './SymbolLink';
 import { API } from '../lib/apiBase';
 import {
@@ -32,6 +33,7 @@ function Row({ r, fromLabel }: { r: LtbRow; fromLabel?: string }) {
         {r.reason_text ? <span className="ltb-chip ltb-warn">{r.reason_text}</span> : null}
         {r.tier === null && r.as_of ? <span className="ltb-chip ltb-faint">bar of {ltbDay(r.as_of)}</span> : null}
       </span>
+      {r.reads ? <span className="ltb-reads"><EmaFourReads reads={r.reads} id={`ltb-reads-${r.symbol}`} label={r.symbol} /></span> : null}
     </li>
   );
 }
@@ -53,6 +55,7 @@ function Sector({ s, box, focusN, fromLabel }: { s: LtbSector; box: LtbBox; focu
           </span>
         ) : null}
       </div>
+      {s.etf && s.etf_reads ? <EmaFourReads reads={s.etf_reads} id={`ltb-etf-reads-${box.tier}-${s.sector}`} label={`sector ETF ${s.etf}`} /> : null}
       <ul className="ltb-rows" id={id}>
         {shown.map((r) => <Row key={r.symbol} r={r} fromLabel={fromLabel} />)}
       </ul>

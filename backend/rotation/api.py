@@ -487,6 +487,29 @@ _BT_TTL_SEC = 12 * 60 * 60
 _bt_cache: dict = {}
 
 
+@router.get("/rotation/ema-reads")
+async def rotation_ema_reads(
+    symbols: str = Query("", description="comma-separated tickers (the drilldown's members); capped, see `max`"),
+    sector: str = Query("", description="optional: the group's sector, to add that sector's ETF"),
+):
+    """The four daily EMA 9 / 21 / 50 reads (Location, Slope, Order, Compression) for the names of one Hot Sectors
+    drilldown, plus the sector ETF when one is mapped (Ajay via Dot 2026-12-28). Facts only, beside the existing
+    return windows: nothing here ranks, colours or changes a chip. ONE saved-bars read and ONE splits read: no fetch,
+    no write. `chart_maps.ema_reads.EMA_READS_ON` False → {"state": "off"}. Never a 500."""
+    from chart_maps import ema_reads as ER
+
+    def _run():
+        try:
+            syms = (symbols if isinstance(symbols, str) else "").split(",")
+            return _scrub(ER.reads_for(syms, sector=sector if isinstance(sector, str) else ""))
+        except Exception as exc:                                # never a 500
+            log.warning("rotation/ema-reads: failed: %s", type(exc).__name__)
+            return _scrub(ER.many_unavailable("The EMA reads could not be built."))
+
+    import asyncio
+    return JSONResponse(await asyncio.to_thread(_run))
+
+
 @router.get("/rotation/changes")
 async def rotation_changes(
     grain: str = Query("all",

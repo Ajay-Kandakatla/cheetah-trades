@@ -1,0 +1,23 @@
+/* The four EMA 9 / 21 / 50 reads (2026-12-28). Plain figures: no red or green, nothing here is a verdict. */
+.efr { font-size: 0.76rem; min-width: 0; }
+.efr > summary { cursor: pointer; color: var(--ink-muted); padding: 0.1rem 0; }
+.efr > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.efr-tag { border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.4rem; font-size: 0.7rem; }
+.efr-block { border-top: 1px solid var(--hairline-faint, var(--rule)); padding: 0.3rem 0; overflow-x: auto; }
+.efr-basis, .efr-line, .efr-note, .efr-unknown { margin: 0.15rem 0; }
+.efr-note, .efr-unknown { color: var(--ink-muted); }
+.efr-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.efr-table { width: 100%; }
+.efr-table th, .efr-table td { text-align: left; vertical-align: top; padding: 0.1rem 0.5rem 0.1rem 0; font-weight: 400; }
+.efr-table tbody th, .efr-table td:nth-child(2) { white-space: nowrap; }
+.efr-table thead th { color: var(--ink-muted); font-size: 0.7rem; }
+.efr-table tbody th { font-weight: 700; }
+@media (max-width: 640px) { .efr > summary { min-height: 40px; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; } }
+/* 🔥 Hot Sectors drilldown block */
+.hser { margin: 0.6rem 0; padding-top: 0.5rem; border-top: 1px solid var(--rule); min-width: 0; }
+.hser-title { margin: 0; font-size: 0.9rem; }
+.hser-list { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.hser-row { display: grid; grid-template-columns: minmax(3.6rem, auto) minmax(0, 1fr); gap: 0 0.5rem; align-items: baseline; padding: 0.15rem 0; font-size: 0.8rem; }
+.hser-names > summary { cursor: pointer; font-size: 0.8rem; padding: 0.2rem 0; }
+.hser-names > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 640px) { .hser-names > summary { min-height: 40px; display: flex; align-items: center; } .hser-row { grid-template-columns: minmax(0, 1fr); } }
