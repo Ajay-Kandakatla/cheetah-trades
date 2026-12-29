@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Optional
 
 from catalysts.medical import reaction as RX
+from chart_maps import ema_overlay as EO
 from chart_maps.gajjala import alerts as GA
 from chart_maps.gajjala import ledger as LG
 from chart_maps.gajjala import store as GS
@@ -46,7 +47,7 @@ KIND = "luk_tile"
 
 
 def default_readers() -> SimpleNamespace:
-    return SimpleNamespace(store=LS.default, deals=D.load_deals)
+    return SimpleNamespace(store=LS.default, deals=D.load_deals, minutes=EO.read_minutes)
 
 
 # ── the reads ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -292,6 +293,14 @@ def _tile(doc: dict, side: str, setup: str, row: Optional[dict], latest_at, ctx:
     return t
 
 
+def _add_emas(t: dict, rd) -> None:
+    """2026-12-28, a drawing only: the 5-min 50 EMA beside his 9 and 21, on `ema_overlay` of this built tile. A reader
+    object with no `minutes` = no overlay and no read."""
+    from chart_maps.luk import card_frames as LCF
+    EO.attach_minutes([(t, LUK.primary)], prior_sessions=LC.LUK_HOURLY_SESSIONS, reader=getattr(rd, "minutes", None),
+                      labels=LCF.ema_labels(LUK.primary))
+
+
 def chart(symbol, setup, now, rd=None) -> dict:
     """Contract 2.3: the stored face of the card. Its other frames come from his tab's own frames route."""
     from chart_maps.luk import charts as LCH
@@ -322,6 +331,7 @@ def chart(symbol, setup, now, rd=None) -> dict:
                   {"trades": {}, "now": now, "session": session, "is_today": is_today})
         if not t["bars"]:
             return {**base, "state": "empty", "reason": f"no bars stored for {sym}"}
+        _add_emas(t, rd)
         return {**base, "state": "ok", "as_of": D.iso_et(n["updated_at"]), "payload": t}
     except Exception as exc:                                        # noqa: BLE001 - words on this card only
         return D.error_chart(base, exc)

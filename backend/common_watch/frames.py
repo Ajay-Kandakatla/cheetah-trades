@@ -121,10 +121,14 @@ def daily_tile(symbol: str, *, now: datetime, lines: Sequence[Optional[dict]], m
                frames_fn: Optional[Callable] = None) -> Dict[str, Any]:
     """{"tile": CmTile, "as_of": iso, "n": bars} or {"tile": None, "reason"}. Closed cached daily bars only.
 
+    2026-12-28: the tile also carries the daily 9 / 21 / 50 EMA of the whole cached frame on `ema_overlay`, beside `curves`
+    (the strategy's own lines, unchanged). The page draws them only when asked.
+
     `lines` / `markers` = the strategy's own, handed in. `sma_n` = BNF's own average (`bnf_dip.SMA_N`, the only one there
     is an engine for; another length is refused). `first_day` widens the window back to the pattern's first low."""
     from chart_maps import bnf_dip as BD
     from chart_maps import board as BB
+    from chart_maps import ema_overlay as EO
     from chart_maps import oversold_tab as OT
     from supply_demand import key_levels as KL
     if sma_n is not None and sma_n != BD.SMA_N:
@@ -148,6 +152,7 @@ def daily_tile(symbol: str, *, now: datetime, lines: Sequence[Optional[dict]], m
                                                    for b in bars]}]
     tile = {"symbol": symbol, "href": "", "bars": bars, "bands": [], "lines": [x for x in lines if x],
             "markers": [dict(m) for m in markers if m.get("date")], "stats": [], "why": "", "curves": curves}
+    EO.attach(tile, frame)
     return {"tile": tile, "as_of": bars[-1]["t"], "n": len(bars)}
 
 

@@ -10,17 +10,25 @@
  * ONE read-only GET per card, only for the frames it draws, only while the card is in view (or ⤢ is open), one request
  * on the page at a time (lukLoadQueue). Under the tile: the served legend of the setup's own averages. Every sentence is
  * served; the menu words are lib/ggwFrames' own. Display only. Dropped by design vs the old chart (HIS CALL 19): the PLAN
- * rung and the whole-card link (the SEPA link stays). */
+ * rung and the whole-card link (the SEPA link stays).
+ *
+ * 2026-12-28 (ema-overlay spec §3.9): EMA 9 / 21 / 50 of every frame drawn, all three on until he switches one off (scope
+ * `luk`, one choice for every 🥇 card and ⤢). The served 50 comes beside the curves; the chips under the tile name each
+ * line and its last value. The flat daily levels, 150, VWAP, plan lines, bands and marks are not touched. A chip keeps its
+ * number when its line is off, and the tail says which bar the numbers are from (addendum 2). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { API } from '../lib/apiBase';
-import { toneColor, type CmLine, type CmLineTone, type CmTile } from '../lib/chartMaps';
+import { EMA50_LEVEL_COLOR, toneColor, type CmLine, type CmLineTone, type CmTile } from '../lib/chartMaps';
 import { GGW_FRAMES_WORDS } from '../lib/ggwFrames';
 import { ggHref } from '../lib/gajjala';
 import { SEPA_LINK_LABEL, sepaLinkTestId, sepaLinkTitle } from '../lib/cardLinks';
 import { sanitizeSourceQuery, withSource } from '../lib/navSource';
 import { CARD_CHART_PRELOAD_MARGIN, useInView } from '../hooks/useInView';
 import { useLukFrames } from '../hooks/useLukFrames';
+import { useEmaOverlay } from '../hooks/useEmaOverlay';
+import { withEmaOverlay } from '../lib/emaOverlay';
+import { emaAsOf, emaAsOfTail, emaMissingNotes, emaStatesWithNumbers } from '../lib/emaNumbers';
 import type { LukTile } from '../lib/luk';
 import {
   lukAsk, lukDraw, lukEmbeddedFrame, lukFrames, lukLegend, lukLoadKey, lukLoadQueue, lukOn, lukRow, lukStretchOn,
@@ -31,6 +39,12 @@ import { GgwFramesMenu } from './GgwFramesMenu';
 import { GgWatchButton } from './GgWatchButton';
 import { SignalWatchButton } from './SignalWatchButton';
 import { PromoOriginChip } from './PromoOriginChip';
+import { EmaLegend } from './EmaLegend';
+
+/** The legend swatch of a flat 50 EMA level: the level's own blue, dashed 5,4 like the line it names (the curve is solid
+ *  orange). The mask cuts the gaps out of the swatch. */
+const DASH_MASK = 'repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px)';
+const LEVEL_50_SWATCH = { background: EMA50_LEVEL_COLOR, maskImage: DASH_MASK, WebkitMaskImage: DASH_MASK } as const;
 
 /** The same lines by content keep ONE identity — a live answer that re-adds an equal now line must not rebuild the frame. */
 function useSameLines(lines: CmLine[]): CmLine[] {
@@ -65,12 +79,19 @@ export function LukCardChart({ tile, chart, block }: { tile: LukTile; chart: CmT
   const lines = useSameLines(chart.lines ?? []);
   const embedded = useMemo(() => lukEmbeddedFrame(tile, { ...chart, lines }, block),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tile, chart.bars, lines, chart.curves, block]);
+    [tile, chart.bars, lines, chart.curves, chart.ema_overlay, block]);
   const nowLine = useMemo(() => lines.find((l) => l.tone === 'now') ?? null, [lines]);
   const asOf = typeof tile.as_of_bar_t5 === 'string' ? tile.as_of_bar_t5 : null;
   const frames = useMemo(() => lukFrames(embedded, load, block, nowLine, asOf), [embedded, load, block, nowLine, asOf]);
-  const row = useMemo(() => lukRow(symbol, 'ok', frames), [symbol, frames]);
+  const ema = useEmaOverlay('luk');
+  const row = useMemo(() => lukRow(symbol, 'ok', frames.map((f) => ({ ...f, tile: withEmaOverlay(f.tile, ema.on) }))), [symbol, frames, ema.on]);
   const draw = lukDraw(frames, fx.board, block);
+  const emaRows = useMemo(() => frames.filter((f) => f.tile.bars.length)
+    .map((f) => ({
+      tf: f.tf, frame: f.label, states: emaStatesWithNumbers(f.tile, ema.on), served: true,
+      asOf: emaAsOf(f.tile), notes: emaMissingNotes(f.tile, ema.on, f.label, true),
+    })), [frames, ema.on]);
+  const emaShown = emaRows.filter((r) => draw.tfs.includes(r.tf));
   const optionTfs = useMemo(() => block.options.map((o) => o.tf), [block]);
 
   const ask = open ? lukAsk(optionTfs, block) : lukAsk(lukWanted(fx.board, block), block);
@@ -141,11 +162,14 @@ export function LukCardChart({ tile, chart, block }: { tile: LukTile; chart: CmT
         <GgwStretch kind="card" row={row} phone={phone} removeLabel={null} onClose={onClose} onStep={null}
                     order={block.order} frames={stretchOn} volAvg={fx.volAvg} framesMenu={stretchMenu} />
       ) : null}
+      <EmaLegend rows={emaShown} onToggle={ema.toggle} tail={emaAsOfTail(emaShown)} testId={`ema-legend-${symbol}`} />
+      {emaShown.flatMap((r) => r.notes).map((n) => <p key={n} className="luk-line luk-muted ema-note">{n}</p>)}
       {legend.length || block.as_of_text ? (
         <ul className="luk-ma-legend" data-testid={`luk-ma-legend-${symbol}`}>
           {legend.map((i) => (
             <li key={i.key} data-key={i.key} data-role={i.role ?? undefined} data-tone={i.tone ?? undefined}>
-              {i.tone ? <i className="luk-ma-swatch" style={{ background: toneColor(i.tone as CmLineTone) }} /> : null}
+              {i.tone === 'ema50' ? <i className="luk-ma-swatch luk-ma-swatch--level" style={LEVEL_50_SWATCH} />
+                : i.tone ? <i className="luk-ma-swatch" style={{ background: toneColor(i.tone as CmLineTone) }} /> : null}
               {i.text}
               {i.dist_text ? ` · ${i.dist_text}` : null}
             </li>

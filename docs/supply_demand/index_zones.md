@@ -379,3 +379,72 @@ nothing. Not advice.
 `backend/tests/test_index_zones_macro_2026_10_15.py`,
 `backend/tests/test_prices_market_snapshot.py` (`use_cache=False`),
 `backend/tests/test_chart_maps.py`.
+
+## 2026-12-28 — EMA 9 / 21 / 50 on the charts, and a facts panel beside each
+
+Ajay: *"He wants EMA 9/21/50 drawn over BOTH existing index candle charts, and a
+compact verdict on the RIGHT of each card (stack below on mobile)"* · *"Keep close
+and live read distinct"* · *"never claim support held merely from a touch"*.
+
+Display only. No gate, alert, lane, cron, writer, MCP tool or stored document
+changed; the 04:15 job and its doc are exactly as before.
+
+**Where the numbers come from** (`supply_demand/index_ema.py`, serve time only).
+The strip draws about 252 closed days. That is too few for a 50-WEEK average, and
+a 50-day average started there is off at the left edge. The shared price cache
+holds about 500 days, so `served()` reads it once for the five symbols
+(`prices.bulk_cached_frames`: one Mongo find that cannot fetch), cuts it to the
+strip's own `as_of`, and computes with `chart_maps.ema_overlay`, the same math as
+every other chart. Two keys are added to each entry: `ema_overlay` (the three
+curves) and `ema_read` (`basis`, `history_bars`, `reason`, `weekly`,
+`weekly_reason`, `quote`).
+
+**The history is proved first.** It must end on `as_of` and hold the same days,
+with the same closes to the cent, as the chart's bars. If not, no curve is served
+and the reason is; the page then computes from the drawn bars and says *"These
+EMAs start from this chart's own bars (…)"*. On 2026-12-28 that was UUP, whose
+stored history stops at 2026-09-01.
+
+**Three reads, three dates, never merged**
+
+| Read | Basis | Date it prints |
+|---|---|---|
+| Daily | closed bars | the last bar drawn |
+| Weekly | COMPLETED weeks only (`ema_frames.resample_ohlcv`) | the week's last session |
+| Live quote | the last trade against the levels stored at that close | the trade's own date and ET time |
+
+A week is complete when no market day is left between its last stored day and its
+Friday: Thu 2026-12-24 completes its week (Friday was closed), a normal Thursday
+does not. A live print never enters an EMA and never re-dates one. It is not
+compared at all when it has no time stamp, when it is from the close's own
+session, or when the snapshot's prior close disagrees with the stored close by
+more than `drop10_tab.PREV_CLOSE_TOL_PCT` (a split or a bad print).
+
+**What the panel prints** (`lib/indexEmaRead.ts`, `components/IndexEmaPanel.tsx`)
+
+- Above / below / at each EMA, in dollars and in percent of the EMA. "At" means
+  equal to the cent. There is no "near" and no "testing": no rule in the app was
+  written for a daily index EMA (HIS CALL).
+- Each EMA's direction against 1 and 5 sessions ago, the order of the three, and
+  the spread: (highest − lowest) ÷ that bar's own close, against 1 and 5 days ago.
+- The nearest level on each side: an EMA, or the ceiling / floor of the band set
+  on screen, measured to its near side.
+- Words and numbers are compared at the 2 decimals printed. A missing input is
+  spelled out as unknown, never 0.
+
+**On the page.** One card per row: chart left, panel right; one column at 900 px
+and under; the existing 430 × 280 phone view at 640 px and under. The chips under
+the chart switch a line on every strip card and are remembered; a switched-off
+EMA keeps its panel row, greyed. The EMAs carry no label in the price gutter,
+where the crowded layout moves labels out of price order.
+
+**The weekly 50 will not match a tool with a longer history.** After 104 weeks
+about 1.6% of it is still its first close, so the panel prints the week count.
+
+**The strip is one session behind until 04:15 ET**, as before: Friday's close
+shows on Monday morning. The EMAs carry the same date as the bars.
+
+**Tests:** `backend/tests/test_index_ema_2026_12_28.py`,
+`frontend/src/lib/indexEmaRead.test.ts`,
+`frontend/src/components/IndexEmaPanel.test.tsx`,
+`frontend/src/components/IndexZones.emaTrio_2026_12_28.test.tsx`.

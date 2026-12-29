@@ -24,8 +24,10 @@ LINES = his picks of 2026-12-25 ~01:30 ET, and nothing else (`LINES_BY_RULE`, a 
                          labelled as the line the code holds rows at Watch under (SST-F4).
   S1M / S5M / S5W        50 / 150 / 200 (the template); S5W also the 8% and 10% under the 50 (SST-S5W params).
   BT                     35 (ours, not Minervini's), 50, 150, 200 (SST-BT ma_set_sessions).
-No 9, 10 or 21-day line, no EMA, no Keltner, Donchian or VWAP. Every length is read from `rules.param` except the 20:
-no rule reads a 20-day, so it lives here as `WARN_MA_SESSIONS`, cited, display only.
+No 9, 10 or 21-day line, no EMA, no Keltner, Donchian or VWAP. (`ema_read`, 2026-12-28, serves the last EMA 9 and 21 of
+this chart's own candles as two NUMBERS for the Watch List; no EMA is ever in `lines`, so none is drawn.) Every
+length is read from `rules.param` except the 20: no rule reads a 20-day, so it lives here as `WARN_MA_SESSIONS`, cited,
+display only.
 
 Every level, date and box is READ FROM THE ROW (pivot, stop, window, base high / low, run low / high, earlier breaks,
 stop hit, reclaim dates, stage path, week / month ranges). The only numbers computed here are display series the row
@@ -35,6 +37,7 @@ turned round) and the average volume. A day is the stored stamp's date part (`ba
 """
 from __future__ import annotations
 
+import logging
 import math
 import re
 from datetime import date
@@ -42,6 +45,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from sepa.short_term import bars as B
 from sepa.short_term import rules as R
+
+log = logging.getLogger("sepa.short_term.charts")
 
 CHART_VERSION = 1
 STRATEGY = "sst"
@@ -77,6 +82,7 @@ SYMBOL_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
 NO_ROW = "no row for this rule and name in the list as built"
 NO_BARS = "no price bars on file for this name"
 BARS_CHANGED = "bars changed since this list was built"
+CLOSE_TOL = 1e-9                # the bars' last close is the row's own close (float noise only, not a threshold)
 LIST_WARMING = "the list is still building"
 POOL_NOTE = "A pool: no pivot and no stop of its own (by design)."
 DEV_NOTE = "unfinished {what}: drawn hollow, closed sessions only, never a signal"
@@ -306,6 +312,52 @@ def _index_of(bars: List[dict], day: Optional[str]) -> Optional[int]:
     return None
 
 
+# ── the last EMA 9 / 21 of this chart's own candles (two numbers, no line) ───────────────────────────────────────
+EMA_FRAME_WORDS = {FRAME_D: ("Daily", "day"), FRAME_W: ("Weekly", "week"), FRAME_M: ("Monthly", "month")}
+EMA_NEEDS = {FRAME_D: "closed daily bars", FRAME_W: "unbroken completed weeks", FRAME_M: "unbroken completed months"}
+EMA_BAD_CLOSE = "a close is missing"
+
+
+def _ema_read(c: dict, df, frame: str) -> Optional[dict]:
+    """`_ema_pair`, or None when it cannot be read: two extra numbers never sink the rule's chart."""
+    try:
+        return _ema_pair(c, df, frame)
+    except Exception as exc:                                    # noqa: BLE001 — named, the chart is still served
+        log.warning("short term chart: ema_read not made: %s", type(exc).__name__)
+        return None
+
+
+def _ema_pair(c: dict, df, frame: str) -> dict:
+    """{frame, unit, ema9, ema21, n, as_of, why}: the last EMA 9 and 21 over EVERY candle of this frame on file, not only
+    the ones drawn (a 21 that starts at the first drawn week is visibly off). Daily = every closed session. Weekly and
+    monthly = the unbroken run of complete periods that ends at the last complete one: the unfinished period is left out
+    and a period with a gap ends the run. `why` = why a value is None. No read of its own; display only."""
+    from chart_maps.ema_last import last_pair
+    from chart_maps.gajjala.bars import EMA_TONES
+    if frame == FRAME_D:
+        closes = df["close"].tolist()
+        as_of = B._days(df)[-1].isoformat()
+    else:
+        run: List[dict] = []
+        for p in reversed(B.weeks(c) if frame == FRAME_W else B.months(c)):
+            if p["kind"] == B.KIND_COMPLETE:
+                run.append(p)
+            elif run:
+                break
+        run.reverse()
+        closes, as_of = [p["c"] for p in run], (run[-1]["end"] if run else None)
+    n, pair = len(closes), last_pair(closes)
+    need = [period for tone, _label, period in EMA_TONES if pair[tone] is None]
+    short = [str(p) for p in need if n < p]
+    why = None
+    if need:
+        why = (f"needs {' and '.join(short)} {EMA_NEEDS[frame]}, {n} on file" if len(short) == len(need)
+               else EMA_BAD_CLOSE)
+    word, unit = EMA_FRAME_WORDS[frame]
+    return {"frame": word, "unit": unit, "ema9": pair["ema9"], "ema21": pair["ema21"], "n": n, "as_of": as_of,
+            "why": why}
+
+
 # ── the chart ──────────────────────────────────────────────────────────────────────────────────────────────────
 def chart(entry: Optional[dict], rule_id: str, symbol: str, *, load_fn: Optional[Callable] = None) -> dict:
     """{chart, missing}. `chart` None with `missing` = a plain reason (no row, no bars, bars changed). Raises
@@ -326,7 +378,7 @@ def chart(entry: Optional[dict], rule_id: str, symbol: str, *, load_fn: Optional
         return {"chart": None, "missing": NO_BARS}
     last_day = c.get("as_of").isoformat() if c.get("as_of") else None
     last_close, row_close = _f(df["close"].iloc[-1]), _f(row.get("last_close"))
-    if last_day != as_of or last_close is None or row_close is None or abs(last_close - row_close) > 1e-9:
+    if last_day != as_of or last_close is None or row_close is None or abs(last_close - row_close) > CLOSE_TOL:
         return {"chart": None, "missing": BARS_CHANGED}
     return {"chart": _draw(row, c, df, rid, sym), "missing": None}
 
@@ -379,7 +431,7 @@ def _draw(row: dict, c: dict, df, rid: str, sym: str) -> dict:
             "frame_source": FRAME_SOURCE.get(rid, FRAME_SOURCE_DAILY),
             "as_of": row.get("close_date"), "last_close": row.get("last_close"),
             "bars": bars, "lines": lines, "volume_avg": volume_avg, **ov,
-            "facts": _facts(row, rid), "notes": notes, "missing": missing,
+            "facts": _facts(row, rid), "notes": notes, "missing": missing, "ema_read": _ema_read(c, df, frame),
             "sources": {"ma20": WARN_MA_SOURCE} if any(x["n"] == WARN_MA_SESSIONS for x in lines if "n" in x) else {}}
 
 

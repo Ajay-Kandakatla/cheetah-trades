@@ -152,7 +152,8 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     // 📝 dm_surge / dm_breakout join on 2026-12-20 (spec dm_surge §3.6): he asked for both by name; HIS CALL 7.
     // 📈 sma50 joins on 2026-12-20 (golden-cross spec §3, fe-lib): drawn on the Golden Cross tab only, default on.
     expect(shown).toEqual(['demand', 'board', 'supply', 'position', 'order_block',
-      'ema9', 'sma20', 'sma200', 'sma50', 'key_levels', 'dm_surge', 'dm_breakout']);
+      // ema_index joins on 2026-12-28 (ema-overlay spec §3.6): index / sector ETF charts open with the 21 and 50 EMA.
+      'ema9', 'ema_index', 'sma20', 'sma200', 'sma50', 'key_levels', 'dm_surge', 'dm_breakout']);
   });
 
   it('a browser that has never saved anything gets that default', () => {
@@ -177,7 +178,8 @@ describe('the 2026-09-12 default (supply/demand + order blocks only)', () => {
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store[k] ?? null, setItem: () => {},
     });
-    expect([...loadHidden()]).toEqual(['fvg']);
+    // 2026-12-28: the 21 / 50 EMA boxes came after v2 and start unticked, so a set saved before them loads them hidden.
+    expect([...loadHidden()]).toEqual(['fvg', 'ema21', 'ema50']);
   });
 
   it('studiesWanted is false on the default view and true once one is on', () => {

@@ -98,6 +98,9 @@
 .cw-frames { margin-bottom: 0.25rem; }
 .cw-legend { font-size: 0.72rem; color: var(--ink-subtle); }
 .cw-legend i { display: inline-block; width: 1rem; height: 2px; margin-right: 0.35rem; vertical-align: middle; }
+/* The last EMA 9 / 21 of a chart that keeps its own lines: text, above the chart, outside the closed notes. It wraps. */
+.cw-ema-pair, .cw-chart p.ema-note { font-size: 0.74rem; }
+.cw-ema-pair { color: var(--ink-subtle); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem !important; }
 .cw-lines { display: grid; gap: 0.2rem; }
 .cw-lines[hidden] { display: none; }
 .cw-drawer { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--rule); font-size: 0.76rem; }
@@ -123,6 +126,7 @@
   /* Luk's chart head is the shared 👀 Watch tile's: bigger taps on this page only */
   .cw-chart .ggw-btn, .cw-chart a.ggw-chip, .cw-chart .ggw-sym > a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
   .cw-chart .ggw-frames-item { min-height: 40px; }
+  .cw-chart .ema-chip { min-height: 40px; min-width: 40px; }
   .cw-board .cw-link { display: inline-flex; align-items: center; min-height: 40px; }
   .cw-source-top > .cw-link { padding: 0; }
   /* the pick drops under the header; the tab link stays beside it */

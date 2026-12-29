@@ -28,13 +28,18 @@ export type SstChartBox = { id: string; t0: string; t1: string; lo: number | nul
 export type SstChartLevel = { id: string; price: number; t0: string; t1: string; label: string };
 export type SstChartMark = { id: string; t: string; on: string; shape: string; text: string; title: string; place: string };
 export type SstChartFact = { label: string; value: string };
+/** The last EMA 9 / 21 of this chart's own candles, computed on the server from every completed period it holds. A number
+ *  for the 👀 Watch List only: no EMA is in `lines` and none is drawn (2026-12-28). */
+export type SstEmaRead = {
+  frame: string; unit: 'day' | 'week' | 'month'; ema9: number | null; ema21: number | null; n: number; as_of: string | null; why: string | null;
+};
 export type SstChart = {
   v: number; strategy: string; symbol: string; rule: string; title: string; frame: 'D' | 'W' | 'M';
   frame_text: string; as_of: string | null;
   bars: SstChartBar[]; lines: SstChartLine[];
   volume_avg: { n: number; label: string; values: (number | null)[] } | null;
   boxes: SstChartBox[]; levels: SstChartLevel[]; marks: SstChartMark[]; bar_labels: { t: string; text: string }[];
-  facts: SstChartFact[]; notes: string[]; missing: string[];
+  facts: SstChartFact[]; notes: string[]; missing: string[]; ema_read: SstEmaRead | null;
 };
 export type SstChartParsed =
   | { phase: 'ready'; chart: SstChart; reason: null }
@@ -64,6 +69,21 @@ function parseBars(raw: unknown): SstChartBar[] | null {
   }
   return out;
 }
+
+const EMA_READ_OF = { D: ['Daily', 'day'], W: ['Weekly', 'week'], M: ['Monthly', 'month'] } as const;
+
+/** Served `ema_read`; an unknown shape, or a frame word that is not its unit's → null (never a guessed number). */
+export function parseSstEmaRead(raw: unknown): SstEmaRead | null {
+  if (!isObj(raw)) return null;
+  const own = Object.values(EMA_READ_OF).find(([frame, unit]) => raw.frame === frame && raw.unit === unit);
+  const num = (v: unknown) => v === null || fin(v);
+  if (!own || !num(raw.ema9) || !num(raw.ema21) || !fin(raw.n)) return null;
+  return { frame: own[0], unit: own[1], ema9: numOrNull(raw.ema9), ema21: numOrNull(raw.ema21), n: raw.n,
+           as_of: str(raw.as_of) && DAY.test(raw.as_of) ? raw.as_of : null, why: str(raw.why) && raw.why ? raw.why : null };
+}
+
+/** The word of a chart's own frame. */
+export const sstFrameWord = (frame: SstChart['frame']): string => EMA_READ_OF[frame][0];
 
 function parseChart(raw: unknown): SstChart | null {
   if (!isObj(raw)) return null;
@@ -102,12 +122,13 @@ function parseChart(raw: unknown): SstChart | null {
     .map((x) => ({ t: x.t as string, text: x.text as string }));
   const facts = arr(raw.facts).filter((f) => str(f.label) && str(f.value))
     .map((f) => ({ label: f.label as string, value: f.value as string }));
+  const read = parseSstEmaRead(raw.ema_read);
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter(str) : []);
   return {
     v: fin(raw.v) ? raw.v : 1, strategy: str(raw.strategy) ? raw.strategy : 'sst', symbol: raw.symbol, rule: raw.rule,
     title: str(raw.title) ? raw.title : raw.rule, frame, frame_text: str(raw.frame_text) ? raw.frame_text : '',
     as_of: str(raw.as_of) ? raw.as_of : null, bars, lines, volume_avg, boxes, levels, marks, bar_labels, facts,
-    notes: strs(raw.notes), missing: strs(raw.missing),
+    notes: strs(raw.notes), missing: strs(raw.missing), ema_read: read?.frame === sstFrameWord(frame) ? read : null,
   };
 }
 

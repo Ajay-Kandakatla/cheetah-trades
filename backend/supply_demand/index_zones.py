@@ -1140,7 +1140,7 @@ def served(live: Optional[dict] = None, coll=None, today: Optional[date] = None,
     already fetched them); handed, nothing is fetched. With `live` None, ONE
     `live_rows` fetch feeds both the prints and the today read, so the two are
     always about the same price. Every entry gains `progress` (serve-time,
-    `with_progress`).
+    `with_progress`), and `ema_read` + `ema_overlay` (serve-time, `index_ema`).
 
     READ ONLY — it never calls `warm()`. A cold store returns the empty shape
     with the reason in `note`, never a 500 and never an empty page with no
@@ -1163,7 +1163,10 @@ def served(live: Optional[dict] = None, coll=None, today: Optional[date] = None,
         live = _prints(rows)
     live, rows = live or {}, rows or {}
     session = today or _today_et()
-    out = {sym: with_progress(with_live(r, live.get(sym)), rows.get(sym), session=session)
+    from supply_demand import index_ema as IE       # EMA 9 / 21 / 50 (2026-12-28): one read of the stored history, no fetch
+    frames = IE.histories(reads)
+    out = {sym: IE.with_ema(with_progress(with_live(r, live.get(sym)), rows.get(sym), session=session),
+                            frames.get(sym), rows.get(sym), session=session)
            for sym, r in reads.items()}
     return {"date": day, "as_of": basis, "indexes": out,
             "stale_days": st["stale_days"], "stale_sessions": st["stale_sessions"],

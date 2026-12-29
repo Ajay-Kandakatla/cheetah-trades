@@ -10,14 +10,14 @@
  * row above it prints the state; this chart prints facts, the legend of what is drawn, and what is not drawn.
  * Light and dark through the app's CSS variables; a phone (≤ 600 px) draws a narrower viewBox so text stays legible.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { PatternChart } from './PatternChart';
 import { SymbolLink } from './SymbolLink';
 import { API } from '../lib/apiBase';
 import { SST_WARM_MAX_TRIES, SST_WARM_RETRY_MS } from '../hooks/useSepaShortTerm';
 import {
   SST_CHART_LOADING, SST_CHART_WARMING, parseSstChartReply, sstChartErrorText, sstChartMissingText, sstChartPath,
-  toPlot, type SstChartParsed, type SstLegendItem,
+  toPlot, type SstChart, type SstChartParsed, type SstLegendItem,
 } from '../lib/sstCharts';
 
 /** The chart box (viewBox units). Phone: narrower so the 9.5-unit labels print near 9 px at 430 px. Look values. */
@@ -57,7 +57,11 @@ function Swatch({ it }: { it: SstLegendItem }) {
   );
 }
 
-export function SstRuleChart(props: { rule: string; symbol: string }): JSX.Element {
+export function SstRuleChart(props: {
+  rule: string; symbol: string;
+  /** One more line of text under the frame line, from the served chart (👀 Watch List only; absent = the same chart as before). */
+  above?: (c: SstChart) => ReactNode;
+}): JSX.Element {
   const { rule, symbol } = props;
   const [st, setSt] = useState<St>({ phase: 'loading', chart: null, reason: null });
   const phone = usePhone();
@@ -117,6 +121,7 @@ export function SstRuleChart(props: { rule: string; symbol: string }): JSX.Eleme
         <span style={{ color: MUTED }}>{ch.rule} · {ch.title}</span>
       </div>
       <div style={{ color: MUTED }} data-testid="sst-rule-chart-frame">{ch.frame_text}</div>
+      {props.above?.(ch)}
       {ch.facts.length ? (
         <div data-testid="sst-rule-chart-facts" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.1rem 0.7rem', margin: '0.2rem 0' }}>
           {ch.facts.map((f) => (

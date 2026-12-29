@@ -1026,6 +1026,16 @@ async def chart_maps_luk(
             log.warning("chart-maps/luk: build failed: %s", type(exc).__name__)
             return _scrub(LT.fault_payload(sub_s))
         tiles = out.get("tiles") or []
+        try:                                                # 2026-12-28: the 5-min 50 EMA, a drawing; here and not in
+            from . import ema_overlay as EO                 # LT.build, which other readers call
+            from .luk import card_frames as LCF
+            from .luk import constants as LC
+            from .luk.variant import LUK
+            drawn = [t for t in list(tiles) + list((out.get("ended") or {}).get("tiles") or []) if t.get("bars")]
+            EO.attach_minutes([(t, LUK.primary) for t in drawn], prior_sessions=LC.LUK_HOURLY_SESSIONS,
+                              reader=EO.read_minutes, labels=LCF.ema_labels(LUK.primary))
+        except Exception as exc:                            # noqa: BLE001 - the board as it was
+            log.debug("chart-maps/luk: ema overlay failed: %s", type(exc).__name__)
         if tiles:
             try:
                 live = board_mod._live_snapshot(tiles)

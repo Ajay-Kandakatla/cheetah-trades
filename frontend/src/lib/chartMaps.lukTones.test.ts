@@ -1,11 +1,11 @@
 /* 🥇 Luk strategy charts — tones (2026-12-23, spec luk_charts §3.4 / §4.2, WP fe-tones).
  * Ajay 2026-12-23: "I need base on strategy.. like for short he said it need to be blow 50 day ma i was see that too with
  * the correct moving averages on the charts".
- * `ema50` / `ema150`: own colours (existing variables, no new hex — HIS CALL 4), label priority 1 like the other MAs.
+ * `ema50` / `ema150`: own colours (`ema50` = the EMA trio's orange since 2026-12-28), label priority 1 like the other MAs.
  * NEGATIVES: an unknown tone stays the grey fall-through; the existing tones are byte-unchanged; BUY / STOP keep the
  * gutter against the new tones; a priority-2 control in the same spot is NOT dropped (proves the drop test can fail). */
 import { describe, expect, it } from 'vitest';
-import { EMA_BOLD, lineLabels, toneColor, type CmLine, type CmLineTone, type Domain } from './chartMaps';
+import { EMA50_LEVEL_COLOR, EMA_BOLD, lineLabels, toneColor, type CmLine, type CmLineTone, type Domain } from './chartMaps';
 
 const GREY = toneColor('zz' as CmLineTone);
 const varName = (c: string) => (/^var\((--[a-z0-9-]+),\s*#[0-9a-fA-F]{6}\)$/.exec(c) || [])[1] ?? null;
@@ -25,13 +25,22 @@ describe('toneColor — ema50 / ema150', () => {
       expect(c).not.toBe(EMA_BOLD.ema21.color);
     }
   });
-  it('both are an EXISTING var(--…) another tone already wears (no new token)', () => {
+  // RE-PINNED 2026-12-28 (ema-overlay spec): the 50 EMA curve wears the trio's orange so it can never read as the 50 SMA;
+  // Luk's flat daily-50 LEVEL keeps the existing blue (EMA50_LEVEL_COLOR).
+  it('ema50 = the trio colour, unlike every other tone', () => {
+    expect(toneColor('ema50')).toBe(EMA_BOLD.ema50.color);
+    for (const t of ['buy', 'stop', 'target', 'now', 'amd', 'fib', 'meanrev', 'keltner', 'cost', 'ownstop', 'ema9', 'sma20',
+      'sma200', 'sma50', 'ema21', 'ema150', 'key', 'vwap', 'poc', 'va', 'alt_entry'] as CmLineTone[]) {
+      expect(toneColor(t), t).not.toBe(toneColor('ema50'));
+    }
+  });
+  it('ema150 and the flat 50 level are an EXISTING var(--…) another tone already wears (no new token)', () => {
     const existing = (['buy', 'stop', 'target', 'now', 'amd', 'fib', 'meanrev', 'keltner', 'cost', 'ownstop', 'sma20',
       'sma200', 'sma50', 'key', 'vwap', 'poc', 'va', 'alt_entry'] as CmLineTone[]).map((t) => varName(toneColor(t)));
-    for (const t of ['ema50', 'ema150'] as CmLineTone[]) {
-      const v = varName(toneColor(t));
-      expect(v, t).not.toBeNull();
-      expect(existing, t).toContain(v);
+    for (const c of [toneColor('ema150'), EMA50_LEVEL_COLOR]) {
+      const v = varName(c);
+      expect(v, c).not.toBeNull();
+      expect(existing, c).toContain(v);
     }
   });
 });

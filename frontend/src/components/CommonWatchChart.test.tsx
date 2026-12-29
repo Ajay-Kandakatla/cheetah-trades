@@ -1,7 +1,7 @@
 /* 👀 Common Watch: one card's chart (2026-12-26, common_watch build contract §4, §8 traps 28 and 8). The chart components
  * are the strategies' own (tested in their own files); here only which one draws, when it asks, and what a fault says. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const S = vi.hoisted(() => ({ crash: false, view: true }));
 vi.mock('./PatternChart', () => ({
@@ -63,7 +63,8 @@ describe('which chart', () => {
     reply = { state: 'ok', symbol: 'AAAA', payload: GG };
     render(show(ref('gg_frames', { frame: '5m', frame_label: '5-min' })));
     await settle();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['5-min', '1-min', '15-min']);
+    /* 2026-12-28: the frame buttons only; the EMA chips under the chart are buttons too */
+    expect(within(screen.getByTestId('cw-frame')).getAllByRole('button').map((b) => b.textContent)).toEqual(['5-min', '1-min', '15-min']);
     expect(screen.getByTestId('ggw-frame-AAAA-5m')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '15-min' }));
     expect(screen.getByTestId('ggw-frame-AAAA-15m')).toBeTruthy();
