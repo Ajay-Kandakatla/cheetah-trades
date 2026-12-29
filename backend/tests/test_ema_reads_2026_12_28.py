@@ -244,8 +244,12 @@ class Boom:
         raise AssertionError("read while the switch is off")
 
 
-def test_the_switch_ships_off_and_off_reads_nothing():
-    assert ER.EMA_READS_ON is False
+def test_the_switch_ships_on_after_user_approval():
+    assert ER.EMA_READS_ON is True
+
+
+def test_off_reads_nothing(monkeypatch):
+    monkeypatch.setattr(ER, "EMA_READS_ON", False)
     assert ER.reads_for(["AAA"], sector="Technology", frames_fn=Boom(), splits_fn=Boom()) == {"state": "off"}
 
 
@@ -299,10 +303,12 @@ def test_NEGATIVE_a_failed_bars_store_is_unavailable_and_failed_splits_are_said(
     assert ER.reads_for([], now=NOW, frames_fn=boom, splits_fn=boom)["state"] == "unavailable"
 
 
-def test_the_route_is_off_by_default_never_500s_and_the_hot_sectors_windows_are_untouched(monkeypatch):
+def test_the_route_serves_off_when_disabled_never_500s_and_the_hot_sectors_windows_are_untouched(monkeypatch):
     import asyncio
     from rotation import api, heat, tracker
+    monkeypatch.setattr(ER, "EMA_READS_ON", False)
     assert json.loads(_run_async(api.rotation_ema_reads(symbols="AAA", sector="")).body) == {"state": "off"}
+    monkeypatch.setattr(ER, "EMA_READS_ON", True)
 
     def boom(*a, **k):
         raise RuntimeError("x")

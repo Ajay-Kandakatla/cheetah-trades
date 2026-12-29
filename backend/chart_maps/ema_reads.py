@@ -200,7 +200,7 @@ def expected_session(now: datetime) -> date:
 
 
 # ── many names in ONE read (Hot Sectors drilldown) ─────────────────────────────────────────────────────────────
-EMA_READS_ON = False                        # MINE (HIS CALL) — Ajay via Dot 2026-12-28: the four reads in Hot Sectors. False = the route serves {"state": "off"} and the page draws nothing. UNMEASURED
+EMA_READS_ON = True                        # MINE (HIS CALL) — Ajay via Dot 2026-12-28: the four reads in Hot Sectors. User approved visible release Dec29; False = route off. UNMEASURED
 EMA_READS_MAX_SYMBOLS = 60                  # MINE — transport cap of one request (one bars find); the answer says how many were asked and read. Not a rule. UNMEASURED
 OFF = {"state": "off"}
 STALE = "last completed bar is older than the expected session"

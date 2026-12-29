@@ -289,8 +289,12 @@ def on(monkeypatch):
     monkeypatch.setattr(LC, "LUK_TIER_BOXES_ON", True)
 
 
-def test_the_switch_ships_off_and_off_reads_nothing():
-    assert LC.LUK_TIER_BOXES_ON is False
+def test_the_switch_ships_on_after_user_approval():
+    assert LC.LUK_TIER_BOXES_ON is True
+
+
+def test_off_reads_nothing(monkeypatch):
+    monkeypatch.setattr(LC, "LUK_TIER_BOXES_ON", False)
     assert TB.build(store=Boom(), frames_fn=Boom(), companies_fn=Boom(), splits_fn=Boom()) == {"state": "off"}
 
 
@@ -346,9 +350,11 @@ def body(resp):
     return json.loads(resp.body)
 
 
-def test_the_route_serves_off_by_default_and_unavailable_on_a_raising_build(monkeypatch):
+def test_the_route_serves_off_when_disabled_and_unavailable_on_a_raising_build(monkeypatch):
     from chart_maps import api
+    monkeypatch.setattr(LC, "LUK_TIER_BOXES_ON", False)
     assert body(_run_async(api.chart_maps_luk_tier_boxes())) == {"state": "off"}
+    monkeypatch.setattr(LC, "LUK_TIER_BOXES_ON", True)
 
     def boom():
         raise RuntimeError("x")
