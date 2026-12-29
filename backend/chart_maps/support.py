@@ -1095,9 +1095,31 @@ def _warm_frame(ema_raw, tf_key: str, bars: list):
         return None
 
 
+def _unbroken(frame, *, intraday: bool):
+    """The bars of `frame` from the unbroken run of ET sessions that ends at its
+    newest one (2026-12-28). `load_intraday_range` skips a day that did not
+    load, and an average seeded before it would step over that day's move. A
+    day with no bars counts as missing whatever the reason. The calendar is
+    `history_window`'s. No calendar = the newest session alone. None on a daily
+    or weekly chart: its own `frame` is used."""
+    if not intraday:
+        return None
+    days = [_et(ts).date() for ts in frame.index]
+    held, first = set(days), max(days)
+    try:
+        from catalysts.medical.reaction import prev_market_day
+        while prev_market_day(first) in held:
+            first = prev_market_day(first)
+    except Exception as exc:                                    # noqa: BLE001
+        log.debug("support: market calendar unavailable: %s", exc)
+        first = max(days)
+    return frame[[d >= first for d in days]]
+
+
 def _warm_nine(tile: dict, warm) -> None:
-    """The drawn 9 EMA's values off the warm frame, in place: the same engine,
-    more history. No warm frame, or a tile with no 9: nothing changes."""
+    """The drawn 9 EMA's values off the EMAs' own frame, in place: the same
+    engine. No such frame, or a tile with no 9: nothing changes. Too few bars
+    there: the 9 is taken off, and the overlay key says so."""
     if warm is None:
         return
     for curve in tile.get("curves") or []:
@@ -1107,7 +1129,10 @@ def _warm_nine(tile: dict, warm) -> None:
         scratch: dict = {"curves": []}
         board_mod._ma_join(scratch, tile["bars"],
                            board_mod._ma_series(warm, stamp=_intraday_stamp, specs=spec), spec)
-        curve["values"] = scratch["curves"][0]["values"]
+        if scratch["curves"]:
+            curve["values"] = scratch["curves"][0]["values"]
+        else:
+            tile["curves"] = [c for c in tile["curves"] if c is not curve]
 
 
 def _attach_ma(tile: dict, frame, *, intraday: bool, ema_frame=None) -> None:
@@ -1134,8 +1159,9 @@ def _attach_ma(tile: dict, frame, *, intraday: bool, ema_frame=None) -> None:
 
     `ema_frame` (2026-12-28) = `_warm_frame`'s answer: the same bars plus the
     earlier ones already loaded. The 9, 21 and 50 EMA then ALL start there, or
-    all from `frame`: one warmed beside one cold invents an early cross. The
-    SMAs and the volume average always read `frame`.
+    all from `frame`: one warmed beside one cold invents an early cross. On an
+    intraday frame that start is moved up to the unbroken run of sessions
+    (`_unbroken`). The SMAs and the volume average always read `frame`.
 
     Soft-fails to no curves. A drawing must never be able to empty a tile.
     """
@@ -1147,6 +1173,7 @@ def _attach_ma(tile: dict, frame, *, intraday: bool, ema_frame=None) -> None:
     except Exception as exc:                                    # noqa: BLE001
         log.debug("support: moving averages failed: %s", exc)
     try:
+        ema_frame = _unbroken(frame if ema_frame is None else ema_frame, intraday=intraday)
         _warm_nine(tile, ema_frame)
     except Exception as exc:                                    # noqa: BLE001
         log.debug("support: warm 9 EMA failed: %s", exc)

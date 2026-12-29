@@ -29,7 +29,7 @@ display choices, and a daily chart reaches back to the oldest dated anchor of th
 | S5W | 50 · 150 · 200, plus 8% and 10% under the 50 | `below_ma50_tag_pct` / `below_ma50_max_pct` |
 | BT | 35 · 50 · 150 · 200 | `SST-BT ma_set_sessions`. The 35 is labelled "ours, not Minervini's". |
 
-No 9, 10 or 21 EMA, and no other average, is drawn on any of these charts. The 20 is the only length without a
+None of the rules reads a 9, 10 or 21 EMA. Besides the lines above, only the display-only EMA 9 / 21 / 50 are drawn (next paragraph). The 20 is the only length without a
 `rules.py` constant: it is `charts.WARN_MA_SESSIONS`, cited in `WARN_MA_SOURCE` and used for display only.
 
 2026-12-28: EMA 9 / 21 / 50 of the chart's own candles are drawn under these lines, on by default, on their own key (`ema_overlay`). The picks above are unchanged. Monthly charts have no 50 (23 months on file).

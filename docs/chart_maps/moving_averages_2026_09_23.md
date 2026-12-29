@@ -21,7 +21,7 @@ completeness".
 
 *2026-12-20:* a 50 SMA now exists, his ask ("Where 50day MA crosses over 200 MA?"), and it is drawn on the 📈 Golden Cross tab only (`sma50` in `frontend/src/lib/chartOverlays.ts`); every other tab still shows the three above.
 
-*2026-12-28:* a 21 and a 50 **EMA** now exist too, his ask, on their own tile key (`MA_SPECS` is unchanged): off for stocks until ticked, on for index and sector ETFs. See `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
+*2026-12-28:* a 21 and a 50 **EMA** now exist too, his ask, on their own tile key (`MA_SPECS` is unchanged): on at first on every tile, each with its own tick box. See `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
 
 ---
 

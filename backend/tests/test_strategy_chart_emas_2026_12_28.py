@@ -283,14 +283,14 @@ def test_NEGATIVE_antonacci_a_missing_close_draws_no_line_and_agrees_with_the_co
     assert ch[KEY] == [] and ch["bars"] and ch["header"]["as_of"] == END.isoformat()
 
 
-def test_NEGATIVE_the_gap_check_is_the_antonacci_charts_own():
-    """`EO.attach` itself is unchanged for its other callers."""
+def test_NEGATIVE_the_shared_attach_refuses_a_missing_close_too():
+    """One rule on every daily chart (verification W6, 2026-12-28): `EO.attach` answers `[]` as this chart does."""
     cl = wave(400)
     cl[-30] = float("nan")
     df, _ = ant(cl)
     tile = {"symbol": "SYN", "bars": [{"t": d.isoformat()} for d in B._days(df)]}
     EO.attach(tile, df)
-    assert [c["tone"] for c in tile[KEY]] == TONES
+    assert tile[KEY] == []
 
 
 def test_NEGATIVE_antonacci_no_frame_no_chart_and_a_fault_leaves_the_key_out(monkeypatch):

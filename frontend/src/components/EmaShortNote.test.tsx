@@ -40,9 +40,10 @@ describe('the note itself', () => {
   const on = (...p: EmaPeriod[]) => new Set<EmaPeriod>(p);
   it('one muted sentence, with the frame when one is given', () => {
     const { container, rerender } = render(<EmaShortNote tile={tile('X', { ema_overlay: [] })} on={on(9, 21, 50)} frame="5-min" />);
-    expect(container.innerHTML).toBe(`<p class="ema-note">5-min EMA 21 and 50: ${HIST}</p>`);
+    expect(container.innerHTML).toBe(`<p class="ema-note" title="5-min EMA 21 and 50: ${HIST}">5-min EMA 21 and 50: ${HIST}</p>`);
     rerender(<EmaShortNote tile={tile('X', { ema_overlay: [line(21)] })} on={on(9, 21, 50)} />);
     expect(container.textContent).toBe(`EMA 50: ${HIST}`);
+    expect(container.querySelector('p')!.title).toBe(`EMA 50: ${HIST}`);   // a fitted tile cuts the line; the hover never does
   });
   it('NEGATIVE: no key, nothing missing, or the missing one switched off → nothing at all', () => {
     for (const [t, o] of [[tile('X'), on(9, 21, 50)], [tile('X', { ema_overlay: [line(21), line(50)] }), on(9, 21, 50)],

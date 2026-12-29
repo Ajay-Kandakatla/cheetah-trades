@@ -222,6 +222,46 @@ def test_a_missing_prior_day_is_asked_for_once_and_again_after_the_hold(route, g
     assert len(full.calls) == 1 and not EO._MISSING
 
 
+def test_NEGATIVE_a_half_written_prior_day_is_held_for_the_ttl_only_then_read_again(gg, monkeypatch):
+    """W5: its bars were kept for the life of the process, so the 50 could not come back without a restart."""
+    clock, prev = {"t": 1000.0}, str(history_window(SESSION, 1)[0])
+    monkeypatch.setattr(EO, "_clock", lambda: clock["t"])
+    half, full = Reader({prev: gg.days[prev].iloc[:300]}), Reader(gg.days)
+
+    def poll(rd):
+        t = {"symbol": "AAA", **GB.tile_payload(gg.fr, "5m")}
+        EO.attach_minutes([(t, "5m")], prior_sessions=1, reader=rd)
+        return t
+    assert poll(half)[EO.KEY] == [] and len(half.calls) == 1
+    clock["t"] += TVC.HIST_TTL_SEC - 1
+    assert poll(full)[EO.KEY] == [] and len(full.calls) == 0        # inside the hold: no find, and it is not extended
+    clock["t"] += 1
+    for _ in range(3):
+        expect(poll(full), gg.fr.f5)
+        clock["t"] += 2 * TVC.HIST_TTL_SEC
+    assert len(full.calls) == 1 and not EO._MISSING                 # proved: kept, never asked for again
+
+
+def test_NEGATIVE_a_day_that_stays_half_written_costs_one_find_a_hold(gg, monkeypatch):
+    clock, prev = {"t": 1000.0}, str(history_window(SESSION, 1)[0])
+    monkeypatch.setattr(EO, "_clock", lambda: clock["t"])
+    rd = Reader({prev: gg.days[prev].iloc[:300]})
+    for n in (1, 2, 3):
+        for _ in range(4):
+            t = {"symbol": "AAA", **GB.tile_payload(gg.fr, "5m")}
+            assert EO.attach_minutes([(t, "5m")], prior_sessions=1, reader=rd) == 0 and t[EO.KEY] == []
+            assert len(rd.calls) == n
+        clock["t"] += TVC.HIST_TTL_SEC
+
+
+def test_one_bad_tile_does_not_put_a_proved_day_on_hold(gg):
+    good, bad = ({"symbol": "AAA", **copy.deepcopy(GB.tile_payload(gg.fr, "5m"))} for _ in range(2))
+    c = next(c for c in bad["curves"] if c["tone"] == "ema21")
+    c["values"] = [v if v is None else v * 1.05 for v in c["values"]]
+    assert EO.attach_minutes([(bad, "5m"), (good, "5m")], prior_sessions=1, reader=Reader(gg.days)) == 1
+    assert bad[EO.KEY] == [] and good[EO.KEY] and not EO._MISSING
+
+
 def test_NEGATIVE_an_unreadable_day_is_neither_drawn_nor_remembered(gg, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("x")
@@ -539,6 +579,71 @@ def test_NEGATIVE_support_a_failed_warm_nine_takes_the_21_and_50_back_with_it(su
     monkeypatch.setattr(S, "_warm_nine", boom)
     got = drawn_trio(support.run(TF.M15)["tile"])
     assert [next(i for i, v in enumerate(got[t]["values"]) if v is not None) for t in TRIO] == [8, 20, 49]
+
+
+def et_days(raw):
+    return raw.index.tz_localize("UTC").tz_convert("America/New_York").strftime("%Y-%m-%d")
+
+
+def with_a_missing_day(tf, back):
+    """`support_raw` where price steps 8% on the market day `back` sessions ago and stays there, without that day."""
+    raw, gone = support_raw(tf), str(history_window(SESSION, back)[0])
+    days = et_days(raw)
+    for k in ("open", "high", "low", "close"):
+        raw[k] = raw[k].where(days < gone, raw[k] * 1.08)
+    assert (days == gone).any() and (days < gone).any()
+    return raw[days != gone], gone
+
+
+@pytest.mark.parametrize("back", [1, 2])
+@pytest.mark.parametrize("tf", INTRADAY)
+def test_NEGATIVE_support_draws_nothing_across_a_session_that_did_not_load(support, tf, back):
+    """W2: all three start at the first bar after the missing day; a line with too few bars there is absent and said so."""
+    raw, gone = with_a_missing_day(tf, back)
+    out = support.run(tf, raw=raw)
+    assert not out.get("error") and len(support.loads) == 1
+    res = TF.resample_ohlcv(raw, RULES[tf])
+    run = [(S._intraday_stamp(ts), c) for ts, c in zip(res.index, res["close"].tolist())
+           if S._intraday_stamp(ts)[:10] > gone]
+    got, bars, absent = drawn_trio(out["tile"]), out["tile"]["bars"], set()
+    for tone, p in PERIODS.items():
+        want = dict(zip([t for t, _c in run], loop_ema([c for _t, c in run], p)))
+        cut = [want.get(b["t"]) for b in bars]                      # before the missing day: no value at all
+        if any(v is not None for v in cut):
+            close_to(got[tone]["values"], cut)
+        else:
+            absent.add(tone)
+    assert set(got) == set(TRIO) - absent and EO.KEY in out["tile"]  # the key without the tone = the page's note
+    if tf == TF.H1 and back == 1:
+        assert absent == set(TRIO) and out["tile"][EO.KEY] == []    # six hourly bars today: not even a 9
+
+
+@pytest.mark.parametrize("tf", [TF.M1_TODAY, TF.M5_TODAY, TF.H24])
+def test_support_with_yesterday_missing_the_9_is_the_one_drawn_before_this_work(support, monkeypatch, tf):
+    raw, _gone = with_a_missing_day(tf, 1)
+    nine = by_tone(support.run(tf, raw=raw)["tile"]["curves"])["ema9"]["values"]
+    monkeypatch.setattr(S, "_warm_nine", lambda *a: None)           # `_ma_curves` over the drawn bars, as at the base
+    assert nine == by_tone(support.run(tf, raw=raw)["tile"]["curves"])["ema9"]["values"]
+
+
+def test_NEGATIVE_support_a_weekend_or_a_holiday_is_not_a_missing_session():
+    def frame(*days):
+        idx = pd.DatetimeIndex([pd.Timestamp(f"{d} 15:00") for d in days])
+        return pd.DataFrame({"close": 1.0}, index=idx)
+    whole = frame("2026-12-23", "2026-12-24", "2026-12-28")         # 12-25 is a holiday, then a weekend
+    assert len(S._unbroken(whole, intraday=True)) == 3
+    assert len(S._unbroken(frame("2026-12-22", "2026-12-24", "2026-12-28"), intraday=True)) == 2
+    assert S._unbroken(whole, intraday=False) is None
+
+
+def test_NEGATIVE_support_no_calendar_means_the_newest_session_alone(monkeypatch):
+    from catalysts.medical import reaction
+
+    def boom(d):
+        raise RuntimeError("x")
+    monkeypatch.setattr(reaction, "prev_market_day", boom)
+    idx = pd.DatetimeIndex(["2026-12-24 15:00", "2026-12-28 15:00", "2026-12-28 15:05"])
+    assert len(S._unbroken(pd.DataFrame({"close": 1.0}, index=idx), intraday=True)) == 2
 
 
 def test_support_a_name_with_too_few_bars_says_so(support):

@@ -73,8 +73,9 @@ def attach(tile, df, *, stamp=None) -> None:
     drawn bars by stamp (`board._ma_series` / `_ma_join`, the 9 EMA's own engine).
 
     `_ma_join` appends into the dict it is given, so it gets a SCRATCH dict: `tile["curves"]` is never touched. A tone
-    with no value is left out; `[]` when none has one. Nothing missing, no bars or no readable frame -> no key. Already
-    set -> return. Never raises."""
+    with no value is left out; `[]` when none has one. A close of the frame that is not a finite number -> `[]`, the rule
+    of `from_closes` and the Antonacci chart: an average is never carried across a hole. Nothing missing, no bars or no
+    readable frame -> no key. Already set -> return. Never raises."""
     try:
         if KEY in tile:
             return
@@ -86,6 +87,9 @@ def attach(tile, df, *, stamp=None) -> None:
         if not todo:
             return
         from chart_maps import board
+        if "close" in df.columns and any(board._num(c) is None for c in df["close"].tolist()):
+            tile[KEY] = []
+            return
         ser = board._ma_series(df, stamp=stamp, specs=todo)
         if not ser:
             return
@@ -124,7 +128,8 @@ def from_closes(closes, start, stop, *, label="50 EMA", tones=("ema50",)) -> lis
 # ── a stored tile of today's bars ────────────────────────────────────────────────────────────────────────────────
 _READ_FIELDS = ("ts_utc", "open", "high", "low", "close", "session")
 _MEMO: "OrderedDict[tuple, tuple]" = OrderedDict()
-_MISSING: "OrderedDict[tuple, float]" = OrderedDict()       # {key: until} — prior days asked for and not on file
+# {key: until} — prior days not on file, or on file (then in _MEMO too) and not proved by any tile: asked for again after it
+_MISSING: "OrderedDict[tuple, float]" = OrderedDict()
 _MEMO_LOCK = threading.Lock()
 _clock = time.monotonic
 
@@ -219,7 +224,8 @@ def attach_minutes(pairs, *, prior_sessions, reader: Optional[Callable], labels:
 
     `reader(symbols, days)` is REQUIRED (`read_minutes` in production); None is allowed only when no prior session is
     needed. It is called at most ONCE for all the pairs; a raise or a None ends the whole call, with no second try. A
-    prior day that is not on file is remembered for `tvc_bars.HIST_TTL_SEC`, so a polling page does not ask every time.
+    prior day that is not on file, or whose bars no tile could prove (a day read while half written), is remembered for
+    `tvc_bars.HIST_TTL_SEC` and then read again, so a polling page does not ask every time.
     Tried and not provable -> `[]`; everything else that fails leaves the tile exactly as it was. Never raises."""
     try:
         return _attach_minutes(list(pairs), int(prior_sessions), reader, labels or {})
@@ -229,16 +235,20 @@ def attach_minutes(pairs, *, prior_sessions, reader: Optional[Callable], labels:
 
 
 def _prior_lists(keys: set, reader) -> Optional[tuple]:
-    """({key: closes}, {keys that raised}) for the (SYM, tf, days) asked: memo, then ONE read for the rest. A key in
-    neither has no prior day on file. None = the store did not answer (nothing is remembered)."""
+    """({key: closes}, {keys that raised}) for the (SYM, tf, days) asked: memo, then ONE read for the rest and for the ones
+    whose `_MISSING` hold ran out. A key in neither has no prior day on file. None = the store did not answer (nothing is
+    remembered)."""
     prior, faults, cold = {}, set(), set()
     now = _clock()
     with _MEMO_LOCK:
         for key in keys:
-            if key in _MEMO:
+            until = _MISSING.get(key)
+            if until is not None and until <= now:
+                cold.add(key)
+            elif key in _MEMO:
                 _MEMO.move_to_end(key)
                 prior[key] = _MEMO[key]
-            elif _MISSING.get(key, now) <= now:
+            elif until is None:
                 cold.add(key)
     if not cold:
         return prior, faults
@@ -263,12 +273,29 @@ def _prior_lists(keys: set, reader) -> Optional[tuple]:
             _MEMO[key] = prior[key]
             _MISSING.pop(key, None)
         for key in missing:
+            _MEMO.pop(key, None)
             _MISSING[key] = now + HIST_TTL_SEC
             _MISSING.move_to_end(key)
-        for held_keys in (_MEMO, _MISSING):
-            while len(held_keys) > MEMO_MAX:
-                held_keys.popitem(last=False)
+        _trim()
     return prior, faults
+
+
+def _trim() -> None:
+    """Both memos back to MEMO_MAX, oldest out first. The caller holds the lock."""
+    for held_keys in (_MEMO, _MISSING):
+        while len(held_keys) > MEMO_MAX:
+            held_keys.popitem(last=False)
+
+
+def _hold_unproved(keys: set) -> None:
+    """Remembered prior closes that no tile of this call could prove: read again after `HIST_TTL_SEC`, never kept for the
+    life of the process. A running hold is not extended."""
+    from chart_maps.tvc_bars import HIST_TTL_SEC
+    until = _clock() + HIST_TTL_SEC
+    with _MEMO_LOCK:
+        for key in keys & set(_MEMO):
+            _MISSING.setdefault(key, until)
+        _trim()
 
 
 def _attach_minutes(pairs: list, prior_sessions: int, reader, labels: dict) -> int:
@@ -301,21 +328,24 @@ def _attach_minutes(pairs: list, prior_sessions: int, reader, labels: dict) -> i
         return 0
     prior, faults = got
 
-    done = 0
+    done, proved, unproved = 0, set(), set()
     for tile, todo, tail, key in jobs:
         try:
             if key in faults:
                 continue
             before = prior.get(key) if key[2] else ()
             if before is None or tail > len(before):
+                unproved.add(key)
                 tile[KEY] = []
                 continue
             closes = list(before) + [float(b["c"]) for b in tile["bars"][tail:]]
             start = len(before) - tail
             stored = next(c for c in tile["curves"] if (c or {}).get("tone") == CHECK_TONE)
             if not _proved(closes, start, stored.get("values") or []):
+                unproved.add(key)
                 tile[KEY] = []
                 continue
+            proved.add(key)
             curves: list = []
             for tone, label, _period, _kind in todo:
                 curves += from_closes(closes, start, len(closes), label=labels.get(tone) or label, tones=(tone,))
@@ -323,4 +353,5 @@ def _attach_minutes(pairs: list, prior_sessions: int, reader, labels: dict) -> i
             done += bool(curves)
         except Exception as exc:                                    # noqa: BLE001
             log.debug("ema overlay: stored tile %s failed: %s", key[0], exc)
+    _hold_unproved(unproved - proved)
     return done

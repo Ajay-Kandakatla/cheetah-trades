@@ -178,6 +178,23 @@ def test_attach_a_tile_with_no_curves_gets_all_three_and_still_has_no_curves_key
     assert "curves" not in tile
 
 
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+@pytest.mark.parametrize("at", [0, 150, -1])
+def test_NEGATIVE_attach_never_carries_an_average_across_a_missing_close(bad, at):
+    """W6: the Antonacci chart's rule on every chart whose lines come through `attach`. `curves` is not touched."""
+    df = daily(200)
+    clean = {"symbol": "X", "bars": B._frame_to_bars(df.tail(130))}
+    hole = copy.deepcopy(clean)
+    EO.attach(clean, df)
+    assert [c["tone"] for c in clean[EO.KEY]] == ["ema9", "ema21", "ema50"]
+    df = df.copy()
+    df.iloc[at, df.columns.get_loc("close")] = bad
+    B._ma_curves(hole, df)
+    before = dumps(hole["curves"])
+    EO.attach(hole, df)
+    assert hole[EO.KEY] == [] and dumps(hole["curves"]) == before
+
+
 def test_attach_nothing_missing_draws_no_duplicate():
     df = daily(120)
     tile = {"symbol": "ZZZZ", "bars": B._frame_to_bars(df),
