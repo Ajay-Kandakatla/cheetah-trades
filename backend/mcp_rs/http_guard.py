@@ -36,10 +36,28 @@ served as `queue` in /healthz. No principal, no config value, no secret in eithe
 The audit outcome is the REAL one (it was `ok` whenever the app returned): an SDK answer of HTTP >= 400 is
 `refused:sdk_http_<status>`, a JSON-RPC `error` body is `refused:sdk_rpc_error`, a tools/call result with
 `isError: true` is `tool_error`, an app that sent nothing is `refused:no_response`.
+
+2026-12-29 (Ajay "yes remove it"): the auth mode, ONE env name `MCP_HTTP_AUTH` (`load_auth_mode`). Absent or `access` =
+everything above, unchanged. `open` = no login: step 4 names the caller `anon:<ref>` instead of calling the verifier; a
+`cf-access-jwt-assertion` header is never looked at; every other step stays. ref = the first 10 hex of
+sha256(per-process random salt + client address); the address is `Cf-Connecting-Ip` only when the TCP peer is the
+tunnel side (loopback / private / link-local, LOCAL_NETS), else the TCP peer; an IPv6 address counts as its /64 network
+(IPV6_BUCKET_PREFIX). The address is hashed at once, never stored, never logged.
+Three differences of open mode, because no login stands in front of it: the caller's own bucket is taken BEFORE the
+shared ones (`_take_open`: a caller over its own limit costs the others nothing), the whole body must arrive within
+BODY_READ_SEC (else 408 `body_timeout`), and an answer given before the body was read closes the connection (an
+unfinished request must not keep one of uvicorn's `limit_concurrency` places). Any other value = `invalid`: every path but health answers 503 `bad_auth_mode` (a typo never opens
+the service), and the value itself is never echoed.
+Open mode serves only the tools of `MCP_HTTP_OPEN_TOOLS` (`load_open_tools`; absent / blank = the caller's default); one
+name that is not a known tool → nothing is served, 503 `bad_open_tools`. Access mode never reads that name. Health
+carries `auth` (and `error`, the refusal code) only outside access mode, and in open mode `public_host`: `set`,
+`not_set` (this machine only) or `invalid` (503 `not_configured`) — the word, never the host itself.
 """
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import ipaddress
 import json
 import logging
 import math
@@ -72,6 +90,24 @@ BUSY_REASONS = ("queue_full", "wait_expired")
 _CODE_RE = re.compile(r"[a-z][a-z0-9_]{0,47}")
 _REF_RE = re.compile(r"[0-9a-f]{10}")
 _PRINCIPAL_KINDS = ("user", "svc")
+_REF_HEX = 10                           # = the length _REF_RE asks for (and access_jwt.h10 gives)
+
+# the auth mode (2026-12-29)
+AUTH_ENV = "MCP_HTTP_AUTH"
+AUTH_ACCESS, AUTH_OPEN, AUTH_INVALID = "access", "open", "invalid"
+ANON_KIND = "anon"                      # the one principal kind of open mode; access mode still refuses it
+BAD_AUTH_MODE = "bad_auth_mode"
+OPEN_TOOLS_ENV = "MCP_HTTP_OPEN_TOOLS"  # open mode only: a comma list of tool names
+BAD_OPEN_TOOLS = "bad_open_tools"
+HOST_SET, HOST_NOT_SET, HOST_INVALID = "set", "not_set", "invalid"      # health's `public_host`, open mode only
+CLIENT_ADDRESS_HEADER = b"cf-connecting-ip"
+# The peers whose Cf-Connecting-Ip is believed: loopback, private and link-local ranges by RFC (1122, 1918, 3927, 4193,
+# 4291). Written out because `ipaddress.is_private` also holds documentation and benchmark ranges.
+LOCAL_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"))
+IPV6_BUCKET_PREFIX = 64                 # one ordinary IPv6 network is one caller (RFC 4291 interface id = 64 bits)
+BODY_READ_SEC = 5.0                     # MINE, UNMEASURED — open mode only: the whole body must be here by then
+_CLOSE = ((b"connection", b"close"),)
 _RPC_ID_MAX = 128
 
 # env name → (GuardConfig field, int|float). Names are MINE (the spec says "all env-tunable", names unspecified).
@@ -90,6 +126,72 @@ ENV_KEYS = {
     "MCP_HTTP_MAX_QUEUE": ("max_queue", int),
     "MCP_HTTP_QUEUE_WAIT": ("queue_wait", float),
 }
+
+
+def load_auth_mode(env: Optional[Mapping[str, str]]) -> str:
+    """AUTH_ACCESS when the name is absent or `access`, AUTH_OPEN when `open` (case-sensitive, after strip), else
+    AUTH_INVALID — an empty string included. The value is never returned, so it cannot reach a log or a reply."""
+    env = env or {}
+    if AUTH_ENV not in env:
+        return AUTH_ACCESS
+    raw = env[AUTH_ENV]
+    word = raw.strip() if isinstance(raw, str) else None
+    return word if word in (AUTH_ACCESS, AUTH_OPEN) else AUTH_INVALID
+
+
+def load_open_tools(env: Optional[Mapping[str, str]], *, known, default) -> Optional[Tuple[str, ...]]:
+    """The tools open mode serves: absent or blank → `default`; else the comma list, each item stripped and matched
+    exactly against `known`. One unknown or empty item → None (the caller refuses to serve; the word is never echoed)."""
+    raw = (env or {}).get(OPEN_TOOLS_ENV)
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        names = tuple(default)
+    elif isinstance(raw, str):
+        names = tuple(dict.fromkeys(n.strip() for n in raw.split(",")))
+    else:
+        return None
+    return names if names and all(n in known for n in names) else None
+
+
+def _ip_literal(raw: Any):
+    """An IP address object from ONE literal (str or ASCII bytes; an IPv4-mapped IPv6 → its IPv4), else None."""
+    try:
+        s = raw.decode("ascii") if isinstance(raw, bytes) else raw
+        if not isinstance(s, str) or "%" in s:
+            return None
+        ip = ipaddress.ip_address(s.strip())
+    except ValueError:
+        return None
+    return getattr(ip, "ipv4_mapped", None) or ip
+
+
+def _bucket_address(ip) -> str:
+    """The text that is hashed for one address: IPv4 whole, IPv6 its /64 network."""
+    if ip.version == 6:
+        return str(ipaddress.ip_network((ip, IPV6_BUCKET_PREFIX), strict=False))
+    return str(ip)
+
+
+def _client_address(scope: Mapping[str, Any], headers: Sequence[Tuple[bytes, bytes]]) -> str:
+    """Open mode only; its answer goes straight into the salted hash. `Cf-Connecting-Ip` counts only when the TCP
+    peer is in LOCAL_NETS and the header is exactly one valid literal; anything else → the TCP peer. An IPv6 address
+    is given as its /64 network (`_bucket_address`)."""
+    client = scope.get("client")
+    peer = client[0] if isinstance(client, (tuple, list)) and client and isinstance(client[0], str) else ""
+    peer_ip = _ip_literal(peer.partition("%")[0])                   # a link-local peer can carry a zone (`%eth0`)
+    if peer_ip is not None and any(peer_ip in net for net in LOCAL_NETS):
+        vals = _header_values(headers, CLIENT_ADDRESS_HEADER)
+        told = _ip_literal(vals[0]) if len(vals) == 1 else None
+        if told is not None:
+            return _bucket_address(told)
+    return _bucket_address(peer_ip) if peer_ip is not None else peer
+
+
+class _Anon:
+    """The open-mode principal: kind `anon` and the salted ref, nothing else."""
+    __slots__ = ("kind", "ref")
+
+    def __init__(self, ref: str) -> None:
+        self.kind, self.ref = ANON_KIND, ref
 
 
 def _parse_positive(raw: Any, kind: type) -> Optional[float]:
@@ -319,13 +421,20 @@ def _safe_rpc_id(msg: dict) -> Any:
 class Guard:
     def __init__(self, app, verify: Callable[[Sequence[Tuple[bytes, bytes]]], Any], cfg: GuardConfig, *,
                  configured: bool, certs_state: Callable[[], str] = lambda: "empty", clock=time.monotonic,
-                 logger=None) -> None:
+                 logger=None, auth: str = AUTH_ACCESS, refusal: Optional[str] = None,
+                 host_state: Optional[str] = None) -> None:
+        """`auth` = load_auth_mode's word. `refusal` = a code the caller found at start (BAD_OPEN_TOOLS): every path
+        but health answers 503 with it. `host_state` = one of the HOST_* words, shown in open mode's health only."""
         if not isinstance(cfg, GuardConfig):
             raise TypeError("cfg must be a GuardConfig")
         self.app = app
         self._verify = verify
         self.cfg = cfg
-        self._configured = configured is True
+        self._auth = auth if auth in (AUTH_ACCESS, AUTH_OPEN) else AUTH_INVALID
+        self._refusal = BAD_AUTH_MODE if self._auth == AUTH_INVALID else refusal
+        self._configured = configured is True and self._refusal is None
+        self._host_state = host_state if host_state in (HOST_SET, HOST_NOT_SET, HOST_INVALID) else None
+        self._salt = secrets.token_bytes()      # per process, never logged: an anon ref cannot be rebuilt from an address
         self._certs_state = certs_state
         self._clock = clock
         self._log = logger if logger is not None else log
@@ -407,21 +516,38 @@ class Guard:
         with self._lock:
             return self._pre_auth.take(self._clock())
 
+    def _bucket_of(self, key: str, now: float) -> _Bucket:
+        """The caller's own bucket, made on first sight (the caller holds the lock)."""
+        b = self._buckets.get(key)
+        if b is None:
+            b = _Bucket(self.cfg.bucket_cap, self.cfg.bucket_refill, now)
+            self._buckets[key] = b
+            while len(self._buckets) > PRINCIPAL_TABLE_MAX:
+                self._buckets.popitem(last=False)
+        else:
+            self._buckets.move_to_end(key)
+        return b
+
     def _take_principal(self, key: str) -> Tuple[Optional[int], Optional[int]]:
         with self._lock:
             now = self._clock()
-            b = self._buckets.get(key)
-            if b is None:
-                b = _Bucket(self.cfg.bucket_cap, self.cfg.bucket_refill, now)
-                self._buckets[key] = b
-                while len(self._buckets) > PRINCIPAL_TABLE_MAX:
-                    self._buckets.popitem(last=False)
-            else:
-                self._buckets.move_to_end(key)
-            wait = b.take(now)
+            wait = self._bucket_of(key, now).take(now)
             if wait is not None:
                 return wait, None
             return None, self._global.take(now)
+
+    def _take_open(self, key: str) -> Optional[Tuple[str, int]]:
+        """Open mode's steps 3 and 5: the caller's own bucket first, then the shared ones. (refusal code, whole
+        seconds) or None. A caller over its own limit takes nothing from a shared bucket."""
+        with self._lock:
+            now = self._clock()
+            wait = self._bucket_of(key, now).take(now)
+            if wait is not None:
+                return "rate_limited", wait
+            if self._pre_auth.take(now) is not None:
+                return "pre_auth_rate_limited", PRE_AUTH_RETRY_AFTER
+            wait = self._global.take(now)
+            return None if wait is None else ("global_rate_limited", wait)
 
     def _release(self) -> None:
         """Free one in-flight slot: hand it to exactly ONE live waiter (the in-flight count stays), else decrement."""
@@ -533,9 +659,15 @@ class Guard:
 
     def _principal_key(self, p: Any) -> Optional[str]:
         kind, ref = getattr(p, "kind", None), getattr(p, "ref", None)
-        if kind not in _PRINCIPAL_KINDS or not isinstance(ref, str) or not _REF_RE.fullmatch(ref):
+        kinds = (ANON_KIND,) if self._auth == AUTH_OPEN else _PRINCIPAL_KINDS
+        if kind not in kinds or not isinstance(ref, str) or not _REF_RE.fullmatch(ref):
             return None
         return f"{kind}:{ref}"
+
+    def _anon_principal(self, scope, headers) -> _Anon:
+        """Open mode's step 4: no verifier, no JWT header, only the salted hash of the client address."""
+        raw = _client_address(scope, headers).encode("utf-8", "replace")
+        return _Anon(hashlib.sha256(self._salt + raw).hexdigest()[:_REF_HEX])
 
     # ------------------------------------------------------------------ ASGI
     async def __call__(self, scope, receive, send) -> None:
@@ -558,6 +690,8 @@ class Guard:
         st = {"principal": "none:-", "rpc": "-", "tool": "-", "status": 0, "outcome": "ok", "bytes": 0, "wait_ms": 0,
               "peek": [], "peek_cut": False}
         cfg = self.cfg
+        open_mode = self._auth == AUTH_OPEN
+        body_read = False
         rpc_id: Any = None
 
         async def refuse(exc: _Refused) -> None:
@@ -565,7 +699,8 @@ class Guard:
                 payload = {"jsonrpc": "2.0", "id": exc.rpc_id, "error": {"code": exc.rpc_code, "message": exc.code}}
             else:
                 payload = {"error": exc.code}
-            st["bytes"] = await self._respond(send, exc.status, payload, exc.headers)
+            extra = tuple(exc.headers) + (_CLOSE if open_mode and not body_read else ())
+            st["bytes"] = await self._respond(send, exc.status, payload, extra)
             st["status"], st["outcome"] = exc.status, f"refused:{exc.code}"
 
         try:
@@ -582,20 +717,31 @@ class Guard:
                         raise _Refused(405, "method_not_allowed", [(b"allow", b"GET")])
                     payload = {"ok": True, "configured": self._configured, "tools": len(cfg.tool_names),
                                "certs": self._certs(), "queue": self.queue_stats()}
-                    st["bytes"] = await self._respond(send, 200, payload)
+                    if self._auth != AUTH_ACCESS:                   # access mode: byte-identical to before
+                        payload["auth"] = self._auth
+                        if open_mode and self._host_state is not None:
+                            payload["public_host"] = self._host_state
+                        if self._refusal is not None:
+                            payload.update(tools=0, error=self._refusal)
+                    st["bytes"] = await self._respond(send, 200, payload, _CLOSE if open_mode else ())
                     st["status"] = 200
                     return
+                if self._refusal is not None:
+                    raise _Refused(503, self._refusal)
                 if path != cfg.mcp_path:
                     raise _Refused(404, "not_found")
                 if not self._configured:
                     raise _Refused(503, "not_configured")
-                # 3 pre-auth bucket (the verifier is not called when it trips)
-                if self._take_pre_auth() is not None:
+                # 3 pre-auth bucket (the verifier is not called when it trips; open mode takes it in step 5)
+                if not open_mode and self._take_pre_auth() is not None:
                     raise _Refused(429, "pre_auth_rate_limited", [(b"retry-after", str(PRE_AUTH_RETRY_AFTER).encode())])
-                # 4 auth on the guard's own pool
+                # 4 auth on the guard's own pool (open mode: no login, the caller is its salted ref)
                 loop = asyncio.get_running_loop()
                 try:
-                    principal = await loop.run_in_executor(self._pool, self._verify, list(headers))
+                    if open_mode:
+                        principal = self._anon_principal(scope, headers)
+                    else:
+                        principal = await loop.run_in_executor(self._pool, self._verify, list(headers))
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:                              # noqa: BLE001 — duck-typed refusal
@@ -608,8 +754,14 @@ class Guard:
                 if key is None:
                     raise _Refused(503, "verify_error")
                 st["principal"] = key
-                # 5 per-principal bucket, then global
-                p_wait, g_wait = self._take_principal(key)
+                # 5 per-principal bucket, then global (open mode: own bucket, pre-auth, global)
+                if open_mode:
+                    over = self._take_open(key)
+                    if over is not None:
+                        raise _Refused(429, over[0], [(b"retry-after", str(over[1]).encode())])
+                    p_wait = g_wait = None
+                else:
+                    p_wait, g_wait = self._take_principal(key)
                 if p_wait is not None:
                     raise _Refused(429, "rate_limited", [(b"retry-after", str(p_wait).encode())])
                 if g_wait is not None:
@@ -642,8 +794,15 @@ class Guard:
                     if int(raw) > cfg.max_body:
                         raise _Refused(413, "payload_too_large")
                 chunks, total = [], 0
+                deadline = loop.time() + BODY_READ_SEC
                 while True:
-                    msg = await receive()
+                    if open_mode:
+                        try:
+                            msg = await asyncio.wait_for(receive(), max(0.0, deadline - loop.time()))
+                        except asyncio.TimeoutError:
+                            raise _Refused(408, "body_timeout")
+                    else:
+                        msg = await receive()
                     if msg.get("type") != "http.request":
                         raise _Disconnected()
                     part = msg.get("body") or b""
@@ -654,6 +813,7 @@ class Guard:
                     if not msg.get("more_body", False):
                         break
                 body = b"".join(chunks)
+                body_read = True
                 # 10 strict JSON
                 try:
                     doc = strict_json_loads(body)

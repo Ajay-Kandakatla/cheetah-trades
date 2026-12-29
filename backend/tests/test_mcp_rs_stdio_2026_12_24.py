@@ -4,7 +4,7 @@
 Two halves:
 1. SDK-free (the repo's 3.9 venv too): server.py read as SOURCE (AST), never imported — exactly the eight tool names,
    each wrapper's parameters = tools.TOOL_ARGS = the harness's ALLOWED, no tool name that sounds like a write,
-   the instructions still say "no live prices; no orders", no served text says the b-word.
+   the instructions still say "no live quotes … no orders", no served text says the b-word.
 2. Needs the `mcp` SDK (Python >= 3.11; SKIPPED in the 3.9 venv). The optional SDK run (report only):
   PYTHONDONTWRITEBYTECODE=1 /Users/ajay/Documents/Skydive/pounce-mcp/.venv/bin/python -B -m unittest discover \
     -s /Users/ajay/clinet-test/.wt-mcp-ctx/backend/tests -t /Users/ajay/clinet-test/.wt-mcp-ctx/backend \
@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 HARNESS = HERE / "mcp_rs_stdio_harness.py"
 SERVER_PY = HERE.parent / "mcp_rs" / "server.py"
 NAMES = sorted(["list_setups", "get_setup", "source_status", "list_signal_events", "get_entry_context",
-                "get_ticker_context", "get_breakout_history", "list_board", "get_scan_rules"])
+                "get_ticker_context", "get_breakout_history", "get_quote", "list_board", "get_scan_rules"])
 WRITE_WORDS = ("order", "alert", "push", "seat", "trade", "write", "delete", "set_", "create", "update", "arm")
 
 
@@ -68,7 +68,7 @@ class SourceTests(unittest.TestCase):
         cls.src = SERVER_PY.read_text("utf-8")
         cls.consts = _module_consts(cls.src)
 
-    def test_exactly_the_nine_tool_names_and_one_wrapper_each(self):
+    def test_exactly_the_ten_tool_names_and_one_wrapper_each(self):
         self.assertEqual(sorted(self.consts["TOOL_NAMES"]), NAMES)
         self.assertEqual(sorted(wrapper_params(self.src)), NAMES)
         self.assertEqual(sorted(self.consts["DESCRIPTIONS"]), NAMES)
@@ -98,9 +98,11 @@ class SourceTests(unittest.TestCase):
         for bad in ("place_order", "set_alert", "push_now", "take_seat", "list_trades", "create_watch"):
             self.assertEqual(name_violations([bad]), [bad])
 
-    def test_instructions_still_say_read_only_no_live_prices_no_orders(self):
+    def test_instructions_still_say_read_only_no_live_quotes_no_orders(self):
         ins = self.consts["INSTRUCTIONS"]
-        for phrase in ("Read-only", "no live prices; no orders", "not necessarily screened", "no_data",
+        # 2026-12-29: get_quote serves a last stored trade, so "no live prices" became "no live quotes" + what it is
+        for phrase in ("Read-only", "no live quotes (get_quote is the last stored trade with its age, no bid / ask); "
+                       "no orders", "not necessarily screened", "no_data",
                        "the first reply has no bars; follow next_cursor for them", "event_id"):
             self.assertIn(phrase, ins)
 
@@ -139,7 +141,7 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
     def test_paths_are_absolute(self):
         self.assertTrue(HARNESS.is_absolute() and HARNESS.is_file())
 
-    async def test_exactly_nine_read_only_tools_and_a_structured_call(self):
+    async def test_exactly_ten_read_only_tools_and_a_structured_call(self):
         async with Client(params(), raise_exceptions=False) as client:
             tools = (await client.list_tools()).tools
             self.assertEqual(sorted(t.name for t in tools), NAMES)

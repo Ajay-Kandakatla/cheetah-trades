@@ -31,6 +31,7 @@ LITERAL_ENV = {
     "PYTHONDONTWRITEBYTECODE": "1",
     "HOME": "/tmp",
     "MCP_HTTP_PORT": "8765",
+    "MCP_HTTP_AUTH": "access",          # 2026-12-29: a literal, so no shell variable can open the full-tool service
 }
 EXTERNAL_ENV = ("MCP_MONGO_URL", "MCP_HTTP_PUBLIC_HOST", "MCP_HTTP_ALLOWED_ORIGINS", "CF_ACCESS_TEAM_DOMAIN",
                 "CF_ACCESS_AUD", "MCP_HTTP_ALLOWED_EMAILS", "MCP_HTTP_ALLOWED_SVC_IDS")
@@ -188,7 +189,7 @@ def check_remote_doc(text: str) -> None:
         for ln in b:
             assert not ln.lstrip().startswith("#"), ln
     for ln in text.splitlines():
-        if " up " in ln and "mcp-http" in ln:
+        if " up " in ln and ("mcp-http" in ln or "mcp-open" in ln):
             assert "--no-deps" in ln, ln
     assert CSRF_SENTENCE in text
     assert SIGNIN_RULE in text
@@ -352,8 +353,15 @@ def test_negative_key_like_env_is_caught(k):
     lambda d: _s(d)["environment"].__setitem__("HOME", "/root"),
     lambda d: _s(d)["environment"].__setitem__("MCP_MONGO_URL", "mongodb://u:p@mongo:27017"),
     lambda d: _s(d).__setitem__("tmpfs", ["/run:size=8m"]),
+    lambda d: _s(d)["environment"].pop("MCP_HTTP_AUTH"),
+    lambda d: _s(d)["environment"].__setitem__("MCP_HTTP_AUTH", "open"),
+    lambda d: _s(d)["environment"].__setitem__("MCP_HTTP_AUTH", "${MCP_HTTP_AUTH:-access}"),
+    lambda d: _s(d)["environment"].__setitem__("MCP_HTTP_AUTH", "${MCP_HTTP_AUTH:-open}"),
+    lambda d: _s(d)["environment"].__setitem__("MCP_HTTP_AUTH", "${MCP_HTTP_AUTH:-}"),
+    lambda d: _s(d)["environment"].__setitem__("MCP_HTTP_OPEN_TOOLS", "${MCP_HTTP_OPEN_TOOLS:-}"),
 ], ids=["missing_aud", "extra_key", "literal_aud", "no_default", "wrong_var", "literal_host", "port", "home",
-        "mongo_creds", "tmpfs"])
+        "mongo_creds", "tmpfs", "no_auth_mode", "literal_open", "auth_from_shell", "default_open",
+        "empty_auth_default", "open_tools_back"])
 def test_negative_env_drift_is_caught(fn):
     with pytest.raises(AssertionError):
         check_env(_mut(fn))
@@ -402,6 +410,7 @@ _UP_OK = ("docker compose -f /x/docker-compose.yml -p cheetah-market-app --profi
     lambda t: t + "\n```bash\n# start it\n" + _UP_OK + "\n```\n",
     lambda t: t + "\n  ```bash\n  docker ps\n    #   indented comment\n  ```\n",
     lambda t: t + "\nRun: docker compose --profile mcp-http up -d mcp-http\n",
+    lambda t: t + "\nRun: docker compose --profile mcp-open up -d mcp-open\n",
     lambda t: t.replace(_UP_OK.split(" -f ")[0], _UP_OK.split(" -f ")[0], 1)
     + "\n```bash\ndocker compose -p cheetah-market-app --profile mcp-http up -d --force-recreate mcp-http\n```\n",
     lambda t: t.replace("Access converts the cookie; Origin and Content-Type are the CSRF guard", "Origin guards"),
@@ -413,7 +422,8 @@ _UP_OK = ("docker compose -f /x/docker-compose.yml -p cheetah-market-app --profi
     lambda t: t + "\nclaude mcp add --transport http --scope user pounce-ro-remote x\n",
     lambda t: t + "\nmail someone@example.test\n",
     lambda t: t + "\n```bash\necho unclosed\n",
-], ids=["hash_line", "indented_hash", "up_without_no_deps_prose", "up_without_no_deps_block", "no_csrf_sentence",
+], ids=["hash_line", "indented_hash", "up_without_no_deps_prose", "open_up_without_no_deps",
+        "up_without_no_deps_block", "no_csrf_sentence",
         "no_signin_rule", "no_a9", "no_clock", "no_sdk_line", "no_origin_request", "user_scope", "email", "unclosed"])
 def test_negative_remote_doc_is_caught(bad):
     good = DOC_REMOTE.read_text()

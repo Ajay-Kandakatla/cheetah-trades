@@ -23,6 +23,13 @@ which can fetch and store SPY / QQQ / VIX, and this server never calls it — so
 correction (the page caps every Ready / Buy-ready row at Watch in one). No bid / ask is read: spread "not checked".
 Earnings and dilution come through this reader's own handle (`earnings_calendar`, `board_metrics.snapshot(db=rdb)`),
 never a module's own Mongo client. No list of every name: one name per call (spec §7, §9 #7).
+
+2026-12-29, the open profile (`tools.profile()`, HTTP with no login; Ajay: "I just need the existing stocks info to be
+exposed via MCP.. not the entire app"): the summary serves OPEN_KEPT_BLOCKS only. OPEN_DROPPED_BLOCKS (the app's own
+analysis) are not read at all, and neither is a block named in neither tuple. Inside a kept block the app's own verdicts
+are left out too: `OPEN_FIELDS` names every field served of the blocks that carry one (the squeeze rating, the news YES /
+NO label and impact class, the liquidity verdict), so a new stored field there is never served by itself. Section
+`short_term` is refused.
 """
 from __future__ import annotations
 
@@ -41,6 +48,29 @@ SEPA_KEYS = ("score", "rating", "rs_rank", "stage", "stage_label", "trend", "vcp
              "last_close", "day_change_pct", "fundamentals")
 INSIDER_KEYS = ("form", "filed", "owner", "relationship", "title", "is_insider", "is_entity_holder", "is_buy",
                 "is_sell", "txn", "shares", "value")
+
+# The open profile (2026-12-29): the summary blocks that are the app's own analysis, and the ones that are stock info.
+# A block in neither is dropped at run time (and fails tests/test_mcp_open_stock_api_2026_12_29.py).
+OPEN_DROPPED_BLOCKS = ("sepa", "zones", "also_on")
+OPEN_KEPT_BLOCKS = ("daily", "weekly", "indicators", "earnings", "dilution", "short_interest", "news", "filings")
+# Allow-lists inside the kept blocks (open profile only): {path: the fields served there}. `[]` = each row of the list.
+# Left out on purpose: short_interest.squeeze (short_interest.client._squeeze_signal), news label (the local model's
+# answer, or the medical label) and impact (the push gate class), indicators.liquidity.liquid / reason (sepa.adr's gate).
+OPEN_FIELDS = {
+    "short_interest": ("status", "reason", "symbol", "settlement_date", "short_interest", "avg_daily_volume",
+                       "days_to_cover", "prev_settlement_date", "prev_short_interest", "si_change_pct", "float_shares",
+                       "float_asof", "float_source", "shares_outstanding", "shares_asof", "shares_source",
+                       "pct_of_float", "pct_of_shares", "source", "checked_settlement", "fetched_at"),
+    "news": ("status", "reason", "note", "rows"),
+    "news.rows[]": ("source", "published_at", "kind", "title", "session", "publisher"),
+    "indicators.liquidity": ("avg_dollar_vol", "avg_shares", "bars_n")}
+# The collections each summary block reads, in the order served as `source.collections`.
+BLOCK_COLLECTIONS = {
+    "sepa": ("scan_runs", "candidate_snapshots"), "daily": ("price_cache",), "weekly": ("price_cache",),
+    "indicators": ("price_cache",), "zones": ("zone_store",), "earnings": ("earnings_calendar",),
+    "dilution": ("board_metrics", "si_share_basis"), "short_interest": ("short_interest_latest",),
+    "news": ("med_catalyst_events", "news_overnight_labels"), "filings": ("insider_cache", "si_share_basis"),
+    "also_on": ()}                      # the event reader names its own; never listed here (as before)
 
 NOT_COVERED = "not covered by this store"
 NOT_ANALYZED = "not analyzed in the latest scan ({n:,} of {u:,} names were not)"
@@ -349,6 +379,37 @@ def _fit_summary(data: dict, notes: list) -> dict:
     return data
 
 
+def _summary_blocks(rdb, sym: str, now: datetime, sp: dict, weekly: dict, bm, basis, notes: list, nr: dict) -> dict:
+    """{block name: its reader}, in the served order. A new block must be named in OPEN_KEPT_BLOCKS or
+    OPEN_DROPPED_BLOCKS."""
+    return {"sepa": lambda: _sepa(rdb, sym, nr), "daily": lambda: _daily(sp, nr), "weekly": lambda: weekly,
+            "indicators": lambda: _indicators(sp, nr), "zones": lambda: _zones(rdb, sym, now, nr),
+            "earnings": lambda: _earnings(rdb, sym, now, nr), "dilution": lambda: _dilution(bm, basis, nr),
+            "short_interest": lambda: _short_interest(rdb, sym), "news": lambda: _news(rdb, sym),
+            "filings": lambda: _filings(rdb, sym, basis, nr), "also_on": lambda: _also_on(rdb, sym, now, notes, nr)}
+
+
+def _open_fields(o, path: str, nr: dict):
+    """A copy of one block with only the OPEN_FIELDS of each listed path; the null reasons of a left-out field go too."""
+    if isinstance(o, list):
+        return [_open_fields(v, path + "[]", nr) for v in o]
+    if not isinstance(o, dict):
+        return o
+    keep = OPEN_FIELDS.get(path)
+    out = {}
+    for k, v in o.items():
+        if keep is not None and k not in keep:
+            nr.pop(f"{path}.{k}", None)
+            continue
+        out[k] = _open_fields(v, f"{path}.{k}", nr)
+    return out
+
+
+def _open_profile() -> bool:
+    from mcp_rs import tools as T
+    return T.profile() == T.PROFILE_OPEN
+
+
 def _summary(rdb, sym: str, now: datetime) -> dict:
     from mcp_rs import bars_ro as BR
     from mcp_rs import envelope as E
@@ -360,11 +421,13 @@ def _summary(rdb, sym: str, now: datetime) -> dict:
     basis = basis if isinstance(basis, dict) else None
     weekly = {"status": "no_data", "reason": sp.get("status_reason")} if not sp.get("ok") else \
         dict(status="ok", **BR.weekly_block(sp["closed"], now.astimezone(ET).date(), nr, "weekly"))
-    data = {"symbol": sym, "sepa": _sepa(rdb, sym, nr), "daily": _daily(sp, nr), "weekly": weekly,
-            "indicators": _indicators(sp, nr), "zones": _zones(rdb, sym, now, nr),
-            "earnings": _earnings(rdb, sym, now, nr), "dilution": _dilution(bm, basis, nr),
-            "short_interest": _short_interest(rdb, sym), "news": _news(rdb, sym),
-            "filings": _filings(rdb, sym, basis, nr), "also_on": _also_on(rdb, sym, now, notes, nr)}
+    open_ = _open_profile()
+    data, colls = {"symbol": sym}, []
+    for name, block in _summary_blocks(rdb, sym, now, sp, weekly, bm, basis, notes, nr).items():
+        if open_ and name not in OPEN_KEPT_BLOCKS:
+            continue                                                # not read, not served, no null reason
+        data[name] = _open_fields(block(), name, nr) if open_ else block()
+        colls += [c for c in BLOCK_COLLECTIONS.get(name, ()) if c not in colls]
     data = _fit_summary(data, notes)
     any_ok = any(isinstance(v, dict) and v.get("status") == "ok" for v in data.values())
     if not any_ok:
@@ -376,10 +439,7 @@ def _summary(rdb, sym: str, now: datetime) -> dict:
     if freshness["closed_basis"] is None:
         nr["freshness.closed_basis"] = sp.get("status_reason") or sp.get("reason") or BR.NO_HISTORY_REASON
     return _result("ok" if any_ok else "no_data", data=data, freshness=freshness, notes=notes, null_reasons=nr,
-                   source={"collections": ["scan_runs", "candidate_snapshots", "price_cache", "zone_store",
-                                           "earnings_calendar", "board_metrics", "si_share_basis",
-                                           "short_interest_latest", "med_catalyst_events", "news_overnight_labels",
-                                           "insider_cache"], "section": "summary"})
+                   source={"collections": colls, "section": "summary"})
 
 
 # ── section short_term (SEPA Short Term, one name) ───────────────────────────────────────────────────────────────
@@ -622,6 +682,7 @@ def read(rdb, now: datetime, args: dict) -> dict:
     section = args.get("section") or "summary"
     if not isinstance(section, str) or section not in SECTIONS:
         raise _bad("unknown_section", "section must be one of " + ", ".join(SECTIONS))
+    T.check_section_served(section)
     cursor = args.get("cursor") or ""
     if not isinstance(cursor, str):
         raise _bad("bad_type", "cursor must be a string")
@@ -636,4 +697,5 @@ def read(rdb, now: datetime, args: dict) -> dict:
 
 
 __all__ = ["TOOL", "SECTIONS", "SST_SECTION", "CURSOR_SECTIONS", "read", "sst_gather", "sst_scan", "NEWS_NOTE",
-           "NOT_COVERED", "SST_REGIME_NULL"]
+           "NOT_COVERED", "SST_REGIME_NULL", "OPEN_DROPPED_BLOCKS", "OPEN_KEPT_BLOCKS", "OPEN_FIELDS",
+           "BLOCK_COLLECTIONS"]

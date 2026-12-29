@@ -154,6 +154,8 @@ services:
   # Cloudflare Access app, and the origin verifies Cf-Access-Jwt-Assertion itself (docs/mcp_remote_http.md).
   # NO env_file, NO volumes, no provider keys. Every Access value comes from the PRIMARY tree's root .env through
   # ${X:-} interpolation; empty → /healthz configured:false and every MCP request 503 (fail closed).
+  # MCP_HTTP_AUTH (2026-12-29) is the literal `access`, never read from the shell: this service has every tool, so it
+  # always keeps its login. The no-login stock-info server is the separate service `mcp-open` below.
   # Start it ONLY with `--profile mcp-http up -d --no-deps mcp-http` (--no-deps: never recreate mongo, C1).
   # Long-lived: after any deploy that rebuilds cheetah-api, rebuild `mcp` and `up -d --no-deps --force-recreate mcp-http`.
   mcp-http:
@@ -179,6 +181,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       HOME: /tmp
       MCP_HTTP_PORT: "8765"
+      MCP_HTTP_AUTH: access
       MCP_HTTP_PUBLIC_HOST: ${MCP_HTTP_PUBLIC_HOST:-}
       MCP_HTTP_ALLOWED_ORIGINS: ${MCP_HTTP_ALLOWED_ORIGINS:-}
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
@@ -189,6 +192,53 @@ services:
       - mongo
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).status == 200 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["python", "-m", "mcp_rs.http"]
+
+  # 🔌 The open stock-info MCP (2026-12-29, Ajay: "yes remove it" (the login); "I just need the existing stocks info to
+  # be exposed via MCP.. to other agents not the entire app"). Same image and hardening as `mcp-http`, its own process:
+  # no login, and only the tools of MCP_HTTP_OPEN_TOOLS (empty = the three stock-info tools). Published on
+  # 127.0.0.1:8766 ONLY. NO env_file, NO volumes, no provider keys, and no Access name or allow-list.
+  # MCP_OPEN_PUBLIC_HOST empty = this Mac only (Host 127.0.0.1 / localhost); /healthz says public_host "not_set".
+  # Start it ONLY with `--profile mcp-open up -d --no-deps --no-build mcp-open` (docs/mcp_remote_http.md §12).
+  mcp-open:
+    profiles: ["mcp-open"]
+    image: cheetah-mcp:latest
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8766:8766"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cheetah
+      TZ: America/New_York
+      MCP_MONGO_URL: ${MCP_MONGO_URL:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      MCP_HTTP_PORT: "8766"
+      MCP_HTTP_AUTH: open
+      MCP_HTTP_OPEN_TOOLS: ${MCP_HTTP_OPEN_TOOLS:-}
+      MCP_HTTP_PUBLIC_HOST: ${MCP_OPEN_PUBLIC_HOST:-}
+      MCP_HTTP_ALLOWED_ORIGINS: ${MCP_OPEN_ALLOWED_ORIGINS:-}
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8766/healthz', timeout=3).status == 200 else 1)"]
       interval: 60s
       timeout: 5s
       retries: 3

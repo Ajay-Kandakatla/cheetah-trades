@@ -599,6 +599,7 @@ READER_CALLS = [("list_signal_events", {"since": "2026-11-03"}),
                 ("get_entry_context", {"symbol": "ntz", "strategy": "gajjala"}),
                 ("get_ticker_context", {"symbol": "XERS"}),
                 ("get_breakout_history", {"symbol": "XERS"}),
+                ("get_quote", {"symbol": "XERS"}),
                 ("list_board", {"board": "dual_momentum"})]
 
 
@@ -787,7 +788,7 @@ def test_the_envelope_v2_has_no_data_and_the_session_block():
 
 
 def test_every_tool_is_registered_with_its_arguments():
-    assert set(T.TOOLS) == set(T.TOOL_ARGS) and len(T.TOOLS) == 9      # + get_scan_rules (spec sst §7 WP-6)
+    assert set(T.TOOLS) == set(T.TOOL_ARGS) and len(T.TOOLS) == 10     # + get_scan_rules (spec sst §7 WP-6), get_quote (2026-12-29)
     for name in T.TOOLS:
         assert not any(w in name for w in ("order", "alert", "push", "seat", "trade"))
 

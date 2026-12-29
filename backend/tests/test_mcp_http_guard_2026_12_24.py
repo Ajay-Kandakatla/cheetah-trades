@@ -1125,7 +1125,8 @@ class Config(unittest.TestCase):
 
 class ModuleHygiene(unittest.TestCase):
     STDLIB_OK = {"__future__", "asyncio", "json", "logging", "math", "re", "secrets", "threading", "time",
-                 "collections", "concurrent.futures", "dataclasses", "typing"}
+                 "collections", "concurrent.futures", "dataclasses", "typing",
+                 "hashlib", "ipaddress"}                # 2026-12-29: the open-mode ref (stdlib only, as before)
 
     def test_imports_nothing_from_mcp_rs_or_frameworks(self):
         tree = ast.parse(MODULE.read_text())

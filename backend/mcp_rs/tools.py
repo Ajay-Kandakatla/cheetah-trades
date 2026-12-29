@@ -7,9 +7,10 @@ One log line per call (§4.7): tool, board, sub, status, code, pass age, ms — 
 board / sub (an unknown sub logs as `unknown`, never the word), never a URL, a db name, an exception message or an env
 value.
 
-Nine tools (SPEC v2 §2; the ninth, `get_scan_rules`, spec sepa_short_term v2.1 §7 WP-6, 2026-12-24): the board tools
+Ten tools (SPEC v2 §2; the ninth, `get_scan_rules`, spec sepa_short_term v2.1 §7 WP-6, 2026-12-24; the tenth,
+`get_quote` → mcp_rs.quote, 2026-12-29): the board tools
 `list_setups` / `get_setup` / `source_status`, the rules tool `get_scan_rules` (a module of constants: no store, no
-ping, no lock) and five readers
+ping, no lock) and six readers
 (`list_signal_events` → mcp_rs.events, `get_entry_context` → entry_context, `get_ticker_context` → ticker_context —
 its section `short_term` is the SEPA Short Term rows of one name —,
 `get_breakout_history` → breakouts, `list_board` → lists), each imported lazily by name and called as
@@ -61,10 +62,12 @@ TOOL_ARGS = {"list_setups": ("board", "sub", "limit", "cursor", "side"),
              "get_entry_context": ("symbol", "strategy", "setup"),
              "get_ticker_context": ("symbol", "section", "cursor"),
              "get_breakout_history": ("symbol", "cursor"),
+             "get_quote": ("symbol",),
              "list_board": ("board", "limit", "cursor"),
              "get_scan_rules": ("rule_id",)}
 READER_OF = {"list_signal_events": "events", "get_entry_context": "entry_context",
-             "get_ticker_context": "ticker_context", "get_breakout_history": "breakouts", "list_board": "lists"}
+             "get_ticker_context": "ticker_context", "get_breakout_history": "breakouts", "list_board": "lists",
+             "get_quote": "quote"}
 # The tool contracts' vocabularies (SPEC v2 §2.2–§2.6, §2.7)
 EVENT_STRATEGIES = ("all", "gajjala", "luk", "luk_long", "luk_short", "stockfessor")
 EVENT_TYPES = ("aplus", "aplus_again", "aplus_not_rung", "potential", "potential_again", "stopped", "exit",
@@ -72,6 +75,8 @@ EVENT_TYPES = ("aplus", "aplus_again", "aplus_not_rung", "potential", "potential
 ENTRY_STRATEGIES = ("gajjala", "luk_long", "luk_short", "stockfessor")
 TICKER_SECTIONS = ("summary", "daily_bars", "weekly_bars", "short_term")   # short_term: spec sepa_short_term §7 WP-6
 TICKER_CURSOR_SECTIONS = ("daily_bars", "weekly_bars")
+OPEN_REFUSED_SECTIONS = ("short_term",)    # 2026-12-29: the app's own analysis, refused in the open profile
+OPEN_TICKER_SECTIONS = tuple(s for s in TICKER_SECTIONS if s not in OPEN_REFUSED_SECTIONS)
 LIST_BOARDS = ("stockfessor", "dual_momentum", "explosive_growth")
 SIDES = ("long", "short")
 EVENTS_LIMIT = (1, 100, 20)             # SPEC v2 §2.2 — `limit` 1..100, default 20
@@ -163,6 +168,80 @@ def set_runtime(rt: Runtime) -> Runtime:
 
 def runtime() -> Runtime:
     return _RT
+
+
+# ── the profile (2026-12-29, Ajay "yes remove it"; "I just need the existing stocks info to be exposed via MCP") ───
+# Set ONCE at start by `mcp_rs.http.app_from_env` from the auth mode; stdio never sets it. `owner` = every reply as
+# before. `open` (HTTP with no login) = stock info only: `get_ticker_context` leaves out the app's own analysis
+# (ticker_context.OPEN_DROPPED_BLOCKS, OPEN_FIELDS, OPEN_REFUSED_SECTIONS), `get_breakout_history` its advice sentence
+# (breakouts.OPEN_CLIMAX_KEYS). His own data shapes no reply even when
+# MCP_HTTP_OPEN_TOOLS names more tools: his broker list moves no card and no focus mark, and `list_signal_events`
+# carries no push delivery block.
+# One process has ONE profile: `set_profile` refuses a change once a build ran (`_BUILT_UNDER`), so no snapshot, cursor
+# or memo (this module's, mcp_rs.lists', a builder's) can hold a reply of another profile.
+PROFILE_OWNER = "owner"
+PROFILE_OPEN = "open"
+OPEN_TOOLS_DEFAULT = ("get_ticker_context", "get_breakout_history", "get_quote")
+_PROFILE = PROFILE_OWNER
+_BUILT_UNDER: Optional[str] = None
+DELIVERY_KEY = "delivery"               # events._event's push delivery block
+
+
+def set_profile(name: str) -> str:
+    """Set the process profile and return the previous one. An unknown name raises (nothing is guessed), and so does a
+    change after the first build."""
+    global _PROFILE
+    if name not in (PROFILE_OWNER, PROFILE_OPEN):
+        raise ValueError("unknown profile")
+    if _BUILT_UNDER is not None and _BUILT_UNDER != name:
+        raise RuntimeError("the profile is set once, before the first call")
+    prev, _PROFILE = _PROFILE, name
+    return prev
+
+
+def profile() -> str:
+    return _PROFILE
+
+
+class _NoBrokerStore:
+    """A Gajjala store whose 🚫 broker list reads as empty: every other read is the wrapped store's own. The list is
+    (seed ∪ added) − removed (gajjala/store.py `broker_flags`), so the empty answer removes the seed too."""
+
+    def __init__(self, store):
+        self._wrapped = store
+
+    def __getattr__(self, attr):
+        return getattr(self._wrapped, attr)
+
+    @staticmethod
+    def _empty_doc() -> dict:
+        from chart_maps.gajjala import store as GS
+        return {"_id": GS.BROKER_STATE_ID, "added": [], "removed": list(_gc().BROKER_FLAG_SEED)}
+
+    def _find_or_none(self, name, q):
+        from chart_maps.gajjala import store as GS
+        if name == GS.STATE and (q or {}).get("_id") == GS.BROKER_STATE_ID:
+            return [self._empty_doc()]
+        return self._wrapped._find_or_none(name, q)
+
+    def get_state(self, sid):
+        from chart_maps.gajjala import store as GS
+        return self._empty_doc() if sid == GS.BROKER_STATE_ID else self._wrapped.get_state(sid)
+
+
+def _without_delivery(res):
+    """The `list_signal_events` parts without the push delivery block and its null reasons (open profile)."""
+    if not isinstance(res, dict):
+        return res
+    out = dict(res)
+    data = out.get("data")
+    if isinstance(data, dict) and isinstance(data.get("events"), list):
+        out["data"] = dict(data, events=[{k: v for k, v in e.items() if k != DELIVERY_KEY} if isinstance(e, dict)
+                                         else e for e in data["events"]])
+    if isinstance(out.get("null_reasons"), dict):
+        pre = f"events[].{DELIVERY_KEY}"
+        out["null_reasons"] = {k: v for k, v in out["null_reasons"].items() if not str(k).startswith(pre)}
+    return out
 
 
 # ── the vocabularies, read at call time from the constants modules (never typed twice) ─────────────────────────────
@@ -279,11 +358,16 @@ def _as_int(v) -> Optional[int]:
     return None
 
 
+UNKNOWN_KEYS_SHOWN = 5                  # MINE — how many unknown argument names a refusal lists
+
+
 def _check_keys(tool: str, extra: dict) -> None:
     if extra:
         names = sorted(str(k)[:40] for k in extra)
+        more = len(names) - UNKNOWN_KEYS_SHOWN
+        tail = f" and {more} more" if more > 0 else ""              # never echoed whole: the reply stays under its cap
         raise BadArgument("unknown_key", f"{tool} takes only {', '.join(TOOL_ARGS[tool]) or 'no arguments'}; "
-                                         f"unknown: {', '.join(names)}")
+                                         f"unknown: {', '.join(names[:UNKNOWN_KEYS_SHOWN])}{tail}")
 
 
 def _check_board(board) -> str:
@@ -445,9 +529,11 @@ def _check_setup(strategy: str, setup) -> str:
 def _locked(fn: Callable, timeout: float):
     """(value, None) | (None, "timeout"). ONE call at a time: the worker holds the lock until its build ends, even
     past the timeout (a later call then waits on the lock inside its own budget)."""
+    global _BUILT_UNDER
     deadline = time.monotonic() + timeout
     if not _LOCK.acquire(timeout=max(0.0, timeout)):
         return None, "timeout"
+    _BUILT_UNDER = _PROFILE                                         # from here on set_profile refuses a change
     box: dict = {}
 
     def work():
@@ -482,6 +568,8 @@ def _build(rt: Runtime, board: str, sub: str, limit: int, focus: str = "", side:
     try:
         if board == "gajjala":
             store = D.read_store_gg(rdb, rlog)
+            if _PROFILE == PROFILE_OPEN:
+                store = _NoBrokerStore(store)
             build = rt.gt_build
             own = build is None
             if build is None:
@@ -639,6 +727,8 @@ def _log_call(tool: str, board, sub, status: str, code, age, t0: float) -> None:
 
 
 def _finish(tool: str, env: dict, board, sub, t0: float) -> dict:
+    if _PROFILE == PROFILE_OPEN and tool in OPEN_TOOLS_DEFAULT:     # the stock-info tools: no board limits there
+        env["limits"] = list(E.LIMITS_OPEN)
     age = (env.get("freshness") or {}).get("pass_age_sec") if isinstance(env.get("freshness"), dict) else None
     _log_call(tool, board, sub, env["status"], (env.get("error") or {}).get("code"), age, t0)
     return env
@@ -1240,7 +1330,7 @@ def source_status(**extra) -> dict:
     return _finish(tool, env, None, None, t0)
 
 
-# ── the five readers ──────────────────────────────────────────────────────────────────────────────────────────────
+# ── the six readers ───────────────────────────────────────────────────────────────────────────────────────────────
 def _reader(rt: Runtime, tool: str) -> Callable:
     fn = rt.readers.get(tool)
     if fn is not None:
@@ -1280,6 +1370,8 @@ def _read_tool(tool: str, args: dict, source: dict, t0: float, strategy: Optiona
     if terr:
         return _finish(tool, _timeout_env(tool, terr, source, now), None, None, t0)
     rlog, res = box["log"], box["res"]
+    if tool == "list_signal_events" and _PROFILE == PROFILE_OPEN:
+        res = _without_delivery(res)
     if box["bad"] is not None:
         return _finish(tool, _bad(tool, box["bad"], rt), None, None, t0)
     ms = None
@@ -1357,13 +1449,23 @@ def get_entry_context(symbol=_MISSING, strategy=_MISSING, setup="", **extra) -> 
     return _read_tool(tool, {"symbol": sym, "strategy": st, "setup": su}, {}, t0, strategy=st)
 
 
+def check_section_served(section: str) -> None:
+    """Open profile: a section of the app's own analysis is refused with its own code (never served as empty)."""
+    if _PROFILE == PROFILE_OPEN and section in OPEN_REFUSED_SECTIONS:
+        raise BadArgument("section_not_served", f"section {section} is not served here; use one of "
+                          f"{', '.join(OPEN_TICKER_SECTIONS)}", allowed=list(OPEN_TICKER_SECTIONS))
+
+
 def get_ticker_context(symbol=_MISSING, section="summary", cursor="", **extra) -> dict:
     """The stored context of one ticker on or off a board; see mcp_rs.ticker_context."""
     rt, t0, tool = _RT, time.monotonic(), "get_ticker_context"
     try:
         _check_keys(tool, extra)
         sym = _check_symbol(symbol)
-        sec = _check_enum("section", section, TICKER_SECTIONS, default="summary")
+        if isinstance(section, str):
+            check_section_served(section.strip().lower())
+        sec = _check_enum("section", section, OPEN_TICKER_SECTIONS if _PROFILE == PROFILE_OPEN else TICKER_SECTIONS,
+                          default="summary")
         cur = _check_cursor(cursor)
         if cur and sec not in TICKER_CURSOR_SECTIONS:
             raise BadArgument("cursor_not_allowed", "a cursor pages daily_bars or weekly_bars only")
@@ -1382,6 +1484,17 @@ def get_breakout_history(symbol=_MISSING, cursor="", **extra) -> dict:
     except BadArgument as exc:
         return _finish(tool, _bad(tool, exc, rt), None, None, t0)
     return _read_tool(tool, {"symbol": sym, "cursor": cur}, {}, t0)
+
+
+def get_quote(symbol=_MISSING, **extra) -> dict:
+    """The last stored trade of one symbol with its exchange time and age (no bid / ask); see mcp_rs.quote."""
+    rt, t0, tool = _RT, time.monotonic(), "get_quote"
+    try:
+        _check_keys(tool, extra)
+        sym = _check_symbol(symbol)
+    except BadArgument as exc:
+        return _finish(tool, _bad(tool, exc, rt), None, None, t0)
+    return _read_tool(tool, {"symbol": sym}, {}, t0)
 
 
 def list_board(board=_MISSING, limit=_MISSING, cursor="", **extra) -> dict:
@@ -1481,6 +1594,7 @@ def get_scan_rules(rule_id="", **extra) -> dict:
 TOOLS = {"list_setups": list_setups, "get_setup": get_setup, "source_status": source_status,
          "list_signal_events": list_signal_events, "get_entry_context": get_entry_context,
          "get_ticker_context": get_ticker_context, "get_breakout_history": get_breakout_history,
+         "get_quote": get_quote,
          "list_board": list_board, "get_scan_rules": get_scan_rules}
 
 
@@ -1502,4 +1616,5 @@ __all__ = ["BOARDS", "CALL_TIMEOUT_SEC", "TOOL_ARGS", "READER_OF", "Runtime", "s
            "POSSIBLY_FAILED_NOTE", "NOT_ON_BOARD_NOTE", "BadArgument", "FULL_LIST_MAX", "SNAPSHOT_MAX",
            "SNAPSHOT_TTL_SEC", "EVENT_TYPES", "EVENT_STRATEGIES", "ENTRY_STRATEGIES", "TICKER_SECTIONS", "LIST_BOARDS",
            "EVENTS_LIMIT", "LIST_LIMIT_DEFAULT", "LUK_TRACK_SUB", "get_scan_rules", "scan_rule_ids",
-           "TICKER_CURSOR_SECTIONS", "SCAN_RULES_SOURCE"]
+           "TICKER_CURSOR_SECTIONS", "SCAN_RULES_SOURCE", "PROFILE_OWNER", "PROFILE_OPEN", "set_profile", "profile",
+           "get_quote", "OPEN_TOOLS_DEFAULT", "OPEN_TICKER_SECTIONS", "OPEN_REFUSED_SECTIONS", "check_section_served"]

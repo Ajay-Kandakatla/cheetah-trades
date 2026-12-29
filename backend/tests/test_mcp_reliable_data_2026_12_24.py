@@ -399,8 +399,9 @@ def _compose() -> dict:
     return yaml.safe_load(COMPOSE.read_text())
 
 
-def test_the_mcp_http_service_env_names_no_massive_variable():
-    svc = _compose()["services"]["mcp-http"]
+@pytest.mark.parametrize("name", ["mcp-http", "mcp-open"])
+def test_the_mcp_http_service_env_names_no_massive_variable(name):
+    svc = _compose()["services"][name]
     assert massive_names_in_service(svc) == []
 
 
@@ -480,7 +481,7 @@ def test_docs_section_2_is_the_built_envelope_contract():
 @pytest.mark.parametrize("bad", [
     lambda t: t.replace('{ "schema_version": "2"', '{ "schema_version": "1"'),
     lambda t: t.replace(" | bad_argument | no_data`.", " | bad_argument`."),
-    lambda t: t.replace('"no live price is served".', '"live prices may be served".'),
+    lambda t: t.replace('"no live quote is served; get_quote', '"live quotes are served; get_quote'),
     lambda t: t.replace('"market_session": {...} | null, ', ""),
     lambda t: t.replace("24,000 B", "200 KB"),
     lambda t: t.replace('{"schema_version": "2", "tool": "get_setup"', '{"schema_version": "1", "tool": "get_setup"'),
