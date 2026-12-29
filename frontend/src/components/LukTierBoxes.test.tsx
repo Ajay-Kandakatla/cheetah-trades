@@ -197,6 +197,37 @@ describe('LukTierBoxes', () => {
   });
 });
 
+describe('the four 9 / 21 / 50 reads in the boxes', () => {
+  const READ = {
+    state: 'ok', reason: null, basis: 'daily', basis_text: 'daily completed bars', as_of: '2026-12-23', bars: 300, lookback: 5, close: 100,
+    emas: [{ span: 9, value: 101, diff: -1, pct: -0.990099, side: 'below', then: 100, chg_pct: 1, slope: 'rising' }],
+    order: { text: '9 > 21 > 50', strict: true }, compression: { pct: 3, prev_pct: 3.5, back_pct: 4, vs_prev: 'narrowing', vs_back: 'narrowing' },
+  };
+  const withReads = () => {
+    const b = JSON.parse(JSON.stringify(OK));
+    b.boxes[0].sectors[1].names[0].reads = { daily: READ, weekly: null };
+    b.boxes[0].sectors[1].etf_reads = { daily: { ...READ, order: { text: '50 > 21 > 9', strict: true } }, weekly: null };
+    return b;
+  };
+  it('a row and its sector ETF each carry their own reads; a Leading name can sit under its 9', async () => {
+    serve(withReads());
+    mount();
+    await ready();
+    const row = screen.getByTestId('ltb-row-ENG');
+    expect(within(screen.getByTestId('ltb-box-lead')).getByTestId('ltb-row-ENG')).toBe(row);
+    expect(within(row).getByTestId('ltb-reads-ENG-daily-ema-9')).toHaveTextContent('below · -1.00 · -0.99%');
+    expect(within(row).getByTestId('ltb-reads-ENG-daily')).toHaveTextContent('daily completed bars');
+    expect(screen.getByTestId('ltb-etf-reads-lead-Energy-daily-order')).toHaveTextContent('50 > 21 > 9');
+  });
+  it('NEGATIVE: a row with no served reads draws no reads block, and the links are unchanged', async () => {
+    serve(withReads());
+    mount();
+    await ready();
+    expect(screen.queryByTestId('ltb-reads-T0')).toBeNull();
+    expect(screen.getByTestId('ltb-row-ENG').querySelectorAll('a').length).toBe(1);
+  });
+});
+
 describe('lukTierBoxes lib', () => {
   it('parses only this payload and reads every field defensively', () => {
     expect(parseTierBoxes({ state: 'off' })).toBeNull();

@@ -29,6 +29,7 @@
 .ltb-nums { display: flex; flex-wrap: wrap; gap: 0 0.6rem; font-variant-numeric: tabular-nums; }
 .ltb-notes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
 .ltb-notes:empty { display: none; }
+.ltb-reads { grid-column: 1 / -1; min-width: 0; }
 .ltb-chip { font-size: 0.72rem; color: var(--ink-subtle, var(--ink-muted)); }
 .ltb-chip.ltb-warn { color: var(--warn); }
 .ltb-chip.ltb-moved { color: inherit; font-weight: 600; }

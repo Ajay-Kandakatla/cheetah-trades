@@ -270,8 +270,52 @@ describe('Hot sectors chips open a member popover', () => {
     fireEvent.click(await screen.findByRole('button', { name: /robotics \+0\.6% · 5d \+4\.2%/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/19 of 19 members covered/)).toBeInTheDocument();
-    const url = String((globalThis.fetch as any).mock.calls.at(-1)[0]);
+    // 2026-12-28: the panel also asks once for the EMA 9 / 21 / 50 reads; this pin is about the MEMBERS request.
+    const url = String((globalThis.fetch as any).mock.calls.map((c: unknown[]) => String(c[0])).filter((u: string) => u.includes('/rotation/members')).at(-1));
     expect(url).toMatch(/kind=theme/);
     expect(url).toMatch(/group=robotics/);
+  });
+});
+
+/* 2026-12-28: the four EMA 9 / 21 / 50 reads ride in the drilldown, beside the return windows. */
+describe('the drilldown asks ONCE for the EMA reads of all its members', () => {
+  const READ = { state: 'ok', reason: null, basis: 'daily', basis_text: 'daily completed bars', as_of: '2026-12-23', bars: 300, lookback: 5,
+    close: 100, emas: [{ span: 9, value: 99, diff: 1, pct: 1.01, side: 'above', then: 98, chg_pct: 1.02, slope: 'rising' }],
+    order: { text: '9 > 21 > 50', strict: true }, compression: { pct: 3, prev_pct: 3.2, back_pct: 4, vs_prev: 'narrowing', vs_back: 'narrowing' } };
+  const syms = MEMBERS.rows.map((m) => m.symbol);
+  const reads = { state: 'ok', as_of: '2026-12-23', basis_text: 'daily completed bars', asked: syms.length, read: syms.length, not_read: [],
+    split_list_read: true, etf: null, etf_note: 'no sector ETF mapped', fault_text: null,
+    reads: Object.fromEntries(syms.map((s) => [s, { daily: READ, weekly: null }])) };
+  const stubAll = (ema: unknown) => vi.stubGlobal('fetch', vi.fn((url: string) => {
+    const u = String(url);
+    const body = u.includes('/rotation/ema-reads') ? ema : u.includes('/rotation/members') ? MEMBERS : HOT;
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) }) as any;
+  }));
+  const open = async () => {
+    await draw();
+    fireEvent.click(await screen.findByRole('button', { name: /Technology · large caps/ }));
+    return screen.findByRole('dialog');
+  };
+
+  it('one request with every member; the table and its windows are unchanged', async () => {
+    stubAll(reads);
+    const dialog = await open();
+    await within(dialog).findByTestId('hot-ema-reads');
+    const calls = (globalThis.fetch as any).mock.calls.map((c: unknown[]) => String(c[0])).filter((u: string) => u.includes('/rotation/ema-reads'));
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0]).searchParams.get('symbols')).toBe(syms.join(','));
+    expect(within(dialog).getByTestId(`hser-${syms[0]}-daily-order`)).toHaveTextContent('9 > 21 > 50');
+    const heads = Array.from(dialog.querySelectorAll('.hsm-scroll thead th')).map((t) => t.textContent);
+    for (const h of ['5d', '21d', '63d', 'vs group']) expect(heads).toContain(h);
+    expect(dialog.querySelectorAll('.hsm-scroll tr')).toHaveLength(syms.length + 1);
+  });
+
+  it('NEGATIVE: off draws nothing and the panel is exactly as before', async () => {
+    stubAll({ state: 'off' });
+    const dialog = await open();
+    await within(dialog).findAllByRole('row');
+    await waitFor(() => expect((globalThis.fetch as any).mock.calls.some((c: unknown[]) => String(c[0]).includes('/rotation/ema-reads'))).toBe(true));
+    expect(within(dialog).queryByTestId('hot-ema-reads')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/EMA 9 \/ 21 \/ 50/);
   });
 });

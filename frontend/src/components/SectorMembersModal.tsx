@@ -33,6 +33,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { HotSectorEmaReads } from './HotSectorEmaReads';
 import { TickerLink } from './TickerLink';
 import {
   coverageLine, fmtPts, fmtRel, sampleVsFullLine, sortLine,
@@ -291,6 +292,8 @@ export function SectorMembersModal({
               <>
                 <ColumnNote p={data} />
                 <div className="hsm-scroll"><Table p={data} /></div>
+                {/* 2026-12-28: the four EMA 9 / 21 / 50 reads, one request for the whole panel; draws nothing when off. */}
+                <HotSectorEmaReads symbols={data.members.map((m) => m.symbol)} sector={row.sector} />
               </>
             )}
             <p className="hsm-foot mono">

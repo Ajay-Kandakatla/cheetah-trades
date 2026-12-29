@@ -23,6 +23,10 @@ NEVER FORCED. A name is placed only when its last closed bar is the expected clo
 enough for both EMAs and no split problem is read. Everything else is listed under `not_placed` with its reason.
 A close exactly on an EMA is Mediocre by `tier_of` and carries `boundary`.
 
+THE FOUR READS (2026-12-28). Each placed name and each sector ETF also carries `reads`: the daily and, apart, the
+weekly 9 / 21 / 50 facts of `chart_maps.ema_reads` (Location, Slope, Order, Compression). They are facts beside the
+row. They never enter `tier_of`, the box, the order of names or anything else here.
+
 PRIOR TIER. Only what is stored: the newest `luk_daily` facts of the name dated before its current as-of. None stored
 → None, never recomputed.
 """
@@ -61,7 +65,7 @@ PAYLOAD_KEYS = ("state", "title", "as_of", "rule_text", "timing_note", "order_no
                 "coverage", "boxes", "not_placed", "sector_etfs", "fault_text")
 ROW_KEYS = ("symbol", "tier", "close", "ema50", "ema150", "vs50_pct", "vs150_pct", "boundary", "as_of", "lists",
             "sector", "industry", "theme", "prior_tier", "prior_as_of", "direction", "split_checked", "reason",
-            "reason_text")
+            "reason_text", "reads")
 _ORDER = {T.LAG: 0, T.MEDIOCRE: 1, T.LEAD: 2}
 
 
@@ -83,21 +87,10 @@ ROSTER_NOTE = {"state": "not_deployed",
                "text": "The weekly observer roster is not deployed. Names come from the saved Luk lists only."}
 
 
-# ── the expected closed session ────────────────────────────────────────────────────────────────────────────────
+# ── the expected closed session (one clock, shared with the EMA reads) ─────────────────────────────────────────
 def expected_session(now: datetime) -> date:
-    """The newest market day whose regular close (13:00 on a half day) plus the house settle time is at or before
-    `now` — `mcp_rs.bars_ro.close_epoch` + `settle_sec`, the one closed-bar clock."""
-    from catalysts.medical.reaction import is_market_day, prev_market_day
-    from mcp_rs import bars_ro
-    ts = now.timestamp()
-    d = now.astimezone(ET).date()
-    if not is_market_day(d):
-        d = prev_market_day(d)
-    for _ in range(15):
-        if ts >= bars_ro.close_epoch(d) + bars_ro.settle_sec():
-            return d
-        d = prev_market_day(d)
-    return d
+    from chart_maps.ema_reads import expected_session as _es
+    return _es(now)
 
 
 # ── one name ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -126,7 +119,7 @@ def boundary_of(close, ema50, ema150) -> Optional[str]:
 
 def _blank(sym: str) -> dict:
     row = dict.fromkeys(ROW_KEYS)
-    row.update(symbol=sym, lists=[], split_checked=False)
+    row.update(symbol=sym, lists=[], split_checked=False, reads=_reads_unknown(REASON_TEXT[NO_BARS]))
     return row
 
 
@@ -155,6 +148,8 @@ def read_name(sym: str, meta: Optional[dict], expected: date, *, splits=None, sp
     row["split_checked"] = bool(splits_read) and not sp["unreadable"]
     if sp["unreadable"]:
         return _why(row, SPLIT, sp["reason"])
+    from chart_maps import ema_reads as ER
+    row["reads"] = ER.from_closed(got, splits=splits)           # the 9 / 21 / 50 facts: never part of the tier below
     tier = T.tier_of(facts.get("close"), facts.get("ema50"), facts.get("ema150"))
     if tier is None:
         return _why(row, SHORT, f"{len(df)} closed bars, {_lo_hi()[1]} needed")
@@ -163,9 +158,16 @@ def read_name(sym: str, meta: Optional[dict], expected: date, *, splits=None, sp
 
 
 def _why(row: dict, reason: str, detail=None) -> dict:
-    row.update(tier=None, reason=reason,
-               reason_text=REASON_TEXT[reason] + (f" ({detail})" if detail else ""))
+    text = REASON_TEXT[reason] + (f" ({detail})" if detail else "")
+    row.update(tier=None, reason=reason, reason_text=text)
+    if reason != SHORT:                                         # a short history still has the reads it can prove
+        row["reads"] = _reads_unknown(text)
     return row
+
+
+def _reads_unknown(why: str) -> dict:
+    from chart_maps import ema_reads as ER
+    return {ER.DAILY: ER.unknown(why), ER.WEEKLY: ER.unknown(why, basis=ER.WEEKLY)}
 
 
 def _split(df, splits) -> dict:
@@ -221,7 +223,8 @@ def _etf_row(etf: str, meta, expected: date, splits, splits_read: bool) -> dict:
     r = read_name(etf, meta, expected, splits=splits, splits_read=splits_read)
     return {"etf": etf, "tier": r["tier"], "tier_text": BOX_LABEL.get(r["tier"]), "close": r["close"],
             "ema50": r["ema50"], "ema150": r["ema150"], "vs50_pct": r["vs50_pct"], "vs150_pct": r["vs150_pct"],
-            "boundary": r["boundary"], "as_of": r["as_of"], "reason": r["reason"], "reason_text": r["reason_text"]}
+            "boundary": r["boundary"], "as_of": r["as_of"], "reason": r["reason"], "reason_text": r["reason_text"],
+            "reads": r["reads"]}
 
 
 def assemble(names, frames: dict, expected: date, *, companies: Optional[dict] = None,
@@ -266,6 +269,7 @@ def assemble(names, frames: dict, expected: date, *, companies: Optional[dict] =
                          "etf_reason_text": e["reason_text"] if e else
                          (None if sector == NO_SECTOR else "no sector ETF mapped"),
                          "mismatch": bool(e and e["tier"] and e["tier"] != tier),
+                         "etf_reads": e["reads"] if e else None,
                          "n": len(groups[sector]), "names": groups[sector]})
         boxes.append({"tier": tier, "label": BOX_LABEL[tier], "text": T.TIER_TEXT[tier],
                       "n": sum(s["n"] for s in secs), "sectors": secs})

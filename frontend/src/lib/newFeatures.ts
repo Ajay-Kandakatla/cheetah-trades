@@ -1348,6 +1348,14 @@ export const NEW_FEATURES: NewFeature[] = [
   // False: nothing is drawn). BE chart_maps/luk/tier_boxes.py (GET /chart-maps/luk/tier-boxes, reads only), FE
   // components/LukTierBoxes.tsx on the 🥇 tab and in the Luk section of the Watch List. Docs
   // docs/luk/luk_tier_boxes_2026_12_28.md. Directly above the Long Term entry: no NEW_FEATURES[n] pin moves.
+  // 📐 The four EMA 9 / 21 / 50 reads (Ajay via Dot 2026-12-28). Facts only; backend/chart_maps/ema_reads.py,
+  // docs/luk/ema_four_reads_2026_12_28.md. Sits with the tier-box entry it extends.
+  {
+    id: 'ema-four-reads-2026-12-28',
+    label: "📐 EMA 9 / 21 / 50 reads — you asked for the four reads as “actual computed figures”: Location, Slope, Order and Compression on daily completed bars, with the weekly read apart. In each 🥇 Luk tier row and sector ETF, and in a 🔥 Hot Sectors drilldown under the usual return columns. Facts only: nothing here is a signal.",
+    addedAt: '2026-12-28',
+    route: '/chart-maps?tab=luk',
+  },
   {
     id: 'luk-tier-boxes-2026-12-28',
     label: "🥇 Luk tiers by sector — you asked for “three visual boxes”: Leading / Mediocre / Lagging. Each name sits under its sector with the sector ETF's own tier beside it, so a stock leading a lagging sector stands out. Daily close against the 50 and 150 EMA on saved closed bars; a name with a stale, short or split-questionable history is listed apart, never guessed. Every ticker opens its SEPA page. Display only: no rank, alert or order.",
