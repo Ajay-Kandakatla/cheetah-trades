@@ -13,21 +13,26 @@ import type { GgwLiveSym } from '../lib/ggwLive';
 import { useDailyRangeOn, useDailyRangeSeen, useMarkDailyRange } from '../hooks/useDailyRange';
 import '../styles/dailyRange.css';
 
-type Scope = { block: DailyRange; frames: ReadonlyArray<GgwFrame>; live?: GgwLiveSym };
+type Switch = { on: boolean; toggle: () => void };
+type Scope = { block: DailyRange; frames: ReadonlyArray<GgwFrame>; live?: GgwLiveSym; sw?: Switch };
+/** The hover of a switch that is this chart's own: the saved one's words say "every chart". */
+const OWN_TITLE = 'Show or hide ATR9 / ADR9 on this chart. 9 completed daily sessions, not this chart\'s bars.';
 const Ctx = createContext<Scope | null>(null);
 
-/** Context only, no DOM. */
-export function DailyRangeScope({ block, frames, live, children }: {
-  block: DailyRange | null | undefined; frames: ReadonlyArray<GgwFrame>; live?: GgwLiveSym; children: ReactNode;
+/** Context only, no DOM. `sw` (2026-12-30, spec alert_links §3.4) = this chart's own switch in place of the saved one, which is
+ *  then neither used nor written; hand over a stable object. Absent → the saved switch. */
+export function DailyRangeScope({ block, frames, live, sw, children }: {
+  block: DailyRange | null | undefined; frames: ReadonlyArray<GgwFrame>; live?: GgwLiveSym; sw?: Switch; children: ReactNode;
 }): JSX.Element {
-  const value = useMemo(() => (block ? { block, frames, live } : null), [block, frames, live]);
+  const value = useMemo(() => (block ? { block, frames, live, sw } : null), [block, frames, live, sw]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 /** The scope's words while the switch is on; nothing is folded while it is off. */
 function useScopeView(): DailyRangeView | null {
   const scope = useContext(Ctx);
-  const { on } = useDailyRangeOn();
+  const saved = useDailyRangeOn();
+  const on = (scope?.sw ?? saved).on;
   return useMemo(() => {
     if (!scope || !on) return null;
     const { block, frames, live } = scope;
@@ -150,10 +155,11 @@ export function DailyRangeLine({ block, day, carries, symbol, toggle }: {
 /** The switch as a menu row. Without `always` it is there only while the chart's own row brought a block. */
 export function DailyRangeCheck({ className, testid, always }: { className: string; testid: string; always?: boolean }): JSX.Element | null {
   const scope = useContext(Ctx);
-  const { on, toggle } = useDailyRangeOn();
+  const saved = useDailyRangeOn();
+  const { on, toggle } = scope?.sw ?? saved;
   if (!always && !scope) return null;
   return (
-    <label className={className} title={DR_WORDS.toggleTitle}>
+    <label className={className} title={scope?.sw ? OWN_TITLE : DR_WORDS.toggleTitle}>
       <input type="checkbox" checked={on} data-testid={testid} onChange={toggle} />
       {DR_WORDS.selector}
     </label>

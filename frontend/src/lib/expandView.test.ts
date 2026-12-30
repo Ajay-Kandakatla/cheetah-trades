@@ -81,6 +81,24 @@ describe('the store', () => {
     act(() => openExpandView({ symbol: 'NVDA', from: 'x' }));
     expect(h.result.current).toEqual({ symbol: 'NVDA', tf: '1D', from: 'x', note: null, opener: null });
   });
+  it('2026-12-30, from an alert: `alert` rides this open only and survives a frame change; its sentence goes with the frame', () => {
+    const h = renderHook(() => useExpandOpen());
+    act(() => openExpandView({ symbol: 'NVDA', tf: 'daily', from: 'alert:price_alert', alert: true, note: 'why Daily' }));
+    expect(h.result.current).toEqual({ symbol: 'NVDA', tf: '1D', from: 'alert:price_alert', note: 'why Daily', opener: null, alert: true });
+    act(() => setExpandTf('5m'));
+    expect(h.result.current).toEqual({ symbol: 'NVDA', tf: '5m', from: 'alert:price_alert', note: null, opener: null, alert: true });
+    act(() => openExpandView({ symbol: 'NVDA', from: 'x' }));
+    expect(h.result.current).not.toHaveProperty('alert');
+  });
+  it('NEGATIVE: the frame\'s own sentence wins over the caller\'s; anything but `true` is not an alert open', () => {
+    const h = renderHook(() => useExpandOpen());
+    act(() => openExpandView({ symbol: 'NVDA', tf: 'weekly', from: 'x', note: 'mine' }));
+    expect(h.result.current?.note).toBe('Opened on Daily: this view has no weekly frame.');
+    for (const alert of [false, undefined, 'true', 1]) {
+      act(() => openExpandView({ symbol: 'NVDA', from: 'x', alert: alert as boolean, note: '' }));
+      expect(h.result.current).toEqual({ symbol: 'NVDA', tf: '1D', from: 'x', note: null, opener: null });
+    }
+  });
   it('NEGATIVE: a bad ticker opens nothing and leaves an open view alone; a frame with nothing open does nothing', () => {
     const h = renderHook(() => useExpandOpen());
     act(() => { openExpandView({ symbol: '^GSPC', from: 'x' }); setExpandTf('5m'); });

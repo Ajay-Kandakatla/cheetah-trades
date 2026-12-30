@@ -6,12 +6,14 @@
  * average, VWAP or volume profile is ever made up here: a frame that cannot be placed exactly is words, never a guess.
  *
  * Three answers feed it:
- *   daily  GET /chart-maps/card-charts?symbols=SYM&live=0     closed daily bars; echoes `"live": false`
+ *   daily  GET /chart-maps/card-charts?symbols=SYM&live=0     closed daily bars; echoes `"live": false` (an alert-opened chart
+ *          asks the same read with `&rvol=1&live=0`: one more served block, 2026-12-30, spec alert_links §3.5)
  *   watch  GET /chart-maps/gajjala-watch?symbols=SYM          the old 👀 board's stored tile of this ONE name
  *   frames GET /chart-maps/gajjala/frames/SYM?stored=1        the stored 🚩 reads; echoes `"stored": true`
  * An api from before `live=0` ignores it: then `frames` is never asked (it would fetch), a daily bar dated today is dropped,
  * and an empty minute frame is never called "not stored". Display only, UNMEASURED. */
 import type { CmBand, CmCurve, CmLine } from './chartMaps';
+import type { DailyRange } from './dailyRange';
 import { GGC_PATH, parseGgc, type GgcPayload } from './gajjalaCardView';
 import { GGW_PATH, parseGgw, type GgwFrame, type GgwRow } from './gajjalaWatch';
 import { validServedTile, type ServedCardTile } from './sepaCardChart';
@@ -24,6 +26,7 @@ export const EXPAND_WATCH_READ: boolean = true;
 
 const q = (sym: string): string => encodeURIComponent(sym);
 export const expandDailyPath = (sym: string): string => `/chart-maps/card-charts?symbols=${q(sym)}&live=0`;
+export const expandAlertDailyPath = (sym: string): string => `/chart-maps/card-charts?symbols=${q(sym)}&rvol=1&live=0`;
 export const expandWatchPath = (sym: string): string => `${GGW_PATH}?symbols=${q(sym)}`;
 export const expandFramesPath = (sym: string): string => `${GGC_PATH}/${q(sym)}?stored=1`;
 
@@ -67,19 +70,22 @@ export type ExpandDaily = {
   tile: ServedCardTile | null;
   /** The server says no closed daily bar is on file. */
   none: boolean;
+  /** The served relative-volume block as it came (lib/alertRvol reads it); the key is there only when served. */
+  rvol?: unknown;
 };
 /** null = the answer cannot be used (junk, or this name failed). `today` = the ET date, read only for an older api. */
 export function parseExpandDaily(raw: unknown, sym: string, today: string): ExpandDaily | null {
   if (!isObj(raw)) return null;
   const stored = raw.live === false;
+  const rvol = 'rvol' in raw ? { rvol: raw.rvol } : {};
   const tiles = isObj(raw.tiles) ? raw.tiles : {};
   const missing = Array.isArray(raw.missing) && raw.missing.some((s) => typeof s === 'string' && s.toUpperCase() === sym);
   const full = validServedTile(tiles[sym]);
   const tile = full && !stored ? expandDropFrom(full, today) : full;
-  if (tile && tile.bars.length) return { stored, tile, none: false };
+  if (tile && tile.bars.length) return { stored, tile, none: false, ...rvol };
   /* a name whose only bar is today's unfinished one has no closed history */
-  if (missing || (full && !tile?.bars.length)) return { stored, tile: null, none: true };
-  return { stored, tile: null, none: false };
+  if (missing || (full && !tile?.bars.length)) return { stored, tile: null, none: true, ...rvol };
+  return { stored, tile: null, none: false, ...rvol };
 }
 
 /** An older api can end its daily tile on today's unfinished bar: every bar dated `day` or later goes. */
@@ -219,6 +225,10 @@ export type ExpandData = {
   noProfile: string | null;
   /** Those of today's session only: the order book's own price check reads its last price from them. */
   today: GgwFrame[];
+  /** The daily tile's served ATR9 / ADR9 block, and the served relative-volume block. Each key only when served; only an
+   *  alert-opened chart prints them. */
+  dailyRange?: DailyRange | null;
+  rvol?: unknown;
 };
 
 type Found = { f: GgwFrame; head: Head; rowAsOf: string | null };
@@ -285,6 +295,8 @@ export function expandDataOf(st: ExpandState, sym: string, retry: () => void): E
     byTf, frames, today, profile,
     daily: tile ? { bands: tile.bands ?? [], lines: tile.lines ?? [] } : null,
     noProfile: profile ? null : noProfileWords(byTf['1m'].stored, sym),
+    ...(tile && 'daily_range' in tile ? { dailyRange: tile.daily_range } : {}),
+    ...(d.at === 'ok' && 'rvol' in d.v ? { rvol: d.v.rvol } : {}),
   };
 }
 

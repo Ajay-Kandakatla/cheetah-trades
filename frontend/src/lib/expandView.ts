@@ -14,7 +14,12 @@ import type { TvcTf } from './tvcBars';
 export type ExpandTf = TvcTf;                                   // '1m' | '5m' | '15m' | '1h' | '1D'
 /** HIS CALL 1. 'stored' = the view asks no price feed. A test pins the shipped value. */
 export const EXPAND_READS: 'stored' | 'live' = 'stored';
-export type ExpandOpen = { symbol: string; tf: ExpandTf; from: string; note: string | null; opener: HTMLElement | null };
+export type ExpandOpen = {
+  symbol: string; tf: ExpandTf; from: string; note: string | null; opener: HTMLElement | null;
+  /** 2026-12-30 (spec alert_links §3.4): opened from an alert, so the view starts on the alert set (hooks/useAlertChart) for
+   *  this open only. The key is there only when true. */
+  alert?: true;
+};
 
 /** A plain US ticker, the backend's own shape (orderflow/depth.py SYMBOL_RE == chart_maps/news_fud.py SYMBOL_RE).
  *  Indexes (^GSPC), futures (ES=F) and foreign codes (7203.T) are not. */
@@ -55,11 +60,18 @@ const emit = () => { listeners.forEach((fn) => fn()); };
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 const snap = (): ExpandOpen | null => current;
 
-/** Open the shared view. Not a plain ticker → nothing happens. `opener` = the element that gets focus back on close. */
-export function openExpandView(o: { symbol: string; tf?: string | null; from: string; opener?: HTMLElement | null }): void {
+/** Open the shared view. Not a plain ticker → nothing happens. `opener` = the element that gets focus back on close. `note` =
+ *  the caller's own sentence, used only when the frame brought none. */
+export function openExpandView(o: {
+  symbol: string; tf?: string | null; from: string; opener?: HTMLElement | null; alert?: boolean; note?: string | null;
+}): void {
   const symbol = expandSymbol(o?.symbol);
   if (!symbol) return;
-  current = { symbol, ...expandTfOf(o.tf), from: o.from, opener: o.opener ?? null };
+  const at = expandTfOf(o.tf);
+  current = {
+    symbol, tf: at.tf, note: at.note ?? (o.note || null), from: o.from, opener: o.opener ?? null,
+    ...(o.alert === true ? { alert: true as const } : {}),
+  };
   emit();
 }
 

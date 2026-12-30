@@ -24,7 +24,7 @@
  *  order the push body lists them — push/recent.derive_tickers), so the chips
  *  read in the same order as the body underneath them.
  */
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { TickerLink } from './TickerLink';
 
 type Props = {
@@ -43,6 +43,8 @@ type Props = {
   fromKey?: string;
   /** `data-testid` stem; each chip is `${testIdPrefix}-${SYMBOL}`. */
   testIdPrefix?: string;
+  /** 2026-12-30: a separate control right after each chip's link (the ⤢ on /alerts). Absent → only the link. */
+  after?: (symbol: string) => ReactNode;
 };
 
 const WRAP: CSSProperties = {
@@ -62,7 +64,7 @@ export function chipList(tickers?: string[] | null, ticker?: string | null): str
 }
 
 export function TickerChips({
-  tickers, ticker, tab = 'supply', fromLabel, fromKey, testIdPrefix = 'tk',
+  tickers, ticker, tab = 'supply', fromLabel, fromKey, testIdPrefix = 'tk', after,
 }: Props) {
   const list = chipList(tickers, ticker);
   // Nothing to link — an old row with neither field, or a kind that carries no
@@ -74,7 +76,7 @@ export function TickerChips({
       {list.map((t) => (
         // The testid rides on a wrapper span: TickerLink takes no arbitrary
         // DOM props, and it is not this package's file to widen. The anchor is
-        // the span's only child, so `within(getByTestId(...)).getByRole('link')`
+        // the span's only link, so `within(getByTestId(...)).getByRole('link')`
         // reaches it.
         <span key={t} data-testid={`${testIdPrefix}-${t}`}>
           <TickerLink
@@ -85,6 +87,7 @@ export function TickerChips({
             showWatchlist={false}
             className="alert-tk"
           />
+          {after?.(t)}
         </span>
       ))}
     </span>

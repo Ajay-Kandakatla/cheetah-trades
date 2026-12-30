@@ -10,7 +10,7 @@
 import type { CmBand, CmLine } from './chartMaps';
 import { EMA_BASE, EMA_FAST, EMA_SLOW } from './ema';
 import type { TvcNote, TvcPayload, TvcTf } from './tvcBars';
-import { TVC_IND_KINDS, tvcIndLabel, type TvcInd } from './tvcIndicators';
+import { TVC_IND_KINDS, tvcIndLabel, type TvcInd, type TvcIndKind } from './tvcIndicators';
 
 export type TvcServedTone = 'ema9' | 'ema21' | 'ema50' | 'vwap';
 /** The server's own averages, 1:1 with `p.bars`. A tone that is missing (or not 1:1) draws nothing and prints "–". */
@@ -31,6 +31,11 @@ export type TvcOverlay = {
   /** The tick's hover (e.g. why there is no volume profile). Absent → none. */
   title?: string;
 };
+/** An indicator list and its three edits: the shape of lib/tvcStore useTvcIndicators. */
+export type TvcInds = {
+  list: TvcInd[]; add: (k: TvcIndKind) => void; edit: (id: string, patch: Partial<TvcInd>) => void; remove: (id: string) => void;
+};
+export type TvcSwitch = { on: boolean; toggle: () => void };
 export type TvcView = {
   /** Controlled: `tvc.tf` (the one frame of every Gajjala card) is neither read nor written. */
   tf: TvcTf; setTf: (tf: TvcTf) => void;
@@ -42,6 +47,10 @@ export type TvcView = {
   overlays: ReadonlyArray<TvcOverlay>;
   /** Added to the payload's own notes. */
   notes: ReadonlyArray<TvcNote>;
+  /** 2026-12-30 (spec alert_links §3.4), an alert-opened chart only: this open's own indicators and ATR9 / ADR9 switch, in
+   *  place of the saved ones, which are neither changed nor written. Absent → the saved ones, as before. */
+  inds?: TvcInds;
+  range?: TvcSwitch;
 };
 
 /** The key alone decides, so a `stored` still being built never opens the live route. */

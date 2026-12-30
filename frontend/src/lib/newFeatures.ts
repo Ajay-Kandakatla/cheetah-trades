@@ -1479,6 +1479,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-30',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🔔 Every alert opens its chart (Ajay via Dot 2026-12-30, quoted in the label). FE lib/alertChart.ts (the one frame table),
+  // pages/AlertChart.tsx (/chart/:symbol), components/AlertChartButton.tsx, hooks/useAlertChart.ts, public/sw.js tapUrl; BE
+  // rvol_obs.serve.chart_reads. Pinned by scripts/contracts.mjs ("🔔 every alert opens its chart (2026-12-30)"). Docs
+  // docs/alerts/alert_chart_links_2026_12_30.md.
+  {
+    id: 'alert-opens-chart-2026-12-30',
+    label: "🔔 An alert opens its chart — you asked, through Dot, for “all alerts clickable directly to exact ticker/chart and appropriate timeframe”. Tap a stock push, or its title in the bell or on Notifications, and the big chart opens on the frame that alert is read on: 5-minute for Gajjala, 15-minute for the Fade, daily for zones and holdings. An alert that is not read off one frame opens on daily and says so. Close the chart and you land on the page the alert opened before. On the Alerts page and the breakout toast there is a ⤢ beside the ticker; the ticker still opens its SEPA page. EMA 9, 21 and 50, VWAP, volume, volume profile, MACD, supply and demand zones, ATR9 and ADR9 and the last completed session's relative volume start switched on. That is for this chart only: your saved choices on other charts stay as they are. Not on it: order blocks. Minute bars are the one stored session, so an older alert's bar may be gone. Auto-Pilot pushes keep their own page. For you only. No alert, rule or order changed. Display only, UNMEASURED. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/alerts',
+  },
   // 📈 The Antonacci dashboard (Ajay 2026-12-29, relayed; quoted in the label). FE only, from the reply the tab already reads:
   // lib/antonacciView.ts (states and tones), components/Antonacci*.tsx, styles/antonacci*.css. Pinned by scripts/contracts.mjs
   // ("📈 Antonacci dashboard (2026-12-29)") and scripts/antonacci-layout-probe.mjs. Docs docs/sepa/antonacci_tab.md. Display only.

@@ -6,13 +6,16 @@
  *
  * Cards are links: the click never navigates (preventDefault + stopPropagation, the GgWatchButton rule), and Enter /
  * Space on the button never reach a card's own key handler. Renders nothing for anyone but the owner, or when the symbol
- * is not a plain ticker. No request of its own, on render or on click. */
+ * is not a plain ticker. No request of its own, on render or on click.
+ *
+ * 2026-12-30 (spec alert_links §3.6): `alert` opens it with the alert set for that one open, `note` says why it opened on that
+ * frame. Absent → as before. */
 import { GGW_STRETCH } from '../lib/gajjalaWatch';
 import { expandSymbol, openExpandView, useExpandAllowed } from '../lib/expandView';
 import '../styles/expandButton.css';
 
-export function ExpandButton({ symbol, tf, from, className }: {
-  symbol: string; tf?: string | null; from: string; className?: string;
+export function ExpandButton({ symbol, tf, from, className, alert, note }: {
+  symbol: string; tf?: string | null; from: string; className?: string; alert?: boolean; note?: string | null;
 }): JSX.Element | null {
   const allowed = useExpandAllowed();
   const sym = expandSymbol(symbol);
@@ -25,7 +28,7 @@ export function ExpandButton({ symbol, tf, from, className }: {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              openExpandView({ symbol: sym, tf, from, opener: e.currentTarget });
+              openExpandView({ symbol: sym, tf, from, opener: e.currentTarget, alert, note });
             }}>
       {GGW_STRETCH.open}
     </button>

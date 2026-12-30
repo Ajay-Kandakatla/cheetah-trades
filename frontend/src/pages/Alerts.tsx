@@ -41,6 +41,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AlertChartButton } from '../components/AlertChartButton';
 import { TickerChips } from '../components/TickerChips';
 import { AlertItems, splitAtSymbol, type AlertItem } from '../components/AlertItems';
 import { API } from '../lib/apiBase';
@@ -766,16 +767,18 @@ function AlertRowCard({ row }: { row: AlertRowT }) {
             Legacy rows carry none and wear no chip. */}
         <EnterableChip read={row.enterable} className="cm-badge" />
         {/* Every name in the push, each its own real <a href> — a digest used
-            to link at most one of them (2026-09-20). ⌘-click opens a tab. */}
+            to link at most one of them (2026-09-20). ⌘-click opens a tab.
+            The ⤢ beside it (2026-12-30) is a separate control: the chart. */}
         {!items ? (
           <TickerChips tickers={row.tickers} ticker={row.ticker} tab="supply"
-                       fromLabel="Alerts" fromKey="alerts" testIdPrefix="alert-tk" />
+                       fromLabel="Alerts" fromKey="alerts" testIdPrefix="alert-tk"
+                       after={(s) => <AlertChartButton symbol={s} kind={row.kind} url={row.url} from="Alerts" />} />
         ) : null}
         <span style={{ fontSize: '0.86rem', fontWeight: 600, lineHeight: 1.35, flex: '1 1 12rem' }}>{row.title}</span>
       </div>
       {/* FULL body — the lock screen shows ~180 chars; this is the rest. */}
       {items ? (
-        <AlertItems items={items} notStored={row.items_not_stored} />
+        <AlertItems items={items} notStored={row.items_not_stored} kind={row.kind} ticker={row.ticker} url={row.url} />
       ) : row.body ? (
         <div style={{ fontSize: '0.82rem', lineHeight: 1.5, color: '#cfcfd4', whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 3 }}>
           {row.body}

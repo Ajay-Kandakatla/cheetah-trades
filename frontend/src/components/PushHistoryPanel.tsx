@@ -16,6 +16,10 @@
  *  notification on your phone would've taken you to). Internal app
  *  routes navigate via react-router; external URLs open in a new tab.
  *
+ *  2026-12-30: for the owner a stock push's title opens its chart (lib/alertChart
+ *  alertTapHref, the same address a tap on the phone opens); closing the chart
+ *  lands on that URL.
+ *
  *  2026-09-20: the row's names became per-ticker chips (TickerChips). The
  *  card therefore stopped being one big <Link> — an <a> inside an <a> is
  *  invalid HTML and the browser un-nests it, which broke ⌘-click on the chip.
@@ -23,7 +27,9 @@
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { alertTapHref } from '../lib/alertChart';
 import { API } from '../lib/apiBase';
+import { useExpandAllowed } from '../lib/expandView';
 import { kindLabel } from '../lib/alertKinds';
 import { TickerChips } from './TickerChips';
 
@@ -95,8 +101,9 @@ function HistoryRowCard({ row }: { row: HistoryRow }) {
   // Decide whether to render as an in-app link (react-router) or an
   // external anchor. Internal routes start with "/" and are not
   // absolute URLs.
-  const isInternal = !!row.url && row.url.startsWith('/') && !row.url.startsWith('//');
-  const isExternal = !!row.url && /^https?:\/\//.test(row.url);
+  const href = alertTapHref(row, useExpandAllowed());
+  const isInternal = !!href && href.startsWith('/') && !href.startsWith('//');
+  const isExternal = !!href && /^https?:\/\//.test(href);
   const content = (
     <>
       <div style={{
@@ -125,9 +132,9 @@ function HistoryRowCard({ row }: { row: HistoryRow }) {
           the browser un-nests it and the chip loses its href). */}
       <div style={TITLE_STYLE}>
         {isInternal
-          ? <Link to={row.url!} style={{ color: 'inherit', textDecoration: 'none' }}>{row.title}</Link>
+          ? <Link to={href!} style={{ color: 'inherit', textDecoration: 'none' }}>{row.title}</Link>
           : isExternal
-            ? <a href={row.url!} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>{row.title}</a>
+            ? <a href={href!} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>{row.title}</a>
             : row.title}
       </div>
 
@@ -198,6 +205,7 @@ export function PushHistoryPanel({ limit = 25 }: { limit?: number }) {
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const chartAllowed = useExpandAllowed();
 
   useEffect(() => {
     let cancelled = false;
@@ -235,7 +243,9 @@ export function PushHistoryPanel({ limit = 25 }: { limit?: number }) {
           </div>
           <div style={{ fontSize: '0.72rem', color: '#9a9aa3', marginTop: 1 }}>
             Last {limit} alerts — pushes + volume breakouts unified, full body
-            (lock-screen truncates at ~180 chars). Tap the title to open its target page,
+            (lock-screen truncates at ~180 chars). {chartAllowed
+              ? 'Tap the title to open its chart (its own page when it has none), '
+              : 'Tap the title to open its target page, '}
             or a ticker chip to open that name.
             {' '}
             {/* Ajay 2026-09-05: "can I go to a dedicated page to see the list

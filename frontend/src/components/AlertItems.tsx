@@ -14,10 +14,16 @@
  * p90 16, max 44 per push); above that the first ITEMS_FOLD_AT show plus a
  * "show all N" toggle. Nothing is ever dropped.
  *
+ * 2026-12-30: right after each linked symbol, a separate ⤢ opens its chart
+ * (AlertChartButton, for the owner only). The symbol's own link is unchanged.
+ * An entry's url names no setup (push/recent item_url), so for the push's own
+ * ticker the ⤢ reads the push's url: the same frame a tap on the push opens.
+ *
  * docs/alerts/every_item_2026_09_29.md
  */
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertChartButton } from './AlertChartButton';
 import { TickerLink } from './TickerLink';
 
 export type AlertItem = { symbol: string | null; text: string; url?: string | null; pushed?: boolean };
@@ -67,13 +73,20 @@ function ItemLink({ symbol, url }: { symbol: string; url?: string | null }) {
   );
 }
 
-function ItemLine({ item }: { item: AlertItem }) {
+/** The push the entries came in: its kind, its one stock and its own page. They pick the chart's frame. */
+type PushOf = { kind?: string | null; ticker?: string | null; url?: string | null };
+
+function ItemLine({ item, push }: { item: AlertItem; push: PushOf }) {
   const sym = item.symbol;
   if (!sym) return <div data-testid="alert-item" style={LINE}>{item.text}</div>;
+  const own = sym === push.ticker?.trim().toUpperCase();
   const link = (
-    <span data-testid={`alert-item-tk-${sym}`}>
-      <ItemLink symbol={sym} url={item.url} />
-    </span>
+    <>
+      <span data-testid={`alert-item-tk-${sym}`}>
+        <ItemLink symbol={sym} url={item.url} />
+      </span>
+      <AlertChartButton symbol={sym} kind={push.kind} url={(own && push.url) || item.url} from="Alerts" />
+    </>
   );
   const parts = splitAtSymbol(item.text, sym);
   return (
@@ -83,7 +96,9 @@ function ItemLine({ item }: { item: AlertItem }) {
   );
 }
 
-export function AlertItems({ items, notStored }: { items: AlertItem[]; notStored?: number | null }): JSX.Element {
+export function AlertItems({ items, notStored, kind, ticker, url }: {
+  items: AlertItem[]; notStored?: number | null;
+} & PushOf): JSX.Element {
   const [open, setOpen] = useState(false);
   const folds = items.length > ITEMS_FOLD_AT;
   const visible = folds && !open ? items.slice(0, ITEMS_FOLD_AT) : items;
@@ -97,7 +112,7 @@ export function AlertItems({ items, notStored }: { items: AlertItem[]; notStored
           {i === firstOff ? (
             <div data-testid="alert-items-offpush" style={NOTE}>+{offCount} more not in the notification:</div>
           ) : null}
-          <ItemLine item={it} />
+          <ItemLine item={it} push={{ kind, ticker, url }} />
         </Fragment>
       ))}
       {folds ? (

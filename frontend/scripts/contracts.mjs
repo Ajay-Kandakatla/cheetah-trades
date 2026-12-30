@@ -25100,6 +25100,7 @@ const CONTRACTS = [
       const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
       const FILES = ['src/components/ExpandView.tsx', 'src/components/ExpandViewHost.tsx', 'src/components/ExpandButton.tsx', 'src/components/ExpandGuide.tsx',
         'src/hooks/useExpandData.ts', 'src/lib/expandData.ts', 'src/lib/expandView.ts', 'src/lib/expandGuide.ts', 'src/lib/tvcView.ts', 'src/lib/tvcZones.ts',
+        'src/hooks/useAlertChart.ts', 'src/lib/alertRvol.ts',   // 2026-12-30 WIDENED: the alert-opened chart's ticks and its relative-volume line
         'src/styles/expandView.css', 'src/styles/expandButton.css', 'src/styles/expandGuide.css'];
       const S = Object.fromEntries(FILES.map((f) => [f, quiet(f)]));
       const view = code(src), host = code(S['src/components/ExpandViewHost.tsx']), btn = code(S['src/components/ExpandButton.tsx']);
@@ -25180,6 +25181,73 @@ const CONTRACTS = [
       const doc = quiet('../docs/chart_maps/shared_expand_view_2026_12_29.md');
       for (const w of ['EXPAND_READS', 'DEPTH_RELEASE_ON', 'HIS CALL', 'UNMEASURED', 'live=0', 'stored=1', 'api first or together', 'not aggressor-side']) if (!doc.includes(w)) errs.push(`docs/chart_maps/shared_expand_view_2026_12_29.md must say: ${w}`);
       if (/b[o]unc/i.test(doc)) errs.push('the shared expanded chart doc says the b-word');
+      return errs;
+    },
+  },
+  {
+    name: '🔔 every alert opens its chart (2026-12-30)',
+    file: 'src/lib/alertChart.ts',
+    // Ajay 2026-12-30 (relayed): "wants all alerts clickable directly to exact ticker/chart and appropriate timeframe ... available by
+    // default in alert-opened chart (not changing unrelated chart saved preferences) ... no new feed or order paths". Spec alert_links §4.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      // 1. the new files save nothing, ask nothing, and carry no address of a person
+      const NEW = ['src/lib/alertChart.ts', 'src/lib/alertRvol.ts', 'src/hooks/useAlertChart.ts', 'src/pages/AlertChart.tsx', 'src/components/AlertChartButton.tsx'];
+      const S = Object.fromEntries(NEW.map((f) => [f, quiet(f)]));
+      const SAVES = /localStorage|sessionStorage|indexedDB|\.setItem\(|saveExpandZones|useTvcIndicators|useGgcVProfile|useDailyRangeOn/;
+      const ASKS = /\bfetch\(|new (?:EventSource|WebSocket)\b|sendBeacon|setInterval|useLiveQuote|useTvcBars/;
+      for (const [f, s] of Object.entries(S)) {
+        const c = code(s);
+        if (SAVES.test(c)) errs.push(`${f} reads or writes a saved choice: the alert set lives for one open only`);
+        if (ASKS.test(c)) errs.push(`${f} asks for data: no new feed`);
+        if (/b[o]unc/i.test(s.replace(/\bzone_bounce_alert\b/g, ''))) errs.push(`${f} says the b-word; it is "Reversal"`);
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(s)) errs.push(`${f} carries an e-mail address`);
+      }
+      for (const [re, bad] of [[SAVES, "window.localStorage.setItem('x', '1')"], [ASKS, 'fetch(`${API}/x`)']]) if (!re.test(bad)) errs.push(`a pattern no longer bites on: ${bad}`);
+      // 2. the shipped choices, and the address with `k` first
+      if (!/^export const ALERT_TAP_OPENS: 'chart' \| 'page' = '(?:chart|page)';/m.test(src)) errs.push('lib/alertChart.ts: ALERT_TAP_OPENS is his one-line choice');
+      const kAt = src.indexOf('q.push(`k=${'), toAt = src.indexOf('q.push(`to=${');
+      if (kAt < 0 || toAt < kAt) errs.push('alertChartHref must put k before to (a login redirect cuts at the first &)');
+      if (!/gajjala_setup: '5m', gajjala_potential: '5m', gajjala_vol_dried: '5m'/.test(src) || !/gajjala_audited_setup: '5m'/.test(src) || !/^  autopilot: 'page',$/m.test(src)) errs.push("ALERT_FRAME: Gajjala's alerts are 5m and autopilot keeps its page");
+      const gg5 = /^GG5 = Variant\("gajjala", "gajjala", "Gajjala's", "([^"]+)", "([^"]+)"/m.exec(quiet('../backend/chart_maps/gajjala/variant.py'));
+      if (gg5?.[1] !== '5m' || gg5?.[2] !== '15m' || !src.includes("if (q.get('sub') === FADE_SUB) return { tf: '15m', note: null };")) errs.push('the 5m / 15m frames must equal gajjala/variant.py GG5.primary / GG5.slow');
+      // 3. the worker: the address off kind + ticker + url, controlled windows only, no frame table, one plain-ticker rule
+      const sw = quiet('public/sw.js'), swc = code(sw);
+      if (!swc.includes('const url = tapUrl(event.notification.data);') || !swc.includes("return '/chart/' + encodeURIComponent(sym) + '?k=' + encodeURIComponent(data.kind) + '&to=' + encodeURIComponent(own);")) errs.push('sw.js: a tap must go through tapUrl, k first');
+      if (!swc.includes("if (own[0] !== '/' || own[1] === '/') return own;")) errs.push("sw.js: a push to another site keeps its own url");
+      const click = swc.slice(swc.indexOf("addEventListener('notificationclick'"));
+      if (!click.includes("matchAll({ type: 'window' })") || /includeUncontrolled/.test(click.slice(0, 1200))) errs.push('sw.js: the click takes the windows this worker controls only (navigate rejects for any other)');
+      const plain = /PLAIN_RE = (\/\^[^\n;]*\$\/)/.exec(quiet('src/lib/expandView.ts'))?.[1];
+      if (!plain || !sw.includes(`const CHART_SYMBOL = ${plain};`)) errs.push('sw.js CHART_SYMBOL must equal lib/expandView.ts PLAIN_RE');
+      // 4. stored reads only; the alert's one extra parameter, live=0 last; exactly rvol=1 on the api
+      if (!/^export const EXPAND_READS: 'stored' \| 'live' = 'stored';$/m.test(quiet('src/lib/expandView.ts'))) errs.push("EXPAND_READS must ship 'stored'");
+      if (!quiet('src/lib/expandData.ts').includes('`/chart-maps/card-charts?symbols=${q(sym)}&rvol=1&live=0`')) errs.push('lib/expandData.ts: the alert path must end &rvol=1&live=0');
+      if (!/rvol == "1"/.test(quiet('../backend/chart_maps/api.py'))) errs.push('chart_maps/api.py: exactly rvol=1 asks for the relative-volume block');
+      // 5. one route, and the page opens ⤢ in a passive effect (the host closes it in a layout effect)
+      const app = code(quiet('src/App.tsx'));
+      if ((app.match(/path="\/chart\/:symbol"/g) || []).length !== 1 || !app.includes('<Route path="/chart/:symbol"  element={<AlertChartPage />} />')) errs.push('App.tsx must carry one /chart/:symbol route, on AlertChartPage');
+      const page = code(S['src/pages/AlertChart.tsx']);
+      if (/useLayoutEffect/.test(page) || !/user\?\.is_primary_admin !== true \|\| a\.stays \|\| !a\.symbol\) return <Navigate to=\{a\.to\} replace \/>;/.test(page)) errs.push('AlertChart.tsx: owner only, everyone else goes to the alert\'s page; no layout effect');
+      // 6. the surfaces: ⤢ is a separate control beside the ticker's own link; the bell and the history ask alertTapHref
+      const btn = code(S['src/components/AlertChartButton.tsx']);
+      if (!/<ExpandButton symbol=\{symbol\} tf=\{tf\} note=\{note\} from=\{from\} className="alert-chart-btn" alert \/>/.test(btn)) errs.push('AlertChartButton.tsx must be the shared ExpandButton with `alert`');
+      for (const f of ['src/components/AlertItems.tsx', 'src/components/BreakoutAlertBanner.tsx', 'src/pages/Alerts.tsx']) if ((code(quiet(f)).match(/<AlertChartButton\b/g) || []).length !== 1) errs.push(`${f} must draw one AlertChartButton`);
+      if (!/<TickerLink\b/.test(code(quiet('src/components/TickerChips.tsx'))) || !/<TickerLink\b/.test(code(quiet('src/components/AlertItems.tsx')))) errs.push('every ticker of an alert keeps its TickerLink');
+      if (!code(quiet('src/components/NotificationBell.tsx')).includes('alertTapHref(r, chartAllowed)') || !code(quiet('src/components/PushHistoryPanel.tsx')).includes('alertTapHref(row, useExpandAllowed())')) errs.push('the bell and /notifications titles must come from alertTapHref');
+      if (!/@media \(max-width: 640px\) \{\s*\.expand-btn \{ min-width: 40px; min-height: 40px; \}/.test(quiet('src/styles/expandButton.css'))) errs.push('⤢ must be at least 40 px on a phone');
+      // 7. the ✨ and the doc
+      const ID = 'alert-opens-chart-2026-12-30';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf(`id: '${ID}'`);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (nf.split(`id: '${ID}'`).length !== 2) errs.push(`newFeatures.ts must carry ${ID} once`);
+      for (const w of ["route: '/alerts'", "addedAt: '2026-12-30'", 'Not on it: order blocks', 'your saved choices on other charts stay as they are', 'For you only', 'Display only', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the 🔔 chart ✨ must say ${w}`);
+      if (/b[o]unc|\bedges?\b|\b(?:bullish|bearish|signal)\b/i.test(e)) errs.push('the 🔔 chart ✨ makes a claim or uses a banned word');
+      const doc = quiet('../docs/alerts/alert_chart_links_2026_12_30.md');
+      for (const w of ['UNMEASURED', 'HIS CALL', 'ALERT_TAP_OPENS', 'No order blocks', 'one stored session', 'unproven until a real push', 'needs api + frontend', 'not read and not written', 'No push payload changed']) if (!doc.includes(w)) errs.push(`docs/alerts/alert_chart_links_2026_12_30.md must say: ${w}`);
+      if (/b[o]unc/i.test(doc)) errs.push('the alert chart doc says the b-word');
       return errs;
     },
   },

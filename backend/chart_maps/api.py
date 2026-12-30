@@ -1547,7 +1547,8 @@ async def chart_maps_ipo_upcoming(symbol: str):
 
 
 @router.get("/chart-maps/card-charts")
-async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] = Query(None)):
+async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] = Query(None),
+                                 rvol: Optional[str] = Query(None)):
     """📈 The SEPA card charts (Ajay 2026-12-18: "Can you just put the charts on
     this please from 1 year like duam momentum tab"): one year of daily candles
     per asked symbol, drawn like the 🏎️ Dual Momentum tile, composed in
@@ -1560,7 +1561,12 @@ async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] =
 
     ⤢ 2026-12-29: exactly `?live=0` → stored closed sessions only, no snapshot
     call, and `"live": false` in the answer; any other value is the answer above,
-    unchanged (a STRING on purpose: never a 422)."""
+    unchanged (a STRING on purpose: never a 422).
+
+    ⤢ from an alert, 2026-12-30: exactly `&rvol=1` WITH `live=0` adds one key,
+    `rvol` (rvol_obs.serve.chart_reads: relative volume of the last completed
+    session for the drawn names, stored bars only). No drawn name → no key; any
+    other value is the answer above, byte for byte."""
     from rotation.api import _scrub
     from . import card_charts as CC
     raw = symbols if isinstance(symbols, str) else ""            # a direct call passes the Query object
@@ -1576,4 +1582,7 @@ async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] =
         return JSONResponse({"detail": CC.STORE_DOWN_TEXT}, status_code=503)
     from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
     await asyncio.to_thread(DR.attach_tiles, out.get("tiles"))
+    if rvol == "1" and live == "0" and out.get("tiles"):
+        from rvol_obs import serve as RV
+        out["rvol"] = await asyncio.to_thread(RV.chart_reads, list(out["tiles"]))
     return JSONResponse(_scrub(out))

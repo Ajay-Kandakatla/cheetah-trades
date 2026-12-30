@@ -137,6 +137,10 @@ describe('the words', () => {
     expect(line('macd')).toContain('The Golden Cross tab has its own MACD filter');
     expect(all).not.toMatch(/no rule reads/i);
   });
+  it('MACD: true on a chart that has it on already (opened from an alert) and on one that does not', () => {
+    expect(line('macd')).toContain('If it is not on the chart, add it under ƒ Indicators.');
+    expect(line('macd')).not.toMatch(/lags\. Add it/);
+  });
   it('the book line never offers best bid / ask as depth', () => {
     expect(line('book')).toContain('Best bid and ask are never shown as depth.');
   });

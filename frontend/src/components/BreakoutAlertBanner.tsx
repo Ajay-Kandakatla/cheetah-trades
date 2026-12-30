@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AlertChartButton } from './AlertChartButton';
 import { useBreakouts, type BreakoutAlert } from '../hooks/useBreakouts';
 
 /* ==========================================================================
@@ -78,6 +79,8 @@ function AlertCard({ alert, isNew, onDismiss }: {
         <header className="bk-alert__head">
           <span className="bk-alert__ticker mono">{ticker}</span>
           <span className="bk-alert__kind">{fmtKindLabel(alert.kind)}</span>
+          {/* ⤢ 2026-12-30: the chart, in place. It stops its own click, so the card's link and the toast stay as they are. */}
+          <AlertChartButton symbol={ticker} kind={alert.kind} from="Breakout toast" />
           {/* Close X — stop propagation so it doesn't trigger the Link. */}
           <button
             type="button"

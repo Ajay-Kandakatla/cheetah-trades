@@ -265,7 +265,7 @@ export default function TvcChart(p: {
   );
   const tf: TvcTf = preset ? preset.tf : view ? view.tf : storeTf;
   const setTf = preset ? NOOP : view ? view.setTf : storeSetTf;
-  const inds = presetInds ?? storeInds;
+  const inds = presetInds ?? view?.inds ?? storeInds;   // 2026-12-30: an alert-opened chart brings its own list (lib/tvcView)
   const draws = useTvcDrawings(p.symbol);
   const warm = inds.list.some((i) => i.on && i.kind !== 'vol' && i.kind !== 'vwap');
   const st = useTvcBars(p.symbol, tf, p.visible && !isStored, warm, preset?.poll === false ? TVC_NO_POLL : undefined);
