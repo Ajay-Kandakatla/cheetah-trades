@@ -1,0 +1,36 @@
+/* Daily Gainers · previous session (2026-12-29): the last section of the 👀 Watch List. The page's own classes (commonWatch.css)
+ * and tokens; only what they lack is here. Nothing under 12 px, nothing wider than the page. */
+.dg { border-top: 1px solid var(--rule); padding: 0.3rem 0 0.6rem; }
+.dg > .cw-fold > .cw-fold-head { min-height: 40px; font-size: 0.88rem; font-weight: 600; }
+.dg .cw-fold-head:focus-visible, .dg .cw-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dg-body { display: grid; gap: 0.35rem; }
+.dg-facts { display: grid; gap: 0.1rem; }
+.dg-row { padding-bottom: 0.4rem; }
+.dg-rank { min-width: 1.4rem; color: var(--ink-subtle); font-variant-numeric: tabular-nums; }
+.dg-num { font-variant-numeric: tabular-nums; }
+.dg-chip { font-size: 0.75rem; color: var(--ink-subtle); border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.45rem; }
+.dg-chip.cw-warn { color: var(--warn); border-color: currentColor; }
+.dg-charts { margin-left: auto; }
+.dg-charts[aria-expanded="true"] { border-color: var(--ink); font-weight: 600; }
+.dg-zone { font-size: 0.78rem; }
+.dg-mark { font-weight: 700; }
+.dg-zone[data-status="intact"] .dg-mark, .dg-up { color: var(--positive); }
+.dg-zone[data-status="broken"] .dg-mark, .dg-down { color: var(--negative); }
+.dg-zone[data-status="unknown"] .dg-mark { color: var(--warn); }
+.dg-zone:not([data-status="intact"], [data-status="broken"], [data-status="unknown"]) { color: var(--ink-subtle); }
+
+.dg-panel { display: grid; gap: 0.35rem; max-width: 46rem; margin: 0.35rem 0 0.5rem; }
+.dg-panel .ema-legend, .dg-panel .ggw-cap { font-size: 0.75rem; line-height: 1.4; }
+.dg-panel :is(.ema-tail, .ema-note) { color: var(--ink-subtle); }
+.dg-vwap i { display: inline-block; width: 1rem; height: 2px; margin-right: 0.35rem; vertical-align: middle; }
+.dg-heading { font-size: 0.8rem; font-weight: 600; }
+.dg-blocks { width: 100%; min-width: 0; border-collapse: collapse; font-size: 0.76rem; }
+.dg-blocks th, .dg-blocks td {
+  padding: 0.25rem 0.5rem 0.25rem 0; border-top: 1px solid var(--hairline-faint); font-size: inherit; text-align: left; vertical-align: top;
+  letter-spacing: normal; text-transform: none; overflow-wrap: normal; white-space: normal;
+}
+.dg-blocks th { border-top: 0; color: var(--ink-subtle); font-weight: 400; }
+.dg-blocks th:nth-child(4) { width: 38%; }
+.dg-blocks thead { position: static; }
+.dg-blocks th, .dg-blocks th:hover { cursor: default; color: var(--ink-subtle); }
+.dg-blocks :is(thead, tr, tr:hover, th, td) { background: none; }
