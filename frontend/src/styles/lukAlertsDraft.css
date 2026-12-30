@@ -1,0 +1,34 @@
+/* 🥇 Luk alerts (draft) (2026-12-30). Each state has its own chip shape and its own word, so no two read alike without colour:
+ * confirmed = filled, a standing potential = dashed, broke earlier = solid outline, window over = sunken, was forming = plain
+ * italic, new = hairline. Amber is only for late, old or failed. No green anywhere. Nothing under 12px. */
+.lad { --lad-amber: color-mix(in srgb, var(--warn) 62%, var(--ink)); margin: 0.6rem 0; padding: 0.45rem 0.7rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg-surface); color: var(--ink); font-size: 0.8rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.lad p { margin: 0.1rem 0; }
+.lad-line { border: 0; background: none; padding: 0; }
+.lad-faint { color: var(--ink-muted); }
+.lad .lad-warn { color: var(--lad-amber); }
+.lad summary { cursor: pointer; padding: 0.2rem 0; }
+.lad summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.lad-summary > span { margin-right: 0.7rem; }
+.lad-title { font-weight: 700; font-size: 0.9rem; }
+.lad-body { border-top: 1px solid var(--rule); margin-top: 0.3rem; padding-top: 0.3rem; }
+.lad-group { margin-top: 0.6rem; }
+.lad-group-head { display: inline; margin: 0; font-size: 0.86rem; }
+.lad-count { font-weight: 400; color: var(--ink-muted); }
+.lad-rows { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.lad-row { border-top: 1px solid var(--rule); padding: 0.4rem 0; min-width: 0; }
+.lad-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
+.lad-sym { font-weight: 700; font-size: 0.9rem; }
+.lad-nums { display: flex; flex-wrap: wrap; gap: 0 0.8rem; font-variant-numeric: tabular-nums; }
+.lad-chip { font-size: 0.75rem; line-height: 1.4; padding: 0 0.45rem; border: 1px solid transparent; border-radius: 999px; color: var(--ink-muted); }
+.lad-chip[data-state="confirmed_aplus"] { background: var(--ink); color: var(--bg-surface); border-color: var(--ink); font-weight: 700; }
+.lad-chip[data-group="forming"], .lad-chip[data-group="potential"] { border: 1px dashed var(--ink-muted); }
+.lad-chip[data-state="triggered_earlier"] { border-color: var(--ink-muted); border-radius: 3px; color: var(--ink); }
+.lad-chip[data-group="ended"] { padding: 0; font-style: italic; }
+.lad-chip[data-group="ended"][data-state="expired"] { padding: 0 0.45rem; font-style: normal; background: var(--bg-sunken); border-radius: 3px; }
+.lad-chip[data-state="new"] { border-color: var(--rule); }
+.lad-chip.lad-late { color: var(--lad-amber); border-color: var(--lad-amber); }
+.lad-box { border: 1px solid var(--ink-muted); border-radius: 8px; padding: 0.4rem 0.55rem; margin: 0.15rem 0 0.3rem; max-width: 34rem; background: var(--bg-raised); }
+.lad-box-title { font-weight: 700; }
+@media (max-width: 640px) {
+  .lad summary { min-height: 40px; padding: 0.55rem 0; }
+}

@@ -1362,6 +1362,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-28',
     route: '/chart-maps?tab=luk',
   },
+  // 🔔 Luk alerts (draft) (Ajay via Dot 2026-12-30, quoted in the label). BE chart_maps/setup_watch/ (its own switch, ships off),
+  // GET /chart-maps/setup-watch (owner only); FE components/LukAlertsDraft.tsx, lib/setupWatch.ts. Pinned by scripts/contracts.mjs
+  // ("🔔 Luk alerts (draft)"). Docs docs/luk/orh_watch_aplus_alerts_2026_12_30.md.
+  {
+    id: 'luk-orh-alerts-draft-2026-12-30',
+    label: "🔔 Luk alerts (draft) — you asked to “implement LUK opening-range breakout alerts, intraday new watchlist additions, and potential A+ forming alerts”. Built, and off until you choose: it records nothing yet and rings nothing. Once on, the 🥇 Luk tab lists, one row per name and setup, what is forming, the engine's confirmed A+, breaks seen too late, and names new on a list, each with the exact message it would send. It reads the 5-minute pass, so a 1-minute break shows about 4 minutes after its candle. A potential is not an A+ and never rings here. No A+ rule, stop or order changed. Tested over 19 sessions: no edge shown.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=luk',
+  },
   {
     id: 'common-watch-long-term-2026-12-28',
     label: "📅 Watch List — Long Term: you asked to add Explosive Growth and Long Term stocks to the common list. Intraday remains first. Two new expandable research-only sections show up to five names from the stored growth board and existing weekly category lists, their source order and date, with links to the originals and SEPA. No alerts, orders, new scanners or entries.",
