@@ -616,6 +616,7 @@ async def lifespan(app: FastAPI):
     # The coalesced QuoteCache persist (2026-11-09, C11) — every feed path writes through
     # QuoteCache.update, so the drain runs whichever feed (if any) is live.
     tasks.append(asyncio.create_task(cache.persist_drain()))
+    tasks.append(asyncio.create_task(_loop_metrics.run()))
     # Mac SSE drain — pulls from mac_outbox Mongo collection and fans out to
     # live native-app SSE clients. Cheap (200ms poll, single-row finds).
     from push import mac_stream as _mac_stream
@@ -778,6 +779,9 @@ async def require_auth_middleware(request, call_next):
         status_code=401,
     )
 
+
+from observability import loop_metrics as _loop_metrics  # noqa: E402
+_loop_metrics.install(app)
 
 # Day-trading module — intraday signals, walk-forward backtest, AI second-opinion.
 from daytrading.api import router as daytrading_router  # noqa: E402
