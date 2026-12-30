@@ -1107,6 +1107,28 @@ async def chart_maps_luk_tier_boxes():
     return JSONResponse(await asyncio.to_thread(_run))
 
 
+@router.get("/chart-maps/undercut")
+async def chart_maps_undercut(cohort: str = Query("", description="luk_pass | golden_cross; anything else = the first"),
+                              kind: str = Query("", description="one level's key; anything else = all"),
+                              full: int = Query(0, ge=0, le=1, description="1 = every row")):
+    """🥇 Undercut and reclaim observations (Ajay via Dot 2026-12-30). DISPLAY ONLY: the rows the cron reader stored,
+    at most three reads of one collection. It writes nothing, fetches nothing and never runs the reader. Public read like
+    the Luk board. LC.LUK_UNDERCUT_ON False → the off body, nothing read. A raise → the `unavailable` body, never a 500."""
+    from rotation.api import _scrub
+    from .luk import undercut_view as UV
+    co, ki = (x if isinstance(x, str) else "" for x in (cohort, kind))    # a direct call passes the Query objects
+    every = isinstance(full, int) and full == 1
+
+    def _run():
+        try:
+            return _scrub(UV.build(co, ki, every))
+        except Exception as exc:                                    # never a 500
+            log.warning("chart-maps/undercut: build failed: %s", type(exc).__name__)
+            return _scrub(UV.unavailable(UV.FAULT_TEXT))
+
+    return JSONResponse(await asyncio.to_thread(_run))
+
+
 @router.post("/chart-maps/luk/scan")
 async def chart_maps_luk_scan(email: str = Depends(current_user_email)):
     """🔄 Luk's scan now (Ajay 2026-11-11, verbatim: "Can you put an ondeman scan button for Luk' scans too").

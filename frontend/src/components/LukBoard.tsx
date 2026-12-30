@@ -51,6 +51,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LukTierBoxes } from './LukTierBoxes';
+import { LukUndercut } from './LukUndercut';
 import { API } from '../lib/apiBase';
 import { FOCUS_PARAM, parseFocus } from '../lib/growthArrivals';
 import {
@@ -397,6 +398,7 @@ export default function LukBoard() {
             </div>
           ) : null}
 
+          <LukUndercut />
           <LukTierBoxes />
 
           {sub === LUK_PLAYBOOK_SUB ? (

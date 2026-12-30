@@ -1092,6 +1092,58 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🥇 Luk undercut / reclaim: an observation, switched off, that rings nothing (2026-12-30)',
+    file: 'src/components/LukUndercut.tsx',
+    // Ajay via Dot 2026-12-30: "add undercut and reclaim alerts on the persistent Luk strong-stock watchlist … Keep A+
+    // criteria unchanged, no forced trades, no extra data feed." Built off; both switches and every limit are HIS CALL.
+    // One read-only GET; the reader runs in the cron container. Docs docs/luk/undercut_reclaim_2026_12_30.md.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const LUK = '../backend/chart_maps/luk/';
+      // 1. both switches off, no invented limit
+      const lc = py(quiet(`${LUK}constants.py`));
+      for (const n of ['LUK_UNDERCUT_ON', 'LUK_UNDERCUT_GOLDEN_BARS_ON']) if (!new RegExp(`^${n} = False\\s*$`, 'm').test(lc)) errs.push(`luk/constants.py: ${n} must ship False (HIS CALL)`);
+      for (const n of ['TOLERANCE_PCT', 'MIN_DEPTH_PCT', 'MAX_BARS', 'REARM', 'COOLDOWN_SEC']) if (!new RegExp(`^LUK_UNDERCUT_${n} = None\\s*$`, 'm').test(lc)) errs.push(`luk/constants.py: LUK_UNDERCUT_${n} must stay None (no such rule is built; HIS CALL)`);
+      // 2. one path, GET only, on both sides
+      const lib = code(quiet('src/lib/lukUndercut.ts'));
+      const path = /LUK_UNDERCUT_PATH = '([^']+)'/.exec(lib)?.[1];
+      const api = quiet('../backend/chart_maps/api.py');
+      const routes = [...api.matchAll(/^@router\.(\w+)\("(\/chart-maps\/undercut[^"]*)"/gm)].map((m) => `${m[1]} ${m[2]}`);
+      if (!path || routes.join() !== `get ${path}`) errs.push(`the undercut route must be one GET and equal LUK_UNDERCUT_PATH (${routes.join()} / ${path})`);
+      const ui = code(src);
+      if ((ui.match(/\bfetch\(/g) || []).length !== 1 || /method:|EventSource|WebSocket|setInterval|localStorage/.test(ui + lib)) errs.push('LukUndercut.tsx: one plain GET and nothing else: no write, stream or saved state');
+      // 3. nothing rings, trades or grades
+      const BANNED = /push|notify_|send_|alpaca|submit_order|luk_alerts|alerts_coll|upsert_ledger|grade|websocket|gajjala_watch|common_watch|evict/i;
+      if (!BANNED.test('notify_owner') || BANNED.test('undercut_store')) errs.push('the banned-word check itself is broken');
+      for (const f of ['undercut', 'undercut_cohorts', 'undercut_store', 'undercut_run', 'undercut_view']) { const w = BANNED.exec(py(quiet(`${LUK}${f}.py`))); if (w) errs.push(`${f}.py names "${w[0]}": it may not ring, trade or judge`); }
+      // 4. the words
+      const view = py(quiet(`${LUK}undercut_view.py`));
+      if (!/^TITLE = "[^"]*unmeasured"/m.test(view)) errs.push('undercut_view.TITLE must say "unmeasured" while the strip is closed');
+      if (!view.includes('An observation, not a signal.') || !view.includes('UNMEASURED')) errs.push('the undercut fold must say it is not a signal and UNMEASURED');
+      if (/--positive|\bgreen\b/i.test(ui + code(quiet('src/styles/lukUndercut.css')))) errs.push('the undercut strip has no green: nothing here is a good or a bad result');
+      // 5. how much the Golden Cross build read: served, parsed, drawn
+      for (const k of ['scanned_n', 'stale_n', 'no_bars_n']) if (!view.includes(`"${k}"`) || !lib.includes(`${k}: num(r.${k})`)) errs.push(`${k} must be served by undercut_view.py and read by lukUndercut.ts`);
+      if (!/built=\{luBuilt\(cohort\)\}/.test(ui)) errs.push('LukUndercut.tsx must show how many names the Golden Cross list was built from');
+      // 6. mounted once, on the Luk board
+      const mounts = readdirSync(join(FRONTEND_ROOT, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+        .flatMap((f) => (code(read(`src/${f}`)).match(/<LukUndercut\b/g) || []).map(() => f));
+      if (mounts.join() !== 'components/LukBoard.tsx') errs.push(`<LukUndercut> is mounted once, in LukBoard.tsx (${mounts.join() || 'nowhere'})`);
+      // 7. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = "id: 'luk-undercut-reclaim-2026-12-30'";
+      if (nf.split(ID).length !== 2) errs.push('newFeatures.ts must carry luk-undercut-reclaim-2026-12-30 once');
+      const i = nf.indexOf(ID);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      for (const w of ["route: '/chart-maps?tab=luk'", 'switched off until you say so', 'needs the background reader rebuilt', 'not the full Hot Sectors / high-beta list', 'rings nothing', 'not a signal', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the undercut ✨ must say ${w}`);
+      const doc = quiet('../docs/luk/undercut_reclaim_2026_12_30.md');
+      for (const w of ['switched OFF', 'UNMEASURED', '## His calls', 'price scale changed: not continued', '`scanned_n`', 'Both switches ship OFF']) if (!doc.includes(w)) errs.push(`docs/luk/undercut_reclaim_2026_12_30.md must say: ${w}`);
+      return errs;
+    },
+  },
+  {
     name: 'Header: live SPY / QQQ with daily EMA 9 / 21 / 50, IV only on its page (2026-12-28)',
     file: 'src/components/NavBar.tsx',
     // Ajay 2026-12-28 (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global
