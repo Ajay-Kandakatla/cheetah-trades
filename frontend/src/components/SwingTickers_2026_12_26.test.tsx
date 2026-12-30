@@ -197,7 +197,12 @@ describe('the control that keeps the old job', () => {
     expect(screen.getByTestId('ant-fund-chart-BUG')).toBeTruthy();
     fireEvent.click(screen.getByTestId('ant-fund-more-cyber'));
     expect(screen.getByRole('button', { name: 'HACK chart' }).textContent).toBe('▸');
-    expect(screen.getByTestId('ant-fund-line-HACK').textContent).toMatch(/^▸ HACK · narrow · /);
+    /* 2026-12-29: the closed line is cells; the served line stands in the opened row */
+    expect(screen.getByTestId('ant-fund-line-HACK').textContent!.replace(/\s+/g, ' ')).toBe('▸ HACK narrow +50.0% stop 48.79 20.5% away holdings not verified');
+    fireEvent.click(screen.getByRole('button', { name: 'HACK chart' }));
+    await flush();
+    expect(loc).toBe(ANTU);
+    expect(screen.getByTestId('ant-fund-facts-HACK').textContent).toMatch(/^narrow · .*in trend since 2026-11-30/);
   });
   it('N: a fund ticker click asks for no chart', async () => {
     await at(ANTU, funds());
@@ -205,13 +210,14 @@ describe('the control that keeps the old job', () => {
     await flush();
     expect((fetch as any).mock.calls.filter((c: any[]) => String(c[0]).includes('/fund/'))).toEqual([]);
   });
-  it('an industry: the same; its line reads as before', async () => {
+  it('an industry: the same; its served line reads as before in the opened row', async () => {
     await at(ANTU, industries());
     const line = screen.getByTestId('ant-ind-line-XBI').textContent!;
-    expect(line).toMatch(/^▸ .+ · XBI · .+\/day$/);
+    expect(line.replace(/\s+/g, ' ')).toMatch(/^▸ Biotechnology XBI 12m .+ vs SPY .+ stop 148\.79 5\.3% away holdings verified$/);
     fireEvent.click(screen.getByRole('button', { name: 'XBI chart' }));
     expect(loc).toBe(ANTU);
     expect(screen.getByTestId('ant-ind-chart-XBI')).toBeTruthy();
+    expect(screen.getByTestId('ant-ind-facts-XBI').textContent).toMatch(/^in trend since .+\/day$/);
   });
   it('Top 10: a row tap still opens the row; its fund then links; N: the fund and the ticker do not close it', async () => {
     await at(ANTU, <AntonacciTop10 top={TOP} />);

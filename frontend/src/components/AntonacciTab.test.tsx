@@ -1,7 +1,7 @@
 /* Antonacci tab — the page (spec antonacci 2026-12-24 §3.1-§3.4, §12, WP-J; his answers 2026-12-24 / 12-25).
  * fetch is stubbed with WP-I's own build replies on the backend test world (the frozen fixture): good (one CART card,
  * XBI / SMH in trend), correction (CART blocked only by the market), needs_deal (CART waits for a deal check),
- * bill_not_loaded (the app's state today: no cards). Phone: Ajay reads the app at 430 px; jsdom has no layout, so these
+ * bill_not_loaded (the app's state today: no cards). Re-pinned 2026-12-29 for the dashboard (docs/sepa/antonacci_tab.md). Phone: Ajay reads the app at 430 px; jsdom has no layout, so these
  * are the house DOM guards (SepaShortTerm.prior_phone_2026_12_24.test.tsx), each matcher proven on a planted bad node.
  * Negative cases marked N. */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -60,12 +60,22 @@ describe('the top of the page, in every state', () => {
     expect(cav.closest('details')).toBeNull();
     expect(cav.textContent).toMatch(/7\.7%.*10\.0%.*p25/);
   });
-  it('ready: the served caveat and both market reads by name, with as-of and basis', async () => {
+  it('ready: the short caveat on top, the served one whole in the fold; both market reads by name, with as-of and basis', async () => {
     await mount();
-    expect(screen.getByTestId('ant-caveat').textContent).toBe(FX.good.info.caveat);
+    const cav = screen.getByTestId('ant-caveat').textContent!;
+    expect(cav).toBe(ANTONACCI_CAVEAT_FALLBACK);
+    for (const w of ['7.7%', '10.0%', 'p25']) expect(cav).toContain(w);
+    expect(Array.from(screen.getByTestId('ant-info').querySelectorAll('li')).map((l) => l.textContent)).toContain(FX.good.info.caveat);
     expect(screen.getByTestId('ant-read-spy').textContent).toBe('SPY vs bill: risk-on');
     expect(screen.getByTestId('ant-read-house').textContent).toBe('House market state: no correction');
     expect(screen.getByTestId('ant-reads').textContent).toMatch(/As of 2026-12-24 · price return \(no dividends\)/);
+  });
+  it('N: a served caveat with one more sentence is printed whole on top, never cut', async () => {
+    const g = clone(FX.good) as any;
+    g.info.caveat = `${g.info.caveat} Costs are not in it.`;
+    body = () => g;
+    await mount();
+    expect(screen.getByTestId('ant-caveat').textContent).toBe(g.info.caveat);
   });
   it('N: a failed load is an error with a retry, never an empty board', async () => {
     status = 500;
@@ -179,9 +189,11 @@ describe('leading industries', () => {
     const rows = Array.from(sec.querySelectorAll('li[data-testid^="ant-ind-"]')).map((x) => x.getAttribute('data-testid'));
     expect(rows).toEqual(FX.good.industries.map((r: any) => `ant-ind-${r.etf}`));
     const xbi = screen.getByTestId('ant-ind-XBI');
-    expect(xbi.textContent).toMatch(/Biotechnology · XBI · in trend since 2026-11-30 · upper .* · stop 148\.79 \(5\.3% away\) · 12m .* vs SPY .* · vol14 .* · \$1\.3B\/day/);
+    expect(xbi.textContent!.replace(/\s+/g, ' ')).toBe('▸ Biotechnology XBI 12m +25.8% vs SPY +18.2% stop 148.79 5.3% away holdings verified');
     expect(screen.queryByTestId('ant-ind-chart-XBI')).toBeNull();
+    expect(screen.queryByTestId('ant-ind-facts-XBI')).toBeNull();
     fireEvent.click(screen.getByTestId('ant-ind-toggle-XBI'));
+    expect(screen.getByTestId('ant-ind-facts-XBI').textContent).toMatch(/^in trend since 2026-11-30 · upper .* · stop 148\.79 \(5\.3% away\) · 12m .* vs SPY .* · vol14 .* · \$1\.3B\/day$/);
     const fig = screen.getByTestId('ant-ind-chart-XBI');
     expect(fig.getAttribute('data-role')).toBe('etf');
     const labels = Array.from(fig.querySelectorAll('svg text')).map((x) => x.textContent ?? '');
@@ -213,7 +225,8 @@ describe('leading industries', () => {
     expect(screen.queryByTestId('ant-ind-empty')).toBeNull();
     expect(screen.getByTestId('ant-ind-unverified-line').textContent).toBe('2 in trend, holdings not verified: XBI, MLPX');
     expect(screen.getByTestId('ant-empty-reason').textContent).toBe('2 in trend, holdings not verified');
-    expect(screen.getByTestId('ant-ind-unverified-XBI').textContent).toMatch(/holdings not verified: not a qualifying industry/);
+    for (const etf of ['XBI', 'MLPX']) expect(screen.getByTestId(`ant-ind-unverified-${etf}`).textContent).toBe('holdings not verified');
+    expect(screen.getByTestId('ant-ind-unverified-note').textContent).toMatch(/holdings not verified: not a qualifying industry/);
     fireEvent.click(screen.getByTestId('ant-ind-toggle-MLPX'));
     expect(screen.getByTestId('ant-ind-chart-MLPX').querySelector('svg.cm-svg')).toBeTruthy();
     expect(screen.queryByTestId(/^ant-card-/)).toBeNull();
@@ -232,14 +245,18 @@ describe('leading industries', () => {
 });
 
 describe('empty board and the folds', () => {
-  it('N: today (bill not loaded): no card, "No qualified setup." and ONE reason with counts', async () => {
+  it('N: today (bill not loaded): no card, "Not decided: inputs missing." in amber with ONE reason, never a finished zero', async () => {
     body = () => FX.bill_not_loaded;
     await mount();
     expect(screen.queryByTestId(/^ant-card-/)).toBeNull();
     const e = screen.getByTestId('ant-empty');
-    expect(e.textContent).toMatch(/^No qualified setup\./);
+    expect(e.textContent).toBe('Not decided: inputs missing. Treasury-bill rate not loaded.');
+    expect(e.dataset.antTone).toBe('warn');
+    expect(screen.getByTestId('ant-view').textContent).not.toContain('No qualified setup');
     expect(screen.getByTestId('ant-empty-reason').textContent).toBe('Treasury-bill rate not loaded');
-    expect(e.textContent).toMatch(/names 2 · industry 2/);
+    expect(Array.from(screen.getByTestId('ant-gates').querySelectorAll('li')).slice(0, 6).map((l) => [l.dataset.testid, l.querySelector('b')!.textContent])).toEqual([
+      ['ant-gate-names', '2'], ['ant-gate-industry', '2'],
+      ...['momentum', 'eligibility', 'structure', 'deal_check'].map((g) => [`ant-gate-${g}`, 'not decided'])]);
   });
   it('correction: no card; CART waits in "Blocked only by the market (1)" naming the read', async () => {
     body = () => FX.correction;

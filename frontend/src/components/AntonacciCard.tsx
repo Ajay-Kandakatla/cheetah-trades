@@ -4,6 +4,8 @@
  * Face: six short lines (HC-19), served verbatim (candidates._card `face`); line 1's symbol is the SEPA detail link
  * (`SstSymbolLink`, the same page every /sepa list opens). The deal words ("deal not checked", "no deal found as of …",
  * or the deal text) are on line 5 of the FACE, never drawer-only. A second setup of the same ticker is a badge.
+ * Above the face (2026-12-29): the state as a pill and the served last close. Green: these cards, and status
+ * cards 1 and 2 on a decided pass. "Buy-ready" is filled, "Setup ready" is an outline, any other state is grey.
  * ⋯ drawer: 12-1 vs bill / SPY / industry ETF, 1/3/6/12-month, RS, the Stockbee fields raw (scores labelled house data),
  * volume (recorded, not a gate), dollar volume, SST caps, and Common Watch's timing words (shadow, not wired).
  *
@@ -19,6 +21,7 @@
  * chart makes no signal, no level and no stop. No bars = the served plain sentence, never an empty chart.
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { AntPill } from './AntonacciParts';
 import { PatternChart } from './PatternChart';
 import { SstSymbolLink } from './BrokenTrendSection';
 import { SymbolLink, SymbolText } from './SymbolLink';
@@ -32,6 +35,8 @@ import {
   antTimingLegend, antTimingTile, cardTitleRest, chartHeaderLine, dollars, pct, px, timingLevelsMatch,
   type AntCard, type AntChart,
 } from '../lib/antonacci';
+import { cardPill } from '../lib/antonacciView';
+import '../styles/antonacciLists.css';
 
 const muted = { fontSize: '0.72rem', opacity: 0.8 } as const;
 
@@ -169,9 +174,12 @@ const tabBtn = (on: boolean) => ({
 export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; chart: AntChart | null | undefined; industryFilter?: boolean }) {
   const face = card.face || [];
   const [tab, setTab] = useState<'daily' | 'timing'>('daily');
+  const pill = cardPill(card.state);
   return (
-    <article data-testid={`ant-card-${card.symbol}`} data-state={card.state}
-             style={{ ...ANT_FIT, border: '1px solid var(--hairline,#2a2a2a)', borderRadius: 10, padding: '0.5rem 0.6rem' }}>
+    <article data-testid={`ant-card-${card.symbol}`} data-state={card.state} className="cm-tile ant-card" data-ant-tone={pill.tone} style={ANT_FIT}>
+      <div data-testid="ant-card-head" className="ant-card-head" style={ANT_FIT}>
+        <AntPill {...pill} testid="ant-card-pill" />{' '}<span className="ant-num" data-testid="ant-card-close">Close {px(card.last_close)}</span>
+      </div>
       <div data-testid="ant-face" style={{ ...ANT_FIT, display: 'grid', gap: '0.1rem', fontSize: '0.8rem' }}>
         <div data-line="1" style={ANT_FIT}>
           <SstSymbolLink symbol={card.symbol} />{cardTitleRest(card)}
@@ -180,8 +188,8 @@ export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; 
           ))}
         </div>
         {face.slice(1).map((l, i) => (
-          <div key={i} data-line={i + 2} className={i === 1 ? 'mono' : undefined}
-               style={{ ...ANT_FIT, opacity: i === 4 ? 0.8 : 1, color: i === 3 && !card.deal.ok ? 'var(--warn, #e8a33d)' : undefined }}><SymbolText symbol={card.etf ?? ''} text={l} /></div>
+          <div key={i} data-line={i + 2} className={i === 1 ? 'mono' : i === 4 ? 'ant-face-why' : undefined}
+               data-ant-tone={i === 3 && card.deal.ok !== true ? 'warn' : undefined} style={ANT_FIT}><SymbolText symbol={card.etf ?? ''} text={l} /></div>
         ))}
       </div>
       <div role="tablist" data-testid={`ant-tabs-${card.symbol}`} style={{ ...ANT_FIT, display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.3rem' }}>

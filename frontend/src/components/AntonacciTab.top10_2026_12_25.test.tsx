@@ -35,13 +35,22 @@ const flush = () => act(async () => { for (let i = 0; i < 4; i++) await new Prom
 const tab = async () => { render(<MemoryRouter><AntonacciTab /></MemoryRouter>); await flush(); };
 
 describe('its place on the page', () => {
-  it('right under the reads line, before everything else; the reference fold is last and closed', async () => {
+  it('a card is served: status, key, Qualified, then the Top 10 (2026-12-29); the reference fold is last and closed', async () => {
     await tab();
     const view = screen.getByTestId('ant-view');
     const ids = Array.from(view.children).map((c) => c.getAttribute('data-testid') ?? c.tagName);
-    expect(ids).toEqual(['H2', 'ant-subtitle', 'ant-header', 'ant-reads', 'ant-top10', 'ant-caveat', 'ant-cards', 'ant-funds',
-      'ant-industries', 'ant-market-fold', 'ant-info', 'ant-universe']);
-    for (const id of ['ant-market-fold', 'ant-info', 'ant-universe']) expect((screen.getByTestId(id) as HTMLDetailsElement).open).toBe(false);
+    expect(ids).toEqual(['H2', 'ant-subtitle', 'ant-header', 'ant-reads', 'ant-caveat', 'ant-status', 'ant-key', 'ant-cards', 'ant-top10',
+      'ant-market-fold', 'ant-gates', 'ant-funds', 'ant-industries', 'ant-info', 'ant-universe']);
+    for (const id of ['ant-market-fold', 'ant-gates', 'ant-info', 'ant-universe']) expect((screen.getByTestId(id) as HTMLDetailsElement).open).toBe(false);
+    expect(within(screen.getByTestId('ant-top10')).getAllByTestId('sst-detail-link').map((a) => a.textContent)).toEqual(['ZZTA', 'AATB']);
+  });
+  it('N: no card served: no Qualified section, one status line, and the Top 10 is the first list', async () => {
+    board = { ...clone((FX as any).bill_not_loaded), top_watch: clone(TOP) };
+    await tab();
+    const ids = Array.from(screen.getByTestId('ant-view').children).map((c) => c.getAttribute('data-testid'));
+    const at = ids.indexOf('ant-status');
+    expect(ids.slice(at, at + 4)).toEqual(['ant-status', 'ant-empty', 'ant-key', 'ant-top10']);
+    expect(ids).not.toContain('ant-cards');
     expect(within(screen.getByTestId('ant-top10')).getAllByTestId('sst-detail-link').map((a) => a.textContent)).toEqual(['ZZTA', 'AATB']);
   });
   it('the reference fold says how many and is sorted A to Z, whatever the served order', async () => {

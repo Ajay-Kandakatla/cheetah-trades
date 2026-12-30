@@ -1,0 +1,70 @@
+/* Antonacci tab: the Top 10, the fund and industry rows, and the card (spec antonacci-dash rev 2, 2026-12-29).
+ *
+ * Bundled before main.tsx's sheets, so it wins by specificity, never by coming last. It also loads on the Watch List, which
+ * draws this tab's charts: every selector is the tab's own. Tones come from antonacci.css; amber is an edge or a mark, never a
+ * text. The no-wrap prices and the 430 px grid stay inline in the components: tests read them there. */
+
+.ant-small { font-size: 0.75rem; line-height: 1.45; color: var(--ink-subtle); overflow-wrap: anywhere; }
+.ant-count { font-size: 0.8rem; font-weight: 400; color: var(--ink-subtle); }
+.ant-more { color: var(--ink-subtle); }
+
+/* one line that carries a tone: its mark, and the words in plain ink */
+.ant-note, .ant-empty-line { margin: 0.2rem 0; font-size: 0.8rem; line-height: 1.5; color: var(--ink); }
+.ant-note[data-icon]::before { content: attr(data-icon); content: attr(data-icon) / ""; margin-right: 0.35em; color: var(--ant-tone); }
+
+/* a served return beside SPY's: teal ahead, violet behind, grey not known. The arrow says it without the colour. */
+.ant-lead { font-weight: 700; color: var(--ant-tone); }
+.ant-lead[data-lead="ahead"] { --ant-tone: color-mix(in srgb, var(--cm-teal, #14b8a6) 60%, var(--ink)); }
+.ant-lead[data-lead="behind"] { --ant-tone: color-mix(in srgb, var(--cm-pp) 60%, var(--ink)); }
+.ant-lead[data-lead="level"], .ant-lead[data-lead="unknown"] { --ant-tone: var(--ink-subtle); }
+.ant-lead[data-lead="ahead"]::after { content: " ▲"; content: " ▲" / ""; }
+.ant-lead[data-lead="behind"]::after { content: " ▼"; content: " ▼" / ""; }
+
+/* Top 10: the words under the pill */
+.ant-held { font-size: 0.75rem; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ant-held [data-done] { color: var(--ink-subtle); }
+.ant-held [data-main] { font-weight: 700; }
+
+/* Top 10, the table: the app's `th` is 11 px capitals that never wrap */
+.ant-top10-table th { font-size: 0.75rem; letter-spacing: 0; text-transform: none; white-space: normal; cursor: default; }
+.ant-top10-table .ant-top10-row > td:first-child { border-left: 3px solid var(--ant-tone); }
+.ant-top10-table .ant-mom { width: 6rem; }
+
+/* Top 10, the cards */
+.ant-top10-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+.ant-top10-card {
+  padding: 0.45rem 0.6rem; border: 1px solid var(--hairline); border-left: 3px solid var(--ant-tone); border-radius: 10px; background: var(--bg-surface);
+}
+.ant-top10-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.45rem; font-size: 0.86rem; }
+.ant-top10-card .ant-top10-toggle { min-width: 40px; min-height: 40px; text-align: left; }
+.ant-top10-mom { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; align-items: center; }
+.ant-top10-mom::before { content: attr(data-word); font-size: 0.75rem; color: var(--ink-subtle); }
+.ant-top10-mom .ant-mom { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 0.5rem; align-items: center; font-size: 0.82rem; }
+
+/* a fund or an industry: three lines on a phone, two aligned ones from the house 720 px break up, one from the Top 10's table width */
+.ant-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.6rem; align-items: center;
+  grid-template-areas: "name ret" "bar bar" "facts facts";
+}
+.ant-row-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.ant-row-ret { grid-area: ret; }
+.ant-row-bar { grid-area: bar; }
+.ant-row-facts { grid-area: facts; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.7rem; }
+.ant-row-open { margin-top: 0.2rem; }
+.ant-row-more { padding-left: 1rem; }
+@media (min-width: 721px) {
+  .ant-top10-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ant-row { grid-template-columns: minmax(0, 1.4fr) 5.8rem minmax(0, 1fr); grid-template-areas: "name ret bar" "facts facts facts"; }
+  .ant-row-facts > .ant-num { min-width: 5.8rem; }
+  .ant-row-facts > .ant-lead { min-width: 7.6rem; }
+  .ant-row-more { padding-left: 0; }
+}
+@media (min-width: 1100px) {
+  .ant-row { grid-template-columns: minmax(0, 1.4fr) 5.8rem minmax(0, 1fr) minmax(0, 32rem); grid-template-areas: "name ret bar facts"; }
+}
+
+/* a qualified card */
+.ant-view .ant-card { border-left: 4px solid var(--ant-tone); }
+.ant-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.25rem; font-size: 0.8rem; }
+.ant-card [data-line][data-ant-tone] { padding-left: 0.4rem; border-left: 3px solid var(--ant-tone); }
+.ant-card .ant-face-why { color: var(--ink-subtle); }
