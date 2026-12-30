@@ -1,0 +1,999 @@
+{
+ "bnf_dip": {
+  "status": "ready",
+  "session": "2026-12-30",
+  "expected_as_of": "2026-12-29",
+  "built_at": "2026-12-30T00:25:00-05:00",
+  "rows": [
+   {
+    "symbol": "SIGHI",
+    "section": "signal"
+   },
+   {
+    "symbol": "SIGHJ",
+    "section": "signal"
+   },
+   {
+    "symbol": "WMISS",
+    "section": "signal"
+   },
+   {
+    "symbol": "WLOW",
+    "section": "watch"
+   },
+   {
+    "symbol": "WPART",
+    "section": "watch"
+   },
+   {
+    "symbol": "WQUIET",
+    "section": "watch"
+   },
+   {
+    "symbol": "RSTILL",
+    "section": "recovered"
+   },
+   {
+    "symbol": "RUP",
+    "section": "recovered"
+   }
+  ],
+  "rvol": {
+   "status": "ready",
+   "v": 1,
+   "board": "bnf_dip",
+   "as_of": "2026-12-29",
+   "prior_as_of": "2026-12-28",
+   "vol_n": 20,
+   "threshold": 2.0,
+   "columns": {
+    "rvol": "Rel. volume 12-28 → 12-29",
+    "turnover": "$ traded 12-29",
+    "context": "Volume context",
+    "base": "Same-time base"
+   },
+   "counts": {
+    "listed": 8,
+    "read": 7,
+    "unavailable": 1,
+    "settled": 2,
+    "prior_unavailable": 1,
+    "above": 6,
+    "crossed": 4,
+    "half_day_prior": 0,
+    "by_reason": {
+     "partial_bar": 1
+    }
+   },
+   "crossed_text": "Crossed 2× on the 12-29 close, not final",
+   "settle_text": "12-29 volume is not final for 5 of the 7 names read. It is corrected at the next day's price update.",
+   "crossed": [
+    {
+     "section": "signal",
+     "groups": [
+      {
+       "context": "down_high",
+       "label": "down day, closed near the high",
+       "symbols": [
+        "SIGHI",
+        "SIGHJ"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "watch",
+     "groups": [
+      {
+       "context": "down_low",
+       "label": "down day, closed near the low",
+       "symbols": [
+        "WLOW"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "recovered",
+     "groups": [
+      {
+       "context": "up_high",
+       "label": "up day, closed near the high",
+       "symbols": [
+        "RUP"
+       ]
+      }
+     ]
+    }
+   ],
+   "acceleration": {
+    "state": "off",
+    "threshold": null
+   },
+   "intraday": {
+    "state": "unavailable",
+    "need": 20,
+    "full": 0,
+    "counted": 8,
+    "text": "Intraday relative volume: unavailable — it needs 20 stored sessions of minute bars and live minute bars, and these names have no live minute bars here. 0 of 8 names have all 20 sessions stored."
+   },
+   "events": {
+    "mode": "off",
+    "state": "off",
+    "items": []
+   },
+   "lines": [
+    "Relative volume = a completed session's volume ÷ the average of the 20 sessions before it, the same formula as “Vol ×” on the BNF tab. A daily bar saved before the close is not read here.",
+    "“Crossed 2×” = the session before was under 2× and this one is at or over it. 2× is the BNF tab's own volume line, a Cheetah default.",
+    "Near the high = the close in the top 40% of the day's range; near the low = the bottom 40%; mixed = in between, or an unchanged close. Up or down is against the prior close. Reversal or selling context means these bar facts only; it does not say who traded.",
+    "Same-time base = how many of the last 20 full sessions have stored minute bars for the name. The same-time comparison needs all of them, plus live minute bars.",
+    "1 of the 8 names could not be read: 1 whose last bar was saved before the close.",
+    "The average includes 1 half day, as on the BNF tab.",
+    "Acceleration: off. No level is set.",
+    "Observation log: off.",
+    "Display only. Unmeasured: no test here shows that a volume cross pays. No push, no order."
+   ],
+   "reads": {
+    "SIGHI": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 3.0,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 2.0,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 3000000.0,
+     "dollar_turnover": 210000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": -30.0,
+     "close_loc_pct": 83.0,
+     "close_vs_open": "down",
+     "context": "down_high",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on a down day, closed near the high",
+     "half_text": null,
+     "minute_days": 0,
+     "minute_text": "0 of 20",
+     "title": "12-29: 3,000,000 shares, 3.00× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 1.00×. $210,000,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 83% of the day's range, -30.00% against the prior close, under the open. Same-time comparison: unavailable, 0 of 20 sessions stored."
+    },
+    "SIGHJ": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 2.4,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 1.4,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 2400000.0,
+     "dollar_turnover": 168000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": -30.0,
+     "close_loc_pct": 83.0,
+     "close_vs_open": "down",
+     "context": "down_high",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on a down day, closed near the high",
+     "half_text": null,
+     "minute_days": 3,
+     "minute_text": "3 of 20",
+     "title": "12-29: 2,400,000 shares, 2.40× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 1.00×. $168,000,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 83% of the day's range, -30.00% against the prior close, under the open. Same-time comparison: unavailable, 3 of 20 sessions stored."
+    },
+    "WMISS": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 2.4,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": null,
+     "prior_reason": "prior_missing",
+     "delta": null,
+     "above": true,
+     "crossed": null,
+     "accelerated": null,
+     "volume": 2400000.0,
+     "dollar_turnover": 168000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": 50.0,
+     "close_vs_open": "flat",
+     "context": null,
+     "context_reason": "no_prior_close",
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 1,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "2× or more",
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": null,
+     "minute_days": 9,
+     "minute_text": "9 of 20",
+     "title": "12-29: 2,400,000 shares, 2.40× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: unavailable, no bar on that session. 1 of those 20 sessions has no bar, so the average reaches further back. $168,000,000 traded (close × volume). Float turnover unavailable: no stored float. Same-time comparison: unavailable, 9 of 20 sessions stored."
+    },
+    "WLOW": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": true,
+     "rvol": 2.5,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 1.5,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 2500000.0,
+     "dollar_turnover": 175000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": -30.0,
+     "close_loc_pct": 8.3,
+     "close_vs_open": "down",
+     "context": "down_low",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-30T09:00",
+     "asof_text": null,
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on a down day, closed near the low",
+     "half_text": null,
+     "minute_days": 6,
+     "minute_text": "6 of 20",
+     "title": "12-29: 2,500,000 shares, 2.50× the average of the 20 sessions before it. 12-28: 1.00×. $175,000,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 8.3% of the day's range, -30.00% against the prior close, under the open. Same-time comparison: unavailable, 6 of 20 sessions stored."
+    },
+    "WPART": {
+     "state": "unavailable",
+     "reason": "partial_bar",
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": null,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": null,
+     "prior_reason": null,
+     "delta": null,
+     "above": null,
+     "crossed": null,
+     "accelerated": null,
+     "volume": null,
+     "dollar_turnover": null,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": null,
+     "close_vs_open": null,
+     "context": null,
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": null,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T10:26",
+     "asof_text": null,
+     "text": "unavailable · bar saved 10:26",
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": null,
+     "minute_days": 12,
+     "minute_text": "12 of 20",
+     "title": "Relative volume unavailable: the 12-29 bar was saved at 10:26 ET, before the close. Same-time comparison: unavailable, 12 of 20 sessions stored."
+    },
+    "WQUIET": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": true,
+     "rvol": 0.5,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": -0.5,
+     "above": false,
+     "crossed": false,
+     "accelerated": null,
+     "volume": 500000.0,
+     "dollar_turnover": 35000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": -30.0,
+     "close_loc_pct": 50.0,
+     "close_vs_open": "flat",
+     "context": "mixed",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-30T09:00",
+     "asof_text": null,
+     "text": null,
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "mixed",
+     "half_text": null,
+     "minute_days": 15,
+     "minute_text": "15 of 20",
+     "title": "12-29: 500,000 shares, 0.50× the average of the 20 sessions before it. 12-28: 1.00×. $35,000,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 50% of the day's range, -30.00% against the prior close, at the open. Same-time comparison: unavailable, 15 of 20 sessions stored."
+    },
+    "RSTILL": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 5.45,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 3.0,
+     "prior_reason": null,
+     "delta": 2.45,
+     "above": true,
+     "crossed": false,
+     "accelerated": null,
+     "volume": 6000000.0,
+     "dollar_turnover": 600000000.0,
+     "float_turnover_pct": null,
+     "chg_pct": 0.0,
+     "close_loc_pct": 50.0,
+     "close_vs_open": "flat",
+     "context": "mixed",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "still 2× or more",
+     "float_as_of": null,
+     "context_text": "mixed",
+     "half_text": null,
+     "minute_days": 0,
+     "minute_text": "0 of 20",
+     "title": "12-29: 6,000,000 shares, 5.45× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 3.00×. $600,000,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 50% of the day's range, +0.00% against the prior close, at the open. Same-time comparison: unavailable, 0 of 20 sessions stored."
+    },
+    "RUP": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 2.0,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 1.0,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 2000000.0,
+     "dollar_turnover": 207800000.0,
+     "float_turnover_pct": null,
+     "chg_pct": 3.9,
+     "close_loc_pct": 98.0,
+     "close_vs_open": "up",
+     "context": "up_high",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on an up day, closed near the high",
+     "half_text": null,
+     "minute_days": 18,
+     "minute_text": "18 of 20",
+     "title": "12-29: 2,000,000 shares, 2.00× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 1.00×. $207,800,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 98% of the day's range, +3.90% against the prior close, over the open. Same-time comparison: unavailable, 18 of 20 sessions stored."
+    }
+   }
+  }
+ },
+ "oversold": {
+  "status": "ready",
+  "session": "2026-12-30",
+  "expected_as_of": "2026-12-29",
+  "built_at": "2026-12-30T00:25:00-05:00",
+  "rows": [
+   {
+    "symbol": "SOXL"
+   },
+   {
+    "symbol": "OQUIET"
+   },
+   {
+    "symbol": "OUPLOW"
+   }
+  ],
+  "rvol": {
+   "status": "ready",
+   "v": 1,
+   "board": "oversold",
+   "as_of": "2026-12-29",
+   "prior_as_of": "2026-12-28",
+   "vol_n": 20,
+   "threshold": 2.0,
+   "columns": {
+    "rvol": "Rel. volume 12-28 → 12-29",
+    "turnover": "$ traded 12-29",
+    "context": "Volume context",
+    "base": "Same-time base"
+   },
+   "counts": {
+    "listed": 3,
+    "read": 2,
+    "unavailable": 1,
+    "settled": 0,
+    "prior_unavailable": 0,
+    "above": 1,
+    "crossed": 1,
+    "half_day_prior": 0,
+    "by_reason": {
+     "short": 1
+    }
+   },
+   "crossed_text": "Crossed 2× on the 12-29 close, not final",
+   "settle_text": "12-29 volume is not final for 2 of the 2 names read. It is corrected at the next day's price update.",
+   "crossed": [
+    {
+     "section": "all",
+     "groups": [
+      {
+       "context": "up_low",
+       "label": "up day, closed near the low",
+       "symbols": [
+        "OUPLOW"
+       ]
+      }
+     ]
+    }
+   ],
+   "acceleration": {
+    "state": "off",
+    "threshold": null
+   },
+   "intraday": {
+    "state": "unavailable",
+    "need": 20,
+    "full": 0,
+    "counted": 3,
+    "text": "Intraday relative volume: unavailable — it needs 20 stored sessions of minute bars and live minute bars, and these names have no live minute bars here. 0 of 3 names have all 20 sessions stored."
+   },
+   "events": {
+    "mode": "off",
+    "state": "off",
+    "items": []
+   },
+   "lines": [
+    "Relative volume = a completed session's volume ÷ the average of the 20 sessions before it, the same formula as “Vol ×” on the BNF tab. A daily bar saved before the close is not read here.",
+    "“Crossed 2×” = the session before was under 2× and this one is at or over it. 2× is the BNF tab's own volume line, a Cheetah default.",
+    "Near the high = the close in the top 40% of the day's range; near the low = the bottom 40%; mixed = in between, or an unchanged close. Up or down is against the prior close. Reversal or selling context means these bar facts only; it does not say who traded.",
+    "Same-time base = how many of the last 20 full sessions have stored minute bars for the name. The same-time comparison needs all of them, plus live minute bars.",
+    "1 of the 3 names could not be read: 1 with under 21 bars.",
+    "The average includes 1 half day, as on the BNF tab.",
+    "Acceleration: off. No level is set.",
+    "Observation log: off.",
+    "Display only. Unmeasured: no test here shows that a volume cross pays. No push, no order."
+   ],
+   "reads": {
+    "SOXL": {
+     "state": "unavailable",
+     "reason": "short",
+     "bars": 0,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": null,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": null,
+     "prior_reason": null,
+     "delta": null,
+     "above": null,
+     "crossed": null,
+     "accelerated": null,
+     "volume": null,
+     "dollar_turnover": null,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": null,
+     "close_vs_open": null,
+     "context": null,
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": null,
+      "half_days": 1
+     },
+     "written_at": null,
+     "asof_text": null,
+     "text": "unavailable · 0 of 21 bars",
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": null,
+     "minute_days": 0,
+     "minute_text": "0 of 20",
+     "title": "Relative volume unavailable: 0 of 21 bars stored. Same-time comparison: unavailable, 0 of 20 sessions stored."
+    },
+    "OQUIET": {
+     "state": "ok",
+     "reason": null,
+     "bars": 260,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 1.0,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 0.0,
+     "above": false,
+     "crossed": false,
+     "accelerated": null,
+     "volume": 1000000.0,
+     "dollar_turnover": 17222889.75,
+     "float_turnover_pct": null,
+     "chg_pct": -1.5,
+     "close_loc_pct": 50.0,
+     "close_vs_open": "flat",
+     "context": "mixed",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "mixed",
+     "half_text": null,
+     "minute_days": 3,
+     "minute_text": "3 of 20",
+     "title": "12-29: 1,000,000 shares, 1.00× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 1.00×. $17,222,890 traded (close × volume). Float turnover unavailable: no stored float. Close at 50% of the day's range, -1.50% against the prior close, at the open. Same-time comparison: unavailable, 3 of 20 sessions stored."
+    },
+    "OUPLOW": {
+     "state": "ok",
+     "reason": null,
+     "bars": 260,
+     "bars_need": 21,
+     "as_of": "2026-12-29",
+     "settled": false,
+     "rvol": 2.2,
+     "prior_as_of": "2026-12-28",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 1.2,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 2200000.0,
+     "dollar_turnover": 38659704.8,
+     "float_turnover_pct": null,
+     "chg_pct": 0.5,
+     "close_loc_pct": 10.0,
+     "close_vs_open": "down",
+     "context": "up_low",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": false
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 1
+     },
+     "written_at": "2026-12-29T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on an up day, closed near the low",
+     "half_text": null,
+     "minute_days": 0,
+     "minute_text": "0 of 20",
+     "title": "12-29: 2,200,000 shares, 2.20× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-28: 1.00×. $38,659,705 traded (close × volume). Float turnover unavailable: no stored float. Close at 10% of the day's range, +0.50% against the prior close, under the open. Same-time comparison: unavailable, 0 of 20 sessions stored."
+    }
+   }
+  }
+ },
+ "growth": {
+  "status": null,
+  "session": null,
+  "expected_as_of": null,
+  "built_at": "2026-12-27T15:03:00+00:00",
+  "rows": [
+   {
+    "symbol": "GCROSS"
+   },
+   {
+    "symbol": "GNONE"
+   },
+   {
+    "symbol": "GQUIET"
+   },
+   {
+    "symbol": "GSHORT"
+   },
+   {
+    "symbol": "GOLD"
+   }
+  ],
+  "rvol": {
+   "status": "ready",
+   "v": 1,
+   "board": "growth",
+   "as_of": "2026-12-28",
+   "prior_as_of": "2026-12-24",
+   "vol_n": 20,
+   "threshold": 2.0,
+   "columns": {
+    "rvol": "Rel. volume 12-24 → 12-28",
+    "turnover": "$ traded 12-28",
+    "context": "Volume context",
+    "base": "Same-time base"
+   },
+   "counts": {
+    "listed": 5,
+    "read": 2,
+    "unavailable": 3,
+    "settled": 1,
+    "prior_unavailable": 0,
+    "above": 1,
+    "crossed": 1,
+    "half_day_prior": 2,
+    "by_reason": {
+     "short": 2,
+     "stale_bars": 1
+    }
+   },
+   "crossed_text": "Crossed 2× on the 12-28 close, not final",
+   "settle_text": "12-28 volume is not final for 1 of the 2 names read. It is corrected at the next day's price update.",
+   "crossed": [
+    {
+     "section": "all",
+     "groups": [
+      {
+       "context": "up_high",
+       "label": "up day, closed near the high",
+       "symbols": [
+        "GCROSS"
+       ]
+      }
+     ]
+    }
+   ],
+   "acceleration": {
+    "state": "off",
+    "threshold": null
+   },
+   "intraday": {
+    "state": "unavailable",
+    "need": 20,
+    "full": 1,
+    "counted": 5,
+    "text": "Intraday relative volume: unavailable — it needs 20 stored sessions of minute bars and live minute bars, and these names have no live minute bars here. 1 of 5 names has all 20 sessions stored."
+   },
+   "events": {
+    "mode": "off",
+    "state": "off",
+    "items": []
+   },
+   "lines": [
+    "Relative volume = a completed session's volume ÷ the average of the 20 sessions before it, the same formula as “Vol ×” on the BNF tab. A daily bar saved before the close is not read here.",
+    "“Crossed 2×” = the session before was under 2× and this one is at or over it. 2× is the BNF tab's own volume line, a Cheetah default.",
+    "Near the high = the close in the top 40% of the day's range; near the low = the bottom 40%; mixed = in between, or an unchanged close. Up or down is against the prior close. Reversal or selling context means these bar facts only; it does not say who traded.",
+    "Same-time base = how many of the last 20 full sessions have stored minute bars for the name. The same-time comparison needs all of them, plus live minute bars.",
+    "3 of the 5 names could not be read: 2 with under 21 bars; 1 whose last stored bar is not 12-28.",
+    "The average includes 2 half days, as on the BNF tab.",
+    "Acceleration: off. No level is set.",
+    "Observation log: off.",
+    "Display only. Unmeasured: no test here shows that a volume cross pays. No push, no order."
+   ],
+   "reads": {
+    "GCROSS": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-28",
+     "settled": false,
+     "rvol": 2.5,
+     "prior_as_of": "2026-12-24",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 1.5,
+     "above": true,
+     "crossed": true,
+     "accelerated": null,
+     "volume": 2500000.0,
+     "dollar_turnover": 259750000.0,
+     "float_turnover_pct": null,
+     "chg_pct": 3.9,
+     "close_loc_pct": 98.0,
+     "close_vs_open": "up",
+     "context": "up_high",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": true
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 2
+     },
+     "written_at": "2026-12-28T16:30",
+     "asof_text": "as of 16:30, not final",
+     "text": null,
+     "mark_text": "crossed 2×",
+     "float_as_of": null,
+     "context_text": "volume on an up day, closed near the high",
+     "half_text": "12-24 was a half day",
+     "minute_days": 20,
+     "minute_text": "20 of 20",
+     "title": "12-28: 2,500,000 shares, 2.50× the average of the 20 sessions before it. Saved 16:30 ET, not final. 12-24: 1.00×. 12-24 was a half day. $259,750,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 98% of the day's range, +3.90% against the prior close, over the open. Same-time comparison: unavailable, 20 of 20 sessions stored, no live minute bars."
+    },
+    "GNONE": {
+     "state": "unavailable",
+     "reason": "short",
+     "bars": 0,
+     "bars_need": 21,
+     "as_of": "2026-12-28",
+     "settled": false,
+     "rvol": null,
+     "prior_as_of": "2026-12-24",
+     "prior_rvol": null,
+     "prior_reason": null,
+     "delta": null,
+     "above": null,
+     "crossed": null,
+     "accelerated": null,
+     "volume": null,
+     "dollar_turnover": null,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": null,
+     "close_vs_open": null,
+     "context": null,
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": true
+     },
+     "window": {
+      "missing": null,
+      "half_days": 2
+     },
+     "written_at": null,
+     "asof_text": null,
+     "text": "unavailable · 0 of 21 bars",
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": "12-24 was a half day",
+     "minute_days": 0,
+     "minute_text": "0 of 20",
+     "title": "Relative volume unavailable: 0 of 21 bars stored. Same-time comparison: unavailable, 0 of 20 sessions stored."
+    },
+    "GQUIET": {
+     "state": "ok",
+     "reason": null,
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-28",
+     "settled": true,
+     "rvol": 1.0,
+     "prior_as_of": "2026-12-24",
+     "prior_rvol": 1.0,
+     "prior_reason": null,
+     "delta": 0.0,
+     "above": false,
+     "crossed": false,
+     "accelerated": null,
+     "volume": 1000000.0,
+     "dollar_turnover": 100500000.0,
+     "float_turnover_pct": null,
+     "chg_pct": 0.5,
+     "close_loc_pct": 75.0,
+     "close_vs_open": "up",
+     "context": "up_high",
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": true
+     },
+     "window": {
+      "missing": 0,
+      "half_days": 2
+     },
+     "written_at": "2026-12-29T09:00",
+     "asof_text": null,
+     "text": null,
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "volume on an up day, closed near the high",
+     "half_text": "12-24 was a half day",
+     "minute_days": 11,
+     "minute_text": "11 of 20",
+     "title": "12-28: 1,000,000 shares, 1.00× the average of the 20 sessions before it. 12-24: 1.00×. 12-24 was a half day. $100,500,000 traded (close × volume). Float turnover unavailable: no stored float. Close at 75% of the day's range, +0.50% against the prior close, over the open. Same-time comparison: unavailable, 11 of 20 sessions stored."
+    },
+    "GSHORT": {
+     "state": "unavailable",
+     "reason": "short",
+     "bars": 18,
+     "bars_need": 21,
+     "as_of": "2026-12-28",
+     "settled": false,
+     "rvol": null,
+     "prior_as_of": "2026-12-24",
+     "prior_rvol": null,
+     "prior_reason": null,
+     "delta": null,
+     "above": null,
+     "crossed": null,
+     "accelerated": null,
+     "volume": null,
+     "dollar_turnover": null,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": null,
+     "close_vs_open": null,
+     "context": null,
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": true
+     },
+     "window": {
+      "missing": null,
+      "half_days": 2
+     },
+     "written_at": "2026-12-28T16:30",
+     "asof_text": null,
+     "text": "unavailable · 18 of 21 bars",
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": "12-24 was a half day",
+     "minute_days": 11,
+     "minute_text": "11 of 20",
+     "title": "Relative volume unavailable: 18 of 21 bars stored. Same-time comparison: unavailable, 11 of 20 sessions stored."
+    },
+    "GOLD": {
+     "state": "unavailable",
+     "reason": "stale_bars",
+     "bars": 60,
+     "bars_need": 21,
+     "as_of": "2026-12-28",
+     "settled": false,
+     "rvol": null,
+     "prior_as_of": "2026-12-24",
+     "prior_rvol": null,
+     "prior_reason": null,
+     "delta": null,
+     "above": null,
+     "crossed": null,
+     "accelerated": null,
+     "volume": null,
+     "dollar_turnover": null,
+     "float_turnover_pct": null,
+     "chg_pct": null,
+     "close_loc_pct": null,
+     "close_vs_open": null,
+     "context": null,
+     "context_reason": null,
+     "half_day": {
+      "now": false,
+      "prior": true
+     },
+     "window": {
+      "missing": null,
+      "half_days": 2
+     },
+     "written_at": "2026-12-04T16:30",
+     "asof_text": null,
+     "text": "unavailable · last bar 12-04",
+     "mark_text": null,
+     "float_as_of": null,
+     "context_text": "unavailable",
+     "half_text": "12-24 was a half day",
+     "minute_days": 5,
+     "minute_text": "5 of 20",
+     "title": "Relative volume unavailable: the last stored bar is 12-04, not 12-28. Same-time comparison: unavailable, 5 of 20 sessions stored."
+    }
+   }
+  }
+ }
+}

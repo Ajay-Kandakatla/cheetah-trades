@@ -1263,15 +1263,18 @@ async def chart_maps_oversold(etfs: int = Query(0, ge=0, le=1), email: Optional[
     default). Long Term marks only for the owner + the Long Term tab's shared viewers (a direct call with the Depends
     OBJECT is served as public). Display only — UNMEASURED as rules. 🩳 2026-12-09: each row carries the house
     short-interest cell (`si`) and the payload an `si_view` (Oversold + SI at or above SI_HIGH_PCT of float) — one
-    chunked Mongo read per build, never a fetch."""
+    chunked Mongo read per build, never a fetch. 2026-12-30: a ready payload also carries `rvol` beside the rows
+    (rvol_obs.serve.attach: relative volume of the last completed session for the rows THIS viewer gets, from stored
+    bars); oversold_tab.served itself is unchanged."""
     from rotation.api import _scrub
     from long_term_list import api as LTA
+    from rvol_obs import serve as RV
     from . import oversold_tab
     e = email if isinstance(email, str) else ""
     lt = bool(LTA._is_owner(e) or LTA._is_shared_viewer(e))
     flag = bool(etfs) if isinstance(etfs, int) and not isinstance(etfs, bool) else False
     return JSONResponse(_scrub(await asyncio.to_thread(
-        lambda: oversold_tab.served(include_etfs=flag, include_long_term=lt))))
+        lambda: RV.attach("oversold", oversold_tab.served(include_etfs=flag, include_long_term=lt)))))
 
 
 @router.get("/chart-maps/bnf-dip")
@@ -1280,12 +1283,15 @@ async def chart_maps_bnf_dip(email: Optional[str] = Depends(maybe_current_user))
     memoised background build (bnf_dip_tab.served) on cached closed bars only — no fetch, no write. Display only: LEAD,
     not proven; never pushes, never gates. 🔄 2026-12-10: a house owner (auth.is_admin_email) also gets the `scan`
     block (bnf_dip_scan.block — the button's label, state and words); anyone else, and a direct call with the Depends
-    OBJECT, gets bnf_dip_tab.served byte for byte."""
+    OBJECT, gets bnf_dip_tab.served byte for byte. 2026-12-30: a ready payload also carries `rvol` beside the rows
+    (rvol_obs.serve.attach: relative volume of the last completed session, stored bars only); bnf_dip_tab.served itself
+    is unchanged."""
     from auth import is_admin_email                                  # lazy: tests monkeypatch auth.is_admin_email
     from rotation.api import _scrub
+    from rvol_obs import serve as RV
     from . import bnf_dip_scan
     owner = bool(is_admin_email(email if isinstance(email, str) else ""))
-    return JSONResponse(_scrub(await asyncio.to_thread(lambda: bnf_dip_scan.served(owner=owner))))
+    return JSONResponse(_scrub(await asyncio.to_thread(lambda: RV.attach("bnf_dip", bnf_dip_scan.served(owner=owner)))))
 
 
 @router.post("/chart-maps/bnf-dip/scan")

@@ -28,7 +28,11 @@
  * `text` on the result line (role=status, outside the fold). A `started` / `waiting` answer re-reads the same GET after
  * the served `poll_sec` until the served block state stops saying `scanning` (E1), or BD_WARM_TRIES re-reads have
  * passed (E2 — the served `stalled` sentence). A chain that ends on the warming screen hands back to the warming poll.
- * The FE types no scan sentence and no number: every word on the line, the hover and the fold is served. */
+ * The FE types no scan sentence and no number: every word on the line, the hover and the fold is served.
+ *
+ * Relative volume (2026-12-30, spec_rvol): the same GET may carry `rvol`; then each section gets four served columns at the
+ * END of its table and one line of the names that crossed. Rows, order and the trade columns do not change; no `rvol` →
+ * nothing is added. Display only. */
 import { API } from '../lib/apiBase';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SymbolLink } from './SymbolLink';
@@ -36,6 +40,8 @@ import { TickerLink } from './TickerLink';
 import { AnalystTargetChip } from './AnalystTargetChip';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
+import { RvolCells, RvolCrossedLine, RvolFoldLines, RvolHeadCells, RvolNote } from './RvolObsCells';
+import { rvolBlock, rvolFault } from '../lib/rvolObs';
 import '../styles/bnfDip.css';
 
 export const BNF_DIP_PATH = '/chart-maps/bnf-dip';
@@ -111,6 +117,8 @@ export type BdPayload = {
   rows: BdRow[];
   coverage?: { cached_symbols: number; eligible: number; unknown_type: number; excluded_type: number; reference_without_cache: number; type_as_of?: string | null; type_complete?: boolean } | null;
   unread?: BdUnread[];
+  /** The served relative-volume block (lib/rvolObs.ts reads it); absent on an older API. */
+  rvol?: unknown;
 };
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -503,6 +511,7 @@ export default function BnfDipTab() {
     .filter((s) => unread.some((u) => u.state === s));
   const sections = bdSections(p.sections);
   const rows = p.rows.filter((r) => isObj(r) && str(r.symbol));
+  const rv = rvolBlock(p.rvol);
 
   const underLabel = fin(th.sma_n) ? `Under ${th.sma_n}-day %` : 'Under the average %';
   const lead: Col[] = [
@@ -580,6 +589,7 @@ export default function BnfDipTab() {
               {unnamed > 0 ? <p className="bd-muted" data-testid="bd-unread-more">+{int(unnamed)} more</p> : null}
             </div>
           ) : null}
+          {rv ? <RvolFoldLines block={rv} /> : null}
         </div>
       </StudyNote>
 
@@ -598,6 +608,8 @@ export default function BnfDipTab() {
         Independent cached stocks/ADRs: {int(c.read)} of {int(p.coverage.eligible)} read. {int(c.stale)} stale, {int(c.short)} too short, {int(c.no_bars)} no bars, {int(c.suspect)} suspect. {int(p.coverage.excluded_type)} other types excluded, {int(p.coverage.unknown_type)} unknown. {int(p.coverage.reference_without_cache)} reference stocks lack cached history. Reference {p.coverage.type_as_of ?? 'unknown'}{p.coverage.type_complete ? '' : ' (partial)'}{(!p.coverage.type_as_of || (p.expected_as_of && p.coverage.type_as_of < p.expected_as_of)) ? ' (stale)' : ''}.
       </p> : null}
 
+      <RvolNote block={rv} fault={rvolFault(p.rvol)} />
+
       {sections.map((s) => {
         const mine = rows.filter((r) => r.section === s.key);
         const cols = colsFor(s.key);
@@ -606,6 +618,7 @@ export default function BnfDipTab() {
             <h4 className="bd-section-head" data-testid={`bd-section-head-${s.key}`}>
               {s.label} ({int(s.count)})
             </h4>
+            {rv ? <RvolCrossedLine block={rv} section={s.key} shown={mine.map((r) => r.symbol)} fromLabel="BNF dip" /> : null}
             {mine.length === 0 ? (
               <p className="bd-muted" data-testid={`bd-empty-${s.key}`}>{s.empty ?? ''}</p>
             ) : (
@@ -617,6 +630,7 @@ export default function BnfDipTab() {
                         <th key={col.key} className={col.cls} data-testid={`bd-th-${s.key}-${col.key}`}
                             title={col.title} aria-label={col.title}>{col.label}</th>
                       ))}
+                      {rv ? <RvolHeadCells block={rv} /> : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -644,6 +658,7 @@ export default function BnfDipTab() {
                             </> : null}
                           </>
                         )}
+                        {rv ? <RvolCells block={rv} symbol={r.symbol} /> : null}
                       </tr>
                     ))}
                   </tbody>

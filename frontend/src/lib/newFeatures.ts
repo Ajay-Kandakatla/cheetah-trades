@@ -3694,6 +3694,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-29',
     route: '/chart-maps?tab=bnf_dip',
   },
+  // Ajay 2026-12-30, verbatim (in the label). Spec rvol rev 2. BE backend/rvol_obs (serve.attach: the `rvol` block of the three
+  // existing GETs, stored bars only); FE components/RvolObsCells.tsx + lib/rvolObs.ts. The observation log and the same-time
+  // engine ship inert (constants.MODE "off"). Display only, UNMEASURED. Pinned by scripts/contracts.mjs ("Relative-volume
+  // observations (2026-12-30)"). Docs docs/chart_maps/rvol_observations_2026_12_30.md. Placed directly after the BNF universe entry.
+  {
+    id: 'rvol-observations-2026-12-30',
+    label: "Relative volume on BNF 25-day dip, Oversold and Explosive Growth — you said: “show current RVOL, prior session RVOL and delta, threshold cross and turnover, with reversal vs selling context” and “include ALL current Explosive Growth board stocks”. Four new columns on each table: the prior session's relative volume → the last completed session's with the change, dollars traded, whether it was an up or down day that closed near the high or the low, and how many sessions of minute bars are stored. Names that crossed the BNF tab's own volume line are listed above the table. Every listed name has a cell; one that cannot be read says unavailable and why, never zero. A daily bar saved before the close is not read, and volume that can still change is marked not final. Intraday relative volume is unavailable: it needs stored minute history and live minute bars these names do not have. The observation log is off and no acceleration level is set. Display only — no rule, row, order or alert changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=bnf_dip',
+  },
   // Ajay 2026-12-07, verbatim (in the label). BE chart_maps/high_adr_tab.py (latest SEPA scan, ADR >= sepa.adr.ADR_LEADER_MIN),
   // GET /chart-maps/high-adr; FE components/HighAdrTab.tsx. 🟡 display only. MEASURED no edge (high_adr_tab.NOTE, pinned to
   // backend/scripts/high_adr_measured.json). Docs docs/chart_maps/high_adr_tab.md. Placed directly above the 🧱 Order Flow entry.

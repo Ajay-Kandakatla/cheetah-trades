@@ -215,7 +215,8 @@ answers at once and starts — or joins — ONE background build of the tab's CU
 tab's own `_warm` (`bnf_dip_tab.rebuild`), skipping only `MEMO_TTL_SEC`. The build is the same one a GET starts: the
 latest scan's names, ONE cached read per `FRAMES_CHUNK` (a find, never a fetch), `KL.closed_frame` per name. No
 provider call, no write, no alert, no order. The GET serves the owner a `scan` block (`bnf_dip_scan.block`); everyone
-else gets `bnf_dip_tab.served` byte for byte.
+else gets `bnf_dip_tab.served` byte for byte. Since 2026-12-30 the GET also carries `rvol`, for everyone (the
+relative-volume block, `docs/chart_maps/rvol_observations_2026_12_30.md`); `bnf_dip_tab.served` itself is unchanged.
 
 **What a tap can and cannot change.** Closed bars only, unchanged: on a market day before `KL.ROLL_AT` (20:00 ET) a
 build reads closes through the prior market day — today's bar is not read, also after the closing bell; from 20:00 ET it

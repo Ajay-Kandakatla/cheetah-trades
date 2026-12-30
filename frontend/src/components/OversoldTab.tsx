@@ -32,8 +32,10 @@
  * `lines.short_interest` string inside the fold. An unread short-interest build shows the served fault outside the fold
  * and no chip group. The header tap on the column sorts by the served `si.pct` (highest first). The view is not
  * remembered: the tab always opens on the served default order.
+ * Relative volume (spec_rvol): the same GET may carry `rvol`; then four served columns follow the dollar-volume
+ * column (no sort on them) and one line names the shown rows that crossed. No `rvol` → nothing is added.
  * Outside Gajjala's playbook. Display only — nothing here has measured an edge. Not advice. */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { TAB_META } from '../lib/chartMaps';
 import { TickerLink } from './TickerLink';
@@ -41,6 +43,8 @@ import { AnalystTargetChip } from './AnalystTargetChip';
 import { LeveragedBadge } from './LeveragedBadge';
 import { StudyNote } from './StudyNote';
 import { haDollars } from './HighAdrTab';
+import { RvolCells, RvolCrossedLine, RvolFoldLines, RvolHeadCells, RvolNote } from './RvolObsCells';
+import { rvolBlock, rvolFault } from '../lib/rvolObs';
 import '../styles/oversold.css';
 
 export const OVERSOLD_PATH = '/chart-maps/oversold';
@@ -177,6 +181,8 @@ export type OsPayload = {
   unread?: OsUnread[];
   display_only?: boolean;
   si_view?: OsSiView | null;
+  /** The served relative-volume block (lib/rvolObs.ts reads it); absent on an older API. */
+  rvol?: unknown;
 };
 
 export type OsSortKey =
@@ -467,6 +473,7 @@ export default function OversoldTab() {
     { key: 'as_of', label: 'As of', sort: 'as_of', cls: 'os-num' },
     { key: 'si', label: siv?.column ?? 'Short interest', sort: 'si_pct', cls: 'os-si-head' },
   ];
+  const rv = rvolBlock(p.rvol);
   const siFault = siv !== null && !siReady && str(siv.fault) ? siv.fault : null;
   const chip = (on: boolean, testId: string, label: string, onClick: () => void) => (
     <button key={testId} type="button" className={`os-chip${on ? ' os-chip-on' : ''}`} aria-pressed={on}
@@ -514,6 +521,7 @@ export default function OversoldTab() {
               {unnamed > 0 ? <p className="os-muted" data-testid="os-unread-more">+{int(unnamed)} more</p> : null}
             </div>
           ) : null}
+          {rv ? <RvolFoldLines block={rv} /> : null}
         </div>
       </StudyNote>
 
@@ -558,6 +566,9 @@ export default function OversoldTab() {
       {siViewOn && str(siv.count_line) ? <p className="os-si-line" data-testid="os-si-line">{siv.count_line}</p> : null}
       {siFault ? <p className="os-notice os-si-fault" data-testid="os-si-fault">{siFault}</p> : null}
 
+      <RvolNote block={rv} fault={rvolFault(p.rvol)} />
+      {rv ? <RvolCrossedLine block={rv} shown={rows.map((r) => r.symbol)} fromLabel="Oversold" /> : null}
+
       <div className="os-table-wrap">
         <table className="os-table">
           <thead>
@@ -565,15 +576,18 @@ export default function OversoldTab() {
               {cols.map((col) => {
                 const on = col.sort !== undefined && sort?.key === col.sort;
                 return (
-                  <th key={col.key} className={col.cls}
-                      aria-sort={on ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                    {col.sort ? (
-                      <button type="button" className="os-th" data-testid={`os-th-${col.key}`}
-                              onClick={() => setSort((s) => osNextSort(s, col.sort!))}>
-                        {col.label}{on ? (sort!.dir === 'desc' ? ' ▼' : ' ▲') : ''}
-                      </button>
-                    ) : col.label}
-                  </th>
+                  <Fragment key={col.key}>
+                    <th className={col.cls}
+                        aria-sort={on ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                      {col.sort ? (
+                        <button type="button" className="os-th" data-testid={`os-th-${col.key}`}
+                                onClick={() => setSort((s) => osNextSort(s, col.sort!))}>
+                          {col.label}{on ? (sort!.dir === 'desc' ? ' ▼' : ' ▲') : ''}
+                        </button>
+                      ) : col.label}
+                    </th>
+                    {rv && col.key === 'avg_dollar_vol' ? <RvolHeadCells block={rv} /> : null}
+                  </Fragment>
                 );
               })}
             </tr>
@@ -619,6 +633,7 @@ export default function OversoldTab() {
                     {read && r.liquid === false
                       ? <span className="os-thin" data-testid={`os-thin-${r.symbol}`}> thin</span> : null}
                   </td>
+                  {rv ? <RvolCells block={rv} symbol={r.symbol} /> : null}
                   <td className="os-num" title={str(r.scan_note) ? r.scan_note : undefined}>{int(r.stage)}</td>
                   <td className="os-num">{osMonthDay(r.as_of) ?? '—'}</td>
                   <td className={si ? `os-si${si.state ? ` os-si-${si.state}` : ''}` : 'os-si'} data-testid={`os-si-${r.symbol}`}
