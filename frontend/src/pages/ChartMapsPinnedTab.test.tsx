@@ -176,7 +176,7 @@ describe('📌 the pinned strip + the active tab in view', () => {
     expect(list).not.toBeNull();
     const tabs = Array.from(list!.querySelectorAll('[role="tab"]'));
     expect(tabs).toHaveLength(STRIP_TABS.length);   // RE-PINNED 2026-12-07: CM_TABS minus RETIRED_CM_TABS minus HIDDEN_CM_TABS
-    expect(STRIP_TABS.length).toBe(CM_TABS.length - 2);   // NEGATIVE: one tab retired + one hidden, nothing else dropped
+    expect(STRIP_TABS.length).toBe(CM_TABS.length - 3);   // NEGATIVE: one tab retired + two hidden (2026-12-30: research Short-Term Cross), nothing else dropped
     expect(tabs.every((t) => t.tagName === 'A')).toBe(true);
   });
 

@@ -165,4 +165,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   analyst_targets: 'its own cards and table, in the served order (the sort you pick, inside the served sections) \u2014 nothing pinned on top',
   // 🔬 Research Watch List (2026-12-28, research-watch spec §4): his own pins, in the served order; no market figure is in it.
   research_watch: 'your own pins as cards or a table, in the served order (rank, then the day added) \u2014 nothing pinned on top',
+  // ✂️ Short-Term Cross (2026-12-30, st_cross spec §3.9): a table only, in the served order until he sorts it. No tiles.
+  short_term_cross: 'a table only, in the served order (newest cross first) \u2014 no tiles to pin',
 };

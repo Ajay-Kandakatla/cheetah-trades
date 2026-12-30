@@ -1,0 +1,737 @@
+{
+ "ready": {
+  "status": "ready",
+  "key": "short_term_cross",
+  "label": "✂️ Short-Term Cross",
+  "as_of": "2026-12-29",
+  "expected_as_of": "2026-12-29",
+  "built_at": "2026-12-29T16:20:00-05:00",
+  "banner": "Research. Not measured yet. Being on this list says nothing about what the price will do.",
+  "params": {
+   "fast": 9,
+   "slow": 30,
+   "slow_alt": 21,
+   "k": 5,
+   "rs_sessions": 21,
+   "window": 5,
+   "cuts": null
+  },
+  "counts": {
+   "scanned": 40,
+   "listed": 5,
+   "x930": 4,
+   "x921": 4,
+   "pullback": 1,
+   "no_industry": 1,
+   "restarted": 1,
+   "dropped": {
+    "type": 6,
+    "price": 2,
+    "dollar_volume": 9,
+    "short": 1,
+    "shell": 3,
+    "no_bars": 1,
+    "stale": 2,
+    "split_unreadable": 1
+   }
+  },
+  "measured": null,
+  "rows": [
+   {
+    "symbol": "ZZTB",
+    "name": "Synthetic Bravo",
+    "industry": "73",
+    "close": 95.20581463422523,
+    "adv50": 94425909.59072946,
+    "adr20": 0.43,
+    "crosses": {
+     "x930": null,
+     "x921": {
+      "date": "2026-12-29",
+      "ago": 0
+     }
+    },
+    "at_cross": {
+     "pair": "x921",
+     "ema": {
+      "9": 93.81464710746822,
+      "21": 93.65618466714169,
+      "30": 93.86656207752321,
+      "50": 94.52705506097152
+     },
+     "slope": {
+      "9": 0.22482011830439852,
+      "21": 0.06902238540200223,
+      "30": 0.024086361740547346,
+      "50": -0.018963454669704838
+     },
+     "both_rising": true,
+     "all_rising": false,
+     "spread_pct": 0.914723955858854,
+     "spread_back_pct": 1.9967127062506027,
+     "spread_state": "narrowing",
+     "macd_line": -0.08152524565741714,
+     "macd_state": "not_above",
+     "vs_qqq": null,
+     "vs_industry": -0.6000559848096314
+    },
+    "pullback": {
+     "state": "unknown",
+     "date": null,
+     "ago": null,
+     "failing": []
+    },
+    "arms": [
+     "x921"
+    ],
+    "aggressive": null
+   },
+   {
+    "symbol": "ZZTE",
+    "name": "Synthetic Echo",
+    "industry": "28",
+    "close": 94.50025958454039,
+    "adv50": 9414644.375698464,
+    "adr20": 0.3,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-29",
+      "ago": 0
+     },
+     "x921": {
+      "date": "2026-12-28",
+      "ago": 1
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 93.73926657800969,
+      "21": 93.55042829974948,
+      "30": 93.71424812875557,
+      "50": 94.3169771934331
+     },
+     "slope": {
+      "9": 0.17373125073208762,
+      "21": 0.06866194460734665,
+      "30": 0.02936297265739185,
+      "50": -0.012580588286970062
+     },
+     "both_rising": true,
+     "all_rising": false,
+     "spread_pct": 0.8111606222603669,
+     "spread_back_pct": 1.5475941562125,
+     "spread_state": "narrowing",
+     "macd_line": -0.01171986265305236,
+     "macd_state": "not_above",
+     "vs_qqq": 0.05208770675910834,
+     "vs_industry": 4.052087706759108
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "stack",
+      "closes_above",
+      "fast_rising",
+      "green_close",
+      "light_volume",
+      "after_cross",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "rs_qqq",
+     "rs_sector"
+    ],
+    "aggressive": null
+   },
+   {
+    "symbol": "ZZTA",
+    "name": "Synthetic Alpha",
+    "industry": "28",
+    "close": 96.35171181916276,
+    "adv50": 94408061.96641947,
+    "adr20": 0.48,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-28",
+      "ago": 1
+     },
+     "x921": {
+      "date": "2026-12-24",
+      "ago": 2
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": 1.1104541334149296,
+     "vs_industry": 0.1104541334149296
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "stack",
+      "closes_above",
+      "fast_rising",
+      "light_volume",
+      "after_cross",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "macd",
+     "rs_qqq",
+     "rs_sector",
+     "all3"
+    ],
+    "aggressive": null
+   },
+   {
+    "symbol": "ZZTC",
+    "name": null,
+    "industry": null,
+    "close": 97.5114010226182,
+    "adv50": 94444180.56281894,
+    "adr20": 0.53,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-23",
+      "ago": 3
+     },
+     "x921": {
+      "date": "2026-12-22",
+      "ago": 4
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": 1.1104541334149296,
+     "vs_industry": null
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "closes_above",
+      "fast_rising",
+      "touch",
+      "light_volume",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "macd",
+     "rs_qqq",
+     "all3"
+    ],
+    "aggressive": null
+   },
+   {
+    "symbol": "ZZTD",
+    "name": "Synthetic Delta",
+    "industry": "36",
+    "close": 107.07870640732132,
+    "adv50": 93999169.5473374,
+    "adr20": 0.83,
+    "crosses": {
+     "x930": {
+      "date": "2026-11-27",
+      "ago": 21
+     },
+     "x921": null
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": -2.8895458665850704,
+     "vs_industry": 0.1104541334149296
+    },
+    "pullback": {
+     "state": "signal",
+     "date": "2026-12-28",
+     "ago": 1,
+     "failing": []
+    },
+    "arms": [
+     "x930",
+     "rise",
+     "macd",
+     "rs_sector",
+     "pb",
+     "all3"
+    ],
+    "aggressive": null
+   }
+  ]
+ },
+ "ready_with_cuts": {
+  "status": "ready",
+  "key": "short_term_cross",
+  "label": "✂️ Short-Term Cross",
+  "as_of": "2026-12-29",
+  "expected_as_of": "2026-12-29",
+  "built_at": "2026-12-29T16:20:00-05:00",
+  "banner": "Research. Not measured yet. Being on this list says nothing about what the price will do.",
+  "params": {
+   "fast": 9,
+   "slow": 30,
+   "slow_alt": 21,
+   "k": 5,
+   "rs_sessions": 21,
+   "window": 5,
+   "cuts": {
+    "x930": {
+     "slope_min": 0.2,
+     "spread_max": 1.0
+    },
+    "x921": {
+     "slope_min": 0.2,
+     "spread_max": 1.0
+    }
+   }
+  },
+  "counts": {
+   "scanned": 40,
+   "listed": 5,
+   "x930": 4,
+   "x921": 4,
+   "pullback": 1,
+   "no_industry": 1,
+   "restarted": 1,
+   "dropped": {
+    "type": 6,
+    "price": 2,
+    "dollar_volume": 9,
+    "short": 1,
+    "shell": 3,
+    "no_bars": 1,
+    "stale": 2,
+    "split_unreadable": 1
+   }
+  },
+  "measured": null,
+  "rows": [
+   {
+    "symbol": "ZZTB",
+    "name": "Synthetic Bravo",
+    "industry": "73",
+    "close": 95.20581463422523,
+    "adv50": 94425909.59072946,
+    "adr20": 0.43,
+    "crosses": {
+     "x930": null,
+     "x921": {
+      "date": "2026-12-29",
+      "ago": 0
+     }
+    },
+    "at_cross": {
+     "pair": "x921",
+     "ema": {
+      "9": 93.81464710746822,
+      "21": 93.65618466714169,
+      "30": 93.86656207752321,
+      "50": 94.52705506097152
+     },
+     "slope": {
+      "9": 0.22482011830439852,
+      "21": 0.06902238540200223,
+      "30": 0.024086361740547346,
+      "50": -0.018963454669704838
+     },
+     "both_rising": true,
+     "all_rising": false,
+     "spread_pct": 0.914723955858854,
+     "spread_back_pct": 1.9967127062506027,
+     "spread_state": "narrowing",
+     "macd_line": -0.08152524565741714,
+     "macd_state": "not_above",
+     "vs_qqq": null,
+     "vs_industry": -0.6000559848096314
+    },
+    "pullback": {
+     "state": "unknown",
+     "date": null,
+     "ago": null,
+     "failing": []
+    },
+    "arms": [
+     "x921"
+    ],
+    "aggressive": true
+   },
+   {
+    "symbol": "ZZTE",
+    "name": "Synthetic Echo",
+    "industry": "28",
+    "close": 94.50025958454039,
+    "adv50": 9414644.375698464,
+    "adr20": 0.3,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-29",
+      "ago": 0
+     },
+     "x921": {
+      "date": "2026-12-28",
+      "ago": 1
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 93.73926657800969,
+      "21": 93.55042829974948,
+      "30": 93.71424812875557,
+      "50": 94.3169771934331
+     },
+     "slope": {
+      "9": 0.17373125073208762,
+      "21": 0.06866194460734665,
+      "30": 0.02936297265739185,
+      "50": -0.012580588286970062
+     },
+     "both_rising": true,
+     "all_rising": false,
+     "spread_pct": 0.8111606222603669,
+     "spread_back_pct": 1.5475941562125,
+     "spread_state": "narrowing",
+     "macd_line": -0.01171986265305236,
+     "macd_state": "not_above",
+     "vs_qqq": 0.05208770675910834,
+     "vs_industry": 4.052087706759108
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "stack",
+      "closes_above",
+      "fast_rising",
+      "green_close",
+      "light_volume",
+      "after_cross",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "rs_qqq",
+     "rs_sector",
+     "tight"
+    ],
+    "aggressive": false
+   },
+   {
+    "symbol": "ZZTA",
+    "name": "Synthetic Alpha",
+    "industry": "28",
+    "close": 96.35171181916276,
+    "adv50": 94408061.96641947,
+    "adr20": 0.48,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-28",
+      "ago": 1
+     },
+     "x921": {
+      "date": "2026-12-24",
+      "ago": 2
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": 1.1104541334149296,
+     "vs_industry": 0.1104541334149296
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "stack",
+      "closes_above",
+      "fast_rising",
+      "light_volume",
+      "after_cross",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "fast",
+     "macd",
+     "rs_qqq",
+     "rs_sector",
+     "tight",
+     "all3",
+     "tight_all3",
+     "full"
+    ],
+    "aggressive": true
+   },
+   {
+    "symbol": "ZZTC",
+    "name": null,
+    "industry": null,
+    "close": 97.5114010226182,
+    "adv50": 94444180.56281894,
+    "adr20": 0.53,
+    "crosses": {
+     "x930": {
+      "date": "2026-12-23",
+      "ago": 3
+     },
+     "x921": {
+      "date": "2026-12-22",
+      "ago": 4
+     }
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": 1.1104541334149296,
+     "vs_industry": null
+    },
+    "pullback": {
+     "state": "none_yet",
+     "date": null,
+     "ago": null,
+     "failing": [
+      "closes_above",
+      "fast_rising",
+      "touch",
+      "light_volume",
+      "real_dip"
+     ]
+    },
+    "arms": [
+     "x930",
+     "x921",
+     "rise",
+     "fast",
+     "macd",
+     "rs_qqq",
+     "tight",
+     "all3",
+     "tight_all3"
+    ],
+    "aggressive": true
+   },
+   {
+    "symbol": "ZZTD",
+    "name": "Synthetic Delta",
+    "industry": "36",
+    "close": 107.07870640732132,
+    "adv50": 93999169.5473374,
+    "adr20": 0.83,
+    "crosses": {
+     "x930": {
+      "date": "2026-11-27",
+      "ago": 21
+     },
+     "x921": null
+    },
+    "at_cross": {
+     "pair": "x930",
+     "ema": {
+      "9": 94.2071275903807,
+      "21": 93.84899056304067,
+      "30": 93.98981933200757,
+      "50": 94.57607445160129
+     },
+     "slope": {
+      "9": 0.30142537348814447,
+      "21": 0.11777071198850741,
+      "30": 0.061409310631579395,
+      "50": 0.0051789374487265505
+     },
+     "both_rising": true,
+     "all_rising": true,
+     "spread_pct": 0.7591420827735673,
+     "spread_back_pct": 1.8753246197237579,
+     "spread_state": "narrowing",
+     "macd_line": 0.09205472235171897,
+     "macd_state": "above",
+     "vs_qqq": -2.8895458665850704,
+     "vs_industry": 0.1104541334149296
+    },
+    "pullback": {
+     "state": "signal",
+     "date": "2026-12-28",
+     "ago": 1,
+     "failing": []
+    },
+    "arms": [
+     "x930",
+     "rise",
+     "fast",
+     "macd",
+     "rs_sector",
+     "pb",
+     "tight",
+     "all3",
+     "tight_all3"
+    ],
+    "aggressive": true
+   }
+  ]
+ },
+ "building": {
+  "status": "building",
+  "key": "short_term_cross",
+  "label": "✂️ Short-Term Cross",
+  "as_of": null,
+  "expected_as_of": "2026-12-29",
+  "built_at": null,
+  "banner": "Research. Not measured yet. Being on this list says nothing about what the price will do.",
+  "params": {
+   "fast": 9,
+   "slow": 30,
+   "slow_alt": 21,
+   "k": 5,
+   "rs_sessions": 21,
+   "window": 5,
+   "cuts": null
+  },
+  "counts": null,
+  "measured": null,
+  "rows": []
+ },
+ "error": {
+  "status": "error",
+  "key": "short_term_cross",
+  "label": "✂️ Short-Term Cross",
+  "as_of": null,
+  "expected_as_of": "2026-12-29",
+  "built_at": null,
+  "banner": "Research. Not measured yet. Being on this list says nothing about what the price will do.",
+  "params": {
+   "fast": 9,
+   "slow": 30,
+   "slow_alt": 21,
+   "k": 5,
+   "rs_sessions": 21,
+   "window": 5,
+   "cuts": null
+  },
+  "counts": null,
+  "measured": null,
+  "rows": []
+ },
+ "off": {
+  "status": "off"
+ }
+}

@@ -1,0 +1,38 @@
+/* ✂️ Short-Term Cross (2026-12-30) — components/ShortTermCrossTab.tsx. One tone for every value: nothing is coloured as good or
+ * bad; amber is only for a late list, a failed read or a bad number typed. On a phone the filters wrap and the table scrolls
+ * sideways inside its own box; the page never does. */
+.stc-board { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; max-width: 100%; }
+.stc-board p { margin: 0; overflow-wrap: anywhere; }
+.stc-banner { padding: 0.5rem 0.7rem; border: 1px solid var(--warn, #b08234); border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
+.stc-line { font-size: 0.82rem; }
+.stc-muted { color: var(--ink-subtle, #94a3b8); font-size: 0.8rem; }
+.stc-warn { color: var(--warn, #b08234); font-size: 0.82rem; }
+.stc-sub { display: block; color: var(--ink-subtle, #94a3b8); font-size: 0.74rem; }
+.stc-each { display: block; }
+
+.stc-fold { font-size: 0.8rem; min-width: 0; }
+.stc-fold summary, .stc-wait summary { cursor: pointer; }
+.stc-board .stc-fold p { margin: 0.3rem 0; }
+.stc-fold ul, .stc-wait ul { margin: 0.2rem 0 0.2rem 1rem; padding: 0; }
+.stc-wait ul { font-size: 0.74rem; }
+
+.stc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; }
+.stc-chip, .stc-box input {
+  font: inherit; font-size: 0.8rem; min-height: 2rem; padding: 0.2rem 0.6rem; border-radius: 6px;
+  color: var(--ink, #1a1a1a); background: var(--bg-surface, #faf7f1); border: 1px solid var(--hairline-strong, rgba(26, 26, 26, 0.22));
+}
+.stc-chip { cursor: pointer; }
+.stc-chip:disabled { opacity: 0.5; cursor: default; }
+.stc-chip[aria-pressed="true"] { border-color: var(--gold-strong, #997537); background: var(--gold-faint, rgba(184, 147, 90, 0.12)); font-weight: 600; }
+.stc-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+.stc-box input { width: 4rem; }
+.stc-board :is(.stc-chip, .stc-th, summary, input, .stc-wrap):focus-visible { outline: 2px solid var(--gold-strong, #997537); outline-offset: 2px; }
+
+.stc-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stc-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 0.82rem; }
+.stc-table th, .stc-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--hairline, rgba(26, 26, 26, 0.12)); text-align: left; vertical-align: top; max-width: 12rem; }
+.stc-table thead th { max-width: 7rem; font-weight: 600; }
+.stc-table th:first-child { position: sticky; left: 0; z-index: 1; max-width: 8.5rem; overflow-wrap: anywhere; background: var(--bg-surface, #faf7f1); }
+.stc-table .stc-num { text-align: right; font-variant-numeric: tabular-nums; }
+.stc-th { font: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: inherit; text-decoration: underline dotted; }
+.stc-sym { font-weight: 700; }

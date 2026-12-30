@@ -97,6 +97,7 @@ import BnfDipTab from '../components/BnfDipTab';   // 🇯🇵 2026-12-10 (bnfta
 import FilingsTab from '../components/FilingsTab';   // 📑 2026-12-16 (filings spec §3.6): table only, 🔴 outside GG
 import AnalystTargetsTab from '../components/AnalystTargetsTab';   // 🔭 2026-12-27 (analyst-targets spec §3.7): research only, 🔴 outside GG
 import ResearchWatchTab from '../components/ResearchWatchTab';   // 🔬 2026-12-28 (research-watch spec §4): owner only, research only, 🔴 outside GG
+import ShortTermCrossTab from '../components/ShortTermCrossTab';   // ✂️ 2026-12-30 (st_cross spec §3.9): hidden, served off, research only, 🔴 outside GG
 import { emaBlinkTabDot, useEmaBlinkTabs } from '../lib/emaBlinkTabs';
 import '../styles/emaBlinkTab.css';
 import { useCurrentUser } from '../hooks/useUser';
@@ -154,7 +155,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch', 'short_term_cross'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
 import { ENTERABLE_ON_PARAM, partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -1928,6 +1929,13 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            (GET /chart-maps/research-watch) — no house chips, no push. 🔴 outside GG; research only, nothing measured. Owner
            only (the tab filter above). Must sit BEFORE the SupportLevels fallback below. */
         <ResearchWatchTab />
+      ) : tab === 'short_term_cross' ? (
+        /* ✂️ Short-Term Cross (Ajay via Dot, 2026-12-30: "research-only Short-Term Cross view using cached closed daily EMA9
+           crossing EMA30 (primary), EMA9/21 earlier comparator"). One table on its own read-only endpoint
+           (GET /chart-maps/short-term-cross): no house chips, no push. Hidden (isHiddenTab): this link is the only way in, and
+           the server answers "off" until he turns it on, and always to anyone but the owner. 🔴 outside GG; not measured.
+           Must sit BEFORE the SupportLevels fallback below. */
+        <ShortTermCrossTab />
       ) : tab === 'catalysts' ? (
         /* The Catalysts page body, mounted as a tab (Ajay 2026-09-05: "move
          * catalyst tab in to Chart maps"). Same component as the old

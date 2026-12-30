@@ -11,10 +11,12 @@ import {
 } from './chartMaps';
 
 describe('🙈 HIDDEN_CM_TABS / isHiddenTab', () => {
-  it('exactly the 🧪 Audited tab', () => {
-    expect(HIDDEN_CM_TABS).toEqual(['gajjala_audited']);
+  // RE-PINNED 2026-12-30: + ✂️ short_term_cross, which ships hidden (st_cross spec §3.9)
+  it('exactly the 🧪 Audited tab and ✂️ Short-Term Cross', () => {
+    expect(HIDDEN_CM_TABS).toEqual(['gajjala_audited', 'short_term_cross']);
     expect(isHiddenTab('gajjala_audited')).toBe(true);
-    expect(CM_TABS.filter(isHiddenTab)).toEqual(['gajjala_audited']);
+    expect(isHiddenTab('short_term_cross')).toBe(true);
+    expect(CM_TABS.filter(isHiddenTab)).toEqual(['gajjala_audited', 'short_term_cross']);
   });
   it('NEGATIVE: 🚩, 👀, the retired 1-min page and 🥇 Luk are not hidden', () => {
     for (const t of ['gajjala', 'gajjala_watch', 'gajjala_1m', 'luk'] as CmTab[]) expect(isHiddenTab(t)).toBe(false);

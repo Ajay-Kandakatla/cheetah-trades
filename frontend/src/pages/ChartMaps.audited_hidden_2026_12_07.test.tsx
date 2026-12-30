@@ -57,14 +57,14 @@ describe('🙈 the strip has no 🧪 Audited tab (2026-12-07)', () => {
     owner();
     const { container } = await mount(null);
     noAudited(container);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited'));
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'short_term_cross'));
     expect(tabKeys(container)).toEqual(expect.arrayContaining(['gajjala', 'gajjala_watch']));
   });
   it('a loaded non-owner: no Audited tab (and no Watch / Replays, the existing rule)', async () => {
     coOwner();
     const { container } = await mount(null);
     noAudited(container);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => !['gajjala_1m', 'gajjala_audited', 'gajjala_watch', 'replays', 'order_flow', 'gajjala_aplus', 'stockfessor', 'research_watch'].includes(t)));   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13: 🎓 Stock Fessor owner-only (stockfessor spec §3.8) · RE-PINNED 2026-12-13: 🅰️ Gajjala's A+ is owner-only too (ptag spec §3.3); 2026-12-07: 🧱 Order Flow is owner-only too (orderflow-tab spec §3.5)
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => !['gajjala_1m', 'gajjala_audited', 'short_term_cross', 'gajjala_watch', 'replays', 'order_flow', 'gajjala_aplus', 'stockfessor', 'research_watch'].includes(t)));   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13: 🎓 Stock Fessor owner-only (stockfessor spec §3.8) · RE-PINNED 2026-12-13: 🅰️ Gajjala's A+ is owner-only too (ptag spec §3.3); 2026-12-07: 🧱 Order Flow is owner-only too (orderflow-tab spec §3.5)
   });
   it('while /auth/me loads: no Audited tab', async () => {
     loading();
@@ -75,7 +75,7 @@ describe('🙈 the strip has no 🧪 Audited tab (2026-12-07)', () => {
   it('NEGATIVE: the other strip tabs are the same list in the same order, minus exactly one', async () => {
     owner();
     const { container } = await mount(null);
-    const before = CM_TABS.filter((t) => t !== 'gajjala_1m');   // the strip before 2026-12-07
+    const before = CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'short_term_cross');   // the strip before 2026-12-07
     const now = tabKeys(container);
     expect(now).toHaveLength(before.length - 1);
     expect(before.filter((t) => t !== 'gajjala_audited')).toEqual(now);

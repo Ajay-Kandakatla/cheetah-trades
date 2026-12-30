@@ -17,6 +17,10 @@ import dmNext from '../components/__fixtures__/dm_next_in_line_2026_12_19.json';
 import hb from '../components/__fixtures__/high_beta_board_2026_10_14.json';
 import lukUc from '../components/__fixtures__/luk_sector_undercuts_2026_12_30.json';
 
+/* ✂️ Its answers live with the backend's tests. Read off disk here (antonacciCss's way), never imported: the image builds from frontend/ alone. */
+const fsMod: any = await import(/* @vite-ignore */ ('node:' + 'fs')); // eslint-disable-line @typescript-eslint/no-explicit-any
+const stCross: Any = JSON.parse(fsMod.readFileSync('../backend/tests/fixtures/short_term_cross_served_2026_12_30.json', 'utf8'));
+
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const clone = (x: unknown): Any => JSON.parse(JSON.stringify(x));
 
@@ -121,6 +125,7 @@ export function answer(url: string, be: BackendBoards): Any {
   }
   if (ends('/chart-maps/sector-undercuts')) return { ...clone((lukUc as Any).ok_long), refresh_sec: null };
   if (ends('/chart-maps/bnf-dip')) return clone(be.bnf);
+  if (ends('/chart-maps/short-term-cross')) return clone(stCross.ready);
   if (ends('/chart-maps')) {
     if (q.get('tab') === 'dual_momentum') { const b = clone(dm); b.dual_momentum_board.next_in_line = clone(dmNext); return { ...b, tab: 'dual_momentum' }; }
     if (q.get('tab') === 'high_beta') return clone((hb as Any).default);
@@ -185,6 +190,7 @@ export const TABS: { tab: string; url: string; see: string[] }[] = [
   { tab: 'Luk, undercut by sector', url: '/chart-maps?tab=luk&sub=undercut', see: ['AAAA', 'MMMM', 'TTTT', 'EEEE', 'BBBB', 'CCCC', 'FFFF', 'DDDD', 'XLV', 'XLY', 'QQQ'] },
   { tab: 'Stock Fessor', url: '/chart-maps?tab=stockfessor', see: ['YSXT', 'FPSH', 'NXL', 'OLDR'] },
   { tab: 'BNF', url: '/chart-maps?tab=bnf_dip', see: ['SIGA', 'WDEEP', 'NOBX'] },
+  { tab: 'Short-Term Cross', url: '/chart-maps?tab=short_term_cross', see: ['ZZTB', 'ZZTE', 'ZZTA', 'ZZTC', 'ZZTD'] },
   { tab: 'SEPA Short Term', url: '/sepa?view=short_term', see: ['EXEL', 'CUZ', 'CXW', 'LIND'] },
   { tab: 'Antonacci', url: '/sepa?view=antonacci', see: ['CART', 'ZZTA', 'XBI', 'BUG', 'KRE', 'SMH'] },
   { tab: 'Dual Momentum', url: '/chart-maps?tab=dual_momentum&dm=cap', see: ['SNDK', 'NUAI', 'ZQXA'] },

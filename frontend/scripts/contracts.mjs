@@ -1662,7 +1662,7 @@ const CONTRACTS = [
       if (!/\.filter\(\(t\) => !isRetiredTab\(t\)\)/.test(page)) errs.push('ChartMaps.tsx must filter the strip by isRetiredTab');
       if (!/<GajjalaBoard key="gajjala_1m" variant="gajjala_1m" \/>/.test(page)) errs.push('ChartMaps.tsx must still mount <GajjalaBoard key="gajjala_1m" …/> for ?tab=gajjala_1m');
       // (8b) 2026-12-07 — "hide the gajjals audited tab.. Not using it": off the strip, NOT retired, still routable
-      if (!/^export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = \['gajjala_audited'\];$/m.test(lib)) errs.push("chartMaps.ts must export HIDDEN_CM_TABS == ['gajjala_audited']");
+      if (!/^export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = \['gajjala_audited', 'short_term_cross'\];$/m.test(lib)) errs.push("chartMaps.ts must export HIDDEN_CM_TABS == ['gajjala_audited', 'short_term_cross']");   // RE-PINNED 2026-12-30: + ✂️ short_term_cross (st_cross spec §3.9)
       if (!/^export function isHiddenTab\(/m.test(lib)) errs.push('chartMaps.ts must export isHiddenTab(');
       if (!cmt || !cmt[1].includes("'gajjala_audited'")) errs.push("CM_TABS must still carry 'gajjala_audited' (hidden, not deleted — ?tab=gajjala_audited still opens it)");
       if (!/\.filter\(\(t\) => !isHiddenTab\(t\)\)/.test(page)) errs.push('ChartMaps.tsx must filter the strip by isHiddenTab');
@@ -2137,6 +2137,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-30: ✂️ Short-Term Cross inserted — one research table (ShortTermCrossTab), hidden; no house chips, exempt in writing (NO_CHIP).
+        short_term_cross: 'src/components/ShortTermCrossTab.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -2168,6 +2170,9 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-30: ✂️ Short-Term Cross — a table only, 🔴 outside GG, not measured (st_cross spec §3.9); its file says so in writing
+        // ("Display only: no alert, no lane, no order.", the 📑 rule). Chips on its rows instead = HIS CALL.
+        short_term_cross: /Display only: no alert, no lane, no order\./,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
@@ -2781,6 +2786,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-30: ✂️ Short-Term Cross inserted — one research table (ShortTermCrossTab), hidden; no house chips, exempt in writing (NO_CHIP).
+        short_term_cross: 'src/components/ShortTermCrossTab.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2807,6 +2814,9 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-30: ✂️ Short-Term Cross — a table only, 🔴 outside GG, not measured (st_cross spec §3.9); its file says so in writing
+        // ("Display only: no alert, no lane, no order.", the 📑 rule). Chips on its rows instead = HIS CALL.
+        short_term_cross: /Display only: no alert, no lane, no order\./,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -2916,6 +2926,9 @@ const CONTRACTS = [
         //   research_watch (2026-12-28: 🔬 Research Watch List inserted) — the SERVED order (rank, then the day added) orders his
         //           pins; a 🧨 ordering would move a pin by a market read; no 🧨 chip (NO_CHIP above).
         research_watch: /the served order orders this list/,
+        //   short_term_cross (2026-12-30: ✂️ Short-Term Cross inserted) — the SERVED order (newest cross first), or the column he taps;
+        //           its page prints that no order of it is measured; no 🧨 chip (NO_CHIP above).
+        short_term_cross: /The order is not measured\./,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -7403,6 +7416,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-30: ✂️ Short-Term Cross inserted — one research table (ShortTermCrossTab), hidden; no house chips, exempt in writing (NO_CHIP).
+        short_term_cross: 'src/components/ShortTermCrossTab.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7428,6 +7443,9 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-30: ✂️ Short-Term Cross — a table only, 🔴 outside GG, not measured (st_cross spec §3.9); its file says so in writing
+        // ("Display only: no alert, no lane, no order.", the 📑 rule). Chips on its rows instead = HIS CALL.
+        short_term_cross: /Display only: no alert, no lane, no order\./,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -21173,7 +21191,8 @@ const CONTRACTS = [
       /* RE-PINNED 2026-12-16: + 📑 filings (filings spec §1.5 — a table only, outside GG, no house rows) */
       /* RE-PINNED 2026-12-27: + 🔭 analyst_targets (analyst-targets spec §3.7 — research only, outside GG, no house rows) */
       /* RE-PINNED 2026-12-28: + 🔬 research_watch (research-watch spec §4 — his own pins, outside GG, no house rows) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) + research_watch (2026-12-28) — never a board tab');
+      /* RE-PINNED 2026-12-30: + ✂️ short_term_cross (st_cross spec §3.9 — a hidden research table, outside GG, no house rows) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch', 'short_term_cross'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) + research_watch (2026-12-28) + short_term_cross (2026-12-30) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -24580,6 +24599,7 @@ const CONTRACTS = [
         gajjala_watch: 'the chart alone, his words "Not the SEPA" (spec §7 #14)',
         analyst_targets: 'the tab itself prints the whole block',
         research_watch: 'each card prints the whole block',
+        short_term_cross: 'a hidden research table, not measured, nothing added to its rows (st_cross spec §3.9)',
       };
       /* Empty: the 16 boards of the second PR mount the chip. A new board that cannot yet goes here; delete it when it does. */
       const AT_OWED = [];
@@ -24851,6 +24871,42 @@ const CONTRACTS = [
         'frontend/src/lib/newFeatures.research_watch.test.ts', 'docs/chart_maps/research_watch_list_2026_12_28.md',
         'docs/chart_maps/research_watch_mcp_patch_2026_12_28.md', 'docs/research/research_watch_import_proposal_2026_12_28.md',
       ]) if (!files.includes(f)) errs.push(`${f} is missing: it was not checked`);
+      return errs;
+    },
+  },
+  {
+    name: '✂️ Short-Term Cross (2026-12-30): hidden and off',
+    file: 'src/pages/ChartMaps.tsx',
+    // Ajay via Dot, 2026-12-30: "plan/build research-only Short-Term Cross view" · "do not deploy unvalidated research". Spec
+    // st_cross rev 2 §3.9, WP-5. The tab ships hidden and the switch off; both are HIS CALL (§7 #8), and so is the ✨. 🔴 outside GG.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const be = quiet('../backend/short_term_cross/tab.py');
+      const cm = quiet('src/lib/chartMaps.ts');
+      const lib = quiet('src/lib/shortTermCross.ts');
+      const unesc = (x) => x.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_m, h) => String.fromCodePoint(parseInt(h, 16)));
+      // 1. off, once, and the key, label, path and banner are the backend's
+      if ((be.match(/^ST_CROSS_ON\b.*=/gm) || []).length !== 1 || !/^ST_CROSS_ON = False\b/m.test(be)) errs.push('short_term_cross/tab.py must say ST_CROSS_ON = False: turning it on is HIS CALL');
+      if (!/^TAB_KEY = "short_term_cross"/m.test(be)) errs.push('short_term_cross/tab.py must declare TAB_KEY = "short_term_cross"');
+      const one = (name) => new RegExp(`^${name} = "([^"]+)"`, 'm').exec(be)?.[1];
+      const meta = /\n  short_term_cross: \{\n    label: '([^']+)',\n    blurb: '([^']+)',/.exec(cm);
+      if (!meta || !one('TAB_LABEL') || unesc(meta[1]) !== one('TAB_LABEL')) errs.push(`TAB_META.short_term_cross.label (${meta ? unesc(meta[1]) : 'missing'}) must equal the backend TAB_LABEL (${one('TAB_LABEL')})`);
+      if (!one('API_PATH') || !lib.includes(`export const STC_PATH = '${one('API_PATH')}';`)) errs.push('STC_PATH (shortTermCross.ts) must equal the backend API_PATH');
+      if (!one('BANNER') || !lib.includes(`export const STC_BANNER = '${one('BANNER')}';`)) errs.push('STC_BANNER (shortTermCross.ts) must equal the backend BANNER');
+      // 2. the slot, once; not a tile board; no 🎯 read; mounted before the fallback; no entry in the ✨ list while it is hidden
+      const tabs = parseCmTabs(cm) || [];
+      const i = tabs.indexOf('short_term_cross');
+      if (tabs.filter((t) => t === 'short_term_cross').length !== 1 || tabs[i - 1] !== 'potus' || tabs[i + 1] !== 'catalysts') errs.push("CM_TABS must read 'potus', 'short_term_cross', 'catalysts': one inserted slot, once");
+      if (!/&& t !== 'short_term_cross'/.test(cm)) errs.push("isBoardTab must return false for 'short_term_cross': it has its own endpoint");
+      const ek = /export const ENTERABLE_KIND = \{([\s\S]*?)\n\} as Record<CmTab, EnterableKind>;/.exec(cm);
+      if (!ek || /short_term_cross/.test(ek[1])) errs.push('ENTERABLE_KIND must carry no short_term_cross key');
+      if (!/tab === 'short_term_cross' \? \(\s*(?:\/\*[\s\S]*?\*\/\s*)?<ShortTermCrossTab \/>/.test(src)) errs.push("ChartMaps.tsx must mount <ShortTermCrossTab /> on tab === 'short_term_cross'");
+      if (/short_term_cross|short-term-cross/i.test(quiet('src/lib/newFeatures.ts'))) errs.push('newFeatures.ts must not name the tab while it is hidden: the ✨ comes with his word to show it');
+      // 3. the words
+      for (const [f, s] of [['the blurb', meta?.[2] || ''], ['ShortTermCrossTab.tsx', quiet('src/components/ShortTermCrossTab.tsx')], ['shortTermCross.ts', lib]]) if (/b[o]unc/i.test(s)) errs.push(`${f} says the b-word`);
+      for (const w of ['Research only', 'not measured', 'playbook', 'Display only', 'Not advice.']) if (!(meta?.[2] || '').includes(w)) errs.push(`the ✂️ blurb must say: ${w}`);
+      if (!quiet('../docs/sepa/chart_maps.md').includes('✂️ Short-Term Cross (`short_term_cross`)')) errs.push('docs/sepa/chart_maps.md must list the tab');
       return errs;
     },
   },

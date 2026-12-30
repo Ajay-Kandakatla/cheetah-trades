@@ -46,7 +46,7 @@ import { CW_OWN_PARAMS } from './commonWatch';
 import { RW_OWN_PARAMS } from './researchWatch';   // 🔬 2026-12-28: that file reads this one back, so use it INSIDE a function only
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets' | 'research_watch';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets' | 'research_watch' | 'short_term_cross';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -295,6 +295,11 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // chart maps"). Same pattern as 📁 My holdings — its own fetcher, one
   // Support tile per curated name — beside the other tracker board (GnT).
   'potus',
+  // ✂️ Short-Term Cross (Ajay via Dot, 2026-12-30: "plan/build research-only
+  // Short-Term Cross view"). HIDDEN (HIDDEN_CM_TABS below): off the strip,
+  // opened by ?tab=short_term_cross only. The slot and showing it are HIS CALL
+  // (st_cross spec §7 #8); no other visible tab moves.
+  'short_term_cross',
   'catalysts', 'overnight', 'gabbar', 'vcp', 'topping', 'ict', 'undervalue', 'support', 'zero_dte', 'earnings', 'winners'];
 
 /** The tab a bare /chart-maps (and any unknown ?tab=) opens on — the FIRST,
@@ -520,7 +525,12 @@ export function isBoardTab(t: CmTab): boolean {
     // GET /chart-maps/research-watch: the pinned names, in the served order
     // (backend research_watch/tab.py). Not a tile board, so the board loader and
     // its controls are skipped and ResearchWatchTab draws it.
-    && t !== 'research_watch';
+    && t !== 'research_watch'
+    // ✂️ Short-Term Cross (2026-12-30) — its own owner-only endpoint,
+    // GET /chart-maps/short-term-cross: one table on saved closed daily bars
+    // (backend short_term_cross/tab.py, shipped off). Not a tile board, so the
+    // board loader and its controls are skipped and ShortTermCrossTab draws it.
+    && t !== 'short_term_cross';
 }
 
 export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
@@ -675,6 +685,13 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
   research_watch: {
     label: '\u{1F52C} Research Watch List',
     blurb: '\u{1F52C} Names pinned for research, in groups, each with the reason, the day it was added and what the app already has on file. A pin stays until you archive it: no scan, filter or price removes one. Research only, and nothing here is measured. Dot, for you, 2026-12-28: "a separate BNF-style shared Watch List that he and Dot can both use" \u00B7 "Pins survive daily ranking or filter changes until explicitly archived" \u00B7 "a place he and Dot can reference, add to and revisit, not another transient shortlist". Apart from \u{1F440} Gajjala\u2019s Watch, your personal watchlist and your holdings. Shown to the account owner only. Outside Gajjala\u2019s playbook. Display only. Not advice.',
+  },
+  // ✂️ Short-Term Cross (2026-12-30, st_cross spec §3.9). Every rule, count and date on the TAB is served by backend
+  // short_term_cross/tab.py; this blurb carries the ask as Dot wrote it for him. Label = backend short_term_cross/tab.py TAB_LABEL
+  // (contracts). 🔴 outside GG; hidden, served off; nothing here alerts, ranks or enters. 📈 Golden Cross is another tab, unchanged.
+  short_term_cross: {
+    label: '\u{2702}\u{FE0F} Short-Term Cross',
+    blurb: '\u{2702}\u{FE0F} Names whose short daily average crossed over a slower one in the last closed sessions, or had the first healthy pullback after it. Research only, and not measured: being on this list says nothing about what the price will do. Dot, for you, 2026-12-30: "plan/build research-only Short-Term Cross view using cached closed daily EMA9 crossing EMA30 (primary), EMA9/21 earlier comparator". Shown to the account owner only. Outside Gajjala\u2019s playbook. Display only. Not advice.',
   },
   gajjala_watch: {
     label: '\u{1F440} Watch List',   // RENAMED 2026-12-26, was "👀 Gajjala's Watch"
@@ -3994,6 +4011,7 @@ export const RETIRED_CM_TABS: ReadonlyArray<CmTab> = ['gajjala_1m'];
 export function isRetiredTab(t: CmTab): boolean { return RETIRED_CM_TABS.includes(t); }
 /** 🙈 2026-12-07 — hidden from the strip, NOT retired: "hide the gajjals audited tab.. Not using it". Still routable by
  *  ?tab=; its server pass, nightly audit and alerts row keep running. Not in RETIRED_CM_TABS: "retired" means the server
- *  stopped the page, and the audited pass still runs. */
-export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = ['gajjala_audited'];
+ *  stopped the page, and the audited pass still runs.
+ *  2026-12-30 ✂️ short_term_cross ships hidden: research, not measured; showing it is HIS CALL (st_cross spec §7 #8). */
+export const HIDDEN_CM_TABS: ReadonlyArray<CmTab> = ['gajjala_audited', 'short_term_cross'];
 export function isHiddenTab(t: CmTab): boolean { return HIDDEN_CM_TABS.includes(t); }

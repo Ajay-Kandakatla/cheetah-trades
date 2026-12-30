@@ -248,6 +248,7 @@ Later additions take a mid-pack slot until usage earns them one:
 | 2026-12-20 | 📈 Golden Cross (`golden_cross`) | right after 🇯🇵 BNF 25-day dip, immediately before 🚩 Gajjala's — his "left of Gajjala" (🚩 moves one slot right) — no usage yet (HIS CALL 6 in the golden_cross spec; docs `docs/chart_maps/golden_cross_tab_2026_12_20.md` + `_board_` / `_frontend_`) |
 | 2026-12-27 | 🔭 Analyst Targets (`analyst_targets`) | right after 📅 Long Term, before 🆕 IPOs ≤2y — one inserted slot, no other tab moves; no usage yet (HIS CALL #12 in the analyst-targets spec, provisional; doc `docs/chart_maps/analyst_targets_tab_2026_12_27.md`) |
 | 2026-12-28 | 🔬 Research Watch List (`research_watch`) | right after 🔭 Analyst Targets, before 🆕 IPOs ≤2y — one inserted slot, no other tab moves; owner only; no usage yet (HIS CALL #13, provisional; doc `docs/chart_maps/research_watch_list_2026_12_28.md`) |
+| 2026-12-30 | ✂️ Short-Term Cross (`short_term_cross`) | between 🏛️ POTUS and Catalysts, **hidden**: not on the strip, opened by `?tab=short_term_cross` only; the server answers "off" (HIS CALL #8 in the st_cross spec; doc `docs/chart_maps/short_term_cross_2026_12_30.md`) |
 
 **2026-12-10 — 🇯🇵 BNF 25-day dip.** Ajay 2026-12-09: "can you back test this strategey" · 2026-12-10: "Creat a new
 tab for BNF's strategy". The tab takes the slot right after 🪫 Oversold, its display-only cousin; 🚩 Gajjala's now
@@ -314,6 +315,18 @@ open. Pins: `chartMaps.test.ts` (55 tabs), `momentumBurst.test.ts` (31 non-board
 `pages/ChartMaps.oversold.test.tsx` (`NO_HOUSE_CONTROL_TABS`), the four lists of what a non-owner sees (`pages/ChartMaps.replays`,
 `retired_1m`, `watch`, `audited_hidden_2026_12_07`), `pages/ChartMaps.researchWatch.test.tsx`, `scripts/contracts.mjs` ("🔬 Research Watch
 List (2026-12-28)" and the ticker guard beside it).
+
+**2026-12-30 — ✂️ Short-Term Cross, hidden and off.** Ajay via Dot, 2026-12-30: "plan/build research-only Short-Term Cross view using
+cached closed daily EMA9 crossing EMA30 (primary), EMA9/21 earlier comparator" · "do not deploy unvalidated research". The tab sits in
+the order array between 🏛️ POTUS and Catalysts and in `HIDDEN_CM_TABS`, so the strip he sees does not change. Only the link opens it:
+https://pounce.ajaykandakatla.dev/chart-maps?tab=short_term_cross (branch `research/short-term-cross-2026-12-30`, not deployed). With
+`short_term_cross/tab.py` `ST_CROSS_ON` False the page says "This view is off."; once on, anyone but the owner still gets that answer.
+🔴 Outside Gajjala's playbook: in none of the Gajjala tab groups, no tile board (`isBoardTab` false, ⚡ exempt, no 🧨 / 🩳 / 🎯 house
+controls, no house chips). Not measured. No ✨ entry until he shows it. 📈 Golden Cross is unchanged. Showing it, who sees it, its name
+and its slot are his call. Pins: `chartMaps.test.ts` (56 tabs), `chartMaps.hidden_2026_12_07.test.ts` (two hidden tabs),
+`momentumBurst.test.ts` (32 non-board tabs), `pages/ChartMaps.highAdr.test.tsx` + `pages/ChartMaps.oversold.test.tsx`
+(`NO_HOUSE_CONTROL_TABS`), `test/tickerTabsWorld.ts` (every ticker opens its SEPA page), `pages/ChartMaps.shortTermCross.test.tsx`,
+`scripts/contracts.mjs` ("✂️ Short-Term Cross (2026-12-30): hidden and off").
 
 **2026-12-30 — relative volume beside three tables.** 🇯🇵 BNF, 🪫 Oversold and 🚀 Explosive Growth carry four served columns, display only; no tab moved (`docs/chart_maps/rvol_observations_2026_12_30.md`).
 

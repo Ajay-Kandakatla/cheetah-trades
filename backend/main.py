@@ -818,6 +818,9 @@ app.include_router(analyst_targets_router)
 # 🔬 Research Watch List (2026-12-28): the owner's own research roster, 404 for anyone else. Outside Gajjala; editing is off.
 from research_watch.api import router as research_watch_router  # noqa: E402
 app.include_router(research_watch_router)
+# ✂️ Short-Term Cross (2026-12-30): research view, not measured. ST_CROSS_ON is False (read per call): {"status":"off"}, reads nothing.
+from short_term_cross.api import router as short_term_cross_router  # noqa: E402
+app.include_router(short_term_cross_router)
 # 📐 SEPA Short Term (2026-12-24): research view beside the strict 8/8 list. Read-only; built in memory; never writes.
 from sepa.short_term.api import router as sepa_short_term_router  # noqa: E402
 app.include_router(sepa_short_term_router)

@@ -57,12 +57,12 @@ describe('⏹ the strip drops the 1-minute page (2026-11-18)', () => {
     expect(tabKeys(container)).not.toContain('gajjala_audited');
     expect(tabTexts(container).some((t) => t.includes('\u{1F9EA} Gajjala · Audited'))).toBe(false);
     expect(tabTexts(container).some((t) => t.includes(TAB_META.gajjala_watch.label))).toBe(true);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited'));
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'short_term_cross'));
   });
   it('NEGATIVE: a loaded co-owner loses the 1-minute tab AND the 👀 Watch — nothing else', async () => {
     coOwner();
     const { container } = await mount(null);
-    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'research_watch'));   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13: 🎓 Stock Fessor owner-only (stockfessor spec §3.8) · RE-PINNED 2026-12-13: 🅰️ Gajjala's A+ owner-only (ptag spec §3.3); 2026-11-18 rebase: 🎬 Replays is owner-only too; 2026-12-07: 🧪 hidden; 2026-12-07: 🧱 Order Flow owner-only too
+    expect(tabKeys(container)).toEqual(CM_TABS.filter((t) => t !== 'gajjala_1m' && t !== 'gajjala_audited' && t !== 'short_term_cross' && t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'research_watch'));   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13: 🎓 Stock Fessor owner-only (stockfessor spec §3.8) · RE-PINNED 2026-12-13: 🅰️ Gajjala's A+ owner-only (ptag spec §3.3); 2026-11-18 rebase: 🎬 Replays is owner-only too; 2026-12-07: 🧪 hidden; 2026-12-07: 🧱 Order Flow owner-only too
   });
 });
 
