@@ -1388,6 +1388,21 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-29',
     route: '/market-gauge',
   },
+  // Ajay 2026-12-29 ~22:20 ET on CRML, Supply / Demand tab, "Last 24 hours": "Our calculation is wrong can make sure our
+  // logic is right please on 24 hour time frame.." Checked offline on the app's own bars (docs/supply_demand/
+  // support_24h_read_2026_12_29.md). This entry = the plain errors only: true found counts + what is drawn and why
+  // (overlay.note, smc.found), touch marks stamped like the bars on intraday frames, the engine's own stop to four decimals
+  // when two would print it on the band edge (stop_shown, display only), the overnight line (reclaimed from below), the
+  // read's basis at the foot of the tab (read_basis). WHICH order blocks are drawn is unchanged: his call. BE
+  // chart_maps/support.py, supply_demand/price_zones.py (touch_stamp), timeframes.py (ext_session_span), smc.py (words);
+  // FE SupportLevels.tsx, lib/supportLevels.ts. Pinned by scripts/contracts.mjs ("🧱 Support tab says what it does
+  // (2026-12-29)"). Display only.
+  {
+    id: 'support-24h-read-2026-12-29',
+    label: "🧱 The Supply / Demand tab now says what it does — you said: “Our calculation is wrong can make sure our logic is right please on 24 hour time frame..” The order-block boxes are the SAME ones as before: which boxes get drawn is a rule, and that is your call. What changed is what the page tells you. Under the chart it now says how many order blocks, structure breaks and sweeps were found and which few are drawn. Touch marks now sit on their candles on the intraday frames. In Entry & stop, a stop that would have printed exactly on the band edge is shown to four decimals, with the buffer used. The 🌙 overnight line says “reclaimed from below” when price came up through a band instead of calling it support. At the foot of the tab one line says which bars feed the read, how far back order blocks are searched, and what “x ATR” is measured against. Display only — no rule, level, alert or lane changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/chart-maps?tab=support',
+  },
   // 〰️ The three EMAs on from the start on his scan charts (Ajay 2026-12-28 21:03 CT, relayed by Dot; quoted in the label).
   // Same engine and key as `ema-9-21-50-2026-12-28`. BE chart_maps/ema_overlay.py, FE lib/emaOverlay.ts, lib/chartOverlays.ts.
   // Pinned by scripts/contracts.mjs ("〰️ EMA 9 / 21 / 50 overlay (2026-12-28)"). Docs

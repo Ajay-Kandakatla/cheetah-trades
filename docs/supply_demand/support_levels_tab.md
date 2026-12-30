@@ -177,7 +177,9 @@ The Chart control's Intraday group gained **"5 min · live · pre/post market"**
 the overnight tape (shaded) drawn against the 6-month daily levels, a `● LIVE`
 chip with the session state and as-of time, quiet 30-second re-reads while the
 extended session is open, and a one-line 🌙 overnight read ("broke support
-$198.80–$201.20 at 16:30; bounced off support $184.75–$186.98 at 17:35 ✓").
+$198.80–$201.20 at 16:30; reversal off support $184.75–$186.98 at 17:35 ✓").
+Since 2026-12-29 a support band price came up through from below reads
+"reclaimed $184.75–$186.98 from below at 17:35", with no ✓.
 Method and contracts: `timeframes_orb_fvg.md` → *Live frame*.
 
 ## 2026-09-05 — structure off the closed frame (Ajay: *"yes please fix the bugs"*)
@@ -389,6 +391,9 @@ logic on all charts"*). Tests in
    so a broken lid now acting as support still shows its swing highs) —
    and a tested band says `3× tested`. `price_zones` carries
    `touch_dates` on every band (additive; `None` on a frame without dates).
+   Since 2026-12-29 an intraday frame reading its own bars carries
+   `YYYY-MM-DD HH:MM` ET there, the bar's own `t`; daily, weekly and the daily
+   fallback keep `YYYY-MM-DD`. Before that no mark drew on an intraday frame.
 
 ## 2026-09-14 — the BOARD's band on every daily view
 
@@ -878,6 +883,8 @@ on, which is `daily` on the daily frame **and on the named fallback**, where
 the frame is 5-minute but the numbers are not. `recencyLabel` and
 `recentWindowLabel` take it as an argument; neither guesses from the frame key.
 No conversion to minutes: that is arithmetic the frontend would have invented.
+The legend under the chart was missed in this round and still said "sessions";
+since 2026-12-29 it uses the served unit too ("the last 21 × 5-minute bars").
 
 ### 4. The empty support table named the wrong window (findings 3, 12, 4, 14)
 
@@ -1206,3 +1213,45 @@ reversals. The weekly note carries `WEEKLY_UNMEASURED` verbatim.
 11. Short-history unit on the older intraday frames — served only on weekly.
 12. Weekend after-hours adjust of the last daily bar — inherited unchanged
     (fixing it changes the daily frame).
+
+## 2026-12-29 — the "Last 24 hours" read: words, counts and marks
+
+Ajay asked why CRML's 4.18 order block was not on the 24-hour frame. Full record,
+his words and the open calls: `support_24h_read_2026_12_29.md`.
+
+**No box changed.** The tab still draws the 2 order blocks nearest the last price
+among the newest 4. No rule, gate, threshold or default moved.
+
+### Additive keys
+
+| Key | When | What it holds |
+|---|---|---|
+| `smc.found` | the SMC read is present | `order_block`: blocks found before the newest-4 cut; `bos`, `sweep`: distinct swing LEVELS broken or swept, not events |
+| `overlay.note` | more found than drawn, any kind | the served sentence; else `null` |
+| `overnight.touches[].from_below` | support side only | `true` when the regular close was below the band |
+| `read_basis` | extended-hours frame reading its own bars | which bars feed the read; else `null` |
+| `last_minute_epoch` | intraday | time of the last minute printed (bar time, not fetch time); else `null` |
+| `trade_levels[].trade.stop_exact`, `.stop_shown` | the row has a trade and a buffer | the engine's stop to four decimals, and the text to print |
+| `signal.trade.stop_exact`, `.stop_shown` | the signal carries a trade | same rule |
+| `trade_levels_note` | the rows share one buffer | the buffer sentence; else `null` |
+
+`stop_shown` has two decimals unless that would print the stop on the band edge;
+then it has four. The engine's `stop` keeps its value.
+
+`overlay.found` keeps its keys and now holds the true counts. `touch_dates` and
+the touch marks carry `YYYY-MM-DD HH:MM` ET on an intraday frame reading its own
+bars.
+
+### Reworded strings
+
+| String | Now |
+|---|---|
+| `timeframe_meta.source` (extended-hours frames) | "… pre/post market drawn", with no claim about which bars are read |
+| `overnight.note` | the thin-tape sentence; "levels are read from every bar it holds" is added only when the levels are the frame's own |
+| `signal.reasons[]`, the stop line | the same four decimals as the plan line, only when four are shown |
+
+`smc.note` also changed: these setups are not written to the forward ledger, and
+the edge is UNMEASURED.
+
+`smc.breaks` and `smc.sweeps` are still the newest 4 EVENTS, so either list can
+be longer than its count in `smc.found`.

@@ -24605,6 +24605,50 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    // Ajay 2026-12-29 ~22:20 ET (CRML, Supply / Demand tab, "Last 24 hours"): "Our calculation is wrong can make sure our logic
+    // is right please on 24 hour time frame.." The page must say what the code does; WHICH order blocks are drawn is his
+    // call and stays as it was. docs/supply_demand/support_24h_read_2026_12_29.md.
+    name: '🧱 Support tab says what it does (2026-12-29)',
+    file: 'src/components/SupportLevels.tsx',
+    checks: (sl) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const BE = '../backend/';
+      const sup = quiet(`${BE}chart_maps/support.py`);
+      const tf = quiet(`${BE}supply_demand/timeframes.py`);
+      const lib = quiet('src/lib/supportLevels.ts');
+      // 1. the false sentences stay gone
+      if (/structure from RTH/.test(tf)) errs.push('timeframes.py: "structure from RTH" is false on the extended-hours frames (every bar feeds the read)');
+      if (/read from regular/.test(sup)) errs.push('support.py must not say the levels are read from regular hours');
+      if (/nearest two of each kind|ATR-scaled/.test(sl)) errs.push('SupportLevels.tsx: the drawn-vs-found sentence is the served overlay.note, never a retyped claim');
+      if (/bounced off/.test(lib)) errs.push('supportLevels.ts: the overnight line says "reversal off support" or "reclaimed … from below"');
+      // 2. the drawing rule cannot drift unseen (his call to change)
+      if (!/^SMC_SERVED_NEWEST = 4$/m.test(sup)) errs.push('support.py SMC_SERVED_NEWEST must stay 4 (which blocks are served is his call)');
+      if (!/^OVERLAY_NEAREST = 2$/m.test(sup)) errs.push('support.py OVERLAY_NEAREST must stay 2 (which blocks are drawn is his call)');
+      // 3. the four-decimal stop is a display copy of this tab only
+      for (const f of ['supply_demand/price_zones.py', 'supply_demand/mood.py', 'supply_demand/demand_reentry.py', 'supply_demand/session_board.py', 'supply_demand/smc.py', 'supply_demand/alert_gates.py'])
+        if (/stop_shown|stop_exact/.test(py(quiet(`${BE}${f}`)))) errs.push(`${f} must not know stop_shown / stop_exact (display keys of chart_maps/support.py only)`);
+      if (!/stop_shown/.test(sup) || !/tradeStopText\(/.test(sl)) errs.push('the Entry & stop table prints the served stop_shown through tradeStopText');
+      // 4. the served sentences reach the page
+      for (const k of ['overlay?.note', 'read_basis', 'trade_levels_note']) if (!sl.includes(k)) errs.push(`SupportLevels.tsx must print the served ${k}`);
+      // 5. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'support-24h-read-2026-12-29';
+      const ids = [...nf.matchAll(/^\s*id: '([^']+)'/gm)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1) errs.push(`newFeatures.ts must carry ${ID} once`);
+      const i = nf.indexOf(`id: '${ID}'`);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      for (const w of ['“Our calculation is wrong can make sure our logic is right please on 24 hour time frame..”', 'SAME ones as before', 'your call', "route: '/chart-maps?tab=support'", "addedAt: '2026-12-29'", 'Display only', 'UNMEASURED', 'Not advice.'])
+        if (!e.includes(w)) errs.push(`the 🧱 ✨ must say ${w}`);
+      if (/b[o]unc/i.test(e)) errs.push('the 🧱 ✨ uses a banned word');
+      const doc = quiet('../docs/supply_demand/support_24h_read_2026_12_29.md');
+      for (const w of ['his call', 'UNMEASURED', 'reversal']) if (!doc.includes(w)) errs.push(`docs/supply_demand/support_24h_read_2026_12_29.md must say: ${w}`);
+      if (/b[o]unc/i.test(doc)) errs.push('the doc uses a banned word');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;
