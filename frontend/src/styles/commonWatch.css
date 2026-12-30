@@ -124,7 +124,7 @@
   [data-testid="sst-rule-chart-notes"], [data-testid="sst-rule-chart-missing"]) { display: none !important; }
 .cw-own > .cw-btn { margin-top: 0.25rem; }
 
-/* A card has one ➕, in its own head: the list buttons in Luk's shared chart head are his 🥇 tab's, not this page's. */
+/* A card has one ➕, in its own head (when lib/cwMine CW_PLUS_ON; held off 2026-12-29): the list buttons in Luk's shared chart head are his 🥇 tab's, not this page's. */
 .cw-chart .ggw-card-btn, .cw-chart .ggw-card-msg, .cw-chart .cm-watch { display: none; }
 
 @media (max-width: 640px) {

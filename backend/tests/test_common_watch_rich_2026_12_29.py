@@ -37,7 +37,7 @@ HEAD = {"session": TG.ISO, "is_today": True, "in_window": True, "as_of_et": "11:
 
 
 def strip_before(payload, read_, state):
-    """The function as it stood before 2026-12-29 (commit 902e4017), kept here so the old answer can be compared."""
+    """The function as it stood in the code before this change (2026-12-29), kept here so the old answer can be compared."""
     r = read_ or {}
     lines = GT._tile_lines(r if state in ("confirmed", "armed") else {**r, "state": "triggered", "ready": False})
     own = r.get("frame") or A.V5.primary

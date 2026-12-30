@@ -5,7 +5,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { ReactNode } from 'react';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
-const S = vi.hoisted(() => ({ view: true, crash: false, tiles: [] as Any[] }));   // eslint-disable-line @typescript-eslint/no-explicit-any
+const S = vi.hoisted(() => ({ view: true, crash: false, plus: false, tiles: [] as Any[] }));   // eslint-disable-line @typescript-eslint/no-explicit-any
+/* the page's own ➕ is held off as shipped (lib/cwMine CW_PLUS_ON): a test that needs it on sets S.plus */
+vi.mock('../lib/cwMine', async (orig) => {
+  const real = await orig<typeof import('../lib/cwMine')>();
+  return { ...real, get CW_PLUS_ON() { return S.plus || real.CW_PLUS_ON; } };
+});
 vi.mock('./PatternChart', () => ({
   PATTERN_CHART_VIEW_W: 620,
   PatternChart: ({ tile }: Any) => {   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -86,7 +91,7 @@ beforeEach(() => {
     return typeof reply === 'number' ? { ok: false, status: reply, json: async () => ({}) } : { ok: true, status: 200, json: async () => reply };
   }));
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); S.plus = false; });
 
 describe('the 5-min view opens first in his section and on Gajjala rows', () => {
   it('Gajjala: 5-min pressed, its own address kept, everything served reaches the chart', async () => {
@@ -318,7 +323,17 @@ describe('silence and faults', () => {
     await settle();
     expect(rich()).toHaveLength(1);
   });
-  it('then a tap on 5-min asks again and says the served words and how to get bars', async () => {
+  it('NEGATIVE as shipped (no ➕ on this page): the served words alone, no "➕ Watch adds it" hint', async () => {
+    route = EMPTY;
+    render(wrap(box({ own: OWN })));
+    await settle();
+    toRich();
+    await settle();
+    expect(root().textContent).toContain('no bars stored for AAAA');
+    expect(root().textContent).not.toContain(CW_RICH_WORDS.seatHint);
+  });
+  it('with the page ➕ on: a tap on 5-min asks again and says the served words and how to get bars', async () => {
+    S.plus = true;
     route = EMPTY;
     render(wrap(box({ own: OWN })));
     await settle();

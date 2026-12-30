@@ -2,7 +2,8 @@
  * with removable button when I do the watch plus button please.. In the same watch list we have multiple straegies with
  * expandable Charts with Order book, and also Volume profile and 9, 21 and 50 EMA and VWAP please on a 5 min time frame by
  * default". Only the API (the shared test world, plus his list held here) and "near the window" are stand-ins. The fold and
- * history markup and today's requests below were taken from the code before this change (902e4017). */
+ * history markup and today's requests below were taken from the code before this change. The page's own ➕ ships off (CW_PLUS_ON):
+ * the tests of its wiring switch it on, every other test runs the shipped value. */
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -14,11 +15,16 @@ vi.mock('../hooks/useInView', () => ({
   CARD_CHART_PRELOAD_MARGIN: '400px 0px',
   useInView: () => useSyncExternalStore((f) => { view.subs.add(f); return () => { view.subs.delete(f); }; }, () => view.near),
 }));
+const sw = vi.hoisted(() => ({ plus: null as boolean | null }));                 // null = the shipped value
+vi.mock('../lib/cwMine', async (orig) => {
+  const real = await orig<typeof import('../lib/cwMine')>();
+  return { ...real, get CW_PLUS_ON() { return sw.plus ?? real.CW_PLUS_ON; } };
+});
 vi.mock('lightweight-charts', () => ({ ColorType: {}, CrosshairMode: {}, createChart: vi.fn() }));
 import { CommonWatchGate } from './CommonWatchGate';
 import { CommonWatchChart } from './CommonWatchChart';
 import { cwSources, parseCommonWatch } from '../lib/commonWatch';
-import { CW_MINE_TITLE } from '../lib/cwMine';
+import { CW_MINE_TITLE, CW_PLUS_ON } from '../lib/cwMine';
 import { resetCwWatchTiles } from '../lib/cwWatchTiles';
 import { resetGgwList } from '../lib/ggWatchList';
 import { TvcScopeContext } from '../lib/tvcStore';
@@ -70,6 +76,7 @@ beforeEach(async () => {
   hold = new Map();
   kept = new Map();
   view.near = false;
+  sw.plus = null;
   view.subs.clear();
   resetGgwList();
   resetCwWatchTiles();
@@ -146,6 +153,7 @@ describe('his section on the page', () => {
     expect(screen.queryByTestId('cw-old-board')).toBeNull();
   });
   it('➕ on a card puts the name on top of his list, with no reload; ✕ takes it off only after the answer', async () => {
+    sw.plus = true;
     await open();
     const head = screen.getByTestId('cw-card-gajjala-BBBB').querySelector<HTMLElement>('.cw-card-head')!;
     const plus = within(head).getByTestId('ggw-card-btn-BBBB');
@@ -256,6 +264,7 @@ describe('a new read of a row reads its chart again', () => {
 describe('a list row opens its box, whatever the strategy', () => {
   it.each([['gajjala', 'BBBB', '', 'rich'], ['luk', 'DDDD', '', 'own'], ['minervini', 'CXW', '&cw=swing', 'own'], ['antonacci', 'CART', '&cw=swing', 'own']])(
     '%s %s', async (source, symbol, q, starts) => {
+      sw.plus = true;
       await open(q);
       await come();
       rowsView();
@@ -374,6 +383,7 @@ describe('what the page drew before is drawn the same', () => {
     expect(box.querySelector('li')!.outerHTML).toBe(was);
   });
   it('NEGATIVE: an open swing fold row draws the strategy chart alone: no box, no ➕, no read for the 5-min view', async () => {
+    sw.plus = true;
     await open('&cw=swing');
     await come();
     const box = screen.getByTestId('cw-fold-minervini-market_blocked');
@@ -387,7 +397,27 @@ describe('what the page drew before is drawn the same', () => {
 });
 
 describe('controls', () => {
+  it('NEGATIVE: as shipped, no card and no row of either subview has a ➕, every section and box open, and the page makes no POST', async () => {
+    expect(CW_PLUS_ON).toBe(false);
+    for (const q of ['', '&cw=swing']) for (const how of ['Cards', 'Rows']) {
+      const r = await open(q);
+      await come();
+      fireEvent.click(screen.getByRole('button', { name: how }));
+      const done = new Set<Element>();
+      for (let i = 0; i < 3; i += 1) {
+        for (const b of document.querySelectorAll('button[aria-expanded="false"]')) if (!done.has(b)) { done.add(b); fireEvent.click(b); }
+        await flush();
+      }
+      expect(screen.queryAllByTestId(how === 'Cards' ? /^cw-card-/ : /^cw-row-/).length).toBeGreaterThan(0);
+      expect(names()).toEqual(['NVDA', 'OMH']);                // his section still lists the names added elsewhere
+      /* a strategy's own chart may bring its shared head's button; this page's css hides it (last test below) */
+      expect(screen.queryAllByTestId(/^ggw-card-btn-/).filter((b) => !b.closest('.cw-chart'))).toEqual([]);
+      r.unmount();
+    }
+    expect(asked.filter((a) => !a.startsWith('GET '))).toEqual([]);
+  });
   it.each([['Cards', ''], ['Rows', ''], ['Cards', '&cw=swing'], ['Rows', '&cw=swing']])('NEGATIVE: %s %s: none sits inside another, every box open', async (how, q) => {
+    sw.plus = true;
     await open(q);
     await come();
     fireEvent.click(screen.getByRole('button', { name: how }));
@@ -406,6 +436,7 @@ describe('controls', () => {
     const tall = [...phone.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /min-height: 40px/.test(r[2]) && /min-width: 40px/.test(r[2])).map((r) => r[1].trim());
     const wide = tall.join(',');
     const btn = [...phone.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /min-height: 40px/.test(r[2])).map((r) => r[1].trim()).join(',');
+    sw.plus = true;
     await open();
     expect(screen.getByTestId('cw-old-board').matches(btn)).toBe(true);
     const plus = screen.getAllByTestId(/^ggw-card-btn-/).filter((b) => !b.closest('.cw-chart'));

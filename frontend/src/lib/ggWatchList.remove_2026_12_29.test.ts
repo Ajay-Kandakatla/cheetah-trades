@@ -1,4 +1,5 @@
-/* removeGgw — the always-DELETE remove behind ✕ on Ajay's Watch List (spec watch_mine §3.2, fe-store, 2026-12-29).
+/* removeGgw — the always-DELETE remove on the old board's route (spec watch_mine §3.2, fe-store, 2026-12-29). The ✕ of Ajay's
+ * Watch List is removeMineOnly since 2026-12-29 (ggWatchList.mineOnly_2026_12_29.test.ts).
  * NEGATIVES: a name off the local list still sends DELETE, never POST; nothing moves before the answer; a served error's
  * `symbols: []` is never applied; HTTP / throw / non-JSON say GGW_REMOVE_FAILED; busy or an unread list asks nothing. */
 import { act, renderHook } from '@testing-library/react';

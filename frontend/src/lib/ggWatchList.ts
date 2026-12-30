@@ -155,6 +155,7 @@ export function toggleGgw(sym: string): Promise<void> {
 }
 
 /** ✕ on Ajay's Watch List (2026-12-29). Ajay: "I need to have a Ajays watch list with removable button". */
+// Since 2026-12-29 the ✕ of his section is removeMineOnly (list only); removeGgw calls the old board's DELETE route; nothing on a page calls it today.
 export const GGW_REMOVE_FAILED = 'The removal was not confirmed. Try again.';
 export type GgwRemoveAnswer = { ok: boolean; state: string | null; text: string | null };
 

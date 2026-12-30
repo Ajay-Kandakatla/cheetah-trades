@@ -17,7 +17,7 @@ import { GGW_LIST_PATH, loadGgwList, resetGgwList } from '../lib/ggWatchList';
 
 const AT = '2026-12-29T14:10:00-05:00';
 const WORDS = {
-  empty: 'No names yet. ➕ Watch on any card adds one here.', remove_label: '✕', remove_title: 'Remove {sym} from your watch list',
+  empty: 'No names yet. ➕ Watch on a ticker chart or a Gajjala board adds one here.', remove_label: '✕', remove_title: 'Remove {sym} from your watch list',
   chart_label: 'Chart', info: ['line one', 'line two'],
 };
 const mineOf = (...rows: [string, string | null][]) => ({

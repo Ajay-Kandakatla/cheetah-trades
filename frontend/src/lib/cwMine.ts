@@ -15,8 +15,8 @@ export function cwMineRemovePath(sym: string): string {
 export const CW_MINE_TITLE = "Ajay's Watch List";
 /** '0' = closed; anything else = open, the default. */
 export const CW_MINE_OPEN_KEY = 'cw.mineOpen';
-/** His call (spec §7.7): false = no ➕ on this page. The ✕ of this section stays. */
-export const CW_PLUS_ON = true;
+/** Held until his list-model choice (2026-12-29); true = ➕ on this page's cards and rows. */
+export const CW_PLUS_ON = false;
 export const CW_MINE_WORDS = { loading: 'Reading your watch list…', readFailed: 'Your watch list could not be read.' } as const;
 /** What ✕ does, on its title and aria-label. */
 export const CW_MINE_REMOVE_TITLE = 'Take {sym} off your list only';

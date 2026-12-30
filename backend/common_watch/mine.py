@@ -11,7 +11,7 @@ from types import SimpleNamespace
 log = logging.getLogger("common_watch.mine")
 
 TITLE = "Ajay's Watch List"
-EMPTY_TEXT = "No names yet. ➕ Watch on any card adds one here."
+EMPTY_TEXT = "No names yet. ➕ Watch on a ticker chart or a Gajjala board adds one here."
 REMOVE_LABEL, REMOVE_TITLE = "✕", "Take {sym} off your list only"
 CHART_LABEL = "Chart"
 INFO = (

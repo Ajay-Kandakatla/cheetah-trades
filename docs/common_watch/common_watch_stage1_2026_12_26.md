@@ -31,7 +31,7 @@ The names he adds with ➕ Watch are now the first section of this page (`GET /c
 takes `rich=1` for a Gajjala chart with VWAP, zones, levels and the volume profile. Without it that route answers as before. The
 link to the old board is a button with that board's own name. Still display only, with one write since this build, so "Nothing is
 written" above no longer covers it: ➕ and ✕ change his own list, ➕ through the owner's existing add route and ✕
-through the list-only `DELETE /chart-maps/common-watch/mine/{symbol}`. The page is still behind `COMMON_WATCH_ON`; the ✕ route is not. See `docs/common_watch/watch_mine_rich_charts_2026_12_29.md`.
+through the list-only `DELETE /chart-maps/common-watch/mine/{symbol}`. As shipped the page's own ➕ is held off (`CW_PLUS_ON`), so ✕ is its only write. The page is still behind `COMMON_WATCH_ON`; the ✕ route is not. See `docs/common_watch/watch_mine_rich_charts_2026_12_29.md`.
 
 ## Where
 - Page: `/chart-maps?tab=gajjala_watch`. The old board stays whole at `/chart-maps?tab=gajjala_watch&view=gg`.

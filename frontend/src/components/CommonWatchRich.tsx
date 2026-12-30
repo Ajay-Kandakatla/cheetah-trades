@@ -25,6 +25,7 @@ import { CW_FOCUS_SOURCE, CW_WORDS, type CwState } from '../lib/commonWatch';
 import {
   CW_RICH_VP_NOTE, CW_RICH_WORDS, cwRichFrame, cwRichSource, cwRichStart, cwRichVpDrawn, type CwRichData,
 } from '../lib/cwRich';
+import { CW_PLUS_ON } from '../lib/cwMine';
 import { withEmaOverlay } from '../lib/emaOverlay';
 import { GGC_NO_FRAMES } from '../lib/gajjalaCardView';
 import { ggwHas, useGgwList } from '../lib/ggWatchList';
@@ -157,7 +158,7 @@ function Box({ source, symbol, chartUrl = null, stamp, state, own, ownLabel }: C
     if (again) reload();
   };
   const toOwn = () => { setAuto(false); setView('own'); };
-  const hint = list.phase === 'ok' && !onMine;
+  const hint = CW_PLUS_ON && list.phase === 'ok' && !onMine;   // the hint names this page's ➕: no ➕, no hint
 
   return (
     <div className="cw-rich" ref={ref} data-testid={`cw-rich-${source}-${symbol}`} data-view={view}>

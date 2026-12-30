@@ -5,7 +5,9 @@ do the watch plus button please.. In the same watch list we have multiple straeg
 also Volume profile and 9, 21 and 50 EMA and VWAP please on a 5 min time frame by default"
 
 **Display only. No proven edge. Not a buy list.** No gate, alert, push, lane, order, seat rule or cron changed. No new minute
-fetch. The page writes only to the owner's own list: the existing ➕ / ➖ routes, and ✕ through a list-only remove.
+fetch. The page writes only to the owner's own list. As shipped the ✕ (a list-only remove) is its only write; the page's own ➕ / ➖ (the existing routes) is held off behind `CW_PLUS_ON`.
+
+**Base**: this branch is the deployed release commit `18e98b41` plus the Watch List only.
 
 ## Where a ➕ goes
 To the one owner list the old board has always kept. The new page did not read it, so a name he added showed only on the old
@@ -24,7 +26,7 @@ is a button that carries its own name ("👀 Gajjala's Watch", `gajjala_watch.co
 The start view is chosen by source only, never by "is it on his list": the list can arrive after the first paint and the view
 would flip. 5-min first where stored bars exist by construction; elsewhere the strategy's own chart first (his 12-25 pick:
 "honor the time frames of the strategies"). The order book is off on this page (`CW_BOOK_ON = false` in
-`frontend/src/lib/cwRich.ts`); it returns with the shared expanded chart.
+`frontend/src/lib/cwRich.ts`); it returns with the shared expanded chart, which is a separate draft and not in this branch.
 
 ## The two data paths
 1. **Old board's tile**: `GET /chart-maps/gajjala-watch?symbols=A,B`, unchanged. 1 / 5 / 15-min, EMA 9 / 21 / 50, VWAP, zones,
@@ -91,6 +93,12 @@ run also paid for the first imports.
   only when all 18 are A+, or when the A+ read fails. The served sentence says so on the page.
 - A ➕ also asks the watch to read that name's minute bars.
 
+### What this branch does at 18 names
+Nothing new. The existing add route replaces his oldest name that is not 🎯 A+ and says which one. This branch adds no eviction and
+no cap change. The page's own ➕ on cards and rows is held off (`CW_PLUS_ON = false` in `frontend/src/lib/cwMine.ts`) until he
+chooses the list model. The ➕ buttons that already exist elsewhere (the ticker chart, the Gajjala boards) work as before, and the
+names they add show in his section.
+
 ## ✕ is list only; ➖ is as it was
 - **✕ in Ajay's Watch List**: `DELETE /chart-maps/common-watch/mine/{symbol}`, owner only. The name leaves his list. The app's own
   seats and their dismiss lists are not touched, so the scanner may still seat that name on the old board by its own rules. An ✅
@@ -98,7 +106,8 @@ run also paid for the first imports.
   day (both count that day).
 - **➖ on a card, and the old board's own remove**: unchanged. The name leaves his list and is dismissed for the day from the app's
   own seats (🤖 auto, ✅ all rules, 🌆 end of session, 🌙 end-of-day potentials). A name off his list that held such a seat answers
-  `dismissed`, not `removed`.
+  `dismissed`, not `removed`. One thing did change on every board that has the button: a failed save on the old ➕ / ➖ now says so
+  ("The watch list could not be saved — try again"), where it used to say nothing.
 
 ## Still only on the old board
 ▦ columns and the one-scroll layout; per-screen layouts and the frames menu; ⤢ full screen with ◀ ▶; per-second live candles; ⬆ move to
@@ -107,7 +116,7 @@ strip; the 📅 runners strip and track record; the 📍 pullback lines toggle; 
 average-volume line switch; the TV-style chart toggle, TV ↗ and Yahoo ↗.
 
 ## Switch
-No switch of its own on the backend: it rides `COMMON_WATCH_ON`. To roll back, revert the commit.
+No switch of its own on the backend: the GETs ride `COMMON_WATCH_ON`; the ✕ route does not. To roll back, revert this branch's commits.
 
 ## Tests
 Backend: `backend/tests/test_common_watch_mine_2026_12_29.py`, `test_common_watch_rich_2026_12_29.py`. The older
@@ -125,7 +134,7 @@ Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; i
 |---|---|---|
 | His list is apart from the scanner caps | His names are the `owner` doc (18). The app's seats are other docs with their own 18 | BE `test_the_apps_seats_at_their_cap_do_not_block_or_count_against_his_add`, `test_his_list_at_its_cap_replaces_his_oldest_and_leaves_the_apps_seats_alone`, `test_NEGATIVE_an_app_seat_never_lands_on_his_doc` |
 | Nothing is added from chat | The add route is the only caller of the owner add; no chat, model or agent module imports the store or names the route | BE `test_the_add_route_is_the_only_caller_of_the_owner_add`, `test_no_chat_model_or_agent_module_can_reach_his_list`, `test_NEGATIVE_the_scanner_bites`, `test_NEGATIVE_anyone_else_is_refused_and_nothing_is_written` |
-| Add from a Watch List card | The ➕ in the card head | Wire "➕ on a card puts the name on top of his list, with no reload" |
+| Add from a Watch List card | Held off (`CW_PLUS_ON = false`) until he chooses the list model. Switched on, it is the ➕ in the card head; the test switches it on | Wire "NEGATIVE: as shipped, no card and no row of either subview has a ➕…"; Wire "➕ on a card puts the name on top of his list, with no reload" |
 | Add from the ticker chart | The same ➕ is on every chart that is not `chartOnly`, the ticker page's levels chart included | Page "a button outside the Watch List puts the name on top at once", "the ticker chart has the button" |
 | Shows at once, survives a hard refresh | The row is drawn from the server's answer to the add; a fresh page reads the list again | Page "a button outside the Watch List…", "survives a hard refresh" |
 | Second device | The list is read again when the tab is shown or the window gets focus. No timer | Page "another device" (six tests), Store "refreshGgwList" |
@@ -134,12 +143,12 @@ Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; i
 | A removal stays | Only a new ➕ of his brings the name back | BE `test_a_removed_name_stays_off_until_he_adds_it_again` |
 | Remove is list-only | ✕ calls the list-only route. Not touched: the scanner's seats and its dismiss list. The old ➖ is unchanged and still also stops the scanner seating the name that session | List-only "✕ takes the name off his list only", "NEGATIVE: ➕ / ➖ on a card still asks the old route"; Mine store "removeMineOnly", "the old route is as it was" |
 | A failed ✕ | The row stays and says "The watch list could not be saved — try again" | List-only "NEGATIVE: … the row stays and says the sentence" |
-| No order book, no depth request on this page | The book is off; it returns with the shared expanded chart | List-only "no order book on this page"; Wire "his row opens the 5-min box" |
+| No order book, no depth request on this page | The book is off; it returns with the shared expanded chart, a separate draft that is not in this branch | List-only "no order book on this page"; Wire "his row opens the 5-min box" |
 | A failed save | The list stays as it was and the card says "The watch list could not be saved — try again" (`payload.STORE_TEXT["error"]`) | Store "a save that failed", Page "a failed add", BE `test_NEGATIVE_a_save_that_fails_says_so_and_changes_nothing` |
 | CRML is not CRMX | Names are compared whole, never by their first letters | BE `test_crml_and_crmx_are_two_names`, `test_NEGATIVE_crm_alone_is_not_on_the_list_and_removing_crml_keeps_crmx`; Store "CRML and CRMX" |
 | The chart says its source and frame | "5-min · stored minute bars · as of 10:05" under the chart, never on the Strategy view; no as-of served, none printed | Captions "the source line" |
 | The volume profile is labelled | "Volume profile: up / down volume estimated from 1-minute bars. Not institutional flow.", only while it is drawn | Captions "the volume-profile line", "NEGATIVE: the words" |
-| Old Gajjala controls untouched | No file of the old board changed; it is one button away | Wire "the old board is a button, first in the head, and opens view=gg" |
+| Old Gajjala controls untouched | No component of the old board changed; the shared ➕ / ➖ store now says when a save failed. The board is one button away | Wire "the old board is a button, first in the head, and opens view=gg" |
 
 - ➕ / ➖ is a toggle: a second tap removes the name.
 - At 18 names an add replaces his oldest name that is not 🎯 A+.
@@ -153,8 +162,8 @@ Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; i
 ### Local staging run (2026-12-29)
 Run before ✕ became list only and before the book was switched off: its ✕ went through the old remove route.
 
-This branch's backend on an empty throwaway database, no internet, no provider keys, a made-up owner identity. Nothing live was
-touched and nothing was deployed.
+It ran on the backend of an earlier review line of this work (same Watch List code), not on this branch: an empty throwaway
+database, no internet, no provider keys, a made-up owner identity. Nothing live was touched and nothing was deployed.
 
 - Routes, two clients: 22 of 22. Add, three repeated adds (`already`, one row), CRML and CRMX as two names, the second client's
   next read, an api restart, the app's seat doc at its cap of 18 (not in his list, not in his count, untouched by his add), a
@@ -168,13 +177,26 @@ touched and nothing was deployed.
 - With the database down the whole app shows its not-found page (an existing behaviour of the page guard), so the failed
   save was checked through the routes and the component tests, not in the browser.
 
-## Known backend failures (2026-12-29, worktree venv, Python 3.9.6)
-The full backend suite does **not** go green in this worktree. Full run with `--continue-on-collection-errors`: 34 failed and one
+## Checks on this branch (2026-12-29, base = the release commit `18e98b41`)
+This branch is `18e98b41` plus the Watch List only. Not a full run: the Watch List test files and their neighbours, run on this
+branch and on `18e98b41` itself. No test fails on this branch only. Three fail on both, none of them this change's:
+`test_common_watch_api.py::test_the_switch_ships_off` and `::test_the_switch_is_read_per_call` (the review switch is on on the
+release line), and `ChartMaps.commonWatch_2026_12_26.test.tsx` "on: the tab and the title read 👀 Watch List…" (its pinned
+line says "Intraday and Swing." and the page has said "Intraday, Swing and Long Term." since the Long Term sources landed).
+That last file is left exactly as released. A full run on this branch waits for the owner's decision on the list model.
+
+## Known backend failures, measured on an earlier review line, not on this branch (2026-12-29, worktree venv, Python 3.9.6)
+**Every total and row below was measured on that earlier line**, the first branch of this work. It also carried the
+breakout-breadth fix, and it predates the header change that is now deployed. The full backend suite has not been run on this
+branch; that run waits for the owner's scope decision.
+
+The full backend suite did **not** go green on that line. Full run with `--continue-on-collection-errors`: 34 failed and one
 collection error, 44,232 passed. Without that flag it stops at the collection error. The api image runs Python 3.11; nothing here
 was run in it.
 
 **One of the 34 came from this change**: the depth import guard G8, which did not list `CommonWatchBook.tsx` then. It is listed now
-and G8 passes; it is never a failure to skip. The full suite was not run again after that. The rows below are not this change's. "HEAD" = seen again on an untouched copy of `902e4017`.
+and G8 passes; it is never a failure to skip. The full suite was not run again after that. The rows below are not this change's.
+"HEAD" = seen again on an untouched copy of `902e4017`, that earlier line's base, not this branch's.
 
 | Tests in `backend/tests/` | Failures | Cause | HEAD |
 |---|---|---|---|

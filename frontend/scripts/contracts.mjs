@@ -24091,6 +24091,8 @@ const CONTRACTS = [
       if (!/^export const CW_MINE_OPEN_KEY = 'cw\./m.test(cwMine) || !/setItem\(CW_MINE_OPEN_KEY,/.test(cwMine)) errs.push('the open / closed choice of his section must live under a cw.* key');
       // the 📖 is off on this page until the shared expanded chart brings it back: no provider, no request, no stream
       if (!/^export const CW_BOOK_ON = false;$/m.test(cwRich) || !bookSrc.includes('return CW_BOOK_ON ? <BookHost>')) errs.push('CW_BOOK_ON must be false, and CwBookProvider must mount the book only when it is on');
+      // this page's own ➕ is held until his list-model choice (2026-12-29): at 18 names an add replaces his oldest
+      if (!/^export const CW_PLUS_ON = false;$/m.test(cwMine) || !mineSrc.includes('return CW_PLUS_ON ? <GgWatchButton')) errs.push('CW_PLUS_ON must be false until he chooses the list model, and CwPlus must draw the ➕ only when it is on');
       if (!cwMine.includes('return `${CW_MINE_PATH}/${encodeURIComponent(sym.trim())}`;')) errs.push('cwMineRemovePath must be CW_MINE_PATH/{symbol}');
       if (!richSrc.includes('useInView(') || !richSrc.includes("view === 'rich' && near")) errs.push("CommonWatchRich.tsx must ask for the 5-min chart only when `view === 'rich' && near` (useInView)");
       if (!/setItem\(CW_VIEW_KEY,/.test(lib) || !/export const CW_VIEW_KEY = 'cw\./.test(lib)) errs.push('the remembered view must live under a cw.* key');

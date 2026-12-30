@@ -3,7 +3,7 @@
  * word but the few in lib/commonWatch CW_WORDS is served. The ticker opens its SEPA page (2026-12-26).
  *
  * 2026-12-29 (watch_mine spec §3.5): a card and a list row hold the chart box with two views, the strategy's own chart (today's
- * element, untouched) and the 5-min one, and the ➕ / ➖ of his own watch list. That button is the only one here that writes,
+ * element, untouched) and the 5-min one, and, when lib/cwMine CW_PLUS_ON (held off 2026-12-29), the ➕ / ➖ of his own watch list. That button is the only one here that writes,
  * and it writes only that list: nothing here sends or orders anything. A fold row is text, as before. */
 import { memo, useId, useState } from 'react';
 import { CommonWatchChart } from './CommonWatchChart';

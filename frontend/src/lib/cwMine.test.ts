@@ -55,8 +55,8 @@ describe('cwMineRows', () => {
 });
 
 describe('the constants and the remembered choice', () => {
-  it('holds the route, the title, the switch and a cw.* key', () => {
-    expect([CW_MINE_PATH, CW_MINE_TITLE, CW_PLUS_ON]).toEqual(['/chart-maps/common-watch/mine', "Ajay's Watch List", true]);
+  it('holds the route, the title, the switch (this page\'s own ➕ is held off) and a cw.* key', () => {
+    expect([CW_MINE_PATH, CW_MINE_TITLE, CW_PLUS_ON]).toEqual(['/chart-maps/common-watch/mine', "Ajay's Watch List", false]);
     expect(CW_MINE_OPEN_KEY).toMatch(/^cw\./);
   });
   it('the remove path is his own list\'s, one encoded name; the ✕ says list only', () => {
