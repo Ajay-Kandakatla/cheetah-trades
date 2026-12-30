@@ -1344,6 +1344,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 🥇 Luk undercut / reclaim (Ajay via Dot 2026-12-30 00:13 + 00:29 CT; both asks verbatim in the doc). Observation only, behind
+  // LC.LUK_UNDERCUT_ON (ships False: one "off" line). BE chart_maps/luk/undercut*.py (GET /chart-maps/undercut, reads only; the
+  // reader runs in the cron container), FE components/LukUndercut.tsx on the 🥇 tab. Pinned by scripts/contracts.mjs. Docs
+  // docs/luk/undercut_reclaim_2026_12_30.md. Below the Watch List entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'luk-undercut-reclaim-2026-12-30',
+    label: "🥇 Luk · Undercut and reclaim — you asked, through Dot, to “add undercut and reclaim alerts on the persistent Luk strong-stock watchlist”. It is built and switched off until you say so, and it needs the background reader rebuilt to run, so for now the 🥇 Luk tab shows one line: Undercut · reclaim: off. When on, it writes down a 1-minute close under a daily 9 / 21 / 50 EMA, the VWAP from 9:30, the prior-day low or the opening-range low, then the 1-minute close back above and the first 5-minute close after it, each with its time and how late it was seen. It is not the full Hot Sectors / high-beta list, which is not stored anywhere: it covers the names the Luk pass already reads. The Golden Cross board is a second list, for research: a daily read of new closes under its EMAs, and an intraday read only where the bars are already loaded. It runs minutes behind the candle, not live. It rings nothing and changes no A+ rule, watch list or order. An observation, not a signal. UNMEASURED: nobody has tested whether a reclaim pays. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=luk',
+  },
   // 🥇 Luk tiers by sector (Ajay via Dot 2026-12-28, quoted in the label). Display only, behind LC.LUK_TIER_BOXES_ON (ships
   // False: nothing is drawn). BE chart_maps/luk/tier_boxes.py (GET /chart-maps/luk/tier-boxes, reads only), FE
   // components/LukTierBoxes.tsx on the 🥇 tab and in the Luk section of the Watch List. Docs
