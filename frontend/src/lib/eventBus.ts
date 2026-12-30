@@ -37,6 +37,11 @@ let   started = false;
  *  components subscribe to the same type. */
 const wiredTypes = new Set<string>();
 
+/** Told each time the stream opens, with how many times it has (1 = the page's first). */
+type OpenHandler = (opens: number) => void;
+const openHandlers = new Set<OpenHandler>();
+let   opens = 0;
+
 function ensureSource() {
   // Idempotent — start() may be called from many components on mount.
   if (started) return;
@@ -47,6 +52,10 @@ function ensureSource() {
   source.onopen = () => {
     // Helpful in DevTools; harmless in prod.
     console.debug('[eventBus] connected');
+    opens += 1;
+    for (const fn of [...openHandlers]) {
+      try { fn(opens); } catch (err) { console.error('[eventBus] open handler error', err); }
+    }
   };
   source.onerror = () => {
     // EventSource auto-retries; nothing to do here except log. The
@@ -61,6 +70,13 @@ function ensureSource() {
 /** The stream's own readyState (0 connecting or retrying, 1 open, 2 closed until reload); null before the first
  *  subscriber. Read only. */
 export function busReadyState(): number | null { return source ? source.readyState : null; }
+
+/** Hear every open of the one stream: 1 = the first, more = it was cut and frames may be missing. Opens and re-opens nothing,
+ *  and no event handler sees it. Returns an unsubscribe fn. */
+export function onBusOpen(fn: OpenHandler): () => void {
+  openHandlers.add(fn);
+  return () => { openHandlers.delete(fn); };
+}
 
 function wireType(type: string) {
   if (!source || wiredTypes.has(type)) return;

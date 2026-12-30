@@ -199,6 +199,8 @@ while the socket is authed (else None). It reads state only. `chart_maps/gajjala
 coverage on it: a changed value restarts every symbol's coverage. The hub adds break_watch's symbols to the watch set
 and hands it each regular print between the lane and the screen (`tests/test_live_hub_break_2026_11_11.py`).
 
+2026-12-29: SPY and QQQ are subscribed from the API start, and `live_feed.set_index_listener` hands their raw T events, last of all readers, to the header's session-VWAP book (`supply_demand/index_intraday.py`, display only; [docs](../sepa/header_intraday_read_2026_12_29.md)). No payload, channel or reconnect change. Cost of the two symbols all day: up to 4 `quote.update` and about 2 `index.intraday` frames a second to every `/events` tab, and the coalesced persist above now upserts both about once a second while they trade (an existing writer, two more symbols).
+
 ### Tests
 `tests/test_live_feed.py` (routing + control queue appended; the original 9 unmodified),
 `tests/test_live_feed_kicks_2026_11_09.py`, `tests/test_quote_cache_persist_2026_11_09.py`,

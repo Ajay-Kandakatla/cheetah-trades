@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import gaugeSrc from './useMarketGauge.ts?raw';
 import src from './useIndexHeader.ts?raw';
 
-const bus = vi.hoisted(() => ({ handlers: [] as Array<(e: unknown) => void>, subs: 0, offs: 0, registered: [] as string[][], ready: 1 as number | null }));
+const bus = vi.hoisted(() => ({ handlers: [] as Array<(e: unknown) => void>, subs: 0, offs: 0, registered: [] as string[][], ready: 1 as number | null, open: [] as Array<(n: number) => void> }));
 vi.mock('../lib/eventBus', () => ({
   subscribe: (_t: string, fn: (e: unknown) => void) => {
     bus.subs += 1;
@@ -13,6 +13,7 @@ vi.mock('../lib/eventBus', () => ({
   },
   registerSymbolInterest: (s: string[]) => { bus.registered.push(s); },
   busReadyState: () => bus.ready,
+  onBusOpen: (fn: (n: number) => void) => { bus.open.push(fn); return () => { bus.open = bus.open.filter((h) => h !== fn); }; },
 }));
 
 const ms = (d: string, t: string) => Date.parse(`${d}T${t}-05:00`);
@@ -44,7 +45,7 @@ beforeEach(async () => {
   vi.resetModules();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  Object.assign(bus, { handlers: [], subs: 0, offs: 0, registered: [], ready: 1 });
+  Object.assign(bus, { handlers: [], subs: 0, offs: 0, registered: [], ready: 1, open: [] });
   answer = () => seedAt(Date.now());
   get = vi.fn(async () => { const body = answer(); return { ok: body !== null, json: async () => body }; });
   vi.stubGlobal('fetch', get);
@@ -208,6 +209,30 @@ describe('the seed', () => {
     await flush(5 * 60_000);
     expect(h.result.current.rows![0]).toMatchObject({ basis: '12-22', note: "Today's EMAs start at the 9:30 ET open" });
     expect(h.result.current.rows![0].ema[0].text).toBe('105.00');
+  });
+});
+
+describe('the stream opens (2026-12-29)', () => {
+  const opened = async (n: number) => { act(() => { bus.open.forEach((h) => h(n)); }); await flush(); };
+
+  it('with no seed held: one more seed GET, so a page loaded while the api restarts does not wait 5 minutes', async () => {
+    answer = () => null;
+    const h = renderHook(() => hook.useIndexHeader());
+    await flush();
+    expect(h.result.current).toEqual({ rows: null, failed: true });
+    answer = () => seedAt(Date.now());
+    await opened(1);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(h.result.current.rows).toHaveLength(2);
+  });
+
+  it('NEGATIVE: with a seed held, or while the first one is asked for, none; the last unmount stops listening', async () => {
+    const h = renderHook(() => hook.useIndexHeader());
+    await opened(1);
+    for (let n = 2; n < 10; n += 1) await opened(n);
+    expect(get).toHaveBeenCalledTimes(1);
+    h.unmount();
+    expect(bus.open).toHaveLength(0);
   });
 });
 

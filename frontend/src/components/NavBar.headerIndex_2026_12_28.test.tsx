@@ -25,6 +25,25 @@ const indexSeed = (spy = 500, qqq = 400) => ({
   server_ms: Date.now(), stale_print_sec: 180, prev_close_tol_pct: 1, calendar_reason: null, rows: { SPY: row(spy), QQQ: row(qqq) },
   sessions: [session('2037-12-21', '2037-12-18', '2037-12-20'), session('2037-12-22', '2037-12-21', '2037-12-21'), session('2037-12-23', '2037-12-22', '2037-12-22')],
 });
+/* The intraday answer: the last completed bar's close, VWAP and averages as shares of one invented price; then the session VWAP
+ * now, and the last 1-minute close across it. */
+const five = (px: number, [close, vwap, e9, e21, e50]: number[], bar = '14:00:00') => ({
+  ok: true, reason: null, bar_ms: ms('2037-12-22', bar), due_ms: null as number | null, vwap: px * vwap, closes: [px * close, px * close], bars: 300, ema_reason: null as string | null,
+  curves: [['ema9', e9], ['ema21', e21], ['ema50', e50]].map(([tone, k]) => ({ tone, values: [px * (k as number) * (vwap < close ? 0.999 : 1.001), px * (k as number)], last: px * (k as number) })),
+});
+const UP = [1.01, 1, 1.005, 1.004, 1.003];
+const DOWN = [0.99, 1, 0.995, 0.996, 0.997];
+const at = (t: string) => ms('2037-12-22', t);
+const vwapOf = (px: number, over: Any = {}) => ({
+  state: 'live', value: px, as_of_ms: at('14:02:00'), minutes: 273, unconfirmed: 0, since_ms: null, next_read_ms: null, read_failed: false, silent_since_ms: null, ...over,
+});
+const crossOf = (px: number, dir: 'up' | 'down', t = '13:32:00') => ({ bar_ms: at('14:02:00'), close: px, vwap: px, cross: { dir, bar_ms: at(t), close: px, vwap: px } });
+const sym = (px: number, over: Any = {}) => ({ seq: 1, vwap: vwapOf(px), m1: null, m5: five(px, UP), check: { minutes: 273, max_vwap_diff: 0.001, lost: 0 }, ...over });
+const fiveRead = (row5: (px: number) => unknown = (px) => sym(px), spy = 500, qqq = 400) => ({
+  server_ms: Date.now(), boot: 1, frame: '5m', bar_sec: 300, settle_sec: 30, stale_print_sec: 180, reason: null,
+  session: { date: '2037-12-22', open_ms: ms('2037-12-22', '09:30:00'), close_ms: ms('2037-12-22', '16:00:00'), next_open_ms: ms('2037-12-23', '09:30:00') },
+  rows: { SPY: row5(spy), QQQ: row5(qqq) },
+});
 const frame = (symbol: string, price: number, prev: number, over: Any = {}) => ({
   type: 'quote.update', ts: 1, payload: { symbol, price, source: 'massive_ws', trade_ts: Date.now() - 500, print: { class: 'regular', prev_close: prev }, ...over },
 });
@@ -53,11 +72,14 @@ let asked: string[];
 let hasGauge = true;
 let regime = 'market_in_correction';
 let seedBody: () => unknown;
+let fiveBody: () => unknown;
+let hangs = false;                                              // the intraday route never answers
 const answer = (u: string): unknown => {
   if (u.endsWith('/me/menu')) return menu(hasGauge);
   if (u.endsWith('/market/gauge')) return GAUGE;
   if (u.endsWith('/market/regime')) return { label: regime, tagline: '', score: 40, as_of: '2037-12-21' };
   if (u.endsWith('/market/index-ema')) return seedBody();
+  if (u.endsWith('/market/index-intraday')) return fiveBody();
   if (u.endsWith('/market/iv')) return IV;
   if (u.endsWith('/auth/me')) return { email: 'tester@example.com', display_name: 'Test Person', given_name: 'Test', picture: null, is_default_user: false, is_admin: true, is_primary_admin: true };
   if (u.endsWith('/health/audit')) return { status: 'ok', checks: Array.from({ length: 16 }, (_, i) => ({ name: `c${i}`, category: 'x', ok: true, severity: null })) };
@@ -67,14 +89,16 @@ beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  FakeSource.all = []; asked = []; phone = false; hasGauge = true; regime = 'market_in_correction'; themeDraws.n = 0;
+  FakeSource.all = []; asked = []; phone = false; hangs = false; hasGauge = true; regime = 'market_in_correction'; themeDraws.n = 0;
   seedBody = () => indexSeed();
+  fiveBody = () => fiveRead();
   vi.stubGlobal('EventSource', FakeSource);
   vi.stubGlobal('matchMedia', (m: string) => ({ matches: /max-width/.test(m) && phone, media: m, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
   const mem = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear() });
   vi.stubGlobal('fetch', vi.fn(async (u: RequestInfo | URL) => {
     asked.push(String(u));
+    if (hangs && String(u).endsWith('/market/index-intraday')) return new Promise<Response>(() => {});
     const body = answer(String(u));
     return { ok: body !== null, status: body === null ? 404 : 200, json: async () => body, text: async () => '' } as unknown as Response;
   }));
@@ -164,13 +188,60 @@ describe.each([['desktop', false], ['phone', true]] as const)('%s', (name, isPho
     expect(asked.filter((u) => u.endsWith('/market/index-ema'))).toHaveLength(1);
   });
 
+  it('the intraday line under the quote; the daily row, the quote and the one correction phrase are as they were', async () => {
+    fiveBody = () => null;
+    const without = await header(isPhone);
+    push(frame('SPY', 499, 500));
+    const daily = () => [...document.querySelectorAll('.hix .hix-px, .hix .hix-chg, .hix .hix-basis, .hix .hix-ema, .hix .hix-state')].map((e) => e.outerHTML);
+    const before = daily();
+    expect(screen.getByTestId('hix-5m-SPY').textContent).toBe('5m Unavailable');
+    without.unmount();
+    vi.resetModules();
+    FakeSource.all = []; asked = [];
+    fiveBody = () => fiveRead();
+    await header(isPhone);
+    push(frame('SPY', 499, 500));
+    expect(daily()).toEqual(before);
+    expect(screen.getByTestId('hix-5m-SPY').textContent).toBe('5m Bullish 14:00 now below VWAP 500.00');
+    push(frame('QQQ', 401, 400));
+    expect(screen.getByTestId('hix-5m-QQQ').textContent).toBe('5m Bullish 14:00 now above VWAP 400.00');
+    expect(phrases()).toEqual(['Market in correction']);
+    for (let i = 1; i <= 50; i += 1) push(frame('SPY', 495 + i / 100, 500));
+    expect(asked.filter((u) => u.endsWith('/market/index-intraday'))).toHaveLength(1);
+    expect(FakeSource.all).toHaveLength(1);
+  });
+
+  /* Ajay 2026-12-29: "the QQQ/SPY header panels disappeared". Spec rev 2 §6; every failure mode is in
+   * HeaderIndexQuotes.panels_2026_12_29.test.tsx. */
+  it.each([['answers', () => {}], ['fails', () => { fiveBody = () => null; }], ['hangs', () => { hangs = true; }]] as [string, () => void][])(
+    'both panels, on load and after a reload, when the intraday route %s', async (_n, set) => {
+      set();
+      const seen: string[][] = [];
+      for (let i = 0; i < 2; i += 1) {
+        const r = await header(isPhone, '/chart-maps');
+        push(frame('SPY', 499, 500));
+        push(frame('QQQ', 399.5, 400));
+        const rows = [...document.querySelectorAll(isPhone ? '.hix--strip .hix-row' : '.hix--bar .hix-tile')];
+        expect(rows.map((e) => [e.querySelector('.hix-sym')!.textContent, e.querySelector('.hix-px')!.textContent, e.querySelectorAll('.hix-num').length, e.querySelectorAll('.hix-l3').length]))
+          .toEqual([['SPY', '499.00', 3, 1], ['QQQ', '399.50', 3, 1]]);
+        expect(phrases()).toEqual(['Market in correction']);
+        expect(document.querySelector('[class*="iv-badge"]')).toBeNull();
+        seen.push(rows.map((e) => e.outerHTML));
+        r.unmount();
+        vi.resetModules();
+        FakeSource.all = [];
+      }
+      expect(seen[1]).toEqual(seen[0]);
+    });
+
   it('NEGATIVE: without the gauge permission there are no quotes and no seed read, and the pill keeps its score', async () => {
     hasGauge = false;
     seedBody = () => { throw new Error('must not be asked'); };
+    fiveBody = seedBody;
     await header(isPhone);
     expect(document.querySelector('.hix')).toBeNull();
     expect(document.querySelector('.mg-badge')).toBeNull();
-    expect(asked.filter((u) => /index-ema/.test(u))).toEqual([]);
+    expect(asked.filter((u) => /index-(?:ema|intraday)/.test(u))).toEqual([]);
     expect(FakeSource.all).toEqual([]);                          // the store never started, so no stream was opened for it
     expect(document.querySelector('.cm-posture-pill')!.textContent).toBe('Market in correction· 43');
   });
@@ -223,11 +294,13 @@ describe('gated snapshots for the real-browser probe (scripts/header-layout-prob
     const snap: Record<string, Record<string, string>> = { desktop: {}, phone: {} };
     for (const isPhone of [false, true]) {
       const put = snap[isPhone ? 'phone' : 'desktop'];
-      const shot = async (name: string, drive: () => void, seed: () => unknown = () => indexSeed(6000, 5000)) => {
+      const shot = async (name: string, drive: () => void, seed: () => unknown = () => indexSeed(6000, 5000), read5: () => unknown = () => fiveRead((px) => sym(px, { m5: five(px, DOWN) }), 6000, 5000), now = NOW) => {
         vi.resetModules();
-        vi.setSystemTime(NOW);
+        vi.setSystemTime(now);
         FakeSource.all = [];
         seedBody = seed;
+        fiveBody = read5;
+        hangs = name === 'intraday pending';
         const r = await header(isPhone);
         drive();
         const root = name === 'detail' ? document.body : r.container;
@@ -236,12 +309,51 @@ describe('gated snapshots for the real-browser probe (scripts/header-layout-prob
         cleanup();
       };
       const both = (over: Any = {}) => { push(frame('SPY', 5280, 6000, over)); push(frame('QQQ', 4400, 5000, over)); };
-      await shot('today', () => { push(frame('SPY', 499, 500)); push(frame('QQQ', 399.5, 400)); }, () => indexSeed());
+      await shot('today', () => { push(frame('SPY', 499, 500)); push(frame('QQQ', 399.5, 400)); }, () => indexSeed(), () => fiveRead());
       await shot('longest live', () => both());
       await shot('dated', () => both({ trade_ts: ms('2037-12-21', '15:59:00'), print: { class: 'regular', prev_close: null } }));
       await shot('two states', () => push(frame('SPY', 5280, 6000, { trade_ts: ms('2037-12-22', '09:31:00') })));
       await shot('no seed', () => {}, () => null);
+      await shot('five live', () => both(), undefined, () => fiveRead((px) => sym(px), 6000, 5000));
+      await shot('five unavailable', () => both(), undefined, () => fiveRead((px) => sym(px, { m5: { ...five(px, DOWN), curves: [], ema_reason: 'the session before is not on file' } }), 6000, 5000));
+      await shot('five closed', () => both({ print: { class: 'extended', prev_close: 5000 } }), undefined, () => fiveRead((px) => sym(px, { m5: five(px, DOWN, '16:00:00'), vwap: vwapOf(px, { state: 'final', as_of_ms: at('15:59:59') }) }), 6000, 5000), ms('2037-12-22', '16:02:01'));
+      // The intraday line in each of its states (spec rev 2 §4.2), the longest 5-minute word first.
+      const gap = { state: 'approx', unconfirmed: 3, since_ms: at('13:58:00'), next_read_ms: at('14:05:30') };
+      const with5 = (over: (px: number) => Any) => () => fiveRead((px) => sym(px, { m5: five(px, DOWN), ...over(px) }), 6000, 5000);
+      await shot('one reclaimed', () => both(), undefined, with5((px) => ({ m1: crossOf(px, 'up') })));
+      await shot('vwap held', () => both(), undefined, with5((px) => ({ vwap: vwapOf(px, { as_of_ms: at('13:58:00') }) })));
+      await shot('approx', () => both(), undefined, with5((px) => ({ vwap: vwapOf(px, gap) })));
+      await shot('repairing', () => both(), undefined, with5((px) => ({ vwap: vwapOf(px, gap), m5: { ...five(px, DOWN, '13:55:00'), due_ms: at('14:00:00') } })));
+      // The longest lines each 5-minute word can make, among them 9:30 to 9:35:30.
+      const early = ms('2037-12-22', '09:33:01');
+      const noBar = { ok: false, reason: 'x', bar_ms: null, due_ms: null, vwap: null, closes: [], curves: [], bars: 0, ema_reason: null };
+      const first = (v: Any, one: boolean) => with5((px) => ({ m5: noBar, vwap: vwapOf(px, { as_of_ms: at('09:33:00'), minutes: 4, ...v }), m1: one ? { ...crossOf(px, 'up', '09:32:00'), bar_ms: at('09:33:00') } : null }));
+      const due = (px: number) => ({ ...five(px, DOWN, '13:55:00'), due_ms: at('14:00:00') });
+      const next = { next_read_ms: at('14:05:30') };
+      await shot('first bar live', () => both(), undefined, first({}, true), early);
+      await shot('first bar held', () => both(), undefined, first({ as_of_ms: at('09:31:00') }, true), early);
+      await shot('first bar approx', () => both(), undefined, first({ state: 'approx', unconfirmed: 1, since_ms: at('09:32:00'), next_read_ms: at('09:35:30') }, true), early);
+      await shot('first bar filling', () => both(), undefined, first({ state: 'filling', value: null, next_read_ms: at('09:35:30') }, false), early);
+      await shot('no averages reclaimed', () => both(), undefined, with5((px) => ({ m5: { ...five(px, DOWN), curves: [], ema_reason: 'x' }, m1: crossOf(px, 'up') })));
+      await shot('stale reclaimed', () => both(), undefined, with5((px) => ({ m5: five(px, DOWN, '10:35:00'), m1: crossOf(px, 'up') })));
+      await shot('repairing filling', () => both(), undefined, with5((px) => ({ m5: due(px), vwap: vwapOf(px, { state: 'filling', value: null, ...next }) })));
+      await shot('due beside live', () => both(), undefined, with5((px) => ({ m5: due(px), vwap: vwapOf(px, next), m1: crossOf(px, 'up') })));
+      await shot('due beside held', () => both(), undefined, with5((px) => ({ m5: due(px), vwap: vwapOf(px, { ...next, as_of_ms: at('13:58:00') }) })));
+      await shot('intraday failed', () => both(), undefined, () => null);
+      await shot('intraday pending', () => both());
       await shot('detail', () => { both(); fireEvent.click(screen.getByRole('button', { name: /daily EMA/ })); });
+    }
+    // What the probe is about to measure is what each name says.
+    const l3 = (l: string, n: string) => [...new DOMParser().parseFromString(snap[l][n], 'text/html').querySelectorAll('.hix-l3')].map((e) => e.textContent);
+    for (const l of ['desktop', 'phone']) {
+      expect(l3(l, 'one reclaimed')).toEqual(['5m Bearish 14:00 now below VWAP 6000.00 1m ↑ 13:32', '5m Bearish 14:00 now below VWAP 5000.00 1m ↑ 13:32']);
+      expect([l3(l, 'vwap held')[0], l3(l, 'approx')[0], l3(l, 'repairing')[0]]).toEqual(['5m Bearish 14:00 VWAP 6000.00 at 13:58', '5m Bearish 14:00 ≈ VWAP 6000.00', '5m Unavailable repairing ≈ VWAP 6000.00']);
+      expect(['first bar live', 'first bar held', 'first bar approx', 'first bar filling', 'no averages reclaimed', 'stale reclaimed', 'repairing filling', 'due beside live', 'due beside held'].map((n) => l3(l, n)[0])).toEqual([
+        '5m Unavailable now below VWAP 6000.00 1m ↑ 09:32', '5m Unavailable VWAP 6000.00 at 09:31', '5m Unavailable ≈ VWAP 6000.00', '5m Unavailable VWAP filling in',
+        '5m Unavailable now below VWAP 6000.00 1m ↑ 13:32', '5m Stale 10:35 now below VWAP 6000.00 1m ↑ 13:32', '5m Unavailable repairing VWAP filling in',
+        '5m Unavailable now below VWAP 6000.00 1m ↑ 13:32', '5m Unavailable VWAP 6000.00 at 13:58',
+      ]);
+      expect([l3(l, 'intraday failed')[0], l3(l, 'intraday pending')[0]]).toEqual(['5m Unavailable', '5m –']);
     }
     const fs: Any = await import(/* @vite-ignore */ ('node:' + 'fs'));
     (fs.default || fs).writeFileSync(out, JSON.stringify(snap), 'utf8');

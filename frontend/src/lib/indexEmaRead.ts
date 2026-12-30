@@ -55,7 +55,7 @@ export function andList(items: ReadonlyArray<string | number>): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-function sideOf(price: number | null, ema: number | null): Side {
+export function sideOf(price: number | null, ema: number | null): Side {
   if (price === null || ema === null) return 'unknown';
   return price > ema ? 'above' : price < ema ? 'below' : 'at';
 }
