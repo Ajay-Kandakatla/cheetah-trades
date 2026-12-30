@@ -14,6 +14,10 @@ import BnfDipTab, {
   type BdPayload, type BdRow,
 } from './BnfDipTab';
 
+/* The rows' analyst chips share one module-level 60 ms timer that outlives a test: its request landed in a later test's fetch
+ * count now and then (2026-12-30). This file counts the table's own requests, so the chips read nothing here. */
+vi.mock('../hooks/useAnalystTargets', () => ({ useAnalystTargets: () => ({ read: null, loaded: false, failed: false }) }));
+
 const BANNED = [
   'b' + 'ounce', 'fake', 'rebound', 'will reverse', 'poised', 'expected to', 'likely to', 'potential to', "won't drop", 'predict',
 ];
