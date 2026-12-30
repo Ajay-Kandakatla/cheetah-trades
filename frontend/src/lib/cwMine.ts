@@ -7,6 +7,10 @@
 import { ggwFold } from './ggWatchList';
 
 export const CW_MINE_PATH = '/chart-maps/common-watch/mine';
+/** The list-only remove: DELETE on this path takes the name off his list and tells the scanner nothing. */
+export function cwMineRemovePath(sym: string): string {
+  return `${CW_MINE_PATH}/${encodeURIComponent(sym.trim())}`;
+}
 /** == backend common_watch.mine.TITLE (contract pin), so the header is there before any answer and never changes. */
 export const CW_MINE_TITLE = "Ajay's Watch List";
 /** '0' = closed; anything else = open, the default. */
@@ -14,6 +18,8 @@ export const CW_MINE_OPEN_KEY = 'cw.mineOpen';
 /** His call (spec §7.7): false = no ➕ on this page. The ✕ of this section stays. */
 export const CW_PLUS_ON = true;
 export const CW_MINE_WORDS = { loading: 'Reading your watch list…', readFailed: 'Your watch list could not be read.' } as const;
+/** What ✕ does, on its title and aria-label. */
+export const CW_MINE_REMOVE_TITLE = 'Take {sym} off your list only';
 
 export type CwMineRow = { symbol: string; added_at: string | null };
 export type CwMine = {

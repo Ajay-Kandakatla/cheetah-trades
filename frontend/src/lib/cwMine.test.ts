@@ -1,7 +1,7 @@
 /* "Ajay's Watch List": the parser and the order of its rows (2026-12-29, watch_mine spec §3.3). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  CW_MINE_OPEN_KEY, CW_MINE_PATH, CW_MINE_TITLE, CW_PLUS_ON, cwMineRows, parseCwMine, readCwMineOpen, saveCwMineOpen,
+  CW_MINE_OPEN_KEY, CW_MINE_PATH, CW_MINE_REMOVE_TITLE, CW_MINE_TITLE, CW_PLUS_ON, cwMineRemovePath, cwMineRows, parseCwMine, readCwMineOpen, saveCwMineOpen,
 } from './cwMine';
 
 const at = '2026-12-29T14:10:00-05:00';
@@ -58,6 +58,11 @@ describe('the constants and the remembered choice', () => {
   it('holds the route, the title, the switch and a cw.* key', () => {
     expect([CW_MINE_PATH, CW_MINE_TITLE, CW_PLUS_ON]).toEqual(['/chart-maps/common-watch/mine', "Ajay's Watch List", true]);
     expect(CW_MINE_OPEN_KEY).toMatch(/^cw\./);
+  });
+  it('the remove path is his own list\'s, one encoded name; the ✕ says list only', () => {
+    expect(cwMineRemovePath(' BRK.B ')).toBe('/chart-maps/common-watch/mine/BRK.B');
+    expect(cwMineRemovePath('A/B')).toBe('/chart-maps/common-watch/mine/A%2FB');
+    expect(CW_MINE_REMOVE_TITLE).toBe('Take {sym} off your list only');
   });
   it('is open unless he closed it; NEGATIVE: a blocked storage reads open and never throws', () => {
     const m = new Map<string, string>();

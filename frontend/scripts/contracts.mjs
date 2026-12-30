@@ -23980,9 +23980,9 @@ const CONTRACTS = [
     file: 'src/components/CommonWatchGate.tsx',
     // Ajay (relayed 2026-12-26 12:04 CT): "get the repurposed Gajjala's Watch / Common Watch deployed for him to review" ·
     // "at most one qualified daily top pick per source, and max five cards per strategy" · "Preserve individual strategy
-    // boards." DISPLAY ONLY: the gate wraps the old board untouched; the page reads; it writes only through the owner's existing
-    // add / remove routes, by `removeGgw` and `CwPlus`. 2026-12-29 (watch_mine spec §3.7), Ajay: "I need to have a Ajays watch
-    // list with removable button when I do the watch plus button please.." · "expandable Charts with Order book".
+    // boards." DISPLAY ONLY: the gate wraps the old board untouched; the page reads; it writes only to the
+    // owner's own list: `CwPlus` (the existing add / remove routes) and `removeMineOnly` (✕, list only, the scanner is told
+    // nothing). 2026-12-29 (watch_mine spec §3.7), Ajay: "I need to have a Ajays watch list with removable button when I do the watch plus button please.." · "expandable Charts with Order book".
     checks: (src) => {
       const errs = [];
       const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
@@ -24019,11 +24019,13 @@ const CONTRACTS = [
         if (/['"`]ggw\./.test(body)) errs.push(`${rel} touches a ggw.* storage key`);
         if (/method:|sendBeacon|EventSource|WebSocket/.test(body)) errs.push(`${rel} writes or opens a stream; the page only reads`);
         if (/SignalWatchButton|WatchlistButton|PriceAlert|placeOrder|useGgwLive|useCardLive|\/orders|\/trading|\/push/.test(body)) errs.push(`${rel} holds a list / push / order / live-quote control`);
-        // the write surface, by name: ➕ (CwPlus) and ✕ (removeGgw) live in CommonWatchMine.tsx; toggleGgw can ADD on a stale list
+        // the write surface, by name: ➕ (CwPlus) and ✕ (removeMineOnly) live in CommonWatchMine.tsx; toggleGgw can ADD on a stale
+        // list, and removeGgw also dismisses the name from the app's own seats, so no file of this page names either
         if (rel !== MINE && /GgWatchButton/.test(body)) errs.push(`${rel} names GgWatchButton; the page's ➕ is CwPlus (CommonWatchMine.tsx)`);
         if (rel === MINE && body.split('<GgWatchButton').length !== 2) errs.push(`${rel} must hold exactly one <GgWatchButton (CwPlus)`);
-        if (rel !== MINE && /\bremoveGgw\b/.test(body)) errs.push(`${rel} names removeGgw; only CommonWatchMine.tsx removes`);
-        if (/\btoggleGgw\b/.test(body)) errs.push(`${rel} names toggleGgw; the page removes with removeGgw and adds with CwPlus`);
+        if (/\bremoveGgw\b/.test(body)) errs.push(`${rel} names removeGgw (it also dismisses the scanner's seat); the ✕ is removeMineOnly`);
+        if (rel !== MINE && /\bremoveMineOnly\b/.test(body)) errs.push(`${rel} names removeMineOnly; only CommonWatchMine.tsx removes`);
+        if (/\btoggleGgw\b/.test(body)) errs.push(`${rel} names toggleGgw; the page removes with removeMineOnly and adds with CwPlus`);
         if (rel !== BOOK && DEPTH_FE_RE.test(raw)) errs.push(`${rel} imports a depth file; only CommonWatchBook.tsx may`);
         if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(raw)) errs.push(`${rel} carries an e-mail address`);
         if (/b[o]unc/i.test(raw)) errs.push(`${rel} says the b-word`);
@@ -24031,7 +24033,11 @@ const CONTRACTS = [
       }
       // 3a. his list, the 5-min chart and the 📖 (2026-12-29): one book, one address each, nothing asked before it is on screen
       const mineSrc = noComments(quiet(MINE)), bookSrc = noComments(quiet(BOOK)), richSrc = noComments(quiet(RICH));
-      if (!/import \{[^}]*\bremoveGgw\b[^}]*\} from '\.\.\/lib\/ggWatchList';/.test(mineSrc)) errs.push('CommonWatchMine.tsx must remove through lib/ggWatchList.removeGgw');
+      if (!/import \{[^}]*\bremoveMineOnly\b[^}]*\} from '\.\.\/lib\/ggWatchList';/.test(mineSrc) || mineSrc.split('removeMineOnly(').length !== 2) errs.push("CommonWatchMine.tsx: the ✕ must remove through lib/ggWatchList.removeMineOnly, once");
+      const listSrc = noComments(quiet('src/lib/ggWatchList.ts'));
+      const fnOf = (name) => { const i = listSrc.indexOf(`export function ${name}(`); return i < 0 ? '' : listSrc.slice(i, listSrc.indexOf('\n}\n', i)); };
+      if (!fnOf('removeMineOnly').includes('cwMineRemovePath(s)') || fnOf('removeMineOnly').includes('ggwSymbolPath')) errs.push('removeMineOnly must call the list-only path (cwMineRemovePath), never the old remove route');
+      for (const fn of ['removeGgw', 'toggleGgw']) if (!fnOf(fn).includes('ggwSymbolPath(s)') || fnOf(fn).includes('cwMineRemovePath')) errs.push(`${fn} must stay on the old route (ggwSymbolPath)`);
       if (!DEPTH_FE_RE.test(bookSrc) || bookSrc.split('useDepthBook(').length !== 2) errs.push('CommonWatchBook.tsx must call useDepthBook( exactly once (one book for the page)');
       if (/useDepthBookSlot/.test(bookSrc)) errs.push('CommonWatchBook.tsx must not name useDepthBookSlot (its owner is the symbol, not the box)');
       const cwMine = quiet('src/lib/cwMine.ts'), cwRich = quiet('src/lib/cwRich.ts');
@@ -24041,6 +24047,9 @@ const CONTRACTS = [
         ['CW_MINE_TITLE / mine.TITLE', /^TITLE = "([^"]+)"/m.exec(quiet('../backend/common_watch/mine.py'))?.[1], /^export const CW_MINE_TITLE = "([^"]+)";/m.exec(cwMine)?.[1]],
       ]) if (!be || be !== fe) errs.push(`${what} must be equal (BE '${be}', FE '${fe}')`);
       if (!/^export const CW_MINE_OPEN_KEY = 'cw\./m.test(cwMine) || !/setItem\(CW_MINE_OPEN_KEY,/.test(cwMine)) errs.push('the open / closed choice of his section must live under a cw.* key');
+      // the 📖 is off on this page until the shared expanded chart brings it back: no provider, no request, no stream
+      if (!/^export const CW_BOOK_ON = false;$/m.test(cwRich) || !bookSrc.includes('return CW_BOOK_ON ? <BookHost>')) errs.push('CW_BOOK_ON must be false, and CwBookProvider must mount the book only when it is on');
+      if (!cwMine.includes('return `${CW_MINE_PATH}/${encodeURIComponent(sym.trim())}`;')) errs.push('cwMineRemovePath must be CW_MINE_PATH/{symbol}');
       if (!richSrc.includes('useInView(') || !richSrc.includes("view === 'rich' && near")) errs.push("CommonWatchRich.tsx must ask for the 5-min chart only when `view === 'rich' && near` (useInView)");
       if (!/setItem\(CW_VIEW_KEY,/.test(lib) || !/export const CW_VIEW_KEY = 'cw\./.test(lib)) errs.push('the remembered view must live under a cw.* key');
       // 3b. two subviews, one expandable section per strategy (2026-12-26 13:18 CT: "I wanna see expandable sections per
@@ -24080,6 +24089,7 @@ const CONTRACTS = [
       const re = ri < 0 ? '' : nf.slice(ri, nf.indexOf('\n  },', ri));
       if (nf.split(`id: '${RID}'`).length !== 2) errs.push(`newFeatures.ts must carry the ✨ entry id: '${RID}' once`);
       else for (const w of ["Ajay's Watch List", "route: '/chart-maps?tab=gajjala_watch'", 'Display only', 'For you only', 'Not advice.']) if (!re.includes(w)) errs.push(`the Ajay's Watch List ✨ must say ${w}`);
+      if (/📖|order book/i.test(re)) errs.push("the Ajay's Watch List ✨ must not name the order book while CW_BOOK_ON is false");
       if (/every (row|card)/i.test(re)) errs.push("the Ajay's Watch List ✨ must not claim every row or card");
       if (/b[o]unc/i.test(re)) errs.push("the Ajay's Watch List ✨ says the b-word");
       if (!quiet('../docs/common_watch/watch_mine_rich_charts_2026_12_29.md')) errs.push('docs/common_watch/watch_mine_rich_charts_2026_12_29.md is missing');

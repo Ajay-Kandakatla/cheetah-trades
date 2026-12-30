@@ -51,8 +51,8 @@ function served(method: string, url: URL): unknown {
   if (p === BOARD) return board;
   if (p === MINE) return mineBody();
   if (p === LIST) return listBody();
-  if (p.startsWith(`${LIST}/`)) {
-    const symbol = decodeURIComponent(p.slice(LIST.length + 1));
+  if (p.startsWith(`${LIST}/`) || p.startsWith(`${MINE}/`)) {
+    const symbol = decodeURIComponent(p.slice(p.lastIndexOf('/') + 1));
     his = his.filter((s) => s !== symbol);
     if (method === 'POST') his = [...his, symbol];
     return { state: method === 'POST' ? 'added' : 'removed', symbols: [...his], symbol, text: 'done' };
@@ -157,14 +157,14 @@ describe('his section on the page', () => {
     expect(names()).toEqual(['BBBB', 'NVDA', 'OMH']);
     expect(asked.filter((a) => a === `GET ${BOARD}`)).toHaveLength(1);
     const wait = gate();
-    hold.set(`${LIST}/BBBB`, wait.p);
+    hold.set(`${MINE}/BBBB`, wait.p);
     fireEvent.click(screen.getByTestId('cw-mine-remove-BBBB'));
     await flush();
     expect(names()).toEqual(['BBBB', 'NVDA', 'OMH']);
     wait.go();
     await flush();
     expect(names()).toEqual(['NVDA', 'OMH']);
-    expect(asked).toContain(`DELETE ${LIST}/BBBB`);
+    expect(asked.filter((a) => a.startsWith('DELETE'))).toEqual([`DELETE ${MINE}/BBBB`]);
     expect(plus.textContent).toBe('➕ Watch');
   });
   it('his row opens the 5-min box: one stored-tile read, for that name', async () => {
@@ -175,6 +175,9 @@ describe('his section on the page', () => {
     await flush();
     expect(charts()).toEqual(['/chart-maps/gajjala-watch?symbols=OMH']);
     expect(screen.getByTestId('cw-rich-mine-OMH').dataset.view).toBe('rich');
+    expect(asked.filter((u) => /depth/i.test(u))).toEqual([]);
+    expect(screen.getByTestId('cw-board').querySelectorAll('.depth-btn, .depth-panel')).toHaveLength(0);
+    expect(screen.getByTestId('cw-board').textContent).not.toContain('📖');
   });
 });
 

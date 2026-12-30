@@ -1352,7 +1352,7 @@ export const NEW_FEATURES: NewFeature[] = [
   // Behind COMMON_WATCH_ON. Pinned by scripts/contracts.mjs. Docs docs/common_watch/watch_mine_rich_charts_2026_12_29.md.
   {
     id: 'watch-mine-rich-2026-12-29',
-    label: "Ajay's Watch List on 👀 Watch List: the names you ➕ Watch, newest first, ✕ to remove. 5-min chart with EMA 9 / 21 / 50, VWAP, volume profile and 📖 Book for names on your list; on strategy cards where minute bars are stored. Display only. For you only. Not advice.",
+    label: "Ajay's Watch List on 👀 Watch List: the names you ➕ Watch, newest first. ✕ takes a name off your list only. 5-min chart with EMA 9 / 21 / 50, VWAP and volume profile for names on your list; on strategy cards where minute bars are stored. Display only. For you only. Not advice.",
     addedAt: '2026-12-29',
     route: '/chart-maps?tab=gajjala_watch',
   },

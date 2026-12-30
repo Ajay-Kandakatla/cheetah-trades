@@ -30,13 +30,14 @@ cron or ingestion change.
 The names he adds with ➕ Watch are now the first section of this page (`GET /chart-maps/common-watch/mine`), and the chart route
 takes `rich=1` for a Gajjala chart with VWAP, zones, levels and the volume profile. Without it that route answers as before. The
 link to the old board is a button with that board's own name. Still display only, with one write since this build, so "Nothing is
-written" above no longer covers it: ➕ and ✕ change his own list, through the owner's existing add and remove routes. Still behind
-`COMMON_WATCH_ON`. See `docs/common_watch/watch_mine_rich_charts_2026_12_29.md`.
+written" above no longer covers it: ➕ and ✕ change his own list, ➕ through the owner's existing add route and ✕
+through the list-only `DELETE /chart-maps/common-watch/mine/{symbol}`. The page is still behind `COMMON_WATCH_ON`; the ✕ route is not. See `docs/common_watch/watch_mine_rich_charts_2026_12_29.md`.
 
 ## Where
 - Page: `/chart-maps?tab=gajjala_watch`. The old board stays whole at `/chart-maps?tab=gajjala_watch&view=gg`.
-- Backend: `backend/common_watch/`. Routes: `GET /chart-maps/common-watch` and
-  `GET /chart-maps/common-watch/chart/{source}/{symbol}?setup=`.
+- Backend: `backend/common_watch/`. Routes: `GET /chart-maps/common-watch`,
+  `GET /chart-maps/common-watch/chart/{source}/{symbol}?setup=`, `GET /chart-maps/common-watch/mine` and
+  `DELETE /chart-maps/common-watch/mine/{symbol}` (the one write, list only).
 
 ## Layout: two subviews, one section per strategy (2026-12-26)
 Ajay, relayed 13:18 CT: "I wanna see expandable sections per strategy of course intraday priotiry. May be create two day one

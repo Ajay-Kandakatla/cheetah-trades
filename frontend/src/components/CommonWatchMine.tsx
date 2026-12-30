@@ -3,10 +3,11 @@
  * Ajay 2026-12-29: "When I am adding this to Watch now where are they going? I need to have a Ajays watch list with removable
  * button when I do the watch plus button please.."
  *
- * The header is drawn at once; the rows come once, when both reads have settled, so nothing under his finger moves. ✕ is the
- * owner's existing remove: the row stays until the server's answer takes the name off, and a failure is said on the row. The
- * chart is handed in by the page and asked for only after a tap. The ticker, Chart and ✕ are three separate controls. Every
- * word but the title and the two in CW_MINE_WORDS is served. Display only. */
+ * The header is drawn at once; the rows come once, when both reads have settled, so nothing under his finger moves. ✕ takes
+ * the name off his list and nothing else (removeMineOnly; the ➖ on a card is the older action and also tells the scanner). The
+ * row stays until the server's answer takes the name off, and a failure is said on the row. The chart is handed in by the page
+ * and asked for only after a tap. The ticker, Chart and ✕ are three separate controls. The title, the ✕ title and the two lines
+ * in CW_MINE_WORDS are typed; every other word is served. Display only. */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CwFoldBox } from './CommonWatchSource';
 import { GgWatchButton } from './GgWatchButton';
@@ -14,8 +15,10 @@ import { SymbolLink } from './SymbolLink';
 import { useCwMine } from '../hooks/useCwMine';
 import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { cwWhen } from '../lib/commonWatch';
-import { CW_MINE_TITLE, CW_MINE_WORDS, CW_PLUS_ON, readCwMineOpen, saveCwMineOpen, type CwMineRow } from '../lib/cwMine';
-import { ggwTitle, removeGgw } from '../lib/ggWatchList';
+import {
+  CW_MINE_REMOVE_TITLE, CW_MINE_TITLE, CW_MINE_WORDS, CW_PLUS_ON, readCwMineOpen, saveCwMineOpen, type CwMineRow,
+} from '../lib/cwMine';
+import { ggwTitle, removeMineOnly } from '../lib/ggWatchList';
 import '../styles/commonWatchMine.css';
 
 /** ➕ / ➖ for any card or row of this page: the same button every Chart Maps card has. */
@@ -23,8 +26,8 @@ export function CwPlus({ symbol }: { symbol: string }): JSX.Element | null {
   return CW_PLUS_ON ? <GgWatchButton symbol={symbol} /> : null;
 }
 
-function Row({ row, tick, busy, chartLabel, removeLabel, removeTitle, renderChart }: {
-  row: CwMineRow; tick: string; busy: boolean; chartLabel: string; removeLabel: string; removeTitle: string;
+function Row({ row, tick, busy, chartLabel, removeLabel, renderChart }: {
+  row: CwMineRow; tick: string; busy: boolean; chartLabel: string; removeLabel: string;
   renderChart: (symbol: string, stamp: string) => ReactNode;
 }) {
   const sym = row.symbol;
@@ -32,9 +35,10 @@ function Row({ row, tick, busy, chartLabel, removeLabel, removeTitle, renderChar
   const [said, setSaid] = useState<string | null>(null);
   const id = useId();
   const added = cwWhen(row.added_at);
+  const off = ggwTitle(CW_MINE_REMOVE_TITLE, sym);
   const remove = () => {
     setSaid(null);
-    void removeGgw(sym).then((a) => { if (!a.ok) setSaid(a.text); });
+    void removeMineOnly(sym).then((a) => { if (!a.ok) setSaid(a.text); });
   };
   return (
     <li className="cw-row cw-mine-row" data-testid={`cw-mine-row-${sym}`}>
@@ -45,7 +49,7 @@ function Row({ row, tick, busy, chartLabel, removeLabel, removeTitle, renderChar
           <button type="button" className="cw-btn cw-mine-open" data-testid={`cw-mine-open-${sym}`} aria-expanded={open} aria-controls={id}
                   aria-label={`${sym} chart`} onClick={() => setOpen((o) => !o)}>{chartLabel}</button>
           <button type="button" className="cw-btn cw-mine-remove" data-testid={`cw-mine-remove-${sym}`} disabled={busy}
-                  aria-label={ggwTitle(removeTitle, sym)} onClick={remove}>{removeLabel}</button>
+                  title={off} aria-label={off} onClick={remove}>{removeLabel}</button>
         </span>
       </div>
       {said ? <p className="cw-warn" role="status" data-testid={`cw-mine-msg-${sym}`}>{said}</p> : null}
@@ -81,8 +85,7 @@ export function CommonWatchMine({ tick, renderChart, onSettled }: {
           <ul className="cw-rows">
             {rows.map((r) => (
               <Row key={r.symbol} row={r} tick={tick} busy={list.busy != null} renderChart={renderChart}
-                   chartLabel={words?.chart_label || 'Chart'} removeLabel={words?.remove_label || '✕'}
-                   removeTitle={words?.remove_title || list.labels?.remove_title || ''} />
+                   chartLabel={words?.chart_label || 'Chart'} removeLabel={words?.remove_label || '✕'} />
             ))}
           </ul>
         ) : null}

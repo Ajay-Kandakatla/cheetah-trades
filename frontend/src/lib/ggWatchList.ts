@@ -10,6 +10,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { API } from './apiBase';
 import { ggwSymbolPath } from './gajjalaWatch';
+import { cwMineRemovePath } from './cwMine';
 
 export const GGW_LIST_PATH = '/chart-maps/gajjala-watch/symbols';
 
@@ -174,6 +175,34 @@ export function removeGgw(sym: string): Promise<GgwRemoveAnswer> {
       const o = j as Record<string, unknown>;
       const state = str(o.state), text = str(o.text);
       if (state === 'error' || !Array.isArray(o.symbols)) return { ok: false, state, text };
+      const symbols = o.symbols.filter((x): x is string => typeof x === 'string');
+      _seq += 1;                                             // a read started before this write is now stale
+      patch({ symbols });
+      return { ok: state !== null && !ggwHas(symbols, s), state, text };
+    })
+    .catch(() => failed)
+    .finally(() => {
+      patch({ busy: null });
+      void loadGgwList(true);                               // `full` is served by the list read, never guessed
+    });
+}
+
+/** ✕ of "Ajay's Watch List", list only (2026-12-29): the name leaves his list and nothing else is told. The old remove
+ *  (`removeGgw`) also dismisses the name from the app's own seats for the session; this one never does. Answer handling is
+ *  `removeGgw`'s; a save that failed, in any way, says GGW_SAVE_FAILED. */
+export function removeMineOnly(sym: string): Promise<GgwRemoveAnswer> {
+  const s = sym.trim();
+  if (!s || _state.phase !== 'ok' || _state.busy) return Promise.resolve({ ok: false, state: null, text: null });
+  const failed: GgwRemoveAnswer = { ok: false, state: null, text: GGW_SAVE_FAILED };
+  patch({ busy: s, msg: null });
+  return Promise.resolve()
+    .then(() => fetch(`${API}${cwMineRemovePath(s)}`, { method: 'DELETE', credentials: 'include', cache: 'no-store' }))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: unknown): GgwRemoveAnswer => {
+      if (!j || typeof j !== 'object' || Array.isArray(j)) return failed;
+      const o = j as Record<string, unknown>;
+      const state = str(o.state), text = str(o.text);
+      if (state === 'error' || !Array.isArray(o.symbols)) return { ok: false, state, text: text ?? GGW_SAVE_FAILED };
       const symbols = o.symbols.filter((x): x is string => typeof x === 'string');
       _seq += 1;                                             // a read started before this write is now stale
       patch({ symbols });

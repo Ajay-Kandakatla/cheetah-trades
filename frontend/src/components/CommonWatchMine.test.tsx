@@ -1,11 +1,11 @@
 /* "Ajay's Watch List" on 👀 Watch List (2026-12-29, watch_mine spec §3.3). The real store and the real reads run against a
- * routed fetch; only `removeGgw` is a mock. Names and dates are invented. */
+ * routed fetch; only `removeMineOnly` is a mock. Names and dates are invented. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const sw = vi.hoisted(() => ({ plus: true, remove: vi.fn() }));
-vi.mock('../lib/ggWatchList', async (orig) => ({ ...(await orig<typeof import('../lib/ggWatchList')>()), removeGgw: sw.remove }));
+vi.mock('../lib/ggWatchList', async (orig) => ({ ...(await orig<typeof import('../lib/ggWatchList')>()), removeMineOnly: sw.remove }));
 vi.mock('../lib/cwMine', async (orig) => {
   const real = await orig<typeof import('../lib/cwMine')>();
   return { ...real, get CW_PLUS_ON() { return sw.plus; } };
@@ -161,7 +161,7 @@ describe('a read that failed', () => {
       expect(screen.queryByTestId('cw-mine-info')).toBeNull();
       expect(screen.getByTestId('cw-mine-open-AAA')).toHaveTextContent('Chart');
       const x = screen.getByTestId('cw-mine-remove-AAA');
-      expect([x.textContent, x.getAttribute('aria-label')]).toEqual(['✕', 'Take AAA off']);
+      expect([x.textContent, x.getAttribute('aria-label')]).toEqual(['✕', 'Take AAA off your list only']);
     });
   }
   it('NEGATIVE: a network error reads the same', async () => {
@@ -217,7 +217,7 @@ describe('the rows', () => {
     await settled(reply(THREE), reply(listOf(['BBB', 'AAA', 'CCC'])));
     const row = screen.getByTestId('cw-mine-row-CCC');
     expect(within(row).getByRole('link').getAttribute('href')).toMatch(/^\/sepa\/CCC/);
-    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['CCC chart', 'Remove CCC from your watch list']);
+    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['CCC chart', 'Take CCC off your list only']);
     expect(row.querySelector(':is(a, button) :is(a, button)')).toBeNull();
     expect(screen.getByTestId('cw-mine').querySelector(':is(a, button) :is(a, button)')).toBeNull();
     expect(row).toHaveTextContent('added 12-29 14:10 ET');

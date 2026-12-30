@@ -6,7 +6,7 @@ import hookSrc from '../hooks/useCwRich.ts?raw';
 import libSrc from './cwRich.ts?raw';
 import tilesSrc from './cwWatchTiles.ts?raw';
 import {
-  CW_MINE_SOURCE, CW_RICH_WORDS, cwRichFrame, cwRichFromRoute, cwRichFromWatch, cwRichLoader, cwRichStart, cwRichUrl,
+  CW_BOOK_ON, CW_MINE_SOURCE, CW_RICH_WORDS, cwRichFrame, cwRichFromRoute, cwRichFromWatch, cwRichLoader, cwRichStart, cwRichUrl,
 } from './cwRich';
 import { parseGgw, type GgwRow } from './gajjalaWatch';
 
@@ -104,6 +104,7 @@ describe('the frame on screen', () => {
 describe('source checks', () => {
   const DEPTH = /(?:from\s*|import\s*\(?\s*)['"][^'"]*(?:depthBook|depthHeat|depthLean|useDepthBook|DepthBookSlot|DepthLadder|DepthHeatLayer|DepthLean|epthRank)['"]/;
   const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  it('the 📖 is off on this page', () => { expect(CW_BOOK_ON).toBe(false); });
   it('one file reads a depth module', () => {
     for (const s of [richSrc, hookSrc, libSrc, tilesSrc]) expect(s).not.toMatch(DEPTH);
     expect(bookSrc).toMatch(DEPTH);

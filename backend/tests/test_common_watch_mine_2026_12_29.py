@@ -76,7 +76,7 @@ def test_the_exact_answer():
     assert list(out) == ["state", "title", "count", "max", "rows", "words"]
     assert (out["state"], out["title"], out["count"], out["max"]) == ("ok", "Ajay's Watch List", 5, WC.MAX_SYMBOLS)
     assert list(out["words"]) == ["empty", "remove_label", "remove_title", "chart_label", "info"]
-    assert out["words"]["remove_title"].format(sym="NVDA") == "Remove NVDA from your watch list"
+    assert out["words"]["remove_title"].format(sym="NVDA") == "Take NVDA off your list only"
     assert (out["words"]["empty"], out["words"]["remove_label"], out["words"]["chart_label"]) == (M.EMPTY_TEXT, "✕", "Chart")
     json.dumps(out, allow_nan=False)
 
@@ -95,10 +95,33 @@ def test_added_at_is_the_plus_time_in_et_never_the_move_time():
 
 def test_the_words_say_where_the_chart_can_be_drawn():
     info = M.payload(MON, reader(DOC))["words"]["info"]
-    assert len(M.INFO) == 6 and info == [*M.INFO, PL.full_hint()] and str(WC.MAX_SYMBOLS) in info[-1]
+    assert len(M.INFO) == 5 and info == [*M.INFO, PL.full_hint()] and str(WC.MAX_SYMBOLS) in info[-1]
     assert "needs stored bars" in info[3] and "Other names show their strategy's chart" in info[3]
     for line in [*info, M.EMPTY_TEXT, M.REMOVE_TITLE]:
         assert not re.search(r"every (row|card)|\bbuy\b", line, re.I) and not B_WORD.search(line)
+
+
+def false_words(lines) -> list:
+    """The sentences that were true of the old remove and of the order book, and are not true of this page."""
+    return [ln for ln in lines if re.search(r"📖|order book|keeps? the app from|again today|from your watch list", ln, re.I)]
+
+
+def test_the_words_say_what_the_x_does_and_name_no_order_book():
+    words = M.payload(MON, reader(DOC))["words"]
+    assert "✕ takes a name off this list only" in words["info"][0] and "the app may still seat it" in words["info"][0]
+    assert "once the server confirms" in words["info"][0] and "off your list only" in words["remove_title"]
+    assert false_words([*words["info"], words["empty"], words["remove_title"]]) == []
+
+
+def test_the_x_title_served_is_the_one_the_page_types():
+    page = (Path(__file__).resolve().parents[2] / "frontend/src/lib/cwMine.ts").read_text(encoding="utf-8")
+    assert re.search(r"CW_MINE_REMOVE_TITLE = '([^']+)'", page).group(1) == M.REMOVE_TITLE
+
+
+@pytest.mark.parametrize("line", ["✕ removes one and keeps the app from seating it again today; it leaves once the server confirms.",
+                                  "📖 Book opens the live order book, one name at a time.", "Remove {sym} from your watch list"])
+def test_NEGATIVE_the_old_sentences_are_caught(line):
+    assert false_words([line]) == [line]
 
 
 def test_the_route_serves_it_to_the_owner_from_one_strict_read(reads):
@@ -184,15 +207,32 @@ def pointer_section(text: str) -> str:
 
 
 def names_the_write(section: str) -> bool:
-    return "with one write" in section and "➕ and ✕ change his own list" in section and "add and remove routes" in section
+    return "with one write" in section and "➕ and ✕ change his own list" in section and "existing add route" in section \
+        and "list-only `DELETE /chart-maps/common-watch/mine/{symbol}`" in section
 
 
 def test_the_stage_1_doc_names_the_one_write():
     assert names_the_write(pointer_section(STAGE_1_DOC.read_text(encoding="utf-8")))
 
 
-def test_NEGATIVE_a_bare_display_only_does_not_pass():
-    assert not names_the_write("Still display only, still behind `COMMON_WATCH_ON`.")
+def test_the_stage_1_doc_lists_every_route():
+    where = " ".join(STAGE_1_DOC.read_text(encoding="utf-8").split("\n## Where\n")[1].split("\n## ")[0].split())
+    for path, methods in [(r.path, r.methods) for r in API.router.routes]:
+        assert f"`{min(methods)} {path}" in where, path
+
+
+@pytest.mark.parametrize("section", [
+    "Still display only, still behind `COMMON_WATCH_ON`.",
+    "with one write since: ➕ and ✕ change his own list, through the owner's existing add and remove routes."])
+def test_NEGATIVE_a_bare_display_only_or_the_old_remove_does_not_pass(section):
+    assert not names_the_write(section)
+
+
+def test_the_page_doc_says_how_long_the_app_may_keep_a_seat():
+    page = STAGE_1_DOC.with_name("watch_mine_rich_charts_2026_12_29.md").read_text(encoding="utf-8")
+    part = " ".join(page.split("## ✕ is list only")[1].split("\n## ")[0].split())
+    assert f"up to {WC.RULES_KEEP_SESSIONS} sessions" in part and f"up to {WC.RUNNERS_KEEP_SESSIONS} sessions" in part
+    assert "the same day" not in part
 
 
 # ── the board request is not slower ────────────────────────────────────────────────────────────────────────────────

@@ -15,7 +15,8 @@ import { CW_CHART_PREFIX, CW_FOCUS_SOURCE, cwSameName } from './commonWatch';
 export const CW_RICH_PARAM = 'rich';
 /** The source key of his own section's boxes. */
 export const CW_MINE_SOURCE = 'mine';
-export const CW_BOOK_ON = true;                                // HIS CALL §7.2: false → no 📖 on this page, no depth request
+/** false → no 📖 on this page, no depth request, no stream. Off since 2026-12-29: the book returns with the shared expanded chart. */
+export const CW_BOOK_ON = false;
 export const CW_RICH_WORDS = {
   rich: '5-min', own: 'Strategy', view: 'Chart view', refresh: '↻', refreshTitle: 'Read this chart again',
   failed: 'The 5-min chart could not be read.', retry: 'Try again',

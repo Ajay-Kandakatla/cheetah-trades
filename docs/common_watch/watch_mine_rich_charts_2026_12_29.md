@@ -5,7 +5,7 @@ do the watch plus button please.. In the same watch list we have multiple straeg
 also Volume profile and 9, 21 and 50 EMA and VWAP please on a 5 min time frame by default"
 
 **Display only. No proven edge. Not a buy list.** No gate, alert, push, lane, order, seat rule or cron changed. No new minute
-fetch. The page writes only through the owner's existing add and remove routes.
+fetch. The page writes only to the owner's own list: the existing ➕ / ➖ routes, and ✕ through a list-only remove.
 
 ## Where a ➕ goes
 To the one owner list the old board has always kept. The new page did not read it, so a name he added showed only on the old
@@ -23,7 +23,8 @@ is a button that carries its own name ("👀 Gajjala's Watch", `gajjala_watch.co
 
 The start view is chosen by source only, never by "is it on his list": the list can arrive after the first paint and the view
 would flip. 5-min first where stored bars exist by construction; elsewhere the strategy's own chart first (his 12-25 pick:
-"honor the time frames of the strategies"). 📖 Book sits outside both views, one open book for the page.
+"honor the time frames of the strategies"). The order book is off on this page (`CW_BOOK_ON = false` in
+`frontend/src/lib/cwRich.ts`); it returns with the shared expanded chart.
 
 ## The two data paths
 1. **Old board's tile**: `GET /chart-maps/gajjala-watch?symbols=A,B`, unchanged. 1 / 5 / 15-min, EMA 9 / 21 / 50, VWAP, zones,
@@ -44,7 +45,7 @@ counts as newer, undated names last), his ➕ time (never the ⬆ time), the cap
 `state: error`, never an empty list.
 
 **Lazy**: the board request reads neither his list nor a chart. A 5-min read starts only for a box that shows that view and is
-near the window. The book asks nothing until 📖 is tapped.
+near the window. No order book, so no depth request.
 
 ## Where the full chart can exist: one census, 2026-12-29 14:50 ET
 
@@ -90,9 +91,14 @@ run also paid for the first imports.
   only when all 18 are A+, or when the A+ read fails. The served sentence says so on the page.
 - A ➕ also asks the watch to read that name's minute bars.
 
-## What ✕ also clears
-The same as ➖ today: the name leaves his list and is dismissed for the day from the app's own seats (🤖 auto, ✅ all rules, 🌆 end of
-session, 🌙 end-of-day potentials). A name off his list that held such a seat answers `dismissed`, not `removed`.
+## ✕ is list only; ➖ is as it was
+- **✕ in Ajay's Watch List**: `DELETE /chart-maps/common-watch/mine/{symbol}`, owner only. The name leaves his list. The app's own
+  seats and their dismiss lists are not touched, so the scanner may still seat that name on the old board by its own rules. An ✅
+  all-rules seat can stay up to 5 sessions from the day it last met the rules, a 📅 runner seat up to 10 sessions from its run
+  day (both count that day).
+- **➖ on a card, and the old board's own remove**: unchanged. The name leaves his list and is dismissed for the day from the app's
+  own seats (🤖 auto, ✅ all rules, 🌆 end of session, 🌙 end-of-day potentials). A name off his list that held such a seat answers
+  `dismissed`, not `removed`.
 
 ## Still only on the old board
 ▦ columns and the one-scroll layout; per-screen layouts and the frames menu; ⤢ full screen with ◀ ▶; per-second live candles; ⬆ move to
@@ -112,7 +118,8 @@ Display and tests only: no gate, alert, lane, order, scanner, seat rule, cap or 
 
 Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; in `frontend/src/`: **Store** =
 `lib/ggWatchList.saveFailed_2026_12_29.test.ts`, **Page** = `components/CommonWatchMine.acceptance_2026_12_29.test.tsx`,
-**Captions** = `components/CommonWatchRich.captions_2026_12_29.test.tsx`, **Wire** = `components/CommonWatchWire_2026_12_29.test.tsx`.
+**Captions** = `components/CommonWatchRich.captions_2026_12_29.test.tsx`, **Wire** = `components/CommonWatchWire_2026_12_29.test.tsx`,
+**Mine store** = `lib/ggWatchList.mineOnly_2026_12_29.test.ts`, **List-only** = `components/CommonWatchMine.listOnly_2026_12_29.test.tsx`.
 
 | Check | How it is met | Tests |
 |---|---|---|
@@ -125,6 +132,9 @@ Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; i
 | Scanner refresh | The app's minute step writes its own doc only | BE `test_NEGATIVE_an_app_seat_never_lands_on_his_doc`, `test_a_removed_name_stays_off_until_he_adds_it_again` |
 | Repeated adds | `added`, then `already`; one row | BE `test_three_adds_of_one_name_are_one_row` |
 | A removal stays | Only a new ➕ of his brings the name back | BE `test_a_removed_name_stays_off_until_he_adds_it_again` |
+| Remove is list-only | ✕ calls the list-only route. Not touched: the scanner's seats and its dismiss list. The old ➖ is unchanged and still also stops the scanner seating the name that session | List-only "✕ takes the name off his list only", "NEGATIVE: ➕ / ➖ on a card still asks the old route"; Mine store "removeMineOnly", "the old route is as it was" |
+| A failed ✕ | The row stays and says "The watch list could not be saved — try again" | List-only "NEGATIVE: … the row stays and says the sentence" |
+| No order book, no depth request on this page | The book is off; it returns with the shared expanded chart | List-only "no order book on this page"; Wire "his row opens the 5-min box" |
 | A failed save | The list stays as it was and the card says "The watch list could not be saved — try again" (`payload.STORE_TEXT["error"]`) | Store "a save that failed", Page "a failed add", BE `test_NEGATIVE_a_save_that_fails_says_so_and_changes_nothing` |
 | CRML is not CRMX | Names are compared whole, never by their first letters | BE `test_crml_and_crmx_are_two_names`, `test_NEGATIVE_crm_alone_is_not_on_the_list_and_removing_crml_keeps_crmx`; Store "CRML and CRMX" |
 | The chart says its source and frame | "5-min · stored minute bars · as of 10:05" under the chart, never on the Strategy view; no as-of served, none printed | Captions "the source line" |
@@ -141,6 +151,8 @@ Test files: **BE** = `backend/tests/test_watch_mine_acceptance_2026_12_29.py`; i
   read after a write behaves as before.
 
 ### Local staging run (2026-12-29)
+Run before ✕ became list only and before the book was switched off: its ✕ went through the old remove route.
+
 This branch's backend on an empty throwaway database, no internet, no provider keys, a made-up owner identity. Nothing live was
 touched and nothing was deployed.
 
@@ -151,7 +163,7 @@ touched and nothing was deployed.
 - Browser: a name added from the second client shows when the window gets focus, with no reload; a hard refresh keeps it; ✕
   leaves only after the server confirms and stays gone after a hard refresh; at 375 px wide the section does not overflow.
 - Not exercised in a browser there, because an empty database has no cards and no bars: ➕ on a card, ➕ on the ticker chart,
-  the 5-min chart with bars and its two captions, the 📖 book. Those are covered by the component tests above and wait for the
+  the 5-min chart with bars and its two captions. Those are covered by the component tests above and wait for the
   review build.
 - With the database down the whole app shows its not-found page (an existing behaviour of the page guard), so the failed
   save was checked through the routes and the component tests, not in the browser.
@@ -188,4 +200,4 @@ and G8 passes; it is never a failure to skip. The full suite was not run again a
 The two switch groups are red on purpose while the review switches are on. Their pins and every other row are left as they are.
 
 ## Not verified live
-Nothing here ran against the live api, an open order book or a live Gajjala A+. Those were tested with invented rows only.
+Nothing here ran against the live api or a live Gajjala A+. Those were tested with invented rows only.

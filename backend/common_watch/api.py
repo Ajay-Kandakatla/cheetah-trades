@@ -1,14 +1,17 @@
-"""Common Watch: three GET routes (contract 2, decisions D8 and D9, 2026-12-26). DISPLAY ONLY.
+"""Common Watch: three GET routes (contract 2, decisions D8 and D9, 2026-12-26), DISPLAY ONLY, and one list-only DELETE.
 
   * `GET /chart-maps/common-watch` : the page's one answer.
   * `GET /chart-maps/common-watch/chart/{source}/{symbol}?setup=` : one card's chart, for the sources with no chart route.
     `&rich=1` (2026-12-29) keeps the house overlays on a Gajjala chart; on any other source it changes nothing.
   * `GET /chart-maps/common-watch/mine` (2026-12-29) : Ajay's Watch List, the names he added, newest first.
+  * `DELETE /chart-maps/common-watch/mine/{symbol}` (2026-12-29) : the ONE write here. Takes one name off his own list and
+    touches nothing else: no app seat is cleared and no name is kept off the app's own lists (the old board's remove still
+    does both). The old remove route's own gate: 404 for anyone else, before the handler. Not behind the switch.
 
-All ask in this order: the primary owner (the SAME gate as `GET /chart-maps/gajjala-watch`; anyone else gets exactly its
+The three GETs ask in this order: the primary owner (the SAME gate as `GET /chart-maps/gajjala-watch`; anyone else gets exactly its
 `owner_only_payload()` and nothing is read), then the switch `constants.COMMON_WATCH_ON`, read per call (off = `{"state":
 "off"}`, no adapter imported, and the page draws today's board). Never a 500: a fault is `state: error` with the
-exception's class name. No POST, nothing written, nothing sent."""
+exception's class name. No GET writes; there is no POST and nothing is sent."""
 from __future__ import annotations
 
 import asyncio
@@ -100,6 +103,24 @@ def _mine() -> dict:
 
 @router.get(CC.MINE_PATH)
 async def common_watch_mine(request: Request = None, email: Optional[str] = Depends(maybe_current_user)):
-    """The names the owner added with ➕ Watch. Read only: ➕ and ✕ use the old board's own routes."""
+    """The names the owner added with ➕ Watch. Read only: ➕ uses the old board's own route, ✕ the DELETE below."""
     closed = _closed(email)
     return closed if closed is not None else await _send(request, _mine)
+
+
+def _mine_remove(symbol: str, email: str) -> dict:
+    """ONLY the list store's own remove (reached through the old board's api module, as the gate is), its answer unchanged.
+    The store answers its faults itself; anything else that raises is the same `error` answer the old route serves."""
+    sym = None
+    try:
+        sym = WA.ST.normalize(symbol)
+        return WA.ST.remove(symbol, by=email)
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("common_watch: list remove failed: %s", type(exc).__name__)
+        return {"state": "error", "symbols": WA.CO.owner_symbols(None), "symbol": sym, "text": PL.store_text("error", sym)}
+
+
+@router.delete(CC.MINE_SYMBOL_PATH)
+async def common_watch_mine_remove(symbol: str, email: str = Depends(WA.require_primary_admin)):
+    """✕ on Ajay's Watch List: the name leaves HIS list only. {state: removed | absent | error, symbols, symbol, text}."""
+    return await asyncio.to_thread(_mine_remove, symbol, email)
