@@ -6,9 +6,9 @@ engine/cohort and event path … Keep A+ criteria unchanged, no forced trades, n
 `after_pass` runs in the cron child AFTER a good Luk pass is recorded and its lease released, on the frames that pass
 already loaded. It cannot change the pass: it never sees the pass's summary or store, and it never raises. One run:
   the switch → the limits nobody built → the handle → the last status and the stored events → the Golden Cross members
-  doc (built when needed) → the daily EMA reads and the splits on file (stored data) → `undercut.read_symbol` per name
-  with bars, `undercut.daily_under` per Golden Cross name, each in its own try → context, only for names with something
-  new → insert-once events → one status doc.
+  doc (only with that list in LC.LUK_UNDERCUT_COHORTS, which ships without it) → the daily EMA reads and the splits on
+  file (stored data) → `undercut.read_symbol` per name with bars, `undercut.daily_under` per Golden Cross name, each in
+  its own try → context, only for names with something new → insert-once events → one status doc.
 Switch off → {"state": "off"}: nothing imported from the store, read, asked or written. No bar or quote request, unless
 LC.LUK_UNDERCUT_GOLDEN_BARS_ON is True. The QQQ line is one GET to our own API.
 
@@ -17,6 +17,11 @@ before each insert: `seen_at` and `lag_sec` come from it.
 
 `late` = an earlier read should have had it: the bar had closed and settled by the previous run of this session, or this
 pass read it more than one cadence plus the settle time after it closed. Null on the daily stage.
+
+NO HISTORY ROWS (2026-12-30, readiness note B2). The first pass that has a name's bars, before the open included, is that
+name's first read (`first_read` in the status doc). A chain that had finished before it is not recorded, not now and not by
+a later run: `finished_before`. A chain still open at the first read is recorded with the stages it already has. The status
+doc says how many chains were left out (`before_first_read_n`).
 
 SPLITS. A split that takes effect in this session makes every level carried over from a finished day unusable
 (`undercut.WHY` split_today). When the split only becomes known after a chain was stored, that chain gets no further stage
@@ -81,6 +86,14 @@ def is_late(bar_close: datetime, pass_at: datetime, prev_at: Optional[datetime])
     if prev_at is not None and bar_close + settle <= prev_at:
         return True
     return pass_at - bar_close > timedelta(seconds=GC.PASS_CADENCE_SEC) + settle
+
+
+def finished_before(events: list, close_at: datetime, first_at: datetime) -> bool:
+    """Had this chain finished before its name's first read? `events` = every stage of one (name, level) with nothing on
+    file. A chain ends with its 5-minute verdict, else with the session's close. "Before" is `is_late` against the first read:
+    a verdict that read is on time for belongs to it."""
+    end = next((_bar_close(ev["bar_t"]) for ev in events if ev["stage"] in (U.CONFIRM, U.UNCONFIRMED)), close_at)
+    return is_late(end, first_at, None)
 
 
 # ── context, each source soft ──────────────────────────────────────────────────────────────────────────────────
@@ -248,7 +261,8 @@ def _status(iso: str, now: datetime, prev: Optional[dict], **over) -> dict:
     return {"_id": US.STATUS_ID, "rec": "status", "schema": 1, "date": iso, "at": now, "written_at": None,
             "state": "ok", "error": None, "bars_through": None, "split_checked": None,
             "split_names": list(keep.get("split_names") or []), "cohorts": {},
-            "last_read": dict(keep.get("last_read") or {}), "extra_bars": None,
+            "last_read": dict(keep.get("last_read") or {}), "first_read": dict(keep.get("first_read") or {}),
+            "before_first_read_n": 0, "extra_bars": None,
             "new": {s: 0 for s in U.STAGES + (U.DAILY_STAGE,)}, "write_failed_n": 0, "read_errors": [], "wall_ms": 0,
             **over}
 
@@ -345,6 +359,10 @@ def _read(c, now, session, iso, prev, *, frames, facts, asked_n, load_day, budge
 
     new: list = []                                              # (SYM, day, partial event)
     results: dict = {}
+    first_read = {s: GS._utc(t) for s, t in ((prev or {}).get("first_read") or {}).items()}
+    if not through:
+        first_read = {**{s: now for s in have}, **first_read}
+    close_at, before_n = datetime.combine(session, close0, tzinfo=ET), 0
     for sym in intraday:
         split = sym in split_names
         chain = {k: v for k, v in (on_file.get(sym) or {}).items() if not (split and k in SCALED_KINDS)}
@@ -355,7 +373,14 @@ def _read(c, now, session, iso, prev, *, frames, facts, asked_n, load_day, budge
             log.warning("luk undercut: %s not read: %s", sym, type(exc).__name__)
             errors.append(f"read:{sym}")
             continue
-        new += [(sym, iso, ev) for ev in results[sym]["events"]]
+        first_at, chains = first_read.setdefault(sym, now), {}
+        for ev in results[sym]["events"]:
+            chains.setdefault(ev["kind"], []).append(ev)
+        for kind, evs in chains.items():
+            if not (on_file.get(sym) or {}).get(kind) and finished_before(evs, close_at, first_at):
+                before_n += 1
+            else:
+                new += [(sym, iso, ev) for ev in evs]
     sides, daily_unread, daily_n = {}, {}, 0
     for sym in golden:
         try:
@@ -374,7 +399,7 @@ def _read(c, now, session, iso, prev, *, frames, facts, asked_n, load_day, budge
         new += [(sym, iso1, ev) for ev in got["events"] if not (old.get(ev["kind"]) or {}).get(U.DAILY_STAGE)]
 
     out = _status(iso, now, prev, bars_through=through, split_checked=split_checked, split_names=split_names,
-                  extra_bars=extra_stats, read_errors=errors)
+                  first_read=first_read, before_first_read_n=before_n, extra_bars=extra_stats, read_errors=errors)
     docs = _docs(new, now, GS._utc(prev["at"]) if prev else None, tags=tags, reads=reads1, split_checked=split_checked,
                  iso=iso, qqq_fn=qqq_fn, sectors_fn=sectors_fn, errors=errors)
     if dry:
@@ -436,4 +461,4 @@ def _docs(new: list, now: datetime, prev_at: Optional[datetime], *, tags: dict, 
     return out
 
 
-__all__ = ["unbuilt", "is_late", "qqq_read", "sectors", "after_pass"]
+__all__ = ["unbuilt", "is_late", "finished_before", "qqq_read", "sectors", "after_pass"]

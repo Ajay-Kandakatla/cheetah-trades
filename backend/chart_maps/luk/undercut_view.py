@@ -147,6 +147,7 @@ def fold() -> list:
     own_bars = ("Golden Cross names the Luk pass did not load are read intraday from their own 1-minute bars."
                 if LC.LUK_UNDERCUT_GOLDEN_BARS_ON else
                 "Golden Cross names are read intraday only when the Luk pass already loaded their bars.")
+    golden = [f"{own_bars} All of them get the daily read: a new close under the {_spans('or')} EMA, seen before the next open."]
     return [
         "An observation, not a signal. It orders nothing, rings nothing and changes no A+. UNMEASURED: nobody has tested "
         "whether a reclaim pays.",
@@ -162,7 +163,7 @@ def fold() -> list:
         "Counts are names the last read still had. A name can be in two groups with two levels. A name that left the list "
         "is not read, so its later moves are unknown: it sits under last known.",
         "VWAP sits apart: nearly every stock closes under it at some point in a day.",
-        f"{own_bars} All of them get the daily read: a new close under the {_spans('or')} EMA, seen before the next open."]
+        *(golden if GOLDEN in _keys() else [])]
 
 
 # ── rows and parts ─────────────────────────────────────────────────────────────────────────────────────────────

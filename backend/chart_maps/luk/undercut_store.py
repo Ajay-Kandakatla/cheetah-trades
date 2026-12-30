@@ -4,12 +4,12 @@ Everything this feature keeps sits in `luk_undercut`, apart from every other Luk
 judged as A+, and these rows are observations. `LukStore` does not know the name, so nothing creates it while the
 switch is off. Three kinds of doc, told apart by `rec`:
   event     insert-once, `_id` "UR:{session}|{SYM}|{kind}|{stage}": the first write wins, no doc is ever changed
-  members   one per session: the Golden Cross board's names and the counts of its build
+  members   one per session: the Golden Cross board's names and the counts of its build (none while that list is left out)
   status    one, replaced by each run
 
 Every function takes the handle `c` (tests hand in an in-memory one). `stored` and the writers soft-fail and SAY so (None /
 False); `read_status`, `read_members` and `events` raise on a fault, so that a store that cannot be read is never shown as
-"nothing happened". No expiry on the rows.
+"nothing happened". Every doc carries `at` and expires LC.LUK_UNDERCUT_TTL_DAYS after it (the house retention, by name).
 """
 from __future__ import annotations
 
@@ -19,11 +19,13 @@ from typing import Optional
 
 from chart_maps.gajjala import store as GS
 
+from . import constants as LC
 from .undercut import DAILY_STAGE
 
 log = logging.getLogger("chart_maps.luk.undercut_store")
 
 COLL, STATUS_ID = "luk_undercut", "status"
+_DAY_SEC = 86400
 EVENT, MEMBERS = "event", "members"
 SERVED_FIELDS = ("date", "symbol", "cohorts", "kind", "stage", "bar_frame", "bar_t", "bar_close", "level", "level_as_of",
                  "inval_level", "lag_sec", "late", "context")          # what the page draws, nothing else
@@ -39,11 +41,12 @@ def handle():
 
 
 def ensure_index(c) -> None:
-    """The one key every read uses. The runner calls it, never the route."""
-    try:
-        c.create_index([("date", 1), ("symbol", 1)])
-    except Exception as exc:                                    # noqa: BLE001
-        log.warning("luk undercut: index build failed: %s", type(exc).__name__)
+    """The one key every read uses, and the expiry on `at`. The runner calls it, never the route."""
+    for key, opts in ((("date", "symbol"), {}), (("at",), {"expireAfterSeconds": int(LC.LUK_UNDERCUT_TTL_DAYS) * _DAY_SEC})):
+        try:
+            c.create_index([(k, 1) for k in key], **opts)
+        except Exception as exc:                                # noqa: BLE001
+            log.warning("luk undercut: index build failed: %s", type(exc).__name__)
 
 
 # ── the events ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -107,7 +110,7 @@ def read_members(c, session_iso) -> Optional[dict]:
 
 
 def write_members(c, doc: dict) -> bool:
-    return _replace(c, doc)
+    return _replace(c, dict(doc, at=doc["built_at"]))           # the expiry reads `at`
 
 
 def read_status(c) -> Optional[dict]:

@@ -41,6 +41,7 @@ def _on_and_offline(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(LC, "LUK_UNDERCUT_ON", True)
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_COHORTS", ("luk_pass", "golden_cross"))   # ships ("luk_pass",): the shadow-fixes file
 
 
 def at(hms: str, day: str = D) -> datetime:
@@ -137,7 +138,7 @@ def test_one_run_stores_the_chain_in_the_frozen_shape():
     assert set(doc["context"]) == {"slopes", "slopes_as_of", "slopes_lookback", "sector", "qqq"}
     st = w.status
     assert set(st) == {"_id", "rec", "schema", "date", "at", "written_at", "state", "error", "bars_through", "split_checked",
-                       "split_names", "cohorts", "last_read", "extra_bars", "new", "write_failed_n", "read_errors", "wall_ms"}
+                       "split_names", "cohorts", "last_read", "first_read", "before_first_read_n", "extra_bars", "new", "write_failed_n", "read_errors", "wall_ms"}
     assert (st["state"], st["error"], st["bars_through"], st["read_errors"]) == ("ok", None, f"{D} 09:40", [])
     assert st["at"] == at("09:41:08") and st["written_at"] == at("09:41:31") and st["last_read"] == {"AAA": "09:41"}
     luk, gold = st["cohorts"]["luk_pass"], st["cohorts"]["golden_cross"]

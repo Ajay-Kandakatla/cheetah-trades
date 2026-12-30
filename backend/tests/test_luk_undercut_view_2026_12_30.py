@@ -37,6 +37,7 @@ def _on_and_offline(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(LC, "LUK_UNDERCUT_ON", True)
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_COHORTS", ("luk_pass", "golden_cross"))   # ships ("luk_pass",): the shadow-fixes file
 
 
 def at(hm: str, day: str = D) -> datetime:

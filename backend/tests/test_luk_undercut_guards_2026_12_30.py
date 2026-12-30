@@ -185,13 +185,14 @@ def test_the_limits_are_none_in_the_source(name):
 
 def test_the_other_constants_and_the_luk_mode():
     from chart_maps.gajjala import constants as GC
-    assert _literal("LUK_UNDERCUT_COHORTS") == ("luk_pass", "golden_cross")
+    assert _literal("LUK_UNDERCUT_COHORTS") == LC.LUK_UNDERCUT_COHORTS == ("luk_pass",)
+    assert LC.LUK_UNDERCUT_TTL_DAYS == GC.LEDGER_TTL_DAYS and "LUK_UNDERCUT_TTL_DAYS = GC.LEDGER_TTL_DAYS" in text("constants.py")
     assert _literal("LUK_UNDERCUT_QQQ_TIMEOUT_SEC") == 3
     assert LC.LUK_UNDERCUT_ROWS_SHOWN == GC.TILE_LIMIT_DEFAULT
     assert LC.LUK_PUSH_MODE == "shadow"
     assert not [n for n in dir(LC) if n.startswith("LUK_UNDERCUT_")
                 and n not in SWITCHES + LIMITS + ("LUK_UNDERCUT_COHORTS", "LUK_UNDERCUT_QQQ_TIMEOUT_SEC",
-                                                  "LUK_UNDERCUT_ROWS_SHOWN")]
+                                                  "LUK_UNDERCUT_ROWS_SHOWN", "LUK_UNDERCUT_TTL_DAYS")]
 
 
 # ── 4 the words ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -215,7 +216,8 @@ def _served() -> list:
     return out + string_literals(text("undercut_view.py"))
 
 
-def test_no_served_string_carries_a_banned_word():
+def test_no_served_string_carries_a_banned_word(monkeypatch):
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_COHORTS", ("luk_pass", "golden_cross"))      # the most words the page can serve
     served = _served()
     assert len(served) > 300
     assert [s for s in served if B_WORD.search(s) or EDGE.search(s) or SERVED_BANNED.search(s)] == []

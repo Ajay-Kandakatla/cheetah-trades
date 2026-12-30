@@ -36,6 +36,7 @@ def _no_socket(monkeypatch):
         raise AssertionError("a test reached for a socket")
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_COHORTS", (UC.LUK_PASS, UC.GOLDEN))       # ships (UC.LUK_PASS,): the guards file
 
 
 # ── a synthetic board ──────────────────────────────────────────────────────────────────────────────────────────
@@ -177,8 +178,8 @@ def test_needs_build_reads_a_naive_mongo_time_as_utc():
 DOC = {"members": [{"symbol": "BBB"}, {"symbol": "CCC"}]}
 
 
-def test_the_keys_are_the_constants():
-    assert (UC.LUK_PASS, UC.GOLDEN) == LC.LUK_UNDERCUT_COHORTS
+def test_the_keys():
+    assert (UC.LUK_PASS, UC.GOLDEN) == ("luk_pass", "golden_cross")
 
 
 def test_each_cohort_reads_its_own_source_only():

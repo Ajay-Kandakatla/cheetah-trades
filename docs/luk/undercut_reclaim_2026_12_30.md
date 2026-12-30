@@ -6,7 +6,7 @@
 |---|---|
 | Undercut, 1-minute reclaim, first 5-minute close; "slipped back" and "low traded again" | built |
 | Six levels: daily 9 / 21 / 50 EMA, VWAP from 9:30, prior-day low, opening-range low | built |
-| Golden Cross board: a new daily close under its 9 / 21 / 50 EMA | built |
+| Golden Cross board: a new daily close under its 9 / 21 / 50 EMA | built, **left out of the recorder** (see the two fixes) |
 | Slope, sector and QQQ context; invalidation level; one row per level per day | built |
 | The strip on the 🥇 Luk tab | built |
 | `LUK_UNDERCUT_ON` | **off.** The strip says "Undercut · reclaim: off"; nothing is asked, read or stored |
@@ -18,6 +18,23 @@
 **It needs the cron image rebuilt to run.** The reader runs in the background (cron) container. An API and page release
 alone ships the code and the "off" line and nothing else. On 12-30 the running cron image did not hold
 `chart_maps/ema_reads.py`, which the reader needs. An "off" line in production is the expected result, not a live feature.
+
+## Two fixes before any shadow run (2026-12-30, evening)
+
+From the 12-28 replay of the live build (readiness note, findings B2 and B3). Both switches stay off.
+
+- **No history rows.** 828 of 1,047 replayed rows were history: a name joined the list and its whole day was written at once.
+  Now a chain that had finished before the name's first read is not recorded, then or later. A chain finishes with its first
+  5-minute close, or with the session. "First read" = the first pass of the session that had the name's bars, before the open
+  included. "Before" uses the existing late rule (one 5-minute pass plus the 30-second settle), so a verdict the first read is
+  on time for is kept. A chain still open at the first read is recorded with the steps it already has, marked "found late".
+  The status doc keeps `first_read` and counts the chains left out (`before_first_read_n`). The page does not show that count.
+- **Luk pass list only.** `LUK_UNDERCUT_COHORTS = ("luk_pass",)`. The Golden Cross names are stored nowhere, and building them can
+  download the public index lists again, so that list, its daily read and its members are **not recorded**. The code stays;
+  putting `"golden_cross"` back brings the download back. Everything below about Golden Cross describes that unused part.
+- **Rows expire after 30 days** (`LUK_UNDERCUT_TTL_DAYS` = the house `GC.LEDGER_TTL_DAYS`, as the Luk passes). This changes Q27.
+
+Tests: `backend/tests/test_luk_undercut_shadow_fixes_2026_12_30.py`.
 
 ## The ask
 
@@ -190,11 +207,12 @@ line and no socket. It writes only its own collection, `luk_undercut`, after the
 2. Rebuild **both** the api and the cron images. There is no env switch.
 3. After one regular session read the status doc, the lags, the counts and the pass time before trusting it.
 
-- Main switch on, bars switch off: no bar or quote provider request. The Golden Cross build uses the app's own stock list, which
-  downloads its public index lists again once its file is 30 days old.
+- Main switch on, bars switch off: no bar or quote provider request, and no index-list download with the Luk pass list alone.
+  With `"golden_cross"` back in `LUK_UNDERCUT_COHORTS`, its build uses the app's own stock list, which downloads its public
+  index lists again once its file is 30 days old.
 - `LUK_UNDERCUT_GOLDEN_BARS_ON = True` adds one 1-minute request per missing Golden Cross name per pass: 37 a pass, about
   2,900 a day.
-- Off again: `False` and rebuild both. Stored rows stay; nothing reads them.
+- Off again: `False` and rebuild both. Nothing reads the stored rows; they expire after 30 days.
 - Merge this branch, do not rebase it: the "A+ untouched" test reads the changes from commit `96606568`.
 
 ## His calls
@@ -203,7 +221,7 @@ None is decided. "Now" is what the build does.
 
 | # | Question | Now | Options, and what they cost |
 |---|---|---|---|
-| Q1 | Turn it on? | off | needs the cron image rebuilt; one more collection; no bar or quote request |
+| Q1 | Turn it on? | off | needs the cron image rebuilt; one more collection; no bar or quote request, no index-list download |
 | Q2 | Which Luk list? The one you named is not stored | names the pass already reads | intraday: (a) Luk screens of 10 sessions, 295 names, about 200 more requests and 26 s a pass (scaled, not measured); (b) 3 hot sectors, 250 names, changes each scan; (c) high-beta, 529 names, red and green, about 47 s (scaled); (d) a mix, not measured; (e) the weekly Luk roster, on its own branch. All mean more requests to the same provider. The daily read alone could cover (a) to (d) with none |
 | Q3 | Load bars for Golden Cross names? | off, so 0 of 37 intraday on 12-29 | 37 requests a pass, about 2,900 a day, about 3 s a pass (scaled); no history load |
 | Q4 | Which Golden Cross names? | the board's 37 above $10M a day | 24 with the MACD tick; all 41 without the floor |
@@ -229,7 +247,7 @@ None is decided. "Now" is what the build does.
 | Q24 | Any push? | none; Luk pushes are off by your word of 11-25 | which levels and step; VWAP would ring for nearly every name |
 | Q25 | Show it to Dot (MCP)? | no | a new event type and its tests |
 | Q26 | Test whether a reclaim pays before trusting it? | not measured | a frozen study against matched names, after costs |
-| Q27 | Keep the rows forever? | yes, like Luk alerts | an expiry |
+| Q27 | Keep the rows forever? | no: 30 days, the house retention | forever, like Luk alerts |
 | Q28 | When should a wrong Golden Cross list be built again? | once a session; again after an hour only while some names have old saved bars | a rebuild when too many names have no bars, or when the list read is short. The number that means "too many" or "short" is yours |
 | Q29 | A split that becomes known during the day: go on with the rows already started? | no: they stop | adjust the level by the split and go on |
 

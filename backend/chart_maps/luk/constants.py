@@ -185,7 +185,8 @@ LUK_LEDGER_SIDES = ("long", "short")                       # MINE — the 🏁 s
 LUK_LEDGER_SIDE_DEFAULT = "long"            # MINE (HIS CALL #40) — the 🏁 opens on the long rows (today's numbers unchanged)
 # ── 2026-12-30 — 🥇 Luk undercut / reclaim (OBSERVATION ONLY, unmeasured; ships off; no push, no order, no A+ rule reads it) ──
 LUK_UNDERCUT_ON = False                     # MINE (HIS CALL) — Ajay via Dot 2026-12-30 ("add undercut and reclaim alerts on the persistent Luk strong-stock watchlist"): off until he turns it on; False = no request, no read, no write
-LUK_UNDERCUT_COHORTS = ("luk_pass", "golden_cross")        # MINE (HIS CALL) — the named sources; the first is the default on screen
+LUK_UNDERCUT_COHORTS = ("luk_pass",)        # MINE (HIS CALL) — the named sources; the first is the default on screen. "golden_cross" is built but left out (2026-12-30, readiness note B3): its names are stored nowhere, and building them can download the public index lists again
+LUK_UNDERCUT_TTL_DAYS = GC.LEDGER_TTL_DAYS  # derived (30) — the rows' expiry, the house retention of luk_passes / luk_daily / luk_screens
 LUK_UNDERCUT_GOLDEN_BARS_ON = False         # MINE (HIS CALL) — True = new provider requests: one 1-minute request per missing Golden Cross name per pass (37 names = 37 a pass, ~2,900 a day)
 LUK_UNDERCUT_TOLERANCE_PCT = None           # MINE (HIS CALL) — None = any close under the level counts; no such rule is built
 LUK_UNDERCUT_MIN_DEPTH_PCT = None           # MINE (HIS CALL) — None = no minimum depth; no such rule is built

@@ -11,6 +11,10 @@ Two name sources, tagged and never pooled:
   golden_cross   the 📈 Golden Cross board: `golden_cross_tab.build` → `rank` → the board's own default liquidity floor.
                  Read again for each session, so a name that stops crossing leaves. No name is ever typed here.
 
+SHIPS WITH luk_pass ONLY (2026-12-30, readiness note B3): LC.LUK_UNDERCUT_COHORTS leaves golden_cross out, so the runner makes
+no index-list download. The board's names are stored nowhere (its tab keeps them in the page server's memory), so they cannot
+be read here without the build below.
+
 Membership is READ, never changed: this module adds no name to any list, removes none, and touches no limit of one.
 It writes nothing; the caller stores the members doc. Building that doc is one read of saved daily bars, no bar or quote
 request (the universe loader re-downloads its public index lists when their cache file is old).
