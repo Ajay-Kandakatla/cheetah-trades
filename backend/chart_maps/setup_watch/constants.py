@@ -16,7 +16,9 @@ from chart_maps.luk import constants as LC
 
 # ── the switch ───────────────────────────────────────────────────────────────────────────────────────────────────
 MODES = ("off", "shadow", "notify")          # MINE — off: nothing at all; shadow: record only; notify: may send CHANNELS
-LUK_ORH_NOTIFY_MODE = "off"                  # HIS CALL Q1 — its own switch; LC.LUK_PUSH_MODE is never read as permission
+LUK_ORH_NOTIFY_MODE = "shadow"               # HIS CALL Q1 — Ajay 2026-12-30 07:47 CT: "AFTER-CLOSE ORH SHADOW ONLY …
+# LUK_ORH_NOTIFY_MODE="shadow" only, no pushes, no extra provider traffic". Its own switch: LC.LUK_PUSH_MODE is never read
+# as permission, and "notify" needs a new word from him.
 FRESH_LIMIT_SEC = None                       # HIS CALL Q2 — the age limit of a send in seconds; None = nothing is ever sent
 REQUIRE_DAILY = True                         # HIS CALL Q8 — an A+ on a name with no daily bars on file is not sent
 HOLD_GAJJALA_FIRST_15 = True                 # HIS CALL Q14 — a name on both boards is held in Gajjala's first 15 minutes
