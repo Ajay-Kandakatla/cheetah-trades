@@ -25,6 +25,7 @@ KEEP = ("symbol", "section", "as_of", "entry", "stop", "target", "risk_pct", "de
 
 def default_readers() -> SimpleNamespace:
     from chart_maps import bnf_dip_tab as BT
+    from sepa import daily_range as DR
     from sepa import deal_status as DS
 
     def held_rows(now):
@@ -36,7 +37,7 @@ def default_readers() -> SimpleNamespace:
 
     return SimpleNamespace(cached=lambda now: BT.cached_or_warm(now=now), state=lambda now: BT.scan_state(now=now),
                            held_rows=held_rows, deals=DS.load, deals_mtime=FR.deals_mtime, scan_key=BT._cache_key,
-                           frames=None)
+                           frames=None, ranges=DR.blocks)
 
 
 def stamp(now: datetime, rd=None) -> tuple:
@@ -149,5 +150,6 @@ def chart(symbol, setup: Optional[str], now: datetime, rd=None) -> dict:
         lines = [FR.line(r.get("entry"), "SIGNAL CLOSE", "buy"), FR.line(r.get("stop"), "STOP", "stop"),
                  FR.line(r.get("target"), "TARGET", "target")]
         marks = [{"date": r.get("as_of"), "label": "signal day", "kind": "confirm"}]
-    got = FR.daily_tile(sym, now=now, lines=lines, markers=marks, sma_n=BD.SMA_N, frames_fn=rd.frames)
+    got = FR.daily_tile(sym, now=now, lines=lines, markers=marks, sma_n=BD.SMA_N, frames_fn=rd.frames,
+                        ranges_fn=getattr(rd, "ranges", None))
     return FR.body(CC.BNF, sym, setup, state="ok" if got["tile"] else "empty", got=got)

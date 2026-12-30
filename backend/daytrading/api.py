@@ -181,7 +181,7 @@ async def get_bars(symbol: str, days: int = Query(1, ge=1, le=10),
             "atr14": round(float(atr14.loc[ts]), 4) if ts in atr14.index and atr14.loc[ts] == atr14.loc[ts] else None,
         })
 
-    return {
+    out = {
         "symbol": symbol.upper(),
         "bars": bars_out,
         "indicators": {
@@ -191,6 +191,9 @@ async def get_bars(symbol: str, days: int = Query(1, ge=1, le=10),
             "relative_volume": rel_vol,
         },
     }
+    from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+    await asyncio.to_thread(DR.attach_payload, out)
+    return out
 
 
 # Long-only (bull swing): momentum_failure is short-only so it's excluded; the

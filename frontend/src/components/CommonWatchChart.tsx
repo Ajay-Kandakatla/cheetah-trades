@@ -28,6 +28,8 @@ import { withEmaOverlay } from '../lib/emaOverlay';
 import { emaPairFromCurves } from '../lib/emaNumbers';
 import { isEmaTone } from '../lib/emaTrio';
 import { EmaChips, EmaPairLine } from './EmaPairLine';
+import { DailyRangeLine } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
+import { dayRangeOfFrames, parseDailyRange } from '../lib/dailyRange';
 import { parseGgc } from '../lib/gajjalaCardView';
 import { lukChartTile, type LukTile } from '../lib/luk';
 import { parseLukChart } from '../lib/lukCharts';
@@ -110,6 +112,9 @@ function GgFrames({ payload, chart, state }: { payload: unknown; chart: CwChartR
   const f = frames.find((x) => x.tf === pick) ?? frames[0];
   const ema = useEmaOverlay('cw');
   const shown = useMemo(() => f && { ...f, tile: withEmaOverlay(f.tile, ema.on) }, [f, ema.on]);
+  /* today's range over ALL the stored frames, so a tap on another frame cannot change it */
+  const block = p?.state === 'ok' ? p.daily_range ?? null : null;
+  const day = useMemo(() => block && dayRangeOfFrames(frames, undefined, block), [block, frames]);
   if (!f || !shown) return <><FrameWord word={chart.frame_label} /><p className="cw-note">{p?.state === 'error' && p.reason ? p.reason : CW_WORDS.chartNone}</p></>;
   return (
     <>
@@ -122,6 +127,7 @@ function GgFrames({ payload, chart, state }: { payload: unknown; chart: CwChartR
       </div>
       <div className="ggw-dark ggw-charts"><Frame f={shown} phone={phone} fit={false} volAvg={false} /></div>
       {f.tile.bars.length ? <EmaChips tile={f.tile} frame={TF_WORDS[f.tf] ?? f.tf} symbol={f.tile.symbol} ema={ema} /> : null}
+      <DailyRangeLine block={block} day={day} symbol={f.tile.symbol} toggle />
     </>
   );
 }
@@ -140,6 +146,7 @@ function Plain({ payload, chart, symbol, emaChips = true }: { payload: unknown; 
   }, [payload, symbol]);
   const ema = useEmaOverlay(tfBarMin(chart.frame) != null ? 'cw' : 'cw_daily');
   const shown = useMemo(() => (tile && emaChips ? withEmaOverlay(tile, ema.on) : tile), [tile, emaChips, ema.on]);
+  const block = useMemo(() => parseDailyRange((tile as { daily_range?: unknown } | null)?.daily_range), [tile]);
   if (!tile || !shown) {
     const why = isObj(payload) && typeof payload.reason === 'string' ? payload.reason : CW_WORDS.chartNone;
     return <p className="cw-note">{why}</p>;
@@ -150,6 +157,7 @@ function Plain({ payload, chart, symbol, emaChips = true }: { payload: unknown; 
       {emaChips ? null : <EmaPairLine pair={emaPairFromCurves(TF_WORDS['5m'], tile)} symbol={symbol} />}
       <PatternChart tile={shown} chartOnly viewW={view.w} height={view.h} volAvg={false} barMin={tfBarMin(chart.frame) ?? undefined} />
       {emaChips ? <EmaChips tile={tile} frame={TF_WORDS[chart.frame] ?? chart.frame_label} symbol={symbol} ema={ema} /> : null}
+      <DailyRangeLine block={block} day={null} carries={false} symbol={symbol} toggle />
       {(shown.curves ?? []).filter((c) => c.label && !(emaChips && isEmaTone(c.tone))).map((c) => (
         <p key={`${c.tone}-${c.label}`} className="cw-legend">
           <i aria-hidden style={{ background: toneColor(c.tone as CmLineTone) }} />{c.label}

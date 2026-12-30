@@ -1460,6 +1460,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // ATR9 / ADR9 of the last nine completed daily sessions beside the charts (Ajay via Dot 2026-12-30, verbatim in the label).
+  // BE sepa/daily_range.py (one served block), FE lib/dailyRange.ts, components/DailyRange.tsx, hooks/useDailyRange.ts. Pinned by
+  // scripts/contracts.mjs ("ATR9 / ADR9, 9 daily sessions (2026-12-30)"). Docs docs/chart_maps/atr9_adr9_2026_12_30.md.
+  {
+    id: 'atr9-adr9-daily-2026-12-30',
+    label: "📏 ATR9 and ADR9 beside your charts — you asked, through Dot: “Add ATR(9 sessions) and ADR(9 sessions) to the indicator selector/visible numeric chart legend”. Both are daily numbers from the last nine completed sessions, today left out, so they read the same on a 1, 5 or 15 minute chart. ATR9 counts gaps; ADR9 is the average high minus low in dollars, and its percent is of the prior close. The second line is today so far: true range / ATR9 and range / ADR9, regular hours only. Tap ⓘ for the dates, the times and any note. On the Watch, Gajjala cards, Luk, the Watch List, the SEPA list, and the Setup and Supply/Demand charts on a ticker's page. The SEPA list, the ticker's daily chart and the Watch List's daily charts show the two averages without today's part. When a day is missing, a split is not settled or the bars are too old, it says so in amber and gives no number; one day behind, or a split list not checked, keeps the number and turns the ⓘ amber. On from the start; untick ATR9 / ADR9 in the ƒ Indicators or ▾ menu, or tap its button under ⓘ, and it is off on every chart. Display only: no rule, rank, alert or order changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 📈 The Antonacci dashboard (Ajay 2026-12-29, relayed; quoted in the label). FE only, from the reply the tab already reads:
   // lib/antonacciView.ts (states and tones), components/Antonacci*.tsx, styles/antonacci*.css. Pinned by scripts/contracts.mjs
   // ("📈 Antonacci dashboard (2026-12-29)") and scripts/antonacci-layout-probe.mjs. Docs docs/sepa/antonacci_tab.md. Display only.

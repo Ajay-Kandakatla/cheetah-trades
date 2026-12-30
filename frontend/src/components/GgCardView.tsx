@@ -170,6 +170,7 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggc-sframes" title={GGW_FRAMES_WORDS.stretchTitle}
                    vprofile={vp ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined}
                    emas={ema && !tvShown ? { ctl: ema, notes: lateStarts } : undefined}
+                   dailyRange={!tvShown && !!row.daily_range}
                    extra={draw && draw.why
                      ? { tfs: draw.extra, title: draw.why === 'own' ? GGC_FRAMES_WORDS.ownOn : GGC_FRAMES_WORDS.everyOn,
                          tick: draw.why === 'own' }

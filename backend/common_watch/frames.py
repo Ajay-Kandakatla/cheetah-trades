@@ -118,11 +118,12 @@ def line(price: Any, word: str, tone: str) -> Optional[dict]:
 
 def daily_tile(symbol: str, *, now: datetime, lines: Sequence[Optional[dict]], markers: Sequence[dict] = (),
                sma_n: Optional[int] = None, first_day: Optional[str] = None,
-               frames_fn: Optional[Callable] = None) -> Dict[str, Any]:
+               frames_fn: Optional[Callable] = None, ranges_fn: Optional[Callable] = None) -> Dict[str, Any]:
     """{"tile": CmTile, "as_of": iso, "n": bars} or {"tile": None, "reason"}. Closed cached daily bars only.
 
     2026-12-28: the tile also carries the daily 9 / 21 / 50 EMA of the whole cached frame on `ema_overlay`, beside `curves`
     (the strategy's own lines, unchanged). The page draws them only when asked.
+    2026-12-30: `ranges_fn` (`sepa.daily_range.blocks`) adds the ATR9 / ADR9 block. None = no read and no key.
 
     `lines` / `markers` = the strategy's own, handed in. `sma_n` = BNF's own average (`bnf_dip.SMA_N`, the only one there
     is an engine for; another length is refused). `first_day` widens the window back to the pattern's first low."""
@@ -153,6 +154,9 @@ def daily_tile(symbol: str, *, now: datetime, lines: Sequence[Optional[dict]], m
     tile = {"symbol": symbol, "href": "", "bars": bars, "bands": [], "lines": [x for x in lines if x],
             "markers": [dict(m) for m in markers if m.get("date")], "stats": [], "why": "", "curves": curves}
     EO.attach(tile, frame)
+    if ranges_fn is not None:
+        from sepa import daily_range as DR
+        DR.attach_payload(tile, now, blocks_fn=ranges_fn)
     return {"tile": tile, "as_of": bars[-1]["t"], "n": len(bars)}
 
 

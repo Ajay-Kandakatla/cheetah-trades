@@ -1,0 +1,45 @@
+/* ATR9 / ADR9 beside a chart (2026-12-30, spec atr9-adr9 §3.5). Plain ink, amber for a missing number: never green or red.
+   12px is the smallest text here. Two short lines at most, never wrapped; the rest is in a closed fold. */
+.dr-line, .dr-readout { container-type: inline-size; min-width: 0; font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.dr-line { flex: none; margin: 0.3rem 0 0; color: var(--ink, inherit); }
+.dr-row { white-space: nowrap; }
+.dr-warn { color: var(--warn, #e8a33d); }
+/* The TV chart is dark in either theme, so its amber is the bright one. */
+.dr-readout .dr-warn { color: #e8a33d; }
+/* A narrow chart says "(5.70%)"; the fold says of what. */
+@container (max-width: 329px) { .dr-wide { display: none; } }
+@container (max-width: 289px) { .dr-lead { display: none; } }
+
+.dr-more > summary { list-style: none; cursor: pointer; }
+.dr-more > summary::-webkit-details-marker { display: none; }
+.dr-more > summary:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
+.dr-i { position: relative; margin-left: 5px; }
+.dr-fold { padding: 0.25rem 0; white-space: normal; overflow-wrap: anywhere; }
+.dr-fold p { margin: 0 0 0.15rem; }
+/* A fitted board tile has a set height and cuts what runs past it: the open line takes at most half of it and scrolls. */
+@media (min-width: 641px) {
+  .ggw-grid--fit .ggw-tile > .dr-line:has(> .dr-more[open]) { flex: 0 1 auto; min-height: 48px; max-height: 50%; overflow-y: auto; }
+}
+.dr-fold:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
+/* The readout lets the chart have every tap but the ones on the ⓘ mark and in the open fold. */
+.dr-readout .dr-i, .dr-readout .dr-fold { pointer-events: auto; cursor: pointer; }
+/* Open, the readout stays inside the chart and scrolls. */
+.tvc-readout:has(.dr-more[open]) { max-height: calc(100% - 4px); overflow-y: auto; pointer-events: auto; }
+.dr-readout .dr-fold { padding: 0.25rem 0.35rem; background: #0b1220; cursor: auto; }
+
+.dr-toggle {
+  min-width: 0; padding: 0.15rem 0.45rem; border: 1px solid var(--rule, #334155); border-radius: 999px;
+  background: var(--surface, transparent); color: var(--ink, inherit); font: inherit; font-size: 12px; line-height: 1.3; cursor: pointer;
+}
+.dr-toggle--pill { margin: 0.4rem 0 0 0.4rem; }
+.dr-toggle[aria-pressed='false'] { opacity: 0.65; }
+.dr-toggle:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+/* A legend laid over a chart passes taps through to it; its buttons do not. */
+@media (min-width: 641px) { .ema-legend--over .dr-line { min-width: 340px; } }
+.ema-legend--over .dr-toggle, .ema-legend--over .dr-i, .ema-legend--over .dr-fold { pointer-events: auto; }
+
+@media (max-width: 640px) {
+  .dr-toggle { min-width: 40px; min-height: 40px; }
+  /* a 40px tap area around the mark, taking no room of its own */
+  .dr-i::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+}

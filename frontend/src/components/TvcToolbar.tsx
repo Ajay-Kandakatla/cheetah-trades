@@ -16,6 +16,7 @@
  * profile, supply / demand) as checkboxes. Absent → today's DOM. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { DailyRangeCheck } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6): never a TvcIndKind
 import { GGRC_Z } from '../lib/ggRunChart';
 import { TVC_STAMP, TVC_WORDS, type TvcTf } from '../lib/tvcBars';
 import {
@@ -221,6 +222,7 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
                       onClick={() => p.inds.add(k.kind)}>{k.label}</button>
             ))}
           </div>
+          <DailyRangeCheck className="tvc-ind-row" testid="tvc-daily-range" />
         </Menu>
       )}
 

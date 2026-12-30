@@ -89,6 +89,7 @@ import { tvcKeyLinesOf } from '../lib/tvcZones';
 import { expandProfileLegend } from '../lib/expandGuide';
 import type { BandSpec } from '../lib/zoneChart';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
+import { DailyRangeReadout } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { TvcLevelsPrimitive, tvcRegionH } from './tvcLevelsPrimitive';
@@ -818,6 +819,7 @@ export default function TvcChart(p: {
                 {line2.map((r) => <span key={r.id} style={{ color: r.color }}>{r.text}</span>)}
               </div>
             )}
+            <DailyRangeReadout />
           </div>
         )}
         {msg && (

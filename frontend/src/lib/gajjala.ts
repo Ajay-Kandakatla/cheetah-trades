@@ -992,7 +992,10 @@ export type GgTile = CmTile & { tf?: GgTf | string | null; vol_avg?: GgVolAvg | 
   pb_lines?: unknown;
   /** 2026-12-14 (spec lukaplus §3.3 SRC_TILE_KEYS): the served source chip of a past-A+ card and its hover — printed by
    *  GgSrcChip as handed; absent → no chip. */
-  src_text?: string | null; src_title?: string | null };
+  src_text?: string | null; src_title?: string | null;
+  /** 2026-12-30 (spec atr9-adr9 §3.2): the served ATR9 / ADR9 block, read through lib/dailyRange.parseDailyRange; absent →
+   *  nothing. Display only. UNMEASURED. */
+  daily_range?: unknown };
 
 /** 💋 2026-11-11 (kiss rvol spec addendum): the served toggle block — the 💋 sub only. Every word SERVED (the FE types
  *  none): `label` = the chip, `hint` = its native title, `hidden_text_template` = the line printed under the chip while it
