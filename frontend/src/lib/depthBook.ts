@@ -48,6 +48,7 @@ export const DEPTH_UI = {
   reconnecting: 'Reconnecting…', ownerOnly: 'The order book is shown to the account owner only.',
   source: 'Source', sourceIbkr: 'IBKR depth', price: 'Price', size: 'Size', cum: 'Cum', spread: 'Spread', imbalance: 'Imbalance',
   last: 'last', heat: 'heat', added: 'added', left: 'left', largest: 'largest', venues: 'venues',
+  top: 'top', bid: 'bid', ask: 'ask', levels: 'levels', thin: 'one level a side, not full depth',
 } as const;
 export const DEPTH_FOLD_KEY = 'book';
 export const DEPTH_HEAT_LS = 'depth.heat';          // '0' = off; anything else / blocked storage = on
@@ -129,6 +130,22 @@ const stamp = (v: unknown): string | null => (typeof v === 'string' && STAMP_RE.
 /** `Source: IBKR depth` only for the real IBKR feed — never for the fake one, an unknown or a missing provider. */
 export function depthSourceText(book: Pick<DepthBook, 'provider' | 'fake'> | null): string | null {
   return book && book.provider === 'ibkr' && !book.fake ? `${DEPTH_UI.source}: ${DEPTH_UI.sourceIbkr}` : null;
+}
+
+/** At or under this many price levels on a side, the panel says the book is not full depth (Ajay's UI fix list, 2026-12-30). */
+export const DEPTH_THIN_LEVELS = 1;
+
+/** `3 bid · 2 ask levels` — the price levels actually received (before the ladder cuts its rows); null with none at all. */
+export function depthLevelsText(book: Pick<DepthBook, 'bids' | 'asks'> | null): string | null {
+  if (!book || (!book.bids.length && !book.asks.length)) return null;
+  return `${book.bids.length} ${DEPTH_UI.bid} · ${book.asks.length} ${DEPTH_UI.ask} ${DEPTH_UI.levels}`;
+}
+
+/** The amber words when either side of a drawn book is one level or less; null for deeper books and for an empty one
+ *  (that one prints the served reason instead). */
+export function depthThinText(book: Pick<DepthBook, 'bids' | 'asks'> | null): string | null {
+  if (!depthLevelsText(book)) return null;
+  return Math.min(book!.bids.length, book!.asks.length) <= DEPTH_THIN_LEVELS ? DEPTH_UI.thin : null;
 }
 
 /** `Last book 10:31:02 ET, not live` — only when the served book is withheld (no live stamp beside it). */

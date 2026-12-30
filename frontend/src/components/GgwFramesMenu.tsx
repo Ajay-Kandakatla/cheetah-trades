@@ -24,7 +24,10 @@
  *
  * 〰️ 2026-12-28 (ema-overlay spec_all_charts rev 2 §3.4): one opt-in `emas` → three checkboxes (EMA 9 / 21 / 50) under the
  * average line, one choice for every Gajjala chart. The caller passes it only while the House chart is drawn: the TV-style
- * chart has its own indicator menu. `notes` (the card ⤢ only) = the late starts, one line each. Absent → today's DOM. */
+ * chart has its own indicator menu. `notes` (the card ⤢ only) = the late starts, one line each. Absent → today's DOM.
+ *
+ * 2026-12-30: one opt-in `tv` (the 👀 Watch ⤢ while the TV-style chart is drawn) — that chart has its own frame, so the
+ * button names no House frame ("1-min" over a 5m chart) and the frame ticks are hidden. Absent / false → today's DOM. */
 import { useEffect, useRef, useState } from 'react';
 import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames';
 import { GGW_VPROFILE_WORDS } from '../lib/ggwVProfile';
@@ -60,6 +63,8 @@ export function GgwFramesMenu(p: {
   /** 〰️ 2026-12-28 (the 🚩 cards, their ⤢ and the old 👀 board, House chart only): the EMA switches. Absent → today's DOM
    *  exactly. */
   emas?: { ctl: EmaOverlayCtl; notes?: string[] };
+  /** 2026-12-30: the TV-style chart is the one drawn → no frame names on the button, no frame ticks in the menu. */
+  tv?: boolean;
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -90,19 +95,20 @@ export function GgwFramesMenu(p: {
   const extra = p.extra;
   const ex = extra ? tfs.filter((tf) => extra.tfs.includes(tf) && !ticked.includes(tf)) : [];
   const shown = ex.length ? tfs.filter((tf) => ticked.includes(tf) || ex.includes(tf)) : ticked;
-  const text = p.options.filter((o) => shown.includes(o.tf)).map((o) => o.label).join(' · ');
+  const text = p.tv ? GGW_FRAMES_WORDS.tvLabel : p.options.filter((o) => shown.includes(o.tf)).map((o) => o.label).join(' · ');
+  const title = p.tv ? GGW_FRAMES_WORDS.tvTitle : p.title;
   /* on the CHOICE: the engine never unticks the last chosen frame, whatever else this view draws */
   const lone = ticked.length === 1 ? ticked[0] : null;
 
   return (
     <span className="ggw-frames" data-testid={p.testid} ref={root}>
       <button type="button" className="ggw-btn ggw-frames-btn" aria-haspopup="true" aria-expanded={open}
-              title={p.title} data-testid={`${p.testid}-btn`} onClick={() => setOpen((o) => !o)}>
+              title={title} data-testid={`${p.testid}-btn`} onClick={() => setOpen((o) => !o)}>
         {`${text} ▾`}
       </button>
       {open ? (
-        <span className="ggw-frames-menu" role="group" aria-label={p.title} data-testid={`${p.testid}-menu`}>
-          {p.options.map((o) => {
+        <span className="ggw-frames-menu" role="group" aria-label={title} data-testid={`${p.testid}-menu`}>
+          {p.tv ? null : p.options.map((o) => {
             const isLone = o.tf === lone;
             const isExtra = ex.includes(o.tf);
             const extraTick = isExtra && !!extra?.tick;

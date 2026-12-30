@@ -8,7 +8,8 @@
  * size bar · the venue tag (first venue + "+n", title = every venue with its size). The last price marks its row with
  * ◀ (inside the spread → the middle row). One compact line from `agg` underneath. Bids var(--positive), asks
  * var(--negative). Never a silent empty table: no levels → the served text, else DEPTH_UI.failed. Every number is
- * served; the FE types only the column heads and chrome words of DEPTH_UI.
+ * served; the FE types only the column heads and chrome words of DEPTH_UI. The totals read "top N": N = the served
+ * `agg.levels` (depth.py AGG_LEVELS), never typed here.
  *
  * 2026-12-08 (spec booklean rev 2, WP fe-lean): the served Book lean block (DepthLean) sits right under the middle
  * row, before the bids, only when `book_lean` is served. 🔴 outside Gajjala, DISPLAY ONLY, UNMEASURED. */
@@ -57,7 +58,7 @@ function AggLine({ book }: { book: DepthBook }) {
   const big = (xs: { price: number; size: number }[]) => xs.map((x) => `${depthPriceText(x.price)}×${depthSizeText(x.size)}`).join(', ');
   const parts: { k: string; label: string | null; node: JSX.Element }[] = [];
   const totals = pair(a.bid_total, a.ask_total);
-  if (totals) parts.push({ k: 'tot', label: `Σ${a.levels}`, node: totals });
+  if (totals) parts.push({ k: 'tot', label: `${DEPTH_UI.top} ${a.levels}`, node: totals });
   const added = pair(a.added_bid, a.added_ask);
   if (added) parts.push({ k: 'add', label: DEPTH_UI.added, node: added });
   const left = pair(a.pulled_bid, a.pulled_ask);

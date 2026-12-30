@@ -14,7 +14,11 @@
 
 /* 📊 2026-12-15 — on a TV card the footer rides in the chart's toolbar row (TvcToolbar `extra`), so 📊 costs the chart no
    height (Ajay: "I wanna see all of them in a small view"). Same button, same data time, toolbar-sized. */
-.tvc-toolbar .ggw-vp-foot { flex: 0 1 auto; padding: 0; gap: 4px; }
+.tvc-toolbar .ggw-vp-foot { flex: 0 0 auto; padding: 0; gap: 4px; }
+/* 2026-12-30: the footer used to shrink under its own button (which cannot), so the button printed over "bar time = close
+   · ET". Now the footer keeps its width and that note gives way with "…" (its full words: hover); a row that still does
+   not fit scrolls sideways inside the toolbar. */
+.tvc-toolbar .ggw-vp-foot ~ .tvc-stamp { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tvc-toolbar .ggw-vp-foot .ggw-vp-btn { font-size: 11px; line-height: 1.3; padding: 1px 6px; }
 .tvc-toolbar .ggw-vp-foot .ggw-vp-asof,
 .tvc-toolbar .ggw-vp-foot .ggw-vp-msg { font-size: 10.5px; }

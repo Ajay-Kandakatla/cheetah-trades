@@ -64,4 +64,19 @@
 /* With a mouse: 🚫 mark · ▶ Rules · TV ↗ · Yahoo ↗ show on tile hover or keyboard focus; ⋯ ⤢ ✕ always show. */
 @media (min-width: 641px) and (hover: hover) {
   .ggw-grid--fit .ggw-tile--one:not(:hover):not(:focus-within) .ggw-actions > :not(.ggw-drawer-btn):not(.ggw-stretch-btn):not(.ggw-remove) { display: none; }
+  /* 2026-12-30: ⤢ stays where it is when the hover-only buttons appear, and ✕ is never beside it. The group is anchored at
+     the head's RIGHT edge, so whatever appears must appear to the LEFT of ⤢: TV ↗ · Yahoo ↗ · (🚫 ⬆ ▶ 📖) · ⤢ · ⋯ · gap · ✕.
+     On a tile too narrow for all of them the chips give way first, then the group is cut at its LEFT (TV ↗ first), so
+     ⤢ ⋯ ✕ are always whole. reading-flow: Tab follows what he sees (a browser without it keeps the DOM order).
+     Not in the ⤢ view itself (its group ends in ◀ ▶ ⤡). */
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-tile-head > .ggw-chip { flex-shrink: 1000; }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-tile-head > .ggw-actions {
+    flex-shrink: 1; justify-content: flex-end; overflow: clip; overflow-clip-margin: 3px; reading-flow: flex-visual;
+  }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > * { flex: none; }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > .ggw-tv,
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > .ggw-yahoo { order: -1; }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > .ggw-stretch-btn { order: 1; }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > .ggw-drawer-btn { order: 2; }
+  .ggw-grid--fit:not(.ggw-grid--stretch) .ggw-tile--one .ggw-actions > .ggw-remove { order: 3; margin-left: 0.6rem; }
 }

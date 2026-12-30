@@ -8,7 +8,7 @@ import type { GgwLiveSym } from './ggwLive';
 import {
   DEPTH_COLS_MAX, DEPTH_HB_EVENT, DEPTH_RETRY_DELAYS_MS, DEPTH_STORE_STEP_S, depthBarPct, depthBookPath,
   depthHistoryPath, depthHistorySince, depthLastMark, depthLastPrice, depthPriceText, depthSizeText, depthStreamPath,
-  depthReleasePath, depthSourceText, depthStaleText, depthSubscribePath, depthUpsertCols, parseDepthBook, parseDepthHistory, parseDepthSubscribe, type DepthCol,
+  DEPTH_UI, depthReleasePath, depthLevelsText, depthThinText, DEPTH_THIN_LEVELS, depthSourceText, depthStaleText, depthSubscribePath, depthUpsertCols, parseDepthBook, parseDepthHistory, parseDepthSubscribe, type DepthCol,
 } from './depthBook';
 
 function fullBook(over: Record<string, unknown> = {}) {
@@ -311,5 +311,18 @@ describe('source hygiene', () => {
       expect(src, f).not.toMatch(/\bbounce/i);
       expect(src, f).not.toMatch(/\/auth\/me/);
     }
+  });
+});
+
+describe('2026-12-30: levels received', () => {
+  const l = (n: number) => Array.from({ length: n }, (_, i) => ({ price: 10 + i, size: 1, cum: 1, venues: [] }));
+  it('counts both sides; thin at DEPTH_THIN_LEVELS or less on either', () => {
+    expect(depthLevelsText({ bids: l(3), asks: l(2) })).toBe('3 bid · 2 ask levels');
+    expect(depthThinText({ bids: l(DEPTH_THIN_LEVELS), asks: l(9) })).toBe(DEPTH_UI.thin);
+    expect(depthThinText({ bids: l(9), asks: l(DEPTH_THIN_LEVELS) })).toBe(DEPTH_UI.thin);
+  });
+  it('NEGATIVE: two a side is not thin; no book / an empty book → null for both', () => {
+    expect(depthThinText({ bids: l(2), asks: l(2) })).toBeNull();
+    for (const b of [null, { bids: [], asks: [] }]) { expect(depthLevelsText(b)).toBeNull(); expect(depthThinText(b)).toBeNull(); }
   });
 });

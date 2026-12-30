@@ -442,7 +442,9 @@ describe('〰️ the old 👀 board', () => {
     fireEvent.click(screen.getByTestId('ggw-stretch-btn-AAA'));
     const view = screen.getByTestId('ggw-stretch');
     expect(line(view, 'ema50')).toHaveLength(1);
+    expect(within(view).getByTestId('ggw-sframes-btn').textContent).toBe('5-min ▾');
     fireEvent.click(within(view).getByTestId('ggw-sframes-btn'));
+    expect(within(view).getByTestId('ggw-sframes-5m')).toBeTruthy();
     fireEvent.click(within(view).getByTestId('ggw-sframes-ema50'));
     expect(line(document, 'ema50')).toHaveLength(0);
     expect(JSON.parse(store.getItem(EMA_OVERLAY_KEY)!)).toEqual({ gg: [9, 21] });
@@ -451,6 +453,14 @@ describe('〰️ the old 👀 board', () => {
     fireEvent.click(screen.getByTestId('ggw-frames-btn'));
     expect(screen.getByTestId('ggw-frames-volavg')).toBeTruthy();
     expect(document.querySelector('[data-testid^="ggw-frames-ema"]')).toBeNull();
+    /* 2026-12-30: the ⤢ header over the TV-style chart names no House frame and offers no frame tick */
+    fireEvent.click(screen.getByTestId('ggw-stretch-btn-AAA'));
+    const tvView = screen.getByTestId('ggw-stretch');
+    const tvBtn = within(tvView).getByTestId('ggw-sframes-btn');
+    expect(tvBtn.textContent).toBe('Chart options ▾');
+    fireEvent.click(tvBtn);
+    expect(within(tvView).getByTestId('ggw-sframes-volavg')).toBeTruthy();
+    for (const tf of ['1m', '5m', '15m']) expect(within(tvView).queryByTestId(`ggw-sframes-${tf}`)).toBeNull();
   });
 });
 

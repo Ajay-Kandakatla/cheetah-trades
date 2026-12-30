@@ -129,10 +129,18 @@ describe('DepthLadder', () => {
   it('the agg line: totals, added / left per side, the largest levels', () => {
     render(<DepthLadder book={mk()} last={null} phone={false} />);
     const t = screen.getByTestId('depth-agg').textContent!;
-    expect(t).toContain('Σ10 900 / 600');
+    expect(t).toContain('top 10 900 / 600');
+    expect(t).not.toContain('Σ');
     expect(t).toContain(`${DEPTH_UI.added} 100 / 0`);
     expect(t).toContain(`${DEPTH_UI.left} 50 / 25`);
     expect(t).toContain(`${DEPTH_UI.largest} 99.99×600 / 100.05×450`);
+  });
+
+  it('2026-12-30: "top N" is the SERVED level count — NEGATIVE: another count is printed as served, never a typed 10', () => {
+    const b = mk();
+    render(<DepthLadder book={{ ...b, agg: { ...b.agg!, levels: 7 } }} last={null} phone={false} />);
+    expect(screen.getByTestId('depth-agg').textContent).toContain('top 7 900 / 600');
+    expect(screen.getByTestId('depth-agg').textContent).not.toContain('top 10');
   });
 
   it('the phone row count (and the desktop one)', () => {

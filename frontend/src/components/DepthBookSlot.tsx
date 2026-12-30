@@ -15,10 +15,11 @@
  * 2026-12-29 (spec shared-expand rev 2 §3.9): the panel prints its source (the real IBKR feed only) and the time of a
  * book that is no longer live; both outside the fold. `useDepthBookSlot(enabled, { release: true })` = the shared ⤢: it asks for
  * its IBKR slot back on close (🔒 off, lib/depthBook DEPTH_RELEASE_ON) and, on a 404, says owner only instead of vanishing.
+ * 2026-12-30: beside the source, the price levels received per side, and an amber line when a side is one level or less.
  * With one argument everything is as before. The best bid / ask is never printed as depth. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  DEPTH_FOLD_KEY, DEPTH_HEAT_LS, DEPTH_UI, depthSourceText, depthStaleText, type DepthBook, type DepthCol,
+  DEPTH_FOLD_KEY, DEPTH_HEAT_LS, DEPTH_UI, depthLevelsText, depthSourceText, depthStaleText, depthThinText, type DepthBook, type DepthCol,
 } from '../lib/depthBook';
 import { useDepthBook, type DepthPhase } from '../hooks/useDepthBook';
 import { DepthLadder } from './DepthLadder';
@@ -60,6 +61,8 @@ export function DepthBookPanel({ sym, book, notice, phase, last, heatOn, onHeat,
   const status = book?.text ?? null;
   const source = depthSourceText(book);
   const stale = depthStaleText(book);
+  const received = depthLevelsText(book);
+  const thin = depthThinText(book);
   const hasLevels = !!book && (book.bids.length > 0 || book.asks.length > 0);
   const foldLines = [book?.honesty, book?.coverage, book?.agg?.note, book?.book_lean?.what, book?.book_lean?.honesty, book?.ib_text]
     .filter((t): t is string => !!t);
@@ -92,6 +95,8 @@ export function DepthBookPanel({ sym, book, notice, phase, last, heatOn, onHeat,
       {book && (hasLevels || !status) ? <DepthLadder book={book} last={last} phone={phone} /> : null}
       {book?.as_of_et ? <p className="depth-asof" data-testid="depth-asof">{book.as_of_et}</p> : null}
       {source ? <p className="depth-asof" data-testid="depth-source">{source}</p> : null}
+      {received ? <p className="depth-asof" data-testid="depth-levels">{received}</p> : null}
+      {thin ? <p className="depth-warn" data-testid="depth-thin">{thin}</p> : null}
       <GgFoldBody k={DEPTH_FOLD_KEY} id={`depth-fold-${sym}`} testid="depth-fold">
         {foldLines.map((t, i) => <p key={i} className="depth-line depth-fold-line">{t}</p>)}
       </GgFoldBody>

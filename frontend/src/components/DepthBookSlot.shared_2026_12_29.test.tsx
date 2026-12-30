@@ -104,6 +104,37 @@ describe('the source line', () => {
   });
 });
 
+describe('2026-12-30: the levels received beside the source', () => {
+  const lv = (n: number, base: number, dir: 1 | -1) => Array.from({ length: n }, (_, i) =>
+    ({ price: +(base + dir * i * 0.01).toFixed(2), size: 100, cum: (i + 1) * 100, venues: [] }));
+  it('3 bid · 2 ask levels right after the source, no amber line', () => {
+    panel(live({ bids: lv(3, 100, -1), asks: lv(2, 100.02, 1) }));
+    expect(screen.getByTestId('depth-levels').textContent).toBe('3 bid · 2 ask levels');
+    expect(screen.getByTestId('depth-source').nextElementSibling).toBe(screen.getByTestId('depth-levels'));
+    expect(screen.queryByTestId('depth-thin')).toBeNull();
+  });
+  it('counts what was received, not the rows the ladder draws', () => {
+    panel(live({ bids: lv(30, 100, -1), asks: lv(25, 100.02, 1) }));
+    expect(screen.getByTestId('depth-levels').textContent).toBe('30 bid · 25 ask levels');
+  });
+  it('one level (or none) on EITHER side → the amber line, outside the fold; never a "closed" claim', () => {
+    for (const [b, a] of [[1, 1], [1, 5], [5, 1], [0, 4]]) {
+      const r = panel(live({ bids: lv(b, 100, -1), asks: lv(a, 100.02, 1) }));
+      const thin = screen.getByTestId('depth-thin');
+      expect(thin.textContent).toBe('one level a side, not full depth');
+      expect(thin.className).toBe('depth-warn');
+      expect(screen.getByTestId('depth-fold').contains(thin)).toBe(false);
+      expect(r.container.textContent).not.toMatch(/closed/i);
+      r.unmount();
+    }
+  });
+  it('NEGATIVE: no level at all → neither line (the served reason speaks)', () => {
+    panel(withheld('not_connected'));
+    expect(screen.queryByTestId('depth-levels')).toBeNull();
+    expect(screen.queryByTestId('depth-thin')).toBeNull();
+  });
+});
+
 class FakeES {
   static all: FakeES[] = [];
   closed = false; readyState = 0; onerror: null | (() => void) = null;

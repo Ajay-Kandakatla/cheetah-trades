@@ -173,3 +173,25 @@ describe('GgwFramesMenu', () => {
     expect(screen.queryByTestId('ggw-frames')).toBeNull();
   });
 });
+
+describe('GgwFramesMenu — tv (2026-12-30: the TV-style chart is the one drawn)', () => {
+  it('the button and its hover name no frame; the ticks are gone, the other switches stay', () => {
+    const { onVolAvg } = mk({ on: ['1m'], tv: true, vprofile: { on: true, onToggle: () => {} } });
+    expect(btn().textContent).toBe(`${GGW_FRAMES_WORDS.tvLabel} ▾`);
+    expect(btn()).toHaveAttribute('title', GGW_FRAMES_WORDS.tvTitle);
+    fireEvent.click(btn());
+    const menu = screen.getByTestId('ggw-frames-menu');
+    expect(`${btn().textContent}${btn().title}${menu.textContent}${menu.getAttribute('aria-label')}`).not.toMatch(/\d+-min|frame/i);
+    for (const o of OPTS) expect(screen.queryByTestId(`ggw-frames-${o.tf}`)).toBeNull();
+    fireEvent.click(screen.getByTestId('ggw-frames-volavg'));
+    expect(onVolAvg).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ggw-frames-vprofile')).toBeTruthy();
+  });
+  it('NEGATIVE: tv false (the House chart) → the same DOM as without it, frame names and ticks included', () => {
+    const a = mk({ on: ['1m'] }); fireEvent.click(btn()); const html = a.container.innerHTML; a.unmount();
+    const b = mk({ on: ['1m'], tv: false }); fireEvent.click(btn());
+    expect(b.container.innerHTML).toBe(html);
+    expect(btn().textContent).toBe('1-min ▾');
+    expect(box('1m').checked).toBe(true);
+  });
+});

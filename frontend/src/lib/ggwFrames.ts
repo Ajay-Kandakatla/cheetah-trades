@@ -283,6 +283,7 @@ export const GGW_FRAMES_WORDS = {
   boardTitle: 'Frames on every tile', stretchTitle: 'Frames in this view',
   volAvg: 'Average volume line', lastOn: 'At least one frame stays on',
   tooSmall: 'Not enough room in this window',
+  tvLabel: 'Chart options', tvTitle: 'Options in this view',
 } as const;
 
 /** 🚩 cards: the board-head menu's hover, and the hover of a ⤢ box drawn beyond the choice (own frame / every frame). */

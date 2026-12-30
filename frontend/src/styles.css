@@ -11559,6 +11559,9 @@ a.tk-link.cat-tl-chip                  { display: inline-flex; }
   font-size: 0.76rem; line-height: 1.5;
 }
 .hs-head { font-weight: 700; color: var(--ink, #e7e7e7); white-space: nowrap; }
+/* 2026-12-30: the strip's heading carries a long .hs-sub — on the phone it wraps inside its box. Direct child only: the
+   Hottest table's column heads share the class and stay on one line. */
+@media (max-width: 640px) { .hs > .hs-head { white-space: normal; } }
 .hs-sub {
   font-style: normal; font-weight: 400; color: var(--cm-slate, #8595ad);
   margin-left: 0.45rem;

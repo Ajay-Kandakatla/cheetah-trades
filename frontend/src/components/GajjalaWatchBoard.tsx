@@ -920,7 +920,7 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
     <GgwFramesMenu options={sOpts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(stretchServed, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-sframes"
                    title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} pbLines={pbMenu}
-                   emas={tvStretch ? undefined : { ctl: ema }} />
+                   emas={tvStretch ? undefined : { ctl: ema }} tv={tvStretch} />
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
