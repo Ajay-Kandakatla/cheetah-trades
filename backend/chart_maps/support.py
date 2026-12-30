@@ -1247,7 +1247,8 @@ def _et_str(ts) -> str:
     return _et(ts).strftime("%Y-%m-%d %H:%M ET")
 
 
-def overnight_read(df, supports: list, overhead: list) -> Optional[dict]:
+def overnight_read(df, supports: list, overhead: list, *,
+                   levels_from_frame: bool = False) -> Optional[dict]:
     """Where price went since the last regular close, against the levels.
 
     Ajay 2026-09-02: "I wanna see where things bounced over night." Pure
@@ -1257,6 +1258,11 @@ def overnight_read(df, supports: list, overhead: list) -> Optional[dict]:
     band) — with whether the last overnight close is back outside it
     ("held") or inside/through it. Thin-tape caveat is stated, never
     hidden: an overnight touch is a print, not a defended level.
+
+    A support touch also says `from_below`: the regular close was UNDER the
+    band, so a last print above it is a level reclaimed, not a level that
+    held (2026-12-29). `levels_from_frame` is True only when the bands came
+    from this frame's own bars; the daily fallback must not claim it.
 
     None when the frame carries no session tags or nothing has printed
     since the close.
@@ -1317,7 +1323,8 @@ def overnight_read(df, supports: list, overhead: list) -> Optional[dict]:
                    "gapped": not len(hit)}
             if side == "support":
                 rec.update({"low": round(float(after["low"].min()), 4),
-                            "held": last_close > b_hi, "broke": last_close < b_lo})
+                            "held": last_close > b_hi, "broke": last_close < b_lo,
+                            "from_below": bool(rth_close < b_lo)})
             else:
                 rec.update({"high": round(float(after["high"].max()), 4),
                             "held": last_close < b_lo, "broke": last_close > b_hi})
@@ -1332,8 +1339,10 @@ def overnight_read(df, supports: list, overhead: list) -> Optional[dict]:
             "change_pct": round((last_close / rth_close - 1) * 100, 2) if rth_close else None,
             "touches": touches,
             "note": ("Extended-hours prints are thin — a touch here is a print, "
-                     "not a defended level. Structure is read from regular "
-                     "hours only."),
+                     "not a defended level."
+                     + (" On this frame the levels are read from every bar it "
+                        "holds, pre-market and after-hours included."
+                        if levels_from_frame else "")),
         }
     except Exception as exc:                                # pragma: no cover
         log.warning("support: overnight read failed: %s", exc)
@@ -1379,6 +1388,180 @@ def trend_read(df, mood_read: Optional[dict]) -> dict:
     return out
 
 
+# ── what the page SAYS about its own read (2026-12-29) ───────────────────────
+# Display helpers, all pure. None of them moves a level, a stop or a box: they
+# count what was found, name what was cut, and print the engine's own numbers.
+# docs/supply_demand/support_24h_read_2026_12_29.md
+
+# The SMC lists served are the newest N events of each kind; the FVGs and the
+# order blocks drawn are the N nearest the last price. Both were bare literals.
+SMC_SERVED_NEWEST = 4
+OVERLAY_NEAREST = 2
+
+
+def _level_count(events: Optional[list], side_key: str) -> int:
+    """DISTINCT swing levels among break / sweep events.
+
+    The engine appends one break per later close past the same swing, so an
+    event count inflates; what the chart draws is a level line. An event with
+    no `level_idx` counts as itself.
+    """
+    events = events or []
+    try:
+        return len({(e["level_idx"], e[side_key]) for e in events})
+    except (KeyError, TypeError):
+        return len(events)
+
+
+def _overlay_note(drawn: dict, found: dict) -> Optional[str]:
+    """One clause per kind where more was found than drawn; None when nothing
+    was left out."""
+    words = (
+        ("order_block", "order blocks",
+         f"the {OVERLAY_NEAREST} nearest the last price among the newest "
+         f"{SMC_SERVED_NEWEST}"),
+        ("fvg", "gaps", f"the {OVERLAY_NEAREST} nearest the last price"),
+        ("bos", "structure-break levels", "the one broken most recently"),
+        ("sweep", "swept levels", "the one swept most recently"),
+    )
+    parts = [f"{name} {drawn.get(kind, 0)} of {found.get(kind, 0)} — {which}"
+             for kind, name, which in words
+             if found.get(kind, 0) > drawn.get(kind, 0)]
+    return "not everything found is drawn: " + "; ".join(parts) if parts else None
+
+
+def _stop_shown(band: Optional[dict], trade: Optional[dict]) -> dict:
+    """The engine's stop as it should PRINT: `{stop_exact, stop_shown}` or {}.
+
+    `trade_levels` rounds the stop to cents. Under half a cent of buffer that
+    lands ON the band edge — the one place its own note says a stop must not
+    sit. The number is not changed here; it is shown to four decimals when two
+    would hide the buffer. {} whenever the parts do not add back up to the
+    engine's stop, so the tab never prints a number that disagrees with it.
+    """
+    try:
+        side = trade["side"]
+        stop, buf = float(trade["stop"]), float(trade["stop_buffer"])
+        edge = float(band[{"long": "lo", "short": "hi"}[side]])
+    except (KeyError, TypeError, ValueError):
+        return {}
+    if not (edge > 0 and stop > 0 and buf > 0):
+        return {}
+    if side == "long":
+        exact, beyond = round(edge - buf, 4), stop < round(edge, 2)
+    else:
+        exact, beyond = round(edge + buf, 4), stop > round(edge, 2)
+    if abs(exact - stop) > 0.0051:              # 2-dp rounding + the 4-dp buffer
+        return {}
+    return {"stop_exact": exact,
+            "stop_shown": f"${stop:.2f}" if beyond else f"${exact:.4f}"}
+
+
+def _with_stop_shown(rows: list) -> list:
+    """Copies of the trade rows with the two display keys added."""
+    out = []
+    for r in rows or []:
+        extra = _stop_shown(r, r.get("trade"))
+        out.append({**r, "trade": {**r["trade"], **extra}} if extra else {**r})
+    return out
+
+
+def _signal_with_stop_shown(sig: Optional[dict]) -> Optional[dict]:
+    """The BUY card's copy: same rule, and the one stop bullet follows it so
+    the plan line and the bullet under it cannot print two different stops.
+    Runs AFTER `_record_signal`; the ledger sees the engine's own dict."""
+    extra = _stop_shown((sig or {}).get("level"), (sig or {}).get("trade"))
+    if not extra:
+        return sig
+    trade = sig["trade"]
+    out = {**sig, "trade": {**trade, **extra}}
+    if extra["stop_shown"] != f"${trade['stop']:.2f}":
+        old = f"stop {trade['stop']} = "        # the opening mood.signal writes
+        hits = [i for i, r in enumerate(sig.get("reasons") or [])
+                if isinstance(r, str) and r.startswith(old)]
+        if len(hits) == 1:
+            reasons = list(sig["reasons"])
+            reasons[hits[0]] = (f"stop {extra['stop_exact']:.4f} = "
+                                + reasons[hits[0]][len(old):])
+            out["reasons"] = reasons
+    return out
+
+
+def _trade_levels_note(rows: list, atr_value: Optional[float],
+                       bar_label: Optional[str]) -> Optional[str]:
+    """The sentence under the entry/stop table, with the buffer the rows
+    really carry. The multiplier is the default the engine is BOUND to."""
+    try:
+        import inspect
+        trades = [r["trade"] for r in rows or [] if r.get("trade")]
+        seen = {(t["stop_buffer"], t["buffer_basis"]) for t in trades}
+        if len(seen) != 1:
+            return None                          # no plan, or no shared buffer
+        buf, basis = seen.pop()
+        if basis == "ATR":
+            mult = inspect.signature(
+                pat_mod.trade_levels).parameters["buffer_atr"].default
+            size = f"{bar_label} ATR" if bar_label else "ATR"
+            how = f"{mult:g} × the {size} of {atr_value:.4f}"
+        else:
+            how = f"the {pat_mod.MIN_STOP_BUFFER_PCT:g}% of price floor"
+        return (f"Entry is the edge price reaches first; the stop sits beyond "
+                f"the far edge by a buffer of ${buf:.4f} ({how}), because a "
+                f"stop resting exactly on a visible level is the liquidity "
+                f"that gets taken. A stop that would print on the edge at two "
+                f"decimals is shown to four. Size off the stop distance, not "
+                f"off conviction.")
+    except Exception as exc:                                # noqa: BLE001
+        log.debug("support: trade-levels note failed: %s", exc)
+        return None
+
+
+def _read_basis(tf_spec: dict) -> Optional[str]:
+    """What feeds the read on an extended-hours frame that reads its own bars.
+
+    Every number is the one the engine is BOUND to (its signature defaults),
+    never the module constant beside it. Any failure → None: the tab prints
+    nothing rather than a guessed sentence.
+    """
+    try:
+        import inspect
+
+        from supply_demand import smc as smc_mod
+        lookback = int(inspect.signature(
+            smc_mod.order_blocks).parameters["lookback"].default)
+        period = int(inspect.signature(
+            pat_mod.atr).parameters["period"].default)
+        span = tf_mod.ext_session_span()
+        bar = tf_spec["bar_label"]
+    except Exception as exc:                                # noqa: BLE001
+        log.debug("support: read basis failed: %s", exc)
+        return None
+    return (f"What feeds this read: every {bar} bar in the frame — pre-market, "
+            f"regular hours and after-hours. Bars print only {span}, so the "
+            f"frame holds no overnight bars. Order blocks are searched in the "
+            f"last {lookback} bars only. A block's \"x ATR\" is the range of "
+            f"the candle that followed it against one number: the average true "
+            f"range of the frame's last {period} closed bars.")
+
+
+def _naive_utc_epoch(stamp) -> Optional[float]:
+    """`frame_for`'s `as_of` string (last raw minute, naive UTC) → epoch
+    seconds. Strings only — pandas reads a bare number as nanoseconds. None
+    when it does not parse; never now()."""
+    if not isinstance(stamp, str) or not stamp.strip():
+        return None
+    try:
+        import pandas as pd
+        ts = pd.Timestamp(stamp)
+        if pd.isna(ts):
+            return None
+        ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+        epoch = float(ts.timestamp())
+    except Exception:                                       # noqa: BLE001
+        return None
+    return epoch if epoch > 0 else None
+
+
 def _draw_overlay(tile: dict, gaps: list, smc_read: Optional[dict],
                   orb: Optional[dict], last_price: float) -> dict:
     """Put the FVGs, order blocks, BOS and swept levels ON THE CHART.
@@ -1388,9 +1571,11 @@ def _draw_overlay(tile: dict, gaps: list, smc_read: Optional[dict],
     for it in another.
 
     Deliberately capped. Every band is ink, and a chart carrying nine
-    overlapping boxes answers nothing; the nearest two of each kind are the
-    ones a decision touches. Counts of drawn-vs-found ride back so the tab
-    can say "2 of 5" rather than quietly hiding three.
+    overlapping boxes answers nothing. FVGs and order blocks: the
+    OVERLAY_NEAREST nearest the last price. Structure breaks and sweeps: ONE
+    line each, the newest event's level. Counts of drawn-vs-found ride back —
+    breaks and sweeps counted as LEVELS, `smc_read["found"]` when it is given
+    — so the tab can say "2 of 5" rather than quietly hiding three.
     """
     bands = list(tile.get("bands") or [])
     lines = list(tile.get("lines") or [])
@@ -1402,7 +1587,7 @@ def _draw_overlay(tile: dict, gaps: list, smc_read: Optional[dict],
         except (KeyError, TypeError, ValueError):
             return float("inf")
 
-    for g in sorted(gaps or [], key=_near)[:2]:
+    for g in sorted(gaps or [], key=_near)[:OVERLAY_NEAREST]:
         bands.append({"kind": "fvg_demand" if g.get("kind") == "demand"
                               else "fvg_supply",
                       "lo": g["lo"], "hi": g["hi"],
@@ -1410,7 +1595,7 @@ def _draw_overlay(tile: dict, gaps: list, smc_read: Optional[dict],
         drawn["fvg"] += 1
 
     obs = ((smc_read or {}).get("order_blocks") or [])
-    for o in sorted(obs, key=_near)[:2]:
+    for o in sorted(obs, key=_near)[:OVERLAY_NEAREST]:
         bands.append({"kind": "order_block", "lo": o["lo"], "hi": o["hi"],
                       "label": f"Order block {o.get('displacement_atr')}x ATR"})
         drawn["order_block"] += 1
@@ -1437,9 +1622,18 @@ def _draw_overlay(tile: dict, gaps: list, smc_read: Optional[dict],
 
     tile["bands"] = bands
     tile["lines"] = lines
-    return {"drawn": drawn,
-            "found": {"fvg": len(gaps or []), "order_block": len(obs),
-                      "bos": len(brks), "sweep": len(sweeps)}}
+    full = (smc_read or {}).get("found") or {}
+
+    def _found(kind: str, fallback: int) -> int:
+        v = full.get(kind)
+        n = v if (isinstance(v, int) and not isinstance(v, bool)) else fallback
+        return max(drawn[kind], n)
+
+    found = {"fvg": len(gaps or []),
+             "order_block": _found("order_block", len(obs)),
+             "bos": _found("bos", _level_count(brks, "direction")),
+             "sweep": _found("sweep", _level_count(sweeps, "side"))}
+    return {"drawn": drawn, "found": found, "note": _overlay_note(drawn, found)}
 
 
 def _record_signal(sym: str, tf_key: str, sig: dict,
@@ -1716,8 +1910,12 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
     if live_last is not None and not live_last > 0:
         live_last = None
 
+    # A touch is stamped with its BAR's own `t` on an intraday frame
+    # (2026-12-29): a date-only stamp joins no intraday candle, so no touch
+    # marker ever drew there. Daily and weekly keep the date.
     zones = pz.compute(closed, last_price=live_last, swing_window=swing,
-                       lookback_bars=read_budget, max_zones=None)
+                       lookback_bars=read_budget, max_zones=None,
+                       touch_stamp=_intraday_stamp if intraday else None)
 
     # THE NAMED FALLBACK. An intraday window that holds no cluster — the gap
     # case the 2026-09-02 comment warned about — falls back to the DAILY
@@ -1896,11 +2094,18 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
         # could mint a BOS, a sweep or an order block that vanished at the
         # close — ESI drew "BOS 33.49" that only existed with the live bar.
         smc_setups = smc_mod.find_setups(closed.tail(read_budget), last_price=last_price)
+        smc_sweeps = smc_mod.liquidity_sweeps(closed.tail(read_budget))
+        smc_breaks = smc_mod.structure_breaks(closed.tail(read_budget))
+        smc_blocks = smc_mod.order_blocks(closed.tail(read_budget))
         smc_read = {
             "setups": smc_setups,
-            "sweeps": smc_mod.liquidity_sweeps(closed.tail(read_budget))[:4],
-            "breaks": smc_mod.structure_breaks(closed.tail(read_budget))[:4],
-            "order_blocks": smc_mod.order_blocks(closed.tail(read_budget))[:4],
+            "sweeps": smc_sweeps[:SMC_SERVED_NEWEST],
+            "breaks": smc_breaks[:SMC_SERVED_NEWEST],
+            "order_blocks": smc_blocks[:SMC_SERVED_NEWEST],
+            # Counted BEFORE the cut (2026-12-29); breaks and sweeps as levels.
+            "found": {"sweep": _level_count(smc_sweeps, "side"),
+                      "bos": _level_count(smc_breaks, "direction"),
+                      "order_block": len(smc_blocks)},
             "cited": smc_mod.CITED,
             "note": smc_mod.SOURCE_NOTE,
         }
@@ -2068,6 +2273,8 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
     if tf_key == tf_mod.M1_TODAY:
         short_history = None
 
+    levels_bar_label = (tf_spec_["bar_label"] if own_bars
+                        else tf_mod.tf_spec(tf_mod.DAILY)["bar_label"])
     return {
         **base,
         "name": tile["name"],
@@ -2089,10 +2296,12 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
         "atr": round(atr_value, 4) if atr_value else None,
         "fair_value_gaps": gaps,
         "opening_range": orb,
-        "trade_levels": traded,
+        "trade_levels": _with_stop_shown(traded),
+        "trade_levels_note": _trade_levels_note(traded, atr_value,
+                                                levels_bar_label),
         "bullish_patterns": bullish,
         "mood": mood_read,
-        "signal": sig,
+        "signal": _signal_with_stop_shown(sig),
         "smc": smc_read,
         "trend_read": trend,
         "overlay": overlay,
@@ -2111,8 +2320,14 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
         # fallback (where `own_bars` is False again by then). The recency
         # column counts BARS, so without this the tab printed one 5-minute
         # bar as "tested yesterday".
-        "levels_bar_label": (tf_spec_["bar_label"] if own_bars
-                             else tf_mod.tf_spec(tf_mod.DAILY)["bar_label"]),
+        "levels_bar_label": levels_bar_label,
+        # What feeds the read, in one sentence (2026-12-29). None on the named
+        # fallback — the bands are daily there and the sentence would be false.
+        "read_basis": (_read_basis(tf_spec_) if (ext_frame and own_bars)
+                       else None),
+        # `as_of` on an intraday frame is the last raw MINUTE as text; this is
+        # the same moment as a number. Bar time, never a fetch time.
+        "last_minute_epoch": _naive_utc_epoch(as_of) if intraday else None,
         # Which window the NUMBERS came from. None on every ordinary window,
         # so an FE that predates 2026-09-18 simply ignores both keys.
         # Set whenever the DRAWN frame and the READ frame are not the same
@@ -2154,7 +2369,8 @@ def for_symbol(symbol: str, window: str = DEFAULT_WINDOW,
         # Both None off the live frame so nothing else on the tab changes.
         "live": tf_mod.live_state() if ext_frame else None,
         "overnight": (overnight_read(chart_df, levels.get("supports") or [],
-                                     levels.get("overhead") or [])
+                                     levels.get("overhead") or [],
+                                     levels_from_frame=own_bars)
                       if ext_frame else None),
         # Same fix: the sentence describes a DAILY frame of spec['bars']
         # sessions, which an intraday frame is not.

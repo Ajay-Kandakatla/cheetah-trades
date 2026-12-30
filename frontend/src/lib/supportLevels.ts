@@ -45,20 +45,29 @@ export type SupportLevel = {
 
 /** "Prices as of 2h ago · bars through Aug 26" — the honesty line under the
  *  chart. Each half renders independently; BOTH missing -> null (render
- *  nothing rather than fabricate — same rule as the boards' scan stamp). */
+ *  nothing rather than fabricate — same rule as the boards' scan stamp).
+ *
+ *  `lastMinute` (2026-12-29): an intraday frame has no provable FETCH time —
+ *  its `as_of` is a string, the last raw minute — so the stamp never printed
+ *  there. The served `last_minute_epoch` prints under its own words, and only
+ *  when there is no fetch time to print. */
 export function priceAsOf(asOf: number | null | undefined,
                           dataThrough: string | null | undefined,
-                          nowMs: number): string | null {
-  const parts: string[] = [];
-  if (asOf != null && Number.isFinite(asOf) && asOf > 0) {
-    const sec = Math.max(0, nowMs / 1000 - asOf);   // clock skew -> clamp, not lie
+                          nowMs: number,
+                          lastMinute?: number | null): string | null {
+  const known = (n: number | null | undefined): n is number =>
+    n != null && Number.isFinite(n) && n > 0;
+  const age = (epoch: number): string => {
+    const sec = Math.max(0, nowMs / 1000 - epoch);   // clock skew -> clamp, not lie
     const min = Math.round(sec / 60);
-    const age = sec < 90 ? 'just now'
+    return sec < 90 ? 'just now'
       : min < 90 ? `${min}m ago`
       : min < 36 * 60 ? `${Math.round(min / 60)}h ago`
       : `${Math.round(min / 1440)}d ago`;
-    parts.push(`Prices fetched ${age}`);
-  }
+  };
+  const parts: string[] = [];
+  if (known(asOf)) parts.push(`Prices fetched ${age(asOf)}`);
+  else if (known(lastMinute)) parts.push(`Last minute printed ${age(lastMinute)}`);
   if (dataThrough) {
     const d = new Date(`${dataThrough}T12:00:00Z`);
     if (!Number.isNaN(d.getTime())) {
@@ -87,6 +96,9 @@ export type SupportPayload = {
   fair_value_gaps?: TradeLevel[];
   opening_range?: { lo: number; hi: number; minutes: number; session: string } | null;
   trade_levels?: TradeLevel[];
+  /** Served sentence under the entry / stop table: the buffer the stops really
+   *  used and where it came from. Null when the rows share no one buffer. */
+  trade_levels_note?: string | null;
   mood?: MoodRead;
   signal?: TradeSignal;
   smc?: SmcRead;
@@ -94,7 +106,10 @@ export type SupportPayload = {
     direction?: string; label?: string; why?: string[];
     ema20?: number | null; ema50?: number | null; mood_agrees?: boolean;
   } | null;
-  overlay?: { drawn?: Record<string, number>; found?: Record<string, number> } | null;
+  /** `note` is the served sentence saying what was found and not drawn; null
+   *  when everything found is drawn. */
+  overlay?: { drawn?: Record<string, number>; found?: Record<string, number>;
+    note?: string | null } | null;
   /** What the chart is ACTUALLY showing AND where the levels came from — one
    *  served sentence in two clauses, present on every frame since 2026-09-22.
    *  The page prints it verbatim and composes nothing of its own. */
@@ -151,7 +166,13 @@ export type SupportPayload = {
    *  mtime / deep-fetch time) — null when unprovable, never fabricated;
    *  `data_through` = ISO date of the newest bar in the frame. */
   as_of?: number | null;
+  /** Intraday only: epoch seconds of the last raw minute that printed. Null on
+   *  daily / weekly and whenever the server could not read the stamp. */
+  last_minute_epoch?: number | null;
   data_through?: string | null;
+  /** Served sentence naming which bars feed the read. Only on an
+   *  extended-hours frame that reads its own bars; null everywhere else. */
+  read_basis?: string | null;
   tile?: CmTile;
   /* 🪜 BAND STRUCTURE (2026-09-16). `chart_maps/api.py::chart_maps_support`
    * attaches the read to `tile.band_structure` and serves its VERDICT beside
@@ -513,6 +534,10 @@ export function frameFor(tf: string | null | undefined,
 export type OvernightTouch = {
   side: 'support' | 'overhead'; lo: number; hi: number; at: string;
   low?: number; high?: number; held: boolean; broke: boolean;
+  /** Support side only: the regular close was BELOW this band, so a hold is
+   *  price coming back up through it, not a reversal off it from above.
+   *  Absent on a payload served before 2026-12-29. */
+  from_below?: boolean;
 };
 export type OvernightRead = {
   bars: number; since?: string; rth_close?: number;
@@ -530,7 +555,11 @@ export function overnightLine(o: OvernightRead | null | undefined): string {
   const t = (o.touches || []).map((x) => {
     const band = `${money(x.lo)}–${money(x.hi)}`;
     if (x.side === 'support') {
-      return x.broke ? `broke support ${band}` : x.held ? `bounced off support ${band} at ${clock(x.at)} ✓` : `sitting in support ${band}`;
+      return x.broke ? `broke support ${band}`
+        : x.held ? (x.from_below === true
+          ? `reclaimed ${band} from below at ${clock(x.at)}`
+          : `reversal off support ${band} at ${clock(x.at)} ✓`)
+          : `sitting in support ${band}`;
     }
     return x.broke ? `cleared overhead ${band}` : x.held ? `rejected at overhead ${band} at ${clock(x.at)}` : `sitting in overhead ${band}`;
   });
@@ -554,7 +583,10 @@ export type TradeLevel = {
   trade?: {
     side?: string; entry?: number; stop?: number; target1?: number;
     target_basis?: string; rr?: number | null; risk_pct?: number;
-    distance_pct?: number; buffer_basis?: string;
+    distance_pct?: number; buffer_basis?: string; stop_buffer?: number;
+    /** Display only (2026-12-29): the engine's stop to four decimals, and the
+     *  string to print — two decimals unless that lands ON the band edge. */
+    stop_exact?: number; stop_shown?: string;
   } | null;
 };
 
@@ -578,6 +610,7 @@ export type TradeSignal = {
   trade?: {
     entry?: number; stop?: number; target1?: number; rr?: number | null;
     risk_pct?: number; target_basis?: string;
+    stop_exact?: number; stop_shown?: string;
   } | null;
   no_repaint?: boolean;
   /** False on a frame whose BUY/SELL is NOT written to the forward ledger
@@ -609,6 +642,9 @@ export type SmcRead = {
   sweeps?: { side?: string; level?: number; bars_ago?: number }[];
   breaks?: { kind?: string; direction?: string; level?: number; bars_ago?: number }[];
   order_blocks?: { kind?: string; lo?: number; hi?: number; displacement_atr?: number }[];
+  /** Counted before the lists above are cut to the newest few. Breaks and
+   *  sweeps count distinct LEVELS, so a list can be longer than its count. */
+  found?: Record<string, number>;
   cited?: boolean;
   note?: string;
 } | null;
@@ -640,6 +676,25 @@ export function sourceLabel(t: TradeLevel): string {
 export function money(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—';
   return `$${n.toFixed(2)}`;
+}
+
+/** The stop to print beside a band. The served `stop_shown` wins; a payload
+ *  without it prints the engine's stop exactly as before. */
+export function tradeStopText(
+  trade?: { stop?: number; stop_shown?: string } | null,
+): string {
+  return trade?.stop_shown || money(trade?.stop);
+}
+
+const SMC_LEG_LABEL: Record<string, string> = {
+  // The key says tight; the stop it carries is beyond the sweep, so it is equal
+  // or wider and never closer to the entry.
+  aggressive_tight: 'aggressive · stop beyond the sweep',
+};
+
+/** The words for a Smart Money setup's entry style. */
+export function smcLegLabel(key: string): string {
+  return SMC_LEG_LABEL[key] ?? key.replace(/_/g, ' ');
 }
 
 /** The band, as a range. Never a single number: a support is a zone you place a

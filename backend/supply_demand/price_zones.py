@@ -15,7 +15,7 @@ and **not** financial advice.
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Callable, Optional
 
 import pandas as pd
 
@@ -70,14 +70,20 @@ def _local_extrema(df: pd.DataFrame, swing_window: Optional[int] = None):
     return highs, lows
 
 
-def _index_dates(df: pd.DataFrame) -> Optional[list]:
+def _index_dates(df: pd.DataFrame,
+                 stamp: Optional[Callable] = None) -> Optional[list]:
     """The frame's dates as YYYY-MM-DD strings, or None when the index carries
-    no dates (a RangeIndex in tests). Read BEFORE `compute` resets the index."""
+    no dates (a RangeIndex in tests). Read BEFORE `compute` resets the index.
+
+    `stamp` replaces the date format for real timestamps only. The `strftime`
+    test stays AHEAD of it: an integer index has no date to stamp and must
+    answer None, never an epoch-zero date. A stamp that raises answers None."""
     try:
         out = []
         for ts in df.index:
             if hasattr(ts, "strftime"):
-                out.append(ts.strftime("%Y-%m-%d"))
+                out.append(str(stamp(ts)) if stamp is not None
+                           else ts.strftime("%Y-%m-%d"))
             else:
                 s = str(ts)
                 if len(s) < 10 or s[4] != "-":
@@ -222,7 +228,8 @@ def compute(df: pd.DataFrame, last_price: Optional[float] = None, *,
             merge_pct: Optional[float] = None,
             half_width_pct: Optional[float] = None,
             lookback_bars: Optional[int] = None,
-            demand_pad_pct: Optional[float] = None) -> Optional[dict]:
+            demand_pad_pct: Optional[float] = None,
+            touch_stamp: Optional[Callable] = None) -> Optional[dict]:
     """Supply/demand bands for one frame.
 
     The four knobs default to this module's constants, so every existing caller
@@ -248,6 +255,12 @@ def compute(df: pd.DataFrame, last_price: Optional[float] = None, *,
     `pad_pct` keys (lo/hi never move), `in_zone` follows `in_price`, a demand band
     whose pad holds the print is not `overhead`, and `params.demand_pad_pct` says
     so. Ordering, strength and distance are unchanged.
+
+    `touch_stamp` (2026-12-29): None = byte-for-byte today, `touch_dates` are
+    YYYY-MM-DD. A caller drawing INTRADAY bars passes the function that writes
+    its bars' own time key, so each touch names the bar it happened on instead
+    of a date no intraday bar carries. Only `touch_dates` changes; no band,
+    order, strength or param does.
     """
     if df is None or "high" not in df or "low" not in df:
         return None
@@ -255,7 +268,7 @@ def compute(df: pd.DataFrame, last_price: Optional[float] = None, *,
     lb = LOOKBACK_BARS if lookback_bars is None else max(1, int(lookback_bars))
     need = MIN_BARS if lookback_bars is None else max(MIN_BARS_ABS, 2 * w + 3)
     sliced = df.iloc[-lb:]
-    dates = _index_dates(sliced)
+    dates = _index_dates(sliced, touch_stamp)
     df = sliced.reset_index(drop=True)
     if len(df) < need:
         return None

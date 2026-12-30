@@ -106,8 +106,14 @@ Two decisions worth keeping:
   "7 weeks" = 245 hourly bars; a smaller budget would make the cup detector
   silently barren on this timeframe and look like a bug.
 
-RTH only on intraday frames. A swing low made on 400 shares at 07:12 is not a
-level anyone defended.
+RTH only on the hourly and 15-minute frames. A swing low made on 400 shares at
+07:12 is not a level anyone defended.
+
+The Support tab's extended-hours frames are the exception (corrected 2026-12-29).
+Since 2026-09-22 they draw AND read every bar they hold, pre-market and
+after-hours included, when those bars hold a level. When they hold none, the
+named fallback reads daily bars. Whether those hours should feed structure at all
+is Ajay's call: `support_24h_read_2026_12_29.md` 7.4.
 
 ## Pattern gates scale by calendar time, not by bar count
 
@@ -161,10 +167,11 @@ YouTube educator). Unlike the trend template (Minervini, page-cited) or the cup
 threshold in `supply_demand/smc.py` is labelled CONVENTION and every record
 carries `cited: false`.
 
-That is a reason to **measure** it, not skip it. Setups are written to
-`learning.observations` and resolved against real forward prices, so
-"does sweep→BOS→OB actually pay on my names" becomes a number rather than a
-video claim.
+That is a reason to **measure** it, not skip it, and it is not measured today.
+**Setups are not recorded** (corrected 2026-12-29; this page used to say they were
+written to `learning.observations`). Nothing resolves them against forward
+prices, so "does sweep→BOS→OB actually pay on my names" has no number. Recording
+them is Ajay's call: `support_24h_read_2026_12_29.md` 7.4.
 
 ## Definitions as implemented
 
@@ -195,7 +202,7 @@ entry inside the block (step 4).
 |---|---|---|
 | aggressive | order block's proximal edge | fills more often, wider stop |
 | conservative | the FVG inside the block | deeper, better R, fills less often |
-| aggressive_tight | same entry, stop beyond the sweep wick | Brad Goh's refinement note |
+| aggressive_tight | same entry, stop beyond the sweep wick or the block's low, whichever is lower (mirrored for a short) | Brad Goh's refinement note. "Tight" is only a name: in code this stop is equal or wider, never tighter |
 
 Each leg reports its **own** risk and R, because a blended number would hide the
 trade-off the choice exists for.

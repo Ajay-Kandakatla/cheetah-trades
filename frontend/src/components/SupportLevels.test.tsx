@@ -716,7 +716,7 @@ describe('live frame', () => {
     },
   } as any;
 
-  it('re-reads on the server cadence while the tape is open, and shows the overnight bounce', async () => {
+  it('re-reads on the server cadence while the tape is open, and shows the overnight reversal', async () => {
     vi.useFakeTimers();
     const spy = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => LIVE });
     vi.stubGlobal('fetch', spy);
@@ -724,7 +724,7 @@ describe('live frame', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/● LIVE · premarket/)).toBeTruthy();
-    expect(screen.getByText(/bounced off support \$198\.80–\$201\.20 at 06:45/)).toBeTruthy();
+    expect(screen.getByText(/reversal off support \$198\.80–\$201\.20 at 06:45/)).toBeTruthy();
     await vi.advanceTimersByTimeAsync(30_000 + 10);
     expect(spy).toHaveBeenCalledTimes(2);
   });
