@@ -255,8 +255,8 @@ describe('dailyRangeView', () => {
       '9 sessions (daily), last session 12-16', 'Range read to 14:05 ET',
       "ATR9: Average true range of the last completed daily sessions (Wilder, 9). Daily bars, not this chart's bars.",
       "ADR9: Average of high minus low over the last 9 completed daily sessions. Daily bars, not this chart's bars. 5.70% = its average share of the prior close.",
-      "DTR/ATR9 = Today's true range / ATR9. It counts the gap from the prior close. Regular hours only.",
-      "Range/ADR9 = Today's range / ADR9. High minus low, regular hours only."]);
+      "DTR/ATR9 0.91× = Today's true range / ATR9. It counts the gap from the prior close. Regular hours only.",
+      "Range/ADR9 0.78× = Today's range / ADR9. High minus low, regular hours only."]);
     expect(warns(block('ok'), DAY)).toEqual([]);
   });
 

@@ -14,12 +14,17 @@
  *   - at most two lines, one when it is unavailable;
  *   - on the SEPA card it covers 0 px of the chart; without a served block there is no line at all;
  *   - a SEPA card is exactly as tall with the line as without it (loading, evicted, no block); switched off, nothing is kept free;
- *   - the fold, once opened: its words are not cut sideways, and what does not fit can be scrolled to;
+ *   - the TV strip is above the chart: it covers 0 px of the canvas, and with the engine's own layers in place (canvases at
+ *     z-index 1 and 2, its logo at 3) the point at the ⓘ is the button and the open fold is on top; on a one-line strip a ratio may leave whole, ATR9 and
+ *     ADR9 never;
+ *   - the fold, once opened and BEFORE anything is scrolled: it shows at least three lines (or all it has) inside the tile, its
+ *     words are not cut sideways, and what does not fit is reached by scrolling the fold's own box, never the tile;
  *   - switched off, no value is printed.
  *
  * Usage: node scripts/daily-range-layout-probe.mjs <snapshot.json>
  * Exits 1 on any failure. CHROME=<path> overrides the binary; DR_PROBE_EXTRA_CSS='<rules>' appends CSS after the app's
- * (mutation checks that must FAIL: `.dr-part{letter-spacing:3px}`,
+ * (mutation checks that must FAIL: `.dr-part{letter-spacing:3px}`, `.tvc-readout{z-index:1!important}`,
+ * `.dr-fold{max-height:none!important}`, `.tvc-canvas{top:0!important}`,
  * `.dr-toggle{min-height:0!important}`). DR_PROBE_SHOTS=<dir> writes one PNG per case. */
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -59,8 +64,10 @@ const css = sheets.map((s) => `/* ${s} */\n${readFileSync(join(ROOT, 'src', s), 
 const extra = process.env.DR_PROBE_EXTRA_CSS || '';
 const fonts = (readFileSync(join(ROOT, 'index.html'), 'utf8').match(/<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/s) || [''])[0];
 
-/* three across at 1440: the most that keeps a tile at GGW_DENSE_MIN_COL_PX, whatever pick is asked; two on a tablet */
-const grid = (html, w) => `<div class="ggw-grid ggw-grid--cols${w > 1260 ? 3 : 2} ggw-grid--fit ggw-grid--all" style="--ggw-row-h:${ROW_H}px">${html.repeat(4)}</div>`;
+/* three across at 1440: the most that keeps a tile at GGW_DENSE_MIN_COL_PX, whatever pick is asked; two on a tablet; a phone
+ * board is one column of tiles at their own height (GajjalaWatchBoard: no --fit, no --all) */
+const grid = (html, w) => (w <= PHONE_MAX ? `<div class="ggw-grid ggw-grid--cols1">${html.repeat(4)}</div>`
+  : `<div class="ggw-grid ggw-grid--cols${w > 1260 ? 3 : 2} ggw-grid--fit ggw-grid--all" style="--ggw-row-h:${ROW_H}px">${html.repeat(4)}</div>`);
 const PLACE = {
   tv: grid, house: grid,
   'common watch': (html) => `<div class="cw-grid"><article class="cw-card">${html}</article></div>`,
@@ -74,7 +81,7 @@ const cases = SPOTS.flatMap(({ width, box }) => SURFACES.flatMap((surface) => ST
 }))));
 const page = (c) => `<!doctype html><html lang="en" data-theme="${c.theme}"${c.name === 'off' ? ' data-daily-range="off"' : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">${fonts}
-<style>${css}\n${extra}</style></head><body><main style="padding:8px">${c.html}</main></body></html>`;
+<style>${css}\n.ggw-tile{content-visibility:visible!important}   /* an off-screen frame is measured too */\n${extra}</style></head><body><main style="padding:8px">${c.html}</main></body></html>`;
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 /* Runs inside the PARENT page, once per iframe. */
@@ -119,7 +126,13 @@ function probe(frame, c) {
       if (w > 0.75 && h > 3) fail(`"${says(a.e)}" is over "${says(z.e)}"`);
     }));
     for (const b of boxes) {
-      const cells = [...b.querySelectorAll('.dr-row .dr-part, .dr-row .dr-i')].map((e) => ({ e, r: rects(e) }));
+      const cells = [...b.querySelectorAll('.dr-row .dr-part, .dr-row .dr-i')].map((e) => ({ e, r: rects(e) })).filter(({ e, r }) => {
+        const row = e.closest('.dr-row');
+        const gone = win.getComputedStyle(e).display === 'none'
+          || (r.length && win.getComputedStyle(row).overflowY === 'hidden' && r.every((x) => x.top > row.getBoundingClientRect().bottom - 1));
+        if (gone && !['dtr', 'dtr-why', 'range', 'range-why'].includes(e.dataset.part)) fail(`"${says(e)}" (${e.dataset.part}) left the line`);
+        return !gone;
+      });
       const tops = [];
       for (const { e, r } of cells) {
         if (!r.length) { fail(`"${says(e)}" has no size`); continue; }
@@ -132,17 +145,49 @@ function probe(frame, c) {
       if (tops.length > c.maxLines) fail(`it takes ${tops.length} lines, over ${c.maxLines}`);
       const more = b.querySelector('details');
       if (more) {
+        const canvas = b.closest('.tvc-stage')?.querySelector('.tvc-canvas');
+        if (canvas) {
+          const over = b.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top;
+          if (over > 0.5) fail(`the line covers ${over.toFixed(1)} px of the TV chart`);
+          for (const z of [1, 2, 3]) { const l = doc.createElement('canvas'); l.style.cssText = `position:absolute;inset:0;width:100%;height:100%;z-index:${z}`; canvas.append(l); }
+        }
+        const sum = b.querySelector('summary');
+        const at = b.querySelector('.dr-i').getBoundingClientRect();
+        const hit = doc.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2);
+        if (hit !== sum) fail(`a tap on the ⓘ lands on ${hit ? `${hit.tagName}.${hit.className}` : 'nothing'}`);
         more.open = true;
         const box = b.querySelector('.dr-fold');
         const end = [...box.querySelectorAll('p')].pop();
-        for (const e of box.querySelectorAll('p')) whole(e, rects(e), 'fold');
-        end.scrollIntoView({ block: 'nearest' });
-        if (doc.documentElement.scrollWidth > vw) fail(`the open fold makes the page ${doc.documentElement.scrollWidth} wide`);
-        for (let p = box; p && p !== doc.body; p = p.parentElement) {
-          const s = win.getComputedStyle(p);
-          const q = p.getBoundingClientRect();
-          if (s.overflowY !== 'visible' && s.overflowY !== 'auto' && box.getBoundingClientRect().bottom > q.bottom + 0.75) fail(`the open fold runs out of .${p.className}`);
+        /* what is seen of it, nothing scrolled: the fold against the tile and every box that clips it */
+        const clip = () => {
+          let top = -Infinity; let bottom = Infinity; let scroller = null;
+          for (let p = box; p && p !== doc.body; p = p.parentElement) {
+            const s = win.getComputedStyle(p);
+            if (s.overflowY === 'visible' && !p.classList.contains('ggw-tile')) continue;
+            const q = p.getBoundingClientRect();
+            top = Math.max(top, q.top); bottom = Math.min(bottom, q.bottom);
+            if (!scroller && ['auto', 'scroll'].includes(s.overflowY) && p.scrollHeight > p.clientHeight + 1) scroller = p;
+          }
+          return { top, bottom, scroller };
+        };
+        const k = clip();
+        const q0 = box.getBoundingClientRect();
+        const seen = Math.min(q0.bottom, k.bottom) - Math.max(q0.top, k.top);
+        const whole0 = seen >= box.scrollHeight - 1.5;
+        out.fold = Math.round(seen);
+        const on = doc.elementFromPoint(q0.left + 12, Math.max(q0.top, k.top) + seen / 2);
+        if (!on || !box.contains(on)) fail(`the open fold is under ${on ? `${on.tagName}.${on.className}` : 'nothing'}`);
+        if (!whole0 && seen < 47) fail(`only ${Math.round(seen)} px of the open fold (${box.scrollHeight}) is seen`);
+        if (!whole0 && !k.scroller) fail(`${Math.round(box.scrollHeight - seen)} px of the open fold cannot be reached`);
+        if (k.scroller) {
+          k.scroller.scrollTop = k.scroller.scrollHeight;
+          const c1 = clip();
+          const e1 = end.getBoundingClientRect();
+          if (e1.bottom > c1.bottom + 1 || e1.bottom < c1.top) fail('the end of the open fold cannot be scrolled to');
+          k.scroller.scrollTop = 0;
         }
+        for (const e of box.querySelectorAll('p')) whole(e, rects(e), 'fold');
+        if (doc.documentElement.scrollWidth > vw) fail(`the open fold makes the page ${doc.documentElement.scrollWidth} wide`);
         if (c.phone) for (const t of box.querySelectorAll('.dr-toggle')) { const r = t.getBoundingClientRect(); if (r.width < 40 || r.height < 40) fail(`a button is ${Math.round(r.width)} x ${Math.round(r.height)}`); }
         more.open = false;
       }
@@ -185,7 +230,7 @@ window.__done = async (f, i) => {
   document.getElementById('out').textContent = JSON.stringify(window.__res);
 };
 </script></head><body><pre id="out">{}</pre>
-${cases.map((c, i) => `<iframe width="${c.width}" height="1000" style="border:0;display:block" srcdoc="${attr(page(c))}" onload="window.__done(this, ${i})"></iframe>`).join('\n')}
+${cases.map((c, i) => `<iframe width="${c.width}" height="2600" style="border:0;display:block" srcdoc="${attr(page(c))}" onload="window.__done(this, ${i})"></iframe>`).join('\n')}
 </body></html>`, 'utf8');
 let dom;
 try {
@@ -207,13 +252,13 @@ cases.forEach((c, i) => {
   if (c.name === 'off' ? !(d > 12) : !(Math.abs(d) <= 0.1)) res[i].fails.push(`${res[i].under} px under the chart, ${res[same]?.under} without a block`);
 });
 
-console.log('| viewport | box | surface | state | theme | page | tile px | lines | least type px | result |');
-console.log('|---|---|---|---|---|---|---|---|---|---|');
+console.log('| viewport | box | surface | state | theme | page | tile px | lines | least type px | fold seen px | result |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|');
 let bad = 0;
 cases.forEach((c, i) => {
   const r = res[i] || { fails: ['no result'] };
   if (r.fails.length) bad += 1;
-  console.log(`| ${c.width} | ${c.box ?? 'page'} | ${c.surface} | ${c.name} | ${c.theme} | ${[r.page, r.tile, r.lines, r.type === 99 ? null : r.type].map((v) => v ?? '–').join(' | ')} | ${r.fails.length ? 'FAIL' : 'PASS'} |`);
+  console.log(`| ${c.width} | ${c.box ?? 'page'} | ${c.surface} | ${c.name} | ${c.theme} | ${[r.page, r.tile, r.lines, r.type === 99 ? null : r.type, r.fold].map((v) => v ?? '–').join(' | ')} | ${r.fails.length ? 'FAIL' : 'PASS'} |`);
   for (const f of r.fails) console.log(`    ✗ ${f}`);
 });
 const shots = process.env.DR_PROBE_SHOTS;

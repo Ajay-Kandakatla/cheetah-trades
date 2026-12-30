@@ -8,6 +8,7 @@
 import { pxText, tfBarMin } from './chartMaps';
 import { ggwLiveFrame, type GgwLiveSym } from './ggwLive';
 import type { GgwFrame } from './gajjalaWatch';
+import { TVC_SUB_MIN_BOX_PX } from './tvcIndicators';
 
 export type DailyRangeNote = { code: string; text: string };
 /** `from`, `to` = HH:MM ET, inside the served regular hours. */
@@ -184,6 +185,13 @@ export const DR_WORDS = {
   rangeTitle: (d: Now) => `${Todays(d)} range / ADR9. High minus low, regular hours only.`,
 } as const;
 
+/** The TV readout's one-line strip above the chart, px (= `--dr-h` in styles/dailyRange.css). */
+export const DR_STRIP_PX = 17;
+/** The strip would push a chart that has its RSI / MACD panes under the height they need: then it takes none, and the values
+ *  stand on the toolbar's row. The spare px is Chrome rounding a box to whole pixels. */
+export const dailyRangeOver = (stageH: number): boolean => (
+  stageH >= TVC_SUB_MIN_BOX_PX && stageH < TVC_SUB_MIN_BOX_PX + DR_STRIP_PX + 1);
+
 export type DailyRangeRead = {
   range: number | null; tr: number | null; trOverAtr: number | null; rangeOverAdr: number | null;
   /** 'to 14:05 ET', 'from 09:45 to 14:05 ET', '12-29 to 16:00 ET'; null without a range. */
@@ -259,7 +267,7 @@ export function dailyRangeView(d: DailyRange, r: DailyRangeRead): DailyRangeView
   if (r.rangeWhy) more.push({ id: 'range-why-full', text: r.rangeWhy });
   for (const n of d.notes) more.push({ id: `note-${n.code}`, text: n.text, warn: true });
   more.push({ id: 'atr-is', text: `ATR9: ${DR_WORDS.atrTitle(d.n)}` }, { id: 'adr-is', text: `ADR9: ${DR_WORDS.adrTitle(d.n)} ${pct} = its average share of the prior close.` });
-  if (r.trOverAtr != null) more.push({ id: 'dtr-is', text: `DTR/ATR9 = ${DR_WORDS.dtrTitle(d)}` });
-  if (r.rangeOverAdr != null) more.push({ id: 'range-is', text: `Range/ADR9 = ${DR_WORDS.rangeTitle(d)}` });
+  if (r.trOverAtr != null) more.push({ id: 'dtr-is', text: `DTR/ATR9 ${r.trOverAtr.toFixed(2)}× = ${DR_WORDS.dtrTitle(d)}` });
+  if (r.rangeOverAdr != null) more.push({ id: 'range-is', text: `Range/ADR9 ${r.rangeOverAdr.toFixed(2)}× = ${DR_WORDS.rangeTitle(d)}` });
   return { values, today, more };
 }

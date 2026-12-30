@@ -33,6 +33,8 @@ import { DAILY_RANGE_KEY, dailyRangeStore } from '../hooks/useDailyRange';
 import { resetTvcBarsCacheForTests } from '../hooks/useTvcBars';
 import { parseDailyRange, type DailyRange } from '../lib/dailyRange';
 import { parseFrame } from '../lib/gajjalaWatch';
+import { DR_STRIP_PX } from '../lib/dailyRange';
+import { TVC_IND_START, TVC_SUB_MIN_BOX_PX, tvcNewInd } from '../lib/tvcIndicators';
 import { TVC_IND_KEY, TVC_TF_KEY, resetTvcStoreForTests } from '../lib/tvcStore';
 
 const G = golden as unknown as Record<string, unknown>;
@@ -115,6 +117,51 @@ describe('TvcChart readout', () => {
     cleanup(); resetTvcBarsCacheForTests(); fetchMock.mockClear();
     await mount(OK);
     expect(fetchMock.mock.calls.length).toBe(n);
+  });
+});
+
+describe('the strip never costs a chart its RSI or MACD row', () => {
+  /** A stage of `h` px laid out as dailyRange.css does: the strip off the canvas, nothing off it on a data-dr-over chart. */
+  const at = async (h: number, block: DailyRange | null) => {
+    let ring: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { ring.push(f); } observe() {} unobserve() {} disconnect() {} });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get(this: HTMLElement) {
+      if (!this.classList.contains('tvc-canvas')) return h;
+      const strip = document.querySelector('.dr-readout') && !this.closest('.tvc-chart')!.hasAttribute('data-dr-over');
+      return h - (strip ? DR_STRIP_PX : 0);
+    } });
+    const rsi = tvcNewInd('rsi', TVC_IND_START)!;
+    kept.set(TVC_IND_KEY, JSON.stringify([...TVC_IND_START, rsi, tvcNewInd('macd', [...TVC_IND_START, rsi])]));
+    resetTvcStoreForTests(); resetTvcBarsCacheForTests();
+    await mount(block);
+    act(() => { for (const f of ring) f(); });
+    await settle();
+    const root = screen.getByTestId('tvc-chart-MU');
+    const got = { box: screen.getByTestId('tvc-canvas-MU').clientHeight, lost: screen.getByTestId('tvc-ind').textContent!.includes('•'),
+      over: root.hasAttribute('data-dr-over'), style: root.getAttribute('style') };
+    ring = []; cleanup();
+    return got;
+  };
+
+  it('the same rows with the values as without them, at every height around the limit', async () => {
+    for (let h = TVC_SUB_MIN_BOX_PX - 3; h <= TVC_SUB_MIN_BOX_PX + DR_STRIP_PX + 3; h += 1) {
+      const off = await at(h, null);
+      const on = await at(h, OK);
+      expect(on.lost, `${h}`).toBe(off.lost);
+      expect(off.over || !!off.style, `${h}`).toBe(false);
+      if (on.over) expect(on.box, `${h}`).toBe(off.box);
+      expect(on.over, `${h}`).toBe(h >= TVC_SUB_MIN_BOX_PX && h <= TVC_SUB_MIN_BOX_PX + DR_STRIP_PX);
+    }
+  });
+
+  it('switched off, the mark and the room it took on the toolbar are gone', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => TVC_SUB_MIN_BOX_PX });
+    await mount(OK);
+    const root = screen.getByTestId('tvc-chart-MU');
+    expect(root.hasAttribute('data-dr-over')).toBe(true);
+    act(() => dailyRangeStore.toggle());
+    expect(root.hasAttribute('data-dr-over')).toBe(false);
+    expect(root.getAttribute('style')).toBeNull();
   });
 });
 
