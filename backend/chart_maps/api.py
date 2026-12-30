@@ -1138,6 +1138,36 @@ async def chart_maps_undercut(cohort: str = Query("", description="luk_pass | go
     return JSONResponse(await asyncio.to_thread(_run))
 
 
+@router.get("/chart-maps/sector-undercuts")
+async def chart_maps_sector_undercuts(scope: str = Query("", description="long (default) | lagging; anything else = long"),
+                                      full: int = Query(0, ge=0, le=1, description="1 = every row"),
+                                      focus: str = Query("", description="a symbol: its row first, its group open")):
+    """🥇 Luk's ⤵️ Undercut subtab (Ajay 2026-12-30): the Hot Sectors names against their daily and weekly levels, with what
+    is already stored for today beside them. DISPLAY ONLY, unmeasured. It fetches nothing and writes nothing: the first open
+    of a session starts one short child process that reads the saved bars, meanwhile the answer is `warming`. Public read like
+    the Luk board. LC.LUK_SECTOR_UC_ON False → the off body, nothing read. A raise → the `unavailable` body, never a 500."""
+    from rotation.api import _scrub
+    from .luk import constants as LC
+    from .luk import sector_undercuts_view as SV
+    sc, sym = (x if isinstance(x, str) else "" for x in (scope, focus))    # a direct call passes the Query objects
+    every = isinstance(full, int) and full == 1
+    qqq = None
+    if LC.LUK_SECTOR_UC_ON:
+        try:
+            qqq = SV.index_now()                                    # memory only, on the loop that owns the book
+        except Exception as exc:                                    # noqa: BLE001 - the list without it
+            log.warning("chart-maps/sector-undercuts: the QQQ read failed: %s", type(exc).__name__)
+
+    def _run():
+        try:
+            return _scrub(SV.build_payload(sc, every, sym, qqq=qqq))
+        except Exception as exc:                                    # never a 500
+            log.warning("chart-maps/sector-undercuts: build failed: %s", type(exc).__name__)
+            return _scrub(SV.unavailable(SV.FAULT_TEXT, sc))
+
+    return JSONResponse(await asyncio.to_thread(_run))
+
+
 @router.post("/chart-maps/luk/scan")
 async def chart_maps_luk_scan(email: str = Depends(current_user_email)):
     """🔄 Luk's scan now (Ajay 2026-11-11, verbatim: "Can you put an ondeman scan button for Luk' scans too").

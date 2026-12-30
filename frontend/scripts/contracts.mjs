@@ -1144,6 +1144,64 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🥇 Luk ⤵️ Undercut subtab: a stored list by sector, unmeasured, that rings nothing (2026-12-30)',
+    file: 'src/components/LukSectorUndercuts.tsx',
+    // Ajay via Dot 2026-12-30: "build a distinct UNDERCUT subtab within LUK, deep-linkable, using the same existing engine, not a
+    // new poller … no trading actions." CONFIRMED = Luk's stored A+ only, never a reclaimed level. Docs docs/luk/undercut_tab_2026_12_30.md.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const LUK = '../backend/chart_maps/luk/';
+      const ui = code(src);
+      const lib = code(quiet('src/lib/lukSectorUndercuts.ts'));
+      const view = py(quiet(`${LUK}sector_undercuts_view.py`));
+      // 1. one path, GET only, on both sides
+      const path = /LUK_SECTOR_UC_PATH = '([^']+)'/.exec(lib)?.[1];
+      const routes = [...quiet('../backend/chart_maps/api.py').matchAll(/^@router\.(\w+)\("(\/chart-maps\/sector-undercuts[^"]*)"/gm)].map((m) => `${m[1]} ${m[2]}`);
+      if (!path || routes.join() !== `get ${path}`) errs.push(`the subtab's route must be one GET and equal LUK_SECTOR_UC_PATH (${routes.join()} / ${path})`);
+      if ((ui.match(/\bfetch\(/g) || []).length !== 1 || /method:|EventSource|WebSocket|setInterval|localStorage/.test(ui + lib)) errs.push('LukSectorUndercuts.tsx: one plain GET and nothing else: no write, stream or saved state');
+      // 2. both addresses, the same on both sides; Lagging stays out of the default list
+      if (!lib.includes("LUK_UC_SUBS: Readonly<Record<string, UcScope>> = { undercut: 'long', undercut_lagging: 'lagging' }")) errs.push('LUK_UC_SUBS must hold undercut → long and undercut_lagging → lagging');
+      if (!view.includes('SUBS = {"long": "undercut", "lagging": "undercut_lagging"}')) errs.push('sector_undercuts_view.SUBS must name the same two addresses');
+      if (!/^LUK_SECTOR_UC_TIERS = \("lead", "mediocre"\)\s*$/m.test(py(quiet(`${LUK}constants.py`)))) errs.push('LUK_SECTOR_UC_TIERS must stay ("lead", "mediocre"): Ajay leaves Lagging out of the default list');
+      // 3. the Luk board asks its playbook sub there (no cards, so no live-price call), and draws no card
+      const board = code(quiet('src/components/LukBoard.tsx'));
+      if (!board.includes('const reqKey = ucScope ? lukQuery({ sub: LUK_PLAYBOOK_SUB }) :')) errs.push('LukBoard.tsx must ask sub=playbook on the ⤵️ subtab');
+      if (!board.includes('const cardsShown = !ucScope &&')) errs.push('LukBoard.tsx must show no card on the ⤵️ subtab');
+      // 4. the left-out line: served, parsed, and drawn outside any fold
+      if (!view.includes('"Not in this list"') || !lib.includes('obj(o.left_out)')) errs.push('the left-out line must be served by sector_undercuts_view.py and read by lib/lukSectorUndercuts.ts');
+      const left = /function LeftOut\([\s\S]*?\n\}/.exec(ui)?.[0] ?? '';
+      if (!left.includes('data-testid="lsu-left-out"') || /<details/.test(left)) errs.push('LukSectorUndercuts.tsx must draw the left-out line, never folded');
+      const before = ui.slice(0, Math.max(0, ui.indexOf('<LeftOut d={data} />')));
+      if (!before || before.lastIndexOf('<details') > before.lastIndexOf('</details>')) errs.push('<LeftOut> must be mounted outside every <details>');
+      // 5. nothing rings, trades or judges; no green
+      const BANNED = /push|notify_|send_|alpaca|submit_order|websocket|evict|gajjala_watch|common_watch/i;
+      if (!BANNED.test('notify_owner') || BANNED.test('sector_undercuts_view')) errs.push('the banned-word check itself is broken');
+      for (const f of ['sector_undercuts', 'sector_undercuts_build', 'sector_undercuts_view']) { const w = BANNED.exec(py(quiet(`${LUK}${f}.py`))); if (w) errs.push(`${f}.py names "${w[0]}": it may not ring or trade`); }
+      if (/--positive|\bgreen\b/i.test(ui + code(quiet('src/styles/lukSectorUndercuts.css')))) errs.push('the ⤵️ subtab has no green: nothing here is a good or a bad result');
+      // 6. the words
+      const titles = /^TITLES = \{([^}]*)\}/m.exec(view)?.[1] ?? '';
+      if ((titles.match(/unmeasured"/g) || []).length !== 2) errs.push('both sector_undercuts_view.TITLES must say "unmeasured"');
+      for (const w of ['An observation, not a signal. UNMEASURED', 'it does not need price back above a level', 'Mediocre is our word', 'The strength gate is not chosen yet']) if (!view.includes(w)) errs.push(`sector_undercuts_view.py must say: ${w}`);
+      // 7. mounted once, on the Luk board
+      const mounts = readdirSync(join(FRONTEND_ROOT, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+        .flatMap((f) => (code(read(`src/${f}`)).match(/<LukSectorUndercuts\b/g) || []).map(() => f));
+      if (mounts.join() !== 'components/LukBoard.tsx') errs.push(`<LukSectorUndercuts> is mounted once, in LukBoard.tsx (${mounts.join() || 'nowhere'})`);
+      // 8. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = "id: 'luk-undercut-tab-2026-12-30'";
+      if (nf.split(ID).length !== 2) errs.push('newFeatures.ts must carry luk-undercut-tab-2026-12-30 once');
+      const i = nf.indexOf(ID);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      for (const w of ["route: '/chart-maps?tab=luk&sub=undercut'", 'Lagging sectors are left out', 'completed daily closes', 'It does not mean the level was reclaimed', 'No strength gate is applied', 'rings nothing', 'not a signal', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the ⤵️ Undercut ✨ must say ${w}`);
+      const doc = quiet('../docs/luk/undercut_tab_2026_12_30.md');
+      for (const w of ['UNMEASURED', '## What CONFIRMED means', 'It does not mean a level was reclaimed', '## His calls', '`LUK_SECTOR_UC_ON = True`', 'No strength gate is applied']) if (!doc.includes(w)) errs.push(`docs/luk/undercut_tab_2026_12_30.md must say: ${w}`);
+      return errs;
+    },
+  },
+  {
     name: 'Header: live SPY / QQQ with daily EMA 9 / 21 / 50, IV only on its page (2026-12-28)',
     file: 'src/components/NavBar.tsx',
     // Ajay 2026-12-28 (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global

@@ -1405,6 +1405,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-30',
     route: '/chart-maps?tab=luk',
   },
+  // 🥇 Luk · ⤵️ Undercut subtab (Ajay via Dot 2026-12-30 01:45 CT, quoted in the label). Read only, behind LC.LUK_SECTOR_UC_ON
+  // (ships True: it shows stored data and arms nothing). BE chart_maps/luk/sector_undercuts*.py (GET /chart-maps/sector-undercuts),
+  // FE components/LukSectorUndercuts.tsx. Pinned by scripts/contracts.mjs ("🥇 Luk ⤵️ Undercut subtab"). Docs
+  // docs/luk/undercut_tab_2026_12_30.md. Between the 🔔 draft and the Long Term entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'luk-undercut-tab-2026-12-30',
+    label: "🥇 Luk · ⤵️ Undercut — you asked, through Dot, to “build a distinct UNDERCUT subtab within LUK, deep-linkable”. It lists the 🔥 Hot Sectors names in Leading sectors first, then Mediocre ones (our word for the middle five). Lagging sectors are left out, named at the top with their counts, and have their own research view. No strength gate is applied to Mediocre names: you have not chosen one, so each row shows its numbers. Each name is read on completed daily closes against its daily 9 / 21 / 50 EMA, weekly 9 EMA and prior-week low, every level fixed before the session: approaching, undercut, reclaim forming, failed or stale. CONFIRMED means only that Luk's own pullback A+ was recorded. It does not mean the level was reclaimed, and that group will often be empty. Prices are stored ones with their time, not live; the 1-minute read is not computed yet. It rings nothing and changes no A+ rule, watch list or order. An observation, not a signal. UNMEASURED: nobody has tested whether a reclaim pays. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=luk&sub=undercut',
+  },
   {
     id: 'common-watch-long-term-2026-12-28',
     label: "📅 Watch List — Long Term: you asked to add Explosive Growth and Long Term stocks to the common list. Intraday remains first. Two new expandable research-only sections show up to five names from the stored growth board and existing weekly category lists, their source order and date, with links to the originals and SEPA. No alerts, orders, new scanners or entries.",
