@@ -1326,6 +1326,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-25',
     route: '/sepa?view=short_term',
   },
+  // ⤢ Live minute bars for a name with none stored (Ajay 2026-12-30, on GTLB; quoted in the label). FE only:
+  // lib/expandData.ts EXPAND_LIVE_FILL + expandLiveFill, components/ExpandView.tsx. Reads the owner's existing
+  // /chart-maps/tvc/bars route; no backend change. Pinned by scripts/contracts.mjs (2b). Docs
+  // docs/chart_maps/shared_expand_view_2026_12_29.md.
+  {
+    id: 'expand-live-minute-2026-12-30',
+    label: "⤢ Minute charts for any ticker — you sent GTLB's empty 5-minute chart and said: “May be give me live please”. When a stock has no stored 1-, 5- or 15-minute bars, the ⤢ chart now reads them from the price feed while it is open, and a line under the chart says so. Stocks the app already tracks, and Daily, still use stored bars. No volume profile on a live frame: none is stored for those names. Display only, UNMEASURED. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/sepa',
+  },
   // ⤢ One expanded chart on every card (Ajay 2026-12-29, relayed; quoted in the label). Spec shared-expand rev 2. FE
   // components/ExpandButton.tsx, ExpandViewHost.tsx (mounted once in App.tsx), ExpandView.tsx over Gajjala's own GgwStretch,
   // ExpandGuide.tsx, lib/expandData.ts; BE ?live=0 on /chart-maps/card-charts and ?stored=1 on /chart-maps/gajjala/frames.

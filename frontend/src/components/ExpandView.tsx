@@ -13,7 +13,7 @@ import { useExpandData } from '../hooks/useExpandData';
 import { useGgcVProfile } from '../hooks/useGgcVProfile';
 import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';
 import { depthLastPrice } from '../lib/depthBook';
-import { EXPAND_TFS, EXPAND_WORDS } from '../lib/expandData';
+import { EXPAND_LIVE_NOTE, EXPAND_TFS, EXPAND_WORDS, expandLiveFill } from '../lib/expandData';
 import { EXPAND_READS, setExpandTf, type ExpandOpen } from '../lib/expandView';
 import type { GgTile } from '../lib/gajjala';
 import { GGC_VP_NONE } from '../lib/gajjalaCardView';
@@ -84,9 +84,13 @@ function StoredView({ open, onClose }: Props): JSX.Element {
     { key: 'vp', label: data.noProfile ? EXPAND_WORDS.vpNone : EXPAND_WORDS.vp, on: vp.on, onToggle: vp.toggle, title: data.noProfile ?? undefined },
     { key: 'zones', label: EXPAND_WORDS.zones, on: zones.on, onToggle: zones.toggle },
   ];
-  const view: TvcView = {
-    tf: cur.stored.p.tf, setTf: setExpandTf, stored: cur.stored, daily: data.daily, zonesOn: zones.on, overlays, notes: openNotes(open),
-  };
+  /* 2026-12-30 ("May be give me live please"): nothing stored for this minute frame, or the hour frame he picked on a
+   * live one → no `stored` key, so the chart reads the owner's live bars route. Every other frame stays stored. */
+  const live = tf === '1h' ? expandLiveFill(data.byTf['5m'].stored, '5m', symbol) : expandLiveFill(cur.stored, tf, symbol);
+  const base = { setTf: setExpandTf, daily: data.daily, zonesOn: zones.on, overlays };
+  const view: TvcView = live
+    ? { ...base, tf, notes: [...openNotes(open), { kind: 'live_read', text: EXPAND_LIVE_NOTE }] }
+    : { ...base, tf: cur.stored.p.tf, stored: cur.stored, notes: openNotes(open) };
   const drawn = vp.on && cur.stored.p.state === 'ok' ? data.profile?.title : null;
   return (
     <GgwVpCtx.Provider value={vpCtx}>
