@@ -176,12 +176,30 @@ def _daily_reads(names: list, day, reads_fn: Callable, errors: list) -> dict:
     return out
 
 
+def stored_splits(names: list) -> dict:
+    """{SYM: rows} from the stored split list (`si_share_basis.splits.rows`): one find, no fetch, no write. The same answer
+    as the short-term build's `load_splits`, read through the shared store handle because no live module may import that
+    package. A name with no rows is an absent key. Raises when the store cannot be read (= not checked)."""
+    from short_interest.share_basis import SB_COLL
+    syms = sorted({str(s or "").strip().upper() for s in names or [] if s})
+    if not syms:
+        return {}
+    c = GS._coll(SB_COLL)
+    if c is None:
+        raise RuntimeError(NO_STORE)
+    out = {}
+    for d in c.find({"_id": {"$in": syms}}, {"_id": 1, "splits.rows": 1}):
+        sp = d.get("splits") if isinstance(d.get("splits"), dict) else {}
+        rows = [dict(r) for r in sp.get("rows") or [] if isinstance(r, dict)]
+        if rows:
+            out[str(d.get("_id") or "").upper()] = rows
+    return out
+
+
 def _splits_today(names: list, iso: str, splits_fn: Optional[Callable]) -> tuple:
     """(names with a split that takes effect in this session, was the list read)."""
     try:
-        if splits_fn is None:
-            from sepa.short_term.build import load_splits as splits_fn
-        got = splits_fn(names)
+        got = (splits_fn or stored_splits)(names)
     except Exception as exc:                                    # noqa: BLE001
         log.warning("luk undercut: splits not read: %s", type(exc).__name__)
         got = None
