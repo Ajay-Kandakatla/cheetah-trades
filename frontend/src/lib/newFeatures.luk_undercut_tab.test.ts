@@ -27,7 +27,8 @@ describe('✨ Luk ⤵️ Undercut subtab', () => {
   });
   it('quotes the ask and says which sectors, which closes, what CONFIRMED is not, and that it is unmeasured', () => {
     for (const w of ['“build a distinct UNDERCUT subtab within LUK, deep-linkable”', 'Leading sectors first, then Mediocre ones (our word',
-      'Lagging sectors are left out', 'their own research view', 'No strength gate is applied', 'completed daily closes', 'fixed before the session',
+      'Lagging sectors are left out', 'their own research view', 'ahead of QQQ and its sector over 21 sessions and above its own 50 and 150 EMA',
+      'a view filter, unmeasured', 'The others are one tap away', 'stored tier and its 5-session rank disagree', 'completed daily closes', 'fixed before the session',
       "only that Luk's own pullback A+ was recorded", 'It does not mean the level was reclaimed', 'will often be empty', 'not live',
       'the 1-minute read is not computed yet', 'rings nothing', 'no A+ rule, watch list or order', 'not a signal', 'UNMEASURED', 'Not advice.']) expect(entry.label, w).toContain(w);
   });
@@ -35,9 +36,10 @@ describe('✨ Luk ⤵️ Undercut subtab', () => {
     expect(at).toBeGreaterThan(103);
     expect(isRecent(entry.addedAt, new Date('2027-03-01T12:00:00'))).toBe(false);
   });
-  it('NEGATIVE: claims nothing, names no ticker, has no straight double quote', () => {
+  it('NEGATIVE: claims nothing, names no ticker but the index, no longer says there is no filter, has no straight double quote', () => {
     expect(entry.label).not.toMatch(/b[o]unc|\bedges?\b|\b(?:buy|sell|entry|entries)\b|predict|likely to|real[- ]time|is live|now live/i);
     expect(entry.label).not.toContain('"');
-    expect([...new Set(entry.label.match(/\b[A-Z]{2,}\b/g))].sort()).toEqual(['CONFIRMED', 'EMA', 'LUK', 'UNDERCUT', 'UNMEASURED']);
+    expect(entry.label).not.toMatch(/No strength gate|you have not chosen one/);
+    expect([...new Set(entry.label.match(/\b[A-Z]{2,}\b/g))].sort()).toEqual(['CONFIRMED', 'EMA', 'LUK', 'QQQ', 'UNDERCUT', 'UNMEASURED']);
   });
 });

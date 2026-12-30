@@ -1184,7 +1184,11 @@ const CONTRACTS = [
       // 6. the words
       const titles = /^TITLES = \{([^}]*)\}/m.exec(view)?.[1] ?? '';
       if ((titles.match(/unmeasured"/g) || []).length !== 2) errs.push('both sector_undercuts_view.TITLES must say "unmeasured"');
-      for (const w of ['An observation, not a signal. UNMEASURED', 'it does not need price back above a level', 'Mediocre is our word', 'The strength gate is not chosen yet']) if (!view.includes(w)) errs.push(`sector_undercuts_view.py must say: ${w}`);
+      for (const w of ['An observation, not a signal. UNMEASURED', 'it does not need price back above a level', 'Mediocre is our word', 'This filter is unmeasured']) if (!view.includes(w)) errs.push(`sector_undercuts_view.py must say: ${w}`);
+      // 6b. the Mediocre check is one named choice; the names it holds back are served and read, never dropped; tier against rank
+      if (!/^LUK_SECTOR_UC_MED_GATE = "\w+"\s*$/m.test(py(quiet(`${LUK}constants.py`)))) errs.push('constants.py must set LUK_SECTOR_UC_MED_GATE = "…": which Mediocre check runs is one named choice');
+      if (!/"held_rows"/.test(view) || !lib.includes('kept(o.held_rows, row)')) errs.push('held_rows must be served by sector_undercuts_view.py and read by lib/lukSectorUndercuts.ts: a name that does not pass is never dropped');
+      if (!view.includes('The list follows the stored tier')) errs.push('sector_undercuts_view.py must say: The list follows the stored tier');
       // 7. mounted once, on the Luk board
       const mounts = readdirSync(join(FRONTEND_ROOT, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
         .flatMap((f) => (code(read(`src/${f}`)).match(/<LukSectorUndercuts\b/g) || []).map(() => f));
@@ -1195,9 +1199,9 @@ const CONTRACTS = [
       if (nf.split(ID).length !== 2) errs.push('newFeatures.ts must carry luk-undercut-tab-2026-12-30 once');
       const i = nf.indexOf(ID);
       const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
-      for (const w of ["route: '/chart-maps?tab=luk&sub=undercut'", 'Lagging sectors are left out', 'completed daily closes', 'It does not mean the level was reclaimed', 'No strength gate is applied', 'rings nothing', 'not a signal', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the ⤵️ Undercut ✨ must say ${w}`);
+      for (const w of ["route: '/chart-maps?tab=luk&sub=undercut'", 'Lagging sectors are left out', 'completed daily closes', 'It does not mean the level was reclaimed', 'a view filter, unmeasured', 'rings nothing', 'not a signal', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the ⤵️ Undercut ✨ must say ${w}`);
       const doc = quiet('../docs/luk/undercut_tab_2026_12_30.md');
-      for (const w of ['UNMEASURED', '## What CONFIRMED means', 'It does not mean a level was reclaimed', '## His calls', '`LUK_SECTOR_UC_ON = True`', 'No strength gate is applied']) if (!doc.includes(w)) errs.push(`docs/luk/undercut_tab_2026_12_30.md must say: ${w}`);
+      for (const w of ['UNMEASURED', '## What CONFIRMED means', 'It does not mean a level was reclaimed', '## His calls', '`LUK_SECTOR_UC_ON = True`', 'a view filter, unmeasured']) if (!doc.includes(w)) errs.push(`docs/luk/undercut_tab_2026_12_30.md must say: ${w}`);
       return errs;
     },
   },

@@ -70,7 +70,7 @@ WEEK_UP = ema_read(UP, R3, basis="weekly")
 def event(state, day, level, low, known, **k):
     return {"state": state, "undercut_day": day, "level": level, "level_day": known, "low": low, "reclaim_day": None,
             "again_day": None, "failed_day": None, "failed_before": None, "known_day": known, "reclaim_close": None,
-            "low_as_of": False, **k}
+            "low_as_of": False, "judged": level, "judged_known": known, **k}
 
 
 def name(sym, sector, tier, own, close, adr, events=None, near=(), *, reads, rs, industry=None, bands=None, rvol=None, prev=None,
@@ -110,7 +110,8 @@ def rows():
             rs=[(-0.4, 0.9), (None, None), (4.0, 3.1)], industry=heat("Specialty Retail", "neutral"), bands=[lid(87.0, 89.10)],
             nxt={"wema9": 88.10}),
         name("CCCC", *HC, "lag", 19.44, 3.0, {
-            "ema50": event("failed", D2, 20.10, 19.70, "2026-12-24", reclaim_day=D2, reclaim_close=20.22, failed_day=D1)},
+            "ema50": event("failed", D2, 20.10, 19.70, "2026-12-24", reclaim_day=D2, reclaim_close=20.22, failed_day=D1,
+                           judged=20.05, judged_known=D2)},
             reads=(ema_read("50 > 21 > 9", ("falling",) * 3, 2.9, 1.8, side50="below"),
                    ema_read("21 > 9 > 50", ("falling", "flat", "rising"), basis="weekly")),
             rs=[(-2.0, -5.5), (-9.1, -7.7), (-6.2, -9.0)], industry=heat("Medical Devices", "cold"), bands=[], rvol=2.2,
@@ -128,18 +129,21 @@ def rows():
              bands=[])]
 
 
-def sector(nm, etf, tier, tone, etf_tier, ranks, n, slope="rising"):
-    return {"name": nm, "etf": etf, "tier": tier, "heat": tone, "etf_tier": etf_tier, "of": 11, "names_n": n,
+def sector(nm, etf, tier, tone, etf_tier, ranks, n, slope="rising", since=(None, None)):
+    return {"name": nm, "etf": etf, "tier": tier, "heat": tone, "etf_tier": etf_tier, "of": 11, "names_n": n, "used": n,
+            "rank_since": since[0], "rel_since": since[1],
+            "by_rank": {k: SU.rank_tier(r, 11, 3, 3) for k, r in zip(("5", "10", "21"), ranks)},
             "weekly": ema_read(UP, (slope, "rising", "rising"), basis="weekly"), **dict(zip(("rank_5", "rank_10", "rank_21"), ranks))}
 
 
 def entry(**k):
     return {"as_of": D1, "scope": "long", "built_at": 0.0,
-            "rotation": {"as_of": D1, "built_at": f"{D1}T16:32:05-05:00", "start": "2026-06-01", "sampled": 40},
-            "sectors": [sector("Healthcare", "XLV", "lead", "cold", "lead", (10, 9, 7), 5),
-                        sector("Consumer Cyclical", "XLY", "mediocre", "neutral", "lead", (4, 8, 8), 3, "flat"),
-                        sector("Industrials", "XLI", "lag", "cold", "mediocre", (9, 5, 4), 1),
-                        sector("Technology", "XLK", "lag", "cold", "lag", (11, 6, 3), 2)],
+            "rotation": {"as_of": D1, "built_at": f"{D1}T16:32:05-05:00", "start": "2026-06-01", "sampled": 40, "cut": [3, 3],
+                         "benchmark": "RSP"},
+            "sectors": [sector("Healthcare", "XLV", "lead", "cold", "lead", (10, 9, 7), 5, since=(1, 13.41)),
+                        sector("Consumer Cyclical", "XLY", "mediocre", "neutral", "lead", (4, 8, 8), 3, "flat", since=(4, -0.52)),
+                        sector("Industrials", "XLI", "lag", "cold", "mediocre", (9, 5, 4), 1, since=(10, -16.4)),
+                        sector("Technology", "XLK", "lag", "cold", "lag", (11, 6, 3), 2, since=(9, -16.1))],
             "counts": {"names": 8, "stale": 1, "no_sector": 1, "tier_unknown": 0, "splits_read": True},
             "qqq": {"ok": True, "reason": None, "order": UP, "side": {"9": "above", "21": "above", "50": "above"}},
             "bands_day": D0, "rows": rows(),
@@ -185,8 +189,23 @@ def syms(out, key):
     return [r["symbol"] for r in group(out, key)["rows"]]
 
 
+def held(out, key):
+    return [r["symbol"] for r in group(out, key)["held_rows"]]
+
+
 def row(out, sym):
     return next((r for g in out["groups"] for r in g["rows"] if r["symbol"] == sym), None)
+
+
+def run(coro):
+    """The coroutine on a loop of its own. `asyncio.run` would leave the main thread with no event loop (Python 3.9), and
+    every later test that asks for one would fail."""
+    loop = asyncio.new_event_loop()
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.run_until_complete(loop.shutdown_default_executor())
+        loop.close()
 
 
 # ── the frozen fixtures ────────────────────────────────────────────────────────────────────────────────────────
@@ -217,9 +236,9 @@ def test_the_route_serves_the_fixture(monkeypatch):
     monkeypatch.setattr(SV, "stored_reads", lambda *a, **k: stored())
     monkeypatch.setattr(SV, "index_now", lambda: QQQ)
     clock(monkeypatch, NOW)
-    got = json.loads(asyncio.run(API.chart_maps_sector_undercuts(scope="long", full=0, focus="")).body)
+    got = json.loads(run(API.chart_maps_sector_undercuts(scope="long", full=0, focus="")).body)
     assert without_fold(got) == FIX["ok_long"]
-    direct = json.loads(asyncio.run(API.chart_maps_sector_undercuts()).body)
+    direct = json.loads(run(API.chart_maps_sector_undercuts()).body)
     assert direct == got, "a direct call passes the Query objects"
 
 
@@ -246,20 +265,20 @@ def test_off_reads_nothing(monkeypatch):
     monkeypatch.setattr(LC, "LUK_SECTOR_UC_ON", False)
     for fn in ("cached_or_start", "stored_reads", "index_now"):
         monkeypatch.setattr(SV, fn, lambda *a, **k: pytest.fail("off"))
-    body = asyncio.run(API.chart_maps_sector_undercuts(scope="long", full=0, focus="")).body
+    body = run(API.chart_maps_sector_undercuts(scope="long", full=0, focus="")).body
     assert json.loads(body) == {"state": "off", "title": "Undercut by sector"}
 
 
 def test_a_raise_is_unavailable_never_a_500(monkeypatch):
     monkeypatch.setattr(SV, "build_payload", lambda *a, **k: 1 / 0)
     monkeypatch.setattr(SV, "index_now", lambda: 1 / 0)
-    res = asyncio.run(API.chart_maps_sector_undercuts(scope="lagging", full=0, focus=""))
+    res = run(API.chart_maps_sector_undercuts(scope="lagging", full=0, focus=""))
     got = json.loads(res.body)
     assert res.status_code == 200 and got["state"] == "unavailable" and got["scope"] == "lagging" and got["fault_text"]
 
 
 # ── universe, scopes, focus ────────────────────────────────────────────────────────────────────────────────────
-def test_leading_first_in_every_group_and_a_weak_mediocre_name_stays_listed():
+def test_leading_first_in_every_group_and_a_weak_mediocre_name_is_held_not_dropped():
     e = entry()
     weak = copy.deepcopy(e["rows"][1])
     weak.update(symbol="WWWW", own_tier="lag", rs=[{"n": n, "vs_qqq": -30.0, "vs_sector": -20.0} for n in (5, 10, 21)])
@@ -267,8 +286,14 @@ def test_leading_first_in_every_group_and_a_weak_mediocre_name_stays_listed():
     late.update(symbol="ZZZZ", sector="Healthcare", tier="lead", own_tier="lag")
     e["rows"] += [weak, late]
     out = payload(e=e)
-    assert syms(out, "forming") == ["ZZZZ", "BBBB", "WWWW"], "no strength gate; Leading before Mediocre, then its own tier"
-    assert "strength gate is not chosen" in out["gate_note"]
+    assert syms(out, "forming") == ["ZZZZ", "BBBB"], "Leading before Mediocre; a weak Leading name gets no check"
+    assert held(out, "forming") == ["WWWW"] and group(out, "forming")["n"] == 2 and group(out, "forming")["held_n"] == 1
+    assert group(out, "forming")["held_rows"][0]["gate"] == {"pass": False, "text": (
+        "does not pass: 30.0 pts behind QQQ in 21 sessions · 20.0 pts behind its sector in 21 sessions · own tier Lagging")}
+    assert out["gate_note"] == (
+        "Mediocre sectors: a stock is shown first when its 21-session return is ahead of QQQ's and of its sector's median and it "
+        "closed above its own 50 and 150 EMA. 2 of 3 listed pass, 0 not known (shown), 1 do not pass and are behind the button. "
+        "This filter is unmeasured.")
 
 
 def test_the_counts_add_up_and_everything_not_listed_is_said():
@@ -316,6 +341,309 @@ def test_the_cap_and_full(monkeypatch):
     assert (group(out, "failed")["n"], group(out, "failed")["more_n"], len(group(out, "failed")["rows"])) == (2, 1, 1)
     assert syms(payload(focus="FFFF"), "failed") == ["FFFF"]
     assert group(payload(full=True), "failed")["more_n"] == 0 and out["counts"]["listed"] == 6
+
+
+# ── the Mediocre check: a view filter ──────────────────────────────────────────────────────────────────────────
+def held_world(**k):
+    """The frozen world and three more Mediocre names: WWWW fails, UNKN cannot be read, and VVVV only approaches and fails."""
+    e = entry(**k)
+    weak, unread, near = (copy.deepcopy(e["rows"][1]) for _ in range(3))
+    weak.update(symbol="WWWW", own_tier="lag", rs=[{"n": n, "vs_qqq": -30.0, "vs_sector": 0.0} for n in (5, 10, 21)])
+    unread.update(symbol="UNKN", rs=[{"n": n, "vs_qqq": None, "vs_sector": 1.0} for n in (5, 10, 21)])
+    near.update(symbol="VVVV", own_tier="mediocre", daily={"state": "approaching", "kind": "ema21", "session": None, "others": [],
+                "events": {}, "near": [{"kind": "ema21", "level": 88.0, "dist_pct": 0.7, "known_day": D1}]})
+    e["rows"] += [weak, unread, near]
+    e["counts"]["names"] += 3
+    return e
+
+
+def everywhere(out) -> tuple:
+    return ([r["symbol"] for g in out["groups"] for r in g["rows"]], [r["symbol"] for g in out["groups"] for r in g["held_rows"]])
+
+
+def test_a_failing_name_is_held_one_not_known_is_shown_and_none_is_lost():
+    e = held_world()
+    out = payload(e=e, full=True)
+    shown, behind = everywhere(out)
+    assert sorted(behind) == ["VVVV", "WWWW"] and "UNKN" in syms(out, "forming") and held(out, "approaching") == ["VVVV"]
+    assert not set(shown) & set(behind) and len(shown + behind) == len(set(shown + behind))
+    assert {r["symbol"] for r in e["rows"]} == set(shown + behind) | {"GGGG", "HHHH"}, "the two quiet ones apart"
+    c = out["counts"]
+    assert c["listed"] == sum(g["n"] + g["held_n"] for g in out["groups"]) == len(shown + behind)
+    assert c["names"] == c["listed"] + c["quiet"] + c["back_long"]
+    assert (c["med_pass"], c["med_held"], c["med_unknown"]) == (2, 2, 1)
+    assert "2 of 5 listed pass, 1 not known (shown), 2 do not pass" in out["gate_note"]
+    cc = next(s for s in out["sectors"] if s["name"] == "Consumer Cyclical")
+    assert (cc["listed_n"], cc["held_n"]) == (5, 2)
+
+
+def test_the_words_of_the_check_name_only_what_failed_or_is_not_known():
+    out = payload(e=held_world())
+    assert row(out, "UNKN")["gate"] == {"pass": None, "text": "Mediocre check not known: return over QQQ not known"}
+    assert row(out, "BBBB")["gate"] == {"pass": True, "text": "passes the Mediocre check"} and row(out, "AAAA")["gate"] is None
+    assert group(out, "forming")["held_rows"][0]["gate"]["text"] == (
+        "does not pass: 30.0 pts behind QQQ in 21 sessions · level with its sector's median in 21 sessions · own tier Lagging")
+    assert group(out, "approaching")["held_rows"][0]["gate"]["text"] == "does not pass: own tier Mediocre"
+
+
+def test_a_luk_a_plus_and_the_name_asked_for_are_not_held_back():
+    for s in (stored(aplus=APLUS + [a_plus("WWWW", D0, "09:50", 88.0, 87.9, 86.0)], reads=READS),
+              stored(aplus=APLUS + [a_plus("WWWW", D0, "09:50", 88.0, 87.9, 86.0)],
+                     reads=READS + [read_doc("WWWW", state="triggered", stop=86.0)])):
+        out = payload(e=held_world(), s=s)
+        assert "WWWW" in everywhere(out)[0] and "WWWW" not in everywhere(out)[1] and row(out, "WWWW")["gate"]["pass"] is False
+        assert (out["counts"]["med_held"], out["counts"]["listed"]) == (1, 9)
+        assert "2 of 5 listed pass" in out["gate_note"] and "Not held back although not passing: 1 (a Luk A+" in out["gate_note"]
+    out = payload(e=held_world(), focus="wwww")
+    assert syms(out, "forming")[0] == "WWWW" and held(out, "forming") == [] and group(out, "forming")["open"] is True
+    assert out["focus"] == {"symbol": "WWWW", "text": None}
+
+
+@pytest.mark.parametrize("setup, day", [(x, d) for x in LC.SETUPS for d in (D0, D1)])
+def test_a_luk_a_plus_of_any_setup_is_not_held_back(setup, day):
+    """Critic F1: an opening-range or inside-day A+ was hidden while the page said it was not."""
+    base = payload(e=held_world(), s=stored(aplus=[]))
+    assert "WWWW" in held(base, "forming") and "VVVV" in held(base, "approaching")
+    out = payload(e=held_world(), s=stored(aplus=[a_plus("WWWW", day, "09:40", 88.0, 87.9, 86.0, setup)]))
+    assert everywhere(out)[1] == ["VVVV"] and "WWWW" in syms(out, "forming"), "the one without an A+ is still held"
+    r = row(out, "WWWW")
+    assert r["gate"]["pass"] is False and r["gate"]["text"].startswith("does not pass: ")
+    assert group(out, "confirmed")["n"] == 0, "no A+ rule moved: this one has no read of its own, or is of another setup"
+    assert (out["counts"]["med_held"], base["counts"]["med_held"]) == (1, 2) and out["counts"]["listed"] == base["counts"]["listed"]
+    assert "Not held back although not passing: 1 (a Luk A+" in out["gate_note"]
+    if setup != SU.SETUP:
+        assert r["aplus"] == [] and r["chips"][0].startswith("Luk A+ ") and " ET" in r["chips"][0]
+
+
+def test_negative_an_a_plus_of_an_older_session_or_of_another_name_spares_nobody():
+    s = stored(aplus=[a_plus("WWWW", D2, "09:40", 88.0, 87.9, 86.0, "opening_range_high"),
+                      a_plus("BBBB", D0, "09:40", 88.0, 87.9, 86.0, "opening_range_high")])
+    out = payload(e=held_world(), s=s)
+    assert held(out, "forming") == ["WWWW"] and "Not held back" not in out["gate_note"]
+
+
+def test_an_a_plus_that_is_not_held_back_keeps_its_place_past_the_cap(monkeypatch):
+    """Critic F4: not held back is not the same as on screen. No row is moved up for it; "Show all" has it."""
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_ROWS_SHOWN", 1)
+    s = stored(aplus=[a_plus("WWWW", D0, "09:40", 88.0, 87.9, 86.0, "opening_range_high")])
+    out, full = payload(e=held_world(), s=s), payload(e=held_world(), s=s, full=True)
+    assert "WWWW" not in everywhere(out)[0] + everywhere(out)[1] and group(out, "forming")["more_n"] > 0
+    assert syms(full, "forming")[-1] == "WWWW" and "WWWW" not in everywhere(full)[1]
+    said = " ".join(out["fold"]) + out["gate_note"]
+    assert "a name with a Luk A+ is not held back by this check." in said and "first view" not in said
+
+
+def test_the_note_says_when_the_a_plus_were_not_read(monkeypatch):
+    tail = ", so a name that has one is held back too if it does not pass."
+    bad = payload(e=held_world(), s=stored(aplus=None, reads=None, read_at={}, fault="aplus"))
+    assert "Luk A+ could not be read" + tail in bad["gate_note"] and held(bad, "forming") == ["WWWW"]
+    assert bad["gate_note"].endswith("This filter is unmeasured.")
+    assert "Luk A+ not read yet" + tail in payload(e=held_world(), s=stored(aplus=None, reads=None, read_at={}))["gate_note"]
+    for s in (stored(aplus=[]), stored(reads=None, fault="reads"), stored(fault="aplus")):          # read, or the older read is held
+        assert tail not in payload(e=held_world(), s=s)["gate_note"]
+    lagging = payload("lagging", e=held_world(scope="lagging"), s=stored(aplus=None, reads=None, read_at={}, fault="aplus"))
+    assert lagging["gate_note"] is None
+    monkeypatch.setattr(LC, "LUK_SECTOR_UC_MED_GATE", "off")
+    assert tail not in payload(e=held_world(), s=stored(aplus=None, reads=None, read_at={}, fault="aplus"))["gate_note"], "nobody is held"
+
+
+def test_the_held_rows_have_the_same_cap_and_full_serves_them_all(monkeypatch):
+    e = held_world()
+    more = copy.deepcopy(e["rows"][-3])
+    more.update(symbol="WWWX")
+    e["rows"].append(more)
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_ROWS_SHOWN", 1)
+    g = group(payload(e=e), "forming")
+    assert (g["held_n"], g["held_more_n"], [r["symbol"] for r in g["held_rows"]]) == (2, 1, ["WWWW"])
+    g = group(payload(e=e, full=True), "forming")
+    assert (g["held_n"], g["held_more_n"], [r["symbol"] for r in g["held_rows"]]) == (2, 0, ["WWWW", "WWWX"])
+
+
+def test_off_holds_nobody_and_says_so(monkeypatch):
+    monkeypatch.setattr(LC, "LUK_SECTOR_UC_MED_GATE", "off")
+    out = payload(e=held_world())
+    assert everywhere(out)[1] == [] and "WWWW" in syms(out, "forming") and {g["held_n"] for g in out["groups"]} == {0}
+    assert out["gate_note"] == ("Mediocre sectors: every name is listed, after the Leading ones. No strength check is on. Each row "
+                                "shows its numbers.")
+    assert row(out, "WWWW")["gate"] is None and "No strength check is on for the names" in " ".join(out["fold"])
+
+
+@pytest.mark.parametrize("which, words", [
+    ("rs21_slope50", "its 50 EMA is rising"), ("rs21_stack", "its EMAs are 9 > 21 > 50 with all rising"),
+    ("rs5_lead", "its 5-session return is ahead"), ("rs_all_lead", "each of its 5, 10 and 21-session returns is ahead")])
+def test_the_note_and_the_fold_follow_the_constant_in_force(monkeypatch, which, words):
+    monkeypatch.setattr(LC, "LUK_SECTOR_UC_MED_GATE", which)
+    out = payload(e=held_world(), full=True)
+    assert words in out["gate_note"] and words in " ".join(out["fold"]) and "WWWW" in everywhere(out)[1]
+
+
+def test_the_check_never_touches_a_state_or_the_lagging_scope():
+    e = held_world(scope="lagging")
+    for r in e["rows"]:
+        r["tier"] = "lag"
+    out = payload("lagging", e=e)
+    assert everywhere(out)[1] == [] and out["gate_note"] is None and "Mediocre check" not in " ".join(out["fold"])
+    assert [out["counts"][k] for k in ("med_pass", "med_held", "med_unknown")] == [0, 0, 0]
+    stale = group(payload(e=held_world()), "stale")
+    assert (stale["held_n"], stale["held_rows"], stale["held_more_n"]) == (0, [], 0)
+
+
+# ── the level line says the side of the state ──────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("close, level, adr, want", [
+    (28.37, 28.4094, 6.0, "12-29 close 0.1% under it"), (28.37, 27.8827, 4.0, "12-29 close 1.7% over it · 0.4 daily ranges"),
+    (41.22, 41.2201, 3.0, "12-29 close less than 0.1% under it"), (100.01, 100.0, None, "12-29 close less than 0.1% over it · daily ranges not known"),
+    (100.0, 100.0, 3.0, "12-29 close exactly at it"), (0.3, 0.1 + 0.2, 3.0, "12-29 close less than 0.1% under it")])
+def test_the_distance_in_words(close, level, adr, want):
+    assert SV._dist(close, level, adr, D1) == want
+
+
+def says_its_state(out) -> int:
+    """Every daily row's level line stands on the side of its group; the number of rows checked."""
+    n = 0
+    for g in out["groups"]:
+        for r in g["rows"] + g["held_rows"]:
+            t = ((r.get("level") or {}).get("dist_text")) or ""
+            assert "+0.0%" not in t and "−0.0%" not in t and " 0.0" not in t, t
+            if g["key"] in ("forming", "forming_earlier"):
+                assert "over it" in t or "not known" in t, (g["key"], r["symbol"], t)
+            elif g["key"] == "undercut":
+                assert "under it" in t or "exactly at it" in t or "not known" in t, (g["key"], r["symbol"], t)
+            else:
+                continue
+            n += 1
+    return n
+
+
+def walked(seed) -> dict:
+    """An entry of 25 random names read by the real build, one sector."""
+    from chart_maps.luk import sector_undercuts_build as SB2
+    from tests import test_luk_sector_undercuts_build_2026_12_30 as TB
+    e = entry(rows=[], qqq={"ok": False, "reason": "x"})
+    for i in range(25):
+        r = SB2.read_name(TB.bars(*TB.walk(200, seed * 100 + i)), date(2026, 12, 29))
+        r.pop("_returns")
+        e["rows"].append({"symbol": f"W{i:03d}", "sector": "Healthcare", "tier": "lead", "industry": None, "bands": None, **r,
+                          "rs": [{"n": n, "vs_qqq": None, "vs_sector": None} for n in (5, 10, 21)]})
+    return e
+
+
+BARE = {"aplus": [], "reads": []}
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_level_line_never_contradicts_the_state(seed):
+    assert says_its_state(payload(full=True)) and says_its_state(payload(e=held_world(), full=True))
+    assert says_its_state(payload(e=walked(seed), s=stored(**BARE), full=True)) > 3
+
+
+def test_negative_the_old_pairing_planted_back_fails_that_check():
+    """The undercut's own older level in the cell, as before 2026-12-30."""
+    caught = 0
+    for seed in range(6):
+        e = walked(seed)
+        for r in e["rows"]:
+            for ev in r["daily"]["events"].values():
+                if ev and ev["state"] != "back_long":
+                    ev["judged"] = ev["level"]
+        try:
+            says_its_state(payload(e=e, s=stored(**BARE), full=True))
+        except AssertionError:
+            caught += 1
+    assert caught
+
+
+def enov(**k):
+    e = entry()
+    ev = event("undercut", "2026-12-23", 27.8827, 27.87, "2026-12-22", reclaim_day="2026-12-23", again_day=D1, judged=28.4094,
+               judged_known=D2, **k)
+    e["rows"] = [name("ENOV", *HC, "lead", 28.37, 6.0, {"ema9": ev}, reads=(None, None), rs=[(0.0, 0.0)] * 3, nxt={"ema9": 28.4015})]
+    return e
+
+
+def test_enov_reads_the_level_it_was_judged_on_and_keeps_the_undercuts_own():
+    r = row(payload(e=enov(), s=stored(**BARE)), "ENOV")
+    assert r["level"] == {"kind": "ema9", "label": "Daily 9 EMA", "text": "$28.41", "known_text": "from the 12-28 close",
+                          "dist_text": "12-29 close 0.1% under it"}
+    assert r["undercut_text"] == "12-23, low $27.87 under $27.88"
+    assert r["reclaim_text"] == "same day, then back at or under it on 12-29"
+
+
+def test_a_judged_level_that_is_not_known_is_said_never_guessed():
+    e = enov()
+    e["rows"][0]["daily"]["events"]["ema9"].update(judged=None, judged_known=None)
+    r = row(payload(e=e, s=stored(**BARE)), "ENOV")
+    assert (r["level"]["text"], r["level"]["known_text"]) == ("$27.88", "from the 12-22 close")
+    assert r["level"]["dist_text"] == "its level for the 12-29 session is not known"
+    assert r["undercut_text"] == "12-23, low $27.87 under $27.88"
+
+
+def test_the_other_levels_head_with_the_judged_price_too():
+    ev = event("undercut", D2, 100.0, 98.0, "2026-12-24", judged=101.0, judged_known=D2)
+    assert SV._other("ema21", ev) == "Daily 21 EMA $101.00 (undercut at $100.00): undercut 12-28, not back above"
+    assert SV._other("ema21", {**ev, "judged": 100.001}) == "Daily 21 EMA $100.00: undercut 12-28, not back above"
+    assert SV._other("wema9", {**ev, "judged": None}) == "Weekly 9 EMA (undercut at $100.00): undercut 12-28, not back above"
+
+
+def test_the_note_says_which_level_todays_price_is_under():
+    docs = [read_doc("ENOV", bar="10:05", px=28.0)]
+    e = enov()
+    assert row(payload(e=e, s=stored(aplus=[], reads=docs)), "ENOV")["last"]["note"] == "under $28.40, its level for today, at 10:05"
+    evening = at("22:00", D1)
+    assert row(payload(e=e, s=stored(aplus=[], reads=docs), now=evening), "ENOV")["last"]["note"] == (
+        "under $28.40, its level for 12-30, at 10:05")
+    e["rows"][0]["next"]["ema9"] = 28.4094
+    assert row(payload(e=e, s=stored(aplus=[], reads=docs)), "ENOV")["last"]["note"] == "under this level at 10:05"
+    docs = [read_doc("ENOV", bar="10:05", px=28.6)]
+    assert row(payload(e=e, s=stored(aplus=[], reads=docs)), "ENOV")["last"]["note"] is None
+
+
+def test_a_quiet_name_with_a_stopped_and_an_unread_a_plus_says_each_once():
+    s = stored(aplus=[a_plus("GGGG", D0, "09:50", 60.1, 60.0, 59.0), a_plus("GGGG", D1, "10:00", 60.1, 60.0, 59.0),
+                      a_plus("HHHH", D1, "09:40", 70.1, 70.0, 69.0)],
+               reads=[read_doc("GGGG", D1, state="stopped", stop=59.0)])
+    out = payload(s=s)["outside"]
+    assert [o["text"] for o in out] == [
+        "Luk A+ 12-30 09:50 ET · whether it was stopped is not known",
+        "Luk A+ 12-29 10:00 ET · no undercut in the last 5 sessions and not nearing a level · stopped out, by Luk's own read",
+        "Luk A+ 12-29 09:40 ET · whether it was stopped is not known"]
+    assert not [o for o in out if "not known" in o["text"] and "stopped out" in o["text"]]
+
+
+# ── the stored tier against the current rank ───────────────────────────────────────────────────────────────────
+def test_the_tier_note_covers_every_stored_sector_and_changes_no_order():
+    e = entry()
+    e["sectors"][3]["rank_5"], e["sectors"][3]["by_rank"]["5"] = 2, "lead"
+    out = payload(e=e)
+    assert out["tier_note"] == (
+        "Tier and current rank disagree in 2 of 4 sectors. Stored tier since 06-01, then 5-session rank: Healthcare Leading, 10 · "
+        "Technology Lagging, 2. The list follows the stored tier. Neither is measured.")
+    assert [syms(out, g["key"]) for g in out["groups"]] == [syms(payload(), g["key"]) for g in out["groups"]]
+    assert [s["name"] for s in out["sectors"]] == ["Healthcare", "Consumer Cyclical"]
+
+
+def test_the_tier_note_when_all_agree_and_when_no_rank_is_known():
+    e = entry()
+    e["sectors"] = e["sectors"][1:]
+    out = payload(e=e)
+    s = out["sectors"][0]
+    assert out["tier_note"] is None and (s["differs"], s["differs_text"], s["differs_rank_text"]) == (False, None, None)
+    for x in e["sectors"]:
+        x["by_rank"] = {"5": None, "10": None, "21": "lead"}
+    out = payload(e=e)
+    s = out["sectors"][0]
+    assert out["tier_note"] == "5-session ranks not known, so the tiers cannot be compared."
+    assert s["rank_tier_text"] == "by rank: 5d not known · 10d not known (ETF) · 21d Leading"
+    assert (s["differs"], s["differs_text"], s["differs_rank_text"]) == (None, None, None), "not known is not a disagreement"
+
+
+def test_the_sectors_own_numbers_and_their_unknown_cases():
+    e = entry()
+    h, c = payload(e=e)["sectors"]
+    assert h["source_text"] == "Hot Sectors: 1 of 11 since 06-01, +13.4 pts over RSP, 5 of 5 names"
+    assert c["source_text"] == "Hot Sectors: 4 of 11 since 06-01, −0.5 pts to RSP, 3 of 3 names"
+    e["sectors"][0].update(rank_since=None, rel_since=None, used=None)
+    assert payload(e=e)["sectors"][0]["source_text"] == (
+        "Hot Sectors: place since 06-01 not known, return not known, names used not known")
 
 
 # ── the A+ ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -458,7 +786,7 @@ def test_room_risk_ratio_and_chase_unknowns():
     out = payload(e=e)
     ra, rb = row(out, "AAAA"), row(out, "BBBB")
     assert ra["room"] == {"text": None, "why": "no stored bands for this name"} and ra["rr_text"] is None
-    assert ra["risk_text"] == "3.9% away" and ra["level"]["dist_text"] == "+1.9% · daily ranges not known" and ra["chase_text"] is None
+    assert ra["risk_text"] == "3.9% away" and ra["level"]["dist_text"] == "12-29 close 1.9% over it · daily ranges not known" and ra["chase_text"] is None
     assert rb["room"]["text"] == "clear above, bands of 12-30" and rb["rr_text"] is None and rb["rvol_text"] is None
 
 
@@ -487,7 +815,7 @@ def test_undercut_again_approaching_and_earlier_rows():
     assert syms(out, "approaching") == ["FFFF"] and f["inval_text"] == "no invalidation level: not undercut yet"
     assert (f["level"]["text"], f["level"]["known_text"], f["undercut_text"], f["risk_text"]) == (
         "$30.90", "from the 12-29 close", None, None)
-    assert f["others"] == ["Daily 50 EMA $30.00: approaching, +4.0% · 0.8 daily ranges"]
+    assert f["others"] == ["Daily 50 EMA $30.00: approaching, 12-29 close 4.0% over it · 0.8 daily ranges"]
     assert syms(out, "forming_earlier") == ["BBBB"] and group(out, "forming")["n"] == 0
 
 
@@ -556,6 +884,24 @@ def test_the_parent_reader_off_on_empty_on_with_rows_and_off_the_list(monkeypatc
     assert row(gone, "GGGG") is None, "read stopped: no state from it"
     f = payload(s=stored(events=[minute("BBBB", "ema21", "breach", "09:41")], read_at=times))
     assert row(f, "BBBB")["chips"] == ["1-minute read stopped 09:50"] and row(f, "BBBB")["today_steps"] == []
+
+
+def test_the_note_names_the_daily_level_when_a_1_minute_stage_heads_the_row(monkeypatch):
+    """Critic F2: the cell showed the 9 EMA of the 1-minute stage and the note the 50 EMA's price, unnamed."""
+    monkeypatch.setattr(LC, "LUK_UNDERCUT_ON", True)
+    times = {"aplus": NOW, "reads": NOW, "events": NOW}
+
+    def read(kind, px=28.0, level=26.74):
+        return row(payload(e=enov(), s=stored(aplus=[], reads=[read_doc("ENOV", bar="10:05", px=px)], read_at=times,
+                                              events=[minute("ENOV", kind, "breach", "09:41", level=level)])), "ENOV")
+    r = read("ema21")
+    assert (r["level"]["label"], r["level"]["text"]) == ("Daily 21 EMA", "$26.74")
+    assert r["last"]["note"] == "under Daily 9 EMA $28.40, its level for today, at 10:05"
+    r = read("ema21", level=28.4015)
+    assert r["level"]["text"] == "$28.40" and r["last"]["note"] == "under Daily 9 EMA $28.40, its level for today, at 10:05", (
+        "an equal price is still another level")
+    assert read("ema9", level=28.4015)["last"]["note"] == "under this level at 10:05", "the same level needs no name"
+    assert read("ema21", px=28.6)["last"]["note"] is None
 
 
 # ── the child ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -800,5 +1146,5 @@ def test_the_whole_answer_with_a_dead_store_is_the_daily_list():
 def test_the_boards_own_answer_under_the_subtab_asks_for_no_live_price(monkeypatch):
     from chart_maps import board as board_mod
     monkeypatch.setattr(board_mod, "_live_snapshot", lambda *a, **k: pytest.fail("a live-price call"))
-    res = asyncio.run(API.chart_maps_luk(sub="playbook", span="", side="", focus="", limit=24, email=None))
+    res = run(API.chart_maps_luk(sub="playbook", span="", side="", focus="", limit=24, email=None))
     assert res.status_code == 200 and json.loads(res.body)["sub"] == "playbook"

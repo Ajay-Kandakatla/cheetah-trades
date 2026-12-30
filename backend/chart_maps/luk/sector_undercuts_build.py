@@ -13,8 +13,8 @@ Every bar after `as_of` is cut first. A name whose last completed bar is not `as
 scale jump, or that is too short for the longest daily EMA, is listed as stale with its reason and has no state.
 
 WHICH SECTORS LEAD is what Hot Sectors itself stored (its Leading and its Lagging list; "Mediocre" for the rest is our
-word). The 5-day heat and the sector ETF against its two EMAs ride along as context. There is NO strength gate: the names
-of a Mediocre sector carry their numbers and stay listed.
+word). The 5-day heat, the sector ETF against its two EMAs, and the tier each window's rank would give ride along as context.
+This build lists EVERY name with its numbers; the Mediocre check is a filter of the view (`sector_undercuts.med_gate`).
 """
 from __future__ import annotations
 
@@ -237,8 +237,11 @@ def read_name(meta, as_of: date, *, splits=None) -> dict:
     events = {k: SU.chain(bars, levels[k], fixed=k in SU.FIXED) for k in SU.KINDS}
     for kind, ev in events.items():
         if ev and ev["state"] != SU.BACK_LONG:
-            ev.update(known_day=SU.known_day(kind, ev["undercut_day"], days, weeks), reclaim_close=by_day.get(ev["reclaim_day"]),
-                      low_as_of=_D(ev["low"]) == _D(lows[-1]))
+            ev_known, fixed = SU.known_day(kind, ev["undercut_day"], days, weeks), kind in SU.FIXED
+            ev.update(known_day=ev_known, reclaim_close=by_day.get(ev["reclaim_day"]), low_as_of=_D(ev["low"]) == _D(lows[-1]),
+                      # the level the last session was judged on, known before that session: never `next`
+                      judged=ev["level"] if fixed else levels[kind][-1],
+                      judged_known=ev_known if fixed else SU.known_day(kind, days[-1], days, weeks))
     then = {k: v[-SU.EVENT_SESSIONS] if len(v) >= SU.EVENT_SESSIONS else None for k, v in levels.items()}
     near = [dict(r, known_day=SU.known_day(r["kind"], None, days, weeks)) for r in SU.approaching(closes, nxt, then)]
     lo, hi = LC.LUK_TIER_EMAS
@@ -263,7 +266,13 @@ def _ranks(values: dict) -> dict:
     return {k: i + 1 for i, k in enumerate(known)}
 
 
-def _sectors(rows, tiers: dict, index: dict, frames: dict, splits: dict, as_of: date, sizes: dict) -> list:
+def _by_rank(ranks: dict, names: list, cut) -> dict:
+    """{sector: the tier its rank in one window would give}. A window that does not rank every sector ranks none."""
+    whole = all(n in ranks for n in names)
+    return {n: SU.rank_tier(ranks[n], len(names), *cut) if whole else None for n in names}
+
+
+def _sectors(rows, tiers: dict, index: dict, frames: dict, splits: dict, as_of: date, sizes: dict, cut) -> list:
     from rotation import tracker as RT
     names = [r["group"] for r in rows]
     fast, mid, slow = legs()
@@ -271,14 +280,16 @@ def _sectors(rows, tiers: dict, index: dict, frames: dict, splits: dict, as_of: 
     etf = {name: TB.read_name(sym, frames.get(sym), as_of, splits=splits.get(sym))
            for name, sym in RT.SECTOR_ETF.items() if name in names}
     ten = _ranks({name: _returns(_closes(frames[e["symbol"]], as_of))[mid] for name, e in etf.items() if e["reason"] is None})
+    word = {str(n): _by_rank(r, names, cut) for n, r in ((fast, by[fast]), (mid, ten), (slow, by[slow]))}
     out = []
-    for name in names:
-        e = etf.get(name) or {}
+    for place, (name, r) in enumerate(zip(names, rows), 1):
+        e, since = etf.get(name) or {}, r.get("rel_window")
         heat = _heat(index, "", name, None)
         out.append({"name": name, "etf": RT.SECTOR_ETF.get(name), "tier": tiers[name], "heat": heat and heat["tone"],
                     "etf_tier": e.get("tier"), "weekly": (e.get("reads") or {}).get(ER.WEEKLY),
                     "rank_5": by[fast].get(name), "rank_10": ten.get(name), "rank_21": by[slow].get(name), "of": len(names),
-                    "names_n": sizes.get(name, 0)})
+                    "names_n": sizes.get(name, 0), "rank_since": None if since is None else place, "rel_since": since,
+                    "used": r.get("n"), "by_rank": {n: w[name] for n, w in word.items()}})
     return out
 
 
@@ -362,7 +373,7 @@ def build(scope: str, as_of: date, *, rotation_fn=None, frames_fn=None, splits_f
         log.warning("room bands not read: %s", type(exc).__name__)
         bands_day, docs = None, {}
 
-    index = RH.build_index(payload)
+    index, cut = RH.build_index(payload), [len(leaders), len(laggards)]
     read = {s: read_name(frames.get(s), as_of, splits=splits.get(s)) for s in names}
     ok = {s: r for s, r in read.items() if "stale" not in r}
     market = _index_block(frames.get(INDEX), as_of, splits.get(INDEX))
@@ -390,9 +401,9 @@ def build(scope: str, as_of: date, *, rotation_fn=None, frames_fn=None, splits_f
         sizes[x] = sizes.get(x, 0) + 1
     return {"as_of": as_of.isoformat(), "scope": scope, "built_at": time.time(),
             "rotation": {"as_of": str(payload.get("as_of") or "")[:10] or None, "built_at": (doc or {}).get("built_at_iso"),
-                         "start": payload.get("start"),
+                         "start": payload.get("start"), "cut": cut, "benchmark": (payload.get("benchmark") or {}).get("symbol"),
                          "sampled": max((x.get("used") or 0 for x in (payload.get("sampled") or {}).values()), default=0)},
-            "sectors": _sectors(rows, tiers, index, frames, splits, as_of, sizes),
+            "sectors": _sectors(rows, tiers, index, frames, splits, as_of, sizes, cut),
             "counts": {"names": len(names), "stale": len(names) - len(ok), "no_sector": sizes.get(None, 0),
                        "tier_unknown": sum(1 for s, t in tier_of.items() if t is None and of[s]), "splits_read": splits_read},
             "qqq": market, "bands_day": bands_day.isoformat() if hasattr(bands_day, "isoformat") else bands_day, "rows": out,

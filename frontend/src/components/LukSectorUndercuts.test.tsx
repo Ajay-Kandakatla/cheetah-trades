@@ -151,12 +151,20 @@ describe('a row', () => {
   it('level and its date, undercut low, back above, stored price with its own time, invalidation, risk', async () => {
     await show(OK());
     const row = at('lsu-row-BBBB');
-    for (const t of ['Consumer Cyclical · Mediocre', 'Weekly 9 EMA $88.10', 'from the week ended 12-24', '+0.6% · 0.1 daily ranges', '12-28, low $86.02',
+    for (const t of ['Consumer Cyclical · Mediocre', 'Weekly 9 EMA $88.10', 'from the week ended 12-24', '12-29 close 0.6% over it · 0.1 daily ranges', '12-28, low $86.02',
       '12-29, closed $88.63', 'an earlier reclaim failed 12-28', "09:50 ET, Luk's 5-minute close", '21 min old', 'under this level at 09:50',
       'invalidation level $86.02', '1.8% away']) expect(row).toHaveTextContent(t);
     expect(cell('BBBB', 'last').querySelector('.lsu-late')).toHaveTextContent('21 min old');
     expect(cell('BBBB', 'trend').querySelector('[data-chip="ema"]')).toHaveTextContent('9 EMA falling: a warning, not a veto');
     expect(at('lsu-group-forming').contains(row)).toBe(true);                               // a warning removes nobody
+  });
+
+  it('the level beside a state is the one the state was judged on; an older undercut level stands with the undercut', async () => {
+    await show(OK());
+    expect(cell('CCCC', 'level')).toHaveTextContent('Daily 50 EMA $20.05' + 'from the 12-28 close' + '12-29 close 3.0% under it');
+    expect(cell('CCCC', 'level')).not.toHaveTextContent('$20.10');
+    expect(cell('CCCC', 'undercut')).toHaveTextContent('12-28, low $19.70 under $20.10');
+    expect(cell('BBBB', 'undercut')).not.toHaveTextContent('under $');                      // one level: not said twice
   });
 
   it('More: rank, tiers, order and slopes, spread, volume, other levels, room and risk', async () => {
@@ -241,6 +249,160 @@ describe('the order', () => {
     fireEvent.click(at('lsu-all-confirmed'));
     await settle();
     expect(urls()[1]).toBe('/chart-maps/sector-undercuts?scope=long&full=1');
+  });
+});
+
+/* The new keys, set here so the case is plain: two shown and three held names in one group, held names alone in another. */
+const NOTE = 'Tier and current rank disagree in 1 of 11 sectors. Stored tier since 06-01, then 5-session rank: Healthcare Leading, 10. The list follows the stored tier. Neither is measured.';
+const FAILS = 'does not pass: 6.2 pts behind QQQ in 21 sessions · own tier Lagging';
+const bare = (): Any => {                                        // the payload of an API older than the check
+  const b = OK();
+  delete b.tier_note;
+  b.gate_note = 'Mediocre sectors: every name is listed, after the Leading ones.';
+  for (const s of b.sectors) for (const k of ['source_text', 'rank_tier_text', 'differs', 'differs_text', 'differs_rank_text', 'held_n']) delete s[k];
+  for (const g of b.groups) { for (const k of ['held_n', 'held_more_n', 'held_rows']) delete g[k]; for (const r of g.rows) delete r.gate; }
+  return b;
+};
+const HELD = (): Any => {
+  const b = bare();
+  const r = { ...b.groups.find((g: Any) => g.key === 'confirmed').rows[0], aplus: [], sector: 'Consumer Cyclical', sector_tier_text: 'Mediocre', last: null, chips: [] };
+  const mk = (symbol: string, pass: boolean | null, v: number, text: string) => ({ ...r, symbol, rs: [{ n: 21, vs_qqq: v, vs_sector: 0 }], gate: { pass, text } });
+  const of = (k: string) => b.groups.find((g: Any) => g.key === k);
+  Object.assign(of('forming'), { n: 2, rows: [mk('PASS', true, 2, 'passes the Mediocre check'), mk('UNKN', null, 5, 'Mediocre check not known: return over QQQ not known')],
+    held_n: 3, held_more_n: 0, held_rows: [mk('HELA', false, 1, FAILS), mk('HELB', false, 90, FAILS), mk('HELC', false, 3, FAILS)] });
+  Object.assign(of('undercut'), { n: 0, rows: [], held_n: 1, held_more_n: 0, held_rows: [mk('HELD', false, -4, FAILS)] });
+  b.tier_note = NOTE;
+  Object.assign(b.sectors[0], { source_text: 'Hot Sectors: 1 of 11 since 06-01, +13.4 pts over RSP, 40 of 243 names', rank_tier_text: 'by rank: 5d Lagging · 10d Lagging (ETF) · 21d Mediocre',
+    differs: true, differs_text: 'tier and current rank disagree: Leading since 06-01, 10 of 11 over 5 sessions', differs_rank_text: '5d rank 10 of 11' });
+  Object.assign(b.sectors[1], { source_text: 'Hot Sectors: 4 of 11', rank_tier_text: 'by rank: 5d Mediocre', differs: false, differs_text: null, differs_rank_text: '5d rank 4 of 11' });
+  return b;
+};
+const symsIn = (el: Element) => [...el.querySelectorAll('li[data-testid^="lsu-row-"]')].map((l) => l.getAttribute('data-testid')!.slice(8)).join(' ');
+
+describe('the Mediocre check', () => {
+  it('hides the names that do not pass, counts them, and one button shows them under their own line', async () => {
+    await show(HELD());
+    const b = at('lsu-held-toggle');
+    expect(b).toHaveTextContent('Show 4 Mediocre names that do not pass');
+    expect(b.getAttribute('aria-pressed')).toBe('false');
+    expect(b.closest('details')).toBeNull();
+    for (const s of ['HELA', 'HELB', 'HELC', 'HELD']) expect(screen.queryByTestId(`lsu-row-${s}`)).toBeNull();
+    expect(at('lsu-group-forming')).toHaveTextContent('· 2 names · 3 hidden');
+    expect(at('lsu-group-undercut')).toHaveTextContent('· 0 names · 1 hidden');               // only held names: head and count stay
+    fireEvent.click(b);
+    expect(b).toHaveTextContent('Hide 4 Mediocre names that do not pass');
+    expect(b.getAttribute('aria-pressed')).toBe('true');
+    expect(at('lsu-group-forming')).toHaveTextContent('· 2 names · 3 that do not pass, below');
+    expect(at('lsu-held-forming')).toHaveTextContent('Do not pass the Mediocre check');
+    expect(symsIn(at('lsu-held-forming'))).toBe('HELA HELB HELC');
+    expect(symsIn(at('lsu-held-undercut'))).toBe('HELD');
+    expect(symsIn(at('lsu-group-forming'))).toBe('PASS UNKN HELA HELB HELC');
+    fireEvent.click(b);
+    expect(screen.queryByTestId('lsu-row-HELA')).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('the choice holds over a refresh and is gone after a new visit', async () => {
+    const { unmount } = await show(HELD());
+    fireEvent.click(at('lsu-held-toggle'));
+    await settle(300_000);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(at('lsu-row-HELA')).toBeInTheDocument();
+    unmount();
+    await mount();
+    expect(screen.queryByTestId('lsu-row-HELA')).toBeNull();
+    expect(at('lsu-held-toggle').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('his order never mixes the two lists', async () => {
+    await show(HELD());
+    fireEvent.click(at('lsu-held-toggle'));
+    fireEvent.click(at('lsu-order-21'));
+    expect(symsIn(at('lsu-group-forming'))).toBe('UNKN PASS HELB HELC HELA');
+    fireEvent.click(at('lsu-order-symbol'));
+    expect(symsIn(at('lsu-group-forming'))).toBe('PASS UNKN HELA HELB HELC');
+  });
+
+  it('every held name opens its SEPA page and the shared chart, as every other row does', async () => {
+    await show(HELD());
+    fireEvent.click(at('lsu-held-toggle'));
+    for (const s of ['HELA', 'HELD']) {
+      expect(at(`lsu-link-${s}`).getAttribute('href')).toMatch(new RegExp(`^/sepa/${s}\\?`));
+      expect(at(`lsu-row-${s}`).querySelector(`[data-testid="expand-btn-${s}"]`)).not.toBeNull();
+    }
+  });
+
+  it('a failing and a not-known check say why on the row; a passing one says it only under More', async () => {
+    await show(HELD());
+    fireEvent.click(at('lsu-held-toggle'));
+    expect(at('lsu-gate-HELA')).toHaveTextContent(FAILS);
+    expect(at('lsu-gate-UNKN')).toHaveTextContent('Mediocre check not known: return over QQQ not known');
+    expect(at('lsu-row-UNKN').textContent).not.toMatch(/passes the Mediocre check/);
+    expect(screen.queryByTestId('lsu-gate-PASS')).toBeNull();
+    expect(at('lsu-more-PASS')).toHaveTextContent('Mediocre check' + 'passes the Mediocre check');
+    expect(at('lsu-more-HELA').textContent).not.toMatch(/Mediocre check/);
+  });
+
+  it('NEGATIVE: a held row and its chip carry no amber and no green class', async () => {
+    await show(HELD());
+    fireEvent.click(at('lsu-held-toggle'));
+    for (const el of [at('lsu-held-toggle'), at('lsu-held-forming'), ...at('lsu-held-forming').querySelectorAll('*')]) expect(el.getAttribute('class') ?? '').not.toMatch(/warn|late|green|positive|good|ready/);
+  });
+
+  it('a name with a Luk A+ that does not pass is not held back by this check and says so', async () => {
+    const b = HELD();
+    b.groups[0].rows[0].gate = { pass: false, text: FAILS };
+    await show(b);
+    expect(at('lsu-row-AAAA')).toContainElement(at('lsu-aplus-AAAA'));
+    expect(at('lsu-gate-AAAA')).toHaveTextContent(FAILS);
+  });
+
+  it('"Show all" counts the held rest only while the button is on, and asks once with full=1', async () => {
+    const b = HELD();
+    const g = b.groups.find((x: Any) => x.key === 'forming');
+    g.more_n = 10; g.held_more_n = 7;
+    b.groups.find((x: Any) => x.key === 'undercut').held_more_n = 5;
+    await show(b);
+    expect(at('lsu-all-forming')).toHaveTextContent('Show all · 10 more');
+    expect(screen.queryByTestId('lsu-all-undercut')).toBeNull();
+    fireEvent.click(at('lsu-held-toggle'));
+    expect(at('lsu-all-forming')).toHaveTextContent('Show all · 17 more');
+    expect(at('lsu-all-undercut')).toHaveTextContent('Show all · 5 more');
+    fireEvent.click(at('lsu-all-forming'));
+    await settle();
+    expect(urls()).toEqual(['/chart-maps/sector-undercuts?scope=long', '/chart-maps/sector-undercuts?scope=long&full=1']);
+    expect(at('lsu-row-HELA')).toBeInTheDocument();                        // the button stays on
+  });
+});
+
+describe('the stored tier against the current rank', () => {
+  it('the note, the row and the sector say it, in plain ink, and both numbers stand together', async () => {
+    const b = HELD();
+    await show(b);
+    expect(at('lsu-tier')).toHaveTextContent(NOTE);
+    expect(at('lsu-tier').closest('details')).toBeNull();
+    expect(at('lsu-tier').className).toBe('lsu-line lsu-plain');
+    expect(at('lsu-gate').compareDocumentPosition(at('lsu-tier')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(at('lsu-row-AAAA')).toHaveTextContent('Healthcare · Leading · 5d rank 10 of 11');
+    const s = at('lsu-sector-Healthcare');
+    for (const t of ['Leading', '5d 10 · 10d 9 (ETF) · 21d 7 of 11', 'Hot Sectors: 1 of 11 since 06-01', 'by rank: 5d Lagging', 'tier and current rank disagree: Leading since 06-01, 10 of 11 over 5 sessions']) expect(s).toHaveTextContent(t);
+    expect(at('lsu-differs-Healthcare').className).not.toMatch(/warn/);
+  });
+  it('NEGATIVE: agreed or not known draws no flag, even when flag words are served', async () => {
+    const b = HELD();
+    b.tier_note = null;
+    b.sectors[0].differs = null;
+    await show(b);
+    expect(screen.queryByTestId('lsu-tier')).toBeNull();
+    expect(document.querySelector('[data-testid^="lsu-differs-"]')).toBeNull();
+    expect(at('luk-sector-undercuts').textContent).not.toMatch(/5d rank|disagree/);
+    expect(at('lsu-row-PASS')).toHaveTextContent('Consumer Cyclical · Mediocre');
+  });
+  it('NEGATIVE: an answer without any of the new keys draws none of it', async () => {
+    await show(bare());
+    for (const sel of ['lsu-tier', 'lsu-held-', 'lsu-gate-', 'lsu-differs-']) expect(document.querySelector(`[data-testid^="${sel}"]`), sel).toBeNull();
+    expect(at('luk-sector-undercuts').textContent).not.toMatch(/hidden|do not pass|Mediocre check/);
+    expect(at('lsu-group-undercut').querySelector('h4')!.textContent).toBe('UNDERCUT Undercut · early watch, not back above · 0 names');
   });
 });
 
@@ -401,23 +563,28 @@ describe('gated snapshots for the real-browser probe (scripts/luk-sector-undercu
       chips: ['1-minute read stopped 10:41', 'Luk: forming'], failed_before_text: 'an earlier reclaim failed 12-28', trend: wide.groups[5].rows[0].trend,
       level: { ...wide.groups[0].rows[0].level, label: 'Prior-week low', text: '$123,456.78' }, last: { ...wide.groups[1].rows[0].last, text: '$123,456.78' },
       rs: [5, 10, 21].map((n) => ({ n, vs_qqq: -123.4, vs_sector: null })), research: wide.groups[5].rows[0].research };
-    for (const g of wide.groups) if (g.key !== 'stale') { g.rows = [...g.rows, { ...long, symbol: 'GOOGL' }, { ...long, symbol: 'BRK.B', aplus: [], level: null, level_why: null }]; g.more_n = 240; g.n = 264; }
+    for (const g of wide.groups) if (g.key !== 'stale') { g.rows = [...g.rows, { ...long, symbol: 'GOOGL' }, { ...long, symbol: 'BRK.B', aplus: [], level: null, level_why: null }]; g.more_n = 240; g.n = 264;
+      if (g.key === 'forming') { g.held_rows = ['GOOG', 'BRK.A'].map((symbol) => ({ ...long, symbol, aplus: [], sector_tier_text: 'Mediocre', gate: { pass: false, text: 'does not pass: 123.4 pts behind QQQ in 21 sessions · 101.0 pts behind its sector in 21 sessions · own tier Lagging' } })); g.held_n = 173; g.held_more_n = 171; } }
+    wide.tier_note = NOTE;
+    wide.sectors[0] = { ...HELD().sectors[0], name: 'Communication Services' };
     wide.stale_text = 'saved closes for 12-30 not in yet: this is the list of 12-29';
     wide.focus = { symbol: 'TTTT', text: 'TTTT: Technology is Lagging, so it is not in this list' };
     const cases: Record<string, [Answer, UcScope]> = {
       ok: [{ body: OK() }, 'long'], wide: [{ body: wide }, 'long'], lagging: [{ body: LAG() }, 'lagging'], warming: [{ body: WARM() }, 'long'],
-      unavailable: [{ body: DOWN() }, 'long'], off: [{ body: OFF }, 'long'], failed: [{ status: 500 }, 'long'],
+      unavailable: [{ body: DOWN() }, 'long'], off: [{ body: OFF }, 'long'], failed: [{ status: 500 }, 'long'], held: [{ body: HELD() }, 'long'],
     };
     const snap: Record<string, string> = {};
     for (const [name, [a, scope]] of Object.entries(cases)) {
       serve(() => a);
       const r = await mount(scope);
+      const held = screen.queryByTestId('lsu-held-toggle');                  // `wide` and `held` are written with the button on
+      if (held) fireEvent.click(held);
       for (const d of document.querySelectorAll('details')) d.setAttribute('open', '');
       snap[name] = r.container.innerHTML;
       cleanup();
     }
     const fs = await import(/* @vite-ignore */ 'node:' + 'fs');
     fs.writeFileSync(out, JSON.stringify(snap));
-    expect(Object.keys(snap)).toHaveLength(7);
+    expect(Object.keys(snap)).toHaveLength(8);
   });
 });

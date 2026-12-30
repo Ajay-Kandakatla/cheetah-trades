@@ -43,6 +43,9 @@
 .lsu-cell[data-cell="last"] .lsu-late { color: var(--warn); }
 .lsu-pts { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
 .lsu-chip { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border: 1px solid var(--ink-muted); border-radius: 8px; color: var(--ink); font-size: 12px; }
+/* The Mediocre check: plain ink, never a warning. The names that do not pass stand under their own line. */
+.lsu-chip[data-chip="gate"] { box-sizing: border-box; max-width: 100%; border-color: var(--rule); border-radius: 4px; color: var(--ink-muted); }
+.lsu-held { margin-top: 0.6rem; padding-top: 0.3rem; border-top: 1px solid var(--rule); min-width: 0; }
 .lsu-more > summary { display: inline-block; color: var(--ink-muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .lsu-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.35rem 1rem; margin: 0.2rem 0 0.4rem; }
 .lsu-facts > div { min-width: 0; }
