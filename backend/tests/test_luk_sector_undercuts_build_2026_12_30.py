@@ -3,11 +3,13 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import socket
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import pandas as pd
 import pytest
 
 from chart_maps import ema_reads as ER
@@ -302,3 +304,215 @@ def test_replay_each_day_reads_the_same_from_longer_bars():
         for back in range(1, 7):
             cut = bars(c[:-back], lo[:-back], end=days[-1 - back])
             assert SB2.read_name(full, days[-1 - back]) == SB2.read_name(cut, days[-1 - back]), (seed, back)
+
+
+# ── the readers of its own: the same answers as the short-term package, which a live module may not import ──────
+class Coll:
+    """One stored collection: `find` by "$in" on its key, counted; `exc` = the store is down."""
+
+    def __init__(self, docs, key, exc=None):
+        self.docs, self.key, self.exc, self.finds, self.database = docs, key, exc, [], None
+
+    def find(self, query, fields):
+        self.finds.append((query, fields))
+        if self.exc:
+            raise self.exc
+        return iter([{k: v for k, v in d.items()} for d in self.docs if d.get(self.key) in query[self.key]["$in"]])
+
+
+def doc(sym, m, **k):
+    df = m["frame"]
+    return {"symbol": sym, "cached_at": m["cached_at"], **k, "bars": [
+        {"date": t.to_pydatetime(), **{c: float(r[c]) for c in ("open", "high", "low", "close", "volume")}} for t, r in df.iterrows()]}
+
+
+def stamp(day, hour, minute=0):
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=ET).timestamp()
+
+
+TODAY = date(2026, 12, 30)
+SPLIT_ROWS = [{"execution_date": "2026-12-10", "split_from": 1, "split_to": 2}]
+
+
+def stored_docs():
+    """The world as stored documents: bars of today still running, one name saved mid-session, a gap, a split on file, a
+    document marked bad, one without bars, one without a volume, and ENBB not stored at all."""
+    c, lo = walk(200, 9)
+    out = {s: doc(s, m) for s, m in world(HDDD=bars(c, lo, end=TODAY)).items()}
+    out["HDDD"]["cached_at"] = stamp(TODAY, 10, 5)
+    out["TBBB"]["cached_at"] = stamp(AS_OF, 15)
+    out["HBBB"] = doc("HBBB", bars(c, lo, skip=(date(2026, 12, 22),)))
+    out["HEEE"], out["HFFF"] = doc("HEEE", QUIET, cached_at=0), {"symbol": "HFFF", "cached_at": 1.0, "bars": []}
+    out["HGGG"] = {**doc("HGGG", QUIET), "bars": [{"date": "2026-12-29", "open": 1.0}]}
+    out["HHHH"], out["HIII"] = doc("HHHH", QUIET, cached_at="soon"), doc("HIII", bars(FAST[:-13] + [x / 2 for x in FAST[-13:]]))
+    del out["ENBB"]
+    return list(out.values())
+
+
+SPLIT_DOCS = [{"_id": "HIII", "splits": {"rows": SPLIT_ROWS + ["not a row"]}}, {"_id": "HAAA", "splits": {"rows": []}},
+              {"_id": "HCCC", "splits": None}]
+
+
+def a_store(monkeypatch, *, down=None):
+    from chart_maps.gajjala import store as GS
+    from sepa import prices
+    from sepa.short_term import build as STB
+    prices_c, splits_c = Coll(stored_docs(), "symbol", down), Coll(SPLIT_DOCS, "_id", down)
+    prices_c.database = {STB.SPLITS_COLL: splits_c}
+    monkeypatch.setattr(prices, "_get_mongo", lambda: prices_c)
+    monkeypatch.setattr(GS, "_coll", lambda name: prices_c.database[name])
+    return prices_c, splits_c
+
+
+def served_from_the_store(scope):
+    d = rotation()
+    d["payload"]["members"]["by_symbol"].update({s: {"sector": "Healthcare", "industry": "Widgets"} for s in (
+        "HDDD", "HEEE", "HFFF", "HGGG", "HHHH", "HIII")})
+    got = SB2.build(scope, AS_OF, rotation_fn=lambda: d, bands_fn=lambda w: (None, {}))
+    got["built_at"] = 0.0
+    entry = json.loads(json.dumps(SB2._plain(got), allow_nan=False))
+    view = SV.build_payload(scope, True, now=NOW, entry=entry, qqq=None, stored={
+        "aplus": [], "reads": [], "events": None, "read_at": {"aplus": NOW, "reads": NOW}, "fault": None})
+    return json.dumps([entry, view], allow_nan=False)
+
+
+# sha256 of the list and of the served page on the stored world, recorded while the module still imported the package
+BEFORE = {"long": "92b04f73c90c051f338ef597e3965c6387362a70357000a3125348632f9ab48a",
+          "lagging": "ff9af5fe1b79c2be5c0669a6f3af3305ef02c22ed03f375484e3f16dc442919b"}
+
+
+@pytest.mark.parametrize("scope", sorted(BEFORE))
+def test_the_list_and_the_page_are_byte_identical_to_the_ones_before_the_change(monkeypatch, scope):
+    prices_c, splits_c = a_store(monkeypatch)
+    text = served_from_the_store(scope)
+    assert hashlib.sha256(text.encode()).hexdigest() == BEFORE[scope]
+    assert len(prices_c.finds) == len(splits_c.finds) == 1, "one find each"
+    if scope == "long":
+        got = {r["symbol"]: r.get("stale") for r in json.loads(text)[0]["rows"]}
+        assert "split on file" in got["HIII"]
+        assert {s for s, why in got.items() if why} == {"HEEE", "HFFF", "HGGG", "HHHH", "HIII", "ENBB"}
+
+
+def same_meta(a, b):
+    assert set(a) == set(b)
+    for s in a:
+        assert a[s]["cached_at"] == b[s]["cached_at"] and type(a[s]["cached_at"]) is type(b[s]["cached_at"]), s
+        pd.testing.assert_frame_equal(a[s]["frame"], b[s]["frame"], check_exact=True, check_freq=True)
+
+
+def test_the_saved_bars_reader_answers_as_the_packages_load(monkeypatch):
+    from sepa.short_term import bars as SB
+    prices_c, _ = a_store(monkeypatch)
+    names = ["HAAA", " hbbb ", "HAAA", "HDDD", "TBBB", "ENBB", "HEEE", "HFFF", "HGGG", "HHHH", "HIII", "", None]
+    mine = SB2._saved_bars(names)
+    same_meta(mine, SB.load(names))
+    assert prices_c.finds[0] == prices_c.finds[1] and len(prices_c.finds) == 2
+    assert "ENBB" not in mine and "HFFF" not in mine and "HGGG" not in mine and mine["HHHH"]["cached_at"] is None
+    assert SB2._saved_bars([]) == SB.load([]) == {} and SB2._saved_bars(None) == SB.load(None) == {}
+    assert len(prices_c.finds) == 2, "nothing asked: the store is not reached"
+
+
+@pytest.mark.parametrize("down", ["no handle", "a raise"])
+def test_negative_a_store_that_cannot_be_read_fails_as_the_packages_load_does(monkeypatch, down):
+    from sepa import prices
+    from sepa.short_term import bars as SB
+    a_store(monkeypatch, down=OSError("down"))
+    if down == "no handle":
+        monkeypatch.setattr(prices, "_get_mongo", lambda: None)
+    said = []
+    for read in (SB2._saved_bars, SB.load):
+        with pytest.raises(RuntimeError) as e:
+            read(["HAAA"])
+        said.append(str(e.value))
+    assert said[0] == said[1] and said[0].startswith(SB.STORE_UNAVAILABLE)
+    assert SB2.build("long", AS_OF, rotation_fn=rotation, bands_fn=lambda w: (None, {}))["error"] == SB2.NO_BARS
+
+
+def test_a_bar_dropped_by_the_house_repairs_is_dropped_here_too(monkeypatch):
+    """The two house repairs are called by name, in the package's order."""
+    from sepa import prices
+    from sepa.short_term import bars as SB
+    a_store(monkeypatch)
+    seen = []
+    monkeypatch.setattr(prices, "_cut_foreign_head", lambda df, sym: (seen.append(("head", sym)), df.iloc[3:])[1])
+    monkeypatch.setattr(prices, "_drop_phantom_tail", lambda df: (seen.append(("tail", len(df))), df.iloc[:-1])[1])
+    mine = SB2._saved_bars(["HAAA"])
+    n = len(seen)
+    same_meta(mine, SB.load(["HAAA"]))
+    assert seen[:n] == seen[n:] == [("head", "HAAA"), ("tail", 197)] and len(mine["HAAA"]["frame"]) == 196
+
+
+def test_the_splits_come_from_the_one_minute_readers_and_equal_the_packages(monkeypatch):
+    from chart_maps.luk.undercut_run import stored_splits
+    from sepa.short_term import build as STB
+    a_store(monkeypatch)
+    assert stored_splits(list(NAMES) + ["HIII"]) == STB.load_splits(list(NAMES) + ["HIII"]) == {"HIII": SPLIT_ROWS}
+    asked = []
+    monkeypatch.setattr("chart_maps.luk.undercut_run.stored_splits", lambda want: (asked.append(want), {})[1])
+    SB2.build("long", AS_OF, rotation_fn=rotation, bands_fn=lambda w: (None, {}))
+    assert len(asked) == 1 and "HAAA" in asked[0]
+
+
+def same_closed(a, b):
+    assert set(a) == set(b) and {k: a[k] for k in a if k not in ("closed", "partial")} == {
+        k: b[k] for k in b if k not in ("closed", "partial")}
+    assert repr(a["partial"]) == repr(b["partial"]) and (a["closed"] is None) == (b["closed"] is None)
+    if a["closed"] is not None:
+        pd.testing.assert_frame_equal(a["closed"], b["closed"], check_exact=True)
+
+
+def cases():
+    """(name, saved bars, as_of): every end of week of a span with Thanksgiving, a half day, Christmas and New Year, saved after the
+    close and mid-session, with a gap, a bar on a holiday, a missing volume, bars before the holiday table, and nothing at all."""
+    c, lo = walk(60, 21)
+    for end in sorted({d for d in (date(2026, 11, 16) + timedelta(days=i) for i in range(60)) if SV.is_market_day(d)}):
+        df = frame(c, lo, end=end)
+        for word, saved in (("after", stamp(end, 20)), ("mid", stamp(end, 11))):
+            for back in (0, 1, 4):
+                yield f"{end} {word} -{back}", {"frame": df, "cached_at": saved}, end - timedelta(days=back)
+    gap = frame(c, lo, skip=(date(2026, 12, 22), date(2026, 11, 18)))
+    yield "gap", meta(gap), AS_OF
+    df = frame(c, lo)
+    odd = df.rename(index={df.index[-4]: pd.Timestamp("2026-12-25")}).sort_index()
+    yield "bar on a holiday", meta(odd), AS_OF
+    yield "bar on a saturday", meta(df.rename(index={df.index[-4]: pd.Timestamp("2026-12-19")}).sort_index()), AS_OF
+    yield "volume", meta(frame(c, lo, volume=[1.0 + i for i in range(56)] + [float("nan"), 0.0, 5.0, 6.0])), AS_OF
+    hole = df.copy()
+    hole.iloc[-6:, :] = float("nan")
+    yield "no numbers", meta(hole), AS_OF
+    old = pd.DataFrame({k: [1.0, 2.0, 3.0] * 100 for k in ("open", "high", "low", "close", "volume")},
+                       index=pd.bdate_range("2024-10-01", periods=300))
+    yield "before the holiday table", meta(old), old.index[-1].date()
+    yield "one unfinished bar", {"frame": df.iloc[-1:], "cached_at": stamp(AS_OF, 11)}, AS_OF
+    yield "marked bad", {"frame": df, "cached_at": 0}, AS_OF
+    yield "marked bad, cut", {"frame": df, "cached_at": None}, date(2026, 12, 15)
+    yield "all later", meta(df), date(2020, 1, 2)
+    yield "empty", {"frame": df.iloc[:0], "cached_at": 1.0}, AS_OF
+    yield "no frame", {"frame": None, "cached_at": 1.0}, AS_OF
+    yield "missing", None, AS_OF
+
+
+def test_the_closed_bars_the_weeks_and_the_complete_ones_equal_the_packages():
+    from sepa.short_term import bars as SB
+    kinds, n = set(), 0
+    for word, m, as_of in cases():
+        mine, theirs = SB2._closed(m, as_of), SB.closed(m, as_of=as_of)
+        same_closed(mine, theirs)
+        a, b = SB2._weeks(mine), SB.weeks(theirs)
+        assert repr(a) == repr(b), word
+        assert SU.completed(a) == SB.completed(b), word
+        kinds |= {w["kind"] for w in a}
+        n += len(a)
+    assert kinds == set(SB.KINDS) and SU.COMPLETE == SB.KIND_COMPLETE and n > 1000
+    xmas = [w for w in SB2._weeks(SB2._closed(meta(frame(*walk(60, 21))), AS_OF)) if w["start"] == "2026-12-21"][0]
+    assert (xmas["kind"], xmas["end"], xmas["sessions_n"], xmas["market_days_n"]) == ("complete", "2026-12-24", 4, 4)
+
+
+def test_a_week_with_no_market_day_is_skipped_as_in_the_package(monkeypatch):
+    from market_hours import reminder
+    from sepa.short_term import bars as SB
+    shut = {(date(2026, 12, 7) + timedelta(days=i)).isoformat() for i in range(5)}
+    df = frame(*walk(60, 21), skip={date.fromisoformat(d) for d in shut})
+    monkeypatch.setattr(reminder, "ALL_HOLIDAYS", set(reminder.ALL_HOLIDAYS) | shut)
+    got = SB2._weeks(SB2._closed(meta(df), AS_OF))
+    assert repr(got) == repr(SB.weeks(SB.closed(meta(df), as_of=AS_OF))) and "2026-12-07" not in {w["start"] for w in got}

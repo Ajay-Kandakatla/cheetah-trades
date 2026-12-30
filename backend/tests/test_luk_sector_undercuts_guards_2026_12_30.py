@@ -46,10 +46,12 @@ ALLOWED = {
     "chart_maps.gajjala.variant", "chart_maps.luk.variant.LUK", "chart_maps.luk.tier_boxes", "chart_maps.luk.tiers", "chart_maps.luk.ledger", "chart_maps.luk.store",
     "chart_maps.luk.undercut_store", "chart_maps.luk.undercut_view", "chart_maps.luk.tab", "chart_maps.luk.detectors.SRC_LOD",
     "chart_maps.luk.sector_undercuts_build.SCOPES", "catalysts.medical.reaction.is_market_day",
-    "catalysts.medical.reaction.next_market_day", "catalysts.medical.reaction.rth_close_time", "daytrading.data.ET_RTH_OPEN",
-    "mcp_rs.db", "rotation.tracker", "rotation.heat", "sepa.adr.adr_pct", "sepa.context_refresh", "sepa.short_term.bars",
-    "sepa.short_term.bars.completed", "sepa.short_term.bars.load", "sepa.short_term.build.load_splits",
-    "supply_demand.key_levels", "supply_demand.alert_gates", "supply_demand.amd", "supply_demand.explosive",
+    "catalysts.medical.reaction.next_market_day", "catalysts.medical.reaction.prev_market_day",
+    "catalysts.medical.reaction.rth_close_time", "daytrading.data.ET_RTH_OPEN",
+    "mcp_rs.db", "rotation.tracker", "rotation.heat", "sepa.adr.adr_pct", "sepa.context_refresh", "pandas",
+    "sepa.prices._get_mongo", "sepa.prices._cut_foreign_head", "sepa.prices._drop_phantom_tail", "mcp_rs.bars_ro",
+    "chart_maps.luk.undercut_run.stored_splits", "market_hours.reminder.ALL_HOLIDAYS", "supply_demand.timeframes.HALF_DAYS",
+    "supply_demand.alert_gates", "supply_demand.amd", "supply_demand.explosive",
     "supply_demand.index_intraday", "supply_demand.sd_liquidity", "supply_demand.smc", "supply_demand.zone_store"}
 STDLIB = {"__future__", "argparse", "contextlib", "datetime", "json", "logging", "math", "os", "statistics", "subprocess", "sys",
           "threading", "time", "typing"}
@@ -90,8 +92,23 @@ def test_every_import_is_on_the_list_and_the_list_holds_nothing_unused():
     assert used == ALLOWED
 
 
+def test_the_session_clock_is_the_key_level_one_without_importing_it():
+    """The view takes its two dates from helpers it already imports; they equal the key-level engine's on every half hour of
+    a span with weekends, Thanksgiving, a half day, Christmas and New Year."""
+    from datetime import datetime, timedelta
+
+    from supply_demand import key_levels as KL
+    t = datetime(2026, 11, 20, tzinfo=SV.ET)
+    while t < datetime(2027, 1, 20, tzinfo=SV.ET):
+        session = KL.levels_session(t)
+        assert SV.sessions_of(t) == (session, KL.prev_market_day(session)), t
+        t += timedelta(minutes=30)
+    assert "key_levels" not in text("sector_undercuts_view.py") and "rvol" + "_obs" not in text("sector_undercuts_view.py")
+
+
 @pytest.mark.parametrize("planted", ["import requests", "from push import hooks", "from trading import broker", "from . import alerts",
-                                     "from mcp_rs import events", "from sepa import prices", "from chart_maps import board"])
+                                     "from mcp_rs import events", "from sepa import prices", "from chart_maps import board",
+                                     "from sepa.short_term import bars", "from sepa.prices import load_prices"])
 def test_negative_a_planted_import_is_caught(planted):
     assert imports(text("sector_undercuts_view.py") + "\n" + planted + "\n") - ALLOWED
 

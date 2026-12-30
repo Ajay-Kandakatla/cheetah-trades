@@ -496,8 +496,7 @@ def test_negative_luks_own_forming_or_triggered_is_a_chip_never_a_state():
 
 # ── the module itself ──────────────────────────────────────────────────────────────────────────────────────────
 ALLOWED = {"__future__.annotations", "datetime.date", "datetime.timedelta", "typing.NamedTuple", "typing.Optional",
-           "chart_maps.ema_reads", "chart_maps.gajjala.ledger._D", "chart_maps.luk.constants",
-           "sepa.short_term.bars.completed"}
+           "chart_maps.ema_reads", "chart_maps.gajjala.ledger._D", "chart_maps.luk.constants"}
 
 
 def imports(src: str) -> set:
