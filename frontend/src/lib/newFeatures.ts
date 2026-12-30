@@ -1326,6 +1326,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-25',
     route: '/sepa?view=short_term',
   },
+  // ⤢ One expanded chart on every card (Ajay 2026-12-29, relayed; quoted in the label). Spec shared-expand rev 2. FE
+  // components/ExpandButton.tsx, ExpandViewHost.tsx (mounted once in App.tsx), ExpandView.tsx over Gajjala's own GgwStretch,
+  // ExpandGuide.tsx, lib/expandData.ts; BE ?live=0 on /chart-maps/card-charts and ?stored=1 on /chart-maps/gajjala/frames.
+  // Two switches ship OFF, both his call: EXPAND_READS (live price reads) and DEPTH_RELEASE_ON (free the IBKR slot on close).
+  // Pinned by scripts/contracts.mjs ("⤢ the shared expanded chart (2026-12-29)"). Docs
+  // docs/chart_maps/shared_expand_view_2026_12_29.md. Directly above the Antonacci Top 10 entry: no NEW_FEATURES[n] pin moves.
+  {
+    id: 'shared-expand-view-2026-12-29',
+    label: "⤢ The big Gajjala chart, now one tap away on other cards — you asked, through Dot, to reuse “the currently working Gajjala ⤢ expanded view as the single shared component”. Tap ⤢ on a SEPA card, at the top of a ticker's page, or on a chart card. It opens on that card's frame with EMA 9, 21 and 50; ƒ Indicators adds MACD, RSI and more. Supply and demand zones are drawn when stored. It shows stored bars only: many SEPA names have the daily chart and no 1, 5 or 15-minute chart, VWAP or volume profile, and the view says so. Where a volume profile is stored, green and red are estimated from 1-minute bars; they are not real buy and sell orders. 📖 Book opens your IBKR depth when it is connected. ⓘ Guide explains each line. Gajjala's own ⤢ also gets the Guide. For you only. Display only: no rule, alert or order changed. UNMEASURED. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/sepa',
+  },
   // 📈 Antonacci tab: Top 10 to watch + Trending funds (Ajay 2026-12-25, verbatim in the label). BE sepa/antonacci/
   // top_watch.py + fund_ranking.py, GET /sepa/antonacci/{stock,fund}/{symbol}; FE AntonacciTop10.tsx, AntonacciFunds.tsx.
   // The tab is behind ANTONACCI_ON (False in the repo). Watch only. Docs docs/sepa/antonacci_tab.md.

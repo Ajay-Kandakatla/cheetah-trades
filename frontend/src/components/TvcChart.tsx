@@ -45,12 +45,21 @@
  * when the preset says so, the page's marks are drawn by setMarkers, the toolbar hides its frame / indicator buttons and
  * no "House chart" button is offered. [C2] The preset's first view (tvcPresetView) is set on the fresh pass and ONCE more
  * — the first later pass that reaches the date, has no older bar, or prepends (the warm page) — then never again for that
- * (symbol, frame). No preset → every line of today's path. */
+ * (symbol, frame). No preset → every line of today's path.
+ *
+ * ⤢ 2026-12-29 (spec shared-expand rev 2 §3.6, package A) — Ajay, relayed: one shared expanded view on every card. An optional
+ * `view` (lib/tvcView.ts): the frame is the caller's (`tvc.tf` neither read nor written); `stored` bars replace the read (the
+ * hook is off: no request, no timer, no scroll-back; a live print is not folded) and on 1 / 5 / 15-min the SERVED EMA 9 / 21 /
+ * 50 and VWAP are drawn, never recomputed; the served zones and 🔑 lines are drawn and never move the price scale; no "House
+ * chart" button. While a volume profile is drawn its legend stands under the notes, in words on screen: green / red is an
+ * estimate, and what the block says of its source, window and bars. No view → every line of today's path. */
 import '../styles/tvc.css';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import type { CanvasRenderingTarget2D } from 'fancy-canvas';
 import {
   ColorType, CrosshairMode, createChart,
-  type AutoscaleInfo, type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type LineData,
+  type AutoscaleInfo, type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type ISeriesPrimitivePaneView,
+  type LineData,
   type Logical, type LogicalRange, type MouseEventParams, type SeriesMarker, type Time,
   type WhitespaceData,
 } from 'lightweight-charts';
@@ -62,7 +71,7 @@ import {
   type TvcBar, type TvcPayload, type TvcTf, type TvcTick,
 } from '../lib/tvcBars';
 import {
-  tvcBb, tvcEma, tvcIndLabel, tvcLinePoints, tvcMacd, tvcPaneLayout, tvcRsi, tvcSma, tvcVwap,
+  tvcBb, tvcEma, tvcLinePoints, tvcMacd, tvcPaneLayout, tvcRsi, tvcSma, tvcVwap,
   type TvcInd, type TvcPaneLayout,
 } from '../lib/tvcIndicators';
 import {
@@ -74,11 +83,17 @@ import { tvcLevelAutoscale, type TvcLevel } from '../lib/tvcLevels';
 import { TVC_VP_ROOM, tvcVpAutoscale, tvcVpPassGap, tvcVpRange, type TvcVProfile } from '../lib/tvcVProfile';
 import { useTvcBars } from '../hooks/useTvcBars';
 import { TVC_NO_POLL, tvcMarkers, tvcPresetPriceFormat, tvcPresetView, type TvcPreset } from '../lib/tvcPreset';
+import { emaLastNumber } from '../lib/ema';
+import { tvcIsStored, tvcServedOf, tvcServedTone, tvcViewIndLabel, type TvcServed, type TvcStored, type TvcView } from '../lib/tvcView';
+import { tvcKeyLinesOf } from '../lib/tvcZones';
+import { expandProfileLegend } from '../lib/expandGuide';
+import type { BandSpec } from '../lib/zoneChart';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
-import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
+import { TvcLevelsPrimitive, tvcRegionH } from './tvcLevelsPrimitive';
 import { TvcVProfilePrimitive } from './tvcVProfilePrimitive';
+import { ZoneBandsPrimitive } from './zoneBandsPrimitive';
 
 const BORDER = 'rgba(148,163,184,0.2)';          // = GgRunChart's border
 const GRID = 'rgba(148,163,184,0.07)';           // = GgRunChart's grid
@@ -94,10 +109,54 @@ const SCALE: Record<'price' | 'vol' | 'rsi' | 'macd', string> = { price: 'right'
 const NO_BARS: TvcBar[] = [];
 const NO_LEVELS: ReadonlyArray<TvcLevel> = [];
 const NOOP = (): void => {};
+const NO_ZONES: BandSpec[] = [];
+
+/** ⤢ 2026-12-29: the app's zone bands kept inside the price region, never over the volume / RSI / MACD rows. The bands are
+ *  painted by ZoneBandsPrimitive itself; this only clips its canvas. */
+export class TvcZonesPrimitive extends ZoneBandsPrimitive {
+  priceBottom = 0;
+  private readonly clipped: readonly ISeriesPrimitivePaneView[];
+
+  constructor() {
+    super([]);
+    this.clipped = super.paneViews().map((v) => ({
+      zOrder: () => v.zOrder?.() ?? 'bottom',
+      renderer: () => {
+        const inner = v.renderer();
+        if (!inner) return null;
+        return {
+          draw: (target: CanvasRenderingTarget2D) => {
+            const cut = {
+              useBitmapCoordinateSpace: (f: (scope: unknown) => void) => target.useBitmapCoordinateSpace((scope) => {
+                const { context: ctx, bitmapSize } = scope;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, bitmapSize.width, tvcRegionH(bitmapSize.height, this.priceBottom));
+                ctx.clip();
+                f(scope);
+                ctx.restore();
+              }),
+            };
+            inner.draw(cut as unknown as CanvasRenderingTarget2D);
+          },
+        };
+      },
+    }));
+  }
+
+  paneViews(): readonly ISeriesPrimitivePaneView[] { return this.clipped; }
+
+  setZones(bands: BandSpec[], priceBottom: number): void {
+    this.priceBottom = priceBottom;
+    this.setBands(bands);
+  }
+}
 
 type Part = {
   key: string; type: 'line' | 'hist'; pane: 'price' | 'vol' | 'rsi' | 'macd'; color: string;
   values: (number | null)[]; colors?: string[]; label: string;
+  /** The number printed on the newest bar in place of the drawn value (a served EMA's `last`). */
+  newest?: number | null;
 };
 type Calc = { ind: TvcInd; parts: Part[] };
 type SeriesRec = { type: 'line' | 'hist'; s: ISeriesApi<'Line', Time> | ISeriesApi<'Histogram', Time>; color: string };
@@ -118,13 +177,28 @@ function fmt(v: number | null | undefined): string {
   return v.toFixed(a >= 1000 ? 0 : a >= 1 ? 2 : 4);
 }
 
-/** Every ON indicator's series values on these bars (recomputed only when the bars or the list change). */
-function compute(list: ReadonlyArray<TvcInd>, bars: ReadonlyArray<TvcBar>, tf: TvcTf): Calc[] {
+/** A served line on these bars. Not sent, or not 1:1 with them → nothing drawn, never a line this browser made up. */
+function servedPart(i: TvcInd, served: TvcServed, last: TvcStored['last'], n: number): Omit<Part, 'label'> | null {
+  const tone = tvcServedTone(i);
+  if (!tone) return null;
+  const line = served[tone];
+  const values: (number | null)[] = line && line.length === n ? line.slice() : new Array(n).fill(null);
+  const newest = tone !== 'vwap' && n > 0 && values[n - 1] != null ? emaLastNumber({ values, last: last?.[tone] }) : null;
+  return { key: 'l', type: 'line', pane: 'price', color: i.color, values, newest };
+}
+
+/** Every ON indicator's series values on these bars (recomputed only when the bars or the list change). With `served` (the
+ *  shared view's stored 1 / 5 / 15-min) EMA 9 / 21 / 50 and VWAP are the server's; every other line is computed here. */
+function compute(
+  list: ReadonlyArray<TvcInd>, bars: ReadonlyArray<TvcBar>, tf: TvcTf, served: TvcServed | null = null, last: TvcStored['last'] = null,
+): Calc[] {
   const closes = bars.map((b) => b.c);
   const out: Calc[] = [];
   for (const i of list) {
     if (!i.on) continue;
-    const label = tvcIndLabel(i);
+    const label = tvcViewIndLabel(i, served);
+    const sent = served ? servedPart(i, served, last, bars.length) : null;
+    if (sent) { out.push({ ind: i, parts: [{ ...sent, label }] }); continue; }
     const L = (key: string, pane: Part['pane'], values: (number | null)[], color = i.color, lab = label): Part =>
       ({ key, type: 'line', pane, color, values, label: lab });
     switch (i.kind) {
@@ -170,8 +244,15 @@ export default function TvcChart(p: {
   toolbarExtra?: ReactNode;
   /** 🏆 2026-12-18: a LOCKED preset (frame, indicators, marks, first view, no poll). Absent / null → today's chart. */
   preset?: TvcPreset | null;
+  /** ⤢ 2026-12-29: the shared expanded view (lib/tvcView.ts). Absent → today's chart. */
+  view?: TvcView;
+  /** ⤢ 2026-12-29: that view's served supply / demand bands. Read only with `view`; hand over a stable array. */
+  zones?: BandSpec[];
 }): JSX.Element {
   const preset = p.preset ?? null;
+  const view = p.view ?? null;
+  const isStored = tvcIsStored(view);
+  const stored = view?.stored ?? null;
   /* both store hooks are CALLED on every render (hook order); a preset only stops their values being used */
   const [storeTf, storeSetTf] = useTvcTf();
   const storeInds = useTvcIndicators();
@@ -181,16 +262,18 @@ export default function TvcChart(p: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [presetIndsKey],
   );
-  const tf: TvcTf = preset ? preset.tf : storeTf;
-  const setTf = preset ? NOOP : storeSetTf;
+  const tf: TvcTf = preset ? preset.tf : view ? view.tf : storeTf;
+  const setTf = preset ? NOOP : view ? view.setTf : storeSetTf;
   const inds = presetInds ?? storeInds;
   const draws = useTvcDrawings(p.symbol);
   const warm = inds.list.some((i) => i.on && i.kind !== 'vol' && i.kind !== 'vwap');
-  const st = useTvcBars(p.symbol, tf, p.visible, warm, preset?.poll === false ? TVC_NO_POLL : undefined);
+  const st = useTvcBars(p.symbol, tf, p.visible && !isStored, warm, preset?.poll === false ? TVC_NO_POLL : undefined);
   /* A frame switch: on the render where `tf` changes the hook still holds the OLD frame's answer — treat it as no answer
    * (no bars) until the new frame's own payload arrives, so that payload gets its first view. */
-  const pl: TvcPayload | null = st.phase === 'ok' && st.p?.tf === tf ? st.p : null;
-  const bars = pl ? st.bars : NO_BARS;
+  const livePl: TvcPayload | null = st.phase === 'ok' && st.p?.tf === tf ? st.p : null;
+  const storedPl = stored && stored.words === null && stored.p.state === 'ok' && stored.p.tf === tf ? stored.p : null;
+  const pl = isStored ? storedPl : livePl;
+  const bars = !pl ? NO_BARS : isStored ? pl.bars : st.bars;
   const barSec = pl?.bar_sec ?? 0;
   const basis = pl?.basis ?? null;
 
@@ -207,7 +290,9 @@ export default function TvcChart(p: {
   const layoutKey = JSON.stringify(layout);
 
   const times = useMemo(() => bars.map((b) => tvcDisplayTime(b, barSec, tf)), [bars, barSec, tf]);
-  const calc = useMemo(() => compute(inds.list, bars, tf), [inds.list, bars, tf]);
+  const served = tvcServedOf(view);
+  const servedLast = stored?.last ?? null;
+  const calc = useMemo(() => compute(inds.list, bars, tf, served, servedLast), [inds.list, bars, tf, served, servedLast]);
   const shown = tvcDrawShown(draws.set, basis);
   const stale = tvcDrawStale(draws.set.basis, basis);
 
@@ -607,10 +692,39 @@ export default function TvcChart(p: {
     vpRef.current?.setData({ vprofile: vp, priceBottom });
   }, [vp, priceBottom]);
 
-  /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call ── */
+  /* ── ⤢ 2026-12-29: the shared view's served zones and 🔑 lines, one tick for both. Neither carries an autoscale, so a far
+   *    one never moves the price scale. Only with `view`. ── */
+  const hasView = !!view;
+  const zonesRef = useRef<TvcZonesPrimitive | null>(null);
+  useEffect(() => {
+    const candles = candlesRef.current;
+    if (!candles || !hasView) return undefined;
+    const prim = new TvcZonesPrimitive();
+    candles.attachPrimitive(prim);
+    zonesRef.current = prim;
+    return () => {
+      zonesRef.current = null;
+      if (candlesRef.current === candles) candles.detachPrimitive(prim);   // unmounted: the chart is gone already
+    };
+  }, [hasView]);
+  const zones = view?.zonesOn ? p.zones ?? NO_ZONES : NO_ZONES;
+  useEffect(() => { zonesRef.current?.setZones(zones, priceBottom); }, [zones, priceBottom, hasView]);
+  const keyLines = view?.zonesOn ? tvcKeyLinesOf(view.daily) : [];
+  const keyLinesKey = JSON.stringify(keyLines);
+  useEffect(() => {
+    const candles = candlesRef.current;
+    if (!candles || !keyLines.length) return undefined;
+    const made = keyLines.map((l) => candles.createPriceLine({
+      price: l.price, title: l.label, color: l.color, lineWidth: 1, lineStyle: l.dashed ? 2 : 0, axisLabelVisible: true,
+    }));
+    return () => { if (candlesRef.current === candles) for (const l of made) candles.removePriceLine(l); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyLinesKey]);
+
+  /* ── live [C3]: the tile's print → the forming candle, price only; null → no engine call. Stored bars take no print. ── */
   useEffect(() => {
     const candles = candlesRef.current, P = plRef.current;
-    if (!candles || !P || !p.tick) return;
+    if (!candles || !P || !p.tick || isStored) return;
     const b = tvcApplyTick(barsRef.current, p.tick, P.bar_sec, tfRef.current, P.tick_until);
     if (!b) return;
     const time = tvcDisplayTime(b, P.bar_sec, tfRef.current);
@@ -646,26 +760,31 @@ export default function TvcChart(p: {
   /* ── the readout: the hovered bar (the last bar when not hovering) + the ON indicators' values there ── */
   const at = hover !== null && hover < bars.length ? hover : bars.length - 1;
   const bar = at >= 0 ? bars[at] : null;
-  const frames = pl?.frames;
+  const frames = pl?.frames ?? stored?.p.frames;     // a stored frame with words still offers the others
   const tfLabel = frames?.find((f) => f.key === tf)?.label ?? tf;
   const line1 = pl && bar ? `${p.symbol} · ${tfLabel} · ${tvcReadout(bar, pl, !!pl.forming && at === bars.length - 1)}` : null;
+  const newest = at === bars.length - 1;
   const line2 = bar ? calc.filter((c) => c.ind.kind !== 'vol').map((c) => ({
     id: c.ind.id, color: c.ind.color,
-    text: `${tvcIndLabel(c.ind)} ${c.parts.map((x) => fmt(x.values[at])).join(' / ')}`,
+    text: `${tvcViewIndLabel(c.ind, served)} ${c.parts.map((x) => fmt(newest ? x.newest ?? x.values[at] : x.values[at])).join(' / ')}`,
   })) : [];
 
-  const notes = pl?.notes ?? [];
-  const chipTitle = [...notes.map((n) => n.text), [pl?.source, pl?.as_of_et ? `${pl.as_of_et} ET` : null].filter(Boolean).join(' · ')]
+  const vpLegend = view && pl && vp && vpRange ? expandProfileLegend(vp) : null;      // only beside a profile that is drawn
+  const notes = view ? [...(pl?.notes ?? []), ...view.notes] : pl?.notes ?? [];
+  const clock = isStored && tf === '1D' ? '' : ' ET';                     // a stored daily stamp is a date, not a clock
+  const chipTitle = [...notes.map((n) => n.text), [pl?.source, pl?.as_of_et ? `${pl.as_of_et}${clock}` : null].filter(Boolean).join(' · ')]
     .filter(Boolean).join('\n');
 
   let msg: { text: string; retry: boolean; house: boolean } | null = null;
-  if (st.phase === 'idle' || st.phase === 'loading') msg = { text: TVC_WORDS.loading, retry: false, house: false };
+  if (isStored) {
+    if (!pl) msg = { text: stored?.words ?? TVC_WORDS.loading, retry: !!stored?.words && !!stored.retry, house: false };
+  } else if (st.phase === 'idle' || st.phase === 'loading') msg = { text: TVC_WORDS.loading, retry: false, house: false };
   else if (st.phase === 'text') msg = { text: st.text ?? TVC_WORDS.failed, retry: st.canRetry, house: true };
 
   return (
     <div className={`tvc-chart${p.big ? ' tvc-chart--big' : ''}`} data-testid={`tvc-chart-${p.symbol}`}>
       <TvcToolbar
-        tf={tf} frames={frames} onTf={setTf} extra={p.toolbarExtra} locked={!!preset}
+        tf={tf} frames={frames} onTf={setTf} extra={p.toolbarExtra} locked={!!preset} view={view ?? undefined}
         inds={inds} subHidden={layout.hidden}
         tool={tool} onTool={(t) => { setTool(t); setAnchor(null); setRubber(null); }}
         selected={selected} onDeleteSelected={() => { if (selected) { draws.remove(selected); setSelected(null); } }}
@@ -680,6 +799,12 @@ export default function TvcChart(p: {
         <ul className="tvc-notes" data-testid="tvc-notes">
           {notes.map((n, i) => <li key={`${n.kind}-${i}`} data-kind={n.kind}>{n.text}</li>)}
         </ul>
+      )}
+      {vpLegend && (
+        <div className="expand-vp-legend" role="note" data-testid="expand-vp-legend">
+          <p>{vpLegend.what}</p>
+          <p>{vpLegend.facts.map((f) => <span key={f.key} data-testid={`expand-vp-${f.key}`}>{f.text}</span>)}</p>
+        </div>
       )}
       {st.notice && <div className="tvc-notice" role="status" data-testid="tvc-notice">{st.notice}</div>}
       <div className="tvc-stage">
@@ -699,9 +824,9 @@ export default function TvcChart(p: {
           <div className="tvc-msg" role="status" data-testid="tvc-msg">
             <span>{msg.text}</span>
             {msg.retry && (
-              <button type="button" className="tvc-btn" data-testid="tvc-retry" onClick={() => st.reload()}>{TVC_WORDS.retry}</button>
+              <button type="button" className="tvc-btn" data-testid="tvc-retry" onClick={() => (isStored ? stored?.retry?.() : st.reload())}>{TVC_WORDS.retry}</button>
             )}
-            {msg.house && !preset && (
+            {msg.house && !preset && !view && (
               <button type="button" className="tvc-btn" data-testid="tvc-msg-house" title={TVC_WORDS.houseCardTitle}
                       onClick={() => p.onHouse()}>{TVC_WORDS.houseCard}</button>
             )}

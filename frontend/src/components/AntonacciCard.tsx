@@ -19,6 +19,9 @@
  * tab "Timing (5-min)" shows one session of 5-minute bars from 04:00 ET for TIMING ONLY, read LAZILY (useAntTiming asks
  * only once the tab is open). The levels on it are the daily chart's own lines, copied and labelled so; the 5-minute
  * chart makes no signal, no level and no stop. No bars = the served plain sentence, never an empty chart.
+ *
+ * ⤢ on line 1 (2026-12-29, owner only) opens the shared expanded chart on the open tab's frame. The card's own charts
+ * keep only their own lines.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { AntPill } from './AntonacciParts';
@@ -26,9 +29,11 @@ import { PatternChart } from './PatternChart';
 import { SstSymbolLink } from './BrokenTrendSection';
 import { SymbolLink, SymbolText } from './SymbolLink';
 import { EmaChips } from './EmaPairLine';
+import { ExpandButton } from './ExpandButton';
 import { useAntTiming } from '../hooks/useAntonacci';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { underOwnLines, withEmaOverlay } from '../lib/emaOverlay';
+import { useExpandAllowed } from '../lib/expandView';
 import type { CmTile } from '../lib/chartMaps';
 import {
   ANT_CHART_H, ANT_CHART_VIEW_W, ANT_FIT, ANT_TIMING_MIN, ANT_TIMING_WORDS, ANT_WORDS, antChartTile, antLegend,
@@ -175,6 +180,7 @@ export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; 
   const face = card.face || [];
   const [tab, setTab] = useState<'daily' | 'timing'>('daily');
   const pill = cardPill(card.state);
+  const expand = useExpandAllowed();
   return (
     <article data-testid={`ant-card-${card.symbol}`} data-state={card.state} className="cm-tile ant-card" data-ant-tone={pill.tone} style={ANT_FIT}>
       <div data-testid="ant-card-head" className="ant-card-head" style={ANT_FIT}>
@@ -186,6 +192,7 @@ export function AntonacciCard({ card, chart, industryFilter }: { card: AntCard; 
           {(card.also || []).map((a) => (
             <span key={a} data-testid="ant-also" className="mono" style={{ marginLeft: '0.4rem', fontSize: '0.68rem', padding: '0 5px', borderRadius: 8, border: '1px solid var(--hairline,#2a2a2a)' }}>also: {a}</span>
           ))}
+          {expand ? <>{' '}<ExpandButton symbol={card.symbol} tf={tab === 'timing' ? '5m' : 'daily'} from="Antonacci" /></> : null}
         </div>
         {face.slice(1).map((l, i) => (
           <div key={i} data-line={i + 2} className={i === 1 ? 'mono' : i === 4 ? 'ant-face-why' : undefined}

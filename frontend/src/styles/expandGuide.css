@@ -1,0 +1,13 @@
+/* ⓘ the expanded chart's guide (2026-12-29, spec shared-expand rev 2 §3.8). The chart window's fixed dark look (the
+ * .tvc-menu colours), so it reads the same under both themes. The z-index is set inline from GGRC_Z. */
+.expand-guide {
+  box-sizing: border-box; width: min(calc(100vw - 16px), 420px); max-height: min(70vh, 560px); overflow-y: auto;
+  background: #0b1220; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); padding: 8px 10px; font-size: 0.8rem; line-height: 1.4;
+}
+.expand-guide p { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.expand-guide-item + .expand-guide-item { margin-top: 7px; }
+.expand-guide-served { margin: 4px 0 0; padding-left: 8px; border-left: 2px solid rgba(148, 163, 184, 0.35); color: #94a3b8; font-size: 0.74rem; }
+@media (max-width: 640px) {
+  .expand-guide-btn { min-width: 40px; min-height: 40px; }
+}

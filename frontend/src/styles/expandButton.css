@@ -1,0 +1,10 @@
+/* ⤢ the shared Expand button (2026-12-29, spec shared-expand rev 2 §3.3). The look sits in :where() so a surface's own
+ * class (sepa-btn, …) wins; the size rules do not. */
+:where(.expand-btn) {
+  font: inherit; font-size: 0.85rem; line-height: 1; padding: 0.2rem 0.45rem; cursor: pointer;
+  color: inherit; background: none; border: 1px solid var(--rule, #2a2f3a); border-radius: 6px;
+}
+.expand-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .expand-btn { min-width: 40px; min-height: 40px; }
+}

@@ -143,7 +143,7 @@ function BtRow({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: Sst
         <span>RS {row.rs ?? UNKNOWN_WORD}</span>
         <span>Stage {stage}</span>
         {(row.tags ?? []).map((t) => <span key={t} className="sepa-tag sepa-tag-muted" style={{ fontSize: '0.68rem' }}>{t}</span>)}
-        <span style={{ marginLeft: 'auto' }}><SstChartToggle open={chart} onToggle={() => setChart((o) => !o)} /></span>
+        <span style={{ marginLeft: 'auto' }}><SstChartToggle open={chart} onToggle={() => setChart((o) => !o)} symbol={row.symbol} /></span>
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
                 style={{ background: 'transparent', border: 'none', color: 'var(--cm-slate, #94a3b8)', cursor: 'pointer', fontSize: '0.72rem' }}>
           {open ? 'less ▴' : 'details ▾'}

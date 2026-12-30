@@ -51,6 +51,8 @@ export type GgwVProfile = {
   lo: number; hi: number; buy: number; sell: number; delta: number; bars: number; from_et: string | null; to_et: string | null;
   prev_session: string | null; prev_missing: boolean; px_dp: number; as_of: string | null; stale: boolean; title: string;
   row_text: string | null; poc_text: string | null; off_text: { above: string | null; below: string | null };
+  /** The served key of how buy / sell was split (== vprofile.METHOD); 2026-12-29, read by the shared ⤢'s legend only. */
+  method?: string | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -96,6 +98,7 @@ export function parseGgwVProfile(v: unknown): GgwVProfile | null {
     px_dp, as_of: str(v.as_of), stale: v.stale === true, title: str(v.title) ?? '',
     row_text: str(v.row_text), poc_text: str(v.poc_text),
     off_text: { above: str(off.above), below: str(off.below) },
+    method: str(v.method),
   };
 }
 

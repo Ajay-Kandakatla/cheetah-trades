@@ -3,7 +3,7 @@
  *
  * Ajay 2026-11-29: "Do we have any live order book to render something like this" · "Let's do IBKR with API please".
  * 🔴 OUTSIDE Gajjala's playbook — Ajay chose it anyway. DISPLAY ONLY, UNMEASURED, READ-ONLY (nothing here sends an
- * order; the only POST is the subscribe).
+ * order; the only POSTs are the subscribe and, once it is turned on, the slot release).
  *
  * One RUN: POST subscribe (404 → `forbidden`, nothing else ever) → one GET history at the store step → one EventSource.
  * [fixed: C3] A dead stream is never a live-looking ladder: `onerror` with readyState CLOSED, a non-200 subscribe, or the
@@ -14,12 +14,17 @@
  * [fixed: C4] The heat store = 15-s columns upserted from the history route, clocked by the served `col_seq` (no timer
  * of its own); `cols` changes identity only when a history answer brought something. `cols` survives a retry.
  * The request token: a symbol change or unmount retires the run (a late answer prints nothing and schedules nothing) —
- * the GgwRunRules pattern. No unsubscribe call exists (the service's LRU handles turnover). */
+ * the GgwRunRules pattern. No unsubscribe call exists (the service's LRU handles turnover).
+ *
+ * 2026-12-29 (spec shared-expand rev 2 §3.9): `opts.release` = the shared ⤢ asks for its IBKR slot to be freed when its
+ * book closes, the symbol changes or the view goes (one POST, keepalive, answer ignored). 🔒 Behind DEPTH_RELEASE_ON,
+ * which is OFF: the route is not built. Off, or without `opts`, every request is exactly the one sent before. */
 import { useEffect, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import {
-  DEPTH_HB_EVENT, DEPTH_RESUB_MS, DEPTH_RETRY_DELAYS_MS, DEPTH_STALL_CHECK_MS, DEPTH_STALL_MS, DEPTH_STORE_STEP_S,
-  depthBookPath, depthHistoryPath, depthHistorySince, depthStreamPath, depthSubscribePath, depthUpsertCols,
+  DEPTH_HB_EVENT, DEPTH_OPENER_SHARED, DEPTH_RELEASE_ON, DEPTH_RESUB_MS, DEPTH_RETRY_DELAYS_MS, DEPTH_STALL_CHECK_MS,
+  DEPTH_STALL_MS, DEPTH_STORE_STEP_S, depthBookPath, depthHistoryPath, depthHistorySince, depthReleasePath, depthStreamPath,
+  depthSubscribePath, depthUpsertCols,
   parseDepthBook, parseDepthHistory, parseDepthSubscribe, type DepthBook, type DepthCol,
 } from '../lib/depthBook';
 
@@ -28,7 +33,7 @@ export type DepthPhase = 'idle' | 'opening' | 'live' | 'reconnecting' | 'failed'
 const NO_COLS: ReadonlyArray<DepthCol> = Object.freeze([]) as ReadonlyArray<DepthCol>;
 const ES_CLOSED = 2;
 
-export function useDepthBook(sym: string | null, refPrice: number | null): {
+export function useDepthBook(sym: string | null, refPrice: number | null, opts?: { release?: boolean }): {
   phase: DepthPhase; book: DepthBook | null; notice: string | null; cols: ReadonlyArray<DepthCol>;
 } {
   const [phase, setPhase] = useState<DepthPhase>('idle');
@@ -37,6 +42,7 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
   const [cols, setCols] = useState<ReadonlyArray<DepthCol>>(NO_COLS);
   const refPriceRef = useRef<number | null>(refPrice);
   refPriceRef.current = refPrice;                        // read at subscribe time ONLY — never an effect dependency
+  const release = DEPTH_RELEASE_ON && opts?.release === true;
 
   useEffect(() => {
     setBook(null);
@@ -58,6 +64,7 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
     let histMark: number | null = null;                  // the col_seq known when the last history GET was sent
     let lastColSeq: number | null = null;
     let lastResub = -Infinity;
+    let subscribed = false;                              // a subscribe was answered: there is a slot to free
     const ctrls = new Set<AbortController>();
 
     const req = async (path: string, init?: RequestInit): Promise<Response | null> => {
@@ -76,7 +83,10 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
       const p = refPriceRef.current;
       return {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ref_price: typeof p === 'number' && Number.isFinite(p) ? p : null }),
+        body: JSON.stringify({
+          ref_price: typeof p === 'number' && Number.isFinite(p) ? p : null,
+          ...(release ? { opener: DEPTH_OPENER_SHARED } : {}),
+        }),
       };
     };
 
@@ -86,6 +96,7 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
     };
     const forbid = () => {
       alive = false;
+      subscribed = false;
       closeStream();
       if (retryTimer != null) { clearTimeout(retryTimer); retryTimer = null; }
       setBook(null);
@@ -186,6 +197,7 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
       const s = parseDepthSubscribe(await json(r));
       if (!alive) return;
       if (!s) { fail(); return; }
+      subscribed = true;
       setNotice(s.notice);
       setBook(s.book);
       setPhase('opening');
@@ -201,8 +213,12 @@ export function useDepthBook(sym: string | null, refPrice: number | null): {
       if (retryTimer != null) { clearTimeout(retryTimer); retryTimer = null; }
       ctrls.forEach((c) => c.abort());
       ctrls.clear();
+      if (release && subscribed) {                       // not in `ctrls`: it must outlive this view
+        void fetch(`${API}${depthReleasePath(symbol)}`, { method: 'POST', credentials: 'include', cache: 'no-store', keepalive: true })
+          .catch(() => { /* the service's own turnover frees the slot */ });
+      }
     };
-  }, [sym]);
+  }, [sym, release]);
 
   return { phase, book, notice, cols };
 }

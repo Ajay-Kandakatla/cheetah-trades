@@ -10,15 +10,19 @@
  *   [5m ▾] [ƒ Indicators] [✎ ▾] · right: the stamp tag.
  * Menus are portals on <body> (a fitted tile clips), fixed to their button, above ⤢; they close on their button, a
  * pointerdown outside, or Escape — caught on `document` in the CAPTURE phase and stopped, so it never closes ⤢; keys
- * typed in a menu field never reach ⤢'s ◀ ▶ handler. Every rule is the lib's; this file is wiring. Display only. */
+ * typed in a menu field never reach ⤢'s ◀ ▶ handler. Every rule is the lib's; this file is wiring. Display only.
+ *
+ * ⤢ 2026-12-29 (spec shared-expand rev 2 §3.6): with the shared view's `view`, the ƒ menu starts with its overlays (volume
+ * profile, supply / demand) as checkboxes. Absent → today's DOM. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GGRC_Z } from '../lib/ggRunChart';
 import { TVC_STAMP, TVC_WORDS, type TvcTf } from '../lib/tvcBars';
 import {
-  TVC_IND_KINDS, tvcIndLabel, tvcNewInd,
+  TVC_IND_KINDS, tvcNewInd,
   type TvcInd, type TvcIndKind,
 } from '../lib/tvcIndicators';
+import { tvcServedOf, tvcViewIndLabel, type TvcServed, type TvcView } from '../lib/tvcView';
 
 export type TvcTool = 'cursor' | 'hline' | 'trend';
 
@@ -46,6 +50,8 @@ export type TvcToolbarProps = {
   /** 2026-12-18 (spec big winners §3.7): a LOCKED preset — no frame button, no indicator button (✎ and the stamp stay).
    *  Absent → today's DOM. */
   locked?: boolean;
+  /** ⤢ 2026-12-29: the shared expanded view — its overlays lead the ƒ menu. Absent → today's DOM. */
+  view?: TvcView;
 };
 
 /** The stale-drawings row of the draw menu — about the chart's own lines, not a stock. */
@@ -121,14 +127,17 @@ function NumField({ value, onCommit, label, testid, step }: {
   );
 }
 
-function IndRow({ i, inds, subHidden }: { i: TvcInd; inds: TvcToolbarProps['inds']; subHidden: boolean }) {
+function IndRow({ i, inds, subHidden, served }: {
+  i: TvcInd; inds: TvcToolbarProps['inds']; subHidden: boolean; served: TvcServed | null;
+}) {
   const edit = (patch: Partial<TvcInd>) => inds.edit(i.id, patch);
   const sub = i.kind === 'rsi' || i.kind === 'macd';
+  const label = tvcViewIndLabel(i, served);
   return (
     <div className="tvc-ind-row" data-testid={`tvc-ind-${i.id}`} data-kind={i.kind}>
-      <input type="checkbox" checked={i.on} aria-label={tvcIndLabel(i)} data-testid={`tvc-ind-on-${i.id}`}
+      <input type="checkbox" checked={i.on} aria-label={label} data-testid={`tvc-ind-on-${i.id}`}
              onChange={(e) => edit({ on: e.target.checked })} />
-      <span className="tvc-ind-label">{tvcIndLabel(i)}</span>
+      <span className="tvc-ind-label">{label}</span>
       {(i.kind === 'ema' || i.kind === 'sma' || i.kind === 'bb' || i.kind === 'rsi') && (
         <NumField label="len" value={i.len} testid={`tvc-ind-len-${i.id}`} onCommit={(n) => edit({ len: n })} />
       )}
@@ -164,6 +173,8 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
   const close = () => setMenu(null);
   const frames = p.frames && p.frames.length ? p.frames : [{ key: p.tf, label: p.tf }];
   const tfLabel = frames.find((f) => f.key === p.tf)?.label ?? p.tf;
+  const overlays = p.view?.overlays ?? [];
+  const served = tvcServedOf(p.view);
 
   return (
     <div className="tvc-toolbar" data-testid="tvc-toolbar">
@@ -195,7 +206,13 @@ export default function TvcToolbar(p: TvcToolbarProps): JSX.Element {
 
       {menu === 'ind' && !p.locked && (
         <Menu anchor={indBtn.current} onClose={close} testid="tvc-menu-ind">
-          {p.inds.list.map((i) => <IndRow key={i.id} i={i} inds={p.inds} subHidden={p.subHidden} />)}
+          {overlays.map((o) => (
+            <label key={o.key} className="tvc-ind-row" title={o.title} data-testid={`tvc-ov-${o.key}`}>
+              <input type="checkbox" checked={o.on} data-testid={`tvc-ov-on-${o.key}`} onChange={() => o.onToggle()} />
+              <span className="tvc-ind-label">{o.label}</span>
+            </label>
+          ))}
+          {p.inds.list.map((i) => <IndRow key={i.id} i={i} inds={p.inds} subHidden={p.subHidden} served={served} />)}
           <div className="tvc-add">
             <span>Add:</span>
             {TVC_IND_KINDS.map((k) => (

@@ -763,18 +763,21 @@ async def chart_maps_gajjala_time_windows():
 
 
 @router.get(gajjala_card_frames.API_PATH)
-async def gajjala_card_frames_get(symbol: str):
+async def gajjala_card_frames_get(symbol: str, stored: Optional[str] = Query(None)):
     """🚩 Card → the three-chart view (spec ggcard3 §3.1, 2026-11-16; Ajay: "when I click on a card from any of the
     Gajjala I would like us to open the 3 chart extension like in the Watch list" · "instead of 3 mins make it 15 mins
     timeframe"). READ-ONLY: the 15m / 5m / 1m frames off the stored GG5 / GG1 read docs (card_frames.build — two
     find_one reads, no write; 📈 2026-11-18: a 1m frame with no stored bars is built on demand for this ONE symbol by
     the 👀 Watch's builder — one minute fetch), built off the event loop. No owner gate (the cards' own audience). A
-    non-ticker → 404 with the served sentence; any other fault → 200 `state: "error"`, never a 500. NaN → null."""
+    non-ticker → 404 with the served sentence; any other fault → 200 `state: "error"`, never a 500. NaN → null.
+    ⤢ 2026-12-29: exactly `?stored=1` → `card_frames.build_stored`, the docs on file only (no minute or daily read, nothing
+    queued) and `"stored": true`; any other value is the answer above, unchanged (a STRING on purpose: never a 422)."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
     from rotation.api import _scrub
     CF = gajjala_card_frames
-    out = await asyncio.to_thread(CF.build, symbol if isinstance(symbol, str) else "",
+    out = await asyncio.to_thread(CF.build_stored if stored == "1" else CF.build,
+                                  symbol if isinstance(symbol, str) else "",
                                   datetime.now(ZoneInfo("America/New_York")))
     if out.get("state") == "bad_symbol":
         return JSONResponse({"detail": CF.BAD_SYMBOL_TEXT}, status_code=404)
@@ -1448,7 +1451,7 @@ async def chart_maps_ipo_upcoming(symbol: str):
 
 
 @router.get("/chart-maps/card-charts")
-async def chart_maps_card_charts(symbols: str = Query("")):
+async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] = Query(None)):
     """📈 The SEPA card charts (Ajay 2026-12-18: "Can you just put the charts on
     this please from 1 year like duam momentum tab"): one year of daily candles
     per asked symbol, drawn like the 🏎️ Dual Momentum tile, composed in
@@ -1457,7 +1460,11 @@ async def chart_maps_card_charts(symbols: str = Query("")):
 
     422 — no usable ticker. 413 — over the board's tile cap, refused whole
     (never a partial cut). 503 — the price cache is unreachable, so the card
-    retries instead of saying "no price history"."""
+    retries instead of saying "no price history".
+
+    ⤢ 2026-12-29: exactly `?live=0` → stored closed sessions only, no snapshot
+    call, and `"live": false` in the answer; any other value is the answer above,
+    unchanged (a STRING on purpose: never a 422)."""
     from rotation.api import _scrub
     from . import card_charts as CC
     raw = symbols if isinstance(symbols, str) else ""            # a direct call passes the Query object
@@ -1467,7 +1474,8 @@ async def chart_maps_card_charts(symbols: str = Query("")):
     if len(syms) > CC.cap():
         return JSONResponse({"detail": CC.too_many_text(len(syms), CC.cap())}, status_code=413)
     try:
-        out = await asyncio.to_thread(CC.compose, syms)
+        out = await (asyncio.to_thread(CC.compose, syms, live=False) if live == "0"
+                     else asyncio.to_thread(CC.compose, syms))
     except CC.StoreDown:
         return JSONResponse({"detail": CC.STORE_DOWN_TEXT}, status_code=503)
     return JSONResponse(_scrub(out))

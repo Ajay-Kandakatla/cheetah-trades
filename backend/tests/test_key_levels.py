@@ -797,7 +797,12 @@ ALLOWED = {"chart_maps/board.py", "chart_maps/api.py", "supply_demand/key_level_
            # reads · frames: KL.levels_session / closed_frame / _norm_index, so an unfinished bar is never drawn — no
            # level, chip or tile read
            "common_watch/adapters/bnf.py",
-           "common_watch/frames.py"}
+           "common_watch/frames.py",
+           # ⤢ shared expanded chart (2026-12-29, WIDENED — shared-expand spec rev 2, stored mode `?live=0`): display
+           # only. compose(live=False) uses KL.levels_session / KL.closed_frame (lazy import) so today's forming daily
+           # bar is never drawn as closed — the common_watch/frames.py use. No level, chip or tile read, never on a
+           # push, lane, gate or writer path; without the parameter the route's answer is byte-identical.
+           "chart_maps/card_charts.py"}
 
 
 def test_import_guard_display_only():

@@ -7,7 +7,7 @@
  * facts and the news claims are two separate blocks (components/AnalystTargetRisk), always muted; the news block is drawn
  * only for the reports' own readers. In the overlap view the card also prints every limit (components/AnalystTargetOverlap).
  * Unknown values say so. Research / watch only: no alert, no lane, no order, and no control on the card but the ticker link,
- * the fold of the facts and, for its readers, the links of the news reports. */
+ * the fold of the facts, for its readers the links of the news reports and, for the owner, ⤢ (the shared chart, Daily). */
 import type { ReactNode } from 'react';
 import { compactUsd, dilutionCell, signedPct } from '../lib/boardMetrics';
 import {
@@ -19,6 +19,7 @@ import {
 import { AnalystTargetChart } from './AnalystTargetChart';
 import { AttLegs } from './AnalystTargetOverlap';
 import { AttNews, AttRiskFacts } from './AnalystTargetRisk';
+import { ExpandButton } from './ExpandButton';
 import { TickerLink } from './TickerLink';
 
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter(attStr).join(' · ');
@@ -212,6 +213,7 @@ export function AnalystTargetCard({ row, bandLabel, legend, overlapView = false 
         <span className="att-price" data-testid={id('price')} title={attPriceTitle(row)}>
           <strong>{price.value}</strong>{price.note ? <small className="att-muted"> {price.note}</small> : null}
         </span>
+        <ExpandButton symbol={row.symbol} tf="daily" from="Analyst Targets" />
       </header>
       {bandLabel ? <p className="att-muted att-bandline">{bandLabel}</p> : null}
       <AttFlags flags={row.flags} />

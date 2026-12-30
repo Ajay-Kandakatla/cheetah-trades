@@ -232,6 +232,7 @@ export default function SessionBoard({ onPick }: { onPick?: (sym: string) => voi
                           tile={{ ...filterTile(r.tile, hiddenOverlays),
                                   band_structure: room.map.get(String(r.symbol).toUpperCase())?.band_structure ?? null }}
                           bandStudy={room.payload?.band_structure_study}
+                          expandTf={r.tf}
                           study={room.payload?.explosive_study} />
           : <NoDataCard key={r.symbol} row={r} onPick={onPick}
                         study={room.payload?.explosive_study}
