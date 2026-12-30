@@ -71,6 +71,7 @@ import { LukCard } from './LukCard';
 import { LukScreens } from './LukScreens';
 import { LukPlaybook } from './LukPlaybook';
 import { LukTrackRecord } from './LukTrackRecord';
+import { LukAlertsDraft } from './LukAlertsDraft';
 import { RulesInfo } from './RulesInfo';
 import { useBounceRoom } from '../hooks/useBounceRoom';
 import { GrowthChip } from './GrowthChip';
@@ -370,6 +371,7 @@ export default function LukBoard() {
           <LukStrip strip={board.strip} />
           {/* 🌫️ 2026-11-15: the served day read (owner only, information only) — after the 🧭 strip, before the subs. */}
           <DayReadLine block={board.day_read ?? null} />
+          <LukAlertsDraft />
           {subs.length ? (
             <nav className="cat-tabs luk-subs" aria-label="Luk sub-tabs" data-testid="luk-subs">
               {subs.map((s) => {

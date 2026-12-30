@@ -684,6 +684,19 @@ def _short_step(st, session, now, *, rows: dict, types: dict, universe: dict, na
             "budget_s": round(budget, 3), "wall_s": round(deps.clock() - start, 3), "skipped": None}
 
 
+def _setup_watch_step(st, now, session, rows, deps, t0, *, status, dry) -> None:
+    """17 🔔 the setup watch (2026-12-30): reads what this pass stored and keeps its own records, behind its own switch
+    (chart_maps/setup_watch/constants.py, ships off). Never touches the pass summary, a read or a claim; never raises."""
+    try:
+        from chart_maps.setup_watch import constants as WC
+        if WC.mode() == "off" or status != "ok" or dry:
+            return
+        from chart_maps.setup_watch import run as SWR
+        SWR.after_pass(st, now, session, rows=rows, elapsed=lambda: deps.clock() - t0)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("luk pass: setup watch step failed: %s", type(exc).__name__)
+
+
 def _new_out(now: datetime, dry: bool) -> dict:
     et = now.astimezone(ET)
     return {"ran": False, "session": et.date().isoformat(), "at_et": et.isoformat(), "dry": bool(dry), "errors": [],
@@ -921,6 +934,8 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
             st.set_state(LC.LUK_STATE_BARS_THROUGH, {"session": iso, "t1": t1, "t5": t5, "at": now})
         out["bars_through"] = {"t1_et": _hhmm(t1), "t5_et": _hhmm(t5)}
         out["status"] = "ok" if (out["snapshot"].get("http") == 200 and rows) else "failed"
+        if not on_demand and not want:                          # 17 🔔 the setup watch, its own switch (2026-12-30)
+            _setup_watch_step(st, now, session, rows, deps, t0, status=out["status"], dry=dry or getattr(st, "dry", False))
     except _Superseded:
         out["superseded"] = 1
         out["status"] = "superseded"
