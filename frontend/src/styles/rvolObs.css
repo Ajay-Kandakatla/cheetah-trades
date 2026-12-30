@@ -1,0 +1,17 @@
+/* Relative-volume columns (2026-12-30) — components/RvolObsCells.tsx, on BNF, Oversold and Explosive Growth. Amber = not
+ * available or not final; no other tone carries a meaning, and every amber word says what it is. Smallest text 12px. */
+:root { --rvo-amber: #8a5a00; }
+[data-theme="dark"] { --rvo-amber: #d9b871; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --rvo-amber: #d9b871; } }
+
+.rvo-warn { color: var(--rvo-amber); }
+.rvo-dim { color: var(--ink-subtle, #94a3b8); }
+.rvo-line { margin: 0.2rem 0; font-size: max(12px, 0.8rem); line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.rvo-fold-line { margin: 0.25rem 0; font-size: max(12px, 0.78rem); white-space: normal; overflow-wrap: anywhere; }
+table th.rvo-h { text-align: left; white-space: nowrap; font-size: 12px; }
+table th.rvo-h.rvo-num, table td.rvo-cell.rvo-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* `relative` keeps the screen-reader copy inside its own cell, so it can never widen the page from a scroll box. */
+table td.rvo-cell { position: relative; font-size: max(12px, 0.78rem); line-height: 1.4; }
+table td.rvo-cell.rvo-vol { min-width: 13rem; max-width: 20rem; text-align: left; white-space: normal; font-variant-numeric: tabular-nums; }
+table td.rvo-cell.rvo-context { min-width: 11rem; max-width: 16rem; text-align: left; white-space: normal; }
+.rvo-nums, .rvo-mark { white-space: nowrap; }

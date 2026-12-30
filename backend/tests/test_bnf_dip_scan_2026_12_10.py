@@ -347,15 +347,21 @@ def test_S10_routes(monkeypatch, clock):
         asyncio.run(A.chart_maps_bnf_dip_scan())
     assert getattr(exc.value, "status_code", None) == 404
     # GET: a non-owner == BT.served() byte for byte, no scan key; the owner gets EXACTLY BLOCK_KEYS
+    # RE-PINNED 2026-12-30: the ROUTE also carries `rvol` beside the rows (rvol_obs.serve.attach); everything else is
+    # still BT.served() byte for byte, and BT.served() itself has no such key.
     pub = c.get("/chart-maps/bnf-dip", headers={"X-User-Email": "someone@example.com"})
     anon = c.get("/chart-maps/bnf-dip")
     want = _jsonable(BT.served())
-    assert pub.json() == want == anon.json() and "scan" not in pub.json()
+    assert "rvol" not in BT.served() and "rvol" in pub.json() and "rvol" in anon.json()
+
+    def _no_rvol(body):
+        return {k: v for k, v in body.items() if k != "rvol"}
+    assert _no_rvol(pub.json()) == want == _no_rvol(anon.json()) and "scan" not in pub.json()
     direct = asyncio.run(A.chart_maps_bnf_dip())
     assert "scan" not in json.loads(direct.body)
     own = c.get("/chart-maps/bnf-dip", headers={"X-User-Email": OWNER}).json()
     assert tuple(own["scan"]) == S.BLOCK_KEYS
-    assert {k: v for k, v in own.items() if k != "scan"} == want
+    assert {k: v for k, v in own.items() if k not in ("scan", "rvol")} == want
 
 
 def test_S10_NaN_scrub_still_holds_for_the_owner(monkeypatch, clock):

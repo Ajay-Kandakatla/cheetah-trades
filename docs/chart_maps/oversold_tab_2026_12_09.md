@@ -115,7 +115,8 @@ row and the count line would say how many were not read. Honest, not broken.
 `lines` (playbook, definition, measured, unmeasured, pinned, order, data, and since 2026-12-09 `short_interest` — five
 strings, present only when the build's short-interest read is ready), `measured`, `rows[]`, `unread[]`, `si_view`
 (2026-12-09: the 🩳 view block — key, label, column, state, cut_pct, order, counts, settlements, next settlement / due
-day, past_due, due_line, count_line, fault; `null` on a warming / error payload), `display_only: true`. A row: `symbol`, `name` (scan row only), `cohorts`, `lt_lists` (owner view only), `pinned`,
+day, past_due, due_line, count_line, fault; `null` on a warming / error payload), `display_only: true`, and since 2026-12-30 `rvol` (added at the route when `status` is
+`ready`: the relative-volume block, `docs/chart_maps/rvol_observations_2026_12_30.md`; no row field changed). A row: `symbol`, `name` (scan row only), `cohorts`, `lt_lists` (owner view only), `pinned`,
 `is_etf`, `state`, `close`, `as_of`, `n_bars`, `rsi14`, `rsi2`, `sma200`, `above_200`, `pct_vs_200`, `chg_pct`, `tags`,
 `liquid`, `avg_dollar_vol`, `stage`, `rs_rank`, `sector`, `in_scan`, `scan_note`, and since 2026-12-09 `si` (the 🩳
 cell: state, pct, headline_basis, high, unconfirmed, contested, checked, mark, tier, float_check, settlement_date,
