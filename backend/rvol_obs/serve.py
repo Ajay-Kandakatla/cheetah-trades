@@ -370,3 +370,19 @@ def attach(board: str, payload: dict, *, now: Optional[datetime] = None) -> dict
         log.warning("rvol_obs %s: %s", board, type(exc).__name__)
         block = {"status": "error", "v": C.VERSION, "board": board, "text": ERROR_TEXT}
     return {**payload, KEY: block}
+
+
+def chart_reads(symbols, *, now: Optional[datetime] = None) -> dict:
+    """The reads of the names on ONE stored daily chart answer (⤢ opened from an alert, 2026-12-30): the growth board's
+    cut, as-of and engine, taken now and kept nowhere. {"status": "ready", "v", "as_of", "reads": {SYM: read}} or
+    {"status": "error", "v", "text"}. Never raises; no memo, no thread, no observation log, no write."""
+    try:
+        plan = _plan("growth", {"rows": [{"symbol": _norm(s)} for s in symbols]}, now)
+        if plan is None:
+            raise ValueError("no names")
+        reads, _, _ = _read("growth", [s for s, _ in plan["rows"]], cut=plan["cut"], as_of=plan["as_of"])
+        return {"status": "ready", "v": C.VERSION, "as_of": plan["as_of"].isoformat(),
+                "reads": {s: r for s, (r, _) in reads.items()}}
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("rvol_obs chart: %s", type(exc).__name__)
+        return {"status": "error", "v": C.VERSION, "text": ERROR_TEXT}

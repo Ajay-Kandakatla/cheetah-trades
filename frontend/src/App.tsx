@@ -72,6 +72,7 @@ const WatchlistPage               = lazyWithReload(() => import('./pages/Watchli
 const GlossaryPage                = lazyWithReload(() => import('./pages/Glossary'));
 const NotificationsPage           = lazyWithReload(() => import('./pages/Notifications'));
 const AlertsPage                  = lazyWithReload(() => import('./pages/Alerts').then(m => ({ default: m.AlertsPage })));
+const AlertChartPage              = lazyWithReload(() => import('./pages/AlertChart').then(m => ({ default: m.AlertChartPage })));
 const AdminUsagePage              = lazyWithReload(() => import('./pages/AdminUsage'));
 const AdminTodosPage              = lazyWithReload(() => import('./pages/AdminTodos'));
 const AdminAccessPage             = lazyWithReload(() => import('./pages/AdminAccess'));
@@ -326,6 +327,9 @@ export function App() {
                 of alerts?" — what pushed to the phone, in ET, with the gate's
                 skip counts. Its own feature id (backend/access/store.py). */}
             <Route path="/alerts"         element={<FeatureRoute feature="alerts"><AlertsPage /></FeatureRoute>} />
+            {/* An alert's chart (2026-12-30). Not feature-gated: the page gates itself, and anyone but the owner is sent
+                on to the page the alert always opened. */}
+            <Route path="/chart/:symbol"  element={<AlertChartPage />} />
             <Route path="/todos"          element={<FeatureRoute feature="todos"><TodosPage /></FeatureRoute>} />
             <Route path="/tiny"           element={<FeatureRoute feature="tiny"><TinyPage /></FeatureRoute>} />
             <Route path="/setups"         element={<FeatureRoute feature="setups"><SetupsPage /></FeatureRoute>} />

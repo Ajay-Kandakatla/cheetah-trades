@@ -25,7 +25,7 @@ export const EXPAND_GUIDE_LINES: ReadonlyArray<ExpandGuideLine> = [
     text: 'The average price paid today, weighted by volume. It restarts each day, so Daily has none.' },
   { key: 'macd', head: 'MACD 12 / 26 / 9.',
     text: 'Line: EMA 12 minus EMA 26. Signal: 9-bar EMA of that line. Bars: line minus signal. It is built from averages, so it lags. '
-      + 'Add it under ƒ Indicators. Shown only: no alert reads it. The Golden Cross tab has its own MACD filter.' },
+      + 'If it is not on the chart, add it under ƒ Indicators. Shown only: no alert reads it. The Golden Cross tab has its own MACD filter.' },
   { key: 'profile', head: 'Volume profile.',
     text: 'How much traded at each price, not when. Gold line: POC, the busiest price. Dotted lines: the value area.' },
   { key: 'estimate', head: 'Green / red is an estimate.',

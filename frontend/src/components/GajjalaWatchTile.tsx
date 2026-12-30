@@ -410,7 +410,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
     ? [row.auto.added_text, row.auto.volume_text, row.auto.leaving_text].filter(Boolean).join(' · ') || undefined
     : undefined;
   return (
-    <DailyRangeScope block={row.daily_range} frames={row.frames} live={live}>
+    <DailyRangeScope block={row.daily_range} frames={row.frames} live={live} sw={view?.range}>
     <section className={`ggw-tile${compact ? ' ggw-tile--compact' : ''}${focused ? ' ggw-tile-focus' : ''}${isOne ? ' ggw-tile--one' : ''}`}
              id={onUnstretch ? undefined : `ggw-${row.symbol}`}
              data-testid={onUnstretch ? `ggw-stretch-tile-${row.symbol}` : `ggw-tile-${row.symbol}`} data-state={row.state}

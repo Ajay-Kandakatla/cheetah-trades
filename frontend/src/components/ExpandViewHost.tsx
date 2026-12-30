@@ -66,7 +66,8 @@ function OpenHost({ open }: { open: ExpandOpen }) {
   }, []);
 
   return (
-    <ExpandBoundary key={open.symbol}>
+    /* 2026-12-30: an alert open and a normal one of the same stock never share a mounted view (its ticks are React state) */
+    <ExpandBoundary key={open.alert ? `${open.symbol}:alert` : open.symbol}>
       <Suspense fallback={<Cover>Loading the chart…</Cover>}>
         <ExpandView open={open} onClose={closeExpandView} />
       </Suspense>

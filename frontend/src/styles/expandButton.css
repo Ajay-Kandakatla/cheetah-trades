@@ -4,6 +4,8 @@
   font: inherit; font-size: 0.85rem; line-height: 1; padding: 0.2rem 0.45rem; cursor: pointer;
   color: inherit; background: none; border: 1px solid var(--rule, #2a2f3a); border-radius: 6px;
 }
+/* beside a ticker inside a line of text (AlertChartButton, 2026-12-30) */
+.alert-chart-btn { margin-left: 0.3rem; }
 .expand-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 @media (max-width: 640px) {
   .expand-btn { min-width: 40px; min-height: 40px; }

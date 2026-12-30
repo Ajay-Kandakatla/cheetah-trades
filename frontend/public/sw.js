@@ -76,20 +76,31 @@ async function sendReceipt(payload) {
   });
 }
 
+/* A tap opens the alert's chart (2026-12-30, spec alert_links §3.2). Every stock push already carries `kind` + `ticker` +
+   `url`, so nothing changes on the server. The page behind /chart/ picks the frame and sends anyone but the owner on to `to`
+   (src/lib/alertChart.ts); no frame is known here. No kind, or no plain ticker → the push's own url, as before. */
+const CHART_SYMBOL = /^[A-Z][A-Z0-9.\-]{0,9}$/;   // == src/lib/expandView.ts PLAIN_RE (test-pinned)
+function tapUrl(data) {
+  const own = (data && typeof data.url === 'string' && data.url) || '/';
+  const sym = data && typeof data.ticker === 'string' ? data.ticker.trim().toUpperCase() : '';
+  if (!data || typeof data.kind !== 'string' || !data.kind || !CHART_SYMBOL.test(sym)) return own;
+  if (own[0] !== '/' || own[1] === '/') return own;
+  return '/chart/' + encodeURIComponent(sym) + '?k=' + encodeURIComponent(data.kind) + '&to=' + encodeURIComponent(own);
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
+  const url = tapUrl(event.notification.data);
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
-      // If the app is already open, focus it and navigate
+    // Only the windows this worker controls: navigate() rejects for any other, and the app came up on its old page.
+    self.clients.matchAll({ type: 'window' }).then((clientsArr) => {
+      // If the app is already open, focus it and navigate. Never openWindow after focus: one tap may allow only one.
       for (const client of clientsArr) {
         if ('focus' in client) {
-          client.focus();
-          if ('navigate' in client) {
-            try { client.navigate(url); } catch (e) { /* ignore */ }
-          }
-          return;
+          const quietly = (fn) => new Promise((done) => { done(fn()); }).catch(() => { /* ignore */ });
+          quietly(() => client.focus());
+          return 'navigate' in client ? quietly(() => client.navigate(url)) : undefined;
         }
       }
       // Otherwise open a new window

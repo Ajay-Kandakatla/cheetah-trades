@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import board from '../components/__fixtures__/gajjala_watch_board_2026_11_23.json';
 import {
   EXPAND_DAILY_VIEW_BARS, EXPAND_LOADING, EXPAND_MIN_TFS, EXPAND_RIGHT_GAP_BARS, EXPAND_ROLL_HOUR, EXPAND_WATCH_READ, EXPAND_WORDS,
-  dailyTvc, expandDailyPath, expandDataOf, expandFramesPath, expandMinuteWords, expandNeedsFrames, expandNone, expandWatchPath,
+  dailyTvc, expandAlertDailyPath, expandDailyPath, expandDataOf, expandFramesPath, expandMinuteWords, expandNeedsFrames, expandNone, expandWatchPath,
   parseExpandDaily, parseExpandFrames, parseExpandWatch, storedTvc, type ExpandDaily, type ExpandMinTf, type ExpandState,
 } from './expandData';
 import type { GgcPayload } from './gajjalaCardView';
@@ -35,6 +35,11 @@ describe('the three reads', () => {
     expect(expandWatchPath('BRK.B')).toBe('/chart-maps/gajjala-watch?symbols=BRK.B');
     expect(expandFramesPath('MU')).toBe('/chart-maps/gajjala/frames/MU?stored=1');
     expect(EXPAND_WATCH_READ).toBe(true);
+  });
+
+  it('2026-12-30, an alert chart: the same daily read plus `rvol=1`, and `live=0` still last (no price feed)', () => {
+    expect(expandAlertDailyPath('BRK.B')).toBe('/chart-maps/card-charts?symbols=BRK.B&rvol=1&live=0');
+    expect(expandAlertDailyPath('MU').replace('&rvol=1', '')).toBe(expandDailyPath('MU'));
   });
 
   it('the typed numbers are the backend\'s own', async () => {
@@ -172,6 +177,26 @@ describe('expandNeedsFrames', () => {
     expect(expandNeedsFrames({ daily: okDaily({ stored: false }), watch: NONE_ON_WATCH })).toBe(false);
     expect(expandNeedsFrames({ daily: failed, watch: NONE_ON_WATCH })).toBe(false);
     expect(expandNeedsFrames({ daily: { at: 'loading' }, watch: NONE_ON_WATCH })).toBe(false);
+  });
+});
+
+describe('2026-12-30: the served ATR9 / ADR9 and relative-volume blocks', () => {
+  const block = { status: 'ready', reads: {} };
+  const of = (body: unknown) => {
+    const v = parseExpandDaily(body, 'MU', TODAY)!;
+    return { v, d: expandDataOf(st({ daily: { at: 'ok', v }, watch: NONE_ON_WATCH }), 'MU', () => {}) };
+  };
+  it('handed through as served, null included', () => {
+    const { v, d } = of(cards({ rvol: block, tiles: { MU: { ...tile(), daily_range: null } } }));
+    expect(v.rvol).toBe(block); expect(d.rvol).toBe(block);
+    expect(d.dailyRange).toBeNull();
+  });
+  it('NEGATIVE: an older api sends neither → neither key; still reading or failed → neither key', () => {
+    const { v, d } = of(cards());
+    expect(v).not.toHaveProperty('rvol');
+    for (const x of [d, expandDataOf(EXPAND_LOADING, 'MU', () => {}), expandDataOf(st({ daily: { at: 'failed' } }), 'MU', () => {})]) {
+      expect(x).not.toHaveProperty('rvol'); expect(x).not.toHaveProperty('dailyRange');
+    }
   });
 });
 

@@ -22,12 +22,17 @@
  *  2026-09-20: rows grew per-ticker chips (TickerChips), so the row stopped
  *  being one big <Link> — an <a> inside an <a> is invalid HTML and the browser
  *  un-nests it, which broke ⌘-click on the chip. The link is the title now.
+ *  2026-12-30: for the owner a stock push's title opens its chart (lib/alertChart
+ *  alertTapHref, the same address a tap on the phone opens); closing the chart
+ *  lands on `url`. Everyone else, and a push that names no stock: `url`.
  *  The chips pass NO fromKey: the bell renders on every page, so TickerLink
  *  derives the back-source from the page it is ON, which is the honest answer.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { alertTapHref } from '../lib/alertChart';
 import { API } from '../lib/apiBase';
+import { useExpandAllowed } from '../lib/expandView';
 import { TickerChips } from './TickerChips';
 
 type FeedRow = {
@@ -80,6 +85,7 @@ function fmtAgo(ts: number): string {
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
+  const chartAllowed = useExpandAllowed();
   const [rows, setRows] = useState<FeedRow[]>([]);
   const [lastSeen, setLastSeen] = useState<number>(() => loadLastSeen());
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -303,7 +309,8 @@ export function NotificationBell() {
                   {r.title}
                 </>
               );
-              const isInternal = !!r.url && r.url.startsWith('/');
+              const href = alertTapHref(r, chartAllowed);
+              const isInternal = !!href && href.startsWith('/');
               const inner = (
                 <>
                   <div style={{
@@ -321,7 +328,7 @@ export function NotificationBell() {
                           the header note on nested anchors. Closing the
                           dropdown on click is unchanged. */}
                       {isInternal
-                        ? <Link to={r.url!} onClick={() => setOpen(false)}
+                        ? <Link to={href!} onClick={() => setOpen(false)}
                                 style={{ color: 'inherit', textDecoration: 'none' }}>{titleText}</Link>
                         : titleText}
                     </div>

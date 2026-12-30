@@ -7,11 +7,18 @@
  * written, nor is `tvc.tf`: the frame lives in lib/expandView only.
  *
  * Lazy: loaded by ExpandViewHost when a ⤢ is tapped, unmounted on close. `stored` (shipped) asks no price feed; `live`
- * (HIS CALL 1, off) is Gajjala's own card view. Display only, UNMEASURED: nothing here rings, gates, sorts or trades. */
+ * (HIS CALL 1, off) is Gajjala's own card view. Display only, UNMEASURED: nothing here rings, gates, sorts or trades.
+ *
+ * 2026-12-30 (spec alert_links §3.4) — Ajay, relayed: "with 9/21/50 EMA, VWAP, volume/profile, MACD, ATR9/ADR9, RVOL, existing
+ * supply/demand ... available by default in alert-opened chart (not changing unrelated chart saved preferences)". With
+ * `open.alert` the ticks are hooks/useAlertChart's, in memory for this open only, and the served ATR9 / ADR9 and relative
+ * volume are printed. Without it: the saved ticks, as before. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAlertChart } from '../hooks/useAlertChart';
 import { useExpandData } from '../hooks/useExpandData';
 import { useGgcVProfile } from '../hooks/useGgcVProfile';
 import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';
+import { alertRvolNote } from '../lib/alertRvol';
 import { depthLastPrice } from '../lib/depthBook';
 import { EXPAND_TFS, EXPAND_WORDS } from '../lib/expandData';
 import { EXPAND_READS, setExpandTf, type ExpandOpen } from '../lib/expandView';
@@ -69,23 +76,33 @@ function useFocusTrap(): void {
 
 function StoredView({ open, onClose }: Props): JSX.Element {
   const { symbol, tf } = open;
-  const data = useExpandData(symbol);
-  const vp = useGgcVProfile();
-  const zones = useZones();
+  const alert = open.alert === true;
+  const data = useExpandData(symbol, alert);
+  /* every hook is called on every render; the alert's own ticks only stand in for the saved ones */
+  const savedVp = useGgcVProfile();
+  const savedZones = useZones();
+  const own = useAlertChart();
+  const vp = alert ? own.vp : savedVp;
+  const zones = alert ? own.zones : savedZones;
   const phone = usePhone();
   const bk = useDepthBookSlot(true, { release: true });
 
   const cur = data.byTf[EXPAND_TFS.find((k) => k === tf) ?? '1D'];
   const row = useMemo<GgwRow>(
-    () => ({ symbol, state: 'ok', text: null, ...cur.head, frames: data.frames, rang: [] }), [symbol, cur, data]);
+    () => ({
+      symbol, state: 'ok', text: null, ...cur.head, frames: data.frames, rang: [],
+      ...(alert && data.dailyRange ? { daily_range: data.dailyRange } : {}),
+    }), [symbol, cur, data, alert]);
   const vpCtx = useMemo<GgwVpCtxValue>(
     () => ({ on: vp.on, by: data.profile ? { [symbol]: data.profile } : GGC_VP_NONE }), [vp.on, data, symbol]);
   const overlays: TvcOverlay[] = [
     { key: 'vp', label: data.noProfile ? EXPAND_WORDS.vpNone : EXPAND_WORDS.vp, on: vp.on, onToggle: vp.toggle, title: data.noProfile ?? undefined },
     { key: 'zones', label: EXPAND_WORDS.zones, on: zones.on, onToggle: zones.toggle },
   ];
+  const rvol = alert ? alertRvolNote(data.rvol, symbol) : null;
   const view: TvcView = {
-    tf: cur.stored.p.tf, setTf: setExpandTf, stored: cur.stored, daily: data.daily, zonesOn: zones.on, overlays, notes: openNotes(open),
+    tf: cur.stored.p.tf, setTf: setExpandTf, stored: cur.stored, daily: data.daily, zonesOn: zones.on, overlays,
+    notes: rvol ? [...openNotes(open), rvol] : openNotes(open), ...(alert ? { inds: own.inds, range: own.range } : {}),
   };
   const drawn = vp.on && cur.stored.p.state === 'ok' ? data.profile?.title : null;
   return (

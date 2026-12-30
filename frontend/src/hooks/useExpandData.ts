@@ -9,13 +9,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { todayEtKey } from '../lib/alertKinds';
 import { API } from '../lib/apiBase';
 import {
-  EXPAND_LOADING, EXPAND_WATCH_READ, expandDailyPath, expandDataOf, expandFramesPath, expandNeedsFrames, expandWatchPath,
+  EXPAND_LOADING, EXPAND_WATCH_READ, expandAlertDailyPath, expandDailyPath, expandDataOf, expandFramesPath, expandNeedsFrames, expandWatchPath,
   parseExpandDaily, parseExpandFrames, parseExpandWatch, type ExpandAnswer, type ExpandData, type ExpandState,
 } from '../lib/expandData';
 
 const FAILED = { at: 'failed' } as const;
 
-export function useExpandData(symbol: string): ExpandData {
+/** `alert` (2026-12-30, spec alert_links §3.5): the same reads; the daily one also asks for the relative-volume block. */
+export function useExpandData(symbol: string, alert = false): ExpandData {
   const [st, setSt] = useState<ExpandState>(EXPAND_LOADING);
   const [round, setRound] = useState(0);
   const retry = useCallback(() => setRound((n) => n + 1), []);
@@ -37,7 +38,7 @@ export function useExpandData(symbol: string): ExpandData {
 
     setSt(EXPAND_LOADING);
     void (async () => {
-      const dailyRead = read(expandDailyPath(symbol), (j) => parseExpandDaily(j, symbol, todayEtKey()) ?? undefined);
+      const dailyRead = read(alert ? expandAlertDailyPath(symbol) : expandDailyPath(symbol), (j) => parseExpandDaily(j, symbol, todayEtKey()) ?? undefined);
       const watchRead: Promise<ExpandState['watch']> = EXPAND_WATCH_READ
         ? read(expandWatchPath(symbol), (j) => parseExpandWatch(j, symbol)) : Promise.resolve(FAILED);
       void dailyRead.then((daily) => put({ daily }));
@@ -47,7 +48,7 @@ export function useExpandData(symbol: string): ExpandData {
       put({ frames: await read(expandFramesPath(symbol), (j) => parseExpandFrames(j) ?? undefined) });
     })();
     return () => ctrl.abort();
-  }, [symbol, round]);
+  }, [symbol, round, alert]);
 
   return useMemo(() => expandDataOf(st, symbol, retry), [st, symbol, retry]);
 }
