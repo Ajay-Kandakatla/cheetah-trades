@@ -1,4 +1,4 @@
-// ✨ 🔔 Luk alerts (draft) (Ajay via Dot 2026-12-30): built, off, and it says so. NEGATIVES below: no claim that it rings or records.
+// ✨ 🔔 Luk alerts (draft) (Ajay via Dot 2026-12-30): built, recording only, and it says so. NEGATIVES below: no claim that it rings.
 import { describe, expect, it } from 'vitest';
 import { NEW_FEATURES } from './newFeatures';
 
@@ -16,7 +16,7 @@ describe('✨ 🔔 Luk alerts (draft)', () => {
 
   it('quotes the ask and says what it is today', () => {
     for (const w of ['“implement LUK opening-range breakout alerts, intraday new watchlist additions, and potential A+ forming alerts”',
-      'off until you choose', 'records nothing yet and rings nothing', 'about 4 minutes after its candle', 'A potential is not an A+',
+      'recording only since your word on 30 Dec', 'keeps its own record and rings nothing', 'about 4 minutes after its candle', 'A potential is not an A+',
       'No A+ rule, stop or order changed', 'no edge shown']) expect(entry.label, w).toContain(w);
   });
 

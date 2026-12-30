@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from chart_maps.gajjala import alerts as GA
 from chart_maps.gajjala import constants as GC
 from chart_maps.luk import aplus_rows as AR
 from chart_maps.luk import constants as LC
@@ -20,7 +21,8 @@ from chart_maps.setup_watch import classify as CL
 from chart_maps.setup_watch import constants as WC
 from chart_maps.setup_watch import transitions as TR
 from chart_maps.setup_watch import view as V
-from push import recent, subs
+from push import hooks, recent, subs
+from tests.setup_watch_replay import World, replay
 from tests.test_luk_source_guard import b_word_lines, import_hits, string_literals
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -102,7 +104,7 @@ def test_the_page_never_writes():
 
 # ── the shipped settings ─────────────────────────────────────────────────────────────────────────────────────────
 def test_the_shipped_constants():
-    assert WC.MODES == ("off", "shadow", "notify") and WC.LUK_ORH_NOTIFY_MODE == "off" and WC.mode() == "off"
+    assert WC.MODES == ("off", "shadow", "notify") and WC.LUK_ORH_NOTIFY_MODE == "shadow" and WC.mode() == "shadow"
     assert WC.FRESH_LIMIT_SEC is None and WC.COOLDOWN_SEC is None
     assert WC.REQUIRE_DAILY is True and WC.HOLD_GAJJALA_FIRST_15 is True
     assert WC.NOTIFY_STATES == ("ORH:confirmed_aplus",) and WC.CHANNELS == {"ORH:confirmed_aplus": "luk_setup"}
@@ -114,6 +116,79 @@ def test_the_shipped_constants():
     assert WC.LATENCY == {"from": "25 Nov", "to": "29 Dec", "1m": (253, 248), "5m": (76, 79)}
     assert WC.STUDY == {"from": "16 Nov", "to": "11 Dec", "sessions": 19, "n": 271, "mean_pct": -0.15}
     assert WC.problems() == []
+
+
+# ── recording only, by his word (Ajay 2026-12-30 07:47 CT: "AFTER-CLOSE ORH SHADOW ONLY … no pushes") ────────────────
+SHIPPED = {"mode": WC.LUK_ORH_NOTIFY_MODE, "limit": WC.FRESH_LIMIT_SEC}                  # read once, before any patch
+
+
+def _breaks(hm: str) -> dict:
+    """The first candle (high 100, low 99), then a take-out of its high in the minute closing at `hm`."""
+    return {"09:31": (100.0, 100.0, 99.0, 99.5), hm: (99.5, 100.4, 99.4, 99.6)}
+
+
+def _full_session(mode, limit) -> World:
+    """Every 5-minute pass from 09:31 to 16:01: a 1-minute break, a 5-minute break, a name that only forms, a new name and
+    a Gajjala potential, with a confirming last trade on each. The harness refuses every socket while a pass runs."""
+    w = World(mode=mode, limit=limit)
+    names = {"AAA": _breaks("09:35"), "BBB": _breaks("09:42"), "CCC": {"09:31": (100.0, 100.0, 99.0, 99.5)}}
+    for m in range(9 * 60 + 31, 16 * 60 + 2, 5):
+        hm = f"{m // 60:02d}:{m % 60:02d}"
+        late = hm >= "09:46"
+        replay(w, f"{hm}:07", dict(names, NEW=names["CCC"]) if late else names, gg_since={"GGA": "2026-11-02"},
+               pots=[("GGA", "kiss_fly", "armed")] if late else (),
+               quotes={s: (100.2, f"{hm}:03") for s in ("AAA", "BBB")})
+        assert w.last["ran"] is True, (hm, w.last)
+    return w
+
+
+@pytest.fixture
+def fired(monkeypatch) -> list:
+    """The app's own two send doors, recorded (a raise would be swallowed by the runner)."""
+    out: list = []
+    monkeypatch.delenv("CHEETAH_IGNORE_HOLIDAY", raising=False)
+    monkeypatch.setattr(GA, "_default_send", lambda *a, **k: out.append("_default_send") or {"sent": 1, "total_targets": 1})
+    monkeypatch.setattr(hooks, "notify_luk_setup", lambda *a, **k: out.append("notify_luk_setup") or {"sent": 1})
+    return out
+
+
+def test_NEGATIVE_the_shipped_mode_is_shadow_and_never_notify():
+    assert SHIPPED == {"mode": "shadow", "limit": None}
+    assert SHIPPED["mode"] != "notify" and WC.mode() != "notify"
+    assert re.findall(r"^LUK_ORH_NOTIFY_MODE\b.*?= *(\S+)", src(PKG / "constants.py"), re.M) == ['"shadow"']
+
+
+def test_NEGATIVE_a_full_session_in_the_shipped_mode_sends_zero_pushes(fired):
+    w = _full_session(**SHIPPED)
+    evs = list(w.events().values())
+    assert {("ORH", "confirmed_aplus"), ("ORH", "forming"), ("ORH", "expired"), ("MEM", "new"), ("POT", "armed")} <= {
+        (e["family"], e["state"]) for e in evs}                       # it did record the day
+    assert sorted(e["symbol"] for e in evs if e["state"] == "confirmed_aplus") == ["AAA", "BBB"]
+    assert w.sends == [] and fired == [] and w.run_doc()["counts"]["sent"] == 0 and w.run_doc()["mode"] == "shadow"
+    assert all(e["push"] is None and "mode_shadow" in e["why_not"] for e in evs)
+
+
+def test_NEGATIVE_shadow_alone_holds_even_with_an_age_limit_and_the_real_sender_wired(fired):
+    names = {"AAA": _breaks("09:35")}
+    w = World(mode=SHIPPED["mode"], limit=120)
+    w.sender = None                                                   # the module's own default sender
+    for hms in ("09:31:07", "09:36:07"):
+        replay(w, hms, names, gg_since={"GGA": "2026-11-02"}, quotes={"AAA": (100.2, "09:36:03")})
+    e = next(e for e in w.events().values() if e["state"] == "confirmed_aplus")
+    assert e["why_not"] == ["mode_shadow"] and e["push"] is None and fired == []      # the mode is the only thing in the way
+
+
+def test_the_zero_above_is_the_mode_the_same_session_in_notify_would_ring(fired):
+    w = _full_session("notify", 120)
+    assert [p["ticker"] for _o, p, _r in w.sends] == ["AAA", "BBB"] and fired == []
+
+
+def test_the_other_switches_did_not_move_with_it():
+    text = src(BACKEND / "chart_maps" / "luk" / "constants.py")
+    assert LC.LUK_PUSH_MODE == "shadow" and re.search(r'^LUK_PUSH_MODE = "shadow"', text, re.M)
+    # the undercut switch lives on another branch: absent here, and off wherever the two are merged
+    assert re.findall(r"^LUK_UNDERCUT_ON = (\w+)", text, re.M) in ([], ["False"])
+    assert getattr(LC, "LUK_UNDERCUT_ON", False) is False
 
 
 def test_the_keys_are_the_engines_own():

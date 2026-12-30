@@ -402,7 +402,7 @@ def no_store(monkeypatch):
     return monkeypatch
 
 
-def test_the_shipped_route_is_exactly_the_off_body_with_no_store_call(client, no_store):
+def test_the_route_in_off_mode_is_exactly_the_off_body_with_no_store_call(client, no_store):
     no_store.setattr(WC, "LUK_ORH_NOTIFY_MODE", "off")
     r = client.get(PATH, headers=OWNER)
     assert r.status_code == 200 and r.json() == {"state": "off", "title": "Luk alerts (draft)"}

@@ -686,7 +686,7 @@ def _short_step(st, session, now, *, rows: dict, types: dict, universe: dict, na
 
 def _setup_watch_step(st, now, session, rows, deps, t0, *, status, dry) -> None:
     """17 🔔 the setup watch (2026-12-30): reads what this pass stored and keeps its own records, behind its own switch
-    (chart_maps/setup_watch/constants.py, ships off). Never touches the pass summary, a read or a claim; never raises."""
+    (chart_maps/setup_watch/constants.py, ships shadow). Never touches the pass summary, a read or a claim; never raises."""
     try:
         from chart_maps.setup_watch import constants as WC
         if WC.mode() == "off" or status != "ok" or dry:

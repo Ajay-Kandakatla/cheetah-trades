@@ -8,16 +8,25 @@ confirmed A+, preserve first-15min Gajjala restriction, no orders, no new provid
 
 | Part | State |
 |---|---|
-| Recorder (`backend/chart_maps/setup_watch/`) | built, **off** (`LUK_ORH_NOTIFY_MODE = "off"`) |
-| Cron container, where the recorder runs | **not rebuilt**: nothing is recorded, nothing rings |
-| Luk tab | one line: "Luk alerts (draft): off" |
-| Draft list with the exact message text | built; shows once recording is on |
-| Sender for a confirmed opening-range A+ | built; needs notify mode and an age limit, both unset |
+| Recorder (`backend/chart_maps/setup_watch/`) | built, **shadow: records only** (`LUK_ORH_NOTIFY_MODE = "shadow"`) |
+| Cron container, where the recorder runs | recording starts only when cron and api are rebuilt, after the close; nothing rings |
+| Luk tab | the draft list, "Recorded only. Nothing is sent to your phone." |
+| Draft list with the exact message text | built; fills from the first pass that records |
+| Sender for a confirmed opening-range A+ | built, **never called in shadow**; needs notify mode and an age limit, both unset |
 | Phone alerts for potentials and new names | **not built** (Q5) |
 | Anything faster than the 5-minute pass | **not built** (Q3) |
 
 It reads what the two engines already stored. No detector, stop, cap or A+ rule is changed or copied. No order path. Provider
 requests added: 0. `LUK_PUSH_MODE` stays "shadow".
+
+**2026-12-30, shadow by his word.** Ajay, 07:47 CT: "AFTER-CLOSE ORH SHADOW ONLY … LUK_ORH_NOTIFY_MODE="shadow" only, no
+pushes, no extra provider traffic, leave undercut recorder and existing global LUK_PUSH_MODE unchanged."
+
+- **Does:** after each 5-minute Luk pass, keeps its own records in `setup_watch_events`, each with its time and a draft of
+  the message, and shows them on the Luk tab (you only).
+- **Does not:** ring or call a sender, ask a provider for anything, place an order, change an A+ rule, or change what the
+  Luk pass stores. `LUK_UNDERCUT_ON` stays off. No age limit is set, so a send has a second lock.
+- "notify" is a separate word from him.
 
 ## How late it is
 
@@ -127,7 +136,7 @@ on average**, 35% winners, 53% stopped, 95% CI −0.80 to +0.53. This list recor
 
 ## Before turning sends on
 
-Recording only (option B) needs the mode set to shadow, and cron and api rebuilt. Sending needs **all** of this:
+Recording only (option B) is the shipped mode; it needs cron and api rebuilt. Sending needs **all** of this:
 
 1. An age limit chosen, one week of recordings read, your "Luk's A+" toggle on (it is off on 3 of 4 devices), cron and api rebuilt.
 2. The six sentences that say nothing is ever sent, changed: `luk/tab.py` (two), `luk/ledger.py` (two), `luk/playbook.py`,
@@ -140,7 +149,7 @@ Recording only (option B) needs the mode set to shadow, and cron and api rebuilt
 
 | # | Question | Now | Options |
 |---|---|---|---|
-| Q1 | **Turn it on?** Needs a cron and api rebuild | off | **A** off. **B** record only, 0 provider requests; suggested first. **C** send, limit 120 s: in practice 5-minute breaks, up to about 0.6 a session. **D** send, limit 330 s: up to about 2.3 a session, mostly 1-minute breaks about 4 minutes late, the kind you killed |
+| Q1 | **Turn it on?** Needs a cron and api rebuild | **B**, his word 30 Dec 07:47 CT | **A** off. **B** record only, 0 provider requests; suggested first. **C** send, limit 120 s: in practice 5-minute breaks, up to about 0.6 a session. **D** send, limit 330 s: up to about 2.3 a session, mostly 1-minute breaks about 4 minutes late, the kind you killed |
 | Q2 | Age limit | none, so nothing is sent | 90, 120, 180 or 330 s, table above |
 | Q3 | Faster source? | not built | (a) one extra read a minute, 09:32 to 09:35, for the 40 listed names: about 160 more requests a day, about 40 s after the candle (estimate). (b) the one shared live feed: no new connection, seconds instead of minutes (not measured); 14 of 47 screen names were not on it at the last check; its candles need a check against the provider's |
 | Q4 | Your phone toggle | "Luk's A+" off on 3 of 4 devices | on, needed for C or D |

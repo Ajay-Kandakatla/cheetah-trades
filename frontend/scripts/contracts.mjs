@@ -24148,13 +24148,13 @@ const CONTRACTS = [
     name: '🔔 Luk alerts (draft) (2026-12-30)',
     file: '../backend/chart_maps/setup_watch/constants.py',
     // Ajay via Dot 2026-12-30: "Existing LUK_PUSH_MODE shadow dated Nov25 (unreliable minute alerts), so do not simply globally
-    // change that flag." Its own switch ships off, no age limit = nothing is ever sent, one channel, the older flag untouched.
+    // change that flag." Its own switch ships shadow (his word 12-30 07:47 CT), no age limit = nothing is ever sent, one channel, the older flag untouched.
     checks: (src) => {
       const errs = [];
       const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
       const count = (x, rx) => (x.match(rx) || []).length;
-      // 1. the shipped settings: off, no limit, both holds on, one state with one channel
-      for (const [rx, say] of [[/^LUK_ORH_NOTIFY_MODE = "off"/m, 'LUK_ORH_NOTIFY_MODE must ship "off" (HIS CALL Q1)'],
+      // 1. the shipped settings: shadow, no limit, both holds on, one state with one channel
+      for (const [rx, say] of [[/^LUK_ORH_NOTIFY_MODE = "shadow"/m, 'LUK_ORH_NOTIFY_MODE must ship shadow, never notify (his word 12-30)'],
         [/^FRESH_LIMIT_SEC = None/m, 'FRESH_LIMIT_SEC must ship None = nothing is sent (HIS CALL Q2)'],
         [/^REQUIRE_DAILY = True/m, 'REQUIRE_DAILY must ship True (HIS CALL Q8)'],
         [/^HOLD_GAJJALA_FIRST_15 = True/m, 'HOLD_GAJJALA_FIRST_15 must ship True (HIS CALL Q14)'],
@@ -24181,7 +24181,7 @@ const CONTRACTS = [
       const i = nf.indexOf("id: 'luk-orh-alerts-draft-2026-12-30'");
       const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
       if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'luk-orh-alerts-draft-2026-12-30'");
-      else for (const w of ["route: '/chart-maps?tab=luk'", 'off until you choose', 'rings nothing', 'not an A+', 'no edge shown']) if (!e.includes(w)) errs.push(`the 🔔 Luk alerts ✨ must say ${w}`);
+      else for (const w of ["route: '/chart-maps?tab=luk'", 'recording only since your word on 30 Dec', 'rings nothing', 'not an A+', 'no edge shown']) if (!e.includes(w)) errs.push(`the 🔔 Luk alerts ✨ must say ${w}`);
       if (!quiet('../docs/luk/orh_watch_aplus_alerts_2026_12_30.md')) errs.push('docs/luk/orh_watch_aplus_alerts_2026_12_30.md is missing');
       return errs;
     },
