@@ -23866,6 +23866,48 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🔔 Luk alerts (draft) (2026-12-30)',
+    file: '../backend/chart_maps/setup_watch/constants.py',
+    // Ajay via Dot 2026-12-30: "Existing LUK_PUSH_MODE shadow dated Nov25 (unreliable minute alerts), so do not simply globally
+    // change that flag." Its own switch ships off, no age limit = nothing is ever sent, one channel, the older flag untouched.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const count = (x, rx) => (x.match(rx) || []).length;
+      // 1. the shipped settings: off, no limit, both holds on, one state with one channel
+      for (const [rx, say] of [[/^LUK_ORH_NOTIFY_MODE = "off"/m, 'LUK_ORH_NOTIFY_MODE must ship "off" (HIS CALL Q1)'],
+        [/^FRESH_LIMIT_SEC = None/m, 'FRESH_LIMIT_SEC must ship None = nothing is sent (HIS CALL Q2)'],
+        [/^REQUIRE_DAILY = True/m, 'REQUIRE_DAILY must ship True (HIS CALL Q8)'],
+        [/^HOLD_GAJJALA_FIRST_15 = True/m, 'HOLD_GAJJALA_FIRST_15 must ship True (HIS CALL Q14)'],
+        [/^CONFIRMED = "ORH:confirmed_aplus"/m, 'the one state with a channel is ORH:confirmed_aplus'],
+        [/^NOTIFY_STATES = \(CONFIRMED,\)/m, 'NOTIFY_STATES must be (CONFIRMED,)'],
+        [/^CHANNELS = \{CONFIRMED: LC\.LUK_KIND\}/m, 'CHANNELS must hold the confirmed state only, on LC.LUK_KIND']]) if (!rx.test(src)) errs.push(`setup_watch/constants.py: ${say}`);
+      if (!/^LUK_PUSH_MODE = "shadow"/m.test(quiet('../backend/chart_maps/luk/constants.py'))) errs.push('LUK_PUSH_MODE must stay "shadow" (Ajay 2026-11-25)');
+      // 2. the age is read again right before the one sender call
+      const run = quiet('../backend/chart_maps/setup_watch/run.py');
+      const one = run.slice(run.indexOf('def _send_one('));
+      if (count(run, /GA\._default_send\(/g) < 1 || !run.includes('def _too_old(')) errs.push('setup_watch/run.py must send through GA._default_send and define _too_old');
+      if (!(one.indexOf('_too_old(ev, wall)') > one.indexOf('GA._owner()') && one.indexOf('_too_old(ev, wall)') < one.indexOf('fire(to,'))) errs.push('_send_one must read the age after the owner lookup and before the send');
+      // 3. one GET, one path, mounted once
+      const api = quiet('../backend/chart_maps/api.py');
+      if (count(api, /@router\.\w+\("\/chart-maps\/setup-watch/g) !== 1 || !api.includes('@router.get("/chart-maps/setup-watch")')) errs.push('chart_maps/api.py must hold exactly one setup-watch route, a GET');
+      const lib = quiet('src/lib/setupWatch.ts');
+      if (!lib.includes("SETUP_WATCH_PATH = '/chart-maps/setup-watch'")) errs.push('lib/setupWatch.ts must ask /chart-maps/setup-watch');
+      const fe = quiet('src/components/LukAlertsDraft.tsx');
+      if (!fe) errs.push('components/LukAlertsDraft.tsx is missing');
+      if (/method:|EventSource|WebSocket/.test(lib + fe)) errs.push('the draft list only GETs: no method, no stream');
+      if (count(quiet('src/components/LukBoard.tsx'), /<LukAlertsDraft \/>/g) !== 1) errs.push('LukBoard.tsx must mount <LukAlertsDraft /> once');
+      // 4. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf("id: 'luk-orh-alerts-draft-2026-12-30'");
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'luk-orh-alerts-draft-2026-12-30'");
+      else for (const w of ["route: '/chart-maps?tab=luk'", 'off until you choose', 'rings nothing', 'not an A+', 'no edge shown']) if (!e.includes(w)) errs.push(`the 🔔 Luk alerts ✨ must say ${w}`);
+      if (!quiet('../docs/luk/orh_watch_aplus_alerts_2026_12_30.md')) errs.push('docs/luk/orh_watch_aplus_alerts_2026_12_30.md is missing');
+      return errs;
+    },
+  },
+  {
     name: '🥇 Luk strategy charts (2026-12-23)',
     file: '../backend/chart_maps/luk/charts.py',
     // Ajay 2026-12-23, verbatim: "In LUK can you give me a page like Gajjalas charts. These charts are hard to follow the

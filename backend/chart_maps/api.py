@@ -1150,6 +1150,35 @@ async def chart_maps_luk_entry_tape(
     return await asyncio.to_thread(_run)
 
 
+@router.get("/chart-maps/setup-watch")
+async def chart_maps_setup_watch(
+    full: int = Query(0, ge=0, le=1, description="1 = every row of every group"),
+    email: Optional[str] = Depends(maybe_current_user),
+):
+    """🔔 The Luk tab's draft list (Ajay via Dot 2026-12-30: "distinct initial forming vs confirmed A+ vs
+    expired/triggered earlier"): `chart_maps.setup_watch.view.build` over its own records. OWNER ONLY — anyone else, or
+    a direct call with the `Depends` OBJECT, gets {"state": "hidden"} before any store is asked; mode off → the two-key
+    off body, likewise. Reads only: no write, no price fetch, no sender. Always 200; a raising build → `unavailable`."""
+    from ollama_chat.api import is_primary_admin                     # lazy: tests monkeypatch it
+    if not is_primary_admin(email if isinstance(email, str) else ""):
+        return JSONResponse({"state": "hidden"})
+    from rotation.api import _scrub
+    from .setup_watch import constants as SWC
+    from .setup_watch import view as SWV
+    if SWC.mode() == "off":
+        return JSONResponse(SWV.off_payload())
+    every = isinstance(full, int) and not isinstance(full, bool) and full == 1
+
+    def _run():
+        try:
+            return _scrub(SWV.build(full=every))
+        except Exception as exc:                                    # never a 500
+            log.warning("chart-maps/setup-watch: build failed: %s", type(exc).__name__)
+            return _scrub(SWV.unavailable())
+
+    return JSONResponse(await asyncio.to_thread(_run))
+
+
 @router.get("/chart-maps/luk/frames/{symbol}")
 async def chart_maps_luk_frames(symbol: str, setup: str = Query(""), tfs: str = Query("")):
     """🥇 One Luk card's other frames (SPEC lukcharts rev 2 §3.3, 2026-12-23; Ajay: "In LUK can you give me a page like
