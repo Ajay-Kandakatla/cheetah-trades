@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import golden from '../test/fixtures/daily_range.json';
-import { parseDailyRange, type DayRange } from '../lib/dailyRange';
+import { DR_STRIP_PX, parseDailyRange, type DayRange } from '../lib/dailyRange';
+import { TVC_SUB_MIN_BOX_PX } from '../lib/tvcIndicators';
 import { DR_RATIOS, DR_TAIL, DR_VALUES, drFace, drFold } from '../test/drFace';
 import { DAILY_RANGE_KEY, dailyRangeStore } from '../hooks/useDailyRange';
 import { DailyRangeCheck, DailyRangeLine, DailyRangeReadout, DailyRangeRow, DailyRangeScope, DailyRangeSwitch } from './DailyRange';
@@ -172,8 +173,19 @@ describe('styles', () => {
     expect(css).not.toMatch(/position: absolute; bottom/);
     /* an open fold is capped and scrolls: half of a fitted tile, the chart's own height on the TV readout */
     expect(css).toMatch(/\.ggw-grid--fit \.ggw-tile > \.dr-line:has\(> \.dr-more\[open\]\) \{[^}]*max-height: 50%; overflow-y: auto;/);
-    expect(css).toMatch(/\.tvc-readout:has\(\.dr-more\[open\]\) \{ max-height: calc\(100% - 4px\); overflow-y: auto; pointer-events: auto;/);
-    expect(css).toMatch(/\.dr-i::after \{[^}]*width: 40px; height: 40px;/);
+    /* the TV strip: the chart starts under it, over the engine's own layers, and the fold never past the chart */
+    expect(css).toMatch(/\.tvc-stage:has\(\.dr-readout\) > \.tvc-canvas \{ top: var\(--dr-h\); \}/);
+    expect(css).toMatch(/\.tvc-stage:has\(\.dr-readout\) > \.tvc-readout \{[^}]*z-index: 4;/);
+    expect(css).toMatch(/\.dr-readout summary, \.dr-readout \.dr-fold \{ pointer-events: auto; \}/);
+    expect(css).toMatch(/\.dr-i \{[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.dr-readout \.dr-fold \{[^}]*max-height: calc\(100cqh - var\(--dr-h\)\); overflow-y: auto;/);
+    /* where the strip would cost the RSI / MACD rows: no height taken, one px number shared with lib/dailyRange */
+    expect(css).toMatch(/\.tvc-chart\[data-dr-over\] \.tvc-stage > \.tvc-canvas \{ top: 0; \}/);
+    expect(css).toContain(`.tvc-canvas, .tvc-readout { --dr-h: ${DR_STRIP_PX}px; }`);
+    const two = Number(/\.tvc-stage > \* \{ --dr-h: (\d+)px; \}/.exec(css)![1]);
+    const oneUpTo = Number(/@container dr-stage \(min-width: 560px\) or \(max-height: (\d+)px\)/.exec(css)![1]);
+    expect(oneUpTo - two).toBeGreaterThanOrEqual(TVC_SUB_MIN_BOX_PX);
+    expect(css).toMatch(/\.dr-more > summary::after \{[^}]*inset: -12px 0;/);
     expect(css).toMatch(/max-width: 640px\) \{\s*\.dr-toggle \{ min-width: 40px; min-height: 40px; \}/);
   });
 });

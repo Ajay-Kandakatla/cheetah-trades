@@ -4,9 +4,9 @@
  * Watch tile puts its row's block in DailyRangeScope: the TV-style chart prints it in its readout, the House charts print
  * it as a line below. A one-chart surface uses DailyRangeLine. No served block = no DOM at all. Display only: it names
  * numbers, it never says what they mean. */
-import { createContext, useContext, useEffect, useMemo, useRef, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent, type ReactNode } from 'react';
 import {
-  DR_WORDS, dailyRangeView, dayRangeOfFrames, readToday, type DailyRange, type DailyRangePart, type DailyRangeView, type DayRange,
+  DR_WORDS, dailyRangeOver, dailyRangeView, dayRangeOfFrames, readToday, type DailyRange, type DailyRangePart, type DailyRangeView, type DayRange,
 } from '../lib/dailyRange';
 import type { GgwFrame } from '../lib/gajjalaWatch';
 import type { GgwLiveSym } from '../lib/ggwLive';
@@ -54,9 +54,10 @@ function Parts({ parts }: { parts: ReadonlyArray<DailyRangePart> }) {
 const own = (e: MouseEvent) => e.stopPropagation();
 
 /** At most two lines; the last one is the button of a closed fold that holds every other word. */
-function View({ view, children }: { view: DailyRangeView; children?: ReactNode }) {
+function View({ view, tight, children }: { view: DailyRangeView; /** Its line can be short of room (the TV readout). */ tight?: boolean; children?: ReactNode }) {
   const two = view.today.length > 0;
   const warn = view.more.some((p) => p.warn);
+  const why = !tight || view.more.some((p) => p.id === 'why-full') ? undefined : view.today.find((p) => p.id === 'why');
   return (
     <>
       {two ? <div className="dr-row"><Parts parts={view.values} /></div> : null}
@@ -67,6 +68,8 @@ function View({ view, children }: { view: DailyRangeView; children?: ReactNode }
         </summary>
         <div className="dr-fold" role="group" aria-label={DR_WORDS.fold} tabIndex={0}>
           {view.more.map((p) => <p key={p.id} className={p.warn ? 'dr-warn' : undefined} data-part={p.id}>{p.text}</p>)}
+          {/* shown only where the line itself has no room for it */}
+          {why ? <p className={why.warn ? 'dr-also dr-warn' : 'dr-also'} data-part="why-also">{why.text}</p> : null}
           {children}
         </div>
       </details>
@@ -74,11 +77,43 @@ function View({ view, children }: { view: DailyRangeView; children?: ReactNode }
   );
 }
 
+/** Marks the TV chart whose panes would not survive the strip (dailyRangeOver) and leaves the values their room on its
+ *  toolbar's row. Measured from the stage, whose height the strip never changes. */
+function useOver(view: DailyRangeView | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const stage = el?.closest<HTMLElement>('.tvc-stage');
+    const chart = el?.closest<HTMLElement>('.tvc-chart');
+    if (!el || !stage || !chart) return undefined;
+    const clear = () => {
+      chart.removeAttribute('data-dr-over');
+      for (const k of ['--dr-w', '--dr-up', '--dr-bar']) chart.style.removeProperty(k);
+      if (!chart.getAttribute('style')) chart.removeAttribute('style');
+    };
+    const place = () => {
+      if (!dailyRangeOver(stage.clientHeight)) { if (chart.hasAttribute('data-dr-over')) clear(); return; }
+      chart.setAttribute('data-dr-over', '');
+      let w = 0;
+      for (const r of el.querySelectorAll('.dr-row')) w += r.getBoundingClientRect().width;
+      chart.style.setProperty('--dr-w', `${Math.ceil(w) + 12}px`);
+      chart.style.setProperty('--dr-up', `${stage.offsetTop}px`);
+      chart.style.setProperty('--dr-bar', `${chart.querySelector<HTMLElement>('.tvc-toolbar')?.offsetHeight ?? 0}px`);
+    };
+    place();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    ro?.observe(stage);
+    return () => { ro?.disconnect(); clear(); };
+  }, [view]);
+  return ref;
+}
+
 /** Inside `.tvc-readout`. */
 export function DailyRangeReadout(): JSX.Element | null {
   const view = useScopeView();
+  const ref = useOver(view);
   return view?.values.length ? (
-    <div className="dr-readout" role="group" aria-label={DR_WORDS.group} data-testid="daily-range-readout"><View view={view} /></div>
+    <div ref={ref} className="dr-readout" role="group" aria-label={DR_WORDS.group} data-testid="daily-range-readout"><View view={view} tight /></div>
   ) : null;
 }
 
