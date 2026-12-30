@@ -491,6 +491,42 @@ def test_negative_an_unreadable_split_list_alone_blocks_nothing():
     assert len(ids(w, "ema9")) == 3 and w.status["split_names"] == []
 
 
+class SplitColl:
+    def __init__(self, docs):
+        self.docs, self.finds = docs, []
+
+    def find(self, query, proj):
+        self.finds.append((query, proj))
+        return [d for d in self.docs if d["_id"] in query["_id"]["$in"]]
+
+
+SPLIT_DOCS = [{"_id": "AAA", "splits": {"status": "ok", "rows": SPLIT + ["not a row"]}}, {"_id": "BBB", "splits": {"rows": []}},
+              {"_id": "CCC", "splits": None}, {"_id": "DDD"}, {"_id": "EEE", "splits": {"status": "failed", "rows": None}},
+              {"_id": "ZZZ", "splits": {"rows": SPLIT}}]
+
+
+def test_the_stored_split_read_answers_as_the_short_term_builds_reader(monkeypatch):
+    """Same collection, same query, same rows; the live module itself may not import that package."""
+    mine, theirs, asked = SplitColl(SPLIT_DOCS), SplitColl(SPLIT_DOCS), []
+    monkeypatch.setattr(GS, "_coll", lambda name: (asked.append(name), mine)[1])
+    names = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", " aaa ", "", None]
+    got = UR.stored_splits(names)
+    assert got == STB.load_splits(names, db={STB.SPLITS_COLL: theirs}) == {"AAA": SPLIT}
+    assert asked == [STB.SPLITS_COLL] and mine.finds == theirs.finds and len(mine.finds) == 1
+    assert UR._splits_today(names, D, None) == ({"AAA"}, True)
+    assert UR._splits_today(["BBB", "FFF"], D, None) == (set(), True)
+
+
+def test_negative_a_split_store_that_cannot_be_read_is_not_checked_never_no_split(monkeypatch):
+    class Down:
+        def find(self, *a, **k):
+            raise OSError("down")
+    for c in (None, Down()):
+        monkeypatch.setattr(GS, "_coll", lambda name, c=c: c)
+        assert UR._splits_today(["AAA"], D, None) == (set(), False)
+    assert UR.stored_splits([]) == {}, "nothing asked: the store is not reached"
+
+
 def test_a_known_split_survives_a_failed_run(monkeypatch):
     w = World()
     w.splits = {"AAA": SPLIT}
@@ -627,7 +663,7 @@ def hook_world(monkeypatch, *, on: bool, coll=None):
     monkeypatch.setattr(GS, "_coll", lambda name: (touched.append(name), under if name == US.COLL else None)[1])
     monkeypatch.setattr(ER, "reads_for", lambda symbols, now=None: {"reads": {
         s: {"daily": ema_read(100.0, as_of="2026-11-02" if now.astimezone(ET).day == 3 else "2026-10-30")} for s in symbols}})
-    monkeypatch.setattr(STB, "load_splits", lambda names: {})
+    monkeypatch.setattr(UR, "stored_splits", lambda names: {})
     monkeypatch.setattr(UR, "qqq_read", lambda iso: dict(QQQ))
     monkeypatch.setattr(UR, "sectors", lambda symbols: {})
 
