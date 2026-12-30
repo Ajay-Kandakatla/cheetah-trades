@@ -25131,6 +25131,11 @@ const CONTRACTS = [
       if (/setInterval|setTimeout/.test(hook)) errs.push('useExpandData.ts must hold no timer');
       for (const f of FILES.filter((x) => !x.includes('useExpandData'))) if (/\bfetch\(/.test(code(S[f]))) errs.push(`${f} must ask nothing itself (useExpandData.ts does)`);
       for (const f of FILES) if (/new (?:EventSource|WebSocket)\b|sendBeacon|method:\s*['"]/.test(code(S[f]))) errs.push(`${f} opens a stream or writes`);
+      // 2b. 2026-12-30, Ajay on GTLB's empty 5-minute frame: "May be give me live please". ONE way to the live bars route:
+      // a minute frame whose stored places were ALL read and held nothing drops the `stored` key; every other frame keeps it.
+      if (!/^export const EXPAND_LIVE_FILL: boolean = true;$/m.test(data)) errs.push('lib/expandData.ts: EXPAND_LIVE_FILL ships true (his "give me live")');
+      if (!data.includes('return stored.words === expandNone(tf as ExpandMinTf, sym);') || !data.includes('if (!on || !EXPAND_MIN_TFS.some((k) => k === tf)) return false;')) errs.push('lib/expandData.ts: expandLiveFill goes live only on "none are stored" of a minute frame (never a failed or unfinished read, never Daily)');
+      if ((view.match(/expandLiveFill\(/g) || []).length !== 2 || !view.includes(": { ...base, tf: cur.stored.p.tf, stored: cur.stored, notes: openNotes(open) };") || !view.includes("? { ...base, tf, notes: [...openNotes(open), { kind: 'live_read', text: EXPAND_LIVE_NOTE }] }")) errs.push('ExpandView.tsx: the `stored` key may be dropped only behind expandLiveFill, and a live frame must say so in a note');
       if (!view.includes("{EXPAND_READS === 'live' ? <LiveView {...p} /> : <StoredView {...p} />}") || (view.match(/<LiveView\b/g) || []).length !== 1) errs.push("ExpandView.tsx: LiveView may be drawn only behind EXPAND_READS === 'live'");
       if (!data.includes('const stored = raw.live === false;') || !data.includes("if (st.daily.at !== 'ok' || !st.daily.v.stored || st.watch.at === 'loading') return false;")) errs.push('lib/expandData.ts must see the "live": false echo before the frames read goes out (an older api would fetch)');
       // 3. the api honours both switches

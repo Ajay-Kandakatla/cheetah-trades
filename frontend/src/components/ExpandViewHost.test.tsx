@@ -47,7 +47,7 @@ vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => { who.asked += 1; ret
 import board from './__fixtures__/gajjala_watch_board_2026_11_23.json';
 import { publishCachedUser } from '../hooks/userCache';
 import type { CurrentUser } from '../hooks/useUser';
-import { EXPAND_WORDS } from '../lib/expandData';
+import { EXPAND_LIVE_NOTE, EXPAND_WORDS } from '../lib/expandData';
 import { closeExpandView, EXPAND_READS, openExpandView } from '../lib/expandView';
 import { GGC_VPROFILE_KEY } from '../lib/gajjalaCardView';
 import { resetTvcStoreForTests, TVC_CHART_KEY, TVC_TF_KEY } from '../lib/tvcStore';
@@ -62,7 +62,7 @@ const days = (n: number, end = Date.UTC(2026, 11, 28)) => Array.from({ length: n
 });
 /* ── the api: one answer per route, each test spoils what it needs ── */
 type Ans = { status?: number; body?: unknown };
-let api: { cards: Ans; watch: Ans; frames: Ans };
+let api: { cards: Ans; watch: Ans; frames: Ans; tvc: Ans };
 let gate: Promise<void> | null;
 let signals: AbortSignal[];
 const cardsBody = (o: Record<string, unknown> = {}, sym = 'MU') => ({
@@ -73,6 +73,14 @@ const emptyFrame = (tf: string) => ({ tf, label: tf, tile: { symbol: 'MU', bars:
 const framesBody = (o: Record<string, unknown> = {}) => ({
   state: 'ok', symbol: 'MU', session: '2026-12-29', is_today: true, in_window: true, as_of_et: null, stale: false, text: 'No bars',
   frames: ['15m', '5m', '1m'].map(emptyFrame), stored: true, vprofile: null, ...o,
+});
+/* the owner's live bars route (backend chart_maps/tvc_bars): three 5-minute bars of 2026-12-29, START-stamped */
+const TVC_X = [Date.UTC(2026, 11, 29, 9, 30), Date.UTC(2026, 11, 29, 9, 35), Date.UTC(2026, 11, 29, 9, 40)].map((ms) => ms / 1000);
+const tvcBody = (o: Record<string, unknown> = {}) => ({
+  state: 'ok', symbol: 'MU', tf: '5m', bar_sec: 300, frames: ['1m', '5m', '15m', '1h', '1D'].map((key) => ({ key, label: key })),
+  bars: { t: TVC_X.map((x) => x + 18000), x: TVC_X, o: [50, 50.2, 50.4], h: [50.3, 50.5, 50.7], l: [49.9, 50.1, 50.3], c: [50.2, 50.4, 50.6], v: [900, 800, 700], s: [null, null, null] },
+  has_more: false, forming: false, view_bars: 3, right_gap_bars: 12, roll_hour: 20, tick_until: null, session_words: {}, splits: [],
+  basis: null, notes: [], as_of_et: '2026-12-29 09:45', refresh_sec: 0, retry_sec: null, source: 'Massive aggregates', text: null, ...o,
 });
 const VP = {
   rows: [[5, 5.5, 900, 300], [5.5, 6, 200, 600]], poc_i: 0, val_i: 0, vah_i: 1, poc: 5.25, val: 5.25, vah: 5.75, lo: 5, hi: 6,
@@ -92,7 +100,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (init?.signal) signals.push(init.signal);
   if (gate) await gate;
   if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
-  const a: Ans = u.includes('/card-charts') ? api.cards : u.includes('/gajjala-watch') ? api.watch : u.includes('/gajjala/frames/') ? api.frames
+  const a: Ans = u.includes('/tvc/bars/') ? api.tvc : u.includes('/card-charts') ? api.cards : u.includes('/gajjala-watch') ? api.watch : u.includes('/gajjala/frames/') ? api.frames
     : u.includes('/history') ? { body: { step_s: 15, cols: [] } } : { body: { ok: true, symbol: 'MU', evicted: null, notice: null, book: null } };
   const status = a.status ?? 200;
   return { ok: status < 300, status, json: async () => clone(a.body ?? null) } as unknown as Response;
@@ -146,7 +154,7 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', undefined);
   vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('EventSource', FakeES);
   fetchMock.mockClear(); usage.track.mockClear(); h.charts.length = 0; FakeES.all = []; bus.n = 0; gate = null; signals = [];
-  api = { cards: { body: cardsBody() }, watch: { body: { ...clone(board), rows: [] } }, frames: { body: framesBody() } };
+  api = { cards: { body: cardsBody() }, watch: { body: { ...clone(board), rows: [] } }, frames: { body: framesBody() }, tvc: { body: tvcBody() } };
   resetTvcStoreForTests();
   live = new Map(); keyAdds = [];
   for (const [name, t] of [['document', document], ['window', window]] as const) {
@@ -217,13 +225,35 @@ describe('opening', () => {
     expect(document.querySelector('[data-testid="tvc-ov-vp"]')!.textContent).toBe(EXPAND_WORDS.vpNone);
     expect(document.querySelector('[data-testid="tvc-ov-vp"]')!.getAttribute('title')).toContain('No volume profile');
     await esc();
-    await pickTf('5m');
-    expect(screen.getByTestId('tvc-msg').textContent).toBe('No 5-minute bars are stored for MU. This view does not ask the price feed for them.');
-    expect(screen.queryByTestId('tvc-readout')).toBeNull();
+    /* 2026-12-30, Ajay on GTLB's empty 5-minute frame: "May be give me live please". Nothing stored → ONE live read */
     expect(urls()).toHaveLength(3);
+    await pickTf('5m');
+    expect(urls()).toHaveLength(4);
+    expect(urls()[3]).toMatch(/\/chart-maps\/tvc\/bars\/MU\?tf=5m$/);
+    expect(candles()).toHaveLength(3);
+    expect(screen.getByTestId('tvc-notes').textContent).toContain(EXPAND_LIVE_NOTE);
+    expect(screen.queryByText(/does not ask the price feed/)).toBeNull();
     expect(mem.get(TVC_TF_KEY)).toBe('"15m"');
     await pickTf('1D');
     expect(candles().length).toBe(60);
+    expect(urls()).toHaveLength(4);                                       // Daily stays stored: no further read
+    expect(screen.getByTestId('tvc-notes').textContent).not.toContain(EXPAND_LIVE_NOTE);
+  });
+
+  it('NEGATIVE the live read answers nothing usable: the chart says so with a retry, never a made-up bar', async () => {
+    api.cards.body = cardsBody({}, 'GTLB'); api.frames.body = framesBody({ symbol: 'GTLB' });
+    api.tvc = { body: tvcBody({ state: 'error', symbol: 'GTLB', bars: null, text: 'The bars for GTLB could not be read — the price feed did not answer.' }) };
+    await mount(); await open('GTLB', '5m');
+    expect(urls().filter((u) => u.includes('/tvc/bars/'))).toHaveLength(1);
+    expect(screen.getByTestId('tvc-msg').textContent).toContain('could not be read');
+    expect(screen.queryByTestId('tvc-readout')).toBeNull();
+  });
+
+  it('NEGATIVE the stored reads failed (not "none stored"): no live read goes out', async () => {
+    api.frames = { status: 503 };
+    await mount(); await open('MU', '5m');
+    expect(urls().some((u) => u.includes('/tvc/bars/'))).toBe(false);
+    expect(screen.getByTestId('tvc-msg').textContent).toContain(EXPAND_WORDS.unread);
   });
 
   it('a name on the 👀 board: two reads, the SERVED averages and VWAP, the profile and its words in the guide', async () => {
@@ -325,7 +355,7 @@ describe('NEGATIVE reads', () => {
   });
 
   it.each([['junk everywhere', 7], ['empty objects', {}], ['null', null]])('%s → words, no throw', async (_n, body) => {
-    api = { cards: { body }, watch: { body }, frames: { body } };
+    api = { cards: { body }, watch: { body }, frames: { body }, tvc: { body } };
     await mount(); await openBtn();
     expect(dialog()).not.toBeNull();
     expect(screen.getByTestId('tvc-msg').textContent).toContain(EXPAND_WORDS.unread);
