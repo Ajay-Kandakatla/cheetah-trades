@@ -45,6 +45,8 @@ import { FOCUS_PARAM, STAGE_LABEL, hiddenArrivals, newOnlyHiddenLine, newRowCoun
          type GrowthArrival, type HideStage, type StageCode } from '../lib/growthArrivals';
 import { newestFirstSeen } from '../lib/growthArrivalsFresh';
 import { StudyNote } from './StudyNote';
+import { RvolCells, RvolCrossedLine, RvolFoldLines, RvolHeadCells, RvolNote } from './RvolObsCells';
+import { RVOL_COLS, rvolBlock, rvolFault } from '../lib/rvolObs';
 import { QUALITY_HEAD, componentKeys, componentStats, gradeCell, partitionCapital,
          readOf as capitalReadOf, visibleComponentCounts, visibleCounts,
          type CapitalQuality, type CapitalQualitySummary } from '../lib/capitalQuality';
@@ -170,6 +172,10 @@ export type GrowthPayload = {
    * record, SERVED whole by growth/screen_measured.py — headline above the
    * fold, the numbers under it. Not one number of it is typed in this file. */
   screen_measured?: { headline: string; body: string } | null;
+  /* Relative volume beside the rows (Ajay 2026-12-30: "include ALL current
+   * Explosive Growth board stocks"). SERVED whole; lib/rvolObs.ts reads it. It
+   * sorts, filters and gates nothing. Absent on an older API. */
+  rvol?: unknown;
 };
 
 /** A missing number prints an em-dash. NEVER a zero — a blank fundamental and
@@ -595,6 +601,7 @@ export function ExplosiveGrowth() {
   if (err) return <div className="eg-note eg-err">⛔ {err}</div>;
 
   const s = data?.screen;
+  const rv = rvolBlock(data?.rvol);
 
   return (
     <div className="eg-wrap">
@@ -684,6 +691,13 @@ export function ExplosiveGrowth() {
                    body={data?.arrivals_note ?? null}
                    freshKey={newestFirstSeen(data?.arrivals ?? [])} />
       )}
+
+      {/* Relative volume (2026-12-30): the served method lines, folded. */}
+      {rv ? (
+        <StudyNote id="growth-rvol-note" testId="growth-rvol-note" headline="Relative volume">
+          <RvolFoldLines block={rv} />
+        </StudyNote>
+      ) : null}
 
       {/* 📣 "Just reported" (Ajay 2026-09-17). THIS BOARD'S OWN honesty line —
           it never borrows, and is never borrowed by, another board's measured
@@ -883,6 +897,9 @@ export function ExplosiveGrowth() {
         </div>
       ) : null}
 
+      <RvolNote block={rv} fault={rvolFault(data?.rvol)} />
+      {rv ? <RvolCrossedLine block={rv} shown={drawn.map((r) => r.symbol)} fromLabel="Explosive Growth" /> : null}
+
       <div className="eg-scroll">
         <table className="eg-table">
           <thead>
@@ -952,6 +969,9 @@ export function ExplosiveGrowth() {
                   $ vol/day{arrow('avg_dollar_vol', sortKey, sortDir)}
                 </button>
               </th>
+              {/* Relative volume (2026-12-30), beside the liquidity column. NOT
+                  sort keys: no button and no aria-sort. */}
+              {rv ? <RvolHeadCells block={rv} /> : null}
               {/* The CPA columns (Ajay 2026-09-13), between liquidity and the
                   demand read: they describe the BUSINESS, so they sit after
                   the price/size block and before the chart-structure one. */}
@@ -1070,6 +1090,7 @@ export function ExplosiveGrowth() {
                   <td className="eg-num">
                     {r.avg_dollar_vol == null ? '—' : `$${(r.avg_dollar_vol / 1e6).toFixed(1)}M`}
                   </td>
+                  {rv ? <RvolCells block={rv} symbol={r.symbol} /> : null}
                   {metricCells(r).map((c, i) => (
                     <td key={`m${i}`} className={`eg-num ${c.tone ? `eg-${c.tone}` : ''}`}
                         title={c.title}>{c.text}</td>
@@ -1128,7 +1149,7 @@ export function ExplosiveGrowth() {
                 actually drawn now, so an empty table always says so, with the
                 count line above it saying which filter took what. */}
             {drawn.length === 0 && (
-              <tr><td colSpan={18} className="eg-dim">
+              <tr><td colSpan={18 + (rv ? RVOL_COLS : 0)} className="eg-dim">
                 nothing matches the current filters.
               </td></tr>
             )}

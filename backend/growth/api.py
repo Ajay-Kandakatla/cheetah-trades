@@ -261,13 +261,19 @@ def _board_payload() -> dict:
 
 @router.get("/growth/board")
 async def growth_board():
-    return JSONResponse(await asyncio.to_thread(_board_payload))
+    """The stored board. 2026-12-30: a board with rows also carries `rvol` beside them (rvol_obs.serve.attach: relative
+    volume of the last completed session for EVERY member, stored bars only). `_board_payload` itself is unchanged — the
+    Long Term page reads it."""
+    from rvol_obs import serve as RV
+    payload = await asyncio.to_thread(_board_payload)
+    return JSONResponse(await asyncio.to_thread(RV.attach, "growth", payload))
 
 
 @router.post("/growth/refresh")
 async def growth_refresh(limit: int = Query(T.MAX_ROWS, ge=1, le=1000)):
-    """Rebuild the board now. The weekly cron calls the same function."""
-    return JSONResponse(_payload(T.build(limit=limit)))
+    """Rebuild the board now. The weekly cron calls the same function. Carries `rvol` like the GET (2026-12-30)."""
+    from rvol_obs import serve as RV
+    return JSONResponse(RV.attach("growth", _payload(T.build(limit=limit))))
 
 
 def _tags_payload() -> dict:

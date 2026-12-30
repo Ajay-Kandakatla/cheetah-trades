@@ -315,6 +315,8 @@ open. Pins: `chartMaps.test.ts` (55 tabs), `momentumBurst.test.ts` (31 non-board
 `retired_1m`, `watch`, `audited_hidden_2026_12_07`), `pages/ChartMaps.researchWatch.test.tsx`, `scripts/contracts.mjs` ("🔬 Research Watch
 List (2026-12-28)" and the ticker guard beside it).
 
+**2026-12-30 — relative volume beside three tables.** 🇯🇵 BNF, 🪫 Oversold and 🚀 Explosive Growth carry four served columns, display only; no tab moved (`docs/chart_maps/rvol_observations_2026_12_30.md`).
+
 ### 🔑 Key Levels (2026-09-28)
 
 Ajay 2026-09-28: "Also create me tab for keylevel main. Sort them by stocks that

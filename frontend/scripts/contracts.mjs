@@ -22478,6 +22478,99 @@ const CONTRACTS = [
     },
   },
   {
+    name: 'Relative-volume observations (2026-12-30)',
+    file: 'src/lib/rvolObs.ts',
+    // Ajay 2026-12-30, verbatim: "show current RVOL, prior session RVOL and delta, threshold cross and turnover, with
+    // reversal vs selling context" · "include ALL current Explosive Growth board stocks" · "Missing/insufficient data =
+    // unavailable, not zero" · "Alerts are observation only, not order signals". Spec rvol rev 2. The number and the level are
+    // chart_maps.bnf_dip's own; every word is SERVED by backend/rvol_obs as the `rvol` block of three existing GETs. The log,
+    // acceleration, the cooldown and the same-time engine ship inert: turning one on is HIS CALL. Display only, UNMEASURED.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      const count = (x, re) => (x.match(re) || []).length;
+      const PKG = '../backend/rvol_obs/';
+
+      // 1. every switch ships off
+      const k = quiet(`${PKG}constants.py`);
+      for (const re of [/^MODE = "off"/m, /^ACCEL_DELTA_MIN = None\b/m, /^COOLDOWN_SESSIONS = None\b/m]) if (!re.test(k)) errs.push(`rvol_obs/constants.py must ship ${re.source} — turning it on is his call`);
+
+      // 2. the level and the length are BNF's, read by name and typed nowhere
+      const bd = quiet('../backend/chart_maps/bnf_dip.py');
+      const mult = /^VOL_MULT = ([\d.]+)/m.exec(bd)?.[1], len = /^VOL_N = (\d+)/m.exec(bd)?.[1];
+      if (!mult || !len) errs.push('bnf_dip.py lost VOL_MULT / VOL_N');
+      const en = py(quiet(`${PKG}engine.py`));
+      if (!/\bBD\.VOL_MULT\b/.test(en) || !/\bBD\.VOL_N\b/.test(en)) errs.push('rvol_obs/engine.py must read BD.VOL_MULT and BD.VOL_N');
+      const M = mult ? String(Number(mult)) : '0';
+      const typedLen = new RegExp(`(?<![\\w.])${len}(?:\\.0+)?(?![\\w.])`);
+      const typedMult = new RegExp(`(?:[<>=]=?|\\bmult\\w*\\s*=)\\s*${M}(?:\\.0+)?(?![\\w.])|(?<![\\w.])${M}\\.0+(?!\\w)|${M}×`);
+      for (const f of ['constants.py', 'engine.py', 'read.py', 'serve.py', 'events.py']) {
+        const x = f === 'engine.py' ? en : py(quiet(`${PKG}${f}`));
+        if (typedLen.test(x)) errs.push(`rvol_obs/${f} types the average's length (${len}) — read engine.vol_n()`);
+        if (typedMult.test(x)) errs.push(`rvol_obs/${f} types the volume multiple (${M}) — read engine.spike_mult()`);
+      }
+
+      // 3. the save time is read, and before the bars; the log is reached only past the switch
+      const sv = py(quiet(`${PKG}serve.py`));
+      const w = sv.indexOf('SRC.written('), b = sv.indexOf('SRC.frames(');
+      if (w < 0 || b < 0 || w > b) errs.push('rvol_obs/serve.py must read the save times (SRC.written) BEFORE the bars (SRC.frames)');
+      if (!/written_epoch=epoch/.test(sv)) errs.push('rvol_obs/serve.py must hand the save time to the read');
+      const gate = sv.indexOf('if C.mode() != "shadow":'), imp = sv.indexOf('from rvol_obs import log');
+      if (gate < 0 || imp < gate || count(sv, /from rvol_obs import log\b/g) !== 1) errs.push('rvol_obs/serve.py must import the log only after the MODE check');
+
+      // 4. no push, no trading, no socket, no provider in the package; the same-time engine is wired to nothing
+      let files = [];
+      try { files = readdirSync(join(FRONTEND_ROOT, PKG)).filter((f) => f.endsWith('.py')); } catch { errs.push('backend/rvol_obs is missing'); }
+      const BANNED = /\b(?:push|trading|alpaca\w*|fidelity|notifications|twilio|requests|httpx|urllib3?|aiohttp|websockets?|socket|yfinance|daytrading|live_feed|live_hub|alert_gates|\w+_alerts|subprocess)\b/;
+      for (const f of files) {
+        const x = py(quiet(`${PKG}${f}`));
+        for (const line of x.match(/^\s*(?:from|import)\s[^\n]*/gm) || []) {
+          if (BANNED.test(line)) errs.push(`rvol_obs/${f}: "${line.trim()}" — no push, trading, socket or provider import`);
+          if (/\bintraday\b/.test(line)) errs.push(`rvol_obs/${f} imports the same-time engine — it is wired to nothing until his yes`);
+        }
+      }
+
+      // 5. three routes attach the block
+      const cmApi = py(quiet('../backend/chart_maps/api.py')), gApi = py(quiet('../backend/growth/api.py'));
+      if (!/RV\.attach\("bnf_dip", bnf_dip_scan\.served\(/.test(cmApi)) errs.push('GET /chart-maps/bnf-dip must attach the block');
+      if (!/RV\.attach\("oversold", oversold_tab\.served\(/.test(cmApi)) errs.push('GET /chart-maps/oversold must attach the block');
+      if (!/RV\.attach, "growth", payload\)/.test(gApi)) errs.push('GET /growth/board must attach the block');
+
+      // 6. the boards mount the shared cells and make no second fetch
+      const cells = code(quiet('src/components/RvolObsCells.tsx')), lib = code(src);
+      for (const [f, x] of [['RvolObsCells.tsx', cells], ['lib/rvolObs.ts', lib]]) {
+        if (/\bfetch\b|EventSource|WebSocket|setInterval|useEffect/.test(x)) errs.push(`${f} must not fetch, stream or poll — the block rides the board's own GET`);
+        const y = x.replace(/\.toFixed\(\d+\)/g, '');
+        if (typedLen.test(y) || new RegExp(`(?<![\\w.])${M}(?:\\.0+)?(?![\\w.])`).test(y)) errs.push(`${f} types a volume level or a session count — every level is served`);
+      }
+      for (const [f, get] of [['BnfDipTab.tsx', /fetch\(`\$\{API\}\$\{BNF_DIP_PATH\}/g], ['OversoldTab.tsx', /fetch\(`\$\{API\}\$\{OVERSOLD_PATH\}/g], ['ExplosiveGrowth.tsx', /fetch\(`\$\{API\}\/growth\//g]]) {
+        const x = code(quiet(`src/components/${f}`));
+        if (count(x, get) !== 1) errs.push(`${f} must read its board with exactly one GET`);
+        if (/fetch\([^)]*rvol/i.test(x)) errs.push(`${f} must not fetch relative volume on its own`);
+        for (const c of ['RvolHeadCells', 'RvolCells', 'RvolCrossedLine', 'RvolNote', 'RvolFoldLines']) if (!new RegExp(`<${c}\\b`).test(x)) errs.push(`${f} lost <${c}>`);
+      }
+
+      // 7. the feature entry, the tests, the fixtures and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = 'rvol-observations-2026-12-30';
+      const ids = [...nf.matchAll(/^\s*(?:\{ )?id: '([^']+)'/gm)].map((m) => m[1]);
+      if (ids.filter((x) => x === ID).length !== 1 || ids[ids.indexOf(ID) - 1] !== 'bnf-independent-universe-2026-12-29') errs.push(`newFeatures.ts must carry ${ID} once, directly after bnf-independent-universe-2026-12-29`);
+      const at = nf.indexOf(`id: '${ID}'`);
+      const e = at < 0 ? '' : nf.slice(at, nf.indexOf('\n  },', at));
+      for (const t of ['“show current RVOL, prior session RVOL and delta, threshold cross and turnover, with reversal vs selling context”', '“include ALL current Explosive Growth board stocks”',
+        "route: '/chart-maps?tab=bnf_dip'", 'Display only', 'observation log is off', 'Intraday relative volume is unavailable', 'UNMEASURED', 'Not advice.']) if (!e.includes(t)) errs.push(`the relative-volume entry must say ${t}`);
+      if (/bounc|\bedges?\b|\bsignals?\b/i.test(e)) errs.push('the relative-volume entry makes a claim or uses a banned word');
+      for (const f of ['daily', 'growth', 'guard', 'intraday', 'log', 'serve', 'store']) quiet(`../backend/tests/test_rvol_obs_${f}_2026_12_30.py`);
+      for (const f of ['../backend/tests/fixtures/rvol_obs_served_2026_12_30.json', 'src/components/__fixtures__/rvol_obs_example.json', 'src/lib/rvolObs.test.ts', 'src/lib/newFeatures.rvol_obs.test.ts', 'src/components/RvolObsCells.test.tsx',
+        'src/components/RvolObs.fixture.test.tsx', 'src/components/RvolObs.layout.test.tsx', 'src/components/BnfDipTab.rvol.test.tsx', 'src/components/OversoldTab.rvol.test.tsx', 'src/components/ExplosiveGrowth.rvol.test.tsx']) quiet(f);
+      const doc = quiet('../docs/chart_maps/rvol_observations_2026_12_30.md');
+      for (const t of ['Display only', 'Unmeasured', '## Implementation status', 'built, switched off', 'wired to nothing', '## His decisions']) if (!doc.includes(t)) errs.push(`docs/chart_maps/rvol_observations_2026_12_30.md must say: ${t}`);
+      return errs;
+    },
+  },
+  {
     name: '🔄 BNF scan now (2026-12-10)',
     file: 'src/components/BnfDipTab.tsx',
     // Ajay 2026-12-10, verbatim: "Can you give me a scan button on BNF page please". The button's label and words are
