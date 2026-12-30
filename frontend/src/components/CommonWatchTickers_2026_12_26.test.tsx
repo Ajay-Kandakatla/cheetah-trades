@@ -8,6 +8,9 @@ import fixture from '../test/fixtures/common_watch.json';
 import { resolveBack } from '../lib/navSource';
 
 vi.mock('./CommonWatchChart', () => ({ CommonWatchChart: ({ symbol }: { symbol: string }) => <div data-testid={`chart-${symbol}`} /> }));
+/* The 5-min box and his own list have their own files and CommonWatchWire_2026_12_29.test: here a card draws its strategy's chart alone. */
+vi.mock('./CommonWatchRich', () => ({ CommonWatchRich: ({ own }: any) => <>{own}</>, CwRichProvider: ({ children }: any) => <>{children}</> }));   // eslint-disable-line @typescript-eslint/no-explicit-any
+vi.mock('./CommonWatchMine', () => ({ CommonWatchMine: () => null, CwPlus: () => null }));
 import { CommonWatchGate } from './CommonWatchGate';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any

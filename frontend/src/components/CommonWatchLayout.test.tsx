@@ -10,6 +10,9 @@ const seen = vi.hoisted(() => ({ charts: [] as string[] }));
 vi.mock('./CommonWatchChart', () => ({
   CommonWatchChart: ({ symbol }: { symbol: string }) => { seen.charts.push(symbol); return <div data-testid={`chart-${symbol}`} />; },
 }));
+/* The 5-min box and his own list have their own files and CommonWatchWire_2026_12_29.test: here a card draws its strategy's chart alone. */
+vi.mock('./CommonWatchRich', () => ({ CommonWatchRich: ({ own }: any) => <>{own}</>, CwRichProvider: ({ children }: any) => <>{children}</> }));   // eslint-disable-line @typescript-eslint/no-explicit-any
+vi.mock('./CommonWatchMine', () => ({ CommonWatchMine: () => null, CwPlus: () => null }));
 import { CommonWatchGate } from './CommonWatchGate';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any

@@ -71,13 +71,13 @@ function Body({ s, view, focusId }: { s: CwSource; view: CwView; focusId: string
           <ul className="cw-rows">
             {s.cards.map((r) => {
               const id = cwCardId(s.key, r.symbol);
-              return <CommonWatchRow key={r.setup_key} row={r} source={s.key} id={id} focused={focusId === id} />;
+              return <CommonWatchRow key={r.setup_key} row={r} source={s.key} sourceName={s.name} id={id} focused={focusId === id} rich />;
             })}
           </ul>
         ) : (
           <div className="cw-grid">
             {s.cards.map((r) => (
-              <CommonWatchCard key={r.setup_key} row={r} source={s.key} focused={focusId === cwCardId(s.key, r.symbol)} />
+              <CommonWatchCard key={r.setup_key} row={r} source={s.key} sourceName={s.name} focused={focusId === cwCardId(s.key, r.symbol)} />
             ))}
           </div>
         )
