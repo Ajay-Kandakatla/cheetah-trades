@@ -135,6 +135,14 @@ def test_naive_mongo_clocks_read_the_same():
     assert json.loads(json.dumps(build(coll, st, gg))) == FIXTURE
 
 
+def test_the_two_past_groups_are_closed_and_the_live_ones_never_are():
+    coll, st, gg = fixture_world()
+    assert {g["key"]: g["closed"] for g in build(coll, st, gg)["groups"]} == {
+        "aplus": False, "forming": False, "potential": False, "earlier": True, "ended": True, "new": False}
+    assert group(build(coll, st, gg), "earlier")["n"] == 1            # closed, still counted in its head
+    assert [ln for ln in V.fold() if ln.endswith("so this group is hindsight.")] == [V.fold()[2]]
+
+
 # ── C2: one row per name, whatever happened next ─────────────────────────────────────────────────────────────────
 def one(ev_list, reads, **kw):
     p = build(FakeColl([stored(e) for e in ev_list] + [run_doc(**kw.pop("run", {}))]), luk_store(reads, **kw))

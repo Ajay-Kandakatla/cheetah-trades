@@ -42,7 +42,7 @@ NOTHING_STANDING = "nothing standing right now"
 GROUPS = (("aplus", "Confirmed A+ · the engine's own call", "aplus", False),       # key, label, tone, closed
           ("forming", "Opening range forming · not A+", "potential", False),
           ("potential", "Other setups forming · not A+", "potential", False),
-          ("earlier", "Broke before we saw it", "muted", False),
+          ("earlier", "Broke before we saw it", "muted", True),
           ("ended", "No longer forming", "muted", True),
           ("new", "New on a list since 9:30", "muted", False))
 FURTHEST = {CL.CONFIRMED: 4, CL.EARLIER: 3, CL.EXPIRED: 2, CL.ARMED: 2, CL.FORMING: 1, CL.BUILDING: 1}
@@ -109,7 +109,7 @@ def fold() -> list:
         f"{DT._open_plus(LC.LUK_ORH_SWITCH_MIN):%H:%M}, 5-minute candles until "
         f"{DT._open_plus(LC.LUK_TRIGGER_WINDOW_END_MIN):%H:%M}.",
         "Forming: not broken yet. Confirmed A+: the engine's own call on that pass. Broke before we saw it: the name "
-        "joined late, or a read was missed.",
+        "joined late, or a read was missed. Names often join because they have already run, so this group is hindsight.",
         "One row per name and setup. Its numbers are from the time shown; when the latest read differs, both are shown.",
         f"Candles are read every {GC.PASS_CADENCE_SEC // 60} minutes. From {WC.LATENCY['from']} to {WC.LATENCY['to']} a "
         f"1-minute break was seen {a[0]} s after its candle (median of {a[1]}), a 5-minute break {b[0]} s ({b[1]}).",
