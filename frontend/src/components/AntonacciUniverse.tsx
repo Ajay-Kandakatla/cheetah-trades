@@ -4,16 +4,21 @@
  * Every ranked and blocked name with its outcome and the FIRST gate it fails (served), plus every mapped industry ETF
  * with its state, and the industries with no ETF. A table in its own horizontal scroll (430 px). No chart data here:
  * the universe is a large list (chart matrix: "no chart data in large list").
+ *
+ * 2026-12-29 (dashboard): a dot in the Outcome cell, beside its word. `market` = the tone of "blocked only by the market"
+ * (red on a decided block, else amber). A plain `blocked` is grey: most of those names were never read. The dot is an empty
+ * span; columns, order and scroll boxes are as before.
  */
 import { SstSymbolLink } from './BrokenTrendSection';
 import { SymbolLink } from './SymbolLink';
 import {
   ANT_FIT, GATE_WORDS, OUTCOME_WORDS, dollars, pct, universeTitle, type AntReply,
 } from '../lib/antonacci';
+import { outcomeTone, type AntTone } from '../lib/antonacciView';
 
 const cell = { ...ANT_FIT, padding: '2px 6px', borderBottom: '1px solid var(--hairline,#2a2a2a)', textAlign: 'left' as const, verticalAlign: 'top' as const };
 
-export function AntonacciUniverse({ universe }: { universe: AntReply['universe'] }) {
+export function AntonacciUniverse({ universe, market = 'warn' }: { universe: AntReply['universe']; market?: AntTone }) {
   const rows = [...(universe.rows || [])].sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
   const inds = universe.industries_all || [];
   const noEtf = universe.no_etf_industries || [];
@@ -31,7 +36,7 @@ export function AntonacciUniverse({ universe }: { universe: AntReply['universe']
                 <td style={cell}><SstSymbolLink symbol={r.symbol} /></td>
                 <td style={cell}>{r.industry ?? '—'}</td>
                 <td style={cell}>{r.etf ? <SymbolLink symbol={r.etf} /> : '—'}</td>
-                <td style={cell}>{OUTCOME_WORDS[r.outcome] ?? r.outcome}</td>
+                <td style={cell}><span className="ant-dot" aria-hidden="true" data-ant-tone={outcomeTone(r.outcome, market)} />{OUTCOME_WORDS[r.outcome] ?? r.outcome}</td>
                 <td style={cell}>{r.first_fail ? `${GATE_WORDS[r.first_fail] ?? r.first_fail}: ${r.reason ?? ''}` : '—'}</td>
                 <td style={cell}>{pct(r.mom_12_1)}</td>
                 <td style={cell}>{r.vs_bill ?? '—'}</td>

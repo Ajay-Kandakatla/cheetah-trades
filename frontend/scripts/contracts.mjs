@@ -24652,6 +24652,78 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📈 Antonacci dashboard (2026-12-29)',
+    file: 'src/lib/antonacciView.ts',
+    // Ajay 2026-12-29: "Its hard to comprehend what to read and what to expect... no color which is good which is bad." Spec
+    // antonacci-dash rev 2 plus the lead's ruling: status cards 1 and 2 are green on a decided pass only. The page reads the
+    // server's own codes and sentences, so each word it matches on is compared with the backend's here.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const same = (a, b) => a.length > 0 && JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+      const BE = '../backend/sepa/antonacci/';
+      const [cand, tw, build] = ['candidates.py', 'top_watch.py', 'build.py'].map((f) => quiet(BE + f));
+      const NAMES = ['Tab', 'Top10', 'Funds', 'Industries', 'Card', 'Parts', 'Universe'];
+      const page = Object.fromEntries(NAMES.map((n) => [n, quiet(`src/components/Antonacci${n}.tsx`)]));
+      const view = code(src);
+
+      // 1. every code the server can answer has a state, and no other
+      const served = [...cand.matchAll(/return r\("([a-z_]+)"/g)].map((m) => m[1]);
+      const states = [...(/ANT_EMPTY_STATE[^=]*= \{([\s\S]*?)\n\};/.exec(view)?.[1] || '').matchAll(/^\s*([a-z_]+): '/gm)].map((m) => m[1]);
+      if (!same(served, states)) errs.push(`ANT_EMPTY_STATE must name exactly the codes of candidates.empty_reason: ${served.join(', ')}`);
+
+      // 2. the server's sentences and words, matched on by the page
+      const pyWord = (x, n) => new RegExp(`^${n} = "([^"]*)"`, 'm').exec(x)?.[1];
+      const t10 = code(page.Top10);
+      if (/TOP10_NONE_LEFT = '([^']*)'/.exec(t10)?.[1] !== (pyWord(tw, 'NONE_LEFT') ?? '-')) errs.push('TOP10_NONE_LEFT must equal top_watch.NONE_LEFT');
+      const unread = [...(/TOP10_NOT_READ = \[([^\]]*)\]/.exec(t10)?.[1] || '').matchAll(/'([^']*)'/g)].map((m) => m[1]);
+      if (!same(unread, ['D_FUND_NOT_READ', 'D_NO_BARS', 'D_NO_MOM', 'D_VOL_UNKNOWN', 'D_NO_CODE'].map((n) => pyWord(tw, n)))) errs.push('TOP10_NOT_READ must be the four "not read" words and the "not judged" word of top_watch.D_*');
+      const tags = [...(/^TAG_DEAL, TAG_WATCH, TAG_ALMOST, TAG_READY = (.*)$/m.exec(tw)?.[1] || '').matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+      const words = ['check_deal', 'watch_only', 'almost', 'ready'].map((k) => new RegExp(`\\b${k}: '([^']*)'`).exec(t10)?.[1]);
+      if (tags.length !== 4 || JSON.stringify(tags) !== JSON.stringify(words)) errs.push('the four Top 10 tag words must be top_watch.TAG_*');
+      const other = /SST_OTHER_SESSION_START = '([^']*)'/.exec(view)?.[1];
+      if (!other || !(pyWord(build, 'SST_OTHER_SESSION_TEXT') ?? '').startsWith(`${other}{`)) errs.push('SST_OTHER_SESSION_START must open build.SST_OTHER_SESSION_TEXT, up to its first value');
+      const feCaveat = [...(/ANT_SERVED_CAVEAT = ([\s\S]*?);\n/.exec(src)?.[1] || '').matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'")).join('');
+      const beCaveat = [...(/^PAPER_CAVEAT = \(([\s\S]*?)"\)/m.exec(build)?.[0] || '').matchAll(/"([^"]*)"/g)].map((m) => m[1]).join('');
+      if (!feCaveat || feCaveat !== beCaveat) errs.push('ANT_SERVED_CAVEAT must equal build.PAPER_CAVEAT: only that exact text has a short form');
+
+      // 3. who may name green: the two pass tones, a served card (state, pill, A to Z dot), and the type itself
+      const GOOD = [/^export type AntTone = /, /^export const SPY_BILL_PASS_TONE: AntTone = 'good';$/, /^export const HOUSE_PASS_TONE: AntTone = 'good';$/, /^qualified: \{ tone: 'good', /,
+        /^if \(outcome === 'card'\) return 'good';$/, /^if \(state === 'buy_ready'\) return \{ text: 'Buy-ready', tone: 'good', solid: true \};$/, /^if \(state === 'ready'\) return \{ text: 'Setup ready', tone: 'good', solid: false \};$/];
+      const green = view.split('\n').map((l) => l.trim()).filter((l) => /['"`]good['"`]/.test(l));
+      if (green.length !== GOOD.length || !GOOD.every((re) => green.filter((l) => re.test(l)).length === 1)) errs.push(`only ANT_STATE.qualified, cardPill, outcomeTone, SPY_BILL_PASS_TONE and HOUSE_PASS_TONE may be green in antonacciView.ts; found: ${green.join(' | ')}`);
+      for (const n of ['Top10', 'Funds', 'Industries', 'Card', 'Universe']) if (/['"`]good['"`]|PASS_TONE/.test(code(page[n]))) errs.push(`Antonacci${n}.tsx must not name the green tone`);
+      if ((code(page.Tab).match(/['"`]good['"`]/g) || []).length !== 1 || !/\['good', 'Green: qualified card, or a market check passed \(not a signal\)'\]/.test(page.Tab)) errs.push('AntonacciTab.tsx names green once, in the colour key');
+      const uses = (n) => (view.match(new RegExp(`\\b${n}\\b`, 'g')) || []).length;
+      if (uses('SPY_BILL_PASS_TONE') !== 2 || !/if \(s\?\.state === 'risk_on' && fin\(s\.spy\) && fin\(s\.bill\)\) return SPY_BILL_PASS_TONE;\s*return s\?\.state === 'defensive' \? 'bad' : 'warn';/.test(view)) errs.push('status card 1 is green only on risk_on with both numbers served, red only when defensive, else amber');
+      if (uses('HOUSE_PASS_TONE') !== 2 || !/if \(m\?\.state === 'not_correction'\) return HOUSE_PASS_TONE;\s*return m\?\.state === 'correction' \? 'bad' : 'warn';/.test(view)) errs.push('status card 2 is green only on not_correction, red only on correction, else amber');
+
+      // 4. nothing here ranks, reads or stores
+      for (const [n, x] of [...Object.entries(page), ['View', src]]) {
+        const c = code(x);
+        if (n !== 'Universe' && /\.sort\(/.test(c)) errs.push(`Antonacci ${n}: no sorting, the served order stands`);
+        if (/\bfetch\(|localStorage/.test(c)) errs.push(`Antonacci ${n}: no request and no store`);
+        if (/b[o]unce/i.test(x)) errs.push(`Antonacci ${n}: a banned word`);
+      }
+
+      // 5. the real-browser probe, the ✨ and the doc
+      const widths = (/^const WIDTHS = \[([^\]]*)\]/m.exec(quiet('scripts/antonacci-layout-probe.mjs'))?.[1] || '').split(',').map(Number);
+      for (const w of [375, 768, 1280]) if (!widths.includes(w)) errs.push(`antonacci-layout-probe.mjs must measure ${w} px`);
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ids = [...nf.matchAll(/^\s*id: '([^']+)'/gm)].map((m) => m[1]);
+      const ID = 'antonacci-dashboard-2026-12-29';
+      if (ids.filter((x) => x === ID).length !== 1 || ids[ids.indexOf(ID) + 1] !== 'sepa-views-always-visible-2026-12-28') errs.push(`newFeatures.ts must carry ${ID} once, directly above sepa-views-always-visible-2026-12-28`);
+      const at = nf.indexOf(`id: '${ID}'`);
+      const e = at < 0 ? '' : nf.slice(at, nf.indexOf('\n  },', at));
+      for (const w of ["route: '/sepa?view=antonacci'", 'Green: a qualified card, or a market check that passed', 'Blue: setup ready, watch only', 'Amber: watch, or not known yet', 'No list, rule or alert changed.', 'Not advice.']) if (!e.includes(w)) errs.push(`the 📈 dashboard ✨ must say ${w}`);
+      if (/\bedges?\b|proven|guarantee/i.test(e)) errs.push('the 📈 dashboard ✨ makes a claim');
+      const doc = quiet('../docs/sepa/antonacci_tab.md').split('## 2026-12-29: the dashboard')[1] || '';
+      for (const w of ['HIS CALL', 'Known limits', 'Not decided: inputs missing.', 'Setup ready · watch only', '`antGaps`', '`SPY_BILL_PASS_TONE`', '`HOUSE_PASS_TONE`', 'antonacci-layout-probe.mjs', ...states.map((s) => `\`${s}\``)]) if (!doc.includes(w)) errs.push(`docs/sepa/antonacci_tab.md, the 2026-12-29 section, must say: ${w}`);
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

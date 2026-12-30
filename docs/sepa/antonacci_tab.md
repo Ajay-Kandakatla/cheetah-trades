@@ -262,7 +262,7 @@ Tests: `backend/tests/test_antonacci_fund_ranking_2026_12_25.py`, `frontend/src/
 ## 2026-12-25: Top 10 to watch
 
 Ajay: "It just a bunch of tickets alphabetically I was expecting a watch list of entry list for me like top 10". The list
-is now first on the tab, right under the reads line. **Watch only, not tested.** It is not a card, passes no gate and feeds
+is now first on the tab, right under the reads line (place replaced 2026-12-29, last section). **Watch only, not tested.** It is not a card, passes no gate and feeds
 no push, lane or MCP list.
 
 **Who is on it** (`backend/sepa/antonacci/top_watch.py`; every rule is one the app already has):
@@ -331,3 +331,86 @@ Tests: `frontend/src/components/SepaViews_2026_12_28.test.tsx`,
 Two columns after `Close`, sortable, display only: they change no order, rank, tag or card, and add no read. A value that
 cannot stand beside the row's close is blank with its reason. Rules and his calls:
 `docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md`.
+
+## 2026-12-29: the dashboard
+
+Ajay: "the Anatocci look is really ugly.. Its hard to comprehend what to read and what to expect... its like a paper notes or a
+journal no color which is good which is bad."
+
+**Display only.** Same one reply, same rows, same served order. No rule, gate, rank, push or request changed, and no backend file.
+
+**Page order.** Title, reads and caveat; three status cards; the colour key; then:
+- a card is served: "Qualified swing candidates", then the Top 10;
+- no card: one status line that says why, no Qualified section, and the Top 10 is the first list (his 12-25 order).
+
+After that: deal checks, blocked only by the market, the pool gate by gate, Trending funds, Leading industries, ⓘ, the A to Z list.
+
+**Colours** (`frontend/src/lib/antonacciView.ts`). Every colour comes from a served code, state, reason or date, and always stands beside
+a word and a mark.
+
+| Colour | Means |
+|---|---|
+| Green | a served qualified card; or status card 1 or 2 on a decided pass (`SPY_BILL_PASS_TONE`, `HOUSE_PASS_TONE`), not a signal |
+| Blue | setup done on the Top 10: "Setup ready · watch only" or "Broke out · watch only" |
+| Amber | watch, waiting, building, or not known yet |
+| Red | a served block with a decided reason, or a failed read |
+| Grey | no data, or finished with nothing found |
+
+- Card 1 (SPY vs T-bill) is green only when the server says risk-on and both numbers are served. Card 2 (house market) is green only on
+  "no correction". Anything missing or unknown is amber, never green.
+- Nothing in the Top 10, the funds or the industries is ever green.
+- Returns have their own pair on the bars: teal = ahead of SPY, violet = behind. Not a buy signal.
+
+**States** (`antBoardState`):
+
+| State | From | Colour | Reads |
+|---|---|---|---|
+| Building | `still_building` | amber | "Still building. No result yet." and "Try again" |
+| Old session | the server's sentence "it was built for session ..." | amber | "The Short Term list is from another session. No result yet." |
+| Failed | `sst_failed` | red | "The Short Term list failed. This is an error, not an empty board." |
+| Inputs missing | `session_not_read`, `bill_not_loaded`, `spy_bill_unknown`, `market_unknown`, or a finished zero with something not read | amber | "Not decided: inputs missing." |
+| Waiting for a check | `needs_deal_check`, `in_trend_holdings_unverified` | amber | the served words |
+| Market blocks | `spy_below_bill`, `market_correction` | red | the served words |
+| Finished, none left | `no_industry`, `no_momentum`, `none_eligible`, `no_structure`, with nothing unread | grey | the served words |
+| Qualified | at least one card | green | "n qualified" |
+
+- `antGaps` names what the reply itself says was not read: old fund bars, unverified holdings (also when another industry qualifies: their
+  stocks were never read), 12-1 not decided, splits, checks, old Short
+  Term bars. Any of them turns a finished zero into "Not decided: inputs missing.", with a "Not read: ..." line.
+- The Top 10, the funds and the industries name their own empty state the same way. Names the server did not judge ("a reason left has no
+  code: not judged") count as not read, so an empty Top 10 with any of them is "Inputs missing", never "None today".
+- In the gate fold, every gate after the first missing input reads "not decided", never 0. With every fund in trend
+  unverified that is all five gates.
+- A served reason that only repeats the headline is not printed twice (`sameWords`).
+- A failed load, the off switch and loading read as before.
+
+**Shorter text.** The caveat on top is one line and the served text is whole in ⓘ; a served caveat that differs by even one word is printed
+whole on top. Fund and industry rows are cells with a bar; the full served line is in the opened row. The unverified-holdings note stands
+once per section, with a badge on each row. From 1100 px the Top 10 is a table; under that it is cards.
+
+**Known limits.**
+- The T-bill rate is not loaded, so no card can qualify today and card 1 stays amber.
+- Not served, so the page says "not served here": scan coverage and Short Term build progress. "Pool: n stocks" is a size, not progress.
+- The page asks again by itself for about 2 minutes. A Short Term build takes about 7, so "Try again" is often needed.
+- When fresh and old Short Term names are mixed, the served date is the newest one and hides the old ones.
+- Some funds are always stale, so a true finished zero will be rare.
+- Names the Top 10 could not read are counted in the Top 10 only; the board's own line does not read that list.
+- The browser probe is Chrome only and does not draw the app header. Chart captions, card tabs, the ⋯ drawer and the A to Z tables keep
+  their small type: this work did not touch them (the probe prints the list).
+
+**HIS CALL.**
+1. Load the T-bill rate? Until then no card can ever qualify.
+2. Approve the fund holdings check? Funds are in trend but their holdings are not verified.
+3. A small backend follow-up: serve scan coverage, Short Term build progress and its not-read count, the sector on Top 10 rows, and the
+   lead over SPY in points?
+4. Ask for longer than 2 minutes while Short Term builds?
+5. Order: Qualified above the Top 10 only when there is a card. Built this way; say if you want it otherwise.
+6. Go live, after the screenshots.
+
+**Checks.** `frontend/scripts/contracts.mjs` ("📈 Antonacci dashboard (2026-12-29)") compares every word the page matches on with the backend's
+own, and pins who may name green. `frontend/scripts/antonacci-layout-probe.mjs` draws the real page on made-up replies at 375 to 1280 px, dark
+and light, and fails on overflow, small type, low contrast or small tap targets.
+
+Tests: `frontend/src/lib/antonacciView.test.ts`, and in `frontend/src/components/`: `AntonacciParts.test.tsx`, `AntonacciPage_2026_12_29.test.tsx`,
+`AntonacciUniverse_2026_12_29.test.tsx`, `AntonacciIndustries_2026_12_29.test.tsx`, `AntonacciTab.wired_2026_12_29.test.tsx` (the whole page),
+`AntonacciTab.layoutSnapshot.test.tsx` (feeds the probe).

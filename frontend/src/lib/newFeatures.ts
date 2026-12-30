@@ -1417,6 +1417,15 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 📈 The Antonacci dashboard (Ajay 2026-12-29, relayed; quoted in the label). FE only, from the reply the tab already reads:
+  // lib/antonacciView.ts (states and tones), components/Antonacci*.tsx, styles/antonacci*.css. Pinned by scripts/contracts.mjs
+  // ("📈 Antonacci dashboard (2026-12-29)") and scripts/antonacci-layout-probe.mjs. Docs docs/sepa/antonacci_tab.md. Display only.
+  {
+    id: 'antonacci-dashboard-2026-12-29',
+    label: "📈 Antonacci has a new look. You said: “Its hard to comprehend what to read and what to expect... its like a paper notes or a journal no color which is good which is bad.” Three status cards come first, then the qualified cards when there are any, then the Top 10. Green: a qualified card, or a market check that passed. Blue: setup ready, watch only. Amber: watch, or not known yet. Red: blocked or failed. Grey: no data. When something was not read, the page says what. No list, rule or alert changed. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/sepa?view=antonacci',
+  },
   // The /sepa switch always draws its three buttons (Ajay 2026-12-28, verbatim in the label). FE only: SepaViewGate in
   // components/SepaShortTerm.tsx, SEPA_VIEWS in lib/sepaShortTerm.ts. ANTONACCI_ON is unchanged. Docs docs/sepa/antonacci_tab.md.
   {

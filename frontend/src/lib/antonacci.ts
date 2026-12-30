@@ -40,7 +40,7 @@ export const ANT_PARSE_ERROR = 'the reply did not parse';
 
 /** Section words (spec §3.1). */
 export const ANT_WORDS = {
-  cards: 'Top Swing Candidates',
+  cards: 'Qualified swing candidates',
   industries: 'Leading industries',
   market_fold: 'Blocked only by the market',
   deal_fold: 'Needs a deal check',
@@ -92,7 +92,7 @@ export type AntDeal = { ok: boolean; text: string; reason?: string | null; sourc
 export type AntCard = {
   symbol: string; industry?: string | null; sector?: string | null; etf?: string | null; state: string;
   state_label: string; rule?: string | null; rule_title?: string | null; frame?: string | null;
-  pivot?: number | null; stop?: number | null; mom_12_1?: number | null; spy_12_1?: number | null;
+  pivot?: number | null; stop?: number | null; last_close?: number | null; mom_12_1?: number | null; spy_12_1?: number | null;
   industry_12_1?: number | null; industry_diff?: number | null; etf_in_trend_since?: string | null;
   earnings?: { date?: string | null; text: string } | null; deal: AntDeal; splits_text?: string | null;
   also?: string[]; hidden_on_sst?: string | null; face: string[]; why?: string;
@@ -114,7 +114,7 @@ export type AntUniverseRow = {
   symbol: string; industry?: string | null; sector?: string | null; etf?: string | null; outcome: string;
   first_fail?: string | null; reason?: string | null; gates?: Record<string, AntGate>; mom_12_1?: number | null;
   vs_bill?: string | null; vs_spy?: string | null; industry_diff?: number | null;
-  eligibility?: { status?: string | null }; sst?: { rule?: string | null; state?: string | null } | null;
+  eligibility?: { status?: string | null; reasons?: string[] | null }; sst?: { rule?: string | null; state?: string | null } | null;
 };
 export type AntIndustryPublic = {
   labels: string[]; etf: string; qualified: boolean; reason?: string | null; state?: string | null;
@@ -136,9 +136,9 @@ export type AntFunds = {
 export type AntReply = {
   state: 'ready'; header: string; subtitle?: string; as_of?: string | null; basis?: string; basis_text?: string;
   rules_version?: string; built_at?: string;
-  reads: { spy_vs_bill: { state: string; text?: string; reason?: string | null };
+  reads: { spy_vs_bill: { state: string; text?: string; reason?: string | null; spy?: number | null; bill?: number | null };
            house_market: { state: string; reason?: string | null } };
-  cards: AntCard[]; industries: AntIndustry[]; industries_qualifying_n?: number;
+  cards: AntCard[]; qualified_n?: number; funnel?: Record<string, number>; industries: AntIndustry[]; industries_qualifying_n?: number;
   industries_unverified_in_trend?: AntIndustry[]; industries_unverified_in_trend_n?: number;
   folds: { blocked_by_market: AntFoldRow[]; needs_deal_check: AntFoldRow[] };
   universe: { rows: AntUniverseRow[]; n: number; no_etf_industries?: { label: string; n: number }[];
@@ -146,8 +146,8 @@ export type AntReply = {
   concentration?: { lines?: string[]; warning?: string | null };
   empty_reason?: AntEmpty | null; charts: Record<string, AntChart>; info?: Record<string, string>;
   not_shown_over_max?: number; splits_reason?: string | null; funds?: AntFunds | null;
-  /** SEPA Short Term's list, which the cards and the Top 10 read: ready | warming | error. */
-  sst?: { state?: string | null; reason?: string | null } | null;
+  /** SEPA Short Term's list, which the cards and the Top 10 read: ready | warming | error. `as_of` = its bars' last day. */
+  sst?: { state?: string | null; reason?: string | null; as_of?: string | null } | null;
   /** "Top 10 to watch": guarded by its own component (`parseTopWatch`). Watch only. */
   top_watch?: unknown;
 };
