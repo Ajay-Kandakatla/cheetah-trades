@@ -8,7 +8,7 @@ import type { GgwLiveSym } from './ggwLive';
 import {
   DEPTH_COLS_MAX, DEPTH_HB_EVENT, DEPTH_RETRY_DELAYS_MS, DEPTH_STORE_STEP_S, depthBarPct, depthBookPath,
   depthHistoryPath, depthHistorySince, depthLastMark, depthLastPrice, depthPriceText, depthSizeText, depthStreamPath,
-  depthSubscribePath, depthUpsertCols, parseDepthBook, parseDepthHistory, parseDepthSubscribe, type DepthCol,
+  depthReleasePath, depthSourceText, depthStaleText, depthSubscribePath, depthUpsertCols, parseDepthBook, parseDepthHistory, parseDepthSubscribe, type DepthCol,
 } from './depthBook';
 
 function fullBook(over: Record<string, unknown> = {}) {
@@ -49,6 +49,32 @@ describe('paths and constants', () => {
     expect([...DEPTH_RETRY_DELAYS_MS]).toEqual([3000, 5000, 10000, 20000, 30000]);
     expect(DEPTH_RETRY_DELAYS_MS.reduce((a, b) => a + b, 0)).toBe(68000);
     expect(DEPTH_HB_EVENT).toBe('hb');
+  });
+});
+
+describe('source, not-live time and the release path (2026-12-29, spec shared-expand rev 2 §3.9)', () => {
+  it('stale_as_of_et is parsed; the sentence prints only when no live stamp stands beside it', () => {
+    const b = parseDepthBook(fullBook({ state: 'halted', as_of_et: null, stale_as_of_et: '10:31:02 ET' }))!;
+    expect(b.stale_as_of_et).toBe('10:31:02 ET');
+    expect(depthStaleText(b)).toBe('Last book 10:31:02 ET, not live');
+    expect(depthStaleText({ as_of_et: '10:31:05 ET', stale_as_of_et: '10:31:02 ET' })).toBeNull();
+  });
+  it('NEGATIVE: a junk or missing stamp → null, no sentence', () => {
+    for (const s of [undefined, null, '', 'junk', '10:31', '2026-12-29 10:31:02 ET', 5]) {
+      const b = parseDepthBook(fullBook({ as_of_et: null, stale_as_of_et: s }))!;
+      expect(b.stale_as_of_et).toBeNull();
+      expect(depthStaleText(b)).toBeNull();
+    }
+    expect(depthStaleText(null)).toBeNull();
+  });
+  it('the source is named for the real IBKR feed only; NEGATIVE: fake, unknown, missing', () => {
+    expect(depthSourceText({ provider: 'ibkr', fake: false })).toBe('Source: IBKR depth');
+    for (const b of [{ provider: 'ibkr', fake: true }, { provider: 'fake', fake: true }, { provider: 'IBKR?', fake: false }, { provider: null, fake: false }, null]) {
+      expect(depthSourceText(b)).toBeNull();
+    }
+  });
+  it('the release path encodes the symbol', () => {
+    expect(depthReleasePath('A/B')).toBe('/orderflow/depth/A%2FB/release');
   });
 });
 

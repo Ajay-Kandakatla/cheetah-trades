@@ -20683,12 +20683,20 @@ const CONTRACTS = [
       const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx', 'src/components/GgwVpRefresh.tsx',
         'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts',
         'src/lib/tvcVProfile.ts',   // 2026-12-07 WIDENED: the SAME served 📊 block drawn on the TV chart (his "volume profile from our Trading view chart") — geometry via ggwVpGeomOn, never recomputed
-        'src/lib/gajjalaCardView.ts', 'src/components/GajjalaBoard.tsx', 'src/components/GgCardView.tsx'];   // 2026-12-15 WIDENED: the 🅰️ Past A+ cards draw the served block (his "volume profile in past A+ too") — the Watch's GgwVpCtx, scope-locked below
+        'src/lib/gajjalaCardView.ts', 'src/components/GajjalaBoard.tsx', 'src/components/GgCardView.tsx',   // 2026-12-15 WIDENED: the 🅰️ Past A+ cards draw the served block (his "volume profile in past A+ too") — the Watch's GgwVpCtx, scope-locked below
+        'src/components/ExpandView.tsx'];   // 2026-12-29 WIDENED: the shared ⤢ view hands the SAME served block to Gajjala's own view (his "Reuse the currently working Gajjala ⤢ expanded view") — GgwVpCtx only, checked below
+      const VP_IMPORT = /from\s+['"][^'"]*\/(ggwVProfile|useGgwVProfile|GgwVolumeProfile)['"]/;
       for (const f of walk('src', /\.(ts|tsx)$/, [])) {
         if (FE_OK.includes(f) || /\.test\.tsx?$/.test(f)) continue;
         // C2: IMPORTS only, on comment-stripped code — a comment naming the files (the ✨ entry's) is not a read
-        if (/from\s+['"][^'"]*\/(ggwVProfile|useGgwVProfile|GgwVolumeProfile)['"]/.test(tsCode(quiet(f)))) errs.push(`${f} imports the 📊 profile — display only (the Watch path only)`);
+        if (VP_IMPORT.test(tsCode(quiet(f)))) errs.push(`${f} imports the 📊 profile — display only (the Watch path only)`);
       }
+      // 2026-12-29: ExpandView passes the block through the context and never draws or computes it. NEGATIVE: the same line in its host is still an offence.
+      const xv = tsCode(quiet('src/components/ExpandView.tsx'));
+      const xvLine = "import { GgwVpCtx, type GgwVpCtxValue } from '../hooks/useGgwVProfile';";
+      if (xv.split(xvLine).length !== 2 || (xv.match(new RegExp(VP_IMPORT, 'g')) || []).length !== 1) errs.push('ExpandView.tsx may import only GgwVpCtx (and its type) from hooks/useGgwVProfile');
+      if (/GgwVolumeProfile|ggwVpGeom|parseGgwVProfile/.test(xv)) errs.push('ExpandView.tsx must never draw, lay out or parse the 📊 itself');
+      if (FE_OK.includes('src/components/ExpandViewHost.tsx') || !VP_IMPORT.test(xvLine)) errs.push('the 📊 fence no longer bites on ExpandViewHost.tsx');
       const tileSrc = quiet('src/components/GajjalaWatchTile.tsx');
       if ((tileSrc.match(/useGgwVpTile\(/g) || []).length !== 1) errs.push('GajjalaWatchTile.tsx: Frame calls useGgwVpTile( exactly once (the only place a tile gets vprofile)');
       // 4. PatternChart diff stays minimal: no prop, one layer
@@ -22607,7 +22615,8 @@ const CONTRACTS = [
       if (!/^@router\.post\(PATH_RANK\)\n(?:async )?def \w+\([^)]*Depends\(require_primary_admin\)/m.test(api)) errs.push('depth_api.py must serve @router.post(PATH_RANK) behind Depends(require_primary_admin) (owner-only)');
       if (gated !== routes) errs.push(`every depth route must take Depends(require_primary_admin) (${gated} of ${routes})`);
       if (!/^from ollama_chat\.api import require_primary_admin$/m.test(api)) errs.push('depth_api.py must import the ONE owner gate require_primary_admin');
-      if (!src.includes('useDepthBook(enabled && !off ? openSym : null, openLast)')) errs.push('DepthBookSlot: no depth request unless enabled (the owner flag passed down)');
+      // 2026-12-29 REPINNED: + `opts` (the shared ⤢'s slot-release ask, switched off in lib/depthBook). The owner gate `enabled && !off` is unchanged, on the ONE call.
+      if (!src.includes('useDepthBook(enabled && !off ? openSym : null, openLast, opts)') || (src.match(/\buseDepthBook\(/g) || []).length !== 1) errs.push('DepthBookSlot: no depth request unless enabled (the owner flag passed down), one useDepthBook( call');
       // 2. read-only, and the guard file that keeps it true
       const core = quiet('../backend/orderflow/depth.py');
       if (!/^CLIENT_SENDS_ORDERS = False\b/m.test(core)) errs.push('depth.py must keep CLIENT_SENDS_ORDERS = False');
@@ -24602,6 +24611,101 @@ const CONTRACTS = [
       const doc = quiet('../docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md');
       const tol = /^SELF_CHECK_TOL_PCT = ([\d.]+)/m.exec(eo)?.[1];
       for (const w of ['HIS CALL', 'Display only', 'UNMEASURED', '`ema_overlay`', '`ema_read`', '`ema_daily`', `\`SELF_CHECK_TOL_PCT\` (${tol}%)`, ...trio.map((t) => t.color)]) if (!doc.includes(w)) errs.push(`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md must say: ${w}`);
+      return errs;
+    },
+  },
+  {
+    name: '⤢ the shared expanded chart (2026-12-29)',
+    file: 'src/components/ExpandView.tsx',
+    // Ajay 2026-12-29 (relayed): "Reuse the currently working Gajjala ⤢ expanded view as the single shared component" · "no duplicate
+    // websocket or provider load" · "volume profile up/down volume must be explicitly bar-estimated". Spec shared-expand rev 2 §6.3.
+    // TWO switches ship OFF and only his word turns them: the live price reads (EXPAND_READS) and the IBKR slot release (DEPTH_RELEASE_ON).
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const FILES = ['src/components/ExpandView.tsx', 'src/components/ExpandViewHost.tsx', 'src/components/ExpandButton.tsx', 'src/components/ExpandGuide.tsx',
+        'src/hooks/useExpandData.ts', 'src/lib/expandData.ts', 'src/lib/expandView.ts', 'src/lib/expandGuide.ts', 'src/lib/tvcView.ts', 'src/lib/tvcZones.ts',
+        'src/styles/expandView.css', 'src/styles/expandButton.css', 'src/styles/expandGuide.css'];
+      const S = Object.fromEntries(FILES.map((f) => [f, quiet(f)]));
+      const view = code(src), host = code(S['src/components/ExpandViewHost.tsx']), btn = code(S['src/components/ExpandButton.tsx']);
+      const hook = code(S['src/hooks/useExpandData.ts']), data = code(S['src/lib/expandData.ts']), store = code(S['src/lib/expandView.ts']);
+      // 1. the two switches, OFF
+      if (!/^export const EXPAND_READS: 'stored' \| 'live' = 'stored';$/m.test(store)) errs.push("lib/expandView.ts: EXPAND_READS must ship 'stored' (live price reads are HIS CALL)");
+      const depth = quiet('src/lib/depthBook.ts');
+      if (!/^export const DEPTH_RELEASE_ON: boolean = false;$/m.test(depth)) errs.push('lib/depthBook.ts: DEPTH_RELEASE_ON must ship false (its route is not built; HIS CALL)');
+      if (!/const release = DEPTH_RELEASE_ON && opts\?\.release === true;/.test(quiet('src/hooks/useDepthBook.ts'))) errs.push('useDepthBook.ts: the slot release must sit behind DEPTH_RELEASE_ON');
+      if (/\/release\b/.test(quiet('../backend/orderflow/depth_api.py'))) errs.push('orderflow/depth_api.py serves a release route: the slot release is on hold');
+      // 2. nothing here can reach a read that asks a price feed: the three stored paths only, each with its switch
+      const fetching = (s) => {
+        const out = [];
+        for (const m of s.matchAll(/`[^`]*`/g)) {
+          if (/\/card-charts\b/.test(m[0]) && !/[?&]live=0`$/.test(m[0])) out.push('card-charts without live=0');
+          if (/GGC_PATH|\/gajjala\/frames/.test(m[0]) && !/[?&]stored=1`$/.test(m[0])) out.push('gajjala/frames without stored=1');
+          if (/GGW_PATH|\/gajjala-watch\b/.test(m[0]) && !/\?symbols=/.test(m[0])) out.push('gajjala-watch without symbols=');
+        }
+        if (/['"][^'"`\s]*\/(?:card-charts|gajjala\/frames|gajjala-watch)\b[^'"`\s]*['"]/.test(s)) out.push('a stored route typed as a plain string');
+        if (/\/tvc\/bars|useTvcBars|useCardChart|useLiveQuote|useCardLive|useGgwLive/.test(s)) out.push('a live read');
+        return out;
+      };
+      for (const [f, s] of Object.entries(S)) for (const w of fetching(code(s))) errs.push(`${f}: ${w}; the shared view asks no price feed`);
+      for (const [bad, why] of [['`/chart-maps/card-charts?symbols=${s}`', 'card-charts'], ['`${GGC_PATH}/${s}`', 'frames'], ['`${GGW_PATH}`', 'watch'], ["'/chart-maps/card-charts'", 'plain string'], ['useTvcBars(sym)', 'live']]) {
+        if (!fetching(bad).length) errs.push(`the no-price-feed pattern no longer bites on: ${why}`);
+      }
+      for (const w of ['/chart-maps/card-charts?symbols=${q(sym)}&live=0`', '`${GGW_PATH}?symbols=${q(sym)}`', '`${GGC_PATH}/${q(sym)}?stored=1`']) if (!data.includes(w)) errs.push(`lib/expandData.ts must build ${w}`);
+      if ((hook.match(/\bfetch\(/g) || []).length !== 1 || !/signal: ctrl\.signal/.test(hook)) errs.push('useExpandData.ts: one fetch( behind one abort signal');
+      if (/setInterval|setTimeout/.test(hook)) errs.push('useExpandData.ts must hold no timer');
+      for (const f of FILES.filter((x) => !x.includes('useExpandData'))) if (/\bfetch\(/.test(code(S[f]))) errs.push(`${f} must ask nothing itself (useExpandData.ts does)`);
+      for (const f of FILES) if (/new (?:EventSource|WebSocket)\b|sendBeacon|method:\s*['"]/.test(code(S[f]))) errs.push(`${f} opens a stream or writes`);
+      if (!view.includes("{EXPAND_READS === 'live' ? <LiveView {...p} /> : <StoredView {...p} />}") || (view.match(/<LiveView\b/g) || []).length !== 1) errs.push("ExpandView.tsx: LiveView may be drawn only behind EXPAND_READS === 'live'");
+      if (!data.includes('const stored = raw.live === false;') || !data.includes("if (st.daily.at !== 'ok' || !st.daily.v.stored || st.watch.at === 'loading') return false;")) errs.push('lib/expandData.ts must see the "live": false echo before the frames read goes out (an older api would fetch)');
+      // 3. the api honours both switches
+      const api = quiet('../backend/chart_maps/api.py');
+      if (!/CC\.compose, syms, live=False\) if live == "0"/.test(api)) errs.push('chart_maps/api.py: exactly live=0 must compose with live=False');
+      if (!/CF\.build_stored if stored == "1" else CF\.build/.test(api)) errs.push('chart_maps/api.py: exactly stored=1 must use card_frames.build_stored');
+      // 4. ⤢ for the owner only: the button and the host both ask useExpandAllowed, off the cached user
+      if (!/return useCachedUser\(\)\?\.is_primary_admin === true;/.test(store)) errs.push('useExpandAllowed must be useCachedUser()?.is_primary_admin === true');
+      if (!/const allowed = useExpandAllowed\(\);/.test(btn) || !/if \(!allowed \|\| !sym\) return null;/.test(btn)) errs.push('ExpandButton.tsx must render nothing unless useExpandAllowed()');
+      if (!/const allowed = useExpandAllowed\(\);/.test(host) || !/return open && allowed \? <OpenHost/.test(host)) errs.push('ExpandViewHost.tsx must mount nothing unless useExpandAllowed()');
+      // The buttons, the view and the store never ask /auth/me (useCachedUser only). The ONE host does, once, through the hook's
+      // own cache: on a phone the bar's avatar is folded away, so on a SEPA page nobody had asked and no ⤢ was drawn.
+      if (/useCurrentUser/.test(btn + view + store)) errs.push('the ⤢ button, view and store must not ask /auth/me (useCachedUser only)');
+      if ((host.match(/useCurrentUser\(\)/g) || []).length !== 1) errs.push('ExpandViewHost.tsx must call useCurrentUser() exactly once (a phone has nothing else asking)');
+      // 5. ONE host in the app shell, the view lazy, the Escape listener never in capture
+      const app = code(quiet('src/App.tsx'));
+      if ((app.match(/<ExpandViewHost\b/g) || []).length !== 1) errs.push('App.tsx must mount exactly one <ExpandViewHost');
+      if (!/lazyWithReload\(\(\) => import\('\.\/ExpandView'\)\)/.test(host) || /from '\.\/ExpandView'/.test(host + app)) errs.push('ExpandView must be loaded only through lazyWithReload');
+      if (!host.includes("document.addEventListener('keydown', onKey);") || /addEventListener\('keydown',[^)]*true/.test(host)) errs.push("ExpandViewHost.tsx: the Escape listener sits on document, no capture (capture would starve ⤢'s own)");
+      if (/TVC_TF_KEY|tvc\.tf['"]|ggc\.stretchFrames/.test(view + host + store + hook)) errs.push("the opening frame lives in lib/expandView only, never in Gajjala's saved frame");
+      if (!/<GgwStretch\b/.test(view) || /createChart|lightweight-charts/.test(view + host)) errs.push("ExpandView.tsx must reuse Gajjala's GgwStretch and draw no chart of its own");
+      // 6. the volume profile's legend: on screen, estimated, its source / window / bars off the block
+      const guide = S['src/lib/expandGuide.ts'];
+      for (const w of ['volume ESTIMATED from', 'bar direction: not aggressor-side trades, not institutional flow.', "export const EXPAND_NOT_SERVED = 'not served';", 'p.from_et && p.to_et', 'Green / red is an estimate.', 'It is not real buy and sell orders']) {
+        if (!guide.includes(w)) errs.push(`lib/expandGuide.ts must say: ${w}`);
+      }
+      const chart = code(quiet('src/components/TvcChart.tsx'));
+      if (!/const vpLegend = view && pl && vp && vpRange \? expandProfileLegend\(vp\) : null;/.test(chart) || !/<p>\{vpLegend\.what\}<\/p>/.test(chart)) errs.push('TvcChart.tsx must print the legend as text beside every profile the shared view draws');
+      const method = /^METHOD = "([^"]+)"/m.exec(quiet('../backend/chart_maps/gajjala_watch/vprofile.py'))?.[1];
+      if (!method || !guide.includes(`{ ${method}: '1-minute' }`)) errs.push('lib/expandGuide.ts: the served method key must equal vprofile.METHOD');
+      // 7. the frame: the three boards whose links carry none hand theirs over
+      for (const [f, w] of [['SupportLevels', 'expandTf={curTf}'], ['SessionBoard', 'expandTf={r.tf}'], ['EmaFramesBoard', 'expandTf={r.frame}']]) if (!code(quiet(`src/components/${f}.tsx`)).includes(w)) errs.push(`${f}.tsx must hand its frame to ⤢ (${w})`);
+      if (!code(quiet('src/components/PatternChart.tsx')).includes('{onOpenView ? null : <ExpandButton symbol={tile.symbol} tf={expandTf ?? tvTfFromHref(tile.href)} from="Chart card" />}')) errs.push("PatternChart.tsx: one ⤢, on the board's frame, else the link's, never on a card that already opens the view");
+      // 8. house words
+      for (const [f, s] of Object.entries(S)) {
+        if (/b[o]unc/i.test(s)) errs.push(`${f} says the b-word; it is "Reversal"`);
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(s)) errs.push(`${f} carries an e-mail address`);
+      }
+      // 9. the ✨ and the doc
+      const ID = 'shared-expand-view-2026-12-29';
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf(`id: '${ID}'`);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (nf.split(`id: '${ID}'`).length !== 2) errs.push(`newFeatures.ts must carry ${ID} once`);
+      for (const w of ["route: '/sepa'", "addedAt: '2026-12-29'", 'For you only', 'estimated', 'no 1, 5 or 15-minute chart', 'Display only', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the ⤢ ✨ must say ${w}`);
+      if (/b[o]unc|\bedges?\b|\b(?:bullish|bearish|signal)\b/i.test(e)) errs.push('the ⤢ ✨ makes a claim or uses a banned word');
+      const doc = quiet('../docs/chart_maps/shared_expand_view_2026_12_29.md');
+      for (const w of ['EXPAND_READS', 'DEPTH_RELEASE_ON', 'HIS CALL', 'UNMEASURED', 'live=0', 'stored=1', 'api first or together', 'not aggressor-side']) if (!doc.includes(w)) errs.push(`docs/chart_maps/shared_expand_view_2026_12_29.md must say: ${w}`);
+      if (/b[o]unc/i.test(doc)) errs.push('the shared expanded chart doc says the b-word');
       return errs;
     },
   },

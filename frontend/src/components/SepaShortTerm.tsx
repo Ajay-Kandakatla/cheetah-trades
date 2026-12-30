@@ -265,7 +265,7 @@ function MarketLine({ row, rules }: { row: SstRow; rules: SstRules | null }) {
         <span><span style={{ opacity: 0.6 }}>Stop</span> {money(row.stop)} ({plainPct(row.stop_pct)})</span>
         <span><span style={{ opacity: 0.6 }}>vs pivot</span> {signedPct(row.ext_pct)}</span>
         <span><span style={{ opacity: 0.6 }}>RS</span> {typeof row.rs === 'number' ? row.rs : 'unknown'}</span>
-        <ChartToggle open={chart} onToggle={() => setChart((o) => !o)} />
+        <ChartToggle open={chart} onToggle={() => setChart((o) => !o)} symbol={row.symbol} />
       </div>
       <DealLine row={row} />
       {chart && <RuleChart row={row} />}
@@ -326,7 +326,7 @@ function Row({ row, reply, rules }: { row: SstRow; reply: SstReply; rules: SstRu
         <span style={{ opacity: 0.8 }}>{ruleTitle(row.rule, rules)}{sub}</span>
         <span className="sepa-tag sepa-tag-muted" style={{ fontSize: '0.68rem' }}>{STATE_WORDS[row.state]}</span>
         {row.state === 'ready' && <span data-testid="sst-ready-line" style={{ fontWeight: 700 }}>{READY_LINE}</span>}
-        <span style={{ marginLeft: 'auto' }}><ChartToggle open={chart} onToggle={() => setChart((o) => !o)} /></span>
+        <span style={{ marginLeft: 'auto' }}><ChartToggle open={chart} onToggle={() => setChart((o) => !o)} symbol={row.symbol} /></span>
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
                 style={{ background: 'transparent', border: 'none', color: 'var(--cm-slate, #94a3b8)', cursor: 'pointer', fontSize: '0.72rem' }}>
           {open ? 'less ▴' : 'details ▾'}

@@ -40,8 +40,11 @@
  *    EMA 9 / 21 / 50, and while the House chart is drawn the ⤢ frames menu gains the three switches and, under them, the
  *    start time of a 50 that begins after its chart does. Absent → today's view exactly. No extra GET.
  *
+ *  - ⤢ 2026-12-29 (spec shared-expand rev 2 §3.6): opt-in `view` and `guide`, forwarded to GgwStretch untouched (the shared
+ *    expanded view, and the guide button beside ⤡). Absent → today's view exactly.
+ *
  * DISPLAY ONLY, UNMEASURED — a chart view is information, not an entry. Nothing here rings, gates, sizes or trades. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { API } from '../lib/apiBase';
 import { subscribe, type BusEvent } from '../lib/eventBus';
 import { GG_UPDATE_EVENT, parseGgUpdate } from '../lib/cardLive';
@@ -62,13 +65,14 @@ import { GGC_FRAMES_WORDS, GGW_FRAMES_WORDS, ggcFrameOptions, ggcFramesFor } fro
 import { useGgcHeldOptions, type GgcFramesCtl } from '../hooks/useGgwFrames';
 import { depthLastPrice } from '../lib/depthBook';
 import { useDepthBookSlot } from './DepthBookSlot';
+import type { TvcView } from '../lib/tvcView';
 
 type Load =
   | { at: string; kind: 'ok'; p: GgcPayload }
   | { at: string; kind: 'error'; reason: string | null }
   | { at: string; kind: 'failed' };
 
-export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book, vp, ema }: {
+export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look, fx, book, vp, ema, view, guide }: {
   /** The OPEN card (the board's drawn tile) — its lines / bands / markers / plan line overlay the frames. */
   card: GgTile;
   /** The open symbol. */
@@ -93,6 +97,10 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
   vp?: { on: boolean; toggle: () => void };
   /** 〰️ 2026-12-28: EMA 9 / 21 / 50 (the 🚩 variant only). Absent → the served curves as they are, no switches. */
   ema?: EmaOverlayCtl;
+  /** ⤢ 2026-12-29: the shared expanded view, handed in and forwarded. Absent → today's view. */
+  view?: TvcView;
+  /** ⤢ 2026-12-29: the guide button beside ⤡. Absent → none. */
+  guide?: ReactNode;
 }) {
   const phone = usePhone();
   const bk = useDepthBookSlot(book === true);
@@ -175,13 +183,13 @@ export function GgCardView({ card, at, variant, boardSeq, onClose, onStep, look,
     () => (vpOn == null ? null : { on: vpOn, by: prof ? { [row.symbol]: prof } : GGC_VP_NONE }), [vpOn, prof, row.symbol]);
 
   const liveSym = ggwRowLive(row) ? live[row.symbol] : undefined;
-  const view = (
+  const drawn = (
     <GgwStretch kind="card" row={row} order={GGC_STRETCH_ORDER} phone={phone} removeLabel={null}
                 onClose={onClose} onStep={onStep} live={liveSym}
                 frames={draw ? draw.tfs : undefined} volAvg={fx ? fx.volAvg : undefined} framesMenu={menu ?? undefined}
-                book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} ema={ema} />
+                book={bk.slotOf(row.symbol, depthLastPrice(row, liveSym))} ema={ema} view={view} guide={guide} />
   );
-  return vp ? <GgwVpCtx.Provider value={vpCtx}>{view}</GgwVpCtx.Provider> : view;
+  return vp ? <GgwVpCtx.Provider value={vpCtx}>{drawn}</GgwVpCtx.Provider> : drawn;
 }
 
 export default GgCardView;

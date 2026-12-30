@@ -544,7 +544,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
           <div className="sl-chart">
             {/* 📋 outerChips: the sl-head above already prints 🚀 🎪 🧨 🎯 for
                 this one symbol, so the tile does not print them twice. */}
-            <PatternChart tile={filterTile(data.tile, hiddenOverlays)} height={320}
+            <PatternChart tile={filterTile(data.tile, hiddenOverlays)} height={320} expandTf={curTf}
                           study={room.payload?.explosive_study}
                           bandStudy={data.band_structure_study}
                           outerChips={outerChipsFor(SUPPORT_OUTER_CHIPS, data.tile, {

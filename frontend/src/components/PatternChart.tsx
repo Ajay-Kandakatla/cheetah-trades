@@ -32,6 +32,7 @@ import { openViewTestId, openViewTitle, SEPA_LINK_LABEL, sepaLinkTestId, sepaLin
 import { SignalWatchButton } from './SignalWatchButton';
 import { SymbolLink } from './SymbolLink';
 import { GgWatchButton } from './GgWatchButton';
+import { ExpandButton } from './ExpandButton';
 import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
@@ -204,7 +205,7 @@ const PC_MARK_COLOR: Record<PcMarkShape, string> = {
 };
 
 export const PatternChart = memo(function PatternChart(
-  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay, dropCrowdedTick }: {
+  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay, dropCrowdedTick, expandTf }: {
     tile: CmTile; height?: number;
     /** 👀 The viewBox width (default PATTERN_CHART_VIEW_W). Gajjala's Watch passes its box's width / GGW_TEXT_SCALE so a
      *  full-width chart keeps its text and markers at their size (2026-11-16: "All the charts are shrinked too much"). */
@@ -244,6 +245,9 @@ export const PatternChart = memo(function PatternChart(
      *  action row. A FUNCTION of the symbol so ONE stable (useCallback) reference serves every card — this component is
      *  memo'd. Default (absent) = the whole card is the SEPA link, as before. chartOnly ignores it. */
     onOpenView?: (symbol: string) => void;
+    /** ⤢ 2026-12-29: the frame the BOARD drew this card on, for a board whose served link carries no `tf` (Supply / Demand,
+     *  Session, EMA Frames). Only the ⤢ button reads it, and it wins over the link. Absent → the link's `tf`, else Daily. */
+    expandTf?: string | null;
     /** 📺 2026-11-17 — the replay-video look: bold 9/21 over the candles, the dark panel inline, the SVG stripped to
      *  candles / EMAs / BUY·STOP·now / A+ tag / volume. The ladder, head and chips read the full tile. Absent →
      *  byte-identical. (Ajay 2026-11-16: "the graphs in the videos are so clear like I can easily identify the trend".) */
@@ -1613,6 +1617,10 @@ export const PatternChart = memo(function PatternChart(
                     onClick={(e) => openYahoo(e, tile.symbol)}>
               {YAHOO_LABEL}
             </button>
+            {/* ⤢ the shared expanded chart (2026-12-29, spec shared-expand rev 2), owner only, on the frame the board
+              * hands over (expandTf), else the one the served tile.href carries. Inside the tile's Link like its neighbours: the click never follows it. Not on a card
+              * whose body already opens the ⤢ view. */}
+            {onOpenView ? null : <ExpandButton symbol={tile.symbol} tf={expandTf ?? tvTfFromHref(tile.href)} from="Chart card" />}
           </div>
         </div>
 

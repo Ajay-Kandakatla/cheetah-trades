@@ -193,7 +193,7 @@ export default function EmaFramesBoard() {
                                     read={roomRow?.explosive} />
                 {' '}<EnterableChip read={roomRow?.enterable} />
               </div>
-              <PatternChart tile={filterTile(r.tile, shown)}
+              <PatternChart tile={filterTile(r.tile, shown)} expandTf={r.frame}
                             outerChips={outerChipsFor(EMA_OUTER_CHIPS, r.tile, {
                               enterable: roomRow?.enterable,
                               explosive: roomRow?.explosive,
