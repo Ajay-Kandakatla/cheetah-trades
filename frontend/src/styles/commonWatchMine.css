@@ -1,0 +1,9 @@
+/* 👀 Watch List: "Ajay's Watch List" (2026-12-29, watch_mine spec §3.3). The section, its header and its rows wear the page's
+ * own classes (commonWatch.css); only the two controls at the end of a row are placed here. */
+.cw-mine .cw-mine-tools { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; margin-left: auto; }
+.cw-mine .cw-mine-remove:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 640px) {
+  .cw-mine .cw-source-head, .cw-mine .cw-fold-head { min-height: 40px; }
+  .cw-mine .cw-mine-open, .cw-mine .cw-mine-remove { min-width: 40px; min-height: 40px; }
+}

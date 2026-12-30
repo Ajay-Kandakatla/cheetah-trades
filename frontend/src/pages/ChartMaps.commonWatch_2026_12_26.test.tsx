@@ -43,7 +43,7 @@ describe('👀 the Watch route', () => {
     const { container, getByTestId, queryByTestId } = await mount('gajjala_watch');
     expect(tabText(container)).toBe('👀 Watch List');
     expect(container.querySelector('.cw-head h2')!.textContent).toBe('👀 Watch List');
-    expect(getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday and Swing.');
+    expect(getByTestId('cw-blurb').textContent).toBe('Every strategy in one place: Intraday, Swing and Long Term.');
     expect(queryByTestId('cm-blurb')).toBeNull();
     expect(container.textContent).not.toMatch(OLD);
   });

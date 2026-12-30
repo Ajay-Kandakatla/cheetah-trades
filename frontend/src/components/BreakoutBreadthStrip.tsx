@@ -7,7 +7,15 @@
  * Built per Ajay 2026-07-10 "a few breakouts a day to gauge the market". */
 import { useBreakoutBreadth } from '../hooks/useBreakoutBreadth';
 import { countLine, ftSplit, readColor } from '../lib/breakoutBreadth';
+import type { BreadthData } from '../lib/breakoutBreadth';
 import { InfoButton } from './InfoButton';
+
+/* Served since 2026-12-26; an older payload has neither, and then nothing extra is drawn. */
+type ServedWords = {
+  coverage?: { state: 'current' | 'partial' | 'stale' | 'unknown'; session: string;
+    expected_session?: string | null; words: string };
+  volume_note?: string;
+};
 
 function Spark({ series }: { series: { n: number }[] }) {
   const vals = series.map((s) => s.n);
@@ -27,12 +35,13 @@ function Spark({ series }: { series: { n: number }[] }) {
 }
 
 export function BreakoutBreadthStrip() {
-  const data = useBreakoutBreadth();
+  const data: (BreadthData & ServedWords) | null = useBreakoutBreadth();
   if (!data?.ok || !data.read) return null;   // rollups build nightly; hide until then
 
   const color = readColor(data.read.state);
   const split = ftSplit(data.recent_graded);
   const g = data.recent_graded;
+  const cov = data.coverage;
 
   return (
     <section style={{ margin: '0.6rem 0 0.9rem', padding: '0.65rem 0.9rem', borderRadius: 8,
@@ -42,8 +51,14 @@ export function BreakoutBreadthStrip() {
           {data.read.icon} {data.read.label}
         </span>
         <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--cm-text,#d1d5db)' }}>
-          {countLine(data.today?.n_breakouts, data.avg10)}
+          {countLine(data.today?.n_breakouts, data.avg10, data.today?.date_et, cov?.expected_session)}
         </span>
+        {cov && (
+          <span data-testid="breadth-session" style={{ fontSize: '0.74rem',
+            color: cov.state === 'current' ? 'var(--cm-slate)' : '#d97706' }}>
+            {cov.state === 'current' ? `${cov.session} session` : cov.words}
+          </span>
+        )}
         {data.series && <Spark series={data.series} />}
         {split && g && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.74rem', color: 'var(--cm-slate)' }}>
@@ -59,8 +74,9 @@ export function BreakoutBreadthStrip() {
         <InfoButton title="Breakout breadth — the book's market thermometer" inline align="left">
           <p><strong>Count:</strong> how many names broke out on confirmed volume each day.
             "You should see multiple waves of stocks emerging into new high ground" (TLSW p.164);
-            an expanding leader list "should be viewed as a sign of strength" (TTLAC §7).</p>
-          <p><strong>Grade:</strong> each breakout is checked 5 days later — did it follow through
+            an expanding leader list "should be viewed as a sign of strength" (TTLAC §7).
+            {data.volume_note && <> {data.volume_note}</>}</p>
+          <p><strong>Grade:</strong> each breakout is checked 5 sessions later — did it follow through
             (TTLAC §1), stall, or <em>fail</em> back below the level it broke? "Rarely does a
             correct pivot point fail... in a healthy market" (TTLAC §6) — so mass failures are
             the p.303 warning of a hostile tape.</p>

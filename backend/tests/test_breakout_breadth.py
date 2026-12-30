@@ -3,7 +3,8 @@
 The two book invariants under test:
   * grading uses the book's definitions — failed = closed back below the
     level it broke (TTLAC §6 p.117, §1 p.37); followed_through = extending
-    after the break (§1 p.29); window incomplete -> None (never guessed).
+    after the break (§1 p.29); window incomplete -> no grade (never guessed).
+    Event dates, pending vs stale: test_breakout_breadth_dates_2026_12_26.py.
   * exposure_read NEVER produces an entry gate — it returns sizing posture
     strings; the HOSTILE read needs real graded evidence (n >= 5), and a
     lone-breakout day still reads as valid market data (MIXED, not a veto).
@@ -49,9 +50,10 @@ def test_stalled_holds_level_but_goes_nowhere():
     assert g["outcome"] == "stalled"
 
 
-def test_window_incomplete_returns_none():
+def test_window_incomplete_is_not_graded():
     df = _daily([98, 99, 102, 103])           # only 1 bar after the break
-    assert grade_breakout(df, BREAK_DAY, level=100.0) is None
+    g = grade_breakout(df, BREAK_DAY, level=100.0, now="2026-06-04T21:00:00Z")
+    assert g["status"] == "pending" and "outcome" not in g
 
 
 def test_missing_level_still_grades_direction():
@@ -61,9 +63,10 @@ def test_missing_level_still_grades_direction():
     assert g["outcome"] == "followed_through"
 
 
-def test_garbage_dates_return_none():
+def test_garbage_dates_are_not_graded():
     df = _daily([98, 99, 102, 103, 104, 105, 106, 107, 108])
-    assert grade_breakout(df, "not-a-date", level=100.0) is None
+    g = grade_breakout(df, "not-a-date", level=100.0)
+    assert g["status"] == "stale" and "outcome" not in g
 
 
 # ── the exposure read ────────────────────────────────────────────────────────

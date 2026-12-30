@@ -1344,6 +1344,18 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-26',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // Ajay's Watch List + the 5-min chart on the 👀 Watch List (Ajay 2026-12-29, verbatim): "When I am adding this to Watch now where
+  // are they going? I need to have a Ajays watch list with removable button when I do the watch plus button please.. In the same
+  // watch list we have multiple straegies with expandable Charts with Order book, and also Volume profile and 9, 21 and 50 EMA and
+  // VWAP please on a 5 min time frame by default". Spec watch_mine rev 2 §3.6. BE common_watch/mine.py (GET
+  // /chart-maps/common-watch/mine) + ?rich=1 on the chart route; FE CommonWatchMine.tsx, CommonWatchRich.tsx, CommonWatchBook.tsx.
+  // Behind COMMON_WATCH_ON. Pinned by scripts/contracts.mjs. Docs docs/common_watch/watch_mine_rich_charts_2026_12_29.md.
+  {
+    id: 'watch-mine-rich-2026-12-29',
+    label: "Ajay's Watch List on 👀 Watch List: the names you ➕ Watch, newest first. ✕ takes a name off your list only. 5-min chart with EMA 9 / 21 / 50, VWAP and volume profile for names on your list; on strategy cards where minute bars are stored. Display only. For you only. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 🥇 Luk tiers by sector (Ajay via Dot 2026-12-28, quoted in the label). Display only, behind LC.LUK_TIER_BOXES_ON (ships
   // False: nothing is drawn). BE chart_maps/luk/tier_boxes.py (GET /chart-maps/luk/tier-boxes, reads only), FE
   // components/LukTierBoxes.tsx on the 🥇 tab and in the Luk section of the Watch List. Docs

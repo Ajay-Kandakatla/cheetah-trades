@@ -1,0 +1,19 @@
+/* 👀 Watch List: the box with the 5-min view (2026-12-29, watch_mine spec rev 2 §3.4). `.cw-rich` rules only, and none that
+ * reaches into the strategy's own chart. Every row wraps and nothing has a fixed width, so nothing scrolls sideways at
+ * 430 px. The stacked order book follows .ggw-book-host. */
+.cw-rich { margin: 0.35rem 0; min-width: 0; max-width: 100%; }
+.cw-row .cw-rich { max-width: 46rem; }
+.cw-rich-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-bottom: 0.25rem; }
+.cw-rich > .cw-note, .cw-rich-body .cw-note { font-size: 0.76rem; color: var(--ink-subtle); }
+.cw-rich > .cw-note.cw-warn, .cw-rich-body .cw-note.cw-warn { color: var(--warn); }
+/* the height of a strategy's chart, so a chart that lands does not push the page */
+.cw-rich-body { min-height: 14rem; }
+.cw-rich-body .cw-rich-src { margin: 0.15rem 0; font-size: 0.72rem; overflow-wrap: anywhere; }
+.cw-rich .cw-rich-asof { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; padding: 0.2rem 0.4rem; }
+.cw-rich-body p.ema-note { font-size: 0.74rem; }
+
+@media (max-width: 640px) {
+  .cw-rich-head button, .cw-rich-body button, .cw-rich > .cw-note button, .cw-rich > .ggw-book-host button { min-height: 40px; min-width: 40px; }
+  .cw-rich > .ggw-book-host .depth-heat { display: inline-flex; align-items: center; min-height: 40px; }
+  .cw-rich-body { min-height: 11rem; }
+}
