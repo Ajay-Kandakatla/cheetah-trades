@@ -13,11 +13,11 @@ the trend template, or Bulkowski backs the cup. Every definition below is
 written out in full so the code is auditable without a source, and every
 threshold is labelled CONVENTION. Records carry ``cited: False``.
 
-That is not a reason to skip it — it is a reason to MEASURE it. Every setup
-this module grades is written to `learning.observations` and resolved
-against real forward prices, so within a few weeks the question "does the
-sweep→BOS→OB sequence actually pay on my names" has a number instead of a
-YouTube claim.
+That is not a reason to skip it — it is a reason to MEASURE it, and that has
+NOT been done here: no setup this module grades is written to the forward
+ledger, so none is resolved against real forward prices and the question
+"does the sweep→BOS→OB sequence actually pay on my names" has no number.
+Recording them is Ajay's call (words corrected 2026-12-29).
 
 THE FOUR PRIMITIVES
 ───────────────────
@@ -63,8 +63,10 @@ THE FIVE-STEP MODEL (`find_setups`)
        conservative  — at the FVG inside it, which is deeper and needs
                        price to come further, so it fills less often
      Stop goes beyond the order block's far edge (or, per Brad Goh's
-     refinement note, beyond the sweep extreme, which is tighter and is
-     reported as `stop_tight`).
+     refinement note, beyond the sweep extreme, reported as `stop_tight`).
+     `stop_tight` is a NAME, not a promise: for a bullish setup it is
+     min(sweep wick, block low) minus the buffer (mirrored for a bearish
+     one), so it is equal to `stop` or wider, never closer to the entry.
 
 QUALITY OVER QUANTITY is the model's own rule, so `grade()` scores each
 setup and `find_setups` sorts by it. A sweep with no displacement, no BOS,
@@ -96,12 +98,14 @@ CITED = False
 SOURCE_NOTE = ("Smart Money Concepts — community-taught (ICT lineage; Ajay "
                "cited Brad Goh's mechanical model 2026-08-29). No canonical "
                "text in the library: every threshold here is this app's "
-               "CONVENTION, and every setup is scored forward in the ledger "
-               "so the edge is measured rather than assumed.")
+               "CONVENTION. These setups are not written to the forward "
+               "ledger, so nothing here is scored and the edge is "
+               "UNMEASURED.")
 
 
 def swing_points(df, window: int = SWING_WINDOW) -> tuple:
-    """(lows, highs) as [(iloc, price)] — strict local extrema. This is
+    """(lows, highs) as [(iloc, price)] — local extrema, ties included: a
+    run of equal lows (or highs) yields a swing on every tied bar. This is
     where liquidity rests: stops sit under swing lows and over swing highs."""
     lows: list = []
     highs: list = []
@@ -179,6 +183,11 @@ def structure_breaks(df, *, window: int = SWING_WINDOW) -> list:
     A CLOSE beyond the most recent opposing swing. Labelled BOS when it
     continues the prior leg and CHoCH when it reverses it — the sweep model
     wants the CHoCH, because a sweep is a reversal premise.
+
+    The first break in a frame has no prior leg to continue and is labelled
+    CHoCH. One event is appended per LATER close past the same swing, so
+    several events can share one level: count distinct `(level_idx,
+    direction)` pairs to count levels.
     """
     out: list = []
     if df is None or len(df) < 2 * window + 3:

@@ -16,9 +16,12 @@ Sources (both already in the app, no new provider):
     right-labelled OHLCV aggregation so a bar is stamped at the time it
     CLOSES, which is when its high/low become tradeable facts.
 
-Session policy for intraday frames: RTH only. Pre-market prints are thin
-and gappy, and a swing low made on 400 shares at 07:12 is not a level
-anyone defended — including it would manufacture zones out of noise.
+Session policy for intraday STRUCTURE frames (`15m`, `60m`): RTH only.
+Pre-market prints are thin and gappy, and a swing low made on 400 shares at
+07:12 is not a level anyone defended. The extended-hours frames are the
+Support tab's alone: since 2026-09-22 it draws them AND, when they hold a
+level, reads its levels off these same bars, pre-market and after-hours
+included. When they hold none, its named fallback reads the daily frame.
 
 Bar budgets are per timeframe, not shared: 15m RTH has 26 bars a day, 60m
 has 7, so "60 bars of structure" is 2.5 sessions on the 15m and 9 on the
@@ -244,10 +247,11 @@ def tf_options(include_live: bool = False) -> list:
     """Dropdown payload for the FE.
 
     The extended-hours frames (`5m_today`, `24h`) are HIDDEN by default:
-    their bars include pre/post market, and the zone engine must never read
-    swings off a 07:12 print on 400 shares (module docstring). Only the
-    Support tab — which passes `allow_ext=True` and draws them — asks for
-    them, and `frame_for` refuses them everywhere else.
+    their bars include pre/post market, thin prints the structure surfaces
+    must not read swings off (module docstring). Only the Support tab —
+    which passes `allow_ext=True`, draws them and, since 2026-09-22, reads
+    its levels off them when they hold one (its named fallback reads daily)
+    — asks for them, and `frame_for` refuses them everywhere else.
 
     `bar_label` and `span` ride along so the FE can print the bar size and
     the span beside the job name without knowing this table (Ajay
@@ -261,6 +265,15 @@ def tf_options(include_live: bool = False) -> list:
              "bar_label": t["bar_label"], "window_label": t["window_label"],
              "bars": t["bars"]} for t in TIMEFRAMES
             if include_live or not (t.get("ext_hours") or t.get("support_only"))]
+
+
+def ext_session_span() -> str:
+    """The clock span an extended-hours frame can hold bars in, as printed.
+
+    Built from the daytrading session constants (the single source of truth
+    `live_state` also reads), so a sentence never retypes the hours."""
+    from daytrading.data import ET_AFTERHOURS_CLOSE, ET_PREMARKET_OPEN
+    return f"{ET_PREMARKET_OPEN:%H:%M}–{ET_AFTERHOURS_CLOSE:%H:%M} ET"
 
 
 def resample_ohlcv(df, rule: str):
@@ -380,10 +393,11 @@ def frame_for(symbol: str, tf: str = DEFAULT_TF, *,
     # a caller hand in bars it already holds (see `intraday_raw`) so the fetch
     # is not paid for twice.
     if spec.get("ext_hours") and not allow_ext:
-        # Guard rail: an extended-hours frame reaching price_zones would
-        # manufacture zones out of thin overnight prints. The one caller
-        # that legitimately wants these bars (chart_maps.support, for
-        # DRAWING only) passes allow_ext=True.
+        # Guard rail: a structure surface must not be handed zones made of
+        # thin pre/post-market prints without asking for them. The one caller
+        # that asks (chart_maps.support) passes allow_ext=True: it draws
+        # these bars and, since 2026-09-22, reads its levels off them when
+        # they hold one; its named fallback reads the daily frame instead.
         meta["reason"] = ("the live pre/post-market frame is a chart frame, "
                           "not a structure frame")
         return None, meta
@@ -419,9 +433,12 @@ def frame_for(symbol: str, tf: str = DEFAULT_TF, *,
         # PRESENT rather than on wall-clock now(). Anchoring on now() would
         # serve an empty chart every weekend and every holiday, and it would
         # make the frame untestable without freezing time. Anchored on the
-        # tape, "the last 24 hours" is true in session and still answers
-        # "Friday's day plus Thursday's close" on a Sunday — and the span
-        # text says "up to the last print", which is exactly what it is.
+        # tape, "the last 24 hours" is true in session and still answers on
+        # a Sunday: Friday ALONE when Friday printed to 20:00 (the cutoff is
+        # strict, so Thursday's 20:00 bar is out), and Friday plus Thursday's
+        # tail only for a name whose last Friday print came earlier in the
+        # day than Thursday's. The span text says "up to the last print",
+        # which is exactly what it is.
         try:
             import pandas as pd
             idx = df.index
@@ -487,7 +504,7 @@ def frame_for(symbol: str, tf: str = DEFAULT_TF, *,
             partial = True
     meta.update({"bars": len(df), "available": True,
                  "source": (f"1-minute bars resampled to {spec['bar_label']}, "
-                            + ("pre/post market drawn, structure from RTH"
+                            + ("pre/post market drawn"
                                if spec.get("ext_hours") else "RTH only")),
                  "as_of": as_of,
                  "partial": partial,
