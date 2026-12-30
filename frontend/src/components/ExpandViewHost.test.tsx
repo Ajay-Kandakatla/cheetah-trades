@@ -41,6 +41,8 @@ const bus = vi.hoisted(() => ({ n: 0 }));
 vi.mock('../lib/eventBus', () => ({ subscribe: () => { bus.n += 1; return () => { bus.n -= 1; }; } }));
 const usage = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('../lib/usageTracker', () => ({ trackFeature: usage.track }));
+const who = vi.hoisted(() => ({ asked: 0 }));
+vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => { who.asked += 1; return { user: null, loading: false }; } }));
 
 import board from './__fixtures__/gajjala_watch_board_2026_11_23.json';
 import { publishCachedUser } from '../hooks/userCache';
@@ -165,6 +167,16 @@ afterEach(() => {
 const left = () => Array.from(live).filter(([, n]) => n > 0);
 
 describe('opening', () => {
+  it('the host asks who the user is on every page, closed too: a phone has no avatar in the bar to ask for it', async () => {
+    who.asked = 0;
+    act(() => publishCachedUser(null));
+    await mount();
+    expect(who.asked).toBeGreaterThan(0);
+    expect(screen.queryByTestId('expand-btn-MU')).toBeNull();          // unknown user → still no button
+    act(() => publishCachedUser(OWNER));
+    expect(btn()).not.toBeNull();                                        // the answer lands → the button appears, no reload
+  });
+
   it('closed: nothing is drawn, asked or timed; the shipped reads are the stored ones', async () => {
     await mount();
     expect(EXPAND_READS).toBe('stored');

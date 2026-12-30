@@ -1,7 +1,8 @@
 /* ⤢ The one host of the shared expanded chart (2026-12-29, spec shared-expand rev 2 §3.4, package E). The GgRunChartHost
  * pattern, mounted ONCE in App.tsx beside the chat widget.
  *
- * Nothing is rendered, loaded or asked while closed, or for anyone but the owner. A tap on a card's ⤢ (lib/expandView) loads
+ * Nothing is rendered or loaded while closed, or for anyone but the owner; the one thing asked is who the user is
+ * (/auth/me, once, only when no other component already has). A tap on a card's ⤢ (lib/expandView) loads
  * the chart, which portals itself onto <body>; closing unmounts it, and its requests, streams and listeners go with it.
  *
  * Escape: this listener sits on `document` in the BUBBLE phase, the node ⤢'s own listener sits on, so ⤢ still closes while
@@ -16,6 +17,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { closeExpandView, useExpandAllowed, useExpandOpen, type ExpandOpen } from '../lib/expandView';
 import { lazyWithReload } from '../lib/lazyWithReload';
+import { useCurrentUser } from '../hooks/useUser';
 import { trackFeature } from '../lib/usageTracker';
 import '../styles/expandView.css';
 
@@ -73,6 +75,10 @@ function OpenHost({ open }: { open: ExpandOpen }) {
 }
 
 export default function ExpandViewHost(): JSX.Element | null {
+  // The buttons read the CACHED /auth/me answer and never ask. On a phone the bar's avatar is folded away, so on a SEPA
+  // page nobody had asked and no ⤢ was drawn (found in the 375 px walk, 2026-12-29). The host is on every page: it asks
+  // once (the hook's own cache makes it a no-op when the answer is already there). The app's own api, never a provider.
+  useCurrentUser();
   const open = useExpandOpen();
   const allowed = useExpandAllowed();
   const { pathname, key } = useLocation();

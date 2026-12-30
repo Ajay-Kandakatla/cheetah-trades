@@ -24625,7 +24625,10 @@ const CONTRACTS = [
       if (!/return useCachedUser\(\)\?\.is_primary_admin === true;/.test(store)) errs.push('useExpandAllowed must be useCachedUser()?.is_primary_admin === true');
       if (!/const allowed = useExpandAllowed\(\);/.test(btn) || !/if \(!allowed \|\| !sym\) return null;/.test(btn)) errs.push('ExpandButton.tsx must render nothing unless useExpandAllowed()');
       if (!/const allowed = useExpandAllowed\(\);/.test(host) || !/return open && allowed \? <OpenHost/.test(host)) errs.push('ExpandViewHost.tsx must mount nothing unless useExpandAllowed()');
-      if (/useCurrentUser/.test(btn + host + view + store)) errs.push('the shared view must not ask /auth/me again (useCachedUser only)');
+      // The buttons, the view and the store never ask /auth/me (useCachedUser only). The ONE host does, once, through the hook's
+      // own cache: on a phone the bar's avatar is folded away, so on a SEPA page nobody had asked and no ⤢ was drawn.
+      if (/useCurrentUser/.test(btn + view + store)) errs.push('the ⤢ button, view and store must not ask /auth/me (useCachedUser only)');
+      if ((host.match(/useCurrentUser\(\)/g) || []).length !== 1) errs.push('ExpandViewHost.tsx must call useCurrentUser() exactly once (a phone has nothing else asking)');
       // 5. ONE host in the app shell, the view lazy, the Escape listener never in capture
       const app = code(quiet('src/App.tsx'));
       if ((app.match(/<ExpandViewHost\b/g) || []).length !== 1) errs.push('App.tsx must mount exactly one <ExpandViewHost');

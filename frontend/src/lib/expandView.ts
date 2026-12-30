@@ -81,7 +81,7 @@ export function useExpandOpen(): ExpandOpen | null {
 }
 
 /** HIS CALL 10: the owner only (the bars, tiles and book routes are owner only). Reads the /auth/me answer the
- *  navigation bar already fetched — never a fetch; false while unknown. */
+ *  navigation bar or the ⤢ host (ExpandViewHost, on every page) already fetched — never a fetch here; false while unknown. */
 export function useExpandAllowed(): boolean {
   return useCachedUser()?.is_primary_admin === true;
 }

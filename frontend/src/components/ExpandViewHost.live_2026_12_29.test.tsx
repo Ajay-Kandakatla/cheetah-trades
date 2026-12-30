@@ -17,6 +17,7 @@ import * as Data from '../hooks/useExpandData';
 import * as Card from './GgCardView';
 import ExpandViewHost from './ExpandViewHost';
 
+vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => ({ user: null, loading: false }) }));
 const fetchMock = vi.fn(async (_u: string) => ({ ok: true, status: 200, json: async () => ({ state: 'ok', symbol: 'MU', frames: [], is_today: true }) }));
 const settle = () => act(async () => { for (let i = 0; i < 12; i += 1) await new Promise<void>((r) => { (globalThis as any).setImmediate(r); }); });
 beforeAll(async () => { await import('./ExpandView'); });
