@@ -47,11 +47,18 @@
  * "Build the short section, display only? [yes]". A short card (lukIsShort — the served side key) mounts ONLY the 🩳
  * short-interest chip: 🚀 / 🧨 / 🎯 are long reads, so the four house chips stay mounted here for the long cards only,
  * and the ONE room POST lists the long cards only (a short sub posts nothing). A short card serves no live_level and no
- * live_fold, so the one card poll never levels or latches it. The 🏁 side param rides the GET on the 🏁 sub only. */
+ * live_fold, so the one card poll never levels or latches it. The 🏁 side param rides the GET on the 🏁 sub only.
+ *
+ * ⤵️ Undercut (2026-12-30, undercut tab spec §3.7). Two addresses that are not served subs (lib/lukSectorUndercuts
+ * LUK_UC_SUBS). On them this board asks the 📓 sub, which returns no cards, so the server makes no live-price call for a
+ * card nobody sees; the counts, the legend and the 🥇 tier boxes (another measure of a sector) are not drawn, and the body
+ * is <LukSectorUndercuts>. The draft fold and the undercut strip stay mounted on every sub. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LukTierBoxes } from './LukTierBoxes';
 import { LukUndercut } from './LukUndercut';
+import { LukSectorUndercuts } from './LukSectorUndercuts';
+import { LUK_UC_SUB, LUK_UC_TAB, lukUcScope, lukUcSlot } from '../lib/lukSectorUndercuts';
 import { API } from '../lib/apiBase';
 import { FOCUS_PARAM, parseFocus } from '../lib/growthArrivals';
 import {
@@ -88,6 +95,12 @@ const NO_TILES: LukTile[] = Object.freeze([] as LukTile[]) as LukTile[];
 /** 🏁 an empty latch — one frozen object, so "nothing latched" never churns the split. */
 const NO_LATCH: Record<string, LukLatch> = Object.freeze({}) as Record<string, LukLatch>;
 
+/** The two strips above the body: the undercut strip on every sub (one mount, so a sub switch never asks its route again),
+ *  the tier boxes everywhere but on the ⤵️ subtab. */
+function Strips({ tiers, children }: { tiers: boolean; children: [JSX.Element, JSX.Element] }) {
+  return <>{children[0]}{tiers ? children[1] : null}</>;
+}
+
 export default function LukBoard() {
   const [params] = useSearchParams();
   const urlSub = parseLukSub(params.get(LUK_SUB_PARAM));
@@ -95,7 +108,8 @@ export default function LukBoard() {
   const focus = parseFocus(params.get(FOCUS_PARAM));
   /* 🥇 ↓ 2026-12-22 — the 🏁 side rides the GET on the 🏁 sub only (every other GET keeps today's bytes). */
   const side = urlSub === LUK_TRACK_SUB ? (params.get(LUK_SIDE_PARAM) || '').trim() || null : null;
-  const reqKey = lukQuery({ sub: urlSub, span, focus, side });
+  const ucScope = lukUcScope(urlSub);
+  const reqKey = ucScope ? lukQuery({ sub: LUK_PLAYBOOK_SUB }) : lukQuery({ sub: urlSub, span, focus, side });
 
   const [board, setBoard] = useState<LukBoardPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -282,7 +296,7 @@ export default function LukBoard() {
    * his setup state orders this board (A+ → triggered → forming → listed → stopped, the SERVED order); nothing is
    * hidden or reordered by a read. 2026-11-11 — the served tile order is the only order: a card's served
    * `not_reread` flag tags it (LukCard's pill) and never reorders it here; `tiles.map` is the one order. */
-  const cardsShown = sub !== LUK_PLAYBOOK_SUB && sub !== LUK_TRACK_SUB && !screen;
+  const cardsShown = !ucScope && sub !== LUK_PLAYBOOK_SUB && sub !== LUK_TRACK_SUB && !screen;
   /* 🥇 ↓ 2026-12-22 — the room POST lists the LONG cards only: its 🧨 / 🎯 reads are mounted on long cards only. */
   const shownSymbols = useMemo(() => (cardsShown ? tiles.filter((t) => !lukIsShort(t)).map((t) => t.symbol) : []), [cardsShown, tiles]);
   const room = useBounceRoom(shownSymbols);
@@ -374,19 +388,25 @@ export default function LukBoard() {
           <LukAlertsDraft />
           {subs.length ? (
             <nav className="cat-tabs luk-subs" aria-label="Luk sub-tabs" data-testid="luk-subs">
-              {subs.map((s) => {
-                const on = s.key === sub;
-                return (
+              {subs.flatMap((s, i) => {
+                const on = !ucScope && s.key === sub;
+                const link = (
                   <Link key={s.key} to={lukHref(s.key)} title={lukText(s.title) ?? undefined}
                         aria-current={on ? 'page' : undefined}
                         className={`cat-tab${on ? ' is-active' : ''}`} data-testid={`luk-sub-${s.key}`}>
                     {lukText(s.emoji) ? `${s.emoji} ` : ''}{s.label}{typeof s.n === 'number' ? ` · ${s.n}` : ''}
                   </Link>
                 );
+                return i + 1 !== lukUcSlot(subs) ? [link] : [link, (
+                  <Link key={LUK_UC_SUB} to={lukHref(LUK_UC_SUB)} title={LUK_UC_TAB.title} aria-current={ucScope ? 'page' : undefined}
+                        className={`cat-tab${ucScope ? ' is-active' : ''}`} data-testid={`luk-sub-${LUK_UC_SUB}`}>
+                    {`${LUK_UC_TAB.emoji} ${LUK_UC_TAB.label}`}
+                  </Link>
+                )];
               })}
             </nav>
           ) : null}
-          {lukText(board.counts_text) || legend.length ? (
+          {!ucScope && (lukText(board.counts_text) || legend.length) ? (
             <div className="luk-counts">
               {lukText(board.counts_text) ? <span data-testid="luk-counts">{board.counts_text}</span> : null}
               {legend.length ? (
@@ -400,10 +420,14 @@ export default function LukBoard() {
             </div>
           ) : null}
 
-          <LukUndercut />
-          <LukTierBoxes />
+          <Strips tiers={!ucScope}>
+            <LukUndercut />
+            <LukTierBoxes />
+          </Strips>
 
-          {sub === LUK_PLAYBOOK_SUB ? (
+          {ucScope ? (
+            <LukSectorUndercuts scope={ucScope} />
+          ) : sub === LUK_PLAYBOOK_SUB ? (
             <LukPlaybook playbook={board.playbook} />
           ) : sub === LUK_TRACK_SUB ? (
             <LukTrackRecord track={board.track_record} />

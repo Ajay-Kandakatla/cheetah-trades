@@ -1,0 +1,87 @@
+/* 🥇 Luk · ⤵️ Undercut subtab (2026-12-30). Ink on the page's own surface. Amber (the warn colour) only for an undercut that is
+ * not back above, a stale name, a late price and a read that failed. The six states differ by word AND by border, never by
+ * colour alone. No text under 12px; every tap at least 40px on a phone. A wide list scrolls inside its own box. */
+.lsu { padding: 0.6rem 0.7rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg-surface); color: var(--ink); font-size: 13px; line-height: 1.45; min-width: 0; }
+.lsu summary { cursor: pointer; padding: 0.35rem 0; overflow-wrap: anywhere; }
+.lsu summary:focus-visible, .lsu-btn:focus-visible, .lsu-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lsu-title { margin: 0 0 0.2rem; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: normal; overflow-wrap: anywhere; }
+.lsu-line { margin: 0.2rem 0; font-size: 13px; overflow-wrap: anywhere; }
+.lsu-muted { color: var(--ink-muted); }
+.lsu-warn { color: var(--warn); }
+.lsu-strong { color: var(--ink); font-weight: 600; }
+.lsu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lsu-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
+.lsu-left > * { min-width: 0; }
+.lsu-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.lsu-outside, .lsu-rows, .lsu-fold { margin: 0; padding: 0; list-style: none; }
+.lsu-outside li { overflow-wrap: anywhere; }
+.lsu-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.45rem 0; }
+.lsu-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; max-width: 100%; padding: 0.25rem 0.6rem; border: 1px solid var(--rule); border-radius: 6px; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.lsu-btn.is-on, .lsu-btn[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.lsu-btn.is-on { cursor: default; }
+.lsu-group { margin: 0.45rem 0; padding-left: 0.6rem; border-left: 2px solid var(--rule); min-width: 0; }
+.lsu-group[data-state="undercut"], .lsu-group[data-state="stale"] { border-left-color: var(--warn); }
+.lsu-group.lsu-none { border-left-color: var(--rule); }
+.lsu-h { display: inline; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; letter-spacing: normal; }
+.lsu-state { display: inline-block; padding: 0 0.45rem; border: 1px solid var(--ink-muted); border-radius: 4px; color: var(--ink); font-size: 12px; font-weight: 600; }
+.lsu-state[data-state="confirmed"] { border-color: var(--ink); background: var(--ink); color: var(--bg-surface); }
+.lsu-state[data-state="forming"] { border-width: 2px; border-color: var(--ink); }
+.lsu-state[data-state="undercut"] { border-width: 2px; border-color: var(--warn); color: var(--warn); }
+.lsu-state[data-state="approaching"] { border-style: dotted; }
+.lsu-state[data-state="failed"] { border-style: double; border-width: 3px; color: var(--ink-muted); }
+.lsu-state[data-state="stale"] { border-style: dashed; border-color: var(--warn); color: var(--warn); }
+.lsu-row { padding: 0.45rem 0; border-top: 1px solid var(--hairline-faint, var(--rule)); min-width: 0; overflow-wrap: anywhere; }
+.lsu-row[data-focus="yes"] { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lsu-sym { font-weight: 700; }
+.lsu-tick-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; min-width: 0; }
+.lsu-cell, .lsu-tick, .lsu-ap { min-width: 0; }
+.lsu-k, .lsu-facts dt { color: var(--ink-muted); font-size: 12px; }
+.lsu-k { display: block; }
+.lsu-v, .lsu-pts { font-variant-numeric: tabular-nums; }
+.lsu-sub { display: block; color: var(--ink-muted); font-size: 12px; }
+.lsu-sub.lsu-strong { color: var(--ink); }
+.lsu-cell[data-cell="last"] .lsu-late { color: var(--warn); }
+.lsu-pts { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+.lsu-chip { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border: 1px solid var(--ink-muted); border-radius: 8px; color: var(--ink); font-size: 12px; }
+.lsu-more > summary { display: inline-block; color: var(--ink-muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.lsu-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.35rem 1rem; margin: 0.2rem 0 0.4rem; }
+.lsu-facts > div { min-width: 0; }
+.lsu-facts dt { margin: 0; font-weight: 400; }
+.lsu-facts dd { margin: 0; }
+.lsu-facts .lsu-phone { display: none; }
+.lsu-research { margin: 0.3rem 0; padding: 0.2rem 0.6rem; border: 1px dashed var(--rule); border-radius: 6px; }
+.lsu-fold li { margin: 0.3rem 0; color: var(--ink-muted); }
+.lsu-grid.lsu-head { display: none; }
+
+/* Two lines a row: the ticker, then four facts over four. */
+.lsu-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)); gap: 0.35rem 0.8rem; }
+.lsu-tick { grid-row: span 2; }
+.lsu-ap { grid-column: 2 / -1; }
+.lsu-row[data-aplus="yes"] .lsu-tick { grid-row: span 3; }
+.lsu-why { grid-column: span 3; }
+
+/* One line a row under one header, in its own scrolling box. */
+@media (min-width: 1024px) {
+  .lsu-scroll { overflow-x: auto; padding: 0 2px; }
+  .lsu-scroll > * { min-width: 55rem; }
+  .lsu-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.9fr) minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1.15fr); }
+  .lsu-grid.lsu-head { display: grid; padding: 0.3rem 0; color: var(--ink-muted); font-size: 12px; }
+  .lsu-tick { grid-row: span 1; }
+  .lsu-row[data-aplus="yes"] .lsu-tick { grid-row: span 2; }
+  .lsu-cell > .lsu-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lsu-cell { position: relative; }
+  .lsu-klink > .lsu-k { display: none; }
+}
+@media (max-width: 640px) {
+  .lsu-grid { display: block; }
+  .lsu-cell { margin-top: 0.3rem; }
+  .lsu-wide { display: none; }
+  .lsu-facts .lsu-phone { display: block; }
+  .lsu summary { min-height: 40px; min-width: 40px; padding: 0.6rem 0; box-sizing: border-box; }
+  .lsu-btn { min-height: 40px; min-width: 40px; }
+  .lsu-link { display: inline-flex; align-items: center; min-height: 40px; }
+  .lsu-left { align-items: center; }
+  .lsu a.tk-link.sym-link--tap { min-width: 40px; }
+  /* The index named inside a sentence: a 40px tap area that does not move the words around it. */
+  .lsu a.tk-link.lsu-in { display: inline-block; margin: -0.8rem -0.5rem; padding: 0.8rem 0.5rem; }
+}

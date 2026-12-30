@@ -194,6 +194,10 @@ LUK_UNDERCUT_REARM = None                   # MINE (HIS CALL) — None = one cha
 LUK_UNDERCUT_COOLDOWN_SEC = None            # MINE (HIS CALL) — None = no cooldown; no such rule is built
 LUK_UNDERCUT_QQQ_TIMEOUT_SEC = 3            # MINE — transport: the QQQ context read's timeout
 LUK_UNDERCUT_ROWS_SHOWN = GC.TILE_LIMIT_DEFAULT            # derived — rows per group before "show all"
+# ── 2026-12-30 — 🥇 Luk ⤵️ Undercut subtab (READ-ONLY list of the Hot Sectors names; unmeasured; no push, no order, no A+ rule) ──
+LUK_SECTOR_UC_ON = True                     # MINE (HIS CALL) — display of already-stored data, it arms nothing (as LUK_TIER_BOXES_ON); False = route off. UNMEASURED
+LUK_SECTOR_UC_TIERS = ("lead", "mediocre")  # Ajay 2026-12-30: "default exclude LAGGING from LONG undercut view" — the sector tiers of the default list
+LUK_SECTOR_UC_MID_LEG = 10                  # Ajay 2026-12-30: "5/10/21-day relative performance" — the middle leg; 5 and 21 are the rotation tracker's own
 
 # ── the sources (spec §3.1: the six transcripts + martin-luk.md, luk_bt_readme.md, backtests-critiques.md; WP-A1 adds
 #    SYNTHESIS.md and the substack sentences; 2026-12-22 adds the seventh transcript -XRflzsd2H0) ───────────────────────────────────────────────────────────────

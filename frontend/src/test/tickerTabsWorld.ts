@@ -15,6 +15,7 @@ import ant from '../components/__fixtures__/antonacci_2026_12_24.json';
 import dm from '../components/__fixtures__/dual_momentum_tab_live_2026_09_29.json';
 import dmNext from '../components/__fixtures__/dm_next_in_line_2026_12_19.json';
 import hb from '../components/__fixtures__/high_beta_board_2026_10_14.json';
+import lukUc from '../components/__fixtures__/luk_sector_undercuts_2026_12_30.json';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const clone = (x: unknown): Any => JSON.parse(JSON.stringify(x));
@@ -118,6 +119,7 @@ export function answer(url: string, be: BackendBoards): Any {
     b.strip.folded = false;
     return b;
   }
+  if (ends('/chart-maps/sector-undercuts')) return { ...clone((lukUc as Any).ok_long), refresh_sec: null };
   if (ends('/chart-maps/bnf-dip')) return clone(be.bnf);
   if (ends('/chart-maps')) {
     if (q.get('tab') === 'dual_momentum') { const b = clone(dm); b.dual_momentum_board.next_in_line = clone(dmNext); return { ...b, tab: 'dual_momentum' }; }
@@ -180,6 +182,7 @@ export const TABS: { tab: string; url: string; see: string[] }[] = [
   { tab: 'Luk, opening range', url: '/chart-maps?tab=luk&sub=opening_range_high', see: ['AAA', 'BBB', 'QQQ', 'IWM'] },
   { tab: 'Luk, premarket scan', url: '/chart-maps?tab=luk&sub=premarket', see: ['AAA', 'EEE'] },
   { tab: 'Luk, track record', url: '/chart-maps?tab=luk&sub=track_record', see: ['AAA', 'QQQ'] },
+  { tab: 'Luk, undercut by sector', url: '/chart-maps?tab=luk&sub=undercut', see: ['AAAA', 'MMMM', 'TTTT', 'EEEE', 'BBBB', 'CCCC', 'FFFF', 'DDDD', 'XLV', 'XLY', 'QQQ'] },
   { tab: 'Stock Fessor', url: '/chart-maps?tab=stockfessor', see: ['YSXT', 'FPSH', 'NXL', 'OLDR'] },
   { tab: 'BNF', url: '/chart-maps?tab=bnf_dip', see: ['SIGA', 'WDEEP', 'NOBX'] },
   { tab: 'SEPA Short Term', url: '/sepa?view=short_term', see: ['EXEL', 'CUZ', 'CXW', 'LIND'] },
