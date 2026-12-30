@@ -4,10 +4,11 @@
  * selling context" · "Missing/insufficient data = unavailable, not zero".
  *
  * Every level, count and sentence is SERVED (backend rvol_obs). This file reads the block and formats numbers: it types no
- * volume level and no session count, decides no mark, and never turns a missing value into a zero. Display only. */
+ * volume level and no session count, decides no mark, and never turns a missing value into a zero. Display only.
+ * One word is added to a served sentence: "bar saved 10:26" gets the date of the served `written_at` (2026-12-30). */
 
 export type RvolRead = {
-  state: string; reason: string | null; text: string | null; as_of: string | null; settled: boolean;
+  state: string; reason: string | null; text: string | null; as_of: string | null; written_at: string | null; settled: boolean;
   asof_text: string | null; rvol: number | null; prior_rvol: number | null; delta: number | null;
   mark_text: string | null; half_text: string | null; dollar_turnover: number | null;
   context: string | null; context_text: string | null; minute_text: string | null; title: string | null;
@@ -77,7 +78,8 @@ export function rvolRead(block: RvolBlock, symbol: string): RvolRead | null {
   const r = Object.prototype.hasOwnProperty.call(block.reads, symbol) ? block.reads[symbol] : null;
   if (!isObj(r)) return null;
   return {
-    state: str(r.state) ?? RVOL_NA, reason: str(r.reason), text: str(r.text), as_of: str(r.as_of), settled: r.settled === true,
+    state: str(r.state) ?? RVOL_NA, reason: str(r.reason), text: str(r.text), as_of: str(r.as_of),
+    written_at: str(r.written_at), settled: r.settled === true,
     asof_text: str(r.asof_text), rvol: num(r.rvol), prior_rvol: num(r.prior_rvol), delta: num(r.delta),
     mark_text: str(r.mark_text), half_text: str(r.half_text), dollar_turnover: num(r.dollar_turnover),
     context: str(r.context), context_text: str(r.context_text), minute_text: str(r.minute_text), title: str(r.title),
@@ -94,6 +96,15 @@ export type RvolCellView = {
   mark: string | null; notFinal: string | null; half: string | null; naText: string; hover: string | null;
 };
 
+/** The served "… bar saved 10:26" with its date, "… bar saved 12-29 10:26", from the same read's `written_at`. The served text
+ *  unchanged for any other reason, a missing or malformed `written_at`, or a time that is not the one in the text. */
+function naWords(r: RvolRead): string | null {
+  if (r.reason !== 'partial_bar' || r.text === null) return r.text;
+  const [, day, time] = /^\d+-(\d\d-\d\d)T(\d\d:\d\d)$/.exec(r.written_at ?? '') ?? [];
+  const tail = `bar saved ${time}`;
+  return day && r.text.endsWith(tail) ? `${r.text.slice(0, -tail.length)}bar saved ${day} ${time}` : r.text;
+}
+
 /** What the first cell prints. "Not final" and the half-day words stand beside a mark only; on an unmarked row the
  *  hover carries them, so a table of unsettled bars does not repeat one sentence on every line. */
 export function rvolCellView(r: RvolRead | null): RvolCellView {
@@ -105,7 +116,7 @@ export function rvolCellView(r: RvolRead | null): RvolCellView {
     ok, prior: rvolTimes(ok ? r.prior_rvol : null), priorMissing: ok && r.prior_rvol === null,
     now: rvolTimes(ok ? r.rvol : null), delta: rvolDelta(ok ? r.delta : null), mark,
     notFinal: mark ? (r?.asof_text ?? null) : null, half: mark ? half : null,
-    naText: r?.text ?? RVOL_NA, hover: [r?.title, extra].filter(Boolean).join(' ') || null,
+    naText: (r ? naWords(r) : null) ?? RVOL_NA, hover: [r?.title, extra].filter(Boolean).join(' ') || null,
   };
 }
 

@@ -61,3 +61,36 @@ describe('E — text stays inside its box on the phone', () => {
     expect(body(await readSource('src/styles/tvc.css'), '.tvc-stamp')).toMatch(/flex:\s*0 0 auto/);
   });
 });
+
+describe('Oversold — the symbol column keeps its width beside the relative-volume columns', () => {
+  /* the widths it had before those columns, measured in Chrome: cell 201px, analyst chip 176px */
+  const rem = (rule: string | null, prop: string) => Number(rule?.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([\\d.]+)rem`))?.[1] ?? 0) * 16;
+  it('the cell and its chip hold them; the table still scrolls in its own box', async () => {
+    const src = await readSource('src/styles/oversold.css');
+    expect(rem(body(src, '.os-table td.os-sym'), 'min-width')).toBeGreaterThanOrEqual(201);
+    expect(rem(body(src, '.os-sym .at-chip--cell'), 'width')).toBe(176);
+    expect(body(src, '.os-table-wrap')).toMatch(/max-width:\s*100%;\s*overflow-x:\s*auto/);
+  });
+  it('NEGATIVE: only this board; the shared chip class sets no width of its own', async () => {
+    expect(rem(body(await readSource('src/styles/analystTargetChip.css'), '.at-chip--cell'), 'width')).toBe(0);
+    expect(bare(await readSource('src/styles/oversold.css'))).not.toMatch(/(?:^|[},])\s*\.at-chip/m);
+  });
+});
+
+describe('⤢ — the options menu opens under its own button', () => {
+  const F = '.ggw-grid--stretch .ggw-actions > .ggw-frames', M = '.ggw-grid--stretch .ggw-actions .ggw-frames-menu';
+  it('above the phone break the button is the anchor and the menu starts at its left edge', async () => {
+    const src = bare(await readSource('src/styles/ggwFrames.css'));
+    const block = src.match(/@media \(min-width: 641px\) \{\s*\.ggw-grid--stretch \.ggw-actions > \.ggw-frames \{[^}]*\}[^}]*\}\s*\}/)?.[0] ?? '';
+    expect(body(block, F)).toMatch(/position:\s*relative/);
+    expect(body(block, M)).toMatch(/left:\s*0;\s*right:\s*auto/);
+  });
+  it('NEGATIVE: a tile that is not expanded, and the phone, keep the group anchor; the menu never outgrows the screen', async () => {
+    const src = bare(await readSource('src/styles/ggwFrames.css'));
+    expect(body(src, '.ggw-actions > .ggw-frames')).toMatch(/position:\s*static/);
+    expect(body(src, '.ggw-actions .ggw-frames-menu')).toMatch(/left:\s*auto;\s*right:\s*0/);
+    expect(src.split(M)).toHaveLength(2);
+    expect(body(src, '.ggw-frames-menu')).toMatch(/max-width:\s*calc\(100vw - 24px\)/);
+    expect(body(src, '.ggw-frames-item')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+});

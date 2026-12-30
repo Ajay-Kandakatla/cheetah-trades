@@ -68,7 +68,8 @@ describe('the served relative-volume blocks', () => {
           if (x.mark_text) expect(vol).toContain(x.mark_text);
           expect(vol.includes('not final')).toBe(Boolean(x.mark_text && x.asof_text));
         } else {
-          expect(vol).toBe(x.text);
+          /* a partial bar's text gets the date of its own written_at (2026-12-30); every other text is as served */
+          expect(vol).toBe(x.reason === 'partial_bar' ? x.text.replace('bar saved ', `bar saved ${x.written_at.slice(5, 10)} `) : x.text);
         }
         expect(seen(r.getByTestId(`rvo-turnover-${s}`))).toBe(haDollars(x.dollar_turnover));
         expect(seen(r.getByTestId(`rvo-context-${s}`))).toBe(x.context_text);

@@ -21,6 +21,10 @@
 .os-th { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
 .os-num { text-align: right; font-variant-numeric: tabular-nums; }
 .os-sym, .os-list, .os-rule { text-align: left; }
+/* 2026-12-30: the four relative-volume columns squeezed the first column (201px → 54px, its analyst chip 176px → 38px). Both
+ * keep the width they had; the table is wider than its box and scrolls sideways there, as before. */
+.os-table td.os-sym { min-width: 12.6rem; }
+.os-sym .at-chip--cell { width: 11rem; }
 .os-hit { color: var(--negative, #ef4444); font-weight: 700; }
 .os-tag { display: inline-block; margin-right: 0.3rem; font-size: 0.75rem; }
 .os-note-cell { color: var(--ink-subtle, #94a3b8); font-size: 0.75rem; white-space: normal; }

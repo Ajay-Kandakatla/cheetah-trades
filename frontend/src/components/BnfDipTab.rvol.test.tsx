@@ -59,9 +59,9 @@ describe('BNF dip — relative volume', () => {
     expect(r.getByTestId('rvo-crossed-watch').textContent).toContain('down day, closed near the low: BBB');
   });
 
-  it('a partial bar reads "bar saved 10:26" and is in no crossed line; Vol × is untouched', async () => {
+  it('a partial bar reads "bar saved 12-29 10:26" and is in no crossed line; Vol × is untouched', async () => {
     const r = await mount(bnfPayload(bnfBlock()));
-    expect(r.getByTestId('rvo-vol-EEE').textContent).toContain('unavailable · bar saved 10:26');
+    expect(r.getByTestId('rvo-vol-EEE').textContent).toContain('unavailable · bar saved 12-29 10:26');
     expect(r.getByTestId('bd-volx-EEE').textContent).toBe('0.31×');
     for (const k of ['signal', 'watch', 'recovered']) expect(r.getByTestId(`rvo-crossed-${k}`).textContent).not.toContain('EEE');
   });

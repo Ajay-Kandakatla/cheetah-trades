@@ -29,7 +29,7 @@ describe('RvolCells', () => {
     expect(row(cells('DDD').container)).toEqual(['unavailable → 2.40× · 2× or more · as of 16:30, not final', '$90K',
       'unavailable', 'unavailable']);
     cleanup();
-    expect(row(cells('EEE').container)).toEqual(['unavailable · bar saved 10:26', '—', 'unavailable', '3 of 20']);
+    expect(row(cells('EEE').container)).toEqual(['unavailable · bar saved 12-29 10:26', '—', 'unavailable', '3 of 20']);
   });
 
   it('the served hover is on the cell; an unavailable cell carries it for a screen reader too', () => {

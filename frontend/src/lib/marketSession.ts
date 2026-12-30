@@ -102,10 +102,16 @@ export function getMarketSession(now: Date = new Date()): MarketSession {
   return 'closed';
 }
 
+/** A price that can be shown: finite and above zero. Before the open the snapshot carries a day close of 0 (2026-12-30), which
+ *  printed as "$0.00 ▼ 100.00%"; 0 is a missing price, not a price. */
+const usablePrice = (v: number | null | undefined): number | null =>
+  (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+
 /** Decide which price to display + how to compute change. Rules:
  *    - Regular session: day.close + day's % change
  *    - Pre-market / After-hours: lastTrade.p with change vs prevDay.c
  *    - Closed: prefer regular close (with day-change pct), else null.
+ *    - A price that is not finite or is 0 or less counts as missing.
  *
  *  Returns null when the LivePrice is missing or has no usable price for
  *  the current session.
@@ -115,35 +121,37 @@ export function pickDisplayPrice(
   session:   MarketSession,
 ): { price: number; change_pct: number | null; source: 'live' | 'extended' | 'close' } | null {
   if (!livePrice) return null;
+  const day = usablePrice(livePrice.price);
+  const last = usablePrice(livePrice.last_trade_price);
+  const prevClose = usablePrice(livePrice.prev_day_close);
   if (session === 'live') {
-    if (livePrice.price == null) return null;
+    if (day == null) return null;
     return {
-      price:      livePrice.price,
+      price:      day,
       change_pct: livePrice.change_pct ?? null,
       source:     'live',
     };
   }
   if (session === 'pre' || session === 'after') {
-    const p = livePrice.last_trade_price ?? livePrice.price;
-    const prev = livePrice.prev_day_close ?? livePrice.price;
+    const p = last ?? day;
+    const prev = prevClose ?? day;
     if (p == null) return null;
     const change = prev ? ((p - prev) / prev) * 100 : null;
     return { price: p, change_pct: change, source: 'extended' };
   }
-  // Closed — prefer regular close. If price is null, fall through to
+  // Closed — prefer regular close. If price is missing, fall through to
   // last_trade_price (e.g. weekend display of Friday's last extended print).
-  if (livePrice.price != null) {
+  if (day != null) {
     return {
-      price:      livePrice.price,
+      price:      day,
       change_pct: livePrice.change_pct ?? null,
       source:     'close',
     };
   }
-  if (livePrice.last_trade_price != null) {
-    const prev = livePrice.prev_day_close;
-    const change = prev ? ((livePrice.last_trade_price - prev) / prev) * 100 : null;
+  if (last != null) {
+    const change = prevClose ? ((last - prevClose) / prevClose) * 100 : null;
     return {
-      price:      livePrice.last_trade_price,
+      price:      last,
       change_pct: change,
       source:     'extended',
     };

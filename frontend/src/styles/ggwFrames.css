@@ -35,6 +35,13 @@
 .ggw-actions:has(> .ggw-frames) { position: relative; }
 .ggw-actions > .ggw-frames { position: static; }
 .ggw-actions .ggw-frames-menu { left: auto; right: 0; }
+/* 2026-12-30: in the ⤢ view above the phone break the menu opens under its OWN button. It stays on the screen: TV ↗, Yahoo ↗ and
+ * ⤡ always follow the button, and the menu is no wider than its 10rem minimum (its words wrap anywhere), which is less than what
+ * follows. The phone keeps the group anchor above: there the button can sit at either side. */
+@media (min-width: 641px) {
+  .ggw-grid--stretch .ggw-actions > .ggw-frames { position: relative; }
+  .ggw-grid--stretch .ggw-actions .ggw-frames-menu { left: 0; right: auto; }
+}
 .ggw-frames-item {
   display: flex; align-items: center; gap: 0.4rem; min-width: 0; cursor: pointer;
   white-space: normal; overflow-wrap: anywhere; color: var(--ink);

@@ -50,10 +50,21 @@ describe('the first cell', () => {
   });
 
   it('an unreadable row prints its served words', () => {
-    expect(view('EEE')).toMatchObject({ ok: false, naText: 'unavailable · bar saved 10:26', mark: null, notFinal: null });
+    expect(view('EEE')).toMatchObject({ ok: false, naText: 'unavailable · bar saved 12-29 10:26', mark: null, notFinal: null });
     const b = rvolBlock({ status: 'ready', reads: EX.unread })!;
     expect(['SHRT', 'NOBR', 'OLDB'].map((s) => rvolCellView(rvolRead(b, s)).naText)).toEqual(
       ['unavailable · 18 of 21 bars', 'unavailable · 0 of 21 bars', 'unavailable · last bar 12-04']);
+  });
+
+  it('NEGATIVE: "bar saved" gets a date only from this read\'s own written_at; anything else stays as served', () => {
+    const na = (extra: object) => rvolCellView(rvolRead(rvolBlock({ status: 'ready', reads: { A: { ...EX.block.reads.EEE,
+      ...extra } } })!, 'A')).naText;
+    expect(na({ written_at: '2026-12-28T10:26' })).toBe('unavailable · bar saved 12-28 10:26');
+    for (const bad of [undefined, null, '', 7, '10:26', '2026-12-29', '2026-12-29T11:00', 'x2026-12-29T10:26']) {
+      expect(na({ written_at: bad })).toBe('unavailable · bar saved 10:26');
+    }
+    expect(na({ reason: 'stale_bars', text: 'unavailable · last bar 12-04' })).toBe('unavailable · last bar 12-04');
+    expect(na({ text: null })).toBe(RVOL_NA);
   });
 
   it('half day and "not final": beside a mark, else only in the hover', () => {
