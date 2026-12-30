@@ -116,6 +116,9 @@ export type LukTile = {
   /** 2026-12-25: the served watch block (backend luk/tab.watch_of) — the watch ending, and an entry bar outside the
    *  session, each in served words. Never a trade exit (that is `ended` above). */
   watch?: LukWatch | null;
+  /** 2026-12-30 (spec atr9-adr9 §3.2): the served ATR9 / ADR9 block, read through lib/dailyRange.parseDailyRange; absent →
+   *  nothing. Display only. */
+  daily_range?: unknown;
 };
 /** 2026-12-25 the served watch block of one card: `ended` null = not judged; every *_text is served, null = none. */
 export type LukWatch = {

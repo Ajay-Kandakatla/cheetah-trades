@@ -75,6 +75,7 @@ import { TVC_VP_ROOM, tvcVpAutoscale, tvcVpPassGap, tvcVpRange, type TvcVProfile
 import { useTvcBars } from '../hooks/useTvcBars';
 import { TVC_NO_POLL, tvcMarkers, tvcPresetPriceFormat, tvcPresetView, type TvcPreset } from '../lib/tvcPreset';
 import TvcToolbar, { type TvcTool } from './TvcToolbar';
+import { DailyRangeReadout } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
 import { TvcSessionsPrimitive } from './tvcSessionsPrimitive';
 import { TvcDrawingsPrimitive } from './tvcDrawingsPrimitive';
 import { TvcLevelsPrimitive } from './tvcLevelsPrimitive';
@@ -693,6 +694,7 @@ export default function TvcChart(p: {
                 {line2.map((r) => <span key={r.id} style={{ color: r.color }}>{r.text}</span>)}
               </div>
             )}
+            <DailyRangeReadout />
           </div>
         )}
         {msg && (

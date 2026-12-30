@@ -25,6 +25,7 @@ import { ggwCleanLines, parseGgwGgEntry, type GgwGgEntry } from './ggwGgEntry'; 
 import { parseGgwPbLines, parseGgwPbToggle, type GgwPbLines, type GgwPbToggle } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { parseGgwEodPot, parseGgwEodPotTag, type GgwEodPot, type GgwEodPotTag } from './ggwEodPot';   // 🌙 2026-12-02 (spec eodpot §3.5)
 import { parseNightBoard, parseNightRow, type GgwNightBoard, type GgwNightRow } from './ggwNight';   // 🌙 2026-12-06 (spec overnight §3.4)
+import { parseDailyRange, type DailyRange } from './dailyRange';   // 2026-12-30 (spec atr9-adr9 §3.5)
 
 /** The tab id (== backend chart_maps/gajjala_watch/constants.TAB). */
 export const GGW_TAB = 'gajjala_watch';
@@ -565,6 +566,10 @@ export type GgwRow = {
    *  → null). A LABEL only: no join, pager, seat, sort, filter or push code reads them (grep-pinned). UNMEASURED. */
   sf_text?: string | null;
   sf_title?: string | null;
+  /** 2026-12-30 (spec atr9-adr9 §3.2): the served ATR9 / ADR9 block of the row (backend sepa/daily_range), read through
+   *  lib/dailyRange.parseDailyRange. The key is set ONLY when served; null = served but junk (nothing printed). Display only,
+   *  UNMEASURED. */
+  daily_range?: DailyRange | null;
 };
 /** 🤖 One removal of THIS session, newest first — `text_full` is printed verbatim (the FE composes nothing). */
 export type GgwAutoRemoved = {
@@ -984,6 +989,7 @@ function parseRow(v: unknown): GgwRow | null {
     ...('night' in v ? { night: parseNightRow(v.night) } : {}),
     sf_text: str(v.sf_text),
     sf_title: str(v.sf_title),
+    ...('daily_range' in v ? { daily_range: parseDailyRange(v.daily_range) } : {}),
   };
 }
 

@@ -251,3 +251,18 @@ def _gg_tape_tags_off():
         os.environ.pop(GT.ENV_SWITCH, None)
     else:
         os.environ[GT.ENV_SWITCH] = prior
+
+
+# 📏 2026-12-30 — the ATR9 / ADR9 block's switch (sepa/daily_range.py DAILY_RANGE_ON, True in production) held off for the
+# whole session, in its OWN session fixture: `_never_touch_a_real_database` is sha256-pinned and never edited. With no
+# database here every route body would gain a `daily_range` "store_down" block, and the older route tests pin their bodies
+# exactly. The daily-range tests turn it on themselves (monkeypatch). Restored on teardown.
+@pytest.fixture(autouse=True, scope="session")
+def _daily_range_off():
+    from sepa import daily_range as DR
+    prior = DR.DAILY_RANGE_ON
+    DR.DAILY_RANGE_ON = False
+    try:
+        yield
+    finally:
+        DR.DAILY_RANGE_ON = prior

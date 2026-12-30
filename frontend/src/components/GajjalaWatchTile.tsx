@@ -157,6 +157,7 @@ import { useGgwPbTile } from '../hooks/useGgwPbLines';   // 📍 2026-12-02 (spe
 import { GgwPbFold } from './GgwPbLines';   // 📍 2026-12-02 (spec pblines §3.4): the CLOSED fold on a non-compact tile
 import { TvcHost, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the TV-style chart, TV by default
 import { tvcLevelsOf } from '../lib/tvcLevels';   // ⇄ 2026-12-07: the card's served entry / trigger + stop lines, verbatim
+import { DailyRangeRow, DailyRangeScope } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6): the served ATR9 / ADR9
 import '../styles/gajjalaWatch.css';
 
 /** ▶ 2026-11-24 (spec ggrun): the run slot a Tile / GgwStretch draws — the board builds it (GgwRunRules). */
@@ -395,6 +396,7 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
     ? [row.auto.added_text, row.auto.volume_text, row.auto.leaving_text].filter(Boolean).join(' · ') || undefined
     : undefined;
   return (
+    <DailyRangeScope block={row.daily_range} frames={row.frames} live={live}>
     <section className={`ggw-tile${compact ? ' ggw-tile--compact' : ''}${focused ? ' ggw-tile-focus' : ''}${isOne ? ' ggw-tile--one' : ''}`}
              id={onUnstretch ? undefined : `ggw-${row.symbol}`}
              data-testid={onUnstretch ? `ggw-stretch-tile-${row.symbol}` : `ggw-tile-${row.symbol}`} data-state={row.state}
@@ -559,8 +561,10 @@ export function Tile({ row, phone, fit, removeLabel, focused, onRemove, busy, on
           {bookOpen ? <div className="ggw-dark ggw-book-host">{bk!.panel}</div> : null}
         </>
       )}
+      {tvShown ? null : <DailyRangeRow />}
       {tvShown ? null : foot ?? null}
     </section>
+    </DailyRangeScope>
   );
 }
 

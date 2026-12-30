@@ -161,6 +161,8 @@ def _body(now: datetime, only: Optional[list]) -> tuple:
     from growth.api import _scrub
     out = PL.build(now, only=only)
     _watch_emas(out)
+    from sepa import daily_range as DR                          # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+    DR.attach_rows(out.get("rows") or [], now)
     if only is None:
         _night_kick(now, out)                                   # 🌙 2026-12-06 — the full board only; never raises
     body = JSONResponse(_scrub(out)).body

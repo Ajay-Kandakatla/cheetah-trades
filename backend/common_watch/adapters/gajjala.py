@@ -25,6 +25,7 @@ from chart_maps.gajjala import variant as GV
 from common_watch import constants as CC
 from common_watch import exits as X
 from common_watch import schema as SC
+from sepa import daily_range as DR
 from sepa import deal_status as DS
 
 from . import _day as D
@@ -47,7 +48,7 @@ def default_readers() -> SimpleNamespace:
     def frames(sym, now):
         from chart_maps.gajjala import card_frames as CF
         return CF.build(sym, now, stores=CF._stores(None))           # three stores: this shape never fetches a minute bar
-    return SimpleNamespace(store=GS.default, deals=D.load_deals, frames=frames, minutes=EO.read_minutes)
+    return SimpleNamespace(store=GS.default, deals=D.load_deals, frames=frames, minutes=EO.read_minutes, ranges=DR.blocks)
 
 
 # ── the reads ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -303,6 +304,8 @@ def chart(symbol, setup, now, rd=None) -> dict:
         raw = {"session": iso, "latest": latest, "cron": cron, "names": [n] if n else [], "deals": rd.deals()}
         payload = strip(p, n["setups"].get(setup) if n else None, _state_now(raw, setup, now))
         _add_emas(payload, rd)
+        if getattr(rd, "ranges", None):                             # ATR9 / ADR9; a reader without it = no read, no key
+            DR.attach_payload(payload, now, blocks_fn=rd.ranges)
         return {**base, "state": "ok", "symbol": sym, "as_of": D.iso_et(n["updated_at"]) if n else None,
                 "payload": payload}
     except Exception as exc:                                        # noqa: BLE001 - words on this card only
