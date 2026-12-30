@@ -103,7 +103,7 @@ ALLOWED = {
     "chart_maps.luk.undercut", "chart_maps.luk.undercut.DAILY_STAGE", "chart_maps.luk.undercut.KINDS",
     "chart_maps.luk.undercut.STAGES", "chart_maps.luk.undercut_cohorts", "chart_maps.luk.undercut_cohorts.GOLDEN",
     "chart_maps.luk.undercut_run.SCALED_KINDS", "chart_maps.luk.undercut_store", "companies.store.get_many_cached",
-    "rotation.heat", "sepa.context_refresh", "sepa.short_term.build.load_splits", "supply_demand.index_ema._cents"}
+    "rotation.heat", "sepa.context_refresh", "short_interest.share_basis.SB_COLL", "supply_demand.index_ema._cents"}
 STORE_HELPERS = {"_coll", "_utc", "_iso"}                       # of the shared store module: no store object, no writer
 TELLS = re.compile(r"alert|push|notif|ledger|grade|mcp|broker|order_", re.I)
 DYNAMIC = {"__import__", "import_module", "exec", "eval"}
