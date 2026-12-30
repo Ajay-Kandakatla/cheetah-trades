@@ -1,0 +1,60 @@
+/* Antonacci tab: tones and the shared parts (AntonacciParts.tsx). Spec antonacci-dash rev 2, 2026-12-29.
+ *
+ * This sheet is bundled before main.tsx's, so it must win by specificity, never by coming last. It also loads on the Watch
+ * List, which draws this tab's charts: every selector here is the tab's own. Amber is an edge, a border or a mark, never the
+ * colour of a text (3.0:1 on the light page). Sizes in rem, nothing under 0.75rem. Nothing moves and nothing fades. */
+
+.ant-view { --cm-card: var(--bg-surface); }
+:where(.ant-view) :where(*) { min-width: 0; }
+
+[data-ant-tone="good"] { --ant-tone: var(--positive); }
+[data-ant-tone="setup"] { --ant-tone: color-mix(in srgb, var(--cm-vcp) 70%, var(--ink)); }
+[data-ant-tone="clear"], .ant-bar[data-lead="ahead"] { --ant-tone: color-mix(in srgb, var(--cm-teal, #14b8a6) 60%, var(--ink)); }
+.ant-bar[data-lead="behind"] { --ant-tone: color-mix(in srgb, var(--cm-pp) 60%, var(--ink)); }
+[data-ant-tone="warn"] { --ant-tone: var(--warn); }
+[data-ant-tone="bad"] { --ant-tone: var(--negative); }
+[data-ant-tone="none"], .ant-bar[data-lead="unknown"], .ant-bar[data-lead="level"] { --ant-tone: var(--ink-subtle); }
+
+/* a number that must stay on one line */
+.ant-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* pill */
+.ant-pill {
+  display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--ant-tone); border-radius: 999px;
+  color: var(--ink); font-size: 0.75rem; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.ant-pill::before, .ant-status-value::before, .ant-status-line[data-icon]::before {
+  content: attr(data-icon); content: attr(data-icon) / ""; margin-right: 0.35em; color: var(--ant-tone);
+}
+.ant-pill[data-dashed] { border-style: dashed; }
+.ant-pill[data-solid] { background: var(--ant-tone); color: var(--bg-surface); }
+.ant-pill[data-solid]::before { color: var(--bg-surface); }
+
+/* a served return against SPY's: the fill runs from zero to the value, the mark is SPY */
+.ant-bar {
+  position: relative; display: block; width: 100%; height: 0.75rem; border: 1px solid var(--hairline); border-radius: 3px;
+  background: var(--bg-surface); overflow: hidden;
+}
+.ant-bar-fill { position: absolute; top: 0; bottom: 0; left: var(--ant-from); right: calc(100% - var(--ant-to)); background: var(--ant-tone); }
+.ant-bar-tick { position: absolute; top: 0; bottom: 0; left: clamp(0px, calc(var(--ant-tick) - 1px), calc(100% - 2px)); width: 2px; background: var(--ink); }
+
+/* status cards: one column on a phone, three from the house 720 px break up */
+.ant-status { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
+@media (min-width: 721px) {
+  .ant-status { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ant-status-card {
+  padding: 0.45rem 0.7rem; border: 1px solid var(--hairline); border-left: 4px solid var(--ant-tone); border-radius: 10px;
+  background: var(--bg-surface); color: var(--ink); overflow-wrap: anywhere;
+}
+.ant-status-title { font-size: 0.78rem; font-weight: 700; color: var(--ink); }
+.ant-status-sub { font-weight: 400; color: var(--ink-subtle); }
+.ant-status-value { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.ant-status-line { font-size: 0.78rem; line-height: 1.4; color: var(--ink); }
+.ant-status-line[data-ant-tone="none"] { color: var(--ink-subtle); }
+
+/* the one-line key, and a box with a tone on its edge */
+.ant-key { margin: 0.3rem 0; font-size: 0.75rem; line-height: 1.5; color: var(--ink-subtle); overflow-wrap: anywhere; }
+.ant-view .cm-tile { border-color: var(--hairline); }
+.ant-tile { padding: 0.5rem 0.7rem; border: 1px solid var(--hairline); border-radius: 10px; background: var(--bg-surface); color: var(--ink); overflow-wrap: anywhere; }
+.ant-tile[data-ant-tone] { border-left: 4px solid var(--ant-tone); }

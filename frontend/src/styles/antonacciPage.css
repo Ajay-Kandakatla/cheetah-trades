@@ -1,0 +1,49 @@
+/* Antonacci tab: the page itself (AntonacciTab.tsx, AntonacciUniverse.tsx). Spec antonacci-dash rev 2, 2026-12-29.
+ *
+ * Tones come from antonacci.css (`data-ant-tone` sets `--ant-tone`); a child reads the tone of the box around it. The same
+ * rules hold: own selectors only (the Watch List loads this too), amber is a mark or an edge and never a text, nothing under
+ * 0.75rem, nothing fades, nothing moves. */
+
+/* the top: name, badge, reads, caveat */
+.ant-subtitle { font-size: 0.82rem; color: var(--ink-subtle); }
+.ant-badge {
+  width: fit-content; margin: 0.25rem 0; padding: 0.1rem 0.55rem; border: 1px solid var(--hairline); border-radius: 999px;
+  background: var(--bg-surface); color: var(--ink); font-size: 0.78rem; font-weight: 700;
+}
+.ant-note { font-size: 0.75rem; line-height: 1.5; color: var(--ink-subtle); }
+.ant-caveat { margin: 0.3rem 0; padding-left: 0.55rem; border-left: 3px solid var(--warn); font-size: 0.78rem; line-height: 1.45; color: var(--ink); }
+
+/* a mark in the tone, before words that stay in ink */
+.ant-flag::before, .ant-empty-head::before, .ant-key-word::before, .ant-fold-head[data-icon]::before {
+  content: attr(data-icon); content: attr(data-icon) / ""; margin-right: 0.35em; color: var(--ant-tone);
+}
+
+/* the one status line when no card is served */
+.ant-empty { margin: 0.5rem 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink); }
+.ant-empty .ant-again, .ant-empty-line .ant-again {
+  min-height: 2.5rem; padding: 0.2rem 0.8rem; border: 1px solid var(--ink-subtle); border-radius: 8px;
+  background: var(--bg-surface); color: var(--ink); font-size: 0.82rem; cursor: pointer;
+}
+
+/* sections and folds */
+.ant-block { margin-top: 0.8rem; }
+.ant-count { font-size: 0.8rem; font-weight: 400; color: var(--ink-subtle); }
+.ant-line { font-size: 0.78rem; line-height: 1.5; color: var(--ink); }
+.ant-fold-head { padding: 0.25rem 0; font-size: 0.86rem; font-weight: 700; color: var(--ink); cursor: pointer; }
+.ant-list { margin: 0.2rem 0 0; padding: 0; list-style: none; }
+.ant-fold-row { margin: 0.3rem 0; padding: 0.15rem 0 0.15rem 0.55rem; border-left: 3px solid var(--ant-tone); font-size: 0.78rem; line-height: 1.5; color: var(--ink); }
+.ant-gate-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; max-width: 30rem; padding: 0.15rem 0;
+  border-bottom: 1px solid var(--hairline); font-size: 0.78rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere;
+}
+.ant-info-list { margin: 0.2rem 0 0; padding-left: 1rem; font-size: 0.75rem; line-height: 1.5; color: var(--ink); }
+
+/* still outlines while the reply is on its way */
+.ant-outlines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin-top: 0.6rem; }
+@media (min-width: 721px) {
+  .ant-outlines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ant-outline { height: 5rem; border: 1px dashed var(--hairline); border-radius: 10px; }
+
+/* A to Z: the outcome's dot, always beside its word */
+.ant-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.35rem; border-radius: 50%; background: var(--ant-tone); }
