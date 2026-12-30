@@ -1,0 +1,27 @@
+/* Daily Shortlist (2026-12-30): the first section of the 👀 Watch List. The page's own classes (commonWatch.css) and tokens; only
+ * what they lack is here. Every line wraps, nothing under 12 px, no colour for good or bad. */
+.ds { display: grid; gap: 0.2rem; margin: 0.4rem 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--rule); border-radius: 8px; overflow-wrap: anywhere; }
+.ds :is(h3, h4, h5, p, ul) { margin: 0; padding: 0; }
+.ds ul { list-style: none; }
+.ds-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; }
+.ds-toggle { background: none; border: 0; padding: 0.2rem 0; color: inherit; font: inherit; font-size: 0.92rem; font-weight: 600; text-align: left; cursor: pointer; }
+.ds :is(.ds-toggle, .ds-chart, .cw-btn, .cw-fold-head):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ds-body { display: grid; gap: 0.35rem; }
+.ds-body[hidden] { display: none; }
+.ds-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.5rem 1.2rem; }
+.ds-part { display: grid; gap: 0.25rem; align-content: start; border-top: 1px solid var(--rule); padding-top: 0.3rem; }
+.ds-part h4 { font-size: 0.85rem; font-weight: 600; }
+.ds-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; font-size: 0.8rem; }
+.ds-group-head h5 { font-size: 0.8rem; font-weight: 600; color: var(--ink-subtle); }
+.ds-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; padding: 0.25rem 0; border-top: 1px solid var(--hairline-faint); }
+.ds-level { font-variant-numeric: tabular-nums; }
+.ds a.ds-chart { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; text-decoration: none; }
+.ds-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; line-height: 1.5; }
+.ds-past { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ds-latest { justify-self: start; }
+
+@media (max-width: 640px) {
+  .ds-toggle { min-width: 40px; min-height: 40px; }
+  .ds a.ds-chart { min-width: 40px; min-height: 40px; }
+  .ds-row { align-items: center; }
+}

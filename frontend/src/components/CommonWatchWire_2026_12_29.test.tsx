@@ -25,13 +25,14 @@ import { CommonWatchGate } from './CommonWatchGate';
 import { CommonWatchChart } from './CommonWatchChart';
 import { cwSources, parseCommonWatch } from '../lib/commonWatch';
 import { CW_MINE_TITLE, CW_PLUS_ON } from '../lib/cwMine';
+import { DS_PATH } from '../lib/dailyShortlist';
 import { resetCwWatchTiles } from '../lib/cwWatchTiles';
 import { resetGgwList } from '../lib/ggWatchList';
 import { TvcScopeContext } from '../lib/tvcStore';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const BOARD = '/chart-maps/common-watch', MINE = `${BOARD}/mine`, LIST = '/chart-maps/gajjala-watch/symbols';
-const LOAD = [BOARD, MINE, LIST].sort();
+const LOAD = [BOARD, MINE, LIST, DS_PATH].sort();              // 2026-12-30: + the Daily Shortlist above the tabs, one read
 const T0 = Date.parse('2026-12-28T11:02:10-05:00');
 const clone = (x: unknown): Any => JSON.parse(JSON.stringify(x));
 const S = (r: Any, k: string) => r.blocks.flatMap((b: Any) => b.sources).find((s: Any) => s.key === k);
@@ -103,7 +104,7 @@ const page = (q = '') => (
 );
 async function open(q = '') { const r = render(page(q)); await flush(); return r; }
 const come = async () => { act(() => { view.near = true; view.subs.forEach((f) => f()); }); await flush(); };
-/** Everything read since the page's own three, without the method when it is a GET. */
+/** Everything read since the page's own four, without the method when it is a GET. */
 const reads = () => asked.map((a) => a.replace(/^GET /, ''));
 const charts = () => reads().filter((a) => !LOAD.includes(a));
 const rich = () => reads().filter((a) => /rich=1|gajjala-watch\?symbols=/.test(a));
@@ -190,7 +191,7 @@ describe('his section on the page', () => {
 });
 
 describe('charts are read late', () => {
-  it.each([['Intraday', ''], ['Swing', '&cw=swing']])('NEGATIVE: %s: page load asks for the board, his list and its order, nothing else', async (_n, q) => {
+  it.each([['Intraday', ''], ['Swing', '&cw=swing']])('NEGATIVE: %s: page load asks for the board, his list, its order and the Daily Shortlist, once each, nothing else', async (_n, q) => {
     await open(q);
     expect(reads().sort()).toEqual(LOAD);
   });

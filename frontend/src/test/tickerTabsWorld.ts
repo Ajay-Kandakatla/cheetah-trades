@@ -16,6 +16,8 @@ import dm from '../components/__fixtures__/dual_momentum_tab_live_2026_09_29.jso
 import dmNext from '../components/__fixtures__/dm_next_in_line_2026_12_19.json';
 import hb from '../components/__fixtures__/high_beta_board_2026_10_14.json';
 import lukUc from '../components/__fixtures__/luk_sector_undercuts_2026_12_30.json';
+import shortlist from './fixtures/daily_shortlist.json';
+import { DS_PATH } from '../lib/dailyShortlist';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const clone = (x: unknown): Any => JSON.parse(JSON.stringify(x));
@@ -101,6 +103,7 @@ export function answer(url: string, be: BackendBoards): Any {
   const last = decodeURIComponent(p.slice(p.lastIndexOf('/') + 1));
   if (ends('/auth/me')) return { email: 'owner', display_name: 'owner', given_name: null, picture: null, is_default_user: false, is_admin: true, is_primary_admin: true };
   if (ends('/chart-maps/common-watch')) return watchListBody();
+  if (ends(DS_PATH)) return clone(shortlist.served);
   if (p.includes('/common-watch/chart/')) {
     if (p.includes('/gajjala/')) return { state: 'ok', symbol: last, payload: { ...clone(ggFrames), symbol: last } };
     if (p.includes('/luk/')) return { state: 'ok', symbol: last, payload: { ...clone(be.luk.default.tiles[0]), symbol: last } };
@@ -169,8 +172,8 @@ export function servedTickers(body: unknown, into: Set<string> = new Set()): Set
 /** Every named tab, at an address that names its sub-view. `see` = tickers its fixture must draw; the first one is the one the
  *  round trip opens. */
 export const TABS: { tab: string; url: string; see: string[] }[] = [
-  { tab: 'Watch List, Intraday', url: '/chart-maps?tab=gajjala_watch', see: ['AAAA', 'BBBB', 'CCCC', 'DDDD', 'KKKK'] },
-  { tab: 'Watch List, Swing', url: '/chart-maps?tab=gajjala_watch&cw=swing', see: ['CXW', 'BRK.B', 'CART', 'MMMM', 'GGGG'] },
+  { tab: 'Watch List, Intraday', url: '/chart-maps?tab=gajjala_watch', see: ['AAAA', 'BBBB', 'CCCC', 'DDDD', 'KKKK', 'SAIL'] },
+  { tab: 'Watch List, Swing', url: '/chart-maps?tab=gajjala_watch&cw=swing', see: ['CXW', 'BRK.B', 'CART', 'MMMM', 'GGGG', 'SAIL'] },
   { tab: 'Gajjala, bull flag', url: '/chart-maps?tab=gajjala&sub=bull_flag', see: ['PFAI', 'BKYI', 'GGA', 'JJJ', 'ABCD', 'MEDS', 'VIVS'] },
   { tab: 'Gajjala, premarket', url: '/chart-maps?tab=gajjala&sub=premarket', see: ['YJ', 'LIFW', 'PFAI'] },
   { tab: 'Gajjala, potentials', url: '/chart-maps?tab=gajjala&sub=potential', see: ['BBB', 'GGG', 'ZZZ', 'PMX', 'CARY'] },

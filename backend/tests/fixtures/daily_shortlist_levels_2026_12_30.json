@@ -1,0 +1,471 @@
+{
+ "_note": "Made up in full: names, numbers, words and times. Not a real report: never import it.",
+ "now": "2026-12-30T13:15:00Z",
+ "post": {
+  "v": 1,
+  "reported_at": "2026-12-29T16:05:00-05:00",
+  "source": "made-up report",
+  "data_as_of": "15:55 ET",
+  "raw_text": "Daily Shortlist, data 15:55 ET\nLuk Buy (Luk board, 15:50 ET, thin volume): ZZBB over the base, trigger 28.60, stop 27.10, target 31.25\nLuk Short: ZZAA trigger 1,234.50\nLuk Watch: none\nGG A+: ZZCC trigger 4.05 stop 3.80. GG Watch: ZZDD near the lid, ZZBB\nAntonacci strict: ZZEE. Legacy: none\nMinervini Short Term: none, market in correction\nPrevious runners: ZZFF +42%",
+  "groups": {
+   "luk_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "luk_buy": {
+    "stated": true,
+    "note": "thin volume",
+    "source": "Luk board",
+    "as_of": "15:50 ET",
+    "rows": [
+     {
+      "symbol": "ZZBB",
+      "words": "over the base",
+      "trigger": "28.60",
+      "stop": "27.10",
+      "target": "31.25"
+     }
+    ]
+   },
+   "luk_short": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZAA",
+      "words": null,
+      "trigger": "1,234.50",
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZDD",
+      "words": "near the lid",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "ZZBB",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_aplus": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZCC",
+      "words": null,
+      "trigger": "4.05",
+      "stop": "3.80",
+      "target": null
+     }
+    ]
+   },
+   "antonacci_strict": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZEE",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "antonacci_legacy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "minervini_short_term": {
+    "stated": true,
+    "note": "market in correction",
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "previous_runners": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZFF",
+      "words": "+42%",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   }
+  }
+ },
+ "doc": {
+  "_id": "2026-12-29T21:05:00Z",
+  "v": 1,
+  "reported_at": "2026-12-29T16:05:00-05:00",
+  "source": "made-up report",
+  "data_as_of": "15:55 ET",
+  "raw_text": "Daily Shortlist, data 15:55 ET\nLuk Buy (Luk board, 15:50 ET, thin volume): ZZBB over the base, trigger 28.60, stop 27.10, target 31.25\nLuk Short: ZZAA trigger 1,234.50\nLuk Watch: none\nGG A+: ZZCC trigger 4.05 stop 3.80. GG Watch: ZZDD near the lid, ZZBB\nAntonacci strict: ZZEE. Legacy: none\nMinervini Short Term: none, market in correction\nPrevious runners: ZZFF +42%",
+  "groups": {
+   "luk_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "luk_buy": {
+    "stated": true,
+    "note": "thin volume",
+    "source": "Luk board",
+    "as_of": "15:50 ET",
+    "rows": [
+     {
+      "symbol": "ZZBB",
+      "words": "over the base",
+      "trigger": "28.60",
+      "stop": "27.10",
+      "target": "31.25"
+     }
+    ]
+   },
+   "luk_short": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZAA",
+      "words": null,
+      "trigger": "1,234.50",
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZDD",
+      "words": "near the lid",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "ZZBB",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_aplus": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZCC",
+      "words": null,
+      "trigger": "4.05",
+      "stop": "3.80",
+      "target": null
+     }
+    ]
+   },
+   "antonacci_strict": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZEE",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "antonacci_legacy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "minervini_short_term": {
+    "stated": true,
+    "note": "market in correction",
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "previous_runners": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "ZZFF",
+      "words": "+42%",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   }
+  },
+  "received_at": "2026-12-29T21:06:30Z",
+  "digest": "65483ae3550f1aba2c0fa204d0df003d35590094b11927789efb0585576ea0b8"
+ },
+ "served": {
+  "v": 1,
+  "title": "Daily Shortlist",
+  "words": {
+   "none": "none",
+   "not_stated": "not mentioned, says the sender",
+   "chart": "Chart",
+   "history": "Earlier reports",
+   "latest": "Show the latest",
+   "raw": "Report as sent",
+   "data_time": "data time",
+   "data_time_missing": "data time not stated",
+   "received": "received",
+   "as_of": "as of",
+   "trigger": "trigger",
+   "stop": "stop",
+   "target": "target",
+   "info": "The report as it was sent. The app does not scan for it, add to it or rank it."
+  },
+  "state": "ready",
+  "text": null,
+  "report": {
+   "id": "2026-12-29T21:05:00Z",
+   "when": "2026-12-29 16:05 ET",
+   "source": "made-up report",
+   "data_as_of": "15:55 ET",
+   "received": "2026-12-29 16:06 ET",
+   "is_latest": true,
+   "today": false,
+   "day_text": "Not today's report.",
+   "raw_text": "Daily Shortlist, data 15:55 ET\nLuk Buy (Luk board, 15:50 ET, thin volume): ZZBB over the base, trigger 28.60, stop 27.10, target 31.25\nLuk Short: ZZAA trigger 1,234.50\nLuk Watch: none\nGG A+: ZZCC trigger 4.05 stop 3.80. GG Watch: ZZDD near the lid, ZZBB\nAntonacci strict: ZZEE. Legacy: none\nMinervini Short Term: none, market in correction\nPrevious runners: ZZFF +42%",
+   "sections": [
+    {
+     "key": "luk",
+     "title": "Luk",
+     "groups": [
+      {
+       "key": "luk_watch",
+       "label": "Watch",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      },
+      {
+       "key": "luk_buy",
+       "label": "Buy",
+       "stated": true,
+       "note": "thin volume",
+       "source": "Luk board",
+       "as_of": "15:50 ET",
+       "rows": [
+        {
+         "symbol": "ZZBB",
+         "words": "over the base",
+         "trigger": "28.60",
+         "stop": "27.10",
+         "target": "31.25"
+        }
+       ]
+      },
+      {
+       "key": "luk_short",
+       "label": "Short",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "ZZAA",
+         "words": null,
+         "trigger": "1,234.50",
+         "stop": null,
+         "target": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gajjala",
+     "title": "Gajjala",
+     "groups": [
+      {
+       "key": "gajjala_watch",
+       "label": "Watch",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "ZZDD",
+         "words": "near the lid",
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "ZZBB",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      },
+      {
+       "key": "gajjala_aplus",
+       "label": "A+",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "ZZCC",
+         "words": null,
+         "trigger": "4.05",
+         "stop": "3.80",
+         "target": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "antonacci",
+     "title": "Antonacci",
+     "groups": [
+      {
+       "key": "antonacci_strict",
+       "label": "Strict",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "ZZEE",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      },
+      {
+       "key": "antonacci_legacy",
+       "label": "Legacy",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      }
+     ]
+    },
+    {
+     "key": "minervini",
+     "title": "Minervini",
+     "groups": [
+      {
+       "key": "minervini_short_term",
+       "label": "Short Term",
+       "stated": true,
+       "note": "market in correction",
+       "source": null,
+       "as_of": null,
+       "rows": []
+      }
+     ]
+    },
+    {
+     "key": "runners",
+     "title": "Previous runners",
+     "groups": [
+      {
+       "key": "previous_runners",
+       "label": null,
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "ZZFF",
+         "words": "+42%",
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "history": [
+   {
+    "id": "2026-12-29T21:05:00Z",
+    "when": "2026-12-29 16:05 ET",
+    "source": "made-up report",
+    "names": 7
+   }
+  ],
+  "history_total": 1
+ }
+}

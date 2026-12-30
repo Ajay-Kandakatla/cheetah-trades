@@ -24467,7 +24467,7 @@ const CONTRACTS = [
       // 2. every surface that prints a ticker goes through it
       const USES = { SymbolLink: ['CommonWatchCard', 'CommonWatchStrip', 'CommonWatchSource', 'CommonWatchMine', 'GajjalaBoard', 'GajjalaWatchBoard', 'GajjalaWatchTile', 'GajjalaWatchLayout',
         'GgwNewPotStrip', 'GgwEodPotStrip', 'GgwRunRoster', 'GgRunnersStrip', 'GgRunChart', 'GgPotAll', 'GgStockfessor', 'QqqFlowChip', 'LukStrip', 'PatternChart',
-        'SstRuleChart', 'AntonacciCard', 'AntonacciTop10', 'AntonacciFunds', 'AntonacciIndustries', 'AntonacciUniverse', 'BnfDipTab'],
+        'SstRuleChart', 'AntonacciCard', 'AntonacciTop10', 'AntonacciFunds', 'AntonacciIndustries', 'AntonacciUniverse', 'BnfDipTab', 'DailyShortlist'],
       ServedLink: ['GgFold', 'GgHighSi', 'GgDiverging', 'GgDivergence', 'GgPoc', 'GgSiTrack', 'GgSiAudit', 'GgSsrNew', 'LukCard', 'LukScreens', 'DualMomentumNextInLine'] };
       for (const [what, files] of Object.entries(USES)) for (const f of files) {
         const c = noComments(quiet(`src/components/${f}.tsx`));
@@ -25013,6 +25013,75 @@ const CONTRACTS = [
       if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'daily-gainers-2026-12-29'");
       else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", "addedAt: '2026-12-29'", 'remove them the next day', 'not the whole market', 'The nightly build is off until you say so', 'For you only', 'Display only', 'Not advice.']) if (!e.includes(w)) errs.push(`the Daily Gainers ✨ must say ${w}`);
       if (!quiet('../docs/common_watch/daily_gainers_2026_12_29.md')) errs.push('docs/common_watch/daily_gainers_2026_12_29.md is missing');
+      return errs;
+    },
+  },
+  {
+    name: 'Daily Shortlist (2026-12-30)',
+    file: 'src/lib/dailyShortlist.ts',
+    // Ajay 2026-12-30: "Daily Shortlist at top of Common Watch, non-evicting: mirror actual timestamped chat report, not latest scan
+    // or fabricated tickers" · "Keep Ajay 18/18 personal slots untouched." One stored report, shown as sent, beside its own full
+    // text; insert only; saving ships off. Spec daily_shortlist rev 2 §3, §4 WP-C.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { errs.push(`${rel} is missing`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"""[\s\S]*?"""/g, '').replace(/#[^\n]*/g, '');
+      const count = (x, re) => (x.match(re) || []).length;
+      const BE = '../backend/daily_shortlist/';
+      const be = quiet(`${BE}constants.py`);
+      const val = (k) => new RegExp(`^${k} = "([^"]+)"`, 'm').exec(be)?.[1];
+      // 1. one address, one title, nine groups; both switches as shipped
+      if (!val('API_PATH') || !src.includes(`export const DS_PATH = '${val('API_PATH')}';`)) errs.push(`DS_PATH must equal daily_shortlist.constants.API_PATH (${val('API_PATH')})`);
+      if (!val('TITLE') || !src.includes(`export const DS_TITLE = '${val('TITLE')}';`)) errs.push(`DS_TITLE must equal daily_shortlist.constants.TITLE (${val('TITLE')})`);
+      const KEYS = ['luk_watch', 'luk_buy', 'luk_short', 'gajjala_watch', 'gajjala_aplus', 'antonacci_strict', 'antonacci_legacy', 'minervini_short_term', 'previous_runners'];
+      const groups = [...(/^SECTIONS = ([\s\S]*?)\n(?=[A-Z_]+ = )/m.exec(py(be))?.[1] || '').matchAll(/\("([a-z_]+)", (?:"[^"]*"|None)\)/g)].map((m) => m[1]);
+      if (groups.join() !== KEYS.join()) errs.push(`daily_shortlist.constants.SECTIONS must hold the nine groups he named, in order (found ${groups.join(', ') || 'none'})`);
+      if (!/^GROUP_KEYS = tuple\(k for _s, _t, gs in SECTIONS for k, _l in gs\)/m.test(be)) errs.push('GROUP_KEYS must be read out of SECTIONS, not typed again');
+      if (count(be, /^WRITES_ON = /gm) !== 1 || !/^WRITES_ON = False\b/m.test(be)) errs.push('daily_shortlist.constants.WRITES_ON ships False — turning it on is his call');
+      // 2. one GET and one POST, both the owner's alone
+      const api = py(quiet(`${BE}api.py`));
+      const verbs = [...api.matchAll(/@router\.(\w+)\(([^,)]*)([^\n]*)/g)];
+      if (verbs.map((m) => `${m[1]} ${m[2].trim()}`).join(' | ') !== 'get C.API_PATH | post C.REPORT_PATH') errs.push(`daily_shortlist/api.py must hold one GET (C.API_PATH) and one POST (C.REPORT_PATH), nothing else (found ${verbs.map((m) => `${m[1]} ${m[2].trim()}`).join(' | ') || 'none'})`);
+      if (!verbs.every((m) => m[3].includes('include_in_schema=False'))) errs.push('both daily-shortlist routes must stay out of /openapi.json');
+      if (count(api, /Depends\(require_primary_admin\)/g) !== 2) errs.push('both daily-shortlist routes must depend on require_primary_admin');
+      // 3. only store.py writes, and it can only add
+      const WRITE = /\.(?:insert_one|insert_many|update_one|update_many|replace_one|delete_one|delete_many|bulk_write|create_index|drop|find_one_and_\w+)\(/g;
+      for (const f of ['__init__', 'constants', 'check', 'serve', 'api']) {
+        const hit = py(quiet(`${BE}${f}.py`)).match(WRITE);
+        if (hit) errs.push(`daily_shortlist/${f}.py writes to a store (${hit[0]}) — only store.py may`);
+      }
+      const store = py(quiet(`${BE}store.py`));
+      if ((store.match(WRITE) || []).join() !== '.update_one(' || !store.includes('$setOnInsert') || /"\$(?!setOnInsert)\w+"/.test(store)) errs.push('daily_shortlist/store.py must hold one update_one with $setOnInsert and no other write: a stored report never changes');
+      // 4. the frontend only reads: no list / star / alert control, no timer, no second address
+      const FE = ['src/lib/dailyShortlist.ts', 'src/hooks/useDailyShortlist.ts', 'src/components/DailyShortlist.tsx'];
+      const all = FE.map((f) => code(quiet(f))).join('\n');
+      if (/method:|\b(?:POST|PUT|PATCH|DELETE)\b|setInterval\(/.test(all) || count(all, /\bfetch\(/g) !== 1) errs.push('the Daily Shortlist files must hold one GET and no timer');
+      if (/➕|✕|⬆|★|☆|\b(?:useSignalWatchlist|ggWatchList|addGgw|removeGgw|removeMineOnly|CwPlus)\b|<(?:form|input|textarea)\b/.test(all)) errs.push('the Daily Shortlist files must hold no add / remove / star control and no form');
+      // 5. the full text is served and drawn beside the groups
+      const sec = code(quiet('src/components/DailyShortlist.tsx'));
+      if (!/raw_text/.test(py(quiet(`${BE}serve.py`))) || !/raw_text/.test(code(src)) || !/raw_text/.test(sec) || !/testid="ds-raw"/.test(sec)) errs.push('raw_text must be served, required by parseDs and drawn in the "Report as sent" fold (ds-raw): it is what shows him a name left out');
+      if (!/fromLabel=\{WATCH_LIST_LABEL\} tap/.test(sec) || !/<TickerLink\b[^>]*tab="chart"[^>]*showWatchlist=\{false\}|<TickerLink\b[^>]*showWatchlist=\{false\}[^>]*tab="chart"/.test(sec)) errs.push('each name opens its SEPA page through SymbolLink, and Chart is a TickerLink to tab="chart" without a star');
+      // 6. mounted once, above the subview tabs, closed on a landing
+      const board = code(quiet('src/components/CommonWatchBoard.tsx'));
+      const at = board.indexOf('<DailyShortlist startClosed={focus != null} />');
+      if (count(board, /<DailyShortlist\b/g) !== 1 || at < 0 || !/^<DailyShortlist startClosed=\{focus != null\} \/>\s*<div className="cw-tabs" role="tablist"/.test(board.slice(at))) errs.push('CommonWatchBoard.tsx must mount <DailyShortlist startClosed={focus != null} /> once, directly above the tab list');
+      // 7. the two fixtures say what they are, and are the backend's own
+      for (const [fe, b] of [['daily_shortlist', 'daily_shortlist_2026_12_30'], ['daily_shortlist_levels', 'daily_shortlist_levels_2026_12_30']]) {
+        const x = quiet(`src/test/fixtures/${fe}.json`);
+        if (!/"_note": "[^"]*Not a real report: never import it\./.test(x)) errs.push(`fixtures/${fe}.json must say in _note that it is not a real report`);
+        if (x !== quiet(`../backend/tests/fixtures/${b}.json`)) errs.push(`fixtures/${fe}.json must be the backend's ${b}.json, byte for byte`);
+      }
+      // 8. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf("id: 'daily-shortlist-2026-12-30'");
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'daily-shortlist-2026-12-30'");
+      else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", "addedAt: '2026-12-30'", 'not latest scan or fabricated tickers', 'Saving is off until you say so', 'No scan feeds it', 'Your own 18 names do not change', 'For you only', 'Display only', 'Not advice.']) if (!e.includes(w)) errs.push(`the Daily Shortlist ✨ must say ${w}`);
+      const doc = quiet('../docs/common_watch/daily_shortlist_2026_12_30.md');
+      for (const w of ['WRITES_ON = False', 'HIS CALL', "The report time and the source are the sender's word.", 'The received time is ours.', 'The check cannot see a name left out, or one put in the wrong group.',
+        "go in that group's `note`, unchanged", 'X-User-Email: <owner>', ...KEYS.map((k) => `\`${k}\``)]) if (!doc.includes(w)) errs.push(`docs/common_watch/daily_shortlist_2026_12_30.md must say: ${w}`);
+      for (const [f, x] of [['the ✨', e], ['the doc', doc], ...FE.map((f) => [f, quiet(f)])]) if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(x)) errs.push(`${f} holds an e-mail address`);
       return errs;
     },
   },

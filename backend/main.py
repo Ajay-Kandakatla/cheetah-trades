@@ -851,6 +851,8 @@ from chart_maps.replays.api import router as replays_router  # noqa: E402  🎬 
 app.include_router(replays_router)
 from daily_gainers.api import router as daily_gainers_router  # noqa: E402  Daily Gainers (2026-12-29), owner-only, display only
 app.include_router(daily_gainers_router)
+from daily_shortlist.api import router as daily_shortlist_router  # noqa: E402  Daily Shortlist (2026-12-30), owner-only, display only
+app.include_router(daily_shortlist_router)
 
 # Bonde board (Ajay 2026-09-13: "create me a Bonde tab ... I wanna see
 # explicitly new ones getting added"). Pradeep Bonde's own screen — his sales

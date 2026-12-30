@@ -1,0 +1,661 @@
+{
+ "_note": "Ajay's morning sample of 2026-12-30, retyped from his request. The 08:10 time is made up. Not a real report: never import it.",
+ "now": "2026-12-30T13:15:00Z",
+ "post": {
+  "v": 1,
+  "reported_at": "2026-12-30T08:10:00-05:00",
+  "source": "Dot chat report",
+  "data_as_of": null,
+  "raw_text": "Luk watch SAIL 28.60,TSEM130.83,LSCC181.50, BB extended, Buy/Short none; GG DFLI/AKAN watch; previous CRML/JUNS/WTF; legacy NTSK/MRNA/CDNA; Minervini GDYN/KOD/OKTA/HNGE, no confirmed A+.",
+  "groups": {
+   "luk_watch": {
+    "stated": true,
+    "note": "BB extended",
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "SAIL",
+      "words": "28.60",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "TSEM",
+      "words": "130.83",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "LSCC",
+      "words": "181.50",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "luk_buy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "luk_short": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "gajjala_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "DFLI",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "AKAN",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_aplus": {
+    "stated": false,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "antonacci_strict": {
+    "stated": false,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "antonacci_legacy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "NTSK",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "MRNA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "CDNA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "minervini_short_term": {
+    "stated": true,
+    "note": "no confirmed A+",
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "GDYN",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "KOD",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "OKTA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "HNGE",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "previous_runners": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "CRML",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "JUNS",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "WTF",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   }
+  }
+ },
+ "doc": {
+  "_id": "2026-12-30T13:10:00Z",
+  "v": 1,
+  "reported_at": "2026-12-30T08:10:00-05:00",
+  "source": "Dot chat report",
+  "data_as_of": null,
+  "raw_text": "Luk watch SAIL 28.60,TSEM130.83,LSCC181.50, BB extended, Buy/Short none; GG DFLI/AKAN watch; previous CRML/JUNS/WTF; legacy NTSK/MRNA/CDNA; Minervini GDYN/KOD/OKTA/HNGE, no confirmed A+.",
+  "groups": {
+   "luk_watch": {
+    "stated": true,
+    "note": "BB extended",
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "SAIL",
+      "words": "28.60",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "TSEM",
+      "words": "130.83",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "LSCC",
+      "words": "181.50",
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "luk_buy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "luk_short": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "gajjala_watch": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "DFLI",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "AKAN",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "gajjala_aplus": {
+    "stated": false,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "antonacci_strict": {
+    "stated": false,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": []
+   },
+   "antonacci_legacy": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "NTSK",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "MRNA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "CDNA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "minervini_short_term": {
+    "stated": true,
+    "note": "no confirmed A+",
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "GDYN",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "KOD",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "OKTA",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "HNGE",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   },
+   "previous_runners": {
+    "stated": true,
+    "note": null,
+    "source": null,
+    "as_of": null,
+    "rows": [
+     {
+      "symbol": "CRML",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "JUNS",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     },
+     {
+      "symbol": "WTF",
+      "words": null,
+      "trigger": null,
+      "stop": null,
+      "target": null
+     }
+    ]
+   }
+  },
+  "received_at": "2026-12-30T13:12:00Z",
+  "digest": "26817ab0fe2e6c4e715790dcfa90d5d1920987178bce58c3cdc8f3b264b18cc2"
+ },
+ "served": {
+  "v": 1,
+  "title": "Daily Shortlist",
+  "words": {
+   "none": "none",
+   "not_stated": "not mentioned, says the sender",
+   "chart": "Chart",
+   "history": "Earlier reports",
+   "latest": "Show the latest",
+   "raw": "Report as sent",
+   "data_time": "data time",
+   "data_time_missing": "data time not stated",
+   "received": "received",
+   "as_of": "as of",
+   "trigger": "trigger",
+   "stop": "stop",
+   "target": "target",
+   "info": "The report as it was sent. The app does not scan for it, add to it or rank it."
+  },
+  "state": "ready",
+  "text": null,
+  "report": {
+   "id": "2026-12-30T13:10:00Z",
+   "when": "2026-12-30 08:10 ET",
+   "source": "Dot chat report",
+   "data_as_of": null,
+   "received": "2026-12-30 08:12 ET",
+   "is_latest": true,
+   "today": true,
+   "day_text": null,
+   "raw_text": "Luk watch SAIL 28.60,TSEM130.83,LSCC181.50, BB extended, Buy/Short none; GG DFLI/AKAN watch; previous CRML/JUNS/WTF; legacy NTSK/MRNA/CDNA; Minervini GDYN/KOD/OKTA/HNGE, no confirmed A+.",
+   "sections": [
+    {
+     "key": "luk",
+     "title": "Luk",
+     "groups": [
+      {
+       "key": "luk_watch",
+       "label": "Watch",
+       "stated": true,
+       "note": "BB extended",
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "SAIL",
+         "words": "28.60",
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "TSEM",
+         "words": "130.83",
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "LSCC",
+         "words": "181.50",
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      },
+      {
+       "key": "luk_buy",
+       "label": "Buy",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      },
+      {
+       "key": "luk_short",
+       "label": "Short",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      }
+     ]
+    },
+    {
+     "key": "gajjala",
+     "title": "Gajjala",
+     "groups": [
+      {
+       "key": "gajjala_watch",
+       "label": "Watch",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "DFLI",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "AKAN",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      },
+      {
+       "key": "gajjala_aplus",
+       "label": "A+",
+       "stated": false,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      }
+     ]
+    },
+    {
+     "key": "antonacci",
+     "title": "Antonacci",
+     "groups": [
+      {
+       "key": "antonacci_strict",
+       "label": "Strict",
+       "stated": false,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": []
+      },
+      {
+       "key": "antonacci_legacy",
+       "label": "Legacy",
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "NTSK",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "MRNA",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "CDNA",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "minervini",
+     "title": "Minervini",
+     "groups": [
+      {
+       "key": "minervini_short_term",
+       "label": "Short Term",
+       "stated": true,
+       "note": "no confirmed A+",
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "GDYN",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "KOD",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "OKTA",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "HNGE",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "runners",
+     "title": "Previous runners",
+     "groups": [
+      {
+       "key": "previous_runners",
+       "label": null,
+       "stated": true,
+       "note": null,
+       "source": null,
+       "as_of": null,
+       "rows": [
+        {
+         "symbol": "CRML",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "JUNS",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        },
+        {
+         "symbol": "WTF",
+         "words": null,
+         "trigger": null,
+         "stop": null,
+         "target": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "history": [
+   {
+    "id": "2026-12-30T13:10:00Z",
+    "when": "2026-12-30 08:10 ET",
+    "source": "Dot chat report",
+    "names": 15
+   }
+  ],
+  "history_total": 1
+ },
+ "served_empty": {
+  "v": 1,
+  "title": "Daily Shortlist",
+  "words": {
+   "none": "none",
+   "not_stated": "not mentioned, says the sender",
+   "chart": "Chart",
+   "history": "Earlier reports",
+   "latest": "Show the latest",
+   "raw": "Report as sent",
+   "data_time": "data time",
+   "data_time_missing": "data time not stated",
+   "received": "received",
+   "as_of": "as of",
+   "trigger": "trigger",
+   "stop": "stop",
+   "target": "target",
+   "info": "The report as it was sent. The app does not scan for it, add to it or rank it."
+  },
+  "state": "empty",
+  "text": "No report stored yet. Saving is off.",
+  "report": null,
+  "history": [],
+  "history_total": 0
+ }
+}

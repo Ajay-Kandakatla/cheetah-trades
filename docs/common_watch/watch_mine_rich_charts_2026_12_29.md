@@ -14,6 +14,8 @@ To the one owner list the old board has always kept. The new page did not read i
 board. It is now the first section of the page, **Ajay's Watch List**, newest first, with ✕ to remove. The way to the old board
 is a button that carries its own name ("👀 Gajjala's Watch", `gajjala_watch.constants.TAB_LABEL`).
 
+2026-12-30: his list is the first section **under the tabs**; the Daily Shortlist is above them (`daily_shortlist_2026_12_30.md`).
+
 ## What shows where
 
 | Row | Opens on | 5-min chart drawn from |

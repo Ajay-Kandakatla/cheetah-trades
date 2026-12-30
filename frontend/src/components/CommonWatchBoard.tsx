@@ -8,15 +8,19 @@
  * Explanations live in the one closed ⓘ. The TV-style chart is off here (the scope provider below): it would draw lines that
  * are not the strategy's own. The old board keeps it.
  *
- * 2026-12-29 (watch_mine spec §3.5): "Ajay's Watch List" is the first section of every subview, and the way to the old board
- * is a button, first in the head. A chart is read only for a box that is on screen or a row he opened. The page's only write
- * is the owner's own add / remove of a name on his list. */
+ * 2026-12-29 (watch_mine spec §3.5): "Ajay's Watch List" is the first section under the tabs in every subview, and the way to
+ * the old board is a button, first in the head. A chart is read only for a box that is on screen or a row he opened. The page's
+ * only write is the owner's own add / remove of a name on his list.
+ *
+ * 2026-12-30: the Daily Shortlist (a stored chat report, shown as sent) sits above the tabs, once for all subviews. It opens
+ * closed when an alert's `?focus=` brought him here, so it cannot push that card down. */
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CommonWatchMine } from './CommonWatchMine';
 import { CommonWatchRich, CwRichProvider } from './CommonWatchRich';
 import { CommonWatchStrip } from './CommonWatchStrip';
 import { CommonWatchSource, CwFoldBox } from './CommonWatchSource';
+import { DailyShortlist } from './DailyShortlist';
 import { TvcScopeContext } from '../lib/tvcStore';
 import { GGW_FOCUS_PARAM } from '../lib/gajjalaWatch';
 import {
@@ -158,6 +162,7 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
             </div>
           )}
         </CwFoldBox>
+        <DailyShortlist startClosed={focus != null} />
         <div className="cw-tabs" role="tablist" aria-label={CW_WORDS.subviews}>
           {d.blocks.map((b, i) => {
             const on = b === active;

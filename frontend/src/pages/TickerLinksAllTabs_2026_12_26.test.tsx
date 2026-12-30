@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer, servedTickers, BNF_FILE, LUK_FILE, TABS, type BackendBoards } from '../test/tickerTabsWorld';
 import { tvcPickForTests } from '../test/tvcPick';
+import shortlist from '../test/fixtures/daily_shortlist.json';
 
 vi.mock('../hooks/useUser', () => ({ useCurrentUser: () => ({ user: { email: 'x', is_admin: true, is_primary_admin: true }, loading: false }) }));
 vi.mock('../hooks/useMyFeatures', () => ({
@@ -130,6 +131,10 @@ describe('every named tab', () => {
   it.each(TABS)('$tab: every ticker is a SEPA link, and no control sits inside another', async ({ tab, url, see }) => {
     const c = await open(url);
     await unfold(c);
+    if (tab.startsWith('Watch List')) {                           // 2026-12-30: the Daily Shortlist's full text is swept too, not left closed
+      expect(c.querySelector('[data-testid="ds-raw"] .cw-fold-head')!.getAttribute('aria-expanded')).toBe('true');
+      expect(c.querySelector('[data-testid="ds-raw"]')!.textContent).toContain(shortlist.served.report.raw_text);
+    }
     const { linked, bare } = sweep(document.body, served);
     for (const s of see) expect(linked, `${s} is drawn and linked`).toContain(s);
     const allowed = PLAIN.filter((p) => p.tab.test(tab));

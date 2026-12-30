@@ -1461,6 +1461,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-29',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // 📋 Daily Shortlist: the stored chat report above the tabs of the 👀 Watch List, shown as sent (Ajay 2026-12-30, quoted in the
+  // label). BE daily_shortlist/ (one document per report, insert-only; saving ships OFF: constants.WRITES_ON). FE
+  // components/DailyShortlist.tsx, lib/dailyShortlist.ts, hooks/useDailyShortlist.ts. Pinned by scripts/contracts.mjs ("Daily
+  // Shortlist (2026-12-30)"). Docs docs/common_watch/daily_shortlist_2026_12_30.md. Display only.
+  {
+    id: 'daily-shortlist-2026-12-30',
+    label: "📋 Daily Shortlist at the top of your Watch List — you asked: “Daily Shortlist at top of Common Watch, non-evicting: mirror actual timestamped chat report, not latest scan or fabricated tickers”. It shows a stored report as it was sent, with its time, its source and the time it was received, grouped as Luk, Gajjala, Antonacci, Minervini and previous runners. A group with no names says none. Open “Report as sent” to compare the groups with the full text; “Earlier reports” keeps the older ones. Each name opens its SEPA page, and Chart opens its chart tab. No scan feeds it, and the app adds no name to it. Saving is off until you say so, so there is no report to show yet. Your own 18 names do not change. For you only. Display only. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 〰️ The three EMAs on from the start on his scan charts (Ajay 2026-12-28 21:03 CT, relayed by Dot; quoted in the label).
   // Same engine and key as `ema-9-21-50-2026-12-28`. BE chart_maps/ema_overlay.py, FE lib/emaOverlay.ts, lib/chartOverlays.ts.
   // Pinned by scripts/contracts.mjs ("〰️ EMA 9 / 21 / 50 overlay (2026-12-28)"). Docs

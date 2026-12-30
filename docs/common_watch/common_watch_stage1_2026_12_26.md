@@ -33,6 +33,8 @@ link to the old board is a button with that board's own name. Still display only
 written" above no longer covers it: ➕ and ✕ change his own list, ➕ through the owner's existing add route and ✕
 through the list-only `DELETE /chart-maps/common-watch/mine/{symbol}`. As shipped the page's own ➕ is held off (`CW_PLUS_ON`), so ✕ is its only write. The page is still behind `COMMON_WATCH_ON`; the ✕ route is not. See `docs/common_watch/watch_mine_rich_charts_2026_12_29.md`.
 
+2026-12-30: his list is the first section **under the tabs**; the Daily Shortlist is above them (`daily_shortlist_2026_12_30.md`).
+
 ## Where
 - Page: `/chart-maps?tab=gajjala_watch`. The old board stays whole at `/chart-maps?tab=gajjala_watch&view=gg`.
 - Backend: `backend/common_watch/`. Routes: `GET /chart-maps/common-watch`,

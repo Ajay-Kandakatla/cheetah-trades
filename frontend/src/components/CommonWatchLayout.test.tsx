@@ -13,6 +13,8 @@ vi.mock('./CommonWatchChart', () => ({
 /* The 5-min box and his own list have their own files and CommonWatchWire_2026_12_29.test: here a card draws its strategy's chart alone. */
 vi.mock('./CommonWatchRich', () => ({ CommonWatchRich: ({ own }: any) => <>{own}</>, CwRichProvider: ({ children }: any) => <>{children}</> }));   // eslint-disable-line @typescript-eslint/no-explicit-any
 vi.mock('./CommonWatchMine', () => ({ CommonWatchMine: () => null, CwPlus: () => null }));
+/* 2026-12-30: the Daily Shortlist above the tabs has its own files and its own request. */
+vi.mock('./DailyShortlist', () => ({ DailyShortlist: () => null }));
 import { CommonWatchGate } from './CommonWatchGate';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
