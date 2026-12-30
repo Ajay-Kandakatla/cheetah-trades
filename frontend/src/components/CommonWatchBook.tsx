@@ -1,5 +1,6 @@
 /* 👀 Watch List: the order book on this page (2026-12-29, watch_mine spec rev 2 §3.4). Ajay 2026-12-29: "expandable Charts with
- * Order book". 🔴 Outside Gajjala's playbook, his pick. Display only.
+ * Order book". 🔴 Outside Gajjala's playbook, his pick. Display only. OFF (lib/cwRich CW_BOOK_ON): no provider, so no button, no
+ * request and no stream; it returns with the shared expanded chart.
  *
  * The one page file that reads a depth module. One book for the whole page, owned by a BOX and not by a symbol: the same name in
  * his list and on a card is one panel, in the box he tapped, and the box closes it when it leaves the page. Nothing is asked

@@ -6,6 +6,7 @@ COMMON_WATCH_ON = True                        # the review commit flips this one
 API_PATH = "/chart-maps/common-watch"
 CHART_PATH = API_PATH + "/chart/{source}/{symbol}"
 MINE_PATH = "/chart-maps/common-watch/mine"
+MINE_SYMBOL_PATH = MINE_PATH + "/{symbol}"    # DELETE only (2026-12-29): off his list, nothing else
 RICH_PARAM = "rich"                          # ?rich=1 on CHART_PATH, honoured for GAJJALA only (2026-12-29)
 VERSION = 1
 CARDS_MAX = 5                                 # his ask: "max five cards per strategy"

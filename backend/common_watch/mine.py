@@ -1,8 +1,8 @@
 """Ajay's Watch List on the 👀 Watch List page (2026-12-29). Ajay: "When I am adding this to Watch now where are they going? I
 need to have a Ajays watch list with removable button when I do the watch plus button please".
 
-One read of the list the old board already keeps, in the old board's own order. Read only: a ➕ and a ✕ go through that board's
-own routes. Never raises: a read that fails is `state: error` with the exception's class name, never an empty list."""
+One read of the list the old board already keeps, in the old board's own order. Read only: a ➕ goes through that board's own
+add route, a ✕ through this package's list-only DELETE (api.py). Never raises: a read that fails is `state: error` with the exception's class name, never an empty list."""
 from __future__ import annotations
 
 import logging
@@ -12,17 +12,16 @@ log = logging.getLogger("common_watch.mine")
 
 TITLE = "Ajay's Watch List"
 EMPTY_TEXT = "No names yet. ➕ Watch on any card adds one here."
-REMOVE_LABEL, REMOVE_TITLE = "✕", "Remove {sym} from your watch list"
+REMOVE_LABEL, REMOVE_TITLE = "✕", "Take {sym} off your list only"
 CHART_LABEL = "Chart"
 INFO = (
-    "These are the names you added with ➕ Watch, newest first. ✕ removes one and keeps the app from seating it again today; "
-    "it leaves once the server confirms.",
+    "These are the names you added with ➕ Watch, newest first. ✕ takes a name off this list only; the app may "
+    "still seat it on the old board. The name leaves once the server confirms.",
     "It is the same list the old board keeps. Names the app seats by itself are not here; the old board shows them.",
     "The 5-minute chart is drawn from stored minute bars. Names on this list get them once the watch has read them, with "
     "EMA 9 / 21 / 50, VWAP, zones and the volume profile.",
     "On a strategy card the 5-minute view needs stored bars too. Names the 🚩 pass read have them; VWAP, zones and the "
     "profile show only when the watch also holds the name. Other names show their strategy's chart.",
-    "📖 Book opens the live order book, one name at a time.",
     "Display only. Nothing here changes a rule, an alert or an order.")
 
 

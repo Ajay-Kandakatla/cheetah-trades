@@ -7,7 +7,7 @@
  * `Strategy` = the chart the page has always drawn for that strategy, untouched. His own section and Gajjala's rows open on
  * `5-min`; every other row opens on its strategy's chart and asks nothing for the other view until he taps it. Bars exist for
  * some names only: a first read that finds none goes back to the strategy's chart in silence, a read that failed says so.
- * The order book is on the box, not on a view, so it opens with no bars too. "A+" is drawn only on a Gajjala row that is
+ * The order book (switched off, lib/cwRich CW_BOOK_ON) is on the box, not on a view, so it opens with no bars too. "A+" is drawn only on a Gajjala row that is
  * confirmed now. Display only: nothing here ranks, rings or trades. */
 import {
   Component, createContext, useContext, useId, useMemo, useRef, useState, type ReactNode,
