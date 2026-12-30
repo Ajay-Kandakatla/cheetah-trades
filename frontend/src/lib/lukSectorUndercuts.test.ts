@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import FX from '../components/__fixtures__/luk_sector_undercuts_2026_12_30.json';
 import {
-  LUK_UC_SUBS, lukUcScope, lukUcSlot, parseSectorUndercuts, sectorUndercutsUrl, ucLegs, ucNames, ucNoSteps, ucPts, ucSortText, ucSorted,
+  LUK_UC_SUBS, lukUcScope, lukUcSlot, parseSectorUndercuts, sectorUndercutsUrl, ucHeld, ucHeldButton, ucHeldHead, ucLegs, ucNames, ucNoSteps, ucPts, ucSortText, ucSorted,
 } from './lukSectorUndercuts';
 
 /* ⤵️ Undercut subtab, the reader (2026-12-30). SYNTHETIC names. NEGATIVES: junk is null, a missing number is never 0, an
@@ -64,6 +64,65 @@ describe('parse', () => {
     const b = ok();
     b.groups[1].rows[0].today_steps = [{ stage: 'breach', label: 'undercut', bar_et: '09:58', lag_text: 'seen 3 min after the bar' }, 'a line', {}, 4];
     expect(parsed(b).groups[1].rows[0].today_steps).toEqual(['undercut 09:58 · seen 3 min after the bar', 'a line']);
+  });
+});
+
+describe('the Mediocre check and the tier against its rank', () => {
+  it('reads what is served: the held rows, their counts, the note and the sector lines', () => {
+    const b = ok();
+    const r = b.groups[1].rows[0];
+    Object.assign(b, { tier_note: 'Tier and current rank disagree in 1 of 11 sectors.' });
+    Object.assign(b.sectors[0], { source_text: 'Hot Sectors: 1 of 11', rank_tier_text: 'by rank: 5d Lagging', differs: true, differs_text: 'tier and current rank disagree: x', differs_rank_text: '5d rank 10 of 11' });
+    Object.assign(b.groups[1], { rows: [{ ...r, gate: { pass: true, text: 'passes the Mediocre check' } }], held_n: 3, held_more_n: 2,
+      held_rows: [{ ...r, symbol: 'HHHH', gate: { pass: false, text: 'does not pass: own tier Lagging' } }] });
+    const d = parsed(b);
+    expect(d.tier_note).toBe('Tier and current rank disagree in 1 of 11 sectors.');
+    expect(d.sectors[0]).toMatchObject({ source_text: 'Hot Sectors: 1 of 11', rank_tier_text: 'by rank: 5d Lagging', differs: true, differs_rank_text: '5d rank 10 of 11' });
+    expect(d.groups[1]).toMatchObject({ held_n: 3, held_more_n: 2 });
+    expect(d.groups[1].rows[0].gate).toEqual({ pass: true, text: 'passes the Mediocre check' });
+    expect(d.groups[1].held_rows.map((x) => [x.symbol, x.gate])).toEqual([['HHHH', { pass: false, text: 'does not pass: own tier Lagging' }]]);
+  });
+  it('NEGATIVE: an API without the keys holds nobody back and flags nothing', () => {
+    const b = ok();
+    delete b.tier_note;
+    for (const s of b.sectors) for (const k of ['source_text', 'rank_tier_text', 'differs', 'differs_text', 'differs_rank_text']) delete s[k];
+    for (const g of b.groups) { for (const k of ['held_n', 'held_more_n', 'held_rows']) delete g[k]; for (const r of g.rows) delete r.gate; }
+    const d = parsed(b);
+    expect(d.tier_note).toBeNull();
+    expect(d.sectors[0]).toMatchObject({ source_text: null, rank_tier_text: null, differs: null, differs_text: null, differs_rank_text: null });
+    for (const g of d.groups) expect(g).toMatchObject({ held_n: 0, held_more_n: 0, held_rows: [] });
+    expect(d.groups[1].rows[0].gate).toBeNull();
+    expect(ucHeld(d)).toBe(0);
+  });
+  it('NEGATIVE: only a served true passes and only a served false fails; anything else is not known and never keeps the word "passes"', () => {
+    const b = ok();
+    const r = b.groups[1].rows[0];
+    const asked = ['yes', 1, 'false', 0, undefined].map((pass) => ({ ...r, gate: { pass, text: 'passes the Mediocre check' } }));
+    b.groups[1].rows = [...asked, { ...r, gate: { pass: null, text: 'Mediocre check not known: return over QQQ not known' } }, { ...r, gate: 'pass' }];
+    const got = parsed(b).groups[1].rows.map((x) => x.gate);
+    expect(got.slice(0, 5)).toEqual(Array(5).fill({ pass: null, text: 'Mediocre check not known' }));
+    expect(got[5]).toEqual({ pass: null, text: 'Mediocre check not known: return over QQQ not known' });
+    expect(got[6]).toBeNull();
+    b.sectors[0].differs = 'true';
+    expect(parsed(b).sectors[0].differs).toBeNull();
+  });
+  it('NEGATIVE: held rows with no count are still counted, and a stale group holds none', () => {
+    const b = ok();
+    const r = b.groups[1].rows[0];
+    for (const g of b.groups) { delete g.held_n; g.held_rows = []; }
+    b.groups[1].held_rows = [{ ...r, symbol: 'HHHH' }, { nope: 1 }];
+    b.groups[6].held_rows = [{ ...r, symbol: 'SSSS' }];
+    const d = parsed(b);
+    expect(d.groups[1].held_n).toBe(1);
+    expect(d.groups[6].held_rows).toEqual([]);
+    expect(ucHeld(d)).toBe(1);
+  });
+  it('the words count, one or many', () => {
+    expect([ucHeldButton(458, false), ucHeldButton(458, true), ucHeldButton(1, false)]).toEqual([
+      'Show 458 Mediocre names that do not pass', 'Hide 458 Mediocre names that do not pass', 'Show 1 Mediocre name that does not pass']);
+    const g = (held_n: number) => ({ ...parsed().groups[1], held_n });
+    expect([ucHeldHead(g(173), false), ucHeldHead(g(173), true), ucHeldHead(g(0), false), ucHeldHead(g(0), true)]).toEqual([
+      ' · 173 hidden', ' · 173 that do not pass, below', '', '']);
   });
 });
 

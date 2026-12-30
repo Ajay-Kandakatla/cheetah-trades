@@ -3,6 +3,8 @@
  * OBSERVATION ONLY, unmeasured. One read-only GET per (list, full, focus), asked again on the served seconds after each answer
  * and not while the tab is hidden. It writes nothing and rings nothing. Every state, level, price and rank is the server's; a
  * missing one is said. A Luk A+ has its own dated line: it never says the level was reclaimed.
+ * A Mediocre name that does not pass the served check stays out of the first view, counted, one tap away; a check that is not
+ * known hides nobody. Where a sector's stored tier and its 5-session rank disagree, the served words say so, in plain ink.
  * Amber = undercut and not back above, a stale name, or a read that failed. All else is neutral. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -12,7 +14,8 @@ import { API } from '../lib/apiBase';
 import { FOCUS_PARAM, parseFocus } from '../lib/growthArrivals';
 import { lukHref } from '../lib/luk';
 import {
-  LUK_UC_AFTER, LUK_UC_SUBS, UC_STATE_WORD, parseSectorUndercuts, sectorUndercutsUrl, ucLegs, ucNames, ucNoSteps, ucPts, ucSorted, ucSortText,
+  LUK_UC_AFTER, LUK_UC_SUBS, UC_STATE_WORD, parseSectorUndercuts, sectorUndercutsUrl, ucHeld, ucHeldButton, ucHeldHead, ucLegs, ucNames, ucNoSteps,
+  ucPts, ucSorted, ucSortText,
   type UcAsk, type UcGroup, type UcPayload, type UcRow, type UcScope, type UcSector, type UcSort, type UcState,
 } from '../lib/lukSectorUndercuts';
 import '../styles/lukSectorUndercuts.css';
@@ -68,6 +71,7 @@ function More({ r, sector, noSteps }: { r: UcRow; sector: UcSector | null; noSte
     ['Sector rank', sector?.rank_text ?? 'not stored'],
     ['Group', r.industry_text ?? NOT_KNOWN],
     ['Own tier', r.own_tier_text ?? NOT_KNOWN],
+    ...(r.gate?.pass === true ? [['Mediocre check', <Said t={r.gate.text} />] as [string, ReactNode]] : []),
     ['Daily 9 / 21 / 50 EMA', r.daily_text ?? NOT_KNOWN],
     ['Weekly 9 / 21 / 50 EMA', r.weekly_text ?? NOT_KNOWN],
     ['Daily spread', r.spread_text ?? NOT_KNOWN],
@@ -103,7 +107,7 @@ function Row({ r, state, focus, sector, noSteps }: { r: UcRow; state: UcState; f
             <span className="lsu-sym"><SymbolLink symbol={r.symbol} tap testid={`lsu-link-${r.symbol}`} /></span>
             <ExpandButton symbol={r.symbol} tf="1D" from="luk_undercut" />
           </span>
-          <span className="lsu-sub">{[r.sector ?? 'sector not known', r.sector_tier_text ?? 'tier not known'].join(' · ')}</span>
+          <span className="lsu-sub">{[r.sector ?? 'sector not known', r.sector_tier_text ?? 'tier not known', sector?.differs === true ? sector.differs_rank_text : null].filter(Boolean).join(' · ')}</span>
         </div>
         {ap ? (
           <div className="lsu-ap" data-testid={`lsu-aplus-${r.symbol}`}>
@@ -136,6 +140,7 @@ function Row({ r, state, focus, sector, noSteps }: { r: UcRow; state: UcState; f
         <Cell k="Room" id="room" className="lsu-wide"><Room r={r} /></Cell>
         <Cell k="Risk" id="risk"><Fact t={r.inval_text} sub={[r.risk_text]} /></Cell>
       </div>
+      {r.gate && r.gate.pass !== true ? <p className="lsu-line"><span className="lsu-chip" data-chip="gate" data-testid={`lsu-gate-${r.symbol}`}><Said t={r.gate.text} /></span></p> : null}
       {r.chips.length ? <p className="lsu-line">{r.chips.map((c) => <span key={c} className="lsu-chip" data-chip="read">{c}</span>)}</p> : null}
       <More r={r} sector={sector} noSteps={noSteps} />
     </li>
@@ -148,21 +153,32 @@ const Head = () => (
   </div>
 );
 
-function Group({ g, d, by, focus, onAll }: { g: UcGroup; d: UcPayload; by: UcSort; focus: string | null; onAll: () => void }) {
-  const head = <h4 className="lsu-h"><Chip s={g.state} /> {g.label} <span className="lsu-muted">· {ucNames(g.n)}</span></h4>;
+/** One list under one header. The shown rows and the ones that do not pass are two lists: his order never mixes them. */
+const Rows = ({ rows, g, d, by, focus }: { rows: UcRow[]; g: UcGroup; d: UcPayload; by: UcSort; focus: string | null }) => (
+  <div className="lsu-scroll">
+    <Head />
+    <ul className="lsu-rows">
+      {ucSorted(rows, by).map((r) => (
+        <Row key={r.symbol} r={r} state={g.state} focus={r.symbol === focus} sector={d.sectors.find((s) => s.name === r.sector) ?? null} noSteps={ucNoSteps(d)} />
+      ))}
+    </ul>
+  </div>
+);
+
+function Group({ g, d, by, focus, held, onAll }: { g: UcGroup; d: UcPayload; by: UcSort; focus: string | null; held: boolean; onAll: () => void }) {
+  const head = <h4 className="lsu-h"><Chip s={g.state} /> {g.label} <span className="lsu-muted">· {ucNames(g.n)}{ucHeldHead(g, held)}</span></h4>;
+  const below = held ? g.held_rows : [];
+  const more = g.more_n + (held ? g.held_more_n : 0);
   const id = `lsu-group-${g.key}`;
-  if (!g.rows.length && !g.stale.length) return <div className="lsu-group lsu-none" data-testid={id} data-state={g.state}>{head}</div>;
+  if (!g.rows.length && !g.stale.length && !below.length) return <div className="lsu-group lsu-none" data-testid={id} data-state={g.state}>{head}</div>;
   return (
     <details className="lsu-group" data-testid={id} data-state={g.state} open={g.open}>
       <summary>{head}</summary>
-      {g.rows.length ? (
-        <div className="lsu-scroll">
-          <Head />
-          <ul className="lsu-rows">
-            {ucSorted(g.rows, by).map((r) => (
-              <Row key={r.symbol} r={r} state={g.state} focus={r.symbol === focus} sector={d.sectors.find((s) => s.name === r.sector) ?? null} noSteps={ucNoSteps(d)} />
-            ))}
-          </ul>
+      {g.rows.length ? <Rows rows={g.rows} g={g} d={d} by={by} focus={focus} /> : null}
+      {below.length ? (
+        <div className="lsu-held" data-testid={`lsu-held-${g.key}`}>
+          <p className="lsu-line lsu-strong">Do not pass the Mediocre check</p>
+          <Rows rows={below} g={g} d={d} by={by} focus={focus} />
         </div>
       ) : null}
       {g.stale.length ? (
@@ -179,7 +195,7 @@ function Group({ g, d, by, focus, onAll }: { g: UcGroup; d: UcPayload; by: UcSor
           ))}
         </ul>
       ) : null}
-      {g.more_n > 0 ? <button type="button" className="lsu-btn" data-testid={`lsu-all-${g.key}`} onClick={onAll}>{`Show all · ${g.more_n} more`}</button> : null}
+      {more > 0 ? <button type="button" className="lsu-btn" data-testid={`lsu-all-${g.key}`} onClick={onAll}>{`Show all · ${more} more`}</button> : null}
     </details>
   );
 }
@@ -224,6 +240,9 @@ function Sectors({ d }: { d: UcPayload }) {
               {s.listed_n !== null && s.names_n !== null ? <span className="lsu-muted">{`${s.listed_n} of ${ucNames(s.names_n)} listed`}</span> : null}
             </div>
             <p className="lsu-line lsu-muted">{[`rank ${s.rank_text ?? 'not stored'}`, s.weekly_text, s.context_text].filter(Boolean).join(' · ')}</p>
+            {s.source_text ? <p className="lsu-line lsu-muted">{s.source_text}</p> : null}
+            {s.rank_tier_text ? <p className="lsu-line lsu-muted">{s.rank_tier_text}</p> : null}
+            {s.differs === true && s.differs_text ? <p className="lsu-line lsu-strong" data-testid={`lsu-differs-${s.name}`}>{s.differs_text}</p> : null}
           </li>
         ))}
       </ul>
@@ -231,8 +250,8 @@ function Sectors({ d }: { d: UcPayload }) {
   );
 }
 
-function Order({ d, by, set }: { d: UcPayload; by: UcSort; set: (s: UcSort) => void }) {
-  if (!d.groups.some((g) => g.rows.length > 1)) return <Line t={d.sort_text} id="sort" />;
+function Order({ d, by, held, set }: { d: UcPayload; by: UcSort; held: boolean; set: (s: UcSort) => void }) {
+  if (!d.groups.some((g) => g.rows.length > 1 || (held && g.held_rows.length > 1))) return <Line t={d.sort_text} id="sort" />;
   const opts: [UcSort, string][] = [['', 'As listed'], ...ucLegs(d).map((n): [UcSort, string] => [n, `${n} sessions`]), ['symbol', 'Ticker']];
   return (
     <>
@@ -247,12 +266,24 @@ function Order({ d, by, set }: { d: UcPayload; by: UcSort; set: (s: UcSort) => v
   );
 }
 
+/** The one way to the names that do not pass the served check. Off on every visit: the choice is not kept. */
+function HeldToggle({ d, on, set }: { d: UcPayload; on: boolean; set: (v: boolean) => void }) {
+  const n = ucHeld(d);
+  if (n <= 0) return null;
+  return (
+    <div className="lsu-switch">
+      <button type="button" className="lsu-btn" aria-pressed={on} data-testid="lsu-held-toggle" onClick={() => set(!on)}>{ucHeldButton(n, on)}</button>
+    </div>
+  );
+}
+
 function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.Element | null {
   const [ask, setAsk] = useState<UcAsk>({ scope, focus, full: false });
   const [data, setData] = useState<UcPayload | null>(null);
   const [end, setEnd] = useState<'wait' | 'ok' | 'failed' | 'absent'>('wait');
   const [busy, setBusy] = useState(false);
   const [by, setBy] = useState<UcSort>('');
+  const [held, setHeld] = useState(false);
   const last = useRef<UcPayload | null>(null);
 
   /* One request and one timer per ask. A new ask or the unmount drops both, so a late answer never replaces a newer one; the
@@ -307,6 +338,7 @@ function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.
       {data.head_text ? <p className="lsu-line" role={data.state === 'warming' ? 'status' : undefined} data-testid="lsu-head">{data.head_text}</p> : null}
       <LeftOut d={data} />
       <Line t={data.gate_note} id="gate" tone="plain" />
+      <Line t={data.tier_note} id="tier" tone="plain" />
       {data.outside.length ? (
         <ul className="lsu-outside" data-testid="lsu-outside">
           {data.outside.map((o) => <li key={`${o.symbol} ${o.text}`}><span className="lsu-sym"><SymbolLink symbol={o.symbol} tap /></span> <span>{o.text}</span></li>)}
@@ -328,8 +360,9 @@ function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.
           {data.focus.text.startsWith(data.focus.symbol) ? data.focus.text.slice(data.focus.symbol.length) : ` ${data.focus.text}`}
         </p>
       ) : null}
-      {data.groups.length ? <Order d={data} by={by} set={setBy} /> : null}
-      {data.groups.map((g) => <Group key={g.key} g={g} d={data} by={by} focus={focus} onAll={() => setAsk((a) => ({ ...a, full: true }))} />)}
+      {data.groups.length ? <Order d={data} by={by} held={held} set={setBy} /> : null}
+      <HeldToggle d={data} on={held} set={setHeld} />
+      {data.groups.map((g) => <Group key={g.key} g={g} d={data} by={by} focus={focus} held={held} onAll={() => setAsk((a) => ({ ...a, full: true }))} />)}
       <Line t={data.coverage_text} id="coverage" />
       {data.fold.length ? (
         <details className="lsu-group" data-testid="lsu-fold">

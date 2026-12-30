@@ -152,6 +152,11 @@ def test_the_parents_limits_and_switch_are_untouched():
     assert SU.LAG not in LC.LUK_SECTOR_UC_TIERS and SB2.SCOPES["lagging"] == (SU.LAG,)
 
 
+def test_the_mediocre_check_is_the_default_until_he_picks_another():
+    assert LC.LUK_SECTOR_UC_MED_GATE == "rs21_lead" and set(SU.MED_GATES) == {
+        "off", "rs21_lead", "rs21_slope50", "rs21_stack", "rs5_lead", "rs_all_lead"}
+
+
 # ── the words ──────────────────────────────────────────────────────────────────────────────────────────────────
 def served() -> list:
     out: list = []
@@ -167,7 +172,8 @@ def served() -> list:
             out.append(x)
     worlds = [TV.payload(), TV.payload("lagging", e=TV.entry(scope="lagging")), TV.payload(focus="TTTT"),
               TV.payload(e=TV.entry(as_of=TV.D2)), TV.payload(s=TV.stored(aplus=None, reads=None, read_at={}, fault="aplus")),
-              SV.unavailable(SV.FAULT_TEXT, now=TV.NOW), SV.off(), TB.build(doc=TB.rotation(leaders=[]))]
+              SV.unavailable(SV.FAULT_TEXT, now=TV.NOW), SV.off(), TB.build(doc=TB.rotation(leaders=[])),
+              TV.payload(e=TV.held_world(), full=True), TV.payload(e=TV.held_world(), focus="WWWW")]
     for w in worlds:
         take(json.loads(json.dumps(w)))
     # sentences of the two files, the command line and the keys apart

@@ -339,6 +339,76 @@ def test_the_tier_is_the_one_hot_sectors_stored(sector, up, down, rows, want):
     assert SU.sector_tier(sector, up, down, rows) == want
 
 
+@pytest.mark.parametrize("rank, want", [(1, "lead"), (3, "lead"), (4, "mediocre"), (8, "mediocre"), (9, "lag"), (11, "lag")])
+def test_the_tier_a_rank_would_give_uses_the_sources_own_cut(rank, want):
+    assert SU.rank_tier(rank, 11, 3, 3) == want
+
+
+@pytest.mark.parametrize("args", [(None, 11, 3, 3), (4, 0, 3, 3), (4, None, 3, 3), (4, 11, 0, 3), (4, 11, 3, 0), (3, 5, 3, 3)])
+def test_negative_no_rank_or_no_usable_cut_is_not_known_never_mediocre(args):
+    assert SU.rank_tier(*args) is None
+
+
+# ── the Mediocre check ─────────────────────────────────────────────────────────────────────────────────────────
+def med(rs=((1.0, 1.0),) * 3, own="lead", slopes=("rising",) * 3, spans=(9, 21, 50), tier="mediocre", **k):
+    return {"symbol": "MMMM", "tier": tier, "own_tier": own, "rs": [{"n": n, "vs_qqq": a, "vs_sector": b} for n, (a, b) in zip((5, 10, 21), rs)],
+            "reads": {"daily": {"emas": [{"span": n, "slope": s} for n, s in zip((9, 21, 50), slopes)],
+                                "order": spans and {"strict": True, "spans": list(spans), "text": " > ".join(map(str, spans))}}}, **k}
+
+
+GOOD, BAD = (1.0, 1.0), (-1.0, 1.0)
+FLAT50 = ("rising", "rising", "flat")
+
+
+@pytest.mark.parametrize("which, r, want", [
+    ("off", med(rs=(BAD,) * 3, own="lag"), None),
+    ("rs21_lead", med(rs=(BAD, BAD, GOOD)), True), ("rs21_lead", med(rs=(GOOD, GOOD, BAD)), False),
+    ("rs21_lead", med(own="mediocre"), False), ("rs21_lead", med(rs=(GOOD, GOOD, (1.0, -0.1))), False),
+    ("rs21_slope50", med(own="lag"), True), ("rs21_slope50", med(slopes=FLAT50), False),
+    ("rs21_slope50", med(slopes=("rising", "rising", "unknown")), None),
+    ("rs21_stack", med(own="lag"), True), ("rs21_stack", med(spans=(21, 9, 50)), False),
+    ("rs21_stack", med(slopes=("falling", "rising", "rising")), False), ("rs21_stack", med(spans=None), None),
+    ("rs21_stack", med(slopes=("unknown", "rising", "rising")), None),
+    ("rs5_lead", med(rs=(GOOD, BAD, BAD)), True), ("rs5_lead", med(rs=(BAD, GOOD, GOOD)), False),
+    ("rs_all_lead", med(), True), ("rs_all_lead", med(rs=(GOOD, BAD, GOOD)), False)])
+def test_the_mediocre_check_by_each_choice(which, r, want):
+    got = SU.med_gate(r, which)
+    assert (got and got["pass"]) is want
+
+
+def test_the_default_choice_is_read_at_call_time(monkeypatch):
+    assert LC.LUK_SECTOR_UC_MED_GATE in SU.MED_GATES
+    r = med(rs=(BAD, BAD, GOOD))
+    assert SU.med_gate(r) == SU.med_gate(r, "rs21_lead") == {"pass": True, "parts": [
+        ("vs_qqq", 21, 1.0, True), ("vs_sector", 21, 1.0, True), ("lead", None, "lead", True)]}
+    monkeypatch.setattr(LC, "LUK_SECTOR_UC_MED_GATE", "rs_all_lead")
+    assert SU.med_gate(r)["pass"] is False
+    monkeypatch.setattr(LC, "LUK_SECTOR_UC_MED_GATE", "off")
+    assert SU.med_gate(r) is None
+
+
+def test_negative_what_is_not_known_never_passes_and_a_known_failure_wins():
+    none = (None, 1.0)
+    assert SU.med_gate(med(rs=(GOOD, GOOD, none)))["pass"] is None
+    assert SU.med_gate(med(rs=(GOOD, GOOD, none), own="lag"))["pass"] is False
+    assert SU.med_gate(med(own=None))["pass"] is None
+    assert SU.med_gate(med(reads={}), "rs21_slope50")["pass"] is None and SU.med_gate(med(reads={}), "rs21_stack")["pass"] is None
+
+
+@pytest.mark.parametrize("pair", [(0.0, 1.0), (1.0, 0.0), (-0.0, 1.0)])
+def test_negative_a_tie_is_not_ahead(pair):
+    assert SU.med_gate(med(rs=(GOOD, GOOD, pair)))["pass"] is False
+    assert SU.med_gate(med(rs=(GOOD, GOOD, (1e-9, 1e-9))))["pass"] is True, "the unrounded value"
+
+
+def test_negative_leading_lagging_and_stale_rows_get_no_check_and_an_unknown_choice_raises():
+    assert [SU.med_gate(med(rs=(BAD,) * 3, own="lag", tier=t)) for t in ("lead", "lag", None)] == [None] * 3
+    assert SU.med_gate({"symbol": "MMMM", "tier": "mediocre", "stale": "old bars"}) is None
+    for r in (med(), med(tier="lead")):
+        with pytest.raises(KeyError):
+            SU.med_gate(r, "rs34_moon")
+
+
 # ── the trend words ────────────────────────────────────────────────────────────────────────────────────────────
 def test_tight_and_turning_up_is_not_tight_and_falling():
     up = rise(100, step=0.6) + [109.4, 109.0, 108.6, 108.4, 108.2, 108.0, 107.9, 107.8]
@@ -452,6 +522,9 @@ def test_todays_level_is_the_next_one_and_a_pinned_low_is_its_own():
     assert SU.merge_today(daily(nxt=103.0), last=price(102.0))["under_level"] is True
     assert SU.merge_today(daily("forming", "pwl", nxt=103.0), last=price(102.0))["under_level"] is False
     assert SU.merge_today(daily(nxt=None), last=price(99.0))["under_level"] is False
+    assert SU.merge_today(daily(nxt=103.0), last=price(102.0))["level_now"] == 103.0
+    assert SU.merge_today(daily("forming", "pwl", nxt=103.0), last=price(102.0))["level_now"] == 100.0
+    assert SU.merge_today(daily("quiet"), last=price(102.0))["level_now"] is None
     got = SU.merge_today(daily("approaching"), last=price(99.0))
     assert (got["state"], got["under_level"]) == ("approaching", True), "the group does not change"
 

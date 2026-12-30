@@ -46,27 +46,75 @@ beside it, not used:
 
 On closes through 12-29:
 
-| Sector (stored order) | Names | Hot Sectors page | Since 06-01 vs RSP | ETF 50/150 | 5-day heat | rank 5d / 21d |
-|---|---|---|---|---|---|---|
-| Healthcare | 243 | **Leading** | +13.4 | above both | cold | 10 / 7 |
-| Communication Services | 55 | **Leading** | +3.3 | above both | flat | 7 / 1 |
-| Consumer Defensive | 73 | **Leading** | +0.1 | above both | flat | 6 / 9 |
-| Consumer Cyclical | 204 | middle | −0.5 | above both | flat | 4 / 8 |
-| Real Estate | 94 | middle | −4.3 | above both | hot | 2 / 5 |
-| Utilities | 53 | middle | −5.3 | above both | hot | 3 / 6 |
-| Energy | 83 | middle | −7.0 | above both | hot | 1 / 2 |
-| Financial Services | 239 | middle | −8.3 | above both | flat | 5 / 10 |
-| Technology | 301 | **Lagging** | −16.1 | under both | cold | 11 / 3 |
-| Industrials | 258 | **Lagging** | −16.4 | between | cold | 9 / 4 |
-| Basic Materials | 77 | **Lagging** | −18.7 | under both | flat | 8 / 11 |
+"By rank" is the source's own cut (first 3 and last 3 of 11) put on that window's rank. **Bold = differs from the stored tier.**
 
+| Sector (stored order) | Names | Stored tier | Since 06-01 vs RSP | 5d | 10d ETF | 21d | ETF 50/150 | ETF weekly |
+|---|---|---|---|---|---|---|---|---|
+| Healthcare | 243 | Leading | +13.4 | **10 Lagging** | **9 Lagging** | **7 Mediocre** | above | 9>21>50 |
+| Communication Services | 55 | Leading | +3.3 | **7 Mediocre** | 3 Leading | 1 Leading | above | 9>50>21 |
+| Consumer Defensive | 73 | Leading | +0.1 | **6 Mediocre** | **11 Lagging** | **9 Lagging** | above | 9>21>50 |
+| Consumer Cyclical | 204 | Mediocre | −0.5 | 4 Mediocre | 8 Mediocre | 8 Mediocre | above | 9>21>50 |
+| Real Estate | 94 | Mediocre | −4.3 | **2 Leading** | 7 Mediocre | 5 Mediocre | above | 9>21>50 |
+| Utilities | 53 | Mediocre | −5.3 | **3 Leading** | 6 Mediocre | 6 Mediocre | above | 50>21>9 |
+| Energy | 83 | Mediocre | −7.0 | **1 Leading** | **2 Leading** | **2 Leading** | above | 9>21>50 |
+| Financial Services | 239 | Mediocre | −8.3 | 5 Mediocre | 4 Mediocre | **10 Lagging** | above | 9>21>50 |
+| Technology | 301 | Lagging | −16.1 | 11 Lagging | **1 Leading** | **3 Leading** | under | 21>9>50 |
+| Industrials | 258 | Lagging | −16.4 | 9 Lagging | **5 Mediocre** | **4 Mediocre** | between | 21>50>9 |
+| Basic Materials | 77 | Lagging | −18.7 | **8 Mediocre** | 10 Lagging | 11 Lagging | under | 21>9>50 |
+
+- **The stored tier and the current rank disagree in 7 of 11 sectors** over 5 sessions, 5 by the 10-day ETF return, 6 over 21
+  sessions. The page says so in one line and beside the ticker (5 sessions only). It is a label: the list and its order still
+  follow the stored tier.
+- **The stored tier is slow, not corrupt.** The stored lists equal the stored order.
+- **Two stored tiers hang on the 40-name sample.** Hot Sectors takes the median of at most 40 evenly spaced names per sector.
+  With every member and the same formula Industrials is −6.3, rank 6 (stored 10, Lagging) and Financial Services −8.4, rank 9
+  (stored 8, Mediocre). In 4,000 random 40-name draws Industrials is Lagging 33% of the time, Financial Services 48%, Technology
+  57%, Consumer Cyclical 30%. Healthcare Leading and Basic Materials Lagging hold in 99% or more. Not changed here: it would move
+  Hot Sectors itself.
 - **Technology, every semi and AI name, is Lagging under all three.** It is out of the default list by Ajay's written rule.
   The line at the top of the tab says so, with the count.
 - The stored tier is slow: it counts from 1 June, so Technology is Lagging although it ranks 3 of 11 over 21 sessions.
 - Ranks stored: 5 and 21 sessions, per sector. There is no 10-day and no weekly sector rank. The 10 shown is the rank of the
   sector ETF's own return and is labelled "ETF".
-- **Mediocre names: all of them are listed, after Leading. No strength gate is applied**, because Ajay has not chosen one (Q2).
+- **Mediocre names pass a check to be in the first view: a view filter, unmeasured** (next section). The others are one tap
+  away and stay in the payload.
 - Members and tiers are overwritten by each scan, so an old day cannot be replayed with its own tiers.
+
+## The Mediocre check
+
+Ajay via Dot, 2026-12-30: "mediocre only with stock itself demonstrating relative strength and intact uptrend". Which definition is
+his pick (Q2). The one in force is `LUK_SECTOR_UC_MED_GATE = "rs21_lead"`:
+
+- its 21-session return is ahead of QQQ's **and** of the median of every name read in its sector (a tie is not ahead)
+- it closed above its own 50 **and** 150 EMA
+
+A name that fails is behind the button "Show … that do not pass". Not held back by this check: a name whose check cannot be read, a name
+with any Luk A+ (pullback, opening range or inside day) in the two sessions, the name asked for by link. Names of Leading sectors get no
+check. No state, level or A+ rule reads it.
+
+**Corrected 2026-12-30, after an independent review.** Only a pullback A+ spared a name at first, so a failing name with an opening-range or
+inside-day A+ was hidden while the page said it was not. Not held back is not the same as on screen: such a name keeps its sort place, so
+past the first 24 rows of its group it is behind "Show all". When the Luk A+ could not be read, the line above the list says that a name with
+one is held back too if it does not pass.
+
+Counted on closes through 12-29: 670 Mediocre names read, 525 of them listed.
+
+| Relative strength + trend | Constant | Pass | Listed that pass | back above / earlier / under / approaching / failed |
+|---|---|---|---|---|
+| **21d over QQQ and sector + own tier Leading** | `rs21_lead` | **82** | **67** | 14 / 20 / 2 / 29 / 2 |
+| 21d + 50 EMA rising | `rs21_slope50` | 95 | 79 | 19 / 23 / 2 / 31 / 4 |
+| 21d + 9 > 21 > 50, all rising | `rs21_stack` | 70 | 56 | 12 / 14 / 2 / 26 / 2 |
+| 5d + own tier Leading | `rs5_lead` | 146 | 90 | 38 / 39 / 0 / 12 / 1 |
+| 5, 10 and 21d + own tier Leading | `rs_all_lead` | 21 | 16 | 1 / 7 / 0 / 8 / 0 |
+| 21d + trend template 8 of 8 | not wired | 32 | 21 | 5 / 11 / 0 / 4 / 1 |
+| 21d + Stage 2 | not wired | 24 | 17 | 4 / 6 / 0 / 6 / 1 |
+| RS rank 70 or more + own tier Leading | not wired | 127 | 97 | 34 / 33 / 4 / 20 / 6 |
+| own tier Leading alone | not wired | 228 | 169 | 65 / 48 / 8 / 38 / 10 |
+| 21d over QQQ and sector alone | not wired | 109 | 93 | 21 / 30 / 4 / 31 / 7 |
+
+`"off"` lists every name. Two things to know: "above its own 50 EMA" removes almost every name that is under its 50 right now, so
+the Undercut group keeps 2 of 82 Mediocre names; and the strongest 5-session sectors (Energy, Real Estate, Utilities) are stored
+Mediocre, so the check falls on them and not on Healthcare.
 
 ## What CONFIRMED means
 
@@ -95,7 +143,38 @@ list with the true reason. No A+ rule changed.
 | Stale | the last completed bar is older than expected, or a split jump, or too few bars |
 
 Beside the daily state stands Luk's stored 5-minute close of today, with its time. A price at or under the undercut low turns
-the row to failed. A price under the level only is said.
+the row to failed. A price under the level only is said. When today's level prints differently from the one on the row, the line names
+today's. When a 1-minute stage heads the row on another level, the line names the daily level too (that reader is off).
+
+**The Level cell shows the level the last session was judged on**, with its date and the close's distance from it. A moving average moves
+every day, so it is not the level of the undercut session. That older one stands in the Undercut cell ("12-23, low $27.87 under
+$27.88") when it prints differently. A prior-week low is pinned for its event, so both are the same.
+
+## Fixed 12-30
+
+The page printed the level of the undercut session, days old, and measured the last close against it, while the state was judged on that
+session's own level. So 14 rows contradicted themselves: "not back above", with a close printed over the level. **0 states changed**: every
+state was checked against its own session's level and was right.
+
+| Group | Name | Level | Close | Printed before | Judged on |
+|---|---|---|---|---|---|
+| undercut | ENOV | 9 EMA | 28.37 | 27.88, +1.75% | 28.41, −0.14% |
+| undercut | BH-A | 9 EMA | 2150.48 | 2102.69, +2.27% | 2157.68, −0.33% |
+| undercut | CRC | 9 EMA | 41.22 | 40.71, +1.25% | 41.2201, under by less than 0.001% |
+| undercut | BFH | 9 EMA | 85.12 | 84.75, +0.43% | 85.97, −0.99% |
+| undercut | WAL | 9 EMA | 62.94 | 62.70, +0.38% | 63.09, −0.25% |
+| undercut | MS | 9 EMA | 166.79 | 166.28, +0.31% | 167.18, −0.23% |
+| undercut | SYK | 9 EMA | 295.67 | 295.09, +0.20% | 296.55, −0.30% |
+| undercut | SYF | 9 EMA | 62.71 | 62.65, +0.10% | 63.22, −0.81% |
+| undercut | NHC | 9 EMA | 184.82 | 184.67, +0.08% | 184.87, −0.02% |
+| undercut | PEN | 9 EMA | 324.96 | 324.94, +0.01% | 325.64, −0.21% |
+| back above | PENN | 50 EMA | 17.81 | 17.82, −0.05% | 17.77, +0.20% |
+| back above | BXMT | weekly 9 EMA | 10.89 | 10.89, −0.01% | 10.88, +0.08% |
+| back above | EXE | 21 EMA | 84.12 | 84.17, −0.06% | 84.01, +0.13% |
+| back above, earlier | SN | 9 EMA | 247.06 | 248.33, −0.51% | 246.23, +0.34% |
+
+The side is now read from the prices, never from the rounded percent. A failed row may still close above its level: failed means the low was
+traded again. Also fixed: a quiet name with one stopped and one unread A+ printed both reasons on one line.
 
 ## How levels are fixed
 
@@ -127,8 +206,10 @@ List sizes through 12-29:
 
 | | Back above (last close / earlier) | Under | Failed | Approaching | Back above, under before the last 5 sessions | Quiet |
 |---|---|---|---|---|---|---|
-| Leading + Mediocre, 1,044 names | 469 (308 / 161) | 146 | 145 | 101 | 105 | 78 |
-| Lagging, 635 read | 288 | 113 | 97 | 72 | 25 | 40 |
+| Leading + Mediocre, 1,044 names | 467 (307 / 160) | 145 | 145 | 101 | 97 | 86 |
+| Lagging, 633 read of 636 | 287 (173 / 114) | 112 | 97 | 72 | 24 | 41 |
+
+Of the first line 458 Mediocre names do not pass the check: 173 / 104 back above, 80 under, 83 failed, 18 approaching.
 
 ## Whose rule is whose
 
@@ -228,9 +309,9 @@ our own data:
 | # | Question | Now | Other options |
 |---|---|---|---|
 | **Q1** | **What makes a sector Leading / Mediocre / Lagging?** | the Hot Sectors page: first 3 / middle 5 / last 3 since 1 June: 371 / 673 / 636 names | its ETF against the 50 and 150 EMA: 1,044 / 258 / 378; 5-day hot / flat / cold: 230 / 648 / 802. Technology is out under all three |
-| **Q2** | **"Relative strength and intact uptrend" for a Mediocre-sector stock** | not applied; all 673 listed after Leading, numbers shown, "gate not chosen" said | above its own 50 and 150 EMA: 228; also ahead of QQQ and its sector over 21 sessions: 82; on 5, 10 and 21: 21 |
+| **Q2** | **"Relative strength and intact uptrend" for a Mediocre-sector stock** | `rs21_lead`: 21 sessions ahead of QQQ and its sector, and above its own 50 and 150 EMA: 82 of 670 pass, 67 of 525 listed. A view filter, unmeasured | one constant, `LUK_SECTOR_UC_MED_GATE`: `rs21_slope50` 95 / 79 (keeps a name that dips under a rising 50), `rs21_stack` 70 / 56, `rs5_lead` 146 / 90, `rs_all_lead` 21 / 16, `off`. Not wired: trend template 32, Stage 2 24, RS rank 127 |
 | Q3 | Names under both their own EMAs (118 in Leading sectors, 342 in Mediocre) | listed, sorted last | leave them out |
-| **Q4** | **How far back an undercut counts** | 5 sessions (the EMA read's own window) | only the last close (308 names); 10 |
+| **Q4** | **How far back an undercut counts** | 5 sessions (the EMA read's own window) | only the last close (307 names); 10 |
 | Q5 | Which level heads the row when several fire | 50, weekly 9, 21, prior-week low, 9 | the 9 first, as in most of his examples |
 | Q6 | Minimum depth, "too deep", or time limit | none; numbers shown. Proposed, not Luk's, NOT applied: flag more than 1 ADR under | any number is yours |
 | Q7 | Other Luk A+ (opening range, inside day) as CONFIRMED? | no, a chip only | yes |
@@ -243,5 +324,5 @@ our own data:
 | Q14 | On at release? | yes: reads stored data only | `LUK_SECTOR_UC_ON = False` |
 | Q15 | Place and name of the subtab | "⤵️ Undercut", after Shorts | first |
 | Q16 | **The Dec 28 MRNA note** | not used, not in our material | send the source; then it can be cited |
-| Q17 | Names back above that were already under before the last 5 sessions (105) | counted, not listed | list them as their own group |
+| Q17 | Names back above that were already under before the last 5 sessions (97) | counted, not listed | list them as their own group |
 | Q18 | Test whether this list pays | not measured | a frozen study against matched names, after costs |

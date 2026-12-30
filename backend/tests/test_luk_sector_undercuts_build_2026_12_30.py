@@ -102,7 +102,7 @@ def test_leading_and_mediocre_all_in_lagging_only_in_its_own_list():
                                   "TBBB": ["Technology", "lag"]}
 
 
-def test_no_strength_gate_a_falling_mediocre_name_is_listed_with_its_numbers():
+def test_the_build_filters_nobody_a_falling_mediocre_name_is_listed_with_its_numbers():
     r = rows(build())["ENAA"]
     assert r["own_tier"] == "lag" and [x["n"] for x in r["rs"]] == [5, 10, 21] and r["rs"][2]["vs_qqq"] < 0
     assert SU.trend(r["reads"]["daily"], None)["key"] == "weakening"
@@ -248,6 +248,52 @@ def test_an_order_block_traded_through_since_is_not_offered(monkeypatch):
         "nearest first; not one above the close, not one whose low was traded under")
 
 
+# ── the level the last session was judged on ───────────────────────────────────────────────────────────────────
+def enov(**k):
+    """ENOV's shape: a rising 9 EMA undercut and taken back the same day, then a close between the old level and the new one."""
+    c = UP[:-1] + [146.0]
+    lo = [x - 0.05 for x in c]
+    lo[-5] = 144.9
+    return bars(c, lo, **k)
+
+
+def test_the_judged_level_is_the_last_sessions_own_not_the_undercuts():
+    r = SB2.read_name(enov(), AS_OF)
+    ev = r["daily"]["events"]["ema9"]
+    assert ev["level"] < r["close"] < ev["judged"] and ev["state"] == "undercut", ev
+    assert ev["undercut_day"] == ev["reclaim_day"] < ev["again_day"] == "2026-12-29"
+    assert (ev["known_day"], ev["judged_known"]) == ("2026-12-21", "2026-12-28")
+    closes = [float(x) for x in enov()["frame"]["close"]]
+    assert ev["judged"] == ER.ema_series(closes[:-1], 9)[-1] != r["next"]["ema9"], "known before the session, never after its close"
+
+
+def test_a_pinned_low_keeps_its_level_after_the_week_turns():
+    c = UP[:-4] + [144.2, 144.3, 144.3, 144.2]
+    lo = [x - 0.05 for x in UP[:-4]] + [144.0, 144.1, 144.1, 144.1]
+    r = SB2.read_name(bars(c, lo), AS_OF)
+    ev = r["daily"]["events"]["pwl"]
+    assert (ev["state"], ev["undercut_day"], r["next"]["pwl"]) == ("undercut", "2026-12-23", 144.0), "a new week, a new low"
+    assert ev["judged"] == ev["level"] == pytest.approx(144.45) and ev["judged_known"] == ev["known_day"] == "2026-12-18"
+
+
+def test_negative_later_bars_move_neither_the_judged_level_nor_its_day():
+    base = enov()
+    c, lo = ([float(x) for x in base["frame"][k]] for k in ("close", "low"))
+    want = SB2.read_name(base, AS_OF)
+    for after in ([500.0, 1.0], [146.0, 146.0]):
+        longer = bars(c + after, lo + [0.5, 0.5], end=date(2026, 12, 31))
+        got = SB2.read_name(longer, AS_OF)
+        assert got == want
+    seen = 0
+    for seed in range(8):
+        c, lo = walk(200, 40 + seed)
+        for ev in (SB2.read_name(bars(c, lo), AS_OF)["daily"]["events"]).values():
+            if ev and ev["state"] != "back_long":
+                seen += 1
+                assert ev["judged_known"] is None or ev["judged_known"] < "2026-12-29"
+    assert seen > 5
+
+
 # ── the sectors ────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_sector_block_ranks_the_stored_rows_and_the_funds():
     got = {s["name"]: s for s in build()["sectors"]}
@@ -258,6 +304,35 @@ def test_the_sector_block_ranks_the_stored_rows_and_the_funds():
            for s in SECTORS}
     assert [s for s in sorted(ten, key=lambda s: -ten[s])] == [s for s in sorted(SECTORS, key=lambda s: got[s]["rank_10"])]
     assert got["Healthcare"]["etf"] == "XLV" and got["Healthcare"]["etf_tier"] in ("lead", "mediocre", "lag")
+
+
+def test_the_cut_is_the_length_of_the_two_stored_lists_and_a_partial_window_ranks_nobody():
+    got = build()
+    by = {s["name"]: s["by_rank"] for s in got["sectors"]}
+    assert got["rotation"]["cut"] == [1, 1] and got["rotation"]["benchmark"] is None
+    assert {v["5"] for v in by.values()} == {None}, "Utilities has no 5-session value: no sector has a rank in that window"
+    assert {s: v["21"] for s, v in by.items()} == {"Healthcare": "lead", "Energy": "mediocre", "Utilities": "mediocre", "Technology": "lag"}
+    assert sorted(v["10"] for v in by.values()) == ["lag", "lead", "mediocre", "mediocre"]
+
+
+def test_the_sources_own_numbers_ride_along_and_a_missing_one_is_null():
+    rows_ = rotation()["payload"]["sectors"]
+    rows_[0].update(rel_window=13.41, n=40)
+    rows_[2]["rel_5d"] = 0.5
+    rows_[3]["rel_window"] = None
+    got = build(doc=rotation(sectors=rows_, benchmark={"symbol": "RSP"}))
+    by = {s["name"]: s for s in got["sectors"]}
+    assert got["rotation"]["benchmark"] == "RSP"
+    assert (by["Healthcare"]["rank_since"], by["Healthcare"]["rel_since"], by["Healthcare"]["used"]) == (1, 13.41, 40)
+    assert (by["Technology"]["rank_since"], by["Technology"]["rel_since"], by["Technology"]["used"]) == (None, None, None)
+    assert [by[s]["by_rank"]["5"] for s in SECTORS] == ["mediocre", "lead", "mediocre", "lag"]
+    assert [by[s]["tier"] for s in SECTORS] == ["lead", "mediocre", "mediocre", "lag"], "a label: the stored tier is as it was"
+
+
+def test_a_missing_sector_fund_leaves_the_ten_session_window_unranked():
+    frames = world()
+    del frames["XLU"]
+    assert {s["by_rank"]["10"] for s in build(frames=frames)["sectors"]} == {None}
 
 
 def test_the_legs_are_the_named_ones():
@@ -280,6 +355,7 @@ def test_main_prints_one_json_line_the_view_can_serve(monkeypatch, capsys):
                               stored={"aplus": [], "reads": [], "events": None, "read_at": {"aplus": NOW, "reads": NOW}, "fault": None})
     by = {g["key"]: [r["symbol"] for r in g["rows"]] for g in served["groups"]}
     assert by["forming"] == ["HAAA", "ENBB"] and "HBBB" in by["failed"] and served["counts"]["names"] == 5
+    assert [r["symbol"] for g in served["groups"] for r in g["held_rows"]] == ["ENAA"], "the falling one is served, behind"
     c = served["counts"]
     assert c["listed"] + c["quiet"] + c["back_long"] == c["names"]
     assert [x["name"] for x in served["left_out"]["lagging"]] == ["Technology"] and json.dumps(served, allow_nan=False)
@@ -376,9 +452,12 @@ def served_from_the_store(scope):
     return json.dumps([entry, view], allow_nan=False)
 
 
-# sha256 of the list and of the served page on the stored world, recorded while the module still imported the package
-BEFORE = {"long": "92b04f73c90c051f338ef597e3965c6387362a70357000a3125348632f9ab48a",
-          "lagging": "ff9af5fe1b79c2be5c0669a6f3af3305ef02c22ed03f375484e3f16dc442919b"}
+# sha256 of the list and of the served page on the stored world. First recorded while the module still imported the package;
+# re-recorded 2026-12-30 for "Undercut tiers" (feat/luk-undercut-tiers): judged levels, tier against rank, the Mediocre check. A
+# key-by-key diff of the two dumps showed only the keys of that change moving; no state, level, order or quiet name did.
+# "long" once more the same day for the reworded fold line ("is not held back by this check"): the only value that moved
+BEFORE = {"long": "907d23837be6b3b4183cee2fc8b2c8e613a54189aaa1d58d667cc4fc080d1ad8",
+          "lagging": "285b7708e32c1fac63c676fb6cefb32a136ad16d929090059523d42d7002f7d5"}
 
 
 @pytest.mark.parametrize("scope", sorted(BEFORE))

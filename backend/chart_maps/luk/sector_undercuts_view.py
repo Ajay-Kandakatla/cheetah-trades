@@ -32,6 +32,7 @@ from catalysts.medical.reaction import is_market_day, next_market_day, prev_mark
 from chart_maps import ema_reads as ER
 from chart_maps import golden_cross_tab as GCT
 from chart_maps.gajjala import constants as GC
+from chart_maps.gajjala.ledger import _D
 from daytrading.data import ET_RTH_OPEN
 from mcp_rs import db as MDB
 
@@ -57,8 +58,9 @@ UNKNOWN_TEXT = "whether it was stopped is not known"
 BACK_TEXT = f"already under before the last {SU.EVENT_SESSIONS} sessions"
 RESEARCH_TITLE = "Separate research, not a stop and not an average"
 FIVE = "Luk's 5-minute close"
-KEYS = ("state", "title", "scope", "as_of", "head_text", "left_out", "gate_note", "outside", "market_text", "today_text",
-        "sort_text", "sectors", "counts", "groups", "focus", "coverage_text", "stale_text", "fold", "refresh_sec", "fault_text")
+KEYS = ("state", "title", "scope", "as_of", "head_text", "left_out", "gate_note", "tier_note", "outside", "market_text",
+        "today_text", "sort_text", "sectors", "counts", "groups", "focus", "coverage_text", "stale_text", "fold", "refresh_sec",
+        "fault_text")
 READ_WAIT_SEC = MDB.CLIENT_KWARGS["serverSelectionTimeoutMS"] / 1000       # imported: the house's short Mongo timeout
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _MODULE = "chart_maps.luk.sector_undercuts_build"
@@ -279,9 +281,18 @@ def _and(words) -> str:
     return words[0] if len(words) < 2 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
-def _dist(close, level, adr) -> str:
-    pct = (close / level - 1.0) * 100.0
-    return f"{_signed(pct)}% · " + (f"{_signed(pct / adr, False)} daily ranges" if adr else "daily ranges not known")
+def _dist(close, level, adr, day) -> str:
+    """Where the last close stands against the level it was judged on. The side is read from the two printed decimals, never
+    from the rounded number, so the words cannot say the other side of the state."""
+    a, b, pct = _D(close), _D(level), abs(close / level - 1.0) * 100.0
+    if a == b:
+        text = "exactly at it"
+    else:
+        size = f"{pct:.1f}"
+        text = f"{'less than 0.1' if size == '0.0' else size}% {'over' if a > b else 'under'} it"     # 0.1 = the printed step
+    ranges = f"{pct / adr:.1f}" if adr else None
+    tail = "daily ranges not known" if ranges is None else f"{ranges} daily ranges" if ranges != "0.0" else None
+    return f"{_md(day)} close {text}" + (f" · {tail}" if tail else "")
 
 
 def _known(kind: str, day) -> Optional[str]:
@@ -380,8 +391,14 @@ def _minute_words(m: dict, steps: list) -> dict:
             "fail_text": f"{_md(m['bar_t'])} {m['bar_t'][11:16]} ET: {UV.STEP_LABEL[m['stage']]}" if failed else None}
 
 
+def _moved(ev: dict) -> bool:
+    """The undercut's own level is not the one the last session was judged on, as printed (or that one is not known)."""
+    return ev["judged"] is None or _price(ev["level"]) != _price(ev["judged"])
+
+
 def _other(kind: str, ev: dict) -> str:
-    head = f"{KIND_LABEL[kind]} {_price(ev['level'])}: "
+    head = (KIND_LABEL[kind] + ("" if ev["judged"] is None else f" {_price(ev['judged'])}")
+            + (f" (undercut at {_price(ev['level'])})" if _moved(ev) else "") + ": ")
     if ev["state"] == SU.FAILED:
         return head + f"failed {_md(ev['failed_day'])}"
     if ev["state"] == SU.FORMING:
@@ -411,6 +428,69 @@ def _why(r: dict, m: dict, scope: str) -> str:
     return f"{TIER_WORD[r['tier']]} sector · own tier {own} · {what} · {gap}"
 
 
+# ── the Mediocre check, in words ───────────────────────────────────────────────────────────────────────────────
+def _stack() -> str:
+    return " > ".join(str(n) for n in ER.EMA_READ_SPANS)
+
+
+def _pts(v: float) -> str:
+    size = f"{abs(v):.1f}"
+    return f"{'less than 0.1' if size == '0.0' else size} pts"
+
+
+def _gate_part(part: tuple) -> str:
+    """One part that failed, or that is not known."""
+    key, n, value, ok = part
+    slow = max(ER.EMA_READ_SPANS)
+    who = {"vs_qqq": ("QQQ", "QQQ"), "vs_sector": ("its sector", "its sector's median")}.get(key)
+    if ok is None:
+        return (f"return over {who[0]} not known" if who else
+                {"lead": "own tier not known", "slope50": f"{slow} EMA slope not known"}.get(key, "EMA order or slopes not known"))
+    if who:
+        return (f"level with {who[1]}" if value == 0 else f"{_pts(value)} behind {who[0]}") + f" in {n} sessions"
+    return {"lead": f"own tier {TIER_WORD.get(value)}", "slope50": f"{slow} EMA {value}"}.get(key, f"EMAs not {_stack()} with all rising")
+
+
+def _gate(gate: Optional[dict]) -> Optional[dict]:
+    if gate is None:
+        return None
+    if gate["pass"]:
+        return {"pass": True, "text": "passes the Mediocre check"}
+    said = " · ".join(dict.fromkeys(_gate_part(p) for p in gate["parts"] if p[3] is gate["pass"]))
+    return {"pass": gate["pass"], "text": ("Mediocre check not known: " if gate["pass"] is None else "does not pass: ") + said}
+
+
+def _gate_rule() -> Optional[str]:
+    """The rule in force, from the constant. None = no check is on."""
+    from rotation import tracker as RT
+    chosen = SU.MED_GATES[LC.LUK_SECTOR_UC_MED_GATE]
+    if chosen is None:
+        return None
+    at, how = chosen
+    spans = [(RT.WINDOW_FAST, LC.LUK_SECTOR_UC_MID_LEG, RT.WINDOW_SHORT)[i] for i in at]
+    lo, hi = LC.LUK_TIER_EMAS
+    ahead = (f"its {spans[0]}-session return is" if len(spans) == 1 else
+             f"each of its {_and(str(n) for n in spans)}-session returns is") + " ahead of QQQ's and of its sector's median"
+    return ahead + " and " + {"lead": f"it closed above its own {lo} and {hi} EMA", "slope50": f"its {max(ER.EMA_READ_SPANS)} EMA is rising",
+                              "stack": f"its EMAs are {_stack()} with all rising"}[how]
+
+
+def _gate_note(counts: dict, kept: int, stored: dict) -> str:
+    """`kept` = the names that do not pass and are not held back by this check. No A+ read = nobody is spared for one, said."""
+    rule = _gate_rule()
+    if rule is None:
+        return ("Mediocre sectors: every name is listed, after the Leading ones. No strength check is on. Each row shows its "
+                "numbers.")
+    ok, held, unknown = (counts[k] for k in ("med_pass", "med_held", "med_unknown"))
+    also = f" Not held back although not passing: {kept:,} (a Luk A+, or the name asked for)." if kept else ""
+    if stored.get("aplus") is None:
+        also += (f" Luk A+ {'could not be read' if stored.get('fault') else 'not read yet'}, so a name that has one is "
+                 "held back too if it does not pass.")
+    return (f"Mediocre sectors: a stock is shown first when {rule}. {ok:,} of {ok + held + unknown + kept:,} listed pass, {unknown:,} not "
+            f"known (shown), {held:,} do not pass and are behind the button.{also} This filter is unmeasured.")
+
+
+# ── one row, whole ─────────────────────────────────────────────────────────────────────────────────────────────
 def _row(r: dict, m: dict, entry: dict, session: date, last: Optional[dict], now: datetime) -> dict:
     from supply_demand import alert_gates as AG
     as_of, daily, ev, adr = entry["as_of"], r["daily"], m["event"], r["adr20"]
@@ -424,15 +504,20 @@ def _row(r: dict, m: dict, entry: dict, session: date, last: Optional[dict], now
 
     def level(kind, value, known):
         return {"kind": kind, "label": KIND_LABEL[kind], "text": _price(value), "known_text": known,
-                "dist_text": _dist(r["close"], value, adr)}
+                "dist_text": _dist(r["close"], value, adr, as_of)}
 
     minute = m["minute"]
     if minute:
         row["level"] = level(minute["kind"], minute["level"], _known(minute["kind"], minute.get("level_as_of")))
         row.update(_minute_words(minute, m["steps"]))
     elif ev:
-        row["level"] = level(m["kind"], ev["level"], _known(m["kind"], ev.get("known_day")))
-        row["undercut_text"] = f"{_md(ev['undercut_day'])}, low {_price(ev['low'])}"
+        if ev["judged"] is None:
+            row["level"] = {**level(m["kind"], ev["level"], _known(m["kind"], ev.get("known_day"))),
+                            "dist_text": f"its level for the {_md(as_of)} session is not known"}
+        else:
+            row["level"] = level(m["kind"], ev["judged"], _known(m["kind"], ev["judged_known"]))
+        row["undercut_text"] = (f"{_md(ev['undercut_day'])}, low {_price(ev['low'])}"
+                                + (f" under {_price(ev['level'])}" if _moved(ev) else ""))
         if ev["reclaim_day"]:
             back = "same day" if ev["reclaim_day"] == ev["undercut_day"] else _md(ev["reclaim_day"])
             row["reclaim_text"] = (f"{back}, then back at or under it on {_md(ev['again_day'])}"
@@ -451,11 +536,18 @@ def _row(r: dict, m: dict, entry: dict, session: date, last: Optional[dict], now
     elif m["source"] == SU.STOPPED:
         row["fail_text"] = f"Luk A+ {_md(m['session'])} was {STOPPED_TEXT}"
 
+    note = None
+    if m["under_level"]:                                        # today's price is compared with the level for today
+        today = _price(m["level_now"])
+        other = minute is not None and minute["kind"] != m["kind"]            # the cell shows the 1-minute level: name the daily one
+        same = not other and row["level"] is not None and row["level"]["text"] == today
+        note = ("under " + (f"{KIND_LABEL[m['kind']]} " if other else "") + ("this level" if same else f"{today}, its level for {word},")
+                + f" at {last['at']}")
     age = _age_sec(last, session, now) if last else 0
     row["today_steps"] = _steps(m["steps"])
     row["last"] = {"text": _price(price), "at_text": f"{last['at']} ET, {FIVE}" if last else f"{_md(as_of)} close",
                    "age_text": f"{int(age // 60)} min old" if age > GC.STALE_AFTER_SEC else None,
-                   "note": f"under this level at {last['at']}" if m["under_level"] else None, "live": False}
+                   "note": note, "live": False}
     row["rs"] = [{"n": x["n"], **{k: None if x[k] is None else round(x[k], 1) or 0.0 for k in ("vs_qqq", "vs_sector")}}
                  for x in r["rs"]]
     row.update(daily_text=_slopes(d), weekly_text=_slopes(w), spread_text=_spread(d), trend=SU.trend(d, w),
@@ -500,7 +592,7 @@ def _row(r: dict, m: dict, entry: dict, session: date, last: Optional[dict], now
             and (minute or k != m["kind"])]
     row["others"] = [_other(k, events[k]) for k in more]
     if not ev:
-        row["others"] += [f"{KIND_LABEL[x['kind']]} {_price(x['level'])}: approaching, {_dist(r['close'], x['level'], adr)}"
+        row["others"] += [f"{KIND_LABEL[x['kind']]} {_price(x['level'])}: approaching, {_dist(r['close'], x['level'], adr, as_of)}"
                           for x in daily["near"] if minute or x["kind"] != m["kind"]]
     if r["next"].get(SU.PDL) is not None:
         row["others"].append(f"Next session's prior-day low {_price(r['next'][SU.PDL])}")
@@ -557,7 +649,52 @@ def _groups(as_of: str, minute: bool) -> tuple:
             ("stale", SU.STALE, "Not read or out of date", False))
 
 
-def _sector_rows(entry: dict, listed: dict) -> list:
+def _since(entry: dict) -> str:
+    start = entry["rotation"].get("start")
+    return f" since {_md(start)}" if start else ""
+
+
+def _differs(s: dict) -> Optional[bool]:
+    """The stored tier is not the one the 5-session rank would give. None = that rank is not known for every sector."""
+    from rotation import tracker as RT
+    now = (s.get("by_rank") or {}).get(str(RT.WINDOW_FAST))
+    return None if now is None or s["tier"] is None else now != s["tier"]
+
+
+def _tier_words(s: dict, entry: dict) -> dict:
+    """The stored tier in the source's own numbers beside the tier each window's rank would give. A label: it re-tiers nothing."""
+    from rotation import tracker as RT
+    fast, mid, slow = RT.WINDOW_FAST, LC.LUK_SECTOR_UC_MID_LEG, RT.WINDOW_SHORT
+    since, against, by = _since(entry), entry["rotation"].get("benchmark"), s.get("by_rank") or {}
+    place, rel, used = s.get("rank_since"), s.get("rel_since"), s.get("used")
+    bits = [f"{place} of {s['of']}{since}" if place else f"place{since} not known",
+            "return not known" if rel is None else
+            f"{_signed(rel)} pts" + (f" {'to' if round(rel, 1) < 0 else 'over'} {against}" if against else ", benchmark not known"),
+            f"{used} of {_names(s['names_n'])}" if used else "names used not known"]
+    word = {n: TIER_WORD.get(by.get(str(n)), "not known") for n in (fast, mid, slow)}
+    differs, rank = _differs(s), f"{s.get(f'rank_{fast}')} of {s['of']}"
+    return {"source_text": "Hot Sectors: " + ", ".join(bits),
+            "rank_tier_text": f"by rank: {fast}d {word[fast]} · {mid}d {word[mid]} (ETF) · {slow}d {word[slow]}", "differs": differs,
+            "differs_text": f"tier and current rank disagree: {TIER_WORD[s['tier']]}{since}, {rank} over {fast} sessions" if differs else None,
+            "differs_rank_text": f"{fast}d rank {rank}" if differs else None}
+
+
+def _tier_note(entry: dict) -> Optional[str]:
+    """Over ALL stored sectors, Lagging ones included, in the stored order."""
+    from rotation import tracker as RT
+    fast, sectors = RT.WINDOW_FAST, entry["sectors"]
+    said = [(s, _differs(s)) for s in sectors]
+    if all(d is None for _s, d in said):
+        return f"{fast}-session ranks not known, so the tiers cannot be compared."
+    off_ = [s for s, d in said if d]
+    if not off_:
+        return None
+    return (f"Tier and current rank disagree in {len(off_)} of {len(sectors)} sectors. Stored tier{_since(entry)}, then {fast}-session rank: "
+            + " · ".join(f"{s['name']} {TIER_WORD[s['tier']]}, {s[f'rank_{fast}']}" for s in off_)
+            + ". The list follows the stored tier. Neither is measured.")
+
+
+def _sector_rows(entry: dict, listed: dict, held: dict) -> list:
     from .sector_undercuts_build import SCOPES
     from rotation import tracker as RT
     lo, hi = LC.LUK_TIER_EMAS
@@ -574,7 +711,8 @@ def _sector_rows(entry: dict, listed: dict) -> list:
                     "rank_text": f"{RT.WINDOW_FAST}d {rank['rank_5']} · {LC.LUK_SECTOR_UC_MID_LEG}d {rank['rank_10']} (ETF) · "
                                  f"{RT.WINDOW_SHORT}d {rank['rank_21']} of {s['of']}",
                     "weekly_text": f"weekly {w['order']['text']}, {fast['span']} {fast['slope']}" if w.get("order") else
-                                   "weekly not known", "names_n": s["names_n"], "listed_n": listed.get(s["name"], 0)})
+                                   "weekly not known", "names_n": s["names_n"], "listed_n": listed.get(s["name"], 0),
+                    "held_n": held.get(s["name"], 0), **_tier_words(s, entry)})
     return out
 
 
@@ -591,9 +729,12 @@ def _left_out(entry: dict, counts: dict) -> dict:
             "link_sub": SUBS["lagging" if here else "long"], "other_text": f"Not listed: {other}" if other else None}
 
 
-def _elsewhere(sym: str, entry: dict, stale: set, quiet=()) -> str:
-    if sym in quiet:                                            # an A+ that cannot be CONFIRMED on a name with no other state
-        return UNKNOWN_TEXT
+def _quiet_why(sym: str, quiet: dict) -> str:
+    return (f"back above a level it was {BACK_TEXT}" if quiet[sym] == SU.BACK_LONG else
+            f"no undercut in the last {SU.EVENT_SESSIONS} sessions and not nearing a level")
+
+
+def _elsewhere(sym: str, entry: dict, stale: set) -> str:
     if sym in stale:
         return "its saved bars are not read or out of date"
     if sym not in entry["elsewhere"]:
@@ -605,12 +746,16 @@ def _elsewhere(sym: str, entry: dict, stale: set, quiet=()) -> str:
 
 
 def _outside(aplus: dict, entry: dict, listed: set, stale: set, quiet) -> list:
-    """Every pullback A+ of the two sessions whose name has no row here, newest first, with the true reason."""
+    """Every pullback A+ of the two sessions whose name has no row here, newest first, each with its own true reason."""
+    def why(sym, a) -> str:
+        if sym not in quiet:
+            return _elsewhere(sym, entry, stale)
+        return UNKNOWN_TEXT if a["state"] is None else _quiet_why(sym, quiet)
     rows = [(a["session"], a["at"] or "", sym, a) for sym, items in aplus.items() if sym not in listed
             for a in items if a["setup"] == SU.SETUP]
     rows.sort(key=lambda x: x[2])
     rows.sort(key=lambda x: x[:2], reverse=True)
-    return [{"symbol": sym, "text": f"Luk A+ {_md(day)}{' ' + at + ' ET' if at else ''} · {_elsewhere(sym, entry, stale, quiet)}"
+    return [{"symbol": sym, "text": f"Luk A+ {_md(day)}{' ' + at + ' ET' if at else ''} · {why(sym, a)}"
              + (f" · {STOPPED_TEXT}" if a["state"] == SU.STOPPED else "")} for day, at, sym, a in rows]
 
 
@@ -674,10 +819,19 @@ def _stale_text(entry: dict, expected: date, reason) -> Optional[str]:
 
 def fold(entry: dict) -> list:
     """What this is, from the constants in force."""
+    from .sector_undercuts_build import SCOPES
     from rotation import tracker as RT
     lo, hi = LC.LUK_TIER_EMAS
     start, sampled = (entry["rotation"].get(k) for k in ("start", "sampled"))
-    n = SU.EVENT_SESSIONS
+    n, cut = SU.EVENT_SESSIONS, entry["rotation"].get("cut")
+    ends = f"first {cut[0]} and last {cut[1]}" if cut else "first and last few"
+    check = []
+    if SU.MEDIOCRE in SCOPES[entry["scope"]]:
+        rule = _gate_rule()
+        check = ["No strength check is on for the names of a Mediocre sector." if rule is None else
+                 f"The Mediocre check: a stock of a Mediocre sector is shown first when {rule}. A view filter, unmeasured. The others are "
+                 "one tap away, and one that cannot be read stays shown. Names of a Leading sector get no check. It touches no A+: a "
+                 "name with a Luk A+ is not held back by this check."]
     return [
         "An observation, not a signal. UNMEASURED: nobody has tested whether a reclaim pays.",
         "Undercut: a session traded under the level after the close before it was at or above. Reclaim forming: a later or the "
@@ -693,6 +847,13 @@ def fold(entry: dict) -> list:
         f"Undercuts of the last {n} sessions count. No minimum depth, tolerance or time limit is applied.",
         "Leading and Lagging are the first and last three sectors on Hot Sectors, by return against "
         f"{RT.BENCHMARK}{' since ' + str(start) if start else ''}. Mediocre is our word for the rest.",
+        "How the tier is made: the median return of the names Hot Sectors used in a sector"
+        + (f", at most {sampled} of them, evenly spaced" if sampled else "")
+        + f", minus {RT.BENCHMARK}'s. The {ends} of that order are its two lists. The count of names used stands beside each sector.",
+        f"How the by-rank word is made: the same {ends}, put on the rank of another window. {RT.WINDOW_FAST} and {RT.WINDOW_SHORT} sessions "
+        f"rank the same medians; {LC.LUK_SECTOR_UC_MID_LEG} ranks the sector ETF's own return. A window that misses a sector ranks none. The "
+        f"{RT.WINDOW_FAST}-session one is compared with the stored tier; it moves no name.",
+        *check,
         f"A stock's own tier is its close against its own {lo} and {hi} EMA. Its return is compared with QQQ and with the median of "
         "every name read in its sector. The sector ranks come from Hot Sectors"
         + (f", whose medians use up to {sampled} sampled names." if sampled else "."),
@@ -722,9 +883,7 @@ def unavailable(text: str, scope: str = "long", *, now: Optional[datetime] = Non
 
 def _focus_text(sym: str, entry: dict, quiet: dict, stale: set) -> str:
     if sym in quiet:
-        why = (f"back above a level it was {BACK_TEXT}" if quiet[sym] == SU.BACK_LONG else
-               f"no undercut in the last {SU.EVENT_SESSIONS} sessions and not nearing a level")
-        return f"{sym}: {why}, so it is not listed"
+        return f"{sym}: {_quiet_why(sym, quiet)}, so it is not listed"
     return f"{sym}: {_elsewhere(sym, entry, stale)}, so it is not in this list"
 
 
@@ -756,6 +915,9 @@ def build_payload(scope="long", full=False, focus="", *, now: Optional[datetime]
 
     want = (ER._syms([focus]) or [""])[0]
     placed: dict = {}
+    held, held_by = {}, {}                                      # the Mediocre names that do not pass: in the payload, out of the first view
+    med = {"med_pass": 0, "med_held": 0, "med_unknown": 0}
+    kept = 0
     quiet, listed_by, stale = {}, {}, {r["symbol"] for r in entry["rows"] if "stale" in r}
     for r in entry["rows"]:
         sym = r["symbol"]
@@ -773,7 +935,16 @@ def build_payload(scope="long", full=False, focus="", *, now: Optional[datetime]
             if m["state"] in (SU.QUIET, SU.BACK_LONG):
                 quiet[sym] = m["state"]
                 continue
-            placed.setdefault(_group_of(m, as_of), []).append((_sort_key(r, m), _row(r, m, entry, session, last, now)))
+            row, gate = _row(r, m, entry, session, last, now), SU.med_gate(r)
+            row["gate"] = _gate(gate)
+            failed = gate is not None and gate["pass"] is False
+            hold = failed and not aplus.get(sym) and sym != want  # any Luk A+, and the name asked for, are not held back
+            if hold:
+                held_by[r["sector"]] = held_by.get(r["sector"], 0) + 1
+            if gate is not None and (hold or not failed):
+                med["med_held" if hold else "med_pass" if gate["pass"] else "med_unknown"] += 1
+            kept += failed and not hold
+            (held if hold else placed).setdefault(_group_of(m, as_of), []).append((_sort_key(r, m), row))
         listed_by[r["sector"]] = listed_by.get(r["sector"], 0) + 1
 
     groups, found = [], False
@@ -785,31 +956,34 @@ def build_payload(scope="long", full=False, focus="", *, now: Optional[datetime]
         if any(row.get("aplus") for row in rows):               # a stopped one, or one whose outcome is not known
             label = label.replace("no Luk A+", "no live Luk A+ known")
         found = found or bool(here)
+        behind = [row for _k, row in sorted(held.get(key) or [], key=lambda x: x[0])]
+        served = behind if full else behind[:LC.LUK_UNDERCUT_ROWS_SHOWN]
         groups.append({"key": key, "state": state, "label": label, "n": len(rows), "open": is_open or bool(here),
-                       "more_n": len(rows) - len(shown), "rows": shown})
+                       "more_n": len(rows) - len(shown), "rows": shown, "held_n": len(behind),
+                       "held_more_n": len(behind) - len(served), "held_rows": served})
 
     total = entry["counts"]["names"]
-    counts = {"names": total, "listed": sum(g["n"] for g in groups), "quiet": sum(s == SU.QUIET for s in quiet.values()),
-              "back_long": sum(s == SU.BACK_LONG for s in quiet.values()), "no_sector": entry["counts"]["no_sector"]}
+    counts = {"names": total, "listed": sum(g["n"] + g["held_n"] for g in groups), "quiet": sum(s == SU.QUIET for s in quiet.values()),
+              "back_long": sum(s == SU.BACK_LONG for s in quiet.values()), "no_sector": entry["counts"]["no_sector"],
+              **med}
     from . import tab as LT
     from .sector_undercuts_build import SCOPES
     from rotation import tracker as RT
     tiers = _and(TIER_WORD[t] for t in SCOPES[scope])
     built = str(entry["rotation"].get("built_at") or "")
     with_bands = sum(1 for r in entry["rows"] if r.get("bands") is not None)
-    listed = {row["symbol"] for g in groups if g["key"] != "stale" for _k, row in placed.get(g["key"]) or []}
+    listed = {row["symbol"] for g in groups if g["key"] != "stale" for part in (placed, held) for _k, row in part.get(g["key"]) or []}
     older = as_of != expected.isoformat()
     again = GCT.FAIL_RETRY_SEC if reason else LC.LUK_NEXT_READ_SEC if older else None
     out = _blank("ok", scope, now)
     out.update(
         as_of=as_of, head_text=f"Closes through {_md(as_of)} · {tiers} sectors · {_names(total)}",
         left_out=_left_out(entry, counts),
-        gate_note=("Mediocre sectors: every name is listed, after the Leading ones. The strength gate is not chosen yet; each "
-                   "row shows its numbers.") if SU.MEDIOCRE in SCOPES[scope] else None,
+        gate_note=_gate_note(counts, kept, stored) if SU.MEDIOCRE in SCOPES[scope] else None, tier_note=_tier_note(entry),
         outside=_outside(aplus, entry, listed, stale, quiet), market_text=_market(entry, session, qqq), today_text=_today(stored),
         sort_text=("Leading sectors first, then the stock's own tier" if len(SCOPES[scope]) > 1 else "The stock's own tier first")
                   + f", then newest, then {RT.WINDOW_SHORT}-session return over QQQ.",
-        sectors=_sector_rows(entry, listed_by), counts=counts, groups=groups,
+        sectors=_sector_rows(entry, listed_by, held_by), counts=counts, groups=groups,
         focus=None if not want else {"symbol": want, "text": None if found else _focus_text(want, entry, quiet, stale)},
         coverage_text=f"{total - len(stale):,} of {_names(total)} read to {_md(as_of)} · room bands for {with_bands:,} of {total:,}"
                       + (f" · members from the {built[5:10]} {built[11:16]} scan" if built else " · scan time not known"),

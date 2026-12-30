@@ -52,6 +52,9 @@ LEVEL_WHY = f"no undercut of a level on daily closes in the last {EVENT_SESSIONS
 STAGE_STATE = {"invalidated": FAILED, "confirm_5m": FORMING, "unconfirmed_5m": FAILED, "reclaim_1m": FORMING,
                "breach": UNDERCUT}
 STAGE_KINDS = ("ema50", "ema21", "ema9", PDL)
+# the Mediocre check, one of these by LC.LUK_SECTOR_UC_MED_GATE: (positions in the row's `rs` legs, trend reader). None = no check
+MED_GATES = {"off": None, "rs21_lead": ((-1,), "lead"), "rs21_slope50": ((-1,), "slope50"), "rs21_stack": ((-1,), "stack"),
+             "rs5_lead": ((0,), "lead"), "rs_all_lead": ((0, 1, 2), "lead")}
 
 
 class Bar(NamedTuple):
@@ -72,6 +75,54 @@ def sector_tier(sector, leaders, laggards, rows) -> Optional[str]:
     if up or down:
         return LEAD if up else LAG
     return MEDIOCRE if any((r.get("group") if isinstance(r, dict) else r) == sector for r in rows or []) else None
+
+
+def rank_tier(rank, of, lead_n, lag_n) -> Optional[str]:
+    """The tier this rank would have if Hot Sectors cut its two lists on it: its first `lead_n`, its last `lag_n`, else
+    mediocre. None = not known: no rank, or a cut that is empty or overlaps."""
+    if not rank or not of or not lead_n or not lag_n or lead_n + lag_n > of:
+        return None
+    return LEAD if rank <= lead_n else LAG if rank > of - lag_n else MEDIOCRE
+
+
+# ── the Mediocre check ─────────────────────────────────────────────────────────────────────────────────────────
+def _all(oks) -> Optional[bool]:
+    """Any known False is False; else anything unknown is unknown; else True."""
+    oks = list(oks)
+    return False if False in oks else None if None in oks else True
+
+
+def _trend_part(r: dict, how: str) -> tuple:
+    """(key, None, value, ok) of the stock's own trend, by one existing reader."""
+    if how == "lead":
+        own = r.get("own_tier")
+        return how, None, own, None if own is None else own == LEAD
+    d = (r.get("reads") or {}).get(ER.DAILY) or {}
+    slopes = {e["span"]: e["slope"] for e in d.get("emas") or []}
+
+    def rising(span):
+        s = slopes.get(span)
+        return None if s in (None, ER.UNKNOWN) else s == ER.RISING
+    if how == "slope50":
+        slow = max(ER.EMA_READ_SPANS)
+        return how, None, slopes.get(slow), rising(slow)
+    order = d.get("order")
+    stacked = None if not order else bool(order["strict"]) and order["spans"] == list(ER.EMA_READ_SPANS)
+    return how, None, order and order["text"], _all([stacked, *(rising(n) for n in ER.EMA_READ_SPANS)])
+
+
+def med_gate(r, which=None) -> Optional[dict]:
+    """{"pass": True | False | None, "parts": [(key, n | None, value | None, ok)]} of a stock in a Mediocre sector: ahead of
+    QQQ and of its sector's median over the chosen legs, and its own trend. A tie is not ahead. None = the check does not
+    apply: another tier, a stale row, or no check chosen. An unknown choice raises. A view filter, never a state."""
+    chosen = MED_GATES[LC.LUK_SECTOR_UC_MED_GATE if which is None else which]
+    if chosen is None or r.get("tier") != MEDIOCRE or "stale" in r:
+        return None
+    at, how = chosen
+    parts = [(k, leg["n"], leg[k], None if leg[k] is None else leg[k] > 0)
+             for leg in (r["rs"][i] for i in at) for k in ("vs_qqq", "vs_sector")]
+    parts.append(_trend_part(r, how))
+    return {"pass": _all(p[3] for p in parts), "parts": parts}
 
 
 # ── the levels ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -332,7 +383,7 @@ def merge_today(daily, *, aplus=(), luk_state=None, last=None, stages=None, on_l
     has_level = event is not None or (daily["state"] == APPROACHING and out["source"] == "daily")
     return {**out, "kind": daily["kind"] if has_level else None, "event": event,
             "level_why": None if has_level or out["source"] == "minute" else LEVEL_WHY, "aplus": lines,
-            "fail_today": fail_today,
+            "fail_today": fail_today, "level_now": level_now if has_level else None,
             "under_level": has_level and price is not None and level_now is not None and _D(price) < _D(level_now),
             "minute": minute if out["source"] == "minute" else None,
             "steps": sorted(stages or [], key=lambda e: e["bar_t"]) if on_list else [],
@@ -340,5 +391,6 @@ def merge_today(daily, *, aplus=(), luk_state=None, last=None, stages=None, on_l
                             bool(last) and any(a["session"] == last["session"] for a in lines))}
 
 
-__all__ = ["KINDS", "FIXED", "STATES", "EVENT_SESSIONS", "Bar", "sector_tier", "levels_before", "next_levels", "known_day",
-           "chain", "when", "approaching", "daily_state", "trend", "risk", "merge_today"]
+__all__ = ["KINDS", "FIXED", "STATES", "EVENT_SESSIONS", "MED_GATES", "Bar", "sector_tier", "rank_tier", "med_gate",
+           "levels_before", "next_levels", "known_day", "chain", "when", "approaching", "daily_state", "trend", "risk",
+           "merge_today"]

@@ -198,6 +198,7 @@ LUK_UNDERCUT_ROWS_SHOWN = GC.TILE_LIMIT_DEFAULT            # derived — rows pe
 LUK_SECTOR_UC_ON = True                     # MINE (HIS CALL) — display of already-stored data, it arms nothing (as LUK_TIER_BOXES_ON); False = route off. UNMEASURED
 LUK_SECTOR_UC_TIERS = ("lead", "mediocre")  # Ajay 2026-12-30: "default exclude LAGGING from LONG undercut view" — the sector tiers of the default list
 LUK_SECTOR_UC_MID_LEG = 10                  # Ajay 2026-12-30: "5/10/21-day relative performance" — the middle leg; 5 and 21 are the rotation tracker's own
+LUK_SECTOR_UC_MED_GATE = "rs21_lead"        # MINE (HIS CALL) — Ajay via Dot 2026-12-30: "mediocre only with stock itself demonstrating relative strength and intact uptrend"; which definition = his pick, a key of sector_undercuts.MED_GATES; "off" = every name shown. A view filter, UNMEASURED
 
 # ── the sources (spec §3.1: the six transcripts + martin-luk.md, luk_bt_readme.md, backtests-critiques.md; WP-A1 adds
 #    SYNTHESIS.md and the substack sentences; 2026-12-22 adds the seventh transcript -XRflzsd2H0) ───────────────────────────────────────────────────────────────
