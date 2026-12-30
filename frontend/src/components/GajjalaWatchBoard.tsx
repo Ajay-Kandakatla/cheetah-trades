@@ -219,6 +219,7 @@ import { ggwCadenceSec, ggwNextGetSec } from '../lib/ggwNight';   // 🌙 2026-1
 /* 2026-11-16 (ggcard3 WP-A): the tile, its frames and the ⤢ full-screen view live in GajjalaWatchTile.tsx (a pure move)
  * so the 🚩 cards open the SAME view. */
 import { GgwStretch, Tile, usePhone } from './GajjalaWatchTile';
+import { ExpandGuide } from './ExpandGuide';   // ⓘ 2026-12-29 (spec shared-expand §3.8): the guide button beside ⤡
 /* 📊 2026-11-29 (spec vprofile §3.5): the volume profile's toggle + the context the Watch Frame reads (display only). */
 import { GgwVpCtx, useGgwVProfile, useGgwVpRefresh } from '../hooks/useGgwVProfile';
 import { ggwVpBySymbol, ggwVpWithFresh } from '../lib/ggwVProfile';
@@ -1167,7 +1168,8 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
                  onStep={p.rows.length > 1 ? stepStretch : null} live={liveOf(stretchRow, true)} siNote tags={tagsOf(stretchRow)}
                  compact={org} run={runOf(stretchRow)}
                  frames={fx.stretch} volAvg={fx.volAvg} framesMenu={stretchMenu} foot={footOf(stretchRow)} book={bookOf(stretchRow)}
-                 ema={ema} />
+                 ema={ema}
+                 guide={<ExpandGuide house={!tvStretch} profileTitle={vpCtx.on ? vpCtx.by[stretchRow.symbol]?.title : null} />} />
       ) : null}
     </GgwPbCtx.Provider>
     </GgwVpCtx.Provider>

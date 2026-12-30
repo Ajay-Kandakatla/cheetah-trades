@@ -18,11 +18,22 @@ the find does not hold is `missing` (the only "no price history" answer); a
 symbol it holds that still comes back with no bars is `failed` (an engine
 fault — the card retries, it never says "no price history").
 
+STORED READ — `?live=0` (2026-12-29, the shared ⤢ view). `compose(syms, live=False)`
+makes ZERO provider calls: no snapshot at all, so no bar is appended or adjusted.
+That alone is not enough, because an hourly job writes today's unfinished bar INTO
+the price cache, so the frames are also cut to closed sessions with the house rule
+(`key_levels.closed_frame` at `key_levels.levels_session(now)`): a session's bar
+appears once that rule rolls, never before. A name whose only stored bar is the
+unfinished one has no closed history and is `missing`. The answer carries
+`"live": false`; without the parameter nothing changes, byte for byte.
+
 DISPLAY ONLY: nothing here gates, sorts, pushes, sizes or enters.
 """
 from __future__ import annotations
 
 import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 log = logging.getLogger("chart_maps.card_charts")
 
@@ -107,9 +118,25 @@ def _zone_bands(tiles: list, known: list, live: dict) -> None:
             log.debug("card-charts: zone bands %s failed: %s", sym, exc)
 
 
-def compose(symbols: list[str]) -> dict:
+def _now_et() -> datetime:
+    return datetime.now(ZoneInfo("America/New_York"))
+
+
+def closed_only(frames: dict, now: datetime) -> dict:
+    """The frames cut to closed sessions (the house rule, read by name). A frame
+    left with no closed bar is dropped. The caller's frames are not touched."""
+    from supply_demand import key_levels as KL
+    session = KL.levels_session(now)
+    cut = {s: KL.closed_frame(df, session) for s, df in frames.items()}
+    return {s: df for s, df in cut.items() if df is not None and len(df)}
+
+
+def compose(symbols: list[str], live: bool = True, *, now: datetime | None = None) -> dict:
     """{bars, tiles, missing, failed} for the asked symbols. Raises StoreDown
-    when the find came back empty AND the price cache is unreachable."""
+    when the find came back empty AND the price cache is unreachable.
+
+    `live=False` (2026-12-29) = stored closed sessions only, no snapshot call; the
+    answer gains `"live": False`. `now` is read in that mode only."""
     from . import board as B
     from . import live_card as LC
 
@@ -118,22 +145,26 @@ def compose(symbols: list[str]) -> dict:
     frames = frames if isinstance(frames, dict) else {}
     if not frames and not store_up():
         raise StoreDown(STORE_DOWN_TEXT)
+    clock = {}
+    if not live:
+        clock = {"now": now or _now_et()}
+        frames = closed_only(frames, clock["now"])
     known = [s for s in syms if s in frames]
     missing = [s for s in syms if s not in frames]
 
     tiles = [_skeleton(s) for s in known]
-    raw = B._bulk_snaps(known) if known else {}                 # ONE snapshot call
+    raw = B._bulk_snaps(known) if known and live else {}        # ONE snapshot call; none when stored ({}, never None)
     raw = raw if isinstance(raw, dict) else {}
     if tiles:
         B._attach_bars(tiles, bars(), snaps=raw, frames=frames)
-    live = B._live_from_snaps(tiles, raw) if tiles else {}
-    live = live if isinstance(live, dict) else {}
+    rows = B._live_from_snaps(tiles, raw) if tiles else {}
+    rows = rows if isinstance(rows, dict) else {}
 
     drawn = [t for t in tiles if t.get("bars")]
-    _zone_bands(drawn, known, live)
+    _zone_bands(drawn, known, rows)
     if drawn:
         try:
-            B.attach_key_levels(drawn, {}, live=live, frames=frames)
+            B.attach_key_levels(drawn, {}, live=rows, frames=frames, **clock)
         except Exception as exc:                                # noqa: BLE001
             log.debug("card-charts: key levels unavailable: %s", exc)
 
@@ -144,4 +175,7 @@ def compose(symbols: list[str]) -> dict:
             served[t["symbol"]] = {k: t[k] for k in TILE_KEYS if k in t}
         else:
             failed.append(t["symbol"])
-    return {"bars": bars(), "tiles": served, "missing": missing, "failed": failed}
+    out = {"bars": bars(), "tiles": served, "missing": missing, "failed": failed}
+    if not live:
+        out["live"] = False
+    return out

@@ -12,6 +12,7 @@ import { SepaTrendDots } from './SepaTrendDots';
 import { MvpChip } from './MvpChip';
 import { PriceAlertModal } from './PriceAlertModal';
 import { WatchlistButton } from './WatchlistButton';
+import { ExpandButton } from './ExpandButton';
 import { useQuote } from '../hooks/useWatchlist';
 import { quotePrice, quoteExtTag } from '../lib/quoteExt';
 import { useOwnedPosition } from '../hooks/useOwnedPositions';
@@ -655,6 +656,8 @@ export function SepaCandidateCard({ row, soir, whalesFlow, whales13d, livePrice,
             >
               🔔
             </button>
+            {/* ⤢ the shared expanded chart (2026-12-29), owner only. SEPA reads daily bars, so it opens on Daily. */}
+            <ExpandButton symbol={row.symbol} tf="daily" from="SEPA card" />
             {/* Score bar wrapped in a clickable button so the user can
                 tap the score to see the breakdown of which components
                 contributed. Same role+tabIndex pattern as the volume chips. */}

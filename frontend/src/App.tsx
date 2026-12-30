@@ -6,6 +6,7 @@ import { BreakoutAlertBanner } from './components/BreakoutAlertBanner';
 import { WatchlistRail } from './components/WatchlistRail';
 import { EngineStalledBanner } from './components/EngineStalledBanner';
 import { ChatWidget } from './components/ChatWidget';
+import ExpandViewHost from './components/ExpandViewHost';
 import { TourLauncher } from './components/TourLauncher';
 import { NewFeatureWatcher } from './components/NewFeatureWatcher';
 import { PortfolioRail } from './components/PortfolioRail';
@@ -255,6 +256,8 @@ export function App() {
       {/* Floating Claude chat — every page can call setPageContext() so
           the assistant has structured state about what's on screen. */}
       <ChatWidget />
+      {/* ⤢ The one shared expanded chart (Ajay 2026-12-29): any card's ⤢ opens it. Nothing loads until one is tapped. */}
+      <ExpandViewHost />
       {/* Floating 🧭 tour launcher (bottom-left) — replays the SiteTour from
           any page. Routes to /sepa and signals the page to start. */}
       <TourLauncher />

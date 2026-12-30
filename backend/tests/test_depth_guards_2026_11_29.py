@@ -56,8 +56,8 @@ FE_DEPTH_FILES = ("lib/depthBook.ts", "lib/depthHeat.ts", "hooks/useDepthBook.ts
 FE_DEPTH_NAMES = frozenset(Path(p).stem for p in FE_DEPTH_FILES)
 FE_RANK_NAMES = frozenset(Path(p).stem for p in FE_RANK_FILES)
 FE_ALLOWED_IMPORTERS = frozenset({"components/PatternChart.tsx", "components/GgCardView.tsx",
-                                  "components/GajjalaWatchBoard.tsx", "components/CommonWatchBook.tsx",
-                                  FE_RANK_TAB}) | frozenset(FE_DEPTH_FILES)
+                                  "components/GajjalaWatchBoard.tsx", "components/CommonWatchBook.tsx", FE_RANK_TAB,
+                                  "components/ExpandView.tsx"}) | frozenset(FE_DEPTH_FILES)   # 2026-12-29: the shared ⤢
 # The rank is read by the 🧱 tab only (spec 3.4 "no alert, gate, push, size, lane or 🚩 board column reads this").
 FE_RANK_IMPORTERS = frozenset({FE_RANK_TAB}) | frozenset(FE_RANK_FILES)
 FE_NO_EMAIL_FILES = FE_DEPTH_FILES + (FE_RANK_TAB,)
@@ -703,7 +703,7 @@ def g8_offenders(files: Dict[str, str]) -> List[Tuple[str, str]]:
 
 def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
     """G8: the ten FE depth modules are imported only by each other, PatternChart, GgCardView, GajjalaWatchBoard,
-    CommonWatchBook (2026-12-29, the 👀 Watch List's one 📖 file), OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
+    CommonWatchBook (2026-12-29, the 👀 Watch List's one 📖 file), ExpandView (2026-12-29: the shared ⤢ view, owner only, mounted by ExpandViewHost, which imports none), OrderFlowTab and tests; the two rank modules (2026-12-07) only by each other, OrderFlowTab and tests;
     GajjalaWatchTile and GajjalaBoard import none; no alert / sort / push / notif file imports them; no FE depth file
     and not OrderFlowTab carries an @gmail.com literal."""
     _require([FE_SRC / rel for rel in FE_DEPTH_FILES + tuple(sorted(FE_ALLOWED_IMPORTERS)) + FE_NEVER_IMPORTERS])
@@ -727,6 +727,8 @@ def test_g8_frontend_depth_files_are_imported_only_by_the_fence():
     ("components/SomethingElse.tsx", "export { DepthHeatLayer } from './DepthHeatLayer';\n"),
     ("components/SomethingElse.tsx", "import '../lib/depthBook.ts';\n"),
     ("components/CommonWatchRich.tsx", "import { useDepthBook } from '../hooks/useDepthBook';\n"),
+    ("components/ExpandViewHost.tsx", "import { useDepthBookSlot } from './DepthBookSlot';\n"),       # 2026-12-29
+    ("components/ExpandButton.tsx", "import { useDepthBook } from '../hooks/useDepthBook';\n"),
 ])
 def test_negative_g8_bites(rel, src):
     assert g8_offenders({rel: src})
@@ -757,6 +759,24 @@ def test_negative_g8_the_rank_is_read_by_the_order_flow_tab_only(rel, src):
     assert g8_offenders({rel: src})
 
 
+def test_g8_the_shared_view_is_the_one_new_importer():
+    """2026-12-29 (shared ⤢, spec shared-expand §6.3): of the Expand* files only ExpandView.tsx reads the book, and it
+    never reads the 🧱 rank."""
+    files = {rel: src for rel, src in _fe_sources().items() if "expand" in rel.lower() and not _fe_is_test(rel)}
+    assert len(files) >= 6, "no vacuous pass: the shared view's files are there"
+    assert [rel for rel, src in sorted(files.items()) if fe_depth_imports(src)] == ["components/ExpandView.tsx"]
+    assert not fe_depth_imports(files["components/ExpandView.tsx"]) & FE_RANK_NAMES
+
+
+def test_the_depth_routes_stay_six_the_slot_release_is_not_built():
+    """2026-12-29: the shared ⤢'s slot release is ON HOLD. Six routes, no release path on either side, the switch off."""
+    api = (BACKEND / DEPTH_API_PY).read_text(encoding="utf-8")
+    assert len(re.findall(r"^@router\.(?:get|post|put|delete|patch)\(", api, re.M)) == 6
+    for rel in (DEPTH_API_PY, DEPTH_SERVICE_PY):
+        assert "/release" not in (BACKEND / rel).read_text(encoding="utf-8"), rel
+    assert "export const DEPTH_RELEASE_ON: boolean = false;" in (FE_SRC / "lib/depthBook.ts").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("rel", ["lib/depthRank.ts", "hooks/useDepthRank.ts", "components/OrderFlowTab.tsx"])
 def test_negative_g8_gmail_literal_in_a_rank_file_fails(rel):
     assert g8_offenders({rel: "const OWNER = 'someone' + '@gmail.com';\n"})
@@ -773,7 +793,9 @@ def test_g8_allows_the_rank_inside_its_fence():
 
 
 def test_g8_allows_tests_and_the_three_wired_files():
-    ok = {"components/GgCardView.tsx": "import { useDepthBookSlot } from './DepthBookSlot';\n",
+    ok = {"components/ExpandView.tsx": "import { depthLastPrice } from '../lib/depthBook';\n"
+                                       "import { useDepthBookSlot } from './DepthBookSlot';\n",
+          "components/GgCardView.tsx": "import { useDepthBookSlot } from './DepthBookSlot';\n",
           "components/Foo.test.tsx": "import { DepthLadder } from './DepthLadder';\n",
           "components/DepthBookSlot.tsx": "import '../styles/depthBook.css';\nimport { x } from '../lib/depthBook';\n"}
     assert g8_offenders(ok) == []

@@ -5,7 +5,7 @@
  * never by a second version. Three things stay apart: what was true on the origin scan's day, the "now" label with its own
  * days, and the strict filter. The label is always muted, says "unknown" when it is not known, and orders nothing.
  * Business-risk facts and news claims are two separate folds; the news fold is drawn only when it was served.
- * Research / watch only: the one link on a card opens the ticker's own page. */
+ * Research / watch only: the one link on a card opens the ticker's own page. ⤢ (owner only) opens the shared chart, Daily. */
 import type { ReactNode } from 'react';
 import {
   attAdrText, attCopyText, attFin, attIsoDay, attPriceParts, attScore, attStr, attUsd, type AttRiskLegend, type AttRow,
@@ -15,6 +15,7 @@ import { AttBasisText, AttSalesCheck, attCapText, attCoverage, attPriceTitle, at
 import { AnalystTargetChart } from './AnalystTargetChart';
 import { AttLegs } from './AnalystTargetOverlap';
 import { AttNews, AttRiskFacts, NEWS_TITLE } from './AnalystTargetRisk';
+import { ExpandButton } from './ExpandButton';
 import { TickerLink } from './TickerLink';
 
 const join = (...parts: (string | null | undefined | false)[]): string => parts.filter(attStr).join(' · ');
@@ -149,6 +150,8 @@ export function ResearchWatchCard({ row, legend, menu }: { row: RwRow; legend: A
         <RwTicker symbol={row.symbol} />
         {row.name || row.listing.exchange ? <span className="att-name">{join(row.name, row.listing.exchange)}</span> : null}
         <span className="att-price" data-testid={id('price')} title={attPriceTitle(facts)}><RwPrice facts={facts} /></span>
+        {/* A ticker our stores do not know has no chart on this card, so no ⤢ either. */}
+        {row.listing.state === 'not_on_file' ? null : <ExpandButton symbol={row.symbol} tf="daily" from="Research Watch List" />}
       </header>
       <RwListingText row={row} />
       <RwNowLabel now={row.now} />

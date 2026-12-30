@@ -15,6 +15,7 @@
  * Display only: a hindsight record, not a signal. Nothing here rings, gates, scores, sorts a board or seats a name. */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ExpandButton } from '../components/ExpandButton';
 import { InfoButton } from '../components/InfoButton';
 import { TvcHost, useTvcAllowed } from '../components/TvcMount';
 import { useCurrentUser } from '../hooks/useUser';
@@ -115,6 +116,7 @@ export function BwTile({ row, list, data, gated }: { row: BwRow; list: BwListKey
           {row.is_etf ? <span className="bw-chip bw-chip--etf">{L.etf}</span> : null}
           {row.stale ? <span className="bw-chip bw-chip--stale" data-testid={`bw-stale-${row.symbol}`}>{L.stale}</span> : null}
         </span>
+        <ExpandButton symbol={row.symbol} tf={preset.tf} from="Big Winners" />
       </header>
       {b ? <BlockLine b={b} which={own} data={data} testid={`bw-first-${row.symbol}`} /> : null}
       {b ? (

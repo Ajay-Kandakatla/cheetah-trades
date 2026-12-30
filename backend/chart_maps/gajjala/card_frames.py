@@ -57,6 +57,11 @@ frame. This file never computes a profile and fetches nothing more for it. A blo
 readable stamp → null: an old profile is never drawn as current, so a served one is never `stale`. No block / junk /
 any fault → null. Key absent while `CARD_VPROFILE_ON` or the Watch's own switch is off. 🔴 Outside Gajjala's playbook.
 Display only: no alert, rule, sort, push or trade reads it. UNMEASURED.
+
+⤢ 2026-12-29 (the shared expanded view, `?stored=1`) — `build_stored` = this same `build` handed the three real stores and
+nothing else: with a 3-tuple no minute is loaded (`_fetcher` → None) and no daily bar is read or queued (`_daily` → (None,
+None)), so the answer is what is on file. A frame with nothing on file keeps its served empty words. The answer gains
+`"stored": True` in that mode only.
 """
 from __future__ import annotations
 
@@ -487,3 +492,14 @@ def build(symbol: str, now=None, *, stores=None) -> dict:
     except Exception as exc:                                   # noqa: BLE001 — the view serves the fault, never a 500
         log.warning("card_frames: build failed: %s", type(exc).__name__)
         return {"state": "error", "reason": type(exc).__name__}
+
+
+def build_stored(symbol: str, now=None) -> dict:
+    """⤢ 2026-12-29: `build` off the stored docs ONLY — the three real stores, never an on-demand minute read, never a
+    daily read, nothing queued, nothing written — plus `"stored": True`. Never raises."""
+    try:
+        stores = _stores(None)
+    except Exception as exc:                                   # noqa: BLE001 — as `build`: the fault is served
+        log.warning("card_frames: stores unavailable: %s", type(exc).__name__)
+        return {"state": "error", "reason": type(exc).__name__, "stored": True}
+    return {**build(symbol, now, stores=stores), "stored": True}
