@@ -134,15 +134,29 @@ def window_over(as_of_bar_t5, now) -> bool:
 
 
 # ── the opening range ────────────────────────────────────────────────────────────────────────────────────────────
-def orh_state(read, *, known: set, forming_on_file: bool, baseline: bool, as_of_bar_t5, now) -> Optional[str]:
+def lag_of(bar_t, at) -> Optional[float]:
+    """Seconds from the close of candle `bar_t` to the clock `at`; None when either cannot be read."""
+    bar, at = GA.bar_close_et(bar_t), utc(at)
+    return None if bar is None or at is None else round((at - utc(bar)).total_seconds(), 3)
+
+
+def _past_engine_age(lag) -> bool:
+    """Older than the engine's own age limit for a Luk A+ (`GA.max_entry_age_sec`), the one its ring gate uses."""
+    return lag is not None and lag > GA.max_entry_age_sec(LUK)
+
+
+def orh_state(read, *, known: set, forming_on_file: bool, baseline: bool, as_of_bar_t5, now, at=None) -> Optional[str]:
     """The state an opening-range read is recorded as, or None. `known` = this name's ORH states on file or in the
-    baseline; `forming_on_file` = a forming EVENT was written. Confirmed only from the engine's own `aplus`."""
+    baseline; `forming_on_file` = a forming EVENT was written. Confirmed only from the engine's own `aplus`, first seen
+    inside the engine's own age limit: on a thin name the break candle stays the latest one, so the engine can say `aplus`
+    long after it. `at` = the clock the event is stored with (None = the pass clock)."""
     if set(known or ()) & set(TERMINAL):
         return None
     read = read if isinstance(read, dict) else {}
     s = read.get("state")
     if s == "aplus":
-        return EARLIER if baseline else CONFIRMED
+        late = _past_engine_age(lag_of(read.get("entry_bar_t"), now if at is None else at))
+        return EARLIER if baseline or late else CONFIRMED
     if s in ("triggered", "stopped"):
         return EARLIER
     ended = (s == "forming" and window_over(as_of_bar_t5, now)) or (s == "listed"
@@ -255,7 +269,7 @@ def timing_of(state: str, *, lag_sec, qstate) -> str:
     if state in RECORD_ONLY:
         return "record_only"
     lag, limit = num(lag_sec), _limit()
-    if (state == EARLIER or lag is None or lag < 0 or lag > GA.max_entry_age_sec(LUK)
+    if (state == EARLIER or lag is None or lag < 0 or _past_engine_age(lag)
             or (limit is not None and lag > limit)):
         return "late"
     if qstate not in ("confirmed", "not_applicable"):
@@ -287,8 +301,7 @@ def make_event(family: str, state: str, sym: str, setup: str, *, session_iso, no
     clock, `at` = when it was judged; `plan` = the read's own numbers. A Gajjala read has no Luk daily screen."""
     sym = (sym or "").upper()
     quote = quote or NO_QUOTE
-    bar = GA.bar_close_et(bar_t)
-    lag = None if bar is None else round((utc(at) - utc(bar)).total_seconds(), 3)
+    lag = lag_of(bar_t, at)
     kind = BREAK if state in TERMINAL else WAITING
     qs = quote_state(kind, trigger=plan.get("trigger"), lod=plan.get("lod"), bar_t=bar_t, quote=quote)
     crits = [dict(c) for c in criteria or [] if isinstance(c, dict)]

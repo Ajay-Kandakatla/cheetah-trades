@@ -44,13 +44,13 @@ describe('the list', () => {
     expect(screen.queryByTestId('lad-day')).toBeNull();
   });
 
-  it('draws six groups in order; only "No longer forming" is its own closed fold', async () => {
+  it('draws six groups in order; "Broke before we saw it" and "No longer forming" are closed folds, never the A+ group', async () => {
     await opened();
     const gs = [...document.querySelectorAll('[data-testid^="lad-group-"]')] as HTMLElement[];
     expect(gs.map((g) => g.dataset.group)).toEqual([...SW_GROUPS]);
     expect(gs.map((g) => g.querySelector('h3')!.textContent)).toEqual(fixture.groups.map((g) => `${g.label} ${g.n}`));
-    expect(gs.map((g) => g.tagName)).toEqual(['SECTION', 'SECTION', 'SECTION', 'SECTION', 'DETAILS', 'SECTION']);
-    expect((gs[4] as HTMLDetailsElement).open).toBe(false);
+    expect(gs.map((g) => g.tagName)).toEqual(['SECTION', 'SECTION', 'SECTION', 'DETAILS', 'DETAILS', 'SECTION']);
+    for (const i of [3, 4]) expect((gs[i] as HTMLDetailsElement).open).toBe(false);
     for (const [k, t] of [['latency', fixture.latency_text], ['limit', fixture.limit_text], ['not-aplus', fixture.not_aplus_text],
       ['unscreened', fixture.unscreened_text], ['pre-new', fixture.pre_new_text]]) expect(screen.getByTestId(`lad-${k}`)).toHaveTextContent(t);
     const how = screen.getByTestId('lad-how') as HTMLDetailsElement;

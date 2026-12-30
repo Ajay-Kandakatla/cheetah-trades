@@ -127,14 +127,62 @@ def test_a_bar_served_one_pass_late_is_late_and_never_upgraded():
     assert w.sends == []
 
 
-def test_a_thin_names_break_bar_seen_a_pass_late_is_confirmed_but_late():
+def test_a_thin_names_break_bar_seen_a_pass_late_broke_before_we_saw_it():
     names = {"THIN": breaks("09:38")}
     w = world(names, mode="notify", limit=300)
     replay(w, "09:36:07", names, gg_since=GG_OLD)
     replay(w, "09:41:07", names, gg_since=GG_OLD, hide={"THIN": ("09:36", "09:37", "09:38", "09:39", "09:40")})
     replay(w, "09:46:07", names, gg_since=GG_OLD, until={"THIN": "09:40"}, quotes={"THIN": (100.2, "09:46:03")})
-    e = w.events()[oid("THIN", "confirmed_aplus")]                    # the engine's call stands: it is its latest bar
-    assert e["lag_sec"] == 379.0 and e["timing"] == "late" and w.sends == []
+    e = w.events()[oid("THIN", "triggered_earlier")]                  # the engine still says aplus: it is its latest bar
+    assert e["engine_state"] == "aplus" and e["lag_sec"] == 379.0 and e["timing"] == "late" and w.sends == []
+    assert oid("THIN", "confirmed_aplus") not in w.events()
+
+
+def thin_after_a_gap(first_seen: str, *, mode="notify", limit=900) -> World:
+    """A name that broke on the 5-minute candle closing 10:05 and never traded again, first read at `first_seen`, one
+    pass after a gap in the passes (the shape measured on 28 Dec; made-up ticker and prices)."""
+    w = world({"AAA": FIRST}, mode=mode, limit=limit)
+    gap_end = (w.at(first_seen) - timedelta(minutes=5)).strftime("%H:%M:%S")
+    replay(w, gap_end, {"AAA": FIRST}, gg_since=GG_OLD)
+    names = {"AAA": FIRST, "THIN": breaks("10:03")}
+    replay(w, first_seen, names, gg_since=GG_OLD, until={"THIN": "10:05"}, quotes={"THIN": (100.2, first_seen)})
+    return w
+
+
+@pytest.mark.parametrize("first_seen,lag", [("11:31:07", 5179.0), ("15:56:07", 21079.0)])
+def test_an_aplus_first_seen_long_after_its_break_is_never_an_aplus_entry(first_seen, lag):
+    w = thin_after_a_gap(first_seen)
+    assert w.run_doc()["feeds"]["luk_setups"]["baseline_why"] == "gap"
+    assert w.run_doc()["feeds"]["luk_setups"]["baseline_at"] < w.at(first_seen)      # this read is not the starting list
+    e = w.events()[oid("THIN", "triggered_earlier")]
+    assert e["engine_state"] == "aplus" and e["bar_t"] == f"{D} 10:05" and e["lag_sec"] == lag
+    assert oid("THIN", "confirmed_aplus") not in w.events()
+    assert e["draft"]["title"] == "THIN · broke the opening range earlier, 10:05" and "A+" not in e["draft"]["title"]
+    assert {"state_not_chosen", "no_channel", "late"} <= set(e["why_not"]) and e["push"] is None and w.sends == []
+    before = copy.deepcopy(e)
+    later = (w.at(first_seen) + timedelta(minutes=5)).strftime("%H:%M:%S")
+    replay(w, later, {"AAA": FIRST, "THIN": breaks("10:03")}, gg_since=GG_OLD, until={"THIN": "10:05"})
+    assert w.events()[oid("THIN", "triggered_earlier")] == before and oid("THIN", "confirmed_aplus") not in w.events()
+
+
+def test_that_row_sits_in_the_closed_earlier_group_not_under_aplus():
+    w = thin_after_a_gap("11:31:07")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(WC, "LUK_ORH_NOTIFY_MODE", "shadow")
+        p = V.build(w.at("11:31:40"), coll=w.coll, st=w.luk, gg=w.gg)
+    g = {x["key"]: x for x in p["groups"]}
+    assert g["aplus"]["n"] == 0 and [r["symbol"] for r in g["earlier"]["rows"]] == ["THIN"] and g["earlier"]["closed"] is True
+    assert "A+" not in (p["summary_text"] or "") and "5-minute none yet" in p["latency_text"]
+
+
+def test_NEGATIVE_the_same_break_seen_on_time_is_still_confirmed_and_may_ring():
+    names = {"THIN": breaks("10:03")}
+    w = world(names, mode="notify", limit=120)
+    replay(w, "10:01:07", names, gg_since=GG_OLD)
+    replay(w, "10:06:07", names, gg_since=GG_OLD, until={"THIN": "10:05"}, quotes={"THIN": (100.2, "10:06:03")})
+    e = w.events()[oid("THIN", "confirmed_aplus")]                    # 10:01 opened after a gap; 10:06 is a normal pass
+    assert e["bar_t"] == f"{D} 10:05" and e["lag_sec"] == 79.0 and e["timing"] == "within_limit" and e["why_not"] == []
+    assert len(w.sends) == 1 and oid("THIN", "triggered_earlier") not in w.events()
 
 
 def test_a_missing_first_candle_is_counted_and_makes_no_event():

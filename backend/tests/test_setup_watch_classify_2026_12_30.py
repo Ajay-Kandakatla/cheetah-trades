@@ -10,10 +10,12 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from chart_maps.gajjala import alerts as GA
 from chart_maps.gajjala import constants as GC
 from chart_maps.luk import constants as LC
 from chart_maps.luk import daily as DA
 from chart_maps.luk import detectors as DT
+from chart_maps.luk.variant import LUK
 from chart_maps.setup_watch import classify as CL
 from chart_maps.setup_watch import compose as CO
 from chart_maps.setup_watch import constants as WC
@@ -127,6 +129,39 @@ def test_NEGATIVE_confirmed_comes_from_the_engine_aplus_only():
     others = [_triggered(), _stopped(), _forming(), orh(CHASE, "09:36:07"), orh(ORH_32, "09:31:10")]
     assert {r["state"] for r in others} == {"triggered", "stopped", "forming", "listed", "none"}
     assert all(state(r, "09:41:07") != "confirmed_aplus" for r in others)
+
+
+# ── B1: an A+ first seen past the engine's own age limit ─────────────────────────────────────────────────────────
+def _aged(read, sec, *, at=None, **over):
+    now = GA.bar_close_et(read["entry_bar_t"]) + timedelta(seconds=sec)
+    kw = dict({"known": set(), "forming_on_file": False, "baseline": False, "as_of_bar_t5": CL.settled_t5(now)}, **over)
+    return CL.orh_state(read, now=now, at=None if at is None else now + timedelta(seconds=at), **kw)
+
+
+def test_an_aplus_is_confirmed_up_to_the_engine_age_limit_and_broke_earlier_past_it():
+    limit = GA.max_entry_age_sec(LUK)
+    assert _aged(_aplus(), 60) == _aged(_aplus(), limit) == "confirmed_aplus"
+    assert _aged(_aplus(), limit + 1) == _aged(_aplus(), 6 * 3600) == "triggered_earlier"
+    assert _aged(_aplus(), limit + 1, known={"forming"}, forming_on_file=True) == "triggered_earlier"
+
+
+def test_the_age_is_read_on_the_clock_the_event_is_stored_with():
+    limit = GA.max_entry_age_sec(LUK)
+    assert _aged(_aplus(), limit - 5, at=5) == "confirmed_aplus" and _aged(_aplus(), limit - 5, at=6) == "triggered_earlier"
+
+
+def test_the_age_limit_is_the_engines_never_a_copy(monkeypatch):
+    monkeypatch.setattr(GA, "max_entry_age_sec", lambda variant=None: 100 if variant is LUK else 1)
+    assert _aged(_aplus(), 100) == "confirmed_aplus" and _aged(_aplus(), 101) == "triggered_earlier"
+
+
+def test_NEGATIVE_the_age_rule_moves_no_other_state_and_never_touches_a_known_one():
+    old = GA.max_entry_age_sec(LUK) + 1
+    assert _aged(_aplus(), old, known={"confirmed_aplus"}) is None and _aged(_aplus(), old, known={"triggered_earlier"}) is None
+    r = _forming("10:21:07")
+    assert state(r, "10:21:07") == "forming"
+    assert state(orh(CHASE, "09:36:07"), "15:56:07") is None          # not an A+: age makes it no event
+    assert CL.lag_of(None, t("09:36:07")) is None and CL.lag_of(f"{D} 09:35", None) is None
 
 
 # ── the window ───────────────────────────────────────────────────────────────────────────────────────────────────

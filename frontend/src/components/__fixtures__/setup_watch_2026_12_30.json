@@ -30,7 +30,7 @@
     "met": ["K4 short pullback", "K5 uptrend"], "missing": ["K3 volume dried up on the pullback"],
     "source_text": "Massive 5-minute bars, Gajjala pass · Massive snapshot last trade, Luk pass", "send_text": "Gajjala's own alerts cover this one (held: building)",
     "draft": {"title": "👀 GGB · 💋 EMA Kiss & Fly building, not A+", "body": "trigger 3.40 · stop 3.28 (−3.5%) · still missing: K3 volume dried up on the pullback · 09:45 candle, seen 81 s after the close · last trade 3.31 at 09:46:05 · an observation, not an entry"}}]},
-  {"key": "earlier", "label": "Broke before we saw it", "tone": "muted", "closed": false, "n": 1, "more_n": 0, "rows": [
+  {"key": "earlier", "label": "Broke before we saw it", "tone": "muted", "closed": true, "n": 1, "more_n": 0, "rows": [
    {"id": "2026-12-30|CCC|opening_range_high", "symbol": "CCC", "setup_label": "🔔 Opening range", "state": "triggered_earlier", "state_label": "broke earlier", "lists": ["Luk · Potent"],
     "then": {"at_et": "09:46", "trigger": "12.10", "stop": "11.90 (−1.7%)", "r": "$0.20"}, "now": null, "now_text": "09:46: broke, above its stop", "end_text": null,
     "time_text": "09:33 candle · seen 09:46:21", "age_text": "13 min after the candle", "timing": "late", "timing_text": "late",
@@ -62,7 +62,7 @@
  "fold": [
   "A record of what the engines already decided. It changes no A+, no stop and no order.",
   "Opening range: the high of the first 1-minute candle. 1-minute candles count until 09:35, 5-minute candles until 10:30.",
-  "Forming: not broken yet. Confirmed A+: the engine's own call on that pass. Broke before we saw it: the name joined late, or a read was missed.",
+  "Forming: not broken yet. Confirmed A+: the engine's own call on that pass. Broke before we saw it: the name joined late, or a read was missed. Names often join because they have already run, so this group is hindsight.",
   "One row per name and setup. Its numbers are from the time shown; when the latest read differs, both are shown.",
   "Candles are read every 5 minutes. From 25 Nov to 29 Dec a 1-minute break was seen 253 s after its candle (median of 248), a 5-minute break 76 s (79).",
   "A send needs all of: notify mode, an age limit, daily bars on file, a last trade after the candle, still above the trigger and within 3% of the low of day.",

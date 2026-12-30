@@ -154,7 +154,7 @@ def orh_events(docs, *, session_iso, now, at, on_file: dict, seen: set, baseline
             if r.get("state") == "forming" and not CL.window_over(d.get("as_of_bar_t5"), now):
                 present.add(ids[CL.FORMING])
             state = CL.orh_state(r, known=known, forming_on_file=ids[CL.FORMING] in on_file, baseline=baseline,
-                                 as_of_bar_t5=d.get("as_of_bar_t5"), now=now)
+                                 as_of_bar_t5=d.get("as_of_bar_t5"), now=now, at=at)
             if state is None or state in known:
                 counts["dup"] += 1 if known else 0
                 continue

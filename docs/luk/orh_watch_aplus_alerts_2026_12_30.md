@@ -54,8 +54,8 @@ docker exec -i -w /app cheetah-market-app-api-1 python - < backend/scripts/setup
 | State | Meaning | On the list |
 |---|---|---|
 | Opening range forming | not broken yet, his first 60 minutes still open | dashed chip, "not A+" |
-| Confirmed A+ | the engine's own call on that pass | solid chip |
-| Broke before we saw it | the name joined late, or a read was missed | outlined chip, "late" |
+| Confirmed A+ | the engine's own call on that pass, first seen inside the engine's own age limit (330 s) | solid chip |
+| Broke before we saw it | the name joined late, or a read was missed | outlined chip, "late"; the group is closed by default |
 | Window over | never took out the high in his first 60 minutes | under "No longer forming" |
 | Other setups forming | Luk pullback or inside day; Gajjala building or armed | dashed chip, "not A+" |
 | New on a list | joined Luk's list or Gajjala's board since 9:30 | "new" |
@@ -67,6 +67,17 @@ docker exec -i -w /app cheetah-market-app-api-1 python - < backend/scripts/setup
   keeps its own start, so one missing list cannot flood the page later.
 - A Luk name counts as new only once it is screened on daily bars.
 - "Daily screen not judged" and "half-ADR not judged" are printed on the row. They never turn into a pass or a fail.
+
+**2026-12-30, after the replay of 28 Dec.** Recorder still off; no A+ rule, switch or phone path changed.
+
+- **An old break is no longer stored as an A+ entry.** On a thin name the break candle stays the latest one, so the engine
+  can still say A+ long after it. One name broke at 10:05, was first read at 11:31, and was stored as "Opening range A+
+  entry". Now an A+ first seen past the engine's own limit (`gajjala.alerts.max_entry_age_sec(LUK)`, 330 s) is "broke
+  before we saw it". One seen inside the limit is unchanged.
+- **"Broke before we saw it" is closed by default.** At least 90 rows on 28 Dec. Names often join because they have already
+  run, so the group is hindsight. Its count stays visible.
+- **No quick off switch.** Turning the recorder off takes a constant change and a cron and api rebuild. `LUK_ENABLED=0` stops
+  the whole Luk pass.
 
 ## What a send needs
 

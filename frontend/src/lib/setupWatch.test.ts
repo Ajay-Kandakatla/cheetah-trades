@@ -15,7 +15,7 @@ describe('parseSetupWatch', () => {
     expect(SETUP_WATCH_PATH).toBe('/chart-maps/setup-watch');
     expect(p.groups.map((g) => g.key)).toEqual([...SW_GROUPS]);
     expect(p.groups.flatMap((g) => g.rows.map((r) => r.symbol))).toEqual(['AAA', 'BBB', 'GGB', 'CCC', 'DDD', 'EEE', 'FFF']);
-    expect(p.groups.map((g) => g.closed)).toEqual([false, false, false, false, true, false]);
+    expect(p.groups.map((g) => g.closed)).toEqual([false, false, false, true, true, false]);
     expect(p.mode_text).toBe(fixture.mode_text);
     expect(p.refresh_sec).toBe(30);
     expect(group(p, 'aplus').rows[0].then).toEqual({ at_et: '09:36', trigger: '41.20', stop: '40.60 (−1.5%)', r: '$0.60' });
