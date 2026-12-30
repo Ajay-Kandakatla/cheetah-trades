@@ -48,7 +48,9 @@ export type BdRow = {
   symbol: string;
   name?: string | null;
   is_etf?: boolean | null;
-  section: 'signal' | 'watch' | string;
+  section: 'signal' | 'watch' | 'recovered' | string;
+  last_dip_as_of?: string | null;
+  last_dip_dev_pct?: number | null;
   as_of?: string | null;
   close?: number | null;
   sma25?: number | null;
@@ -73,7 +75,7 @@ export type BdThresholds = {
 
 export type BdCounts = {
   universe?: number; read?: number; no_bars?: number; short?: number; stale?: number; suspect?: number;
-  signal?: number; watch?: number; thin?: number; gappy?: number; gappy_listed?: number; unread_unnamed?: number;
+  signal?: number; watch?: number; recovered?: number; thin?: number; gappy?: number; gappy_listed?: number; unread_unnamed?: number;
 };
 
 export type BdLines = {
@@ -107,6 +109,7 @@ export type BdPayload = {
   measured?: Record<string, unknown> | null;
   rerun?: Record<string, unknown> | null;
   rows: BdRow[];
+  coverage?: { cached_symbols: number; eligible: number; unknown_type: number; excluded_type: number; reference_without_cache: number; type_as_of?: string | null; type_complete?: boolean } | null;
   unread?: BdUnread[];
 };
 
@@ -209,7 +212,7 @@ export function bdLineGroups(lines: unknown): { key: string; text: string }[] {
 }
 
 /** The two section keys this table knows how to lay out. A served section or a row under any other key is left out. */
-const SECTION_KEYS: ReadonlySet<string> = new Set(['signal', 'watch']);
+const SECTION_KEYS: ReadonlySet<string> = new Set(['signal', 'watch', 'recovered']);
 
 /** The served sections, in the served order, each key once, known keys only. */
 export function bdSections(v: unknown): BdSection[] {
@@ -518,7 +521,8 @@ export default function BnfDipTab() {
       { key: 'reward', label: 'Reward %', cls: 'bd-num' },
       { key: 'rr', label: 'R/R', cls: 'bd-num', title: rrNote },
     ]
-    : [...lead, { key: 'close', label: 'Last', cls: 'bd-num' }]);
+    : [...lead, { key: 'close', label: 'Last', cls: 'bd-num' },
+       ...(key === 'recovered' ? [{ key: 'lastdip', label: 'Last dip' }, { key: 'lastdipdev', label: 'Prior dip %', cls: 'bd-num' }] : [])]);
 
   const symbolCell = (r: BdRow) => {
     const gaps = fin(r.missing_sessions) && r.missing_sessions > 0 ? r.missing_sessions : null;
@@ -546,7 +550,7 @@ export default function BnfDipTab() {
     <div className="bd-board" data-state="ready">
       {p.stale_scan === true ? (
         <p className="bd-notice" data-testid="bd-stale-scan">
-          Rebuilding from the newest scan — these rows come from the scan before it.
+          Rebuilding from the latest cached data — these rows come from the prior build.
         </p>
       ) : null}
       <StudyNote id="bnf-dip-note" testId="bd-note" className="bd-note" headline={str(p.headline) ? p.headline : ''}>
@@ -583,12 +587,16 @@ export default function BnfDipTab() {
         <div className="bd-head" data-testid="bd-head">
           <span>✅ {int(c.signal)}</span>
           <span> · 👀 {int(c.watch)}</span>
+          {fin(c.recovered) ? <span> · Recovered {int(c.recovered)}</span> : null}
           {through ? <span> · closes through {through}</span> : null}
           {notRead > 0 ? <span data-testid="bd-not-read"> · {int(notRead)} not read</span> : null}
         </div>
         {scanButton}
       </div>
       {scanLine}
+      {p.coverage ? <p className="bd-notice" data-testid="bd-coverage">
+        Independent cached stocks/ADRs: {int(c.read)} of {int(p.coverage.eligible)} read. {int(c.stale)} stale, {int(c.short)} too short, {int(c.no_bars)} no bars, {int(c.suspect)} suspect. {int(p.coverage.excluded_type)} other types excluded, {int(p.coverage.unknown_type)} unknown. {int(p.coverage.reference_without_cache)} reference stocks lack cached history. Reference {p.coverage.type_as_of ?? 'unknown'}{p.coverage.type_complete ? '' : ' (partial)'}{(!p.coverage.type_as_of || (p.expected_as_of && p.coverage.type_as_of < p.expected_as_of)) ? ' (stale)' : ''}.
+      </p> : null}
 
       {sections.map((s) => {
         const mine = rows.filter((r) => r.section === s.key);
@@ -628,7 +636,13 @@ export default function BnfDipTab() {
                             <td className="bd-num" data-testid={`bd-rr-${r.symbol}`}>{bdNum(r.reward_risk)}</td>
                           </>
                         ) : (
-                          <td className="bd-num" data-testid={`bd-close-${r.symbol}`}>{bdPrice(r.close)}</td>
+                          <>
+                            <td className="bd-num" data-testid={`bd-close-${r.symbol}`}>{bdPrice(r.close)}</td>
+                            {s.key === 'recovered' ? <>
+                              <td data-testid={`bd-lastdip-${r.symbol}`}>{r.last_dip_as_of ?? DASH}</td>
+                              <td className="bd-num" data-testid={`bd-lastdipdev-${r.symbol}`}>{bdPct(r.last_dip_dev_pct)}</td>
+                            </> : null}
+                          </>
                         )}
                       </tr>
                     ))}

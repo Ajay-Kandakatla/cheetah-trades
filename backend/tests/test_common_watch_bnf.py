@@ -135,7 +135,7 @@ def test_section_words_are_the_tabs():
 def test_the_stamp_starts_no_build_and_moves_with_the_build(monkeypatch):
     monkeypatch.setattr(BT, "_spawn", lambda *a, **k: (_ for _ in ()).throw(AssertionError("a build was started")))
     monkeypatch.setattr(BT, "_memo", {})
-    monkeypatch.setattr(BT.FAL, "_scan_key", lambda: "k")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k")
     a = A.stamp(SAT)
     assert a[:3] == ("2026-12-28", "k", None) and A.default_readers().held_rows(SAT) is None
     BT._memo[("2026-12-28", "k")] = {"built_ts": 5.0, "rows": [row()]}
@@ -159,3 +159,9 @@ def test_NEGATIVE_the_chart_of_a_dip_has_no_plan_and_a_stranger_name_none():
     assert A.chart("ZZZ", None, SAT, rd(e))["reason"] == FR.NOT_LISTED
     assert A.chart("ZZZ", None, SAT, rd(None))["state"] == "empty"
     assert A.chart("", None, SAT, rd(e))["state"] == "bad_symbol"
+
+
+def test_NEGATIVE_recovered_dip_stays_out_of_common_watch_and_chart():
+    e = entry([row("REC", "recovered")])
+    assert A.read(SAT, rd(e))["rows"] == []
+    assert A.chart("REC", None, SAT, rd(e))["reason"] == FR.NOT_LISTED

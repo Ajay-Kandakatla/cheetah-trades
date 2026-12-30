@@ -47,7 +47,7 @@ const PAYLOAD_KEYS = ['status', 'tab', 'label', 'expected_as_of', 'stale_scan', 
 const ROW_KEYS = ['symbol', 'name', 'is_etf', 'section', 'as_of', 'close', 'sma25', 'dev_pct', 'vol_x', 'wick_pct', 'entry',
   'stop', 'target', 'risk_pct', 'reward_pct', 'reward_risk', 'liquid', 'missing_sessions'];
 const COUNT_KEYS = ['universe', 'read', 'no_bars', 'short', 'stale', 'suspect', 'signal', 'watch', 'gappy', 'gappy_listed',
-  'unread_unnamed'];
+  'unread_unnamed', 'recovered'];
 const THRESHOLD_KEYS = ['sma_n', 'dev_min_pct', 'vol_n', 'vol_mult', 'wick_min_pct', 'min_bars'];
 const LINE_KEYS = ['honesty', 'rules', 'measured', 'data', 'rr_note', 'source_url'];
 
@@ -81,7 +81,7 @@ describe('🇯🇵 BNF dip × the served fixture — both sides agree on the sha
     expect(p.tab).toBe('bnf_dip');
     expect(p.label).toBe(TAB_META.bnf_dip.label);
     expect(p.display_only).toBe(true);
-    expect((p.sections || []).map((s) => s.key)).toEqual(['signal', 'watch']);
+    expect((p.sections || []).map((s) => s.key)).toEqual(['signal', 'watch', 'recovered']);
     if (!REAL) {
       expect(p.rows.filter((x) => x.section === 'signal').length).toBeGreaterThanOrEqual(2);
       expect(p.rows.filter((x) => x.section === 'watch').length).toBeGreaterThanOrEqual(3);
@@ -210,6 +210,7 @@ describe('🇯🇵 BNF dip × the served fixture — both sides agree on the sha
     // the served counts agree with the served rows
     expect(c.signal).toBe(p.rows.filter((x) => x.section === 'signal').length);
     expect(c.watch).toBe(p.rows.filter((x) => x.section === 'watch').length);
+    expect(c.recovered).toBe(p.rows.filter((x) => x.section === 'recovered').length);
     for (const s of p.sections || []) expect(s.count).toBe(p.rows.filter((x) => x.section === s.key).length);
   });
 
@@ -217,7 +218,8 @@ describe('🇯🇵 BNF dip × the served fixture — both sides agree on the sha
     const p = await loadFixture();
     const { r } = await mount(p);
     if (!REAL) {
-      expect(p.rows.some((x) => x.is_etf === true)).toBe(true);
+      expect(p.rows.some((x) => x.is_etf === true)).toBe(false);
+      expect(p.rows.some((x) => x.section === 'recovered')).toBe(true);
       expect(p.rows.some((x) => x.liquid === false)).toBe(true);
       expect(p.rows.some((x) => fin(x.missing_sessions) && x.missing_sessions > 0)).toBe(true);
     }

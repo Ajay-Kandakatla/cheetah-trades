@@ -14,10 +14,11 @@ a step is HELD OUT: counted and named, never a row. An ok name is a row when its
 when that close is a signal candle, else "watch". Each ok read also counts the last BD.MIN_BARS market days on which the
 name has no bar (`missing_sessions`) — the name is still read and listed, marked "gap".
 
-UNIVERSE: the latest scan's rows only (the population the study used). Frames: one cached read per chunk
-(prices.bulk_cached_frames through the Oversold tab's source — a find, never a fetch).
+UNIVERSE: cached stock/ADR symbols with known reference type, independently of SEPA filters. Frames: one
+cached read per chunk, never a fetch. The old SEPA study population was different.
 
-THE MEMO: one background build per (session, scan generation); stale-while-revalidate inside a session; an older
+THE MEMO: one background build per session key, independent of SEPA scan generations; stale-while-revalidate inside
+a session; an older
 session is never served. WRITES NOTHING. Never pushes, never gates, never sizes, never enters a lane.
 
 SERVED NUMBERS come from BD, a house constant, a count, or one of two json files written by the study script:
@@ -35,6 +36,7 @@ from pathlib import Path
 from typing import Optional
 
 from chart_maps import bnf_dip as BD
+from chart_maps import bnf_universe as BU
 from chart_maps import fallen_tab as FAL
 from chart_maps import oversold_tab as OT
 from sepa import adr as ADR
@@ -47,7 +49,10 @@ TAB_KEY = "bnf_dip"
 TAB_LABEL = f"{MARK} BNF {BD.SMA_N}-day dip"
 API_PATH = "/chart-maps/bnf-dip"
 STATES = ("ok", "no_bars", "short", "stale", "suspect")     # read order: no_bars -> short -> stale -> suspect -> ok
-SECTIONS = ("signal", "watch")                               # also the order rank
+SECTIONS = ("signal", "watch")                               # common watch adapter / entry-like sections
+RECOVERED = "recovered"
+DISPLAY_SECTIONS = SECTIONS + (RECOVERED,)
+RECOVERY_SESSIONS = 5       # display only: inspect the five prior completed market sessions
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 MEASURED_FILE = SCRIPTS / "bnf_25dma_measured.json"          # the 12-09 run he was shown — parsed, never typed
 RERUN_FILE = SCRIPTS / "bnf_25dma_rerun.json"                # the re-run: many draws + the missing-session check; may be absent
@@ -70,9 +75,9 @@ _lock = threading.Lock()
 # served words that carry no number
 # ---------------------------------------------------------------------------
 HEADLINE = "\U0001F534 Outside Gajjala — LEAD, not proven."
-HONESTY_LINE = ("LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in "
-                "today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. "
-                "Not advice.")
+HONESTY_LINE = ("LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the "
+                "old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached "
+                "stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.")
 NOT_AVAILABLE_LINE = "The measured study is not available."
 NOT_RUN_LINE = "The re-run (many-draw comparison, missing-session check) has not been run."
 CLEAN_DRAWS_NOT_RUN = ("The same comparison on the trades that exit on consecutive sessions only has not been run — "
@@ -86,13 +91,17 @@ SCOPE_LINE = ("The table lists every signal day. The measured trades are one ope
 # ---------------------------------------------------------------------------
 # sources (each injectable; the defaults only READ)
 # ---------------------------------------------------------------------------
+def _cache_key() -> str:
+    # Independent of SEPA's hourly generation. Session roll, TTL and manual refresh handle cached price changes.
+    return "bnf-stock-cache-v1"
+
+
 def _scan_source():
-    from sepa import scanner
-    return scanner.load_latest_shared()
+    return BU.scan_source()
 
 
 def _frames_source(symbols) -> dict:
-    return OT._frames_source(symbols)
+    return BU.frames_source(symbols)
 
 
 # ---------------------------------------------------------------------------
@@ -165,6 +174,22 @@ def _liquid(good) -> Optional[bool]:
     return bool(liq.get("liquid"))
 
 
+def _recent_dip(good, wanted_days) -> Optional[dict]:
+    """Last prior completed dip within the display window; no current signal."""
+    if len(good) <= BD.MIN_BARS:
+        return None
+    ordered = good.sort_index()
+    unique = ordered[~ordered.index.duplicated(keep="last")]
+    p = BD.prep(unique.tail(BD.MIN_BARS + RECOVERY_SESSIONS))
+    mask = BD.dip_mask(p)
+    dates = bar_dates(p)
+    for i in range(len(p) - 2, BD.MIN_BARS - 2, -1):
+        if dates[i] in wanted_days and bool(mask.iloc[i]):
+            return {"last_dip_as_of": dates[i].isoformat(),
+                    "last_dip_dev_pct": round(float(p["dev"].iloc[i]) * 100, 2)}
+    return None
+
+
 def read_one(sym: str, df, session: date, want=None) -> dict:
     """ONE clean closed frame; every later step reads `good` only. Order: no_bars -> short -> stale -> suspect -> ok."""
     out = {"symbol": str(sym or "").strip().upper(), "state": "no_bars", "reason": NO_BARS_TEXT, "as_of": None,
@@ -195,6 +220,9 @@ def read_one(sym: str, df, session: date, want=None) -> dict:
     out.update({"state": "ok", "reason": None, "dip": bool(rd.get("dip")), "signal": bool(rd.get("signal")),
                 **{k: rd.get(k) for k in _READ_KEYS}, "liquid": _liquid(good),
                 "missing_sessions": missing_sessions(bar_dates(good.tail(BD.MIN_BARS)), want)})
+    if not out["dip"] and rd.get("dev_pct") is not None:
+        prior_days = set(want[-(RECOVERY_SESSIONS + 1):-1])
+        out["recovered"] = _recent_dip(good, prior_days)
     return out
 
 
@@ -205,13 +233,14 @@ _ROW_KEYS = ("as_of",) + _READ_KEYS + ("liquid", "missing_sessions")
 
 
 def _order(r: dict) -> tuple:
-    return (SECTIONS.index(r["section"]), r["dev_pct"] if r["dev_pct"] is not None else 0.0, r["symbol"])
+    return (DISPLAY_SECTIONS.index(r["section"]), r["dev_pct"] if r["dev_pct"] is not None else 0.0, r["symbol"])
 
 
 def build(session: date, *, scan_fn=None, frames_fn=None) -> dict:
     scan = (scan_fn or _scan_source)()
     rows_by_sym, _skipped, scan_meta = OT.scan_universe(scan)
     universe = list(rows_by_sym)
+    coverage = scan.get("bnf_coverage") if isinstance(scan, dict) else None
     frames_fn = frames_fn or _frames_source
     want = session_days(KL.prev_market_day(session), BD.MIN_BARS)
     reads: list = []
@@ -232,21 +261,24 @@ def build(session: date, *, scan_fn=None, frames_fn=None) -> dict:
             if not ok:
                 held.append({"symbol": s, "state": rd["state"], "reason": rd["reason"]})
                 continue
-            if not rd["dip"]:
+            recovered = rd.get("recovered")
+            if not rd["dip"] and not recovered:
                 continue
             srow = rows_by_sym.get(s) or {}
             row = {"symbol": s, "name": OT._str(srow.get("name")), "is_etf": bool(srow.get("is_etf")),
-                   "section": "signal" if rd["signal"] else "watch"}
+                   "section": "signal" if rd["signal"] else "watch" if rd["dip"] else RECOVERED}
             row.update({k: rd[k] for k in _ROW_KEYS})
+            if row["section"] == RECOVERED:
+                row.update(recovered)
             rows.append(row)
         del frames
     if universe and n_frames == 0:
         raise RuntimeError(f"no cached bars for any of {len(universe):,} names")
     rows.sort(key=_order)
     gen = OT._et_dt(scan_meta.get("generated_at"))
-    return {"built_ts": time.time(), "session_iso": session.isoformat(), "scan_key": FAL._scan_key(),
+    return {"built_ts": time.time(), "session_iso": session.isoformat(), "scan_key": _cache_key(),
             "scan_meta": {"generated_at": scan_meta.get("generated_at"), "as_of": gen.isoformat() if gen else None},
-            "reads": reads, "held": held, "rows": rows}
+            "reads": reads, "held": held, "rows": rows, "coverage": coverage}
 
 
 # ---------------------------------------------------------------------------
@@ -264,7 +296,10 @@ def sections_block(counts: dict, expected_as_of: str) -> list:
             {"key": "watch", "label": f"\U0001F440 {BD.DEV_MIN_PCT:g}%+ under — no signal candle on this close",
              "count": int(c.get("watch") or 0),
              "empty": (f"No name is {BD.DEV_MIN_PCT:g}%+ under its {BD.SMA_N}-day average without a signal candle "
-                       f"on the {expected_as_of} close.")}]
+                       f"on the {expected_as_of} close.")},
+            {"key": RECOVERED, "label": f"Recently recovered — prior {RECOVERY_SESSIONS} sessions, watch only",
+             "count": int(c.get(RECOVERED) or 0),
+             "empty": "No recently recovered names on this close."}]
 
 
 def rule_lines() -> list:
@@ -449,7 +484,7 @@ def rr_note(m: Optional[dict]) -> Optional[str]:
 
 def data_lines(counts: dict, *, expected_as_of: str) -> list:
     c = counts or {}
-    out = [f"{c.get('read', 0):,} of {c.get('universe', 0):,} scan names read on closes through {expected_as_of}."]
+    out = [f"{c.get('read', 0):,} of {c.get('universe', 0):,} cached stock names read on closes through {expected_as_of}."]
     parts = []
     if c.get("no_bars"):
         parts.append(f"{c['no_bars']:,} with no cached bars")
@@ -469,9 +504,20 @@ def data_lines(counts: dict, *, expected_as_of: str) -> list:
                    "sessions; an older hole leaves it untouched. "
                    f"{c.get('gappy_listed', 0):,} of them are listed, marked “gap”.")
     if c.get("thin"):
-        listed = int(c.get("signal") or 0) + int(c.get("watch") or 0)
-        out.append(f"thin = under the scan's liquidity floor: {c['thin']:,} of the {listed:,} listed.")
+        listed = sum(int(c.get(key) or 0) for key in DISPLAY_SECTIONS)
+        out.append(f"thin = under the house liquidity reference (not excluded): {c['thin']:,} of the {listed:,} listed.")
     return out
+
+
+def coverage_text(c: dict, expected: str) -> str:
+    as_of = c.get("type_as_of") or "unknown"
+    state = "complete" if c.get("type_complete") else "partial"
+    if as_of == "unknown" or as_of < expected:
+        state += ", stale reference"
+    return (f"Independent cache: {c['cached_symbols']:,} symbols; {c['eligible']:,} known common stocks/ADRs; "
+            f"{c['excluded_type']:,} other instrument types excluded; {c['unknown_type']:,} unknown types excluded. "
+            f"{c['reference_without_cache']:,} reference stocks have no cached price history. "
+            f"Type reference {as_of} ({state}); no provider fetch or SEPA liquidity gate.")
 
 
 def lines_block(counts: dict, *, expected_as_of: str, measured: Optional[dict], rerun: Optional[dict],
@@ -482,7 +528,7 @@ def lines_block(counts: dict, *, expected_as_of: str, measured: Optional[dict], 
 
 
 COUNT_KEYS = ("universe", "read", "no_bars", "short", "stale", "suspect", "signal", "watch", "thin", "gappy",
-              "gappy_listed", "unread_unnamed")
+              "gappy_listed", "unread_unnamed", RECOVERED)
 
 
 def _zero_counts() -> dict:
@@ -496,7 +542,7 @@ def view(entry: dict) -> dict:
     session = date.fromisoformat(entry["session_iso"])
     expected = KL.prev_market_day(session).isoformat()
     reads = entry.get("reads") or []
-    rows = [dict(r) for r in (entry.get("rows") or []) if r.get("section") in SECTIONS]
+    rows = [dict(r) for r in (entry.get("rows") or []) if r.get("section") in DISPLAY_SECTIONS]
     rows.sort(key=_order)
     counts = _zero_counts()
     counts["universe"] = len(reads)
@@ -523,12 +569,16 @@ def view(entry: dict) -> dict:
     sm = entry.get("scan_meta") or {}
     measured, rerun = _load(MEASURED_FILE), _load(RERUN_FILE)
     built_ts = OT._num(entry.get("built_ts"))
+    coverage = entry.get("coverage")
+    lines = lines_block(counts, expected_as_of=expected, measured=measured, rerun=rerun)
+    if coverage:
+        lines["data"].insert(0, coverage_text(coverage, expected))
     return {"status": "ready", "tab": TAB_KEY, "label": TAB_LABEL, "session": entry["session_iso"],
             "expected_as_of": expected,
             "built_at": stamp_iso(built_ts),
             "stale_scan": False, "scan_as_of": sm.get("as_of"), "display_only": True, "headline": HEADLINE,
             "thresholds": thresholds(), "sections": sections_block(counts, expected), "counts": counts,
-            "lines": lines_block(counts, expected_as_of=expected, measured=measured, rerun=rerun),
+            "lines": lines, "coverage": coverage,
             "measured": measured, "rerun": rerun, "rows": rows, "unread": named}
 
 
@@ -631,7 +681,7 @@ def _warm(key: tuple, session: date) -> bool:
             entry = build(session)
             entry["scan_key"] = key[1]
             try:
-                current = FAL._scan_key()
+                current = _cache_key()
             except Exception:                                   # noqa: BLE001
                 current = None
             with _lock:
@@ -663,7 +713,7 @@ def scan_state(*, now: Optional[datetime] = None) -> dict:
     `delta_known` = the current key's entry carries a `delta` (None there = nothing to compare with)."""
     now = now or datetime.now(KL.ET)
     session = OT.session_for(now)
-    key = (session.isoformat(), FAL._scan_key())
+    key = (session.isoformat(), _cache_key())
     with _lock:
         running = [k for k in _warming if k[0] == key[0]]
         started = [float(_warm_started[k]) for k in running if k in _warm_started]
@@ -684,13 +734,13 @@ def rebuild(*, now: Optional[datetime] = None) -> bool:
     those stay the GET's). True = started, False = joined the one in flight."""
     now = now or datetime.now(KL.ET)
     session = OT.session_for(now)
-    return _warm((session.isoformat(), FAL._scan_key()), session)
+    return _warm((session.isoformat(), _cache_key()), session)
 
 
 def cached_or_warm(*, now: datetime, sync: bool = False) -> dict:
     """{"state": "ready"|"warming"|"error", "entry", "reason", "stale_scan"}. An older session is never served."""
     session = OT.session_for(now)
-    key = (session.isoformat(), FAL._scan_key())
+    key = (session.isoformat(), _cache_key())
     with _lock:
         entry = _memo.get(key)
     if entry is not None and (time.time() - float(entry.get("built_ts") or 0)) < MEMO_TTL_SEC:
@@ -754,7 +804,7 @@ def _empty(state: str, session_iso: Optional[str], expected: Optional[str], reas
            "thresholds": thresholds(), "sections": sections_block(counts, expected or "last"), "counts": counts,
            "lines": lines_block(counts, expected_as_of=expected or "last", measured=measured, rerun=rerun,
                                 with_data=False),
-           "measured": measured, "rerun": rerun, "rows": [], "unread": []}
+           "measured": measured, "rerun": rerun, "rows": [], "unread": [], "coverage": None}
     if state == "warming":
         out["retry_sec"] = WARM_RETRY_SEC
     else:

@@ -35,7 +35,7 @@ def default_readers() -> SimpleNamespace:
         return max(got, key=lambda e: float(e.get("built_ts") or 0)).get("rows") if got else None
 
     return SimpleNamespace(cached=lambda now: BT.cached_or_warm(now=now), state=lambda now: BT.scan_state(now=now),
-                           held_rows=held_rows, deals=DS.load, deals_mtime=FR.deals_mtime, scan_key=BT.FAL._scan_key,
+                           held_rows=held_rows, deals=DS.load, deals_mtime=FR.deals_mtime, scan_key=BT._cache_key,
                            frames=None)
 
 
@@ -141,7 +141,7 @@ def chart(symbol, setup: Optional[str], now: datetime, rd=None) -> dict:
     sym = FR.clean_symbol(symbol)
     if sym is None:
         return FR.body(CC.BNF, symbol, setup, state="bad_symbol", reason="not a ticker")
-    r = next((x for x in rd.held_rows(now) or [] if x.get("symbol") == sym), None)
+    r = next((x for x in rd.held_rows(now) or [] if x.get("symbol") == sym and x.get("section") in (SIGNAL, DIP)), None)
     if r is None:
         return FR.body(CC.BNF, sym, setup, state="empty", reason=FR.NOT_LISTED)
     lines, marks = [], []

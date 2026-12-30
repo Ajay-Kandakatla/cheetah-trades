@@ -573,3 +573,22 @@ describe('🇯🇵 BNF dip — pure helpers', () => {
     expect(bdLineGroups(['x'])).toEqual([]);
   });
 });
+
+it('independent coverage and recovered watches display separately without trade controls', async () => {
+  const p = clone(READY);
+  p.counts = { ...p.counts, recovered: 1 };
+  p.coverage = { cached_symbols: 3000, eligible: 2500, unknown_type: 50, excluded_type: 450,
+    reference_without_cache: 1500, type_as_of: '2026-12-08', type_complete: false };
+  p.sections!.push({ key: 'recovered', label: 'Recently recovered — watch only', count: 1 });
+  p.rows.push(row('REC', 'recovered', { close: 3.50, dev_pct: -14.6, last_dip_as_of: '2026-12-08', last_dip_dev_pct: -27.3 }));
+  stub(() => ({ ok: true, body: p }));
+  const r = await mount();
+  expect(r.getByTestId('bd-coverage').textContent).toContain('450 other types excluded, 50 unknown');
+  expect(r.getByTestId('bd-coverage').textContent).toContain('(partial) (stale)');
+  expect(r.getByTestId('bd-head').textContent).toContain('Recovered 1');
+  expect(sectionOrder(r.container, 'recovered')).toEqual(['REC']);
+  expect(r.getByTestId('bd-lastdip-REC').textContent).toBe('2026-12-08');
+  expect(r.getByTestId('bd-lastdipdev-REC').textContent).toBe('-27.30%');
+  expect(r.queryByTestId('bd-entry-REC')).toBeNull();
+  expect(r.queryByTestId('bd-stop-REC')).toBeNull();
+});

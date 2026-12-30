@@ -4,7 +4,7 @@ Ajay 2026-12-10: "Can you give me a scan button on BNF page please".
 
 What a tap does: ONE background build of the tab's CURRENT memo key through `bnf_dip_tab._warm` (the tab's own engine
 and single-flight), skipping only MEMO_TTL_SEC. A build re-reads the cached CLOSED daily bars of every name in the
-latest scan — no fetch from a data provider, no write, no alert, no order. Inside one (session, scan) a rebuild reads
+independent stock cache — no fetch from a data provider, no write, no alert, no order. Inside one (session, scan) a rebuild reads
 the same names and the same closed bars, so the answer line says what the build changed against the one before it
 ("no change — the same N rows" when nothing moved).
 
@@ -149,14 +149,14 @@ def fold_lines() -> list:
     reuse = reuse_sec()
     roll = BT.roll_text()
     return [
-        (f"{SCAN_LABEL} — one re-read of the cached closed daily bars of every name in the latest scan; this table is "
+        (f"{SCAN_LABEL} — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is "
          "then rebuilt. No fetch from a data provider, no alert, no order."),
         BT.closed_bars_line(),
-        ("Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. "
-         f"Rows move after a new scan or the {roll} roll."),
+        ("A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. "
+         f"Rows may move after cache refresh or the {roll} roll."),
         (f"One build per scan at a time: a tap while a build runs joins it and starts none. A build under {reuse} s "
          "old is not re-run."),
-        (f"Without a tap the table is rebuilt when this tab is opened after a new scan, after the {roll} roll, or "
+        (f"Without a tap the table is rebuilt when this tab is opened after the {roll} roll, or "
          f"once its build is over {BT.MEMO_TTL_SEC // 60} minutes old."),
     ]
 

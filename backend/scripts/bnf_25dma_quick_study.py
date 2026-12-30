@@ -116,12 +116,12 @@ def _refused() -> bool:
 
 def dump(out_path) -> dict:
     """dump.py: the latest scan's rows -> cached frames (a find, never a fetch) -> pickle {"frames", "universe_n"}."""
-    scan = BT._scan_source()
+    scan = OT._scan_source()  # preserve the old SEPA study population; the BNF display universe is wider
     rows_by_sym, _skipped, _meta = OT.scan_universe(scan)
     syms = sorted(rows_by_sym)
     frames: dict = {}
     for i in range(0, len(syms), OT.FRAMES_CHUNK):
-        frames.update(BT._frames_source(syms[i:i + OT.FRAMES_CHUNK]) or {})
+        frames.update(OT._frames_source(syms[i:i + OT.FRAMES_CHUNK]) or {})
     obj = {"frames": frames, "universe_n": len(syms)}
     with open(out_path, "wb") as fh:
         pickle.dump(obj, fh)

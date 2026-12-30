@@ -78,7 +78,7 @@ def _setup(monkeypatch, frames=None, key="k1", extra=()):
     frames = _frames_v1() if frames is None else frames
     _patch_sources(monkeypatch, _scan(list(frames) + list(extra)), frames)
     k = {"k": key}
-    monkeypatch.setattr(FAL, "_scan_key", lambda: k["k"])
+    monkeypatch.setattr(BT, "_cache_key", lambda: k["k"])
     return k
 
 
@@ -723,7 +723,7 @@ def test_S17_log_only_for_a_stored_build(monkeypatch, clock, caplog):
 def test_S18_fold_lines_from_the_constants(monkeypatch, clock):
     fold = S.fold_lines()
     assert len(fold) == 5 and fold[1] == BT.closed_bars_line()
-    assert fold[4] == (f"Without a tap the table is rebuilt when this tab is opened after a new scan, after the {ROLL} "
+    assert fold[4] == (f"Without a tap the table is rebuilt when this tab is opened after the {ROLL} "
                        f"roll, or once its build is over {BT.MEMO_TTL_SEC // 60} minutes old.")
     monkeypatch.setattr(KL, "ROLL_AT", dtime(21, 15))
     monkeypatch.setattr(BT, "MEMO_TTL_SEC", 7 * 60)

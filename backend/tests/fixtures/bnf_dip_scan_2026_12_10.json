@@ -31,6 +31,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 0,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -45,10 +51,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -272,6 +279,7 @@
    "rerun": null,
    "rows": [],
    "unread": [],
+   "coverage": null,
    "retry_sec": 5,
    "scan": {
     "label": "🔄 scan now",
@@ -282,11 +290,11 @@
     "built_at": null,
     "started_at": "2026-12-10T11:00:00-05:00",
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
@@ -323,6 +331,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 1,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -337,10 +351,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -360,11 +375,12 @@
      "The re-run (many-draw comparison, missing-session check) has not been run."
     ],
     "data": [
-     "4 of 4 scan names read on closes through 2026-12-09."
+     "4 of 4 cached stock names read on closes through 2026-12-09."
     ],
     "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
     "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
    },
+   "coverage": null,
    "measured": {
     "study": "bnf_25dma_quick_2026_12_09",
     "verdict": "lead",
@@ -636,11 +652,11 @@
     "built_at": "2026-12-10T11:00:00-05:00",
     "started_at": null,
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
@@ -677,6 +693,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 1,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -691,10 +713,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -714,11 +737,12 @@
      "The re-run (many-draw comparison, missing-session check) has not been run."
     ],
     "data": [
-     "4 of 4 scan names read on closes through 2026-12-09."
+     "4 of 4 cached stock names read on closes through 2026-12-09."
     ],
     "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
     "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
    },
+   "coverage": null,
    "measured": {
     "study": "bnf_25dma_quick_2026_12_09",
     "verdict": "lead",
@@ -990,11 +1014,11 @@
     "built_at": "2026-12-10T11:00:00-05:00",
     "started_at": "2026-12-10T11:02:00-05:00",
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
@@ -1031,6 +1055,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 1,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -1045,10 +1075,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -1068,11 +1099,12 @@
      "The re-run (many-draw comparison, missing-session check) has not been run."
     ],
     "data": [
-     "4 of 4 scan names read on closes through 2026-12-09."
+     "4 of 4 cached stock names read on closes through 2026-12-09."
     ],
     "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
     "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
    },
+   "coverage": null,
    "measured": {
     "study": "bnf_25dma_quick_2026_12_09",
     "verdict": "lead",
@@ -1344,11 +1376,11 @@
     "built_at": "2026-12-10T11:02:00-05:00",
     "started_at": null,
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
@@ -1385,6 +1417,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 0,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -1399,10 +1437,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -1422,11 +1461,12 @@
      "The re-run (many-draw comparison, missing-session check) has not been run."
     ],
     "data": [
-     "4 of 4 scan names read on closes through 2026-12-09."
+     "4 of 4 cached stock names read on closes through 2026-12-09."
     ],
     "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
     "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
    },
+   "coverage": null,
    "measured": {
     "study": "bnf_25dma_quick_2026_12_09",
     "verdict": "lead",
@@ -1698,11 +1738,11 @@
     "built_at": "2026-12-10T11:04:10-05:00",
     "started_at": null,
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."
@@ -1739,6 +1779,12 @@
      "label": "👀 20%+ under — no signal candle on this close",
      "count": 0,
      "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+    },
+    {
+     "key": "recovered",
+     "label": "Recently recovered — prior 5 sessions, watch only",
+     "count": 0,
+     "empty": "No recently recovered names on this close."
     }
    ],
    "counts": {
@@ -1753,10 +1799,11 @@
     "thin": 0,
     "gappy": 0,
     "gappy_listed": 0,
-    "unread_unnamed": 0
+    "unread_unnamed": 0,
+    "recovered": 0
    },
    "lines": {
-    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+    "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
     "rules": [
      "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
      "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -1776,11 +1823,12 @@
      "The re-run (many-draw comparison, missing-session check) has not been run."
     ],
     "data": [
-     "4 of 4 scan names read on closes through 2026-12-09."
+     "4 of 4 cached stock names read on closes through 2026-12-09."
     ],
     "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
     "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
    },
+   "coverage": null,
    "measured": {
     "study": "bnf_25dma_quick_2026_12_09",
     "verdict": "lead",
@@ -2052,11 +2100,11 @@
     "built_at": "2026-12-10T11:04:10-05:00",
     "started_at": null,
     "fold": [
-     "🔄 scan now — one re-read of the cached closed daily bars of every name in the latest scan; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
+     "🔄 scan now — one re-read of the cached closed daily bars of every known stock/ADR in the independent cache; this table is then rebuilt. No fetch from a data provider, no alert, no order.",
      "Closed bars only. On a market day before 20:00 ET a build reads closes through the prior market day — today's bar is not read, also after the closing bell. From 20:00 ET it reads today's close.",
-     "Between two scans a tap re-reads the same closed bars, so the result line usually says “no change”. Rows move after a new scan or the 20:00 ET roll.",
+     "A tap re-reads the stock reference and cached closed bars, so the result line may say “no change”. Rows may move after cache refresh or the 20:00 ET roll.",
      "One build per scan at a time: a tap while a build runs joins it and starts none. A build under 60 s old is not re-run.",
-     "Without a tap the table is rebuilt when this tab is opened after a new scan, after the 20:00 ET roll, or once its build is over 60 minutes old."
+     "Without a tap the table is rebuilt when this tab is opened after the 20:00 ET roll, or once its build is over 60 minutes old."
     ],
     "fault": "🔄 the scan request got no answer — the table shows the last build",
     "stalled": "🔄 no finished build was seen — this page stopped checking. Tap again to check."

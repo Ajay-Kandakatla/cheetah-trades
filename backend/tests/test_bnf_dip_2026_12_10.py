@@ -357,8 +357,8 @@ def test_T3_sections_and_order():
     assert _syms(v) == ["SIGD", "SIGA", "SIGB", "W2", "W1"]
     assert [r["section"] for r in v["rows"]] == ["signal"] * 3 + ["watch"] * 2
     assert "NEAR" not in _syms(v) and "FLAT" not in _syms(v)
-    assert [s["key"] for s in v["sections"]] == list(BT.SECTIONS)
-    assert [s["count"] for s in v["sections"]] == [3, 2]
+    assert [s["key"] for s in v["sections"]] == list(BT.DISPLAY_SECTIONS)
+    assert [s["count"] for s in v["sections"]] == [3, 2, 0]
 
 
 def test_T4_counts():
@@ -397,7 +397,7 @@ def _patch_sources(monkeypatch, scan, frames, calls=None):
 def test_T6a_one_frames_pass_per_key(monkeypatch):
     calls, spawned = [], []
     _patch_sources(monkeypatch, _scan(["A"]), {"A": _dip_frame()}, calls)
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     monkeypatch.setattr(BT, "_spawn", lambda target, name: (spawned.append(name), target()))
     p1 = BT.served(now=NOW)
     n = len(calls)
@@ -409,7 +409,7 @@ def test_T6a_one_frames_pass_per_key(monkeypatch):
 def test_T6b_new_scan_key_serves_the_held_entry_with_one_spawn(monkeypatch):
     key = {"k": "k1"}
     _patch_sources(monkeypatch, _scan(["A"]), {"A": _dip_frame()})
-    monkeypatch.setattr(FAL, "_scan_key", lambda: key["k"])
+    monkeypatch.setattr(BT, "_cache_key", lambda: key["k"])
     BT.cached_or_warm(now=NOW, sync=True)
     pending = []
     monkeypatch.setattr(BT, "_spawn", lambda target, name: pending.append(target))
@@ -426,7 +426,7 @@ def test_T6b_new_scan_key_serves_the_held_entry_with_one_spawn(monkeypatch):
 
 def test_T6c_NEGATIVE_new_session_never_serves_the_older_one(monkeypatch):
     _patch_sources(monkeypatch, _scan(["A"]), {"A": _dip_frame()})
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     BT.cached_or_warm(now=NOW, sync=True)
     pending = []
     monkeypatch.setattr(BT, "_spawn", lambda target, name: pending.append(target))
@@ -441,7 +441,7 @@ def test_T6c_NEGATIVE_new_session_never_serves_the_older_one(monkeypatch):
 
 def test_T6d_NEGATIVE_failed_build_errors_no_memo_no_second_spawn(monkeypatch):
     spawned = []
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
 
     def _boom(session, **k):
         raise RuntimeError("frames down")
@@ -458,14 +458,14 @@ def test_T6d_NEGATIVE_failed_build_errors_no_memo_no_second_spawn(monkeypatch):
 
 def test_T6e_NEGATIVE_zero_frames_raise_and_are_not_memoised(monkeypatch):
     _patch_sources(monkeypatch, _scan(["A", "B"]), {})
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     with pytest.raises(RuntimeError):
         BT.cached_or_warm(now=NOW, sync=True)
     assert BT._memo == {}
 
 
 def test_T6f_cold_non_sync_is_warming(monkeypatch):
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     monkeypatch.setattr(BT, "_spawn", lambda target, name: None)
     p = BT.served(now=NOW)
     assert p["status"] == "warming" and p["retry_sec"] == BT.WARM_RETRY_SEC and p["rows"] == []
@@ -488,7 +488,7 @@ def test_T7_route(monkeypatch):
             return NOW.astimezone(tz) if tz is not None else NOW
     monkeypatch.setattr(BT, "datetime", _FrozenNow)
     _patch_sources(monkeypatch, _scan(["A"]), {"A": _dip_frame()})
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     monkeypatch.setattr(BT, "_spawn", lambda target, name: target())
     real = BT.view
 
@@ -716,7 +716,7 @@ def test_T10_words():
         for w in WORDS:
             assert w not in src, (mod, w)
     h = v["lines"]["honesty"]
-    for w in ("LEAD", "not proven", "Survivorship", "today's scan", "Not a Gajjala rule"):
+    for w in ("LEAD", "not proven", "Survivorship", "old SEPA scan", "Not a Gajjala rule"):
         assert w in h
     assert v["headline"] == BT.HEADLINE and "LEAD, not proven" in v["headline"]
 
@@ -746,7 +746,7 @@ def _violations(src: str) -> list:
 
 
 def test_T11_NEGATIVE_never_pushes_gates_or_writes():
-    for mod in ("bnf_dip.py", "bnf_dip_tab.py"):
+    for mod in ("bnf_dip.py", "bnf_dip_tab.py", "bnf_universe.py"):
         assert _violations((BACKEND / "chart_maps" / mod).read_text(encoding="utf-8")) == [], mod
     assert _violations("from chart_maps.gajjala import constants\n") != []
     assert _violations("from chart_maps import gajjala\n") != []
@@ -766,7 +766,7 @@ def test_T12_the_shared_scan_is_never_mutated():
     entry["rows"][0]["name"] = "changed"
     assert scan == before
     tab = (BACKEND / "chart_maps" / "bnf_dip_tab.py").read_text(encoding="utf-8")
-    assert tab.count("load_latest_shared") == 1
+    assert tab.count("load_latest_shared") == 0
     assert (BACKEND / "chart_maps" / "bnf_dip.py").read_text(encoding="utf-8").count("load_latest_shared") == 0
     assert (BACKEND / "scripts" / "bnf_25dma_quick_study.py").read_text(encoding="utf-8").count(
         "load_latest_shared") == 0
@@ -800,7 +800,7 @@ def _fixture_view(monkeypatch, tmp_path):
     rerun.write_text(json.dumps(_rerun_dict()), encoding="utf-8")
     monkeypatch.setattr(BT, "RERUN_FILE", rerun)
     monkeypatch.setattr(BT, "MEASURED_FILE", MEASURED)
-    monkeypatch.setattr(FAL, "_scan_key", lambda: "k1")
+    monkeypatch.setattr(BT, "_cache_key", lambda: "k1")
     jump = _flat_frame()
     jump.iloc[-10:, :4] = jump.iloc[-10:, :4] * (FAL.GLITCH_RATIO + 1)
     frames = {"SIGA": _dip_frame(dev=-0.31), "SIGE": _dip_frame(dev=-0.24, wick=0.8),
@@ -808,8 +808,14 @@ def _fixture_view(monkeypatch, tmp_path):
               "WGAP": _dip_frame(dev=-0.23, volx=1.0, dates=_gap_dates()), "WMID": _dip_frame(dev=-0.21, volx=0.9),
               "QUIET": _flat_frame(), "TINY": _flat_frame(n=12), "OLDX": _dip_frame(end=KL.prev_market_day(PREV)),
               "JMPX": jump}
-    scan = _scan([_srow(s, etf=(s == "SIGE"), name=("BNF ETF Trust" if s == "SIGE" else None))
-                  for s in list(frames) + ["NOBX"]])
+    frames["REC"] = _flat_frame()
+    frames["REC"].iloc[-2] = [69, 70, 66, 69, 3e6]
+    frames["UVIX"] = _dip_frame()
+    known = [s for s in list(frames) + ["NOBX"] if s != "UVIX"]
+    rows, coverage = BT.BU.classify(known + ["UVIX", "UNKNOWN"], {
+        "pairs": [[s, "CS"] for s in known] + [["UVIX", "ETF"]],
+        "as_of": PREV.isoformat(), "complete": True})
+    scan = {"all_results": list(rows.values()), "bnf_coverage": coverage}
     entry = _build(scan, frames)
     entry["built_ts"] = FIXED_TS
     return json.loads(json.dumps(BT.view(entry), allow_nan=False))
@@ -824,7 +830,9 @@ def test_T14_fixture_equals_the_view(monkeypatch, tmp_path):
     assert len(_syms(got, "signal")) >= 2 and len(_syms(got, "watch")) >= 3
     assert {u["state"] for u in got["unread"]} == {"no_bars", "short", "stale", "suspect"}
     rows = {r["symbol"]: r for r in got["rows"]}
-    assert rows["SIGE"]["is_etf"] is True and rows["WTHIN"]["liquid"] is False and rows["WGAP"]["missing_sessions"] == 1
+    assert all(not r["is_etf"] for r in rows.values()) and "UVIX" not in rows
+    assert rows["WTHIN"]["liquid"] is False and rows["WGAP"]["missing_sessions"] == 1
+    assert rows["REC"]["section"] == BT.RECOVERED and got["coverage"]["excluded_type"] == 1
     assert len(got["lines"]["measured"]) == 10 and got["lines"]["measured"][7].startswith("RE-RUN")
 
 

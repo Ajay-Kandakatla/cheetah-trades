@@ -3742,6 +3742,12 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-04',
     route: '/chart-maps?tab=news&view=fud',
   },
+  {
+    id: 'bnf-independent-universe-2026-12-29',
+    label: "BNF 25-day dip now scans known common stocks and ADRs in the daily-price cache independently of SEPA. ETFs, other instruments and unknown types are omitted, with coverage shown. Thin stocks remain visible and the last five prior sessions' recovered dips are tracked separately. Existing signal rules are unchanged; the wider universe is unmeasured. Research only.",
+    addedAt: '2026-12-29',
+    route: '/chart-maps?tab=bnf_dip',
+  },
   // Ajay 2026-12-06 ~22:49 ET, verbatim: "Since we have full night trading enabled.. Can you actually use Traderview charts
   // please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive
   // data in to trader view." His picks: "TV-style on Massive" · "👀 Watch cards" + "🚩 Gajjala board cards". Spec tvchart

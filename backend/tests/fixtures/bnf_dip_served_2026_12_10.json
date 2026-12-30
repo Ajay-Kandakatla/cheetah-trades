@@ -6,7 +6,7 @@
  "expected_as_of": "2026-12-09",
  "built_at": "2026-12-10T06:00:00-05:00",
  "stale_scan": false,
- "scan_as_of": "2026-12-09T16:32:00-05:00",
+ "scan_as_of": null,
  "display_only": true,
  "headline": "🔴 Outside Gajjala — LEAD, not proven.",
  "thresholds": {
@@ -29,11 +29,17 @@
    "label": "👀 20%+ under — no signal candle on this close",
    "count": 4,
    "empty": "No name is 20%+ under its 25-day average without a signal candle on the 2026-12-09 close."
+  },
+  {
+   "key": "recovered",
+   "label": "Recently recovered — prior 5 sessions, watch only",
+   "count": 1,
+   "empty": "No recently recovered names on this close."
   }
  ],
  "counts": {
-  "universe": 11,
-  "read": 7,
+  "universe": 12,
+  "read": 8,
   "no_bars": 1,
   "short": 1,
   "stale": 1,
@@ -43,10 +49,11 @@
   "thin": 1,
   "gappy": 1,
   "gappy_listed": 1,
-  "unread_unnamed": 0
+  "unread_unnamed": 0,
+  "recovered": 1
  },
  "lines": {
-  "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names still in today's scan were tested; delisted, dropped and thinned-out names are missing. Not a Gajjala rule. Not advice.",
+  "honesty": "LEAD, not proven. Most trades lose; a few big winners carry it. Survivorship — only names in the old SEPA scan were tested; delisted, dropped and thinned-out names are missing. The expanded cached stock universe and recovered list are unmeasured. Not a Gajjala rule. Not advice.",
   "rules": [
    "1. Close at least 20% under its 25-day average — BNF's numbers (the video).",
    "2. Signal candle, same day: volume at least 2× its prior 20-day average, and a lower wick at least 50% of the day's range. The video says “volume spike” and “long lower wick”; 2×, 20 days and 50% are Cheetah defaults — yours to change.",
@@ -68,13 +75,23 @@
    "3 of the 241 trades exit across a missing session — the fill there is unknown. Without them: 231 trades, +1.83% (CI -0.22 to +3.91, spans zero). 7 more could not be checked (before 2025-01-01)."
   ],
   "data": [
-   "7 of 11 scan names read on closes through 2026-12-09.",
+   "Independent cache: 14 symbols; 12 known common stocks/ADRs; 1 other instrument types excluded; 1 unknown types excluded. 0 reference stocks have no cached price history. Type reference 2026-12-09 (complete); no provider fetch or SEPA liquidity gate.",
+   "8 of 12 cached stock names read on closes through 2026-12-09.",
    "Not read, so never listed: 1 with no cached bars; 1 with under 45 sessions; 1 whose bars end before 2026-12-09; 1 with a one-session close move of 5× or more in the last 252 sessions — the price layer's split guard; a real collapse can trip it too, so check the chart.",
    "1 of the names read have no bar on at least one of their last 45 sessions. A hole in the last 25 stretches the 25-day average back past 25 sessions; an older hole leaves it untouched. 1 of them are listed, marked “gap”.",
-   "thin = under the scan's liquidity floor: 1 of the 6 listed."
+   "thin = under the house liquidity reference (not excluded): 1 of the 7 listed."
   ],
   "rr_note": "Reward ÷ risk to the 25-day average. Every row is 20%+ under it, so this is large on every row. Measured: 29% of trades reached the target, 63% hit the stop, +0.31R a trade.",
   "source_url": "https://www.youtube.com/watch?v=H82q1Dk1IjI"
+ },
+ "coverage": {
+  "cached_symbols": 14,
+  "eligible": 12,
+  "unknown_type": 1,
+  "excluded_type": 1,
+  "reference_without_cache": 0,
+  "type_as_of": "2026-12-09",
+  "type_complete": true
  },
  "measured": {
   "study": "bnf_25dma_quick_2026_12_09",
@@ -519,7 +536,7 @@
  "rows": [
   {
    "symbol": "SIGA",
-   "name": "SIGA Inc",
+   "name": null,
    "is_etf": false,
    "section": "signal",
    "as_of": "2026-12-09",
@@ -539,8 +556,8 @@
   },
   {
    "symbol": "SIGE",
-   "name": "BNF ETF Trust",
-   "is_etf": true,
+   "name": null,
+   "is_etf": false,
    "section": "signal",
    "as_of": "2026-12-09",
    "close": 75.2475,
@@ -559,7 +576,7 @@
   },
   {
    "symbol": "WDEEP",
-   "name": "WDEEP Inc",
+   "name": null,
    "is_etf": false,
    "section": "watch",
    "as_of": "2026-12-09",
@@ -579,7 +596,7 @@
   },
   {
    "symbol": "WTHIN",
-   "name": "WTHIN Inc",
+   "name": null,
    "is_etf": false,
    "section": "watch",
    "as_of": "2026-12-09",
@@ -599,7 +616,7 @@
   },
   {
    "symbol": "WGAP",
-   "name": "WGAP Inc",
+   "name": null,
    "is_etf": false,
    "section": "watch",
    "as_of": "2026-12-09",
@@ -619,7 +636,7 @@
   },
   {
    "symbol": "WMID",
-   "name": "WMID Inc",
+   "name": null,
    "is_etf": false,
    "section": "watch",
    "as_of": "2026-12-09",
@@ -636,6 +653,28 @@
    "reward_risk": null,
    "liquid": true,
    "missing_sessions": 0
+  },
+  {
+   "symbol": "REC",
+   "name": null,
+   "is_etf": false,
+   "section": "recovered",
+   "as_of": "2026-12-09",
+   "close": 100.0,
+   "sma25": 98.76,
+   "dev_pct": 1.26,
+   "vol_x": 0.91,
+   "wick_pct": 50.0,
+   "entry": null,
+   "stop": null,
+   "target": null,
+   "risk_pct": null,
+   "reward_pct": null,
+   "reward_risk": null,
+   "liquid": true,
+   "missing_sessions": 0,
+   "last_dip_as_of": "2026-12-08",
+   "last_dip_dev_pct": -30.13
   }
  ],
  "unread": [
