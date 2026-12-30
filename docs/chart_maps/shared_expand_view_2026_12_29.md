@@ -67,6 +67,21 @@ house closed-session rule; `stored=1` hands the frame builder its stores only. A
 answer, byte for byte. `scripts/contracts.mjs` ("⤢ the shared expanded chart (2026-12-29)") fails if a fetching variant of
 either route, or a live hook, becomes reachable from the shared view.
 
+## 2026-12-30: live minute bars when none are stored
+
+Ajay, on GTLB's empty 5-minute frame: "May be give me live please".
+
+- **What changed:** a 1-, 5- or 15-minute frame for which every stored place was read and held no bar is now read from
+  the owner's existing live bars route (`GET /chart-maps/tvc/bars/SYM?tf=…`, `backend/chart_maps/tvc_bars.py`). The hour
+  frame is offered from there too. A line under the chart says the bars come from the price feed.
+- **What did not:** a frame with stored bars, Daily, a failed read and a read still in flight never go live. The volume
+  profile stays stored-only, so a live frame has none.
+- **Traffic:** one cached provider read when the frame opens, then that route's own 60-second refresh while the frame
+  stays open; one ticker, owner only. Nothing when the view is closed.
+- **Off switch:** `EXPAND_LIVE_FILL = false` in `frontend/src/lib/expandData.ts` brings back the words "No 5-minute bars
+  are stored for SYM…". Frontend only; no backend change.
+- The section "The zero-provider-read rule" below now holds for stored frames only.
+
 ## Two switches, both OFF. Each is HIS CALL
 
 | Switch | Where | What it turns on | Cost |

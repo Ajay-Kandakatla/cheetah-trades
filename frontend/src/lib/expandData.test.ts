@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import board from '../components/__fixtures__/gajjala_watch_board_2026_11_23.json';
 import {
   EXPAND_DAILY_VIEW_BARS, EXPAND_LOADING, EXPAND_MIN_TFS, EXPAND_RIGHT_GAP_BARS, EXPAND_ROLL_HOUR, EXPAND_WATCH_READ, EXPAND_WORDS,
-  dailyTvc, expandDailyPath, expandDataOf, expandFramesPath, expandMinuteWords, expandNeedsFrames, expandNone, expandWatchPath,
+  dailyTvc, EXPAND_LIVE_FILL, expandLiveFill, expandDailyPath, expandDataOf, expandFramesPath, expandMinuteWords, expandNeedsFrames, expandNone, expandWatchPath,
   parseExpandDaily, parseExpandFrames, parseExpandWatch, storedTvc, type ExpandDaily, type ExpandMinTf, type ExpandState,
 } from './expandData';
 import type { GgcPayload } from './gajjalaCardView';
@@ -172,6 +172,23 @@ describe('expandNeedsFrames', () => {
     expect(expandNeedsFrames({ daily: okDaily({ stored: false }), watch: NONE_ON_WATCH })).toBe(false);
     expect(expandNeedsFrames({ daily: failed, watch: NONE_ON_WATCH })).toBe(false);
     expect(expandNeedsFrames({ daily: { at: 'loading' }, watch: NONE_ON_WATCH })).toBe(false);
+  });
+});
+
+describe('expandLiveFill (2026-12-30: "May be give me live please")', () => {
+  it('ships ON; only a minute frame whose stored places were all read and held nothing goes live', () => {
+    expect(EXPAND_LIVE_FILL).toBe(true);
+    for (const tf of ['1m', '5m', '15m'] as const) expect(expandLiveFill({ words: expandNone(tf, 'GTLB') }, tf, 'GTLB')).toBe(true);
+  });
+  it('NEGATIVE Daily, the hour frame, stored bars, a failed or unfinished read, another name or frame\'s words, the switch off', () => {
+    expect(expandLiveFill({ words: expandNone('1D', 'GTLB') }, '1D', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: expandNone('5m', 'GTLB') }, '1h', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: null }, '5m', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: EXPAND_WORDS.unread }, '5m', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: EXPAND_WORDS.oldApi }, '5m', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: expandNone('5m', 'MU') }, '5m', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: expandNone('1m', 'GTLB') }, '5m', 'GTLB')).toBe(false);
+    expect(expandLiveFill({ words: expandNone('5m', 'GTLB') }, '5m', 'GTLB', false)).toBe(false);
   });
 });
 

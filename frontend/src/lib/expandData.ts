@@ -55,6 +55,17 @@ export const EXPAND_WORDS = {
 export const expandNone = (tf: ExpandStoredTf, sym: string): string =>
   `No ${FRAME_WORD[tf]} bars are stored for ${sym}. This view does not ask the price feed for them.`;
 
+/** Ajay 2026-12-30, on GTLB's empty 5-minute frame: "May be give me live please". A minute frame with NOTHING stored is
+ *  read from the owner's existing TV bars route (backend chart_maps/tvc_bars: one cached read, then its own 60 s poll)
+ *  while that frame is open. A stored frame, Daily, a failed or unfinished read never go live. false → the words above. */
+export const EXPAND_LIVE_FILL: boolean = true;
+export const EXPAND_LIVE_NOTE = 'Not stored: these bars are read from the price feed while this chart is open.';
+/** True only when every stored place was read and had no bar of this minute frame (expandMinuteWords' last answer). */
+export function expandLiveFill(stored: Pick<TvcStored, 'words'>, tf: TvcTf, sym: string, on: boolean = EXPAND_LIVE_FILL): boolean {
+  if (!on || !EXPAND_MIN_TFS.some((k) => k === tf)) return false;
+  return stored.words === expandNone(tf as ExpandMinTf, sym);
+}
+
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const pos = (v: unknown): v is number => fin(v) && v > 0;
