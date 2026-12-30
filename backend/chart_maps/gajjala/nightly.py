@@ -90,6 +90,12 @@ out... Track them on the SI tab stocks only.."): `main` then runs `si_poc.record
 fence (the import inside it), under `gajjala_si_poc` — the facts of the 🩳 names' next sessions against their prior-day
 POC, the cards and the stats into gajjala_state. Display + record only: no push, no gate, no sort. A failure lands under
 `gajjala_si_poc.error` — never in GG5's `errors`, never in the exit code. STEPS unchanged; the crontab line unchanged.
+
+Daily Gainers (2026-12-29 — Ajay "Do this everyday please and add it to Ajay Watch list section ... remove them the next
+day"): `main` then runs `daily_gainers.build.run` LAST, in its OWN fence (both imports inside it), under `daily_gainers`,
+ONLY while `daily_gainers.constants.NIGHTLY_ON` is True. It ships False: no key, nothing imported but the constants. A
+failure lands under `daily_gainers.error`, never in GG5's `errors`, never in the exit code. STEPS and the crontab line
+unchanged.
 """
 from __future__ import annotations
 
@@ -428,6 +434,14 @@ def main(argv=None) -> int:
         except Exception as exc:                                 # noqa: BLE001
             log.exception("gajjala nightly: the 📅 runners record failed")
             out["gajjala_watch_runtrack"] = {"error": f"record: {type(exc).__name__}"}
+        try:                                                     # Daily Gainers 2026-12-29: LAST, fenced; ships OFF (daily_gainers.constants.NIGHTLY_ON)
+            from daily_gainers import constants as DGC           # the import inside the fence too
+            if DGC.NIGHTLY_ON is True:
+                from daily_gainers import build as DGB
+                out["daily_gainers"] = DGB.run(datetime.now(timezone.utc))
+        except Exception as exc:                                 # noqa: BLE001
+            log.exception("gajjala nightly: the Daily Gainers list failed")
+            out["daily_gainers"] = {"error": f"build: {type(exc).__name__}"}
     print(json.dumps(out, default=str))
     return 1 if out.get("errors") else 0
 

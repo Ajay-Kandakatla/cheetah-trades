@@ -1,0 +1,1365 @@
+{
+ "list": {
+  "state": "ready",
+  "title": "Daily Gainers · previous session",
+  "expected_session": "2026-12-29",
+  "session": "2026-12-29",
+  "prev_session": "2026-12-28",
+  "server_now": "2026-12-30T10:00:00-05:00",
+  "current_until": "2026-12-30T16:00:30-05:00",
+  "last_success": {
+   "session": "2026-12-29",
+   "built_at": "2026-12-30T01:16:02+00:00"
+  },
+  "nightly_on": false,
+  "status_text": null,
+  "empty_text": null,
+  "coverage": {
+   "state": "thin",
+   "text": "Thin coverage: 3,808 of 4,092 stored names have a confirmed 12-29 close. 548 more have no 12-29 bar. Not the whole market. Exchange not on file for 1 of the 2 ranked."
+  },
+  "finality": {
+   "state": "closed",
+   "text": "Closes stored 12-29 16:30 to 16:32 ET. Volume can still change."
+  },
+  "source": "price_cache",
+  "rows": [
+   {
+    "rank": 1,
+    "symbol": "AAAA",
+    "close": 6.0,
+    "prev_close": 4.0,
+    "chg_pct": 50.0,
+    "volume": 2000000.0,
+    "dollar_vol": 12000000.0,
+    "bar_state": "closed",
+    "bar_as_of": "2026-12-29T16:30:12-05:00",
+    "flags": {
+     "otc": "unknown",
+     "levered": {
+      "state": "no",
+      "text": null
+     },
+     "split": {
+      "state": "unknown",
+      "checked_on": "2026-12-24",
+      "last_split": {
+       "execution_date": "2026-11-19",
+       "split_from": 10,
+       "split_to": 1
+      }
+     },
+     "deal": {
+      "status": "not_checked",
+      "text": "deal not checked"
+     },
+     "instrument": "CS"
+    },
+    "chips": [
+     {
+      "key": "exchange",
+      "text": "Exchange not on file",
+      "tone": "warn",
+      "title": null
+     },
+     {
+      "key": "split",
+      "text": "Split not checked",
+      "tone": "warn",
+      "title": "Last split check on file: 12-24"
+     },
+     {
+      "key": "last_split",
+      "text": "Reverse split 1-for-10 on 11-19",
+      "tone": "muted",
+      "title": null
+     }
+    ],
+    "zone_line": {
+     "status": "intact",
+     "text": "Order block 3.30–3.60 · daily bars · formed 12-17 (7 sessions before 12-29) · intact at the 12-29 close · broken by a daily close under 3.30"
+    },
+    "profile_daily": {
+     "timeframe": "1D",
+     "label": "daily bars, 25 sessions to 12-29",
+     "bars": 25,
+     "poc": 4.4238,
+     "val": 3.4812,
+     "vah": 4.7138,
+     "buy": 6200000,
+     "sell": 8100000,
+     "px_dp": 2,
+     "method_text": "Estimated from daily bars: each day's volume is spread evenly over that day's high-low range and counted as buy on an up day, sell on a down day. Not actual buys and sells."
+    },
+    "profile_line": "POC 4.42 · VAL 3.48 · VAH 4.71 · daily bars, 25 sessions to 12-29"
+   },
+   {
+    "rank": 2,
+    "symbol": "BBBB",
+    "close": 24.75,
+    "prev_close": 22.5,
+    "chg_pct": 10.0,
+    "volume": 1000000.0,
+    "dollar_vol": 24750000.0,
+    "bar_state": "closed",
+    "bar_as_of": "2026-12-29T16:30:12-05:00",
+    "flags": {
+     "otc": "no",
+     "levered": {
+      "state": "yes",
+      "text": "2x long AAAA"
+     },
+     "split": {
+      "state": "none_in_window",
+      "checked_on": "2026-12-29",
+      "last_split": null
+     },
+     "deal": {
+      "status": "not_checked",
+      "text": "deal not checked"
+     },
+     "instrument": "ETF"
+    },
+    "chips": [
+     {
+      "key": "levered",
+      "text": "Leveraged: 2x long AAAA",
+      "tone": "warn",
+      "title": null
+     }
+    ],
+    "zone_line": {
+     "status": "none",
+     "text": "No order block in 22 daily bars to 12-29"
+    },
+    "profile_daily": {
+     "timeframe": "1D",
+     "label": "daily bars, 22 sessions to 12-29",
+     "bars": 22,
+     "poc": 20.9912,
+     "val": 20.3287,
+     "vah": 22.1838,
+     "buy": 9900000,
+     "sell": 8000000,
+     "px_dp": 2,
+     "method_text": "Estimated from daily bars: each day's volume is spread evenly over that day's high-low range and counted as buy on an up day, sell on a down day. Not actual buys and sells."
+    },
+    "profile_line": "POC 20.99 · VAL 20.33 · VAH 22.18 · daily bars, 22 sessions to 12-29"
+   }
+  ],
+  "groups": [
+   {
+    "key": "not_final",
+    "title": "Not confirmed final",
+    "note": "These bars cannot be shown to be from after the 12-29 close, so they are not ranked. Only names that would have made the list are shown.",
+    "total": 3,
+    "rows": [
+     {
+      "symbol": "CCCC",
+      "close": 1.75,
+      "prev_close": 1.18,
+      "chg_pct": 48.31,
+      "dollar_vol": 53296160.0,
+      "bar_as_of": "2026-12-29T13:00:04-05:00",
+      "reason": "before_close",
+      "reason_text": "Stored at 13:00 ET, before the close",
+      "chips": [
+       {
+        "key": "exchange",
+        "text": "Exchange not on file",
+        "tone": "warn",
+        "title": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "split_held",
+    "title": "Held: split not proven",
+    "note": "A split or a scale jump sits between the two closes and the prices are not proven adjusted.",
+    "total": 1,
+    "rows": [
+     {
+      "symbol": "DDDD",
+      "close": 9.1,
+      "prev_close": 1.01,
+      "chg_pct": 800.99,
+      "dollar_vol": 12000000.0,
+      "bar_as_of": "2026-12-29T16:30:12-05:00",
+      "reason": "split_in_window",
+      "reason_text": "Reverse split 1-for-9 on 12-29: adjustment not proven",
+      "chips": []
+     }
+    ]
+   },
+   {
+    "key": "no_session_bar",
+    "title": "No session bar",
+    "note": "Our price store has no 12-29 bar for these names, but other stored data shows they moved. No % is given. The price and dollar-volume filters were not checked.",
+    "total": 2,
+    "rows": [
+     {
+      "symbol": "EEEE",
+      "close": null,
+      "prev_close": null,
+      "chg_pct": null,
+      "dollar_vol": null,
+      "bar_as_of": null,
+      "reason": "gg_read",
+      "reason_text": "Up on the stored Gajjala read for 12-29. Last daily bar 12-28",
+      "chips": []
+     },
+     {
+      "symbol": "FFFF",
+      "close": null,
+      "prev_close": null,
+      "chg_pct": null,
+      "dollar_vol": null,
+      "bar_as_of": null,
+      "reason": "refetch",
+      "reason_text": "Price history is waiting for a refetch. Last daily bar 12-28",
+      "chips": []
+     }
+    ]
+   }
+  ],
+  "last_good": null,
+  "counts": {
+   "bad": 0,
+   "otc": 14,
+   "under_price": 310,
+   "under_dollar_vol": 1530,
+   "not_up": 985,
+   "passed": 3,
+   "ranked": 2
+  },
+  "notes": [
+   "Ranked by close over the previous market day's close, on stored split-adjusted daily bars. At least $1.00 and $5,000,000 traded (close x volume), top 30. Known OTC names are left out.",
+   "On the 12-29 list, exchange is not on file for 1 of the 2 ranked names, so they may be OTC.",
+   "The leverage map covers single-stock funds. Other leveraged funds are flagged from a stored fund category.",
+   "Order block: the price range of the last down day before a larger up day, a pattern in past daily bars. Broken: a later daily close under its low. The scan covers up to 60 daily bars and sizes the up day against the last 14 days, so a later day can change which ones are found. The up-day test can pass on a small gain.",
+   "Display only. No proven edge."
+  ],
+  "method_text": "Estimated from daily bars: each day's volume is spread evenly over that day's high-low range and counted as buy on an up day, sell on a down day. Not actual buys and sells."
+ },
+ "chart": {
+  "state": "ok",
+  "symbol": "AAAA",
+  "session": "2026-12-29",
+  "live": false,
+  "as_of_text": "Stored bars for 12-29. Not live.",
+  "vwap_text": "VWAP (from 04:00 ET), built from 5-minute bars",
+  "frames": [
+   {
+    "tf": "5m",
+    "label": "5-min",
+    "state": "ok",
+    "tile": {
+     "symbol": "AAAA",
+     "href": "",
+     "bars": [
+      {
+       "t": "2026-12-29 09:35",
+       "o": 4.05,
+       "h": 4.4,
+       "l": 4.0,
+       "c": 4.35,
+       "v": 300000.0
+      },
+      {
+       "t": "2026-12-29 09:40",
+       "o": 4.35,
+       "h": 4.9,
+       "l": 4.3,
+       "c": 4.85,
+       "v": 420000.0
+      },
+      {
+       "t": "2026-12-29 09:45",
+       "o": 4.85,
+       "h": 5.1,
+       "l": 4.7,
+       "c": 4.75,
+       "v": 260000.0
+      }
+     ],
+     "bands": [],
+     "lines": [],
+     "markers": [],
+     "stats": [],
+     "why": "",
+     "curves": [
+      {
+       "tone": "ema9",
+       "label": "9 EMA",
+       "values": [
+        4.1,
+        4.25,
+        4.35
+       ]
+      },
+      {
+       "tone": "ema21",
+       "label": "21 EMA",
+       "values": [
+        4.02,
+        4.1,
+        4.16
+       ]
+      },
+      {
+       "tone": "vwap",
+       "label": "VWAP",
+       "values": [
+        4.25,
+        4.5028,
+        4.5949
+       ]
+      }
+     ],
+     "ema_overlay": [
+      {
+       "tone": "ema50",
+       "label": "50 EMA",
+       "values": [
+        3.98,
+        4.01,
+        4.04
+       ],
+       "last": 4.04
+      }
+     ],
+     "vol_avg": null
+    },
+    "axis": {
+     "from_et": "04:00",
+     "to_et": "16:00",
+     "slots": 144,
+     "x": [
+      66,
+      67,
+      68
+     ],
+     "shade": [
+      {
+       "from_slot": 0,
+       "to_slot": 66,
+       "kind": "pre"
+      }
+     ],
+     "ticks": [
+      {
+       "slot": 0,
+       "label": "04:00"
+      },
+      {
+       "slot": 144,
+       "label": "16:00"
+      }
+     ],
+     "start_epoch": 1798534800.0,
+     "frame_min": 5
+    },
+    "source_text": "Stored 5-minute bars",
+    "stale": false,
+    "empty_text": null,
+    "ema_cross": null,
+    "uptrend": null,
+    "held": null,
+    "ema_blink": null,
+    "ema_tail": null
+   },
+   {
+    "tf": "1m",
+    "label": "1-min",
+    "state": "none",
+    "tile": {
+     "symbol": "AAAA",
+     "href": "",
+     "bars": [],
+     "bands": [],
+     "lines": [],
+     "markers": [],
+     "stats": [],
+     "why": "",
+     "curves": [],
+     "ema_overlay": [],
+     "vol_avg": null
+    },
+    "axis": null,
+    "source_text": "",
+    "stale": false,
+    "empty_text": "No stored 1-minute bars for AAAA on 12-29.",
+    "ema_cross": null,
+    "uptrend": null,
+    "held": null,
+    "ema_blink": null,
+    "ema_tail": null
+   },
+   {
+    "tf": "15m",
+    "label": "15-min",
+    "state": "ok",
+    "tile": {
+     "symbol": "AAAA",
+     "href": "",
+     "bars": [
+      {
+       "t": "2026-12-29 09:45",
+       "o": 4.05,
+       "h": 5.1,
+       "l": 4.0,
+       "c": 4.75,
+       "v": 980000.0
+      }
+     ],
+     "bands": [],
+     "lines": [],
+     "markers": [],
+     "stats": [],
+     "why": "",
+     "curves": [
+      {
+       "tone": "vwap",
+       "label": "VWAP",
+       "values": [
+        4.5949
+       ]
+      }
+     ],
+     "ema_overlay": [],
+     "vol_avg": null
+    },
+    "axis": {
+     "from_et": "04:00",
+     "to_et": "16:00",
+     "slots": 48,
+     "x": [
+      22
+     ],
+     "shade": [
+      {
+       "from_slot": 0,
+       "to_slot": 22,
+       "kind": "pre"
+      }
+     ],
+     "ticks": [
+      {
+       "slot": 0,
+       "label": "04:00"
+      },
+      {
+       "slot": 48,
+       "label": "16:00"
+      }
+     ],
+     "start_epoch": 1798534800.0,
+     "frame_min": 15
+    },
+    "source_text": "Stored 15-minute bars",
+    "stale": false,
+    "empty_text": null,
+    "ema_cross": null,
+    "uptrend": null,
+    "held": null,
+    "ema_blink": null,
+    "ema_tail": null
+   },
+   {
+    "tf": "1D",
+    "label": "Daily",
+    "state": "ok",
+    "tile": {
+     "symbol": "AAAA",
+     "href": "",
+     "bars": [
+      {
+       "t": "2026-11-23",
+       "o": 5.1,
+       "h": 5.15,
+       "l": 4.95,
+       "c": 5.0,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-11-24",
+       "o": 5.0,
+       "h": 5.05,
+       "l": 4.85,
+       "c": 4.9,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-11-25",
+       "o": 4.9,
+       "h": 4.95,
+       "l": 4.75,
+       "c": 4.8,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-11-27",
+       "o": 4.8,
+       "h": 4.95,
+       "l": 4.75,
+       "c": 4.9,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-11-30",
+       "o": 4.9,
+       "h": 4.95,
+       "l": 4.65,
+       "c": 4.7,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-01",
+       "o": 4.7,
+       "h": 4.75,
+       "l": 4.55,
+       "c": 4.6,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-02",
+       "o": 4.6,
+       "h": 4.65,
+       "l": 4.45,
+       "c": 4.5,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-03",
+       "o": 4.5,
+       "h": 4.65,
+       "l": 4.45,
+       "c": 4.6,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-04",
+       "o": 4.6,
+       "h": 4.65,
+       "l": 4.35,
+       "c": 4.4,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-07",
+       "o": 4.4,
+       "h": 4.45,
+       "l": 4.25,
+       "c": 4.3,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-08",
+       "o": 4.3,
+       "h": 4.35,
+       "l": 4.1,
+       "c": 4.15,
+       "v": 500000.0
+      },
+      {
+       "t": "2026-12-09",
+       "o": 4.15,
+       "h": 4.9,
+       "l": 4.1,
+       "c": 4.8,
+       "v": 900000.0
+      },
+      {
+       "t": "2026-12-10",
+       "o": 4.8,
+       "h": 4.85,
+       "l": 4.3,
+       "c": 4.4,
+       "v": 600000.0
+      },
+      {
+       "t": "2026-12-11",
+       "o": 4.4,
+       "h": 4.45,
+       "l": 3.9,
+       "c": 4.0,
+       "v": 700000.0
+      },
+      {
+       "t": "2026-12-14",
+       "o": 4.0,
+       "h": 4.05,
+       "l": 3.7,
+       "c": 3.8,
+       "v": 500000.0
+      },
+      {
+       "t": "2026-12-15",
+       "o": 3.8,
+       "h": 3.85,
+       "l": 3.6,
+       "c": 3.7,
+       "v": 450000.0
+      },
+      {
+       "t": "2026-12-16",
+       "o": 3.7,
+       "h": 3.75,
+       "l": 3.5,
+       "c": 3.55,
+       "v": 450000.0
+      },
+      {
+       "t": "2026-12-17",
+       "o": 3.55,
+       "h": 3.6,
+       "l": 3.3,
+       "c": 3.4,
+       "v": 500000.0
+      },
+      {
+       "t": "2026-12-18",
+       "o": 3.4,
+       "h": 4.2,
+       "l": 3.35,
+       "c": 4.1,
+       "v": 1200000.0
+      },
+      {
+       "t": "2026-12-21",
+       "o": 4.1,
+       "h": 4.2,
+       "l": 3.95,
+       "c": 4.0,
+       "v": 600000.0
+      },
+      {
+       "t": "2026-12-22",
+       "o": 4.0,
+       "h": 4.1,
+       "l": 3.5,
+       "c": 3.55,
+       "v": 600000.0
+      },
+      {
+       "t": "2026-12-23",
+       "o": 3.55,
+       "h": 3.7,
+       "l": 3.45,
+       "c": 3.6,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-24",
+       "o": 3.6,
+       "h": 3.9,
+       "l": 3.55,
+       "c": 3.85,
+       "v": 400000.0
+      },
+      {
+       "t": "2026-12-28",
+       "o": 3.85,
+       "h": 4.05,
+       "l": 3.8,
+       "c": 4.0,
+       "v": 500000.0
+      },
+      {
+       "t": "2026-12-29",
+       "o": 4.05,
+       "h": 6.2,
+       "l": 4.0,
+       "c": 6.0,
+       "v": 2000000.0
+      }
+     ],
+     "bands": [],
+     "lines": [],
+     "markers": [],
+     "stats": [],
+     "why": "",
+     "curves": [],
+     "ema_overlay": [
+      {
+       "tone": "ema9",
+       "label": "9 EMA",
+       "values": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        4.6652,
+        4.5922,
+        4.5037,
+        4.563,
+        4.5304,
+        4.4243,
+        4.2995,
+        4.1796,
+        4.0537,
+        3.9229,
+        3.9583,
+        3.9667,
+        3.8833,
+        3.8267,
+        3.8313,
+        3.8651,
+        4.2921
+       ],
+       "last": 4.292054
+      },
+      {
+       "tone": "ema21",
+       "label": "21 EMA",
+       "values": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        4.1907,
+        4.137,
+        4.1109,
+        4.1008,
+        4.2735
+       ],
+       "last": 4.273452
+      }
+     ],
+     "vol_avg": null
+    },
+    "axis": null,
+    "source_text": "Daily bars stored with this list, 12-29 is the last",
+    "stale": false,
+    "empty_text": null,
+    "ema_cross": null,
+    "uptrend": null,
+    "held": null,
+    "ema_blink": null,
+    "ema_tail": null
+   }
+  ],
+  "profiles": {
+   "session": {
+    "rows": [
+     [
+      4.0,
+      4.0275,
+      20000,
+      0
+     ],
+     [
+      4.0275,
+      4.055,
+      20000,
+      0
+     ],
+     [
+      4.055,
+      4.0825,
+      20000,
+      0
+     ],
+     [
+      4.0825,
+      4.11,
+      20000,
+      0
+     ],
+     [
+      4.11,
+      4.1375,
+      20000,
+      0
+     ],
+     [
+      4.1375,
+      4.165,
+      20000,
+      0
+     ],
+     [
+      4.165,
+      4.1925,
+      20000,
+      0
+     ],
+     [
+      4.1925,
+      4.22,
+      20000,
+      0
+     ],
+     [
+      4.22,
+      4.2475,
+      20000,
+      0
+     ],
+     [
+      4.2475,
+      4.275,
+      20000,
+      0
+     ],
+     [
+      4.275,
+      4.3025,
+      38261,
+      0
+     ],
+     [
+      4.3025,
+      4.33,
+      38261,
+      0
+     ],
+     [
+      4.33,
+      4.3575,
+      38261,
+      0
+     ],
+     [
+      4.3575,
+      4.385,
+      38261,
+      0
+     ],
+     [
+      4.385,
+      4.4125,
+      38261,
+      0
+     ],
+     [
+      4.4125,
+      4.44,
+      18261,
+      0
+     ],
+     [
+      4.44,
+      4.4675,
+      18261,
+      0
+     ],
+     [
+      4.4675,
+      4.495,
+      18261,
+      0
+     ],
+     [
+      4.495,
+      4.5225,
+      18261,
+      0
+     ],
+     [
+      4.5225,
+      4.55,
+      18261,
+      0
+     ],
+     [
+      4.55,
+      4.5775,
+      18261,
+      0
+     ],
+     [
+      4.5775,
+      4.605,
+      18261,
+      0
+     ],
+     [
+      4.605,
+      4.6325,
+      18261,
+      0
+     ],
+     [
+      4.6325,
+      4.66,
+      18261,
+      0
+     ],
+     [
+      4.66,
+      4.6875,
+      18261,
+      0
+     ],
+     [
+      4.6875,
+      4.715,
+      18261,
+      17333
+     ],
+     [
+      4.715,
+      4.7425,
+      18261,
+      17333
+     ],
+     [
+      4.7425,
+      4.77,
+      18261,
+      17333
+     ],
+     [
+      4.77,
+      4.7975,
+      18261,
+      17333
+     ],
+     [
+      4.7975,
+      4.825,
+      18261,
+      17333
+     ],
+     [
+      4.825,
+      4.8525,
+      18261,
+      17333
+     ],
+     [
+      4.8525,
+      4.88,
+      18261,
+      17333
+     ],
+     [
+      4.88,
+      4.9075,
+      18261,
+      17333
+     ],
+     [
+      4.9075,
+      4.935,
+      0,
+      17333
+     ],
+     [
+      4.935,
+      4.9625,
+      0,
+      17333
+     ],
+     [
+      4.9625,
+      4.99,
+      0,
+      17333
+     ],
+     [
+      4.99,
+      5.0175,
+      0,
+      17333
+     ],
+     [
+      5.0175,
+      5.045,
+      0,
+      17333
+     ],
+     [
+      5.045,
+      5.0725,
+      0,
+      17333
+     ],
+     [
+      5.0725,
+      5.1,
+      0,
+      17333
+     ]
+    ],
+    "poc_i": 10,
+    "val_i": 0,
+    "vah_i": 28,
+    "poc": 4.2888,
+    "val": 4.0138,
+    "vah": 4.7837,
+    "lo": 4.0,
+    "hi": 5.1,
+    "buy": 720000,
+    "sell": 260000,
+    "bars": 3,
+    "from_et": "2026-12-29 09:30",
+    "to_et": "2026-12-29 09:45",
+    "prev_session": null,
+    "prev_missing": false,
+    "px_dp": 2,
+    "method": "bars",
+    "delta": 460000,
+    "as_of": "2026-12-29",
+    "stale": false,
+    "title": "Volume profile · 5-minute bars, 12-29 09:30 to 09:45 ET",
+    "row_text": "{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}",
+    "poc_text": "POC 4.29, the busiest row · value area 4.01–4.78 (70% of the volume)",
+    "off_text": {
+     "above": "▲ {pct}% of this profile's volume traded above this chart",
+     "below": "▼ {pct}% of this profile's volume traded below this chart"
+    },
+    "timeframe": "5m",
+    "label": "5-minute bars, 12-29 09:30 to 09:45 ET",
+    "method_text": "Estimated from 5-minute bars: each bar's volume is spread evenly over that bar's high-low range and counted as buy when the bar rose, sell when it fell. Not actual buys and sells."
+   },
+   "session_text": null,
+   "daily": {
+    "rows": [
+     [
+      3.3,
+      3.3725,
+      92308,
+      100000
+     ],
+     [
+      3.3725,
+      3.445,
+      92308,
+      100000
+     ],
+     [
+      3.445,
+      3.5175,
+      192308,
+      250000
+     ],
+     [
+      3.5175,
+      3.59,
+      258974,
+      250000
+     ],
+     [
+      3.59,
+      3.6625,
+      258974,
+      362500
+     ],
+     [
+      3.6625,
+      3.735,
+      258974,
+      345833
+     ],
+     [
+      3.735,
+      3.8075,
+      258974,
+      345833
+     ],
+     [
+      3.8075,
+      3.88,
+      258974,
+      255833
+     ],
+     [
+      3.88,
+      3.9525,
+      258974,
+      350833
+     ],
+     [
+      3.9525,
+      4.025,
+      256824,
+      350833
+     ],
+     [
+      4.025,
+      4.0975,
+      256824,
+      350833
+     ],
+     [
+      4.0975,
+      4.17,
+      231824,
+      392500
+     ],
+     [
+      4.17,
+      4.2425,
+      231824,
+      332500
+     ],
+     [
+      4.2425,
+      4.315,
+      139516,
+      412500
+     ],
+     [
+      4.315,
+      4.3875,
+      139516,
+      492500
+     ],
+     [
+      4.3875,
+      4.46,
+      239516,
+      467500
+     ],
+     [
+      4.46,
+      4.5325,
+      239516,
+      246667
+     ],
+     [
+      4.5325,
+      4.605,
+      239516,
+      346667
+     ],
+     [
+      4.605,
+      4.6775,
+      239516,
+      426667
+     ],
+     [
+      4.6775,
+      4.75,
+      139516,
+      246667
+     ],
+     [
+      4.75,
+      4.8225,
+      272849,
+      380000
+     ],
+     [
+      4.8225,
+      4.895,
+      272849,
+      380000
+     ],
+     [
+      4.895,
+      4.9675,
+      272849,
+      413333
+     ],
+     [
+      4.9675,
+      5.04,
+      64516,
+      200000
+     ],
+     [
+      5.04,
+      5.1125,
+      64516,
+      200000
+     ],
+     [
+      5.1125,
+      5.185,
+      64516,
+      100000
+     ],
+     [
+      5.185,
+      5.2575,
+      64516,
+      0
+     ],
+     [
+      5.2575,
+      5.33,
+      64516,
+      0
+     ],
+     [
+      5.33,
+      5.4025,
+      64516,
+      0
+     ],
+     [
+      5.4025,
+      5.475,
+      64516,
+      0
+     ],
+     [
+      5.475,
+      5.5475,
+      64516,
+      0
+     ],
+     [
+      5.5475,
+      5.62,
+      64516,
+      0
+     ],
+     [
+      5.62,
+      5.6925,
+      64516,
+      0
+     ],
+     [
+      5.6925,
+      5.765,
+      64516,
+      0
+     ],
+     [
+      5.765,
+      5.8375,
+      64516,
+      0
+     ],
+     [
+      5.8375,
+      5.91,
+      64516,
+      0
+     ],
+     [
+      5.91,
+      5.9825,
+      64516,
+      0
+     ],
+     [
+      5.9825,
+      6.055,
+      64516,
+      0
+     ],
+     [
+      6.055,
+      6.1275,
+      64516,
+      0
+     ],
+     [
+      6.1275,
+      6.2,
+      64516,
+      0
+     ]
+    ],
+    "poc_i": 15,
+    "val_i": 2,
+    "vah_i": 19,
+    "poc": 4.4238,
+    "val": 3.4812,
+    "vah": 4.7138,
+    "lo": 3.3,
+    "hi": 6.2,
+    "buy": 6200000,
+    "sell": 8100000,
+    "bars": 25,
+    "from_et": "2026-11-23",
+    "to_et": "2026-12-29",
+    "prev_session": null,
+    "prev_missing": false,
+    "px_dp": 2,
+    "method": "bars",
+    "delta": -1900000,
+    "as_of": "2026-12-29",
+    "stale": false,
+    "title": "Volume profile · daily bars, 25 sessions to 12-29",
+    "row_text": "{lo}–{hi} · buy {buy} · sell {sell} · delta {delta}",
+    "poc_text": "POC 4.42, the busiest row · value area 3.48–4.71 (70% of the volume)",
+    "off_text": {
+     "above": "▲ {pct}% of this profile's volume traded above this chart",
+     "below": "▼ {pct}% of this profile's volume traded below this chart"
+    },
+    "timeframe": "1D",
+    "label": "daily bars, 25 sessions to 12-29",
+    "method_text": "Estimated from daily bars: each day's volume is spread evenly over that day's high-low range and counted as buy on an up day, sell on a down day. Not actual buys and sells."
+   },
+   "daily_text": null
+  },
+  "blocks": {
+   "state": "ok",
+   "timeframe": "1D",
+   "as_of": "2026-12-29",
+   "scan_bars": 25,
+   "scan_from": "2026-11-23",
+   "found": 2,
+   "intact": 1,
+   "broken": 1,
+   "unknown": 0,
+   "nearest": 0,
+   "note": null,
+   "items": [
+    {
+     "lo": 3.3,
+     "hi": 3.6,
+     "timeframe": "1D",
+     "formed": "2026-12-17",
+     "age_bars": 7,
+     "age_sessions": 7,
+     "status": "intact",
+     "reason": null,
+     "broken_on": null,
+     "broken_close": null,
+     "touched_on": "2026-12-22",
+     "invalidation": 3.3,
+     "as_of": "2026-12-29",
+     "status_text": "intact at the 12-29 close"
+    },
+    {
+     "lo": 4.1,
+     "hi": 4.35,
+     "timeframe": "1D",
+     "formed": "2026-12-08",
+     "age_bars": 14,
+     "age_sessions": 14,
+     "status": "broken",
+     "reason": null,
+     "broken_on": "2026-12-11",
+     "broken_close": 4.0,
+     "touched_on": "2026-12-10",
+     "invalidation": 4.1,
+     "as_of": "2026-12-29",
+     "status_text": "broken 12-11, read at the 12-29 close"
+    }
+   ],
+   "heading": "Order blocks: price ranges from past daily bars, read at the 12-29 close"
+  }
+ }
+}

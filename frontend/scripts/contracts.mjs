@@ -20682,6 +20682,7 @@ const CONTRACTS = [
       }
       const FE_OK = ['src/lib/ggwVProfile.ts', 'src/hooks/useGgwVProfile.ts', 'src/components/GgwVolumeProfile.tsx', 'src/components/PatternChart.tsx', 'src/components/GgwVpRefresh.tsx',
         'src/components/GajjalaWatchTile.tsx', 'src/components/GajjalaWatchBoard.tsx', 'src/components/GgwFramesMenu.tsx', 'src/lib/gajjalaWatch.ts',
+        'src/lib/dailyGainers.ts',   // 2026-12-29 WIDENED: the Daily Gainers rows on the 👀 Watch List draw the same served block (his "Volume profile charts") — parsed here, drawn by the one PatternChart layer, never recomputed
         'src/lib/tvcVProfile.ts',   // 2026-12-07 WIDENED: the SAME served 📊 block drawn on the TV chart (his "volume profile from our Trading view chart") — geometry via ggwVpGeomOn, never recomputed
         'src/lib/gajjalaCardView.ts', 'src/components/GajjalaBoard.tsx', 'src/components/GgCardView.tsx'];   // 2026-12-15 WIDENED: the 🅰️ Past A+ cards draw the served block (his "volume profile in past A+ too") — the Watch's GgwVpCtx, scope-locked below
       for (const f of walk('src', /\.(ts|tsx)$/, [])) {
@@ -24602,6 +24603,52 @@ const CONTRACTS = [
       const doc = quiet('../docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md');
       const tol = /^SELF_CHECK_TOL_PCT = ([\d.]+)/m.exec(eo)?.[1];
       for (const w of ['HIS CALL', 'Display only', 'UNMEASURED', '`ema_overlay`', '`ema_read`', '`ema_daily`', `\`SELF_CHECK_TOL_PCT\` (${tol}%)`, ...trio.map((t) => t.color)]) if (!doc.includes(w)) errs.push(`docs/chart_maps/ema_9_21_50_overlay_2026_12_28.md must say: ${w}`);
+      return errs;
+    },
+  },
+  {
+    name: 'Daily Gainers (2026-12-29)',
+    file: 'src/lib/dailyGainers.ts',
+    // Ajay (relayed 2026-12-29): "Do this everyday please and add it to Ajay Watch list section with Orderblock value and Volume
+    // profile charts.. remove them the next day." One read-only section, closed until he opens it; an old list is never the current one.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const FILES = ['src/lib/dailyGainers.ts', 'src/hooks/useDailyGainers.ts', ...['', 'Row', 'Chart'].map((x) => `src/components/DailyGainers${x}.tsx`)];
+      const all = FILES.map((f) => { const x = code(quiet(f)); if (!x) errs.push(`${f} is missing`); return x; }).join('\n');
+      // 1. one address and one title, both from backend/daily_gainers/constants.py; the two switches ship off
+      const be = quiet('../backend/daily_gainers/constants.py');
+      const py = (k) => new RegExp(`^${k} = "([^"]+)"`, 'm').exec(be)?.[1];
+      const api = py('API_PATH');
+      const tail = /^CHART_PATH = API_PATH \+ "([^"]*)\{symbol\}"/m.exec(be)?.[1];
+      if (!api || !src.includes(`export const DG_PATH = '${api}';`)) errs.push(`DG_PATH must equal daily_gainers.constants.API_PATH (${api})`);
+      if (!tail || !src.includes(`export const DG_CHART_PREFIX = '${api}${tail}';`)) errs.push(`DG_CHART_PREFIX must equal daily_gainers.constants.CHART_PATH (${api}${tail})`);
+      if (!py('TITLE') || !src.includes(`export const DG_TITLE = '${py('TITLE')}';`)) errs.push(`DG_TITLE must equal daily_gainers.constants.TITLE (${py('TITLE')})`);
+      for (const k of ['NIGHTLY_ON', 'GROUPED_ON']) if (!new RegExp(`^${k} = False\\b`, 'm').test(be)) errs.push(`daily_gainers.constants.${k} ships False — turning it on is his call`);
+      // 2. read only: GET, no list / star / alert / trade control, nothing stored in the browser
+      if (/method:|\b(?:POST|PUT|PATCH|DELETE)\b/.test(all)) errs.push('the Daily Gainers files must only GET');
+      if (/➕|⬆|★|☆|\b(?:useSignalWatchlist|ggWatchList|addGgw|removeGgw|localStorage|sessionStorage)\b/.test(all)) errs.push('the Daily Gainers files must hold no add / remove / star control and store nothing');
+      // 3. mounted once, after the strategy sections, closed by default, and nothing is read before it opens
+      const board = code(quiet('src/components/CommonWatchBoard.tsx'));
+      if ((board.match(/<DailyGainers \/>/g) || []).length !== 1 || !/<CommonWatchSource key=\{s\.key\}[\s\S]{0,200}?\n\s*\)\)\}\n\s*<DailyGainers \/>\n\s*<\/>/.test(board)) errs.push('CommonWatchBoard.tsx must mount <DailyGainers /> once, right after the strategy sections');
+      const sec = code(quiet('src/components/DailyGainers.tsx'));
+      if (!sec.includes('<CwFoldBox title={DG_TITLE} testid="dg-section">{() => <Body />}</CwFoldBox>')) errs.push('DailyGainers.tsx must be one CwFoldBox (closed on every mount) whose body is made only when it opens');
+      const shell = sec.slice(sec.indexOf('export function DailyGainers('));
+      if (/useDailyGainers\(/.test(shell) || (sec.match(/useDailyGainers\(\)/g) || []).length !== 1) errs.push('only the opened body may read the list');
+      if (!/const \[open, setOpen\] = useState\(false\)/.test(code(quiet('src/components/CommonWatchSource.tsx')))) errs.push('CwFoldBox must start closed');
+      // 4. an old list only as last_good; the words about a stock are served, each status with its date
+      if (!/\(state === 'ready' \? \{\} : \{ rows: \[\], groups: \[\] \}\)/.test(all)) errs.push('parseDg must give rows of its own to `ready` only');
+      if (/intact at|broken at|read at the|too new to judge|could not be judged/i.test(all)) errs.push('the client types no dated status — it prints the served one');
+      if (/b[o]unc|institution|resting|\bATR\b|\bedge\b/i.test(all)) errs.push('a banned word in the Daily Gainers files');
+      if (!/fromLabel=\{WATCH_LIST_LABEL\} tap/.test(all)) errs.push('each ticker opens its SEPA page through SymbolLink, with the way back');
+      // 5. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const i = nf.indexOf("id: 'daily-gainers-2026-12-29'");
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      if (!e) errs.push("newFeatures.ts lacks the ✨ entry id: 'daily-gainers-2026-12-29'");
+      else for (const w of ["route: '/chart-maps?tab=gajjala_watch'", "addedAt: '2026-12-29'", 'remove them the next day', 'not the whole market', 'The nightly build is off until you say so', 'For you only', 'Display only', 'Not advice.']) if (!e.includes(w)) errs.push(`the Daily Gainers ✨ must say ${w}`);
+      if (!quiet('../docs/common_watch/daily_gainers_2026_12_29.md')) errs.push('docs/common_watch/daily_gainers_2026_12_29.md is missing');
       return errs;
     },
   },

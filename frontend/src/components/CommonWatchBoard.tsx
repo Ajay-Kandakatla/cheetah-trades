@@ -18,6 +18,7 @@ import {
   readCwView, saveCwOpen, saveCwView, type CwAuto, type CwData, type CwView,
 } from '../lib/commonWatch';
 import '../styles/commonWatch.css';
+import { DailyGainers } from './DailyGainers';
 
 /** `mine` = the sections he tapped (remembered); `sent` = the ones a landing opened (this visit only). */
 type Taps = { mine: Record<string, boolean>; sent: Record<string, boolean> };
@@ -149,6 +150,7 @@ export function CommonWatchBoard({ data: d, failed, focus }: { data: CwData; fai
                 {b.sources.map((s) => (
                   <CommonWatchSource key={s.key} s={s} view={view} focusId={lit} open={isOpen(s.key)} onToggle={() => toggle(s.key)} />
                 ))}
+                <DailyGainers />
               </>
             ) : null}
           </div>
