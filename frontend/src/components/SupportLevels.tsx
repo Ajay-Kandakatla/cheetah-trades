@@ -34,7 +34,7 @@ import {
   headline, money, sourceLabel, parseTf, windowForFrame, windowsForFrame, zoomApplies,
   normalizeSymbol, overnightLine, priceAsOf, recencyLabel, recentCount,
   recentWindowLabel,
-  shortHistoryNote, supportQuery, testedCount,
+  shortHistoryNote, smcLegLabel, supportQuery, testedCount, tradeStopText,
   type SupportLevel, type SupportPayload,
 } from '../lib/supportLevels';
 import { yahooQuoteUrl, yahooTitle, YAHOO_LABEL } from '../lib/yahooLink';
@@ -55,6 +55,12 @@ import { outerChipsFor } from '../lib/outerChips';
  *  🎯 / 🧨 are skipped only when the head's chip text EQUALS the tile's
  *  (`outerChipsFor`): the head reads bounce-room, the tile its own served read. */
 export const SUPPORT_OUTER_CHIPS: ReadonlyArray<OuterChip> = ['growth', 'promo', 'explosive', 'enterable', 'short', 'analyst'];
+
+/** Printed when the server sent no `trade_levels_note` (an older payload, or
+ *  rows that share no one buffer). It names no number, so it cannot be wrong. */
+const TRADE_LEVELS_NOTE_FALLBACK = 'Entry is the edge price reaches first; the stop sits beyond the far edge by a '
+  + 'buffer, because a stop resting exactly on a visible level is the liquidity that gets taken. '
+  + 'Size off the stop distance, not off conviction.';
 
 type Props = {
   symbol: string;
@@ -563,11 +569,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                 .map(([k, v]) => `${v} ${k.replace(/_/g, ' ')}`)
                 .join(', ') || 'levels only'}</>
             ) : null}
-            {overlay?.found && overlay?.drawn
-              && Object.keys(overlay.found).some(
-                (k) => (overlay.found?.[k] || 0) > (overlay.drawn?.[k] || 0))
-              ? ' · nearest two of each kind only — more exist than are drawn'
-              : null}
+            {overlay?.note ? <> · {overlay.note}</> : null}
           </p>
           {/* The chart-only zooms (Ajay 2026-09-18, 1w/2w). Served-driven: the
             * component composes no claim of its own — `levels_window_label` is
@@ -620,7 +622,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
               </div>
               {sig?.trade ? (
                 <p className="sl-signal-plan">
-                  Entry {money(sig.trade.entry)} · stop {money(sig.trade.stop)}{' '}
+                  Entry {money(sig.trade.entry)} · stop {tradeStopText(sig.trade)}{' '}
                   ({sig.trade.risk_pct}% risk) · target {money(sig.trade.target1)}{' '}
                   ({sig.trade.rr}R)
                 </p>
@@ -693,7 +695,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                       <tbody>
                         {Object.entries(s.legs || {}).map(([k, lg]) => (
                           <tr key={k} className={lg.too_tight ? 'sl-row-warn' : ''}>
-                            <td>{k.replace(/_/g, ' ')}</td>
+                            <td>{smcLegLabel(k)}</td>
                             <td>{money(lg.entry)}</td>
                             <td>{money(lg.stop)}</td>
                             <td>{lg.risk_pct}%</td>
@@ -738,7 +740,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                         <td>{sourceLabel(t)}</td>
                         <td>{t.trade?.side}</td>
                         <td>{money(t.trade?.entry)}</td>
-                        <td>{money(t.trade?.stop)}</td>
+                        <td>{tradeStopText(t.trade)}</td>
                         <td>
                           {money(t.trade?.target1)}
                           <span className="sl-basis"> {t.trade?.target_basis}</span>
@@ -751,11 +753,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                 </table>
               </div>
               <p className="cm-note">
-                Entry is the edge price reaches first; the stop sits beyond the
-                far edge by {data.atr ? `${(data.atr).toFixed(2)} ATR-scaled` : 'a'}
-                {' '}buffer, because a stop resting exactly on a visible level is
-                the liquidity that gets taken. Size off the stop distance, not
-                off conviction.
+                {data.trade_levels_note || TRADE_LEVELS_NOTE_FALLBACK}
               </p>
             </div>
           ) : null}
@@ -808,15 +806,19 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
 
           <p className="sl-legend">
             <span className="sl-dot" aria-hidden="true">●</span>
-            touched inside the last {data.recent_bars} sessions ·
+            touched inside the last {recentWindowLabel(data.recent_bars, data.levels_bar_label)} ·
             {' '}<em>single low</em> = price turned there once, so it is a bar
             you can see rather than a floor that has held. Bands are where the
             turns clustered; a stop goes under the low, not at the midpoint.
           </p>
           {(() => {
-            const stamp = priceAsOf(data.as_of, data.data_through, Date.now());
+            const stamp = priceAsOf(data.as_of, data.data_through, Date.now(),
+              data.last_minute_epoch);
             return stamp ? <p className="cm-note sl-asof">{stamp}</p> : null;
           })()}
+          {data.read_basis ? (
+            <p className="cm-note" data-testid="sl-read-basis">{data.read_basis}</p>
+          ) : null}
           {data.note ? <p className="cm-note">{data.note}</p> : null}
           {data.disclaimer ? (
             <div className="cm-disclaimer">{data.disclaimer}</div>

@@ -478,24 +478,24 @@ describe('overnightLine — the one-line overnight read', () => {
       .toMatch(/Nothing has printed/);
   });
 
-  it('names the bounce with its time when a support touch held', () => {
+  it('names the reversal with its time when a support touch held', () => {
     const line = overnightLine({
       bars: 40, low: 198.9, low_at: '2026-09-02 06:45:00-04:00', high: 204.1,
       high_at: '2026-09-02 08:10:00-04:00', last: 203.2, change_pct: -1.66,
       touches: [{ side: 'support', lo: 198.8, hi: 201.2, at: '2026-09-02 06:45:00-04:00',
                   low: 198.9, held: true, broke: false }],
     });
-    expect(line).toMatch(/bounced off support \$198\.80–\$201\.20 at 06:45 ✓/);
+    expect(line).toMatch(/reversal off support \$198\.80–\$201\.20 at 06:45 ✓/);
     expect(line).toMatch(/-1\.66% vs the close/);
   });
 
-  it('NEGATIVE: a break is called a break, never a bounce', () => {
+  it('NEGATIVE: a break is called a break, never a reversal', () => {
     const line = overnightLine({
       bars: 10, low: 197.0, low_at: 'x 05:00', high: 201.0, high_at: 'x 04:10', last: 197.5,
       touches: [{ side: 'support', lo: 198.8, hi: 201.2, at: 'x 04:30', held: false, broke: true }],
     });
     expect(line).toMatch(/broke support/);
-    expect(line).not.toMatch(/bounced/);
+    expect(line).not.toMatch(/reversal|bounced/);
   });
 
   it('a clean overnight says no level touched', () => {
