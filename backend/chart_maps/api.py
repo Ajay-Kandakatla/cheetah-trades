@@ -503,6 +503,9 @@ async def chart_maps_support(
                         raids=True)
                 except Exception as exc:                    # pragma: no cover
                     log.debug("chart-maps/support: studies failed: %s", exc)
+            # 2026-12-30: ATR9 / ADR9 and today's regular-hours range off the live row above. Numbers only; never raises.
+            from sepa import daily_range as DR
+            DR.attach_payload(res, live=live)
         return res
 
     return JSONResponse(await asyncio.to_thread(_run))
@@ -609,6 +612,8 @@ def _gg_frame_emas(out: dict) -> None:
                           prior_sessions=EO.GG_PRIOR_SESSIONS, reader=EO.read_minutes)
     except Exception as exc:                                # noqa: BLE001 - the view as it was
         log.debug("chart-maps/gajjala/frames: ema overlay failed: %s", type(exc).__name__)
+    from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+    DR.attach_payload(out)
 
 
 @router.get("/chart-maps/gajjala")
@@ -673,6 +678,8 @@ async def chart_maps_gajjala(
                        limit=max(1, min(lim, GC.TILE_LIMIT_MAX)),
                        span=span_s, today=today, owner=owner, live_rows=_hs_live)
         _gg_emas(out)
+        from sepa import daily_range as DR                  # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+        DR.attach_rows(out.get("tiles") or [])
         tiles = out.get("tiles") or []
         if tiles:
             try:
@@ -1070,6 +1077,8 @@ async def chart_maps_luk(
                               reader=EO.read_minutes, labels=LCF.ema_labels(LUK.primary))
         except Exception as exc:                            # noqa: BLE001 - the board as it was
             log.debug("chart-maps/luk: ema overlay failed: %s", type(exc).__name__)
+        from sepa import daily_range as DR                  # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+        DR.attach_rows([t for t in list(tiles) + list((out.get("ended") or {}).get("tiles") or []) if t.get("bars")])
         if tiles:
             try:
                 live = board_mod._live_snapshot(tiles)
@@ -1470,4 +1479,6 @@ async def chart_maps_card_charts(symbols: str = Query("")):
         out = await asyncio.to_thread(CC.compose, syms)
     except CC.StoreDown:
         return JSONResponse({"detail": CC.STORE_DOWN_TEXT}, status_code=503)
+    from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+    await asyncio.to_thread(DR.attach_tiles, out.get("tiles"))
     return JSONResponse(_scrub(out))

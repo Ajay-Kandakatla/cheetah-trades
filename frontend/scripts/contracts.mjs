@@ -22044,6 +22044,60 @@ const CONTRACTS = [
     },
   },
   {
+    // Ajay via Dot 2026-12-30: "Add ATR(9 sessions) and ADR(9 sessions) to the indicator selector/visible numeric chart legend
+    // … Use completed split-consistent daily OHLC … no mixing 9 minutes with 9 days". One served block (sepa/daily_range.py),
+    // attached at the routes, never a chart indicator over the drawn bars. Display only, UNMEASURED: no engine, scan, alert,
+    // order path or MCP reads it.
+    name: 'ATR9 / ADR9, 9 daily sessions (2026-12-30)',
+    file: 'src/lib/dailyRange.ts',
+    checks: (lib) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const need = (s, bits, where) => { for (const b of bits) if (!s.includes(b)) errs.push(`${where} must contain "${b}"`); };
+      const pyCode = (s) => s.replace(/"""[\s\S]*?"""/g, '').replace(/(^|\s)#[^\n]*/g, '$1');
+
+      // 1. the one module: the constants, the house engines by name, no number of its own, no fetcher
+      const py = quiet('../backend/sepa/daily_range.py');
+      const code = pyCode(py);
+      for (const re of [/^DAILY_RANGE_ON = True\b/m, /^N = 9\b/m, /^MIN_BARS = N \+ 1\b/m, /^MAX_BEHIND = 1\b/m, /^KEY = "daily_range"$/m])
+        if (!re.test(py)) errs.push(`sepa/daily_range.py must hold ${re}`);
+      need(py, ['bars.load', 'SB.load', 'SB.closed(', 'CR.split_read(', 'CR.gap_read(', 'split_cliff_ratio', 'HIST_TTL_SEC', 'MEMO_MAX', 'FAIL_RETRY_SEC', 'BD.SPLITS_COLL'], 'sepa/daily_range.py');
+      if (/(?<![\w.])(?:5|5\.0|600)(?![\w.])/.test(code)) errs.push('sepa/daily_range.py must type neither the split line nor the memo time: read them by name');
+      if (/load_prices|bulk_snapshot|closed_daily_frame|bulk_cached_frames|_atr\b|\.ewm\(|requests|httpx|\.(?:insert|update|replace|delete)_(?:one|many)\(/.test(code))
+        errs.push('sepa/daily_range.py must not fetch, write or borrow another ATR');
+
+      // 2. who attaches it: exactly these nine; nothing that ranks, alerts, trades or answers the MCP
+      const imports = /from sepa import daily_range\b|import sepa\.daily_range\b/;
+      for (const f of ['main.py', 'chart_maps/api.py', 'chart_maps/gajjala_watch/api.py', 'common_watch/frames.py', 'common_watch/adapters/gajjala.py',
+        'common_watch/adapters/luk.py', 'common_watch/adapters/bnf.py', 'common_watch/adapters/patterns.py', 'daytrading/api.py'])
+        if (!imports.test(quiet(`../backend/${f}`))) errs.push(`backend/${f} must attach the block from sepa/daily_range.py`);
+      const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === '__pycache__' ? [] : walk(join(d, e.name)))
+        : e.name.endsWith('.py') ? [join(d, e.name)] : []));
+      const BE = join(FRONTEND_ROOT, '..', 'backend');
+      const barred = [...['trading', 'push', 'orderflow', 'setups', 'mcp_rs'].flatMap((d) => (existsSync(join(BE, d)) ? walk(join(BE, d)) : [])),
+        ...walk(join(BE, 'sepa')).filter((f) => !f.endsWith('sepa/daily_range.py')),
+        ...['scanner.py', 'run.py', 'tab.py'].map((f) => join(BE, 'chart_maps/gajjala', f))];
+      for (const f of barred) if (/\bdaily_range\b/.test(readFileSync(f, 'utf8'))) errs.push(`${f.slice(BE.length + 1)} must not know daily_range`);
+      need(quiet('../backend/tests/conftest.py'), ['DR.DAILY_RANGE_ON = False'], 'tests/conftest.py (the older route tests pin whole bodies)');
+
+      // 3. the page: served numbers only, one switch, never an indicator over the drawn bars
+      need(lib, ['export function parseDailyRange(', 'export function dayRangeOfBars(', 'export function readToday('], 'lib/dailyRange.ts');
+      if (/['"](?:atr|adr)\d*['"]/i.test(quiet('src/lib/tvcIndicators.ts'))) errs.push('tvcIndicators.ts must have no atr / adr kind: it would be nine of the drawn bars');
+      need(quiet('src/hooks/useDailyRange.ts'), ["'cm.dailyRange.v1'"], 'hooks/useDailyRange.ts');
+
+      // 4. the golden file, the page and the feature note
+      let g = {};
+      try { g = JSON.parse(quiet('src/test/fixtures/daily_range.json')); } catch { errs.push('daily_range.json must be JSON'); }
+      if (Object.keys(g).join() !== 'ok,behind_unchecked,scale_changed,split_unproven,store_down') errs.push('daily_range.json must hold its five states');
+      for (const [k, b] of Object.entries(g))
+        if (b.state !== 'ok' && [b.atr9, b.adr9, b.adr9_pct, b.prev_close].some((v) => v !== null)) errs.push(`daily_range.json ${k}: unavailable must have no number`);
+      need(quiet('../docs/chart_maps/atr9_adr9_2026_12_30.md'), ['UNMEASURED', '0.772154', '0.844444', 'later bar', 'HIS CALL'], 'docs/chart_maps/atr9_adr9_2026_12_30.md');
+      const nf = quiet('src/lib/newFeatures.ts');
+      if ((nf.match(/id: 'atr9-adr9-daily-2026-12-30'/g) || []).length !== 1) errs.push("the ✨ 'atr9-adr9-daily-2026-12-30' must appear exactly once");
+      return errs;
+    },
+  },
+  {
     // Ajay 2026-12-06 ~22:49 ET, verbatim: "Since we have full night trading enabled.. Can you actually use Traderview
     // charts please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our
     // massive data in to trader view." His picks: "TV-style on Massive"; "👀 Watch cards" + "🚩 Gajjala board cards".

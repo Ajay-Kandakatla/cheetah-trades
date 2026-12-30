@@ -30,6 +30,7 @@ import { GGW_FRAMES_WORDS, ggwFramesOn, ggwVolAvgTitle } from '../lib/ggwFrames'
 import { GGW_VPROFILE_WORDS } from '../lib/ggwVProfile';
 import { EMA_TRIO } from '../lib/emaTrio';
 import type { EmaOverlayCtl } from '../hooks/useEmaOverlay';
+import { DailyRangeCheck } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
 import '../styles/ggwFrames.css';
 import '../styles/emaLegend.css';
 
@@ -60,6 +61,9 @@ export function GgwFramesMenu(p: {
   /** 〰️ 2026-12-28 (the 🚩 cards, their ⤢ and the old 👀 board, House chart only): the EMA switches. Absent → today's DOM
    *  exactly. */
   emas?: { ctl: EmaOverlayCtl; notes?: string[] };
+  /** 2026-12-30 (House chart only, a row with a served `daily_range`): the ATR9 / ADR9 switch, last. Absent → today's DOM
+   *  exactly. */
+  dailyRange?: boolean;
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -144,6 +148,7 @@ export function GgwFramesMenu(p: {
               {p.pbLines.label}
             </label>
           ) : null}
+          {p.dailyRange ? <DailyRangeCheck always className="ggw-frames-item" testid={`${p.testid}-dailyrange`} /> : null}
         </span>
       ) : null}
     </span>

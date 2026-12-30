@@ -919,7 +919,7 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
     <GgwFramesMenu options={sOpts} on={fx.stretch} onToggle={(tf) => fx.toggleStretch(stretchServed, tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-sframes"
                    title={GGW_FRAMES_WORDS.stretchTitle} vprofile={vpMenu} pbLines={pbMenu}
-                   emas={tvStretch ? undefined : { ctl: ema }} />
+                   emas={tvStretch ? undefined : { ctl: ema }} dailyRange={!tvStretch && !!stretchRow.daily_range} />
   ) : null;
   /* ▦ 2026-11-25: no pages — with no filter every name is shown (the phone's rule, now the only one). */
   const onPage = (i: number) => !usePick || picked.includes(p.rows[i].symbol);
@@ -1081,7 +1081,8 @@ export default function GajjalaWatchBoard({ headExtra }: { headExtra?: ReactNode
           <GgwFramesMenu options={opts} on={fx.board} onToggle={(tf) => fx.toggleBoard(served, tf)}
                          volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} testid="ggw-frames"
                          title={GGW_FRAMES_WORDS.boardTitle} vprofile={vpMenu} pbLines={pbMenu}
-                         emas={tvBoard ? undefined : { ctl: ema }} />
+                         emas={tvBoard ? undefined : { ctl: ema }}
+                         dailyRange={!tvBoard && p.rows.some((r) => !!r.daily_range)} />
         ) : null}
         {/* ⇄ 2026-12-07: the ONE TV | House switch, right after the frames menu (nothing for a reader the page does not allow). */}
         {p.rows.length ? <TvcTopSwitch kind="ggw" /> : null}

@@ -13,6 +13,7 @@ import { pxText } from './chartMaps';
 import { defaultHidden, filterTile } from './chartOverlays';
 import type { ServedVolAvg } from './volumePane';
 import type { SepaCandidate } from '../hooks/useSepa';
+import { parseDailyRange, type DailyRange } from './dailyRange';
 import { alignEmaOverlay } from './emaNumbers';
 import { EMA_SCOPE_DEFAULT, withEmaOverlay } from './emaOverlay';
 import type { EmaPeriod } from './emaTrio';
@@ -31,7 +32,9 @@ export const STAGE_TURN_MARKER_KIND = 'stage_turn';
 export const CHARTS_PAST_SCAN_TITLE = 'Charts show today\'s prices — off while a past scan is open';
 
 export type ServedCardTile = Pick<CmTile, 'symbol' | 'bars' | 'bands' | 'lines' | 'curves' | 'markers'>
-  & { vol_avg?: ServedVolAvg | null; ema_overlay?: CmCurve[] };
+  & { vol_avg?: ServedVolAvg | null; ema_overlay?: CmCurve[];
+    /** 2026-12-30 (spec atr9-adr9): the served ATR9 / ADR9 block; the key is there only when served. */
+    daily_range?: DailyRange | null };
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return v != null && typeof v === 'object' && !Array.isArray(v);
@@ -93,6 +96,7 @@ export function validServedTile(x: unknown): ServedCardTile | null {
     markers: arr<CmMarker>(x.markers).slice(),
     vol_avg: volAvg,
     ...(emas ? { ema_overlay: emas } : {}),
+    ...('daily_range' in x ? { daily_range: parseDailyRange(x.daily_range) } : {}),
   };
 }
 

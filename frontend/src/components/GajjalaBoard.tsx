@@ -215,6 +215,8 @@ import { useGgCardWatch } from '../hooks/useGgCardWatch';
 import { TvcTopSwitch, useTvcShown } from './TvcMount';   // ⇄ 2026-12-07 (spec tvdefault §3.8): the ONE TV | House switch at the top
 import { useGgcFrames, useGgcHeldOptions } from '../hooks/useGgwFrames';   // 🚩 2026-11-28 (spec gg5m §3.6)
 import { GgwFramesMenu } from './GgwFramesMenu';
+import { DailyRangeLine } from './DailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
+import { dayRangeOfBars, parseDailyRange } from '../lib/dailyRange';
 import { EmaShortNote } from './EmaShortNote';   // 〰️ 2026-12-28 (ema-overlay spec_all_charts §3.4)
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { withEmaOverlay } from '../lib/emaOverlay';
@@ -767,6 +769,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
     <GgwFramesMenu options={cardOpts} on={fc.board} onToggle={(tf) => fc.toggleBoard(cardServed, tf)}
                    volAvg={fc.volAvg} onVolAvg={fc.toggleVolAvg} testid="ggc-frames" title={GGC_FRAMES_WORDS.boardTitle}
                    emas={ema && !tvBoard ? { ctl: ema } : undefined}
+                   dailyRange={!tvBoard && liveTiles.some((t) => parseDailyRange(t.daily_range) != null)}
                    pbLines={pbToggle ? { on: pb.on, onToggle: pb.toggle, ...pbToggle } : undefined}
                    vprofile={vpPage ? { on: vp.on, onToggle: vp.toggle, title: ggcVProfileTitle() } : undefined} />
   ) : null;
@@ -1302,6 +1305,7 @@ export default function GajjalaBoard({ variant = 'gajjala', lockSub }: { variant
                                     tileStudy: null,
                                   })} />
                     {ema ? <EmaShortNote tile={t} on={ema.on} frame={tfWords(t.tf ?? servedTf)} /> : null}
+                    {t.daily_range ? <GgDailyRange tile={t} tf={t.tf ?? servedTf} /> : null}
                   </>)) : (
                     <div className="gg-row-head">
                       {ggHref(t.href) ? (
@@ -2253,6 +2257,16 @@ function BrokerFlagsStrip({ block, editable, fault, busy, err, onWrite }: {
       {err ? <span className="cm-note cm-note-err" data-testid="gg-broker-err">{err}</span> : null}
     </div>
   );
+}
+
+/** ATR9 / ADR9 under one small House card (2026-12-30, spec atr9-adr9 §3.6): the served values, today's range from the card's
+ *  own minute bars (stamped at their end). A card whose bar size is not known shows no ratio. */
+function GgDailyRange({ tile, tf }: { tile: GgTile; tf: unknown }): JSX.Element {
+  const block = useMemo(() => parseDailyRange(tile.daily_range), [tile.daily_range]);
+  const frameMin = tfBarMin(tf);
+  const day = useMemo(() => (block && frameMin != null ? dayRangeOfBars(tile.bars, block, { frameMin, stamp: 'end' }) : null),
+    [block, tile.bars, frameMin]);
+  return <DailyRangeLine block={block} day={day} carries={frameMin != null} symbol={tile.symbol} />;
 }
 
 /** 🚫 the owner's icon-only card toggle: its title / label = the served words; pressed when the name is on his list;

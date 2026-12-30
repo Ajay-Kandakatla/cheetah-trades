@@ -77,6 +77,7 @@ import {
   CHARTS_PAST_SCAN_TITLE,
 } from '../lib/sepaCardChart';
 import { EmaSwitch } from '../components/EmaSwitch';
+import { DailyRangeSwitch } from '../components/DailyRange';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 
 const PageInfo = (
@@ -1282,6 +1283,8 @@ function SepaStrictPage() {
               <EmaSwitch ctl={cardEma} label="EMA lines on the card charts" />
             </div>
           ) : null}
+          {/* ATR9 / ADR9 on every card chart: the one switch every chart shares (2026-12-30). */}
+          {chartsOn && !historicalDate ? <DailyRangeSwitch /> : null}
           {/* 🏆 Big winners (2026-12-18, spec big winners §3.9). */}
           <Link to={BW_ROUTE} data-testid="sepa-big-winners-link" style={{ marginLeft: '0.6rem', fontSize: '0.78rem' }}>{BW_LINK_LABEL}</Link>
         </div>

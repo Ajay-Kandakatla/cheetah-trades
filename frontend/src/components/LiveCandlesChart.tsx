@@ -19,7 +19,9 @@ import { emaCurvesFromBars, emaStates, type EmaState } from '../lib/emaOverlay';
 import { EMA_DRAW_ORDER, EMA_TRIO, type EmaPeriod, type EmaTone } from '../lib/emaTrio';
 import type { CmTile } from '../lib/chartMaps';
 import { VOLUME_SMA_COLOR, volumeColor, volumeSma, volumeSmaWindow } from '../lib/volumePane';
+import { dayRangeOfBars, etStampOfUtc, inRegularHours, parseDailyRange, widenDayRange, type DailyRange, type DayRange } from '../lib/dailyRange';
 import { EmaLegend } from './EmaLegend';
+import { DailyRangeLine } from './DailyRange';
 
 const UP = '#22c55e';
 const DOWN = '#ef4444';
@@ -63,7 +65,11 @@ function legendStates(bars: Candle[], price: number | null, on: ReadonlySet<EmaP
   return emaStates({ bars: cm, curves: emaCurvesFromBars(cm) } as unknown as CmTile, on);
 }
 
-async function fetchBars(symbol: string, interval: ChartInterval): Promise<Candle[]> {
+/** `block` = the served ATR9 / ADR9 (2026-12-30). `day` = today's regular-hours range from the 1-minute bars, by the clock,
+ *  never by a bar's `session` tag (it runs to 16:00 on a half day); null on D, whose last bar can hold extended prints. */
+type Loaded = { bars: Candle[]; block: DailyRange | null; day: DayRange | null };
+
+async function fetchBars(symbol: string, interval: ChartInterval): Promise<Loaded> {
   // Throws on HTTP failure so the caller can show a retry state — a silent []
   // here meant a 10s API restart during a deploy left the chart permanently
   // blank (2026-06-12 "live chart broken" report).
@@ -71,18 +77,24 @@ async function fetchBars(symbol: string, interval: ChartInterval): Promise<Candl
     const r = await fetch(`${API}/sepa/price-bars/${encodeURIComponent(symbol)}?days=300`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`bars HTTP ${r.status}`);
     const j = await r.json();
-    return (j.bars ?? []).map((b: any) => ({
+    const bars = (j.bars ?? []).map((b: any) => ({
       time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume,
     }));
+    return { bars, block: parseDailyRange(j.daily_range), day: null };
   }
   // Intraday 1-minute bars (today + prior session) from the day-trading feed.
   const r = await fetch(`${API}/day/bars/${encodeURIComponent(symbol)}?days=2`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`bars HTTP ${r.status}`);
   const j = await r.json();
-  return (j.bars ?? []).map((b: any) => ({
+  const bars = (j.bars ?? []).map((b: any) => ({
     time: (Date.parse(b.ts) / 1000) as UTCTimestamp,
     open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v,
   }));
+  const block = parseDailyRange(j.daily_range);
+  // These stamps are bar STARTS in UTC with no zone mark. The chart's own time axis above is left as it was.
+  const day = block && dayRangeOfBars(
+    (j.bars ?? []).map((b: any) => ({ t: etStampOfUtc(b.ts) ?? '', h: b.h, l: b.l, c: b.c })), block, { frameMin: 1, stamp: 'start' });
+  return { bars, block, day };
 }
 
 export function LiveCandlesChart({ symbol, interval }: { symbol: string; interval: ChartInterval }) {
@@ -102,7 +114,9 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
   emaOnRef.current = ema.on;
   // What the chart is drawing, for the legend: the fetched bars, their frame, and the live price the last candle was
   // ticked to. The frame travels with its bars, so D -> 1m never prints a daily value under a 1-min name.
-  const [shown, setShown] = useState<{ frame: string; bars: Candle[]; price: number | null } | null>(null);
+  const [shown, setShown] = useState<(Loaded & { frame: string; price: number | null }) | null>(null);
+  // The last minute the bars were read again for today's range.
+  const againRef = useRef('');
   // 'loading' -> 'ok' | 'empty' | 'error'; retryKey remounts the data effect.
   const [state, setState] = useState<'loading' | 'ok' | 'empty' | 'error'>('loading');
   const [retryKey, setRetryKey] = useState(0);
@@ -155,7 +169,7 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
     setState('loading');
     setShown(null);
     const load = (attempt: number) => {
-      fetchBars(symbol, interval).then((bars) => {
+      fetchBars(symbol, interval).then(({ bars, block, day }) => {
         if (!alive) return;
         if (!bars.length) { setState('empty'); return; }
         candle.setData(bars);
@@ -172,7 +186,7 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
             values[i] == null ? [] : [{ time: b.time, value: values[i] as number }]));
           emaPrevRef.current[tone] = values[bars.length - 2] ?? null;
         }
-        setShown({ frame: interval === 'D' ? 'Daily' : '1-min', bars, price: null });
+        setShown({ frame: interval === 'D' ? 'Daily' : '1-min', bars, block, day, price: null });
         chart.timeScale().fitContent();
         setState('ok');
       }).catch(() => {
@@ -239,7 +253,19 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
       const prev = emaPrevRef.current[tone];
       if (prev != null) emaRef.current[tone]?.update({ time: last.time, value: emaStep(prev, price, period) });
     }
-    setShown((s) => s && { ...s, price });
+    // A regular-hours price also widens today's range, once the page has a minute bar of it. The ticked candle is not used.
+    const seen = live?._extended === true ? null : etStampOfUtc(new Date().toISOString());
+    setShown((s) => s && { ...s, price, day: s.block ? widenDayRange(s.day, price, seen, s.block) : s.day });
+    // Loaded before the open, so no regular bar was counted: once regular-hours prices come, read the bars again for the
+    // range alone, at most once a minute (the bar's own size) and only until there is one. The drawn candles are not touched.
+    const at = shown;
+    if (interval !== '1m' || !at || at.frame !== '1-min' || at.day || at.block?.state !== 'ok' || !inRegularHours(seen, at.block)) return;
+    const ask = `${symbol} ${seen}`;
+    if (againRef.current === ask) return;
+    againRef.current = ask;
+    fetchBars(symbol, interval).then((got) => {
+      if (got.day) setShown((s) => (s && s.bars === at.bars && !s.day ? { ...s, block: got.block, day: got.day } : s));
+    }).catch(() => { /* the next minute asks again */ });
   }, [live?.last_price]);
 
   const legend = useMemo(
@@ -252,6 +278,7 @@ export function LiveCandlesChart({ symbol, interval }: { symbol: string; interva
       {legend.length > 0 && (
         <div className="ema-legend--over">
           <EmaLegend rows={legend} onToggle={ema.toggle} testId={`ema-legend-${symbol}`} />
+          <DailyRangeLine block={shown?.block ?? null} day={shown?.day ?? null} carries={shown?.frame !== 'Daily'} symbol={symbol} toggle />
         </div>
       )}
       {state !== 'ok' && (

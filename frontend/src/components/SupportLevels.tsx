@@ -23,6 +23,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../lib/apiBase';
 import { PatternChart } from '../components/PatternChart';
 import { EmaShortNote } from './EmaShortNote';
+import { DailyRangeLine } from './DailyRange';
+import { parseDailyRange } from '../lib/dailyRange';
 import { SymbolSearch } from '../components/SymbolSearch';
 import OverlayLegend from './OverlayLegend';
 import { emaShown, filterTile, loadHidden, presentGroups, saveHidden, studiesWanted } from '../lib/chartOverlays';
@@ -127,6 +129,7 @@ function LevelTable({ title, levels, side, empty, barLabel }: {
 export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                                onView, retired }: Props) {
   const [data, setData] = useState<SupportPayload | null>(null);
+  const dailyRange = useMemo(() => parseDailyRange((data as { daily_range?: unknown } | null)?.daily_range), [data]);
   // The chart ledger — same families, same localStorage key as the boards,
   // so hiding order blocks here hides them everywhere.
   const [hiddenOverlays, setHiddenOverlays] = useState<Set<string>>(() => loadHidden());
@@ -554,6 +557,8 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
                             tileStudy: room.payload?.explosive_study,
                           })} />
             <EmaShortNote tile={data.tile} on={emaShown(hiddenOverlays)} />
+            {/* 2026-12-30: ATR9 / ADR9. Today's high and low are SERVED here (the block's `day`), the same on every frame. */}
+            <DailyRangeLine block={dailyRange} day={dailyRange?.day ?? null} symbol={data.symbol} toggle />
           </div>
           <p className="cm-note">
             Chart shows <strong>{data.chart_span || data.window_label}</strong>

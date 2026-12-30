@@ -28,6 +28,7 @@ import { CARD_CHART_PRELOAD_MARGIN, useInView } from '../hooks/useInView';
 import { useLukFrames } from '../hooks/useLukFrames';
 import { useEmaOverlay } from '../hooks/useEmaOverlay';
 import { withEmaOverlay } from '../lib/emaOverlay';
+import { parseDailyRange } from '../lib/dailyRange';   // 2026-12-30 (spec atr9-adr9 §3.6)
 import { emaAsOf, emaAsOfTail, emaMissingNotes, emaStatesWithNumbers } from '../lib/emaNumbers';
 import type { LukTile } from '../lib/luk';
 import {
@@ -84,7 +85,10 @@ export function LukCardChart({ tile, chart, block }: { tile: LukTile; chart: CmT
   const asOf = typeof tile.as_of_bar_t5 === 'string' ? tile.as_of_bar_t5 : null;
   const frames = useMemo(() => lukFrames(embedded, load, block, nowLine, asOf), [embedded, load, block, nowLine, asOf]);
   const ema = useEmaOverlay('luk');
-  const row = useMemo(() => lukRow(symbol, 'ok', frames.map((f) => ({ ...f, tile: withEmaOverlay(f.tile, ema.on) }))), [symbol, frames, ema.on]);
+  const dailyRange = useMemo(() => parseDailyRange(tile.daily_range), [tile.daily_range]);
+  const row = useMemo(() => ({
+    ...lukRow(symbol, 'ok', frames.map((f) => ({ ...f, tile: withEmaOverlay(f.tile, ema.on) }))), daily_range: dailyRange,
+  }), [symbol, frames, ema.on, dailyRange]);
   const draw = lukDraw(frames, fx.board, block);
   const emaRows = useMemo(() => frames.filter((f) => f.tile.bars.length)
     .map((f) => ({
@@ -141,13 +145,14 @@ export function LukCardChart({ tile, chart, block }: { tile: LukTile; chart: CmT
     <GgwFramesMenu options={block.options} on={lukOn(fx.board, block.tf)}
                    onToggle={(tf) => fx.toggleBoard(optionTfs, tf, block.tf)}
                    volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} title={GGW_FRAMES_WORDS.boardTitle}
-                   testid={`luk-frames-${symbol}`}
+                   testid={`luk-frames-${symbol}`} dailyRange={!!dailyRange}
                    extra={draw.why === 'own' && block.own_title ? { tfs: draw.extra, title: block.own_title, tick: true } : undefined} />
   );
   const stretchOn = lukStretchOn(fx.stretch);
   const stretchMenu = (
     <GgwFramesMenu options={block.options} on={stretchOn} onToggle={(tf) => fx.toggleStretch(optionTfs, tf)}
-                   volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} title={GGW_FRAMES_WORDS.stretchTitle} testid="luk-sframes" />
+                   volAvg={fx.volAvg} onVolAvg={fx.toggleVolAvg} title={GGW_FRAMES_WORDS.stretchTitle} testid="luk-sframes"
+                   dailyRange={!!dailyRange} />
   );
   const onStretch = useCallback(() => { setOpen(true); setOpens((n) => n + 1); }, []);
   const onClose = useCallback(() => setOpen(false), []);

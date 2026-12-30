@@ -20,6 +20,7 @@ import {
 import { videoLayers } from './videoLook';
 import { parseGgwPbLines } from './ggwPbLines';   // 📍 2026-12-02 (spec pblines §3.4)
 import { parseGgwVProfile, type GgwVProfile } from './ggwVProfile';   // 📊🅰️ 2026-12-15 (spec aplusvp §3.3)
+import { parseDailyRange, type DailyRange } from './dailyRange';   // 2026-12-30 (spec atr9-adr9 §3.5)
 
 /** The frames route base (== backend card_frames.API_BASE — a backend source-read test pins equality). */
 export const GGC_PATH = '/chart-maps/gajjala/frames';
@@ -40,6 +41,8 @@ export type GgcPayload = {
    *  card_frames.py, `VP.served`), or null (no block / a Watch block that stopped loading / junk). The key is set ONLY when
    *  served — a payload without it parses byte-identical to before. Drawn on the 🅰️ Past A+ page only. */
   vprofile?: GgwVProfile | null;
+  /** 2026-12-30 (spec atr9-adr9 §3.2): the served ATR9 / ADR9 block. The key is set ONLY when served. Display only. */
+  daily_range?: DailyRange | null;
 };
 export type GgcError = { state: 'error'; reason: string | null };
 
@@ -64,6 +67,7 @@ export function parseGgc(raw: unknown): GgcPayload | GgcError | null {
     frames: raw.frames.map((f: unknown) => parseFrame(f, symbol)).filter((f: GgwFrame | null): f is GgwFrame => !!f),
     ...('levels' in raw ? { levels: parseRowLevels(raw.levels) } : {}),
     ...('vprofile' in raw ? { vprofile: parseGgwVProfile(raw.vprofile) } : {}),
+    ...('daily_range' in raw ? { daily_range: parseDailyRange(raw.daily_range) } : {}),
   };
 }
 
@@ -113,6 +117,7 @@ export function ggcRow(card: GgTile, p: GgcPayload, look?: 'video', opts?: { pla
      * it); its dashed lines already ride in the card's `lines` above. Key set only when served → a card without it gives
      * a row byte-identical to before. Display only. UNMEASURED. */
     ...('pb_lines' in card ? { pb_lines: parseGgwPbLines(card.pb_lines) } : {}),
+    ...(p.daily_range !== undefined ? { daily_range: p.daily_range } : {}),
   };
 }
 

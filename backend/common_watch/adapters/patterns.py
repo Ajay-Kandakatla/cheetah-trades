@@ -37,8 +37,9 @@ def _coll():
 
 
 def default_readers() -> SimpleNamespace:
+    from sepa import daily_range as DR
     from sepa import deal_status as DS
-    return SimpleNamespace(coll=_coll, deals=DS.load, deals_mtime=FR.deals_mtime, frames=None)
+    return SimpleNamespace(coll=_coll, deals=DS.load, deals_mtime=FR.deals_mtime, frames=None, ranges=DR.blocks)
 
 
 def _find(rd, projection=None) -> Optional[dict]:
@@ -175,6 +176,7 @@ def chart(symbol, setup: Optional[str], now: datetime, rd=None) -> dict:
     if r.get("status") == "confirmed":
         marks.append({"date": r.get("confirmed_date"), "label": "confirmed", "kind": "confirm"})
     got = FR.daily_tile(sym, now=now, markers=marks, first_day=lows[0]["date"] if lows else None, frames_fn=rd.frames,
+                        ranges_fn=getattr(rd, "ranges", None),
                         lines=[FR.line(r.get("neckline"), "NECKLINE", "buy"), FR.line(r.get("stop"), "STOP", "stop"),
                                FR.line(r.get("target"), "TARGET", "target")])
     return FR.body(CC.PATTERNS, sym, setup, state="ok" if got["tile"] else "empty", got=got)

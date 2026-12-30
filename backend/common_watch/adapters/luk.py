@@ -29,6 +29,7 @@ from chart_maps.luk.variant import LUK
 from common_watch import constants as CC
 from common_watch import exits as X
 from common_watch import schema as SC
+from sepa import daily_range as DR
 from sepa import deal_status as DS
 
 from . import _day as D
@@ -47,7 +48,7 @@ KIND = "luk_tile"
 
 
 def default_readers() -> SimpleNamespace:
-    return SimpleNamespace(store=LS.default, deals=D.load_deals, minutes=EO.read_minutes)
+    return SimpleNamespace(store=LS.default, deals=D.load_deals, minutes=EO.read_minutes, ranges=DR.blocks)
 
 
 # ── the reads ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -332,6 +333,8 @@ def chart(symbol, setup, now, rd=None) -> dict:
         if not t["bars"]:
             return {**base, "state": "empty", "reason": f"no bars stored for {sym}"}
         _add_emas(t, rd)
+        if getattr(rd, "ranges", None):                             # ATR9 / ADR9; a reader without it = no read, no key
+            DR.attach_payload(t, now, blocks_fn=rd.ranges)
         return {**base, "state": "ok", "as_of": D.iso_et(n["updated_at"]), "payload": t}
     except Exception as exc:                                        # noqa: BLE001 - words on this card only
         return D.error_chart(base, exc)

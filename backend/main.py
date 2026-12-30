@@ -3288,7 +3288,10 @@ async def sepa_price_bars(symbol: str, days: int = Query(250, ge=20, le=1500)):
                 })
             except Exception:
                 continue
-        return {"symbol": symbol.upper(), "bars": bars}
+        out = {"symbol": symbol.upper(), "bars": bars}
+        from sepa import daily_range as DR                  # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+        DR.attach_payload(out)
+        return out
 
     return JSONResponse(await asyncio.to_thread(_run))
 
