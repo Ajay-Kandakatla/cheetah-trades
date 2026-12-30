@@ -34,7 +34,6 @@ from typing import NamedTuple, Optional
 from chart_maps import ema_reads as ER
 from chart_maps.gajjala.ledger import _D
 from chart_maps.luk import constants as LC
-from sepa.short_term.bars import completed
 
 EVENT_SESSIONS = ER.EMA_READ_LOOKBACK                           # the EMA read's own window, by name
 EMA_KINDS = tuple(f"ema{n}" for n in ER.EMA_READ_SPANS)
@@ -43,6 +42,7 @@ KINDS, FIXED = ("ema50", "wema9", "ema21", "pwl", "ema9"), ("pwl",)
 CONFIRMED, FORMING, UNDERCUT, APPROACHING, FAILED, STALE = STATES = (
     "confirmed", "forming", "undercut", "approaching", "failed", "stale")
 BACK_LONG, QUIET = "back_long", "quiet"
+COMPLETE = "complete"                                           # a week that is over with every market day stored and closed
 LEAD, MEDIOCRE, LAG = "lead", "mediocre", "lag"
 SETUP = "pullback_reversal"                                     # the one Luk setup whose A+ can be CONFIRMED
 STOPPED = "stopped"
@@ -84,6 +84,11 @@ def _monday(d) -> str:
     return (d - timedelta(days=d.weekday())).isoformat()
 
 
+def completed(weeks) -> list:
+    """The complete weeks only, oldest first."""
+    return [w for w in weeks if w["kind"] == COMPLETE]
+
+
 def _weekly(weeks) -> dict:
     """{Monday of a COMPLETE week: (its weekly 9 EMA, its low, its last market day)}."""
     done = completed(weeks or [])
@@ -110,7 +115,7 @@ def _week_for_next(days, weeks, table: dict) -> tuple:
 
 def levels_before(days, closes, weeks) -> dict:
     """{kind: [level | None, one per session]} for the last EVENT_SESSIONS + 1 sessions, oldest first. `weeks` = the
-    output of `sepa.short_term.bars.weeks`."""
+    output of `sector_undercuts_build._weeks`."""
     n = len(days)
     span = range(max(0, n - EVENT_SESSIONS - 1), n)
     out = {}

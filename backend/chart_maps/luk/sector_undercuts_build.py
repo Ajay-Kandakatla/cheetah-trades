@@ -5,8 +5,10 @@ on stderr. The API starts it (`sector_undercuts_view.cached_or_start`) because t
 a minute of work and the API is one process. No schedule, no stored result: the answer lives in the API's memory.
 
 READS ONLY, each through its own engine, never a provider request:
-  the stored Hot Sectors scan (`context_refresh.load_doc`) · saved daily bars (`sepa.short_term.bars.load`, one find) ·
-  splits on file (`build.load_splits`) · stored room bands (`zone_store.load_latest`)
+  the stored Hot Sectors scan (`context_refresh.load_doc`) · saved daily bars (`_saved_bars`, one find) ·
+  splits on file (`undercut_run.stored_splits`) · stored room bands (`zone_store.load_latest`)
+`_saved_bars`, `_closed` and `_weeks` answer exactly as `load`, `closed` and `weeks` of SEPA Short Term's bars module, which no
+live module may import; the tests compare the two.
 Every bar after `as_of` is cut first. A name whose last completed bar is not `as_of`, or whose bars carry a split or a
 scale jump, or that is too short for the longest daily EMA, is listed as stale with its reason and has no state.
 
@@ -24,8 +26,10 @@ import math
 import statistics
 import sys
 import time
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
+
+import pandas as pd
 
 from chart_maps import ema_reads as ER
 from chart_maps.gajjala.ledger import _D
@@ -42,6 +46,8 @@ NO_SCAN = "Hot Sectors has no stored scan to read."
 NO_STORE = "The store is not readable."
 NO_TIERS = "Hot Sectors has not said which sectors lead."
 NO_BARS = "The saved bars could not be read."
+NO_PRICES = "the price store is not reachable"
+LATER_BAR, LATER_BAR_WHY = "later_bar_on_file", "cut at the as-of day: a later bar on file proves these sessions had ended"
 
 
 def legs() -> tuple:
@@ -52,6 +58,138 @@ def legs() -> tuple:
 
 def _error(text: str, scope: str, as_of: date) -> dict:
     return {"error": text, "scope": scope, "as_of": as_of.isoformat()}
+
+
+# ── the saved bars ─────────────────────────────────────────────────────────────────────────────────────────────
+def _frame_of(doc: dict) -> Optional[dict]:
+    """{"frame", "cached_at"} of one stored document, with the house's two repairs; None without usable bars. A save time
+    that is not a number is None: `_closed` then calls the history bad."""
+    from sepa.prices import _cut_foreign_head, _drop_phantom_tail
+    sym, bars = str(doc.get("symbol") or "").strip().upper(), doc.get("bars") or []
+    if not sym or not bars:
+        return None
+    cols = ["open", "high", "low", "close", "volume"]
+    df = pd.DataFrame(bars)
+    if not {"date", *cols} <= set(df.columns):
+        return None
+    df["date"] = pd.to_datetime(df["date"])
+    df = _drop_phantom_tail(_cut_foreign_head(df.set_index("date")[cols], sym))
+    if df is None or df.empty:
+        return None
+    at = doc.get("cached_at")
+    ok = isinstance(at, (int, float)) and not isinstance(at, bool) and math.isfinite(float(at))
+    return {"frame": df, "cached_at": float(at) if ok else None}
+
+
+def _saved_bars(symbols) -> dict:
+    """{SYM: {"frame", "cached_at"}} from the price cache: ONE find, no fetch, no write. A name that is not stored is an
+    absent key. Raises when the store cannot be read: that is never "no names"."""
+    from sepa.prices import _get_mongo
+    syms = list(dict.fromkeys(s for s in (str(x or "").strip().upper() for x in symbols or []) if s))
+    if not syms:
+        return {}
+    coll = _get_mongo()
+    if coll is None:
+        raise RuntimeError(NO_PRICES)
+    out = {}
+    try:
+        for doc in coll.find({"symbol": {"$in": syms}}, {"_id": 0, "symbol": 1, "cached_at": 1, "bars": 1}):
+            try:
+                got = _frame_of(doc)
+            except Exception:                                   # noqa: BLE001 - one bad document never sinks the read
+                got = None
+            if got is not None:
+                out[str(doc.get("symbol")).strip().upper()] = got
+    except Exception as exc:                                    # noqa: BLE001
+        raise RuntimeError(f"{NO_PRICES}: {type(exc).__name__}") from None
+    return out
+
+
+def _days(df) -> list:
+    return [] if df is None or len(df) == 0 else [ts.date() for ts in pd.DatetimeIndex(df.index)]
+
+
+def _closed(meta, as_of: date) -> dict:
+    """{closed, partial, closed_basis, reason, as_of}: the house's one closed-bar rule (`mcp_rs.bars_ro.closed_split`). Bars
+    after `as_of` leave first; if any did, a later bar proves that the rest had ended."""
+    from mcp_rs import bars_ro as BR
+    none = {"closed": None, "partial": None, "closed_basis": None, "as_of": None}
+    if not meta or meta.get("frame") is None or len(meta["frame"]) == 0:
+        return {**none, "reason": BR.NO_HISTORY_REASON}
+    df, days = meta["frame"], _days(meta["frame"])
+    if days[-1] > as_of:
+        cut = df[[d <= as_of for d in days]]
+        if len(cut) == 0:
+            return {**none, "closed": cut, "reason": BR.NO_CLOSED_REASON}
+        if BR.is_bad_cached_at(meta.get("cached_at")):
+            return {**none, "reason": BR.BAD_HISTORY_REASON}
+        return {**none, "closed": cut, "closed_basis": LATER_BAR, "reason": LATER_BAR_WHY, "as_of": _days(cut)[-1]}
+    got = BR.closed_split(df, meta.get("cached_at"))
+    return {**got, "as_of": (_days(got["closed"]) or [None])[-1]}
+
+
+def _num(x) -> Optional[float]:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _week_kind(monday: date, week: list, held: set, first: date, ref: date, pday, open_days) -> tuple:
+    """(kind, reason) of one week. `open_days` = its market days, None outside the house's holiday table."""
+    if pday is not None and monday <= pday <= monday + timedelta(days=6):
+        return "developing", f"the session of {pday.isoformat()} is not closed yet"
+    if open_days is None:
+        return ("developing", "the period has not ended") if any(d > ref for d in week) else (
+            "calendar_unknown", "outside the app's holiday table")
+    ahead = [d for d in open_days if d > ref]
+    missing = [d for d in open_days if d <= ref and d not in held]
+    extra = [d for d in week if d in held and d not in open_days]
+    if ahead:
+        return "developing", f"{len(ahead)} market day(s) still to come"
+    if missing and missing[-1] < first:
+        return "data_gap", "history starts inside this period"
+    if missing:
+        return "data_gap", "missing session(s): " + ", ".join(d.isoformat() for d in missing[:5])
+    if extra:
+        return "data_gap", "bar on a day the calendar has closed: " + ", ".join(d.isoformat() for d in extra[:5])
+    return SU.COMPLETE, None
+
+
+def _weeks(got: dict) -> list:
+    """Every Monday to Friday week of a `_closed` answer, oldest first, with its kind. Only "complete" enters a level."""
+    from market_hours.reminder import ALL_HOLIDAYS
+    from supply_demand.timeframes import HALF_DAYS
+    df, part = got["closed"], got["partial"]
+    days = _days(df)
+    if not days:
+        return []
+    pday = date.fromisoformat(str(part["date"])[:10]) if part and part.get("date") else None
+    ref = max(days[-1], pday) if pday else days[-1]
+    years = {int(d[:4]) for d in ALL_HOLIDAYS}
+    at = {d: i for i, d in enumerate(days)}
+    o, h, lo, c, v = ([_num(x) for x in df[k].tolist()] for k in ("open", "high", "low", "close", "volume"))
+    out, monday = [], days[0] - timedelta(days=days[0].weekday())
+    while monday <= ref:
+        start, week = monday, [monday + timedelta(days=k) for k in range(5)]
+        monday += timedelta(days=7)
+        held = [d for d in week if d in at]
+        idx = [at[d] for d in held]
+        open_days = [d for d in week if d.isoformat() not in ALL_HOLIDAYS] if all(d.year in years for d in week) else None
+        kind, reason = _week_kind(start, week, set(held), days[0], ref, pday, open_days)
+        if open_days == [] and not held and kind == SU.COMPLETE:
+            continue                                            # a week with no market day at all
+        known = held if open_days is None else open_days
+        full = [v[at[d]] for d in held if d.isoformat() not in HALF_DAYS]
+        out.append({
+            "start": start.isoformat(), "end": (known or week)[-1].isoformat(), "o": o[idx[0]] if idx else None,
+            "h": max((h[i] for i in idx if h[i] is not None), default=None),
+            "l": min((lo[i] for i in idx if lo[i] is not None), default=None), "c": c[idx[-1]] if idx else None,
+            "vol_per_full_session": sum(full) / len(full) if full and all(x is not None and x > 0 for x in full) else None,
+            "sessions_n": len(held), "market_days_n": None if open_days is None else len(open_days),
+            "half_days_n": sum(1 for d in known if d.isoformat() in HALF_DAYS), "kind": kind, "reason": reason})
+    return out
 
 
 # ── one name ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -80,7 +218,6 @@ def _blocks(df, days, close: float) -> list:
 def read_name(meta, as_of: date, *, splits=None) -> dict:
     """The daily facts of one name, or {"stale": reason}. Pure given the saved frame."""
     from sepa.adr import adr_pct
-    from sepa.short_term import bars as SB
     from supply_demand import amd, explosive
     reads = ER.reads_of_meta(meta, as_of, splits=splits)
     if reads[ER.DAILY]["state"] != "ok":
@@ -88,11 +225,11 @@ def read_name(meta, as_of: date, *, splits=None) -> dict:
     longest = max(ER.EMA_READ_SPANS)
     if reads[ER.DAILY]["order"] is None:
         return {"stale": f"history too short: {longest} completed sessions needed, {reads[ER.DAILY]['bars']} on file"}
-    got = SB.closed(meta, as_of=as_of)
+    got = _closed(meta, as_of)
     df = got["closed"]
     days = [ts.date() for ts in df.index]
     closes, lows = [float(x) for x in df["close"]], [float(x) for x in df["low"]]
-    weeks = SB.weeks(got)
+    weeks = _weeks(got)
     levels, nxt = SU.levels_before(days, closes, weeks), SU.next_levels(days, closes, lows, weeks)
     span = len(levels[SU.KINDS[0]])
     bars = [SU.Bar(d.isoformat(), c, lo) for d, c, lo in zip(days[-span:], closes[-span:], lows[-span:])]
@@ -146,8 +283,7 @@ def _sectors(rows, tiers: dict, index: dict, frames: dict, splits: dict, as_of: 
 
 
 def _closes(meta, as_of: date) -> list:
-    from sepa.short_term import bars as SB
-    return [float(x) for x in SB.closed(meta, as_of=as_of)["closed"]["close"]]
+    return [float(x) for x in _closed(meta, as_of)["closed"]["close"]]
 
 
 def _index_block(meta, as_of: date, splits) -> dict:
@@ -207,9 +343,7 @@ def build(scope: str, as_of: date, *, rotation_fn=None, frames_fn=None, splits_f
 
     want = sorted(set(names) | set(RT.SECTOR_ETF.values()) | {INDEX})
     try:
-        if frames_fn is None:
-            from sepa.short_term.bars import load as frames_fn
-        frames = frames_fn(want) or {}
+        frames = (frames_fn or _saved_bars)(want) or {}
     except Exception as exc:                                    # noqa: BLE001
         log.warning("saved bars not read: %s", type(exc).__name__)
         return _error(NO_BARS, scope, as_of)
@@ -217,7 +351,7 @@ def build(scope: str, as_of: date, *, rotation_fn=None, frames_fn=None, splits_f
         return _error(NO_BARS, scope, as_of)
     try:
         if splits_fn is None:
-            from sepa.short_term.build import load_splits as splits_fn
+            from chart_maps.luk.undercut_run import stored_splits as splits_fn
         splits, splits_read = splits_fn(want) or {}, True
     except Exception as exc:                                    # noqa: BLE001
         log.warning("splits not read: %s", type(exc).__name__)

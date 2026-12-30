@@ -7,7 +7,7 @@ READ-ONLY over data already stored. Provider requests: 0. Rows written: 0. No sc
   today's stored reads  at most three finds, in this order: Luk's A+, Luk's own reads, and (LC.LUK_UNDERCUT_ON) the 1-minute
                       reader's rows. Never one find per name
 
-A DATABASE FAULT NEVER HOLDS A VIEWER BACK (the pattern of `rvol_obs/serve.py`). The finds run on one worker thread, never
+A DATABASE FAULT NEVER HOLDS A VIEWER BACK (the pattern of the relative-volume reads). The finds run on one worker thread, never
 under a lock. The viewer who started them waits no longer than the house's Mongo selection timeout; nobody else waits. A
 failed or overdue read is remembered for GCT.FAIL_RETRY_SEC, the finds after it are skipped, and the last good reads are
 served with their time. The Luk tab's own GET never comes here.
@@ -28,13 +28,12 @@ from datetime import date, datetime
 from datetime import time as dtime
 from typing import Optional
 
-from catalysts.medical.reaction import is_market_day, next_market_day, rth_close_time
+from catalysts.medical.reaction import is_market_day, next_market_day, prev_market_day, rth_close_time
 from chart_maps import ema_reads as ER
 from chart_maps import golden_cross_tab as GCT
 from chart_maps.gajjala import constants as GC
 from daytrading.data import ET_RTH_OPEN
 from mcp_rs import db as MDB
-from supply_demand import key_levels as KL
 
 from . import constants as LC
 from . import sector_undercuts as SU
@@ -71,8 +70,8 @@ def _scope(scope) -> str:
 
 def sessions_of(now: datetime) -> tuple:
     """(session, as_of): the session the levels are for (it rolls at 20:00 ET) and the last completed one before it."""
-    session = KL.levels_session(now)
-    return session, KL.prev_market_day(session)
+    session = GCT.session_for(now)
+    return session, prev_market_day(session)
 
 
 # ── the child and its memory ───────────────────────────────────────────────────────────────────────────────────
