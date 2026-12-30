@@ -1388,6 +1388,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-29',
     route: '/market-gauge',
   },
+  // 📈 Daily Gainers · previous session: a read-only list at the foot of the 👀 Watch List (Ajay 2026-12-29, quoted in the label).
+  // BE daily_gainers/ (one stored list per session; the nightly build ships OFF: constants.NIGHTLY_ON). FE components/DailyGainers*.tsx,
+  // lib/dailyGainers.ts, hooks/useDailyGainers.ts. Pinned by scripts/contracts.mjs ("Daily Gainers (2026-12-29)").
+  // Docs docs/common_watch/daily_gainers_2026_12_29.md. Display only.
+  {
+    id: 'daily-gainers-2026-12-29',
+    label: "📈 Daily Gainers · previous session, at the bottom of your Watch List — you asked: “Do this everyday please and add it to Ajay Watch list section with Orderblock value and Volume profile charts.. remove them the next day.” Up to 30 names that closed up the most on the day before: $1 or more, and $5M or more traded. It covers the names we store, not the whole market; names without a confirmed close are listed apart, with the reason. Each row has the nearest order block from daily bars with its prices, its age and whether it was intact or broken at that close, and the volume profile's POC, VAL and VAH. Tap Charts for 5, 1 and 15 minutes and daily, with EMA 9, 21 and 50 and VWAP, where bars are stored. Buy and sell volume is an estimate. After the next close the old list moves into a closed fold marked not current. The nightly build is off until you say so. Your own names, seats and alerts do not change. For you only. Display only, no proven result. Not advice.",
+    addedAt: '2026-12-29',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
   // 〰️ The three EMAs on from the start on his scan charts (Ajay 2026-12-28 21:03 CT, relayed by Dot; quoted in the label).
   // Same engine and key as `ema-9-21-50-2026-12-28`. BE chart_maps/ema_overlay.py, FE lib/emaOverlay.ts, lib/chartOverlays.ts.
   // Pinned by scripts/contracts.mjs ("〰️ EMA 9 / 21 / 50 overlay (2026-12-28)"). Docs
