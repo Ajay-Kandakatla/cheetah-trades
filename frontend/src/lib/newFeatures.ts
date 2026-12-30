@@ -3688,6 +3688,12 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-11-26',
     route: '/chart-maps?tab=replays',
   },
+  {
+    id: 'bnf-independent-universe-2026-12-29',
+    label: "BNF 25-day dip now scans known common stocks and ADRs in the daily-price cache independently of SEPA. ETFs, other instruments and unknown types are omitted, with coverage shown. Thin stocks remain visible and the last five prior sessions' recovered dips are tracked separately. Existing signal rules are unchanged; the wider universe is unmeasured. Research only.",
+    addedAt: '2026-12-29',
+    route: '/chart-maps?tab=bnf_dip',
+  },
   // Ajay 2026-12-07, verbatim (in the label). BE chart_maps/high_adr_tab.py (latest SEPA scan, ADR >= sepa.adr.ADR_LEADER_MIN),
   // GET /chart-maps/high-adr; FE components/HighAdrTab.tsx. 🟡 display only. MEASURED no edge (high_adr_tab.NOTE, pinned to
   // backend/scripts/high_adr_measured.json). Docs docs/chart_maps/high_adr_tab.md. Placed directly above the 🧱 Order Flow entry.
@@ -3741,12 +3747,6 @@ export const NEW_FEATURES: NewFeature[] = [
     label: "🧾 News FUD check on 📰 News — you said: “Push this to our app and share the link with me on the app.. I wanna check it out the new time to time on the app”. The 📰 News tab now has a 🧾 FUD check view: every News FUD check report, newest first — each claim with its label (FUD … REAL), the exposed stocks, the sources and both cases, plus the volume table, the MSTR section, dropped claims and caveats. Pick an older run from the list. Loaded as written; nothing here gates, pushes or trades. Not advice.",
     addedAt: '2026-12-04',
     route: '/chart-maps?tab=news&view=fud',
-  },
-  {
-    id: 'bnf-independent-universe-2026-12-29',
-    label: "BNF 25-day dip now scans known common stocks and ADRs in the daily-price cache independently of SEPA. ETFs, other instruments and unknown types are omitted, with coverage shown. Thin stocks remain visible and the last five prior sessions' recovered dips are tracked separately. Existing signal rules are unchanged; the wider universe is unmeasured. Research only.",
-    addedAt: '2026-12-29',
-    route: '/chart-maps?tab=bnf_dip',
   },
   // Ajay 2026-12-06 ~22:49 ET, verbatim: "Since we have full night trading enabled.. Can you actually use Traderview charts
   // please. Give me a toggle for traderview.. I will add the indicators manually. but I want you to hook up our massive
