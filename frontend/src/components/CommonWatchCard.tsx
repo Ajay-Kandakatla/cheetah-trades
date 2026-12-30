@@ -1,8 +1,14 @@
 /* 👀 Common Watch: one card, and the one-line row the Rows view and the folds share (2026-12-26, common_watch build
  * contract §6). The green A+ look belongs to a row that is confirmed on the clock right now and to nothing else. Every
- * word but the few in lib/commonWatch CW_WORDS is served. The ticker opens its SEPA page (2026-12-26). No button here adds, removes, sends or orders anything. */
+ * word but the few in lib/commonWatch CW_WORDS is served. The ticker opens its SEPA page (2026-12-26).
+ *
+ * 2026-12-29 (watch_mine spec §3.5): a card and a list row hold the chart box with two views, the strategy's own chart (today's
+ * element, untouched) and the 5-min one, and, when lib/cwMine CW_PLUS_ON (held off 2026-12-29), the ➕ / ➖ of his own watch list. That button is the only one here that writes,
+ * and it writes only that list: nothing here sends or orders anything. A fold row is text, as before. */
 import { memo, useId, useState } from 'react';
 import { CommonWatchChart } from './CommonWatchChart';
+import { CwPlus } from './CommonWatchMine';
+import { CommonWatchRich } from './CommonWatchRich';
 import { SymbolLink } from './SymbolLink';
 import { WATCH_LIST_LABEL } from '../lib/cardLinks';
 import { CW_WORDS, cwArrow, cwAsOfText, cwCardId, cwPx, type CwRow } from '../lib/commonWatch';
@@ -37,8 +43,11 @@ function Plan({ r }: { r: CwRow }) {
 
 const MARK = (ok: boolean | null): string => (ok === true ? '✓' : ok === false ? '✗' : '·');
 
-export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, focused }: {
-  row: CwRow; source: string; focused: boolean;
+/** The strategy's own chart, exactly as this page has always drawn it. */
+const ownChart = (r: CwRow) => <CommonWatchChart chart={r.chart} symbol={r.symbol} stamp={stampOf(r)} state={r.state} />;
+
+export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, sourceName, focused }: {
+  row: CwRow; source: string; sourceName?: string; focused: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const more = useId();
@@ -54,12 +63,14 @@ export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, f
         {r.is_top ? <span className="cw-chip">{CW_WORDS.topPick}</span> : null}
         {r.deal_text ? <span className={`cw-chip${dealBad(r) ? ' cw-warn' : ''}`}>{r.deal_text}</span> : null}
         {r.also.length ? <span className="cw-chip">also: {r.also.join(', ')}</span> : null}
+        <CwPlus symbol={r.symbol} />
         {has ? (
           <button type="button" className="cw-btn cw-more" aria-expanded={open} aria-controls={more}
                   aria-label={`${r.symbol} details`} onClick={() => setOpen((o) => !o)}>⋯</button>
         ) : null}
       </header>
-      <CommonWatchChart chart={r.chart} symbol={r.symbol} stamp={stampOf(r)} state={r.state} />
+      <CommonWatchRich source={source} symbol={r.symbol} chartUrl={r.chart?.url ?? null} stamp={stampOf(r)} state={r.state}
+                       ownLabel={sourceName} own={ownChart(r)} />
       <div className="cw-lines">
         {r.trigger != null || r.stop != null ? <p><Plan r={r} /></p> : null}
         {r.exit_text ? <p>{r.exit_text}</p> : null}
@@ -83,9 +94,10 @@ export const CommonWatchCard = memo(function CommonWatchCard({ row: r, source, f
   );
 });
 
-/** One line. The ticker opens its SEPA page; the rest of a swing row with a chart opens the chart, every other row is text. */
-export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id, focused }: {
-  row: CwRow; source: string; id?: string; focused?: boolean;
+/** One line. The ticker opens its SEPA page. The rest of a list row (`rich`) opens its chart box, whatever the strategy; in a
+ *  fold, the rest of a swing row with a chart opens that chart and every other row is text. */
+export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, sourceName, id, focused, rich = false }: {
+  row: CwRow; source: string; sourceName?: string; id?: string; focused?: boolean; rich?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const line = (
@@ -95,7 +107,7 @@ export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id,
       {r.why_not.length ? <span className="cw-muted">{r.why_not.join(' · ')}</span> : null}
     </>
   );
-  const opens = r.playbook !== 'day' && !!r.chart;
+  const opens = rich || (r.playbook !== 'day' && !!r.chart);
   return (
     <li className="cw-row" id={id} tabIndex={id ? -1 : undefined} data-testid={`cw-row-${source}-${r.symbol}`} data-state={r.state}
         data-focus={focused ? '1' : undefined}>
@@ -105,8 +117,12 @@ export const CommonWatchRow = memo(function CommonWatchRow({ row: r, source, id,
           <button type="button" className="cw-row-open" aria-expanded={open} onClick={() => setOpen((o) => !o)}
                   aria-label={`${r.symbol} chart: ${[r.setup_words, r.state_label].filter(Boolean).join(', ')}`}>{line}</button>
         ) : line}
+        {rich ? <CwPlus symbol={r.symbol} /> : null}
       </div>
-      {opens && open ? <CommonWatchChart chart={r.chart} symbol={r.symbol} stamp={stampOf(r)} state={r.state} /> : null}
+      {opens && open ? (rich ? (
+        <CommonWatchRich source={source} symbol={r.symbol} chartUrl={r.chart?.url ?? null} stamp={stampOf(r)} state={r.state}
+                         ownLabel={sourceName} own={r.chart ? ownChart(r) : undefined} />
+      ) : ownChart(r)) : null}
     </li>
   );
 });

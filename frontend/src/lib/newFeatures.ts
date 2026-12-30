@@ -1340,8 +1340,20 @@ export const NEW_FEATURES: NewFeature[] = [
   // Display only. Pinned by scripts/contracts.mjs. Docs docs/common_watch/common_watch_stage1_2026_12_26.md.
   {
     id: 'common-watch-2026-12-26',
-    label: "👀 Watch List, on the old Gajjala's Watch tab — you asked for “at most one qualified daily top pick per source, and max five cards per strategy, grouped by Intraday vs Swing”. Two tabs inside the page: Intraday first (Gajjala, Luk, Stock Fessor), Swing beside it (Minervini, BNF, Antonacci, Chart Patterns). You asked to “see expandable sections per strategy”: tap a strategy to open or close it, and it remembers. Closed or open, its line shows the status, trade date, when it was read, what was checked and the counts; open, up to five cards with its own chart. In a market correction Minervini draws up to five charts, each marked blocked and never a pick. An empty top slot says why, no data is never called no setup, and a session that is over goes to a closed History line. Cards or Rows at the top. Your old board is one tap away under 👀 GG Watch, and every strategy tab is unchanged. For you only. Display only, no proven edge: no alert, order or list change. Not advice.",
+    label: "👀 Watch List, on the old Gajjala's Watch tab — you asked for “at most one qualified daily top pick per source, and max five cards per strategy, grouped by Intraday vs Swing”. Two tabs inside the page: Intraday first (Gajjala, Luk, Stock Fessor), Swing beside it (Minervini, BNF, Antonacci, Chart Patterns). You asked to “see expandable sections per strategy”: tap a strategy to open or close it, and it remembers. Closed or open, its line shows the status, trade date, when it was read, what was checked and the counts; open, up to five cards with its own chart. In a market correction Minervini draws up to five charts, each marked blocked and never a pick. An empty top slot says why, no data is never called no setup, and a session that is over goes to a closed History line. Cards or Rows at the top. Your old board is one tap away under 👀 Gajjala's Watch, and every strategy tab is unchanged. For you only. Display only, no proven edge: no alert, order or list change. Not advice.",
     addedAt: '2026-12-26',
+    route: '/chart-maps?tab=gajjala_watch',
+  },
+  // Ajay's Watch List + the 5-min chart on the 👀 Watch List (Ajay 2026-12-29, verbatim): "When I am adding this to Watch now where
+  // are they going? I need to have a Ajays watch list with removable button when I do the watch plus button please.. In the same
+  // watch list we have multiple straegies with expandable Charts with Order book, and also Volume profile and 9, 21 and 50 EMA and
+  // VWAP please on a 5 min time frame by default". Spec watch_mine rev 2 §3.6. BE common_watch/mine.py (GET
+  // /chart-maps/common-watch/mine) + ?rich=1 on the chart route; FE CommonWatchMine.tsx, CommonWatchRich.tsx, CommonWatchBook.tsx.
+  // Behind COMMON_WATCH_ON. Pinned by scripts/contracts.mjs. Docs docs/common_watch/watch_mine_rich_charts_2026_12_29.md.
+  {
+    id: 'watch-mine-rich-2026-12-29',
+    label: "Ajay's Watch List on 👀 Watch List: the names you ➕ Watch, newest first. ✕ takes a name off your list only. 5-min chart with EMA 9 / 21 / 50, VWAP and volume profile for names on your list; on strategy cards where minute bars are stored. Display only. For you only. Not advice.",
+    addedAt: '2026-12-29',
     route: '/chart-maps?tab=gajjala_watch',
   },
   // 🥇 Luk tiers by sector (Ajay via Dot 2026-12-28, quoted in the label). Display only, behind LC.LUK_TIER_BOXES_ON (ships

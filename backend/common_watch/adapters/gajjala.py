@@ -255,9 +255,12 @@ def _state_now(raw: dict, setup: str, now) -> Optional[str]:
     return row and row["state"]
 
 
-def strip(payload: dict, read_: Optional[dict], state: Optional[str]) -> dict:
+def strip(payload: dict, read_: Optional[dict], state: Optional[str], rich: bool = False) -> dict:
     """His own lines only: the two averages, the trigger, the stop and the entry mark. The house's VWAP, zones, levels and
-    volume profile come off. A read that is not live prints TRIGGER, never the buy wording, and never the A+ mark."""
+    volume profile come off. A read that is not live prints TRIGGER, never the buy wording, and never the A+ mark.
+
+    `rich` (Ajay 2026-12-29: "Volume profile and 9, 21 and 50 EMA and VWAP please on a 5 min time frame") leaves the house
+    parts as they were served. His lines, his mark and their words are the same either way."""
     from chart_maps.gajjala_watch import constants as WC
     r = read_ or {}
     lines = GT._tile_lines(r if state in ("confirmed", "armed") else {**r, "state": "triggered", "ready": False})
@@ -267,9 +270,11 @@ def strip(payload: dict, read_: Optional[dict], state: Optional[str]) -> dict:
     frames = []
     for f in payload.get("frames") or []:
         t = f["tile"]
-        t = {**t, "curves": [x for x in t.get("curves") or [] if x.get("tone") != WC.VWAP_TONE], "bands": [],
-             "lines": lines, "markers": GT._on_bars(mark, t.get("bars") or []) if f["tf"] == own else []}
+        house = {} if rich else {"curves": [x for x in t.get("curves") or [] if x.get("tone") != WC.VWAP_TONE], "bands": []}
+        t = {**t, **house, "lines": lines, "markers": GT._on_bars(mark, t.get("bars") or []) if f["tf"] == own else []}
         frames.append({**f, "tile": t})
+    if rich:
+        return {**payload, "frames": frames}
     return {**payload, "frames": frames, "levels": None, "vprofile": None}
 
 
@@ -282,8 +287,8 @@ def _add_emas(payload: dict, rd) -> None:
     EO.attach_minutes(pairs, prior_sessions=EO.GG_PRIOR_SESSIONS, reader=getattr(rd, "minutes", None))
 
 
-def chart(symbol, setup, now, rd=None) -> dict:
-    """Contract 2.3, from stored frames only."""
+def chart(symbol, setup, now, rd=None, rich: bool = False) -> dict:
+    """Contract 2.3, from stored frames only, `rich` or not."""
     base = {"state": "error", "source": SOURCE, "symbol": symbol, "setup": setup, "kind": KIND, "frame": V5.primary,
             "frame_label": _frame_label(), "as_of": None, "reason": None, "payload": None}
     sym = GS.broker_symbol(symbol)
@@ -301,7 +306,7 @@ def chart(symbol, setup, now, rd=None) -> dict:
         doc = D._find_one(st.coll(GS.READS), {"_id": GS.key(iso, sym)})
         n = _name(doc) if doc else None
         raw = {"session": iso, "latest": latest, "cron": cron, "names": [n] if n else [], "deals": rd.deals()}
-        payload = strip(p, n["setups"].get(setup) if n else None, _state_now(raw, setup, now))
+        payload = strip(p, n["setups"].get(setup) if n else None, _state_now(raw, setup, now), rich)
         _add_emas(payload, rd)
         return {**base, "state": "ok", "symbol": sym, "as_of": D.iso_et(n["updated_at"]) if n else None,
                 "payload": payload}
