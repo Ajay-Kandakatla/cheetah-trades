@@ -748,6 +748,7 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
     load_day = _counted(deps.load_day, calls,
                         lambda a, k: "minute_today" if _day_of(a, k) == session else "minute_prior")
     fetch = _counted(deps.fetch, calls, "daily_fetch")
+    watch: dict = {}                                            # 2026-12-30: what the undercut step reads after the pass
     try:
         out["ran"] = True
         calls["snapshot"] += 1                                  # 3 ONE whole-market snapshot
@@ -886,6 +887,9 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
             log.warning("luk pass: short step failed: %s", type(exc).__name__)
             out["errors"].append("shorts")
             out["shorts"] = _shorts_skipped(SKIP_SHORTS_ERROR)
+        if LC.LUK_UNDERCUT_ON and not on_demand and not want:
+            watch = {"frames": {**rframes, **frames}, "facts": facts,
+                     "asked_n": len(names) + int((out.get("refresh") or {}).get("asked_n") or 0)}
         out["ledger"] = None                                    # 14 the 🏁 grade step (none on a dry / on-demand run)
         if not dry and not on_demand:
             g0 = deps.clock()
@@ -929,7 +933,21 @@ def run_pass(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps]
     finally:
         out["wall_s"] = round(deps.clock() - t0, 3)
         _finish(st, now, session, out, deps, token, on_demand=on_demand)   # 16 the pass doc + the /alerts row → release
+    if watch and out.get("status") == "ok":                     # after the pass is recorded and its lease is free
+        _undercut_step(now, session, watch, load_day=deps.load_day,
+                       budget_left=LC.LUK_PASS_BUDGET_SEC - float(out.get("wall_s") or 0.0),
+                       dry=dry or getattr(st, "dry", False))
     return out
+
+
+def _undercut_step(now, session, watch: dict, *, load_day, budget_left: float, dry: bool) -> None:
+    """🥇 undercut / reclaim (2026-12-30, spec luk-undercut §3.6): observations in their own collection, off by default
+    (LC.LUK_UNDERCUT_ON). It gets neither the summary nor the store, and no fault of it reaches the pass."""
+    try:
+        from . import undercut_run as UR
+        UR.after_pass(now, session, load_day=load_day, budget_left=budget_left, dry=dry, **watch)
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("luk pass: undercut step failed: %s", type(exc).__name__)
 
 
 def run_on_demand(now: Optional[datetime] = None, *, store=None, deps: Optional[Deps] = None,

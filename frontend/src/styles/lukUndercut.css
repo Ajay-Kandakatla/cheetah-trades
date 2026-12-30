@@ -1,0 +1,38 @@
+/* 🥇 Luk · undercut and reclaim strip (2026-12-30). Ink on the page's own surface; amber only for an undercut with no reclaim
+ * and for a read that is old or failed. No text under 12px; every tap at least 40px on a phone. */
+.luc { margin: 0.6rem 0; padding: 0 0.7rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg-surface); color: var(--ink); font-size: 13px; line-height: 1.45; min-width: 0; }
+.luc summary { cursor: pointer; padding: 0.5rem 0; overflow-wrap: anywhere; }
+.luc summary:focus-visible, .luc-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.luc-title { font-weight: 600; }
+.luc-line { margin: 0.2rem 0; font-size: 13px; overflow-wrap: anywhere; }
+.luc-line:empty { display: none; }
+.luc-muted { color: var(--ink-muted); }
+.luc-warn { color: var(--warn); }
+.luc-body { padding-bottom: 0.6rem; min-width: 0; }
+.luc-switch { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0; }
+.luc-btn { max-width: 100%; padding: 0.25rem 0.6rem; border: 1px solid var(--rule); border-radius: 6px; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.luc-btn[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.luc-more { margin: 0.35rem 0; }
+.luc-group, .luc-part { margin: 0.4rem 0; padding-left: 0.6rem; border-left: 2px solid var(--rule); min-width: 0; }
+.luc-group[data-tone="warn"] { border-left-color: var(--warn); }
+.luc-group[data-tone="warn"] > .luc-h { color: var(--warn); }
+.luc-h { margin: 0.2rem 0; font-size: 14px; font-weight: 600; line-height: 1.35; letter-spacing: normal; overflow-wrap: anywhere; }
+.luc-rows, .luc-steps, .luc-fold { margin: 0; padding: 0; list-style: none; }
+.luc-row { padding: 0.35rem 0; border-top: 1px solid var(--hairline-faint, var(--rule)); min-width: 0; overflow-wrap: anywhere; }
+.luc-row:first-child { border-top: 0; }
+.luc-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.55rem; min-width: 0; }
+.luc-row-head > * { min-width: 0; }
+.luc-sym { font-weight: 700; }
+.luc-kind { font-weight: 600; }
+.luc-num { font-variant-numeric: tabular-nums; }
+.luc-last { font-style: italic; }
+.luc-chip { display: inline-block; margin-left: 0.35rem; padding: 0 0.35rem; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-muted); font-size: 12px; }
+.luc-row-head > .luc-chip { margin-left: 0; }
+.luc-chip-late { border-color: var(--ink-muted); color: var(--ink); }
+.luc-fold li { margin: 0.3rem 0; color: var(--ink-muted); }
+@media (max-width: 640px) {
+  .luc summary { min-height: 40px; padding: 0.65rem 0; box-sizing: border-box; }
+  .luc-btn { min-height: 40px; min-width: 40px; }
+  .luc a.tk-link.sym-link--tap { min-width: 40px; }
+  .luc-row-head { align-items: center; }
+}

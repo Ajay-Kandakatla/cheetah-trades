@@ -1,0 +1,1056 @@
+{
+ "luk_pass": {
+  "state": "ok",
+  "title": "Undercut · reclaim · observation, unmeasured",
+  "session": "2026-12-30",
+  "session_label": "today",
+  "run": {
+   "at_et": "10:11",
+   "bars_through_et": "10:10",
+   "stale": false,
+   "text": "read 10:11 ET · bars through 10:10",
+   "problem_text": null
+  },
+  "summary_text": "Luk list at 10:11, names: 1 first 5-min close above · 1 reclaimed on 1-min · 1 no reclaim · VWAP apart: 1 | Golden Cross: 1 of 37 read intraday · 2 new daily closes under an EMA on 12-29",
+  "cohort": "luk_pass",
+  "cohorts": [
+   {
+    "key": "luk_pass",
+    "label": "Luk pass list",
+    "n": 93,
+    "text": "93 names: the ones the Luk pass read this time. Not the full Hot Sectors / high-beta list.",
+    "problem_text": null
+   },
+   {
+    "key": "golden_cross",
+    "label": "Golden Cross board · research",
+    "n": 37,
+    "text": "37 names from the Golden Cross board, closes through 12-29, $10M+ a day. 8 of 2,740 not judged: old saved bars. Research only: no watch list, cap or Luk rule changes.",
+    "problem_text": null,
+    "scanned_n": 2740,
+    "stale_n": 8,
+    "no_bars_n": 0
+   }
+  ],
+  "kind": "",
+  "kinds": [
+   {
+    "key": "ema9",
+    "label": "Daily 9 EMA",
+    "names_n": 1,
+    "read_n": 74,
+    "unavailable_n": 19,
+    "unavailable_text": "19 not read: saved daily bars missing, old or not proven closed",
+    "under_since_open_n": 21
+   },
+   {
+    "key": "ema21",
+    "label": "Daily 21 EMA",
+    "names_n": 1,
+    "read_n": 74,
+    "unavailable_n": 19,
+    "unavailable_text": "19 not read: saved daily bars missing, old or not proven closed",
+    "under_since_open_n": 24
+   },
+   {
+    "key": "ema50",
+    "label": "Daily 50 EMA",
+    "names_n": 0,
+    "read_n": 72,
+    "unavailable_n": 21,
+    "unavailable_text": "21 not read: saved daily bars missing, old or not proven closed",
+    "under_since_open_n": 30
+   },
+   {
+    "key": "vwap",
+    "label": "VWAP from 9:30",
+    "names_n": 1,
+    "read_n": 93,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 6
+   },
+   {
+    "key": "pdl",
+    "label": "Prior-day low",
+    "names_n": 2,
+    "read_n": 75,
+    "unavailable_n": 18,
+    "unavailable_text": "18 not read: Luk's daily facts not ready",
+    "under_since_open_n": 9
+   },
+   {
+    "key": "orl",
+    "label": "Opening-range low",
+    "names_n": 0,
+    "read_n": 88,
+    "unavailable_n": 5,
+    "unavailable_text": "5 not read: no first 1-minute candle",
+    "under_since_open_n": 0
+   }
+  ],
+  "main": {
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 1,
+     "rows_n": 1,
+     "rows": [
+      {
+       "id": "2026-12-30|AAA|ema21",
+       "symbol": "AAA",
+       "cohorts": [
+        "luk_pass",
+        "golden_cross"
+       ],
+       "kind": "ema21",
+       "kind_label": "Daily 21 EMA",
+       "stage": "confirm_5m",
+       "level": 41.4183,
+       "level_text": "$41.42",
+       "level_note": "close of 12-29, fixed today",
+       "close": 41.61,
+       "close_text": "$41.61",
+       "vs_level_pct": 0.46,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "09:58",
+         "frame": "1m",
+         "lag_text": "seen 3 min after the bar",
+         "late": false
+        },
+        {
+         "stage": "reclaim_1m",
+         "label": "1-min close back above",
+         "bar_et": "10:07",
+         "frame": "1m",
+         "lag_text": "seen 5 min after the bar",
+         "late": false
+        },
+        {
+         "stage": "confirm_5m",
+         "label": "first 5-min close above",
+         "bar_et": "10:10",
+         "frame": "5m",
+         "lag_text": "seen 2 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "invalidation level $40.87 · low of day at the reclaim",
+       "context": [
+        "9 EMA rising · 21 rising · 50 flat (5 sessions to 12-29)",
+        "Semiconductors: cold sector, 5d (12-29)",
+        "QQQ 10:05: 5-min close above its VWAP"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      }
+     ],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 1,
+     "rows_n": 1,
+     "rows": [
+      {
+       "id": "2026-12-30|BBB|pdl",
+       "symbol": "BBB",
+       "cohorts": [
+        "luk_pass"
+       ],
+       "kind": "pdl",
+       "kind_label": "Prior-day low",
+       "stage": "reclaim_1m",
+       "level": 18.1,
+       "level_text": "$18.10",
+       "level_note": "low of 12-29, fixed today",
+       "close": 18.16,
+       "close_text": "$18.16",
+       "vs_level_pct": 0.33,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "09:46",
+         "frame": "1m",
+         "lag_text": "seen 26 min after the bar",
+         "late": true
+        },
+        {
+         "stage": "reclaim_1m",
+         "label": "1-min close back above",
+         "bar_et": "10:08",
+         "frame": "1m",
+         "lag_text": "seen 4 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "invalidation level $17.95 · low of day at the reclaim",
+       "context": [
+        "EMA slopes not known",
+        "sector not on file",
+        "QQQ read unavailable"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      }
+     ],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 1,
+     "rows_n": 2,
+     "rows": [
+      {
+       "id": "2026-12-30|CCC|ema9",
+       "symbol": "CCC",
+       "cohorts": [
+        "luk_pass"
+       ],
+       "kind": "ema9",
+       "kind_label": "Daily 9 EMA",
+       "stage": "breach",
+       "level": 77.05,
+       "level_text": "$77.05",
+       "level_note": "close of 12-29, fixed today",
+       "close": 76.88,
+       "close_text": "$76.88",
+       "vs_level_pct": -0.22,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "10:08",
+         "frame": "1m",
+         "lag_text": "seen 4 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "no invalidation level defined: not reclaimed yet",
+       "context": [
+        "9 EMA falling · 21 rising · 50 rising (5 sessions to 12-29)",
+        "Energy: hot sector, 5d (12-29)",
+        "QQQ 10:05: 5-min close above its VWAP"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      },
+      {
+       "id": "2026-12-30|CCC|pdl",
+       "symbol": "CCC",
+       "cohorts": [
+        "luk_pass"
+       ],
+       "kind": "pdl",
+       "kind_label": "Prior-day low",
+       "stage": "breach",
+       "level": 77.05,
+       "level_text": "$77.05",
+       "level_note": "low of 12-29, fixed today",
+       "close": 76.88,
+       "close_text": "$76.88",
+       "vs_level_pct": -0.22,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "10:08",
+         "frame": "1m",
+         "lag_text": "seen 4 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "no invalidation level defined: not reclaimed yet",
+       "context": [
+        "9 EMA falling · 21 rising · 50 rising (5 sessions to 12-29)",
+        "Energy: hot sector, 5d (12-29)",
+        "QQQ 10:05: 5-min close above its VWAP"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      }
+     ],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 1,
+    "rows_n": 1,
+    "rows": [
+     {
+      "id": "2026-12-30|DDD|orl",
+      "symbol": "DDD",
+      "cohorts": [
+       "luk_pass"
+      ],
+      "kind": "orl",
+      "kind_label": "Opening-range low",
+      "stage": "invalidated",
+      "level": 9.91,
+      "level_text": "$9.91",
+      "level_note": "low of the 9:30 candle, fixed today",
+      "close": 9.7,
+      "close_text": "$9.70",
+      "vs_level_pct": -2.12,
+      "steps": [
+       {
+        "stage": "breach",
+        "label": "undercut",
+        "bar_et": "09:41",
+        "frame": "1m",
+        "lag_text": "seen 5 min after the bar",
+        "late": false
+       },
+       {
+        "stage": "reclaim_1m",
+        "label": "1-min close back above",
+        "bar_et": "09:52",
+        "frame": "1m",
+        "lag_text": "seen 4 min after the bar",
+        "late": false
+       },
+       {
+        "stage": "invalidated",
+        "label": "low traded again",
+        "bar_et": "09:54",
+        "frame": "1m",
+        "lag_text": "seen 2 min after the bar",
+        "late": false
+       },
+       {
+        "stage": "unconfirmed_5m",
+        "label": "first 5-min close back at or under",
+        "bar_et": "09:55",
+        "frame": "5m",
+        "lag_text": "seen 1 min after the bar",
+        "late": false
+       }
+      ],
+      "inval_text": "traded $9.72 again at 09:54 · low of day at the reclaim",
+      "context": [
+       "EMA slopes not known",
+       "sector not on file",
+       "QQQ read unavailable"
+      ],
+      "on_list": false,
+      "last_read_text": "last read 09:56 ET"
+     }
+    ],
+    "more_n": 0
+   }
+  },
+  "vwap": {
+   "label": "VWAP from 9:30 · nearly every stock does this",
+   "names_n": 1,
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 1,
+     "rows_n": 1,
+     "rows": [
+      {
+       "id": "2026-12-30|BBB|vwap",
+       "symbol": "BBB",
+       "cohorts": [
+        "luk_pass"
+       ],
+       "kind": "vwap",
+       "kind_label": "VWAP from 9:30",
+       "stage": "reclaim_1m",
+       "level": 18.203,
+       "level_text": "$18.20",
+       "level_note": "VWAP at 10:09, moves every minute",
+       "close": 18.24,
+       "close_text": "$18.24",
+       "vs_level_pct": 0.2,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "09:44",
+         "frame": "1m",
+         "lag_text": "seen 28 min after the bar",
+         "late": true
+        },
+        {
+         "stage": "reclaim_1m",
+         "label": "1-min close back above",
+         "bar_et": "10:09",
+         "frame": "1m",
+         "lag_text": "seen 3 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "invalidation level $17.95 · low of day at the reclaim",
+       "context": [
+        "EMA slopes not known",
+        "sector not on file",
+        "QQQ read unavailable"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      }
+     ],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 0,
+    "rows_n": 0,
+    "rows": [],
+    "more_n": 0
+   }
+  },
+  "daily": null,
+  "members": null,
+  "empty_text": null,
+  "fold": [
+   "An observation, not a signal. It orders nothing, rings nothing and changes no A+. UNMEASURED: nobody has tested whether a reclaim pays.",
+   "Undercut: a finished 1-minute candle closes under the level after the one before closed at or above it. Regular hours only.",
+   "Reclaim: a later finished 1-minute candle closes back above. Then the first 5-minute candle to finish after it is read once. Neither says where the price is now.",
+   "No minimum depth, no time limit, no re-arm: one of each per level per day.",
+   "Levels: daily 9, 21 and 50 EMA of the last finished session, VWAP from 9:30, the prior-day low, the low of the first 1-minute candle. Each is its own row. Daily support is not built.",
+   "Bars are read every 5 minutes, so a row is usually a few minutes behind its candle. Each row says how far. A row says found late when an earlier read should have had it.",
+   "Counts are names the last read still had. A name can be in two groups with two levels. A name that left the list is not read, so its later moves are unknown: it sits under last known.",
+   "VWAP sits apart: nearly every stock closes under it at some point in a day.",
+   "Golden Cross names are read intraday only when the Luk pass already loaded their bars. All of them get the daily read: a new close under the 9, 21 or 50 EMA, seen before the next open."
+  ],
+  "refresh_sec": 30,
+  "fault_text": null
+ },
+ "golden_cross": {
+  "state": "ok",
+  "title": "Undercut · reclaim · observation, unmeasured",
+  "session": "2026-12-30",
+  "session_label": "today",
+  "run": {
+   "at_et": "10:11",
+   "bars_through_et": "10:10",
+   "stale": false,
+   "text": "read 10:11 ET · bars through 10:10",
+   "problem_text": null
+  },
+  "summary_text": "Luk list at 10:11, names: 1 first 5-min close above · 1 reclaimed on 1-min · 1 no reclaim · VWAP apart: 1 | Golden Cross: 1 of 37 read intraday · 2 new daily closes under an EMA on 12-29",
+  "cohort": "golden_cross",
+  "cohorts": [
+   {
+    "key": "luk_pass",
+    "label": "Luk pass list",
+    "n": 93,
+    "text": "93 names: the ones the Luk pass read this time. Not the full Hot Sectors / high-beta list.",
+    "problem_text": null
+   },
+   {
+    "key": "golden_cross",
+    "label": "Golden Cross board · research",
+    "n": 37,
+    "text": "37 names from the Golden Cross board, closes through 12-29, $10M+ a day. 8 of 2,740 not judged: old saved bars. Research only: no watch list, cap or Luk rule changes.",
+    "problem_text": null,
+    "scanned_n": 2740,
+    "stale_n": 8,
+    "no_bars_n": 0
+   }
+  ],
+  "kind": "",
+  "kinds": [
+   {
+    "key": "ema9",
+    "label": "Daily 9 EMA",
+    "names_n": 0,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   },
+   {
+    "key": "ema21",
+    "label": "Daily 21 EMA",
+    "names_n": 1,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   },
+   {
+    "key": "ema50",
+    "label": "Daily 50 EMA",
+    "names_n": 0,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   },
+   {
+    "key": "vwap",
+    "label": "VWAP from 9:30",
+    "names_n": 0,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   },
+   {
+    "key": "pdl",
+    "label": "Prior-day low",
+    "names_n": 0,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   },
+   {
+    "key": "orl",
+    "label": "Opening-range low",
+    "names_n": 0,
+    "read_n": 1,
+    "unavailable_n": 0,
+    "unavailable_text": null,
+    "under_since_open_n": 0
+   }
+  ],
+  "main": {
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 1,
+     "rows_n": 1,
+     "rows": [
+      {
+       "id": "2026-12-30|AAA|ema21",
+       "symbol": "AAA",
+       "cohorts": [
+        "luk_pass",
+        "golden_cross"
+       ],
+       "kind": "ema21",
+       "kind_label": "Daily 21 EMA",
+       "stage": "confirm_5m",
+       "level": 41.4183,
+       "level_text": "$41.42",
+       "level_note": "close of 12-29, fixed today",
+       "close": 41.61,
+       "close_text": "$41.61",
+       "vs_level_pct": 0.46,
+       "steps": [
+        {
+         "stage": "breach",
+         "label": "undercut",
+         "bar_et": "09:58",
+         "frame": "1m",
+         "lag_text": "seen 3 min after the bar",
+         "late": false
+        },
+        {
+         "stage": "reclaim_1m",
+         "label": "1-min close back above",
+         "bar_et": "10:07",
+         "frame": "1m",
+         "lag_text": "seen 5 min after the bar",
+         "late": false
+        },
+        {
+         "stage": "confirm_5m",
+         "label": "first 5-min close above",
+         "bar_et": "10:10",
+         "frame": "5m",
+         "lag_text": "seen 2 min after the bar",
+         "late": false
+        }
+       ],
+       "inval_text": "invalidation level $40.87 · low of day at the reclaim",
+       "context": [
+        "9 EMA rising · 21 rising · 50 flat (5 sessions to 12-29)",
+        "Semiconductors: cold sector, 5d (12-29)",
+        "QQQ 10:05: 5-min close above its VWAP"
+       ],
+       "on_list": true,
+       "last_read_text": null
+      }
+     ],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 0,
+    "rows_n": 0,
+    "rows": [],
+    "more_n": 0
+   }
+  },
+  "vwap": {
+   "label": "VWAP from 9:30 · nearly every stock does this",
+   "names_n": 0,
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 0,
+    "rows_n": 0,
+    "rows": [],
+    "more_n": 0
+   }
+  },
+  "daily": {
+   "as_of": "2026-12-29",
+   "label": "Closed under a daily EMA on 12-29 · new that day",
+   "read_n": 37,
+   "unavailable_text": null,
+   "names_n": 2,
+   "rows_n": 2,
+   "rows": [
+    {
+     "id": "2026-12-29|EEE|ema21",
+     "symbol": "EEE",
+     "cohorts": [
+      "golden_cross"
+     ],
+     "kind": "ema21",
+     "kind_label": "Daily 21 EMA",
+     "stage": "daily_close_under",
+     "text": "daily close under the 21 EMA on 12-29",
+     "level_text": "$30.10",
+     "close_text": "$29.80",
+     "vs_level_pct": -1.0,
+     "lag_text": "seen 12 h 02 min after the close",
+     "late": null,
+     "context": [
+      "9 EMA falling · 21 rising · 50 rising (5 sessions to 12-29)",
+      "Energy: hot sector, 5d (12-29)"
+     ]
+    },
+    {
+     "id": "2026-12-29|FFF|ema9",
+     "symbol": "FFF",
+     "cohorts": [
+      "golden_cross"
+     ],
+     "kind": "ema9",
+     "kind_label": "Daily 9 EMA",
+     "stage": "daily_close_under",
+     "text": "daily close under the 9 EMA on 12-29",
+     "level_text": "$112.40",
+     "close_text": "$111.95",
+     "vs_level_pct": -0.4,
+     "lag_text": "seen 12 h 02 min after the close",
+     "late": null,
+     "context": [
+      "9 EMA rising · 21 rising · 50 rising (5 sessions to 12-29)",
+      "sector not on file"
+     ]
+    }
+   ]
+  },
+  "members": {
+   "n": 37,
+   "read_n": 1,
+   "text": "1 of 37 read intraday",
+   "rows": [
+    {
+     "symbol": "AAA",
+     "cross_date": "2026-12-29",
+     "cross_text": "crossed 12-29",
+     "intraday": "read",
+     "intraday_text": "read intraday",
+     "sides_text": "12-29 close: above 9 · above 21 · above 50"
+    },
+    {
+     "symbol": "EEE",
+     "cross_date": "2026-12-28",
+     "cross_text": "crossed 12-28",
+     "intraday": "no_bars",
+     "intraday_text": "not monitored intraday: no bars loaded for this name",
+     "sides_text": "12-29 close: under 9 · under 21 · above 50"
+    },
+    {
+     "symbol": "FFF",
+     "cross_date": "2026-12-23",
+     "cross_text": "crossed 12-23",
+     "intraday": "no_bars",
+     "intraday_text": "not monitored intraday: no bars loaded for this name",
+     "sides_text": "12-29 close: under 9 · above 21 · above 50"
+    }
+   ]
+  },
+  "empty_text": null,
+  "fold": [
+   "An observation, not a signal. It orders nothing, rings nothing and changes no A+. UNMEASURED: nobody has tested whether a reclaim pays.",
+   "Undercut: a finished 1-minute candle closes under the level after the one before closed at or above it. Regular hours only.",
+   "Reclaim: a later finished 1-minute candle closes back above. Then the first 5-minute candle to finish after it is read once. Neither says where the price is now.",
+   "No minimum depth, no time limit, no re-arm: one of each per level per day.",
+   "Levels: daily 9, 21 and 50 EMA of the last finished session, VWAP from 9:30, the prior-day low, the low of the first 1-minute candle. Each is its own row. Daily support is not built.",
+   "Bars are read every 5 minutes, so a row is usually a few minutes behind its candle. Each row says how far. A row says found late when an earlier read should have had it.",
+   "Counts are names the last read still had. A name can be in two groups with two levels. A name that left the list is not read, so its later moves are unknown: it sits under last known.",
+   "VWAP sits apart: nearly every stock closes under it at some point in a day.",
+   "Golden Cross names are read intraday only when the Luk pass already loaded their bars. All of them get the daily read: a new close under the 9, 21 or 50 EMA, seen before the next open."
+  ],
+  "refresh_sec": 30,
+  "fault_text": null
+ },
+ "never_run": {
+  "state": "ok",
+  "title": "Undercut · reclaim · observation, unmeasured",
+  "session": "2026-12-30",
+  "session_label": "today",
+  "run": null,
+  "summary_text": null,
+  "cohort": "luk_pass",
+  "cohorts": [
+   {
+    "key": "luk_pass",
+    "label": "Luk pass list",
+    "n": null,
+    "text": "The names the Luk pass reads. Not the full Hot Sectors / high-beta list.",
+    "problem_text": null
+   },
+   {
+    "key": "golden_cross",
+    "label": "Golden Cross board · research",
+    "n": null,
+    "text": "The Golden Cross board. Research only: no watch list, cap or Luk rule changes.",
+    "problem_text": null,
+    "scanned_n": null,
+    "stale_n": null,
+    "no_bars_n": null
+   }
+  ],
+  "kind": "",
+  "kinds": [
+   {
+    "key": "ema9",
+    "label": "Daily 9 EMA",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   },
+   {
+    "key": "ema21",
+    "label": "Daily 21 EMA",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   },
+   {
+    "key": "ema50",
+    "label": "Daily 50 EMA",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   },
+   {
+    "key": "vwap",
+    "label": "VWAP from 9:30",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   },
+   {
+    "key": "pdl",
+    "label": "Prior-day low",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   },
+   {
+    "key": "orl",
+    "label": "Opening-range low",
+    "names_n": 0,
+    "read_n": null,
+    "unavailable_n": null,
+    "unavailable_text": null,
+    "under_since_open_n": null
+   }
+  ],
+  "main": {
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 0,
+    "rows_n": 0,
+    "rows": [],
+    "more_n": 0
+   }
+  },
+  "vwap": {
+   "label": "VWAP from 9:30 · nearly every stock does this",
+   "names_n": 0,
+   "groups": [
+    {
+     "stage": "confirm_5m",
+     "label": "Reclaimed · first 5-min close after it was above",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "reclaim_1m",
+     "label": "Reclaimed on a 1-min close · first 5-min close not in yet",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "unconfirmed_5m",
+     "label": "Reclaimed · first 5-min close after it was back at or under",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "breach",
+     "label": "Undercut · no 1-min close back above in the bars read",
+     "tone": "warn",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    },
+    {
+     "stage": "invalidated",
+     "label": "Reclaimed, then traded that low of day again",
+     "tone": "plain",
+     "names_n": 0,
+     "rows_n": 0,
+     "rows": [],
+     "more_n": 0
+    }
+   ],
+   "last_known": {
+    "label": "Not read any more · last known",
+    "names_n": 0,
+    "rows_n": 0,
+    "rows": [],
+    "more_n": 0
+   }
+  },
+  "daily": null,
+  "members": null,
+  "empty_text": "Not read yet: the 5-minute reader has not run since this was switched on.",
+  "fold": [
+   "An observation, not a signal. It orders nothing, rings nothing and changes no A+. UNMEASURED: nobody has tested whether a reclaim pays.",
+   "Undercut: a finished 1-minute candle closes under the level after the one before closed at or above it. Regular hours only.",
+   "Reclaim: a later finished 1-minute candle closes back above. Then the first 5-minute candle to finish after it is read once. Neither says where the price is now.",
+   "No minimum depth, no time limit, no re-arm: one of each per level per day.",
+   "Levels: daily 9, 21 and 50 EMA of the last finished session, VWAP from 9:30, the prior-day low, the low of the first 1-minute candle. Each is its own row. Daily support is not built.",
+   "Bars are read every 5 minutes, so a row is usually a few minutes behind its candle. Each row says how far. A row says found late when an earlier read should have had it.",
+   "Counts are names the last read still had. A name can be in two groups with two levels. A name that left the list is not read, so its later moves are unknown: it sits under last known.",
+   "VWAP sits apart: nearly every stock closes under it at some point in a day.",
+   "Golden Cross names are read intraday only when the Luk pass already loaded their bars. All of them get the daily read: a new close under the 9, 21 or 50 EMA, seen before the next open."
+  ],
+  "refresh_sec": 30,
+  "fault_text": null
+ }
+}
