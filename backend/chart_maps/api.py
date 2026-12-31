@@ -1092,26 +1092,53 @@ async def chart_maps_luk(
                 board_mod.attach_live_now(tiles, out, live=live)
             except Exception as exc:                        # pragma: no cover
                 log.debug("chart-maps/luk: live now-line failed: %s", exc)
+        try:                                                # 2026-12-30: today's stored facts of the tier-box names
+            from .luk import tier_now as TN
+            if TN.on():
+                out["tier_now"] = TN.block()
+        except Exception as exc:                            # noqa: BLE001 - the board as it was
+            log.warning("chart-maps/luk: tier now failed: %s", type(exc).__name__)
         return _scrub(out)
 
     return JSONResponse(await asyncio.to_thread(_run))
 
 
 @router.get("/chart-maps/luk/tier-boxes")
-async def chart_maps_luk_tier_boxes():
+async def chart_maps_luk_tier_boxes(part: str = Query("", description="now = only today's stored facts per name (no "
+                                                                      "daily bars read); anything else = the boxes")):
     """🥇 Leading / Mediocre / Lagging by sector (Ajay via Dot 2026-12-28). DISPLAY ONLY: saved closed daily bars,
     the saved Luk lists, company labels, splits on file — reads only, no fetch, no write, no live fan-out. Public
     read like the Luk board. LC.LUK_TIER_BOXES_ON False → {"state": "off"}. A raising build serves 200 with the
-    `unavailable` payload, never a 500."""
+    `unavailable` payload, never a 500.
+    2026-12-30: the last key `now` = today's stored facts of the same names, each with its own time (`luk.tier_now`,
+    Mongo finds only). `part=now` serves that block alone. LC.LUK_TIER_NOW_ON False → the body as before."""
     from rotation.api import _scrub
     from .luk import tier_boxes as TB
+    from .luk import tier_now as TN
+    only_now = isinstance(part, str) and part == "now"              # a direct call passes the Query object
+
+    def _now(symbols=None):
+        try:
+            return TN.block(symbols)
+        except Exception as exc:                                    # noqa: BLE001 - the boxes without it
+            log.warning("chart-maps/luk/tier-boxes: now failed: %s", type(exc).__name__)
+            return None
 
     def _run():
+        if only_now:
+            now = _now() if TN.on() else None
+            return _scrub({"state": now["state"], "now": now}) if now else {"state": "unavailable" if TN.on() else "off"}
         try:
-            return _scrub(TB.build())
+            out = TB.build()
         except Exception as exc:                                    # never a 500
             log.warning("chart-maps/luk/tier-boxes: build failed: %s", type(exc).__name__)
-            return _scrub(TB.unavailable("The tier boxes could not be built. Nothing is placed."))
+            out = TB.unavailable("The tier boxes could not be built. Nothing is placed.")
+        if TN.on() and out.get("state") != "off":
+            rows = [r for b in out.get("boxes") or [] for s in b["sectors"] for r in s["names"]] + (out.get("not_placed") or [])
+            now = _now([r["symbol"] for r in rows] or None)
+            if now is not None:
+                out = {**out, "now": now}
+        return _scrub(out)
 
     return JSONResponse(await asyncio.to_thread(_run))
 

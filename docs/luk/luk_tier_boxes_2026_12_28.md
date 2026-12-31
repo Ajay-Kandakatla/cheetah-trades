@@ -52,6 +52,11 @@ A sector shows its first `LUK_TIER_BOX_FOCUS_N` (5) names in saved-list order; "
 - `GET /chart-maps/luk/tier-boxes` (public read like the Luk board; reads only).
 - `components/LukTierBoxes.tsx`: on the 🥇 tab above the sub content, and in the Luk section of the Watch List.
   Three columns from 900px, one stack below. One GET on mount, no poll.
+- **2026-12-30:** the daily close carries its own date ("Close 12-29 $179.83") and stays the only number the tier uses. Today's
+  price, RTH VWAP and Luk's stored pullback levels sit under each row on their own dated lines. The answer gains a last key
+  `now`; `?part=now` serves that block alone. The mount is still one GET and there is still no poll. The Luk page refreshes the
+  block with the board's own read; the Watch List may make one late ask after an event. Details:
+  `luk_tier_freshness_2026_12_30.md`.
 
 ## Tests
 
@@ -63,4 +68,8 @@ only.
 - Coverage is the saved Luk lists, not the market.
 - "Expected session" is the newest settled close by the house clock; a name whose saved bar lags it is not placed.
 - A name with no split record on file is placed and counted; only a read problem keeps a name out.
+- The close, the tier and the sector ETF's tier are daily (dated 2026-12-30 on the page). No intraday sector momentum source
+  exists, so none is shown.
+- The price under a row is stored data with its own time, not a live quote, unless the line says "Now". On the Watch List it
+  ages to "Stale" until something re-reads it (`luk_tier_freshness_2026_12_30.md`).
 - No whole-market final is stored, so "closed" rests on the cache write time, as elsewhere in the app.

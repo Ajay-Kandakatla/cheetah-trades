@@ -1,0 +1,10 @@
+/* 🥇 Luk tier boxes, the price of today under a row (2026-12-30). Full width of the row, every line wraps, no text under 12px.
+ * Amber only for a price that is old and for a name not read; above and below carry no colour. */
+.ltn { grid-column: 1 / -1; min-width: 0; margin-top: 0.15rem; padding-left: 0.5rem; border-left: 2px solid var(--rule); font-size: 12px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.ltn-line { margin: 0; overflow-wrap: anywhere; }
+.ltn-price { font-size: 13px; font-weight: 600; }
+.ltn-muted { color: var(--ink-muted); }
+.ltn-head { color: var(--ink-muted); }
+.ltn-sides { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0; padding: 0; list-style: none; }
+.ltn-sides li { min-width: 0; overflow-wrap: anywhere; }
+.ltn[data-state="stale"] .ltn-price, .ltn[data-state="not_read"] .ltn-price { color: var(--warn); }

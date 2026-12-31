@@ -228,6 +228,7 @@ export type LukBoard = {
    *  line once the session's own close has passed. */
   counts_scope?: { side: string; setups: string[]; null_words: Record<string, string> } | null;
   watch?: { ended?: boolean | null; ended_text?: string | null; note_text?: string | null } | null;
+  tier_now?: unknown;   // 2026-12-30: the stored prices beside the 🥇 tier boxes (luk/tier_now.block), parsed by lib/lukTierNow
 };
 export type LukTapePayload = GgTapePayload;
 

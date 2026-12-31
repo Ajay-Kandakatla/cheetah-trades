@@ -52,7 +52,11 @@
  * ⤵️ Undercut (2026-12-30, undercut tab spec §3.7). Two addresses that are not served subs (lib/lukSectorUndercuts
  * LUK_UC_SUBS). On them this board asks the 📓 sub, which returns no cards, so the server makes no live-price call for a
  * card nobody sees; the counts, the legend and the 🥇 tier boxes (another measure of a sector) are not drawn, and the body
- * is <LukSectorUndercuts>. The draft fold and the undercut strip stay mounted on every sub. */
+ * is <LukSectorUndercuts>. The draft fold and the undercut strip stay mounted on every sub.
+ *
+ * 🥇 Tier boxes, price of today (2026-12-30, tier freshness spec §3.6). The board's own answer carries `tier_now`; it is handed
+ * down by context with the time its GET went out and the time it landed, so the boxes refresh with this board's read, drop one
+ * that was too long on its way, and ask for nothing themselves. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LukTierBoxes } from './LukTierBoxes';
@@ -71,6 +75,7 @@ import { ggScanPlan, type GgScanResponse } from '../lib/gajjala';
 import { cardLiveSymbols } from '../lib/cardLive';
 import type { CmTapeSession } from '../lib/chartMaps';
 import { useCardLive } from '../hooks/useCardLive';
+import { LukTierNowContext, type NowStamped } from '../hooks/useLukTierNow';
 import { useCurrentUser } from '../hooks/useUser';
 import { LukStrip } from './LukStrip';
 import { DayReadLine } from './DayReadLine';
@@ -126,11 +131,14 @@ export default function LukBoard() {
   /* 🏁 2026-11-12: the request key of the board on screen — the fold's open state resets to the served `ended.open`
    * only when a board of a NEW request lands (a re-GET never closes what he opened). */
   const [boardReq, setBoardReq] = useState<string | null>(null);
+  /* 🥇 2026-12-30: the board's `tier_now`, stamped when its GET went out and when it landed. */
+  const [tierNow, setTierNow] = useState<NowStamped>({ raw: null, at: 0 });
 
   useEffect(() => {
     let alive = true;
     const my = ++seq.current;
     inFlight.current = my;
+    const asked = Date.now();
     fetch(`${API}${LUK_BASE}${reqKey ? `?${reqKey}` : ''}`, { credentials: 'include', cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -140,6 +148,7 @@ export default function LukBoard() {
         if (!alive || my !== seq.current) return;
         boardRef.current = b;
         setBoard(b);
+        setTierNow({ raw: b?.tier_now ?? null, at: Date.now(), asked });
         setBoardReq(reqKey);
         setBoardSeq(my);
         setErr(null);
@@ -420,10 +429,12 @@ export default function LukBoard() {
             </div>
           ) : null}
 
+          <LukTierNowContext.Provider value={tierNow}>
           <Strips tiers={!ucScope}>
             <LukUndercut />
             <LukTierBoxes />
           </Strips>
+          </LukTierNowContext.Provider>
 
           {ucScope ? (
             <LukSectorUndercuts scope={ucScope} />

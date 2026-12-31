@@ -1202,6 +1202,43 @@ const CONTRACTS = [
     },
   },
   {
+    name: '🥇 Luk tier boxes: a dated daily close beside a dated stored price; no poll, no subscription, no "near" (2026-12-30)',
+    file: 'src/hooks/useLukTierNow.ts',
+    // Ajay via Dot 2026-12-30: "Preserve completed daily tier/prior close as dated historical, show separate cached/WS current
+    // price + RTH VWAP, timestamp ... no new provider calls or forced scan". Docs docs/luk/luk_tier_freshness_2026_12_30.md.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const py = (x) => x.replace(/"{3}[\s\S]*?"{3}/g, '').replace(/#[^\n]*/g, '');
+      // 1. the hook: one GET, for the stored block only, and nothing that opens a stream or registers a name
+      const hook = code(src);
+      const asks = hook.match(/\bfetch\([^\n]*/g) || [];
+      if (asks.length !== 1 || !asks[0].startsWith('fetch(`${API}${LUK_TIER_BOXES_PATH}?part=now`,')) errs.push('useLukTierNow.ts: its only fetch is the tier-boxes ?part=now GET');
+      const banned = /registerSymbolInterest|new EventSource|method:/.exec(hook);
+      if (banned) errs.push(`useLukTierNow.ts must not hold "${banned[0]}": no new subscription, no stream of its own, no write`);
+      // 2. "near" is his call: no percent is set
+      if (!/^LUK_TIER_NEAR_PCT = None\s*$/m.test(py(quiet('../backend/chart_maps/luk/constants.py')))) errs.push('LUK_TIER_NEAR_PCT must stay None until Ajay gives a percent');
+      // 3. the route serves the stored block alone
+      const route = /@router\.get\("\/chart-maps\/luk\/tier-boxes"\)[\s\S]*?(?=\n@router\.)/.exec(quiet('../backend/chart_maps/api.py'))?.[0] ?? '';
+      if (!/part: str = Query\(""/.test(route) || !route.includes('part == "now"')) errs.push('GET /chart-maps/luk/tier-boxes must take part=now');
+      // 4. one session rule: the board's
+      if (!/\bsession_for\(/.test(py(quiet('../backend/chart_maps/luk/tier_now.py')))) errs.push("tier_now.py must take its session from the board's own tab.session_for");
+      // 5. the ✨ and the doc
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = "id: 'luk-tier-freshness-2026-12-30'";
+      if (nf.split(ID).length !== 2) errs.push('newFeatures.ts must carry luk-tier-freshness-2026-12-30 once');
+      const i = nf.indexOf(ID);
+      const e = i < 0 ? '' : nf.slice(i, nf.indexOf('\n  },', i));
+      for (const w of ["route: '/chart-maps?tab=luk'", 'stored prices, each with its own time', 'Display only', 'UNMEASURED', 'Not advice.']) if (!e.includes(w)) errs.push(`the tier freshness ✨ must say ${w}`);
+      const doc = quiet('../docs/luk/luk_tier_freshness_2026_12_30.md');
+      for (const w of ['UNMEASURED', 'No provider call', 'No new subscription', 'No intraday sector momentum source exists', '`LUK_TIER_NEAR_PCT = None`']) if (!doc.includes(w)) errs.push(`docs/luk/luk_tier_freshness_2026_12_30.md must say: ${w}`);
+      const calls = (doc.split('## HIS CALL')[1] ?? '').match(/^\| \d+ \|/gm) || [];
+      if (calls.join() !== '| 1 |,| 2 |,| 3 |,| 4 |,| 5 |,| 6 |,| 7 |,| 8 |') errs.push(`the tier freshness doc must list his eight calls (${calls.length} found)`);
+      return errs;
+    },
+  },
+  {
     name: 'Header: live SPY / QQQ with daily EMA 9 / 21 / 50, IV only on its page (2026-12-28)',
     file: 'src/components/NavBar.tsx',
     // Ajay 2026-12-28 (relayed by Dot): "show live QQQ and SPY quote and daily 9/21/50 EMA values visibly in the global

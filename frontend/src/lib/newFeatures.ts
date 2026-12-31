@@ -1400,6 +1400,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-28',
     route: '/chart-maps?tab=luk',
   },
+  // 🥇 Luk tiers: the price of today beside the dated daily close (Ajay via Dot 2026-12-30, quoted in the label). Display of stored
+  // data behind LC.LUK_TIER_NOW_ON. BE chart_maps/luk/tier_now.py (the `now` key of the tier-boxes GET, `tier_now` on the Luk
+  // board; Mongo finds only), FE lib/lukTierNow.ts, hooks/useLukTierNow.ts, components/LukTierNow.tsx. Pinned by
+  // scripts/contracts.mjs. Docs docs/luk/luk_tier_freshness_2026_12_30.md. This slot splits no pinned pair.
+  {
+    id: 'luk-tier-freshness-2026-12-30',
+    label: "🥇 Luk tiers: the price of today, with its time — you asked, through Dot, to “Preserve completed daily tier/prior close as dated historical, show separate cached/WS current price + RTH VWAP, timestamp”. The daily close keeps its tier and now carries its date. Under it sit stored prices, each with its own time: Luk's last 5-minute close, the last cached trade, the RTH VWAP from 5-minute bars, and Luk's own stored pullback trigger and stop, unchanged. “Now” is said only of a print on the open live stream. Stale, not read, no print and unavailable are each said, with the reason. Each level reads above, below or at, with the distance; the word near stays off until you give a percent. Sector tiers are daily: no intraday sector momentum is stored, so none is shown. No new request to a data provider and no new subscription, so most names move about every 5 minutes on the Luk page and less often on the Watch List. Display only: it changes no tier, alert or order. UNMEASURED. Not advice.",
+    addedAt: '2026-12-30',
+    route: '/chart-maps?tab=luk',
+  },
   {
     id: 'luk-tier-boxes-2026-12-28',
     label: "🥇 Luk tiers by sector — you asked for “three visual boxes”: Leading / Mediocre / Lagging. Each name sits under its sector with the sector ETF's own tier beside it, so a stock leading a lagging sector stands out. Daily close against the 50 and 150 EMA on saved closed bars; a name with a stale, short or split-questionable history is listed apart, never guessed. Every ticker opens its SEPA page. Display only: no rank, alert or order.",

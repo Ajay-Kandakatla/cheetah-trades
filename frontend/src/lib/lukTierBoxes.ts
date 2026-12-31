@@ -85,6 +85,12 @@ export function parseTierBoxes(x: unknown): LtbPayload | null {
 export const ltbPx = (v: number | null): string => (v === null ? '—' : `$${v.toFixed(2)}`);
 export const ltbPct = (v: number | null): string => (v === null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`);
 export const ltbDay = (iso: string | null): string => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(5, 10) : '—');
+/** The row's daily close with the date of its own bar: "Close 12-29 $179.83". It is history, never the current price. */
+export const ltbClose = (r: LtbRow): string => `Close ${ltbDay(r.as_of)} ${ltbPx(r.close)}`;
+/** What the sector ETF's tier is: a daily read, with the date of its close. No dated bar → null. */
+export const ltbEtfDaily = (s: LtbSector): string | null => (s.etf && s.etf_as_of ? `daily, close of ${ltbDay(s.etf_as_of)}` : null);
+/** Every row of the answer, placed first, then the not-placed ones. */
+export const ltbRows = (p: LtbPayload): LtbRow[] => [...p.boxes.flatMap((b) => b.sectors.flatMap((s) => s.names)), ...p.not_placed];
 /** A stored prior tier in words: "was Mediocre 12-22 ↑ moved up", or the short "same as 12-22" when it did not change.
  *  Nothing stored → null. */
 export function ltbPrior(r: LtbRow): string | null {

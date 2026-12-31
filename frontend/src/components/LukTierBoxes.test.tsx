@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { LukTierBoxes } from './LukTierBoxes';
-import { LUK_TIER_BOXES_PATH, ltbEtfLine, ltbPrior, parseTierBoxes, type LtbRow } from '../lib/lukTierBoxes';
+import { LUK_TIER_BOXES_PATH, ltbEtfDaily, ltbEtfLine, ltbPrior, ltbRows, parseTierBoxes, type LtbRow } from '../lib/lukTierBoxes';
 
 /* 🥇 Luk tier boxes (2026-12-28). SYNTHETIC rows only. The component draws the SERVED tier and computes none; a sector
  * ETF's tier is printed beside the sector and never moves a stock; every ticker is a link to its SEPA page; a sector
@@ -228,6 +228,89 @@ describe('the four 9 / 21 / 50 reads in the boxes', () => {
   });
 });
 
+describe('the price of today beside the dated close', () => {
+  const ms = (hm: string, day = '2026-12-24') => Date.parse(`${day}T${hm}:00-05:00`);
+  const name = (more: Record<string, unknown> = {}) => ({
+    stored: { price: 101, at_ms: ms('10:05') }, stored_why: null, read_ms: ms('10:06'), cached: null,
+    vwap: { value: 100.5, at_ms: ms('10:05') }, vwap_why: null, plan: null, split_today: false, ...more,
+  });
+  const NOW = {
+    state: 'ok', fault_text: null, server_ms: ms('10:07'), session: '2026-12-24', open_ms: ms('09:30'), first_bar_ms: ms('09:35') + 30_000,
+    close_ms: ms('13:00'), next_session_ms: ms('04:00', '2026-12-28'), stream_sec: 180, stored_sec: 900, reask_sec: 300, near_pct: null,
+    names: {
+      ENG: name({ plan: { setup: 'pullback_reversal', trigger: 100.8, stop: 98.4, at_ms: ms('09:50'), stopped: false } }),
+      MID: name(), LAG: name({ stored: null, stored_why: 'read_early', read_ms: ms('04:06'), vwap: null, vwap_why: 'read_early' }), OLD: name(),
+    },
+  };
+  /** Everything the daily read says, with the lines of today taken out. */
+  const daily = () => {
+    const c = screen.getByTestId('luk-tier-boxes').cloneNode(true) as HTMLElement;
+    c.querySelectorAll('.ltn, [data-testid="ltb-now-counts"]').forEach((e) => e.remove());
+    return c.textContent;
+  };
+  const show = async (body: unknown) => { const f = serve(body); mount(); await ready(); return f; };
+
+  it('the daily close carries the date of its own bar, placed or not', async () => {
+    await show(OK);
+    expect(screen.getByTestId('ltb-close-ENG').textContent).toBe('Close 12-23 $100.00');
+    expect(screen.getByTestId('ltb-close-OLD').textContent).toBe('Close 12-22 $100.00');
+    expect(screen.getByTestId('ltb-close-SPL').textContent).toBe('Close 12-23 —');
+  });
+
+  it('the sector line says daily and its date; the fold says no intraday momentum is stored', async () => {
+    await show(OK);
+    expect(screen.getByTestId('ltb-etf-lead-Energy').textContent).toBe('sector ETF XLE: Leading · daily, close of 12-23');
+    expect(screen.getByTestId('ltb-etf-lag-Shipping')).not.toHaveTextContent('daily');      // NEGATIVE: no ETF, no date
+    expect(screen.getByTestId('ltb-sector-daily').textContent).toBe('Sector tiers are daily. No intraday sector momentum is stored, so none is shown.');
+  });
+
+  it('a row draws its dated price, its VWAP and the stored levels under the unchanged close; one GET, same address', async () => {
+    const f = await show({ ...OK, now: NOW });
+    const eng = screen.getByTestId('ltb-row-ENG');
+    expect(eng).toContainElement(screen.getByTestId('ltn-ENG'));
+    expect(screen.getByTestId('ltn-price-ENG').textContent).toBe('5-minute close at 10:05 ET: $101.00');
+    expect(screen.getByTestId('ltn-vwap-ENG')).toHaveTextContent('RTH VWAP $100.50 to 10:05 ET');
+    expect(screen.getByTestId('ltn-plan-ENG')).toHaveTextContent('trigger $100.80 · stop $98.40');
+    expect(screen.getByTestId('ltn-head-ENG').textContent).toBe('At 10:05 ET:');
+    expect(screen.getByTestId('ltn-LAG').getAttribute('data-state')).toBe('not_read');
+    expect(screen.getByTestId('ltn-price-LAG').textContent).toBe('Not read since 04:06 ET');
+    expect(screen.getByTestId('ltn-OLD')).toBeInTheDocument();                              // not placed: still has its price
+    expect(screen.getByTestId('ltb-now-counts')).toHaveTextContent(/^Current prices: .*not read/);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(String((f.mock.calls as unknown[][])[0][0]).endsWith(LUK_TIER_BOXES_PATH)).toBe(true);
+  });
+
+  it('NEGATIVE: no value of today moves a tier, a box, an order, a count or the close', async () => {
+    await show(OK);
+    const was = daily();
+    for (const px of [0.01, 100, 99999]) {
+      cleanup();
+      await show({ ...OK, now: { ...NOW, names: Object.fromEntries(['ENG', 'MID', 'LAG', 'OLD', 'T0'].map((s) => [s, name({ stored: { price: px, at_ms: ms('10:05') } })])) } });
+      expect(screen.getByTestId('ltn-ENG')).toBeInTheDocument();
+      expect(daily(), String(px)).toBe(was);
+    }
+  });
+
+  it('NEGATIVE: no block, or junk for one, is the page without price lines and without an unavailable wall', async () => {
+    for (const now of [undefined, null, 'x', { state: 'off' }, { ...NOW, stored_sec: null }]) {
+      await show({ ...OK, now });
+      expect(document.querySelector('.ltn')).toBeNull();
+      expect(screen.queryByTestId('ltb-now-counts')).toBeNull();
+      expect(screen.getByTestId('luk-tier-boxes').textContent).not.toMatch(/unavailable/i);
+      cleanup();
+    }
+  });
+
+  it('NEGATIVE: with a plan on screen: one link a row, no "Now" for a stored price, no trade word above the trigger', async () => {
+    await show({ ...OK, now: NOW });
+    expect(screen.getByTestId('ltb-row-ENG').querySelectorAll('a')).toHaveLength(1);
+    expect(screen.getByTestId('ltn-sides-ENG')).toHaveTextContent('above the trigger');
+    const text = screen.getByTestId('luk-tier-boxes').textContent!;
+    expect(text).not.toMatch(/\bNow\b/);
+    expect(text).not.toMatch(/b[o]unce|A\+|entry|buy now|sell|target|triggered|confirmed/i);
+  });
+});
+
 describe('lukTierBoxes lib', () => {
   it('parses only this payload and reads every field defensively', () => {
     expect(parseTierBoxes({ state: 'off' })).toBeNull();
@@ -244,6 +327,9 @@ describe('lukTierBoxes lib', () => {
     expect(ltbPrior(row('A', 'lag', { prior_tier: 'lead', prior_as_of: '2026-12-22', direction: 'down' }) as LtbRow)).toBe('was Leading 12-22 ↓ moved down');
     const p = parseTierBoxes(OK)!;
     expect(ltbEtfLine(p.boxes[0].sectors[0])).toBe('XLK: Lagging · differs from this box');
+    expect(ltbEtfDaily(p.boxes[0].sectors[0])).toBe('daily, close of 12-23');
+    expect(ltbEtfDaily({ ...p.boxes[0].sectors[0], etf_as_of: null })).toBeNull();
+    expect(ltbRows(p).map((r) => r.symbol)).toEqual([...EIGHT.map((r) => r.symbol), 'ENG', 'MID', 'LAG', 'OLD', 'SPL']);
   });
 });
 

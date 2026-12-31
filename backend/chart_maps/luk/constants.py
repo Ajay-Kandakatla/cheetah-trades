@@ -156,6 +156,8 @@ LUK_WATCH_PXVOL_SPLIT_USD = (100_000_000, 500_000_000)   # LUK -XRflzsd2H0.txt:2
 LUK_TIER_EMAS = (50, 150)                   # LUK -XRflzsd2H0.txt:2947-2948 [2:12:03] "stay above the 50 and the 150 EMA" — Lead above both, Lag below both, Mediocre between
 LUK_TIER_BOXES_ON = True                   # MINE (HIS CALL) — Ajay via Dot 2026-12-28 ("three visual boxes ... Leading / Mediocre / Lagging, organized by sector"): User approved visible release Dec29; False = route off. Display only. UNMEASURED
 LUK_TIER_BOX_FOCUS_N = 5                    # MINE (HIS CALL) — Ajay via Dot 2026-12-28 ("compact top 5 focus without dropping remaining names") — names shown per sector before "show all"; the rest stay one tap away. UNMEASURED
+LUK_TIER_NOW_ON = True                      # MINE (HIS CALL) — Ajay via Dot 2026-12-30 ("show separate cached/WS current price + RTH VWAP, timestamp"): display of already-stored data; False = both answers as before. UNMEASURED
+LUK_TIER_NEAR_PCT = None                    # MINE (HIS CALL) — None = the word "near" is never printed; no such rule is built. UNMEASURED
 LUK_TIER_RULE = "close_vs_50_150"           # Ajay 2026-12-22: "switch" — his answer to "Watch tiers: switch to 50/150, or show both?"
 LUK_INDEX_TREND_EMA = 50                    # LUK -XRflzsd2H0.txt:1136-1137 [0:50:26] "rejected at the um the the 50 EMA, which is a resistance level" — a STATE word, never a gate
 # ── 2026-12-22 — 🥇 Luk ↓ shorts (DISPLAY ONLY; recorded in shadow; no push kind exists for a short) ─────────────────

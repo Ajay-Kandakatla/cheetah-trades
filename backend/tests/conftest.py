@@ -266,3 +266,18 @@ def _daily_range_off():
         yield
     finally:
         DR.DAILY_RANGE_ON = prior
+
+
+# 🥇 2026-12-30 — the Luk tier boxes' "now" block (LC.LUK_TIER_NOW_ON, True in production) held off for the whole session, in
+# its OWN session fixture: `_never_touch_a_real_database` is sha256-pinned and never edited. With no database here both Luk
+# bodies would gain an "unavailable" block, and the older route tests pin their bodies exactly. The tier-now tests turn it on
+# themselves (monkeypatch). Restored on teardown.
+@pytest.fixture(autouse=True, scope="session")
+def _luk_tier_now_off():
+    from chart_maps.luk import constants as LC
+    prior = LC.LUK_TIER_NOW_ON
+    LC.LUK_TIER_NOW_ON = False
+    try:
+        yield
+    finally:
+        LC.LUK_TIER_NOW_ON = prior

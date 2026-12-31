@@ -1,0 +1,524 @@
+{
+ "state": "ok",
+ "title": "Luk tiers by sector",
+ "as_of": "2026-12-29",
+ "rule_text": null,
+ "timing_note": null,
+ "order_note": null,
+ "focus_n": 5,
+ "source": {
+  "text": "Synthetic fixture: made-up names, prices and times. The MSTR and BB rows copy only the SHAPE of a read that stopped early."
+ },
+ "roster": {
+  "text": null
+ },
+ "coverage": {
+  "text": null
+ },
+ "boxes": [
+  {
+   "tier": "lead",
+   "label": "Leading",
+   "text": null,
+   "n": 4,
+   "sectors": [
+    {
+     "sector": "Technology",
+     "etf": "XLK",
+     "etf_tier": "lead",
+     "etf_tier_text": "Leading",
+     "etf_as_of": "2026-12-29",
+     "etf_reason_text": null,
+     "mismatch": false,
+     "n": 4,
+     "names": [
+      {
+       "symbol": "LIVE",
+       "tier": "lead",
+       "close": 179.83,
+       "ema50": 142.0,
+       "ema150": 120.0,
+       "vs50_pct": 26.6,
+       "vs150_pct": 49.9,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "FIVE",
+       "tier": "lead",
+       "close": 50.0,
+       "ema50": 45.0,
+       "ema150": 40.0,
+       "vs50_pct": 11.1,
+       "vs150_pct": 25.0,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "LATE",
+       "tier": "lead",
+       "close": 30.0,
+       "ema50": 28.0,
+       "ema150": 25.0,
+       "vs50_pct": 7.1,
+       "vs150_pct": 20.0,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "SPLT",
+       "tier": "lead",
+       "close": 20.0,
+       "ema50": 18.0,
+       "ema150": 15.0,
+       "vs50_pct": 11.1,
+       "vs150_pct": 33.3,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      }
+     ],
+     "etf_reads": null
+    }
+   ]
+  },
+  {
+   "tier": "mediocre",
+   "label": "Mediocre",
+   "text": null,
+   "n": 2,
+   "sectors": [
+    {
+     "sector": "Energy",
+     "etf": "XLE",
+     "etf_tier": "lead",
+     "etf_tier_text": "Leading",
+     "etf_as_of": "2026-12-29",
+     "etf_reason_text": null,
+     "mismatch": true,
+     "n": 2,
+     "names": [
+      {
+       "symbol": "CACH",
+       "tier": "mediocre",
+       "close": 14.0,
+       "ema50": 13.5,
+       "ema150": 14.5,
+       "vs50_pct": 3.7,
+       "vs150_pct": -3.4,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Energy",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "NOBR",
+       "tier": "mediocre",
+       "close": 9.0,
+       "ema50": 8.5,
+       "ema150": 9.5,
+       "vs50_pct": 5.9,
+       "vs150_pct": -5.3,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Energy",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      }
+     ],
+     "etf_reads": null
+    }
+   ]
+  },
+  {
+   "tier": "lag",
+   "label": "Lagging",
+   "text": null,
+   "n": 4,
+   "sectors": [
+    {
+     "sector": "Technology",
+     "etf": "XLK",
+     "etf_tier": "lead",
+     "etf_tier_text": "Leading",
+     "etf_as_of": "2026-12-29",
+     "etf_reason_text": null,
+     "mismatch": true,
+     "n": 2,
+     "names": [
+      {
+       "symbol": "MSTR",
+       "tier": "lag",
+       "close": 150.0,
+       "ema50": 200.0,
+       "ema150": 250.0,
+       "vs50_pct": -25.0,
+       "vs150_pct": -40.0,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "BB",
+       "tier": "lag",
+       "close": 4.0,
+       "ema50": 5.0,
+       "ema150": 6.0,
+       "vs50_pct": -20.0,
+       "vs150_pct": -33.3,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Technology",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      }
+     ],
+     "etf_reads": null
+    },
+    {
+     "sector": "Energy",
+     "etf": "XLE",
+     "etf_tier": "lead",
+     "etf_tier_text": "Leading",
+     "etf_as_of": "2026-12-29",
+     "etf_reason_text": null,
+     "mismatch": true,
+     "n": 2,
+     "names": [
+      {
+       "symbol": "NRED",
+       "tier": "lag",
+       "close": 7.0,
+       "ema50": 8.0,
+       "ema150": 9.0,
+       "vs50_pct": -12.5,
+       "vs150_pct": -22.2,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Energy",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      },
+      {
+       "symbol": "GONE",
+       "tier": "lag",
+       "close": 3.0,
+       "ema50": 4.0,
+       "ema150": 5.0,
+       "vs50_pct": -25.0,
+       "vs150_pct": -40.0,
+       "boundary": null,
+       "as_of": "2026-12-29",
+       "lists": [
+        "leader"
+       ],
+       "sector": "Energy",
+       "industry": null,
+       "theme": null,
+       "prior_tier": null,
+       "prior_as_of": null,
+       "direction": null,
+       "split_checked": true,
+       "reason": null,
+       "reason_text": null,
+       "reads": null
+      }
+     ],
+     "etf_reads": null
+    }
+   ]
+  }
+ ],
+ "not_placed": [
+  {
+   "symbol": "YNG",
+   "tier": null,
+   "close": 60.0,
+   "ema50": 55.0,
+   "ema150": null,
+   "vs50_pct": 9.1,
+   "vs150_pct": null,
+   "boundary": null,
+   "as_of": "2026-12-29",
+   "lists": [
+    "leader"
+   ],
+   "sector": "Technology",
+   "industry": null,
+   "theme": null,
+   "prior_tier": null,
+   "prior_as_of": null,
+   "direction": null,
+   "split_checked": true,
+   "reason": "short_history",
+   "reason_text": "not enough closed bars (90 closed bars, 150 needed)",
+   "reads": null
+  }
+ ],
+ "fault_text": null,
+ "now": {
+  "state": "ok",
+  "fault_text": null,
+  "server_ms": 1798643400000,
+  "session": "2026-12-30",
+  "open_ms": 1798641000000,
+  "first_bar_ms": 1798641330000,
+  "close_ms": 1798664400000,
+  "next_session_ms": 1798707600000,
+  "stream_sec": 180,
+  "stored_sec": 900,
+  "reask_sec": 300,
+  "near_pct": null,
+  "names": {
+   "LIVE": {
+    "stored": {
+     "price": 181.0,
+     "at_ms": 1798643100000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": {
+     "value": 180.9,
+     "at_ms": 1798643100000
+    },
+    "vwap_why": null,
+    "plan": null,
+    "split_today": false
+   },
+   "FIVE": {
+    "stored": {
+     "price": 51.0,
+     "at_ms": 1798643100000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": {
+     "value": 51.1,
+     "at_ms": 1798643100000
+    },
+    "vwap_why": null,
+    "plan": null,
+    "split_today": false
+   },
+   "LATE": {
+    "stored": {
+     "price": 31.0,
+     "at_ms": 1798641900000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": {
+     "value": 30.9,
+     "at_ms": 1798641900000
+    },
+    "vwap_why": null,
+    "plan": null,
+    "split_today": false
+   },
+   "SPLT": {
+    "stored": {
+     "price": 10.0,
+     "at_ms": 1798643100000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": {
+     "value": 10.0,
+     "at_ms": 1798643100000
+    },
+    "vwap_why": null,
+    "plan": null,
+    "split_today": true
+   },
+   "CACH": {
+    "stored": {
+     "price": 14.2,
+     "at_ms": 1798643100000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": {
+     "price": 14.4,
+     "at_ms": 1798643310000
+    },
+    "vwap": {
+     "value": 14.25,
+     "at_ms": 1798643100000
+    },
+    "vwap_why": null,
+    "plan": {
+     "setup": "pullback_reversal",
+     "trigger": 14.33,
+     "stop": 14.17,
+     "at_ms": 1798641420000,
+     "stopped": false
+    },
+    "split_today": false
+   },
+   "NOBR": {
+    "stored": null,
+    "stored_why": "no_bar",
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": null,
+    "vwap_why": "no_bar",
+    "plan": null,
+    "split_today": false
+   },
+   "MSTR": {
+    "stored": null,
+    "stored_why": "read_early",
+    "read_ms": 1798621578000,
+    "cached": null,
+    "vwap": null,
+    "vwap_why": "read_early",
+    "plan": null,
+    "split_today": false
+   },
+   "BB": {
+    "stored": null,
+    "stored_why": "read_early",
+    "read_ms": 1798640767000,
+    "cached": null,
+    "vwap": null,
+    "vwap_why": "read_early",
+    "plan": null,
+    "split_today": false
+   },
+   "NRED": {
+    "stored": null,
+    "stored_why": "not_read",
+    "read_ms": null,
+    "cached": null,
+    "vwap": null,
+    "vwap_why": "not_read",
+    "plan": null,
+    "split_today": false
+   },
+   "YNG": {
+    "stored": {
+     "price": 61.0,
+     "at_ms": 1798643100000
+    },
+    "stored_why": null,
+    "read_ms": 1798643170000,
+    "cached": null,
+    "vwap": {
+     "value": 60.5,
+     "at_ms": 1798643100000
+    },
+    "vwap_why": null,
+    "plan": null,
+    "split_today": null
+   }
+  }
+ }
+}
