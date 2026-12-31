@@ -1034,8 +1034,8 @@ def _fr(float_read, key):
 
 
 def reversal_squeeze(F: Frame, minutes=None, float_read=None, *, last: Optional[int] = None,
-                     k3_binding: bool = True) -> dict:
-    """Low float only. Drops snap straight back ("tennis ball action … whenever it hits the ground it [reverses]
+                     k3_binding: bool = True, float_binding: bool = True) -> dict:
+    """Low float by default; standalone pattern discovery can opt out of float eligibility. Drops snap straight back ("tennis ball action … whenever it hits the ground it [reverses]
     hard", S8 35:02), it has tried the highs and been sold before, then a quiet base at the top of the squeeze-back
     and entry = the break of the highs, stop = the base low (DECISIONS K8). The structure is read FIRST
     (`meta.structure_alive` feeds the float priority); the float gate is applied LAST.
@@ -1105,7 +1105,7 @@ def reversal_squeeze(F: Frame, minutes=None, float_read=None, *, last: Optional[
         crit.append(base_len)
         r = _resolve_break(r, F, j, F.h[p], stop, minutes, last, crit,
                            exempt=() if k3_binding else (K3_VOL_KEY,))
-    return _float_gate(r, float_read)
+    return _float_gate(r, float_read) if float_binding else r
 
 
 def _float_gate(r: dict, float_read) -> dict:

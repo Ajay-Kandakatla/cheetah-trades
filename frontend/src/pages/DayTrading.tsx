@@ -1,4 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useCurrentUser } from '../hooks/useUser';
+import { MarketwideIntradayPatterns } from '../components/MarketwideIntradayPatterns';
 import { MarketGaugeBanner } from '../components/MarketGaugeBanner';
 import { IntradayChart } from '../components/IntradayChart';
 import { ChartReadingGuide } from '../components/ChartReadingGuide';
@@ -81,6 +84,21 @@ const StrategiesInfo = (
 );
 
 export function DayTrading() {
+  const [params, setParams] = useSearchParams();
+  const { user, loading } = useCurrentUser();
+  const patterns = params.get('view') === 'intraday-patterns';
+  if (patterns && loading) return <p>Loading…</p>;
+  if (patterns && !user?.is_admin) return <p>Owner-only screener.</p>;
+  return <>
+    {user?.is_admin && <nav className="cm-page" aria-label="Day Trading screeners">
+      <button aria-pressed={!patterns} onClick={() => setParams({})}>Day Trading</button>
+      <button aria-pressed={patterns} onClick={() => setParams({ view: 'intraday-patterns' })}>Intraday Patterns</button>
+    </nav>}
+    {patterns ? <div className="cm-page"><MarketwideIntradayPatterns /></div> : <DayTradingBody />}
+  </>;
+}
+
+function DayTradingBody() {
   const universe = useDayUniverse();
   const watchlist = universe.symbols;
   const strategies = useStrategies();
