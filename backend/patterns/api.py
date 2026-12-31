@@ -90,3 +90,31 @@ async def patterns_qualifiers():
     no-match. The chart-analysis column beside SEPA, VCP and volume."""
     from . import scan
     return JSONResponse(await asyncio.to_thread(scan.latest_qualifiers))
+
+
+# Independent Intraday Screener. Owner-only, no strategy or alert gates changed.
+def _intraday_admin(email: str = Depends(current_user_email)):
+    if not is_admin_email(email):
+        raise HTTPException(403, "admin only")
+
+
+@router.post("/patterns/intraday/scan", dependencies=[Depends(_intraday_admin)])
+async def intraday_scan():
+    from . import intraday_job
+    return await asyncio.to_thread(intraday_job.start)
+
+
+@router.get("/patterns/intraday/results", dependencies=[Depends(_intraday_admin)])
+async def intraday_results(setup: str = "horizontal_fade", offset: int = 0, limit: int = 50):
+    from . import intraday, intraday_job
+    if setup not in intraday.SETUPS or offset < 0 or not 1 <= limit <= 100:
+        raise HTTPException(400, "invalid setup or page")
+    return await asyncio.to_thread(intraday_job.results, setup, offset, limit)
+
+
+@router.get("/patterns/intraday/chart/{symbol}", dependencies=[Depends(_intraday_admin)])
+async def intraday_chart(symbol: str, run_id: str):
+    from . import intraday_job
+    if len(symbol) > 20 or len(run_id) != 32 or any(c not in "0123456789abcdef" for c in run_id):
+        raise HTTPException(400, "invalid chart")
+    return await asyncio.to_thread(intraday_job.chart, symbol, run_id)
