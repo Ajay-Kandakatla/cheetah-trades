@@ -1,160 +1,210 @@
-import { useEffect, useState } from 'react';
-import { API } from '../lib/apiBase';
-import { PatternChart } from './PatternChart';
-import type { CmTile } from '../lib/chartMaps';
-import type { ServedVolAvg } from '../lib/volumePane';
+/* Screeners → Day Trading → Intraday Patterns: the market-wide scan on the 👀 Watch's cards (2026-12-31).
+ *
+ * Ajay 2026-12-31 (relayed): "redesign the newly deployed ... Intraday Patterns page ... to match the Gajjala Watch list
+ * visually and functionally ... Keep all three independent tabs and full-market detection unfiltered by Gajjala eligibility."
+ *
+ * Reads only the scan's stored results and stored bars. A scan starts only from its button. The results are re-read every
+ * 5 seconds only while a scan runs. TvcScopeContext is null here, so every chart is the House chart on the stored bars and
+ * no TV chart (which would read a price feed) can mount. docs/patterns/intraday_patterns_watch_look_2026_12_31.md */
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useIpCharts } from '../hooks/useIpCharts';
+import { GGW_DENSE, GGW_DENSE_ORDER, ggwDenseMaxCols, type GgwDense } from '../lib/ggwFrames';
+import {
+  IP_DASH, IP_SETUPS, ipPages, ipRunState, readIpLayout, saveIpLayout, type IpResult, type IpRow, type IpSetup,
+} from '../lib/intradayPatterns';
+import { ipResults, ipScan } from '../lib/intradayPatternsApi';
+import { TvcScopeContext } from '../lib/tvcStore';
+import { GgwLayoutPick, useGgwFitRows } from './GajjalaWatchLayout';
+import { usePhone } from './GajjalaWatchTile';
+import { IpCard } from './IpCard';
+import { IP_RUN_WORD, IpCoverageStrip, IpStateBlock } from './IpStatus';
+import { IpStretch } from './IpStretch';
+import '../styles/ggwFrames.css';
+import '../styles/intradayPatterns.css';
 
-const SETUPS = [
-  ['horizontal_fade', 'Horizontal Fade'],
-  ['intraday_vcp', 'Intraday VCP'],
-  ['reversal_squeeze', 'Reversal Squeeze'],
-] as const;
-type Setup = typeof SETUPS[number][0];
-type Row = {
-  symbol: string; status: string; frame: string; bar_as_of: string; price: number | null;
-  trigger: number | null; stop: number | null; risk_pct: number | null; volume: number | null;
-  cycles: number | null; entry_bar_t?: string; reason?: string; coverage?: string;
-  criteria: { key: string; label: string; ok: boolean | null }[];
-};
-type Result = {
-  run_id?: string; status: string; as_of?: string; session?: string; total?: number; done?: number;
-  coverage?: Record<string, number>; counts?: Record<string, number>;
-  matched: number; results: Row[]; error?: string;
-};
-type Charts = Record<string, Pick<CmTile, 'bars' | 'curves'> & { vol_avg?: ServedVolAvg | null }>;
-const PAGE = 50;
-const px = (v: number | null) => v == null ? '—' : '$' + v.toLocaleString(undefined, { maximumFractionDigits: 4 });
-const fmt = (v: number | null) => v == null ? '—' : v.toLocaleString();
-const color = (s: string) =>
-  s === 'breakout' ? 'var(--positive, #22c55e)' : s === 'ready' ? '#22d3ee' :
-  s === 'forming' ? '#fbbf24' : s === 'partial' ? '#94a3b8' : 'var(--negative, #ef4444)';
+const NO_ROWS: IpRow[] = [];
+/** The cards' ages move on this clock. It asks for nothing. */
+const AGE_TICK_MS = 30_000;
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(API + path, { credentials: 'include', cache: 'no-store', ...options });
-  if (!res.ok) throw new Error('Screener request failed (' + res.status + ')');
-  return await res.json() as T;
-}
-
-function Expanded({ row, runId }: { row: Row; runId: string }) {
-  const [charts, setCharts] = useState<Charts | null>(null);
-  const [error, setError] = useState('');
-  const [tf, setTf] = useState(row.frame);
+/** The grid's width → how many readable columns fit (lib/ggwFrames owns the floor); null = no cap (not laid out). */
+function useMaxCols(grid: React.RefObject<HTMLDivElement>, shown: boolean): number | null {
+  const [cols, setCols] = useState<number | null>(null);
   useEffect(() => {
-    let active = true;
-    setCharts(null); setError(''); setTf(row.frame);
-    request<Charts>('/patterns/intraday/chart/' + encodeURIComponent(row.symbol) + '?run_id=' + encodeURIComponent(runId))
-      .then(r => { if (active) setCharts(r); })
-      .catch(e => { if (active) setError(String(e)); });
-    return () => { active = false; };
-  }, [row.symbol, row.frame, runId]);
-  const chart = charts?.[tf];
-  const lines: CmTile['lines'] = [];
-  if (row.trigger != null) lines.push({ price: row.trigger, label: 'TRIGGER ' + px(row.trigger), tone: 'buy' });
-  if (row.stop != null) lines.push({ price: row.stop, label: 'INVALIDATION ' + px(row.stop), tone: 'stop' });
-  const tile: (CmTile & { vol_avg?: ServedVolAvg | null }) | undefined = chart ? {
-    ...chart, symbol: row.symbol, href: '/sepa/' + encodeURIComponent(row.symbol),
-    bands: [], lines, markers: [], stats: [], why: row.reason || '',
-  } : undefined;
-  return <div style={{ padding: 12 }}>
-    <div role="group" aria-label="Chart timeframe">
-      {['1m', '5m', '15m'].map(t => <button key={t} type="button" onClick={() => setTf(t)}
-        aria-pressed={tf === t} disabled={!!charts && !charts[t]}>{t}</button>)}
-      <span style={{ marginLeft: 12 }}>Pattern evaluated on {row.frame}; closed bars only</span>
-    </div>
-    {error && <p role="alert">{error}</p>}
-    {!charts && !error && <p>Loading chart…</p>}
-    {tile && <PatternChart tile={tile} height={340} chartOnly />}
-    {charts && !tile && <p>No stored bars for this timeframe.</p>}
-    <p>{row.reason}</p>
-    <ul>{row.criteria.map(c => <li key={c.key} style={{ color: c.ok === true ? color('breakout') :
-      c.ok === false ? color('stopped') : color('forming') }}>{c.ok === true ? '✓' : c.ok === false ? '✗' : '…'} {c.label}</li>)}</ul>
-  </div>;
+    const el = grid.current;
+    if (!shown || !el) return;
+    const measure = () => setCols(ggwDenseMaxCols(el.getBoundingClientRect().width, parseFloat(getComputedStyle(el).columnGap) || 0));
+    measure();
+    window.addEventListener('resize', measure);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => { window.removeEventListener('resize', measure); ro?.disconnect(); };
+  }, [grid, shown]);
+  return cols;
 }
 
 export function MarketwideIntradayPatterns() {
-  const [setup, setSetup] = useState<Setup>('horizontal_fade');
+  const [setup, setSetup] = useState<IpSetup>('horizontal_fade');
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [per, setPer] = useState<GgwDense>(readIpLayout);
+  /* the last answer and the last failure, each with the view (tab, page, size) it belongs to */
+  const [answer, setAnswer] = useState<{ view: string; setup: IpSetup; result: IpResult } | null>(null);
+  const [failure, setFailure] = useState<{ view: string; text: string } | null>(null);
+  const [scanError, setScanError] = useState('');
   const [starting, setStarting] = useState(false);
   const [reload, setReload] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [stretched, setStretched] = useState<string | null>(null);
+  /* a Refresh is waiting for its answer: a good one also takes the old "could not be started" line away */
+  const refreshing = useRef(false);
+  const view = `${setup}|${page}|${per}`;
+
   useEffect(() => {
     let active = true, timer: number | undefined;
     const get = async () => {
       try {
-        const r = await request<Result>('/patterns/intraday/results?setup=' + setup + '&offset=' + page * PAGE + '&limit=' + PAGE);
+        const result = await ipResults(setup, page * per, per);
         if (!active) return;
-        setResult(r); setError('');
-        if (r.status === 'running') timer = window.setTimeout(get, 5000);
-      } catch (e) { if (active) setError(String(e)); }
+        setAnswer({ view, setup, result }); setFailure(null); setNowMs(Date.now());
+        if (refreshing.current) { refreshing.current = false; setScanError(''); }
+        /* a new run can hold fewer pages than the one he is on: go to its last page, which asks again */
+        const last = ipPages(result.matched, per) - 1;
+        if (page > last) { setPage(last); return; }
+        if (result.status === 'running') timer = window.setTimeout(get, 5000);
+      } catch (e) { if (active) setFailure({ view, text: String(e) }); }
     };
     get();
     return () => { active = false; if (timer != null) window.clearTimeout(timer); };
-  }, [setup, page, reload]);
+  }, [setup, page, per, view, reload]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMs(Date.now()), AGE_TICK_MS);
+    return () => window.clearInterval(t);
+  }, []);
+
   const start = async () => {
-    setStarting(true); setError('');
+    setStarting(true); setScanError('');
     try {
-      await request('/patterns/intraday/scan', { method: 'POST' });
-      setPage(0); setExpanded(null); setResult(null); setReload(n => n + 1);
-    } catch (e) { setError(String(e)); }
+      await ipScan();
+      setPage(0); setStretched(null); setAnswer(null); setFailure(null); setReload((n) => n + 1);
+    } catch (e) { refreshing.current = false; setScanError(String(e)); }
     finally { setStarting(false); }
   };
-  return <section aria-label="Market-wide intraday pattern screener">
-    <h1>Intraday Patterns</h1>
-    <p>All classified US common stocks and ADRs. No price, gap, minimum session volume, float, or Gajjala watchlist filter.
-      Pattern geometry only; not Gajjala A+ signals. No trades or alerts.</p>
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      <button onClick={start} disabled={starting || result?.status === 'running'}>{starting ? 'Starting…' :
-        result?.status === 'running' ? 'Scanning all stocks…' : 'Scan all stocks'}</button>
-      <button onClick={() => setReload(n => n + 1)}>Refresh results</button>
-      {SETUPS.map(([key, name]) => <button key={key} aria-pressed={setup === key} onClick={() => {
-        if (key !== setup) { setSetup(key); setPage(0); setExpanded(null); setResult(null); }
-      }}>{name} ({result?.counts?.[key] ?? 0})</button>)}
-    </div>
-    {error && <p role="alert">{error}</p>}
-    {result?.error && <p role="alert">{result.error}</p>}
-    {result && result.status !== 'not_run' && <>
-      <p><strong>{result.status.toUpperCase()}</strong> · {result.done ?? 0} / {result.total ?? '—'} attempted ·
-        {' '}{result.session} session · scan cutoff {result.as_of ? new Date(result.as_of).toLocaleString('en-US', { timeZone: 'America/Chicago' }) + ' CT' : '—'}</p>
-      <p>Read: {result.coverage?.read ?? 0} · No prior history: {result.coverage?.no_prior ?? 0} · No bars:
-        {' '}{(result.coverage?.no_bars ?? 0) + (result.coverage?.no_closed_bars ?? 0)} · Failed: {result.coverage?.failed ?? 0}.
-        {' '}Results are snapshots, not live execution quotes.</p>
-    </>}
-    {!result && !error && <p>Loading scan status…</p>}
-    {result?.status === 'not_run' && <p>No scan yet. Select Scan all stocks to start a background market-wide sweep.</p>}
-    {result && result.status !== 'not_run' && <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
-        <thead><tr>{['Stock', 'Pattern state', 'Frame', 'Price', 'Trigger', 'Invalidation', 'Risk', 'Volume', 'Closed bar (ET)', 'Chart'].map(h =>
-          <th key={h} style={{ padding: 8 }}>{h}</th>)}</tr></thead>
-        <tbody>
-          {result.results.map(row => <PatternRow key={row.symbol} row={row} runId={result.run_id || ''}
-            expanded={expanded === row.symbol} toggle={() => setExpanded(expanded === row.symbol ? null : row.symbol)} />)}
-        </tbody>
-      </table>
-      {!result.results.length && <p>{result.status === 'running' ? 'Still scanning. No matching rows yet.' :
-        'No matching patterns in the bars read. Check the coverage above.'}</p>}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button disabled={page === 0} onClick={() => { setPage(p => p - 1); setExpanded(null); setResult(null); }}>Previous</button>
-        <span>{result.matched} matches · page {page + 1}</span>
-        <button disabled={(page + 1) * PAGE >= result.matched} onClick={() => { setPage(p => p + 1); setExpanded(null); setResult(null); }}>Next</button>
-      </div>
-    </div>}
-  </section>;
-}
 
-function PatternRow({ row, expanded, toggle, runId }: { row: Row; expanded: boolean; toggle: () => void; runId: string }) {
-  const cell = { padding: 8, borderBottom: '1px solid var(--border, #293141)' };
-  return <>
-    <tr>
-      <td style={cell}><strong>{row.symbol}</strong></td>
-      <td style={{ ...cell, color: color(row.status) }}>{row.status}{row.cycles != null ? ' · ' + row.cycles + ' contractions' : ''}{row.entry_bar_t && <small style={{ display: 'block' }}>Broke {row.entry_bar_t} ET</small>}{row.coverage === 'no_prior' && <small style={{ display: 'block' }}>Prior history missing</small>}</td>
-      <td style={cell}>{row.frame}</td><td style={cell}>{px(row.price)}</td>
-      <td style={cell}>{px(row.trigger)}</td><td style={cell}>{px(row.stop)}</td>
-      <td style={cell}>{row.risk_pct == null ? '—' : row.risk_pct.toFixed(2) + '%'}</td>
-      <td style={cell}>{fmt(row.volume)}</td><td style={cell}>{row.bar_as_of}</td>
-      <td style={cell}><button aria-label={'Chart ' + row.symbol} aria-expanded={expanded} onClick={toggle}>{expanded ? 'Collapse' : 'Expand'}</button></td>
-    </tr>
-    {expanded && <tr><td colSpan={10}><Expanded row={row} runId={runId} /></td></tr>}
-  </>;
+  const run = answer?.result ?? null;                                   // the scan: the same for every tab
+  const result = answer?.view === view ? answer.result : null;          // the rows: this tab, page and size only
+  const error = failure?.view === view ? failure.text : '';
+  const { state, zeroHits } = ipRunState(result, error);
+  const ran = !!run && run.status !== 'not_run';
+  const running = run?.status === 'running';
+  const rows = result && result.status !== 'not_run' && Array.isArray(result.results) ? result.results : NO_ROWS;
+  const lastGood = state === 'unavailable';
+  /* the pager stays up while the next page of the same tab loads, so it keeps the keyboard */
+  const matched = answer?.setup === setup ? answer.result.matched : null;
+  const pages = ipPages(matched, per);
+
+  const phone = usePhone();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const maxCols = useMaxCols(gridRef, rows.length > 0);
+  const shape = GGW_DENSE[per];
+  const cols = Math.min(shape.cols, maxCols ?? shape.cols);
+  const fitKey = useMemo(() => ({ answer, failure }), [answer, failure]);
+  const rowH = useGgwFitRows(gridRef, headRef, phone, fitKey, shape.rows);
+  const fit = rowH != null;
+
+  const symbols = useMemo(() => rows.map((r) => r.symbol), [rows]);
+  const charts = useIpCharts(result?.run_id ?? '', symbols, gridRef);
+  const { want } = charts;
+  /* ⤢ stays open until he closes it: a stock a re-read moved off this page keeps the last row it was served with */
+  const onPage = stretched ? rows.find((r) => r.symbol === stretched) ?? null : null;
+  const lastRow = useRef<IpRow | null>(null);
+  if (onPage) lastRow.current = onPage;
+  const open = onPage ?? (stretched && lastRow.current?.symbol === stretched ? lastRow.current : null);
+  const openSym = open?.symbol ?? null;
+  /* asked for again on every answer (a no-op once known): a new run starts with no charts, and a stock that left the page
+   * was dropped from the queue */
+  useEffect(() => { if (openSym) want(openSym, true); }, [openSym, want, result?.run_id, symbols]);
+
+  const go = (next: { setup?: IpSetup; page?: number; per?: GgwDense }) => {
+    setStretched(null);
+    if (next.setup) setSetup(next.setup);
+    if (next.per) setPer(next.per);
+    if (next.page != null) setPage(next.page);
+  };
+  const pagerRef = useRef<HTMLElement>(null);
+  const turned = useRef<-1 | 0 | 1>(0);
+  const turn = (d: -1 | 1) => { turned.current = d; go({ page: page + d }); };
+  /* the button he used greys out on the first and the last page: the keyboard moves to the other one, not to <body> */
+  useEffect(() => {
+    const d = turned.current;
+    turned.current = 0;
+    const [prev, next] = Array.from(pagerRef.current?.querySelectorAll('button') ?? []);
+    if (d === 1 && next?.disabled) prev.focus();
+    if (d === -1 && prev?.disabled) next.focus();
+  }, [page]);
+  const step = useCallback((d: -1 | 1) => setStretched((cur) => {
+    const i = symbols.indexOf(cur ?? '');
+    if (cur == null) return cur;
+    if (i < 0) return symbols[d === 1 ? 0 : symbols.length - 1] ?? cur;      // it left the page: walk in from the page's end
+    return symbols[(i + d + symbols.length) % symbols.length];
+  }), [symbols]);
+  const close = useCallback(() => {
+    setStretched(null);
+    const cards = Array.from(gridRef.current?.querySelectorAll<HTMLElement>('[data-ip-symbol]') ?? []);
+    cards.find((c) => c.dataset.ipSymbol === openSym)?.querySelector<HTMLElement>('.ggw-stretch-btn')?.focus();
+  }, [openSym]);
+
+  return (
+    <TvcScopeContext.Provider value={null}>
+      <section className="ggw-board ggw-dark ip-board" aria-label="Market-wide intraday pattern screener">
+        <div className="ggw-head" ref={headRef}>
+          <h1 className="ggw-title">Intraday Patterns</h1>
+          <div className="ip-tabs" role="group" aria-label="Pattern">
+            {IP_SETUPS.map(([key, name]) => (
+              <button key={key} type="button" className={`ggw-btn ggw-layout-btn${key === setup ? ' is-on' : ''}`} aria-pressed={key === setup}
+                      onClick={() => { if (key !== setup) go({ setup: key, page: 0 }); }}>
+                {`${name} (${ran && run.counts ? run.counts[key] ?? 0 : IP_DASH})`}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ggw-btn" onClick={start} disabled={starting || running}>
+            {starting ? 'Starting…' : running ? 'Scanning all stocks…' : 'Scan all stocks'}
+          </button>
+          <button type="button" className="ggw-btn" onClick={() => { refreshing.current = true; setReload((n) => n + 1); }}>Refresh</button>
+          <GgwLayoutPick<GgwDense> layout={per} options={GGW_DENSE_ORDER} testidPrefix="ip-layout"
+                                   onPick={(d) => { if (d !== per) { saveIpLayout(d); go({ per: d, page: Math.floor((page * per) / d) }); } }} />
+          <details className="ggw-info">
+            <summary aria-label="About this screener">ⓘ</summary>
+            <p>All classified US common stocks and ADRs. No price, gap, minimum session volume, float, or Gajjala watchlist filter.</p>
+            <p>Pattern geometry only; not Gajjala A+ signals. No trades or alerts.</p>
+            <p>EMA 9, 21 and 50 and the volume columns are drawn on the bars the scan stored. Day gain and RVOL are not in the scan data.</p>
+          </details>
+        </div>
+        {ran ? <IpCoverageStrip run={run} word={IP_RUN_WORD[ipRunState(run).state]} /> : null}
+        {scanError ? <p className="ip-state" role="alert" data-state="scan_error">{`The scan could not be started. ${scanError}`}</p> : null}
+        {run?.error ? <p className="ip-state" role="alert" data-state="run_error">{run.error}</p> : null}
+        <IpStateBlock state={state} zeroHits={zeroHits} setup={setup} result={result} error={error} cards={rows.length} stopped={!!error && running} />
+        {matched != null && ran && (matched > 0 || page > 0) ? (
+          <nav className="ggw-pager" aria-label="Pages of matches" ref={pagerRef}>
+            <button type="button" className="ggw-btn ggw-pager-btn" disabled={page === 0} onClick={() => turn(-1)}>Prev</button>
+            <span className="ggw-pager-at" data-testid="ip-pager-at">{`page ${page + 1} of ${pages} · ${matched} matches`}</span>
+            <button type="button" className="ggw-btn ggw-pager-btn" disabled={page + 1 >= pages} onClick={() => turn(1)}>Next</button>
+          </nav>
+        ) : null}
+        {rows.length ? (
+          <div className={`ggw-grid ggw-grid--cols${cols}${fit ? ' ggw-grid--fit' : ''}`} ref={gridRef} data-testid="ip-grid"
+               data-stale={lastGood ? '1' : undefined} style={fit ? ({ '--ggw-row-h': `${rowH}px` } as CSSProperties) : undefined}>
+            {rows.map((r) => (
+              <IpCard key={r.symbol} row={r} entry={charts.get(r.symbol)} phone={phone} fit={fit} asOf={result?.as_of} nowMs={nowMs}
+                      lastGood={lastGood} onStretch={setStretched} onRetry={charts.retry} />
+            ))}
+          </div>
+        ) : null}
+        {open ? (
+          <IpStretch row={open} entry={charts.get(open.symbol)} asOf={result?.as_of} nowMs={nowMs} lastGood={lastGood}
+                     onClose={close} onStep={rows.length > (onPage ? 1 : 0) ? step : null} onRetry={charts.retry} />
+        ) : null}
+      </section>
+    </TvcScopeContext.Provider>
+  );
 }

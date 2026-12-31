@@ -1,0 +1,70 @@
+/* Intraday Patterns on the 👀 Watch's look (2026-12-31). The board, grid, tile, chart and pager rules are gajjalaWatch.css /
+ * ggwFrames.css; only what the screener adds lives here, all under .ip-* (or .ip-board), so no Watch page changes.
+ * Colours are the tile's own tokens; a state is never colour alone (the status chip carries its word). */
+
+.ip-board { padding: 10px 12px 12px; }
+.ip-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; min-width: 0; }
+.ip-state {
+  margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--rule); border-radius: 8px;
+  font-size: 0.85rem; overflow-wrap: anywhere;
+}
+.ip-state[role="alert"] { border-color: var(--negative); }
+.ip-state[data-state^="zero_"] { border-color: var(--warn, #e8a33d); }
+
+.ip-coverage { margin: 0 0 0.6rem; min-width: 0; }
+.ip-bar { height: 4px; border-radius: 2px; overflow: hidden; background: var(--rule); margin: 0 0 0.35rem; }
+.ip-bar-fill { display: block; height: 100%; background: var(--accent, #c2ef50); }
+.ip-chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; }
+.ip-run[data-run="complete"] { color: var(--positive); border-color: var(--positive); }
+.ip-run[data-run="running"], .ip-run[data-run="partial"] { color: var(--warn, #e8a33d); border-color: var(--warn, #e8a33d); }
+.ip-run[data-run="interrupted"], .ip-run[data-run="failed"] { color: var(--negative); border-color: var(--negative); }
+
+/* One card: the setup state is the tile's left border and its status chip. */
+.ip-card { display: grid; min-width: 0; }
+.ip-card > .ggw-tile { border-left-width: 4px; }
+.ip-card[data-tone="go"] > .ggw-tile { border-left-color: var(--positive); }
+.ip-card[data-tone="wait"] > .ggw-tile { border-left-color: var(--warn, #e8a33d); }
+.ip-card[data-tone="stop"] > .ggw-tile { border-left-color: var(--negative); }
+.ip-status { font-weight: 700; }
+.ip-status[data-tone="go"] { color: var(--positive); border-color: var(--positive); }
+.ip-status[data-tone="wait"] { color: var(--warn, #e8a33d); border-color: var(--warn, #e8a33d); }
+.ip-status[data-tone="stop"] { color: var(--negative); border-color: var(--negative); }
+.ip-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; min-width: 0; }
+.ip-price { font-size: 0.9rem; }
+.ip-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.7rem; min-width: 0; font-size: 0.74rem; }
+.ip-fact { overflow-wrap: anywhere; }
+.ip-facts > .ggw-warn, .ip-chips-row > .ggw-warn { color: var(--warn, #e8a33d); border-color: var(--warn, #e8a33d); }
+.ip-k { color: var(--text-muted); }
+/* the numbers sit under the whole head line, after the buttons */
+.ggw-tile-head > .ip-chips { flex: 1 1 0; min-width: 6.5rem; }
+.ggw-tile-head > .ip-facts { flex: 1 0 100%; order: 2; }
+.ip-why { font-size: 0.76rem; margin-top: 4px; min-width: 0; }
+.ip-why > summary { cursor: pointer; color: var(--text-muted); }
+.ip-why ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.ip-why li { overflow-wrap: anywhere; }
+.ip-why li[data-ok="true"] { color: var(--positive); }
+.ip-why li[data-ok="false"] { color: var(--negative); }
+.ip-why li[data-ok="open"] { color: var(--warn, #e8a33d); }
+.ip-retry { margin-top: 4px; justify-self: start; }
+.ip-foot { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; min-width: 0; }
+
+/* The fitted grid: a dense Watch head is one line; here the numbers keep their own line, and a row grows rather than
+ * squeezing the chart out (the floor is GGW_CHART_H['1m'] plus its caption) or cutting an open "Why". */
+@media (min-width: 641px) {
+  .ip-board .ggw-grid.ggw-grid--fit { grid-auto-rows: minmax(var(--ggw-row-h), auto); }
+  .ip-board .ggw-grid--fit .ggw-tile--one .ggw-charts { min-height: 134px; }
+  .ip-board .ggw-grid--fit .ggw-tile--one .ggw-tile-head { flex-wrap: wrap; }
+  .ip-board .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .ip-chips { flex: 1 1 0; flex-wrap: nowrap; }
+  .ip-board .ggw-grid--fit .ggw-tile--one .ggw-tile-head > .ip-facts { flex: 1 0 100%; white-space: normal; overflow: visible; }
+  .ip-board .ggw-grid--fit .ggw-tile > .ip-why, .ip-board .ggw-grid--fit .ggw-tile > .ip-retry { flex: none; align-self: flex-start; max-width: 100%; }
+  .ggw-grid--fit .ggw-tile > .ip-foot { flex: none; }
+}
+
+@media (max-width: 640px) {
+  .ip-board { padding: 8px; }
+  .ip-board .ggw-btn, .ggw-stretch:has(.ip-foot) .ggw-btn { min-height: 36px; min-width: 36px; }
+  .ip-board .ggw-info > summary, .ip-why > summary { line-height: 36px; min-width: 36px; }
+  /* ⤢ on a phone: the Watch's phone chart is 190 units on a 620-unit width (about 96 px); here it gets the screen */
+  .ggw-stretch:has(.ip-foot) .ggw-chartbox { height: 55vh; overflow: hidden; }
+  .ggw-stretch:has(.ip-foot) .ggw-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+}

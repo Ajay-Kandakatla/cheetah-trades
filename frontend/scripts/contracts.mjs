@@ -25188,6 +25188,50 @@ const CONTRACTS = [
       return errs;
     },
   },
+  {
+    name: '📐 Intraday Patterns on the Watch look (2026-12-31)',
+    file: 'src/components/MarketwideIntradayPatterns.tsx',
+    // Ajay 2026-12-31 (relayed): the 👀 Watch's cards on the market-wide scan, "full-market detection unfiltered by Gajjala
+    // eligibility" and no new automatic scan or provider call. The page may read its own stored results and nothing else.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (rel) => { try { return read(rel); } catch { return ''; } };
+      const noComments = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const FILES = ['src/components/MarketwideIntradayPatterns.tsx', 'src/components/IpCard.tsx', 'src/components/IpStatus.tsx',
+        'src/components/IpStretch.tsx', 'src/hooks/useIpCharts.ts', 'src/lib/intradayPatterns.ts', 'src/lib/intradayPatternsApi.ts'];
+      const by = Object.fromEntries(FILES.map((f) => [f, noComments(f === FILES[0] ? src : quiet(f))]));
+      for (const [f, s] of Object.entries(by)) if (!s) errs.push(`${f} is missing`);
+      const all = Object.values(by).join('\n');
+      // 1. no Gajjala data engine: the look is shared, the feeds are not
+      for (const w of ['GajjalaWatchBoard', 'useGgwLive', 'useGgwFrames', 'GgTapeTags', 'expandData']) if (new RegExp(`['"\`][^'"\`\\n]*/${w}(\\.[jt]sx?)?['"\`]`).test(all)) errs.push(`the screener must not import ${w} (static or dynamic)`);
+      if (/['"`]ggw\.[a-z]/i.test(all)) errs.push("the screener must not read or write a Watch storage key (its own is ip.layout)");
+      // 2. its own three routes only, asked for in one file; one POST, behind the button
+      const api = by['src/lib/intradayPatternsApi.ts'];
+      for (const [f, s] of Object.entries(by)) if (f !== 'src/lib/intradayPatternsApi.ts' && /\bfetch\(|\bEventSource\b|\bWebSocket\b|apiBase/.test(s)) errs.push(`${f} must ask through lib/intradayPatternsApi.ts`);
+      const paths = [...api.matchAll(/['"`](\/[a-z][^'"`]*)['"`]/g)].map((m) => m[1]);
+      if (paths.length !== 3 || paths.some((x) => !/^\/patterns\/intraday\/(results\?|chart\/|scan$)/.test(x))) errs.push('intradayPatternsApi.ts must hold exactly the results, chart and scan paths under /patterns/intraday/');
+      if ((all.match(/method: 'POST'/g) || []).length !== 1 || (all.match(/\bmethod\b/g) || []).length !== 1) errs.push("method: 'POST' must appear exactly once (the manual scan)");
+      // the one POST lives in start(), and start is named twice: where it is written and on the button (never in an effect)
+      const board = by[FILES[0]];
+      const start = /\n  const start = async \(\) => \{\n([\s\S]*?)\n  \};\n/.exec(board)?.[1] ?? '';
+      if ((start.match(/\bipScan\(\)/g) || []).length !== 1 || (board.match(/\bipScan\b/g) || []).length !== 2) errs.push('ipScan must be called once, inside start()');
+      if ((board.match(/\bstart\b/g) || []).length !== 2 || !board.includes('onClick={start}')) errs.push('a scan starts only from its button: nothing else may name start()');
+      for (const [f, s] of Object.entries(by)) if (f !== FILES[0] && f !== 'src/lib/intradayPatternsApi.ts' && /\bipScan\b/.test(s)) errs.push(`${f} must not start a scan`);
+      // 3. the three independent setups, as the server spells them
+      const be = /^SETUPS = \(([^)]*)\)/m.exec(quiet('../backend/patterns/intraday.py'))?.[1] ?? '';
+      for (const k of ['horizontal_fade', 'intraday_vcp', 'reversal_squeeze']) {
+        if (!by['src/lib/intradayPatterns.ts'].includes(`['${k}', `)) errs.push(`IP_SETUPS must hold ${k}`);
+        if (be && !be.includes(k)) errs.push(`patterns/intraday.py SETUPS no longer holds ${k}`);
+      }
+      // 4. stored bars only: no TV chart (it reads a price feed) can mount on this page
+      if (!by[FILES[0]].includes('<TvcScopeContext.Provider value={null}>')) errs.push('the board must pin the House chart (TvcScopeContext null)');
+      // 5. honest words
+      if (!all.includes('Pattern geometry only; not Gajjala A+ signals. No trades or alerts.')) errs.push('the page must say it is pattern geometry only');
+      if (/b[o]unc/i.test(all)) errs.push('the screener says the b-word; it is "Reversal"');
+      if (!quiet('../docs/patterns/intraday_patterns_watch_look_2026_12_31.md').includes('HIS CALL')) errs.push('docs/patterns/intraday_patterns_watch_look_2026_12_31.md must carry its HIS CALL list');
+      return errs;
+    },
+  },
 ];
 
 let failed = 0;

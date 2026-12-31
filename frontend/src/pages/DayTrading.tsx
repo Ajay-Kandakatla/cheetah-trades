@@ -94,7 +94,7 @@ export function DayTrading() {
       <button aria-pressed={!patterns} onClick={() => setParams({})}>Day Trading</button>
       <button aria-pressed={patterns} onClick={() => setParams({ view: 'intraday-patterns' })}>Intraday Patterns</button>
     </nav>}
-    {patterns ? <div className="cm-page"><MarketwideIntradayPatterns /></div> : <DayTradingBody />}
+    {patterns ? <div className="cm-page cm-page--wide"><MarketwideIntradayPatterns /></div> : <DayTradingBody />}
   </>;
 }
 
