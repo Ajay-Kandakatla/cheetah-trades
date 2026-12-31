@@ -1168,6 +1168,19 @@ async def chart_maps_sector_undercuts(scope: str = Query("", description="long (
     return JSONResponse(await asyncio.to_thread(_run))
 
 
+@router.get("/chart-maps/luk/early-recovery")
+async def luk_early_recovery(scope: str = "preferred", high_beta: bool = False, offset: int = Query(0, ge=0),
+                             limit: int = Query(40, ge=1, le=100), symbol: str = "",
+                             email: str = Depends(current_user_email)):
+    from ollama_chat.api import is_primary_admin
+    if not is_primary_admin(email):
+        raise HTTPException(403, "owner only")
+    from .luk import early_recovery_view as EV
+    if scope not in ("preferred", "all") or (symbol and (len(symbol) > 12 or not all(c.isalnum() or c in ".-" for c in symbol))):
+        raise HTTPException(400, "invalid request")
+    return await asyncio.to_thread(EV.results, scope=scope, high_beta=high_beta, offset=offset, limit=limit, symbol=symbol.upper() or None)
+
+
 @router.post("/chart-maps/luk/scan")
 async def chart_maps_luk_scan(email: str = Depends(current_user_email)):
     """🔄 Luk's scan now (Ajay 2026-11-11, verbatim: "Can you put an ondeman scan button for Luk' scans too").

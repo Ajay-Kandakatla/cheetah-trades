@@ -3840,6 +3840,8 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-07',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  { id: 'luk-early-recovery-2026-12-31', addedAt: '2026-12-31', route: '/chart-maps?tab=luk&sub=undercut&uc_read=early_recovery',
+    label: '🥇 Luk Undercut adds Early recovery daily research: known pivot or EMA undercut, close reclaim, later compressed and rising 9/21/50 EMA structure including early expansion; full saved active-stock cache, sector and high-beta display filters, daily charts. Observation only, unmeasured and no alerts or orders.' },
   // Ajay 2026-12-04 03:30 ET, verbatim: "Push this to our app and share the link with me on the app.. I wanna check it out
   // the new time to time on the app". Spec newsfud_app (scratchpad newsfud_app/spec.md). BE chart_maps/news_fud.py
   // (Mongo news_fud_reports, stdin CLI ingest, GET /chart-maps/news/fud + /fud/{run_id}, primary owner only, stealth 404);

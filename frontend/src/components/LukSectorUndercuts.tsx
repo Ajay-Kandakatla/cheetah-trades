@@ -9,6 +9,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ExpandButton } from './ExpandButton';
 import { SymbolLink } from './SymbolLink';
 import { API } from '../lib/apiBase';
+import { useCachedUser } from '../hooks/userCache';
+import { LukEarlyRecovery } from './LukEarlyRecovery';
 import { FOCUS_PARAM, parseFocus } from '../lib/growthArrivals';
 import { lukHref } from '../lib/luk';
 import {
@@ -247,7 +249,7 @@ function Order({ d, by, set }: { d: UcPayload; by: UcSort; set: (s: UcSort) => v
   );
 }
 
-function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.Element | null {
+function Board({ scope, focus, researchNav }: { scope: UcScope; focus: string | null; researchNav?: ReactNode }): JSX.Element | null {
   const [ask, setAsk] = useState<UcAsk>({ scope, focus, full: false });
   const [data, setData] = useState<UcPayload | null>(null);
   const [end, setEnd] = useState<'wait' | 'ok' | 'failed' | 'absent'>('wait');
@@ -301,6 +303,7 @@ function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.
   return (
     <section className="lsu" data-testid="luk-sector-undercuts" data-state={data.state} data-scope={scope} aria-busy={busy ? 'true' : undefined}>
       <h3 className="lsu-title" data-testid="lsu-title">{heading}</h3>
+      {researchNav}
       {data.title !== heading ? <Line t={data.title} id="served-title" /> : null}
       {end === 'failed' ? <p className="lsu-line lsu-warn" role="status" data-testid="lsu-error">Could not be read again just now. What is below is the last good read.</p> : null}
       {data.fault_text || data.state === 'unavailable' ? <Line t={data.fault_text ?? 'Not available.'} id="fault" tone="warn" /> : null}
@@ -343,7 +346,12 @@ function Board({ scope, focus }: { scope: UcScope; focus: string | null }): JSX.
 
 /** A new list or a new name in the address starts clean: one list's rows never stand under the other's title. */
 export function LukSectorUndercuts({ scope }: { scope: UcScope }): JSX.Element {
-  const [params] = useSearchParams();
+  const [params,setParams] = useSearchParams();
+  const user = useCachedUser();
   const focus = parseFocus(params.get(FOCUS_PARAM));
-  return <Board key={`${scope}|${focus ?? ''}`} scope={scope} focus={focus} />;
+  const early = params.get('uc_read') === 'early_recovery';
+  const pick = (on:boolean) => setParams(old => {const next=new URLSearchParams(old);if(on)next.set('uc_read','early_recovery');else next.delete('uc_read');return next});
+  if (!user?.is_primary_admin) return <Board key={`${scope}|${focus ?? ''}`} scope={scope} focus={focus} />;
+  const researchNav = <nav aria-label="Undercut research views"><button aria-pressed={!early} onClick={()=>pick(false)}>Undercut levels</button><button aria-pressed={early} onClick={()=>pick(true)}>Early recovery</button></nav>;
+  return early ? <>{researchNav}<LukEarlyRecovery/></> : <Board key={`${scope}|${focus ?? ''}`} scope={scope} focus={focus} researchNav={researchNav}/>;
 }
