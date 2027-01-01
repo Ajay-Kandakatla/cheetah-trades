@@ -2137,6 +2137,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-31: LUK-MODIFIED inserted — its own research tab (LukModified); no house chips, exempt in writing (NO_CHIP).
+        luk_modified: 'src/components/LukModified.tsx',
       };
       /* A tab whose rows are not TICKERS has nothing for the chip to read.
        * Exempt only in writing, the NO_TOGGLE way below: the file must SAY so,
@@ -2168,6 +2170,8 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-31: LUK-MODIFIED — research only, outside GG (its spec names no house chip). Chips on its rows instead = HIS CALL.
+        luk_modified: /No house chips on this tab/,
       };
       // WIDENED 2026-10-16 — 🕯️ doji_sweep is a board tab after 🚩 · WIDENED 2026-12-20 — 📈 golden_cross is a board tab too (golden_cross spec §4)
       const nonBoard = tabs.filter((t) => !/^(zones|deep_demand|quick_bounce|breaking|gabbar|vcp|topping|ict|undervalue|zero_dte|earnings|winners|keltner|amd|ipo|key_levels|dual_momentum|ath|resiliency|fallen|drop10|high_beta|doji_sweep|golden_cross)$/.test(t));
@@ -2781,6 +2785,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-31: LUK-MODIFIED inserted — its own research tab (LukModified); no house chips, exempt in writing (NO_CHIP).
+        luk_modified: 'src/components/LukModified.tsx',
       };
       /* Same written-exemption rule as the growth contract: a tab with no
        * ticker rows has nothing for the 🧨 read to attach to, and must say so
@@ -2807,6 +2813,8 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-31: LUK-MODIFIED — research only, outside GG (its spec names no house chip). Chips on its rows instead = HIS CALL.
+        luk_modified: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -2916,6 +2924,9 @@ const CONTRACTS = [
         //   research_watch (2026-12-28: 🔬 Research Watch List inserted) — the SERVED order (rank, then the day added) orders his
         //           pins; a 🧨 ordering would move a pin by a market read; no 🧨 chip (NO_CHIP above).
         research_watch: /the served order orders this list/,
+        //   luk_modified (2026-12-31: LUK-MODIFIED inserted) — his own sort pick (state, gap, dwell, slope, context) orders this list;
+        //           no 🧨 chip (NO_CHIP above).
+        luk_modified: /his own sort pick orders this list/,
       };
       for (const t of nonBoard) {
         const file = RENDERER[t];
@@ -7403,6 +7414,8 @@ const CONTRACTS = [
         analyst_targets: 'src/components/AnalystTargetsTab.tsx',
         // 2026-12-28: 🔬 Research Watch List inserted — his own pins (ResearchWatchTab, owner only); no house chips, exempt in writing (NO_CHIP).
         research_watch: 'src/components/ResearchWatchTab.tsx',
+        // 2026-12-31: LUK-MODIFIED inserted — its own research tab (LukModified); no house chips, exempt in writing (NO_CHIP).
+        luk_modified: 'src/components/LukModified.tsx',
       };
       // Exempt only in writing (the growth-chip NO_CHIP rule): news has no
       // ticker rows, and its file says so.
@@ -7428,6 +7441,8 @@ const CONTRACTS = [
         analyst_targets: /No house chips on this tab/,
         // 2026-12-28: 🔬 Research Watch List — research only, 🔴 outside GG (research-watch spec §4). Chips on its rows instead = HIS CALL.
         research_watch: /No house chips on this tab/,
+        // 2026-12-31: LUK-MODIFIED — research only, outside GG (its spec names no house chip). Chips on its rows instead = HIS CALL.
+        luk_modified: /No house chips on this tab/,
         // 2026-12-16: 📑 Filings — a table only, 🔴 outside GG, display only (filings spec §3.6); its file says so in writing
         // ("Display only: no alert, no lane, no order."). Chips on its rows instead = HIS CALL.
         filings: /Display only: no alert, no lane, no order\./,
@@ -21173,7 +21188,8 @@ const CONTRACTS = [
       /* RE-PINNED 2026-12-16: + 📑 filings (filings spec §1.5 — a table only, outside GG, no house rows) */
       /* RE-PINNED 2026-12-27: + 🔭 analyst_targets (analyst-targets spec §3.7 — research only, outside GG, no house rows) */
       /* RE-PINNED 2026-12-28: + 🔬 research_watch (research-watch spec §4 — his own pins, outside GG, no house rows) */
-      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) + research_watch (2026-12-28) — never a board tab');
+      /* RE-PINNED 2027-01-01: + luk_modified (LUK-MODIFIED, a research list of its own, outside GG, no house rows) */
+      if (!/export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = \['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch', 'luk_modified'\];/.test(src)) errs.push('ChartMaps.tsx NO_HOUSE_CONTROL_TABS must stay exactly high_adr + order_flow (2026-12-07) + oversold (2026-12-09) + bnf_dip (2026-12-10) + stockfessor (2026-12-13) + filings (2026-12-16) + analyst_targets (2026-12-27) + research_watch (2026-12-28) + luk_modified (2027-01-01) — never a board tab');
       if (!src.includes('{ggFamilyTab ? null : houseRulesEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : houseRulesEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw houseRulesEl only off the Gajjala family');
       if (!src.includes('{ggFamilyTab ? null : enterableBarEl}') && !src.includes('{ggFamilyTab || NO_HOUSE_CONTROL_TABS.includes(tab) ? null : enterableBarEl}') /* WIDENED 2026-12-07: + 📏 high_adr / 🧱 order_flow (NO_HOUSE_CONTROL_TABS) */) errs.push('ChartMaps.tsx must draw enterableBarEl only off the Gajjala family');
       if (!src.includes('<GgHeadPageContext.Provider value={ggHeadTab ? blurbEl : null}>')) errs.push("ChartMaps.tsx: 🚩's ⓘ fold must carry the blurb alone");
@@ -24580,6 +24596,7 @@ const CONTRACTS = [
         gajjala_watch: 'the chart alone, his words "Not the SEPA" (spec §7 #14)',
         analyst_targets: 'the tab itself prints the whole block',
         research_watch: 'each card prints the whole block',
+        luk_modified: 'a research list of EMA states; its spec names no analyst chip (2026-12-31)',
       };
       /* Empty: the 16 boards of the second PR mount the chip. A new board that cannot yet goes here; delete it when it does. */
       const AT_OWED = [];
@@ -25185,6 +25202,61 @@ const CONTRACTS = [
       const doc = quiet('../docs/chart_maps/shared_expand_view_2026_12_29.md');
       for (const w of ['EXPAND_READS', 'DEPTH_RELEASE_ON', 'HIS CALL', 'UNMEASURED', 'live=0', 'stored=1', 'api first or together', 'not aggressor-side']) if (!doc.includes(w)) errs.push(`docs/chart_maps/shared_expand_view_2026_12_29.md must say: ${w}`);
       if (/b[o]unc/i.test(doc)) errs.push('the shared expanded chart doc says the b-word');
+      return errs;
+    },
+  },
+  {
+    name: 'LUK-MODIFIED: research only, POSTs from a button, no outcome in the live view (2026-12-31)',
+    file: 'src/components/LukModified.tsx',
+    // For Ajay via Dot, 2026-12-31: "Implement research tab and direct Scanners links now, with event logging/shadow only, no
+    // automatic orders or live activation without review". Two POSTs exist (the scan, the intraday check); each has one
+    // sender and each sender is reached from onClick only. What a stock did after its signal lives in LukModifiedStudy.
+    checks: (src) => {
+      const errs = [];
+      const quiet = (f) => { try { return read(f); } catch { errs.push(`${f} is unreadable`); return ''; } };
+      const code = (x) => x.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      const count = (x, re) => (x.match(re) || []).length;
+      const S = { 'LukModified.tsx': code(src) };
+      for (const f of ['components/LukModifiedChart.tsx', 'components/LukModifiedFolds.tsx', 'components/LukModifiedStudy.tsx', 'lib/lukModified.ts', 'lib/lukModifiedApi.ts']) S[f.split('/')[1]] = code(quiet(`src/${f}`));
+      const ui = S['LukModified.tsx'];
+      // 1. one fetch, two POSTs, both behind a button
+      const all = Object.values(S).join('\n');
+      if (count(all, /\bfetch\(/g) !== 1 || !/\bfetch\(/.test(S['lukModifiedApi.ts'])) errs.push('the tab has one fetch, in lib/lukModifiedApi.ts');
+      if (count(all, /method:/g) !== 2 || count(ui, /method: 'POST'/g) !== 2) errs.push('exactly two writes, both in LukModified.tsx: the scan and the intraday check');
+      if (count(ui, /\bstartScan\b/g) !== 2 || !ui.includes('onClick={startScan}')) errs.push('startScan is sent by its button only');
+      if (count(ui, /\bcheckIntraday\b/g) !== 3 || count(ui, /onIntraday=\{checkIntraday\}/g) !== 2) errs.push('checkIntraday is handed to the two views only');
+      if (count(ui, /\bonIntraday\(/g) !== 1 || !/onClick=\{\(\) => onIntraday\(names\)\}/.test(ui)) errs.push('the intraday check is sent by its button only');
+      if (/setInterval|EventSource|WebSocket/.test(all)) errs.push('no interval and no stream on this tab');
+      if (!/LKM_INTRADAY_MAX = 20;/.test(S['lukModified.ts']) || !ui.includes('lkmIntradayWindow(symbols, null)')) errs.push('the intraday check carries at most 20 symbols');
+      if (!/LKM_INTRADAY_LABEL = 'Intraday thresholds not validated'/.test(S['lukModified.ts']) || !S['LukModifiedFolds.tsx'].includes('{LKM_INTRADAY_LABEL}')) errs.push('the intraday answer must say its thresholds are not validated');
+      // 2. the live view prints no outcome
+      for (const f of ['LukModified.tsx', 'LukModifiedFolds.tsx']) if (/\br_net\b|\bexit_date\b|\.exit\b|\.after\b|Reveal/.test(S[f])) errs.push(`${f} names an outcome: that is for the Study cases view only`);
+      if (!/shown \? chart\?\.after : undefined/.test(S['LukModifiedStudy.tsx'])) errs.push('the study chart must hold the later bars back until Reveal');
+      // 3. nothing rings or trades
+      const BANNED = /setup_?watch|\bpush\.|notify|alpaca|submit_?order|\/trading\b|gajjala-watch/i;
+      if (!BANNED.test('notify_owner')) errs.push('the banned-word check itself is broken');
+      for (const [f, x] of Object.entries(S)) {
+        const w = BANNED.exec(x); if (w) errs.push(`${f} names "${w[0]}": this tab may not ring or trade`);
+        if (/b[o]unc/i.test(x)) errs.push(`${f} says the b-word; it is "Reversal"`);
+        if (count(x, /\bedges?\b/gi) !== (f === 'LukModifiedFolds.tsx' ? 1 : 0) || count(x, /\bA\+/g) !== (f === 'LukModifiedFolds.tsx' ? 1 : 0)) errs.push(`${f}: "A+" and "edge" appear once each, in the closed rules fold, and only to deny them`);
+      }
+      if (!S['LukModifiedFolds.tsx'].includes('Research only, not A+, no measured edge.')) errs.push('the rules fold must say: Research only, not A+, no measured edge.');
+      // 4. mounted once; the two Scanners entries exist on the server and their views exist here
+      const page = code(quiet('src/pages/ChartMaps.tsx'));
+      if (count(page, /<LukModified \/>/g) !== 1 || page.indexOf('<LukModified />') > page.indexOf('<SupportLevels symbol')) errs.push('ChartMaps.tsx must mount <LukModified /> once, before the SupportLevels fallback');
+      if (!page.includes(".filter((t) => t !== 'luk_modified')") || !page.includes("(rawTab === 'luk_modified' && !canWatch)")) errs.push('ChartMaps.tsx must keep luk_modified from a loaded non-owner, on the strip and by its link');
+      const tabs = parseCmTabs(quiet('src/lib/chartMaps.ts')) || [];
+      const i = tabs.indexOf('luk_modified');
+      if (i < 0 || tabs[i - 1] !== 'ema_frames' || tabs[i + 1] !== 'bonde') errs.push("CM_TABS must read 'ema_frames', 'luk_modified', 'bonde'");
+      const store = quiet('../backend/access/store.py');
+      for (const to of ['/chart-maps?tab=luk_modified', '/day-trading?view=intraday-patterns']) if (store.split(`"to": "${to}"`).length !== 2) errs.push(`access/store.py must list ${to} once`);
+      if (!/_DIRECT_SCANNER_ITEMS if item\["feature"\] in features and is_admin\)/.test(store)) errs.push('access/store.py must offer the two direct Scanners entries to the admin only');
+      if (!/navItemActive\(t\.to, location, allItems\)/.test(code(quiet('src/components/NavBar.tsx')))) errs.push('NavBar.tsx must light an entry by path and query (lib/navActive.ts)');
+      // 5. the new-feature entry, never the last one
+      const nf = quiet('src/lib/newFeatures.ts');
+      const ID = "id: 'luk-modified-2026-12-31'";
+      if (nf.split(ID).length !== 2) errs.push('newFeatures.ts must carry luk-modified-2026-12-31 once');
+      if (nf.lastIndexOf("    id: '") <= nf.indexOf(ID)) errs.push('the luk-modified entry must not be the last one');
       return errs;
     },
   },

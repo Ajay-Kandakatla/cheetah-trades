@@ -5,7 +5,8 @@ Read-only by construction with TWO exceptions: POST /chart-maps/gajjala/scan
 once — no GET here ever starts a scan (POST /chart-maps/gajjala-1m/scan, the
 1-minute page's, 2026-10-27, and POST /chart-maps/luk/scan, 🥇 Luk's owner scan
 now, 2026-11-11, the same; POST /chart-maps/bnf-dip/scan, 🇯🇵 BNF's owner scan now,
-2026-12-10, starts the tab's own in-process build of cached closed bars — no write);
+2026-12-10, starts the tab's own in-process build of cached closed bars — no write; POST /chart-maps/luk-modified/scan and
+/intraday, the LUK-MODIFIED research tab's, 2026-12-31: the scan is a subprocess over saved bars that writes its own collections);
 and the owner's 🚫 broker list (POST /
 DELETE /chart-maps/gajjala/broker-flags — one gajjala_state doc, 2026-10-17,
 DECISIONS12 D5), the primary admin's own edit and nobody else's. The demand tab warms in the background
@@ -1577,3 +1578,98 @@ async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] =
     from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
     await asyncio.to_thread(DR.attach_tiles, out.get("tiles"))
     return JSONResponse(_scrub(out))
+
+
+# ── LUK-MODIFIED (2026-12-31): a research tab, owner only. Nothing here sends, orders, gates or runs on a schedule. ──────────
+def _luk_modified_owner(email: str = Depends(current_user_email)):
+    """The market-wide intraday routes' gate (patterns/api.py `_intraday_admin`): 403 for anyone else."""
+    from auth import is_admin_email                                  # lazy: tests monkeypatch auth.is_admin_email
+    if not is_admin_email(email if isinstance(email, str) else ""):
+        raise HTTPException(status_code=403, detail="admin only")
+
+
+async def _luk_modified(fn, *args):
+    """One answer off the event loop, NaN → null. 409 a scan already runs, 503 the store is down."""
+    from rotation.api import _scrub
+    from .luk_modified.scan import Busy
+    from .luk_modified.store import StoreDown
+    try:
+        return JSONResponse(_scrub(await asyncio.to_thread(fn, *args)))
+    except Busy as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except StoreDown as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+
+
+def _luk_modified_variant(variant: Optional[str]) -> Optional[str]:
+    from .luk_modified.states import VARIANTS
+    if variant and variant not in VARIANTS:
+        raise HTTPException(status_code=400, detail="no such variant")
+    return variant or None
+
+
+def _luk_modified_symbol(symbol: str) -> str:
+    from .luk_modified.intraday import SYMBOL
+    sym = symbol.strip().upper()
+    if not SYMBOL.fullmatch(sym):
+        raise HTTPException(status_code=400, detail="not a valid symbol")
+    return sym
+
+
+@router.get("/chart-maps/luk-modified", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified(variant: Optional[str] = None):
+    """The last scan's names under one variant (ND | S | W | N | D). Reads our own collections; starts nothing."""
+    from .luk_modified import scan as LMS
+    return await _luk_modified(LMS.results, _luk_modified_variant(variant))
+
+
+@router.post("/chart-maps/luk-modified/scan", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_scan():
+    """Starts one scan of the saved daily bars in its own process. 409 while one runs."""
+    from .luk_modified import scan as LMS
+    return await _luk_modified(LMS.start)
+
+
+@router.get("/chart-maps/luk-modified/chart/{symbol}", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_chart(symbol: str, variant: Optional[str] = None):
+    """One year of saved completed daily bars with the 9 / 21 / 50 EMAs and the merge / turn / invalidated dates."""
+    from .luk_modified import charts as LMC
+    return await _luk_modified(LMC.chart, _luk_modified_symbol(symbol), _luk_modified_variant(variant))
+
+
+@router.get("/chart-maps/luk-modified/events", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_events(limit: int = Query(100, ge=1, le=500)):
+    """The shadow log: fresh states as the scans wrote them, newest first. Nothing was sent for any of them."""
+    from .luk_modified import scan as LMS
+    return await _luk_modified(LMS.events, limit)
+
+
+@router.get("/chart-maps/luk-modified/study", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_study():
+    """The study's own files, once they are copied into the package; each case says whether its chart can be drawn."""
+    from .luk_modified import charts as LMC
+    return await _luk_modified(LMC.study)
+
+
+@router.get("/chart-maps/luk-modified/study/chart/{symbol}", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_study_chart(symbol: str, signal_date: str = "", variant: Optional[str] = None):
+    """A study case's chart, cut at its signal date, with the next 20 bars apart under `after`."""
+    from datetime import date as _date
+    from .luk_modified import charts as LMC
+    try:
+        day = _date.fromisoformat(signal_date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="signal_date must be YYYY-MM-DD") from None
+    return await _luk_modified(LMC.study_chart, _luk_modified_symbol(symbol), day, _luk_modified_variant(variant))
+
+
+@router.post("/chart-maps/luk-modified/intraday", dependencies=[Depends(_luk_modified_owner)])
+async def chart_maps_luk_modified_intraday(payload: Any = Body(default=None)):
+    """The owner's check of at most 20 names on completed 1-minute and 5-minute bars, through the market-wide intraday scan's
+    loader. Manual only; its thresholds are not validated."""
+    from .luk_modified import intraday as LMI
+    try:
+        symbols = LMI.symbols_of(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    return await _luk_modified(LMI.check, symbols)

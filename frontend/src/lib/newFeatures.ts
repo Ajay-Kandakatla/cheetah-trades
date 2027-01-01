@@ -3797,6 +3797,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-30',
     route: '/chart-maps?tab=bnf_dip',
   },
+  // LUK-MODIFIED (2026-12-31, for Ajay via Dot). BE chart_maps/luk_modified/ (states, scan, shadow log); FE LukModified.tsx +
+  // lib/lukModified.ts. The Scanners menu gained two direct links (access/store.py _DIRECT_SCANNER_ITEMS, lib/navActive.ts).
+  // Research only, outside GG and outside Luk's own rules. PLACED here, not last: no NEW_FEATURES[n] pin and no neighbour pin
+  // moves, and another branch appends at the end.
+  {
+    id: 'luk-modified-2026-12-31',
+    label: "LUK-MODIFIED, a research scanner for the 9 and 21 EMA merging and then turning on completed daily bars. Flip through the names with the arrow keys on one big chart, or see them as a grid. Early and confirmed turns, a lasting merge and a fast pass-through are named apart. Study cases show failures beside winners, with what came next behind Reveal. It is in the Scanners menu, and so is Intraday Patterns. Research only: nothing is measured yet, and nothing here sends an alert or an order. Not advice.",
+    addedAt: '2026-12-31',
+    route: '/chart-maps?tab=luk_modified',
+  },
   // Ajay 2026-12-07, verbatim (in the label). BE chart_maps/high_adr_tab.py (latest SEPA scan, ADR >= sepa.adr.ADR_LEADER_MIN),
   // GET /chart-maps/high-adr; FE components/HighAdrTab.tsx. 🟡 display only. MEASURED no edge (high_adr_tab.NOTE, pinned to
   // backend/scripts/high_adr_measured.json). Docs docs/chart_maps/high_adr_tab.md. Placed directly above the 🧱 Order Flow entry.

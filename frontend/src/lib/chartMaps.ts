@@ -46,7 +46,7 @@ import { CW_OWN_PARAMS } from './commonWatch';
 import { RW_OWN_PARAMS } from './researchWatch';   // 🔬 2026-12-28: that file reads this one back, so use it INSIDE a function only
 import { LUK_CAT_PARAM, LUK_SIDE_PARAM, LUK_SORT_PARAM, LUK_SPAN_PARAM, LUK_SUB_PARAM, LUK_TAB } from './luk';
 
-export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets' | 'research_watch';
+export type CmTab = 'bonde' | 'keltner' | 'amd' | 'holdings' | 'vcp' | 'topping' | 'zones' | 'supply' | 'ict' | 'deep_demand' | 'quick_bounce' | 'breaking' | 'session' | 'gabbar' | 'undervalue' | 'support' | 'zero_dte' | 'winners' | 'earnings' | 'overnight' | 'signals' | 'catalysts' | 'hot_pullback' | 'hot_sectors' | 'growth' | 'patterns' | 'gnt' | 'ipo' | 'potus' | 'ema_frames' | 'luk_modified' | 'news' | 'key_levels' | 'dual_momentum' | 'ath' | 'resiliency' | 'fallen' | 'drop10' | 'high_beta' | 'oversold' | 'bnf_dip' | 'golden_cross' | 'gajjala' | 'gajjala_audited' | 'gajjala_1m' | 'high_adr' | 'gajjala_watch' | 'gajjala_aplus' | 'luk' | 'stockfessor' | 'doji_sweep' | 'long_term' | 'replays' | 'order_flow' | 'filings' | 'analyst_targets' | 'research_watch';
 // Order = MOST-USED FIRST (Ajay 2026-09-06: "Move most used tabs to the
 // beginning of the list"). Nothing had ever recorded which tab was open —
 // page views log the pathname only, the API keeps no access log — so this
@@ -247,6 +247,10 @@ export const CM_TABS: CmTab[] = ['zones', 'deep_demand', 'quick_bounce', 'breaki
   // counted 🌀 KC, 🌀 AMD, 📁 My holdings and 🆕 IPOs into their slots, and
   // the next re-cut moves it on the evidence. Nothing in front of it moves.
   'ema_frames',
+  // LUK-MODIFIED (2026-12-31, for Ajay via Dot: "Implement research tab and direct Scanners links now"). The 9 / 21 EMA
+  // merge-and-turn research scanner, beside the other per-name EMA charts — one inserted slot, no other tab moves. Also
+  // opened straight from the Scanners menu. Research only, outside GG and outside Luk's own rules.
+  'luk_modified',
   // Bonde (Ajay 2026-09-13: "create me a Bonde tab ... I wanna see his
   // stocks"). Beside the growth boards it belongs with, not at the front —
   // same measured-order rule as the two above.
@@ -437,6 +441,9 @@ export function isBoardTab(t: CmTab): boolean {
     // on his ⚡ Signals watchlist — weekly / monthly bars, not a universe pass —
     // so the board loader and the sort / tier / room controls are skipped.
     && t !== 'ema_frames'
+    // LUK-MODIFIED (2026-12-31) — its own routes under /chart-maps/luk-modified, filled by a scan started by hand. Not a
+    // universe pass of this page, so the board loader and its controls are skipped and LukModified draws it.
+    && t !== 'luk_modified'
     // 📰 News (2026-09-24) is one composed read, GET /chart-maps/news — the
     // gauge, the T1/T2 macro rows, the sector table and the headlines. No
     // universe pass and no tiles, so the board loader and its controls are
@@ -775,6 +782,12 @@ export const TAB_META: Record<CmTab, { label: string; blurb: string }> = {
     label: '\u3030\ufe0f 9 EMA \u00b7 W/M',
     blurb: 'The 9-period EMA drawn on WEEKLY and MONTHLY bars \u2014 and nothing about a 9 EMA on those bar sizes has ever been measured on this universe, so it is a drawing and claims nothing. Ajay 2026-09-23: "Also a new tab for 9EMA lines on our charts for weekly charts and monthly charts please". ONE tab, one bar size at a time: Weekly opens by default, Monthly is one click, and the same name stays in the same place on screen instead of sitting a full grid apart in a second section. THE NAMES ARE YOUR \u26A1 SIGNALS WATCHLIST, not a new scan \u2014 the Signals tab reads those tickers on 1-minute candles, this reads the same tickers on weekly and monthly bars, and the only cost is one cached daily frame per name. A WEEKLY BAR IS MON\u2013FRI, labelled by that week\u2019s Friday (W-FRI, the anchor the weekly market gauge and the Venky filter already use); a MONTHLY bar is one calendar month, labelled by its last day. THE CURRENT WEEK AND THE CURRENT MONTH ARE STILL FORMING and are drawn that way \u2014 dimmed, shaded, and said out loud under the chart \u2014 built from the closed daily sessions so far, with no live pre-market or after-hours print folded in. The line is computed on the RESAMPLED closes: a 9-WEEK EMA, a 9-MONTH EMA, never a 9-day EMA relabelled. A name with fewer than 9 completed periods gets NO line and a sentence saying how many it has, and the first eight points of any frame are a gap rather than a seed drawn as an average. Nothing on this tab sorts, filters, hides, gates or alerts \u2014 it draws. Not advice.',
   },
+  // LUK-MODIFIED (2026-12-31). One sentence on the page; the rules, the limits and the cut point sit in the tab's own
+  // closed i fold (components/LukModifiedFolds.tsx).
+  luk_modified: {
+    label: 'LUK-MODIFIED',
+    blurb: 'Research only: the 9 and 21 EMA merging, then turning, on completed daily bars.',
+  },
   bonde: {
     label: '\ud83d\udcc8 Bonde',
     blurb: 'MEASURED 2026-09-13 AND THIS BOARD\u2019S OWN THESIS IS INVERTED \u2014 read this before the rules. SINCE 2026-09-20 THIS TAB IS A PICK LIST of his STATIC criteria (EPS \u22655\u00a2 and earnings \u2265100%, sales \u22655%, earnings acceleration, earnings surprise, float <25M, short interest \u22655 days to cover, no analyst coverage, fund holding, IPO \u226410y and cap <$10B, two quarters of revenue \u226539%, his three earnings-EP sectors) \u2014 every chip carries his sentence and its link; entries are yours (S&D, momentum). Nothing on the pick line is measured or a signal. The tab shipped on the idea that Bonde\u2019s SALES screen is the universe and the EPISODIC PIVOT is the entry, so the intersection is the selection. Two passes measured it \u2014 the second an independent audit with its own code, its own fetch and roughly twice the panel \u2014 and that intersection is the WORST cell either pass found. On 780 Episodic Pivots reconstructed from CLOSED bars (2024-09-13 \u2192 2026-09-11, the rule validated 62/63 against the stored setup docs, 0 of 780 using a quarter filed after its bar), the 376 that ALSO passed his sales gate ran a 21-day median \u22123.22% with a 39.8% win rate, against \u22120.11% and 49.6% for date-matched non-Pivot names \u2014 a lift of \u22123.11pp, 95% CI \u22125.28 to \u22121.16 symbol-clustered and \u22125.19 to \u22121.13 date-clustered. It holds under a $1M liquidity cut, under entry at the next open (worse, \u22124.76pp) and in all four point-in-time fundamentals variants. His sales gate ON ITS OWN separated nothing at any horizon (\u22120.40pp, CI \u22121.40 to +0.61): it passes 48.2% of Pivot events and 46.0% of matched non-Pivot draws, so it carries no information about the pivot. Expectancy on the setup\u2019s own bracket is \u22120.92% and the sales gate moves it by \u22120.06pp \u2014 and the 58% target-before-stop rate is bracket geometry, not a win rate (target 6.00% away, stop a median 13.71% away). THIS IS NOT A LICENCE TO SHORT: that cohort\u2019s 21-day MEAN is \u22122.18% with a CI including zero. The finding is \u201cthese bleed at the median and win less than half the time\u201d. THE TIERS DO NOT SEPARATE EITHER: over 45,425 symbol-bars in 24 monthly cross-sections the \u2265100% and \u226525% tiers beat the scored universe by a MEDIAN of +0.45pp and +0.37pp at 21 days, both CIs including zero, win rates level with the market; the average lift is the right tail and falls to +0.26pp once the top 5% of returns are dropped. So the board never sorts on the 0-100 sales score, and no tier number prints without its median, its win rate and its placebo. THE ONE FINDING THAT SURVIVED EVERY ATTACK is about the cohort his gate THROWS AWAY: among names clearing his 5% floor, the character clause (accelerating OR \u22652 consecutive growth quarters) measures BACKWARDS \u2014 the rejected names won 56.8% of the next 21 sessions against 51.2% for the ones the gate accepts (+5.64pp, CI +3.91 to +7.52), and clause by clause it is the CONSISTENCY half (\u22652 consecutive quarters costs 3.31pp of win rate, CI \u22124.68 to \u22121.83; accelerating is a null, not a negative). The gate is NOT edited \u2014 a rule change is Ajay\u2019s call \u2014 so the discarded cohort is shown beside it in the \ud83d\udd0e section, labelled as not on his screen. WHAT WAS STRUCK on re-measurement and is said nowhere: that Pivot+PASS also loses to Pivot+FAIL (\u22122.42pp, CI \u22124.88 to +0.30), that BOTH character clauses are inverted, and the first pass\u2019s \u201ccoverage is 46%\u201d limitation \u2014 that was its own no-retry fetcher losing half its requests. \u2728 NEW still marks names that ARRIVED on his screen, which was your ask; the ledger refuses to badge the first cohort it ever sees, and it never lights on a \ud83d\udd0e row. WHOSE NUMBERS ARE WHOSE: the 5% floor is Bonde\u2019s own (2007) and the 100% is the boundary of his 2010 \u201cSales 100% plus\u201d category; the 25% mid-tier and the character clause (accelerating OR \u22652 consecutive growth quarters) are THIS APP\u2019S, mis-attributed to him until 2026-09-20 (docs/sepa/sales_confidence_methodology.md lists the figures that are NOT his: 30% and MAGNA 53+; his own 2025 two-quarter revenue figure is shown as a pick leg); the Pivot\u2019s 8% gap on 5\u00d7 volume are THIS APP\u2019S owner settings, stricter than its PEG cousin because it has no earnings-calendar filter \u2014 he never published them. A ranking guard of this app\u2019s own: a percentage measured off a NEGATIVE or sub-$1M year-ago quarter is a sign flip or a ratio, not growth (DBRG reads +15,961% off MINUS $3.2M, QUBT +9,000% off $61,000), so those names still show with their dollars but never outrank a real base. LIMITS: delisting survivorship is unmeasured, the tier panel is 24 cross-sections inside ONE bull regime, 24.3% of quarterly rows carry no filing date and are assumed available at quarter-end + 90 days, 24.6% of pivots are unclassifiable and the dropout is structural (recent IPOs and de-SPACs), and all returns are gross of commissions, slippage and borrow. Scripts, re-runnable verbatim: backend/scripts/bonde_audit/. Nothing on this tab gates a scan, fires an alert, or buys in any lane. Not advice.',
@@ -1019,6 +1032,8 @@ export type CmLine = {
    *  and never moves the price scale (barDomain) — drawn only where it already falls, like a `ctx` band. Absent on every
    *  other line, so every line served before keeps moving the scale exactly as it did. */
   ctx?: boolean;
+  /** Set by curveLabels from a curve's `keepLabel`: this label is stacked, never dropped. Never served. */
+  keep?: true;
   /** 🚩👀 Served provenance of a GG entry line (2026-12-02): `src` "gg", the setup key, `kind` "trigger" | "stop".
    *  Display only — never read for drawing. */
   src?: string | null;
@@ -1037,7 +1052,11 @@ export type CmLine = {
   pad_price?: number | null;
 };
 export type CmTapeSession = 'premarket' | 'rth' | 'afterhours' | 'closed';
-export type CmMarker = { date: string; label?: string; kind?: string; price?: number };
+export type CmMarker = {
+  date: string; label?: string; kind?: string; price?: number;
+  /** 2027-01-01 opt-in (LUK-MODIFIED's "All marks"): a `ma_cross` line drawn thin and pale, with no word. Absent = as before. */
+  faint?: true;
+};
 export type CmStat = { k: string; v: string };
 export type CmBadge = {
   text: string; tone: 'good' | 'warn' | 'muted';
@@ -1086,6 +1105,9 @@ export type CmCurve = {
   /** The line draws, the right-edge label does not (index strip, 2026-12-28: the numbers are on its chips). Absent = the
    *  label prints, as before. */
   noLabel?: true;
+  /** 2027-01-01 opt-in (LUK-MODIFIED): the right-edge label is never dropped when lines lie close together; it is stacked at the
+   *  layout's own gap with a pointer back to its level. Absent = the label may yield, as before. */
+  keepLabel?: true;
 };
 
 /** 🔑 One key-level MEMBER as supply_demand/key_levels.tile_block serves it
@@ -3310,7 +3332,7 @@ export function curveLabels(curves: CmCurve[] = []): CmLine[] {
         // An EMA line prints its served number (2026-12-28), so the gutter never differs from the chip under it.
         const n = isEmaTone(c.tone) ? emaLastNumber(c) ?? v : v;
         const txt = c.tone === 'vwap' ? (pxText(v) ?? v.toFixed(2)) : n.toFixed(2);
-        out.push({ price: v, tone: c.tone, label: `${c.label} ${txt}` });
+        out.push({ price: v, tone: c.tone, label: `${c.label} ${txt}`, ...(c.keepLabel ? { keep: true as const } : {}) });
         break;
       }
     }
@@ -3328,13 +3350,18 @@ export function lineLabels(
       text: l.tone === 'now' ? nowLabelText(l.label, l.price) : l.label,
       color: lineColor(l),
       bold: l.tone === 'buy' || l.tone === 'cost',
-      priority: l.quiet ? 0 : (TONE_PRIORITY[l.tone] ?? 2),
+      priority: l.keep ? Math.max(2, TONE_PRIORITY[l.tone] ?? 2) : l.quiet ? 0 : (TONE_PRIORITY[l.tone] ?? 2),
     }));
   // The gap follows the type size: a 10-unit gap under 9.5-unit text let two
   // labels touch, and a plan label that could not fit within maxShift used to
   // be pinned onto its neighbour (Ajay 2026-09-08: "These overlap"). Now it
   // travels further and a pointer leads back to its level.
-  return layoutLabels(items, { minGap: fontSize + 2, top: 6, bottom: height - 4, maxShift: 22 });
+  const placed = layoutLabels(items, { minGap: fontSize + 2, top: 6, bottom: height - 4, maxShift: 22 });
+  if (!lines.some((l) => l.keep)) return placed;
+  // Three labels on one spot can come back out of price order (the third goes to the free side). With kept labels the same
+  // places are handed out again from the top down by true level, so the stack always reads in price order.
+  const ys = placed.map((p) => p.y).sort((a, b) => a - b);
+  return [...placed].sort((a, b) => (a.y0 ?? a.y) - (b.y0 ?? b.y)).map((p, i) => ({ ...p, y: ys[i] }));
 }
 
 /* ── price axis (2026-08-19) ──────────────────────────────────────────────────

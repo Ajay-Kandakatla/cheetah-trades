@@ -412,6 +412,17 @@ _GROUP_TO_SECTION: dict[str, str] = {
     "household": "primary",   # default — build_menu re-routes if needed
 }
 
+# Direct Scanners entries that open ONE VIEW of a page that already has its own
+# feature (2026-12-31, LUK-MODIFIED spec §3). They are not catalog features: no
+# new grant, no CATALOG_VERSION bump. Both views answer the admin only, so each
+# shows to the admin only, and only with the parent feature named in `feature`.
+# Each carries a query string, so the NavBar lights it by path AND query
+# (frontend/src/lib/navActive.ts).
+_DIRECT_SCANNER_ITEMS: list[dict] = [
+    {"to": "/chart-maps?tab=luk_modified",         "label": "LUK-MODIFIED",      "feature": "chart-maps"},
+    {"to": "/day-trading?view=intraday-patterns",  "label": "Intraday Patterns", "feature": "day-trading"},
+]
+
 # Admin-only menu — gated by ADMIN_EMAIL, NOT by feature flags. These
 # routes have their own backend admin checks; surfacing them in the
 # menu is purely cosmetic.
@@ -476,6 +487,9 @@ def build_menu(email: str) -> dict:
             "label":   entry["label"],
             "feature": fid,
         })
+
+    # Direct links to one view of a page, after the catalog's own scanners.
+    sections["scanners"].extend(dict(item) for item in _DIRECT_SCANNER_ITEMS if item["feature"] in features and is_admin)
 
     # Admin items — separate from the feature catalog because they're
     # email-gated, not feature-gated. We don't expose these unless the

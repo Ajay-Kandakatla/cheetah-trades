@@ -68,7 +68,7 @@ describe('👀 the tab is the primary owner\'s', () => {
     coOwner();
     const { container, queryByTestId } = await mount('gajjala_watch');
     expect(tabKeys(container)).not.toContain('gajjala_watch');
-    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'research_watch'));   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13 (🎓 stockfessor owner-only, stockfessor spec §3.8) + RE-PINNED 2026-12-13 (🅰️ gajjala_aplus owner-only, ptag spec §3.3) + WIDENED 2026-12-07 (🧱 order_flow owner-only, orderflow-tab spec §3.5) + 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
+    expect(tabKeys(container)).toEqual(STRIP_TABS.filter((t) => t !== 'gajjala_watch' && t !== 'replays' && t !== 'order_flow' && t !== 'gajjala_aplus' && t !== 'stockfessor' && t !== 'research_watch' && t !== 'luk_modified'));   // RE-PINNED 2026-12-31: LUK-MODIFIED owner-only   // RE-PINNED 2026-12-28: 🔬 research_watch owner-only (research-watch spec §4) · RE-PINNED 2026-12-13 (🎓 stockfessor owner-only, stockfessor spec §3.8) + RE-PINNED 2026-12-13 (🅰️ gajjala_aplus owner-only, ptag spec §3.3) + WIDENED 2026-12-07 (🧱 order_flow owner-only, orderflow-tab spec §3.5) + 2026-11-17 (🎬 replays owner-only) + 2026-11-18 (⏹ retired tabs leave the strip)
     expect(selected(container)).toBe(DEFAULT_TAB);
     expect(queryByTestId('ggw-stub')).toBeNull();
   });

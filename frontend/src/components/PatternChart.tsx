@@ -205,7 +205,7 @@ const PC_MARK_COLOR: Record<PcMarkShape, string> = {
 };
 
 export const PatternChart = memo(function PatternChart(
-  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay, dropCrowdedTick, expandTf }: {
+  { tile, height = 190, viewW, study, bandStudy, burst, outerChips, expandAll, chartOnly, emaStyle, axis: timeAxis, onOpenView, look, candleLook, volAvg, barMin, depthHeat, overlay, dropCrowdedTick, expandTf, onHoverBar }: {
     tile: CmTile; height?: number;
     /** 👀 The viewBox width (default PATTERN_CHART_VIEW_W). Gajjala's Watch passes its box's width / GGW_TEXT_SCALE so a
      *  full-width chart keeps its text and markers at their size (2026-11-16: "All the charts are shrinked too much"). */
@@ -278,6 +278,9 @@ export const PatternChart = memo(function PatternChart(
     /** 🧭 2026-12-28 opt-in, the index strip's phone view only: leave out the first month label when it would overlap the
      *  next (chartMaps.dropCrowdedFirstTick). Absent / false → byte-identical. */
     dropCrowdedTick?: boolean;
+    /** 2026-12-31 opt-in (LUK-MODIFIED's read-out line): told the index in `tile.bars` under the pointer, null when it
+     *  leaves. Pass a stable reference (this component is memo'd). Draws nothing. Absent → byte-identical. */
+    onHoverBar?: (i: number | null) => void;
   },
 ) {
   const location = useLocation();
@@ -288,6 +291,8 @@ export const PatternChart = memo(function PatternChart(
   const layers = useMemo(() => (look === 'video' ? videoLayers(tile) : tile), [tile, look]);
   const ema: 'bold' | undefined = look === 'video' ? 'bold' : emaStyle;
   const svgRef = useRef<SVGSVGElement>(null);
+  /** viewBox x → bar index, set by each draw (the gutter width is only known there). Read by onMove for `onHoverBar`. */
+  const barAtX = useRef<(x: number) => number>(() => -1);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   /* 📋 ▸ more, per card per session (the SepaCandidateCard "#3 declutter"
    * toggle). `null` = follow the page's ⊞; a click here overrides it, and a
@@ -307,13 +312,12 @@ export const PatternChart = memo(function PatternChart(
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    setHover({
-      x: ((e.clientX - r.left) / r.width) * W,
-      y: ((e.clientY - r.top) / r.height) * height,
-    });
-  }, [height, W]);
+    const x = ((e.clientX - r.left) / r.width) * W;
+    setHover({ x, y: ((e.clientY - r.top) / r.height) * height });
+    onHoverBar?.(barAtX.current(x));
+  }, [height, W, onHoverBar]);
 
-  const onLeave = useCallback(() => setHover(null), []);
+  const onLeave = useCallback(() => { setHover(null); onHoverBar?.(null); }, [onHoverBar]);
 
   /* 🕯 candleLook="1m": the svg's css px per viewBox unit (its rendered width / W — uniform, the box keeps the
    * viewBox's aspect); × the dpr, a body can be sized in whole DEVICE px. Re-read after every render (a fitted Frame re-renders
@@ -597,10 +601,11 @@ export const PatternChart = memo(function PatternChart(
   /* Hover readout. `hover` stays null on touch devices and whenever the
    * pointer is outside, so none of this runs on the 24-tile board unless you
    * are actually pointing at a tile. */
-  const hx = hover ? Math.min(hover.x, plotW) : 0;
-  const hIdx = hover
-    ? (ta ? nearestAxisBar(barIndexAt(hx, nX, W, padR), ta.x) : barIndexAt(hx, bars.length, W, padR))
-    : -1;
+  const idxAt = (x: number) => (ta
+    ? nearestAxisBar(barIndexAt(Math.min(x, plotW), nX, W, padR), ta.x)
+    : barIndexAt(Math.min(x, plotW), bars.length, W, padR));
+  barAtX.current = idxAt;
+  const hIdx = hover ? idxAt(hover.x) : -1;
   const hBar = hIdx >= 0 ? bars[hIdx] : null;
   // A pointer in the volume pane is not on a price — no price chip there.
   const hPrice = hover && (!hasVol || hover.y <= H) ? priceAt(hover.y, domain, H, PAD_Y) : null;
@@ -1061,6 +1066,12 @@ export const PatternChart = memo(function PatternChart(
              * edge, where a right-hand label would run into the price gutter. Display only.
              * 📈 2026-12-20 (golden_cross spec §3.6): the Golden Cross tab's `50 × 200` marker draws the same way, under
              * its own class — a fresh cross sits at the right edge too. */
+            if (m.kind === 'ma_cross' && m.faint) {
+              return (
+                <line key={`mk-${m.date}-${mi}`} className="pc-ma-cross-faint" x1={x} y1={PAD_Y} x2={x} y2={H - PAD_Y}
+                      stroke="var(--gold, #c9a227)" strokeWidth={0.5} strokeDasharray="3,3" opacity={0.4} />
+              );
+            }
             if (m.kind === 'stage_turn' || m.kind === 'ma_cross') {
               const right = x > plotW / 2;
               const label = m.label || '';

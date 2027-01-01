@@ -97,3 +97,68 @@ def test_alerts_page_is_a_tools_feature_owner_on_at_catalog_23():
     eff = store.effective_features({"sepa"}, is_owner=True, seen_version=22)
     assert "alerts" in eff, "an owner who saved before v23 gets the page on next load"
     assert "alerts" not in store.effective_features({"sepa"}, is_owner=False, seen_version=22)
+
+
+# ── direct Scanners entries (LUK-MODIFIED spec §3, 2026-12-31) ─────────────
+LUK_MOD = {"to": "/chart-maps?tab=luk_modified", "label": "LUK-MODIFIED", "feature": "chart-maps"}
+INTRADAY = {"to": "/day-trading?view=intraday-patterns", "label": "Intraday Patterns", "feature": "day-trading"}
+
+
+from access.api import ADMIN_EMAIL as ADMIN  # noqa: E402  (the owner, by name only)
+
+
+def _menu(monkeypatch, features: set[str], email: str = ADMIN) -> dict:
+    """build_menu for the admin, or an invented user, with exactly `features`; no Mongo, no auth."""
+    monkeypatch.setattr(store, "get_user_features", lambda _e: set(features))
+    monkeypatch.setattr(store, "_house_owner_emails", lambda: [])
+    return store.build_menu(email)
+
+
+def test_the_two_direct_entries_close_the_scanners_section(monkeypatch):
+    m = _menu(monkeypatch, {"sepa", "chart-maps", "day-trading"})
+    assert m["scanners"] == [{"to": "/sepa", "label": "SEPA", "feature": "sepa"}, LUK_MOD, INTRADAY]
+
+
+def test_the_generic_pages_keep_their_own_place(monkeypatch):
+    m = _menu(monkeypatch, {"chart-maps", "day-trading"})
+    assert [i["to"] for i in m["primary"]] == ["/chart-maps"]
+    assert [i["to"] for i in m["misc"]] == ["/day-trading"]
+
+
+def test_each_entry_needs_its_own_parent_feature(monkeypatch):
+    assert _menu(monkeypatch, {"chart-maps"})["scanners"] == [LUK_MOD]
+    assert _menu(monkeypatch, {"day-trading"})["scanners"] == [INTRADAY]
+
+
+def test_negative_a_friend_with_both_parent_features_sees_neither(monkeypatch):
+    """Both views answer the admin only (403 for anyone else), so nobody else is offered a link to them."""
+    m = _menu(monkeypatch, {"sepa", "chart-maps", "day-trading"}, "friend@example.com")
+    assert m["scanners"] == [{"to": "/sepa", "label": "SEPA", "feature": "sepa"}] and m["is_admin"] is False
+    assert [i["to"] for i in m["primary"] + m["misc"]] == ["/chart-maps", "/day-trading"], "the pages themselves stay"
+
+
+def test_negative_no_parent_feature_no_entry_even_for_the_admin(monkeypatch):
+    for email in ("friend@example.com", ADMIN):
+        m = _menu(monkeypatch, {"sepa", "patterns", "food"}, email)
+        tos = [i["to"] for sec in ("primary", "scanners", "misc", "profile", "admin") for i in m[sec]]
+        assert not [t for t in tos if "luk_modified" in t or "intraday-patterns" in t]
+
+
+def test_the_direct_entries_are_not_catalog_features():
+    """No new grant: a feature id with a query string could never be a route."""
+    assert not [i for i in store.ALL_FEATURE_IDS if "luk" in i or "intraday" in i]
+    assert {i["feature"] for i in store._DIRECT_SCANNER_ITEMS} <= store.ALL_FEATURE_IDS
+
+
+def test_the_menu_hands_out_copies(monkeypatch):
+    _menu(monkeypatch, {"chart-maps"})["scanners"][0]["label"] = "changed"
+    assert _menu(monkeypatch, {"chart-maps"})["scanners"] == [LUK_MOD]
+
+
+def test_the_direct_entries_land_on_a_real_tab_and_view():
+    import pytest
+    src = _frontend_src()
+    if src is None:
+        pytest.skip("frontend/ not mounted")
+    assert "'luk_modified'" in (src / "lib" / "chartMaps.ts").read_text(encoding="utf-8")
+    assert "params.get('view') === 'intraday-patterns'" in (src / "pages" / "DayTrading.tsx").read_text(encoding="utf-8")

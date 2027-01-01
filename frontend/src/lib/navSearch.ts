@@ -11,6 +11,7 @@
  * (components/GlobalSearch.tsx) only renders what this returns.
  */
 import type { Menu, MenuItem } from '../hooks/useMyMenu';
+import { isViewEntry } from './navActive';
 import { GG_SUBS, GG_SUB_PARAM } from './gajjala';
 
 export type NavEntry = {
@@ -267,7 +268,9 @@ export function buildIndex(
   for (const { it, group } of ordered) {
     if (!it || !it.to) continue;
     const feature = it.feature;
-    const syn = (feature && NAV_SYNONYMS[feature]) || [];
+    // 2026-12-31: an entry that opens ONE view of a page carries the page's feature (for the grant) but not its words, or
+    // "deep demand" would also find LUK-MODIFIED.
+    const syn = (feature && !isViewEntry(it.to) && NAV_SYNONYMS[feature]) || [];
     const keywords = Array.from(new Set([
       ...(feature ? [normalize(feature)] : []),
       ...syn.map(normalize),
@@ -275,7 +278,7 @@ export function buildIndex(
     ].filter(Boolean)));
     push({ label: it.label, to: it.to, feature, group, keywords });
 
-    if (feature) {
+    if (feature && !isViewEntry(it.to)) {
       for (const ex of EXTRA_ENTRIES) {
         if (ex.parent !== feature) continue;
         push({

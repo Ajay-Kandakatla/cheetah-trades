@@ -84,6 +84,7 @@ import NewsTabBoard from '../components/NewsTabBoard';
 import GajjalaBoard from '../components/GajjalaBoard';
 import { GG_PAST_APLUS_SUB, GG_STOCKFESSOR_SUB } from '../lib/gajjala';   // 🅰️ 2026-12-13 (spec ptag §3.3): the A+ page's locked sub · 🎓 2026-12-13 (spec stockfessor §3.8): the Stock Fessor page's
 import LukBoard from '../components/LukBoard';
+import LukModified from '../components/LukModified';   // 2026-12-31: research only, outside GG and outside Luk's own rules
 import LongTermBoard from '../components/LongTermBoard';
 import GajjalaWatchBoard from '../components/GajjalaWatchBoard';
 import CommonWatchGate from '../components/CommonWatchGate';   // 👀 2026-12-26 (common_watch build contract §6)
@@ -154,7 +155,7 @@ import { HiddenCount } from '../components/HiddenCount';
 import { EnterableFilterProvider } from '../hooks/useEnterableFilter';
 
 /** Non-GG tabs that also carry no 🧨 / 🩳 / 🎯 house controls: their rows take no house chips. */
-export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
+export const NO_HOUSE_CONTROL_TABS: ReadonlyArray<string> = ['high_adr', 'order_flow', 'oversold', 'bnf_dip', 'stockfessor', 'filings', 'analyst_targets', 'research_watch', 'luk_modified'];   // 🎓 2026-12-13 (stockfessor spec §3.8, Q17): outside GG, no house rows
 import { GgHeadPageContext } from '../components/GgFold';
 import { ENTERABLE_ON_PARAM, partitionEnterable, type EnterableRead } from '../lib/enterable';
 import { BAND_STRUCTURE_KIND_NA, BAND_STRUCTURE_NA_TEXT } from '../lib/bandStructure';
@@ -263,7 +264,9 @@ export function ChartMaps() {
   // loaded non-owner, whose ?tab=stockfessor lands on the first tab.
   // 🔬 Research Watch List (2026-12-28, research-watch spec §4) — the sixth owner-only tab, the same gate (appended in both
   // places): hidden from a loaded non-owner, whose ?tab=research_watch lands on the first tab and asks the server for nothing.
-  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'gajjala_aplus').filter((t) => t !== SF_TAB).filter((t) => t !== 'research_watch')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
+  // LUK-MODIFIED (2026-12-31) — the seventh owner-only tab, the same gate in both places: its routes answer nobody else, so a
+  // loaded non-owner's ?tab=luk_modified lands on the first tab.
+  const tabs = (canWatch ? tabsByFeature : tabsByFeature.filter((t) => t !== 'gajjala_watch' && t !== 'replays').filter((t) => t !== 'order_flow').filter((t) => t !== 'luk_modified').filter((t) => t !== 'gajjala_aplus').filter((t) => t !== SF_TAB).filter((t) => t !== 'research_watch')).filter((t) => !isRetiredTab(t)).filter((t) => !isHiddenTab(t));
   const rawTab = parseTab(params.get('tab'));
   const tab = (rawTab === 'catalysts' && !canCatalysts) || (rawTab === 'gajjala_watch' && !canWatch)
     || (rawTab === 'replays' && !canWatch)
@@ -271,6 +274,7 @@ export function ChartMaps() {
     || (rawTab === 'gajjala_aplus' && !canWatch)
     || (rawTab === SF_TAB && !canWatch)
     || (rawTab === 'research_watch' && !canWatch)
+    || (rawTab === 'luk_modified' && !canWatch)
     ? parseTab(null) : rawTab;
   /* 📅 runners strip (2026-11-22): 🔥 hides on 🚩 for the owner (and while /auth/me loads); the strip needs a LOADED owner. */
   /* 🅰️ 2026-12-13 (ptag refix): the A+ page lands like 🚩 — 🔥 hidden for the owner (standing "no explanations on
@@ -2002,6 +2006,11 @@ const GRADE_TAB = tab === 'amd' || tab === 'keltner';
            component (not GajjalaBoard). Must sit BEFORE the SupportLevels
            fallback below. */
         <LukBoard />
+      ) : tab === 'luk_modified' ? (
+        /* LUK-MODIFIED (2026-12-31, for Ajay via Dot: "Implement research tab and direct Scanners links now"). The 9 / 21
+           EMA merge-and-turn research scanner on its own routes (/chart-maps/luk-modified…). Nothing on it is sent, sized
+           or ordered. Must sit BEFORE the SupportLevels fallback below. */
+        <LukModified />
       ) : tab === 'news' ? (
         /* 📰 News (Ajay 2026-09-24: "give me a bullish market or bearsish
            market … pull Macro calendar that has T1 and T2 tier events … which

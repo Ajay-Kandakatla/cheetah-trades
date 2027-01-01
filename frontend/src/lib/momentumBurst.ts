@@ -165,4 +165,6 @@ export const BURST_EXEMPT: Record<string, string> = {
   analyst_targets: 'its own cards and table, in the served order (the sort you pick, inside the served sections) \u2014 nothing pinned on top',
   // 🔬 Research Watch List (2026-12-28, research-watch spec §4): his own pins, in the served order; no market figure is in it.
   research_watch: 'your own pins as cards or a table, in the served order (rank, then the day added) \u2014 nothing pinned on top',
+  // LUK-MODIFIED (2026-12-31): its own list and charts, in the order of the sort you pick; research only.
+  luk_modified: 'its own list and charts, in the order of the sort you pick \u2014 nothing pinned on top',
 };

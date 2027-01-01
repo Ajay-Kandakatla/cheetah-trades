@@ -13,6 +13,7 @@ import { ScanHealthChip } from './ScanHealthChip';
 import { MarketPostureBanner } from './MarketPostureBanner';
 import { GlobalSearch } from './GlobalSearch';
 import { openRail } from '../lib/railBus';
+import { navItemActive } from '../lib/navActive';
 
 /* ==========================================================================
    NavBar — editorial masthead
@@ -122,13 +123,20 @@ export function NavBar() {
 
   // "Which tabs trigger this dropdown's active state?" — checks if the
   // current route starts with any of the section's hrefs.
-  const isScannersActive  = SCANNERS_VISIBLE.some((t) => location.pathname.startsWith(t.to));
-  const isSecondaryActive = SECONDARY_VISIBLE.some((t) => location.pathname.startsWith(t.to));
-  const isProfileActive   = PROFILE_VISIBLE.some((t) => location.pathname.startsWith(t.to));
+  // 2026-12-31: by path AND query (lib/navActive) — a Scanners entry can open one view of a page that also has its own
+  // entry (Day Trading / Intraday Patterns), and only one of the two is "here".
+  const allItems: MenuItem[] = [...PRIMARY_VISIBLE, ...SCANNERS_VISIBLE, ...SECONDARY_VISIBLE, ...PROFILE_VISIBLE];
+  const isHere = (t: MenuItem) => navItemActive(t.to, location, allItems);
+  const isScannersActive  = SCANNERS_VISIBLE.some(isHere);
+  const isSecondaryActive = SECONDARY_VISIBLE.some(isHere);
+  const isProfileActive   = PROFILE_VISIBLE.some(isHere);
+  // NavLink matches the path only, so its own answer is narrowed by isHere. NavLink puts aria-current="page" on a path
+  // match unless told otherwise; `false` is the only value that takes it off (undefined means its default).
+  const lit = (t: MenuItem, isActive: boolean) => (isActive && isHere(t) ? ' is-active' : '');
+  const current = (t: MenuItem) => (isHere(t) ? 'page' as const : false);
 
   // Find the active item for the mobile breadcrumb "Pounce · {label}".
-  const allItems: MenuItem[] = [...PRIMARY_VISIBLE, ...SCANNERS_VISIBLE, ...SECONDARY_VISIBLE, ...PROFILE_VISIBLE];
-  const currentTab = allItems.find((t) => location.pathname.startsWith(t.to));
+  const currentTab = allItems.find(isHere);
 
   // Close desktop dropdowns on outside click + Esc.
   useEffect(() => {
@@ -163,13 +171,13 @@ export function NavBar() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  // Close menus on route change.
+  // Close menus on route change (the query too: a Scanners entry can change only ?tab= / ?view=).
   useEffect(() => {
     setScannersOpen(false);
     setMoreOpen(false);
     setProfileOpen(false);
     setDrawerOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   // Lock body scroll while mobile drawer is open.
   useEffect(() => {
@@ -251,7 +259,8 @@ export function NavBar() {
                     <NavLink
                       key={t.to}
                       to={t.to}
-                      className={({ isActive }) => `cm-nav__drawer-link${isActive ? ' is-active' : ''}`}
+                      className={({ isActive }) => `cm-nav__drawer-link${lit(t, isActive)}`}
+                      aria-current={current(t)}
                       onClick={() => setDrawerOpen(false)}
                     >
                       <NavLabel item={t} />
@@ -266,7 +275,8 @@ export function NavBar() {
                     <NavLink
                       key={t.to}
                       to={t.to}
-                      className={({ isActive }) => `cm-nav__drawer-link${isActive ? ' is-active' : ''}`}
+                      className={({ isActive }) => `cm-nav__drawer-link${lit(t, isActive)}`}
+                      aria-current={current(t)}
                       onClick={() => setDrawerOpen(false)}
                     >
                       <NavLabel item={t} />
@@ -284,7 +294,8 @@ export function NavBar() {
                         <NavLink
                           key={t.to}
                           to={t.to}
-                          className={({ isActive }) => `cm-nav__drawer-link${isActive ? ' is-active' : ''}`}
+                          className={({ isActive }) => `cm-nav__drawer-link${lit(t, isActive)}`}
+                          aria-current={current(t)}
                           onClick={() => setDrawerOpen(false)}
                         >
                           <NavLabel item={t} />
@@ -301,7 +312,8 @@ export function NavBar() {
                     <NavLink
                       key={t.to}
                       to={t.to}
-                      className={({ isActive }) => `cm-nav__drawer-link${isActive ? ' is-active' : ''}`}
+                      className={({ isActive }) => `cm-nav__drawer-link${lit(t, isActive)}`}
+                      aria-current={current(t)}
                       onClick={() => setDrawerOpen(false)}
                     >
                       <NavLabel item={t} />
@@ -351,7 +363,8 @@ export function NavBar() {
           <NavLink
             key={t.to}
             to={t.to}
-            className={({ isActive }) => `cm-nav__link${isActive ? ' is-active' : ''}`}
+            className={({ isActive }) => `cm-nav__link${lit(t, isActive)}`}
+            aria-current={current(t)}
           >
             <NavLabel item={t} />
           </NavLink>
@@ -374,7 +387,8 @@ export function NavBar() {
                   <NavLink
                     key={t.to}
                     to={t.to}
-                    className={({ isActive }) => `cm-nav__dropdown-link${isActive ? ' is-active' : ''}`}
+                    className={({ isActive }) => `cm-nav__dropdown-link${lit(t, isActive)}`}
+                    aria-current={current(t)}
                     role="menuitem"
                   >
                     <NavLabel item={t} />
@@ -405,7 +419,8 @@ export function NavBar() {
                       <NavLink
                         key={t.to}
                         to={t.to}
-                        className={({ isActive }) => `cm-nav__dropdown-link${isActive ? ' is-active' : ''}`}
+                        className={({ isActive }) => `cm-nav__dropdown-link${lit(t, isActive)}`}
+                        aria-current={current(t)}
                         role="menuitem"
                       >
                         <NavLabel item={t} />
@@ -461,7 +476,8 @@ export function NavBar() {
                 <NavLink
                   key={t.to}
                   to={t.to}
-                  className={({ isActive }) => `cm-nav__dropdown-link${isActive ? ' is-active' : ''}`}
+                  className={({ isActive }) => `cm-nav__dropdown-link${lit(t, isActive)}`}
+                  aria-current={current(t)}
                   role="menuitem"
                 >
                   <NavLabel item={t} />
