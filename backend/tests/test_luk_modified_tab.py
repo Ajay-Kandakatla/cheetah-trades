@@ -869,6 +869,27 @@ def test_every_route_is_the_owners(client, world, monkeypatch):
     assert world.started == []
 
 
+def _unguarded(router) -> list:
+    """This tab's routes that do not depend on the owner gate."""
+    from chart_maps import api as API
+    return [r.path for r in router.routes if r.path == BASE or r.path.startswith(f"{BASE}/")
+            if API._luk_modified_owner not in [d.call for d in r.dependant.dependencies]]
+
+
+def test_the_only_posts_are_scan_and_intraday_and_every_route_has_the_owner_gate():
+    from chart_maps import api as API
+    writes = sorted((r.path, m) for r in API.router.routes if r.path.startswith(BASE) for m in r.methods if m not in ("GET", "HEAD"))
+    assert writes == sorted((u, "POST") for u in POSTS)
+    assert _unguarded(API.router) == []
+
+
+def test_NEGATIVE_a_route_without_the_owner_gate_is_caught():
+    from fastapi import APIRouter
+    router = APIRouter()
+    router.post(f"{BASE}/extra")(lambda: None)
+    assert _unguarded(router) == [f"{BASE}/extra"]
+
+
 def test_no_get_writes_or_starts_anything(client, world, give_tau):
     _everything(world)
     world.scan()

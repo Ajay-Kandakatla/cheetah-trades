@@ -90,7 +90,9 @@ def test_the_one_luk_post_is_the_owner_scan_route(client, monkeypatch):
     # REVERSED 2026-11-11 (was test_NEGATIVE_no_post_or_scan_route_exists_for_luk — HIS CALL #20 answered by his word)
     import auth
     from chart_maps.luk import on_demand as LOD
-    assert [(p, m) for p, m in _routes() if p.startswith(BASE) and m != "GET"] == [(BASE + "/scan", "POST")]
+    # NARROWED 2026-12-31: the tab's own routes only; /chart-maps/luk-modified is another tab, pinned in test_luk_modified_tab.py
+    own = [(p, m) for p, m in _routes() if (p == BASE or p.startswith(BASE + "/")) and m != "GET"]
+    assert own == [(BASE + "/scan", "POST")]
     calls = []
     monkeypatch.setattr(auth, "is_admin_email", lambda e: e == "owner@example.com")
     monkeypatch.setattr(LOD, "request", lambda *a, **k: calls.append(1) or {})

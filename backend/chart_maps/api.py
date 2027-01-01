@@ -1506,80 +1506,6 @@ async def chart_maps_news_overnight_track(email: str = Depends(current_user_emai
     return JSONResponse(_scrub(await asyncio.to_thread(NOT_.served)))
 
 
-@router.get("/chart-maps/ipo/upcoming/{symbol}")
-async def chart_maps_ipo_upcoming(symbol: str):
-    """🗓️ "Coming up" drill-in — the fact sheet for ONE expected listing.
-
-    Ajay 2026-09-20: *"Can you gather similar info about these please like the
-    ticket and make them clicable the onesin IPO tab that are future"*.
-
-    Fetched on a CLICK and nowhere else: `board()` never calls this, because a
-    cold open costs three to four rate-paced EDGAR GETs and a multi-megabyte
-    download, which is not something a board load may pay per row.
-
-    Nothing here is measured, nothing here is an LLM summary, and no number
-    ever leaves the registration filing — the revenue and net-loss lines are
-    sentences the prospectus printed, with their own units and period headers
-    beside them.
-
-    503 — Finnhub's calendar could not be read, so the symbol cannot be looked
-    up at all. 404 — the calendar was read and this symbol is not an expected
-    listing inside the forward window; a deal Finnhub flips to `priced` leaves
-    the strip and answers 404 here.
-    """
-    from . import ipo as IPO
-    from . import ipo_upcoming as IU
-
-    sym = (symbol if isinstance(symbol, str) else "").strip().upper()
-    row, cal_ok, reason = await asyncio.to_thread(IU.calendar_row, sym)
-    if row is None:
-        if not cal_ok:
-            return JSONResponse(
-                status_code=503,
-                content={"detail": f"Finnhub's IPO calendar could not be read "
-                                   f"({reason}), so {sym} cannot be looked up "
-                                   f"right now."})
-        return JSONResponse(
-            status_code=404,
-            content={"detail": f"{sym} is not an expected listing in the next "
-                               f"{IPO.FORWARD_DAYS} days on Finnhub's IPO "
-                               f"calendar."})
-    return JSONResponse(await IU.lookup(sym, row))
-
-
-@router.get("/chart-maps/card-charts")
-async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] = Query(None)):
-    """📈 The SEPA card charts (Ajay 2026-12-18: "Can you just put the charts on
-    this please from 1 year like duam momentum tab"): one year of daily candles
-    per asked symbol, drawn like the 🏎️ Dual Momentum tile, composed in
-    chart_maps/card_charts.py from ONE cached-frames find (never a fetch, never
-    a write), one snapshot call, the DM tile's zone bands and the 🔑 key levels.
-
-    422 — no usable ticker. 413 — over the board's tile cap, refused whole
-    (never a partial cut). 503 — the price cache is unreachable, so the card
-    retries instead of saying "no price history".
-
-    ⤢ 2026-12-29: exactly `?live=0` → stored closed sessions only, no snapshot
-    call, and `"live": false` in the answer; any other value is the answer above,
-    unchanged (a STRING on purpose: never a 422)."""
-    from rotation.api import _scrub
-    from . import card_charts as CC
-    raw = symbols if isinstance(symbols, str) else ""            # a direct call passes the Query object
-    syms = CC.parse(raw)
-    if not syms:
-        return JSONResponse({"detail": CC.BAD_QUERY_TEXT}, status_code=422)
-    if len(syms) > CC.cap():
-        return JSONResponse({"detail": CC.too_many_text(len(syms), CC.cap())}, status_code=413)
-    try:
-        out = await (asyncio.to_thread(CC.compose, syms, live=False) if live == "0"
-                     else asyncio.to_thread(CC.compose, syms))
-    except CC.StoreDown:
-        return JSONResponse({"detail": CC.STORE_DOWN_TEXT}, status_code=503)
-    from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
-    await asyncio.to_thread(DR.attach_tiles, out.get("tiles"))
-    return JSONResponse(_scrub(out))
-
-
 # ── LUK-MODIFIED (2026-12-31): a research tab, owner only. Nothing here sends, orders, gates or runs on a schedule. ──────────
 def _luk_modified_owner(email: str = Depends(current_user_email)):
     """The market-wide intraday routes' gate (patterns/api.py `_intraday_admin`): 403 for anyone else."""
@@ -1673,3 +1599,77 @@ async def chart_maps_luk_modified_intraday(payload: Any = Body(default=None)):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     return await _luk_modified(LMI.check, symbols)
+
+
+@router.get("/chart-maps/ipo/upcoming/{symbol}")
+async def chart_maps_ipo_upcoming(symbol: str):
+    """🗓️ "Coming up" drill-in — the fact sheet for ONE expected listing.
+
+    Ajay 2026-09-20: *"Can you gather similar info about these please like the
+    ticket and make them clicable the onesin IPO tab that are future"*.
+
+    Fetched on a CLICK and nowhere else: `board()` never calls this, because a
+    cold open costs three to four rate-paced EDGAR GETs and a multi-megabyte
+    download, which is not something a board load may pay per row.
+
+    Nothing here is measured, nothing here is an LLM summary, and no number
+    ever leaves the registration filing — the revenue and net-loss lines are
+    sentences the prospectus printed, with their own units and period headers
+    beside them.
+
+    503 — Finnhub's calendar could not be read, so the symbol cannot be looked
+    up at all. 404 — the calendar was read and this symbol is not an expected
+    listing inside the forward window; a deal Finnhub flips to `priced` leaves
+    the strip and answers 404 here.
+    """
+    from . import ipo as IPO
+    from . import ipo_upcoming as IU
+
+    sym = (symbol if isinstance(symbol, str) else "").strip().upper()
+    row, cal_ok, reason = await asyncio.to_thread(IU.calendar_row, sym)
+    if row is None:
+        if not cal_ok:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": f"Finnhub's IPO calendar could not be read "
+                                   f"({reason}), so {sym} cannot be looked up "
+                                   f"right now."})
+        return JSONResponse(
+            status_code=404,
+            content={"detail": f"{sym} is not an expected listing in the next "
+                               f"{IPO.FORWARD_DAYS} days on Finnhub's IPO "
+                               f"calendar."})
+    return JSONResponse(await IU.lookup(sym, row))
+
+
+@router.get("/chart-maps/card-charts")
+async def chart_maps_card_charts(symbols: str = Query(""), live: Optional[str] = Query(None)):
+    """📈 The SEPA card charts (Ajay 2026-12-18: "Can you just put the charts on
+    this please from 1 year like duam momentum tab"): one year of daily candles
+    per asked symbol, drawn like the 🏎️ Dual Momentum tile, composed in
+    chart_maps/card_charts.py from ONE cached-frames find (never a fetch, never
+    a write), one snapshot call, the DM tile's zone bands and the 🔑 key levels.
+
+    422 — no usable ticker. 413 — over the board's tile cap, refused whole
+    (never a partial cut). 503 — the price cache is unreachable, so the card
+    retries instead of saying "no price history".
+
+    ⤢ 2026-12-29: exactly `?live=0` → stored closed sessions only, no snapshot
+    call, and `"live": false` in the answer; any other value is the answer above,
+    unchanged (a STRING on purpose: never a 422)."""
+    from rotation.api import _scrub
+    from . import card_charts as CC
+    raw = symbols if isinstance(symbols, str) else ""            # a direct call passes the Query object
+    syms = CC.parse(raw)
+    if not syms:
+        return JSONResponse({"detail": CC.BAD_QUERY_TEXT}, status_code=422)
+    if len(syms) > CC.cap():
+        return JSONResponse({"detail": CC.too_many_text(len(syms), CC.cap())}, status_code=413)
+    try:
+        out = await (asyncio.to_thread(CC.compose, syms, live=False) if live == "0"
+                     else asyncio.to_thread(CC.compose, syms))
+    except CC.StoreDown:
+        return JSONResponse({"detail": CC.STORE_DOWN_TEXT}, status_code=503)
+    from sepa import daily_range as DR                      # 2026-12-30: ATR9 / ADR9, numbers only; never raises
+    await asyncio.to_thread(DR.attach_tiles, out.get("tiles"))
+    return JSONResponse(_scrub(out))
