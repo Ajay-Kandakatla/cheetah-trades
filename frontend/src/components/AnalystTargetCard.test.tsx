@@ -44,7 +44,7 @@ const ROW = {
     quarter: { label: 'Q3 2026', end_day: '2026-09-30', age_days: 88, filed_day: null, filed_text: 'filing date unknown' },
     source: 'scan', source_day: '2026-12-26', source_text: 'SEPA scan of 12-26 (served)', fundamentals_read_day: null, other: null, note: null,
   },
-  chip: { text: '🔭 Bullish · PT $16.68 · 69.3% below', title: 'chip title' },
+  chip: { text: '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', title: 'chip title' },
 };
 const LEGEND: AttRiskLegend = { note: 'Dated facts, not a verdict (served).', facts: [{ key: 'target_cuts', label: 'Target cuts', source: 'Yahoo actions (served)', read: 'the action list (served)' }] };
 const mount = (r: unknown = ROW, bandLabel?: string, overlapView = false) =>

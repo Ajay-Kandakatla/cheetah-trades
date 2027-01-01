@@ -1489,6 +1489,16 @@ export const NEW_FEATURES: NewFeature[] = [
     addedAt: '2026-12-30',
     route: '/chart-maps?tab=gajjala_watch',
   },
+  // Ajay 2026-12-31, verbatim: "Make every analyst chip explicitly say Analyst: bullish (or respective rating), visually
+  // distinguish technical direction with timeframe, entry verdict and hypothetical room from actual catalyst context." ·
+  // "Catalyst panel should show dated sourced company and sector catalysts separately, distinguish confirmed event from
+  // proposal/rumor, no auto bullish override." BE sepa/analyst_targets.chip (words only); FE SupportLevels four tagged
+  // groups, lib/curatedCatalysts.ts + CatalystContext.tsx. No score, gate, alert or order changed.
+  {
+    id: 'analyst-chip-labels-catalyst-context-2026-12-31',
+    label: "🔭 Analyst chips now say “Analyst:” with the rating month, and the ticker head splits four reads — analyst opinion, technical trend with its timeframe, entry verdict / hypothetical room, catalyst context. 📌 The Catalyst tab lists dated, sourced company and sector items, each marked confirmed, proposal or rumor.",
+    addedAt: '2026-12-31',
+  },
   // 📈 The Antonacci dashboard (Ajay 2026-12-29, relayed; quoted in the label). FE only, from the reply the tab already reads:
   // lib/antonacciView.ts (states and tones), components/Antonacci*.tsx, styles/antonacci*.css. Pinned by scripts/contracts.mjs
   // ("📈 Antonacci dashboard (2026-12-29)") and scripts/antonacci-layout-probe.mjs. Docs docs/sepa/antonacci_tab.md. Display only.

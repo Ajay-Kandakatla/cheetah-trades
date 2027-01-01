@@ -150,7 +150,7 @@ describe('outerChips — 🩳 short interest prints once', () => {
 /* 🔭 analyst chip (2026-12-27, WP-5): a tile prints it once; a wrapper that lists 'analyst' prints its own copy instead. */
 describe('outerChips — 🔭 analyst chip prints once', () => {
   const AT = {
-    state: 'ok', tone: 'muted', text: '🔭 Bullish · PT $90.00 · 12.0% below', compact: '🔭 Bullish · 12.0% below', title: 't',
+    state: 'ok', tone: 'muted', text: '🔭 Analyst: Bullish · PT $90.00 · 12.0% below', compact: '🔭 Analyst: Bullish · 12.0% below', title: 't',
     band: null, discount_pct: 12, as_of: { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '2026-12-03', rating: null },
   };
   const stubAt = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => (

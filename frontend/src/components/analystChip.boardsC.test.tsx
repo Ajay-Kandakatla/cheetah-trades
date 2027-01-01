@@ -68,11 +68,11 @@ const badge = (state: string, tone: 'muted' | 'warn', text: string, compact: str
   state, tone, text, compact, title, band: null, discount_pct: null,
   as_of: { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '2026-10-05', rating: null },
 });
-const NONE = badge('no_data', 'muted', '🔭 no analyst data', '🔭 no data',
+const NONE = badge('no_data', 'muted', '🔭 Analyst: no data on file', '🔭 Analyst: no data',
   'No target copy and no rating on file for this name. Unknown, not a low rating.');
 const SERVED = [
-  badge('ok', 'muted', '🔭 Bullish · PT $16.68 · 69.3% below', '🔭 Bullish · 69.3% below'),
-  badge('unverified', 'warn', '🔭 Bullish · PT $16.68 · 69.3% below · ⚠ split unverified', '🔭 Bullish · 69.3% below? ⚠'),
+  badge('ok', 'muted', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', '🔭 Analyst: Bullish · 69.3% below'),
+  badge('unverified', 'warn', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below · ⚠ split unverified', '🔭 Analyst: Bullish · 69.3% below? ⚠'),
   NONE,
 ];
 const readsFor = (syms: string[]) => Object.fromEntries(syms.map((s, i) => [s, SERVED[i % SERVED.length]]));
@@ -348,7 +348,7 @@ describe.each(BOARDS)('🔭 $name', (b) => {
     H.reads = Object.fromEntries(names.map((s) => [s, NONE]));
     const c = await drawn(b);
     for (const chip of chipsIn(c)) {
-      expect(chip.textContent).toBe(b.full ? '🔭 no analyst data' : '🔭 no data');
+      expect(chip.textContent).toBe(b.full ? '🔭 Analyst: no data on file' : '🔭 Analyst: no data');
       expect(chip.className).toContain('at-chip--muted');
       expect(chip.className).not.toContain('at-chip--warn');
       expect(chip.getAttribute('title')).toContain('Unknown, not a low rating.');
@@ -407,7 +407,7 @@ describe('🔭 batching', () => {
 describe('🔭 placement', () => {
   const get = (name: string) => BOARDS.find((x) => x.name === name)!;
 
-  it.each([['Support', '.sl-sym'], ['POTUS', '.pb-tile__head'], ['9 EMA', '.cm-tile-chips']])(
+  it.each([['Support', '[data-testid="sl-group-analyst"]'], ['POTUS', '.pb-tile__head'], ['9 EMA', '.cm-tile-chips']])(
     '%s: the head prints it, the tile under it does not', async (name, head) => {
       H.reads = readsFor(SYMS);
       const c = await drawn(get(name));

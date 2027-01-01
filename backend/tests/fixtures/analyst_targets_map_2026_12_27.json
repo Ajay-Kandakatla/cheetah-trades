@@ -3,9 +3,9 @@
   "PASS": {
    "state": "ok",
    "tone": "muted",
-   "text": "🔭 Bullish · PT $10.00 · 70.0% below",
-   "compact": "🔭 Bullish · 70.0% below",
-   "title": "Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · PT $10.00 · 70.0% below",
+   "compact": "🔭 Analyst: Bullish · 70.0% below",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": "below_60_80",
    "discount_pct": 70.0,
    "as_of": {
@@ -18,9 +18,9 @@
   "NORC": {
    "state": "unverified",
    "tone": "warn",
-   "text": "🔭 Bullish · PT $10.00 · 63.0% below · ⚠ split unverified",
-   "compact": "🔭 Bullish · 63.0% below? ⚠",
-   "title": "Price $3.70, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: split unverified: no usable split record on file. Rating month 2026-12. No usable split record on file. No read on file. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · PT $10.00 · 63.0% below · ⚠ split unverified",
+   "compact": "🔭 Analyst: Bullish · 63.0% below? ⚠",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.70, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: split unverified: no usable split record on file. Rating month 2026-12. No usable split record on file. No read on file. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": 63.0,
    "as_of": {
@@ -33,9 +33,9 @@
   "SCAL": {
    "state": "scale_unverified",
    "tone": "warn",
-   "text": "🔭 Bullish · PT $10.00 · price scale unverified",
-   "compact": "🔭 Bullish · scale ? ⚠",
-   "title": "Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Price scale check: Price scale unverified: Yahoo's price in the copy ($30.00) and our close that day ($3.00) do not match. Cause not known. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · PT $10.00 · price scale unverified",
+   "compact": "🔭 Analyst: Bullish · scale ? ⚠",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Price scale check: Price scale unverified: Yahoo's price in the copy ($30.00) and our close that day ($3.00) do not match. Cause not known. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -48,9 +48,9 @@
   "SPLT": {
    "state": "quarantined",
    "tone": "warn",
-   "text": "🔭 Bullish · PT $80.00 · split, basis unknown",
-   "compact": "🔭 Bullish · basis ? ⚠",
-   "title": "Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: 8-for-1 split on 12-17, after the latest single-firm action of 12-03. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · PT $80.00 · split, basis unknown",
+   "compact": "🔭 Analyst: Bullish · basis ? ⚠",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: 8-for-1 split on 12-17, after the latest single-firm action of 12-03. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -63,9 +63,9 @@
   "FETF": {
    "state": "fetch_failed",
    "tone": "muted",
-   "text": "🔭 Bullish · target copy failed 12-25",
-   "compact": "🔭 Bullish · copy failed",
-   "title": "Price $3.00, close of 12-24. Target copy failed on 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · target copy failed 12-25",
+   "compact": "🔭 Analyst: Bullish · copy failed",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Target copy failed on 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -78,9 +78,9 @@
   "NOTG": {
    "state": "no_target",
    "tone": "muted",
-   "text": "🔭 Bullish · no target",
-   "compact": "🔭 Bullish · no target",
-   "title": "Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · no target",
+   "compact": "🔭 Analyst: Bullish · no target",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -93,9 +93,9 @@
   "NOPX": {
    "state": "no_price",
    "tone": "muted",
-   "text": "🔭 Bullish · PT $10.00 · no price",
-   "compact": "🔭 Bullish · no price",
-   "title": "No price on file. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · PT $10.00 · no price",
+   "compact": "🔭 Analyst: Bullish · no price",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. No price on file. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -108,9 +108,9 @@
   "NOCP": {
    "state": "no_copy",
    "tone": "muted",
-   "text": "🔭 Bullish · target not copied",
-   "compact": "🔭 Bullish · not copied",
-   "title": "Price $3.00, close of 12-24. Target not copied: we hold no copy of a target or of broker actions for this name, so one may exist. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
+   "text": "🔭 Analyst: Bullish (2026-12) · target not copied",
+   "compact": "🔭 Analyst: Bullish · not copied",
+   "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $3.00, close of 12-24. Target not copied: we hold no copy of a target or of broker actions for this name, so one may exist. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label.",
    "band": null,
    "discount_pct": null,
    "as_of": {
@@ -123,8 +123,8 @@
   "GHOST": {
    "state": "no_data",
    "tone": "muted",
-   "text": "🔭 no analyst data",
-   "compact": "🔭 no data",
+   "text": "🔭 Analyst: no data on file",
+   "compact": "🔭 Analyst: no data",
    "title": "No target copy and no rating on file for this name. Unknown, not a low rating.",
    "band": null,
    "discount_pct": null,

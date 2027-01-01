@@ -43,10 +43,10 @@ const AS_OF = { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '20
 const T = 'Price: 12-24 close. Our copy: 12-25. Latest single-firm action: 10-05.';
 const badge = (state: string, tone: string, text: string, compact: string) =>
   ({ state, tone, text, compact, title: T, band: null, discount_pct: null, as_of: AS_OF });
-const OK = badge('ok', 'muted', '🔭 Bullish · PT $16.68 · 69.3% below', '🔭 Bullish · 69.3% below');
-const UNV = badge('unverified', 'warn', '🔭 Very Bullish · PT $16.68 · 59.96% below · ⚠ split unverified', '🔭 Very Bullish · 59.96% below? ⚠');
-const SCALE = badge('scale_unverified', 'warn', '🔭 Bullish · PT $220.45 · price scale unverified', '🔭 Bullish · scale ? ⚠');
-const NONE = badge('no_data', 'muted', '🔭 no analyst data', '🔭 no analyst data');
+const OK = badge('ok', 'muted', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', '🔭 Analyst: Bullish · 69.3% below');
+const UNV = badge('unverified', 'warn', '🔭 Analyst: Very Bullish · PT $16.68 · 59.96% below · ⚠ split unverified', '🔭 Analyst: Very Bullish · 59.96% below? ⚠');
+const SCALE = badge('scale_unverified', 'warn', '🔭 Analyst: Bullish · PT $220.45 · price scale unverified', '🔭 Analyst: Bullish · scale ? ⚠');
+const NONE = badge('no_data', 'muted', '🔭 Analyst: no data on file', '🔭 Analyst: no data on file');
 const FOUR = [OK, UNV, SCALE, NONE];
 const feed = (syms: string[]) => { h.map = Object.fromEntries(syms.map((s, i) => [s, FOUR[i % 4]])); };
 
@@ -152,7 +152,7 @@ describe.each(SURFACES)('🔭 $name', ({ draw, syms, card, link, compact }) => {
     });
     expect(chipsIn(root)).toHaveLength(syms.length);
     if (compact) expect(chipsIn(root)[1].textContent).toContain('?');
-    expect(chipsIn(root)[3].textContent).toBe('🔭 no analyst data');
+    expect(chipsIn(root)[3].textContent).toBe('🔭 Analyst: no data on file');
   });
 
   it('NEGATIVE: the order and everything else on the board are identical with the chip on and off', async () => {

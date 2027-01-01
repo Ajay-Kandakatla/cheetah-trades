@@ -31,6 +31,7 @@ import { ChartReadingGuide } from '../components/ChartReadingGuide';
 import { DelistedBanner } from '../components/DelistedBanner';
 import { LivePriceTag } from '../components/LivePriceTag';
 import { SepaPoliticalChip } from '../components/SepaPoliticalChip';
+import { CatalystContextPanel } from '../components/CatalystContext';
 import { getPoliticalChipFlags } from '../lib/politicalDisclosures';
 import { CardEnrichmentChips } from '../components/CardEnrichmentChips';
 // 🚀 "Can you add the explosive growth pill in to the individual tickers."
@@ -1603,6 +1604,9 @@ export function SepaCandidatePage() {
                     (Ajay 2026-06-08). The preloaded summary/sentiment block
                     below it stayed — he asked for the AI catalyst digest the
                     very next day (2026-06-09), so both live here. */}
+                {/* 📌 Curated, dated, sourced catalyst context (Ajay 2026-12-31): company and sector apart, each row marked
+                    confirmed / proposal / rumor. Display only — it colours and scores nothing. */}
+                <CatalystContextPanel symbol={symbol} />
                 <NewsReadButton symbol={symbol} />
 
                 {/* ⚖️ The OTHER read of the same headlines (Ajay 2026-09-20:
@@ -1675,7 +1679,7 @@ export function SepaCandidatePage() {
                     )}
                   </>
                 ) : (
-                  <p className="sepa-empty">No catalyst data — run <code>+catalyst</code> scan.</p>
+                  <p className="sepa-empty">No headline scan on file (coverage is limited) — run <code>+catalyst</code> scan.</p>
                 )}
               </section>
             )}

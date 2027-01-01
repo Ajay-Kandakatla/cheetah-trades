@@ -375,8 +375,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -762,8 +762,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -1123,8 +1123,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "fud": {
        "state": "not_named",
@@ -1600,8 +1600,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -1978,8 +1978,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $90.00 · 77.8% below",
-       "title": "Price $20.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $90.00 · 77.8% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $20.00, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "fail",
@@ -2293,7 +2293,7 @@
        ]
       },
       "chip": {
-       "text": "🔭 no analyst data",
+       "text": "🔭 Analyst: no data on file",
        "title": "No target copy and no rating on file for this name. Unknown, not a low rating."
       },
       "overlap": {
@@ -2679,8 +2679,8 @@
       ]
      },
      "chip": {
-      "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-      "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+      "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+      "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
      },
      "overlap": {
       "group": "met",
@@ -3232,8 +3232,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -3968,8 +3968,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -4355,8 +4355,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "overlap": {
        "group": "met",
@@ -4716,8 +4716,8 @@
        ]
       },
       "chip": {
-       "text": "🔭 Bullish · PT $16.25 · 72.1% below",
-       "title": "Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
+       "text": "🔭 Analyst: Bullish (2026-12) · PT $16.25 · 72.1% below",
+       "title": "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict. Price $4.54, close of 12-24. Our copy 12-25. Consensus target date unknown — provider gives none. Latest single-firm action 12-03, Needham (24 days). Split record: no split on record from 2026-06-01 to 2026-12-27, the day it was read; not proof of the target's share basis. Rating month 2026-12. Sources: targets and actions Yahoo via yfinance; rating Finnhub counts, app label."
       },
       "fud": {
        "state": "not_named",

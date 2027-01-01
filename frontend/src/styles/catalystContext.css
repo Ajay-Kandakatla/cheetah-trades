@@ -1,0 +1,48 @@
+/* 📌 Catalyst context panel + the grouped chip header (2026-12-31). One muted palette: a catalyst never reads good or bad. */
+.catctx { border: 1px solid var(--rule, #2a2f3a); border-radius: 8px; padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
+.catctx-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.catctx-h { font-weight: 700; font-size: 0.86rem; color: var(--ink, #e7e7e7); }
+.catctx-fold summary { cursor: pointer; list-style: none; color: var(--cm-slate, #8595ad); font-size: 0.82rem; }
+.catctx-fold summary::-webkit-details-marker { display: none; }
+.catctx-fold p { margin: 0.3rem 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--cm-slate, #8595ad); max-width: 70ch; }
+.catctx-section { margin-top: 0.5rem; }
+.catctx-section-tag {
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cm-slate, #8595ad); margin-bottom: 0.25rem;
+}
+.catctx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.catctx-row { border-left: 2px solid var(--rule, #2a2f3a); padding-left: 0.55rem; }
+.catctx-row[data-status='proposal'], .catctx-row[data-status='rumor'] { border-left-style: dashed; }
+.catctx-row-head { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.72rem; }
+.catctx-date { font-variant-numeric: tabular-nums; color: var(--ink, #e7e7e7); font-weight: 600; }
+.catctx-status, .catctx-sector {
+  border: 1px solid var(--rule, #2a2f3a); border-radius: 999px; padding: 0.02rem 0.45rem; color: var(--cm-slate, #8595ad);
+}
+.catctx-status--confirmed { color: var(--ink, #e7e7e7); }
+.catctx-status--proposal, .catctx-status--rumor { border-style: dashed; }
+.catctx-title { font-size: 0.84rem; font-weight: 600; color: var(--ink, #e7e7e7); margin-top: 0.15rem; }
+.catctx-detail { font-size: 0.78rem; line-height: 1.45; color: var(--ink, #e7e7e7); opacity: 0.85; }
+.catctx-source { font-size: 0.7rem; color: var(--cm-slate, #8595ad); margin-top: 0.1rem; overflow-wrap: anywhere; }
+.catctx-empty { font-size: 0.78rem; color: var(--cm-slate, #8595ad); font-style: italic; }
+.catctx-chip { text-decoration: none; color: var(--cm-slate, #8595ad); border-style: dashed; }
+
+/* The four read groups under the supply head: analyst opinion · technical direction · entry / room · catalyst context. */
+.sl-groups { display: grid; gap: 0.3rem; margin: 0.15rem 0 0.55rem; }
+.sl-group { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; min-width: 0; }
+.sl-group-tag {
+  flex: 0 0 auto; min-width: 5.6rem; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cm-slate, #8595ad); border-left: 2px solid var(--rule, #2a2f3a); padding-left: 0.4rem;
+}
+.sl-group--analyst .sl-group-tag { border-left-color: #8b7fd1; }
+.sl-group--technical .sl-group-tag { border-left-color: #4a9eda; }
+.sl-group--entry .sl-group-tag { border-left-color: #c9a227; }
+.sl-group--catalyst .sl-group-tag { border-left-color: #6b7686; }
+.sl-group-items { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: baseline; min-width: 0; }
+.sl-group-items:empty::after { content: '—'; color: var(--cm-slate, #8595ad); font-size: 0.74rem; }
+.sl-group .cm-badge { white-space: normal; }
+.sl-read-chip.pos { color: var(--positive, #23c552); }
+.sl-read-chip.neg { color: var(--negative, #e5484d); }
+@media (max-width: 480px) {
+  .sl-group { gap: 0.25rem; }
+  .sl-group-tag { min-width: 100%; }
+}

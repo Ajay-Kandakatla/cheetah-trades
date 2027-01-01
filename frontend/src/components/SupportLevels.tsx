@@ -45,6 +45,8 @@ import { GrowthChip } from './GrowthChip';
 import { PromoOriginChip } from './PromoOriginChip';
 import { ShortInterestChip } from './ShortInterestChip';
 import { AnalystTargetChip } from './AnalystTargetChip';
+import { CatalystContextChip } from './CatalystContext';
+import { entryChipText, frameWords, trendChipText } from '../lib/supportReadChips';
 import { ExplosiveChip } from './ExplosiveChip';
 import { EnterableChip } from './EnterableChip';
 import { StudyNote } from './StudyNote';
@@ -394,14 +396,6 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
               <GrowthChip symbol={data.symbol} className="cm-badge" />
               <PromoOriginChip symbol={data.symbol} className="cm-badge" />
               <ShortInterestChip symbol={data.symbol} className="cm-badge" />
-              <AnalystTargetChip symbol={data.symbol} className="cm-badge" />
-              <ExplosiveChip className="cm-badge" study={room.payload?.explosive_study}
-                             read={room.map.get(String(data.symbol).toUpperCase())?.explosive} />
-              {/* 🎯 chip only, no filter: this tab answers one symbol — the one
-                  he typed. There is no list to cut, and hiding the one symbol
-                  he asked for would leave a blank page with no way back. */}
-              <EnterableChip className="cm-badge"
-                             read={room.map.get(String(data.symbol).toUpperCase())?.enterable} />
               {data.name ? <span className="sl-name">{data.name}</span> : null}
             </h2>
             <div className="sl-meta">
@@ -470,6 +464,47 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
             </div>
           </div>
 
+          {/* THE FOUR READS, APART (Ajay 2026-12-31: "visually distinguish technical direction with timeframe, entry verdict
+            * and hypothetical room from actual catalyst context"). An analyst "Bullish" sat beside a bearish daily trend and
+            * a WAIT verdict as one chip row. Each group is tagged; nothing here computes a read: the words are the served
+            * trend_read / signal / mood, the 🔭 chip's served text and the curated catalyst counts. */}
+          <div className="sl-groups" data-testid="sl-groups">
+            <div className="sl-group sl-group--analyst" data-testid="sl-group-analyst">
+              <span className="sl-group-tag">Analyst opinion</span>
+              <div className="sl-group-items"><AnalystTargetChip symbol={data.symbol} className="cm-badge" /></div>
+            </div>
+            <div className="sl-group sl-group--technical" data-testid="sl-group-technical">
+              <span className="sl-group-tag">Technical</span>
+              <div className="sl-group-items">
+                {trendChipText(data) ? (
+                  <span className={`cm-badge sl-read-chip ${trend?.direction === 'bullish' ? 'pos' : trend?.direction === 'bearish' ? 'neg' : ''}`}
+                        data-testid="sl-trend-chip" title={(trend?.why || []).join(' · ') || undefined}>
+                    {trendChipText(data)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="sl-group sl-group--entry" data-testid="sl-group-entry">
+              <span className="sl-group-tag">Entry · hypothetical room</span>
+              <div className="sl-group-items">
+                {entryChipText(data) ? (
+                  <span className="cm-badge sl-read-chip" data-testid="sl-entry-chip">{entryChipText(data)}</span>
+                ) : null}
+                {/* 🎯 chip only, no filter: this tab answers one symbol — the one
+                    he typed. There is no list to cut, and hiding the one symbol
+                    he asked for would leave a blank page with no way back. */}
+                <EnterableChip className="cm-badge"
+                               read={room.map.get(String(data.symbol).toUpperCase())?.enterable} />
+                <ExplosiveChip className="cm-badge" study={room.payload?.explosive_study}
+                               read={room.map.get(String(data.symbol).toUpperCase())?.explosive} />
+              </div>
+            </div>
+            <div className="sl-group sl-group--catalyst" data-testid="sl-group-catalyst">
+              <span className="sl-group-tag">Catalyst context</span>
+              <div className="sl-group-items"><CatalystContextChip symbol={data.symbol} /></div>
+            </div>
+          </div>
+
           <p className="sl-headline">{headline(data)}</p>
           {/* THE NAMED FALLBACK, said out loud (2026-09-22). An intraday frame
             * reads its own levels now; when its window holds none — the gap
@@ -486,7 +521,7 @@ export function SupportLevels({ symbol, window: win, tf, onSymbol, onWindow,
 
           {trend && trend.direction !== 'unknown' ? (
             <p className="sl-trend">
-              Trend on this timeframe:{' '}
+              Technical trend · {frameWords(data)}:{' '}
               <strong className={trend.direction === 'bullish' ? 'pos' : 'neg'}>
                 {trend.direction === 'bullish' ? '▲' : '▼'} {trend.label}
               </strong>

@@ -41,10 +41,10 @@ const badge = (state: string, tone: 'muted' | 'warn', text: string, compact: str
   as_of: { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '2026-10-05', rating: null },
 });
 const SERVED = [
-  badge('ok', 'muted', '🔭 Bullish · PT $16.68 · 69.3% below', '🔭 Bullish · 69.3% below'),
-  badge('unverified', 'warn', '🔭 Bullish · PT $16.68 · 69.3% below · ⚠ split unverified', '🔭 Bullish · 69.3% below? ⚠'),
-  badge('scale_unverified', 'warn', '🔭 Bullish · PT $220.45 · price scale unverified', '🔭 Bullish · scale ? ⚠'),
-  badge('no_data', 'muted', '🔭 no analyst data', '🔭 no analyst data'),
+  badge('ok', 'muted', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', '🔭 Analyst: Bullish · 69.3% below'),
+  badge('unverified', 'warn', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below · ⚠ split unverified', '🔭 Analyst: Bullish · 69.3% below? ⚠'),
+  badge('scale_unverified', 'warn', '🔭 Analyst: Bullish · PT $220.45 · price scale unverified', '🔭 Analyst: Bullish · scale ? ⚠'),
+  badge('no_data', 'muted', '🔭 Analyst: no data on file', '🔭 Analyst: no data on file'),
 ];
 /** Name i gets state i, round robin, so every board shows all four. */
 const readsFor = (syms: string[]) => Object.fromEntries(syms.map((s, i) => [s, SERVED[i % SERVED.length]]));
@@ -164,7 +164,7 @@ describe.each(BOARDS)('🔭 $name', (b) => {
       const link = got[0].closest('a.cm-tile, .at-chip-link a');
       if (b.link) expect(link?.getAttribute('href')).toBe(`/sepa/${b.syms[i]}?tab=analysis`);
     });
-    expect(c.textContent).toContain('🔭 no analyst data');
+    expect(c.textContent).toContain('🔭 Analyst: no data on file');
   });
 
   it('NEGATIVE: chip off → same row order, cell count and words; and no link inside a link', async () => {
@@ -257,7 +257,7 @@ describe('🔭 📐 Chart Patterns page', () => {
     const c = await ready();
     const hrefs = chipsIn(c).map((el) => el.closest('a')!.getAttribute('href'));
     expect([...hrefs].sort()).toEqual(ALL.map((s) => `/sepa/${s}?tab=analysis`).sort());
-    expect(chipsIn(c).filter((el) => el.textContent === '🔭 no analyst data')).toHaveLength(2);
+    expect(chipsIn(c).filter((el) => el.textContent === '🔭 Analyst: no data on file')).toHaveLength(2);
     expect(chipsIn(c).filter((el) => el.textContent === SERVED[1].text)).toHaveLength(2);
   });
 

@@ -638,11 +638,36 @@ NO_COPY_WORDS = "target not copied"
 NO_COPY_TITLE = "Target not copied: we hold no copy of a target or of broker actions for this name, so one may exist"
 
 
+# Every analyst chip says whose opinion it is (Ajay 2026-12-31: "Make every analyst chip explicitly say Analyst: bullish (or
+# respective rating)"). The rating is the brokers' consensus, never the chart's direction and never an entry read.
+CHIP_LEAD = "%s Analyst:" % MARK
+RATING_UNKNOWN_WORDS = "rating ?"
+COMPACT_MAX_CHARS = 44          # the table-cell form; it wraps on whole words (was 32 before the "Analyst:" lead)
+OPINION_TITLE = "Analyst opinion (broker consensus). Not the chart trend, not an entry verdict"
+
+
+def chip_head(rating: Optional[dict]) -> str:
+    """'🔭 Analyst: <served label>' · '🔭 Analyst: rating ?' for an unknown rating. The label is copied, never re-derived."""
+    r = rating or {}
+    return "%s %s" % (CHIP_LEAD, r.get("label") if r.get("state") == "known" and r.get("label") else RATING_UNKNOWN_WORDS)
+
+
+def rating_as_of_words(rating: Optional[dict]) -> str:
+    """' (YYYY-MM)' = the newest rating month on file, ' (YYYY-MM, old)' past RATING_OLD_DAYS, ' (month ?)' for a known
+    rating with no month, '' for an unknown rating (nothing to date)."""
+    r = rating or {}
+    if r.get("state") != "known" or not r.get("label"):
+        return ""
+    if not r.get("period"):
+        return " (month ?)"
+    return " (%s%s)" % (str(r["period"])[:7], ", old" if r.get("old") else "")
+
+
 def _chip_title(block: dict) -> str:
     price, tgt = block.get("price") or {}, block.get("target") or {}
     rating, acts, b = block.get("rating") or {}, block.get("actions") or {}, block.get("basis") or {}
     state = block.get("state")
-    parts = []
+    parts = [OPINION_TITLE]
     if price.get("value") is not None:
         parts.append("Price %s" % (price.get("text")
                                    or "%s as of %s" % (price_text(price["value"]), price.get("as_of") or "unknown")))
@@ -674,16 +699,18 @@ def chip(block: Optional[dict]) -> dict:
     block = block or {}
     state = block.get("state") or "no_data"
     if state == "no_data":
-        return {"state": state, "tone": "muted", "text": "%s no analyst data" % MARK, "compact": "%s no data" % MARK,
+        return {"state": state, "tone": "muted", "text": "%s no data on file" % CHIP_LEAD,
+                "compact": "%s no data" % CHIP_LEAD,
                 "title": "No target copy and no rating on file for this name. Unknown, not a low rating."}
     rating, tgt = block.get("rating") or {}, block.get("target") or {}
-    head = "%s %s" % (MARK, rating.get("label") if rating.get("state") == "known" else "rating ?")
+    short = chip_head(rating)
+    head = "%s%s" % (short, rating_as_of_words(rating))
     pt = "PT %s" % price_text(tgt.get(HEAD_TARGET))
     tone = "muted"
     if state in ("ok", "unverified"):
         dist = (block.get("math") or {}).get("discount_text") or NO_LABEL
         warns = [f for f in block.get("flags") or [] if f.get("tone") == "warn"]
-        text, compact = "%s · %s · %s" % (head, pt, dist), "%s · %s" % (head, dist)
+        text, compact = "%s · %s · %s" % (head, pt, dist), "%s · %s" % (short, dist)
         if state == "unverified":                     # "?" = not a name with no split on record in the window read
             compact += "?"
             warns = warns or [{"text": "split unverified"}]
@@ -693,16 +720,16 @@ def chip(block: Optional[dict]) -> dict:
             compact += " ⚠"
     elif state == "quarantined":
         tone = "warn"
-        text, compact = "%s · %s · split, basis unknown" % (head, pt), "%s · basis ? ⚠" % head
+        text, compact = "%s · %s · split, basis unknown" % (head, pt), "%s · basis ? ⚠" % short
     elif state == "scale_unverified":
         tone = "warn"
-        text, compact = "%s · %s · price scale unverified" % (head, pt), "%s · scale ? ⚠" % head
+        text, compact = "%s · %s · price scale unverified" % (head, pt), "%s · scale ? ⚠" % short
     elif state == "fetch_failed":
-        text, compact = "%s · target copy failed %s" % (head, _md(tgt.get("fetched_day"))), "%s · copy failed" % head
+        text, compact = "%s · target copy failed %s" % (head, _md(tgt.get("fetched_day"))), "%s · copy failed" % short
     elif state == "no_copy":
-        text, compact = "%s · %s" % (head, NO_COPY_WORDS), "%s · not copied" % head
+        text, compact = "%s · %s" % (head, NO_COPY_WORDS), "%s · not copied" % short
     elif state == "no_price":
-        text, compact = "%s · %s · no price" % (head, pt), "%s · no price" % head
+        text, compact = "%s · %s · no price" % (head, pt), "%s · no price" % short
     else:
-        text = compact = "%s · no target" % head
+        text, compact = "%s · no target" % head, "%s · no target" % short
     return {"state": state, "tone": tone, "text": text, "compact": compact, "title": _chip_title(block)}

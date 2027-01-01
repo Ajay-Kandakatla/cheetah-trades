@@ -564,7 +564,7 @@ describe('SupportLevels — market mood and the buy signal', () => {
     mockFetch(SIGNAL_PAYLOAD);
     render(<SupportLevels symbol="NVDA" window="3m" tf="60m"
                           onSymbol={noop} onWindow={noop} onView={noop2} />);
-    await waitFor(() => expect(screen.getByText(/🟢 BUY/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/🟢 BUY/)).toHaveLength(2));
     expect(screen.getAllByText(/bullish/).length).toBeGreaterThan(0);
     expect(screen.getByText(/1.74% risk/)).toBeTruthy();
     // the component breakdown is visible so he can argue with the score
@@ -585,7 +585,7 @@ describe('SupportLevels — market mood and the buy signal', () => {
     });
     render(<SupportLevels symbol="NVDA" window="3m" tf="60m"
                           onSymbol={noop} onWindow={noop} onView={noop2} />);
-    await waitFor(() => expect(screen.getByText(/⏸ WAIT/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/⏸ WAIT/)).toHaveLength(2));
     expect(screen.getByText(/below the 25 floor/)).toBeTruthy();
     expect(screen.getByText(/not within 1.5%/)).toBeTruthy();
   });

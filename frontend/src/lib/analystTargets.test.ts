@@ -6,7 +6,7 @@ import type { OuterChip } from './cardLadder';
  * blocks, a tone the server must never send, and a source guard: no math on a served number, no banned word. */
 
 const block = (over: Record<string, unknown> = {}) => ({
-  state: 'ok', tone: 'muted', text: '🔭 Bullish · PT $16.68 · 69.3% below', compact: '🔭 Bullish · 69.3% below',
+  state: 'ok', tone: 'muted', text: '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', compact: '🔭 Analyst: Bullish · 69.3% below',
   title: 'Price: 12-24 close', band: 'below_60_80', discount_pct: 69.3,
   as_of: { price: '2026-12-24', copy: '2026-12-25', single_firm_action: '2026-10-05', rating: '2026-12' }, ...over,
 });
@@ -62,10 +62,10 @@ describe('parseAtMap', () => {
 describe('atFullLabel', () => {
   const b = (title: string) => parseAtMap({ items: { A: block({ title }) } }).A;
   it('puts the full served text first, once', () => {
-    expect(atFullLabel(b('Price: 12-24 close'))).toBe('🔭 Bullish · PT $16.68 · 69.3% below\nPrice: 12-24 close');
-    const lead = '🔭 Bullish · PT $16.68 · 69.3% below. Price: 12-24 close';
+    expect(atFullLabel(b('Price: 12-24 close'))).toBe('🔭 Analyst: Bullish · PT $16.68 · 69.3% below\nPrice: 12-24 close');
+    const lead = '🔭 Analyst: Bullish · PT $16.68 · 69.3% below. Price: 12-24 close';
     expect(atFullLabel(b(lead))).toBe(lead);
-    expect(atFullLabel(b(''))).toBe('🔭 Bullish · PT $16.68 · 69.3% below');
+    expect(atFullLabel(b(''))).toBe('🔭 Analyst: Bullish · PT $16.68 · 69.3% below');
   });
 });
 

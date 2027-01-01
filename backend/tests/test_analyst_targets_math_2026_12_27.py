@@ -667,7 +667,7 @@ def test_NEG_a_name_we_never_copied_is_never_no_target():
     assert AT.block_state(on_file=True, error="targets: x", **kw) == "fetch_failed"
     out = AT.chip({"state": "no_copy", "price": {"value": 200.5, "as_of": "2026-12-24"}, "target": {}, "rating": known,
                    "actions": AT.action_summary([], TODAY)})
-    assert out["text"] == "🔭 Bullish · target not copied"
+    assert out["text"] == "🔭 Analyst: Bullish (2026-12) · target not copied"
     said = " ".join((out["text"], out["compact"], out["title"])).lower()
     assert "no target" not in said and "no dated action on file" not in said      # neither was looked up
     assert "Target not copied: we hold no copy" in out["title"] and "Rating month 2026-12" in out["title"]
@@ -679,7 +679,7 @@ def test_NEG_a_name_we_never_copied_is_never_no_target():
 def test_fixture_chips(c):
     out = AT.chip(c["block"])
     assert (out["state"], out["tone"], out["text"], out["compact"]) == (c["block"]["state"], c["tone"], c["text"], c["compact"])
-    assert len(out["compact"]) <= 32 and out["tone"] in ("muted", "warn")
+    assert len(out["compact"]) <= AT.COMPACT_MAX_CHARS and out["compact"].startswith(AT.CHIP_LEAD) and out["text"].startswith(AT.CHIP_LEAD) and out["tone"] in ("muted", "warn")
     blob = json.dumps(out, ensure_ascii=False)
     assert "secret" not in blob and "HTTPS" not in blob
     assert not [w for w in BANNED if w in blob.lower()]
@@ -689,7 +689,7 @@ def test_fixture_chips(c):
 
 def test_an_unverified_chip_warns_and_keeps_its_question_mark_even_without_a_flag():
     out = AT.chip({"state": "unverified", "target": {"mean": 16.68}, "math": {"discount_text": "69.3% below"}, "flags": []})
-    assert (out["tone"], out["compact"]) == ("warn", "🔭 rating ? · 69.3% below? ⚠")
+    assert (out["tone"], out["compact"]) == ("warn", "🔭 Analyst: rating ? · 69.3% below? ⚠")
     assert out["text"].endswith(" · ⚠ split unverified")
 
 
@@ -702,7 +702,7 @@ def test_fixture_covers_every_chip_state():
 def test_NEG_nothing_on_file_is_unknown_and_never_a_poor_rating():
     """Follow-up spec §3.1: only the compact words and the title changed."""
     out = AT.chip({"state": "no_data"})
-    assert out == {"state": "no_data", "tone": "muted", "text": "🔭 no analyst data", "compact": "🔭 no data",
+    assert out == {"state": "no_data", "tone": "muted", "text": "🔭 Analyst: no data on file", "compact": "🔭 Analyst: no data",
                    "title": "No target copy and no rating on file for this name. Unknown, not a low rating."}
     assert out == AT.chip(None) == AT.chip({"state": "no_data", "flags": [{"tone": "warn", "text": "x", "title": "x"}]})
     said = " ".join((out["text"], out["compact"], out["title"])).lower()

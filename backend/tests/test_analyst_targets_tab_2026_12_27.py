@@ -795,8 +795,8 @@ def test_NEG_a_failed_copy_is_never_no_target_on_either_route(env, client):
 def test_NEG_a_name_never_copied_is_not_copied_on_both_routes_and_never_no_target(env, client):
     env(rated_only(World().name("NOTG", mean=None), "NOCP"))
     m = client.get(MAP, params={"symbols": "NOCP,NOTG"}).json()["items"]
-    assert (m["NOCP"]["state"], m["NOCP"]["text"]) == ("no_copy", "🔭 Bullish · target not copied")
-    assert (m["NOTG"]["state"], m["NOTG"]["text"]) == ("no_target", "🔭 Bullish · no target")
+    assert (m["NOCP"]["state"], m["NOCP"]["text"]) == ("no_copy", "🔭 Analyst: Bullish (2026-12) · target not copied")
+    assert (m["NOTG"]["state"], m["NOTG"]["text"]) == ("no_target", "🔭 Analyst: Bullish (2026-12) · no target")
     look = get(client, symbol="NOCP")["lookup"]
     assert (look["state"], look["text"]) == ("not_on_file", "Target not copied: no analyst target copy on file.")
     assert "no target" not in json.dumps([m["NOCP"], look]).lower()

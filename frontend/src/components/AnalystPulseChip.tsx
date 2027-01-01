@@ -53,7 +53,7 @@ export function AnalystPulseChip({ symbol, entry, onOpenDrill }: {
     case 'revisions_up_big':
       color = GREEN;
       weight = 700;
-      label = `📊 Est ↑${rev != null ? `${fmtRev(rev)}%` : ''}`;
+      label = `📊 Analyst est ↑${rev != null ? `${fmtRev(rev)}%` : ''}`;
       title =
         `${symbol}: current-FY estimates revised up ≥${REVISION_BIG_PCT}% in the last 30 days — ` +
         `"when estimates are revised upward by 5 percent or more, stocks tend to show ` +
@@ -65,7 +65,7 @@ export function AnalystPulseChip({ symbol, entry, onOpenDrill }: {
       color = GREEN;
       weight = 600;
       const both = entry.trending_higher === 'both';
-      label = `📊 Est ↗${rev != null && rev > 0 ? ` +${fmtRev(rev)}%` : ''}`;
+      label = `📊 Analyst est ↗${rev != null && rev > 0 ? ` +${fmtRev(rev)}%` : ''}`;
       title =
         `${symbol}: "I like to see the current fiscal year or the next year's estimates ` +
         `trending higher from 30 days earlier; if both are trending higher, that is even better" ` +
@@ -79,7 +79,7 @@ export function AnalystPulseChip({ symbol, entry, onOpenDrill }: {
     case 'red_flag':
       color = RED;
       weight = 700;
-      label = `📊 Est ↓${rev != null ? `${fmtRev(rev)}%` : ''}`;
+      label = `📊 Analyst est ↓${rev != null ? `${fmtRev(rev)}%` : ''}`;
       title =
         `${symbol}: large downward estimate revisions in the last 30 days — ` +
         `"large downward estimate revisions are definitely a red flag" (TLSW p.125). ` +
@@ -89,7 +89,7 @@ export function AnalystPulseChip({ symbol, entry, onOpenDrill }: {
     case 'p89_trap':
       color = AMBER;
       weight = 700;
-      label = '⚠ PT↑ on broken stock';
+      label = '⚠ Analyst PT↑ on broken stock';
       title =
         `${symbol}: recent upgrades / price-target raises on a name that is NOT in a confirmed ` +
         `uptrend (not a Stage 2 scan qualifier). Upgrades on broken stocks are often ` +
@@ -103,7 +103,7 @@ export function AnalystPulseChip({ symbol, entry, onOpenDrill }: {
       if (!(entry.n_actions > 0 || rev != null || entry.mean_target != null)) return null;
       color = MUTED;
       weight = 600;
-      label = '📊 Est —';
+      label = '📊 Analyst est —';
       title =
         `${symbol}: no actionable analyst signal — either no meaningful estimate revisions in ` +
         `the last 30 days, or the name lacks a confirmed uptrend so bullish reads are gated ` +

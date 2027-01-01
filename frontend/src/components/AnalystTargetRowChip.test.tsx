@@ -70,9 +70,9 @@ const ROWS: [string, { symbol: string }][] = [['CwRow', CW], ['AntTopRow', TOP],
 
 /* Served blocks, as GET /chart-maps/analyst-targets/map answers them. */
 const T = 'Price: 12-24 close. Our copy: 12-25.';
-const RATED = { state: 'ok', tone: 'muted', text: '🔭 Bullish · PT $16.68 · 69.3% below', compact: '🔭 Bullish · 69.3% below', title: T, as_of: {} };
+const RATED = { state: 'ok', tone: 'muted', text: '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', compact: '🔭 Analyst: Bullish · 69.3% below', title: T, as_of: {} };
 const NONE = {
-  state: 'no_data', tone: 'muted', text: '🔭 no analyst data', compact: '🔭 no data',
+  state: 'no_data', tone: 'muted', text: '🔭 Analyst: no data on file', compact: '🔭 Analyst: no data',
   title: 'No target copy and no rating on file for this name. Unknown, not a low rating.', as_of: {},
 };
 /** Every name asked for gets `block`. */
@@ -142,7 +142,7 @@ describe('nothing on file', () => {
     const chips = screen.getAllByTestId('at-chip');
     expect(chips).toHaveLength(2);
     for (const c of chips) {
-      expect(c.textContent).toBe('🔭 no data');
+      expect(c.textContent).toBe('🔭 Analyst: no data');
       expect(c.getAttribute('data-at-state')).toBe('no_data');
       expect(c.className).toContain('at-chip--muted');
       expect(c.className).not.toMatch(/-(warn|bad|good)\b/);

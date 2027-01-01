@@ -11,17 +11,17 @@ import { _resetAnalystTargetsCache } from '../hooks/useAnalystTargets';
 const T = 'Price: 12-24 close. Our copy: 12-25. Latest analyst action: 10-05.';
 const b = (state: string, tone: string, text: string, compact: string) => ({ state, tone, text, compact, title: T, band: null, discount_pct: null, as_of: {} });
 const ITEMS: Record<string, any> = {
-  ONDS: b('ok', 'muted', '🔭 Bullish · PT $16.68 · 69.3% below', '🔭 Bullish · 69.3% below'),
-  UNV: b('unverified', 'warn', '🔭 Bullish · PT $16.68 · 69.3% below · ⚠ split unverified +1', '🔭 Bullish · 69.3% below? ⚠'),
-  SCALE: b('scale_unverified', 'warn', '🔭 Bullish · PT $220.45 · price scale unverified', '🔭 Bullish · scale ? ⚠'),
-  OLD: b('ok', 'warn', '🔭 Bullish · PT $16.68 · 69.3% below · ⚠ old copy', '🔭 Bullish · 69.3% below ⚠'),
+  ONDS: b('ok', 'muted', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below', '🔭 Analyst: Bullish · 69.3% below'),
+  UNV: b('unverified', 'warn', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below · ⚠ split unverified +1', '🔭 Analyst: Bullish · 69.3% below? ⚠'),
+  SCALE: b('scale_unverified', 'warn', '🔭 Analyst: Bullish · PT $220.45 · price scale unverified', '🔭 Analyst: Bullish · scale ? ⚠'),
+  OLD: b('ok', 'warn', '🔭 Analyst: Bullish · PT $16.68 · 69.3% below · ⚠ old copy', '🔭 Analyst: Bullish · 69.3% below ⚠'),
   UNR: b('ok', 'muted', '🔭 rating ? · PT $9.00 · 74.0% below', '🔭 rating ? · 74.0% below'),
-  SNDK: b('quarantined', 'warn', '🔭 Bullish · PT $220.45 · split, basis unknown', '🔭 Bullish · basis ? ⚠'),
-  FAIL: b('fetch_failed', 'warn', '🔭 Bullish · target copy failed 12-12', '🔭 Bullish · copy failed'),
-  NOPT: b('no_target', 'muted', '🔭 Bullish · no target', '🔭 Bullish · no target'),
-  NOCP: b('no_copy', 'muted', '🔭 Bullish · target not copied', '🔭 Bullish · not copied'),
-  NOPX: b('no_price', 'muted', '🔭 Bullish · PT $9.00 · no price', '🔭 Bullish · no price'),
-  NONE: b('no_data', 'muted', '🔭 no analyst data', '🔭 no analyst data'),
+  SNDK: b('quarantined', 'warn', '🔭 Analyst: Bullish · PT $220.45 · split, basis unknown', '🔭 Analyst: Bullish · basis ? ⚠'),
+  FAIL: b('fetch_failed', 'warn', '🔭 Analyst: Bullish · target copy failed 12-12', '🔭 Analyst: Bullish · copy failed'),
+  NOPT: b('no_target', 'muted', '🔭 Analyst: Bullish · no target', '🔭 Analyst: Bullish · no target'),
+  NOCP: b('no_copy', 'muted', '🔭 Analyst: Bullish · target not copied', '🔭 Analyst: Bullish · not copied'),
+  NOPX: b('no_price', 'muted', '🔭 Analyst: Bullish · PT $9.00 · no price', '🔭 Analyst: Bullish · no price'),
+  NONE: b('no_data', 'muted', '🔭 Analyst: no data on file', '🔭 Analyst: no data on file'),
 };
 
 const serve = (body: unknown = { items: ITEMS }, ok = true) => {
@@ -57,7 +57,7 @@ describe('AnalystTargetChip', () => {
     serve();
     wrap(<AnalystTargetChip symbol="UNV" compact />);
     await settle();
-    const el = screen.getByRole('note', { name: /^🔭 Bullish · PT \$16\.68 · 69\.3% below · ⚠ split unverified \+1/ });
+    const el = screen.getByRole('note', { name: /^🔭 Analyst: Bullish · PT \$16\.68 · 69\.3% below · ⚠ split unverified \+1/ });
     expect(el.getAttribute('title')!.startsWith(ITEMS.UNV.text)).toBe(true);
     expect(el.getAttribute('aria-label')).toBe(el.getAttribute('title'));
     expect(el.getAttribute('title')).toContain(T);
@@ -84,7 +84,7 @@ describe('AnalystTargetChip', () => {
     const row = vi.fn();
     wrap(<div onClick={row}><AnalystTargetChip symbol="onds" compact link /></div>);
     await settle();
-    const a = screen.getByRole('link', { name: /^🔭 Bullish · PT \$16\.68/ });
+    const a = screen.getByRole('link', { name: /^🔭 Analyst: Bullish · PT \$16\.68/ });
     expect(a.getAttribute('href')).toBe('/sepa/ONDS?tab=analysis');
     a.focus();
     expect(document.activeElement).toBe(a);
